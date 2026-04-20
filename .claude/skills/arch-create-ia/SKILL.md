@@ -71,18 +71,25 @@ kit:
 libraries:
   required:
     - path: libraries/geo-hierarchy-guide.md
+      default_load: true
       purpose: Geographic hierarchy patterns (local SAB)
     - path: libraries/location-page-guide.md
+      default_load: true
       purpose: Location page structure (local PLB)
     - path: libraries/content-hub-guide.md
+      default_load: true
       purpose: Pillar-spoke methodology (national)
     - path: libraries/national-keyword-guide.md
+      default_load: true
       purpose: Topical authority keywords (national)
     - path: libraries/industry-page-guide.md
+      default_load: true
       purpose: Industry vertical structure (national B2B)
     - path: libraries/ecommerce-ia-guide.md
+      default_load: true
       purpose: Product catalog IA patterns (ecommerce)
     - path: libraries/product-page-guide.md
+      default_load: true
       purpose: Product page structure (ecommerce)
 
 produces:
@@ -116,6 +123,12 @@ produces:
 > **BLOCKING PREREQUISITE:** Before dispatching, execute Step 0 and all Step 0.x steps in ## Process. Skipping causes silent data loss — handoff inputs and business assets will not be loaded.
 
 **Subroutine Dispatcher:** When invoked with `subroutine: [partition]/[name]`, load and execute `subroutines/[partition]/[name].md`.
+
+## Subroutine Execution Contract
+
+See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
+
+This skill runs Step 0 and any Step 0.x startup/context-loading steps before targeted dispatch. When `subroutine` is present, dispatch only the requested subroutine after startup and skip unrelated post-dispatch sequencing.
 
 ## Process
 

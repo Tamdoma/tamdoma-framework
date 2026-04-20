@@ -11,7 +11,7 @@ This document covers two distinct checkpoint mechanisms with different enforceme
 
 | Checkpoint Type | When | Conditional? | Enforcement |
 |-----------------|------|--------------|-------------|
-| **Pre-Phase Validation** | Before spawning agent | Yes - only when inputs missing/unclear | Spawn gate (hook-enforced) |
+| **Pre-Phase Validation** | Before spawning agent | Always; compact when all inputs are resolved | Spawn gate (hook-enforced) |
 | **Post-Phase Checkpoint** | After agent completes | **NO** - mandatory when `checkpoint: true` | **Hard checkpoint gate (hook-enforced)** |
 
 ### Pre-Phase Validation (Conditional)
@@ -21,9 +21,9 @@ This document covers two distinct checkpoint mechanisms with different enforceme
 - Inputs are **UNCLEAR** (ambiguous, need user decision)
 
 **When inputs are already resolved from workflow context:**
-- Skip the checklist display
-- Skip waiting for PROCEED
-- Spawn immediately with `Status: ALL VERIFIED`
+- Show the compact checklist
+- Still wait for explicit PROCEED-family authority before spawn
+- Mark the checklist status as `ALL VERIFIED`
 
 This prevents over-prompting when the orchestrator has sufficient context from `/.spec/` deliverables or prior user input.
 
@@ -93,20 +93,20 @@ If missing compositions for any non-SECONDARY pages: BLOCK development start.
 ```
 | Deliverable Type | Compositions | Content | Status |
 |------------------|--------------|---------|--------|
-| CUSTOM pages     | [N]          | [N]     | Ã¢Å“â€¦/Ã¢ÂÅ’ |
-| Template types   | [N]          | [N]     | Ã¢Å“â€¦/Ã¢ÂÅ’ |
-| SECONDARY pages  | (prose only) | [N]     | Ã¢Å“â€¦/Ã¢ÂÅ’ |
+| CUSTOM pages     | [N]          | [N]     | [FOUND]/[MISSING] |
+| Template types   | [N]          | [N]     | [FOUND]/[MISSING] |
+| SECONDARY pages  | (prose only) | [N]     | [FOUND]/[MISSING] |
 ```
 
 **Step 4: If ANY pages lack composition maps:**
 
 Present to user:
 ```
-Ã¢Å¡Â Ã¯Â¸Â DEVELOPMENT VALIDATION WARNING
+[UNCLEAR] DEVELOPMENT VALIDATION WARNING
 
 [X] pages have no corresponding composition maps:
-- [page1] Ã¢â€ â€™ No composition file
-- [page2] Ã¢â€ â€™ No composition file
+- [page1] -> No composition file
+- [page2] -> No composition file
 
 Options:
 A) Run composition skill now (spawn design-create-compositions first)
@@ -133,10 +133,10 @@ This prevents building pages without composition maps, which causes incomplete d
    ```
    REQUIRED INPUTS CHECK - Before spawning [skill-name]
 
-   Ã¢Å“â€œ [Input 1]: Found at [path] or [value]
-   Ã¢Å“â€œ [Input 2]: Found at [path] or [value]
-   Ã¢Å¡Â Ã¯Â¸Â [Input 3]: MISSING - [what is needed]
-   Ã¢Å¡Â Ã¯Â¸Â [Input 4]: UNCLEAR - [what needs clarification]
+   [FOUND] [Input 1]: Found at [path] or [value]
+   [FOUND] [Input 2]: Found at [path] or [value]
+   [MISSING] [Input 3]: MISSING - [what is needed]
+   [UNCLEAR] [Input 4]: UNCLEAR - [what needs clarification]
 
    Please provide the missing information, or confirm I should proceed.
 
@@ -183,8 +183,8 @@ Spawning skills without showing this checklist and waiting for user confirmation
    last_updated: [ISO8601 timestamp]
    ```
    Also update Progress table with phase status "In review".
-   **Revision:** If `revision` block is active, preserve it. After approval, remove the completed phase from `revision.phases_remaining`. If `phases_remaining` is now empty, set `revision: null` and log completion in Progress table. See [state-and-modes.md](./state-and-modes.md) Ã‚Â§ Revision Scope Propagation.
-   **Phase Reset:** If `phase_reset` block is active, preserve it. After approval, remove the completed phase from `phase_reset.phases_remaining`. If empty, set `phase_reset: null` and log "Phase reset [id] completed" in Progress table. See [state-and-modes.md](./state-and-modes.md) Ã‚Â§ Full Phase Reset Protocol.
+   **Revision:** If `revision` block is active, preserve it. After approval, remove the completed phase from `revision.phases_remaining`. If `phases_remaining` is now empty, set `revision: null` and log completion in Progress table. See [state-and-modes.md](./state-and-modes.md) Section Revision Scope Propagation.
+   **Phase Reset:** If `phase_reset` block is active, preserve it. After approval, remove the completed phase from `phase_reset.phases_remaining`. If empty, set `phase_reset: null` and log "Phase reset [id] completed" in Progress table. See [state-and-modes.md](./state-and-modes.md) Section Full Phase Reset Protocol.
 
 2. **Verify deliverable exists** (see [verification.md](./verification.md))
 
@@ -232,7 +232,7 @@ Spawning skills without showing this checklist and waiting for user confirmation
    Would you like me to start a preview server so you can review with images loading? (Y/N)
    ```
 
-   This Y/N question is **NOT a checkpoint gate action** Ã¢â‚¬â€ it controls only whether a preview server starts. The A/B/C/D gate (step 4) remains the sole checkpoint resolution mechanism.
+   This Y/N question is **NOT a checkpoint gate action** -- it controls only whether a preview server starts. The A/B/C/D gate (step 4) remains the sole checkpoint resolution mechanism.
 
    **If Y:**
    1. Start a Bun preview server from the project root:
@@ -250,7 +250,7 @@ Spawning skills without showing this checklist and waiting for user confirmation
 
    **If N:** Proceed directly to step 4.
 
-   **On session resume:** If the checkpoint is re-presented after a crash/resume (see startup.md Ã‚Â§ Session Resume Protocol), the preview server from the previous session is dead. Re-offer the Y/N choice when re-presenting the checkpoint so the user can start a fresh server if needed.
+   **On session resume:** If the checkpoint is re-presented after a crash/resume (see startup.md Section Session Resume Protocol), the preview server from the previous session is dead. Re-offer the Y/N choice when re-presenting the checkpoint so the user can start a fresh server if needed.
 
    **Not triggered:** Skip this step entirely for all other skills and for `design-create-components` without `media_path`.
 
@@ -283,10 +283,10 @@ Spawning skills without showing this checklist and waiting for user confirmation
    - Cannot be bypassed by orchestrator decisions or "continue without questions" instructions
 
    The user's response is detected by the UserPromptSubmit hook:
-   - `A` or `Approve` Ã¢â€ â€™ Gate cleared, next phase proceeds
-   - `B` or `Review` Ã¢â€ â€™ Gate stays active (status: reviewing)
-   - `C` or `Changes` Ã¢â€ â€™ Gate stays active (status: changes_requested)
-   - `D` or `Stop` Ã¢â€ â€™ Gate stays active (status: stopped)
+   - `A` or `Approve` -> Gate cleared, next phase proceeds
+   - `B` or `Review` -> Gate stays active (status: reviewing)
+   - `C` or `Changes` -> Gate stays active (status: changes_requested)
+   - `D` or `Stop` -> Gate stays active (status: stopped)
 
 6. **Update state.md** (after user responds):
 
@@ -363,9 +363,9 @@ Created: [first item name]
 Path: [deliverable path]
 
 Pattern validation:
-- [Ã¢Å“â€œ/Ã¢Å“â€”] All sections present
-- [Ã¢Å“â€œ/Ã¢Å“â€”] No placeholder content
-- [Ã¢Å“â€œ/Ã¢Å“â€”] Format matches expected structure
+- [FOUND]/[MISSING] All sections present
+- [FOUND]/[MISSING] No placeholder content
+- [FOUND]/[MISSING] Format matches expected structure
 
 Review before I create [N-1] remaining items.
 
@@ -404,9 +404,9 @@ Specification Source: [IA/wireframe/mockup path]
 SPECIFICATION COMPLIANCE:
 | Metric | Expected | Actual | Status |
 |--------|----------|--------|--------|
-| Pages | 25 | 22 | Ã¢Å¡Â Ã¯Â¸Â INCOMPLETE |
-| Sections (H2) | 45 | 42 | Ã¢Å¡Â Ã¯Â¸Â INCOMPLETE |
-| Components | 8 | 8 | Ã¢Å“â€¦ COMPLETE |
+| Pages | 25 | 22 | [UNCLEAR] INCOMPLETE |
+| Sections (H2) | 45 | 42 | [UNCLEAR] INCOMPLETE |
+| Components | 8 | 8 | [FOUND] COMPLETE |
 
 Missing Items:
 - services.astro (expected from IA line 45)
@@ -414,7 +414,7 @@ Missing Items:
 - about.astro (expected from IA line 23)
 
 [If incomplete]:
-Ã¢Å¡Â Ã¯Â¸Â Specification compliance is incomplete. Review missing items before approving.
+[UNCLEAR] Specification compliance is incomplete. Review missing items before approving.
 
 Options:
 A) Approve anyway - Accept partial completion
@@ -465,10 +465,10 @@ USER: "Create content for the medspa homepage"
 ORCHESTRATOR (Pre-Phase Validation):
 "Before writing homepage content, I need to confirm:
 
-Ã¢Å“â€œ Business name: Glow Aesthetics MedSpa (from /.spec/shared/business/business/info.md)
-Ã¢Å“â€œ Services: Injectables, Skin Treatments, Body Contouring
-Ã¢Å¡Â Ã¯Â¸Â Target audience: Not specified
-Ã¢Å¡Â Ã¯Â¸Â Unique selling points: Not specified
+[FOUND] Business name: Glow Aesthetics MedSpa (from /.spec/shared/business/business/info.md)
+[FOUND] Services: Injectables, Skin Treatments, Body Contouring
+[UNCLEAR] Target audience: Not specified
+[UNCLEAR] Unique selling points: Not specified
 
 Please provide:
 1. Who is your primary target audience?

@@ -20,7 +20,7 @@ Create a new skill folder at:
 
 ## 80/20 Checklist
 
-1. **Choose the prefix:** skill name prefix must match frontmatter `workspace:` (archâ†’architecture, devâ†’development, etc.).
+1. **Choose the prefix:** skill name prefix must match frontmatter `workspace:` (arch->architecture, dev->development, etc.).
 2. **Use the right template:** start from `kit/skill-template.md` (single deliverable) or `kit/partitioned-skill-template.md` (unit execution / parallel).
 3. **Frontmatter completeness:** name, description, version, model, tools, output-type, workspace.
 4. **Input validation (blocking):** first section inside Process must end with HALT if required inputs missing.
@@ -36,4 +36,4 @@ Create a new skill folder at:
 
 ## Related Skills
 
-- For adding subroutines to existing skills â†’ `meta-update-skill-subroutines`
+- For adding subroutines to existing skills -> `meta-update-skill-subroutines`

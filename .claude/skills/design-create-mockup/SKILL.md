@@ -51,10 +51,10 @@ inputs:
       description: "Path to component library directory (page-mockups mode)"
     - key: chosen_variant_path
       type: path
-      description: "Path to client-chosen variant HTML (page-mockups mode â€” locked aesthetic source)"
+      description: "Path to client-chosen variant HTML (page-mockups mode -- locked aesthetic source)"
     - key: composition_maps_path
       type: path
-      description: "Path to composition maps directory (page-mockups mode â€” required for section mapping)"
+      description: "Path to composition maps directory (page-mockups mode -- required for section mapping)"
     - key: subroutine
       type: string
       description: "Subroutine to execute"
@@ -112,12 +112,16 @@ kit:
 libraries:
   required:
     - path: libraries/design-dna.md
+      default_load: true
       purpose: Multi-dimensional design classification system for variant generation
     - path: libraries/motion-patterns.md
+      default_load: true
       purpose: Motion.js animation patterns reference (Tier 3)
     - path: libraries/gsap-patterns.md
+      default_load: true
       purpose: GSAP animation patterns reference (Tier 2)
     - path: libraries/animation-strategy.md
+      default_load: true
       purpose: Tiered animation library selection strategy
 # PE2: Parallel Execution Flags
 parallelizable: true
@@ -197,7 +201,7 @@ Remember: Claude is capable of extraordinary creative work. Don't hold back, sho
 | `build/page-builder` | Page | Composes ONE page HTML from locked aesthetic + component library + content |
 | `finalize/page-assembler` | Page | Validates component fidelity, checks placeholders, writes notes + execution log |
 
-> **BLOCKING PREREQUISITE:** Before dispatching, execute Step 0 and all Step 0.x steps in ## Process. Skipping causes silent data loss â€” handoff inputs and business assets will not be loaded.
+> **BLOCKING PREREQUISITE:** Before dispatching, execute Step 0 and all Step 0.x steps in ## Process. Skipping causes silent data loss -- handoff inputs and business assets will not be loaded.
 
 **Subroutine Dispatcher:**
 When invoked with `subroutine: [partition]/[name]`, load and execute:
@@ -207,7 +211,7 @@ When invoked with `subroutine: [partition]/[name]`, load and execute:
 
 Generates 3 diverse homepage variant mockups for client choice. Each variant uses a different aesthetic direction derived from the Design DNA library, combining brand tokens with creative decisions about spacing, shadows, layout, and motion. Clients review the variants and pick their preferred direction, which then feeds into the component extraction skill.
 
-This skill **owns the Design DNA library** â€” it reads `business_type` from tokens.yaml metadata and uses the DNA industry fit guide to determine what aesthetics work for this industry.
+This skill **owns the Design DNA library** -- it reads `business_type` from tokens.yaml metadata and uses the DNA industry fit guide to determine what aesthetics work for this industry.
 
 ## When This Skill Is Used
 
@@ -238,12 +242,12 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 - `pages`: Array of page types (initially: `["homepage"]`)
 - `content_path`: Path to content deliverable directory (manifest.yaml + page files). Skill reads content directly from this path.
 - `output_path`: Where to write variant mockups
-- `design_system_path`: Path to design system with `tokens.yaml` (REQUIRED in blueprint chain â€” no smart defaults)
+- `design_system_path`: Path to design system with `tokens.yaml` (REQUIRED in blueprint chain -- no smart defaults)
 
 **Optional (null if not provided):**
-- `ia_path`: Path to IA deliverable (for navigation structure â€” skill reads navigation from here)
+- `ia_path`: Path to IA deliverable (for navigation structure -- skill reads navigation from here)
 - `brand_assets_path`: Path to logo/images
-- `media_path`: Path to user-provided photos directory. When present, variants use real photos and photo treatment decisions are documented in `_photo-treatments.yaml`. **Photo `<img src>` paths must be computed as relative paths from `output_path` to files under `media_path`** â€” see "Photo Path Resolution" in the Validation Checklist.
+- `media_path`: Path to user-provided photos directory. When present, variants use real photos and photo treatment decisions are documented in `_photo-treatments.yaml`. **Photo `<img src>` paths must be computed as relative paths from `output_path` to files under `media_path`** -- see "Photo Path Resolution" in the Validation Checklist.
 - `asset_map`: Per-section asset metadata (dimensions, aspect ratios, prominence, design notes). When present, enforces content-first layout decisions. When absent, falls back to `brand_assets_path` with reduced content-first guarantees.
 - `variant_styles`: Specific DNA named styles to explore
 
@@ -251,6 +255,14 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 - Detect operating mode (blueprint vs direct)
 - Check if paths exist (orchestrator verified)
 - Ask user for preferences (orchestrator already gathered)
+
+## Subroutine Execution Contract
+
+See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
+
+This skill runs Step 0 and any Step 0.x startup/context-loading steps before targeted dispatch. When `subroutine` is present, dispatch only the requested subroutine after startup and skip unrelated post-dispatch sequencing.
+
+If no `subroutine` is provided, `HALT: INVALID_HANDOFF: subroutine required`.
 
 ## Process
 
@@ -260,7 +272,7 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 
 ```
 Phase 1: PREP (1 agent)                     Phase 2: BUILD (up to 5 parallel)      Phase 3: FINALIZE (1 agent)
-â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€                          â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€                â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+-------------------                          ------------------------                ----------------------
 subroutine: prep/variant-planner             subroutine: build/variant-builder       subroutine: finalize/variant-assembler
                                              (one agent per variant)
 1. Load handoff + validate                   1. Read own assignment ONLY             1. Read assignments YAML
@@ -281,7 +293,7 @@ subroutine: prep/variant-planner             subroutine: build/variant-builder  
    - Prep handoff must include `outputs.deliverable_path` pointing to the assignments YAML (required by `validate-handoff-schema.ts:617`)
 2. Read `outputs.deliverable_path` from prep handoff to locate `_variant-assignments.yaml`
 3. Read assignments YAML to get `meta.total_variants` and per-variant entries
-4. Create per-variant handoffs â€” each MUST include:
+4. Create per-variant handoffs -- each MUST include:
    - ALL manifest-required inputs: `pages`, `content_path`, `output_path`, `design_system_path` (from master handoff)
    - Subroutine-specific inputs: `variant_number`, `assignments_path`, `master_handoff_path`
    - `subroutine: "build/variant-builder"`
@@ -305,14 +317,14 @@ This skill operates in **two modes** depending on the blueprint phase:
 
 | Mode | Phase | Purpose | Aesthetic |
 |------|-------|---------|-----------|
-| **Homepage Variant Exploration** | `PHASE: homepage-mockup` | Generate 3+ diverse homepage variants for client choice | **Open** â€” each variant invents its own direction |
-| **Page Mockup Composition** | `PHASE: page-mockups` | Compose definitive page mockups from approved components | **Locked** â€” all pages share the chosen variant's aesthetic |
+| **Homepage Variant Exploration** | `PHASE: homepage-mockup` | Generate 3+ diverse homepage variants for client choice | **Open** -- each variant invents its own direction |
+| **Page Mockup Composition** | `PHASE: page-mockups` | Compose definitive page mockups from approved components | **Locked** -- all pages share the chosen variant's aesthetic |
 
 **Page Mockups Mode** uses a parallel flow identical in structure to the variant flow above:
 
 ```
 Phase 1: PREP (1 agent)                     Phase 2: BUILD (up to 5 parallel)      Phase 3: FINALIZE (1 agent)
-â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€                          â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€                â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+-------------------                          ------------------------                ----------------------
 subroutine: prep/page-planner                subroutine: build/page-builder          subroutine: finalize/page-assembler
                                              (one agent per page type)
 1. Read handoff + validate                   1. Read own page entry ONLY             1. Read assignments YAML
@@ -326,12 +338,12 @@ subroutine: prep/page-planner                subroutine: build/page-builder     
 ```
 
 **Orchestrator flow (page-mockups mode):**
-1. Spawn prep agent with master handoff â†’ outputs `_page-assignments.yaml`
+1. Spawn prep agent with master handoff -> outputs `_page-assignments.yaml`
    - Master handoff MUST include: `component_library_path`, `chosen_variant_path`, `ia_path`
    - Prep handoff must include `outputs.deliverable_path` pointing to the assignments YAML
 2. Read `outputs.deliverable_path` from prep handoff to locate `_page-assignments.yaml`
 3. Read assignments YAML to get `meta.total_pages` and per-page entries
-4. Create per-page handoffs â€” each MUST include:
+4. Create per-page handoffs -- each MUST include:
    - ALL manifest-required inputs: `pages`, `content_path`, `output_path`, `design_system_path` (from master handoff)
    - Subroutine-specific inputs: `page_type`, `assignments_path`, `master_handoff_path`
    - `subroutine: "build/page-builder"`
@@ -358,7 +370,7 @@ subroutine: prep/page-planner                subroutine: build/page-builder     
 5. Extract output paths
 6. If handoff is invalid or missing required fields: `HALT: INVALID_HANDOFF`
 
-### Step 0.5: User Data & Media Discovery â€” *Required so mockup variants use real project photos instead of placeholders*
+### Step 0.5: User Data & Media Discovery -- *Required so mockup variants use real project photos instead of placeholders*
 
 If the handoff includes `media_path` (non-null):
 1. Glob `media_path` for image files (`*.jpg`, `*.jpeg`, `*.png`, `*.webp`, `*.avif`)
@@ -386,9 +398,9 @@ If ANY required input is MISSING:
 ### Step 2: Load Design Tokens (ALL of them)
 
 Read `tokens.yaml` from `design_system_path` and inject **ALL** token values:
-- Brand colors (primary, secondary, accent â€” full 50-950 scales)
+- Brand colors (primary, secondary, accent -- full 50-950 scales)
 - Neutral scale (full 50-950)
-- Semantic colors (success, warning, error, info â€” light/DEFAULT/dark)
+- Semantic colors (success, warning, error, info -- light/DEFAULT/dark)
 - Surface colors (base, card, elevated)
 - Typography colors (primary, secondary, muted, inverse)
 - Border colors (default, subtle)
@@ -417,7 +429,7 @@ Using `libraries/design-dna.md`:
 4. **Select 3 diverse DNA dimension combinations**, weighted by industry fit:
    - **1 variant:** Industry-recommended aesthetic (high fit score)
    - **1 variant:** Adjacent/unexpected aesthetic (moderate fit, creative risk)
-   - **1 variant:** Deliberately unconventional (low fit but bold â€” the "what if?" option)
+   - **1 variant:** Deliberately unconventional (low fit but bold -- the "what if?" option)
 
 5. **Diversity constraint:** No two variants share the same Layout + Depth + Typography combination
 
@@ -426,17 +438,17 @@ Using `libraries/design-dna.md`:
 For each variant (using `kit/pattern-mockup-template.html` as base):
 
 1. **Commit to a bold aesthetic direction** per the DNA combination
-2. **Make creative decisions** for this variant: spacing, shadows, border radius, animations, font size scale, layout structure â€” these are NOT in tokens, they're per-variant creative choices
+2. **Make creative decisions** for this variant: spacing, shadows, border radius, animations, font size scale, layout structure -- these are NOT in tokens, they're per-variant creative choices
 3. **Build complete homepage HTML** (Tailwind CDN + animation tier per DNA motion sub-type)
 4. **Use real content** from `content_path` (never lorem ipsum)
-5. **Analyze content density per section** â€” do not map content sections 1:1 to visual sections. Split when a section has 3+ paragraphs, 4+ parallel items with supporting copy, or mixes unrelated concepts. Preserve parent heading as H2 anchor, use sub-sections. Signal grouping with shared background banding. One focal point per visual section.
-6. **Content-first asset analysis** (when `asset_map` is present) â€” before designing any section, read its `asset_map` entry for dimensions, aspect ratios, prominence, and `design_note`. Design containers around the specific assets, not templates. Every `prominence: "primary"` asset must have dominant visual placement. Portrait assets must render in portrait containers. Screenshot/proof assets must display as authentic images, not styled counters.
+5. **Analyze content density per section** -- do not map content sections 1:1 to visual sections. Split when a section has 3+ paragraphs, 4+ parallel items with supporting copy, or mixes unrelated concepts. Preserve parent heading as H2 anchor, use sub-sections. Signal grouping with shared background banding. One focal point per visual section.
+6. **Content-first asset analysis** (when `asset_map` is present) -- before designing any section, read its `asset_map` entry for dimensions, aspect ratios, prominence, and `design_note`. Design containers around the specific assets, not templates. Every `prominence: "primary"` asset must have dominant visual placement. Portrait assets must render in portrait containers. Screenshot/proof assets must display as authentic images, not styled counters.
 7. **Apply ALL brand colors** from tokens into Tailwind config
 8. **WebSearch for industry trends** specific to this aesthetic direction
 9. **Responsive layout** (mobile-first, 44px touch targets)
 10. **Reduced-motion fallbacks** (from accessibility tokens)
 11. **Navigation** from `ia_path` or derive from pages
-12. **Animations (per tier):** Hero fade-in, scroll reveals, hover states â€” use tier from `animation-strategy.md`
+12. **Animations (per tier):** Hero fade-in, scroll reveals, hover states -- use tier from `animation-strategy.md`
 
 ### Step 6: Create Variant Notes
 
@@ -474,7 +486,7 @@ Run through validation checklist before completing.
 
 ### Final Step: Write Execution Log
 
-Write log to: `/.spec/workspaces/[workspace]/logs/design/mockup/[YYYY-MM-DD]-[project].md`
+Write log exactly to: `handoff.outputs.log_path`
 
 Log must include:
 - **Summary**: Variant count, business type, design source
@@ -496,20 +508,23 @@ Log: [handoff.outputs.log_path]
 
 Write to `output_path` provided by orchestrator.
 
-### Execution Log Location
+### Execution Log Path Example
 
+Write exactly to `handoff.outputs.log_path`.
+
+Example only, not authoritative:
 `/.spec/workspaces/[workspace]/logs/design/mockup/[YYYY-MM-DD]-[project].md`
 
 ### Structure
 
 ```
 [output_path]/
-â”œâ”€â”€ variant-01-[style-name].html
-â”œâ”€â”€ variant-02-[style-name].html
-â”œâ”€â”€ variant-03-[style-name].html
-â”œâ”€â”€ _variant-notes.md          # Comparison table: variant Ã— DNA dimensions Ã— rationale
-â”œâ”€â”€ _mockup-notes.md           # Design source, trends applied, deployment notes
-â””â”€â”€ _photo-treatments.yaml     # Per-section photo treatment decisions (when media_path present)
+|-- variant-01-[style-name].html
+|-- variant-02-[style-name].html
+|-- variant-03-[style-name].html
+|-- _variant-notes.md          # Comparison table: variant x DNA x rationale
+|-- _mockup-notes.md           # Design source, trends applied, deployment notes
+\-- _photo-treatments.yaml     # Per-section photo treatment decisions (when media_path present)
 ```
 
 **Note:** Design component library outputs (`_component-library.html`, `_component-map.json`) are NO LONGER produced by this skill. They are produced by `design-create-components` after the client chooses a variant.
@@ -524,12 +539,12 @@ Each variant HTML file follows this structure:
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>[Page Title] | [Business Name] â€” Variant [N]: [Style Name]</title>
+  <title>[Page Title] | [Business Name] -- Variant [N]: [Style Name]</title>
 
   <!-- Google Fonts (from tokens) -->
   <link href="[GOOGLE_FONTS_URL_FROM_TOKENS]" rel="stylesheet">
 
-  <!-- Tailwind CSS Play CDN (preview/prototyping only â€” production must use pinned local dependencies) -->
+  <!-- Tailwind CSS Play CDN (preview/prototyping only -- production must use pinned local dependencies) -->
   <script src="https://cdn.tailwindcss.com/3.4.17?plugins=typography"></script>
   <script>
     tailwind.config = {
@@ -548,8 +563,8 @@ Each variant HTML file follows this structure:
     }
   </script>
 
-  <!-- Animation Library (choose ONE per tier â€” see animation-strategy.md) -->
-  <!-- Tier 1: No JS needed â€” Tailwind transitions + CSS keyframes + IntersectionObserver -->
+  <!-- Animation Library (choose ONE per tier -- see animation-strategy.md) -->
+  <!-- Tier 1: No JS needed -- Tailwind transitions + CSS keyframes + IntersectionObserver -->
   <!-- Tier 2/3: Include CDN Resilience Contract (fallback definition + onerror + guard) per animation-strategy.md -->
   <!-- Tier 2: <script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js" crossorigin="anonymous" onerror="revealAllAnimatedElements()"></script> -->
   <!-- Tier 2: <script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/ScrollTrigger.min.js" crossorigin="anonymous" onerror="revealAllAnimatedElements()"></script> -->
@@ -606,7 +621,7 @@ Before completing, verify:
 - [ ] Animations (per tier): hero fade-in, scroll reveals, hover states
 - [ ] Real content used (no lorem ipsum)
 - [ ] Copy is verbatim from content files at `content_path` (no paraphrasing)
-- [ ] Paragraph census passed: for each content section, rendered paragraph count >= source paragraph count (zero dropped paragraphs). If layout cannot fit all paragraphs, adjust layout â€” never drop content.
+- [ ] Paragraph census passed: for each content section, rendered paragraph count >= source paragraph count (zero dropped paragraphs). If layout cannot fit all paragraphs, adjust layout -- never drop content.
 - [ ] No visual section is overloaded (dense content split into sub-sections with shared background banding)
 - [ ] Every `<header>`, `<section>`, `<footer>` has `data-section` attribute
 - [ ] Google Fonts import from tokens
@@ -616,14 +631,14 @@ Before completing, verify:
 - [ ] Content-first layout when `asset_map` present: sections reference their mapped assets, `prominence: "primary"` assets have dominant placement, portrait assets in portrait containers, proof screenshots shown as authentic images
 
 ### Notes Files
-- [ ] `_variant-notes.md` with comparison table (variant Ã— DNA Ã— rationale)
+- [ ] `_variant-notes.md` with comparison table (variant x DNA x rationale)
 - [ ] `_mockup-notes.md` with design source, trends, deployment instructions
 - [ ] Handoff Notes section included
 
 ### Photo Treatment Deliverable (when `media_path` present)
 - [ ] `_photo-treatments.yaml` written with per-section treatment decisions
 - [ ] Each photo-bearing section documents: `objectFit`, `overlay`, `filter`, `aspectRatio`, `cropGravity`
-- [ ] Treatments are consistent with design system `photo_treatment` tokens (when available) â€” overrides documented
+- [ ] Treatments are consistent with design system `photo_treatment` tokens (when available) -- overrides documented
 
 ### Photo Path Resolution (when `media_path` present)
 - [ ] Every `<img src>` uses a correct relative path from the HTML file's directory to the photo file

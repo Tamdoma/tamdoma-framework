@@ -26,6 +26,7 @@ kit:
 libraries:
   required:
     - path: libraries/setup-guide.md
+      default_load: true
       purpose: Discord webhook setup instructions
 # CC2.x Skill Tool Configuration
 context: fork
@@ -62,6 +63,12 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 4. Extract output paths from handoff.outputs.*
 5. HALT if $ARGUMENTS is empty or handoff is invalid
 ```
+
+## Subroutine Execution Contract
+
+See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
+
+This skill runs Step 0 and any Step 0.x startup/context-loading steps before targeted dispatch. When `subroutine` is present, dispatch only the requested subroutine after startup and skip unrelated post-dispatch sequencing.
 
 ## Process
 
@@ -145,7 +152,7 @@ Write broadcast log to `/.spec/broadcasting/deliverables/discord/`:
 
 ### Final Step: Write Execution Log
 
-Write log to: `/.spec/broadcasting/logs/broadcast-framework-update/[YYYY-MM-DD]-[topic].md`
+Write log exactly to: `handoff.outputs.log_path`
 
 Use template from `/.claude/workflow/templates/skill-log-template.md`
 
@@ -192,8 +199,11 @@ If `subroutine` parameter provided:
 
 `/.spec/broadcasting/deliverables/discord/{date}-{topic}.md`
 
-### Execution Log Location
+### Execution Log Path Example
 
+Write exactly to `handoff.outputs.log_path`.
+
+Example only, not authoritative:
 `/.spec/broadcasting/logs/broadcast-framework-update/[YYYY-MM-DD]-[topic].md`
 
 ### Format
@@ -233,7 +243,7 @@ Before completing, verify:
 ### Execution Log
 - [ ] Log exists at `/.spec/broadcasting/logs/broadcast-framework-update/`
 - [ ] Log includes Summary, Deliverables, Decisions, Handoff Notes
-- [ ] Task output includes `Log: [path]` for orchestrator
+- [ ] Task output includes `Log: [handoff.outputs.log_path]` for orchestrator
 
 ### Context Files
 - [ ] `kit/framework-update.md` loaded for message format

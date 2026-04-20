@@ -4,9 +4,13 @@
 
 ## Scope
 
-**Read this FIRST** for any task that produces multiple deliverables or could benefit from concurrent execution.
+**Read this FIRST** for any task that produces multiple deliverables or when a skill explicitly declares parallel capability.
 
-**This is the preferred approach for:**
+Use this runbook when either of these triggers is true:
+- `work.items.length >= 3`
+- the target skill contract explicitly declares `parallelizable: true`
+
+This is the preferred approach for:
 - Writing multiple pages (service pages, location pages, etc.)
 - Creating multiple mockups or wireframes
 - Any batch of similar atomic deliverables

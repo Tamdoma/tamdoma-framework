@@ -85,6 +85,18 @@ const rule = {
     if (!skillName) {
       return result;
     }
+    const declaredLibs = getSkillLibraries(skillName, {
+      loadContent: false,
+      defaultLoadOnly: false
+    }) || [];
+    const missingDefaultLoad = declaredLibs.filter(lib => !lib.default_load);
+    if (missingDefaultLoad.length > 0) {
+      pushBlock(result, 'library-default-load-required',
+        `Cannot inject libraries for ${skillName}: every libraries.required entry must declare default_load: true. Missing on: ${missingDefaultLoad.map(lib => lib.path).join(', ')}`,
+        { skill: skillName || '', missing: missingDefaultLoad.map(lib => lib.path) });
+      return result;
+    }
+
     const defaultLoadLibs = getSkillLibraries(skillName, {
       loadContent: true,
       defaultLoadOnly: true
@@ -172,7 +184,7 @@ const rule = {
 
       sections.push(`## Required Libraries
 
-The following libraries contain crucial methodology that MUST be applied.
+The files below are already loaded in this fork.
 ${defaultLoadCount > 0 ? `- ${defaultLoadCount} libraries from default_load\n` : ''}${forceLoadCount > 0 ? `- ${forceLoadCount} libraries from force_load\n` : ''}
 ${libraryContents}`);
     }

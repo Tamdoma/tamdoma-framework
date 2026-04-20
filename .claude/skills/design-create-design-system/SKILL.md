@@ -19,8 +19,10 @@ kit:
 libraries:
   required:
     - path: libraries/tailwind-colors.md
+      default_load: true
       purpose: Tailwind CSS color palette reference
     - path: libraries/wcag-contrast.md
+      default_load: true
       purpose: WCAG accessibility contrast requirements
 # PE2: Parallel Execution Flags (parallel-skill-execution-review.md)
 parallelizable: false
@@ -179,6 +181,12 @@ If `subroutine` parameter provided:
 2. Execute subroutine with provided inputs
 3. Return subroutine output
 
+## Subroutine Execution Contract
+
+See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
+
+This skill runs Step 0 and any Step 0.x startup/context-loading steps before targeted dispatch. When `subroutine` is present, dispatch only the requested subroutine after startup and skip unrelated post-dispatch sequencing.
+
 ## Process
 
 ### Step 0: Load Handoff (BLOCKING)
@@ -271,7 +279,7 @@ This skill declares shared output scope (`output_scope: shared`). Design tokens 
 
 ### Final Step: Write Execution Log
 
-Write log to: `/.spec/workspaces/[workspace]/logs/design/design-system/[YYYY-MM-DD]-[project].md`
+Write log exactly to: `handoff.outputs.log_path`
 
 Log must include:
 - **Summary**: System name, theme mode, business type
@@ -302,7 +310,11 @@ The orchestrator reads the log file for details. Keep the return minimal.
 - `/.spec/workspaces/[workspace]/deliverables/design/systems/[project]/design-system.md`
 - `/.spec/workspaces/[workspace]/deliverables/design/systems/[project]/tokens.yaml`
 
-### Execution Log Location
+### Execution Log Path Example
+
+Write exactly to `handoff.outputs.log_path`.
+
+Example only, not authoritative:
 `/.spec/workspaces/[workspace]/logs/design/design-system/[YYYY-MM-DD]-[project].md`
 
 ### Template Placeholder Conventions
@@ -328,7 +340,7 @@ Before completing, verify:
 ### Execution Log
 - [ ] Log exists at `/.spec/workspaces/[workspace]/logs/design/design-system/`
 - [ ] Log includes Summary, Deliverables, Decisions, Handoff Notes
-- [ ] Task output includes `Log: [path]` for orchestrator
+- [ ] Task output includes `Log: [handoff.outputs.log_path]` for orchestrator
 
 ### Design System Validation
 - [ ] Both design-system.md AND tokens.yaml created
@@ -372,4 +384,3 @@ Before completing, verify:
 - Missing focus states or reduced-motion support
 - Over-specified (spacing, shadows, component specs belong in mockup variants)
 - Using rejected system fonts as primary
-

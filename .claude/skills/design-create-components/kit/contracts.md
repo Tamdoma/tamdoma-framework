@@ -20,17 +20,17 @@ The gap analysis table (Phase 2 output) has the following columns:
 ### Image-Eligible Categories
 
 Sections classified as `imageEligible: true`:
-- `heroes-banners` â€” hero images, CTA banners with background photos
-- `cards` â€” service cards, team cards with portraits
-- `content-blocks` â€” about sections, story sections with supporting photos
-- `layout` â€” split layouts with image + text
+- `heroes-banners` -- hero images, CTA banners with background photos
+- `cards` -- service cards, team cards with portraits
+- `content-blocks` -- about sections, story sections with supporting photos
+- `layout` -- split layouts with image + text
 
 Sections classified as `imageEligible: false`:
 - `atoms`, `navigation`, `form-elements`, `feedback`, `data-display`, `overlays`
 
 For image-eligible sections, the component skill builds two versions: `comp-section-{root}` or `comp-{root}` (self-contained typography/pattern/color design) and `comp-section-{root}-image` or `comp-{root}-image` (photo-integral layout).
 
-**Differentiation Contract:** Both variants must pass the Independence Test â€” structurally different HTML with different grid/flex arrangement and different visual weight distribution. The base variant must look intentionally complete without imagery (no image-shaped wells). The image variant must have the photograph as structurally integral (removing it would break the layout). Same layout with image swapped for gradient = VIOLATION.
+**Differentiation Contract:** Both variants must pass the Independence Test -- structurally different HTML with different grid/flex arrangement and different visual weight distribution. The base variant must look intentionally complete without imagery (no image-shaped wells). The image variant must have the photograph as structurally integral (removing it would break the layout). Same layout with image swapped for gradient = VIOLATION.
 
 ### Status Values
 
@@ -44,16 +44,16 @@ For image-eligible sections, the component skill builds two versions: `comp-sect
 
 | Source | Meaning |
 |--------|---------|
-| `variant` | Component extracted from the chosen variant HTML â€” the variant provides both structure and aesthetic |
-| `content` | Component originated from content shape / IA specification with no variant equivalent â€” the content shape provides structural intent, the variant provides aesthetic language |
-| `ia` | Component required by IA navigation specification â€” the IA specifies dropdown/mega-menu hierarchy that the variant's flat nav doesn't support; component needs adaptation or creation to handle the navigation depth |
+| `variant` | Component extracted from the chosen variant HTML -- the variant provides both structure and aesthetic |
+| `content` | Component originated from content shape / IA specification with no variant equivalent -- the content shape provides structural intent, the variant provides aesthetic language |
+| `ia` | Component required by IA navigation specification -- the IA specifies dropdown/mega-menu hierarchy that the variant's flat nav doesn't support; component needs adaptation or creation to handle the navigation depth |
 
 ### Content Shape Coverage Contract
 
 The component library must cover every section specified across all pages in the IA. At skill completion:
 - Every IA section has a corresponding `comp-*` class in the library
 - All content-originated components have `source: content` in the gap table and component map
-- Missing content coverage is a **HALT** condition â€” the skill must not complete with gaps
+- Missing content coverage is a **HALT** condition -- the skill must not complete with gaps
 
 ### Navigation Coverage Contract
 
@@ -65,7 +65,7 @@ When `_navigation-spec.json` (from `composition_maps_path`) or `ia_path/navigati
 | `type: "mega-menu"` | Standalone mega-menu component | `comp-mega-menu-shop` |
 | Any dropdown/mega-menu exists | Mobile navigation with expandable sub-items | `comp-mobile-nav` |
 
-**HALT condition:** `NAV_COVERAGE_FAILED: IA requires [type] but no component covers it` â€” when the IA specifies dropdown/mega-menu navigation items but the component library has no standalone navigation component marked for adaptation or creation to support the required hierarchy depth.
+**HALT condition:** `NAV_COVERAGE_FAILED: IA requires [type] but no component covers it` -- when the IA specifies dropdown/mega-menu navigation items but the component library has no standalone navigation component marked for adaptation or creation to support the required hierarchy depth.
 
 **Mobile rule:** When desktop navigation includes ANY dropdown or mega-menu, a mobile navigation component with accordion/drawer sub-items is also required.
 
@@ -78,7 +78,7 @@ Each component in `_component-library.html` must have:
 ```html
 <!-- Section container example -->
 <div id="comp-section-{root}" class="comp-wrapper">
-  <div class="comp-label">[Component Name] â€” [category]</div>
+  <div class="comp-label">[Component Name] -- [category]</div>
   <section data-section="{root}" class="...">
     <!-- Component content with block children -->
   </section>
@@ -86,7 +86,7 @@ Each component in `_component-library.html` must have:
 
 <!-- Block example -->
 <div id="comp-block-{root}" class="comp-wrapper">
-  <div class="comp-label">[Block Name] â€” [category]</div>
+  <div class="comp-label">[Block Name] -- [category]</div>
   <div data-section="{root}" class="...">
     <!-- Block content -->
   </div>
@@ -102,7 +102,7 @@ Each component in `_component-library.html` must have:
 
 ### Section Padding Rule
 
-The `<section>` element inside each `comp-wrapper` must carry the section's own edge padding via `py-*`/`px-*` Tailwind utilities. This makes section padding part of the canonical component definition â€” downstream agents (dev-build-astro) see exactly what section padding the design intended. Child elements inside the `<section>` carry only internal spacing (gaps between siblings, content width constraints), never section-level vertical or horizontal padding.
+The `<section>` element inside each `comp-wrapper` must carry the section's own edge padding via `py-*`/`px-*` Tailwind utilities. This makes section padding part of the canonical component definition -- downstream agents (dev-build-astro) see exactly what section padding the design intended. Child elements inside the `<section>` carry only internal spacing (gaps between siblings, content width constraints), never section-level vertical or horizontal padding.
 
 ## _component-map.json Schema
 
@@ -138,10 +138,10 @@ The `<section>` element inside each `comp-wrapper` must carry the section's own 
 |-------|------|----------|-------------|
 | `$schema` | string | Yes | Must be `"component-map-v1"` |
 | `components` | object | Yes | Map of `comp-*` IDs to component metadata |
-| `pageComposition` | object | No | Per-template-type page composition specs (see Page Composition Schema below). **Legacy** â€” for website blueprint flows, the authoritative source is `composition_maps_path` from `design-create-compositions`. |
-| `astroComponent` | string | Conditional | Astro filename â€” required when `status: "matched"` |
+| `pageComposition` | object | No | Per-template-type page composition specs (see Page Composition Schema below). **Legacy** -- for website blueprint flows, the authoritative source is `composition_maps_path` from `design-create-compositions`. |
+| `astroComponent` | string | Conditional | Astro filename -- required when `status: "matched"` |
 | `status` | enum | Yes | `matched`, `inline`, or `needs-creation` |
-| `source` | enum | Yes | `variant`, `content`, or `ia` â€” tracks component origin through pipeline |
+| `source` | enum | Yes | `variant`, `content`, or `ia` -- tracks component origin through pipeline |
 | `category` | enum | Yes | One of 10 allowed taxonomy values |
 | `notes` | string | No | Freeform notes |
 | `imageVariant` | string | No | For base components: ID of the image variant (e.g., `"comp-hero-home-image"`) |
@@ -162,9 +162,9 @@ Any value not in this list is rejected by `verify-mockup-fidelity.js`.
 ### Status Enforcement
 
 In strict mode (`--strict` flag on verification scripts):
-- `needs-creation` â†’ **FAIL** (all components must be built before proceeding)
-- `matched` with empty `astroComponent` â†’ **FAIL** (must reference the built component)
-- `inline` â†’ OK (embedded in parent, no separate file needed)
+- `needs-creation` -> **FAIL** (all components must be built before proceeding)
+- `matched` with empty `astroComponent` -> **FAIL** (must reference the built component)
+- `inline` -> OK (embedded in parent, no separate file needed)
 
 ## Validation Criteria
 
@@ -190,18 +190,18 @@ In strict mode (`--strict` flag on verification scripts):
 When building components from source content, the rendered HTML must contain every paragraph from the source. For each section-level component:
 - Count paragraphs in the source content section (text blocks separated by blank lines)
 - Count `<p>` elements in the rendered component HTML
-- When content density splitting distributes a section across multiple sub-components, aggregate paragraph counts across all sub-components sharing the parent topic. **Split-grouping rule:** sections share a parent topic when their `data-section` names start with the original source section name followed by a hyphen (e.g., source section `services` â†’ splits `services-overview`, `services-detail`, `services-pricing` all belong to the `services` group)
-- Rendered count must equal or exceed source count (no drops â€” splits may legitimately restructure content into more `<p>` elements)
-- HALT condition: any section with fewer rendered paragraphs than source paragraphs â€” `CONTENT_CENSUS_FAILED: [section-name] has [N] source paragraphs but only [M] rendered`
+- When content density splitting distributes a section across multiple sub-components, aggregate paragraph counts across all sub-components sharing the parent topic. **Split-grouping rule:** sections share a parent topic when their `data-section` names start with the original source section name followed by a hyphen (e.g., source section `services` -> splits `services-overview`, `services-detail`, `services-pricing` all belong to the `services` group)
+- Rendered count must equal or exceed source count (no drops -- splits may legitimately restructure content into more `<p>` elements)
+- HALT condition: any section with fewer rendered paragraphs than source paragraphs -- `CONTENT_CENSUS_FAILED: [section-name] has [N] source paragraphs but only [M] rendered`
 
-**Note:** Optional fields (`imageVariant`, `imageVariantOf`, `requiresImage`, `imageTreatment`, `contentArea`, `pageComposition`) are silently accepted â€” they do not cause validation failures when present or absent. `verify-mockup-fidelity.js` only validates `status`, `category`, and `astroComponent`.
+**Note:** Optional fields (`imageVariant`, `imageVariantOf`, `requiresImage`, `imageTreatment`, `contentArea`, `pageComposition`) are silently accepted -- they do not cause validation failures when present or absent. `verify-mockup-fidelity.js` only validates `status`, `category`, and `astroComponent`.
 
 ### Container + Block Component Pattern
 
 Section-level components are **layout containers** that render inner **block components** as children. Each content unit from the writer's output becomes a block component instance within the section container.
 
-- **Container components** (`comp-section-*`) â€” define section layout, background, padding, and how child blocks are arranged (grid, stack, alternating, etc.)
-- **Block components** (`comp-block-*`) â€” render individual content units (feature item, FAQ entry, testimonial, stat callout, etc.)
+- **Container components** (`comp-section-*`) -- define section layout, background, padding, and how child blocks are arranged (grid, stack, alternating, etc.)
+- **Block components** (`comp-block-*`) -- render individual content units (feature item, FAQ entry, testimonial, stat callout, etc.)
 
 The `contentArea` spec below applies only to **intentional prose sections** (e.g., long-form article bodies, legal pages) where content should flow as styled markdown rather than structured subcomponents. Most sections use the container+block pattern instead.
 
@@ -222,9 +222,9 @@ Template pages (blog posts, legal pages, articles) may use prose freely.
 | Single narrative with no repetition | May be prose |
 | Mixed | Blocks for repeated items, prose for narrative portion |
 
-### Content Area Schema (`contentArea`) â€” Intentional Prose Only
+### Content Area Schema (`contentArea`) -- Intentional Prose Only
 
-Section-level components that render writer markdown as **intentional long-form prose** (not structured blocks) include a `contentArea` object specifying how the dev skill should render content. This is the exception path â€” most content enters as structured block components.
+Section-level components that render writer markdown as **intentional long-form prose** (not structured blocks) include a `contentArea` object specifying how the dev skill should render content. This is the exception path -- most content enters as structured block components.
 
 ```json
 {
@@ -243,17 +243,17 @@ Section-level components that render writer markdown as **intentional long-form 
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `proseClasses` | string | Yes (when `contentArea` present) | Tailwind classes for the `<div set:html={md(...)}>` container â€” typography, width, color for rendering markdown. Requires `@tailwindcss/typography` plugin (loaded via the pinned preview CDN `https://cdn.tailwindcss.com/3.4.17?plugins=typography`) |
+| `proseClasses` | string | Yes (when `contentArea` present) | Tailwind classes for the `<div set:html={md(...)}>` container -- typography, width, color for rendering markdown. Requires `@tailwindcss/typography` plugin (loaded via the pinned preview CDN `https://cdn.tailwindcss.com/3.4.17?plugins=typography`) |
 | `maxParagraphs` | number | No | Maximum paragraph count before overflow treatment activates. When content exceeds this threshold, the dev skill must apply overflow strategy. Default: no limit (render all content inline) |
 | `overflow` | object | No | Overflow subsection treatment. When present, the dev skill uses these exact classes instead of inventing its own |
-| `overflow.wrapperClasses` | string | Yes (when `overflow` present) | Outer wrapper classes â€” background color, vertical padding. Must differ from parent section background |
-| `overflow.containerClasses` | string | Yes (when `overflow` present) | Container classes â€” max-width, horizontal centering, horizontal padding |
-| `overflow.contentClasses` | string | Yes (when `overflow` present) | Content area classes within the overflow subsection â€” prose typography for the overflowed content |
+| `overflow.wrapperClasses` | string | Yes (when `overflow` present) | Outer wrapper classes -- background color, vertical padding. Must differ from parent section background |
+| `overflow.containerClasses` | string | Yes (when `overflow` present) | Container classes -- max-width, horizontal centering, horizontal padding |
+| `overflow.contentClasses` | string | Yes (when `overflow` present) | Content area classes within the overflow subsection -- prose typography for the overflowed content |
 | `overflowStrategies` | string[] | No | Ordered list of overflow handling strategies. First strategy is default. Values: `"subsection"` (new visual block with `overflow` classes), `"accordion"` (collapsible `<details>` regions), `"readmore"` (truncate with "Read more" toggle). When absent, defaults to `["subsection"]` |
 
-**Eligibility heuristic:** Components whose canonical HTML contains a prose content region â€” body paragraphs, long-form descriptions, or any area where the dev skill will render writer-provided markdown â€” get `contentArea`. This follows the same judgment pattern as `imageEligible`. Atoms, navigation, form-elements, and purely structural components do not need it.
+**Eligibility heuristic:** Components whose canonical HTML contains a prose content region -- body paragraphs, long-form descriptions, or any area where the dev skill will render writer-provided markdown -- get `contentArea`. This follows the same judgment pattern as `imageEligible`. Atoms, navigation, form-elements, and purely structural components do not need it.
 
-### Page Composition Schema (`pageComposition`) â€” Legacy
+### Page Composition Schema (`pageComposition`) -- Legacy
 
 > **Note:** For website blueprint flows, the authoritative source for page composition is the separate composition map JSON files produced by `design-create-compositions` (referenced via `composition_maps_path`). The `pageComposition` key is retained for backward compatibility and standalone/direct-mode workflows.
 
@@ -286,7 +286,7 @@ Structured page-assembly specs that tell the dev skill how to compose components
 | `svgSymbols` | string[] | No | SVG symbol IDs that must be included in the page's `<svg>` sprite block |
 | `globalDecorations` | string[] | No | Page-level decorative elements applied outside any section (texture overlays, grain filters) |
 | `pages` | string[] | Yes | Page slugs that use this template composition (e.g., `["homepage"]`, `["about", "team"]`) |
-| `sections` | array | Yes | Ordered array of section entries â€” defines section render order for this template |
+| `sections` | array | Yes | Ordered array of section entries -- defines section render order for this template |
 
 #### Section Entry Fields
 

@@ -28,7 +28,7 @@ Read `libraries/semantic-description-guide.md` for full optimization patterns.
 Include specific domain examples users would search for (plumber, dentist, electrician - not "business").
 
 **2. SPO Integrity:**
-Use clear Subject â†’ Verb â†’ Object in each sentence.
+Use clear Subject -> Verb -> Object in each sentence.
 
 **3. Proposition Density:**
 Remove glue words, maximize content words.

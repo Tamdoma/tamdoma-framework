@@ -257,6 +257,14 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 - `brand_voice_path`: Path to brand voice guidelines file
 - `competitor_urls`: Skip WebSearch if provided
 
+## Subroutine Execution Contract
+
+See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
+
+This skill runs Step 0 and any Step 0.x startup/context-loading steps before targeted dispatch. When `subroutine` is present, dispatch only the requested subroutine after startup and skip unrelated post-dispatch sequencing.
+
+If no `subroutine` is provided, `HALT: INVALID_HANDOFF: subroutine required`.
+
 ## Process
 
 ### Step 0: Load Handoff (BLOCKING)
@@ -328,9 +336,9 @@ Evidence table required in every page output.
 
 ### 5. Write Execution Log
 
-Write log to: `/.spec/workspaces/[workspace]/logs/writing/write-content/[YYYY-MM-DD]-[project].md`
+Write log exactly to: `handoff.outputs.log_path`
 
-Return log path: `Log: [path]`
+Return log path: `Log: [handoff.outputs.log_path]`
 
 ### Return Format (CC2.x Uniform)
 
@@ -388,7 +396,7 @@ See `kit/templates.md` for skeletons. Every page includes:
 
 ### Execution
 - [ ] Log exists at correct path
-- [ ] Task output includes `Log: [path]`
+- [ ] Task output includes `Log: [handoff.outputs.log_path]`
 
 ### Input Validation
 - [ ] Input Validation (BLOCKING) executed first

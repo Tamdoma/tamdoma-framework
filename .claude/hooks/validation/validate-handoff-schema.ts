@@ -12,7 +12,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { getSkillInputs } from '../infrastructure/skill-registry';
+import { getSkillByName, getSkillInputs } from '../infrastructure/skill-registry';
 import {
   normalizePath as normalizeRepoPath,
   resolveInClaude,
@@ -26,13 +26,20 @@ import type { InputManifest, ManifestEntry, ManifestVariant, OneOfGroup } from '
 // Subroutine Input Loading
 // ============================================================================
 
+function resolveSubroutinePath(skillName: string, subroutineId: string): string {
+  return resolveInClaude('skills', skillName, 'subroutines', `${subroutineId}.md`);
+}
+
+function subroutineFileExists(skillName: string, subroutineId: string): boolean {
+  return fs.existsSync(resolveSubroutinePath(skillName, subroutineId));
+}
+
 /**
  * Load a subroutine inputs manifest from YAML frontmatter.
  * Returns null if the file doesn't exist, has no frontmatter, or has no inputs block.
  */
 function loadSubroutineInputs(skillName: string, subroutineId: string): InputManifest | null {
-  // subroutineId is like "prep/extract-unit-specs" — maps to subroutines/prep/extract-unit-specs.md
-  const subroutinePath = resolveInClaude('skills', skillName, 'subroutines', `${subroutineId}.md`);
+  const subroutinePath = resolveSubroutinePath(skillName, subroutineId);
 
   if (!fs.existsSync(subroutinePath)) {
     return null;
@@ -110,6 +117,66 @@ const ALLOWED_TYPES: string[] = ['string', 'path', 'boolean', 'number', 'array',
 
 /** Allowed one_of modes */
 const ALLOWED_ONE_OF_MODES: string[] = ['any_of', 'exactly_one'];
+
+const NO_FILL_VALUE_PATTERNS: RegExp[] = [
+  /^\s*tbd\s*$/i,
+  /^\s*todo\s*$/i,
+  /^\s*placeholder\s*$/i,
+  /^\s*lorem ipsum\s*$/i,
+  /^\s*\[todo:[^\]]+\]\s*$/i
+];
+
+function validateNoFillInputValue(value: unknown, key: string): string | null {
+  if (typeof value === 'string') {
+    for (const pattern of NO_FILL_VALUE_PATTERNS) {
+      if (pattern.test(value)) {
+        return `Invalid placeholder value for input ${key}: ${JSON.stringify(value)}`;
+      }
+    }
+    return null;
+  }
+
+  if (Array.isArray(value)) {
+    for (let i = 0; i < value.length; i++) {
+      const error = validateNoFillInputValue(value[i], `${key}[${i}]`);
+      if (error) return error;
+    }
+    return null;
+  }
+
+  if (typeof value === 'object' && value !== null) {
+    for (const [nestedKey, nestedValue] of Object.entries(value as Record<string, unknown>)) {
+      const error = validateNoFillInputValue(nestedValue, `${key}.${nestedKey}`);
+      if (error) return error;
+    }
+  }
+
+  return null;
+}
+
+function getCanonicalSubroutineId(
+  handoff: HandoffObject,
+  warnings: string[],
+  errors: string[]
+): string | null {
+  const topLevel = typeof handoff.subroutine === 'string' && handoff.subroutine.trim() !== ''
+    ? handoff.subroutine.trim()
+    : null;
+  const mirrorRaw = handoff.inputs && typeof handoff.inputs.subroutine === 'string'
+    ? handoff.inputs.subroutine
+    : null;
+  const mirror = mirrorRaw && mirrorRaw.trim() !== '' ? mirrorRaw : null;
+
+  if (topLevel && mirror && topLevel !== mirror) {
+    errors.push(`Subroutine mismatch: handoff.subroutine "${topLevel}" and inputs.subroutine "${mirror}" differ`);
+  }
+
+  if (!topLevel && mirror) {
+    warnings.push('inputs.subroutine is accepted as a backward-compatibility mirror, but top-level handoff.subroutine is canonical');
+  }
+
+  return topLevel || mirror;
+}
 
 // ============================================================================
 // Path Security
@@ -545,6 +612,12 @@ function validateInputsAgainstManifest(handoff: HandoffObject, manifest: InputMa
       continue;
     }
 
+    const noFillError = validateNoFillInputValue(value, key);
+    if (noFillError) {
+      errors.push(noFillError);
+      continue;
+    }
+
     // Type-specific validation
     if (type === 'path') {
       const pathError = validatePathSecurity(value, key);
@@ -856,13 +929,17 @@ function validateHandoffSchema(handoff: unknown, invokedSkill?: string): Handoff
     }
   }
 
+  const canonicalSubroutine = getCanonicalSubroutineId(h, warnings, errors);
+
   // Optional: subroutine field (format: partition/name)
-  if (h.subroutine !== undefined) {
-    if (typeof h.subroutine !== 'string' || h.subroutine.trim() === '') {
-      errors.push('subroutine field must be a non-empty string when provided');
-    } else if (!/^[a-zA-Z0-9_-]+\/[a-zA-Z0-9_-]+$/.test(h.subroutine)) {
-      errors.push(`subroutine field must be in format "partition/name" (e.g., "prep/extract-unit-specs"), got: ${h.subroutine}`);
+  if (canonicalSubroutine !== null) {
+    if (!/^[a-zA-Z0-9_-]+\/[a-zA-Z0-9_-]+$/.test(canonicalSubroutine)) {
+      errors.push(`subroutine field must be in format "partition/name" (e.g., "prep/extract-unit-specs"), got: ${canonicalSubroutine}`);
+    } else if (h.skill && getSkillByName(h.skill) && !subroutineFileExists(h.skill, canonicalSubroutine)) {
+      errors.push(`Subroutine file not found for ${h.skill}: ${canonicalSubroutine}`);
     }
+  } else if (h.subroutine !== undefined || h.inputs?.subroutine !== undefined) {
+    errors.push('subroutine field must be a non-empty string when provided');
   }
 
   // Delta field validation (optional extension — backward compatible)
@@ -968,8 +1045,8 @@ function validateHandoffSchema(handoff: unknown, invokedSkill?: string): Handoff
   // inputs; otherwise we fall through to the parent skill manifest.
   if (h.skill) {
     try {
-      if (h.subroutine && h.inputs) {
-        manifest = loadSubroutineInputs(h.skill, h.subroutine);
+      if (canonicalSubroutine) {
+        manifest = loadSubroutineInputs(h.skill, canonicalSubroutine);
       }
       if (!manifest) {
         manifest = getSkillInputs(h.skill);
@@ -1051,4 +1128,13 @@ function validateHandoffSchema(handoff: unknown, invokedSkill?: string): Handoff
   };
 }
 
-export { validateHandoffSchema, validateOneOfGroups, validateManifestStructure, validateVerifiedInputs };
+export {
+  getCanonicalSubroutineId,
+  resolveSubroutinePath,
+  subroutineFileExists,
+  validateHandoffSchema,
+  validateNoFillInputValue,
+  validateOneOfGroups,
+  validateManifestStructure,
+  validateVerifiedInputs
+};
