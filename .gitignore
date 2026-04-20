@@ -1,12 +1,6 @@
 # Framework state
 # .spec/ is tracked in consumer projects - ignored here because framework has no deployed state
 .spec/
-!.spec/
-.spec/*
-!.spec/workspaces/
-.spec/workspaces/*
-!.spec/workspaces/pack-promotion-proving/
-!.spec/workspaces/pack-promotion-proving/**
 .temp/
 #issues/
 

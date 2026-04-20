@@ -32,14 +32,6 @@ function loadFixture(): Record<string, unknown> {
   return parsed as Record<string, unknown>;
 }
 
-function loadRunManifest(manifestPath: string): Record<string, unknown> {
-  const parsed = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as unknown;
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    throw new Error(`run manifest must be a JSON object: ${manifestPath}`);
-  }
-  return parsed as Record<string, unknown>;
-}
-
 console.log('\nBrowser Run Manifest Schema Tests');
 console.log('='.repeat(50));
 
@@ -85,24 +77,6 @@ test('DSL key in ops fails', () => {
   const result = validateRunManifest(manifest, 'fixture');
   assert(!result.valid, 'expected invalid manifest');
   assert(result.errors.some((error) => error.field.includes('ops[0].if')), 'expected DSL-key error');
-});
-
-test('committed proving run manifest passes', () => {
-  const manifestPath = path.join(
-    process.cwd(),
-    '.spec',
-    'workspaces',
-    'pack-promotion-proving',
-    'browser-automation',
-    'runs',
-    '2026-04-19-google-zagreb-serp-01',
-    'manifest.json'
-  );
-  const result = validateRunManifest(
-    loadRunManifest(manifestPath),
-    '.spec/workspaces/pack-promotion-proving/browser-automation/runs/2026-04-19-google-zagreb-serp-01/manifest.json'
-  );
-  assert(result.valid, `expected committed proving manifest to validate; got ${JSON.stringify(result.errors)}`);
 });
 
 console.log('\n' + '='.repeat(50));

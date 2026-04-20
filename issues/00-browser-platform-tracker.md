@@ -3,8 +3,7 @@
 Status: Issues 01-02 merged; issue 03 implementation is complete and ready for
 review (`C-ready`); issue 04 still in planning; issue 05 is checked and
 ready to merge (`D-merge`) after the authored proving pack landed at
-`.claude/browser-packs/local-business-competitor-search/` and the committed dry run at
-`.spec/workspaces/pack-promotion-proving/browser-automation/runs/2026-04-19-google-zagreb-serp-01/`;
+`.claude/browser-packs/local-business-competitor-search/`;
 issue 06 (render-engine revision, independent of 03-05) opened as a new
 planning draft; issue 07 (canonical-op surface expansion audit, filed
 from issue 05 scope amendment) opened as a new planning draft
@@ -64,9 +63,7 @@ modular issue set.
   evidence categories. `amazon-add-to-cart` and `amazon-review-extract`
   retained as candidates-doc specs for consequential-action and
   paginated-extraction capability demos. Authored proving pack:
-  `.claude/browser-packs/local-business-competitor-search/`. Captured
-  dry run:
-  `.spec/workspaces/pack-promotion-proving/browser-automation/runs/2026-04-19-google-zagreb-serp-01/`.
+  `.claude/browser-packs/local-business-competitor-search/`.
   Review confirmed the strict `set_geolocation` parsing repair for malformed
   coordinate and accuracy strings; merge is next.
 - [ ] 06 `P-draft-06-unify-render-engine`
