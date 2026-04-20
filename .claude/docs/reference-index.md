@@ -77,6 +77,7 @@ Read this section when an issue changes framework concepts, operator guidance, o
 | Path | Purpose | Related Docs |
 |---|---|---|
 | `.claude/README.md` | Documentation index for the framework docs set. | `---` |
+| `.claude/docs/2026-04-opus-47-hardening-audit.md` | Stage 1 pre-flight audit from the Opus 4.7 contract-alignment hardening pass: hook rule order, Subroutine Execution Contract target set, subroutine resolver behavior, `_shared/common-boilerplate.md` inclusion, and related findings. | `.claude/docs/validation.md` |
 | `.claude/docs/analytics-tracking.md` | Analytics, GTM, GA4, and tracking automation guidance. | `---` |
 | `.claude/docs/architecture.md` | Folder structure, ownership boundaries, and system layout. | `---` |
 | `.claude/docs/batched-delivery.md` | Fallback pattern for oversized single deliverables. | `---` |
