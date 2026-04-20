@@ -45,8 +45,10 @@ kit:
 libraries:
   required:
     - path: libraries/blueprint-quickref.md
+      default_load: true
       purpose: Quick reference for blueprint structure and patterns
     - path: libraries/skill-gap-analysis.md
+      default_load: true
       purpose: Patterns for identifying and suggesting missing skills
 ---
 
@@ -92,8 +94,18 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 - Named workspace package: `/.claude/workspaces/<package>/blueprints/[name].md`
 - Global package: `/.claude/workspaces/global/blueprints/[name].md`
 
-### Execution Log Location
+### Execution Log Path Example
+
+Write exactly to `handoff.outputs.log_path`.
+
+Example only, not authoritative:
 `/.spec/meta/logs/create-blueprint/[YYYY-MM-DD]-[blueprint-name].md`
+
+## Subroutine Execution Contract
+
+See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
+
+This skill runs Step 0 and any Step 0.x startup/context-loading steps before targeted dispatch. When `subroutine` is present, dispatch only the requested subroutine after startup and skip unrelated post-dispatch sequencing.
 
 ## Process
 
@@ -264,7 +276,7 @@ For each missing/weak skill:
 
 ### 7. Write Execution Log
 
-Write to: `handoff.outputs.log_path`
+Write log exactly to: `handoff.outputs.log_path`
 
 Include:
 - **Summary**: Blueprint created, phase count, checkpoint count, skill gaps found

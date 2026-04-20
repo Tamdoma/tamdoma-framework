@@ -14,7 +14,11 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
-const { validateHandoffSchema } = require('../validation/validate-handoff-schema');
+const {
+  subroutineFileExists,
+  validateHandoffSchema,
+  validateNoFillInputValue
+} = require('../validation/validate-handoff-schema');
 const { extractFrontmatter, isFrontmatterError } = require('../infrastructure/frontmatter-utils');
 const { repoRoot, resolveInRepo } = require('../infrastructure/paths');
 
@@ -49,6 +53,13 @@ function assertContains(haystack: string[], needle: string, msg: string): void {
   const found = haystack.some((s: string) => s.includes(needle));
   if (!found) {
     throw new Error(`${msg}: expected errors to contain "${needle}", got: ${JSON.stringify(haystack)}`);
+  }
+}
+
+function assertWarningContains(haystack: string[], needle: string, msg: string): void {
+  const found = haystack.some((s: string) => s.includes(needle));
+  if (!found) {
+    throw new Error(`${msg}: expected warnings to contain "${needle}", got: ${JSON.stringify(haystack)}`);
   }
 }
 
@@ -164,6 +175,15 @@ const OUTPUTS_WRITTEN_SKILL = 'arch-create-wireframe';
 const OUTPUTS_WRITTEN_SUBROUTINE_ID = 'finalize/wireframe-merge';
 const SHARED_OUTPUTS_WRITTEN_SKILL = 'design-create-design-system';
 const SHARED_OUTPUTS_WRITTEN_SUBROUTINE_ID = 'finalize/brand-tokens';
+const CANONICAL_PARTITION_CASES: Array<{ skill: string; subroutine: string }> = [
+  { skill: 'dev-build-astro', subroutine: 'phases/mockup-analysis' },
+  { skill: 'dev-build-astro', subroutine: 'analytics/apply-config' },
+  { skill: 'dev-build-astro', subroutine: 'targeted/apply-change' },
+  { skill: 'write-content', subroutine: 'units/service-page' },
+  { skill: 'write-content', subroutine: 'batch/batch-writer' },
+  { skill: 'design-create-design-system', subroutine: 'finalize/brand-tokens' },
+  { skill: 'test-verify', subroutine: 'verify/component-coverage' }
+];
 
 function makeSubroutineHandoff(
   requiredInputs: ParsedInput[],
@@ -305,6 +325,15 @@ test('real brand-tokens subroutine opts into shared ownership', () => {
   assertEqual(sharedOutputsWrittenEntries[0].ownership, 'shared', 'Expected shared ownership on real brand-tokens output');
 });
 
+test('canonical subroutine resolver accepts all supported partition paths on disk', () => {
+  for (const testCase of CANONICAL_PARTITION_CASES) {
+    assertTrue(
+      subroutineFileExists(testCase.skill, testCase.subroutine),
+      `Expected subroutine file to exist for ${testCase.skill}/${testCase.subroutine}`
+    );
+  }
+});
+
 console.log('');
 console.log('Structure A: subroutine frontmatter with inputs');
 
@@ -313,6 +342,29 @@ test('handoff with structure A subroutine + all required inputs passes validatio
   const result = validateHandoffSchema(handoff, SKILL_NAME);
   assertEqual(result.valid, true, `Should pass validation. Errors: ${JSON.stringify(result.errors)}`);
   assertEqual(result.errors.length, 0, `Should have no errors. Got: ${JSON.stringify(result.errors)}`);
+});
+
+test('real supported partition paths do not trigger subroutine file-not-found validation', () => {
+  for (const testCase of CANONICAL_PARTITION_CASES) {
+    const result = validateHandoffSchema({
+      $schema: 'handoff-v1',
+      skill: testCase.skill,
+      mode: 'direct',
+      subroutine: testCase.subroutine,
+      inputs: {},
+      outputs: {
+        deliverable_dir: '.spec/test/deliverables/',
+        log_path: '.spec/test/logs/test.md'
+      },
+      user_confirmation: { proceed: true }
+    }, testCase.skill);
+
+    assertNotContains(
+      result.errors,
+      'Subroutine file not found',
+      `Expected existing partition path to resolve for ${testCase.skill}/${testCase.subroutine}`
+    );
+  }
 });
 
 test('structure A subroutine enforces verified_inputs through the resolved manifest', () => {
@@ -450,6 +502,92 @@ test('handoff with subroutine for skill without manifest has no manifest errors'
 console.log('');
 console.log('Edge cases:');
 
+test('missing subroutine file blocks for known skills', () => {
+  const handoff = makeSkillManifestHandoff();
+  (handoff as any).subroutine = 'units/not-a-real-subroutine';
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  assertContains(result.errors, 'Subroutine file not found', 'Should block missing subroutine files');
+});
+
+test('malformed subroutine values fail the partition/name contract', () => {
+  const handoff = makeSkillManifestHandoff();
+  (handoff as any).subroutine = 'not-a-partitioned-id';
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  assertContains(result.errors, 'subroutine field must be in format', 'Should reject malformed subroutine values');
+});
+
+test('canonical-vs-mirror subroutine mismatch blocks validation', () => {
+  const handoff = makeSkillManifestHandoff({
+    subroutine: STRUCTURE_B_SUBROUTINE_ID
+  });
+  (handoff as any).subroutine = STRUCTURE_A_PARTIAL_SUBROUTINE_ID;
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  assertContains(result.errors, 'Subroutine mismatch', 'Should reject top-level and mirror mismatch');
+});
+
+test('mirror-only subroutine usage warns but remains backward compatible', () => {
+  const handoff = makeSkillManifestHandoff({
+    subroutine: STRUCTURE_B_SUBROUTINE_ID
+  });
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  assertWarningContains(result.warnings, 'inputs.subroutine is accepted as a backward-compatibility mirror', 'Should warn on mirror-only subroutine');
+  assertNotContains(result.errors, 'Subroutine file not found', 'Mirror-only subroutine should still resolve the canonical file');
+});
+
+test('placeholder values are rejected before type-specific validation', () => {
+  const firstInput = subroutineRequiredInputs[0];
+  const handoff = makeSubroutineHandoff(subroutineRequiredInputs, {
+    [firstInput.key]: '[TODO: fill this]'
+  });
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  assertContains(result.errors, `Invalid placeholder value for input ${firstInput.key}`, 'Should reject placeholder input values');
+});
+
+test('no-fill validator catches nested placeholder strings', () => {
+  const error = validateNoFillInputValue({
+    outer: {
+      inner: 'TODO'
+    }
+  }, 'component_map');
+  assertTrue(Boolean(error), 'Expected nested placeholder validation error');
+  assertEqual(error, 'Invalid placeholder value for input component_map.outer.inner: "TODO"', 'Should report nested placeholder path');
+});
+
+test('no-fill validator blocks standalone "TBD"', () => {
+  const error = validateNoFillInputValue('TBD', 'project_name');
+  assertEqual(error, 'Invalid placeholder value for input project_name: "TBD"', 'Should block standalone TBD');
+});
+
+test('no-fill validator blocks standalone "placeholder"', () => {
+  const error = validateNoFillInputValue('placeholder', 'project_name');
+  assertEqual(error, 'Invalid placeholder value for input project_name: "placeholder"', 'Should block standalone placeholder');
+});
+
+test('no-fill validator blocks standalone "lorem ipsum"', () => {
+  const error = validateNoFillInputValue('lorem ipsum', 'project_name');
+  assertEqual(error, 'Invalid placeholder value for input project_name: "lorem ipsum"', 'Should block lorem ipsum filler');
+});
+
+test('no-fill validator allows real content', () => {
+  const error = validateNoFillInputValue('real-value', 'project_name');
+  assertEqual(error, null, 'Expected non-placeholder value to pass');
+});
+
+test('no-fill validator allows "Unknown Coffee Company"', () => {
+  const error = validateNoFillInputValue('Unknown Coffee Company', 'project_name');
+  assertEqual(error, null, 'Expected concrete value containing the word Unknown to pass');
+});
+
+test('no-fill validator allows standalone "unknown"', () => {
+  const error = validateNoFillInputValue('unknown', 'project_name');
+  assertEqual(error, null, 'Expected standalone unknown to pass');
+});
+
+test('no-fill validator allows JSON-serialized null string', () => {
+  const error = validateNoFillInputValue('null', 'project_name');
+  assertEqual(error, null, 'Expected JSON-serialized null string to pass');
+});
+
 test('subroutine handoff still enforces base schema fields', () => {
   const handoff = makeSubroutineHandoff(subroutineRequiredInputs, {}, {
     user_confirmation: { proceed: false }
@@ -482,6 +620,29 @@ test('structure A subroutine with all inputs removed fails for each input', () =
   for (const input of subroutineRequiredInputs) {
     assertContains(result.errors, input.key, `Should report missing input: ${input.key}`);
   }
+});
+
+test('dev-build-astro handoff without subroutine remains valid', () => {
+  const handoff = {
+    $schema: 'handoff-v1',
+    skill: 'dev-build-astro',
+    mode: 'direct',
+    inputs: {
+      output_path: '.',
+      project_name: 'test-project',
+      business_data_path: '.spec/shared/business/'
+    },
+    outputs: {
+      deliverable_dir: '.spec/development/deliverables/test-subroutine-contracts/',
+      log_path: '.spec/development/logs/dev-build-astro/test.md'
+    },
+    verified_inputs: ['output_path'],
+    user_confirmation: { proceed: true }
+  };
+
+  const result = validateHandoffSchema(handoff, 'dev-build-astro');
+  assertNotContains(result.errors, 'subroutine required', 'No-subroutine dev-build-astro handoff should stay allowed');
+  assertEqual(result.valid, true, `Expected dev-build-astro handoff to validate. Errors: ${JSON.stringify(result.errors)}`);
 });
 
 cleanupTestDir();

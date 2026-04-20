@@ -45,8 +45,10 @@ kit:
 libraries:
   required:
     - path: libraries/semantic-description-guide.md
+      default_load: true
       purpose: skill description writing guide
     - path: libraries/skill-quickref.md
+      default_load: true
       purpose: Quick reference for skill creation patterns
 ---
 
@@ -112,8 +114,11 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 
 `/.claude/skills/[prefix]-[name]/SKILL.md`
 
-### Execution Log Location
+### Execution Log Path Example
 
+Write exactly to `handoff.outputs.log_path`.
+
+Example only, not authoritative:
 `/.spec/meta/logs/create-skill/[YYYY-MM-DD]-[skill-name].md`
 
 ### Folder Structure
@@ -194,6 +199,14 @@ libraries:
 **Shared Output Opt-In:** Most skills should omit `output_scope`; omitted means project-local output that is not shared-promoted. Add `output_scope: shared` only when this skill's runtime outputs are reusable cross-workspace deliverables, such as design tokens, brand identity, shared configuration, or reusable identity assets. This field controls the generated skill's future runtime outputs, not the generated `SKILL.md` file.
 
 Skill descriptions are the discoverability surface. Write them clearly enough that humans can choose the right skill without a separate discovery corpus.
+
+## Subroutine Execution Contract
+
+See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
+
+This skill runs Step 0 and any Step 0.x startup/context-loading steps before targeted dispatch. When `subroutine` is present, dispatch only the requested subroutine after startup and skip unrelated post-dispatch sequencing.
+
+If no `subroutine` is provided, `HALT: INVALID_HANDOFF: subroutine required`.
 
 ## Process
 
@@ -377,6 +390,7 @@ kit:
 libraries:
   required:
     - path: libraries/[name].md
+      default_load: true
       default_load: true  # Set to true for crucial methodology
 unit_execution:
   spec_path_pattern: "/.spec/[workspace]/context/[project]/unit-specs/"
@@ -483,7 +497,7 @@ This keeps skill->QA rule sync self-contained with no orchestrator changes neede
 
 ### Final Step: Write Execution Log
 
-Write log to: `handoff.outputs.log_path`
+Write log exactly to: `handoff.outputs.log_path`
 
 Use template from `/.claude/workflow/templates/skill-log-template.md`
 
@@ -515,7 +529,7 @@ Before completing, verify:
 ### Execution Log
 - [ ] Log exists at `/.spec/meta/logs/create-skill/`
 - [ ] Log includes Summary, Deliverables, Decisions, Handoff Notes
-- [ ] Task output includes `Log: [path]` for orchestrator
+- [ ] Task output includes `Log: [handoff.outputs.log_path]` for orchestrator
 
 ### Skill Creation Validation
 - [ ] Target folder created at `/.claude/skills/[prefix]-[name]/`
@@ -590,4 +604,3 @@ The orchestrator needs:
 - Output type (artifact or log)
 - Any decisions made during creation
 - Whether parent agent needs updating to reference this skill
-

@@ -108,7 +108,7 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 
 ### Step 0.5: Semantic Discovery (when path-based inputs present)
 
-If the handoff includes path-based inputs (`business_data_path`, `media_path`, or similar) â€” *required so downstream steps operate on real business assets instead of placeholders*:
+If the handoff includes path-based inputs (`business_data_path`, `media_path`, or similar) -- *required so downstream steps operate on real business assets instead of placeholders*:
 
 1. For `business_data_path`: discover relevant business data per [business-data-discovery.md](../_shared/business-data-discovery.md).
    **Data categories for this skill:** [list categories relevant to this skill's domain]
@@ -154,8 +154,8 @@ Write to a path under `handoff.outputs.deliverable_path` or `handoff.outputs.del
 
 ```
 [output_path]/
-â”œâ”€â”€ [primary-deliverable].md
-â””â”€â”€ [secondary-deliverable].md (if applicable)
+|-- [primary-deliverable].md
+\-- [secondary-deliverable].md (if applicable)
 ```
 
 ### Format

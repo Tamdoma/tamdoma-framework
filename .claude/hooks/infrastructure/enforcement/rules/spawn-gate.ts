@@ -100,7 +100,7 @@ const rule = {
         : 'Type PROCEED to continue';
 
       pushBlock(result, 'spawn-confirmation-required',
-        `Spawn blocked: Show input checklist, then wait for user to ${instruction}.`,
+        `Spawn blocked: present the input checklist, then wait for explicit user authority. ${instruction}.`,
         { skill, gateId: newGate.id, alias: newGateAlias });
       return result;
     }

@@ -22,7 +22,7 @@ parallelizable: true
 parallel_max: 5
 parallel_reason: "Content shape extraction (prep round) is parallelizable; build and finalize are sequential"
 unit_execution:
-  # No per-unit spec files â€” batch assignments and manifest live in output_path
+  # No per-unit spec files -- batch assignments and manifest live in output_path
   spec_path_pattern: "[output_path]/"
   manifest_path_pattern: "[output_path]/manifest.yaml"
   batch_assignments_pattern: "[output_path]/_batch-assignments.yaml"
@@ -67,7 +67,7 @@ inputs:
       description: "Path to logo/images"
     - key: media_path
       type: path
-      description: "Path to user-provided photos directory (hero images, team portraits, location shots). When present, mapped sections use their image variant with real photos. Component library HTML uses repo-relative `src` paths (e.g., `/.spec/shared/business/media/photos/...`). These paths require HTTP serving from the project root for browser preview â€” the orchestrator offers a preview server at the checkpoint."
+      description: "Path to user-provided photos directory (hero images, team portraits, location shots). When present, mapped sections use their image variant with real photos. Component library HTML uses repo-relative `src` paths (e.g., `/.spec/shared/business/media/photos/...`). These paths require HTTP serving from the project root for browser preview -- the orchestrator offers a preview server at the checkpoint."
     - key: ia_path
       type: path
       description: "Path to IA deliverable. When present and IA specifies dropdown/mega-menu navigation, component library must include navigation components capable of rendering the specified hierarchy."
@@ -116,7 +116,7 @@ Then implement working component definitions (HTML/CSS with Tailwind) that are:
 
 ## Terminology
 
-This skill produces **design components** â€” HTML/CSS reference definitions in `_component-library.html` that show what each component looks like. These are distinct from **Astro components** â€” `.astro` files with props, slots, and framework logic produced by `dev-build-astro`. The design component library is the authoritative visual reference; the Astro components are the implementation.
+This skill produces **design components** -- HTML/CSS reference definitions in `_component-library.html` that show what each component looks like. These are distinct from **Astro components** -- `.astro` files with props, slots, and framework logic produced by `dev-build-astro`. The design component library is the authoritative visual reference; the Astro components are the implementation.
 
 ## Tailwind-Only Rule (CRITICAL)
 
@@ -138,13 +138,13 @@ All visual properties MUST be expressed as Tailwind utility classes in HTML `cla
 - Transitions and transforms (transition, hover transforms)
 - Responsive variants (use `md:` prefix)
 
-**Global stylesheet cascade rule (Tailwind v4):** When generating a global stylesheet (`app.css`), all custom global styles must be inside `@layer base/components/utilities`. Unlayered author styles silently defeat Tailwind utilities. See `dev-build-astro/libraries/tailwind-integration.md` Â§ CSS Cascade Layer Discipline.
+**Global stylesheet cascade rule (Tailwind v4):** When generating a global stylesheet (`app.css`), all custom global styles must be inside `@layer base/components/utilities`. Unlayered author styles silently defeat Tailwind utilities. See `dev-build-astro/libraries/tailwind-integration.md` Section CSS Cascade Layer Discipline.
 
 **Arbitrary values:** Use `text-[1.375rem]`, `max-w-[780px]`, `p-[2.5rem]` when no standard utility matches.
 **Opacity shortcuts:** Use `text-white/80` for `rgba(255,255,255,0.8)`.
-**Design token references:** Use token names from `@theme` â€” e.g., `bg-wine`, `text-gold`, `font-heading`.
+**Design token references:** Use token names from `@theme` -- e.g., `bg-wine`, `text-gold`, `font-heading`.
 
-**Required Tailwind Plugins:** Always load the pinned Tailwind v3 preview script tag `https://cdn.tailwindcss.com/3.4.17?plugins=typography` (preview/prototyping only â€” production uses pinned local dependencies). The Content Specimen section is always present and requires `prose` styling. All `contentArea.proseClasses` specifications also depend on this plugin.
+**Required Tailwind Plugins:** Always load the pinned Tailwind v3 preview script tag `https://cdn.tailwindcss.com/3.4.17?plugins=typography` (preview/prototyping only -- production uses pinned local dependencies). The Content Specimen section is always present and requires `prose` styling. All `contentArea.proseClasses` specifications also depend on this plugin.
 
 ## Frontend Aesthetics Guidelines
 
@@ -159,7 +159,7 @@ NEVER use generic AI-generated aesthetics like overused font families (Inter, Ro
 
 Interpret creatively and make unexpected choices that feel genuinely designed for the context. No design should be the same. Vary between light and dark themes, different fonts, different aesthetics. NEVER converge on common choices (Space Grotesk, for example) across generations.
 
-**Section Padding Ownership**: The `<section>` element owns all edge spacing (top, bottom, left, right) via `py-*`/`px-*` utilities. Child components inside a section contribute zero external padding â€” they handle only internal content spacing. Section padding is part of the component's canonical definition in the library and must be included on the `<section>` wrapper in deliverables. If a component IS a section itself (e.g., full-bleed hero), it owns its own padding; components inside a section defer to the parent.
+**Section Padding Ownership**: The `<section>` element owns all edge spacing (top, bottom, left, right) via `py-*`/`px-*` utilities. Child components inside a section contribute zero external padding -- they handle only internal content spacing. Section padding is part of the component's canonical definition in the library and must be included on the `<section>` wrapper in deliverables. If a component IS a section itself (e.g., full-bleed hero), it owns its own padding; components inside a section defer to the parent.
 
 **IMPORTANT**: Match implementation complexity to the aesthetic vision. Maximalist designs need elaborate code with extensive animations and effects. Minimalist or refined designs need restraint, precision, and careful attention to spacing, typography, and subtle details. Elegance comes from executing the vision well.
 
@@ -170,7 +170,7 @@ Remember: Claude is capable of extraordinary creative work. Don't hold back, sho
 | Subroutine | Description |
 |------------|-------------|
 | `prep/compute-batch-assignments` | Partition pages into batches, write `_batch-assignments.yaml` and initial manifest |
-| `prep/content-shape-extraction` | Content shape extraction logic (internal â€” invoked inline by batch subroutine) |
+| `prep/content-shape-extraction` | Content shape extraction logic (internal -- invoked inline by batch subroutine) |
 | `batch/shape-extraction-batch` | Process a batch of pages for content-shape-extraction (parallel via batch protocol) |
 | `analysis/section-extraction` | Parse variant HTML to extract section inventory |
 | `analysis/shape-merge` | Deduplicate shapes across pages into unified section inventory |
@@ -178,12 +178,12 @@ Remember: Claude is capable of extraordinary creative work. Don't hold back, sho
 | `build/component-construction` | Build component library HTML and component map |
 | `validation/visual-validation` | Browser-based visual validation of component library |
 
-**Execution pattern:** Prep â†’ Build â†’ Finalize
-- **Round 1 (prep + parallel):** `prep/compute-batch-assignments` â†’ `batch/shape-extraction-batch` (parallel â€” one agent per batch via batch protocol)
-- **Round 2 (sequential):** `analysis/section-extraction` â†’ `analysis/shape-merge` â†’ `analysis/gap-analysis` â†’ `build/component-construction`
+**Execution pattern:** Prep -> Build -> Finalize
+- **Round 1 (prep + parallel):** `prep/compute-batch-assignments` -> `batch/shape-extraction-batch` (parallel -- one agent per batch via batch protocol)
+- **Round 2 (sequential):** `analysis/section-extraction` -> `analysis/shape-merge` -> `analysis/gap-analysis` -> `build/component-construction`
 - **Round 3 (sequential):** `validation/visual-validation`
 
-> **BLOCKING PREREQUISITE:** Before dispatching, execute Step 0, 0.5, and 0.7 in ## Process. Skipping causes silent data loss â€” handoff inputs won't load and image variants will use placeholders instead of real project photos.
+> **BLOCKING PREREQUISITE:** Before dispatching, execute Step 0, 0.5, and 0.7 in ## Process. Skipping causes silent data loss -- handoff inputs won't load and image variants will use placeholders instead of real project photos.
 
 **Subroutine Dispatcher:**
 When invoked with `subroutine: [partition]/[name]`, load and execute:
@@ -233,6 +233,14 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 - Check if paths exist (orchestrator verified)
 - Ask user for preferences (orchestrator already gathered)
 
+## Subroutine Execution Contract
+
+See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
+
+This skill runs Step 0 and any Step 0.x startup/context-loading steps before targeted dispatch. When `subroutine` is present, dispatch only the requested subroutine after startup and skip unrelated post-dispatch sequencing.
+
+If no `subroutine` is provided, `HALT: INVALID_HANDOFF: subroutine required`.
+
 ## Process
 
 ### Step 0: Load Handoff (BLOCKING)
@@ -249,7 +257,7 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
    - `handoff.outputs.deliverable_dir` (batch/multi-file output with `work.items`)
 6. If handoff is invalid or missing required fields: `HALT: INVALID_HANDOFF`
 
-### Step 0.5: Business Data Discovery â€” *Required so components use real brand assets and photos instead of placeholders*
+### Step 0.5: Business Data Discovery -- *Required so components use real brand assets and photos instead of placeholders*
 
 If `business_data_path` is present in handoff inputs, discover relevant business data per [business-data-discovery.md](../_shared/business-data-discovery.md).
 
@@ -257,7 +265,7 @@ If `business_data_path` is present in handoff inputs, discover relevant business
 
 Skip any categories already provided via explicit handoff inputs.
 
-### Step 0.7: Load Photo Inventory â€” *Required so image-variant components use real project photos instead of placeholders*
+### Step 0.7: Load Photo Inventory -- *Required so image-variant components use real project photos instead of placeholders*
 
 When `media_path` is provided (non-null), build a photo inventory:
 1. Glob `media_path` for image files (`*.jpg`, `*.jpeg`, `*.png`, `*.webp`, `*.avif`)
@@ -266,7 +274,7 @@ When `media_path` is provided (non-null), build a photo inventory:
    Run a scoped keyword query like `"<section-topic> photos"` against `media_path`
 4. Map photos to component sections. Sections with mapped photos will use their image variant (`comp-section-{root}-image` or `comp-{root}-image`); unmapped sections use their base variant design.
 
-**Image path format:** All `<img>` `src` attributes must use repo-relative paths starting from the project root (e.g., `/.spec/shared/business/media/photos/team/photo.jpg`), not absolute filesystem paths. These repo-relative paths resolve correctly when served over HTTP from the project root. They will 404 under `file:///` â€” this is expected and handled by the orchestrator's checkpoint preview server.
+**Image path format:** All `<img>` `src` attributes must use repo-relative paths starting from the project root (e.g., `/.spec/shared/business/media/photos/team/photo.jpg`), not absolute filesystem paths. These repo-relative paths resolve correctly when served over HTTP from the project root. They will 404 under `file:///` -- this is expected and handled by the orchestrator's checkpoint preview server.
 
 When `media_path` is null or missing, skip this step entirely.
 
@@ -308,33 +316,33 @@ Read `tokens.yaml` from `design_system_path` and load:
 
 Build a complete section inventory from **two** sources: the chosen variant and the written content.
 
-**Step 4a â€” Variant-Extracted Sections:**
+**Step 4a -- Variant-Extracted Sections:**
 Parse the variant HTML to extract every reusable section:
 - Identify all top-level sections with `data-section` attributes
 - Map section names to their functional types (hero, content, cards, cta, footer, etc.)
 - Each entry gets `source: variant`
 - For each section, also capture composition metadata: background class from parent/adjacent elements, decorative elements (SVGs, overlays) adjacent to the section, and wrapper pattern if any (grid, carousel, etc.)
 
-**Step 4b â€” Content Shape Extraction (parallel via batch protocol):**
+**Step 4b -- Content Shape Extraction (parallel via batch protocol):**
 Execute `prep/compute-batch-assignments` to partition pages into batches, then spawn `batch/shape-extraction-batch` agents (one per batch) to process pages in parallel. Each batch agent executes `prep/content-shape-extraction` logic inline for its assigned pages:
 - Read each written page markdown
-- Identify content shapes by semantic purpose â€” both structural patterns (heading-plus-prose, FAQ, numbered-steps) AND domain-specific content types (pricing-table, credentials-list, team-profile-grid, treatment-options)
+- Identify content shapes by semantic purpose -- both structural patterns (heading-plus-prose, FAQ, numbered-steps) AND domain-specific content types (pricing-table, credentials-list, team-profile-grid, treatment-options)
 - Name shapes by what the content IS, not just its layout structure (e.g., `pricing-table` not `comparison-table` when the content is pricing)
 - Produce per-page shape manifests with one representative sample per shape
 
-> **Note:** `prep/content-shape-extraction` is internal logic executed inline by batch agents â€” it must NOT be spawned directly as an orchestrator entry point. The enforced flow is: `prep/compute-batch-assignments` â†’ `batch/shape-extraction-batch` (parallel).
+> **Note:** `prep/content-shape-extraction` is internal logic executed inline by batch agents -- it must NOT be spawned directly as an orchestrator entry point. The enforced flow is: `prep/compute-batch-assignments` -> `batch/shape-extraction-batch` (parallel).
 
-**Step 4c â€” Shape Merge:**
+**Step 4c -- Shape Merge:**
 Execute `analysis/shape-merge` subroutine:
-- Deduplicate shapes across all pages (FAQ appearing on 9 pages â†’ 1 entry)
+- Deduplicate shapes across all pages (FAQ appearing on 9 pages -> 1 entry)
 - Select best sample per shape, count frequency
 - Output: `_section-inventory.yaml`
 
-**Step 4d â€” Merge and Deduplicate:**
+**Step 4d -- Merge and Deduplicate:**
 - Combine variant-extracted sections and content-originated shapes into one inventory
 - Match content shapes against variant sections by semantic type name
 - Content shapes with no variant match become `content_only_sections` with `source: content`
-- Deduplicate sections that appear on multiple pages (shared components: header, footer, CTA banner â€” build once)
+- Deduplicate sections that appear on multiple pages (shared components: header, footer, CTA banner -- build once)
 - Preserve `source` field on every entry to track origin through the pipeline
 
 ### Step 4e: IA Navigation Component Requirements
@@ -344,10 +352,10 @@ Execute `analysis/shape-merge` subroutine:
 **Precedence rule:** Read `composition_maps_path/_navigation-spec.json` first. If absent, fall back to `ia_path/navigation.md`. If neither exists, skip this step.
 
 1. Parse the navigation specification for hierarchy annotations:
-   - Items with `type: "dropdown"` â€” require a standalone dropdown component (`comp-dropdown-*` or equivalent)
-   - Items with `type: "mega-menu"` â€” require a standalone mega-menu component (`comp-mega-menu-*` or equivalent)
-   - Non-clickable group headers â€” parent items that serve only as category labels
-   - CTA buttons in navigation â€” styled differently from standard nav links
+   - Items with `type: "dropdown"` -- require a standalone dropdown component (`comp-dropdown-*` or equivalent)
+   - Items with `type: "mega-menu"` -- require a standalone mega-menu component (`comp-mega-menu-*` or equivalent)
+   - Non-clickable group headers -- parent items that serve only as category labels
+   - CTA buttons in navigation -- styled differently from standard nav links
 
 2. For each annotated navigation pattern, verify the section inventory includes a matching navigation component:
    - If present: ensure the component's `notes` document support for the required hierarchy depth
@@ -366,23 +374,23 @@ Cross-reference section inventory against all pages in `pages` array:
 - Identify which sections are needed for each page type
 - Determine shared components (header, footer, CTA) vs page-specific
 - Categorize each component using the 10-category taxonomy
-- Prioritize: shared components first â†’ structural â†’ content â†’ atoms
+- Prioritize: shared components first -> structural -> content -> atoms
 - Preserve `source` field from extraction: variant-extracted sections get `source: variant`, content-originated sections get `source: content`
-- Content-originated sections use status `needs-creation` with `source: content` â€” these have no variant HTML to extract from, so the content shape provides structural intent and the variant provides aesthetic language
+- Content-originated sections use status `needs-creation` with `source: content` -- these have no variant HTML to extract from, so the content shape provides structural intent and the variant provides aesthetic language
 
 ### Step 5.5: Classify Image Eligibility
 
 For each component identified in the gap analysis, determine `imageEligible` status:
-- **Eligible** (`imageEligible: true`): `heroes-banners`, `cards` (service/team), `content-blocks` (about/story sections), `layout` (split layouts) â€” sections where a photo meaningfully changes the layout
+- **Eligible** (`imageEligible: true`): `heroes-banners`, `cards` (service/team), `content-blocks` (about/story sections), `layout` (split layouts) -- sections where a photo meaningfully changes the layout
 - **Not eligible** (`imageEligible: false`): `atoms`, `navigation`, `form-elements`, `feedback`, `data-display`, `overlays`
 
 For image-eligible sections, build **two component versions** in Step 6. Each variant must be an independently designed composition with its own layout strategy:
 
-- `comp-section-{root}` or `comp-{root}` **(base variant)** â€” A self-contained design that looks intentionally complete without any imagery. Fill the visual weight an image would provide using alternative design techniques: enlarged typography, decorative brand elements, color-blocked regions, stat callouts, pull quotes, asymmetric text layouts, textured/patterned backgrounds. The base variant must NOT contain image-shaped wells, gradient rectangles standing in for photos, or any element that looks like "a photo should go here." These examples are illustrative â€” choose whatever techniques serve the design, but the result must look like a finished composition, not a degraded image layout.
+- `comp-section-{root}` or `comp-{root}` **(base variant)** -- A self-contained design that looks intentionally complete without any imagery. Fill the visual weight an image would provide using alternative design techniques: enlarged typography, decorative brand elements, color-blocked regions, stat callouts, pull quotes, asymmetric text layouts, textured/patterned backgrounds. The base variant must NOT contain image-shaped wells, gradient rectangles standing in for photos, or any element that looks like "a photo should go here." These examples are illustrative -- choose whatever techniques serve the design, but the result must look like a finished composition, not a degraded image layout.
 
-- `comp-section-{root}-image` or `comp-{root}-image` **(image variant)** â€” A layout where the photograph is structurally integral to the composition: split compositions, full-bleed backgrounds, overlapping text-on-image, grid arrangements where the image occupies a primary cell. Removing the image would break the layout. The image version uses a random placeholder photo during construction to demonstrate the intended layout.
+- `comp-section-{root}-image` or `comp-{root}-image` **(image variant)** -- A layout where the photograph is structurally integral to the composition: split compositions, full-bleed backgrounds, overlapping text-on-image, grid arrangements where the image occupies a primary cell. Removing the image would break the layout. The image version uses a random placeholder photo during construction to demonstrate the intended layout.
 
-**Independence Test:** Both variants share design tokens, typography, and colors â€” but they must have structurally different HTML. Different grid/flex arrangement, different element count or composition, different visual weight distribution. If the base and image variants share the same grid/flex structure with only the image source changed, this is a **VIOLATION**.
+**Independence Test:** Both variants share design tokens, typography, and colors -- but they must have structurally different HTML. Different grid/flex arrangement, different element count or composition, different visual weight distribution. If the base and image variants share the same grid/flex structure with only the image source changed, this is a **VIOLATION**.
 
 Non-eligible sections produce one version, unchanged from current behavior.
 
@@ -392,18 +400,18 @@ For each component identified in the gap analysis:
 
 1. **Create wrapper:** `<div id="comp-section-{root}" class="comp-wrapper">` (or `comp-block-{root}` for blocks, `comp-{root}` for standalone)
 2. **Apply taxonomy category** as section grouping
-3. **Build semantic HTML** preserving the variant's aesthetic â€” **Section padding exception:** edge rhythm utilities (`py-*`, `pt-*`, `pb-*`, `px-*`, `pl-*`, `pr-*`) must live on the `<section>` wrapper, not on child content elements. Preserve all other markup verbatim.
+3. **Build semantic HTML** preserving the variant's aesthetic -- **Section padding exception:** edge rhythm utilities (`py-*`, `pt-*`, `pb-*`, `px-*`, `pl-*`, `pr-*`) must live on the `<section>` wrapper, not on child content elements. Preserve all other markup verbatim.
 4. **Apply Tailwind classes** using design system tokens
 5. **Add interaction states** (hover, focus, transitions)
 6. **Use real content** from `content` object (never lorem ipsum)
-7. **Subsection variant rule:** When creating OverflowContent or any subsection component, its `variant` (background) must differ from the parent section's background. Use a transitional color one step away on the palette (e.g., warm gold parent â†’ beige subsection, beige parent â†’ offwhite subsection). A subsection sharing the same background as its parent produces an undifferentiated blob â€” this is a violation.
-8. **Visual weight strategy (image-eligible base variants):** Before writing the base variant HTML for any image-eligible component, decide which visual weight strategy fills the space an image would occupy. Document the chosen strategy in `_component-notes.md` (e.g., "comp-hero base: enlarged headline typography + color-blocked CTA region"). This decision must happen BEFORE construction â€” do not build the image variant first and then strip the image.
-9. **Content area specification (section-level components):** For components whose canonical HTML contains a prose content region â€” body paragraphs, long-form descriptions, or any area where the dev skill will render writer-provided markdown â€” determine:
+7. **Subsection variant rule:** When creating OverflowContent or any subsection component, its `variant` (background) must differ from the parent section's background. Use a transitional color one step away on the palette (e.g., warm gold parent -> beige subsection, beige parent -> offwhite subsection). A subsection sharing the same background as its parent produces an undifferentiated blob -- this is a violation.
+8. **Visual weight strategy (image-eligible base variants):** Before writing the base variant HTML for any image-eligible component, decide which visual weight strategy fills the space an image would occupy. Document the chosen strategy in `_component-notes.md` (e.g., "comp-hero base: enlarged headline typography + color-blocked CTA region"). This decision must happen BEFORE construction -- do not build the image variant first and then strip the image.
+9. **Content area specification (section-level components):** For components whose canonical HTML contains a prose content region -- body paragraphs, long-form descriptions, or any area where the dev skill will render writer-provided markdown -- determine:
    - **proseClasses**: Tailwind prose classes for rendering markdown
    - **maxParagraphs**: Paragraph count threshold before overflow activates (e.g., 4 for service descriptions, 6 for about pages). Omit for components with no overflow concern.
-   - **overflow**: Subsection treatment classes (wrapper background, container width, content typography) â€” required when `maxParagraphs` is set
+   - **overflow**: Subsection treatment classes (wrapper background, container width, content typography) -- required when `maxParagraphs` is set
    - **overflowStrategies**: Ordered list of overflow strategies. Values: `"subsection"` (new visual block), `"accordion"` (collapsible regions), `"readmore"` (truncate + toggle). First entry is default. Omit to default to `["subsection"]`.
-     Content-shape analysis: examine the component's expected content to determine which strategies are appropriate. Components receiving structured data (FAQ items, feature grids, category lists â€” anything with repeated title+description units) should include `"accordion"` in `overflowStrategies`. Components receiving long-form prose should use `"subsection"` (default). Components with compact overflow may use `"readmore"`. Order strategies by preference â€” first entry is the default the dev skill will use when no composition override is specified.
+     Content-shape analysis: examine the component's expected content to determine which strategies are appropriate. Components receiving structured data (FAQ items, feature grids, category lists -- anything with repeated title+description units) should include `"accordion"` in `overflowStrategies`. Components receiving long-form prose should use `"subsection"` (default). Components with compact overflow may use `"readmore"`. Order strategies by preference -- first entry is the default the dev skill will use when no composition override is specified.
    Record as fields in the `contentArea` object for the component map (see Step 7). Same judgment pattern as `imageEligible`: atoms, navigation, form-elements, and purely structural components do not need this.
 
 ### Step 7: Build Component Map
@@ -449,9 +457,9 @@ Generate `_component-map.json` with:
 }
 ```
 
-The `source` field tracks component origin: `"variant"` for components extracted from the chosen variant HTML, `"content"` for components created from content shape analysis, `"ia"` for components required by IA navigation specification (dropdown/mega-menu hierarchy). The `imageVariant`, `imageVariantOf`, `requiresImage`, `imageTreatment`, and `contentArea` fields are optional. Only image-eligible sections include the image fields. Only section-level components that render writer markdown include `contentArea` â€” see contracts.md for the full schema. The `overflow` sub-object within `contentArea` is also optional; include it when the component's content may overflow into a subsection. Non-eligible sections use the standard entry format without these fields.
+The `source` field tracks component origin: `"variant"` for components extracted from the chosen variant HTML, `"content"` for components created from content shape analysis, `"ia"` for components required by IA navigation specification (dropdown/mega-menu hierarchy). The `imageVariant`, `imageVariantOf`, `requiresImage`, `imageTreatment`, and `contentArea` fields are optional. Only image-eligible sections include the image fields. Only section-level components that render writer markdown include `contentArea` -- see contracts.md for the full schema. The `overflow` sub-object within `contentArea` is also optional; include it when the component's content may overflow into a subsection. Non-eligible sections use the standard entry format without these fields.
 
-### Step 7b: Build Page Composition Specs (Legacy â€” Superseded by `design-create-compositions`)
+### Step 7b: Build Page Composition Specs (Legacy -- Superseded by `design-create-compositions`)
 
 > **Note:** For website blueprint flows, the authoritative source for page composition is the separate composition map JSON files produced by `design-create-compositions` (referenced via `composition_maps_path`). The `pageComposition` key below is retained for backward compatibility and standalone/direct-mode workflows where the full composition skill is not run.
 
@@ -475,16 +483,16 @@ Generate the `pageComposition` key as a sibling of `components` in `_component-m
 ```
 
 **Composition generation rules:**
-- **Homepage composition:** Extract directly from the variant HTML section order â€” each `data-section` element becomes a `sections` entry, preserving the exact sequence from the variant. Background and decoration metadata come from the composition metadata captured in Step 4a.
-- **Non-homepage compositions:** Derive from content shape analysis combined with the variant's aesthetic rhythm. Use the alternating background pattern from the variant (e.g., white â†’ beige â†’ white) and decoration density from the variant vocabulary. Section order follows the content structure.
+- **Homepage composition:** Extract directly from the variant HTML section order -- each `data-section` element becomes a `sections` entry, preserving the exact sequence from the variant. Background and decoration metadata come from the composition metadata captured in Step 4a.
+- **Non-homepage compositions:** Derive from content shape analysis combined with the variant's aesthetic rhythm. Use the alternating background pattern from the variant (e.g., white -> beige -> white) and decoration density from the variant vocabulary. Section order follows the content structure.
 - **One entry per IA template type:** Every template type defined in the IA gets exactly one `pageComposition` entry.
 - **`pages` array:** Lists all page slugs that use each template composition (e.g., `"service"` template may list `["plumbing", "electrical", "hvac"]`).
 
 ### Step 8: Add Content Specimen
 
 Include Content Specimen section demonstrating all HTML elements that `md()` can produce:
-- **Tier 1 (visible):** Real content preview â€” h3 heading + body paragraphs with bold and links
-- **Tier 2 (collapsed `<details>`):** Complete element reference â€” h4, ul, ol, blockquote, table, hr, a, strong
+- **Tier 1 (visible):** Real content preview -- h3 heading + body paragraphs with bold and links
+- **Tier 2 (collapsed `<details>`):** Complete element reference -- h4, ul, ol, blockquote, table, hr, a, strong
 - Covers all elements needed for downstream `contentAreaClasses` validation
 
 ### Step 9: Validate Output (BLOCKING)
@@ -492,17 +500,17 @@ Include Content Specimen section demonstrating all HTML elements that `md()` can
 Run through validation checklist before completing.
 
 **Tailwind Utility Gate (BLOCKING):**
-Scan the generated `_component-library.html` for Tailwind utility class usage. Components must use Tailwind utility classes for styling â€” not scoped CSS.
+Scan the generated `_component-library.html` for Tailwind utility class usage. Components must use Tailwind utility classes for styling -- not scoped CSS.
 
 1. Count Tailwind utility patterns in the library HTML (e.g., `class="..."` attributes containing utility-like tokens: `bg-`, `text-`, `p-`, `m-`, `flex`, `grid`, `gap-`, `font-`, `rounded-`, `border-`, `shadow-`, `hover:`, `md:`, `max-w-`, `min-h-`, `w-`, `h-`, `z-`, `transition-`, `duration-`, `opacity-`, `translate-`, `overflow-`).
-2. If utility count is **zero**: `HALT: TAILWIND_GATE_FAILED â€” component library contains no Tailwind utility classes. Components must express visual properties as Tailwind utilities, not scoped CSS.`
+2. If utility count is **zero**: `HALT: TAILWIND_GATE_FAILED -- component library contains no Tailwind utility classes. Components must express visual properties as Tailwind utilities, not scoped CSS.`
 3. If utility count is **low** (< 3 per component on average): WARN and flag for manual review.
 
 This gate prevents non-Tailwind component libraries from passing into the dev-build-astro pipeline where they would create dual-source-of-truth drift.
 
 ### Final Step: Write Execution Log
 
-Write log to: `/.spec/workspaces/[workspace]/logs/design/components/[YYYY-MM-DD]-[project].md`
+Write log exactly to: `handoff.outputs.log_path`
 
 Use template from `/.claude/workflow/templates/skill-log-template.md`
 
@@ -535,17 +543,20 @@ The orchestrator reads the log file for details. Keep the return minimal.
 
 Write to `output_path` provided by orchestrator.
 
-### Execution Log Location
+### Execution Log Path Example
 
+Write exactly to `handoff.outputs.log_path`.
+
+Example only, not authoritative:
 `/.spec/workspaces/[workspace]/logs/design/components/[YYYY-MM-DD]-[project].md`
 
 ### Structure
 
 ```
 [output_path]/
-â”œâ”€â”€ _component-library.html    # Isolated comp-* components (authoritative)
-â”œâ”€â”€ _component-map.json        # comp-* â†’ Astro mapping with status + category
-â””â”€â”€ _component-notes.md        # Component decisions, taxonomy, handoff notes
+|-- _component-library.html    # Isolated comp-* components (authoritative)
+|-- _component-map.json        # comp-* -> Astro mapping with status + category
+\-- _component-notes.md        # Component decisions, taxonomy, handoff notes
 ```
 
 ## Component Taxonomy (Framework Standard)
@@ -561,7 +572,7 @@ Categories are ordered from smallest/simplest to largest/most complex. Every com
 | 3 | Form Elements | `form-elements` | Input-related components (form fields, textareas, selects, checkboxes, search bars) |
 | 4 | Cards | `cards` | Self-contained content units with a visual boundary (team cards, service cards, testimonials, FAQ items) |
 | 5 | Heroes & Banners | `heroes-banners` | Full-width page sections at 1440px+ (heroes, CTA banners, feature banners) |
-| 6 | Navigation | `navigation` | Global wayfinding â€” menus shown as standalone components (nav bar, dropdowns, mega menus, footer) |
+| 6 | Navigation | `navigation` | Global wayfinding -- menus shown as standalone components (nav bar, dropdowns, mega menus, footer) |
 | 7 | Feedback | `feedback` | Status communication components (alerts, modals, spinners, progress bars, empty states) |
 | 8 | Data Display | `data-display` | Structured/tabular data presentation (tables, comparison grids, pricing tables, timelines) |
 | 9 | Layout | `layout` | Structural spatial organization components (section wrappers, grid containers, split layouts) |
@@ -576,12 +587,12 @@ atoms, content-blocks, form-elements, cards, heroes-banners, navigation, feedbac
 
 ### Category Assignment Rules
 
-1. **One category per component** â€” if it could fit two, pick the more specific one
-2. **Cards vs Content Blocks** â€” if it has a visual boundary (border, bg, shadow), it's a Card
-3. **Heroes vs Cards** â€” if it's full-width (1440px+), it's a Hero
-4. **Form Elements vs Content Blocks** â€” if it wraps an input element, it's a Form Element
-5. **Navigation vs Layout** â€” if it contains links/wayfinding, it's Navigation
-6. **Overlays vs Feedback** â€” if it floats above content, it's an Overlay; if inline, it's Feedback
+1. **One category per component** -- if it could fit two, pick the more specific one
+2. **Cards vs Content Blocks** -- if it has a visual boundary (border, bg, shadow), it's a Card
+3. **Heroes vs Cards** -- if it's full-width (1440px+), it's a Hero
+4. **Form Elements vs Content Blocks** -- if it wraps an input element, it's a Form Element
+5. **Navigation vs Layout** -- if it contains links/wayfinding, it's Navigation
+6. **Overlays vs Feedback** -- if it floats above content, it's an Overlay; if inline, it's Feedback
 
 ### HTML File Section Order
 
@@ -608,7 +619,7 @@ Not all projects will have components in every category. Empty categories are om
 
 ## Naming Convention
 
-Components use a prefix that identifies their role in the container + block pattern. The root name is the shape type from content-shape-extraction â€” this root never changes across pipeline stages.
+Components use a prefix that identifies their role in the container + block pattern. The root name is the shape type from content-shape-extraction -- this root never changes across pipeline stages.
 
 | Type | Design ID | Astro File | data-section |
 |---|---|---|---|
@@ -617,7 +628,7 @@ Components use a prefix that identifies their role in the container + block patt
 | Block | `comp-block-{root}` | `Block{PascalRoot}.astro` | `{root}` |
 
 Image variants append `-image` to the design ID:
-`comp-section-{root}-image` â†’ `Section{PascalRoot}Image.astro`
+`comp-section-{root}-image` -> `Section{PascalRoot}Image.astro`
 
 Blocks do NOT have separate `-image` variants. They receive an optional `image` prop from the section container.
 
@@ -654,7 +665,7 @@ Before completing, verify:
 ### Execution Log
 - [ ] Log exists at `/.spec/workspaces/[workspace]/logs/design/components/`
 - [ ] Log includes Summary, Deliverables, Decisions, Handoff Notes
-- [ ] Task output includes `Log: [path]` for orchestrator
+- [ ] Task output includes `Log: [handoff.outputs.log_path]` for orchestrator
 
 ### Input Validation
 - [ ] Chosen variant path verified (file exists)
@@ -669,7 +680,7 @@ Before completing, verify:
 - [ ] `_component-library.html` is the authoritative reference for component internal structure
 - [ ] Content Specimen section included
 - [ ] Specimen uses two-tier `<details>/<summary>` progressive disclosure layout
-- [ ] Components ordered by taxonomy category (Atoms â†’ Overlays â†’ Specimen)
+- [ ] Components ordered by taxonomy category (Atoms -> Overlays -> Specimen)
 
 ### Component Map (`_component-map.json`)
 - [ ] Co-located with `_component-library.html` in output folder
@@ -687,11 +698,11 @@ Before completing, verify:
 - [ ] All `comp-*` references in `pageComposition.sections` exist in `components` map
 - [ ] All page slugs covered by at least one template's `pages` array
 
-### Image Variants â€” Independence Test (when image-eligible sections exist)
+### Image Variants -- Independence Test (when image-eligible sections exist)
 - [ ] Image-eligible sections have both base (`comp-section-{root}` or `comp-{root}`) and image (`comp-section-{root}-image` or `comp-{root}-image`) versions in library
-- [ ] Independence Test (BOTH directions): Base and image variants have structurally different HTML â€” different grid/flex arrangement, different element count or composition, different visual weight distribution. Neither is a copy of the other with a single element swapped.
-- [ ] Base variants look intentionally complete without imagery â€” no empty image wells, no gradient rectangles in image-shaped holes
-- [ ] Image variants have the photograph as structurally integral â€” removing the image would break the layout
+- [ ] Independence Test (BOTH directions): Base and image variants have structurally different HTML -- different grid/flex arrangement, different element count or composition, different visual weight distribution. Neither is a copy of the other with a single element swapped.
+- [ ] Base variants look intentionally complete without imagery -- no empty image wells, no gradient rectangles in image-shaped holes
+- [ ] Image variants have the photograph as structurally integral -- removing the image would break the layout
 - [ ] Image variant entries include `imageTreatment` metadata with `objectFit`, `aspectRatio` at minimum
 - [ ] Base and image variant cross-reference each other via `imageVariant`/`imageVariantOf` fields
 - [ ] Tailwind Utility Gate runs on both versions independently
@@ -721,12 +732,12 @@ Before completing, verify:
 
 ### Content Shape Coverage Gate (BLOCKING)
 - [ ] Every content shape in `_section-inventory.yaml` has a corresponding `comp-*` class in the component library
-- [ ] If any content shape has no matching component: **HALT** with an explicit list of missing components â€” do NOT silently skip content-originated sections
+- [ ] If any content shape has no matching component: **HALT** with an explicit list of missing components -- do NOT silently skip content-originated sections
 - [ ] All content-originated components have `source: content` in `_component-map.json`
 - [ ] All variant-extracted components have `source: variant` in `_component-map.json`
 - [ ] All IA navigation-originated components have `source: ia` in `_component-map.json`
 
-### IA Navigation Coverage Gate (BLOCKING â€” when `_navigation-spec.json` or `ia_path` provided)
+### IA Navigation Coverage Gate (BLOCKING -- when `_navigation-spec.json` or `ia_path` provided)
 - [ ] Every `(dropdown)` annotation in IA navigation has a corresponding `comp-dropdown-*` or `comp-mega-menu-*` in the library
 - [ ] Dropdown/mega-menu components are standalone (not embedded in `comp-header`)
 - [ ] Mobile menu component includes expandable sub-navigation for dropdown items
@@ -752,7 +763,7 @@ Before completing, verify:
 
 The developer (dev-agent) needs:
 - Path to `_component-library.html` (authoritative component definitions)
-- Path to `_component-map.json` (comp-* â†’ Astro mapping)
+- Path to `_component-map.json` (comp-* -> Astro mapping)
 - Design system tokens (for Tailwind config)
 - Component notes with taxonomy rationale
 - Authority rule: when page mockup and component library disagree, the library wins

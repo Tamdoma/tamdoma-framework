@@ -56,7 +56,7 @@ These fields are required in every handoff. A contributor writing their first in
 | `skill` | string | Skill name, for example `arch-create-ia`. |
 | `inputs` | object | Resolved input payload for the skill. Use explicit file paths unless the manifest declares a directory contract. |
 | `outputs` | object | Output paths the skill will write. See Outputs below for `deliverable_path` vs `deliverable_dir`, plus optional ownership resolution. |
-| `user_confirmation` | object | Must include `proceed: true` before invoke. Include `confirmed_at` when the user confirmed directly or when the skip-gate case is valid. |
+| `user_confirmation` | object | Must include `proceed: true` before invoke. This records evidence that the user already supplied PROCEED-family authority; it is not an independent authorization channel. |
 
 ### Contextual Fields
 
@@ -356,6 +356,8 @@ Page-assembly example handoff:
 
 ## User Confirmation
 
+`user_confirmation` records evidence after the user has already supplied PROCEED-family authority.
+
 When orchestrator receives PROCEED from user:
 
 ```json
@@ -365,7 +367,7 @@ When orchestrator receives PROCEED from user:
 }
 ```
 
-PreToolUse hooks check this field. Skill invocations without `proceed: true` are blocked when inputs were missing/unclear.
+PreToolUse hooks check this field as evidence. Spawn authority still comes from the user-facing PROCEED flow, not from the JSON field alone.
 
 ## Example Handoffs
 

@@ -12,7 +12,7 @@ description: |
 
   Apply the 6 LLM-Friendly Principles:
   1. VECTOR DENSITY: Include specific domain examples users would search for (plumber, dentist, not just "businesses")
-  2. SPO INTEGRITY: Clear Subject â†’ Verb â†’ Object in each sentence
+  2. SPO INTEGRITY: Clear Subject -> Verb -> Object in each sentence
   3. PROPOSITION DENSITY: Remove glue words, maximize content words
   4. TOKEN PROXIMITY: Keep related terms within 5-7 words
   5. RUSSIAN DOLL: Object of sentence A = Subject of sentence B
@@ -94,9 +94,9 @@ libraries:
 # parallel_notes: |                  # Optional notes on parallel execution
 #   Explain any conditions or caveats for parallel execution
 #
-# Unit Execution (bounded batching â€” see /.claude/workflow/orchestrator/parallel.md)
+# Unit Execution (bounded batching -- see /.claude/workflow/orchestrator/parallel.md)
 # Enable this block when the skill processes independent units that benefit from parallel execution.
-# IMPORTANT: One control plane only â€” do NOT combine unit_execution with parallel_mode: internal.
+# IMPORTANT: One control plane only -- do NOT combine unit_execution with parallel_mode: internal.
 # See: /.claude/workflow/orchestrator/parallel.md#adding-batch-support-to-an-existing-skill
 #
 # unit_execution:
@@ -136,13 +136,17 @@ Starter templates:
 - `/.claude/skills/_template/subroutines/_example-batch.md` (batch phase)
 
 <!-- FRAMEWORK: Blocking prerequisite prevents agents from skipping startup when dispatching to subroutines. -->
-> **BLOCKING PREREQUISITE:** Before dispatching, execute Step 0 and all Step 0.x steps in ## Process. Skipping causes silent data loss â€” handoff inputs and business assets will not be loaded.
+> **BLOCKING PREREQUISITE:** Before dispatching, execute Step 0 and all Step 0.x steps in ## Process. Skipping causes silent data loss -- handoff inputs and business assets will not be loaded.
 
 **Subroutine Dispatcher:**
 When invoked with `subroutine: [partition]/[name]`, load and execute:
 `subroutines/[partition]/[name].md`
 
 The subroutine inherits all skill inputs plus the `subroutine` parameter.
+
+## Subroutine Execution Contract
+
+See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
 
 ## Scaling
 
@@ -171,7 +175,7 @@ For token-efficient parallel execution, skill must define in `kit/contracts.md`:
 1. **Required unit spec fields** per `unit_type`
 2. **Allowed reads** during unit execution (unit spec, manifest, brand voice, existing artifact)
 3. **Forbidden reads** during unit execution (IA, meta-mapping, wireframes, large shared files)
-4. **Failure mode:** Missing spec data â†’ `status: failed` + reason (do NOT read shared files)
+4. **Failure mode:** Missing spec data -> `status: failed` + reason (do NOT read shared files)
 
 ## Input
 
@@ -211,7 +215,7 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 6. If handoff is invalid or missing required fields: `HALT: INVALID_HANDOFF`
 7. If `handoff.delta` present: apply delta scope (see `/.claude/skills/_shared/common-boilerplate.md#delta-acceptance`)
 
-### Step 0.5: Semantic Discovery (when path-based inputs present) â€” *Required so downstream steps operate on real business assets instead of placeholders*
+### Step 0.5: Semantic Discovery (when path-based inputs present) -- *Required so downstream steps operate on real business assets instead of placeholders*
 
 <!-- DELETE this step if the skill has no path-based inputs (business_data_path, media_path, etc.) -->
 
@@ -227,6 +231,10 @@ Skip any categories already provided via explicit handoff inputs. If no path-bas
 ### Input Validation (BLOCKING)
 
 See: `/.claude/skills/_shared/common-boilerplate.md#input-validation`
+
+### No Fill-In Contract
+
+See: `/.claude/skills/_shared/common-boilerplate.md#no-fill-in-contract`
 
 Required inputs for this skill:
 - [ ] [Input 1]: [value or MISSING]
@@ -255,8 +263,8 @@ OUTPUT the INPUT VALIDATION block before proceeding.
 
 See: `/.claude/skills/_shared/common-boilerplate.md#log-requirements`
 
-Write to path from `handoff.outputs.log_path`
-(Default: `/.spec/[workspace]/logs/[skill-name]/[YYYY-MM-DD]-[task-name].md`)
+Write exactly to `handoff.outputs.log_path`
+Conventional path examples below are example only, not authoritative.
 
 ### Return Format (CC2.x Uniform)
 
@@ -285,7 +293,11 @@ Estimate output before writing. If >30K tokens, use batched delivery.
 
 `/.spec/[workspace]/deliverables/[skill-name]/[filename].md`
 
-### Execution Log Location (ALL skills)
+### Execution Log Path Example (ALL skills, example only)
+
+Write exactly to `handoff.outputs.log_path`.
+
+If you need a folder-shape example, a typical log path looks like:
 
 `/.spec/[workspace]/logs/[skill-name]/[YYYY-MM-DD]-[task-name].md`
 

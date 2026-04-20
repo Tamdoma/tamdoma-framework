@@ -20,6 +20,7 @@ kit:
 libraries:
   required:
     - path: libraries/joanna-wiebe-methodology.md
+      default_load: true
       purpose: Complete Copyhackers conversion copywriting methodology
 # Input Manifest
 inputs:
@@ -94,6 +95,12 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 | `cta_goal` | string | Yes | Primary action (call, form submit, purchase) |
 
 ---
+
+## Subroutine Execution Contract
+
+See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
+
+This skill runs Step 0 and any Step 0.x startup/context-loading steps before targeted dispatch. When `subroutine` is present, dispatch only the requested subroutine after startup and skip unrelated post-dispatch sequencing.
 
 ## Process
 
@@ -220,7 +227,10 @@ Document form fields for GHL integration:
 
 ### Step 9: Write Execution Log
 
-Output to: `/.spec/workspaces/[workspace]/logs/writing/landing-page-copy/[YYYY-MM-DD]-[project].md`
+Write exactly to: `handoff.outputs.log_path`
+
+Example only, not authoritative:
+`/.spec/workspaces/[workspace]/logs/writing/landing-page-copy/[YYYY-MM-DD]-[project].md`
 
 ### Return Format (CC2.x Uniform)
 

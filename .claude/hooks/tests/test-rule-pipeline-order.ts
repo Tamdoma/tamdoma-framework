@@ -1,0 +1,204 @@
+#!/usr/bin/env bun
+
+import * as fs from 'fs';
+import * as path from 'path';
+
+const { getApplicableRules, runEnforcement } = require('../infrastructure/enforcement/engine');
+const { setSpawnOverride, clearSpawnOverride } = require('../infrastructure/hook-state');
+
+let passed = 0;
+let failed = 0;
+
+function test(name: string, fn: () => Promise<void> | void): Promise<void> | void {
+  try {
+    const result = fn();
+    if (result && typeof (result as Promise<void>).then === 'function') {
+      return (result as Promise<void>)
+        .then(() => {
+          passed++;
+          console.log(`  [PASS] ${name}`);
+        })
+        .catch((e) => {
+          failed++;
+          console.log(`  [FAIL] ${name}`);
+          console.log(`    ${(e as Error).message}`);
+        });
+    }
+
+    passed++;
+    console.log(`  [PASS] ${name}`);
+  } catch (e) {
+    failed++;
+    console.log(`  [FAIL] ${name}`);
+    console.log(`    ${(e as Error).message}`);
+  }
+}
+
+function assertEqual(actual: unknown, expected: unknown, msg: string): void {
+  if (actual !== expected) {
+    throw new Error(`${msg}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+  }
+}
+
+function assertOrderedSubset(haystack: string[], expected: string[], msg: string): void {
+  let cursor = -1;
+  for (const item of expected) {
+    const nextIndex = haystack.indexOf(item, cursor + 1);
+    if (nextIndex < 0) {
+      throw new Error(`${msg}: missing ${item} in ${JSON.stringify(haystack)}`);
+    }
+    cursor = nextIndex;
+  }
+}
+
+const STATE_PATH = path.join(process.cwd(), '.spec', 'orchestrator', '.hook-state.json');
+const STATE_BACKUP = STATE_PATH + '.pipeline-order-backup';
+const TEST_ROOT = path.join(process.cwd(), '.spec', '_test-rule-pipeline');
+
+function backupState(): void {
+  if (fs.existsSync(STATE_PATH)) {
+    fs.mkdirSync(path.dirname(STATE_BACKUP), { recursive: true });
+    fs.copyFileSync(STATE_PATH, STATE_BACKUP);
+  }
+}
+
+function restoreState(): void {
+  if (fs.existsSync(STATE_BACKUP)) {
+    fs.copyFileSync(STATE_BACKUP, STATE_PATH);
+    fs.unlinkSync(STATE_BACKUP);
+    return;
+  }
+
+  if (fs.existsSync(STATE_PATH)) {
+    fs.unlinkSync(STATE_PATH);
+  }
+}
+
+function setupFiles(): Record<string, string> {
+  fs.mkdirSync(TEST_ROOT, { recursive: true });
+
+  const outputDir = path.join(TEST_ROOT, 'output');
+  fs.mkdirSync(outputDir, { recursive: true });
+
+  const files = {
+    outputDir,
+    iaPath: path.join(TEST_ROOT, 'ia.md'),
+    wireframesPath: path.join(TEST_ROOT, 'wireframes.md'),
+    brandVoicePath: path.join(TEST_ROOT, 'brand-voice.md'),
+    unitSpecPath: path.join(TEST_ROOT, 'unit-spec.md'),
+    manifestPath: path.join(TEST_ROOT, 'manifest.yaml'),
+    handoffPath: path.join(TEST_ROOT, 'handoff.json')
+  };
+
+  fs.writeFileSync(files.iaPath, '# ia\n', 'utf8');
+  fs.writeFileSync(files.wireframesPath, '# wireframes\n', 'utf8');
+  fs.writeFileSync(files.brandVoicePath, '# voice\n', 'utf8');
+  fs.writeFileSync(
+    files.unitSpecPath,
+    `---
+inputs:
+  voice: "Embedded voice"
+---
+`,
+    'utf8'
+  );
+  fs.writeFileSync(
+    files.manifestPath,
+    `units:
+  - unit_id: home
+    status: pending
+`,
+    'utf8'
+  );
+
+  return files;
+}
+
+function cleanup(): void {
+  clearSpawnOverride();
+  restoreState();
+  fs.rmSync(TEST_ROOT, { recursive: true, force: true });
+}
+
+function repoRelative(filePath: string): string {
+  return path.relative(process.cwd(), filePath).replace(/\\/g, '/');
+}
+
+console.log('Rule Pipeline Order Tests');
+console.log('=========================\n');
+
+backupState();
+fs.rmSync(TEST_ROOT, { recursive: true, force: true });
+process.on('exit', cleanup);
+
+async function main(): Promise<void> {
+  await test('engine exposes schema/contract rule order as 22 -> 23 -> 24', async () => {
+    const ruleIds = getApplicableRules('Task', 'pre').map((rule: any) => rule.id);
+    assertOrderedSubset(ruleIds, ['library-injection', 'manifest-enforcement', 'context-embed'], 'Expected schema/contract ordering');
+
+    const files = setupFiles();
+    setSpawnOverride('NO PROCEED');
+
+    const handoff = {
+      $schema: 'handoff-v1',
+      skill: 'write-content',
+      mode: 'direct',
+      subroutine: 'units/service-page',
+      inputs: {
+        output_path: repoRelative(files.outputDir),
+        ia_path: repoRelative(files.iaPath),
+        wireframes_path: repoRelative(files.wireframesPath),
+        brand_voice_path: repoRelative(files.brandVoicePath),
+        unit_spec_path: repoRelative(files.unitSpecPath),
+        manifest_path: repoRelative(files.manifestPath),
+        unit_id: 'home',
+        business_data_path: '.spec/shared/business/'
+      },
+      outputs: {
+        deliverable_dir: '.spec/writing/deliverables/test-rule-pipeline/',
+        log_path: '.spec/writing/logs/test-rule-pipeline.md'
+      },
+      verified_inputs: [
+        'output_path',
+        'ia_path',
+        'wireframes_path',
+        'brand_voice_path',
+        'unit_spec_path',
+        'manifest_path'
+      ],
+      user_confirmation: { proceed: true }
+    };
+    fs.writeFileSync(files.handoffPath, JSON.stringify(handoff, null, 2), 'utf8');
+
+    const result = await runEnforcement({
+      tool: 'Task',
+      skillName: 'write-content',
+      skillNameFromText: null,
+      subagentType: 'general-purpose',
+      taskPrompt: 'Execute write-content handoff',
+      handoffPath: repoRelative(files.handoffPath),
+      handoff,
+      skillPath: '.claude/skills/write-content/SKILL.md',
+      filePath: null,
+      content: null,
+      model: null,
+      raw: {}
+    }, { phase: 'pre' });
+
+    assertEqual(result.blocks.length, 0, 'Expected no blocks when spawn override is active');
+    assertOrderedSubset(
+      result.notices.map((notice: any) => notice.code),
+      ['library-injected', 'manifest-validated', 'context-embed-validated'],
+      'Expected ordered notices from the schema/contract rule band'
+    );
+  });
+
+  console.log(`\nResults: ${passed} passed, ${failed} failed`);
+  process.exit(failed > 0 ? 1 : 0);
+}
+
+main().catch((e) => {
+  console.log(`  [FAIL] test runner`);
+  console.log(`    ${(e as Error).message}`);
+  process.exit(1);
+});

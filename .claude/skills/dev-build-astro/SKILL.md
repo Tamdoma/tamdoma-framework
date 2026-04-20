@@ -86,7 +86,7 @@ inputs:
       required:
         - key: component_library_path
           type: path
-          description: "Path to component library HTML (required for designâ†’dev chain)"
+          description: "Path to component library HTML (required for design->dev chain)"
     - when:
         blueprint: ["local-business-website", "national-brand-website", "ecommerce-website"]
       required:
@@ -108,28 +108,40 @@ kit:
 libraries:
   required:
     - path: libraries/astro-syntax-quickref.md
+      default_load: true
       purpose: Astro syntax quick reference
     - path: libraries/content-collections-guide.md
+      default_load: true
       purpose: Content Collections setup and usage
     - path: libraries/content-separation-patterns.md
+      default_load: true
       purpose: JSON data file patterns for content
     - path: libraries/csp-security-guide.md
+      default_load: true
       purpose: Content Security Policy configuration
     - path: libraries/islands-patterns.md
+      default_load: true
       purpose: Svelte islands architecture patterns
     - path: libraries/middleware-auth-patterns.md
+      default_load: true
       purpose: Middleware authentication patterns
     - path: libraries/mockup-to-components-guide.md
+      default_load: true
       purpose: Converting mockups to Astro components
     - path: libraries/performance-checklist.md
+      default_load: true
       purpose: Performance optimization checklist
     - path: libraries/seo-structured-data.md
+      default_load: true
       purpose: SEO and structured data implementation
     - path: libraries/tailwind-integration.md
+      default_load: true
       purpose: Tailwind CSS v4 integration
     - path: libraries/testing-setup.md
+      default_load: true
       purpose: Vitest and Playwright test setup
     - path: libraries/view-transitions-guide.md
+      default_load: true
       purpose: View Transitions API usage
 mcp_tools:
   - astro-docs
@@ -186,16 +198,22 @@ argument-hint: "[handoff-json-path]"
 | `prep/compute-batch-assignments` | Verify component phase gate, partition pages into batches for parallel assembly |
 | `prep/compute-content-batch-assignments` | Partition page routes into batches for parallel content extraction (runs after nav pre-pass) |
 | `batch/page-assembly-batch` | Process a batch of pages for assembly (bounded parallelization, inline execution) |
-| `batch/content-extraction-batch` | Process a batch of pages for content extraction â€” page-local work only, no shared artifact writes |
+| `batch/content-extraction-batch` | Process a batch of pages for content extraction -- page-local work only, no shared artifact writes |
 | `finalize/content-extraction-finalize` | Run media/team integration after batch content extraction completes (single-writer shared artifacts) |
 
-> **BLOCKING PREREQUISITE:** Before dispatching, execute Step 0 and all Step 0.x steps in ## Process. Skipping causes silent data loss â€” handoff inputs and business assets will not be loaded.
+> **BLOCKING PREREQUISITE:** Before dispatching, execute Step 0 and all Step 0.x steps in ## Process. Skipping causes silent data loss -- handoff inputs and business assets will not be loaded.
 
 **Subroutine Dispatcher:**
 When invoked with `subroutine: [partition]/[name]`, load and execute:
 `subroutines/[partition]/[name].md`
 
 Supported partitions: `phases`, `analytics`, `prep`, `batch`, `finalize`, `targeted`
+
+## Subroutine Execution Contract
+
+See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
+
+This skill keeps its full internal phase sequence when no `subroutine` is provided. When `subroutine` is present, run Step 0 and any Step 0.x startup/context-loading steps first, then dispatch only the requested subroutine.
 
 ## Purpose
 
@@ -218,7 +236,7 @@ Build production-ready Astro websites using component-first architecture. Every 
 - **Content is NEVER inline in components** - NO EXCEPTIONS
 - All page content stored in `src/data/*.json`
 - Components receive content via props only
-- Pattern: `page.astro` imports JSON â†’ passes to components
+- Pattern: `page.astro` imports JSON -> passes to components
 - **Do NOT decide "this page is simple enough to skip data files"** - ALWAYS use data files
 
 ### 2B. Data Granularity (CRITICAL)
@@ -232,7 +250,7 @@ Build production-ready Astro websites using component-first architecture. Every 
 - **Every render-eligible key in a page's data file must have a corresponding component render call in the page template.** No silent omissions.
 - After assembling each page, enumerate `Object.keys(data)` and `Object.keys(data.sections || {})`, subtract metadata keys (`meta`, `seo`, `slug`, `title`, `route`, `pageType`, `type`, `rawSections`, `relatedServices`), and confirm each remaining key appears in a component prop pass.
 - If a key has no render site, either add one or document why it is intentionally excluded.
-- **Anti-alias-chain rule:** Do NOT use `a || b` fallback patterns for section rendering. Each render-eligible key must be independently accessed and rendered. Alias chains silently shadow content when both branches exist â€” the second key is always dropped.
+- **Anti-alias-chain rule:** Do NOT use `a || b` fallback patterns for section rendering. Each render-eligible key must be independently accessed and rendered. Alias chains silently shadow content when both branches exist -- the second key is always dropped.
 - **Enforcement:** `verify-composition-coverage.js` enforces this in strict mode (zero orphan keys per page).
 
 ### 3. Svelte-Only Islands
@@ -246,25 +264,25 @@ Build production-ready Astro websites using component-first architecture. Every 
 - Start by copying the exact mockup markup into `.astro` components.
 - Allowed edits: replace literal strings/urls/src/alt with props; convert repeated blocks to loops only if rendered HTML is identical.
 - Disallowed: rewrap/reorder elements, change semantic tags, rename/remove/simplify classes, or rewrite copy.
-- **Exception â€” Section Padding (see Principle 5):** Section-edge padding utilities (`py-*`, `pt-*`, `pb-*`, `px-*`, `pl-*`, `pr-*`) must be hoisted to the `<section>` wrapper even if the mockup places them on child elements. All other markup stays fidelity-locked.
+- **Exception -- Section Padding (see Principle 5):** Section-edge padding utilities (`py-*`, `pt-*`, `pb-*`, `px-*`, `pl-*`, `pr-*`) must be hoisted to the `<section>` wrapper even if the mockup places them on child elements. All other markup stays fidelity-locked.
 - Shared components may only replace mockup snippets when their rendered output is identical to the snippet they replace.
 - Preserve stable section identifiers from the mockup (`data-section`, `id`) so sections can be checked deterministically.
 
 ### 5. Section Padding Ownership
-- The `<section>` element (or its designated inner wrapper) owns ALL edge padding â€” top, bottom, left, and right.
+- The `<section>` element (or its designated inner wrapper) owns ALL edge padding -- top, bottom, left, and right.
 - Child components contribute zero external padding that affects section rhythm. Components handle only internal content spacing (gaps between siblings, content width constraints).
 - Internal spacing between siblings inside a section is controlled by the section wrapper (via `gap` on flex/grid, or `margin-top` on non-first children).
 - Content components use `max-width` + `mx-auto` for horizontal centering; the section provides horizontal padding via `px-*`.
 - If a component IS a `<section>` itself (e.g., full-bleed hero, overflow-content blocks), it owns its own padding. Components INSIDE a section defer to the parent section.
 
 ### 8. CSS Cascade Layer Discipline (Tailwind v4)
-- All global element selectors in the project stylesheet must be inside `@layer base`. Unlayered author styles silently defeat Tailwind utilities â€” no build error, no warning.
-- **Reference:** `libraries/tailwind-integration.md` Â§ CSS Cascade Layer Discipline for the full rule, exceptions, and examples.
+- All global element selectors in the project stylesheet must be inside `@layer base`. Unlayered author styles silently defeat Tailwind utilities -- no build error, no warning.
+- **Reference:** `libraries/tailwind-integration.md` Section CSS Cascade Layer Discipline for the full rule, exceptions, and examples.
 
 ### 7. Composition-Data Vocabulary Contract (MANDATORY)
 When a composition system declares section types, a canonical section-to-data-key mapping must be created as a single source of truth. Both the page template and the data files consume this mapping. Ad-hoc per-case key lookups in page templates are prohibited. Build-time validation must verify that every composition section resolves to non-null data for every page.
 
-- **Single mapping module.** Create `_section-map.ts` mapping each section type to its data accessor. Templates import this map â€” no switch/case.
+- **Single mapping module.** Create `_section-map.ts` mapping each section type to its data accessor. Templates import this map -- no switch/case.
 - **Canonical section IDs.** Section keys are metadata identifiers from `content_source`/`content_mapping` (kebab-case IDs such as `hero`, `service-intro`, `faq`). Do not derive keys from heading text.
 - **Type-safe data bags.** Use explicit per-category interfaces, not `Record<string, T>`. The type system must reject mismatched keys at compile time.
 - **No `as any` casts.** Template data access must be fully typed. `as any` is a signal of a broken vocabulary contract.
@@ -272,10 +290,10 @@ When a composition system declares section types, a canonical section-to-data-ke
 - **Build-time audit.** The `composition-coverage` verification gate checks both JSON and TypeScript composition bindings. In strict mode, unresolvable TS bindings fail with `UNVERIFIABLE_TS_BINDING`.
 
 ### 6. Organic Subsection Principle (CRITICAL)
-When a section's content is too large to fit gracefully, the overflow goes into a **subsection** below. Subsections are distinct visual regions â€” not merged blobs, not unrelated blocks.
+When a section's content is too large to fit gracefully, the overflow goes into a **subsection** below. Subsections are distinct visual regions -- not merged blobs, not unrelated blocks.
 
-- **Every section can have a subsection.** This is expected, designed-for behavior â€” not an edge case.
-- **Subsections use a transitional background.** One step away on the palette from the parent section (e.g., warm gold parent â†’ beige subsection, beige parent â†’ offwhite subsection). Never the same background as the parent.
+- **Every section can have a subsection.** This is expected, designed-for behavior -- not an edge case.
+- **Subsections use a transitional background.** One step away on the palette from the parent section (e.g., warm gold parent -> beige subsection, beige parent -> offwhite subsection). Never the same background as the parent.
 - **Parent decorative boundaries stay visible.** Do not hide bottom rules/bars when a subsection follows. The boundary marks where the section ends and the subsection begins.
 - **OverflowContent is the standard subsection component.** Its `variant` prop controls the subsection background. The variant must always differ from the parent section's background.
 - **Map-driven overflow styling:** When the component map includes a `contentArea.overflow` specification for a component, use those exact classes for the subsection wrapper, container, and content. The component skill owns the visual treatment; the dev skill owns the trigger decision (whether content actually overflows). When `contentArea.overflow` is absent, apply the existing transitional-background heuristic.
@@ -288,30 +306,30 @@ When a section's content is too large to fit gracefully, the overflow goes into 
 - **VIOLATION:** A subsection sharing the same background as its parent with no visible boundary between them. This produces an undifferentiated blob.
 
 - **Overflow trigger precedence:**
-  1. `section.overflow === false` â†’ forced off (no overflow regardless of content length)
-  2. `section.overflow === true` â†’ forced on (always overflow regardless of content length)
-  3. `contentArea.maxParagraphs != null && paragraphCount > maxParagraphs` â†’ threshold exceeded
-  4. Otherwise â†’ no overflow
+  1. `section.overflow === false` -> forced off (no overflow regardless of content length)
+  2. `section.overflow === true` -> forced on (always overflow regardless of content length)
+  3. `contentArea.maxParagraphs != null && paragraphCount > maxParagraphs` -> threshold exceeded
+  4. Otherwise -> no overflow
 
 - **Overflow Implementation Pattern:**
 
   Before splitting, detect content shape:
   - **Prose paragraphs**: Content is markdown text. Split by `\n\n+` boundaries (default path below).
-  - **Structured items**: Content is sourced from an array of objects with `title`/`heading` + `description`/`body` fields (e.g., FAQ items, feature lists, category entries). Split by item index, not paragraph boundaries. When `maxParagraphs` is set, interpret the threshold as max visible items (e.g., `maxParagraphs: 6` â†’ show first 6 items inline, overflow the rest).
+  - **Structured items**: Content is sourced from an array of objects with `title`/`heading` + `description`/`body` fields (e.g., FAQ items, feature lists, category entries). Split by item index, not paragraph boundaries. When `maxParagraphs` is set, interpret the threshold as max visible items (e.g., `maxParagraphs: 6` -> show first 6 items inline, overflow the rest).
 
-  For prose content: split source markdown at paragraph boundaries **before** rendering. Never split post-render HTML â€” violates Prohibition 6. Partition arrays of content units (preserving all content), then render each partition through `md()`.
+  For prose content: split source markdown at paragraph boundaries **before** rendering. Never split post-render HTML -- violates Prohibition 6. Partition arrays of content units (preserving all content), then render each partition through `md()`.
 
   ```astro
   ---
   // 1. Read threshold + overflow config from component map
   const maxParagraphs = componentMap[componentName]?.contentArea?.maxParagraphs;
   const overflowConfig = componentMap[componentName]?.contentArea?.overflow;
-  const strategies = componentMap[componentName]?.contentArea?.overflowStrategies ?? ['subsection'];
+  const strategies = componentMap[componentName]?.contentArea?.overflowStrategies Section ['subsection'];
 
   // 2. Fallback classes when component map has no overflow config (transitional-background heuristic)
-  const wrapperCls = overflowConfig?.wrapperClasses ?? 'bg-gray-50 py-16';
-  const containerCls = overflowConfig?.containerClasses ?? 'max-w-6xl mx-auto px-6';
-  const contentCls = overflowConfig?.contentClasses ?? 'prose prose-lg max-w-3xl';
+  const wrapperCls = overflowConfig?.wrapperClasses Section 'bg-gray-50 py-16';
+  const containerCls = overflowConfig?.containerClasses Section 'max-w-6xl mx-auto px-6';
+  const contentCls = overflowConfig?.contentClasses Section 'prose prose-lg max-w-3xl';
 
   // 3. Read composition overrides (takes precedence per trigger matrix above)
   const forceOverflow = section.overflow; // true | false | undefined
@@ -326,17 +344,17 @@ When a section's content is too large to fit gracefully, the overflow goes into 
       maxParagraphs != null &&
       allParagraphs.length > maxParagraphs);
 
-  // 5. Partition content units (preserves ALL content â€” no truncation)
+  // 5. Partition content units (preserves ALL content -- no truncation)
   //    When forced on (forceOverflow === true) and no threshold set,
   //    split at midpoint so overflow subsection is guaranteed non-empty.
   const splitIndex = shouldOverflow
-    ? (maxParagraphs ?? Math.ceil(allParagraphs.length / 2))
+    ? (maxParagraphs Section Math.ceil(allParagraphs.length / 2))
     : allParagraphs.length;
   const mainParagraphs = allParagraphs.slice(0, splitIndex);
   const overflowParagraphs = allParagraphs.slice(splitIndex);
 
   // 6. Resolve strategy: composition override > component default > "subsection"
-  const strategy = strategyOverride ?? strategies[0] ?? 'subsection';
+  const strategy = strategyOverride Section strategies[0] Section 'subsection';
 
   // 7. Render each partition through md() separately
   const mainHtml = md(mainParagraphs.join('\n\n'));
@@ -398,16 +416,16 @@ When a section's content is too large to fit gracefully, the overflow goes into 
 
   Readmore JS contract: the toggle script must flip `aria-expanded` on the button, toggle `aria-hidden` and `hidden` on the content `div`, and update button text between "Read more" / "Show less".
 
-  **Structured content overflow:** When overflow content is structured items (e.g., FAQ items, feature entries â€” arrays with `title` + `description` fields), do not flatten to prose paragraphs. Instead, split by item index and render each item preserving its structure:
-  - `"accordion"`: Each overflow item becomes a `<details>` element â€” item title in `<summary>`, item description/body in the disclosure content. Use the component's typography classes for visual consistency.
+  **Structured content overflow:** When overflow content is structured items (e.g., FAQ items, feature entries -- arrays with `title` + `description` fields), do not flatten to prose paragraphs. Instead, split by item index and render each item preserving its structure:
+  - `"accordion"`: Each overflow item becomes a `<details>` element -- item title in `<summary>`, item description/body in the disclosure content. Use the component's typography classes for visual consistency.
   - `"readmore"`: Show first N items inline. Remaining items are hidden behind a toggle. All items use the same item template (title + description markup).
-  - `"subsection"`: Render overflow items in a separate visual block using `contentArea.overflow` classes. Items keep their title/description structure â€” do not merge into a prose block.
+  - `"subsection"`: Render overflow items in a separate visual block using `contentArea.overflow` classes. Items keep their title/description structure -- do not merge into a prose block.
 
   Notes:
-  - Split on source markdown paragraphs, then render. Never split post-render HTML â€” violates Prohibition 6.
-  - Partitioning content-unit arrays with `.slice()` is allowed â€” it preserves all content across partitions (no truncation). See Prohibition 6 clarification.
-  - `set:html` requires `md()` â€” same sanitization invariant as Step 3b.
-  - Overflow wrapper class MUST differ from parent section background. The fallback classes (`bg-gray-50`, generic prose) are a safety net â€” component map overflow config should always be preferred.
+  - Split on source markdown paragraphs, then render. Never split post-render HTML -- violates Prohibition 6.
+  - Partitioning content-unit arrays with `.slice()` is allowed -- it preserves all content across partitions (no truncation). See Prohibition 6 clarification.
+  - `set:html` requires `md()` -- same sanitization invariant as Step 3b.
+  - Overflow wrapper class MUST differ from parent section background. The fallback classes (`bg-gray-50`, generic prose) are a safety net -- component map overflow config should always be preferred.
   - When `section.overflow === true` but `maxParagraphs` is absent, content splits at the midpoint to guarantee a non-empty overflow subsection.
   - Strategy branches: `"subsection"` renders a new visual block; `"accordion"` uses native `<details>`/`<summary>`; `"readmore"` uses a JS-toggled hidden region with `aria-expanded`/`aria-controls`/`aria-hidden` state management.
 
@@ -463,27 +481,25 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 
 ```
 5.0 Config/foundation (static-first default)
- â”‚
- â–¼
+  |
+  v
 5.1a Schema definition (template-type collections only; CUSTOM pages use plain JSON)
- â”‚
- â”œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
- â–¼                  â–¼
-5.1b Data         5.2 Component
- extraction        build
- â”‚                  â”‚
- â”œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
- â–¼ (barrier)
+  |
+  +--> 5.1b Data extraction
+  |
+  +--> 5.2 Component build
+  |
+  v (barrier)
 5.3 Page assembly
- â”‚
- â–¼
+  |
+  v
 5.4 Polish/verification
 ```
 
 **pageType Branching:**
-- `CUSTOM` pages â†’ read composition JSON from `composition_maps_path/custom/[slug].json`, use specified components in specified order. **Each CUSTOM page gets its own `.astro` file.**
-- Named template types â†’ read template composition from `composition_maps_path/templates/[type].json`, use `[slug].astro` with Content Collections
-- `SECONDARY` pages â†’ prose wrapper (minimal chrome + markdown content)
+- `CUSTOM` pages -> read composition JSON from `composition_maps_path/custom/[slug].json`, use specified components in specified order. **Each CUSTOM page gets its own `.astro` file.**
+- Named template types -> read template composition from `composition_maps_path/templates/[type].json`, use `[slug].astro` with Content Collections
+- `SECONDARY` pages -> prose wrapper (minimal chrome + markdown content)
 
 > **VIOLATION: CUSTOM pages in slug routes.** NEVER use `[slug].astro` or `[...slug].astro` for CUSTOM pages. Each CUSTOM page has a unique composition and MUST receive a dedicated page file. Collapsing CUSTOM pages into a shared dynamic route causes data key mismatches, empty sections, and rendering failures. See the Page File Strategy Gate in the [page-assembly subroutine](subroutines/phases/page-assembly.md). Enforced by Check 18 in the architecture verifier.
 
@@ -501,7 +517,7 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
    - `handoff.outputs.deliverable_dir` (batch/multi-file output with `work.items`)
 6. If handoff is invalid or missing required fields: `HALT: INVALID_HANDOFF`
 
-### Step 0.5: Business Data Discovery â€” *Required so built pages reference real media assets instead of missing or placeholder paths*
+### Step 0.5: Business Data Discovery -- *Required so built pages reference real media assets instead of missing or placeholder paths*
 
 If `business_data_path` is present in handoff inputs, discover relevant business data per [business-data-discovery.md](../_shared/business-data-discovery.md).
 
@@ -514,10 +530,10 @@ Skip any categories already provided via explicit handoff inputs.
 Validate project state before any operations:
 
 **output_path Resolution (BLOCKING):**
-1. If `output_path` not provided â†’ use `.` (project root)
+1. If `output_path` not provided -> use `.` (project root)
 2. If `output_path` is a subfolder (e.g., `site/`, `web/`, `app/`):
    - Check if blueprint specifies `multi_project: true`
-   - If NOT multi-project â†’ **BLOCK** with error:
+   - If NOT multi-project -> **BLOCK** with error:
      ```
      ERROR: Subfolder output_path requires multi_project blueprint.
      For single-project blueprints, use output_path: "."
@@ -525,7 +541,7 @@ Validate project state before any operations:
 3. Verify sentinel folders exist at output_path parent:
    - `.spec/` must exist
    - `.claude/` must exist
-   - If missing â†’ WARN and confirm with user
+   - If missing -> WARN and confirm with user
 
 **package.json Compatibility Check:**
 - If root has existing `package.json` with `"type": "commonjs"`:
@@ -566,19 +582,19 @@ Create project structure manually (no interactive wizards):
 
 ```
 [output_path]/
-â”œâ”€â”€ src/
-â”‚   â”œâ”€â”€ components/     # Astro components
-â”‚   â”œâ”€â”€ layouts/        # Page layouts
-â”‚   â”œâ”€â”€ pages/          # Route files
-â”‚   â”œâ”€â”€ data/           # JSON content files
-â”‚   â”œâ”€â”€ content/        # Content Collections
-â”‚   â””â”€â”€ styles/         # Global CSS
-â”œâ”€â”€ public/             # Static assets
-â”œâ”€â”€ astro.config.mjs    # Configuration
-â”œâ”€â”€ .env.development    # Dev environment (SITE=http://localhost:4321)
-â”œâ”€â”€ .env.example        # Environment template for reference
-â”œâ”€â”€ tailwind.config.mjs # Tailwind config
-â””â”€â”€ package.json        # Dependencies
+|-- src/
+|   |-- components/     # Astro components
+|   |-- layouts/        # Page layouts
+|   |-- pages/          # Route files
+|   |-- data/           # JSON content files
+|   |-- content/        # Content Collections
+|   \-- styles/         # Global CSS
+|-- public/             # Static assets
+|-- astro.config.mjs    # Configuration
+|-- .env.development    # Dev environment (SITE=http://localhost:4321)
+|-- .env.example        # Environment template for reference
+|-- tailwind.config.mjs # Tailwind config
+\-- package.json        # Dependencies
 ```
 
 **Use templates:** Load `kit/pattern-astro-config-template.mjs`
@@ -591,32 +607,32 @@ Create project structure manually (no interactive wizards):
 
 ### Phase 3: Mockup Analysis (CRITICAL)
 
-When `mockup_path` is provided, perform a lossless translation from mockup HTML â†’ Astro components.
+When `mockup_path` is provided, perform a lossless translation from mockup HTML -> Astro components.
 
 1. **Create a component map (1:1 with mockup sections)**
    - Each `<header>`, top-level `<section>`, and `<footer>` becomes exactly one `.astro` component.
    - Do not merge/split/reorder sections unless the mockup does.
-   - `<header>` â†’ Header.astro
-   - `<section>` with class/id â†’ SectionName.astro
-   - `<footer>` â†’ Footer.astro
-   - Repeated patterns â†’ Card.astro, Feature.astro
+   - `<header>` -> Header.astro
+   - `<section>` with class/id -> SectionName.astro
+   - `<footer>` -> Footer.astro
+   - Repeated patterns -> Card.astro, Feature.astro
 
 2. **Document component boundaries**
    ```
    mockup.html sections:
-   - header.navbar â†’ Header.astro
-   - section.hero â†’ HeroSection.astro
-   - section.features â†’ FeaturesGrid.astro
-   - section.testimonials â†’ Testimonials.astro
-   - section.cta â†’ CallToAction.astro
-   - footer â†’ Footer.astro
+   - header.navbar -> Header.astro
+   - section.hero -> HeroSection.astro
+   - section.features -> FeaturesGrid.astro
+   - section.testimonials -> Testimonials.astro
+   - section.cta -> CallToAction.astro
+   - footer -> Footer.astro
    ```
 
 3. **Identify props (ONLY where the mockup contains literal content)**
-   - Text nodes â†’ string props (verbatim)
-   - Repeated blocks â†’ array props (rendered HTML must remain identical)
-   - Links â†’ href + label props
-   - Images â†’ src + alt props
+   - Text nodes -> string props (verbatim)
+   - Repeated blocks -> array props (rendered HTML must remain identical)
+   - Links -> href + label props
+   - Images -> src + alt props
 
 **Non-negotiable:** component output must match the mockup section when props contain the mockup strings/urls.
 
@@ -626,18 +642,18 @@ When `mockup_path` is provided, perform a lossless translation from mockup HTML 
 
 When `component_library_path` is provided, perform a component-level cross-reference before content extraction.
 
-1. **Parse component library** â€” extract all `comp-*` sections from the HTML
-2. **Read component map** â€” load `_component-map.json` if co-located with the library
-3. **Gap analysis** â€” for each `comp-*` entry:
+1. **Parse component library** -- extract all `comp-*` sections from the HTML
+2. **Read component map** -- load `_component-map.json` if co-located with the library
+3. **Gap analysis** -- for each `comp-*` entry:
    - Extract canonical HTML markup (tag structure, class strings, element hierarchy)
    - Compare against existing `.astro` components (if any)
    - Flag gaps: components in library with no Astro counterpart (`needs-creation`)
    - Flag drift: Astro components whose markup diverges from library definition
-4. **Output component gap report** â€” list of matched/inline/needs-creation/drift items
+4. **Output component gap report** -- list of matched/inline/needs-creation/drift items
 5. **Authority split:** `composition_maps_path` defines page-level composition; component library defines component internals. If they disagree on a component's internal structure, the **component library wins**
 
 **When `component_library_path` is not provided:**
-- If the design chain includes `design-create-components` output (handoff contains `design_create_components` origin or components folder contains `_component-library.html`): **FAIL FAST** â€” auto-discover `component_library_path` from the components output folder. If `_component-library.html` is not found, halt with `HALT: MISSING_INPUT: [component_library_path]`. The component library is required for designâ†’dev chain integrity.
+- If the design chain includes `design-create-components` output (handoff contains `design_create_components` origin or components folder contains `_component-library.html`): **FAIL FAST** -- auto-discover `component_library_path` from the components output folder. If `_component-library.html` is not found, halt with `HALT: MISSING_INPUT: [component_library_path]`. The component library is required for design->dev chain integrity.
 - For standalone/legacy mockup-only workflows: Skip this phase entirely. The existing workflow continues unchanged.
 
 **Reference:** `subroutines/phases/component-library-analysis.md`
@@ -646,13 +662,13 @@ When `component_library_path` is provided, perform a component-level cross-refer
 
 When `composition_maps_path` is provided, use the composition map JSON files as the primary authority for page assembly:
 
-1. **Read composition entries** â€” for CUSTOM pages, read `composition_maps_path/custom/[slug].json` (schema: `composition-v1`); for template-type pages, read `composition_maps_path/templates/[type].json` (schema: `template-composition-v1`). Extract `bodyBackground`, `svgSymbols`, `globalDecorations`, `pages`, and `sections`.
-2. **Map routes to templates** â€” for each output route, look up the IA template type and find its composition entry. The `pages` array confirms which slugs use which template.
-3. **Apply chrome zones** (template compositions only) â€” render `chrome.header`, `chrome.footer`, `chrome.breadcrumbs`, and `chrome.sidebar` (when non-null) from the template composition. CUSTOM pages define their own header/footer as section entries.
-4. **Apply section order** â€” render sections in the exact order specified by the `sections` array (for templates: `contentArea.sections`). Each section entry specifies: `component` (the `comp-*` ID to render), `background` (wrapper class), `decorations` (adjacent elements), and `wrapper` (layout pattern).
-5. **Apply page-level styling** â€” use `bodyBackground` for the page wrapper, include SVG symbols from `svgSymbols`, and render global decorations from `globalDecorations`.
+1. **Read composition entries** -- for CUSTOM pages, read `composition_maps_path/custom/[slug].json` (schema: `composition-v1`); for template-type pages, read `composition_maps_path/templates/[type].json` (schema: `template-composition-v1`). Extract `bodyBackground`, `svgSymbols`, `globalDecorations`, `pages`, and `sections`.
+2. **Map routes to templates** -- for each output route, look up the IA template type and find its composition entry. The `pages` array confirms which slugs use which template.
+3. **Apply chrome zones** (template compositions only) -- render `chrome.header`, `chrome.footer`, `chrome.breadcrumbs`, and `chrome.sidebar` (when non-null) from the template composition. CUSTOM pages define their own header/footer as section entries.
+4. **Apply section order** -- render sections in the exact order specified by the `sections` array (for templates: `contentArea.sections`). Each section entry specifies: `component` (the `comp-*` ID to render), `background` (wrapper class), `decorations` (adjacent elements), and `wrapper` (layout pattern).
+5. **Apply page-level styling** -- use `bodyBackground` for the page wrapper, include SVG symbols from `svgSymbols`, and render global decorations from `globalDecorations`.
 
-**Fallback:** When `composition_maps_path` is absent and `mockup_path` is provided, fall back to the `mockup_path` workflow for page composition. For standalone/legacy mockup-only workflows, skip this phase entirely. **For website blueprint flows (local-business, national-brand, ecommerce), `composition_maps_path` is mandatory â€” the orchestrator must provide it and the state machine enforces it at the `page_assembly` gate.**
+**Fallback:** When `composition_maps_path` is absent and `mockup_path` is provided, fall back to the `mockup_path` workflow for page composition. For standalone/legacy mockup-only workflows, skip this phase entirely. **For website blueprint flows (local-business, national-brand, ecommerce), `composition_maps_path` is mandatory -- the orchestrator must provide it and the state machine enforces it at the `page_assembly` gate.**
 
 **Content Extraction Integration:** When `composition_maps_path` is present, the composition-driven extraction path (Mode A in `phases/content-extraction`) uses the composition's `content_source` and `content_mapping` fields to produce structured data files that align with component Props. See `phases/content-extraction` for the authoritative specification and `kit/contracts.md` for the component-to-parser registry and output schema.
 
@@ -688,7 +704,7 @@ Extract all content from mockup to JSON data files:
 
 ### Phase 4C: Writer Content Integration
 
-> **Precedence:** When `composition_maps_path` is provided, the composition-aware extraction in `phases/content-extraction` (Mode A) is the authoritative specification. The utilities below (`parseAllSections()`, `stripWriterMetadata()`, `parseFaqs()`, `parseTable()`) apply to all extraction modes. The Section-to-Storage Mapping and heading-only typed fields below apply ONLY to the legacy non-composition path (Mode B). When compositions are available, the subroutine's composition-driven extraction produces the authoritative data shape â€” see also `kit/contracts.md` for the component-to-parser registry and output schema.
+> **Precedence:** When `composition_maps_path` is provided, the composition-aware extraction in `phases/content-extraction` (Mode A) is the authoritative specification. The utilities below (`parseAllSections()`, `stripWriterMetadata()`, `parseFaqs()`, `parseTable()`) apply to all extraction modes. The Section-to-Storage Mapping and heading-only typed fields below apply ONLY to the legacy non-composition path (Mode B). When compositions are available, the subroutine's composition-driven extraction produces the authoritative data shape -- see also `kit/contracts.md` for the component-to-parser registry and output schema.
 
 **Authority Model:**
 - If `composition_maps_path` is present: canonical for page structure (section order, backgrounds, decorations) for each page/template type.
@@ -842,7 +858,7 @@ export function md(input: string): string {
 }
 ```
 
-**Hard rule:** `md()` MUST sanitize output. `set:html` is a raw DOM sink â€” unsanitized HTML creates XSS vectors.
+**Hard rule:** `md()` MUST sanitize output. `set:html` is a raw DOM sink -- unsanitized HTML creates XSS vectors.
 
 **Two valid approaches:**
 1. **Build-time** (recommended): Call `md()` in the page/component frontmatter, pass HTML strings to `set:html`. Zero runtime cost.
@@ -883,11 +899,11 @@ export interface ServicePageContent {
   description: string;
   intro: Markdown;
 
-  // Canonical content source â€” components render via md() + contentAreaClasses
+  // Canonical content source -- components render via md() + contentAreaClasses
   // Each key is a section heading, value is raw markdown from writer deliverable
   rawSections: Record<string, Markdown>;
 
-  // Section headings (used for <h2> etc. â€” content comes from rawSections)
+  // Section headings (used for <h2> etc. -- content comes from rawSections)
   serviceIntro: { heading: string };
   signs?: { heading: string };
   process?: { heading: string };
@@ -935,7 +951,7 @@ After parsing and creating data files:
 
 1. For each page in manifest:
    - Count parsed section IDs found in source markdown (`section_ids_found`)
-   - Count generated section entries (`section_entries_generated`) â€” `data.sections` (CUSTOM), top-level section IDs (TEMPLATE), or `rawSections` in Mode B legacy flows
+   - Count generated section entries (`section_entries_generated`) -- `data.sections` (CUSTOM), top-level section IDs (TEMPLATE), or `rawSections` in Mode B legacy flows
    - Calculate coverage: `(section_entries_generated / section_ids_found) * 100`
 
 2. Report coverage:
@@ -964,8 +980,8 @@ After parsing and creating data files:
 |------------------------|-----------------------|----------|
 | Present + valid file | any | Proceed to validation |
 | Present but missing/invalid | any | **HALT: INVALID_INPUT: media_manifest_path** |
-| Absent/null | `auto` (default) | Invoke `_shared/subroutines/media/resolve-assets` to generate manifest from `media_path`, then proceed. If no photos â†’ graceful no-op. |
-| Absent/null | `require` | **HALT: MISSING_INPUT: media_manifest_path** â€” set `media_manifest_mode: auto` to generate, or `skip` to proceed without photos |
+| Absent/null | `auto` (default) | Invoke `_shared/subroutines/media/resolve-assets` to generate manifest from `media_path`, then proceed. If no photos -> graceful no-op. |
+| Absent/null | `require` | **HALT: MISSING_INPUT: media_manifest_path** -- set `media_manifest_mode: auto` to generate, or `skip` to proceed without photos |
 | Absent/null | `skip` | **No-op** + `INFO: media_manifest_mode=skip` |
 
 **When present, execute:**
@@ -982,16 +998,16 @@ After parsing and creating data files:
    - Validation command: `grep -E '"(hero|src|alt)"\s*:\s*"(https?:|//|data:|javascript:|\.\./)"' <manifest_path>` must return empty
 
 2B. **Semantic safety validation**
-   - `needs_photography: true` services â†’ verify no photo paths will be assigned
-   - `confidence: "category-only"` or `"fallback"` â†’ emit `WARN` for human review
-   - Filename-conflict rejection: same image path assigned to multiple services â†’ **HALT**
+   - `needs_photography: true` services -> verify no photo paths will be assigned
+   - `confidence: "category-only"` or `"fallback"` -> emit `WARN` for human review
+   - Filename-conflict rejection: same image path assigned to multiple services -> **HALT**
 
 3. **Map photos to service page data files**
    - For each service slug in `manifest.services`:
-     - If `needs_photography: true` â†’ set `galleryImages: []`, clear `heroImage`, skip photo assignment
+     - If `needs_photography: true` -> set `galleryImages: []`, clear `heroImage`, skip photo assignment
      - Otherwise: read data file `src/data/services/<slug>.ts`, add `galleryImages` from gallery entries, update `heroImage` from `hero`
-   - Services in the project but not in the manifest â†’ **no change** (manifest only controls services it declares)
-   - Services in the manifest but not in the project â†’ emit `WARN` (no data file found)
+   - Services in the project but not in the manifest -> **no change** (manifest only controls services it declares)
+   - Services in the manifest but not in the project -> emit `WARN` (no data file found)
 
 4. **Map photos to location page data files**
    - For each location slug in `manifest.locations`:
@@ -1001,7 +1017,7 @@ After parsing and creating data files:
 
 5. **Asset existence validation (BLOCKING)**
    - Verify every `src` and `hero` path in the manifest exists in `public/` (excluding `needs_photography` entries)
-   - **HALT** if any referenced file is missing â€” emit list of missing paths and suggest running `prep/media-asset-preparation`
+   - **HALT** if any referenced file is missing -- emit list of missing paths and suggest running `prep/media-asset-preparation`
 
 6. **Validation report**
    - Emit structured report: matched/category-only/needs-photography counts, warnings, errors, overall status
@@ -1015,8 +1031,8 @@ After parsing and creating data files:
 **Input:** `team_data_path` (optional)
 
 **Condition check:**
-- If `team_data_path` is absent or null â†’ **no-op** + emit `INFO: No team data provided â€” skipping provider integration`
-- If path provided but file missing/invalid JSON â†’ **HALT: INVALID_INPUT: team_data_path** with actionable error
+- If `team_data_path` is absent or null -> **no-op** + emit `INFO: No team data provided -- skipping provider integration`
+- If path provided but file missing/invalid JSON -> **HALT: INVALID_INPUT: team_data_path** with actionable error
 
 **When present, execute:**
 
@@ -1057,7 +1073,7 @@ Configure Tailwind CSS v4:
 2. Create `src/styles/app.css` with:
    - `@import "tailwindcss"`
    - `@layer base { html { scrollbar-gutter: stable; } }` to prevent layout shifts when scrollbars appear/disappear
-   - All global element selectors MUST be inside `@layer base { }` â€” see `libraries/tailwind-integration.md` Â§ CSS Cascade Layer Discipline
+   - All global element selectors MUST be inside `@layer base { }` -- see `libraries/tailwind-integration.md` Section CSS Cascade Layer Discipline
 3. Configure design tokens via `@theme { }` in CSS (Tailwind v4 CSS-first config)
 4. Add `@tailwindcss/vite` plugin to `astro.config.mjs`
 5. Install and configure font loading from design system tokens
@@ -1104,9 +1120,9 @@ const { headline, subheadline, cta } = Astro.props;
 **Rules:**
 - TypeScript Props interface required
 - No inline content - all from props
-- Tailwind utility classes from mockup HTML `class` attributes preserved verbatim in Astro component markup â€” **exception:** section-edge padding utilities (`py-*`, `pt-*`, `pb-*`, `px-*`, `pl-*`, `pr-*`) may be hoisted to the `<section>` wrapper per Principle 5
-- When the component library uses Tailwind markup classes for styling (not `<style>` blocks), preserve those Tailwind classes in the Astro components â€” do not move them into scoped `<style>` blocks
-- **Value-level fidelity:** Tailwind class tokens from the library must be preserved exactly in the component, including arbitrary value arguments. Do not substitute, round, or "improve" values. If the library says `min-h-[80vh]`, the component must say `min-h-[80vh]` â€” not `min-h-screen`. Prohibited substitutions: `min-h-[80vh]` â†’ `min-h-screen`, `max-w-[580px]` â†’ `max-w-xl`, `text-white/80` â†’ `text-gray-200`, `p-[2.5rem]` â†’ `p-10`. Only deviate if the library's exact token does not compile, and document the deviation.
+- Tailwind utility classes from mockup HTML `class` attributes preserved verbatim in Astro component markup -- **exception:** section-edge padding utilities (`py-*`, `pt-*`, `pb-*`, `px-*`, `pl-*`, `pr-*`) may be hoisted to the `<section>` wrapper per Principle 5
+- When the component library uses Tailwind markup classes for styling (not `<style>` blocks), preserve those Tailwind classes in the Astro components -- do not move them into scoped `<style>` blocks
+- **Value-level fidelity:** Tailwind class tokens from the library must be preserved exactly in the component, including arbitrary value arguments. Do not substitute, round, or "improve" values. If the library says `min-h-[80vh]`, the component must say `min-h-[80vh]` -- not `min-h-screen`. Prohibited substitutions: `min-h-[80vh]` -> `min-h-screen`, `max-w-[580px]` -> `max-w-xl`, `text-white/80` -> `text-gray-200`, `p-[2.5rem]` -> `p-10`. Only deviate if the library's exact token does not compile, and document the deviation.
 - Preserve full mockup markup (element hierarchy + attributes), not just classes
 - Avoid abstraction drift: shared components must be render-identical to mockup snippets
 - Scoped `<style>` only for properties that cannot be expressed as Tailwind utilities (`:global()`, `::before`/`::after`, `@keyframes`, cross-boundary hover selectors)
@@ -1196,7 +1212,7 @@ export const contentAreaClassesTight = [
 import { marked } from 'marked';
 import sanitizeHtml from 'sanitize-html';
 
-/** Block-level markdown â†’ sanitized HTML. Produces <p>, <ul>, <h3>, etc. */
+/** Block-level markdown -> sanitized HTML. Produces <p>, <ul>, <h3>, etc. */
 export function md(input: string): string {
   const raw = marked.parse(input, { async: false }) as string;
   return sanitizeHtml(raw, {
@@ -1208,7 +1224,7 @@ export function md(input: string): string {
   });
 }
 
-/** Inline markdown â†’ sanitized HTML. No wrapping <p>. Use inside <li>, <span>, <td>. */
+/** Inline markdown -> sanitized HTML. No wrapping <p>. Use inside <li>, <span>, <td>. */
 export function mdInline(input: string): string {
   const raw = marked.parseInline(input, { async: false }) as string;
   return sanitizeHtml(raw, {
@@ -1224,10 +1240,10 @@ export function mdInline(input: string): string {
 **Hard rules:**
 1. Every `set:html` receiving a `Markdown`-typed value MUST wrap it in `md()`. No exceptions.
 2. Every `<div set:html={md(...)}>` MUST include either the component's `contentArea.proseClasses` from the map OR `contentAreaClasses` as fallback (Tailwind Preflight Antidote). When the component map entry has a `contentArea` field, use its `proseClasses` value. When absent, import and spread `contentAreaClasses`. Never hand-write child selectors inline.
-3. NEVER use `<p set:html={md(...)}>` â€” `md()` produces `<p>` tags, creating invalid nested `<p><p>...</p></p>`. Always use `<div>`.
+3. NEVER use `<p set:html={md(...)}>` -- `md()` produces `<p>` tags, creating invalid nested `<p><p>...</p></p>`. Always use `<div>`.
 4. Use `mdInline()` for inline contexts (`<li>`, `<span>`, `<td>`, inside existing `<p>`) where wrapping `<p>` tags are unwanted.
 
-**Usage â€” rendering a section with map-specified prose classes:**
+**Usage -- rendering a section with map-specified prose classes:**
 ```astro
 ---
 import { md } from '../utils/markdown';
@@ -1246,7 +1262,7 @@ const proseClasses = "prose prose-lg max-w-3xl text-navy/80 prose-headings:text-
 )}
 ```
 
-**Usage â€” fallback when no `contentArea` in map:**
+**Usage -- fallback when no `contentArea` in map:**
 ```astro
 ---
 import { contentAreaClasses } from '../utils/inner-content-styles';
@@ -1264,7 +1280,7 @@ const { service } = Astro.props;
 )}
 ```
 
-**Usage â€” FAQ answers (compact spacing):**
+**Usage -- FAQ answers (compact spacing):**
 ```astro
 ---
 import { contentAreaClassesTight } from '../utils/inner-content-styles';
@@ -1274,7 +1290,7 @@ import { md } from '../utils/markdown';
 <div class={contentAreaClassesTight} set:html={md(faq.answer)} />
 ```
 
-**Usage â€” list items (inline markdown, no wrapping `<p>`):**
+**Usage -- list items (inline markdown, no wrapping `<p>`):**
 ```astro
 <ul class="list-disc pl-6">
   {items.map(item => <li set:html={mdInline(item)} />)}
@@ -1430,7 +1446,7 @@ import homeData from '../data/home.json';
 - Import page data from JSON
 - Pass data to components via props
 - NO HTML content in page files
-- **Subsection wiring:** When a section has overflow content, compose the subsection component (e.g., OverflowContent) directly after the parent section component. When the component map includes `contentArea.overflow` for the parent section, use those exact classes for the subsection wrapper, container, and content. Otherwise, the subsection's `variant` must differ from the parent section's background â€” use a transitional color (see Principle 6). Never hide the parent section's bottom decorative boundary.
+- **Subsection wiring:** When a section has overflow content, compose the subsection component (e.g., OverflowContent) directly after the parent section component. When the component map includes `contentArea.overflow` for the parent section, use those exact classes for the subsection wrapper, container, and content. Otherwise, the subsection's `variant` must differ from the parent section's background -- use a transitional color (see Principle 6). Never hide the parent section's bottom decorative boundary.
 
 #### Service Page Template (With Full Content Sections)
 
@@ -1543,7 +1559,7 @@ const service = await loadServiceBySlug(slug);
         <div class="space-y-4">
           {service.benefits.map((benefit) => (
             typeof benefit === 'string' ? (
-              <p class="text-zinc-400">â€¢ {benefit}</p>
+              <p class="text-zinc-400">- {benefit}</p>
             ) : (
               <div>
                 {benefit.title && <h3 class="font-bold text-white">{benefit.title}</h3>}
@@ -1621,7 +1637,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
 
 Add structured data and meta tags:
 
-1. OpenGraph images (1200Ã—630px)
+1. OpenGraph images (1200x630px)
 2. JSON-LD structured data
 3. Sitemap via @astrojs/sitemap
 4. robots.txt configuration
@@ -1724,11 +1740,11 @@ bun .claude/skills/dev-build-astro/scripts/verify-content-specimen.js <_componen
 ```bash
 # Raw markdown leak check
 grep -rl '^\#\# \|^\*\*' dist/ --include='*.html' | head -5
-# Expect: empty â€” no raw markdown syntax in built HTML
+# Expect: empty -- no raw markdown syntax in built HTML
 
 # Metadata leak check
 grep -rl 'SEO Principles\|Handoff Notes' src/data/ | head -5
-# Expect: empty â€” writer metadata must not enter data files
+# Expect: empty -- writer metadata must not enter data files
 
 # Sink safety check
 grep -rn 'set:html=' src/components/ src/pages/ | grep -v 'md(' | grep -v 'sanitize'
@@ -1918,7 +1934,7 @@ Scripts that don't access DOM (pure logic, analytics config) are exempt.
 
 ### Prohibition 4: Centralized Multi-Page Bundles (CRITICAL)
 **NEVER create files that contain multiple pages' content:**
-- `src/data/pages.json` â† EXPLICITLY PROHIBITED
+- `src/data/pages.json` <- EXPLICITLY PROHIBITED
 - `src/data/services.ts` or `src/data/services.json`
 - `public/data/services.json` or `public/data/pages.json`
 - `src/data/<family>/index.ts` that re-exports every per-page module
@@ -1951,7 +1967,7 @@ grep -l "<section" src/pages/*.astro
 ### Prohibition 6: Content Truncation in Components (CRITICAL)
 
 **NEVER truncate or cherry-pick structured content in components:**
-- NEVER use `.substring()`, `.slice()`, or `.split('\n')[0]` on content fields to discard content. (Exception: partitioning content-unit arrays for overflow handling is allowed â€” `.slice()` on a paragraph array that distributes ALL content across main + overflow partitions is not truncation. See Principle 6 Overflow Implementation Pattern.)
+- NEVER use `.substring()`, `.slice()`, or `.split('\n')[0]` on content fields to discard content. (Exception: partitioning content-unit arrays for overflow handling is allowed -- `.slice()` on a paragraph array that distributes ALL content across main + overflow partitions is not truncation. See Principle 6 Overflow Implementation Pattern.)
 - NEVER pass structured content to `SectionHeader body=` (which renders as a plain string `<p>`)
 - NEVER access only `blocks[0]` when a section has multiple blocks
 - NEVER use `.filter(b => b.type === ...)` to discard block types (e.g., filtering out lists/callouts)
@@ -1970,7 +1986,7 @@ grep -rn "\.filter(b =>" src/components/*PageContent*.astro
 
 ### Prohibition 7: Nested `<p>` Tags in Markdown Output (CRITICAL)
 
-**NEVER use `<p set:html={md(...)}>`.** `md()` (marked.parse) wraps text in `<p>` tags. Placing this inside another `<p>` produces `<p><p>...</p></p>` â€” invalid HTML that browsers break by auto-closing the outer `<p>`, destroying paragraph spacing and layout.
+**NEVER use `<p set:html={md(...)}>`.** `md()` (marked.parse) wraps text in `<p>` tags. Placing this inside another `<p>` produces `<p><p>...</p></p>` -- invalid HTML that browsers break by auto-closing the outer `<p>`, destroying paragraph spacing and layout.
 
 - ALWAYS use `<div set:html={md(...)}>` for block-level markdown output
 - Use `mdInline()` (marked.parseInline) for inline contexts: `<li>`, `<span>`, `<td>`, inside existing `<p>`
@@ -2007,32 +2023,36 @@ bun .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js <project
 ### Project Structure
 ```
 [output_path]/
-â”œâ”€â”€ src/
-â”‚   â”œâ”€â”€ components/        # Presentation-only components
-â”‚   â”‚   â”œâ”€â”€ Header.astro
-â”‚   â”‚   â”œâ”€â”€ HeroSection.astro
-â”‚   â”‚   â”œâ”€â”€ FeaturesGrid.astro
-â”‚   â”‚   â””â”€â”€ islands/       # Svelte interactive components
-â”‚   â”‚       â””â”€â”€ Tabs.svelte
-â”‚   â”œâ”€â”€ layouts/
-â”‚   â”‚   â””â”€â”€ Layout.astro
-â”‚   â”œâ”€â”€ pages/
-â”‚   â”‚   â”œâ”€â”€ index.astro    # Composes components
-â”‚   â”‚   â””â”€â”€ about.astro
-â”‚   â”œâ”€â”€ data/              # Content as JSON
-â”‚   â”‚   â”œâ”€â”€ home.json
-â”‚   â”‚   â””â”€â”€ about.json
-â”‚   â”œâ”€â”€ content/           # Content Collections
-â”‚   â”‚   â””â”€â”€ config.ts
-â”‚   â””â”€â”€ styles/
-â”‚       â””â”€â”€ app.css
-â”œâ”€â”€ public/
-â”œâ”€â”€ astro.config.mjs
-â”œâ”€â”€ tailwind.config.mjs
-â””â”€â”€ package.json
+|-- src/
+|   |-- components/        # Presentation-only components
+|   |   |-- Header.astro
+|   |   |-- HeroSection.astro
+|   |   |-- FeaturesGrid.astro
+|   |   \-- islands/       # Svelte interactive components
+|   |       \-- Tabs.svelte
+|   |-- layouts/
+|   |   \-- Layout.astro
+|   |-- pages/
+|   |   |-- index.astro    # Composes components
+|   |   \-- about.astro
+|   |-- data/              # Content as JSON
+|   |   |-- home.json
+|   |   \-- about.json
+|   |-- content/           # Content Collections
+|   |   \-- config.ts
+|   \-- styles/
+|       \-- app.css
+|-- public/
+|-- astro.config.mjs
+|-- tailwind.config.mjs
+\-- package.json
 ```
 
-### Execution Log Location
+### Execution Log Path Example
+
+Write exactly to `handoff.outputs.log_path`.
+
+Example only, not authoritative:
 `/.spec/workspaces/[workspace]/logs/development/astro-development/[YYYY-MM-DD]-[project].md`
 
 ### Handoff Requirements
@@ -2052,8 +2072,8 @@ Before completing:
 ### Mockup Fidelity (CRITICAL)
 - [ ] When `composition_maps_path` is provided, each route's section order matches its composition map
 - [ ] Component HTML matches mockup section structure exactly
-- [ ] All Tailwind utility classes from mockup/component-library HTML `class` attributes preserved verbatim (no renaming/simplifying/moving to `<style>`) â€” exception: section-edge padding utilities (`py-*`, `pt-*`, `pb-*`, `px-*`, `pl-*`, `pr-*`) may be hoisted to `<section>` per Principle 5
-- [ ] Tailwind class values match the mockup/library exactly â€” no substituted utilities, rounded dimensions, or inflated spacing (e.g., `min-h-[80vh]` must not become `min-h-screen`)
+- [ ] All Tailwind utility classes from mockup/component-library HTML `class` attributes preserved verbatim (no renaming/simplifying/moving to `<style>`) -- exception: section-edge padding utilities (`py-*`, `pt-*`, `pb-*`, `px-*`, `pl-*`, `pr-*`) may be hoisted to `<section>` per Principle 5
+- [ ] Tailwind class values match the mockup/library exactly -- no substituted utilities, rounded dimensions, or inflated spacing (e.g., `min-h-[80vh]` must not become `min-h-screen`)
 - [ ] When `component_library_path` is present, class fidelity is verified against component library canonical markup first (library takes precedence over page mockup)
 - [ ] Content in JSON files is verbatim from mockup (no paraphrasing)
 - [ ] Shared components render identical markup to mockup snippets
@@ -2112,4 +2132,3 @@ Before completing:
 - [View Transitions](https://docs.astro.build/en/guides/view-transitions/)
 - [Islands Architecture](https://docs.astro.build/en/concepts/islands/)
 - [Official Astro Docs MCP](https://mcp.docs.astro.build/)
-

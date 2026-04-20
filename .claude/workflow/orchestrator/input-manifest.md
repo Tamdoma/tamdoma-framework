@@ -92,7 +92,7 @@ inputs:
 
 ### Skill with Variants (Conditional Inputs)
 
-**âš ï¸ Warning: Use variants only for explicit handoff-level switches** (e.g., `subroutine` dispatch). Do NOT use variants for values that can be derived from a required file input (e.g., `location_addresses` can be derived from `business_info_path`).
+**[WARN] Use variants only for explicit handoff-level switches** (e.g., `subroutine` dispatch). Do NOT use variants for values that can be derived from a required file input (e.g., `location_addresses` can be derived from `business_info_path`).
 
 ```yaml
 inputs:

@@ -13,8 +13,10 @@ kit:
 libraries:
   required:
     - path: libraries/conversion-patterns.md
+      default_load: true
       purpose: High-converting layout patterns for landing pages
     - path: libraries/section-library.md
+      default_load: true
       purpose: Section types optimized for conversion funnels
 # CC2.x Skill Tool Configuration
 context: fork
@@ -107,6 +109,12 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 4. Extract output paths from handoff.outputs.*
 5. HALT if $ARGUMENTS is empty or handoff is invalid
 ```
+
+## Subroutine Execution Contract
+
+See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
+
+This skill runs Step 0 and any Step 0.x startup/context-loading steps before targeted dispatch. When `subroutine` is present, dispatch only the requested subroutine after startup and skip unrelated post-dispatch sequencing.
 
 ## Process
 
@@ -378,7 +386,9 @@ Run through validation before completing.
 
 ### Final Step: Write Execution Log
 
-Write log to: `handoff.outputs.log_path` (or default: `/.spec/workspaces/[workspace]/logs/architecture/landing-page-wireframe/[YYYY-MM-DD]-[campaign-name].md`)
+Write log exactly to: `handoff.outputs.log_path`
+
+Conventional path examples are illustrative only, not authoritative.
 
 Use template from `/.claude/workflow/templates/skill-log-template.md`
 
@@ -432,8 +442,11 @@ Typical landing page: 1 wireframe = ~2K-3K tokens (well under limit)
 
 `/.spec/workspaces/[workspace]/deliverables/architecture/wireframes/landing-pages/[campaign-name]/`
 
-### Execution Log Location
+### Execution Log Path Example
 
+Write exactly to `handoff.outputs.log_path`.
+
+Example only, not authoritative:
 `/.spec/workspaces/[workspace]/logs/architecture/landing-page-wireframe/[YYYY-MM-DD]-[campaign-name].md`
 
 ### Structure
@@ -455,7 +468,7 @@ Before completing, verify:
 ### Execution Log
 - [ ] Log exists at `/.spec/workspaces/[workspace]/logs/architecture/landing-page-wireframe/`
 - [ ] Log includes Summary, Deliverables, Conversion Strategy, Handoff Notes
-- [ ] Task output includes `Log: [path]` for orchestrator
+- [ ] Task output includes `Log: [handoff.outputs.log_path]` for orchestrator
 
 ### Input Validation
 - [ ] INPUT VALIDATION block was OUTPUT (not just checked internally)

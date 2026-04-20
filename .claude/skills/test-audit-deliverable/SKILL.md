@@ -36,13 +36,21 @@ kit:
 libraries:
   required:
     - path: libraries/rules/architecture.md
+      default_load: true
     - path: libraries/rules/broadcasting.md
+      default_load: true
     - path: libraries/rules/design.md
+      default_load: true
     - path: libraries/rules/development.md
+      default_load: true
     - path: libraries/rules/improvement.md
+      default_load: true
     - path: libraries/rules/meta.md
+      default_load: true
     - path: libraries/rules/testing.md
+      default_load: true
     - path: libraries/rules/writing.md
+      default_load: true
 # PE2: Parallel Execution Flags
 parallelizable: true
 parallel_dimension: check-categories
@@ -107,6 +115,14 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 4. Extract output paths from handoff.outputs.*
 5. HALT if $ARGUMENTS is empty or handoff is invalid
 ```
+
+## Subroutine Execution Contract
+
+See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
+
+This skill runs Step 0 and any Step 0.x startup/context-loading steps before targeted dispatch. When `subroutine` is present, dispatch only the requested subroutine after startup and skip unrelated post-dispatch sequencing.
+
+If no `subroutine` is provided, `HALT: INVALID_HANDOFF: subroutine required`.
 
 ## Process
 
@@ -243,8 +259,11 @@ Supported partitions: `checks`, `reporting`, `prep`, `batch`, `finalize`
 
 `/.spec/workspaces/[workspace]/deliverables/testing/qa-reports/[YYYY-MM-DD]-[target_skill].md`
 
-### Execution Log Location
+### Execution Log Path Example
 
+Write exactly to `handoff.outputs.log_path`.
+
+Example only, not authoritative:
 `/.spec/workspaces/[workspace]/logs/testing/deliverable-qa/[YYYY-MM-DD]-[target_skill].md`
 
 ### Report Format
@@ -319,7 +338,7 @@ verdict: [pass|fail|needs-revision]
 
 ### Final Step: Write Execution Log
 
-Write log to: `/.spec/workspaces/[workspace]/logs/testing/deliverable-qa/[YYYY-MM-DD]-[target_skill].md`
+Write log exactly to: `handoff.outputs.log_path`
 
 Log must include:
 - **Summary**: Target skill, deliverables reviewed, verdict
@@ -327,7 +346,7 @@ Log must include:
 - **Decisions**: Severity classifications, rule pack applied
 - **Handoff Notes**: Priority issues to address
 
-Return log path: `Log: /.spec/workspaces/[workspace]/logs/testing/deliverable-qa/[filename].md`
+Return log path: `Log: [handoff.outputs.log_path]`
 
 ### Return Format (CC2.x Uniform)
 
@@ -351,7 +370,7 @@ Before completing, verify:
 ### Execution Log
 - [ ] Log exists at `/.spec/workspaces/[workspace]/logs/testing/deliverable-qa/`
 - [ ] Log includes Summary, Deliverables, Decisions, Handoff Notes
-- [ ] Task output includes `Log: [path]` for orchestrator
+- [ ] Task output includes `Log: [handoff.outputs.log_path]` for orchestrator
 
 ### Input Validation
 - [ ] Input validation executed

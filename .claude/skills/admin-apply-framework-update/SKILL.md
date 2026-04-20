@@ -232,8 +232,11 @@ Log: [handoff.outputs.log_path]
 
 ## Output
 
-### Execution Log Location
+### Execution Log Path Example
 
+Write exactly to `handoff.outputs.log_path`.
+
+Example only, not authoritative:
 `/.spec/admin/logs/admin-apply-framework-update/[YYYY-MM-DD]-update.md`
 
 ## Acceptance Criteria

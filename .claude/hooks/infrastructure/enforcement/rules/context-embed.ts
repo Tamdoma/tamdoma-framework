@@ -17,7 +17,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { makeRuleResult, pushBlock, pushWarn, pushNotice } from '../../hook-logger';
+import { makeRuleResult, pushBlock, pushNotice } from '../../hook-logger';
 import { isTamdomaSkill } from '../normalize';
 import { repoRoot } from '../../paths';
 import { extractFrontmatter, isFrontmatterError } from '../../frontmatter-utils';
@@ -70,6 +70,26 @@ function readUnitSpec(specPath: string): Record<string, unknown> | null {
   }
 }
 
+function getCanonicalSubroutine(handoff: Record<string, unknown> | null): string | null {
+  if (!handoff) {
+    return null;
+  }
+
+  const topLevel = typeof handoff.subroutine === 'string' && handoff.subroutine.trim() !== ''
+    ? handoff.subroutine.trim()
+    : null;
+  if (topLevel) {
+    return topLevel;
+  }
+
+  const inputs = handoff.inputs as Record<string, unknown> | undefined;
+  const mirror = typeof inputs?.subroutine === 'string' && inputs.subroutine.trim() !== ''
+    ? inputs.subroutine.trim()
+    : null;
+
+  return mirror;
+}
+
 const rule = {
   id: 'context-embed',
   appliesTo: {
@@ -87,8 +107,8 @@ const rule = {
 
     // Only applies to unit execution (units/* subroutines)
     const taskPrompt = invocation.taskPrompt || '';
-    const subroutine = (invocation.handoff as Record<string, unknown>)?.inputs as Record<string, unknown> | undefined;
-    const subroutineValue = (subroutine?.subroutine || '') as string;
+    const handoff = invocation.handoff as Record<string, unknown> | null;
+    const subroutineValue = getCanonicalSubroutine(handoff) || '';
 
     // Check if this is a unit execution by looking for units/ in prompt or subroutine
     const isUnitExecution = taskPrompt.includes('units/') ||
@@ -99,7 +119,7 @@ const rule = {
     }
 
     // Must have unit_spec_path in handoff
-    const handoffInputs = (invocation.handoff as Record<string, unknown>)?.inputs as Record<string, unknown> | undefined;
+    const handoffInputs = handoff?.inputs as Record<string, unknown> | undefined;
     const unitSpecPath = handoffInputs?.unit_spec_path as string | undefined;
     if (!unitSpecPath) {
       // No unit spec path - required input validation happens elsewhere

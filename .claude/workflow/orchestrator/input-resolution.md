@@ -12,8 +12,8 @@
 ### Step 1: Check Operating Mode
 
 Read `/.spec/config.md` to determine current mode:
-- `mode: blueprint` â†’ Project Mode (use workflow deliverables)
-- `mode: direct` â†’ Direct mode (ask user)
+- `mode: blueprint` -> Project Mode (use workflow deliverables)
+- `mode: direct` -> Direct mode (ask user)
 
 ### Step 1.5: Load Input Manifest (Standard)
 
@@ -54,7 +54,7 @@ bun .claude/hooks/infrastructure/skill-registry.ts manifest <skill-name>
 Example:
 ```
 Orchestrator: "Using design system from workflow at /.spec/workspaces/[workspace]/deliverables/design/design-system/.../tokens.yaml"
-â†’ Pass path to skill in spawn context
+-> Pass path to skill in spawn context
 ```
 
 If the project-local design system path is missing, resolve the promoted shared token pack before asking the user to create a new design system:
@@ -89,16 +89,16 @@ Orchestrator: "Tell me about the business - what do they do and what makes them 
 User: "Johnson Plumbing is a family-owned plumbing company in Denver.
        They specialize in residential repairs and have 24/7 emergency service.
        USPs: 30+ years experience, licensed & insured, same-day service guarantee."
-â†’ Orchestrator passes text directly to skill
+-> Orchestrator passes text directly to skill
 ```
 
 Example (structured data via file):
 ```
 Skill declares: "I need service categories with descriptions"
 Orchestrator: "You have multiple services to describe. I'll create a structured file:
-  â†’ /.spec/shared/business/services/categories.md
+  -> /.spec/shared/business/services/categories.md
 Please fill in your service categories (name, description, pricing tier for each)."
-User populates file â†’ Orchestrator passes path to skill
+User populates file -> Orchestrator passes path to skill
 ```
 
 Example (existing deliverable):
@@ -108,7 +108,7 @@ Orchestrator: "The skill needs design tokens. Options:
   A) Use existing design system at /.spec/workspaces/[workspace]/deliverables/design/design-system/.../tokens.yaml
   B) Create new design system first (invoke design-create-design-system)
   C) Use smart defaults for quick mockup"
-User chooses â†’ Orchestrator passes resolved input to skill
+User chooses -> Orchestrator passes resolved input to skill
 ```
 
 Shared deliverable fallback example:
@@ -127,9 +127,9 @@ For skills with optional `media_path` input (`design-create-design-system`, `arc
 2. If directory exists and contains at least one image file:
    - Set `media_path = "/.spec/shared/business/media/photos/"` in the handoff inputs
 3. If directory doesn't exist or is empty:
-   - Leave `media_path` unset (null) â€” the skill gracefully degrades to no-photo behavior
+   - Leave `media_path` unset (null) -- the skill gracefully degrades to no-photo behavior
 
-This auto-resolution runs during Step 1 of spawning (input validation) before the PROCEED gate. The orchestrator does not prompt the user about `media_path` â€” it is resolved automatically from the project state.
+This auto-resolution runs during Step 1 of spawning (input validation) before the PROCEED gate. The orchestrator does not prompt the user about `media_path` -- it is resolved automatically from the project state.
 
 ### Pre-Handoff Path Verification
 
@@ -142,7 +142,7 @@ This auto-resolution runs during Step 1 of spawning (input validation) before th
 1. **Resolve** the expected path (using manifest, `skill-dependencies.yaml`, or project conventions)
 2. **Verify** the path exists via Glob
 3. **Confirm structure** via targeted Read for complex inputs (see [kit/input-verification-prompts.md](./kit/input-verification-prompts.md))
-4. **Use verified path** in the handoff JSON â€” verbatim, not modified
+4. **Use verified path** in the handoff JSON -- verbatim, not modified
 
 Use `skill-dependencies.yaml` `output_path_pattern` to find expected paths for each input. See [kit/input-verification-prompts.md](./kit/input-verification-prompts.md) for per-input verification patterns and [invoke-contract.md](./invoke-contract.md) for the owned procedure.
 
@@ -193,8 +193,8 @@ When invoking a skill, write resolved inputs to handoff JSON (see [handoff-schem
 - `outputs.ownership` is resolved at execution time from subroutine contract, explicit handoff value, skill manifest `output_scope: shared`, or `workspace` fallback. Omit it for the normal project-local path; set it only for intentional shared promotion or an explicit override.
 - `user_confirmation.proceed: true` required after PROCEED confirmation
 - **Path inputs** with `type: path` are validated by hooks (no `..`, no absolute Windows paths)
-- **Deliverable-sourced inputs** with `source: deliverable` must be listed in `verified_inputs` â€” hooks enforce verification for object inputs backed by disk deliverables
-- **Delta handoffs**: For revision/followup/retry, include `delta` field â€” see [kit/delta-handoff-checklist.md](./kit/delta-handoff-checklist.md)
+- **Deliverable-sourced inputs** with `source: deliverable` must be listed in `verified_inputs` -- hooks enforce verification for object inputs backed by disk deliverables
+- **Delta handoffs**: For revision/followup/retry, include `delta` field -- see [kit/delta-handoff-checklist.md](./kit/delta-handoff-checklist.md)
 
 ### Manifest Fallback Behavior
 
@@ -310,11 +310,11 @@ To use [skill], you need [missing_input]: [description]
 
 Options:
 A) Run [producer_agent] with [producer_skill] first
-   â†’ This will create [output_path_pattern]
+   -> This will create [output_path_pattern]
 B) [fallback_option if available]
-   â†’ [fallback_description]
+   -> [fallback_description]
 C) Provide path to existing [input_type]
-   â†’ If you already have this elsewhere
+   -> If you already have this elsewhere
 
 [If disambiguation exists]:
 Note: [disambiguation text]
@@ -357,20 +357,20 @@ The registry ENHANCES orchestrator behavior. Skills work without it.
 User: "Create a mockup for Acme Plumbing"
 
 Orchestrator detects: design-create-mockup needed
-Orchestrator checks: design_system_path â†’ NOT FOUND at expected path
+Orchestrator checks: design_system_path -> NOT FOUND at expected path
 
 Orchestrator to User:
 "To create a mockup, you need design tokens (colors, typography, spacing).
 
 Options:
 A) Run design-agent with design-create-design-system first
-   â†’ Creates custom design system at /.spec/designer/deliverables/systems/acme-plumbing/
-B) Use smart defaults (Direct mode only â€” not available in blueprint flows)
-   â†’ Quick mockup with professional blue/gray color scheme
+   -> Creates custom design system at /.spec/designer/deliverables/systems/acme-plumbing/
+B) Use smart defaults (Direct mode only -- not available in blueprint flows)
+   -> Quick mockup with professional blue/gray color scheme
 C) Provide path to existing design system
-   â†’ If you have tokens elsewhere
+   -> If you have tokens elsewhere
 
-Note: In blueprint flows, option A is required â€” use_smart_defaults is
+Note: In blueprint flows, option A is required -- use_smart_defaults is
 scoped to direct/ad-hoc mode only to ensure design chain integrity.
 
 Which would you prefer?"

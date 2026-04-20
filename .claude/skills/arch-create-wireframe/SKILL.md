@@ -24,10 +24,13 @@ kit:
 libraries:
   required:
     - path: libraries/section-patterns.md
+      default_load: true
       purpose: Common section name reference (hero, CTA, footer, FAQ) - all scopes
     - path: libraries/national-section-patterns.md
+      default_load: true
       purpose: National section name reference (feature grids, pricing, case studies)
     - path: libraries/ecommerce-section-patterns.md
+      default_load: true
       purpose: E-commerce section name reference (product cards, checkout, cart)
 
 inputs:
@@ -138,6 +141,14 @@ Log: [handoff.outputs.log_path]
 ```
 
 Do NOT include content samples, explanations, summaries, or next steps.
+
+## Subroutine Execution Contract
+
+See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
+
+This skill runs Step 0 and any Step 0.x startup/context-loading steps before targeted dispatch. When `subroutine` is present, dispatch only the requested subroutine after startup and skip unrelated post-dispatch sequencing.
+
+If no `subroutine` is provided, `HALT: INVALID_HANDOFF: subroutine required`.
 
 ## Execution Procedure
 

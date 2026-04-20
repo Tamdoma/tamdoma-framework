@@ -110,20 +110,28 @@ kit:
 libraries:
   required:
     - path: libraries/severity-classification.md
+      default_load: true
       purpose: Severity levels and verdict rules for findings
     - path: libraries/crawling-indexation-guide.md
+      default_load: true
       purpose: robots.txt, XML sitemap, canonical, and indexation analysis
     - path: libraries/international-seo-guide.md
+      default_load: true
       purpose: hreflang tags, language targeting, and regional content
     - path: libraries/mobile-indexing-guide.md
+      default_load: true
       purpose: Mobile-first readiness and viewport configuration
     - path: libraries/on-page-elements-guide.md
+      default_load: true
       purpose: Title tags, meta descriptions, and H1 hierarchy audit
     - path: libraries/schema-structured-data-guide.md
+      default_load: true
       purpose: JSON-LD schema validation and structured data checks
     - path: libraries/security-technical-guide.md
+      default_load: true
       purpose: HTTPS, security headers, status codes, and redirects
     - path: libraries/site-architecture-guide.md
+      default_load: true
       purpose: URL structure, internal linking, and site depth analysis
 sources:
   - https://www.linkgraph.com/blog/technical-seo-checklist/
@@ -254,6 +262,14 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 4. Extract output paths from handoff.outputs.*
 5. HALT if $ARGUMENTS is empty or handoff is invalid
 ```
+
+## Subroutine Execution Contract
+
+See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
+
+This skill runs Step 0 and any Step 0.x startup/context-loading steps before targeted dispatch. When `subroutine` is present, dispatch only the requested subroutine after startup and skip unrelated post-dispatch sequencing.
+
+If no `subroutine` is provided, `HALT: INVALID_HANDOFF: subroutine required`.
 
 ## Process
 
@@ -390,7 +406,7 @@ Write to `/.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[proje
 
 ### P6. Write Execution Log
 
-Write log to: `/.spec/workspaces/[workspace]/logs/testing/technical-seo/[YYYY-MM-DD]-[project]-planning.md`
+Write log exactly to: `handoff.outputs.log_path`
 
 **Skip to Output section for deliverable format.**
 
@@ -463,7 +479,7 @@ Categorize findings by severity, determine verdict, write report.
 
 ### Final Step: Write Execution Log
 
-Write log to: `/.spec/workspaces/[workspace]/logs/testing/technical-seo/[YYYY-MM-DD]-[domain].md`
+Write log exactly to: `handoff.outputs.log_path`
 
 Log must include:
 - **Summary**: Pages audited, verdict, finding counts by severity
@@ -524,7 +540,7 @@ Before completing, verify:
 ### Execution Log (Both Modes)
 - [ ] Log exists at `/.spec/workspaces/[workspace]/logs/testing/technical-seo/`
 - [ ] Log includes Summary, Deliverables, Decisions, Handoff Notes
-- [ ] Task output includes `Log: [path]` for orchestrator
+- [ ] Task output includes `Log: [handoff.outputs.log_path]` for orchestrator
 
 ### Planning Mode Checks
 - [ ] IA deliverable was successfully parsed
@@ -619,4 +635,3 @@ The receiving agent/orchestrator needs:
 - Priority items requiring immediate attention
 - Which implementation skill to use (dev-build-astro)
 - If prior_meta_mapping was used: list of implementation gaps
-

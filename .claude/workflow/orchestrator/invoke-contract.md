@@ -57,31 +57,19 @@ Before writing the handoff JSON, verify every path-backed input against the file
 - Verify every `source: deliverable` input against the deliverable path on disk.
 - Record the verified input keys in `verified_inputs` when the manifest declares any path-backed or deliverable-backed inputs.
 
-### Step 4: Gate User Confirmation
+### Step 4: User Authority Gate
 
-Do not invoke the skill until user authority is clear.
+Do not invoke the skill until the user has supplied explicit spawn authority.
 
-#### Skip PROCEED Gate (Explicit User Request)
+Allowed authority sources:
+- `PROCEED`
+- `PROCEED B<n>`
+- `SPAWN OVERRIDE: NO PROCEED`
 
-Skip the gate only when all of these are true:
-
-1. The user named the specific action in their message.
-2. All required inputs are present on disk or have deterministic defaults in the skill manifest.
-3. The action is not critical severity (`deploy`, permanent delete, public publish, overwrite without backup).
-
-When the gate is skipped:
-
-- Still run Step 3 input verification.
-- Set `user_confirmation.proceed: true` using the timestamp of the original user message.
-- Continue directly to Step 5.
-
-| User says | Gate? | Reason |
-|-----------|-------|--------|
-| "broadcast to Discord" | Skip | Explicit action, not critical |
-| "continue" | Gate | Ambiguous action |
-| "run the content skill" | Skip | Explicit action |
-| "delete all draft files" | Gate | Critical severity |
-| "create IA" with missing inputs | Gate | Inputs still incomplete |
+Rules:
+- `user_confirmation.proceed` is evidence recorded after the user's approval. It is not an independent authorization channel.
+- Step 3 input verification still runs before the handoff is written.
+- If authority is missing or ambiguous, stop and wait for the user to provide it.
 
 ### Step 5: Write the Handoff
 
@@ -101,8 +89,8 @@ Include `blueprint` and `phase` in Blueprint mode.
 The PreToolUse enforcement engine then handles the runtime wiring:
 
 - `library-injection` injects required library content into the Task prompt via `updatedInput`.
-- `default_load: true` libraries are injected automatically from the skill contract.
-- `libraries.force_load` adds extra non-default libraries for the specific run.
+- Every `libraries.required[]` entry that must load at spawn time must declare `default_load: true`.
+- `libraries.force_load` is the additive path for non-skill-owned shared methodology on a specific run.
 
 ### Override Options
 
@@ -191,7 +179,7 @@ When verification passes, update `/.spec/orchestrator/state.md`, write or update
 1. Choose the correct skill before spawning.
 2. Resolve inputs before writing the handoff.
 3. Verify all path-backed inputs before writing the handoff.
-4. Do not invoke without either explicit `PROCEED` or a valid skip-gate case.
+4. Do not invoke without explicit user authority from the PROCEED family tokens or a user-issued spawn override.
 5. Write the handoff before the Task call.
 6. Read the execution log and verify deliverables before advancing state.
 

@@ -32,6 +32,12 @@ inputs:
 
 Run one explicit verification subroutine against phase artifacts. This skill is for deterministic cross-references, not open-ended review.
 
+## Subroutine Execution Contract
+
+See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
+
+This skill runs Step 0 and any Step 0.x startup/context-loading steps before targeted dispatch. When `subroutine` is present, dispatch only the requested subroutine after startup and skip unrelated post-dispatch sequencing.
+
 ## Process
 
 ### Step 0: Load Handoff (BLOCKING)

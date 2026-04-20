@@ -36,6 +36,47 @@ Status: ALL VERIFIED | HALT - MISSING INPUTS
 
 ---
 
+## No Fill-In Contract {#no-fill-in-contract}
+
+Never proceed with placeholder values or "fill this in later" inputs.
+
+Disallowed examples:
+- `TBD`
+- `placeholder`
+- `lorem ipsum`
+- `[TODO: add industry]`
+
+Rules:
+- Use real resolved values from the handoff, verified files, or explicit user input.
+- If a required value is still missing after the documented search path, HALT.
+- Do not convert placeholder text into success-shaped output.
+- Substring matches that are legitimate business names or content are allowed. For example, `Unknown Coffee Company` is not a blocker.
+
+Required behavior:
+- Treat placeholder whole values as invalid inputs.
+- Return `HALT: MISSING_INPUT` or `HALT: INVALID_HANDOFF` when the contract cannot be satisfied with real values.
+
+---
+
+## Subroutine Execution Contract {#subroutine-execution-contract}
+
+When a skill receives `handoff.subroutine`, targeted dispatch does not skip startup.
+
+Core rules:
+- Always run `Step 0` and every `Step 0.x` startup/context-loading step before dispatching.
+- After startup completes, execute only the requested subroutine.
+- Skip unrelated post-dispatch phase sequencing when the request targeted a single subroutine.
+- Write logs exactly to `handoff.outputs.log_path`.
+
+Unit-execution exception:
+- Skills that require unit or batch dispatch must HALT when no `subroutine` is provided: `HALT: INVALID_HANDOFF: subroutine required`.
+
+Internal-parallel variant:
+- Skills that declare `parallel_mode: internal` may keep their full internal phase sequence when no `handoff.subroutine` is present.
+- When such a skill does receive `handoff.subroutine`, the startup-first targeted-dispatch rule still applies.
+
+---
+
 ## Deliverable Atomization Check {#size-check}
 
 **PRIMARY STRATEGY:** Atomic deliverables + parallel execution

@@ -31,10 +31,13 @@ kit:
 libraries:
   required:
     - path: libraries/consent-patterns.md
+      default_load: true
       purpose: Consent mode patterns for GDPR/CCPA
     - path: libraries/spa-tracking.md
+      default_load: true
       purpose: SPA page view tracking patterns
     - path: libraries/goal-event-mapping.md
+      default_load: true
       purpose: Deterministic goal to GA4/GTM mapping
 
 inputs:
@@ -148,6 +151,12 @@ See `kit/templates/` for artifact formats. Output to `deliverable_dir/`:
 - `client-side-tracking.md` - Developer guide
 - `implementation-guide.md` - Implementation patterns
 - `outputs.json` - Applied IDs (apply mode only)
+
+## Subroutine Execution Contract
+
+See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
+
+This skill runs Step 0 and any Step 0.x startup/context-loading steps before targeted dispatch. When `subroutine` is present, dispatch only the requested subroutine after startup and skip unrelated post-dispatch sequencing.
 
 ## Process
 

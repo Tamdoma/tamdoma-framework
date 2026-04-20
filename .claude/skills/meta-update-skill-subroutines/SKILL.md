@@ -34,8 +34,10 @@ kit:
 libraries:
   required:
     - path: libraries/subroutine-spec-schema.md
+      default_load: true
       purpose: Full schema documentation for spec validation
     - path: libraries/dispatcher-contract.md
+      default_load: true
       purpose: Orchestrator path rules and ID format requirements
 ---
 
@@ -137,6 +139,12 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 | `log_path` | null | Explicit log path if subroutine creates separate log |
 | `kit_updates` | null | List of kit file updates |
 | `library_bindings` | null | List of library bindings |
+
+## Subroutine Execution Contract
+
+See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
+
+This skill runs Step 0 and any Step 0.x startup/context-loading steps before targeted dispatch. When `subroutine` is present, dispatch only the requested subroutine after startup and skip unrelated post-dispatch sequencing.
 
 ## Process
 

@@ -110,6 +110,14 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 - `media_path`: Path to user-provided photos directory
 - `mockup_path`: Path to approved HTML mockup for extracting visual prop decisions on CUSTOM pages
 
+## Subroutine Execution Contract
+
+See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
+
+This skill runs Step 0 and any Step 0.x startup/context-loading steps before targeted dispatch. When `subroutine` is present, dispatch only the requested subroutine after startup and skip unrelated post-dispatch sequencing.
+
+If no `subroutine` is provided, `HALT: INVALID_HANDOFF: subroutine required`.
+
 ## Process
 
 ### Step 0: Load Handoff (BLOCKING)
