@@ -1,0 +1,251 @@
+/**
+ * ORCHESTRATOR WORK VALIDATOR
+ *
+ * Detects when orchestrator (main Claude instance) attempts to write to
+ * paths that should only be written by Task subagents (skill outputs).
+ *
+ * BLOCKING enforcement - returns exit 1 for violations.
+ *
+ * ALLOWED (orchestrator state files):
+ * - /.spec/orchestrator/* - State tracking
+ * - /.spec/learnings/* - Corrections, patches
+ * - /.spec/config.md - Project configuration
+ *
+ * BLOCKED (skill output paths):
+ * - /.spec/{category}/deliverables/{...} - Root-scoped artifact content
+ * - /.spec/workspaces/{workspace}/deliverables/{category}/{...} - Workspace artifact content
+ * - /.spec/{category}/logs/{...} - Root-scoped skill execution logs
+ * - /.spec/workspaces/{workspace}/logs/{category}/{...} - Workspace skill execution logs
+ * - /.spec/{category}/qa/{...} - Root-scoped QA evidence
+ * - /.spec/workspaces/{workspace}/qa/{category}/{...} - Workspace QA evidence
+ * - /.spec/workspaces/{workspace}/browser-automation/{...} - Workspace browser automation runtime outputs
+ */
+
+import { emit } from '../infrastructure/hook-logger';
+import { getCurrentPhaseActor } from '../infrastructure/phase-actor';
+import { activeWorkspace, businessDir, repoRoot, workspaceSpecRelative } from '../infrastructure/paths';
+
+// ============================================================================
+// Types
+// ============================================================================
+
+interface SkillCheckResult {
+  blocked: boolean;
+  type?: string;
+  message?: string;
+}
+
+interface OrchestratorWorkResult {
+  allowed: boolean;
+  message?: string;
+  type?: string;
+}
+
+interface ToolInput {
+  file_path?: string;
+  path?: string;
+  [key: string]: unknown;
+}
+
+// ============================================================================
+// Path Utilities
+// ============================================================================
+
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function currentWorkspaceRuntimePrefix(): string | null {
+  const workspace = activeWorkspace();
+  return workspace ? `${workspaceSpecRelative()}/` : null;
+}
+
+/**
+ * Normalize file path for comparison.
+ * Produces repo-relative root form (`.spec/...`) or workspace-runtime form
+ * (`.spec/workspaces/<name>/...`) for paths under the repo.
+ */
+function normalizePath(filePath: string): string {
+  let normalized = filePath.replace(/\\/g, '/').replace(/^\.\//, '');
+  const root = repoRoot().replace(/\\/g, '/').replace(/\/+$/, '');
+  if (normalized.toLowerCase().startsWith(`${root.toLowerCase()}/`)) {
+    normalized = normalized.slice(root.length + 1);
+  }
+  return normalized.replace(/^\/+/, '');
+}
+
+function matchesSpecPath(normalizedPath: string, relativePath: string, opts?: { workspaceAware?: boolean; exact?: boolean }): boolean {
+  const candidates = [relativePath];
+  if (opts?.workspaceAware && relativePath.startsWith('.spec/')) {
+    const workspacePrefix = currentWorkspaceRuntimePrefix();
+    if (workspacePrefix) {
+      candidates.push(`${workspacePrefix}${relativePath.slice('.spec/'.length)}`);
+    }
+  }
+
+  return candidates.some((candidate) => {
+    if (opts?.exact) {
+      return normalizedPath === candidate;
+    }
+    return normalizedPath.startsWith(candidate);
+  });
+}
+
+// ============================================================================
+// Classification
+// ============================================================================
+
+function isOrchestratorAllowedPath(filePath: string): boolean {
+  const normalized = normalizePath(filePath);
+  const businessRoot = normalizePath(businessDir());
+  const businessPrefix = `${businessRoot}/`;
+
+  // /.spec/shared/business/ - conditional on phase actor (global shared state under .spec/)
+  if (normalized === businessRoot || normalized.startsWith(businessPrefix)) {
+    const phaseInfo = getCurrentPhaseActor();
+    if (phaseInfo && phaseInfo.actor === 'user') {
+      return false;
+    }
+    return true;
+  }
+
+  return (
+    matchesSpecPath(normalized, '.spec/orchestrator/', { workspaceAware: true }) ||
+    matchesSpecPath(normalized, '.spec/learnings/') ||
+    matchesSpecPath(normalized, '.spec/config.md', { exact: true }) ||
+    matchesSpecPath(normalized, '.spec/schema.md', { exact: true })
+  );
+}
+
+function isSkillOutputPath(filePath: string): SkillCheckResult {
+  const normalized = normalizePath(filePath);
+  const workspace = activeWorkspace();
+
+  function workspaceOutputPattern(subdir: string): RegExp[] {
+    const patterns = [new RegExp(`^\\.spec/[^/]+/${subdir}/`, 'i')];
+    if (workspace) {
+      patterns.push(new RegExp(`^\\.spec/workspaces/${escapeRegex(workspace)}/${subdir}/[^/]+/`, 'i'));
+      patterns.push(new RegExp(`^\\.spec/workspaces/${escapeRegex(workspace)}/[^/]+/${subdir}/`, 'i'));
+    }
+    return patterns;
+  }
+
+  const outputMatchers: Array<{ patterns: RegExp[]; type: string; message: string }> = [
+    {
+      patterns: workspaceOutputPattern('deliverables'),
+      type: 'artifact',
+      message: 'Writing to deliverables/ - only Task subagents should write artifacts'
+    },
+    {
+      patterns: workspaceOutputPattern('logs'),
+      type: 'log',
+      message: 'Writing to logs/ - only Task subagents should write skill logs'
+    },
+    {
+      patterns: workspaceOutputPattern('qa'),
+      type: 'qa',
+      message: 'Writing to qa/ - only Task subagents should write QA logs'
+    },
+    {
+      patterns: workspace ? [new RegExp(`^\\.spec/workspaces/${escapeRegex(workspace)}/browser-automation/`, 'i')] : [],
+      type: 'browser-automation',
+      message: 'Writing to browser-automation/ - only Task subagents should write browser automation runtime outputs'
+    }
+  ];
+
+  for (const { patterns, type, message } of outputMatchers) {
+    if (patterns.some((pattern) => pattern.test(normalized))) {
+      return { blocked: true, type, message };
+    }
+  }
+
+  return { blocked: false };
+}
+
+// ============================================================================
+// Formatting
+// ============================================================================
+
+function formatBlockMessage(filePath: string, outputType: string): string {
+  const meta: Record<string, unknown> = { path: filePath, type: outputType };
+  emit('BLOCK', 'orchestrator-write', 'Cannot write to skill output path; use Task tool', meta);
+  return `[tamdoma][BLOCK][orchestrator-write] Cannot write to skill output path; use Task tool path=${filePath} type=${outputType}`;
+}
+
+// ============================================================================
+// Main Validator
+// ============================================================================
+
+function validateOrchestratorWork(toolName: string, toolInput: ToolInput): OrchestratorWorkResult {
+  if (toolName !== 'Write') {
+    return { allowed: true };
+  }
+
+  const filePath: string = toolInput.file_path || toolInput.path || '';
+  if (!filePath) {
+    return { allowed: true };
+  }
+
+  if (isOrchestratorAllowedPath(filePath)) {
+    return { allowed: true };
+  }
+
+  const normalizedForUserCheck = normalizePath(filePath);
+  const businessRoot = normalizePath(businessDir());
+  const businessPrefix = `${businessRoot}/`;
+  if (normalizedForUserCheck === businessRoot || normalizedForUserCheck.startsWith(businessPrefix)) {
+    const phaseInfo = getCurrentPhaseActor();
+    emit('BLOCK', 'user-phase-write', 'Cannot write to /.spec/shared/business/ during user phase; user must populate these files', {
+      path: filePath,
+      phase: phaseInfo?.phase,
+      actor: phaseInfo?.actor,
+    });
+    return {
+      allowed: false,
+      type: 'user-phase-write',
+      message: `[tamdoma][BLOCK][user-phase-write] Phase "${phaseInfo?.phase}" requires user action. Cannot write to user-owned business data during this phase. path=${filePath}`
+    };
+  }
+
+  const skillCheck = isSkillOutputPath(filePath);
+  if (skillCheck.blocked) {
+    return {
+      allowed: false,
+      type: skillCheck.type,
+      message: formatBlockMessage(filePath, skillCheck.type!)
+    };
+  }
+
+  return { allowed: true };
+}
+
+// ============================================================================
+// CLI Entry Point
+// ============================================================================
+
+if (require.main === module) {
+  const testPaths: string[] = [
+    '.spec/orchestrator/state.md',
+    '.spec/learnings/corrections.md',
+    '.spec/config.md',
+    '.spec/architecture/deliverables/ia/test.md',
+    '.spec/writing/logs/content/2025-01-17-homepage.md',
+    '.spec/development/qa/review.md',
+    'src/pages/index.astro',
+  ];
+
+  console.log('Orchestrator Work Validation Test');
+  console.log('==================================\n');
+
+  for (const testPath of testPaths) {
+    const result: OrchestratorWorkResult = validateOrchestratorWork('Write', { file_path: testPath });
+    console.log(`Path: ${testPath}`);
+    console.log(`Allowed: ${result.allowed}`);
+    if (!result.allowed) {
+      console.log(result.message);
+    }
+    console.log('---\n');
+  }
+}
+
+export { validateOrchestratorWork, isOrchestratorAllowedPath, isSkillOutputPath, normalizePath };

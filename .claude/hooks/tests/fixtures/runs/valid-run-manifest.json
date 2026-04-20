@@ -1,0 +1,28 @@
+{
+  "workspace": "website",
+  "phase": "inspect-landing",
+  "pack_id": "fixture-pack",
+  "inputs": {
+    "target_url": "https://example.com",
+    "viewport_width": 1440
+  },
+  "ops": [
+    {
+      "op": "navigate",
+      "with": {
+        "url": "target_url"
+      }
+    },
+    {
+      "op": "snapshot"
+    }
+  ],
+  "outputs": {
+    "page_snapshot": {
+      "format": "json",
+      "path": ".spec/workspaces/website/browser-automation/runs/run-1/artifacts/page_snapshot.json"
+    }
+  },
+  "started_at": "2026-04-18T10:00:00Z",
+  "ended_at": "2026-04-18T10:00:05Z"
+}

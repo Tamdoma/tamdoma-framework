@@ -1,0 +1,8 @@
+{
+  "delimiter": "<!-- METADATA -->",
+  "fallback_headings": [
+    "SEO Principles",
+    "Handoff Notes",
+    "Writing Notes"
+  ]
+}

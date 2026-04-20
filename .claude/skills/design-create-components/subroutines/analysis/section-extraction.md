@@ -1,0 +1,94 @@
+# Subroutine: analysis/section-extraction
+
+## Purpose
+
+Parse the chosen variant HTML and Information Architecture (IA) deliverable to extract every section across every page type, producing a section inventory that feeds into gap analysis.
+
+## When to Use
+
+Phase 1 of the design-create-components 4-phase process. Runs first before any component work begins.
+
+## Input
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `chosen_variant_path` | string | Yes | Path to chosen variant HTML file |
+| `ia_path` | string | No | Path to IA deliverable (page types and sections) |
+| `pages` | array | Yes | All page types to build components for |
+
+## Process
+
+### Step 1: Read Chosen Variant HTML
+
+Parse the variant HTML file to extract:
+- All elements with `data-section` attributes
+- Section ordering and hierarchy
+- HTML structure patterns (layout, nesting, class usage)
+- The aesthetic decisions embedded in the variant (spacing, shadows, animations)
+
+### Step 2: Extract Section Inventory
+
+For each section found, create a section record:
+
+| Field | Description |
+|-------|-------------|
+| `section_id` | Kebab-case section identifier matching wireframe/content markers (e.g., `hero`, `team-grid`) |
+| `section_type` | Functional type (hero, content, cards, cta, footer, etc.) |
+| `source_page` | Which page(s) this section appears on |
+| `position` | Order index within the page |
+| `html_pattern` | Summary of the HTML structure (tag hierarchy, key classes) |
+| `content_requirements` | What content this section needs (text, images, data, etc.) |
+| `inner_blocks` | Array of sub-block structures within this section (from repeating content unit elements in variant HTML). Each block has `heading`, `html_pattern`, and `content_type`. Sections with multiple content units produce multiple inner blocks. |
+| `background` | Background class for this section (from variant HTML parent/adjacent elements) |
+| `decorations` | Array of decoration identifiers adjacent to this section (SVGs, overlays) |
+| `wrapper` | Wrapper pattern if section uses one (grid, carousel, etc.) |
+
+### Step 3: Cross-Reference with IA and Content Inventory
+
+If `ia_path` provided:
+- Match IA sections to variant sections
+- Identify sections needed for OTHER pages that aren't in the variant
+- Extract additional structural detail from `_section-inventory.yaml` (from analysis/shape-merge) for variant-matched sections
+
+**Content-Only Section Discovery:**
+For each page in the IA, identify sections that have NO equivalent in the variant-extracted inventory. For each content-only section, produce a structured entry in the `content_only_sections` list:
+
+| Field | Description |
+|-------|-------------|
+| `section_name` | Kebab-case identifier derived from the IA section label (e.g., `team-grid`, `expertise-spotlight`) |
+| `source_page` | Page type this section comes from |
+| `functional_type` | Functional category (grid, spotlight, bio, split-layout, gallery, etc.) |
+| `content_requirements` | What content this section needs, as specified by the IA and content inventory |
+| `structural_hints` | Layout intent from the content shape: column count, hierarchy, content blocks, stacking behavior |
+| `background` | Assigned from variant's alternating background rhythm |
+| `decorations` | Decoration density/type from variant aesthetic vocabulary |
+| `wrapper` | Wrapper pattern from content structural hints |
+
+These entries are the input to gap analysis for creating `source: content` components. They must NOT be silently dropped or reduced to flags — each entry must carry enough detail for the construction phase to build a component from scratch.
+
+### Step 4: Deduplicate Across Pages
+
+Identify sections that appear on multiple page types:
+- Shared components (header, footer, CTA banner) — build once
+- Page-specific sections — unique to one page type
+- Variant sections — same base with page-specific content
+
+## Output
+
+Section inventory document with:
+- Total sections across all page types
+- Unique section count (after deduplication)
+- Shared vs page-specific breakdown
+- Section list with page-type assignments (each entry includes `source: variant`)
+- `content_only_sections` list — each entry includes `section_name`, `source_page`, `functional_type`, `content_requirements`, `structural_hints`, with implicit `source: content`
+
+## Validation
+
+- [ ] Every page type from `pages` array has sections identified
+- [ ] Section names are kebab-case
+- [ ] No duplicate section names within the same page
+- [ ] Shared sections identified and flagged
+- [ ] Content cross-reference completed against IA and content inventory
+- [ ] `content_only_sections` list produced with complete metadata for every IA section that has no variant equivalent
+- [ ] No content sections silently dropped — every section either matches a variant section or appears in `content_only_sections`
+- [ ] Variant aesthetic patterns documented for preservation

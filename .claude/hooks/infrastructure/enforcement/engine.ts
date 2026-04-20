@@ -1,0 +1,220 @@
+/**
+ * ENFORCEMENT ENGINE
+ *
+ * Unified rule engine for hook enforcement.
+ * Loads rules from rules/ directory, sorts by priority, executes in order.
+ *
+ * CRITICAL: Rules execute in priority order (lower number = higher priority).
+ * This ensures consistent enforcement behavior across all tool types.
+ *
+ * Usage:
+ *   const { runEnforcement } = require('./engine');
+ *   const result = await runEnforcement(invocation, { phase: 'pre' });
+ */
+
+import * as fs from 'fs';
+import * as path from 'path';
+import type { Rule, EnforcementResult, EnforcementContext, NormalizedInvocation } from '../../types';
+
+/**
+ * Rule priority definitions
+ * Lower numbers execute first (higher priority)
+ */
+const RULE_PRIORITIES: Record<string, number> = {
+  // Critical blocking rules (10-19) - run first
+  'pending-log-read': 10,
+  'checkpoint-gate': 11,
+  'pending-halt': 12,
+  'user-phase-gate': 13,
+  'verification-gate-failure': 14,
+
+  // Schema/contract rules (20-29)
+  'handoff-schema': 20,
+  'phase-sequence': 21,
+  'library-injection': 22,
+  'manifest-enforcement': 23,
+  'context-embed': 24,
+
+  // Execution rules (30-39)
+  'parallel-execution': 30,
+  'broadcaster-config': 31,
+  'haiku-model-guard': 32,
+
+  // Advisory rules (40-49)
+  'spawn-gate': 40
+};
+
+// Allowlist: only rule IDs present in RULE_PRIORITIES are accepted
+const ALLOWED_RULE_IDS = new Set(Object.keys(RULE_PRIORITIES));
+
+/**
+ * Load all rules from the rules/ directory
+ */
+function loadRules(): Rule[] {
+  const rulesDir = path.join(__dirname, 'rules');
+  const rules: Rule[] = [];
+
+  if (!fs.existsSync(rulesDir)) {
+    return [];
+  }
+
+  const files = fs.readdirSync(rulesDir).filter(f => f.endsWith('.ts'));
+
+  for (const file of files) {
+    try {
+      const rulePath = path.join(rulesDir, file);
+      // Clear require cache for hot reloading in development
+      if (process.env.TAMDOMA_DEV_MODE === 'true') {
+        delete require.cache[require.resolve(rulePath)];
+      }
+      const mod = require(rulePath);
+      const rule = mod.default || mod;
+
+      if (rule && ALLOWED_RULE_IDS.has(rule.id) && typeof rule.run === 'function') {
+        rules.push(rule);
+      }
+    } catch (e) {
+      console.error(`[engine] Failed to load rule ${file}: ${(e as Error).message}`);
+    }
+  }
+
+  // Sort by priority (lower number = higher priority), then by ID for stable ordering
+  rules.sort((a, b) => {
+    const priorityA = RULE_PRIORITIES[a.id] ?? 50;
+    const priorityB = RULE_PRIORITIES[b.id] ?? 50;
+    if (priorityA !== priorityB) return priorityA - priorityB;
+    return a.id.localeCompare(b.id); // Stable tie-breaker
+  });
+
+  return rules;
+}
+
+/**
+ * Get rules applicable to a specific tool and phase
+ */
+function getApplicableRules(tool: string, phase: string): Rule[] {
+  const allRules = loadRules();
+
+  return allRules.filter(rule => {
+    if (!rule.appliesTo) return false;
+
+    const toolsMatch = !rule.appliesTo.tools ||
+      rule.appliesTo.tools.includes(tool) ||
+      rule.appliesTo.tools.includes('*');
+
+    const phaseMatch = !rule.appliesTo.phase ||
+      rule.appliesTo.phase === phase ||
+      rule.appliesTo.phase === '*';
+
+    return toolsMatch && phaseMatch;
+  });
+}
+
+/**
+ * Run enforcement rules for an invocation
+ */
+async function runEnforcement(invocation: NormalizedInvocation, ctx: EnforcementContext): Promise<EnforcementResult> {
+  const result: EnforcementResult = {
+    allowed: true,
+    blocks: [],
+    warnings: [],
+    notices: [],
+    updatedInput: null
+  };
+
+  const rules = getApplicableRules(invocation.tool, ctx.phase);
+
+  for (const rule of rules) {
+    try {
+      const ruleResult = await rule.run(invocation, ctx);
+
+      if (ruleResult) {
+        // Collect blocks
+        if (ruleResult.blocks && ruleResult.blocks.length > 0) {
+          result.blocks.push(...ruleResult.blocks);
+          result.allowed = false;
+
+          // Stop on first block (fail fast)
+          // Unless rule indicates to continue
+          if (!ruleResult.continueOnBlock) {
+            break;
+          }
+        }
+
+        // Collect warnings
+        if (ruleResult.warnings) {
+          result.warnings.push(...ruleResult.warnings);
+        }
+
+        // Collect notices
+        if (ruleResult.notices) {
+          result.notices.push(...ruleResult.notices);
+        }
+
+        // Collect updatedInput (last rule with updatedInput wins)
+        // Only accept if rule didn't block
+        if (ruleResult.updatedInput && !ruleResult.blocks?.length) {
+          result.updatedInput = ruleResult.updatedInput;
+        }
+      }
+    } catch (e) {
+      // Rule execution error - log but continue
+      console.error(`[engine] Rule ${rule.id} error: ${(e as Error).message}`);
+      result.warnings.push({
+        code: `${rule.id}-error`,
+        message: `Rule execution failed: ${(e as Error).message}`
+      });
+    }
+  }
+
+  return result;
+}
+
+/**
+ * Format enforcement result for console output
+ */
+function formatResult(result: EnforcementResult): string {
+  const lines: string[] = [];
+
+  for (const block of result.blocks) {
+    lines.push(`[tamdoma][BLOCK][${block.code}] ${block.message}`);
+  }
+
+  for (const warning of result.warnings) {
+    lines.push(`[tamdoma][WARN][${warning.code}] ${warning.message}`);
+  }
+
+  for (const notice of result.notices) {
+    lines.push(`[tamdoma][NOTICE][${notice.code}] ${notice.message}`);
+  }
+
+  return lines.join('\n');
+}
+
+/**
+ * Get rule priority for a rule ID
+ */
+function getRulePriority(ruleId: string): number {
+  return RULE_PRIORITIES[ruleId] ?? 50;
+}
+
+/**
+ * List all loaded rules with their priorities
+ */
+function listRules(): Array<{ id: string; priority: number; appliesTo: Rule['appliesTo'] }> {
+  return loadRules().map(rule => ({
+    id: rule.id,
+    priority: getRulePriority(rule.id),
+    appliesTo: rule.appliesTo
+  }));
+}
+
+export {
+  runEnforcement,
+  loadRules,
+  getApplicableRules,
+  formatResult,
+  getRulePriority,
+  listRules,
+  RULE_PRIORITIES
+};

@@ -1,0 +1,143 @@
+---
+name: phases/component-build
+parent_skill: dev-build-astro
+version: "1.0.0"
+description: |
+  Build Astro components from the component library HTML. Converts comp-*
+  design component definitions into .astro component files with proper Props
+  interfaces, Tailwind classes, and content area wiring.
+inputs:
+  required:
+    - key: component_library_path
+      type: path
+      description: "Path to _component-library.html"
+    - key: component_map
+      type: object
+      description: "Parsed _component-map.json"
+    - key: design_system_path
+      type: path
+      description: "Path to design system tokens"
+    - key: batch
+      type: array
+      description: "Component IDs to build in this batch"
+  optional:
+    - key: collection_types
+      type: object
+      description: "Collection type definitions from 5.1a (for template-type components)"
+outputs:
+  - key: component_files
+    type: array
+    description: "Astro component files in src/components/ organized by taxonomy category"
+---
+
+# Subroutine: phases/component-build
+
+## Purpose
+
+Build Astro components from the component library HTML. Converts `comp-*` design component definitions into `.astro` component files with proper Props interfaces, Tailwind classes, and content area wiring.
+
+Parallelizable — one agent per component batch.
+
+## When to Use
+
+Invoke during sub-phase 5.2 of dev-build-astro. Runs in parallel with phases/content-extraction (5.1b) after schema definition (5.1a) completes.
+
+## Input
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `component_library_path` | string | Yes | Path to `_component-library.html` |
+| `component_map` | object | Yes | Parsed `_component-map.json` |
+| `design_system_path` | string | Yes | Path to design system tokens |
+| `collection_types` | object | No | Collection type definitions from 5.1a (for template-type components) |
+| `batch` | array | Yes | Component IDs to build in this batch |
+
+## Process
+
+### Step 1: Read Component Definitions
+
+For each `comp-*` ID in the batch:
+1. Extract the HTML block from `_component-library.html`
+2. Read properties from `_component-map.json` (category, source, image variant, content area)
+3. Load design tokens for color/typography mapping
+
+### Step 2: Build Props Interface
+
+For each component, define a TypeScript Props interface. Components follow the **container + block pattern**:
+
+**Section container components** (`SectionBenefits.astro`, `SectionFaq.astro`, etc.):
+```typescript
+interface Props {
+  sectionId: string;  // metadata section identifier (e.g., "benefits", "faq")
+  blocks: Array<{ heading?: string; content: string; shape: string }>;
+  background?: string;
+  className?: string;
+}
+```
+
+**Block components** (`BlockFeatureItem.astro`, `BlockFaqEntry.astro`, etc.):
+```typescript
+interface Props {
+  heading: string;
+  content: string;
+  image?: { src: string; alt: string };
+  className?: string;
+}
+```
+
+Rules:
+- Section containers receive a `blocks[]` array and render block component children
+- Block components render individual content units
+- Image props only for image-eligible blocks
+- All text content comes through props (never hardcoded)
+- `contentArea` prose rendering is driven by the component map. On custom pages, prose should be rare — if a custom page section renders as prose and contains repeating content items, the component map likely has a missing block definition. On template pages, prose is expected and normal.
+
+### Step 3: Convert HTML to Astro
+
+Transform the design component HTML into an Astro component:
+
+1. **Preserve Tailwind classes exactly** — Tailwind fidelity is critical
+2. **Replace hardcoded text** with `{prop}` expressions
+3. **Section containers** iterate `blocks[]` and render block component children
+4. **Block components** render individual content units with `md()` / `mdInline()` helpers
+5. **Preserve scoped styles** only where Tailwind cannot express the style (animations, pseudo-elements)
+6. **Add `data-section` attributes** using the root name (strip `comp-section-`, `comp-block-`, or `comp-` prefix in that specificity order from the component ID)
+
+### Step 4: Handle Image Variants
+
+For components with image variants:
+1. Build base variant component (no image, design-complete without it)
+2. Build image variant component (photo structurally integral)
+3. Both share props interface but have different HTML structure
+4. Wire variant selection in the parent via a `variant` prop
+
+### Step 5: Handle OverflowContent
+
+For components with `contentArea` overflow configuration, wire the overflow rendering based on the resolved strategy:
+1. `"subsection"` → overflow slot below the main section with `contentArea.overflow` classes (follow the Organic Subsection Principle from SKILL.md)
+2. `"accordion"` → `<details>`/`<summary>` container within the component for overflow items (CSS-only, no island)
+3. `"readmore"` → truncated container with show/hide toggle within the component
+4. Overflow content renders when content exceeds the component's `maxParagraphs` threshold or composition forces `overflow: true`
+
+### Step 6: Write Component Files
+
+Write to `src/components/[category]/[ComponentName].astro`:
+- One file per component (base variant)
+- Image variant as a separate file or conditional within the same component
+- Follow the naming convention: `comp-hero-split` → `HeroSplit.astro`, `comp-section-faq` → `SectionFaq.astro`, `comp-block-feature-item` → `BlockFeatureItem.astro`
+
+## Output
+
+Astro component files in `src/components/` organized by taxonomy category.
+
+## Validation
+
+- [ ] Every component in the batch has a corresponding `.astro` file
+- [ ] Props interfaces define all required content fields
+- [ ] No hardcoded text in any component (all from props)
+- [ ] Tailwind classes preserved exactly from component library HTML
+- [ ] `md()` / `mdInline()` helpers used for markdown content
+- [ ] Image variants have structurally different HTML from base variants
+- [ ] OverflowContent wiring present where component map specifies it
+- [ ] `data-section` attributes match component IDs
+- [ ] When a parent component's scoped `<style>` targets CSS classes rendered by child components, those selectors use Astro's `:global()` wrapper because scoped styles do not cross component boundaries

@@ -1,0 +1,230 @@
+# CSP Security Guide
+
+## Purpose
+
+Configure Content Security Policy (CSP) headers to protect against XSS, clickjacking, and other injection attacks.
+
+## Astro Native CSP (Astro 5.9+)
+
+### Enable Experimental CSP
+
+**astro.config.mjs:**
+```javascript
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  experimental: {
+    csp: true,
+  },
+  csp: {
+    directives: {
+      'default-src': ["'self'"],
+      'script-src': ["'self'"],
+      'style-src': ["'self'", "'unsafe-inline'"],
+      'img-src': ["'self'", 'data:', 'https:'],
+      'font-src': ["'self'"],
+      'connect-src': ["'self'"],
+      'frame-ancestors': ["'none'"],
+    },
+  },
+});
+```
+
+### CSP with Adapters
+
+For prerendered pages, enable static headers:
+
+```javascript
+import node from '@astrojs/node';
+
+export default defineConfig({
+  adapter: node({
+    mode: 'standalone',
+    experimentalStaticHeaders: true,
+  }),
+  experimental: {
+    csp: true,
+  },
+});
+```
+
+## Manual CSP Headers
+
+### Middleware Approach
+
+**src/middleware.ts:**
+```typescript
+import { defineMiddleware } from 'astro:middleware';
+
+export const onRequest = defineMiddleware(async (context, next) => {
+  const response = await next();
+
+  // Add security headers
+  response.headers.set(
+    'Content-Security-Policy',
+    [
+      "default-src 'self'",
+      "script-src 'self'",
+      "style-src 'self' 'unsafe-inline'",
+      "img-src 'self' data: https:",
+      "font-src 'self'",
+      "connect-src 'self'",
+      "frame-ancestors 'none'",
+    ].join('; ')
+  );
+
+  response.headers.set('X-Content-Type-Options', 'nosniff');
+  response.headers.set('X-Frame-Options', 'DENY');
+  response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+
+  return response;
+});
+```
+
+### Platform-Specific Headers
+
+**Vercel (vercel.json):**
+```json
+{
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        }
+      ]
+    }
+  ]
+}
+```
+
+**Netlify (_headers):**
+```
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+```
+
+## CSP Directives Reference
+
+| Directive | Purpose | Example |
+|-----------|---------|---------|
+| `default-src` | Fallback for other directives | `'self'` |
+| `script-src` | JavaScript sources | `'self' 'unsafe-inline'` |
+| `style-src` | CSS sources | `'self' 'unsafe-inline'` |
+| `img-src` | Image sources | `'self' data: https:` |
+| `font-src` | Font sources | `'self'` |
+| `connect-src` | Fetch/XHR sources | `'self' https://api.example.com` |
+| `frame-src` | iframe sources | `'none'` |
+| `frame-ancestors` | Who can embed this page | `'none'` |
+| `object-src` | Plugin sources | `'none'` |
+| `base-uri` | Base URL | `'self'` |
+| `form-action` | Form submission targets | `'self'` |
+
+## Common Configurations
+
+### Strict CSP
+
+```
+Content-Security-Policy:
+  default-src 'none';
+  script-src 'self';
+  style-src 'self';
+  img-src 'self';
+  font-src 'self';
+  connect-src 'self';
+  base-uri 'self';
+  form-action 'self';
+  frame-ancestors 'none';
+  upgrade-insecure-requests;
+```
+
+### Relaxed for Third-Party Services
+
+```
+Content-Security-Policy:
+  default-src 'self';
+  script-src 'self' https://www.googletagmanager.com https://lens.tamdoma.ai;
+  style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+  img-src 'self' data: https://www.google-analytics.com *.workers.dev;
+  font-src 'self' https://fonts.gstatic.com;
+  connect-src 'self' https://www.google-analytics.com https://analytics.google.com https://lens.tamdoma.ai *.pages.dev *.workers.dev;
+```
+
+## Environment Variables
+
+### Secure Storage
+
+**Never commit secrets. Use environment variables:**
+
+```bash
+# .env (not committed)
+DATABASE_URL=postgresql://...
+API_SECRET=...
+```
+
+**Access in Astro:**
+```typescript
+const dbUrl = import.meta.env.DATABASE_URL;
+```
+
+### Server vs Client Variables
+
+```bash
+# Server-only (default)
+SECRET_KEY=...
+
+# Client-accessible (prefix with PUBLIC_)
+PUBLIC_API_URL=https://api.example.com
+```
+
+## Other Security Headers
+
+### Recommended Headers
+
+```typescript
+// Middleware
+response.headers.set('X-Content-Type-Options', 'nosniff');
+response.headers.set('X-Frame-Options', 'DENY');
+response.headers.set('X-XSS-Protection', '1; mode=block');
+response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+```
+
+### Strict Transport Security (HTTPS)
+
+```typescript
+response.headers.set(
+  'Strict-Transport-Security',
+  'max-age=31536000; includeSubDomains'
+);
+```
+
+## CSRF Protection
+
+Built-in CSRF protection in Astro 5.0+:
+
+```javascript
+// astro.config.mjs
+export default defineConfig({
+  security: {
+    csrfProtection: true, // Default: true
+  },
+});
+```
+
+## Best Practices
+
+1. **Start strict, loosen as needed** - Begin with `default-src 'none'`
+2. **Avoid `unsafe-inline`** - Use nonces or hashes when possible
+3. **Test with Report-Only first** - `Content-Security-Policy-Report-Only`
+4. **Use HTTPS everywhere** - Enable upgrade-insecure-requests
+5. **Audit third-party scripts** - Know what you're allowing
+6. **Monitor CSP violations** - Use report-uri directive

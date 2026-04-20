@@ -1,0 +1,146 @@
+# Tamdoma Framework — Quick Reference for Agents
+
+Tamdoma is an AI-powered project factory. You describe what you want built (website, landing page, e-commerce store, SEO campaign), and the framework breaks that goal into ordered phases, each handled by a specialized AI skill, producing real deliverables.
+
+## Three Zones
+
+- `.claude/` — **The engine.** Skills, blueprints, hooks, orchestrator. You don't edit this; it runs things.
+- `.spec/` — **The memory.** All project state, deliverables, logs, brand info, and orchestrator state live here.
+- Root folders (`website/`, `docs/`, etc.) — **The output.** Final shipped product.
+
+## Execution Hierarchy
+
+**Workspace > Blueprint > Phase > Skill > Subroutine**
+
+- **Workspace** — A project category (e.g., "website"). Groups related blueprints.
+- **Blueprint** — A full playbook for one project type (e.g., "national-brand-website"). Lists every phase from start to finish.
+- **Phase** — One ordered step in the blueprint. Phases run sequentially. Some are checkpoints requiring user approval before continuing.
+- **Skill** — A specialist AI worker invoked by a phase. Each skill does one type of job (architecture, design, writing, development, testing, admin).
+- **Subroutine** — A reusable methodology module a skill can load for specific techniques.
+
+## How Skills Are Scoped
+
+Skills are deliberately sized — not too broad, not too narrow. Each skill produces exactly one class of deliverable. This is enforced by three scope gates:
+
+1. **Direct ask** — A user could request this outcome by name without referencing a parent skill. If not, it's too narrow — make it a subroutine instead.
+2. **Single outcome** — It produces one end result. If you need "and" to describe it, it's too wide — split it.
+3. **Single reason to change** — Only one kind of requirement change would cause you to modify this skill. Two independent reasons means it's too wide.
+
+For example: `dev-build-astro` (one Astro site build) passes all three gates. A hypothetical `developer` skill (Astro + SvelteKit) fails gate 2 — two deliverable classes. A hypothetical `dev-build-navigation` fails gate 1 — no one asks for just navigation without naming a parent.
+
+Skills also enforce scope through explicit exclusions. `arch-create-ia` defines structure but does NOT write content. `write-content` writes text but does NOT create IA or URL hierarchy. This chain — IA defines structure, wireframe defines section order, content fills in text, mockup renders it visually — shows how each skill maps to exactly one phase.
+
+Subroutines are techniques loaded inside a skill. They pass their own gates: single job, not requestable on their own, and worth their own file (otherwise inline them).
+
+## Skill Inventory
+
+**admin/** — project lifecycle
+- `admin-project-init` — Initialize root control-plane state
+- `admin-activate-workspace` — Activate or reuse workspace runtime state
+- `admin-select-blueprint` — Select a blueprint to start a guided workflow
+- `admin-project-status` — Display current project status
+- `admin-review-handoff` — Cross-check deliverables before spawning the next phase
+- `admin-schema-sync` — Check for and apply schema updates
+- `admin-fetchmerge` — Fetch and merge latest framework updates
+- `admin-apply-framework-update` — Reconcile project state with upstream framework changes
+- `admin-pre-update-check` — Check for uncommitted changes before updating
+
+**arch/** — information architecture
+- `arch-create-ia` — Design URL hierarchy, page taxonomy, navigation (does NOT write content)
+- `arch-create-wireframe` — Create section-list wireframes (section names and order only)
+- `arch-design-landing-wireframe` — Create conversion-optimized landing page wireframes
+- `arch-create-analytics-config` — Create GTM/GA4 analytics configuration
+
+**design/** — visual identity and UI
+- `design-create-design-system` — Define color palette, typography, Tailwind design tokens
+- `design-create-mockup` — Create homepage variant mockups as HTML/Tailwind prototypes
+- `design-create-components` — Extract reusable component library from a chosen mockup
+- `design-create-compositions` — Produce per-page composition maps linking content to components
+
+**write/** — copy and content
+- `write-content` — Write website copy for all page types (does NOT create IA)
+- `write-draft-landing-copy` — Write conversion-focused landing page copy
+
+**dev/** — code implementation
+- `dev-build-astro` — Build a production-ready Astro website from mockups and content
+
+**test/** — verification and QA
+- `test-verify` — Verify phase outputs against upstream artifacts
+- `test-audit-deliverable` — Validate deliverables against specs with structured QA reports
+- `test-audit-technical-seo` — SEO planning, validation, and crawlability audits
+- `test-review-code` — Systematic code review (bugs, security, standards)
+
+**meta/** — framework self-authoring
+- `meta-create-skill` — Build new skills with folder structures and definitions
+- `meta-create-blueprint` — Generate multi-phase workflow blueprints
+- `meta-update-skill-subroutines` — Add/update subroutines in existing skills
+
+**cast/** — team communications
+- `cast-broadcast-framework-update` — Post framework updates to Discord
+
+## Init Lifecycle
+
+Three commands set up a project before work begins:
+
+1. `/admin-project-init` — Creates root control-plane state at `.spec/orchestrator/state.md`
+2. `/admin-activate-workspace` — Creates or reuses workspace runtime state under `.spec/workspaces/<name>/`
+3. `/admin-select-blueprint` — Picks the blueprint (playbook) that drives the phase sequence
+
+After init, the orchestrator runs phases in order.
+
+## Deliverables
+
+- **Shared** (`.spec/shared/deliverables/`) — Cross-project assets like brand tokens (colors, fonts, spacing). Any workspace can read these.
+- **Workspace** (`.spec/workspaces/<name>/deliverables/`) — Project-specific outputs (site maps, mockups, design components). Skills read shared assets and write workspace-specific deliverables.
+
+## State Structure
+
+- `.spec/orchestrator/` — Root project-level state (control plane)
+- `.spec/workspaces/<name>/orchestrator/` — Current phase and runtime state per workspace
+- `.spec/workspaces/<name>/deliverables/` — This workspace's outputs
+- `.spec/workspaces/<name>/logs/` — Execution history
+- `.spec/shared/` — Brand info and cross-workspace assets
+
+## How Things Are Created
+
+### Workspaces
+- Definition lives at `.claude/workspaces/<package>/` with a `manifest.yaml` and `blueprints/` subfolder.
+- `manifest.yaml` declares: `name`, `scope` (`named` or `global`), `default_artifact_root`, `default_planning_root`.
+- Runtime state is separate at `.spec/workspaces/<package>/` (orchestrator state, deliverables, logs) — created by the launcher, not the framework.
+- Named workspaces have a fixed `artifact_root` (e.g., `website/`). Global workspace has no fixed root.
+
+### Blueprints
+- Single `.md` file at `.claude/workspaces/<package>/blueprints/<name>.md`.
+- Frontmatter: `name`, `version`, `type: blueprint`, `workspace_package`, `workspace_scope`, `artifact_root`, `planning_root`, `phases` array.
+- Each phase entry requires: `name`, `skill`, `checkpoint` (bool). Optional: `scope`, `subroutines`, `parallelizable`.
+- Must have minimum 2 phases and at least 1 checkpoint.
+- Body includes: workflow diagram, phase narratives, handoff criteria, skill gap analysis.
+- Created via `meta-create-blueprint`.
+
+### Skills
+- Folder at `.claude/skills/<prefix>-<name>/` containing `SKILL.md`, `kit/quickref.md`, `scripts/`.
+- `SKILL.md` frontmatter: `name`, `version`, `_schema_version: "3.0.0"`, `description` (40–80 words), `model`, `tools`, `output-type` (`artifact` or `log`), `workspace`.
+- Name pattern: `[prefix]-[action]-[object]`. Prefix must be one of: `admin`, `arch`, `cast`, `design`, `dev`, `meta`, `test`, `write`.
+- Process always starts with `Step 0: Load Handoff (BLOCKING)` — skills halt on missing inputs, never search or invent data.
+- Optional subfolders: `subroutines/`, `libraries/`.
+- Created via `meta-create-skill`.
+
+### Subroutines
+- File at `<skill-folder>/subroutines/<partition>/<name>.md` (e.g., `arch-create-ia/subroutines/detection/business-scope.md`).
+- ID is exactly two kebab-case segments: `<partition>/<name>`.
+- Partition folders (`detection/`, `mapping/`, `planning/`, `validation/`, etc.) are created as needed.
+- The parent skill's `SKILL.md` lists all subroutines in a `## Subroutines` table. Invocation is via `subroutine: <partition>/<name>` in the handoff input.
+- Subroutines are not requestable on their own — they only run inside their parent skill.
+- Created via `meta-update-skill-subroutines`.
+
+## Key Rules
+
+- Skills are found by direct invocation or catalog registry (no semantic search).
+- Hooks enforce quality automatically.
+- Checkpoints pause execution for user review.
+- The orchestrator manages phase sequencing — it is the project manager.
+- Integrations live at `integrations/` and talk to external APIs.
+
+## One-Liner
+
+You pick a blueprint. The orchestrator runs its phases. Each phase calls a skill. Skills produce deliverables. Hooks keep quality high. You approve at checkpoints. The finished product lands in your root folder.

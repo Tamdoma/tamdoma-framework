@@ -1,0 +1,65 @@
+---
+// Component: [ComponentName]
+// Purpose: [What this component does]
+// Usage: <ComponentName title="Hello" />
+//
+// Section Padding Ownership (Principle 5):
+// Components do NOT carry section-level padding. The parent <section>
+// provides vertical (py-*) and horizontal (px-*) edge spacing.
+// This component handles only internal content spacing.
+
+import { mdInline } from '../utils/markdown';
+
+interface Props {
+  title: string;
+  description?: string;
+  className?: string;
+  /**
+   * Heading level for the component title.
+   * Pages control the outline; components render relative to it.
+   * Default: 'h2' (primary section)
+   */
+  headingLevel?: 'h2' | 'h3' | 'h4';
+}
+
+const {
+  title,
+  description,
+  className = '',
+  headingLevel = 'h2',
+} = Astro.props;
+
+// Dynamic heading tag
+const HeadingTag = headingLevel;
+
+// Text rendering rule:
+// - title: {prop} (headline, never contains markdown)
+// - description: set:html={mdInline()} (prose, may contain links/bold)
+// - block content: set:html={md()} inside <div> (may contain paragraphs/lists)
+---
+
+<div class:list={['component-name', className]}>
+  <HeadingTag class="component-name__title">{title}</HeadingTag>
+  {description && <p class="component-name__description" set:html={mdInline(description)} />}
+  <div class="component-name__content">
+    <slot />
+  </div>
+</div>
+
+<style>
+  .component-name {
+    /* Component-scoped styles */
+  }
+
+  .component-name__title {
+    /* Title styles - same regardless of h2/h3/h4 */
+  }
+
+  .component-name__description {
+    /* Description styles */
+  }
+
+  .component-name__content {
+    /* Content wrapper styles */
+  }
+</style>

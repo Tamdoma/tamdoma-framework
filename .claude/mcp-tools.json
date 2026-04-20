@@ -1,0 +1,20 @@
+{
+  "version": "2.0",
+  "tools": {
+    "astro-docs": {
+      "name": "astro-docs",
+      "description": "Official Astro documentation MCP server. Provides access to Astro guides, API reference, islands architecture, Content Collections, and best practices.",
+      "type": "remote",
+      "url": "https://mcp.docs.astro.build/mcp",
+      "used_by": ["dev-build-astro"],
+      "provides": [
+        "astro_docs_search",
+        "astro_reference_lookup",
+        "astro_best_practices",
+        "content_collections_guide",
+        "view_transitions_docs"
+      ]
+    }
+  },
+  "measurement_notes": "MCP tools registry. Add tools as needed."
+}

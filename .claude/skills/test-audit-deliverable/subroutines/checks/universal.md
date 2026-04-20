@@ -1,0 +1,87 @@
+# Subroutine: checks/universal
+
+## Purpose
+
+Run universal checks that apply to ALL deliverables regardless of category.
+
+## When to Use
+
+Invoke during Phase 2 of test-audit-deliverable.
+
+## Input
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `deliverable_paths` | array | Yes | Paths to deliverables |
+| `skill_output_spec` | object | Yes | Output section from SKILL.md |
+
+## Process
+
+### 1. Existence Check
+
+Verify all declared deliverables:
+- All paths exist
+- Files are non-empty
+- Directory structure matches specification
+
+### 2. Structure Check
+
+For each deliverable:
+- YAML frontmatter present (if expected by skill)
+- YAML frontmatter valid (parseable)
+- Required sections present per skill's Output section
+- Section order matches specification
+
+### 3. Completeness Check
+
+Scan for incomplete content:
+
+**Placeholder Patterns:**
+- `[TODO]`
+- `[TBD]`
+- `[PLACEHOLDER]`
+- `Lorem ipsum`
+- `[...]` with description
+- Empty values in frontmatter
+
+**Empty Sections:**
+- Heading with no content below
+- Section with only whitespace
+
+### 4. Handoff Notes Check
+
+If skill requires Handoff Notes:
+- Section exists
+- Contains: Completed, Decisions, Open subsections
+- Non-empty content in each
+
+### 5. Execution Log Consistency
+
+If log path provided:
+- Log file exists
+- Deliverable paths in log match actual files
+- Summary in log matches deliverable content
+- Status in log is accurate
+
+### Finding Format
+
+```markdown
+### [UNIV-NNN] [Brief Title]
+- **Check:** [existence|structure|completeness|handoff|log]
+- **File:** [path]
+- **Issue:** [description]
+- **Severity:** [Critical|High|Medium|Low]
+```
+
+## Output
+
+Returns universal check findings with severity.
+
+## Validation
+
+- [ ] All paths verified to exist
+- [ ] Structure matches specification
+- [ ] No placeholder text found
+- [ ] No empty sections
+- [ ] Handoff Notes complete (if required)
+- [ ] Log consistency verified (if provided)

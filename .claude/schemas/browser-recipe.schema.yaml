@@ -1,0 +1,44 @@
+name: browser-recipe-schema
+version: "1.0.0"
+description: Project-local browser recipe manifest. Same input/op/output contract as a browser pack, but without global registry fields.
+
+required_fields:
+  - description
+  - inputs
+  - ops
+  - outputs
+
+optional_fields:
+  - forked_from
+
+forbidden_fields:
+  - id
+  - version
+
+fields:
+  description:
+    type: string
+    max_length: 200
+    description: "Single-line description of the project recipe."
+
+  forked_from:
+    type: string_or_null
+    required: false
+    pattern: "^[a-z][a-z0-9-]*@[0-9]+\\.[0-9]+\\.[0-9]+$"
+    description: "Optional global-pack provenance marker (<pack-id>@<version>)."
+
+  inputs:
+    type: array
+    description: "Same contract as browser-pack inputs."
+    see_also: ".claude/schemas/browser-pack.schema.yaml#inputs"
+
+  ops:
+    type: array
+    min_items: 1
+    description: "Same contract as browser-pack ops. Flat ordered list, no DSL keys."
+    see_also: ".claude/schemas/browser-pack.schema.yaml#ops"
+
+  outputs:
+    type: array
+    description: "Same contract as browser-pack outputs."
+    see_also: ".claude/schemas/browser-pack.schema.yaml#outputs"

@@ -1,0 +1,121 @@
+---
+name: units/legal-page
+parent_skill: write-content
+version: "1.0.0"
+description: |
+  Writes legal page content (privacy policy, terms, disclaimer).
+---
+
+# Legal Page Writer
+
+## Purpose
+
+Writes legal pages with standard legal content customized for the business.
+
+---
+
+## Spec-First Execution Contract
+
+**This unit follows the Parallel Unit Contract from `kit/contracts.md`.**
+
+### Allowed Reads
+
+| File | Purpose |
+|------|---------|
+| Unit spec YAML | All page data (including voice) |
+| Run manifest | Status tracking |
+
+### Forbidden Reads
+
+| File | If You Need This Data... |
+|------|--------------------------|
+| Business info files | It should be in `inputs.*` |
+| Brand voice file | It should be in `inputs.voice.*` |
+
+### Failure Mode
+
+If required data is missing: update manifest `status: failed`, `reason: "Missing [field]"`, exit immediately.
+
+---
+
+## Input
+
+**From Unit Spec (all required unless noted):**
+- `unit_id`: "privacy" | "terms" | "disclaimer"
+- `inputs.seo.title`: SEO title
+- `inputs.business.name`: Business name
+- `inputs.business_address`: Business address
+- `inputs.contact_email`: Contact email
+- `inputs.effective_date`: Policy effective date
+- `inputs.voice`: Brand voice guidelines (optional, null if not provided)
+
+## Process
+
+### Step 1: Load and Validate
+
+Verify `unit_type` is `legal-page`. Check all required `inputs.*` fields present.
+**If missing:** set `status: failed`, `reason: "Missing [field]"`, exit immediately.
+Update manifest to `in_progress`.
+
+### Step 1.5: Apply Brand Voice (If Present)
+
+Apply brand voice per `kit/contracts.md` §Brand Voice Application Rules, but **lightly** for legal pages:
+- Focus on vocabulary avoidance and professional tone
+- Clarity and completeness take precedence over brand voice
+
+If `inputs.voice` is null, use professional neutral tone.
+
+### Step 2: Write Standard Legal Content
+
+Based on `unit_id`:
+- `privacy`: Data collection, usage, third parties, contact
+- `terms`: Service terms, limitations, governing law
+- `disclaimer`: General disclaimer, liability limitations
+
+### Step 3: Customize for Business
+
+Insert:
+- Business name
+- Contact information
+- Effective date
+- State/jurisdiction
+
+### Step 3a: Paragraph Validation Pass
+
+Apply `structure/paragraph-validation` with `fix_mode: true` to all content written above.
+
+**This is a restructuring pass, not a self-check.** Re-read each section's paragraphs and actively split or redistribute content that violates paragraph rules. Do not skip restructuring because the content "reads well enough."
+
+Use SEO Blueprint §12.3 reconciliation strategies to restructure violations while preserving meaning and SEO principles 1-11. Split content — never delete it.
+
+**Common violation patterns and how to apply §12.3:**
+- **Hero paragraphs:** Split emotional hook from positioning statement at the first topic shift
+- **Citation Nugget paragraphs:** If a paragraph starts with a definitional nugget and has additional sentences, split after the nugget so it stands alone
+- **Multi-entity paragraphs:** When listing multiple products/services with context, distribute one entity cluster per paragraph
+
+### Step 3b: Output Metadata Delimiter
+
+Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard boundary between page content and writer-internal metadata. Everything after this line (SEO Principles, Handoff Notes) will be stripped by downstream consumers per the framework deliverable metadata boundary convention and MUST NOT appear in rendered pages.
+
+```markdown
+<!-- METADATA -->
+```
+
+### Step 4: Generate SEO Evidence
+
+Apply principles where applicable (entity anchoring, technical hygiene).
+
+### Step 5: Write and Update Manifest
+
+Write to `[output_path]/legal-pages/[unit_id].md`. Set status to `complete`.
+
+## Output
+
+- `[output_path]/legal-pages/[unit_id].md`
+- Updated manifest
+
+## Notes
+
+- Legal pages have less SEO emphasis
+- Focus on clarity and completeness
+- Include all required legal disclosures

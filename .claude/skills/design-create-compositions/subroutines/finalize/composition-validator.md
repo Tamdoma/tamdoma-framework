@@ -1,0 +1,226 @@
+---
+name: finalize/composition-validator
+parent_skill: design-create-compositions
+version: "1.0.0"
+description: |
+  Validate all composition files for correctness, completeness, and safety. Ensures every
+  composition references valid components and every page has appropriate coverage.
+inputs:
+  required:
+    - key: output_path
+      type: path
+      description: "Path to composition deliverables directory"
+    - key: component_map
+      type: object
+      description: "Parsed _component-map.json"
+    - key: ia_pages
+      type: array
+      description: "All pages from IA with pageType classifications"
+outputs:
+  - key: composition_notes
+    type: path
+    description: "_composition-notes.md — validation report with coverage, component references, path safety, and structural results"
+  - key: vocabulary_manifest
+    type: path
+    description: "_vocabulary-manifest.json — canonical vocabulary artifact with section keys for all section types"
+---
+
+# Subroutine: finalize/composition-validator
+
+## Purpose
+
+Validate all composition files for correctness, completeness, and safety. Ensures every composition references valid components and every page has appropriate coverage.
+
+## When to Use
+
+Invoke during Step 5 of design-create-compositions (Round 3, sequential). Runs after all build subroutines complete.
+
+## Input
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `output_path` | string | Yes | Path to composition deliverables directory |
+| `component_map` | object | Yes | Parsed `_component-map.json` |
+| `ia_pages` | array | Yes | All pages from IA with pageType classifications |
+
+## Process
+
+### Gate 1: Coverage Check
+
+Verify composition coverage against IA:
+
+1. **CUSTOM pages:** Every page with `pageType: CUSTOM` must have a file in `custom/[slug].json`
+2. **Template types:** Every unique named template type must have a file in `templates/[type].json`
+3. **SECONDARY pages:** Should NOT have composition files (prose wrapper only)
+
+Missing compositions → **HALT** with explicit list.
+
+### Gate 2: Component Reference Validation
+
+For every composition file (custom + template):
+
+1. Read the JSON
+2. For each section, verify `component` value exists as a key in `_component-map.json`
+3. Verify component IDs match `^comp-[a-z0-9]+(-[a-z0-9]+)*$` regex (kebab-case, comp- prefix, no uppercase or special chars)
+4. For image variant sections, verify the component has an image variant in the map
+5. Report any invalid references
+
+Invalid component references → **HALT** with explicit list.
+
+### Gate 3: Path Safety (BLOCKING)
+
+Scan all `media_path`, `image.media_path`, and `images[].media_path` values across all compositions:
+
+**HALT if any path matches:**
+- `../` (path traversal)
+- `https?:` (external URLs)
+- `data:` (data URIs)
+- `javascript:` (script injection)
+- Paths with URL-encoded traversal (e.g., `%2e%2e%2f`) after normalization
+- Paths with mixed-case scheme bypass (e.g., `JavaScript:`, `DATA:`) — case-insensitive check
+- Any path NOT starting with `/.spec/` or `/public/`
+
+This gate reuses the same safety patterns as `dev-build-astro/subroutines/phases/media-asset-integration.md`.
+
+### Gate 4: Structural Validation
+
+For each composition file:
+1. Verify `$schema` field is present (`composition-v1` or `template-composition-v1`)
+2. Verify `sections` array is non-empty
+3. Verify `order` values are sequential (1, 2, 3, ... with no gaps)
+4. Verify every section has a `component` field
+5. Verify every section in CUSTOM compositions has `content_source` or `content_mapping`
+6. Verify every section in template compositions has `content_mapping`
+7. When `props` is present: verify it is a plain JSON object (not a string, array, or null)
+8. When `images` is present: verify it is an array of objects each with `slot` (string) and `media_path` (string); verify no duplicate `slot` values within a section
+9. When `images` is present: every `media_path` must pass the same path-safety checks as Gate 3
+
+### Gate 4.5: Template Atom Validation
+
+For each template composition file:
+
+1. **Anti-pattern check:** If all non-chrome content sections use the same generic content-body component and `_component-map.json` contains more specific block-level components that match identifiable content shapes, emit WARN: `Template [TYPE] maps all N content sections to [component] — consider atom decomposition using available components: [list]`
+2. **Atom reference check:** When `content_atoms` is present, verify every `atom` value exists as a key in `_component-map.json`. Invalid references → **HALT** with explicit list.
+3. **Atom structure check:** When `content_atoms` is present, verify each entry has `role` (string), `atom` (string matching `comp-*` pattern), and `condition` (`"always"` or `"when_present"`). Malformed entries → **HALT**.
+4. **Role vocabulary check:** Verify each `role` is in the canonical recommended set or already registered in the vocabulary manifest. Unregistered non-canonical roles → WARN with a suggestion to register them.
+
+### Gate 5: Navigation Spec Validation
+
+**Pre-check:** If `navigation.md` exists alongside the IA deliverable AND `_navigation-spec.json` is absent from the output directory → `HALT: MISSING_NAV_SPEC — navigation.md exists but _navigation-spec.json was not generated`. If `navigation.md` does NOT exist, skip this gate entirely.
+
+When `_navigation-spec.json` exists in the output directory:
+
+1. Verify `$schema` is `"navigation-spec-v1"`
+2. Verify every `type: "link"` and `type: "cta"` item has a non-empty `href`
+3. Verify every non-null `href` resolves to a URL in the IA site tree
+4. Verify every non-null `href` passes scheme safety checks: reject `javascript:`, `data:`, `vbscript:`, `file:`, protocol-relative `//`, and control characters
+5. Verify every `type: "dropdown"` has at least one group with at least one item
+6. Verify every `type: "mega-menu"` has at least one category with at least one item
+7. Verify non-clickable headers (`headerClickable: false`) do NOT appear as standalone pages in the IA
+8. Verify chrome zone header components in template compositions can render the navigation structure
+
+Validation failures → **HALT** with explicit list.
+
+### Gate 6: Consistency Check
+
+Cross-reference compositions for consistency:
+1. Same component should use consistent background alternation across compositions
+2. Chrome components (header, footer) should be consistent across template types
+3. Image assignments should be semantically appropriate (no team photos on product pages)
+
+Inconsistencies → WARN (not HALT) with list in validation report.
+
+### Gate 7: Vocabulary Manifest Emission
+
+Emit `_vocabulary-manifest.json` alongside composition deliverables. This is the **single authoritative vocabulary artifact** — no other skill emits competing vocabulary data. Downstream skills (`dev-build-astro`) validate their data files against this manifest; they do not produce their own.
+
+**Process:**
+
+1. For each composition file (custom + template), iterate all sections
+2. For each section with `content_source` or `content_mapping`, the canonical data key IS the metadata section identifier directly — no derivation needed. The `content_source`/`content_mapping` value is already a kebab-case section ID from the wireframe (e.g., `"hero"`, `"service-intro"`, `"faq"`).
+3. For each template section with `content_atoms`, include unique `role` values under a `roles` key on that section's manifest entry.
+4. Write `_vocabulary-manifest.json` with schema:
+
+```json
+{
+  "version": 2,
+  "sections": {
+    "hero": {
+      "canonicalDataKey": "hero",
+      "pages": ["homepage", "about"],
+      "source": "wireframe"
+    },
+    "faq": {
+      "canonicalDataKey": "faq",
+      "pages": ["plumbing", "electrical"],
+      "source": "wireframe"
+    },
+    "specialty-body": {
+      "canonicalDataKey": "specialty-body",
+      "pages": ["plumbing", "electrical"],
+      "source": "wireframe",
+      "roles": ["section-intro", "body-prose", "callout", "related-links"]
+    }
+  }
+}
+```
+
+**Rules:**
+- The manifest key IS the canonical data key — both are the kebab-case section identifier from the wireframe
+- `pages` lists every page slug that declares this section
+- `source` records where the section ID originated (typically `"wireframe"`)
+- When the same section ID appears across multiple compositions, merge `pages`
+- No heading-text heuristic derivation is needed — the section identifier is used directly
+
+**Failure mode:** Manifest emission failures are WARN (not HALT) — the manifest is a validation aid, not a structural dependency.
+
+## Output
+
+Validation report written to `_composition-notes.md` at the output path:
+
+```markdown
+# Composition Validation Report
+
+## Coverage
+- CUSTOM pages: N/N covered
+- Template types: N/N covered
+- SECONDARY pages: N excluded (prose wrapper)
+
+## Component References
+- All references valid: YES/NO
+- Invalid references: [list if any]
+
+## Path Safety
+- All paths safe: YES/NO
+- Unsafe paths: [list if any]
+
+## Structural Validation
+- All compositions well-formed: YES/NO
+- Issues: [list if any]
+
+## Atom Validation
+- Templates with atom decomposition: N/N
+- All-content-body anti-pattern: [list if any]
+- Invalid atom references: [list if any]
+- Unregistered roles: [list if any]
+
+## Navigation Spec
+- Navigation spec present: YES/NO
+- All hrefs valid: YES/NO
+- All dropdown/mega-menu groups non-empty: YES/NO
+
+## Consistency Warnings
+- [list of non-blocking warnings]
+```
+
+## Validation
+
+- [ ] All CUSTOM pages have composition files
+- [ ] All template types have composition files
+- [ ] All component references are valid
+- [ ] All media paths pass safety check
+- [ ] All composition files are structurally valid
+- [ ] Atom references and role vocabulary validate when `content_atoms` is present
+- [ ] Navigation spec validated (when present)
+- [ ] Vocabulary manifest written to `_vocabulary-manifest.json` with canonical keys for all section types
+- [ ] Validation report written to `_composition-notes.md`

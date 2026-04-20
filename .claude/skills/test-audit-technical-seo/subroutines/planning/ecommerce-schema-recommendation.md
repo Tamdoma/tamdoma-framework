@@ -1,0 +1,154 @@
+# Subroutine: planning/ecommerce-schema-recommendation
+
+## Purpose
+
+Recommend JSON-LD schema types for e-commerce page types — covering product pages, category listings, buying guides, and functional pages with a focus on rich result eligibility (product snippets, merchant listings, FAQ carousels).
+
+> *This subroutine handles e-commerce schema. For national brand schema, see `planning/national-schema-recommendation.md`. For local business schema, see `planning/schema-recommendation.md`.*
+
+## When to Use
+
+Invoke during Planning Mode (Step P4) of test-audit-technical-seo when scope is **ecommerce**.
+
+## Input
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `template_types` | array | Yes | Template types from IA (HOME, PRODUCT, CATEGORY, COLLECTION, BUYING_GUIDE, COMPARISON, FUNCTIONAL) |
+| `business_name` | string | Yes | Brand or store name |
+| `ecommerce_model` | string | Yes | `D2C` (direct-to-consumer), `marketplace`, or `hybrid` |
+
+> **Input Resolution:** `ecommerce_model` is inferred from the IA deliverable. If ambiguous (e.g., brand sells on own site AND third-party marketplaces), request clarification before proceeding.
+
+## Process
+
+### 1. Schema Architecture for E-Commerce
+
+E-commerce sites use **Organization** as the root entity on the homepage, with **Product** as the dominant entity on product detail pages. Category and collection pages use **ItemList** to represent product listings.
+
+### 2. Reference ID Convention
+
+| ID Pattern | Entity Type | Defined On |
+|------------|-------------|------------|
+| `[Home_URL]#organization` | Organization (full) | HOME page only |
+| `[Home_URL]#website` | WebSite (with SearchAction) | HOME page only |
+| `[Current_URL]#webpage` | WebPage or subtype | All pages |
+| `[Current_URL]#breadcrumb` | BreadcrumbList | All pages |
+| `[Current_URL]#product` | Product | PRODUCT pages |
+| `[Current_URL]#offer` | Offer (nested in Product) | PRODUCT pages |
+| `[Current_URL]#rating` | AggregateRating (nested in Product) | PRODUCT pages with reviews |
+| `[Current_URL]#itemlist` | ItemList | CATEGORY and COLLECTION pages |
+
+### 3. Page Type to Schema Mapping
+
+| Page Type | Primary Schema | Secondary Schema | Notes |
+|-----------|---------------|-----------------|-------|
+| HOME | Organization, WebSite | WebPage, BreadcrumbList | Full Organization with `logo`, `sameAs`. WebSite with `potentialAction` (SearchAction) for site search. |
+| PRODUCT | Product | WebPage, BreadcrumbList | Must include required Product properties (see section 4). Add AggregateRating if reviews exist. |
+| CATEGORY | ItemList, CollectionPage | BreadcrumbList | ItemList with `itemListElement` referencing each product URL. CollectionPage as WebPage subtype. |
+| COLLECTION | ItemList, CollectionPage | BreadcrumbList | Same as CATEGORY. Used for curated/seasonal groupings. |
+| BUYING-GUIDE | Article | WebPage, ItemList, BreadcrumbList | Article for the editorial content. Optional ItemList for product recommendations embedded in the guide. |
+| COMPARISON | Article | WebPage, BreadcrumbList | Article with `headline`, `author`, `datePublished`. Avoid Product schema here (page compares, does not sell). |
+| FUNCTIONAL | WebPage | None | Cart, checkout, account, search results. Apply `noindex` — no rich schema needed. |
+
+### 4. Required Product Schema Properties
+
+Product pages must include these properties to be eligible for Google Merchant rich results:
+
+```json
+{
+  "@type": "Product",
+  "@id": "[Current_URL]#product",
+  "name": "[product_name]",
+  "description": "[product_description]",
+  "image": ["[image_url_1]", "[image_url_2]"],
+  "sku": "[sku]",
+  "brand": {
+    "@type": "Brand",
+    "name": "[brand_name]"
+  },
+  "offers": {
+    "@type": "Offer",
+    "@id": "[Current_URL]#offer",
+    "url": "[Current_URL]",
+    "price": "[price]",
+    "priceCurrency": "[currency_code]",
+    "availability": "https://schema.org/InStock",
+    "priceValidUntil": "[date]",
+    "itemCondition": "https://schema.org/NewCondition"
+  }
+}
+```
+
+**Conditional properties:**
+
+| Property | When to Include | Schema |
+|----------|----------------|--------|
+| `aggregateRating` | Product has customer reviews | `AggregateRating` with `ratingValue`, `reviewCount` |
+| `review` | Individual reviews displayed | Array of `Review` with `author`, `reviewRating` |
+| `gtin`, `mpn` | Product has manufacturer IDs | String values for barcode/part number |
+| `color`, `size` | Variant attributes visible | String values |
+
+### 5. ItemList for Category Pages
+
+```json
+{
+  "@type": "ItemList",
+  "@id": "[Current_URL]#itemlist",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "url": "[Product_URL_1]"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "url": "[Product_URL_2]"
+    }
+  ]
+}
+```
+
+### 6. BreadcrumbList Template (All Pages)
+
+```json
+{
+  "@type": "BreadcrumbList",
+  "@id": "[Current_URL]#breadcrumb",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Home", "item": "[Home_URL]" },
+    { "@type": "ListItem", "position": 2, "name": "[Category]", "item": "[Category_URL]" },
+    { "@type": "ListItem", "position": 3, "name": "[Current Page]", "item": "[Current_URL]" }
+  ]
+}
+```
+
+### 7. E-Commerce Model Nuances
+
+| Concern | D2C | Marketplace | Hybrid |
+|---------|-----|------------|--------|
+| Brand in Product schema | Own brand only | Seller's brand attribute | Both own + third-party |
+| Offer schema | Single Offer per product | Multiple Offers (AggregateOffer) | Varies by product |
+| Seller property | Omit (implied) | Include `seller` with Organization | Include when third-party |
+| Review sourcing | First-party reviews | Aggregated from sellers | Mixed sources flagged |
+
+## Output
+
+Returns schema recommendations per page type with:
+- Recommended `@type` values per page
+- JSON-LD template snippets with placeholder tokens
+- Required vs conditional property checklist for Product schema
+- Notes on e-commerce model-specific variations
+
+## Validation
+
+- [ ] Every page type in `template_types` has at least one schema recommendation
+- [ ] Product schema includes all required properties (name, description, image, sku, brand, offers)
+- [ ] Offer schema includes price, priceCurrency, and availability
+- [ ] AggregateRating only recommended when reviews actually exist
+- [ ] ItemList recommended on CATEGORY and COLLECTION pages
+- [ ] BreadcrumbList recommended on all pages
+- [ ] Organization schema on homepage only
+- [ ] FUNCTIONAL pages marked as noindex with no rich schema
+- [ ] E-commerce model nuances applied correctly (D2C vs marketplace vs hybrid)

@@ -1,0 +1,25 @@
+{
+  "name": "@tamdoma/browser-core-dev",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Dev home for the browser-core skill. Authoring + tests only. Shipped form is SKILL.md + scripts/*.mjs copied to ~/.claude/skills/browser-core/ and ~/.codex/skills/browser-core/ by scripts/install.mjs.",
+  "type": "module",
+  "scripts": {
+    "install-skill": "node scripts/install.mjs",
+    "uninstall-skill": "node scripts/uninstall.mjs",
+    "verify-install": "node scripts/verify-install.mjs",
+    "test": "node --test --test-concurrency=1",
+    "test:integration": "node --test --test-concurrency=1 \"tests/integration/**/*.test.mjs\"",
+    "typecheck": "tsc --noEmit -p jsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "jpeg-js": "^0.4.4",
+    "pixelmatch": "^7.1.0",
+    "pngjs": "^7.0.0",
+    "typescript": "^5.7.0"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

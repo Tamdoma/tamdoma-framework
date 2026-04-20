@@ -1,0 +1,135 @@
+# Subroutine: planning/national-schema-recommendation
+
+## Purpose
+
+Recommend JSON-LD schema types for national brand page types — covering B2B SaaS, B2C e-commerce, and hybrid models where pages lack geographic modifiers and focus on product/solution authority.
+
+> *This subroutine handles national-scope schema. For local/multi-location schema, see `planning/schema-recommendation.md`.*
+
+## When to Use
+
+Invoke during Planning Mode (Step P4) of test-audit-technical-seo when scope is **national** (B2B or B2C).
+
+## Input
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `template_types` | array | Yes | Template types from IA (HOME, SOLUTION, INDUSTRY, RESOURCE, CASE_STUDY, PRICING, SECONDARY) |
+| `business_name` | string | Yes | Brand or company name |
+| `business_type` | string | Yes | `B2B` or `B2C` — determines schema nuances (e.g., SoftwareApplication vs Product) |
+
+> **Input Resolution:** `business_type` is inferred from the IA deliverable (`architecture.md`). If ambiguous, request explicit confirmation before proceeding.
+
+## Process
+
+### 1. Schema Architecture for National Sites
+
+National sites use **Organization** (not LocalBusiness) as the root entity. The Organization schema appears in full on the homepage and is referenced by `@id` on inner pages.
+
+Each page includes:
+- **WebPage** (or a more specific subtype) as the page context
+- **BreadcrumbList** for navigational hierarchy
+- Page-specific schema types mapped below
+
+### 2. Reference ID Convention
+
+| ID Pattern | Entity Type | Defined On |
+|------------|-------------|------------|
+| `[Home_URL]#organization` | Organization (full) | HOME page only |
+| `[Home_URL]#website` | WebSite (with SearchAction) | HOME page only |
+| `[Current_URL]#webpage` | WebPage or subtype | All pages |
+| `[Current_URL]#breadcrumb` | BreadcrumbList | All pages |
+| `[Current_URL]#product` | Product or SoftwareApplication | SOLUTION pages |
+| `[Current_URL]#article` | Article or BlogPosting | RESOURCE pages |
+| `[Current_URL]#faq` | FAQPage | Pages with FAQ sections |
+
+### 3. Page Type to Schema Mapping
+
+| Page Type | Primary Schema | Secondary Schema | Notes |
+|-----------|---------------|-----------------|-------|
+| HOME | Organization, WebSite | WebPage | Full Organization with `sameAs`, `logo`, `contactPoint`. WebSite with `potentialAction` (SearchAction) if site search exists. |
+| SOLUTION | Product *or* SoftwareApplication | WebPage, BreadcrumbList | Use SoftwareApplication for SaaS B2B; Product for tangible offerings. Include `offers`, `description`, `brand`. |
+| INDUSTRY | WebPage | FAQPage, BreadcrumbList | Add FAQPage only if page contains an FAQ section. WebPage `specialty` or `about` can reference the industry. |
+| RESOURCE (pillar) | Article | WebPage, BreadcrumbList | Pillar content uses Article with `headline`, `author`, `datePublished`, `dateModified`. |
+| RESOURCE (spoke/blog) | Article *or* BlogPosting | WebPage, BreadcrumbList | BlogPosting for date-driven blog posts; Article for evergreen guides. Include `author`, `publisher`. |
+| CASE STUDY | Article | WebPage, BreadcrumbList | Article with `headline`, `author`, `datePublished`. Use `about` to reference the customer or product. |
+| PRICING | WebPage | FAQPage, BreadcrumbList | Add FAQPage if pricing FAQ exists. Do NOT use Product schema on pricing overview pages (no single product). |
+| SECONDARY (about) | AboutPage | BreadcrumbList | Subtype of WebPage. Include `about` referencing the Organization `@id`. |
+| SECONDARY (contact) | ContactPage | BreadcrumbList | Subtype of WebPage. Mirror `contactPoint` from Organization. |
+| SECONDARY (other) | WebPage | BreadcrumbList | Generic WebPage for legal, careers, etc. |
+
+### 4. Organization Schema (Homepage Only)
+
+```json
+{
+  "@type": "Organization",
+  "@id": "[Home_URL]#organization",
+  "name": "[business_name]",
+  "url": "[Home_URL]",
+  "logo": {
+    "@type": "ImageObject",
+    "url": "[logo_url]"
+  },
+  "sameAs": ["[social_urls]"],
+  "contactPoint": {
+    "@type": "ContactPoint",
+    "contactType": "customer service",
+    "availableLanguage": "English"
+  }
+}
+```
+
+### 5. BreadcrumbList Template (All Pages)
+
+```json
+{
+  "@type": "BreadcrumbList",
+  "@id": "[Current_URL]#breadcrumb",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "[Home_URL]"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "[Parent Section]",
+      "item": "[Parent_URL]"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "[Current Page]",
+      "item": "[Current_URL]"
+    }
+  ]
+}
+```
+
+### 6. B2B vs B2C Nuances
+
+| Concern | B2B | B2C |
+|---------|-----|-----|
+| Solution pages | SoftwareApplication preferred | Product preferred |
+| Author schema | Company authors acceptable | Individual authors preferred |
+| Review schema | Avoid (Google penalizes fake B2B reviews) | AggregateRating if reviews exist |
+| FAQ schema | High value on pricing/solution pages | High value on product pages |
+
+## Output
+
+Returns schema recommendations per page type with:
+- Recommended `@type` values per page
+- JSON-LD template snippets with placeholder tokens
+- Notes on conditional schema (e.g., FAQPage only when FAQ section exists)
+
+## Validation
+
+- [ ] Every page type in `template_types` has at least one schema recommendation
+- [ ] BreadcrumbList is recommended for all pages
+- [ ] Organization schema is recommended on homepage only (not duplicated on inner pages)
+- [ ] B2B/B2C distinction applied correctly (SoftwareApplication vs Product)
+- [ ] FAQPage only recommended for pages with actual FAQ sections
+- [ ] No LocalBusiness schema used (national scope, not local)
+- [ ] All `@id` references follow the convention table

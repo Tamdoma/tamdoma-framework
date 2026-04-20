@@ -1,0 +1,29 @@
+# Environment configuration for Astro site
+#
+# URL resolution order in astro.config.mjs:
+# 1. process.env.SITE           - explicit hosting dashboard override
+# 2. process.env.CF_PAGES_URL   - Cloudflare Pages preview URL (Cloudflare only)
+# 3. SITE from .env.development - localhost for astro dev
+# 4. Hardcoded fallback         - production domain starter value in astro.config.mjs
+#
+# A dedicated production env file is intentionally absent.
+# The config fallback owns the starter production domain, and the hosting
+# dashboard SITE variable overrides it for go-live.
+#
+# Committed env files must contain URL-only configuration and no secrets.
+# The template calls loadEnv(..., '') so every variable in these files is
+# readable at build time.
+#
+# Local development
+# Copy this example to .env.development and set:
+# SITE=http://localhost:4321
+SITE=
+
+# Cloudflare staging
+# No file needed. Cloudflare Pages injects CF_PAGES_URL automatically.
+
+# Production go-live
+# Set SITE=https://your-actual-domain.com in the hosting platform dashboard.
+
+# Add project-specific public variables below (prefixed with PUBLIC_)
+# PUBLIC_ANALYTICS_ID=

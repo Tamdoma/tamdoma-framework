@@ -1,0 +1,131 @@
+# Subroutine: validation/content-cluster-validation
+
+## Purpose
+
+Verify pillar-spoke link integrity in a built site — confirming that all planned internal links between pillar pages and their spoke pages are present, functional, and use appropriate anchor text.
+
+> *This subroutine validates the link architecture planned in `planning/content-cluster-mapping.md`.*
+
+## When to Use
+
+Invoke during Validation Mode (Step V3) of test-audit-technical-seo when scope is **national** and a content hub architecture was planned.
+
+## Input
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `target_url` | string | Conditional | Live site URL to audit (required if `mode` is "live-site") |
+| `codebase_path` | string | Conditional | Local path to codebase (required if `mode` is "codebase") |
+| `content_hub_map` | object | Yes | Planned pillar-spoke map from the planning phase deliverable |
+
+> **Input Resolution:** `content_hub_map` is taken from the planning phase output (content cluster link map). If no planning deliverable exists, reconstruct the expected map from the IA deliverable and confirm with the operator.
+
+## Process
+
+### 1. Pillar-to-Spoke Link Verification
+
+For each pillar page, check that it contains links to all of its spoke pages:
+
+**Live Site Mode:**
+```bash
+curl -s [pillar_url] | grep -o 'href="[^"]*"' | sort -u
+```
+
+**Codebase Mode:**
+```bash
+# Find the pillar page source file and extract internal links
+grep -r 'href=' [pillar_page_file]
+```
+
+**Record for each pillar:**
+
+| Pillar | Expected Spoke | Link Found | Anchor Text | Status |
+|--------|---------------|------------|-------------|--------|
+| /resources/data-governance | /blog/data-governance-frameworks | Yes | "data governance frameworks" | PASS |
+| /resources/data-governance | /blog/data-quality-metrics | No | N/A | FAIL |
+
+### 2. Spoke-to-Pillar Link Verification
+
+For each spoke page, check that it contains a link back to its parent pillar:
+
+| Spoke | Expected Pillar | Link Found | Anchor Text | Status |
+|-------|----------------|------------|-------------|--------|
+| /blog/data-governance-frameworks | /resources/data-governance | Yes | "data governance guide" | PASS |
+| /blog/data-quality-metrics | /resources/data-governance | No | N/A | FAIL |
+
+### 3. Anchor Text Relevance Check
+
+For each link found, evaluate anchor text quality:
+
+| Criteria | Pass | Fail |
+|----------|------|------|
+| Contains topic keyword | "data governance frameworks" | "click here" |
+| Descriptive of destination | "complete governance guide" | "read more" |
+| Not over-optimized | "learn about data governance" | "best data governance guide 2026 top rated" |
+
+**Flag** any anchor text that:
+- Is generic ("click here", "read more", "learn more")
+- Is exact-match keyword stuffed
+- Does not relate to the destination page topic
+
+### 4. Orphaned Content Detection
+
+Scan the resource/blog section for pages that:
+- Are not listed as a spoke in any pillar's cluster
+- Do not link to any pillar page
+- Have no inbound links from any pillar page
+
+**Live Site Mode:**
+```bash
+# Compare sitemap URLs against content_hub_map entries
+curl -s [domain]/sitemap.xml | grep '/blog/\|/resources/'
+```
+
+**Codebase Mode:**
+```bash
+# List all resource/blog page files not in content_hub_map
+ls src/pages/blog/ src/pages/resources/
+```
+
+### 5. Broken Internal Link Detection
+
+For every internal link found during steps 1-2, verify the destination returns HTTP 200:
+
+**Live Site Mode:**
+```bash
+curl -s -o /dev/null -w "%{http_code}" [link_url]
+```
+
+**Codebase Mode:**
+- Verify the target page file exists at the expected path
+
+### 6. Severity Classification
+
+| Finding | Severity | Impact |
+|---------|----------|--------|
+| Missing pillar-to-spoke link | High | Spoke page loses topical authority signal |
+| Missing spoke-to-pillar link | High | Pillar page loses authority consolidation |
+| Broken internal link (4xx/5xx) | Critical | Crawl dead-end, lost link equity |
+| Generic anchor text | Medium | Reduced contextual signal for search engines |
+| Orphaned content page | Medium | Page lacks cluster authority, may underperform |
+| Over-optimized anchor text | Low | Minor penalty risk |
+
+## Output
+
+Returns content cluster audit report containing:
+- Per-cluster pillar-to-spoke link status table
+- Per-spoke backlink status table
+- Anchor text quality findings
+- Orphaned content list
+- Broken link list with HTTP status codes
+- Summary counts: total links checked, passed, failed by severity
+
+## Validation
+
+- [ ] All pillar-to-spoke links verified (present or flagged)
+- [ ] All spoke-to-pillar links verified (present or flagged)
+- [ ] Anchor text evaluated for every found link
+- [ ] Orphaned content pages identified
+- [ ] Broken internal links flagged with HTTP status
+- [ ] Every finding has severity and remediation recommendation
+- [ ] Report covers all clusters in `content_hub_map`

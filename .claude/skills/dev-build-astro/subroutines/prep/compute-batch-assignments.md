@@ -1,0 +1,87 @@
+---
+name: prep/compute-batch-assignments
+parent_skill: dev-build-astro
+version: "1.0.0"
+description: |
+  Generates _batch-assignments.yaml for the page assembly phase.
+  Reads the page manifest, verifies all components exist (phase gate),
+  and partitions pages into batches for parallel processing.
+inputs:
+  required:
+    - key: output_path
+      type: path
+      description: "Astro project root directory"
+  optional:
+    - key: composition_maps_path
+      type: path
+      description: "Path to composition maps directory"
+outputs:
+  - key: batch_assignments_path
+    type: path
+    description: "Path to the generated _batch-assignments.yaml file"
+---
+
+# Compute Batch Assignments
+
+## Purpose
+
+Generates `_batch-assignments.yaml` that partitions pages into batches for the parallel page-assembly phase. Enforces the phase gate: all Astro components must exist before page assembly can begin.
+
+## Precondition
+
+All sequential phases must be complete:
+- `phases/environment-check`
+- `phases/mockup-analysis` or `phases/component-library-analysis`
+- `phases/content-extraction`
+- `phases/component-build`
+
+## Process
+
+### Step 1: Verify Component Phase Gate
+
+```
+components = Glob("src/components/**/*.astro", output_path)
+IF components.length === 0:
+  HALT: PHASE_GATE_FAILED — No Astro components found. component-build must complete first.
+```
+
+### Step 2: Collect Pages to Assemble
+
+Read the composition maps directory or content manifest to get the list of pages that need assembly.
+
+### Step 3: Partition into Batches
+
+```yaml
+# units_per_agent_per_round from skill frontmatter (default: 5)
+batch_size = 5
+total_pages = pages.length
+total_batches = ceil(total_pages / batch_size)
+
+batches:
+  - batch_id: 1
+    page_ids: [homepage, about, contact]
+    page_count: 3
+  - batch_id: 2
+    page_ids: [services-plumbing, services-electrical, services-hvac]
+    page_count: 3
+```
+
+### Step 4: Write _batch-assignments.yaml
+
+Write to `batch_assignments_path` (from handoff or `[output_path]/_batch-assignments.yaml`).
+
+### Step 5: Return
+
+```
+DONE
+Log: [log_path]
+Batch assignments: [batch_assignments_path]
+Total batches: [N]
+```
+
+## Validation
+
+- [ ] All components exist (phase gate passed)
+- [ ] _batch-assignments.yaml written
+- [ ] Every page in manifest has a batch assignment
+- [ ] No page appears in more than one batch

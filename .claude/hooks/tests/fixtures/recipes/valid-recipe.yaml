@@ -1,0 +1,34 @@
+description: Capture a project-local landing-page snapshot.
+forked_from: fixture-pack@1.2.3
+inputs:
+  - name: target_url
+    type: string
+    required: true
+    description: URL to capture.
+  - name: viewport_width
+    type: integer
+    default: "1440"
+    description: Viewport width in pixels.
+  - name: capture_mode
+    type: enum
+    values:
+      - preview
+      - final
+    default: preview
+    description: Capture mode.
+ops:
+  - op: navigate
+    with:
+      url: target_url
+  - op: snapshot
+  - op: screenshot
+    with:
+      full_page: true
+  - op: html
+outputs:
+  - name: page_snapshot
+    format: json
+    description: DOM snapshot output.
+  - name: page_html
+    format: string
+    description: Rendered HTML.

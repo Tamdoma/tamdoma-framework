@@ -1,0 +1,117 @@
+# For workspace-local incubation, see .claude/schemas/browser-recipe.schema.yaml.
+name: browser-pack-schema
+version: "1.0.0"
+description: Validates browser pack manifests. A pack is a named, reusable browser workflow expressed as a flat ordered list of browser-core operations — no conditional, loop, retry, or template-string keys.
+
+required_fields:
+  - id
+  - version
+  - description
+  - inputs
+  - ops
+  - outputs
+
+fields:
+  id:
+    type: string
+    pattern: "^[a-z][a-z0-9-]*$"
+    description: "Globally unique pack id (kebab-case). Must not collide with any other pack in the registry."
+
+  version:
+    type: string
+    pattern: "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    description: "Semantic version (e.g., 1.0.0)."
+
+  description:
+    type: string
+    max_length: 200
+    description: "Single-line description of what this pack does. Cap ~200 chars. No ColBERT density rules; packs are leaf-level recipes, not first-class searchable entities."
+
+  status: # Identity-adjacent so review state sits near the pack's id/version metadata.
+    type: enum
+    required: false
+    default: candidate
+    values: ["candidate", "verified", "deprecated"]
+    description: "Promotion status for operator trust signaling. Defaults to candidate when omitted."
+
+  inputs:
+    type: array
+    description: "Typed input parameters accepted by this pack. Empty array when the pack takes no inputs."
+    item_fields:
+      name:
+        type: string
+        pattern: "^[a-z][a-z0-9_]*$"
+        description: "Input parameter name (snake_case)."
+      type:
+        type: enum
+        values: ["string", "integer", "boolean", "enum"]
+        description: "Input parameter type."
+      required:
+        type: boolean
+        required: false
+        description: "Whether the input is required. Defaults to true when omitted."
+      default:
+        type: string
+        required: false
+        description: "Default value (string-encoded) when the input is omitted."
+      values:
+        type: array
+        required: false
+        description: "Allowed values when type is enum."
+      description:
+        type: string
+        required: false
+        description: "Human-readable purpose of the input."
+
+  ops:
+    type: array
+    min_items: 1
+    description: "Flat ordered list of browser-core operations. Each entry has exactly `op:` and `with:` keys. No conditional (if/when), loop, retry, wait, or assert keys. The op layer is deliberately non-Turing-complete."
+    item_fields:
+      op:
+        type: enum
+        values:
+          - list_tabs
+          - open_tab
+          - navigate
+          - click
+          - click_xy
+          - type
+          - eval
+          - snapshot
+          - screenshot
+          - html
+          - network
+          - stop
+          - set_geolocation
+          - press_key
+          - scroll
+          - select_option
+          - wait_for_selector
+          - upload_file
+          - back
+          - reload
+          - render_html
+          - capture_creative
+        description: "One of the 22 canonical browser-core operations."
+      with:
+        type: object
+        required: false
+        description: "Map of per-op arguments. A direct value of the exact shape { input: \"<name>\" } references a declared caller input; every other value is literal. Template-string syntax is not permitted."
+
+  outputs:
+    type: array
+    description: "Named outputs produced by the pack. Empty array when the pack produces no named outputs. Entries are literal `name:` + `format:` only; no template strings."
+    item_fields:
+      name:
+        type: string
+        pattern: "^[a-z][a-z0-9_]*$"
+        description: "Output name (snake_case)."
+      format:
+        type: enum
+        values: ["file", "string", "json"]
+        description: "Literal output format. Not a template string."
+      description:
+        type: string
+        required: false
+        description: "Human-readable purpose of the output."

@@ -1,0 +1,221 @@
+# Input Manifest Schema
+
+## Scope
+
+**Read this when:** Defining input requirements for a skill's frontmatter.
+**Skip this when:** Skill has no manifest (uses fallback Input section parsing).
+
+## Overview
+
+The input manifest is an **optional** YAML block in skill frontmatter that declares the `handoff.inputs.*` contract. When present, it enables:
+
+1. **Lightweight validation** - Orchestrator can validate inputs without reading full SKILL.md (~485 token savings)
+2. **Hook enforcement** - `validate-handoff-schema.ts` rejects handoffs missing required inputs
+3. **Path security** - Inputs with `type: path` are validated against traversal attacks
+
+## Schema
+
+```yaml
+inputs:
+  required:                             # Inputs the skill cannot proceed without
+    - key: <handoff_input_key>          # The handoff.inputs.* key name
+      type: <type>                      # string|path|boolean|number|array|enum|object
+      description: "<description>"      # Human-readable description
+  optional:                             # Inputs with defaults or graceful fallbacks
+    - key: <handoff_input_key>
+      type: <type>                      # string|path|boolean|number|array|enum|object
+      default: <default_value>          # Value used if not provided
+  variants:                             # Conditional requirements
+    - when:                             # Condition object (single field match)
+        <input_key>: "<value>"          # Matches when handoff.inputs[key] === value
+      required:                         # Additional required inputs when condition matches
+        - key: <handoff_input_key>
+          type: <type>                  # string|path|boolean|number|array|enum|object
+          description: "<description>"
+  one_of:                               # "At least one" / "exactly one" constraints (optional)
+    - mode: any_of                      # any_of|exactly_one
+      keys: [key_a, key_b]              # 2+ handoff.inputs keys
+      description: "key_a OR key_b"     # Optional human explanation
+      when_mode: [direct]                 # Optional: only enforce in these modes (blueprint|direct)
+```
+
+## Type Reference
+
+| Type | Description | Hook Validation |
+|------|-------------|-----------------|
+| `string` | Any string value | Must be non-empty string |
+| `path` | File or directory path | Security hardened (see below) |
+| `boolean` | true/false | Must be boolean type |
+| `number` | Numeric value | Must be a finite number |
+| `array` | List of values | Must be array type |
+| `enum` | One of allowed values | Define `values: [...]` in manifest |
+| `object` | Structured object | Existence check only (typeof === 'object') |
+
+### Array item typing (optional)
+
+For `type: array`, you can optionally specify `items_type` for basic element validation:
+
+```yaml
+inputs:
+  required:
+    - key: deliverable_paths
+      type: array
+      items_type: path   # path|string
+      description: "One or more repo-relative deliverable paths"
+```
+
+### Path Security Rules
+
+For `type: path` inputs (and all output paths), hooks enforce:
+
+1. **No traversal**: Rejects paths containing `..`
+2. **No absolute Windows paths**: Rejects `C:\...` or `D:\...`
+3. **No UNC paths**: Rejects `\\server\share` or `//server/share`
+4. **No sensitive paths**: Rejects `.git/`, `.env*`, `credentials`, `secrets/`
+5. **Repo-relative only**: Must start with `/.spec/`, `.spec/`, `/.claude/`, `.claude/`, or be relative (alphanumeric start)
+
+## Examples
+
+### Simple Skill (No Variants)
+
+```yaml
+inputs:
+  required:
+    - key: wireframe_path
+      type: path
+      description: "Wireframe markdown file to convert"
+  optional:
+    - key: include_nav
+      type: boolean
+      default: true
+```
+
+### Skill with Variants (Conditional Inputs)
+
+**âš ï¸ Warning: Use variants only for explicit handoff-level switches** (e.g., `subroutine` dispatch). Do NOT use variants for values that can be derived from a required file input (e.g., `location_addresses` can be derived from `business_info_path`).
+
+```yaml
+inputs:
+  required:
+    - key: business_info_path
+      type: path
+      description: "Structured business info file"
+    - key: output_path
+      type: path
+      description: "Where to write deliverables"
+  optional:
+    - key: subroutine
+      type: string
+      description: "Optional dispatcher target (partition/name)"
+  variants:
+    - when:
+        subroutine: "forms/formspark"
+      required:
+        - key: form_action
+          type: string
+          description: "Endpoint for form submit"
+    - when:
+        subroutine: "units/service-page"
+      required:
+        - key: unit_spec_path
+          type: path
+          description: "Unit spec YAML for the specific page"
+```
+
+### Skill with Enum Type
+
+```yaml
+inputs:
+  required:
+    - key: output_format
+      type: enum
+      values: [markdown, html, json]
+      description: "Output format for the deliverable"
+```
+
+### Skill with one_of (A OR B)
+
+Use `one_of` when a contract is inherently "A OR B" and you want hooks to enforce it deterministically.
+
+**Presence semantics (used by hooks):**
+- `boolean`: present iff `=== true`
+- `number`: present iff finite number
+- `string` / `path` / `enum`: present iff non-empty string
+- `array`: present iff length > 0
+- `object`: present iff non-null object (not array)
+
+```yaml
+inputs:
+  required:
+    - key: output_path
+      type: path
+      description: "Where to write deliverables"
+  optional:
+    - key: design_system_path
+      type: path
+      description: "Design tokens path"
+    - key: use_smart_defaults
+      type: boolean
+      default: false
+      description: "Use embedded defaults instead of tokens"
+  one_of:
+    - mode: any_of
+      keys: [design_system_path, use_smart_defaults]
+      when_mode: [direct]
+      description: "Provide a design system path OR set use_smart_defaults=true (Direct mode only)"
+      # when_mode: [direct] means this constraint is only enforced in Direct mode.
+      # blueprint-mode flows enforce design_system_path as a hard required input.
+```
+
+## CLI Access
+
+Orchestrator retrieves manifests via CLI:
+
+```bash
+bun .claude/hooks/infrastructure/skill-registry.ts manifest <skill-name>
+```
+
+**Success output (exit 0):**
+```json
+{
+  "name": "design-create-mockup",
+  "path": ".claude/skills/design-create-mockup/SKILL.md",
+  "workspace": "design",
+  "inputs": {
+    "required": [
+      { "key": "wireframe_path", "type": "path", "description": "..." }
+    ],
+    "optional": [...],
+    "variants": [...]
+  }
+}
+```
+
+**Failure output (exit 1):**
+```
+Error: Skill 'unknown-skill' not found
+```
+
+## Fallback Behavior
+
+When a skill has no `inputs:` manifest:
+
+1. Orchestrator falls back to reading the skill's `## Input` section
+2. Hooks skip input validation (backward compatible)
+3. All existing skills work unchanged
+
+## Migration Guide
+
+To add a manifest to an existing skill:
+
+1. Read the skill's `## Input` / `### Required Inputs` section
+2. Identify required vs optional inputs
+3. Identify conditional inputs (if any)
+4. Add `inputs:` block to frontmatter
+5. Test: `bun .claude/hooks/infrastructure/skill-registry.ts manifest <skill-name>`
+
+## Related Runbooks
+
+- [input-resolution.md](./input-resolution.md) - How orchestrator resolves inputs
+- [invoke-contract.md](./invoke-contract.md) - Canonical invoke procedure
+- [handoff-schema.md](./handoff-schema.md) - Handoff schema and field tiers

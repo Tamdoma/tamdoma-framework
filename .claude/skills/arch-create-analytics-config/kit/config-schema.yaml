@@ -1,0 +1,260 @@
+# Analytics Config Schema v1
+# This schema defines the structure of analytics-config.yaml files
+# produced by arch-create-analytics-config skill
+
+$schema: analytics-config-v1
+
+# Required identifiers
+created:
+  type: string
+  format: date  # YYYY-MM-DD
+  required: true
+project_slug:
+  type: string
+  pattern: "^[a-z0-9-]+$"
+  required: true
+
+# Execution metadata (used by build skills + audits)
+mode:
+  type: string
+  enum: [plan, apply]
+  required: true
+  description: "plan=preview only (no API mutations), apply=resources created"
+api_mode:
+  type: string
+  enum: [enabled, disabled]
+  required: true
+  description: "enabled=credentials configured and APIs usable; disabled=env-var-only outputs"
+
+# Container configuration
+# gtm = GTM container with GA4 inside (recommended)
+# ga4-direct = Direct gtag.js without GTM (minimal setup)
+container:
+  type:
+    type: string
+    enum: [gtm, ga4-direct]
+    default: gtm
+    required: true
+    description: |
+      gtm: GTM container (recommended) - flexibility to add/change tags without code deploys
+      ga4-direct: Direct gtag.js - lighter weight, but requires code changes for modifications
+  public_env:
+    container_id:
+      type: string
+      description: "Environment variable NAME for GTM container ID (required when type: gtm)"
+      pattern: "^[A-Z][A-Z0-9_]*$"  # e.g., PUBLIC_GTM_CONTAINER_ID
+      required: false  # Required only when type: gtm
+  load:
+    strategy:
+      type: string
+      enum: [async, defer, sync]
+      default: async
+    inject:
+      type: string
+      enum: [head, body]
+      default: head
+
+# Analytics providers (run inside GTM container)
+analytics:
+  ga4:
+    enabled:
+      type: boolean
+      required: true
+    public_env:
+      measurement_id:
+        type: string
+        description: "Environment variable NAME for GA4 measurement ID"
+        pattern: "^[A-Z][A-Z0-9_]*$"
+        required: true  # Required when ga4.enabled is true
+
+  clarity:
+    enabled:
+      type: boolean
+      default: false
+      description: |
+        Enable Microsoft Clarity session recording and heatmaps (via GTM).
+        NOTE: Clarity project ID is configured directly in GTM as a Constant variable,
+        not via environment variable. This simplifies deployment and avoids env var sprawl.
+        See implementation-guide.md for GTM setup instructions.
+
+# Goal-based tracking (derived from handoff.inputs.goals)
+goals:
+  type: array
+  description: "Goals to track (goal-based tracking input + computed mapping fields)"
+  items:
+    goal_type:
+      type: string
+      required: true
+      description: "Goal type (matches goals-schema-v1 goal_type enum)"
+    name:
+      type: string
+      required: true
+      description: "Human-readable goal name"
+    ga4_event:
+      type: string
+      required: true
+      description: "GA4 event name that will be fired"
+    is_conversion:
+      type: boolean
+      required: false
+      description: "Whether this event should be marked as a conversion (apply mode)"
+
+# Privacy and consent configuration
+privacy:
+  consent:
+    mode:
+      type: string
+      enum: [none, external_cmp, simple_banner]
+      default: none
+      description: |
+        none: No consent UI, analytics always runs
+        external_cmp: External consent management platform (OneTrust, Cookiebot)
+        simple_banner: Built-in cookie consent banner
+    default:
+      type: string
+      enum: [granted, denied]
+      default: denied  # GDPR-safe default
+      description: "Initial consent state before user interaction"
+    regions:
+      type: array
+      items:
+        type: string
+        enum: [eu, us_ca, uk, br]  # Supported regulatory regions
+      default: []
+      description: "Regions requiring consent (empty = apply to all)"
+
+# Tracking configuration
+tracking:
+  page_views:
+    enabled:
+      type: boolean
+      default: true
+    spa_mode:
+      type: boolean
+      default: false
+      description: "Use astro:page-load event for client-side navigation"
+  custom_events:
+    type: array
+    items:
+      name:
+        type: string
+        required: true
+        description: "Event name sent to analytics"
+      selector:
+        type: string
+        required: true
+        description: "CSS selector for elements that trigger this event"
+      on:
+        type: string
+        enum: [click, submit, change, focus, blur, scroll, custom]
+        required: true
+        description: "DOM event that triggers tracking"
+      params:
+        type: object
+        description: "Additional parameters to send with event"
+        additionalProperties:
+          type: string
+          description: "Param name -> data attribute name mapping"
+
+# Security configuration
+security:
+  csp_hints:
+    script_src:
+      type: array
+      items:
+        type: string
+      default: [self]
+      description: "Domains to whitelist in script-src CSP directive"
+    connect_src:
+      type: array
+      items:
+        type: string
+      default: [self]
+      description: "Domains to whitelist in connect-src CSP directive"
+    img_src:
+      type: array
+      items:
+        type: string
+      default: [self]
+      description: "Domains to whitelist in img-src CSP directive"
+
+# Example complete config
+example:
+  $schema: analytics-config-v1
+  created: "2026-01-29"
+  project_slug: example-project
+  mode: plan
+  api_mode: disabled
+
+  container:
+    type: gtm
+    public_env:
+      container_id: PUBLIC_GTM_CONTAINER_ID
+    load:
+      strategy: async
+      inject: head
+
+  analytics:
+    ga4:
+      enabled: true
+      public_env:
+        measurement_id: PUBLIC_GA4_MEASUREMENT_ID
+    clarity:
+      enabled: false
+      # NOTE: When enabled, project ID is configured in GTM as a Constant variable.
+      # No environment variable needed - see implementation-guide.md.
+
+  goals:
+    - goal_type: form_submission
+      name: "Contact Form"
+      ga4_event: generate_lead
+      is_conversion: true
+    - goal_type: purchase
+      name: "Purchase"
+      ga4_event: purchase
+      is_conversion: true
+
+  privacy:
+    consent:
+      mode: none
+      default: denied
+      regions: []
+
+  tracking:
+    page_views:
+      enabled: true
+      spa_mode: true
+    custom_events:
+      - name: form_submit
+        selector: "form[data-track-form]"
+        on: submit
+        params:
+          form_name_attr: data-form-name
+      - name: cta_click
+        selector: "[data-track-cta]"
+        on: click
+        params:
+          location_attr: data-cta-location
+
+  security:
+    csp_hints:
+      script_src:
+        - self
+        - https://www.googletagmanager.com
+        # Add https://www.clarity.ms (and possibly https://c.clarity.ms) when clarity.enabled is true
+        # Tamdoma first-party (always included):
+        - https://lens.tamdoma.ai
+      connect_src:
+        - self
+        - https://www.google-analytics.com
+        - https://analytics.google.com
+        # Add https://www.clarity.ms (and possibly https://c.clarity.ms) when clarity.enabled is true
+        # Tamdoma first-party (always included):
+        - https://lens.tamdoma.ai
+        - "*.pages.dev"
+        - "*.workers.dev"
+      img_src:
+        - self
+        - https://www.google-analytics.com
+        # Tamdoma first-party (always included):
+        - "*.workers.dev"

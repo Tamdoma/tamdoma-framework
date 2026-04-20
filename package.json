@@ -1,0 +1,48 @@
+{
+  "name": "tamdoma-framework",
+  "version": "1.0.0",
+  "description": "Claude Code orchestration framework for multi-skill workflows",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "hooks:selftest": "bun .claude/hooks/tests/test-hook-syntax.ts && bun .claude/hooks/tests/test-analytics-config-contracts.ts && bun .claude/hooks/tests/test-phase-actor.ts && bun .claude/hooks/tests/test-phase-advancement.ts && bun .claude/hooks/tests/test-user-phase-gate.ts && bun .claude/hooks/tests/test-engine-v2-smoke.ts && bun .claude/hooks/tests/test-handoff-extraction.ts && bun .claude/hooks/tests/test-handoff-schema-when-mode.ts && bun .claude/hooks/tests/test-handoff-schema-verified-inputs.ts && bun .claude/hooks/tests/test-handoff-schema-ownership.ts && bun .claude/hooks/tests/test-hook-runtime-overhead.ts && bun .claude/hooks/tests/test-deliverable-verification-lifecycle.ts && bun .claude/hooks/tests/test-parallel-with-phase-flow.ts && bun .claude/hooks/tests/test-handoff-schema-subroutine-contracts.ts && bun .claude/hooks/tests/test-shared-promotion-automation.ts && bun .claude/hooks/tests/test-phase-decomposition-rules.ts && bun .claude/hooks/tests/test-verification-gates.ts && bun .claude/hooks/tests/test-batch-prep-enforcement.ts && bun .claude/hooks/tests/test-manifest-enforcement-batch.ts && bun .claude/hooks/tests/test-workspace-pathing-migration.ts && bun .claude/hooks/tests/test-workspace-state-scoping.ts && bun .claude/hooks/tests/test-shared-deliverables.ts && bun .claude/hooks/tests/test-content-path-matching.ts && bun .claude/hooks/tests/test-browser-packs-phase-field.ts && bun .claude/hooks/tests/test-browser-pack-schema.ts && bun .claude/hooks/tests/test-browser-recipe-schema.ts && bun .claude/hooks/tests/test-browser-override-schema.ts && bun .claude/hooks/tests/test-browser-run-manifest-schema.ts && bun .claude/hooks/tests/test-recipe-pack-id-collision.ts && bun .claude/hooks/tests/test-override-ref-integrity.ts && bun .claude/hooks/tests/test-blueprint-pack-refs.ts && bun .claude/hooks/tests/default-browser-policy.test.ts && bun .claude/hooks/tests/browser-default-chain.test.ts && bun .claude/hooks/tests/test-browser-core-install.ts",
+    "hooks:parity": "bun .claude/hooks/tests/test-enforcement-parity.ts",
+    "hooks:analytics-contracts": "bun .claude/hooks/tests/test-analytics-config-contracts.ts",
+    "contracts:verify": "bun .claude/workflow/scripts/contracts-verify.ts",
+    "integrations:verify": "bun integrations/verify.ts",
+    "browser-core:install": "node .claude/browser-core/scripts/install.mjs",
+    "browser-core:uninstall": "node .claude/browser-core/scripts/uninstall.mjs",
+    "browser-core:install-verify": "node .claude/browser-core/scripts/verify-install.mjs",
+    "browser-core:test": "cd .claude/browser-core && npm test",
+    "browser-core:test-render": "cd .claude/browser-core && npm run test:integration",
+    "framework:verify": "bun run hooks:verify && bun .claude/hooks/tests/test-workspace-paths.ts && bun run contracts:verify && bun run integrations:verify",
+    "generate:deps": "bun .claude/workflow/scripts/generate-skill-deps.ts",
+    "clean:state": "bun -e \"const fs=require('fs'); const path=require('path'); const targets=['.spec/orchestrator/.hook-state.json']; const workspacesRoot=path.join('.spec','workspaces'); if(fs.existsSync(workspacesRoot)){ for(const workspace of fs.readdirSync(workspacesRoot)){ targets.push(path.join(workspacesRoot, workspace, 'orchestrator', '.hook-state.json')); } } let removed=0; for(const target of targets){ if(fs.existsSync(target)){ fs.unlinkSync(target); console.log('Removed', target); removed++; } } if(removed===0){ console.log('Already clean'); }\"",
+    "clean:scratch": "bun -e \"const fs=require('fs'); ['.temp'].forEach(d=>{if(fs.existsSync(d)){fs.rmSync(d,{recursive:true});console.log('Removed',d);}});\"",
+    "clean:all": "bun run clean:state && bun run clean:scratch",
+    "lens:doctor": "bun integrations/_runner.ts lens doctor",
+    "lens:project": "bun integrations/_runner.ts lens project",
+    "lens:pull": "bun integrations/_runner.ts lens pull",
+    "lens:resolve": "bun integrations/_runner.ts lens resolve",
+    "seo-spider:doctor": "bun integrations/_runner.ts seo-spider doctor",
+    "seo-spider:project": "bun integrations/_runner.ts seo-spider project",
+    "seo-spider:pull": "bun integrations/_runner.ts seo-spider pull",
+    "seo-spider:resolve": "bun integrations/_runner.ts seo-spider resolve",
+    "hooks:typecheck": "tsc --noEmit -p tsconfig.hooks.json",
+    "hooks:test-git": "bun .claude/hooks/tests/test-git-ops.ts && bun .claude/hooks/tests/test-git-messages.ts && bun .claude/hooks/tests/test-git-signal-queue.ts && bun .claude/hooks/tests/test-git-executor.ts",
+    "hooks:git-drain": "bun .claude/workflow/scripts/git-executor.ts",
+    "hooks:verify": "bun run hooks:typecheck && bun run hooks:selftest && bun run hooks:parity"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "js-yaml": "^4.1.1"
+  },
+  "engines": {
+    "bun": ">=1.3.4"
+  },
+  "devDependencies": {
+    "@types/js-yaml": "^4.0.9",
+    "@types/node": "^25.2.1",
+    "typescript": "^5.9.3"
+  }
+}

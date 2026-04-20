@@ -1,0 +1,48 @@
+{
+  "name": "workflow-states",
+  "version": "1.0.0",
+
+  "states": {
+    "not_started": {
+      "description": "Project not initialized",
+      "can_transition_to": ["initializing"]
+    },
+    "initializing": {
+      "description": "Running project-init",
+      "can_transition_to": ["ready", "failed"]
+    },
+    "ready": {
+      "description": "Initialized, waiting for work",
+      "can_transition_to": ["phase_active", "completed"]
+    },
+    "phase_active": {
+      "description": "Working on a phase",
+      "can_transition_to": ["phase_review", "blocked", "failed"]
+    },
+    "phase_review": {
+      "description": "Phase complete, awaiting approval",
+      "can_transition_to": ["ready", "phase_active", "blocked"]
+    },
+    "blocked": {
+      "description": "Work blocked, needs resolution",
+      "can_transition_to": ["ready", "phase_active", "failed"]
+    },
+    "failed": {
+      "description": "Unrecoverable error",
+      "can_transition_to": ["not_started"]
+    },
+    "completed": {
+      "description": "Project finished",
+      "can_transition_to": ["not_started"]
+    }
+  },
+
+  "phase_transitions": {
+    "description": "Within phase_active, phases must progress sequentially",
+    "rules": [
+      "Can only advance to next phase after phase_review approval",
+      "Can return to previous phase if issues found",
+      "Cannot skip phases"
+    ]
+  }
+}

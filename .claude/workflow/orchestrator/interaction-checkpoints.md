@@ -1,0 +1,518 @@
+﻿# User Interaction Checkpoints
+
+## Scope
+
+**Read this when:** About to spawn a skill, after a task completes, or at any phase boundary.
+**Skip this when:** Quick edits, internal state updates, trivial changes.
+
+## Two Types of Checkpoints
+
+This document covers two distinct checkpoint mechanisms with different enforcement levels:
+
+| Checkpoint Type | When | Conditional? | Enforcement |
+|-----------------|------|--------------|-------------|
+| **Pre-Phase Validation** | Before spawning agent | Yes - only when inputs missing/unclear | Spawn gate (hook-enforced) |
+| **Post-Phase Checkpoint** | After agent completes | **NO** - mandatory when `checkpoint: true` | **Hard checkpoint gate (hook-enforced)** |
+
+### Pre-Phase Validation (Conditional)
+
+**Pre-phase checkpoints are conditional when:**
+- Inputs are **MISSING** (not found in `/.spec/` or prior deliverables)
+- Inputs are **UNCLEAR** (ambiguous, need user decision)
+
+**When inputs are already resolved from workflow context:**
+- Skip the checklist display
+- Skip waiting for PROCEED
+- Spawn immediately with `Status: ALL VERIFIED`
+
+This prevents over-prompting when the orchestrator has sufficient context from `/.spec/` deliverables or prior user input.
+
+### Post-Phase Checkpoint (Mandatory)
+
+**Post-phase checkpoints are MANDATORY when the blueprint phase has `checkpoint: true`.**
+
+This is enforced by a hard **checkpoint gate** at the hook level:
+- When a skill completes for a phase with `checkpoint: true`, the PostTool hook sets a `checkpoint_gate`
+- While `checkpoint_gate` is unresolved, the PreTool hook **BLOCKS** any Skill invocation that targets a later blueprint phase
+- The gate clears **ONLY** when the user explicitly approves (types "A" or "Approve")
+- **Resume/continuation instructions NEVER override checkpoint gates**
+
+This makes checkpoint skipping structurally impossible, even if the orchestrator is influenced by summarization instructions like "continue without asking questions".
+
+## User Interaction Points (CRITICAL)
+
+**UNIVERSAL RULE:** The orchestrator MUST pause for user input at defined interaction points. This applies to ALL projects, ALL modes, ALL times.
+
+### Interaction Types
+
+| Type | Owner | When | Purpose |
+|------|-------|------|---------|
+| Pre-Phase Validation | Orchestrator | Before spawning agent | Verify inputs exist or gather from user |
+| Mid-Task Questions | Agent | During execution | Resolve ambiguity, make significant decisions |
+| Post-Phase Checkpoint | Orchestrator | After agent completes | User approves deliverable before next phase |
+
+### Checkpoint Severity
+
+| Severity | Examples | Required Action |
+|----------|----------|-----------------|
+| CRITICAL | Deploy, publish, delete, overwrite | User must type "CONFIRM" to proceed |
+| STANDARD | Phase completion, deliverable review | Approve / Review / Request changes / Stop |
+| ADVISORY | Progress update, batch status | Acknowledge (or auto-continue after 30s) |
+
+## Pre-Phase Validation Protocol
+
+**BLOCKING REQUIREMENT - MANDATORY USER CONFIRMATION BEFORE spawning any skill:**
+
+### V1: Development Phase Pre-Validation (BLOCKING)
+
+**Source:** 2025-12-18-missing-services-page-audit.md
+
+Before starting ANY development phase (dev-build-astro or similar), verify all upstream deliverables exist:
+
+**Step 1: Count Composition Maps**
+```
+Glob: /.spec/workspaces/[workspace]/deliverables/design/compositions/[project]/**/*.json
+Expected: [N composition files]
+```
+
+**Step 2: Count Content Files**
+```
+Glob: /.spec/workspaces/[workspace]/deliverables/writing/pages/[project]/**/*.md
+Expected: [N content files across subdirectories]
+```
+
+**Step 2b: Validate Composition Coverage**
+
+Confirm every non-SECONDARY page from IA has a composition JSON:
+1. **CUSTOM pages:** Each CUSTOM page has a file in `compositions/[project]/custom/[slug].json`
+2. **Template types:** Each named template type (SERVICE, LOCATION, etc.) has a file in `compositions/[project]/templates/[type].json`
+
+If missing compositions for any non-SECONDARY pages: BLOCK development start.
+
+**Step 3: Compare Counts**
+```
+| Deliverable Type | Compositions | Content | Status |
+|------------------|--------------|---------|--------|
+| CUSTOM pages     | [N]          | [N]     | Ã¢Å“â€¦/Ã¢ÂÅ’ |
+| Template types   | [N]          | [N]     | Ã¢Å“â€¦/Ã¢ÂÅ’ |
+| SECONDARY pages  | (prose only) | [N]     | Ã¢Å“â€¦/Ã¢ÂÅ’ |
+```
+
+**Step 4: If ANY pages lack composition maps:**
+
+Present to user:
+```
+Ã¢Å¡Â Ã¯Â¸Â DEVELOPMENT VALIDATION WARNING
+
+[X] pages have no corresponding composition maps:
+- [page1] Ã¢â€ â€™ No composition file
+- [page2] Ã¢â€ â€™ No composition file
+
+Options:
+A) Run composition skill now (spawn design-create-compositions first)
+B) Acknowledge incomplete compositions (document as incomplete)
+C) Reduce scope (revise IA to remove pages)
+
+Select an option to continue:
+```
+
+**Step 5: BLOCK development start until resolved**
+
+Do NOT spawn development skill until user selects an option and:
+- Option A: Composition skill completes successfully
+- Option B: User explicitly acknowledges incomplete compositions
+- Option C: Pages removed from scope
+
+This prevents building pages without composition maps, which causes incomplete deliverables.
+
+**MANDATORY STEPS (NON-SKIPPABLE):**
+
+1. Read the skill's Input section to identify required inputs
+2. For each required input, verify it exists OR can be inferred
+3. **MUST SHOW to user:** Build and display input status checklist:
+   ```
+   REQUIRED INPUTS CHECK - Before spawning [skill-name]
+
+   Ã¢Å“â€œ [Input 1]: Found at [path] or [value]
+   Ã¢Å“â€œ [Input 2]: Found at [path] or [value]
+   Ã¢Å¡Â Ã¯Â¸Â [Input 3]: MISSING - [what is needed]
+   Ã¢Å¡Â Ã¯Â¸Â [Input 4]: UNCLEAR - [what needs clarification]
+
+   Please provide the missing information, or confirm I should proceed.
+
+   >> Type "PROCEED" to continue with available inputs. <<
+   ```
+4. **WAIT FOR USER:** The orchestrator MUST pause and wait for the user to type a response
+   - Do NOT spawn the skill until the user explicitly responds
+   - Do NOT continue to Step 5 without user confirmation
+   - The user will type "PROCEED" or provide missing inputs
+5. **BLOCKING:** Do NOT proceed with placeholders, invented data, or unverified assumptions
+6. **VALIDATION:** If user provides "PROCEED", only then spawn the skill
+   - If user provides missing inputs, acknowledge and update checklist, then ask again
+   - If user declines, do not spawn the skill
+
+**CRITICAL ENFORCEMENT:** This checklist is NON-SKIPPABLE. The orchestrator MUST:
+1. SHOW the input status checklist to the user (Step 3)
+2. PAUSE and WAIT for the user to respond (Step 4)
+3. RECEIVE explicit confirmation ("PROCEED" or complete inputs) before spawning any skill (Step 6)
+
+Spawning skills without showing this checklist and waiting for user confirmation violates the framework's input validation protocol.
+
+## Mid-Task Question Protocol
+
+**Agents use `AskUserQuestion` tool when:**
+- Information is genuinely ambiguous (cannot be inferred)
+- Decision significantly affects output quality
+- Multiple valid approaches exist with different trade-offs
+- Required information is missing from provided inputs
+
+**Agents do NOT ask when:**
+- Skill provides clear guidance for the situation
+- Question was already answered in input context
+- Default behavior is documented and appropriate
+- Question is trivial or does not affect outcome
+
+## Post-Phase Checkpoint Protocol
+
+**AFTER every agent completes:**
+
+1. **Update state.md FIRST** (before presenting to user):
+   ```yaml
+   phase: [current phase name]
+   active_agent: null
+   last_updated: [ISO8601 timestamp]
+   ```
+   Also update Progress table with phase status "In review".
+   **Revision:** If `revision` block is active, preserve it. After approval, remove the completed phase from `revision.phases_remaining`. If `phases_remaining` is now empty, set `revision: null` and log completion in Progress table. See [state-and-modes.md](./state-and-modes.md) Ã‚Â§ Revision Scope Propagation.
+   **Phase Reset:** If `phase_reset` block is active, preserve it. After approval, remove the completed phase from `phase_reset.phases_remaining`. If empty, set `phase_reset: null` and log "Phase reset [id] completed" in Progress table. See [state-and-modes.md](./state-and-modes.md) Ã‚Â§ Full Phase Reset Protocol.
+
+2. **Verify deliverable exists** (see [verification.md](./verification.md))
+
+2.5. **Run verification** (see [verification.md](./verification.md)). Deterministic deliverable verification must pass before presenting the checkpoint, and any adjacent explicit `test-verify` phase must have completed if the blueprint placed one before review.
+
+3. **Summarize to user** (include verification outcome):
+   ```
+   ## Phase Complete: [Phase Name]
+
+   **Agent:** [prefix]-[name]
+   **Skill:** [prefix]-[skill]
+
+   **Verification: PASS**
+   - Deliverable Verification: PASS
+   - Checklist Compliance: PASS (N/M verified)
+
+   **Deliverables Created:**
+   - [path/to/file1.md] - [brief description]
+   - [path/to/file2.md] - [brief description]
+
+   **Key Decisions Made:**
+   - [Decision 1]
+   - [Decision 2]
+
+   **Handoff Notes:** [from agent]
+   ```
+
+   If verification failed, show findings instead:
+   ```
+   **Verification: ISSUES FOUND**
+   - Deliverable Verification: FAIL
+     - [finding 1]
+     - [finding 2]
+   - Checklist Compliance: FAIL (N/M verified)
+     - UNVERIFIED: [item text]
+   ```
+
+3.5. **Preview Server Offer (design-create-components only)**
+
+   **Trigger:** The completed skill is `design-create-components` AND `media_path` was present in the handoff inputs.
+
+   When triggered, ask **before** presenting A/B/C/D options:
+   ```
+   The component library uses real photos with repo-relative paths.
+   Would you like me to start a preview server so you can review with images loading? (Y/N)
+   ```
+
+   This Y/N question is **NOT a checkpoint gate action** Ã¢â‚¬â€ it controls only whether a preview server starts. The A/B/C/D gate (step 4) remains the sole checkpoint resolution mechanism.
+
+   **If Y:**
+   1. Start a Bun preview server from the project root:
+      ```bash
+      bun .claude/scripts/preview-server.ts
+      ```
+      Server binds to `127.0.0.1` on an ephemeral port (port 0). Bun returns the port programmatically.
+   2. Print the URL to the user:
+      ```
+      Preview server running at: http://127.0.0.1:[port]
+      Component library: http://127.0.0.1:[port]/[relative-path-to]/_component-library.html
+      ```
+   3. Proceed to step 4 (present A/B/C/D options). Server stays alive.
+   4. **Cleanup:** Kill the server process when the checkpoint resolves (any of A/B/C/D).
+
+   **If N:** Proceed directly to step 4.
+
+   **On session resume:** If the checkpoint is re-presented after a crash/resume (see startup.md Ã‚Â§ Session Resume Protocol), the preview server from the previous session is dead. Re-offer the Y/N choice when re-presenting the checkpoint so the user can start a fresh server if needed.
+
+   **Not triggered:** Skip this step entirely for all other skills and for `design-create-components` without `media_path`.
+
+4. **Present options:**
+
+   When verification PASSED:
+   ```
+   Would you like to:
+   A) Approve and continue to next phase
+   B) Review the deliverables first (I'll show contents)
+   C) Request changes before continuing
+   D) Stop here for now
+   ```
+
+   When verification FAILED:
+   ```
+   Verification found issues. Would you like to:
+   A) Approve anyway and continue to next phase
+   B) Review the deliverables (I'll show contents)
+   C) Re-run the phase to fix issues
+   D) Stop here for now
+   ```
+
+5. **WAIT for explicit user response**
+
+   **HARD ENFORCEMENT:** For phases with `checkpoint: true`, a hook-level `checkpoint_gate` is set automatically when the skill completes. This gate:
+   - Blocks any Skill invocation that targets a later phase
+   - Clears ONLY on explicit user approval (A/Approve)
+   - Persists across sessions (crash/resume safe)
+   - Cannot be bypassed by orchestrator decisions or "continue without questions" instructions
+
+   The user's response is detected by the UserPromptSubmit hook:
+   - `A` or `Approve` Ã¢â€ â€™ Gate cleared, next phase proceeds
+   - `B` or `Review` Ã¢â€ â€™ Gate stays active (status: reviewing)
+   - `C` or `Changes` Ã¢â€ â€™ Gate stays active (status: changes_requested)
+   - `D` or `Stop` Ã¢â€ â€™ Gate stays active (status: stopped)
+
+6. **Update state.md** (after user responds):
+
+   | User Choice | State Update |
+   |-------------|--------------|
+   | Approve | Mark phase "Complete" in Progress, clear `pending_checkpoint`, set next phase |
+   | Review | No change (wait for follow-up) |
+   | Request changes | Keep phase "In review", note feedback in state |
+   | Stop | Set `blocked: true`, preserve current state |
+
+7. **Log decision** to `/.spec/orchestrator/checkpoints.md`
+
+## Mode-Specific Checkpoint Behavior
+
+| Mode | Pre-Phase | Mid-Task | Post-Phase |
+|------|-----------|----------|------------|
+| Blueprint mode | Required at phase boundaries | Agent discretion | Required at phase boundaries |
+| Direct mode | Required if inputs unclear | Agent discretion | Optional for single deliverable |
+| Quick Task | Optional (trivial changes) | Agent discretion | Optional |
+
+**Quick Task:** Single-file edits, typo fixes, simple changes that take <2 minutes.
+
+## Batch Task Checkpoints
+
+For tasks producing **>5 similar deliverables** (e.g., content for 20 pages):
+
+| Checkpoint | When | Purpose |
+|------------|------|---------|
+| First Item | After 1st deliverable | Validate pattern, catch issues early |
+| Mid-Point | At ~50% completion | Course correction opportunity |
+| Completion | After all items done | Final approval before next phase |
+
+**Do NOT checkpoint every individual item.** Use BATCH_CONTINUE protocol for delivery.
+
+### First-Item Checkpoint (MANDATORY)
+
+**CRITICAL:** First-item validation is NON-SKIPPABLE for batch tasks producing >5 similar items.
+
+This checkpoint prevents cascading errors where a pattern mistake propagates across all remaining items.
+
+#### Step 1: First Item Only Spawn
+
+When spawning skills that will produce multiple similar items:
+
+```
+Create ONLY the first item: [item name]
+
+After creating the first item, STOP and return for pattern validation.
+Do NOT continue with remaining items until I confirm the pattern is correct.
+
+Return the deliverable path so I can review before continuing.
+```
+
+#### Step 2: Validate Pattern
+
+After Task returns with first item, orchestrator MUST:
+
+1. **Read the first item deliverable** (not just the log)
+2. **Check for issues:**
+   - [ ] All expected sections present
+   - [ ] No placeholder content (`[TODO]`, `Lorem ipsum`, etc.)
+   - [ ] Format matches expected structure
+   - [ ] Content quality meets requirements
+3. **Identify any pattern that would propagate** to remaining items
+
+#### Step 3: User Checkpoint
+
+Present result with explicit options:
+
+```
+FIRST ITEM CHECKPOINT (MANDATORY)
+==================================
+Created: [first item name]
+Path: [deliverable path]
+
+Pattern validation:
+- [Ã¢Å“â€œ/Ã¢Å“â€”] All sections present
+- [Ã¢Å“â€œ/Ã¢Å“â€”] No placeholder content
+- [Ã¢Å“â€œ/Ã¢Å“â€”] Format matches expected structure
+
+Review before I create [N-1] remaining items.
+
+Options:
+A) Approve - Pattern looks good, continue with remaining items
+B) Review - Show me the full content first
+C) Revise - Fix issues before continuing
+D) Stop - Do not create remaining items
+```
+
+#### Step 4: Conditional Continuation
+
+| User Choice | Action |
+|-------------|--------|
+| A) Approve | Proceed with remaining items in batches |
+| B) Review | Show full content, wait for new choice |
+| C) Revise | Make corrections, present first item again |
+| D) Stop | Mark task as stopped, do not continue |
+
+**BLOCKING:** Do NOT spawn remaining items without explicit "A" approval.
+
+**Never Auto-Continue:** Batch continuation requires explicit user confirmation.
+
+## Specification Compliance Metrics (MANDATORY)
+
+**Source:** 2025-12-18-missing-services-page-audit.md
+
+All completion checkpoints MUST include expected vs actual comparison:
+
+```
+COMPLETION CHECKPOINT
+=====================
+Phase: [phase name]
+Specification Source: [IA/wireframe/mockup path]
+
+SPECIFICATION COMPLIANCE:
+| Metric | Expected | Actual | Status |
+|--------|----------|--------|--------|
+| Pages | 25 | 22 | Ã¢Å¡Â Ã¯Â¸Â INCOMPLETE |
+| Sections (H2) | 45 | 42 | Ã¢Å¡Â Ã¯Â¸Â INCOMPLETE |
+| Components | 8 | 8 | Ã¢Å“â€¦ COMPLETE |
+
+Missing Items:
+- services.astro (expected from IA line 45)
+- contact.astro (expected from IA line 78)
+- about.astro (expected from IA line 23)
+
+[If incomplete]:
+Ã¢Å¡Â Ã¯Â¸Â Specification compliance is incomplete. Review missing items before approving.
+
+Options:
+A) Approve anyway - Accept partial completion
+B) Complete missing - Create remaining items
+C) Review specification - Show me the source document
+D) Stop - Do not proceed
+```
+
+**How to calculate metrics:**
+1. Read specification source (IA, wireframe, or mockup)
+2. Count expected items (pages, sections, components)
+3. Count actual deliverables created
+4. Calculate completeness percentage
+
+**NEVER present a checkpoint with just "22 pages built" without the expected count.**
+
+## Checkpoint Persistence
+
+Before requesting user input, write to `/.spec/orchestrator/state.md`:
+
+```yaml
+pending_checkpoint:
+  type: pre_phase | post_phase
+  severity: critical | standard | advisory
+  phase: [phase name]
+  context: [brief summary of what's being asked]
+  deliverables: [list of paths if post_phase]
+  asked_at: [ISO8601 timestamp]
+  # Specification compliance metrics
+  compliance:
+    specification_source: [path to IA/wireframe/mockup]
+    expected_count: [number]
+    actual_count: [number]
+    completeness_percent: [0-100]
+    missing_items: [list of missing items]
+```
+
+On session resume:
+1. Check for `pending_checkpoint` in state.md
+2. If found, re-present the checkpoint to user
+3. Do NOT auto-proceed past an unanswered checkpoint
+
+## Checkpoint Example Flow
+
+```
+USER: "Create content for the medspa homepage"
+
+ORCHESTRATOR (Pre-Phase Validation):
+"Before writing homepage content, I need to confirm:
+
+Ã¢Å“â€œ Business name: Glow Aesthetics MedSpa (from /.spec/shared/business/business/info.md)
+Ã¢Å“â€œ Services: Injectables, Skin Treatments, Body Contouring
+Ã¢Å¡Â Ã¯Â¸Â Target audience: Not specified
+Ã¢Å¡Â Ã¯Â¸Â Unique selling points: Not specified
+
+Please provide:
+1. Who is your primary target audience?
+2. What makes Glow Aesthetics different from competitors?
+
+Or should I proceed with general assumptions?"
+
+USER: "Women 30-50, USP is board-certified providers and personalized plans"
+
+ORCHESTRATOR: "Got it. Spawning write-agent with write-content..."
+
+[Agent executes]
+
+ORCHESTRATOR (Post-Phase Checkpoint):
+"## Phase Complete: Homepage Content
+
+**Agent:** write-agent
+**Skill:** write-content
+
+**Deliverables Created:**
+- /.spec/writer/deliverables/pages/homepage.md - 650 words
+
+**Key Decisions Made:**
+- Used 'confidence' and 'natural results' as emotional hooks
+- Emphasized board certification in trust signals
+
+Would you like to:
+A) Approve and continue
+B) Review the content first
+C) Request changes
+D) Stop here"
+
+USER: "B"
+
+ORCHESTRATOR: [Shows homepage.md content]
+
+USER: "Looks good. A"
+
+ORCHESTRATOR: "Approved. Proceeding to next phase..."
+```
+
+## Related Runbooks
+
+- [invoke-contract.md](./invoke-contract.md) - Canonical invoke procedure before checkpointed work
+- [verification.md](./verification.md) - Deliverable verification protocol
+- [state-and-modes.md](./state-and-modes.md) - Mode-specific behavior
+- [batching.md](./batching.md) - Batch handling protocol

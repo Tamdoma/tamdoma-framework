@@ -1,0 +1,154 @@
+---
+name: [blueprint-name]
+version: 1.0.0
+type: blueprint
+workspace_package: global
+workspace_scope: global
+artifact_root: docs/
+planning_root: .spec/workspaces/global/
+phases:
+  - name: phase-name
+    skill: prefix-skill-name
+    checkpoint: false
+    # actor: user
+    # scope: sub-phase-name
+    # parallelizable: true
+    # parallel-with: other-phase
+    subroutines:
+      - partition/name
+---
+
+# [Project Type]
+
+## Metadata
+- **Name:** [blueprint-name]
+- **Version:** 1.0.0
+- **Replace Before Use:** Set `workspace_package`, `workspace_scope`, `artifact_root`, and `planning_root` to the real package and target paths for the new blueprint.
+
+## Workflow Diagram
+
+```text
+USER REQUEST
+  |
+  v
+ORCHESTRATOR
+  |
+  v
+PHASE 1
+  |
+  v
+DELIVERABLE + HANDOFF + LOG
+  |
+  v
+[optional test-verify phase]
+  |
+  v
+[optional checkpoint]
+  |
+  v
+NEXT PHASE
+```
+
+## Communication Flow
+
+```text
+USER -> ORCHESTRATOR -> SUB-AGENT/SKILL -> ORCHESTRATOR -> USER
+```
+
+## Sub-Phase Conventions
+
+Split phases only when `/.claude/workflow/phase-decomposition-rules.md` requires it.
+
+Example grouped execution:
+
+```yaml
+phases:
+  - name: development-data-extraction
+    skill: dev-build-astro
+    scope: data-extraction
+    parallelizable: true
+  - name: development-component-build
+    skill: dev-build-astro
+    scope: component-build
+    parallel-with: development-data-extraction
+  - name: development-foundation-verify
+    skill: test-verify
+    scope: foundation
+    subroutines:
+      - verify/content-extraction-coverage
+      - verify/component-coverage
+  - name: development-page-assembly
+    skill: dev-build-astro
+    scope: page-assembly
+    checkpoint: true
+  - name: development-render-verify
+    skill: test-verify
+    scope: render
+    subroutines:
+      - verify/render-coverage
+```
+
+## Verification Phases
+
+Insert explicit `test-verify` phases when a preceding phase:
+- reshapes content into structured data
+- maps content into component references
+- renders pages or another fidelity-sensitive build
+- expands section plans into final copy that is expensive to debug later
+
+Typical subroutines:
+- `verify/content-extraction-coverage`
+- `verify/content-writing-coverage`
+- `verify/component-coverage`
+- `verify/render-coverage`
+
+## Phases
+
+### Phase 1: [Name]
+- **Agent:** [prefix]-[name]
+- **Skill:** [prefix]-[skill]
+- **Type:** [artifact | log]
+- **Checkpoint:** [Yes/No]
+- **Subroutines (available):**
+  - [partition]/[name] - [brief description]
+
+### Phase 2: [Name]
+- **Agent:** [prefix]-[name]
+- **Skill:** [prefix]-[skill]
+- **Type:** [artifact | log]
+- **Checkpoint:** [Yes/No]
+- **Subroutines (available):**
+  - [partition]/[name] - [brief description]
+
+## Agent + Skill Assignments
+
+| Phase | Agent | Skill | Type | Output |
+|-------|-------|-------|------|--------|
+| 1 | [prefix]-[a] | [prefix]-[s] | artifact | /.spec/[a]/deliverables/[type]/ |
+| 2 | [prefix]-[b] | [prefix]-[s] | log | /.spec/[b]/deliverables/[type]/ |
+
+## Handoffs
+
+### Phase 1 → Phase 2
+- [Requirements from Phase 1 output]
+
+## User Checkpoints
+
+1. After Phase [N]: [What to review]
+
+## Constraints
+
+1. One deliverable per phase
+2. Check corrections.md before starting
+3. Include Handoff Notes in all outputs
+
+---
+
+# SETUP
+
+1. Create agents using `/.claude/agents/_template/`
+2. Create skills using `/.claude/skills/_template/`
+3. Create root `/.spec/` structures only; workspace runtime state is launcher-owned
+4. Update orchestrator's agent-workspace mapping
+5. Customize the workflow diagram above for your project
+6. Remove this section

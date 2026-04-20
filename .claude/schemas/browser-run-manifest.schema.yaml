@@ -1,0 +1,69 @@
+name: browser-run-manifest-schema
+version: "1.0.0"
+description: Dry-run execution manifest recorded under a workspace browser-automation run directory.
+
+required_fields:
+  - workspace
+  - phase
+  - ops
+  - inputs
+  - outputs
+  - started_at
+  - ended_at
+
+optional_fields:
+  - pack_id
+  - recipe_id
+
+forbidden_fields:
+  - if
+  - when
+  - loop
+  - retry
+  - wait
+  - assert
+
+fields:
+  workspace:
+    type: string
+    description: "Active workspace name that produced the run."
+
+  phase:
+    type: string
+    description: "Framework phase that owned the run."
+
+  pack_id:
+    type: string_or_null
+    required: false
+    pattern: "^[a-z][a-z0-9-]*$"
+    description: "Global pack id when the run came from a registered pack."
+
+  recipe_id:
+    type: string_or_null
+    required: false
+    pattern: "^[a-z][a-z0-9-]*$"
+    description: "Workspace recipe id when the run came from a project recipe."
+
+  inputs:
+    type: object
+    description: "Resolved input values captured for the run."
+
+  ops:
+    type: array
+    min_items: 1
+    description: "Executed browser ops. Same op-entry contract as browser packs."
+    see_also: ".claude/schemas/browser-pack.schema.yaml#ops"
+
+  outputs:
+    type: object
+    description: "Captured output values or output materialization metadata."
+
+  started_at:
+    type: string
+    format: iso8601
+    description: "Run start timestamp."
+
+  ended_at:
+    type: string
+    format: iso8601
+    description: "Run end timestamp."

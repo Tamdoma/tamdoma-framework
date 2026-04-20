@@ -1,0 +1,153 @@
+# Subroutine: build/component-construction
+
+## Purpose
+
+Build components as HTML/Tailwind from the chosen variant's aesthetic, producing the component library HTML and component map JSON.
+
+## When to Use
+
+Phase 3 of the design-create-components process. Runs after gap-analysis (Round 2, sequential).
+
+## Input
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `gap_table` | object | Yes | Output from Phase 2 (gap-analysis) — prioritized component list with `source` field |
+| `chosen_variant_path` | string | Yes | Path to the chosen variant HTML file |
+| `design_system_path` | string | Yes | Path to design system tokens (`tokens.yaml`) |
+| `output_path` | string | Yes | Where to write the output HTML files |
+| `content_path` | path | Yes | Path to content deliverable directory (read content files directly) |
+
+## Process
+
+### Step 1: Map Tokens to Tailwind
+
+Read `tokens.yaml` and create Tailwind CDN config:
+- Always load the pinned Tailwind v3 preview CDN with typography plugin: `<script src="https://cdn.tailwindcss.com/3.4.17?plugins=typography"></script>` — required for Content Specimen (always present) and all `prose` utility classes
+- Map ALL token values into Tailwind custom config
+- Brand colors (full 50-950 scales)
+- Surface colors, typography colors, semantic colors
+- Font families from tokens
+- Google Fonts import URL
+
+### Step 2: Build Components by Priority
+
+Components follow the **container + block pattern**: section-level container components (`comp-section-*`) define layout and render inner block components (`comp-block-*`) as children. Each content unit from the writer's output becomes a block component instance.
+
+- **Container components** — Define section layout, background, padding, and child arrangement (grid, stack, alternating). These are the `<section>` wrappers.
+- **Block components** — Render individual content units (feature item, FAQ entry, testimonial, stat callout). These are reusable across sections.
+- **Intentional prose sections** — Sections where content has NO repeating structure and is genuinely flowing narrative. On custom pages, this should be rare. Prose is common on template pages (blog posts, legal text, article bodies).
+
+For each component in the gap table (priority order):
+
+**Variant-extracted components (`source: variant`):**
+
+1. **Create wrapper:** `<div id="comp-section-{root}" class="comp-wrapper">` (or `comp-block-{root}` for blocks, `comp-{root}` for standalone)
+2. **Apply taxonomy category** as section grouping in HTML
+3. **Build semantic HTML** preserving the variant's aesthetic choices
+   - **Section padding normalization:** Utilities representing section edge rhythm (`py-*`, `pt-*`, `pb-*`, `px-*`, `pl-*`, `pr-*`) must live on the `<section>` wrapper element. Preserve all other hierarchy/attributes/class strings verbatim. If the variant places edge padding on a child element, hoist it to the `<section>`. Child elements carry only internal spacing (gaps between siblings, content width).
+   - **Dual-variant construction (image-eligible components):** When a component is `imageEligible: true`, build both base (e.g., `comp-section-{root}`) and image (e.g., `comp-section-{root}-image`) as structurally different layouts per the Independence Test defined in SKILL.md Step 5.5. The base variant must be a self-contained design using typography, color, patterns, or spatial composition — no image-shaped wells or gradient placeholders. The image variant must have the photograph as structurally integral. Decide and document the base variant's visual weight strategy in `_component-notes.md` BEFORE writing its HTML.
+4. **Apply Tailwind classes** using design system tokens
+5. **Add interaction states** (hover, focus, transitions) — Tailwind-first (Tier 1). Escalate to GSAP (Tier 2) for scroll pinning/timelines or Motion.js (Tier 3) for spring/stagger. Only ONE JS library per page.
+6. **Use real content** read from `content_path` files (never lorem ipsum)
+7. **Paragraph census:** Count paragraphs in the source content for this section. After building the component HTML, verify at least as many `<p>` elements appear (rendered count >= source count). If any paragraphs are missing, adjust the component layout to accommodate all content — do not drop paragraphs.
+
+**Content-originated components (`source: content`):**
+
+These components have no variant HTML to extract from. The content shape provides structural intent; the variant provides aesthetic language.
+
+1. **Read content shape specification** from `_section-inventory.yaml` for this section's structural intent: layout arrangement, content blocks, hierarchy, column count, stacking behavior
+2. **Create wrapper:** `<div id="comp-section-{root}" class="comp-wrapper">` (or `comp-block-{root}` for blocks)
+3. **Apply taxonomy category** as section grouping in HTML
+4. **Build semantic HTML** by synthesizing content shape + variant aesthetic:
+   - Use the content shape's layout intent (grid arrangement, content hierarchy, block ordering)
+   - Apply the variant's aesthetic language (typography choices, color palette, spacing rhythm, animation tier, shadow approach, border radius)
+   - Apply design system tokens for systematic consistency
+   - Follow the same `comp-*` class naming and `data-section` attribute conventions as variant-extracted components
+   - Apply section padding normalization (same rule as variant-extracted components)
+5. **Apply Tailwind classes** using design system tokens
+6. **Add interaction states** matching the variant's tier and approach
+7. **Use real content** read from `content_path` files (never lorem ipsum)
+8. **Document in `_component-notes.md`:** Note that this component is content-originated and the structural decisions made
+9. **Paragraph census:** Count paragraphs in the source content for this section. After building the component HTML, verify at least as many `<p>` elements appear (rendered count >= source count). If any paragraphs are missing, adjust the component layout to accommodate all content — do not drop paragraphs.
+
+**IA navigation-originated components (`source: ia`):**
+
+These components are required by the IA navigation specification (dropdown/mega-menu hierarchy) but have no direct variant HTML or content shape. The variant's header aesthetic provides visual language; the IA navigation spec provides structural requirements.
+
+1. **Read IA navigation requirements** from `ia_navigation_requirements` (passed from Step 4e via gap-analysis)
+2. **Create wrapper:** `<div id="comp-{root}" class="comp-wrapper">` — use naming convention `comp-dropdown-{group}`, `comp-mega-menu-{group}`, or `comp-mobile-nav`
+3. **Apply taxonomy category:** `navigation` — these are always standalone navigation components
+4. **Build semantic HTML** by synthesizing IA hierarchy requirements + variant header aesthetic:
+   - **Dropdown components:** `<nav>` wrapper with `<ul>/<li>` hierarchy, using CSS `:hover`/`:focus-within` for desktop visibility toggle. Match the variant header's typography, colors, spacing, and interaction approach
+   - **Mega-menu components:** Multi-column grid/flex structure with category headings. Use the variant's card/content-block aesthetic for the expanded panel
+   - **Mobile navigation:** Accordion pattern using `<details>/<summary>` for expandable sub-items. All dropdown/mega-menu groups must appear as expandable sections
+   - Apply design system tokens for color, typography, and spacing consistency
+   - Follow the standalone principle: these are independent `comp-*` entries, not embedded inside `comp-header`
+5. **Apply Tailwind classes** using design system tokens — no `<style>` blocks for Tailwind-expressible properties
+6. **Add interaction states:** hover reveals for desktop, touch-friendly expand/collapse for mobile
+7. **Document in `_component-notes.md`:** Note that this component is IA navigation-originated, the hierarchy depth it supports, and which IA nav groups it covers
+
+### Step 3: Build _component-library.html
+
+Isolated component definitions with `comp-*` IDs — same components as Tab 2 but without the tab wrapper. This is the authoritative reference for component internal structure.
+
+### Step 4: Generate _component-map.json
+
+For each component built:
+```json
+{
+  "$schema": "component-map-v1",
+  "components": {
+    "comp-section-{root}": {
+      "astroComponent": "",
+      "status": "needs-creation",
+      "source": "variant | content | ia",
+      "category": "[taxonomy-category]",
+      "notes": "[any notes]",
+      "contentArea": {
+        "proseClasses": "[Tailwind prose classes for md() content rendering]",
+        "overflow": {
+          "wrapperClasses": "[subsection wrapper bg + padding]",
+          "containerClasses": "[subsection container max-width + centering]",
+          "contentClasses": "[subsection prose classes]"
+        }
+      }
+    }
+  }
+}
+```
+
+The `contentArea` field is optional — include it only on section-level components whose canonical HTML contains a prose content region (body paragraphs, long-form descriptions, or any area where the dev skill will render writer-provided markdown). The `overflow` sub-object is also optional; include it when the component's content may overflow into a subsection. See contracts.md for full schema details.
+
+### Step 5: Apply Layout Variety Rules
+
+Verify the component library follows layout variety rules:
+- No same layout pattern twice in a row
+- Alternate backgrounds between adjacent sections
+- At least one dark section per page
+- 3+ distinct layout types per page
+
+## Output
+
+| File | Description |
+|------|-------------|
+| `_component-library.html` | Isolated component definitions with `comp-*` IDs |
+| `_component-map.json` | Component mapping with status and categories |
+
+## Validation
+
+- [ ] Every gap table entry has a corresponding component built
+- [ ] All components have `comp-*` ID wrappers
+- [ ] Taxonomy category order followed in library HTML
+- [ ] `_component-map.json` has entry for every `comp-*` ID
+- [ ] Real content used (no lorem ipsum or placeholder text)
+- [ ] Design tokens applied consistently
+- [ ] Interaction states present on all interactive elements
+- [ ] Variant's aesthetic faithfully preserved in all components (both variant-extracted and content-originated)
+- [ ] Content-originated components (`source: content`) pass the same quality bar as variant-extracted components: Tailwind utility usage, design token application, interaction states, real content
+- [ ] Content-originated components documented in `_component-notes.md` with structural decisions
+- [ ] IA navigation-originated components (`source: ia`) are standalone `comp-*` entries with `category: navigation`, not embedded in `comp-header`
+- [ ] IA navigation-originated components documented in `_component-notes.md` with hierarchy depth and covered nav groups
+- [ ] Image-eligible components have both base and image variants with structurally different HTML (Independence Test — different grid/flex arrangement, different visual weight distribution; same layout with image swapped for gradient = FAIL)
+- [ ] Base variants look intentionally complete without imagery — no image-shaped wells or gradient placeholders

@@ -1,0 +1,153 @@
+# Subroutine: build/page-composition
+
+## Purpose
+
+Build a bespoke composition JSON for a CUSTOM page by reading its written content and mapping content sections to design components from the component library.
+
+## When to Use
+
+Invoke during Step 4 of design-create-compositions (Round 2, parallel). One agent processes a batch of CUSTOM pages.
+
+## Input
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `pages` | array | Yes | Batch of CUSTOM pages to compose (slug, url, content_file) |
+| `content_path` | string | Yes | Root content deliverable directory |
+| `component_map` | object | Yes | Parsed `_component-map.json` |
+| `design_tokens` | object | Yes | Design system tokens for background/color decisions |
+| `media_path` | string | No | Path to user photos directory |
+| `mockup_path` | string | No | Path to approved HTML mockup for visual prop extraction |
+| `output_path` | string | Yes | Where to write composition JSON files |
+
+## Process
+
+### For Each CUSTOM Page:
+
+#### Step 1: Read Written Content
+
+1. Read the page markdown file from `content_path`
+2. Parse sections (### headings and their content)
+3. Identify content shapes per section (prose, FAQ, stats, cards, etc.)
+
+#### Step 2: Match Content to Components
+
+For each content section:
+1. Identify the content shape (heading-plus-prose, faq, stat-callouts, etc.)
+2. Find the best matching component from `component_map`:
+   - FAQ content → `comp-section-faq` container + `comp-block-faq-item` blocks
+   - Stats/numbers → `comp-section-stats` or `comp-section-metrics`
+   - Feature lists → `comp-section-features` + `comp-block-feature-item`
+   - Prose blocks → `comp-section-content`
+   - Hero content → `comp-hero-*` (standalone)
+   - Child-page listings -> card component matching the child template type (for example service listings -> `comp-block-service-card`, blog listings -> `comp-block-blog-card`). When `component_map` has a matching card component, prefer it over generic `comp-section-content` for listing sections.
+3. Determine variant (base vs image) based on:
+   - Whether the section references images or photos
+   - Whether `media_path` has relevant photos
+   - Whether the component has an image variant
+
+#### Step 3: Determine Section Order
+
+**Wireframe order is authoritative.** When `wireframes_path` is available, use the wireframe's section list order for this page type. The wireframe defines the canonical section sequence. Composition heuristics may annotate rationale but MUST NOT reorder sections.
+
+When wireframes are not available, fall back to buyer journey principles:
+1. Hero/introduction (awareness)
+2. Problem/solution content (consideration)
+3. Features/benefits (consideration)
+4. Social proof/testimonials (decision)
+5. FAQ (decision support)
+6. CTA (action)
+
+#### Step 4: Assign Backgrounds
+
+Apply alternating background rhythm from the variant aesthetic:
+- Primary sections: `bg-white` or `bg-base`
+- Alternating sections: `bg-brand-50` or `bg-surface`
+- CTA sections: `bg-brand-600` or accent background
+- Follow the pattern established in the component library
+
+#### Step 5: Assign Images
+
+For image-variant sections:
+1. Check `media_path` for relevant photos
+2. Assign `media_path` with repo-relative path
+3. Add `suggestion` field describing ideal image
+4. If no suitable photo exists, use base variant instead
+
+#### Step 6b: Mockup Enrichment (when `mockup_path` is provided)
+
+Enrich each section payload with visual prop decisions from the approved mockup before the final JSON write. Skip this step entirely when `mockup_path` is absent.
+
+1. Read the approved mockup HTML file
+2. For each section being composed:
+   - Locate the corresponding mockup section by matching the `component` ID against the mockup's section structure (component names, CSS class patterns, or data attributes)
+   - Extract only visual decisions that are explicitly visible in the mockup:
+     - Heading text splits
+       Example: `<h1>Aesthetic<br><em>Medicine</em></h1>` -> `props.headingLine1 = "Aesthetic"`, `props.headingLine2 = "Medicine"`
+     - Per-card or per-slot image assignments
+       Example: a four-card grid with four visible images -> one `images[]` entry per card slot
+     - Section or category labels
+       Example: visible label text such as `"Non-Surgical Lifting"` -> `props.categoryLabel = "Non-Surgical Lifting"`
+     - Item display order when it differs from content-source order
+       Example: Ultherapy -> Liquid Lift -> Sculptherapy -> `props.itemOrder = ["ultherapy", "liquid-lift", "sculptherapy"]`
+     - Layout direction or alternation
+       Example: even items rendered with reversed layout -> `props.layout = "zigzag"`
+     - Quote or attribution selection
+       Example: a specific quote and attribution shown in the mockup -> `props.quoteText`, `props.quoteAttribution`
+     - Stat value overrides
+       Example: `MD / Physician-Performed` -> `props.stats = [{ "value": "MD", "label": "Physician-Performed" }]`
+   - Attach extracted values as `props` and `images` on the section object
+3. If a section cannot be matched to a mockup section, leave it unenriched. Downstream content extraction falls back to content-derived values.
+
+**Extraction rule:** Only extract decisions that are concretely visible in the mockup HTML. Do not infer values that are not explicitly present. Each extracted prop must map to a known component prop name or image slot.
+
+#### Step 6: Write Composition JSON
+
+Write to `output_path/custom/[slug].json`:
+
+```json
+{
+  "$schema": "composition-v1",
+  "page": "/about/",
+  "pageType": "CUSTOM",
+  "title": "About Us",
+  "sections": [
+    {
+      "order": 1,
+      "component": "comp-hero-about",
+      "variant": "image",
+      "rationale": "About page hero with team photo creates immediate personal connection",
+      "content_source": "hero",
+      "image": {
+        "slot": "hero",
+        "suggestion": "team group photo",
+        "media_path": "/.spec/shared/business/media/photos/team/group.jpg"
+      },
+      "props": {
+        "headingLine1": "About",
+        "headingLine2": "Us"
+      },
+      "background": "bg-white",
+      "decorations": []
+    }
+  ]
+}
+```
+
+## Output
+
+One composition JSON file per CUSTOM page at `output_path/custom/[slug].json`.
+
+## Validation
+
+- [ ] Every CUSTOM page in the batch has a composition JSON written
+- [ ] Every section has a valid `component` reference from `_component-map.json`
+- [ ] Section `order` values are sequential (1, 2, 3, ...)
+- [ ] Every section has a `rationale` explaining the component choice
+- [ ] Every section has a `content_source` mapping to the written content
+- [ ] Image variants used only for image-eligible components with available photos
+- [ ] Background rhythm is consistent (alternating pattern)
+- [ ] All `media_path` values are safe (no `../`, no external URLs)
+- [ ] When `mockup_path` is provided: enriched sections use `props` only for component-facing visual decisions
+- [ ] When `mockup_path` is provided: multi-image sections use `images` with one entry per distinct slot
+- [ ] When `mockup_path` is absent: enrichment is skipped cleanly and no `props` or `images` fields are added

@@ -1,0 +1,97 @@
+---
+name: technical-seo-audit
+version: "1.0.0"
+type: blueprint
+workspace_package: seo
+workspace_scope: named
+artifact_root: seo/
+planning_root: .spec/workspaces/seo/
+phases:
+  - name: seo-spider-preflight
+    skill: test-audit-technical-seo
+    checkpoint: true
+    scope: setup
+  - name: seo-spider-crawl
+    skill: test-audit-technical-seo
+    checkpoint: false
+    scope: crawl
+  - name: seo-analysis
+    skill: test-audit-technical-seo
+    checkpoint: false
+    scope: validation
+    subroutines:
+      - validation/spider-findings-ingest
+      - validation/spider-findings-triage
+  - name: seo-review
+    skill: manual
+    checkpoint: true
+    actor: user
+    scope: review
+---
+
+# Technical SEO Audit
+
+Four-phase workflow for running remote Screaming Frog crawls, turning the exported evidence into a reviewed remediation plan, and handing that plan off to other workspaces without mixing diagnosis and code changes.
+
+## Workflow
+
+```text
+USER TARGET URL
+  |
+  v
+PRE-FLIGHT
+  |
+  v
+REMOTE CRAWL
+  |
+  v
+INGEST + TRIAGE
+  |
+  v
+USER REVIEW
+  |
+  v
+PROMOTE REMEDIATION PLAN
+```
+
+## Phase Intent
+
+### seo-spider-preflight
+- Run `seo-spider:doctor`
+- Collect the target URL
+- Block until required setup checks pass
+
+### seo-spider-crawl
+- Run `seo-spider:pull --url <target>`
+- Write raw evidence to `seo/<site-slug>/crawls/<timestamp>/`
+
+### seo-analysis
+- Run `validation/spider-findings-ingest`
+- Run `validation/spider-findings-triage`
+- Write the canonical audit pack to `.spec/workspaces/seo/deliverables/seo/technical-seo-audit/<site-slug>/`
+- Let the framework promote that pack to `.spec/shared/deliverables/seo/technical-seo-audit/<site-slug>/` through shared output ownership
+
+### seo-review
+- User reviews the remediation plan
+- Approved findings and remediation instructions become the shared deliverable consumed by other workspaces
+
+## Handoffs
+
+### Preflight -> Crawl
+- Doctor passes all required checks
+- Target URL is known
+
+### Crawl -> Analysis
+- `manifest.json` exists
+- Raw exports exist under `raw/`
+
+### Analysis -> Review
+- `findings.json` exists
+- `remediation-plan.md` exists
+- the canonical deliverable directory is eligible for shared promotion
+
+## Constraints
+
+- This blueprint stops at diagnosis and review
+- Website-side fixes belong in a separate website workspace flow
+- Verification re-crawls happen through a later SEO run using `seo-spider:resolve`

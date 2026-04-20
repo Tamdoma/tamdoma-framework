@@ -1,0 +1,74 @@
+name: blueprint-schema
+version: "1.0.0"
+description: Validates blueprint frontmatter for multi-phase project workflows
+
+required_fields:
+  - name
+  - version
+  - type
+  - phases
+
+fields:
+  name:
+    type: string
+    pattern: "^[a-z][a-z0-9-]*$"
+    description: "Blueprint name (lowercase-hyphenated, no tamdoma prefix)"
+
+  version:
+    type: string
+    pattern: "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    description: "Semantic version (e.g., 1.0.0)"
+
+  type:
+    type: enum
+    values: ["blueprint"]
+    description: "Must be 'blueprint'"
+
+  phases:
+    type: array
+    min_items: 1
+    description: "List of workflow phases with skill assignments and optional actor overrides"
+    item_fields:
+      name:
+        type: string
+        description: "Phase name"
+      skill:
+        type: string
+        description: "Skill assignment ([prefix]-[name], e.g., dev-build-astro)."
+      checkpoint:
+        type: boolean
+        description: "Whether this phase requires user approval before proceeding"
+      actor:
+        type: enum
+        values: ["user", "system", "skill"]
+        required: false
+        description: "Who performs this phase. Inferred from skill+checkpoint if omitted."
+      scope:
+        type: string
+        required: false
+        description: "Duplicate-skill disambiguation. When multiple phases use the same skill, scope identifies which sub-phase this is (e.g., data-extraction, component-build, page-assembly)."
+      parallelizable:
+        type: boolean
+        required: false
+        description: "Whether this phase supports parallel execution of its work items. Requires skill to have unit_execution or parallel_mode configured."
+      parallel-with:
+        type: string
+        required: false
+        description: "Name of another phase to run concurrently. Both phases form a cohort (slot) and must complete before the next sequential phase starts. See workflow/phase-decomposition-rules.md."
+      subroutines:
+        type: array
+        required: false
+        description: "Optional allowlist of callable micro-capabilities (selectable set, not ordered). Format: [partition]/[name]. This is NOT an execution plan - it catalogs valid subroutine: values for the phase."
+      browser_packs:
+        type: array
+        required: false
+        description: >
+          Optional list of browser pack ids the phase may invoke. Each id
+          must resolve against the pack registry at .claude/browser-packs/.
+          Parallel to `subroutines:`; do not mix pack ids into the
+          `subroutines:` list. Pack-id pattern enforcement is delivered by
+          `bun run framework:verify` pack-reference resolution; the
+          validator does not recurse into nested `items:`.
+        items:
+          type: string
+          pattern: "^[a-z][a-z0-9-]*$"

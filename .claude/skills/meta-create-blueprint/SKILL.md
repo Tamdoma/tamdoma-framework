@@ -1,0 +1,367 @@
+---
+name: meta-create-blueprint
+description: |
+  Generates multi-phase workflow blueprints with skill sufficiency analysis. Creates project templates defining phase responsibilities, skill sequences, deliverable dependencies, and identifies skill gaps. Analyzes whether existing framework skills can execute the workflow and suggests new skills to create with reasoning.
+version: 2.1.0
+_schema_version: "3.0.0"
+model: opus
+tools: Read, Write, Glob, Grep, Bash
+output-type: artifact
+workspace: meta
+# CC2.x Skill Tool Configuration
+context: fork
+allowed-tools: [Read, Write, Glob, Grep, Bash]
+disable-model-invocation: true
+argument-hint: "[handoff-json-path]"
+inputs:
+  required:
+    - key: name
+      type: string
+      description: "Blueprint name (lowercase-hyphenated)"
+    - key: description
+      type: string
+      description: "Summary of what projects this blueprint serves"
+    - key: phases
+      type: array
+      description: "Phases array (min 2)"
+    - key: handoffs
+      type: array
+      description: "Handoffs between phases"
+    - key: checkpoints
+      type: array
+      description: "User checkpoints array (min 1)"
+    - key: prerequisites
+      type: array
+      description: "Prerequisites (skills, folders, user inputs, external services)"
+  optional:
+    - key: version
+      type: string
+      description: "Blueprint version (optional; defaults to 1.0.0)"
+    - key: subroutine
+      type: string
+      description: "Optional dispatcher target (partition/name)"
+kit:
+  quickref: kit/quickref.md
+libraries:
+  required:
+    - path: libraries/blueprint-quickref.md
+      purpose: Quick reference for blueprint structure and patterns
+    - path: libraries/skill-gap-analysis.md
+      purpose: Patterns for identifying and suggesting missing skills
+---
+
+# Create Blueprint
+
+## Overview
+
+Generate complete blueprint files for multi-phase project workflows. Blueprints define orchestration sequences and include skill gap analysis to identify missing capabilities before execution.
+
+## When This Skill Is Used
+
+Orchestrator spawns this skill when:
+1. User requests a new project type or workflow template
+2. A multi-phase process needs formal definition
+3. Existing workflow needs documentation as a reusable blueprint
+
+## Input
+
+- **name:** lowercase-hyphenated (e.g., `website-content`, `api-development`)
+- **description:** 20+ character summary of what projects this blueprint serves
+- **version:** (optional) defaults to 1.0.0
+- **phases:** (min 2) array with: number, name, purpose, skill, checkpoint, output-type, deliverable-path, optional actor, optional scope, optional ownership, optional parallelizable, optional parallel-with, optional subroutines
+- **handoffs:** context and validation criteria between phases
+- **checkpoints:** (min 1) user review points with approval/rejection actions
+- **prerequisites:** required skills, folders, user inputs, external services
+
+### Handoff JSON (CC2.x Pattern)
+
+This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
+
+**BLOCKING: Read Handoff First**
+```
+1. Read handoff JSON from path: $ARGUMENTS
+2. Validate: schema must be "handoff-v1"
+3. Extract inputs from handoff.inputs.*
+4. Extract output paths from handoff.outputs.*
+5. HALT if $ARGUMENTS is empty or handoff is invalid
+```
+
+## Output
+
+### Deliverable Location
+- Named workspace package: `/.claude/workspaces/<package>/blueprints/[name].md`
+- Global package: `/.claude/workspaces/global/blueprints/[name].md`
+
+### Execution Log Location
+`/.spec/meta/logs/create-blueprint/[YYYY-MM-DD]-[blueprint-name].md`
+
+## Process
+
+### Step 0: Load Handoff (BLOCKING)
+
+**CRITICAL: This step runs FIRST before any other work.**
+
+1. Read handoff JSON from `$ARGUMENTS`
+2. If `$ARGUMENTS` is empty: `HALT: MISSING_INPUT: [handoff_path]`
+3. Validate `$schema` is `handoff-v1`
+4. Extract `handoff.inputs.*` for all input paths
+5. Extract output paths:
+   - `handoff.outputs.log_path` (required)
+   - `handoff.outputs.deliverable_path` (single-file output) OR
+   - `handoff.outputs.deliverable_dir` (batch/multi-file output with `work.items`)
+6. If handoff is invalid or missing required fields: `HALT: INVALID_HANDOFF`
+
+### 1. Validate Input Fields
+
+- name follows pattern: `[a-z][a-z0-9-]*` (no tamdoma prefix)
+- description is 20+ characters
+- At least 2 phases with: number, name, skill, output-type, deliverable-path, checkpoint
+- At least 1 checkpoint defined
+- Phase numbers sequential (1, 2, 3... or 1a, 1b for parallel)
+- No circular dependencies in handoffs
+- HALT if the same blueprint slug already exists in any workspace package unless the user selected an explicit package-qualified target
+
+### 2. Load Template and Verify Structure
+
+- Read `/.claude/workspaces/global/blueprints/_template.md`. `_template.md` is always a global-package authoring template and must not be workspace-shadowed.
+- Extract required section structure
+- Estimate size: `500 + (phases * 400) + (handoffs * 300) + (checkpoints * 200) + 600`
+
+### 2.1 Placement Metadata Contract
+
+Generated blueprint frontmatter must include:
+
+```yaml
+workspace_package: <package-name>
+workspace_scope: <named|global>
+artifact_root: <target-directory/>
+planning_root: <.spec/workspaces/package-name/>
+```
+
+- Named-workspace blueprints must use `artifact_root: <workspace-package>/`
+- Global blueprints must use an explicit repo-root `artifact_root` such as `docs/` or `integrations/`
+
+### 3. Analyze Skill Sufficiency
+
+For each phase in the blueprint:
+
+**3a. Check Existence**
+- Search `/.claude/skills/*/[prefix]-[skill-name]/SKILL.md`
+- Record status: Exists / Missing
+
+**3b. Retrieve Skill Manifest** (if skill exists)
+```bash
+bun .claude/hooks/infrastructure/skill-registry.ts manifest [prefix]-[skill-name]
+```
+- If manifest exists: extract `inputs.required`, `inputs.optional`, `inputs.variants`
+- If manifest is null: note "manifest missing" (continue without input validation)
+
+**3c. Description Match** (if skill exists)
+Assess phase-skill fit by reading the referenced skill description and comparing it to the phase purpose:
+```bash
+Read relevant skill descriptions under `.claude/skills/` and compare them to the phase purpose
+```
+Score confidence:
+- **High**: Referenced skill is top result
+- **Medium**: Referenced skill in top 3
+- **Low**: Referenced skill not in top results
+
+**3d. Contract Gap Analysis** (if manifest exists)
+Compare blueprint phase inputs against skill manifest:
+- List required inputs from manifest that blueprint must provide
+- Flag "contract gaps" if blueprint intends to pass inputs not in manifest
+- Add required inputs to Prerequisites section per phase
+- Include variant-triggered inputs if applicable
+
+**3e. Identify Gaps**
+For phases with Missing or Low confidence:
+- Search for alternative skills in same/adjacent categories
+- If no good alternatives: mark for skill suggestion
+
+**3f. Generate Skill Suggestions**
+For each gap, determine:
+- Suggested name: `[prefix]-[verb]-[domain]`
+- Purpose (one sentence)
+- Category and priority (High/Medium/Low)
+- Reasoning (why existing skills don't fit)
+
+See `libraries/skill-gap-analysis.md` for patterns.
+
+**3g. Detect Available Subroutines**
+
+Execute subroutine scanning per `subroutines/detection/subroutine-scanning.md`.
+
+For each phase with an existing skill (not `manual`), the subroutine records validated, scope-filtered identifiers for phase generation.
+
+### 4. Generate Blueprint Content
+
+Generate all sections:
+- Workflow Diagram (ASCII showing phase flow and checkpoints)
+- Communication Flow
+- Phases (each with skill, checkpoint, optional actor/scope/parallelizable/parallel-with, output-type, deliverable-path, and subroutines when applicable)
+- Agent + Skill Assignments table
+- Handoffs (context, 2-4 validation criteria, failure action)
+- User Checkpoints (review points, approval/rejection actions)
+- Constraints and Prerequisites
+
+**Frontmatter Phase Contract:**
+- Keep phase keys flat: `name`, `skill`, `checkpoint`, optional `actor`, `scope`, `ownership`, `parallelizable`, `parallel-with`, `subroutines`
+- Do not add nested execution wrappers or a phase-level `agent` field
+- Use optional `ownership` values `workspace` or `shared` only when the phase should explicitly override the skill's declared `output_scope`. Should this phase's output be promoted to shared scope after QA?
+
+**Convention:** Producer skills with `output-type: artifact` that emit markdown deliverables MUST use the `<!-- METADATA -->` boundary convention (see `_shared/subroutines/conventions/deliverable-metadata-boundary.md`).
+
+**Subroutine Population in Frontmatter:**
+See `subroutines/detection/subroutine-scanning.md` for canonical rules.
+
+Quick reference:
+- Include `subroutines` when: skill exists, has `## Subroutines` table, files exist, survives scope filter
+- Omit when: `manual`, no subroutines, or all filtered out by scope
+- Scope filtering: `planning` → `planning/*`, `validation` → `validation/*`, `full`/none → all
+
+**Verification Awareness:**
+Use explicit `test-verify` phases after outputs that are lossy, fidelity-sensitive, or expensive to debug later.
+- Prefer `verify/content-writing-coverage` after writing phases that expand IA or wireframes into real copy.
+- Prefer `verify/content-extraction-coverage` after extraction or normalization phases that reshape source content into structured data.
+- Prefer `verify/component-coverage` after phases that turn composition references into concrete component files.
+- Prefer `verify/render-coverage` after rendered page assembly or equivalent build-heavy output.
+- Manual/internal phases (`skill: manual` or `skill: internal`) do not get automatic verification phases.
+
+Document each inserted `test-verify` phase in the Workflow Diagram and keep it adjacent to the phase whose output it verifies.
+
+**Phase Decomposition Rules:**
+Before finalizing the blueprint, evaluate each phase against the SPLIT/NO-SPLIT rules in `/.claude/workflow/phase-decomposition-rules.md`. Key rules:
+- **SPLIT-01:** Skills with prep/batch/finalize lifecycle must split into sub-phases.
+- **SPLIT-02:** Internal DAGs with fork/join barriers must split at the barrier; pre-barrier sub-phases use `parallel-with`.
+- **SPLIT-03:** Hard gate subroutines (credentials, environment) must split into preflight + execution.
+- **NO-SPLIT-01:** Phases with ≤3 subroutines, no prep/batch, no DAG, no hard gates must NOT be split.
+- **NO-SPLIT-02:** Setup steps producing no verifiable disk artifacts must NOT be split.
+
+Sub-phase naming convention: `[parent]-[purpose]` (e.g., `development-data-extraction`). Include `scope` field for duplicate-skill disambiguation and `parallel-with` for concurrent sub-phases.
+
+### 5. Generate Skill Gap Analysis Section
+
+Add after Prerequisites section:
+
+**Sufficiency Assessment Table:**
+| Phase | Referenced Skill | Status | Confidence | Manifest | Required Inputs | Gap Type |
+
+**Recommended New Skills:** (if gaps exist)
+| Skill Name | Purpose | Phase | Priority | Category |
+
+**Gap Analysis Details:**
+For each missing/weak skill:
+- Required capability for the phase
+- Available alternatives and why they don't fit
+- Specific recommendation
+
+### 6. Final Validation and Cleanup
+
+- Remove SETUP section or populate with project-specific setup
+- Remove template comments and placeholder text
+- Validate against `/.claude/schemas/blueprint.schema.yaml`
+- Ensure 50-200 lines
+
+### 7. Write Execution Log
+
+Write to: `handoff.outputs.log_path`
+
+Include:
+- **Summary**: Blueprint created, phase count, checkpoint count, skill gaps found
+- **Deliverables Created**: Path to blueprint file
+- **Decisions**: Agent/skill assignments, phase ordering, skill suggestions
+- **Handoff Notes**: Missing components, skill creation priority, ready-to-use status
+
+### Return Format (CC2.x Uniform)
+
+**CRITICAL: Return ONLY this format:**
+```
+DONE
+Log: [handoff.outputs.log_path]
+```
+
+Do NOT include:
+- Content samples or excerpts
+- Explanations or summaries
+- Next steps or chaining instructions
+
+The orchestrator reads the log file for details. Keep the return minimal.
+
+## Subroutines
+
+| Identifier | Purpose | When to Use |
+|------------|---------|-------------|
+| `validation/skill-existence` | Verify referenced skills exist | Step 3a |
+| `analysis/semantic-matching` | Assess phase-skill fit | Step 3c |
+| `analysis/skill-gap` | Generate suggestions for gaps | Steps 3e-3f |
+| `detection/subroutine-scanning` | Extract and validate subroutines from skills | Step 3g |
+
+### Dispatcher
+
+If `subroutine` parameter provided:
+1. Load `subroutines/[partition]/[name].md`
+2. Execute subroutine with provided inputs
+3. Return subroutine output
+
+## Validation Checklist
+
+### Execution Log
+- [ ] Log exists at `/.spec/meta/logs/create-blueprint/`
+- [ ] Log includes Summary, Deliverables, Decisions, Handoff Notes
+
+### File and Structure
+- [ ] Blueprint written to `/.claude/workspaces/<package>/blueprints/[name].md`
+- [ ] Frontmatter: name, version, type="blueprint", phases array
+- [ ] All required sections present (Workflow Diagram through Skill Gap Analysis)
+- [ ] 50-200 lines, no placeholder text
+
+### Content Quality
+- [ ] Phase numbers sequential, all reference skills/manual phases
+- [ ] Handoffs have 2-4 validation criteria based on complexity
+- [ ] Prerequisites documents missing skills or external setup requirements
+- [ ] Duplicate-skill phases have unique `scope` values
+- [ ] Blueprint documents PHASE header requirement for duplicate-skill phases
+
+### Skill Sufficiency
+- [ ] All phases analyzed for skill coverage
+- [ ] Each phase has confidence score (High/Medium/Low/Missing)
+- [ ] Skill manifests retrieved where available (via skill-registry.js)
+- [ ] Required inputs from manifests included in Prerequisites per phase
+- [ ] Contract gaps flagged if blueprint inputs don't match manifest
+- [ ] Missing/weak skills have suggestions with priority and reasoning
+- [ ] Skill Gap Analysis section present in output
+
+### Subroutine Population
+- [ ] Skills with subroutines have `## Subroutines` table parsed
+- [ ] Subroutine file existence validated for each identifier
+- [ ] Scope filtering applied correctly (`planning` → `planning/*`, `validation` → `validation/*`, `full`/none → all)
+- [ ] Frontmatter phases include `subroutines` array when applicable
+- [ ] Manual phases do NOT have `subroutines` field
+
+### Verification Awareness
+- [ ] Blueprint documents explicit `test-verify` phases where verification is warranted
+- [ ] Workflow Diagram shows inserted verification sub-phases where they exist
+
+## Quality Criteria
+
+**Good blueprints:**
+- Clear workflow diagram matching actual phases
+- Specific phase purposes explaining WHY, not just WHAT
+- Complete skill gap analysis with actionable suggestions
+- Validation criteria that are binary (pass/fail)
+
+**Bad blueprints:**
+- Phases with vague purposes ("Do the work")
+- Missing skill gap analysis or generic suggestions
+- No handoff validation criteria
+- Placeholder text remaining
+
+## Handoff Requirements
+
+The orchestrator needs:
+- Path to created blueprint: `/.claude/workspaces/<package>/blueprints/[name].md`
+- Skill sufficiency status: all phases covered / gaps exist
+- Suggested new skills list with priority order
+- Missing skills or setup requirements list (for creation before use)
+- Required folders under `/.spec/`
+- Ready-to-use status: true if all skills exist with High confidence

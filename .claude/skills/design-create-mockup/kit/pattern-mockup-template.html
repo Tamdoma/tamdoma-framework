@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>[Page Title] | [Business Name] — Variant [N]: [Style Name]</title>
+
+  <!-- Google Fonts (from tokens.yaml google_fonts_url) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="[GOOGLE_FONTS_URL_FROM_TOKENS]" rel="stylesheet">
+
+  <!-- Tailwind CSS Play CDN (preview/prototyping only — production must use pinned local dependencies) -->
+  <script src="https://cdn.tailwindcss.com/3.4.17?plugins=typography"></script>
+  <script>
+    // ==========================================================================
+    // TAILWIND CONFIG — Inject ALL tokens from tokens.yaml
+    // ==========================================================================
+    // CRITICAL: Do NOT hardcode a subset of tokens. Read tokens.yaml and inject
+    // every value. The config below shows the structure — replace placeholders
+    // with actual values from the token file.
+    // ==========================================================================
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            // Brand colors (full 50-950 scales from primitive.colors.brand)
+            brand: {
+              primary: {
+                50: '[tokens.primitive.colors.brand.primary.50]',
+                100: '[tokens.primitive.colors.brand.primary.100]',
+                200: '[tokens.primitive.colors.brand.primary.200]',
+                300: '[tokens.primitive.colors.brand.primary.300]',
+                400: '[tokens.primitive.colors.brand.primary.400]',
+                500: '[tokens.primitive.colors.brand.primary.500]',
+                600: '[tokens.primitive.colors.brand.primary.600]',
+                700: '[tokens.primitive.colors.brand.primary.700]',
+                800: '[tokens.primitive.colors.brand.primary.800]',
+                900: '[tokens.primitive.colors.brand.primary.900]',
+                950: '[tokens.primitive.colors.brand.primary.950]',
+              },
+              secondary: { /* full 50-950 scale */ },
+              accent: { /* full 50-950 scale */ },
+            },
+            // Neutral scale (from primitive.colors.neutral)
+            neutral: { /* full 50-950 scale */ },
+            // Surface colors (from semantic.colors.light.surface)
+            surface: {
+              base: '[tokens.semantic.colors.light.surface.base]',
+              card: '[tokens.semantic.colors.light.surface.card]',
+              elevated: '[tokens.semantic.colors.light.surface.elevated]',
+            },
+            // Typography colors (from semantic.colors.light.text)
+            typography: {
+              primary: '[tokens.semantic.colors.light.text.primary]',
+              secondary: '[tokens.semantic.colors.light.text.secondary]',
+              muted: '[tokens.semantic.colors.light.text.muted]',
+              inverse: '[tokens.semantic.colors.light.text.inverse]',
+            },
+            // Semantic colors (from primitive.colors.semantic)
+            success: '[tokens.primitive.colors.semantic.success.DEFAULT]',
+            warning: '[tokens.primitive.colors.semantic.warning.DEFAULT]',
+            error: '[tokens.primitive.colors.semantic.error.DEFAULT]',
+            info: '[tokens.primitive.colors.semantic.info.DEFAULT]',
+          },
+          fontFamily: {
+            heading: ['[tokens.primitive.typography.font_family.heading]', 'sans-serif'],
+            body: ['[tokens.primitive.typography.font_family.body]', 'sans-serif'],
+            mono: ['[tokens.primitive.typography.font_family.mono]', 'monospace'],
+          },
+          // ====================================================================
+          // VARIANT-SPECIFIC CREATIVE DECISIONS
+          // ====================================================================
+          // These are NOT in tokens — they are creative choices per variant,
+          // informed by the Design DNA dimension combination for this variant.
+          // ====================================================================
+          borderRadius: {
+            // Variant-specific: sharp, subtle, rounded, or pill
+          },
+          boxShadow: {
+            // Variant-specific: flat, subtle, elevated, dramatic
+          },
+          // fontSize, spacing, etc. — variant creative decisions
+        }
+      }
+    }
+  </script>
+
+  <!-- Animation Library (choose ONE per tier — see animation-strategy.md) -->
+  <!-- Version policy: URLs use floating majors for prototyping; pin exact versions for production SRI -->
+  <!-- SRI policy: for production, pin exact version and generate integrity hashes via srihash.org; omit integrity rather than using placeholders -->
+  <!-- Tier 1: No JS needed — Tailwind transitions + CSS keyframes + IntersectionObserver -->
+
+  <!-- CDN Resilience: Step 1 — Define fallback BEFORE CDN scripts (Tier 2/3 only) -->
+  <!-- <script>
+    var _cdnFallbackDone = false;
+    function revealAllAnimatedElements() {
+      if (_cdnFallbackDone) return;
+      _cdnFallbackDone = true;
+      document.querySelectorAll('[data-animate], .reveal, [style*="opacity: 0"], [style*="opacity:0"]').forEach(function(el) {
+        el.style.opacity = '1'; el.style.transform = 'none'; el.style.visibility = 'visible';
+      });
+    }
+  </script> -->
+
+  <!-- CDN Resilience: Step 2 — Load library with onerror (Tier 2/3 only) -->
+  <!-- Tier 2: <script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js" crossorigin="anonymous" onerror="revealAllAnimatedElements()"></script> -->
+  <!-- Tier 2: <script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/ScrollTrigger.min.js" crossorigin="anonymous" onerror="revealAllAnimatedElements()"></script> -->
+  <!-- Tier 3: <script src="https://cdn.jsdelivr.net/npm/motion@11/dist/motion.min.js" crossorigin="anonymous" onerror="revealAllAnimatedElements()"></script> -->
+
+  <style>
+    /* Base styles */
+    body {
+      font-family: theme('fontFamily.body');
+    }
+
+    h1, h2, h3, h4, h5, h6 {
+      font-family: theme('fontFamily.heading');
+    }
+
+    /* Smooth scroll behavior */
+    html {
+      scroll-behavior: smooth;
+    }
+
+    /* Focus visible styles (from accessibility tokens) */
+    :focus-visible {
+      outline: 2px solid theme('colors.brand.primary.500');
+      outline-offset: 2px;
+    }
+
+    /* Reduced motion preference (from accessibility tokens) */
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+
+<body class="bg-surface-base text-typography-primary">
+
+  <!-- ============================================
+       HEADER / NAVIGATION
+       ============================================ -->
+  <header data-section="header">
+    <!-- Variant-specific navigation styling -->
+  </header>
+
+  <!-- ============================================
+       MAIN CONTENT
+       Build sections based on content structure
+       and design direction
+       ============================================ -->
+  <main>
+    <!-- HERO SECTION -->
+    <section data-section="hero">
+      <!-- Variant-specific hero layout and styling -->
+      <!-- When media_path is present, use real photos with relative paths:
+           Compute relative path from THIS file's directory (output_path) to media_path.
+           Find common prefix, use ../ for each remaining output_path segment, then append media subpath.
+           Example: <img src="../../../../shared/business/media/photos/hero.jpg" alt="[descriptive alt]" class="w-full h-full object-cover">
+           DO NOT traverse to project root and re-enter shared prefix. -->
+    </section>
+
+    <!-- [ADD SECTIONS BASED ON CONTENT STRUCTURE] -->
+  </main>
+
+  <!-- ============================================
+       FOOTER
+       ============================================ -->
+  <footer data-section="footer">
+    <!-- Variant-specific footer styling -->
+  </footer>
+
+  <!-- ============================================
+       SCRIPTS — Animations (per tier)
+       ============================================ -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // ── Tier 1 (Tailwind CSS): No JS library needed ──
+      // Use IntersectionObserver + class toggle for scroll reveals:
+      //   const observer = new IntersectionObserver((entries) => {
+      //     entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+      //   }, { threshold: 0.1 });
+      //   document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+      // ── Tier 2/3: CDN Resilience Contract — Step 3: Guarded init ──
+      // (Steps 1-2 are in <head>: fallback definition + CDN scripts with onerror)
+      // See animation-strategy.md for the full canonical three-block pattern.
+      //
+      // var _cdnFallbackTimer = setTimeout(revealAllAnimatedElements, 3000);
+
+      // ── Tier 2 (GSAP): Uncomment GSAP CDN in <head> + guard below ──
+      // if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
+      //   try {
+      //     gsap.registerPlugin(ScrollTrigger);
+      //     clearTimeout(_cdnFallbackTimer);
+      //     _cdnFallbackDone = true;
+      //     gsap.from('[data-animate="fade-up"]', { y: 30, opacity: 0, duration: 0.6, stagger: 0.1, ease: "power2.out" });
+      //   } catch (e) { revealAllAnimatedElements(); }
+      // } else { revealAllAnimatedElements(); }
+
+      // ── Tier 3 (Motion.js): Uncomment Motion.js CDN in <head> + guard below ──
+      // if (typeof Motion !== 'undefined') {
+      //   try {
+      //     const { animate, stagger, inView } = Motion;
+      //     clearTimeout(_cdnFallbackTimer);
+      //     _cdnFallbackDone = true;
+      //     animate('[data-animate="fade-up"]', { opacity: [0,1], y: [30,0] }, { duration: 0.6, delay: stagger(0.1) });
+      //   } catch (e) { revealAllAnimatedElements(); }
+      // } else { revealAllAnimatedElements(); }
+
+      // Hero animation on load
+      // Scroll-triggered section reveals
+      // Button/card hover states
+      // Variant-specific animation patterns
+    });
+  </script>
+
+</body>
+</html>

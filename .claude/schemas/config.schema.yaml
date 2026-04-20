@@ -1,0 +1,29 @@
+name: config-schema
+version: "1.0.0"
+description: Validates config.md frontmatter
+
+required_fields:
+  - mode
+  - started
+
+fields:
+  mode:
+    type: enum
+    values: ["blueprint", "direct"]
+    default: "blueprint"
+
+  blueprint:
+    type: string
+    nullable: true
+    required_when: "mode == blueprint"
+    description: "Blueprint name (required in Blueprint mode)"
+
+  started:
+    type: date
+    format: "YYYY-MM-DD"
+
+  validation_profile:
+    type: enum
+    values: ["strict", "balanced", "fast"]
+    default: "balanced"
+    description: "Controls validation strictness (strict=all block, balanced=safety blocks/quality warns, fast=safety only)"

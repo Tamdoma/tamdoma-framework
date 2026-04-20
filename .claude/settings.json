@@ -1,0 +1,147 @@
+{
+  "permissions": {
+    "allow": [
+      "Read",
+      "Edit",
+      "Write",
+      "Bash",
+      "WebSearch",
+      "WebFetch"
+    ],
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Read(**/secrets/**)",
+      "Read(**/*.key)",
+      "Read(**/credentials.json)",
+      "Edit(**/.env)",
+      "Edit(**/.env.*)",
+      "Edit(**/secrets/**)",
+      "Edit(**/*.key)",
+      "Edit(**/credentials.json)",
+      "Write(**/.env)",
+      "Write(**/.env.*)",
+      "Write(**/secrets/**)",
+      "Write(**/*.key)",
+      "Write(**/credentials.json)",
+      "Bash(*rm -rf *)",
+      "Bash(*sudo *)",
+      "Bash(*passwd*)",
+      "Bash(*ssh-keygen*)",
+      "Bash(*.env*)",
+      "Bash(*secrets/*)",
+      "Bash(*credentials.json*)"
+    ]
+  },
+  "env": {
+    "SPEC_PATH": ".spec",
+    "CLAUDE_PATH": ".claude"
+  },
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bun .claude/hooks/userprompt/userprompt-controls.ts",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bun .claude/hooks/index.ts",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bun .claude/hooks/index.ts",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "Task",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bun .claude/hooks/pretool/pretool-task.ts",
+            "timeout": 8
+          }
+        ]
+      },
+      {
+        "matcher": "Skill",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bun .claude/hooks/pretool/pretool-skill.ts",
+            "timeout": 8
+          }
+        ]
+      },
+      {
+        "matcher": "Read",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bun .claude/hooks/pretool/pretool-read.ts",
+            "timeout": 3
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bun .claude/hooks/pretool/pretool-bash-astro-init.ts",
+            "timeout": 3
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Task",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bun .claude/hooks/posttool/posttool-task.ts",
+            "timeout": 8
+          }
+        ]
+      },
+      {
+        "matcher": "Skill",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bun .claude/hooks/posttool/posttool-skill.ts",
+            "timeout": 8
+          }
+        ]
+      },
+      {
+        "matcher": "Read",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bun .claude/hooks/posttool/posttool-read.ts",
+            "timeout": 3
+          }
+        ]
+      }
+    ]
+  }
+}

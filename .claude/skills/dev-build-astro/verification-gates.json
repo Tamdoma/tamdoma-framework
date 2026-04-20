@@ -1,0 +1,33 @@
+{
+  "$schema": "verification-gates-v1",
+  "skill": "dev-build-astro",
+  "gates": [
+    {
+      "id": "composition-coverage",
+      "phases": ["development"],
+      "blocking": true,
+      "script": "scripts/verify-composition-coverage.js",
+      "args": ["--project-path", "${project_path}", "--composition-maps-path", "${composition_maps_path}"],
+      "description": "Sole authority for render coverage: verifies composition JSONs have matching data files, section references resolve, TypeScript composition bindings are valid, and all render-eligible data keys are accounted for (zero orphan keys in strict mode). Skill documentation also requires enriched composition fields (`props`, `images`) to survive the content-extraction merge step when present, but script-level enforcement for those enriched fields is a follow-up and is not claimed here. Emits machine-readable render-coverage report for downstream consumption.",
+      "timeout_ms": 15000
+    },
+    {
+      "id": "data-granularity",
+      "phases": ["development"],
+      "blocking": true,
+      "script": "scripts/verify-astro-data-granularity.js",
+      "args": ["${project_path}", "--max-json-kb", "200"],
+      "description": "Verifies no dist JSON exceeds 200KB budget",
+      "timeout_ms": 15000
+    },
+    {
+      "id": "architecture-compliance",
+      "phases": ["development"],
+      "blocking": true,
+      "script": "scripts/verify-astro-architecture.js",
+      "args": ["${project_path}", "--composition-maps-path", "${composition_maps_path}", "--component-library-path", "${component_library_path}", "--strict"],
+      "description": "Verifies no prohibited files, per-page data, component coverage, composition parity, overflow compliance, CUSTOM page file strategy, and content truncation patterns (expanded to all .astro files). Consumes render-coverage report from composition-coverage gate.",
+      "timeout_ms": 30000
+    }
+  ]
+}

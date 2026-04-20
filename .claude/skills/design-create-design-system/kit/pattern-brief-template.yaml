@@ -1,0 +1,82 @@
+# =============================================================================
+# DESIGN SYSTEM BRIEF (Brand Identity Focus)
+# =============================================================================
+# Fill this template with project information before creating the design system.
+# All fields marked [REQUIRED] must be completed.
+#
+# NOTE: This brief focuses on brand identity only.
+# Industry aesthetic preferences and DNA dimensions are NOT part of this brief —
+# those decisions are made by the mockup skill during variant generation.
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# PROJECT INFORMATION [REQUIRED]
+# -----------------------------------------------------------------------------
+project:
+  name: ""                          # [REQUIRED] e.g., "Acme Corp Website"
+  system_name: ""                   # [REQUIRED] Creative name, e.g., "Midnight Steel"
+                                    # Do NOT use client name. Be creative.
+  industry: ""                      # [REQUIRED] e.g., "SaaS", "E-commerce", "Healthcare"
+  description: ""                   # Brief description of the project
+
+# -----------------------------------------------------------------------------
+# BRAND IDENTITY [REQUIRED]
+# -----------------------------------------------------------------------------
+brand:
+  # Primary brand color (main CTA, links, key actions)
+  primary_color: ""                 # [REQUIRED] Hex value, e.g., "#3B82F6"
+
+  # Secondary brand color (supporting elements)
+  secondary_color: ""               # Hex value, e.g., "#10B981"
+
+  # Accent color (highlights, badges, special callouts)
+  accent_color: ""                  # Hex value, e.g., "#F59E0B"
+
+  # Which Tailwind neutral scale best fits the brand feel?
+  neutral_scale: ""                 # [REQUIRED] slate | zinc | stone | gray | neutral
+
+# -----------------------------------------------------------------------------
+# DESIGN LANGUAGE [REQUIRED]
+# -----------------------------------------------------------------------------
+design_language:
+  emotional_goal: ""                # [REQUIRED] e.g., "Professional & Trustworthy"
+
+  # Design Principles (3-5 recommended)
+  principles:
+    - ""                            # e.g., "Clarity over cleverness"
+    - ""                            # e.g., "Consistency builds trust"
+    - ""                            # e.g., "Accessibility is non-negotiable"
+    - ""
+    - ""
+
+# -----------------------------------------------------------------------------
+# TYPOGRAPHY [REQUIRED]
+# -----------------------------------------------------------------------------
+typography:
+  # Heading font (for H1-H6, display text) — MUST be Google Font
+  heading_font: ""                  # [REQUIRED] e.g., "Playfair Display", "Manrope"
+
+  # Body font (for paragraphs, UI text) — MUST be Google Font
+  body_font: ""                     # [REQUIRED] e.g., "Lato", "Source Sans Pro"
+
+  # Monospace font (for code, technical content)
+  mono_font: ""                     # e.g., "JetBrains Mono", "Fira Code"
+
+# -----------------------------------------------------------------------------
+# THEME CONFIGURATION [REQUIRED]
+# -----------------------------------------------------------------------------
+theme:
+  mode: ""                          # [REQUIRED] dark | light | both
+
+# -----------------------------------------------------------------------------
+# EXISTING ASSETS (optional)
+# -----------------------------------------------------------------------------
+existing:
+  brand_guidelines: ""              # Path to existing brand guidelines document
+  color_palette: ""                 # Link or path to existing color palette
+
+# -----------------------------------------------------------------------------
+# ADDITIONAL NOTES
+# -----------------------------------------------------------------------------
+notes: |
+  Any additional requirements, constraints, or context for the brand identity.

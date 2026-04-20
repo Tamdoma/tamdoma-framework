@@ -1,0 +1,70 @@
+#!/usr/bin/env bun
+/**
+ * PRETOOL TASK HOOK
+ *
+ * Validates Task tool invocations using the v2 consolidated enforcement engine.
+ * Extracts shared logic into modular rules for easier maintenance.
+ *
+ * This is a PreToolUse hook that runs before every Task tool invocation.
+ */
+
+import { readHookStdinJson, writeHookSpecificOutput, exitAllow, exitBlock } from '../infrastructure/hook-logger';
+
+async function main(): Promise<void> {
+  const hookData: any = await readHookStdinJson();
+  if (!hookData) exitAllow(); // Fail-open on parse error
+
+  try {
+    const { toolName, toolInput } = hookData;
+
+    // Only validate Task tool
+    if (toolName !== 'Task') {
+      exitAllow();
+    }
+
+    const { normalizeInvocation, runEnforcement, isAllowedSkillSubagentType } = require('../infrastructure/enforcement');
+
+    const invocation: any = normalizeInvocation(toolName, toolInput);
+    const subagentType: string = invocation.subagentType || '';
+
+    if (invocation.skillName && !isAllowedSkillSubagentType(subagentType)) {
+      console.error(
+        `[tamdoma][BLOCK][subagent-skill-bypass] Execute skill spawns must use general-purpose subagent_type. got=${subagentType}`
+      );
+      exitBlock();
+    }
+
+    let enforcementStarted = false;
+    try {
+      enforcementStarted = true;
+      const result: any = await runEnforcement(invocation, { phase: 'pre' });
+
+      // Handle blocks
+      if (!result.allowed) {
+        exitBlock();
+      }
+
+      // Handle updatedInput - output hookSpecificOutput JSON to modify Task prompt
+      // This enables library injection via PreToolUse hook mechanism
+      if (result.updatedInput) {
+        writeHookSpecificOutput('PreToolUse', {
+          permissionDecision: 'allow',
+          updatedInput: result.updatedInput
+        });
+      }
+
+      exitAllow();
+    } catch (enforcementErr: any) {
+      // Enforcement errors (including state write failures) fail closed
+      // to prevent spawns that bypass pending gates
+      console.error(`[pretool-task] Enforcement error, blocking: ${enforcementErr.message}`);
+      exitBlock();
+    }
+
+  } catch (e: any) {
+    // Pre-enforcement errors (parse, module load) fail open
+    exitAllow();
+  }
+}
+
+main();

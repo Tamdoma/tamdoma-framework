@@ -1,0 +1,192 @@
+# =============================================================================
+# DESIGN TOKENS (SLIM — Brand Identity Only)
+# =============================================================================
+# Project: ""  # REQUIRED: Project name
+# System: ""  # REQUIRED: Creative system name
+# Generated: ""  # Generation date
+# Skill: design-create-design-system v3.0.0
+# =============================================================================
+# NOTE: This token file contains brand identity only.
+# Spacing, shadows, border radius, z-index, blur, animations, font size scale,
+# and component specs are intentionally omitted — those are creative decisions
+# made per-variant by the mockup skill using the Design DNA library.
+# =============================================================================
+
+meta:
+  name: ""  # REQUIRED: Creative system name
+  project: ""  # REQUIRED: Project name
+  business_type: ""  # REQUIRED: Passed through so mockup skill can use it for industry research
+  version: "1.0.0"
+  scale: "single"  # Options: single, multi-product, library
+  theme_mode: "light"  # Options: dark, light, both
+
+# NO dna_profile — DNA dimension selection is the mockup skill's job
+
+# =============================================================================
+# PRIMITIVE TOKENS - Raw values, no semantic meaning
+# =============================================================================
+primitive:
+
+  # ---------------------------------------------------------------------------
+  # Colors
+  # ---------------------------------------------------------------------------
+  colors:
+    brand:
+      primary:
+        50: ""
+        100: ""
+        200: ""
+        300: ""
+        400: ""
+        500: ""  # Main brand color
+        600: ""
+        700: ""
+        800: ""
+        900: ""
+        950: ""
+
+      secondary:
+        50: ""
+        100: ""
+        200: ""
+        300: ""
+        400: ""
+        500: ""
+        600: ""
+        700: ""
+        800: ""
+        900: ""
+        950: ""
+
+      accent:
+        50: ""
+        100: ""
+        200: ""
+        300: ""
+        400: ""
+        500: ""
+        600: ""
+        700: ""
+        800: ""
+        900: ""
+        950: ""
+
+    neutral:
+      50: ""
+      100: ""
+      200: ""
+      300: ""
+      400: ""
+      500: ""
+      600: ""
+      700: ""
+      800: ""
+      900: ""
+      950: ""
+
+    semantic:
+      success:
+        light: ""
+        DEFAULT: ""
+        dark: ""
+      warning:
+        light: ""
+        DEFAULT: ""
+        dark: ""
+      error:
+        light: ""
+        DEFAULT: ""
+        dark: ""
+      info:
+        light: ""
+        DEFAULT: ""
+        dark: ""
+
+  # ---------------------------------------------------------------------------
+  # Typography
+  # ---------------------------------------------------------------------------
+  typography:
+    font_family:
+      heading: ""  # REQUIRED: Google Font (e.g., "Playfair Display", "Manrope")
+      body: ""  # REQUIRED: Google Font (e.g., "Lato", "Source Sans Pro")
+      mono: ""  # e.g., "JetBrains Mono"
+    google_fonts_url: ""  # REQUIRED: Full Google Fonts import URL
+
+# =============================================================================
+# SEMANTIC TOKENS - Contextual meaning, references primitives
+# =============================================================================
+semantic:
+  colors:
+    # -------------------------------------------------------------------------
+    # Light Mode
+    # -------------------------------------------------------------------------
+    light:
+      surface:
+        base: ""
+        card: ""
+        elevated: ""
+      text:
+        primary: ""
+        secondary: ""
+        muted: ""
+        inverse: ""
+      border:
+        default: ""
+        subtle: ""
+      brand:
+        accent: ""
+        accentHover: ""
+        onAccent: ""
+
+    # -------------------------------------------------------------------------
+    # Dark Mode (if theme_mode includes dark)
+    # -------------------------------------------------------------------------
+    dark:
+      surface:
+        base: ""
+        card: ""
+        elevated: ""
+      text:
+        primary: ""
+        secondary: ""
+        muted: ""
+        inverse: ""
+      border:
+        default: ""
+        subtle: ""
+      brand:
+        accent: ""
+        accentHover: ""
+        onAccent: ""
+
+# =============================================================================
+# ACCESSIBILITY
+# =============================================================================
+accessibility:
+  contrast:
+    body_text: "4.5:1"
+    large_text: "3:1"
+    ui_components: "3:1"
+  focus:
+    ring_width: "2px"
+    ring_offset: "2px"
+  touch_target:
+    min_size: "44px"
+  reduced_motion:
+    duration: "0.01ms"
+    transform: "none"
+
+# =============================================================================
+# PHOTO TREATMENT (Optional — only when media_path provided)
+# =============================================================================
+# These tokens define brand-level photo treatment defaults. Downstream skills
+# (mockup, component, dev) use these as defaults but may override per-variant.
+# Omit this entire section when the project has no client photography.
+#
+# photo_treatment:
+#   overlay_color: ""  # Brand-derived overlay (e.g., "rgba(26, 26, 46, 0.3)")
+#   filter_default: ""  # CSS filter string (e.g., "contrast(1.05) saturate(0.9)")
+#   aspect_hero: ""  # Hero image aspect ratio (e.g., "16/9")
+#   aspect_portrait: ""  # Portrait aspect ratio (e.g., "3/4")
+#   object_fit_default: ""  # Default object-fit: "cover" or "contain"
+#   border_radius: ""  # Image border radius (e.g., "0.5rem" or "0")

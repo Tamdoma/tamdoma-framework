@@ -1,0 +1,38 @@
+# Remediation Coverage
+
+Read:
+- `phase_handoff_path`
+- `execution_plan_path` from `phase_handoff.inputs`
+- the apply-phase handoff at `phase_handoff_path` for `log_path` and `output_path`
+- `affected_files` from the `## Affected Files` section of the apply-phase execution log at `log_path`; this is the serialized form of a required structured contract and must contain one relative path per line with no prose
+
+Evidence hierarchy:
+- execution plan = truth
+- project files on disk = proof
+- execution log = claim ledger (cross-check only, never sufficient by itself)
+
+Cross-reference:
+1. COVERAGE CHECK
+   - Parse execution-plan entries into a checklist of `(finding_id, action, expected_surface)`.
+   - Read `affected_files` from the apply-phase execution log.
+   - For each entry:
+     - Verify the `expected_surface` file exists in `affected_files`.
+     - Read the file on disk and verify the claimed change is present.
+     - Optionally cross-check against the execution log for supporting evidence.
+     - FAIL with per-entry citations if any entry has no matching file change.
+   - FAIL citing the unverifiable entry if any execution-plan entry is too vague for deterministic verification or names an ambiguous surface.
+2. INTEGRITY CHECK
+   - Run this stage only if coverage passes.
+   - Derive affected routes from `affected_files` using file-based routing, for example `src/pages/foo/index.astro` -> `/foo/`.
+   - FAIL unless the execution plan specifies explicit route targets when any affected file cannot be mapped to a route deterministically, including shared components, layouts, middleware, or data files.
+   - Run `npm run build` in the project directory. Build failure is an immediate FAIL with the build error output.
+   - Sample rendered HTML for each affected route.
+   - Verify expected content strings derived from execution-plan entries.
+   - Verify removed or replaced content is absent.
+   - FAIL with route-level citations on any route verification failure.
+
+PASS threshold:
+- PASS only if coverage is 100%, the build succeeds, and every affected route passes verification.
+
+FAIL threshold:
+- FAIL if any execution-plan entry is unverified or unverifiable, any route mapping is ambiguous without explicit targets, the build fails, or any affected route fails content checks.

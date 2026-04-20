@@ -1,0 +1,491 @@
+#!/usr/bin/env bun
+/**
+ * Handoff Schema Subroutine Contract Validation Tests
+ *
+ * Tests effective manifest resolution in validate-handoff-schema.ts:
+ * - Structure A (subroutine frontmatter with inputs) uses the subroutine manifest
+ * - Structure A-partial (frontmatter without inputs) falls through to the skill manifest
+ * - Structure B (no frontmatter) falls through to the skill manifest
+ * - Handoff with subroutine for skill without manifest passes (backward compat)
+ *
+ * Reads the actual subroutine files to stay aligned with the source of truth.
+ */
+
+import * as fs from 'fs';
+import * as path from 'path';
+
+const { validateHandoffSchema } = require('../validation/validate-handoff-schema');
+const { extractFrontmatter, isFrontmatterError } = require('../infrastructure/frontmatter-utils');
+const { repoRoot, resolveInRepo } = require('../infrastructure/paths');
+
+let passed = 0;
+let failed = 0;
+
+function test(name: string, fn: () => void): void {
+  try {
+    fn();
+    passed++;
+    console.log(`  \u2713 ${name}`);
+  } catch (e) {
+    failed++;
+    console.log(`  \u2717 ${name}`);
+    console.log(`    Error: ${(e as Error).message}`);
+  }
+}
+
+function assertEqual(actual: unknown, expected: unknown, msg: string): void {
+  if (actual !== expected) {
+    throw new Error(`${msg}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+  }
+}
+
+function assertTrue(actual: unknown, msg: string): void {
+  if (!actual) {
+    throw new Error(`${msg}: expected truthy value`);
+  }
+}
+
+function assertContains(haystack: string[], needle: string, msg: string): void {
+  const found = haystack.some((s: string) => s.includes(needle));
+  if (!found) {
+    throw new Error(`${msg}: expected errors to contain "${needle}", got: ${JSON.stringify(haystack)}`);
+  }
+}
+
+function assertNotContains(haystack: string[], needle: string, msg: string): void {
+  const found = haystack.some((s: string) => s.includes(needle));
+  if (found) {
+    throw new Error(`${msg}: expected errors NOT to contain "${needle}", got: ${JSON.stringify(haystack)}`);
+  }
+}
+
+interface ParsedInput {
+  key: string;
+  type: string;
+  description: string;
+}
+
+interface ParsedOutputWritten {
+  path: string;
+  description: string;
+  ownership: string | null;
+}
+
+function parseSubroutineRequiredInputs(skillName: string, subroutineId: string): ParsedInput[] {
+  const subroutinePath = path.join(repoRoot(), '.claude', 'skills', skillName, 'subroutines', `${subroutineId}.md`);
+
+  if (!fs.existsSync(subroutinePath)) {
+    throw new Error(`Subroutine file not found: ${subroutinePath}`);
+  }
+
+  const content = fs.readFileSync(subroutinePath, 'utf8');
+  const fm = extractFrontmatter(content);
+  if (!fm || isFrontmatterError(fm)) {
+    throw new Error(`No valid YAML frontmatter found in: ${subroutinePath}`);
+  }
+
+  if (!fm.inputs || typeof fm.inputs !== 'object' || !Array.isArray(fm.inputs.required)) {
+    throw new Error(`No required inputs block found in: ${subroutinePath}`);
+  }
+
+  const inputs = (fm.inputs.required as Array<Record<string, unknown>>)
+    .filter(entry => typeof entry?.key === 'string' && typeof entry?.type === 'string')
+    .map(entry => ({
+      key: entry.key as string,
+      type: entry.type as string,
+      description: typeof entry.description === 'string' ? entry.description : 'no description'
+    }));
+
+  if (inputs.length === 0) {
+    throw new Error(`No required inputs parsed from: ${subroutinePath}`);
+  }
+
+  return inputs;
+}
+
+function parseSubroutineOutputsWritten(skillName: string, subroutineId: string): ParsedOutputWritten[] {
+  const subroutinePath = path.join(repoRoot(), '.claude', 'skills', skillName, 'subroutines', `${subroutineId}.md`);
+
+  if (!fs.existsSync(subroutinePath)) {
+    throw new Error(`Subroutine file not found: ${subroutinePath}`);
+  }
+
+  const content = fs.readFileSync(subroutinePath, 'utf8');
+  const fm = extractFrontmatter(content);
+  if (!fm || isFrontmatterError(fm)) {
+    throw new Error(`No valid YAML frontmatter found in: ${subroutinePath}`);
+  }
+
+  if (!Array.isArray((fm as any).outputs_written)) {
+    throw new Error(`No outputs_written block found in: ${subroutinePath}`);
+  }
+
+  return ((fm as any).outputs_written as Array<Record<string, unknown>>)
+    .filter(entry => typeof entry?.path === 'string' && typeof entry?.description === 'string')
+    .map(entry => ({
+      path: entry.path as string,
+      description: entry.description as string,
+      ownership: typeof entry.ownership === 'string' ? entry.ownership : null
+    }));
+}
+
+const TEST_DIR = resolveInRepo('.spec', '_test-subroutine-contracts');
+const SHARED_BUSINESS_DIR = resolveInRepo('.spec', 'shared', 'business');
+
+function setupTestDir(): void {
+  if (!fs.existsSync(TEST_DIR)) {
+    fs.mkdirSync(TEST_DIR, { recursive: true });
+  }
+  if (!fs.existsSync(SHARED_BUSINESS_DIR)) {
+    fs.mkdirSync(SHARED_BUSINESS_DIR, { recursive: true });
+  }
+}
+
+function createPlaceholder(name: string): string {
+  const filePath = path.join(TEST_DIR, name);
+  if (!fs.existsSync(filePath)) {
+    fs.writeFileSync(filePath, `# placeholder for ${name}\n`, 'utf8');
+  }
+  return `.spec/_test-subroutine-contracts/${name}`;
+}
+
+function cleanupTestDir(): void {
+  if (fs.existsSync(TEST_DIR)) {
+    fs.rmSync(TEST_DIR, { recursive: true, force: true });
+  }
+}
+
+const SKILL_NAME = 'write-content';
+const STRUCTURE_A_SUBROUTINE_ID = 'prep/extract-unit-specs';
+const STRUCTURE_A_PARTIAL_SUBROUTINE_ID = 'units/core-homepage';
+const STRUCTURE_B_SUBROUTINE_ID = 'conversion/cta-vectorization';
+const FAKE_SKILL_NAME = 'test-subroutine-stub';
+const OUTPUTS_WRITTEN_SKILL = 'arch-create-wireframe';
+const OUTPUTS_WRITTEN_SUBROUTINE_ID = 'finalize/wireframe-merge';
+const SHARED_OUTPUTS_WRITTEN_SKILL = 'design-create-design-system';
+const SHARED_OUTPUTS_WRITTEN_SUBROUTINE_ID = 'finalize/brand-tokens';
+
+function makeSubroutineHandoff(
+  requiredInputs: ParsedInput[],
+  inputOverrides: Record<string, unknown> = {},
+  handoffOverrides: Record<string, unknown> = {},
+  includeVerifiedInputs = true
+): Record<string, unknown> {
+  const inputs: Record<string, unknown> = {};
+  const verifiedInputs: string[] = [];
+
+  for (const input of requiredInputs) {
+    if (input.type === 'path') {
+      inputs[input.key] = createPlaceholder(`${input.key}.md`);
+      verifiedInputs.push(input.key);
+    } else if (input.type === 'string') {
+      inputs[input.key] = `test-value-for-${input.key}`;
+    } else {
+      inputs[input.key] = `test-value-for-${input.key}`;
+    }
+  }
+
+  inputs['business_data_path'] = '.spec/shared/business/';
+
+  for (const [key, value] of Object.entries(inputOverrides)) {
+    if (value === undefined) {
+      delete inputs[key];
+      continue;
+    }
+    inputs[key] = value;
+  }
+
+  return {
+    $schema: 'handoff-v1',
+    skill: SKILL_NAME,
+    mode: 'direct',
+    subroutine: STRUCTURE_A_SUBROUTINE_ID,
+    inputs,
+    outputs: {
+      deliverable_dir: '.spec/writing/deliverables/test-subroutine-contracts/',
+      log_path: '.spec/writing/logs/write-content/test-subroutine.md'
+    },
+    ...(includeVerifiedInputs ? { verified_inputs: verifiedInputs } : {}),
+    user_confirmation: { proceed: true },
+    ...handoffOverrides
+  };
+}
+
+function makeSkillManifestHandoff(inputOverrides: Record<string, unknown> = {}): Record<string, unknown> {
+  const inputs: Record<string, unknown> = {
+    output_path: createPlaceholder('output-path-dir.md'),
+    ia_path: createPlaceholder('ia-deliverable.md'),
+    wireframes_path: createPlaceholder('wireframes-dir.md'),
+    business_data_path: '.spec/shared/business/'
+  };
+
+  for (const [key, value] of Object.entries(inputOverrides)) {
+    if (value === undefined) {
+      delete inputs[key];
+      continue;
+    }
+    inputs[key] = value;
+  }
+
+  return {
+    $schema: 'handoff-v1',
+    skill: SKILL_NAME,
+    mode: 'direct',
+    inputs,
+    outputs: {
+      deliverable_dir: '.spec/writing/deliverables/test-subroutine-contracts/',
+      log_path: '.spec/writing/logs/write-content/test-subroutine.md'
+    },
+    user_confirmation: { proceed: true }
+  };
+}
+
+function makeFallbackSubroutineHandoff(subroutineId: string, inputOverrides: Record<string, unknown> = {}): Record<string, unknown> {
+  const handoff = makeSkillManifestHandoff(inputOverrides);
+  (handoff as any).subroutine = subroutineId;
+  (handoff as any).verified_inputs = ['output_path', 'ia_path', 'wireframes_path'];
+  return handoff;
+}
+
+function makeFakeSkillHandoff(): Record<string, unknown> {
+  return {
+    $schema: 'handoff-v1',
+    skill: FAKE_SKILL_NAME,
+    mode: 'direct',
+    subroutine: 'prep/some-subroutine',
+    inputs: {
+      some_input: 'some-value'
+    },
+    outputs: {
+      deliverable_dir: '.spec/test/deliverables/',
+      log_path: '.spec/test/logs/test.md'
+    },
+    user_confirmation: { proceed: true }
+  };
+}
+
+console.log('Handoff Schema Subroutine Contract Validation Tests');
+console.log('====================================================');
+console.log('');
+
+setupTestDir();
+
+let subroutineRequiredInputs: ParsedInput[];
+let outputsWrittenEntries: ParsedOutputWritten[];
+let sharedOutputsWrittenEntries: ParsedOutputWritten[];
+try {
+  subroutineRequiredInputs = parseSubroutineRequiredInputs(SKILL_NAME, STRUCTURE_A_SUBROUTINE_ID);
+  console.log(`Parsed ${subroutineRequiredInputs.length} required inputs from ${SKILL_NAME}/${STRUCTURE_A_SUBROUTINE_ID}:`);
+  for (const input of subroutineRequiredInputs) {
+    console.log(`  - ${input.key} (${input.type}): ${input.description}`);
+  }
+  console.log('');
+
+  outputsWrittenEntries = parseSubroutineOutputsWritten(OUTPUTS_WRITTEN_SKILL, OUTPUTS_WRITTEN_SUBROUTINE_ID);
+  console.log(`Parsed ${outputsWrittenEntries.length} outputs_written entries from ${OUTPUTS_WRITTEN_SKILL}/${OUTPUTS_WRITTEN_SUBROUTINE_ID}`);
+  sharedOutputsWrittenEntries = parseSubroutineOutputsWritten(SHARED_OUTPUTS_WRITTEN_SKILL, SHARED_OUTPUTS_WRITTEN_SUBROUTINE_ID);
+  console.log(`Parsed ${sharedOutputsWrittenEntries.length} outputs_written entries from ${SHARED_OUTPUTS_WRITTEN_SKILL}/${SHARED_OUTPUTS_WRITTEN_SUBROUTINE_ID}`);
+} catch (e) {
+  console.log(`FATAL: Could not parse subroutine file: ${(e as Error).message}`);
+  cleanupTestDir();
+  process.exit(1);
+}
+
+test('structure A subroutine declares at least 3 required inputs', () => {
+  assertTrue(subroutineRequiredInputs.length >= 3, `Expected at least 3 required inputs, got ${subroutineRequiredInputs.length}`);
+});
+
+test('outputs_written frontmatter accepts omitted ownership on project-local subroutines', () => {
+  assertTrue(outputsWrittenEntries.length >= 1, 'Expected at least one outputs_written entry');
+  assertEqual(outputsWrittenEntries[0].ownership, null, 'Expected omitted ownership on project-local outputs_written entry');
+});
+
+test('real brand-tokens subroutine opts into shared ownership', () => {
+  assertTrue(sharedOutputsWrittenEntries.length >= 1, 'Expected at least one shared outputs_written entry');
+  assertEqual(sharedOutputsWrittenEntries[0].ownership, 'shared', 'Expected shared ownership on real brand-tokens output');
+});
+
+console.log('');
+console.log('Structure A: subroutine frontmatter with inputs');
+
+test('handoff with structure A subroutine + all required inputs passes validation', () => {
+  const handoff = makeSubroutineHandoff(subroutineRequiredInputs);
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  assertEqual(result.valid, true, `Should pass validation. Errors: ${JSON.stringify(result.errors)}`);
+  assertEqual(result.errors.length, 0, `Should have no errors. Got: ${JSON.stringify(result.errors)}`);
+});
+
+test('structure A subroutine enforces verified_inputs through the resolved manifest', () => {
+  const handoff = makeSubroutineHandoff(subroutineRequiredInputs, {}, {}, false);
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  assertContains(result.errors, 'verified_inputs is required', 'Subroutine manifest should enforce verified_inputs for path inputs');
+});
+
+test('structure A subroutine result includes warnings array', () => {
+  const handoff = makeSubroutineHandoff(subroutineRequiredInputs);
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  assertTrue(Array.isArray(result.warnings), 'Should have warnings array');
+});
+
+console.log('');
+console.log('Structure A with missing required input:');
+
+test('handoff with structure A subroutine + missing first required input fails', () => {
+  const firstInput = subroutineRequiredInputs[0];
+  const handoff = makeSubroutineHandoff(subroutineRequiredInputs, {
+    [firstInput.key]: undefined
+  });
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  assertEqual(result.valid, false, 'Should fail validation');
+  assertContains(result.errors, `Missing required input: ${firstInput.key}`, `Should mention missing input ${firstInput.key}`);
+});
+
+test('handoff with structure A subroutine + null required input fails', () => {
+  const firstInput = subroutineRequiredInputs[0];
+  const handoff = makeSubroutineHandoff(subroutineRequiredInputs, {
+    [firstInput.key]: null
+  });
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  assertEqual(result.valid, false, 'Should fail validation');
+  assertContains(result.errors, `Missing required input: ${firstInput.key}`, `Should mention missing input ${firstInput.key}`);
+});
+
+test('handoff with structure A subroutine + empty string required input fails', () => {
+  const firstInput = subroutineRequiredInputs[0];
+  const handoff = makeSubroutineHandoff(subroutineRequiredInputs, {
+    [firstInput.key]: ''
+  });
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  assertEqual(result.valid, false, 'Should fail validation');
+  assertContains(result.errors, `Invalid path for input ${firstInput.key}: path cannot be empty`, `Should reject empty path input ${firstInput.key}`);
+});
+
+test('handoff with structure A subroutine + multiple missing inputs reports all', () => {
+  const overrides: Record<string, unknown> = {};
+  const missingKeys: string[] = [];
+
+  for (let i = 0; i < Math.min(2, subroutineRequiredInputs.length); i++) {
+    overrides[subroutineRequiredInputs[i].key] = undefined;
+    missingKeys.push(subroutineRequiredInputs[i].key);
+  }
+
+  const handoff = makeSubroutineHandoff(subroutineRequiredInputs, overrides);
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  assertEqual(result.valid, false, 'Should fail validation');
+  for (const key of missingKeys) {
+    assertContains(result.errors, key, `Should mention missing input ${key}`);
+  }
+});
+
+test('error message includes input description from the resolved manifest', () => {
+  const firstInput = subroutineRequiredInputs[0];
+  const handoff = makeSubroutineHandoff(subroutineRequiredInputs, {
+    [firstInput.key]: undefined
+  });
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  assertContains(result.errors, firstInput.description, `Error should include the description "${firstInput.description}"`);
+});
+
+console.log('');
+console.log('Structure A-partial: frontmatter without inputs falls through to skill manifest');
+
+test('structure A-partial subroutine falls through to skill manifest validation', () => {
+  const handoff = makeFallbackSubroutineHandoff(STRUCTURE_A_PARTIAL_SUBROUTINE_ID, {
+    ia_path: undefined
+  });
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  assertEqual(result.valid, false, 'Should fail validation');
+  assertContains(result.errors, 'ia_path', 'Should mention missing ia_path from skill manifest');
+});
+
+test('structure A-partial subroutine with all manifest inputs passes', () => {
+  const handoff = makeFallbackSubroutineHandoff(STRUCTURE_A_PARTIAL_SUBROUTINE_ID);
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  assertNotContains(result.errors, 'Missing required input: output_path', 'Should not complain about output_path');
+  assertNotContains(result.errors, 'Missing required input: ia_path', 'Should not complain about ia_path');
+  assertNotContains(result.errors, 'Missing required input: wireframes_path', 'Should not complain about wireframes_path');
+});
+
+console.log('');
+console.log('Structure B: no frontmatter falls through to skill manifest');
+
+test('structure B subroutine falls through to skill manifest validation', () => {
+  const handoff = makeFallbackSubroutineHandoff(STRUCTURE_B_SUBROUTINE_ID, {
+    wireframes_path: undefined
+  });
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  assertEqual(result.valid, false, 'Should fail validation');
+  assertContains(result.errors, 'wireframes_path', 'Should mention missing wireframes_path from skill manifest');
+});
+
+test('structure B subroutine still enforces verified_inputs from the skill manifest', () => {
+  const handoff = makeFallbackSubroutineHandoff(STRUCTURE_B_SUBROUTINE_ID);
+  delete (handoff as any).verified_inputs;
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  assertContains(result.errors, 'verified_inputs is required', 'Should enforce verified_inputs after falling through to the skill manifest');
+});
+
+console.log('');
+console.log('Backward compatibility (skill without manifest):');
+
+test('handoff with subroutine for non-existent skill passes gracefully', () => {
+  const handoff = makeFakeSkillHandoff();
+  const result = validateHandoffSchema(handoff, FAKE_SKILL_NAME);
+  assertEqual(result.valid, true, `Should pass validation. Errors: ${JSON.stringify(result.errors)}`);
+  assertEqual(result.errors.length, 0, `Should have no errors. Got: ${JSON.stringify(result.errors)}`);
+});
+
+test('handoff with subroutine for skill without manifest has no subroutine errors', () => {
+  const handoff = makeFakeSkillHandoff();
+  const result = validateHandoffSchema(handoff, FAKE_SKILL_NAME);
+  assertNotContains(result.errors, 'subroutine', 'Should not produce subroutine-related errors');
+});
+
+test('handoff with subroutine for skill without manifest has no manifest errors', () => {
+  const handoff = makeFakeSkillHandoff();
+  const result = validateHandoffSchema(handoff, FAKE_SKILL_NAME);
+  assertNotContains(result.errors, 'Missing required input', 'Should not produce manifest-required input errors');
+});
+
+console.log('');
+console.log('Edge cases:');
+
+test('subroutine handoff still enforces base schema fields', () => {
+  const handoff = makeSubroutineHandoff(subroutineRequiredInputs, {}, {
+    user_confirmation: { proceed: false }
+  });
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  assertEqual(result.valid, false, 'Should fail validation');
+  assertContains(result.errors, 'user_confirmation', 'Should still enforce user_confirmation base schema field');
+});
+
+test('subroutine handoff still enforces output path policy', () => {
+  const handoff = makeSubroutineHandoff(subroutineRequiredInputs, {}, {
+    outputs: {
+      deliverable_dir: '.claude/skills/bad-output/',
+      log_path: '.spec/writing/logs/write-content/test.md'
+    }
+  });
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  assertEqual(result.valid, false, 'Should fail validation');
+  assertContains(result.errors, 'outputs must target', 'Should still enforce output path policy');
+});
+
+test('structure A subroutine with all inputs removed fails for each input', () => {
+  const overrides: Record<string, unknown> = {};
+  for (const input of subroutineRequiredInputs) {
+    overrides[input.key] = undefined;
+  }
+  const handoff = makeSubroutineHandoff(subroutineRequiredInputs, overrides);
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  assertEqual(result.valid, false, 'Should fail validation');
+  for (const input of subroutineRequiredInputs) {
+    assertContains(result.errors, input.key, `Should report missing input: ${input.key}`);
+  }
+});
+
+cleanupTestDir();
+
+console.log('');
+console.log(`Results: ${passed} passed, ${failed} failed`);
+process.exit(failed > 0 ? 1 : 0);

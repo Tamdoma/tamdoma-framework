@@ -1,0 +1,228 @@
+---
+/**
+ * Base Layout Template
+ *
+ * Main page wrapper with:
+ * - SEO meta tags (OpenGraph, Twitter Cards)
+ * - View Transitions for SPA-like navigation
+ * - Accessibility features (skip link)
+ * - Semantic HTML structure
+ *
+ * Usage:
+ * <BaseLayout title="Page Title" description="SEO description">
+ *   content
+ * </BaseLayout>
+ *
+ * Reference: libraries/seo-structured-data.md, libraries/view-transitions-guide.md
+ */
+
+import { ViewTransitions } from 'astro:transitions';
+import '../styles/app.css';
+
+interface Props {
+  title: string;
+  description?: string;
+  canonicalUrl?: string;
+  ogImage?: string;
+  noIndex?: boolean;
+  /**
+   * Enable View Transitions for SPA-like navigation.
+   * Default: true (recommended for marketing sites)
+   * Set to false for:
+   * - Minimal JS requirements
+   * - Complex third-party integrations
+   * - Pages with custom navigation handling
+   */
+  enableViewTransitions?: boolean;
+}
+
+const {
+  title,
+  description = '',
+  canonicalUrl = Astro.url.href,
+  ogImage = '/og-image.jpg',
+  noIndex = false,
+  enableViewTransitions = true,
+} = Astro.props;
+
+const siteTitle = '[Site Name]';
+const fullTitle = `${title} | ${siteTitle}`;
+
+// Build absolute URL for OG image
+const ogImageUrl = new URL(ogImage, Astro.site).href;
+---
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content={description} />
+
+    <!-- Robots directive -->
+    {noIndex && <meta name="robots" content="noindex, nofollow" />}
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+    <!--
+      EXTERNAL ORIGINS POLICY:
+
+      Default: Self-host everything via Fontsource. No external origins.
+
+      When the <link> fallback path is used (Fontsource unavailable):
+      1. Document in project's architecture notes
+      2. Add preconnect + dns-prefetch below
+      3. Note CSP relaxation in project docs
+
+      Reference: libraries/performance-checklist.md#third-party-origins-policy
+    -->
+    <!-- FONT DELIVERY - <link> fallback path only (uncomment when Fontsource unavailable): -->
+    <!-- <link rel="preconnect" href="https://fonts.googleapis.com" /> -->
+    <!-- <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /> -->
+    <!-- <link href="{google_fonts_url from tokens.yaml}" rel="stylesheet" /> -->
+
+    <!-- Canonical URL -->
+    <link rel="canonical" href={canonicalUrl} />
+
+    <!-- Open Graph -->
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={siteTitle} />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
+
+    <title>{fullTitle}</title>
+
+    <!-- View Transitions: Enable SPA-like navigation (when enabled) -->
+    {enableViewTransitions && <ViewTransitions />}
+
+    <!--
+      FONT PRELOADING - populated by font-setup subroutine (Phase 5):
+
+      Path A (Fontsource - default):
+      In frontmatter, add ?url imports for critical above-the-fold weights:
+        import headingFont from '@fontsource/{heading-slug}/files/{heading-slug}-latin-400-normal.woff2?url';
+        import bodyFont from '@fontsource/{body-slug}/files/{body-slug}-latin-400-normal.woff2?url';
+
+      In <head>, add preload links:
+        <link rel="preload" href={headingFont} as="font" type="font/woff2" crossorigin />
+        <link rel="preload" href={bodyFont} as="font" type="font/woff2" crossorigin />
+
+      Path B (<link> fallback - when Fontsource unavailable):
+      Use the <link> tags from the External Origins Policy block above.
+      No ?url imports or preload links needed.
+
+      Reference: subroutines/phases/font-setup.md, libraries/performance-checklist.md#network-dependency-chain
+    -->
+
+    <!--
+      Head slot for page-specific preloads and meta tags.
+
+      USAGE: Pages can inject LCP image preloads here:
+
+      <BaseLayout title="Home">
+        <link
+          rel="preload"
+          as="image"
+          href={heroImage.src}
+          imagesrcset={heroImage.srcSet.attribute}
+          imagesizes="100vw"
+          slot="head"
+        />
+        <HeroSection />
+      </BaseLayout>
+
+      IMPORTANT:
+      - Use getImage() to get the correct optimized URL
+      - Include imagesrcset/imagesizes for responsive images
+      - If you can't guarantee the correct URL, DON'T preload -
+        use fetchpriority="high" on the <Image> instead
+
+      Reference: libraries/performance-checklist.md#precise-lcp-preloading
+    -->
+    <slot name="head" />
+  </head>
+
+  <body class="min-h-screen flex flex-col bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100">
+    <!-- Skip link for accessibility -->
+    <a
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:absolute focus:top-0 focus:left-0 focus:z-50 focus:bg-primary-600 focus:text-white focus:p-4"
+    >
+      Skip to main content
+    </a>
+
+    <!-- Header with persistent navigation -->
+    <header class="site-header" transition:persist="header">
+      <nav class="site-nav max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <slot name="nav">
+          <!-- Default navigation (replace with Header component) -->
+          <div class="flex items-center justify-between h-16">
+            <a href="/" class="font-bold text-xl">[Logo]</a>
+            <ul class="flex gap-6">
+              <li><a href="/" class="hover:text-primary-600">Home</a></li>
+              <li><a href="/about" class="hover:text-primary-600">About</a></li>
+              <li><a href="/contact" class="hover:text-primary-600">Contact</a></li>
+            </ul>
+          </div>
+        </slot>
+      </nav>
+    </header>
+
+    <!-- Main content with transition animation -->
+    <main id="main-content" class="flex-1" transition:animate="fade">
+      <slot />
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer bg-gray-100 dark:bg-gray-800 py-8">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <slot name="footer">
+          <!-- Default footer (replace with Footer component) -->
+          <p class="text-center text-gray-600 dark:text-gray-400">
+            &copy; {new Date().getFullYear()} [Site Name]. All rights reserved.
+          </p>
+        </slot>
+      </div>
+    </footer>
+
+    <!--
+      INLINE SCRIPT COMPLIANCE:
+
+      When View Transitions are enabled, scripts must:
+      1. Initialize on 'astro:page-load' (not once on load)
+      2. Re-query DOM nodes (no stale references)
+      3. Use event delegation or prevent duplicate listeners
+
+      See: libraries/view-transitions-guide.md#inline-script-compliance
+    -->
+    <script>
+      /**
+       * Main initialization function.
+       * Runs on initial load AND after every View Transitions navigation.
+       */
+      function init() {
+        // Re-query DOM nodes here (not cached globally)
+        // Initialize dropdowns, modals, carousels, etc.
+      }
+
+      // Safe for both View Transitions enabled and disabled
+      document.addEventListener('astro:page-load', init);
+
+      // Optional: Cleanup observers before page swap
+      // document.addEventListener('astro:before-swap', () => {
+      //   // Disconnect IntersectionObservers, clear intervals, etc.
+      // });
+    </script>
+  </body>
+</html>

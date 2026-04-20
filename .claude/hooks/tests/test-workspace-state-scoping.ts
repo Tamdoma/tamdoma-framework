@@ -1,0 +1,506 @@
+#!/usr/bin/env bun
+/**
+ * Workspace State Scoping Tests
+ *
+ * Covers the live root-sentinel vs workspace-execution split:
+ * - ensure-spec-exists scaffolding policy
+ * - hook-state writes under workspace scope
+ * - phase/state readers use workspace state
+ * - validators accept active-workspace runtime paths
+ * - posttool flows persist workspace-local state and advancement
+ * - blueprint readers resolve active-workspace package blueprints
+ */
+
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import { spawnSync, SpawnSyncReturns } from 'child_process';
+
+let passed = 0;
+let failed = 0;
+
+function test(name: string, fn: () => void): void {
+  try {
+    resetRepo();
+    fn();
+    passed++;
+    console.log(`  \u2713 ${name}`);
+  } catch (error) {
+    failed++;
+    console.log(`  \u2717 ${name}`);
+    console.log(`    Error: ${(error as Error).message}`);
+  }
+}
+
+function assertEqual(actual: unknown, expected: unknown, message: string): void {
+  if (actual !== expected) {
+    throw new Error(`${message}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+  }
+}
+
+function assertTrue(actual: unknown, message: string): void {
+  if (!actual) {
+    throw new Error(`${message}: expected truthy value`);
+  }
+}
+
+function assertFalse(actual: unknown, message: string): void {
+  if (actual) {
+    throw new Error(`${message}: expected falsy value`);
+  }
+}
+
+function assertContains(actual: string, needle: string, message: string): void {
+  if (!actual.includes(needle)) {
+    throw new Error(`${message}: expected "${actual}" to include "${needle}"`);
+  }
+}
+
+const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
+const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'workspace-state-scoping-'));
+process.env.CLAUDE_PROJECT_DIR = tempRoot;
+
+const pathsModule = require(path.join(__dirname, '..', 'infrastructure', 'paths.ts')) as {
+  resetWorkspaceCache: () => void;
+  specPath: (...segments: string[]) => string;
+};
+const hookStateModule = require(path.join(__dirname, '..', 'infrastructure', 'hook-state.ts')) as {
+  setPendingLogRead: (logPath: string) => void;
+  readHookState: () => Record<string, unknown>;
+  invalidateCache: () => void;
+  advancePhase: () => { from: string; to: string } | null;
+};
+const phaseActorModule = require(path.join(__dirname, '..', 'infrastructure', 'phase-actor.ts')) as {
+  getCurrentPhaseActor: () => { actor: string; phase: string } | null;
+  invalidatePhaseSkillCache: () => void;
+};
+const skillRegistryModule = require(path.join(__dirname, '..', 'infrastructure', 'skill-registry.ts')) as {
+  invalidateCache: () => void;
+};
+const { ensureSpecExists } = require(path.join(__dirname, '..', 'infrastructure', 'ensure-spec-exists.ts')) as {
+  ensureSpecExists: () => { created: boolean; warning?: string };
+};
+const { validatePhaseSequence } = require(path.join(__dirname, '..', 'validation', 'validate-phase-sequence.ts')) as {
+  validatePhaseSequence: (request: { phaseName?: string; skillName?: string }) => { allowed: boolean; message: string };
+};
+const { validateHandoffSchema } = require(path.join(__dirname, '..', 'validation', 'validate-handoff-schema.ts')) as {
+  validateHandoffSchema: (handoff: unknown, invokedSkill?: string) => { valid: boolean; errors: string[]; warnings: string[] };
+};
+const { validateSpecPath } = require(path.join(__dirname, '..', 'validation', 'validate-spec-path.ts')) as {
+  validateSpecPath: (filePath: string) => { allowed: boolean; message: string };
+};
+const { validateOrchestratorWork } = require(path.join(__dirname, '..', 'validation', 'validate-orchestrator-work.ts')) as {
+  validateOrchestratorWork: (toolName: string, toolInput: Record<string, unknown>) => { allowed: boolean; type?: string };
+};
+const manifestRule = require(path.join(__dirname, '..', 'infrastructure', 'enforcement', 'rules', 'manifest-enforcement.ts')).default as {
+  run: (invocation: Record<string, unknown>, ctx: Record<string, unknown>) => { blocks: Array<{ code: string; message: string }> };
+};
+
+const posttoolTaskScript = path.join(__dirname, '..', 'posttool', 'posttool-task.ts');
+
+function invalidateCaches(): void {
+  pathsModule.resetWorkspaceCache();
+  hookStateModule.invalidateCache();
+  phaseActorModule.invalidatePhaseSkillCache();
+  skillRegistryModule.invalidateCache();
+}
+
+function resetRepo(): void {
+  for (const entry of ['.spec', 'website', '.claude']) {
+    fs.rmSync(path.join(tempRoot, entry), { recursive: true, force: true });
+  }
+
+  fs.mkdirSync(path.join(tempRoot, '.claude', 'workflow', '.spec-template', 'orchestrator'), { recursive: true });
+  fs.mkdirSync(path.join(tempRoot, '.claude', 'workflow', '.spec-template', 'learnings', 'patches'), { recursive: true });
+  fs.mkdirSync(path.join(tempRoot, '.claude', 'workspaces'), { recursive: true });
+  fs.mkdirSync(path.join(tempRoot, '.claude', 'workspaces', 'global', 'blueprints'), { recursive: true });
+  fs.mkdirSync(path.join(tempRoot, '.claude', 'workspaces', 'website', 'blueprints'), { recursive: true });
+  fs.mkdirSync(path.join(tempRoot, '.claude', 'skills', 'write-content'), { recursive: true });
+
+  fs.writeFileSync(path.join(tempRoot, '.claude', 'workflow', '.spec-template', 'config.md'), `---
+mode: direct
+---
+
+# Config
+`, 'utf8');
+  fs.writeFileSync(path.join(tempRoot, '.claude', 'workflow', '.spec-template', 'orchestrator', 'state.md'), `---
+mode: direct
+last_updated: null
+workspace:
+---
+
+# Project State
+`, 'utf8');
+  fs.writeFileSync(path.join(tempRoot, '.claude', 'workflow', '.spec-template', 'learnings', 'corrections.md'), '# Corrections\n', 'utf8');
+  fs.writeFileSync(path.join(tempRoot, '.claude', 'workspaces', 'website', 'manifest.yaml'), `name: website
+scope: named
+default_artifact_root: website/
+default_planning_root: .spec/workspaces/website/
+`, 'utf8');
+  fs.writeFileSync(path.join(tempRoot, '.claude', 'workspaces', 'global', 'manifest.yaml'), `name: global
+scope: global
+default_artifact_root: null
+default_planning_root: .spec/workspaces/global/
+`, 'utf8');
+  fs.writeFileSync(path.join(tempRoot, '.claude', 'workspaces', 'website', 'blueprints', 'mini-workspace.md'), `---
+workspace_package: website
+workspace_scope: named
+artifact_root: website/
+planning_root: .spec/workspaces/website/
+phases:
+  - name: content-writing-prep
+    skill: write-content
+    checkpoint: false
+  - name: approval
+    skill: manual
+    checkpoint: true
+    actor: user
+---
+
+# Mini Workspace Blueprint
+`, 'utf8');
+  fs.writeFileSync(path.join(tempRoot, '.claude', 'skills', 'write-content', 'SKILL.md'), `---
+name: write-content
+---
+
+# Skill
+`, 'utf8');
+
+  invalidateCaches();
+}
+
+function rootStatePath(): string {
+  return path.join(tempRoot, '.spec', 'orchestrator', 'state.md');
+}
+
+function workspaceStatePath(workspace = 'website'): string {
+  return path.join(tempRoot, '.spec', 'workspaces', workspace, 'orchestrator', 'state.md');
+}
+
+function workspaceHookStatePath(workspace = 'website'): string {
+  return path.join(tempRoot, '.spec', 'workspaces', workspace, 'orchestrator', '.hook-state.json');
+}
+
+function writeRootState(frontmatter: string): void {
+  const target = rootStatePath();
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  fs.writeFileSync(target, `---\n${frontmatter}\n---\n\n# Root State\n`, 'utf8');
+  invalidateCaches();
+}
+
+function writeWorkspaceState(frontmatter: string, workspace = 'website'): void {
+  const target = workspaceStatePath(workspace);
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  fs.writeFileSync(target, `---\n${frontmatter}\n---\n\n# Workspace State\n`, 'utf8');
+  invalidateCaches();
+}
+
+function readFile(filePath: string): string {
+  return fs.readFileSync(filePath, 'utf8');
+}
+
+function runPosttoolTask(input: Record<string, unknown>): SpawnSyncReturns<string> {
+  return spawnSync('bun', [posttoolTaskScript], {
+    cwd: tempRoot,
+    env: { ...process.env, CLAUDE_PROJECT_DIR: tempRoot },
+    input: JSON.stringify(input),
+    encoding: 'utf8'
+  });
+}
+
+console.log('\nWorkspace State Scoping Tests');
+console.log('='.repeat(50));
+
+try {
+  test('ensureSpecExists seeds root template first, then active workspace execution surfaces', () => {
+    const rootOnly = ensureSpecExists();
+    assertTrue(fs.existsSync(path.join(tempRoot, '.spec', 'config.md')), 'root config should exist');
+    assertFalse(fs.existsSync(workspaceStatePath()), 'workspace state should not exist before activation');
+    assertFalse(fs.existsSync(path.join(tempRoot, 'website')), 'workspace artifact root should not exist before activation');
+
+    writeRootState(`mode: direct
+last_updated: null
+workspace: website`);
+    const workspaceSeed = ensureSpecExists();
+    assertTrue(workspaceSeed.created || rootOnly.created, 'scaffolding should report created work');
+    assertTrue(fs.existsSync(workspaceStatePath()), 'workspace state should be seeded');
+    assertTrue(fs.existsSync(path.join(tempRoot, '.spec', 'workspaces', 'website', 'orchestrator', 'handoffs')), 'workspace handoffs dir should exist');
+    assertTrue(fs.existsSync(path.join(tempRoot, '.spec', 'workspaces', 'website', 'deliverables')), 'workspace deliverables dir should exist');
+    assertTrue(fs.existsSync(path.join(tempRoot, '.spec', 'workspaces', 'website', 'logs')), 'workspace logs dir should exist');
+    assertTrue(fs.existsSync(path.join(tempRoot, 'website')), 'workspace artifact root should be created on activation');
+    assertFalse(fs.existsSync(path.join(tempRoot, 'website', '.spec')), 'legacy workspace-local .spec should stay absent');
+  });
+
+  test('hook-state persists under the active workspace .spec directory', () => {
+    ensureSpecExists();
+    writeRootState(`mode: direct
+last_updated: null
+workspace: website`);
+    ensureSpecExists();
+
+    hookStateModule.setPendingLogRead('.spec/workspaces/website/logs/writing/write-content/2026-03-12-project.md');
+
+    assertTrue(fs.existsSync(workspaceHookStatePath()), 'workspace hook-state file should exist');
+    assertFalse(fs.existsSync(path.join(tempRoot, '.spec', 'orchestrator', '.hook-state.json')), 'root hook-state file should stay absent');
+    const stored = JSON.parse(readFile(workspaceHookStatePath())) as { pending_log_reads?: Record<string, { path: string }> };
+    assertEqual(
+      stored.pending_log_reads?.['.spec/workspaces/website/logs/writing/write-content/2026-03-12-project.md']?.path,
+      '.spec/workspaces/website/logs/writing/write-content/2026-03-12-project.md',
+      'pending log read should be stored in workspace state'
+    );
+  });
+
+  test('advancePhase updates workspace execution state without mutating the root sentinel', () => {
+    ensureSpecExists();
+    writeRootState(`mode: direct
+last_updated: null
+workspace: website`);
+    writeWorkspaceState(`mode: blueprint
+blueprint: mini-workspace
+phase: content-writing-prep
+current_phase_index: 0
+active_skill: write-content
+blocked: false`);
+
+    const beforeRoot = readFile(rootStatePath());
+    const result = hookStateModule.advancePhase();
+    const afterWorkspace = readFile(workspaceStatePath());
+
+    assertEqual(result?.to, 'approval', 'workspace state should advance to next phase');
+    assertContains(afterWorkspace, 'current_phase_index: 1', 'workspace phase index should advance');
+    assertContains(afterWorkspace, 'phase: approval', 'workspace phase should advance');
+    assertEqual(readFile(rootStatePath()), beforeRoot, 'root sentinel should remain unchanged');
+  });
+
+test('phase actor reads workspace-package blueprints while root state stays direct', () => {
+    ensureSpecExists();
+    writeRootState(`mode: direct
+last_updated: null
+workspace: website`);
+    writeWorkspaceState(`mode: blueprint
+blueprint: mini-workspace
+phase: approval
+current_phase_index: 1
+active_skill:
+blocked: false`);
+
+    const result = phaseActorModule.getCurrentPhaseActor();
+    assertEqual(result?.actor, 'user', 'workspace phase actor should come from workspace blueprint');
+    assertEqual(result?.phase, 'approval', 'workspace phase name should be read');
+  });
+
+  test('phase-sequence validator reads workspace-package blueprint instead of the root sentinel', () => {
+    ensureSpecExists();
+    writeRootState(`mode: direct
+last_updated: null
+workspace: website`);
+    writeWorkspaceState(`mode: blueprint
+blueprint: mini-workspace
+phase: content-writing-prep
+current_phase_index: 0
+active_skill: write-content
+blocked: false`);
+
+    const result = validatePhaseSequence({ phaseName: 'approval' });
+    assertFalse(result.allowed, 'workspace validator should block skipped phases');
+    assertContains(result.message, 'Skipped', 'block message should mention the skipped phase');
+  });
+
+  test('handoff schema accepts active-workspace output paths and global business_data_path', () => {
+    ensureSpecExists();
+    writeRootState(`mode: direct
+last_updated: null
+workspace: website`);
+    fs.mkdirSync(path.join(tempRoot, '.spec', 'shared', 'business'), { recursive: true });
+
+    const result = validateHandoffSchema({
+      $schema: 'handoff-v1',
+      skill: 'write-content',
+      mode: 'direct',
+      outputs: {
+        log_path: '.spec/workspaces/website/logs/writing/write-content/2026-03-12-project.md',
+        deliverable_dir: '.spec/workspaces/website/deliverables/writing/pages/project/'
+      },
+      inputs: {
+        business_data_path: '.spec/shared/business/'
+      },
+      user_confirmation: {
+        proceed: true
+      }
+    }, 'write-content');
+
+    assertTrue(result.valid, `handoff should validate, got errors: ${result.errors.join('; ')}`);
+  });
+
+  test('handoff schema rejects workspace-prefixed business_data_path', () => {
+    ensureSpecExists();
+    writeRootState(`mode: direct
+last_updated: null
+workspace: website`);
+
+    const result = validateHandoffSchema({
+      $schema: 'handoff-v1',
+      skill: 'write-content',
+      mode: 'direct',
+      outputs: {
+        log_path: '.spec/workspaces/website/logs/writing/write-content/2026-03-12-project.md',
+        deliverable_dir: '.spec/workspaces/website/deliverables/writing/pages/project/'
+      },
+      inputs: {
+        business_data_path: 'website/business/'
+      },
+      user_confirmation: {
+        proceed: true
+      }
+    }, 'write-content');
+
+    assertFalse(result.valid, 'workspace-prefixed business root should fail validation');
+    assertTrue(result.errors.some((error: string) => error.includes('Invalid business_data_path value')), 'Should reject workspace-prefixed business_data_path');
+  });
+
+  test('manifest enforcement accepts workspace-scoped manifest paths', () => {
+    ensureSpecExists();
+    writeRootState(`mode: direct
+last_updated: null
+workspace: website`);
+
+    const manifestPath = path.join(tempRoot, '.spec', 'workspaces', 'website', 'deliverables', 'writing', 'pages', 'project', 'manifest.yaml');
+    fs.mkdirSync(path.dirname(manifestPath), { recursive: true });
+    fs.writeFileSync(manifestPath, `units:
+  - unit_id: home
+    status: pending
+`, 'utf8');
+    invalidateCaches();
+
+    const result = manifestRule.run({
+      tool: 'Skill',
+      skillName: 'write-content',
+      handoff: {
+        inputs: {
+          manifest_path: '.spec/workspaces/website/deliverables/writing/pages/project/manifest.yaml',
+          unit_id: 'home'
+        }
+      }
+    }, {});
+
+    assertEqual(result.blocks.length, 0, `manifest enforcement should allow workspace manifest, got: ${JSON.stringify(result.blocks)}`);
+  });
+
+  test('workspace runtime paths pass spec-path validation and browser automation paths are task-owned', () => {
+    ensureSpecExists();
+    writeRootState(`mode: blueprint
+blueprint: mini-workspace
+phase: approval
+current_phase_index: 1
+workspace: website
+blocked: false
+last_updated: null`);
+    writeWorkspaceState(`mode: blueprint
+blueprint: mini-workspace
+phase: approval
+current_phase_index: 1
+active_skill:
+blocked: false`);
+
+    const specResult = validateSpecPath('.spec/workspaces/website/logs/writing/write-content/2026-03-12-project.md');
+    assertTrue(specResult.allowed, `workspace log path should validate, got: ${specResult.message}`);
+
+    const recipeResult = validateSpecPath('.spec/workspaces/website/browser-automation/recipes/landing-audit/recipe.yaml');
+    assertTrue(recipeResult.allowed, `workspace recipe path should validate, got: ${recipeResult.message}`);
+
+    const overrideResult = validateSpecPath('.spec/workspaces/website/browser-automation/overrides/homepage-audit.yaml');
+    assertTrue(overrideResult.allowed, `workspace override path should validate, got: ${overrideResult.message}`);
+
+    const runResult = validateSpecPath('.spec/workspaces/website/browser-automation/runs/run-1/manifest.json');
+    assertTrue(runResult.allowed, `workspace run manifest path should validate, got: ${runResult.message}`);
+
+    const recipesGitkeepResult = validateSpecPath('.spec/workspaces/website/browser-automation/recipes/.gitkeep');
+    assertTrue(recipesGitkeepResult.allowed, `workspace recipes gitkeep should validate, got: ${recipesGitkeepResult.message}`);
+
+    const overridesGitkeepResult = validateSpecPath('.spec/workspaces/website/browser-automation/overrides/.gitkeep');
+    assertTrue(overridesGitkeepResult.allowed, `workspace overrides gitkeep should validate, got: ${overridesGitkeepResult.message}`);
+
+    const runsGitkeepResult = validateSpecPath('.spec/workspaces/website/browser-automation/runs/.gitkeep');
+    assertTrue(runsGitkeepResult.allowed, `workspace runs gitkeep should validate, got: ${runsGitkeepResult.message}`);
+
+    const artifactResult = validateOrchestratorWork('Write', {
+      file_path: '.spec/workspaces/website/deliverables/writing/pages/project/home-pages/index.md'
+    });
+    assertFalse(artifactResult.allowed, 'orchestrator should still be blocked from workspace deliverables');
+
+    const browserAutomationResult = validateOrchestratorWork('Write', {
+      file_path: '.spec/workspaces/website/browser-automation/runs/run-1/manifest.json'
+    });
+    assertFalse(browserAutomationResult.allowed, 'orchestrator should be blocked from workspace browser-automation outputs');
+
+    const userResult = validateOrchestratorWork('Write', {
+      file_path: '.spec/shared/business/business/info.md'
+    });
+    assertFalse(userResult.allowed, 'global business paths should still block during user phases');
+    assertEqual(userResult.type, 'user-phase-write', 'global business path should use user-phase block type');
+  });
+
+  test('spec-path validation blocks traversal-like segments in deliverable paths', () => {
+    ensureSpecExists();
+    writeRootState(`mode: direct
+last_updated: null
+workspace: website`);
+
+    const workspaceTraversal = validateSpecPath('.spec/workspaces/website/deliverables/writing/pages/project/../../orchestrator/state.md');
+    assertFalse(workspaceTraversal.allowed, 'workspace deliverable traversal-like path should be blocked');
+    assertContains(workspaceTraversal.message, 'Path traversal segment', 'workspace traversal block reason should be explicit');
+
+    const rootTraversal = validateSpecPath('.spec/writing/deliverables/pages/project/../../orchestrator/state.md');
+    assertFalse(rootTraversal.allowed, 'root deliverable traversal-like path should be blocked');
+    assertContains(rootTraversal.message, 'Path traversal segment', 'root traversal block reason should be explicit');
+
+    const browserAutomationTraversal = validateSpecPath('.spec/workspaces/website/browser-automation/runs/run-1/../../orchestrator/state.md');
+    assertFalse(browserAutomationTraversal.allowed, 'browser automation traversal-like path should be blocked');
+    assertContains(browserAutomationTraversal.message, 'Path traversal segment', 'browser automation traversal block reason should be explicit');
+  });
+
+  test('posttool-task writes pending log state and phase advancement under workspace scope', () => {
+    ensureSpecExists();
+    writeRootState(`mode: direct
+last_updated: null
+workspace: website`);
+    writeWorkspaceState(`mode: blueprint
+blueprint: mini-workspace
+phase: content-writing-prep
+current_phase_index: 0
+active_skill: write-content
+blocked: false`);
+    const logPath = path.join(tempRoot, '.spec', 'workspaces', 'website', 'logs', 'writing', 'write-content', '2026-03-12-project.md');
+    fs.mkdirSync(path.dirname(logPath), { recursive: true });
+    fs.writeFileSync(logPath, '# Execution Log\n', 'utf8');
+
+    const beforeRoot = readFile(rootStatePath());
+    const result = runPosttoolTask({
+      tool_name: 'Task',
+      tool_input: {},
+      tool_output: `skill: write-content
+status: success
+Log: .spec/workspaces/website/logs/writing/write-content/2026-03-12-project.md`
+    });
+
+    assertEqual(result.status, 0, `posttool-task should succeed: ${result.stderr || result.stdout}`);
+    assertTrue(fs.existsSync(workspaceHookStatePath()), 'workspace hook-state should be created by posttool');
+    assertContains(readFile(workspaceStatePath()), 'phase: approval', 'workspace state should auto-advance');
+    assertEqual(readFile(rootStatePath()), beforeRoot, 'root sentinel should stay untouched after posttool completion');
+  });
+} finally {
+  if (originalProjectDir === undefined) {
+    delete process.env.CLAUDE_PROJECT_DIR;
+  } else {
+    process.env.CLAUDE_PROJECT_DIR = originalProjectDir;
+  }
+
+  fs.rmSync(tempRoot, { recursive: true, force: true });
+}
+
+console.log('\n' + '='.repeat(50));
+console.log(`Workspace State Scoping Tests: ${passed} passed, ${failed} failed`);
+
+if (failed > 0) {
+  process.exit(1);
+}

@@ -1,0 +1,98 @@
+/**
+ * HANDOFF SCHEMA RULE
+ * Priority: 20 (Schema/contract)
+ *
+ * Validates handoff JSON structure for Task/Skill invocations.
+ * For Skill tool: handoff is required
+ * For Task tool: handoff required for framework skills, optional for utility tasks; validated if present
+ */
+
+import { makeRuleResult, pushBlock, pushWarn } from '../../hook-logger';
+import { isTamdomaSkill } from '../normalize';
+import type { NormalizedInvocation, EnforcementContext, RuleResult } from '../../../types';
+
+// validation/ not yet converted to TS
+const { validateHandoffSchema } = require('../../../validation/validate-handoff-schema');
+
+const rule = {
+  id: 'handoff-schema',
+  appliesTo: {
+    tools: ['Task', 'Skill'],
+    phase: 'pre' as const
+  },
+
+  run(invocation: NormalizedInvocation, ctx: EnforcementContext): RuleResult {
+    const result = makeRuleResult();
+
+    if (invocation.tool === 'Task' && invocation.handoffPath && !invocation.handoff) {
+      pushBlock(result, 'handoff-missing',
+        `Could not read handoff JSON at ${invocation.handoffPath}`,
+        { skill: invocation.skillName || '', path: invocation.handoffPath });
+      return result;
+    }
+
+    // Only validate tamdoma skills
+    if (!isTamdomaSkill(invocation)) {
+      return result;
+    }
+
+    // Task tool: require handoff for detected framework skills
+    if (invocation.tool === 'Task' && !invocation.handoffPath) {
+      pushBlock(result, 'handoff-required',
+        'Framework skill execution requires a handoff JSON. See invoke-contract.md Steps 1-5.',
+        { skill: invocation.skillNameFromText || invocation.skillName || '', source: 'text-detection' });
+      return result;
+    }
+
+    if (invocation.tool === 'Skill') {
+      // Skill tool REQUIRES handoff path
+      if (!invocation.handoffPath) {
+        pushBlock(result, 'handoff-missing',
+          `Skill ${invocation.skillName} requires handoff JSON path as argument.`,
+          { skill: invocation.skillName || '' });
+        return result;
+      }
+
+      // Handoff file doesn't exist or invalid
+      if (!invocation.handoff) {
+        pushBlock(result, 'handoff-invalid',
+          `Handoff at ${invocation.handoffPath} not found or invalid JSON.`,
+          { skill: invocation.skillName || '', path: invocation.handoffPath });
+        return result;
+      }
+
+      // Validate schema
+      const schemaResult = validateHandoffSchema(invocation.handoff, invocation.skillName);
+      if (!schemaResult.valid) {
+        pushBlock(result, 'handoff-schema-invalid',
+          `Handoff validation failed:\n${schemaResult.errors.map((e: string) => `  - ${e}`).join('\n')}`,
+          { skill: invocation.skillName || '', errors: schemaResult.errors });
+      }
+      if (schemaResult.warnings?.length) {
+        for (const w of schemaResult.warnings) {
+          pushWarn(result, 'handoff-warning', w, { skill: invocation.skillName || '' });
+        }
+      }
+
+    } else if (invocation.tool === 'Task') {
+      // Validate if handoff is present
+      if (invocation.handoff) {
+        const schemaResult = validateHandoffSchema(invocation.handoff, invocation.skillName);
+        if (!schemaResult.valid) {
+          pushBlock(result, 'handoff-invalid',
+            `Invalid handoff JSON:\n- ${schemaResult.errors.join('\n- ')}`,
+            { skill: invocation.skillName || '', errors: schemaResult.errors });
+        }
+        if (schemaResult.warnings?.length) {
+          for (const w of schemaResult.warnings) {
+            pushWarn(result, 'handoff-warning', w, { skill: invocation.skillName || '' });
+          }
+        }
+      }
+    }
+
+    return result;
+  }
+};
+
+export default rule;

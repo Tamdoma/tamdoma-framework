@@ -1,0 +1,83 @@
+---
+name: logging/execution-log
+type: shared
+version: "1.0.0"
+description: |
+  Standard execution log generation used by all skills. Creates consistent
+  log format with frontmatter and required sections.
+---
+
+# Execution Log Generation
+
+## Purpose
+
+Creates a standardized execution log documenting skill execution.
+All skills produce execution logs for traceability and handoff.
+
+## Output Location
+
+`/.spec/[workspace]/logs/[skill-name]/[YYYY-MM-DD]-[task-name].md`
+
+Where:
+- `[workspace]` = category from skill frontmatter (architecture, development, etc.)
+- `[skill-name]` = skill name with [prefix]- prefix
+- `[task-name]` = descriptive name for this execution
+
+## Log Format
+
+```yaml
+---
+skill: [prefix]-[skill-name]
+phase: [blueprint phase name, if provided in spawn]
+scope: [scope discriminator, if provided for duplicate-skill phases]
+status: success | partial | failed
+started: [ISO8601 timestamp]
+completed: [ISO8601 timestamp]
+---
+```
+
+## Required Sections
+
+### Summary
+1-3 sentences describing what was accomplished.
+
+### Deliverables
+List of output file paths:
+- `/.spec/[workspace]/deliverables/[skill]/[file1].md`
+- `/.spec/[workspace]/deliverables/[skill]/[file2].md`
+
+### Decisions
+Key choices made during execution and rationale:
+- Decision 1: [what was decided] - [why]
+- Decision 2: [what was decided] - [why]
+
+### Handoff Notes
+What the next phase/skill needs to know:
+- Completed: [what was done]
+- Pending: [what remains]
+- Dependencies: [what this depends on]
+
+## Task Output
+
+MUST include in Task return message:
+```
+Log: /.spec/[workspace]/logs/[skill-name]/[date]-[task-name].md
+```
+
+## Usage from Skills
+
+Skills reference this subroutine via:
+```markdown
+### Final Step: Write Execution Log
+
+See: `/.claude/skills/_shared/common-boilerplate.md#log-requirements`
+
+Write to: `/.spec/[workspace]/logs/[skill-name]/[YYYY-MM-DD]-[task-name].md`
+Return: `Log: [path]` in Task output.
+```
+
+## Notes
+
+- Log is the LAST step of every skill execution
+- Phase and Scope fields enable checkpoint matching for parallel execution
+- Status should reflect actual outcome, not intended outcome

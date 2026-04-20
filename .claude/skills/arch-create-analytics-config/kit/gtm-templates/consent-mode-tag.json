@@ -1,0 +1,90 @@
+{
+  "$comment": "Consent Mode Default Settings Tag - sets initial consent state",
+  "name": "Consent Mode - Default Settings",
+  "type": "gcmDefaults",
+  "parameter": [
+    {
+      "type": "list",
+      "key": "consentSettings",
+      "list": [
+        {
+          "type": "map",
+          "map": [
+            {"type": "template", "key": "consentType", "value": "ad_storage"},
+            {"type": "template", "key": "consentStatus", "value": "{ad_storage_default}"}
+          ]
+        },
+        {
+          "type": "map",
+          "map": [
+            {"type": "template", "key": "consentType", "value": "analytics_storage"},
+            {"type": "template", "key": "consentStatus", "value": "{analytics_storage_default}"}
+          ]
+        },
+        {
+          "type": "map",
+          "map": [
+            {"type": "template", "key": "consentType", "value": "functionality_storage"},
+            {"type": "template", "key": "consentStatus", "value": "{functionality_storage_default}"}
+          ]
+        },
+        {
+          "type": "map",
+          "map": [
+            {"type": "template", "key": "consentType", "value": "personalization_storage"},
+            {"type": "template", "key": "consentStatus", "value": "{personalization_storage_default}"}
+          ]
+        },
+        {
+          "type": "map",
+          "map": [
+            {"type": "template", "key": "consentType", "value": "security_storage"},
+            {"type": "template", "key": "consentStatus", "value": "granted"}
+          ]
+        }
+      ]
+    },
+    {
+      "type": "template",
+      "key": "regions",
+      "value": "{regions}"
+    },
+    {
+      "type": "boolean",
+      "key": "waitForUpdate",
+      "value": "true"
+    },
+    {
+      "type": "template",
+      "key": "waitForUpdateTimeout",
+      "value": "500"
+    }
+  ],
+  "firingTriggerId": ["__TRIGGER_REF__consent_init__"],
+  "priority": 100,
+  "_notes": {
+    "purpose": "Sets Consent Mode defaults before any tags fire",
+    "priority": "High priority (100) ensures this fires first",
+    "wait_for_update": "Waits 500ms for CMP to update consent state",
+    "regions": "Can be set to specific regions (e.g., 'EU') or empty for global",
+    "gdpr_default": "For GDPR compliance, set all storage types to 'denied' by default"
+  },
+
+  "$gdpr_safe_defaults": {
+    "$comment": "GDPR-safe configuration - all denied by default",
+    "ad_storage_default": "denied",
+    "analytics_storage_default": "denied",
+    "functionality_storage_default": "denied",
+    "personalization_storage_default": "denied",
+    "regions": ""
+  },
+
+  "$us_defaults": {
+    "$comment": "US configuration - granted by default (no GDPR requirement)",
+    "ad_storage_default": "granted",
+    "analytics_storage_default": "granted",
+    "functionality_storage_default": "granted",
+    "personalization_storage_default": "granted",
+    "regions": ""
+  }
+}

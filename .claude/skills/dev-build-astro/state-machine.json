@@ -1,0 +1,91 @@
+{
+  "skill": "dev-build-astro",
+  "version": "3.0.0",
+  "description": "Phase transitions for Astro development workflow with composition-driven architecture and DAG sub-phases",
+  "states": {
+    "not_started": {
+      "description": "Initial state before work begins",
+      "can_transition_to": ["environment_check"]
+    },
+    "environment_check": {
+      "description": "Validate project state, determine starting phase",
+      "can_transition_to": ["config_foundation", "optimize"]
+    },
+    "config_foundation": {
+      "description": "5.0: Project setup, Tailwind config, static-first defaults",
+      "can_transition_to": ["schema_definition"]
+    },
+    "schema_definition": {
+      "description": "5.1a: Define Content Collection schemas for template types (CUSTOM pages use plain JSON)",
+      "can_transition_to": ["data_extraction", "component_build"]
+    },
+    "data_extraction": {
+      "description": "5.1b: Extract content to JSON data files, guided by composition maps (parallel with component_build)",
+      "can_transition_to": ["barrier"],
+      "parallel_with": ["component_build"]
+    },
+    "component_build": {
+      "description": "5.2: Build Astro components from component library (parallel with data_extraction)",
+      "can_transition_to": ["barrier"],
+      "required_inputs": ["component_library_path"],
+      "parallel_with": ["data_extraction"]
+    },
+    "barrier": {
+      "description": "Barrier: both data_extraction and component_build must complete before page_assembly",
+      "can_transition_to": ["page_assembly"],
+      "requires_all": ["data_extraction", "component_build"],
+      "on_fail": "Return to incomplete parallel phase"
+    },
+    "page_assembly": {
+      "description": "5.3: Assemble pages from composition maps — branches on pageType (CUSTOM, template, SECONDARY). Parallelizable up to 5.",
+      "can_transition_to": ["polish_verification"],
+      "required_inputs": ["composition_maps_path"]
+    },
+    "polish_verification": {
+      "description": "5.4: SEO, middleware, performance optimization, build, and post-execution verification",
+      "can_transition_to": ["seo"]
+    },
+    "seo": {
+      "description": "Meta tags, OpenGraph, JSON-LD structured data",
+      "can_transition_to": ["optimize"]
+    },
+    "optimize": {
+      "description": "Performance optimizations, View Transitions verified",
+      "can_transition_to": ["testing"]
+    },
+    "testing": {
+      "description": "Vitest + Playwright setup (optional phase)",
+      "can_transition_to": ["build"]
+    },
+    "build": {
+      "description": "Production build verified (0 errors, dist/ populated)",
+      "can_transition_to": ["verify_composition"]
+    },
+    "verify_composition": {
+      "description": "Verify composition parity — CUSTOM pages use specified components in specified order, template types match composition specs",
+      "can_transition_to": ["post_verification"]
+    },
+    "post_verification": {
+      "description": "Post-Execution Architecture Verification (BLOCKING) — architecture compliance, data granularity, content safety, content completeness checks",
+      "can_transition_to": ["document"],
+      "on_fail": "Return to appropriate phase to fix violations, then re-run build and verification"
+    },
+    "document": {
+      "description": "Execution log written with all sections",
+      "can_transition_to": ["complete"]
+    },
+    "complete": {
+      "description": "All phases finished, ready for handoff",
+      "can_transition_to": []
+    }
+  },
+  "critical_rules": {
+    "component_first": "component_build phase MUST complete before page_assembly phase",
+    "data_first": "data_extraction phase MUST complete before page_assembly phase",
+    "composition_authority": "CUSTOM pages MUST use components in the order specified by composition JSON",
+    "content_separation": "All content in JSON data files, never inline in components",
+    "svelte_only": "Islands use Svelte exclusively, no React/Vue",
+    "data_granularity": "Per-page content files only (no centralized multi-page bundles); use import.meta.glob loaders for dynamic routes",
+    "static_first": "Output static HTML by default; islands only where interactivity is required"
+  }
+}

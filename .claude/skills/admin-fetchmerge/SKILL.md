@@ -1,0 +1,40 @@
+---
+name: admin-fetchmerge
+description: Fetch and merge the latest tamdoma-framework updates, setting up remotes on first run
+disable-model-invocation: true
+user-invocable: true
+---
+
+# admin-fetchmerge
+
+Fetch and merge the latest tamdoma-framework updates. Sets up remotes on first run.
+
+## Steps
+
+### 1. Check/Setup Remotes
+
+Check if `tamdomasource` remote exists:
+- If missing: Add it with `git remote add tamdomasource https://github.com/Tamdoma/tamdoma-framework.git`
+
+Check if `origin` remote exists:
+- If missing: Ask user for their project repo URL, then `git remote add origin <user-provided-url>`
+
+### 2. Fetch and Merge
+
+1. Run `git fetch tamdomasource`
+2. Run `git merge tamdomasource/main --allow-unrelated-histories -X theirs`
+3. If the merge still reports conflicts (possible with `--allow-unrelated-histories`), resolve every conflict by accepting the `tamdomasource` version:
+   ```bash
+   git checkout --theirs -- <conflicted-file>
+   git add <conflicted-file>
+   ```
+   Repeat for each conflicted file, then `git commit --no-edit`.
+4. Report what files were updated
+
+**Why always accept upstream:** The `tamdomasource` remote is the canonical framework source. Project-specific customizations live outside framework files (in `.spec/`, `src/`, etc.), so framework files should always match upstream.
+
+### 3. Summary
+
+- Show current remotes
+- Show files changed in merge
+- Remind user to `git push origin main` when ready

@@ -1,0 +1,71 @@
+# Validation System
+
+The framework uses layered validation instead of one monolithic gate.
+
+## Main Layers
+
+1. Skill-level checklists
+2. YAML and frontmatter validation
+3. Handoff and input-manifest validation
+4. Placeholder detection
+5. State-machine and checkpoint enforcement
+6. Priority-based enforcement rules
+7. Gate management
+8. Checksums
+9. Deterministic deliverable verification
+10. Skill-specific verification-gate scripts
+
+## Handoff Validation
+
+Hooks validate handoffs against the live skill contract.
+
+Checks include:
+- required handoff fields
+- mode and phase shape
+- required inputs
+- path safety
+- `verified_inputs`
+- one-of and conditional requirements
+
+## Gate Types
+
+| Gate | Behavior | Purpose |
+|------|----------|---------|
+| `spawn_gate` | Consumed | Input validation hold |
+| `checkpoint_gate` | Manual | Post-phase user approval |
+| `pending_halt` | Manual | Missing input resolution |
+| `parallel_override` | Consumed | Sequential execution override |
+| `pending_log_read` | Consumed | Log consumption enforcement |
+
+## Post-Skill Verification
+
+After a skill completes, hooks still perform deterministic verification before progression:
+- execution log exists and is non-empty
+- declared outputs exist on disk
+- deliverables listed in the log resolve on disk
+- placeholder text is not present in canonical deliverables
+- shared outputs promote successfully before phase advancement
+
+Those checks are infrastructure, not a separate policy tier.
+
+## Explicit Verification Phases
+
+Blueprint authors now model deeper verification explicitly with `test-verify` phases.
+
+Use those phases after work that:
+- reshapes content into structured data
+- expands outlines into final copy
+- maps content into component references
+- renders HTML or another fidelity-sensitive build
+
+## Checkpoint Behavior
+
+Checkpoint gates are stored in `.hook-state.json` as `checkpoint_gate` entries. They enforce mandatory user approval at phase boundaries marked `checkpoint: true` in the blueprint.
+
+## Hook Areas
+
+Key hook surfaces:
+- `/.claude/hooks/pretool/`
+- `/.claude/hooks/posttool/`
+- `/.claude/hooks/validation/`
+- `/.claude/hooks/infrastructure/`

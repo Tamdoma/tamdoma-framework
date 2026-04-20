@@ -1,0 +1,140 @@
+---
+created: [YYYY-MM-DD]
+skill: design-create-design-system
+status: draft
+project: [project-name]
+theme-mode: [dark|light|both]
+---
+
+# Design System: "[CREATIVE_SYSTEM_NAME]"
+
+**Project:** [PROJECT_NAME]
+**Business Type:** [BUSINESS_TYPE]
+**Framework:** Tailwind CSS
+**Emotional Goal:** [EMOTIONAL_GOAL] (e.g., "Professional & Trustworthy", "Bold & Energetic")
+
+---
+
+## 1.0 Design Language
+
+### 1.1 Vision
+[One sentence describing the overarching purpose of this design system]
+
+### 1.2 Design Principles
+
+| # | Principle | Description |
+|---|-----------|-------------|
+| 1 | [PRINCIPLE_1] | [Brief explanation of what this means in practice] |
+| 2 | [PRINCIPLE_2] | [Brief explanation] |
+| 3 | [PRINCIPLE_3] | [Brief explanation] |
+| 4 | [PRINCIPLE_4] | [Brief explanation] |
+| 5 | [PRINCIPLE_5] | [Brief explanation] |
+
+---
+
+## 2.0 Color System
+
+### 2.1 Tailwind Neutral Scale
+**Selected Scale:** [TAILWIND_NEUTRAL] (Slate | Zinc | Stone | Gray | Neutral)
+**Rationale:** [WHY_THIS_SCALE]
+
+### 2.2 Brand Colors
+
+| Token | 50 | 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900 | 950 |
+|-------|----|----|-----|-----|-----|-----|-----|-----|-----|-----|-----|
+| Primary | [HEX] | ... | ... | ... | ... | [MAIN] | ... | ... | ... | ... | [HEX] |
+| Secondary | [HEX] | ... | ... | ... | ... | [MAIN] | ... | ... | ... | ... | [HEX] |
+| Accent | [HEX] | ... | ... | ... | ... | [MAIN] | ... | ... | ... | ... | [HEX] |
+
+### 2.3 Surface Colors
+
+| Token | Light Mode | Dark Mode | Usage |
+|-------|------------|-----------|-------|
+| `surface-base` | [HEX] | [HEX] | Page backgrounds |
+| `surface-card` | [HEX] | [HEX] | Card backgrounds |
+| `surface-elevated` | [HEX] | [HEX] | Modals, dropdowns |
+
+### 2.4 Typography Colors
+
+| Token | Light Mode | Dark Mode | Contrast | Usage |
+|-------|------------|-----------|----------|-------|
+| `text-primary` | [HEX] | [HEX] | [RATIO]:1 | Headings, body |
+| `text-secondary` | [HEX] | [HEX] | [RATIO]:1 | Descriptions |
+| `text-muted` | [HEX] | [HEX] | [RATIO]:1 | Placeholders, hints |
+| `text-inverse` | [HEX] | [HEX] | [RATIO]:1 | Text on brand colors |
+
+### 2.5 Semantic Colors
+
+| Token | Light | Dark | Usage |
+|-------|-------|------|-------|
+| `success` | [HEX] | [HEX] | Confirmations |
+| `warning` | [HEX] | [HEX] | Cautions |
+| `error` | [HEX] | [HEX] | Errors, destructive |
+| `info` | [HEX] | [HEX] | Informational |
+
+### 2.6 Border Colors
+
+| Token | Light Mode | Dark Mode | Usage |
+|-------|------------|-----------|-------|
+| `border-default` | [HEX] | [HEX] | Standard borders |
+| `border-subtle` | [HEX] | [HEX] | Dividers, separators |
+
+---
+
+## 3.0 Typography System
+
+### 3.1 Font Stack
+
+| Role | Family | Source | Weights |
+|------|--------|--------|---------|
+| Headings | [FONT_HEADING] | Google Fonts | [WEIGHTS] |
+| Body | [FONT_BODY] | Google Fonts | [WEIGHTS] |
+| Mono | [FONT_MONO] | Google Fonts | [WEIGHTS] |
+
+### 3.2 Google Fonts Import
+
+```css
+@import url('[GOOGLE_FONTS_URL]');
+```
+
+---
+
+## 4.0 Accessibility Requirements
+
+### 4.1 Color Contrast Matrix
+
+| Combination | Ratio | WCAG Level |
+|-------------|-------|------------|
+| `text-primary` on `surface-base` | [RATIO]:1 | [AA/AAA] |
+| `text-secondary` on `surface-base` | [RATIO]:1 | [AA/AAA] |
+| `text-inverse` on `brand-primary` | [RATIO]:1 | [AA/AAA] |
+| `brand-accent` on `surface-base` | [RATIO]:1 | [AA/AAA] |
+
+### 4.2 Focus Indicators
+- All interactive elements MUST have visible focus
+- Focus ring: `2px` width minimum
+- Focus offset: `2px` minimum
+- Focus color: High contrast against background
+
+### 4.3 Touch Targets
+- Minimum size: `44px × 44px`
+- Spacing between targets: `8px` minimum
+
+### 4.4 Reduced Motion
+```css
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+```
+
+---
+
+## Handoff Notes
+
+- **Completed:** [What was done in this design system]
+- **Decisions:** [Key choices made and rationale]
+- **For Mockup Skill:** Business type is `[BUSINESS_TYPE]` — use Design DNA industry fit guide for variant generation. All creative decisions (spacing, shadows, border radius, animations, layout) are made per-variant.
+- **Open:** [Questions or items needing client input]

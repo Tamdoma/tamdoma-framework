@@ -1,0 +1,931 @@
+#!/usr/bin/env node
+/**
+ * browser-core: internal CDP render path.
+ *
+ * Synthetic HTML/CSS rendering at exact viewport dimensions, plus creative/
+ * asset capture. Kept internal to browser-core: the framework sees one
+ * capability with operations like `render_html` and `capture_creative`, not
+ * a second browser product.
+ */
+
+import {
+  watch,
+  writeFileSync,
+  readFileSync,
+  existsSync,
+  mkdtempSync,
+  rmSync,
+} from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { resolve, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+import {
+  BROWSER_CORE_VERSION,
+  RenderFailedError,
+  BrowserCoreError,
+  CDP,
+  RUNTIME_DIR,
+  logObservable,
+} from './cdp-core.mjs';
+
+/** @type {'A' | 'B' | 'C' | 'D' | 'E'} */
+export const PHASE = 'D';
+
+const DEFAULT_TIMEOUT = 30000;
+const DEFAULT_WIDTH = 1200;
+const DEFAULT_HEIGHT = 800;
+const DEFAULT_CHANNEL = 'chrome';
+const DEVTOOLS_PORT_TIMEOUT_MS = 5000;
+const NETWORK_IDLE_WINDOW_MS = 500;
+const WATCH_POLL_MS = 50;
+const PROCESS_EXIT_WAIT_MS = 1500;
+const TARGET_CLOSE_TIMEOUT_MS = 500;
+
+const WINDOWS_CHROME_CANDIDATES = (env) => [
+  env.ProgramFiles ? join(env.ProgramFiles, 'Google', 'Chrome', 'Application', 'chrome.exe') : '',
+  env['ProgramFiles(x86)'] ? join(env['ProgramFiles(x86)'], 'Google', 'Chrome', 'Application', 'chrome.exe') : '',
+  env.LOCALAPPDATA ? join(env.LOCALAPPDATA, 'Google', 'Chrome', 'Application', 'chrome.exe') : '',
+].filter(Boolean);
+
+const MACOS_CHROME_CANDIDATES = [
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/Applications/Google Chrome Canary.app/Contents/MacOS/Google Chrome Canary',
+  '/Applications/Chromium.app/Contents/MacOS/Chromium',
+];
+
+const LINUX_CHROME_NAMES = [
+  'google-chrome-stable',
+  'google-chrome',
+  'chromium-browser',
+  'chromium',
+];
+
+const sleep = (ms) => new Promise((resolvePromise) => setTimeout(resolvePromise, ms));
+
+/**
+ * @typedef {Object} RenderOptions
+ * @property {number} [width]
+ * @property {number} [height]
+ * @property {number} [deviceScaleFactor]
+ * @property {'png'|'jpeg'} [format]
+ * @property {number} [quality]
+ * @property {boolean} [waitForNetworkIdle]
+ * @property {boolean} [waitForFonts]
+ * @property {number} [timeout]
+ * @property {string} [channel]
+ * @property {boolean} [fullPage]
+ * @property {'html'|'url'} [sourceKind]
+ */
+
+/**
+ * Normalize + validate render options. Pure.
+ * @param {RenderOptions} [options]
+ * @returns {Required<Pick<RenderOptions,'width'|'height'|'deviceScaleFactor'|'format'|'waitForNetworkIdle'|'waitForFonts'|'timeout'|'channel'|'fullPage'>> & { quality: number | undefined }}
+ */
+export function normalizeRenderOptions(options = {}) {
+  const width = Number.isFinite(options.width) ? Math.round(/** @type {number} */ (options.width)) : DEFAULT_WIDTH;
+  const height = Number.isFinite(options.height) ? Math.round(/** @type {number} */ (options.height)) : DEFAULT_HEIGHT;
+  if (width <= 0 || height <= 0) {
+    throw new RenderFailedError(`Invalid viewport: width=${width} height=${height}`, {
+      code: 'invalid_options',
+      context: { width, height },
+    });
+  }
+  const deviceScaleFactor = Number.isFinite(options.deviceScaleFactor)
+    ? /** @type {number} */ (options.deviceScaleFactor)
+    : 1;
+  if (deviceScaleFactor <= 0) {
+    throw new RenderFailedError(`Invalid deviceScaleFactor: ${deviceScaleFactor}`, {
+      code: 'invalid_options',
+      context: { deviceScaleFactor },
+    });
+  }
+  const format = options.format === 'jpeg' ? 'jpeg' : 'png';
+  const quality = format === 'jpeg'
+    ? (Number.isFinite(options.quality) ? Math.min(100, Math.max(0, Math.round(/** @type {number} */ (options.quality)))) : 90)
+    : undefined;
+  return {
+    width,
+    height,
+    deviceScaleFactor,
+    format,
+    quality,
+    waitForNetworkIdle: options.waitForNetworkIdle !== false,
+    waitForFonts: options.waitForFonts !== false,
+    timeout: Number.isFinite(options.timeout) ? /** @type {number} */ (options.timeout) : DEFAULT_TIMEOUT,
+    channel: typeof options.channel === 'string' && options.channel ? options.channel : DEFAULT_CHANNEL,
+    fullPage: options.fullPage === true,
+  };
+}
+
+/**
+ * @param {string} s
+ * @returns {'html'|'url'}
+ */
+export function detectSourceKind(s) {
+  const trimmed = s.trimStart();
+  if (/^https?:\/\//i.test(trimmed)) return 'url';
+  if (/^file:\/\//i.test(trimmed)) return 'url';
+  if (/^data:/i.test(trimmed)) return 'url';
+  if (/^about:/i.test(trimmed)) return 'url';
+  return 'html';
+}
+
+/**
+ * @param {{
+ *   env?: NodeJS.ProcessEnv,
+ *   platform?: NodeJS.Platform,
+ *   fsExists?: (path: string) => boolean,
+ *   pathProbe?: (name: string) => string | undefined,
+ * }} [deps]
+ * @returns {string}
+ */
+export function resolveChromeBinary(deps = {}) {
+  const env = deps.env ?? process.env;
+  const platform = deps.platform ?? process.platform;
+  const fsExists = deps.fsExists ?? existsSync;
+  const pathProbe = deps.pathProbe ?? probeExecutableOnPath;
+
+  const chromeOverride = env.CHROME_PATH;
+  if (typeof chromeOverride === 'string' && chromeOverride.length > 0 && fsExists(chromeOverride)) {
+    return chromeOverride;
+  }
+
+  if (platform === 'darwin') {
+    for (const candidate of MACOS_CHROME_CANDIDATES) {
+      if (fsExists(candidate)) return candidate;
+    }
+  } else if (platform === 'win32') {
+    for (const candidate of WINDOWS_CHROME_CANDIDATES(env)) {
+      if (fsExists(candidate)) return candidate;
+    }
+  } else {
+    for (const name of LINUX_CHROME_NAMES) {
+      const discovered = pathProbe(name);
+      if (discovered) return discovered;
+    }
+  }
+
+  throw new RenderFailedError('Chrome binary not found for render path', {
+    code: 'chrome_binary_not_found',
+    retryable: false,
+    context: {
+      hint: 'set CHROME_PATH',
+      platform,
+      override: chromeOverride || undefined,
+    },
+  });
+}
+
+function probeExecutableOnPath(name) {
+  const result = spawnSync(process.platform === 'win32' ? 'where' : 'which', [name], {
+    encoding: 'utf8',
+  });
+  if (result.status !== 0) return undefined;
+  const first = result.stdout
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .find(Boolean);
+  return first || undefined;
+}
+
+function serializeUnderlying(err) {
+  if (!err) return undefined;
+  if (err instanceof BrowserCoreError || err instanceof Error) {
+    return {
+      class: err.constructor.name,
+      message: err.message,
+      code: /** @type {BrowserCoreError & { code?: string }} */ (err).code,
+    };
+  }
+  return {
+    class: typeof err,
+    message: String(err),
+  };
+}
+
+function wrapRenderFailure(message, { code, retryable, context = {}, err }) {
+  return new RenderFailedError(message, {
+    code,
+    retryable,
+    context: {
+      ...context,
+      underlying: serializeUnderlying(err),
+    },
+  });
+}
+
+function createRenderUserDataDir() {
+  return mkdtempSync(resolve(RUNTIME_DIR, `render-${process.pid}-${Date.now()}-`));
+}
+
+function buildChromeLaunchArgs(userDataDir) {
+  return [
+    '--headless=new',
+    '--remote-debugging-port=0',
+    '--remote-debugging-address=127.0.0.1',
+    `--user-data-dir=${userDataDir}`,
+    '--hide-scrollbars',
+    '--no-first-run',
+    '--no-default-browser-check',
+    '--disable-gpu',
+  ];
+}
+
+async function waitForDevToolsActivePort(userDataDir, timeoutMs = DEVTOOLS_PORT_TIMEOUT_MS) {
+  const portFile = resolve(userDataDir, 'DevToolsActivePort');
+  const deadline = Date.now() + timeoutMs;
+
+  return new Promise((resolvePromise, rejectPromise) => {
+    let settled = false;
+    const watcher = watch(userDataDir, { persistent: false }, tryResolve);
+    const poller = setInterval(tryResolve, WATCH_POLL_MS);
+    const timer = setTimeout(() => {
+      finish(() => rejectPromise(new Error(`Timed out waiting for ${portFile}`)));
+    }, timeoutMs);
+
+    function finish(callback) {
+      if (settled) return;
+      settled = true;
+      watcher.close();
+      clearInterval(poller);
+      clearTimeout(timer);
+      callback();
+    }
+
+    function tryResolve() {
+      if (!existsSync(portFile)) {
+        if (Date.now() >= deadline) {
+          finish(() => rejectPromise(new Error(`Timed out waiting for ${portFile}`)));
+        }
+        return;
+      }
+      try {
+        const lines = readFileSync(portFile, 'utf8').trim().split(/\r?\n/);
+        if (!lines[0] || !lines[1]) return;
+        const port = Number(lines[0]);
+        if (!Number.isFinite(port) || port <= 0) {
+          throw new Error(`Invalid port in ${portFile}: ${lines[0]}`);
+        }
+        const wsUrl = `ws://127.0.0.1:${port}${lines[1]}`;
+        finish(() => resolvePromise({ port, wsUrl }));
+      } catch (error) {
+        if (Date.now() >= deadline) {
+          finish(() => rejectPromise(/** @type {Error} */ (error)));
+        }
+      }
+    }
+
+    tryResolve();
+  });
+}
+
+async function waitForProcessExit(child, timeoutMs) {
+  if (child.exitCode !== null) return true;
+  return new Promise((resolvePromise) => {
+    const timer = setTimeout(() => {
+      cleanup();
+      resolvePromise(false);
+    }, timeoutMs);
+    const onExit = () => {
+      cleanup();
+      resolvePromise(true);
+    };
+    const cleanup = () => {
+      clearTimeout(timer);
+      child.off('exit', onExit);
+      child.off('error', onExit);
+    };
+    child.once('exit', onExit);
+    child.once('error', onExit);
+  });
+}
+
+async function closeTargetBestEffort(cdp, targetId) {
+  if (!cdp || !targetId) return;
+  await Promise.race([
+    cdp.send('Target.closeTarget', { targetId }).catch(() => undefined),
+    sleep(TARGET_CLOSE_TIMEOUT_MS),
+  ]);
+}
+
+async function teardownRenderSession({ cdp, targetId, child, userDataDir }) {
+  try {
+    await closeTargetBestEffort(cdp, targetId);
+  } finally {
+    try {
+      cdp?.close();
+    } catch {}
+    try {
+      if (child?.exitCode === null) {
+        child.kill('SIGTERM');
+        const exited = await waitForProcessExit(child, PROCESS_EXIT_WAIT_MS);
+        if (!exited && child.exitCode === null) {
+          child.kill('SIGKILL');
+          await waitForProcessExit(child, PROCESS_EXIT_WAIT_MS);
+        }
+      }
+    } catch {}
+    if (userDataDir) {
+      try {
+        rmSync(userDataDir, { recursive: true, force: true });
+      } catch {}
+    }
+  }
+}
+
+async function launchChromeSession(binary) {
+  const userDataDir = createRenderUserDataDir();
+  const child = spawn(binary, buildChromeLaunchArgs(userDataDir), {
+    stdio: ['ignore', 'ignore', 'pipe'],
+  });
+
+  let stderr = '';
+  child.stderr?.setEncoding('utf8');
+  child.stderr?.on('data', (chunk) => {
+    stderr += chunk;
+  });
+
+  try {
+    const { wsUrl } = await waitForDevToolsActivePort(userDataDir);
+    return { child, userDataDir, wsUrl, stderr };
+  } catch (err) {
+    throw wrapRenderFailure('Failed to launch Chrome for rendering', {
+      code: 'chrome_launch_failed',
+      retryable: true,
+      context: {
+        chromePath: binary,
+        stderr: stderr.trim() || undefined,
+      },
+      err,
+    });
+  }
+}
+
+function waitForSessionEvent(cdp, sessionId, method, timeoutMs) {
+  let settled = false;
+  let timer;
+  let off = () => {};
+  const promise = new Promise((resolvePromise, rejectPromise) => {
+    off = cdp.onEvent(method, (params, msg) => {
+      if (settled || msg.sessionId !== sessionId) return;
+      settled = true;
+      clearTimeout(timer);
+      off();
+      resolvePromise(params);
+    });
+    timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      off();
+      rejectPromise(new Error(`Timed out waiting for ${method}`));
+    }, timeoutMs);
+  });
+  return {
+    promise,
+    cancel() {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      off();
+    },
+  };
+}
+
+function createNetworkIdleTracker(cdp, sessionId) {
+  const pending = new Set();
+  let lastActivityAt = Date.now();
+
+  const onRequest = cdp.onEvent('Network.requestWillBeSent', (params, msg) => {
+    if (msg.sessionId !== sessionId || !params.requestId) return;
+    pending.add(params.requestId);
+    lastActivityAt = Date.now();
+  });
+  const onFinish = cdp.onEvent('Network.loadingFinished', (params, msg) => {
+    if (msg.sessionId !== sessionId || !params.requestId) return;
+    pending.delete(params.requestId);
+    lastActivityAt = Date.now();
+  });
+  const onFail = cdp.onEvent('Network.loadingFailed', (params, msg) => {
+    if (msg.sessionId !== sessionId || !params.requestId) return;
+    pending.delete(params.requestId);
+    lastActivityAt = Date.now();
+  });
+
+  return {
+    async waitForIdle(timeoutMs, idleMs = NETWORK_IDLE_WINDOW_MS) {
+      const deadline = Date.now() + timeoutMs;
+      while (Date.now() < deadline) {
+        if (pending.size === 0 && Date.now() - lastActivityAt >= idleMs) {
+          return;
+        }
+        await sleep(WATCH_POLL_MS);
+      }
+      throw new Error(`Timed out waiting for network idle with ${pending.size} pending requests`);
+    },
+    close() {
+      onRequest();
+      onFinish();
+      onFail();
+    },
+  };
+}
+
+async function evaluateValue(cdp, sessionId, expression, { awaitPromise = true, returnByValue = true } = {}) {
+  const result = await cdp.send('Runtime.evaluate', {
+    expression,
+    awaitPromise,
+    returnByValue,
+  }, sessionId);
+  if (result.exceptionDetails) {
+    throw new Error(result.exceptionDetails.text || result.exceptionDetails.exception?.description || 'Runtime.evaluate failed');
+  }
+  return result.result?.value;
+}
+
+async function waitForDocumentReady(cdp, sessionId, timeoutMs) {
+  const deadline = Date.now() + timeoutMs;
+  let lastState = '';
+  /** @type {Error | undefined} */
+  let lastError;
+  while (Date.now() < deadline) {
+    try {
+      const readyState = await evaluateValue(cdp, sessionId, 'document.readyState');
+      lastState = String(readyState || '');
+      if (lastState === 'complete') return;
+    } catch (err) {
+      lastError = /** @type {Error} */ (err);
+    }
+    await sleep(50);
+  }
+  throw new Error(
+    lastState
+      ? `Timed out waiting for document.readyState=complete (last state: ${lastState})`
+      : (lastError?.message || 'Timed out waiting for document.readyState=complete')
+  );
+}
+
+function createLoadWaiters(cdp, sessionId, timeoutMs) {
+  return {
+    loadEvent: waitForSessionEvent(cdp, sessionId, 'Page.loadEventFired', timeoutMs),
+    stoppedLoading: waitForSessionEvent(cdp, sessionId, 'Page.frameStoppedLoading', timeoutMs),
+  };
+}
+
+async function waitForLoadComplete(cdp, sessionId, waiters, timeoutMs) {
+  try {
+    await Promise.race([
+      waiters.loadEvent.promise,
+      waiters.stoppedLoading.promise,
+    ]);
+  } finally {
+    waiters.loadEvent.cancel();
+    waiters.stoppedLoading.cancel();
+  }
+  await waitForDocumentReady(cdp, sessionId, timeoutMs);
+}
+
+async function waitForFontsReady(cdp, sessionId) {
+  await evaluateValue(
+    cdp,
+    sessionId,
+    'document.fonts ? document.fonts.ready.then(() => true) : Promise.resolve(true)'
+  );
+}
+
+async function computeCaptureClip(cdp, sessionId, viewportWidth, viewportHeight, fullPage) {
+  if (!fullPage) {
+    return {
+      x: 0,
+      y: 0,
+      width: viewportWidth,
+      height: viewportHeight,
+      scale: 1,
+    };
+  }
+  const contentSize = await evaluateValue(
+    cdp,
+    sessionId,
+    `(() => ({
+      width: Math.max(
+        document.documentElement ? document.documentElement.scrollWidth : 0,
+        document.body ? document.body.scrollWidth : 0,
+        window.innerWidth
+      ),
+      height: Math.max(
+        document.documentElement ? document.documentElement.scrollHeight : 0,
+        document.body ? document.body.scrollHeight : 0,
+        window.innerHeight
+      )
+    }))()`
+  );
+  return {
+    x: 0,
+    y: 0,
+    width: Math.max(viewportWidth, Math.ceil(Number(contentSize.width) || viewportWidth)),
+    height: Math.max(viewportHeight, Math.ceil(Number(contentSize.height) || viewportHeight)),
+    scale: 1,
+  };
+}
+
+async function navigateRenderSource(cdp, sessionId, source, sourceKind, timeoutMs) {
+  if (sourceKind === 'url') {
+    const result = await cdp.send('Page.navigate', { url: source }, sessionId);
+    if (result.errorText) {
+      throw new Error(result.errorText);
+    }
+    return;
+  }
+  const { frameTree } = await cdp.send('Page.getFrameTree', {}, sessionId);
+  const frameId = frameTree?.frame?.id;
+  if (!frameId) {
+    throw new Error('Missing root frameId for Page.setDocumentContent');
+  }
+  await cdp.send('Page.setDocumentContent', { frameId, html: source }, sessionId);
+}
+
+/**
+ * Render HTML or a URL at an exact viewport and return a screenshot buffer.
+ *
+ * @param {string} source
+ * @param {RenderOptions} [options]
+ * @returns {Promise<{ buffer: Buffer, width: number, height: number, deviceScaleFactor: number, format: 'png'|'jpeg', durationMs: number }>}
+ */
+export async function renderHtml(source, options = {}) {
+  if (typeof source !== 'string' || source.length === 0) {
+    throw new RenderFailedError('render source must be a non-empty string (raw HTML or URL)', {
+      code: 'invalid_options',
+    });
+  }
+
+  const opts = normalizeRenderOptions(options);
+  const sourceKind = options.sourceKind ?? detectSourceKind(source);
+  const started = Date.now();
+
+  let chromePath;
+  let child;
+  let userDataDir;
+  /** @type {CDP | undefined} */
+  let cdp;
+  /** @type {string | undefined} */
+  let targetId;
+
+  try {
+    chromePath = resolveChromeBinary();
+    const launch = await launchChromeSession(chromePath);
+    child = launch.child;
+    userDataDir = launch.userDataDir;
+
+    cdp = new CDP();
+    try {
+      let sessionId;
+      try {
+        await cdp.connect(launch.wsUrl);
+        ({ targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' }));
+        const attach = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
+        sessionId = attach.sessionId;
+
+        await cdp.send('Page.enable', {}, sessionId);
+        await cdp.send('Runtime.enable', {}, sessionId);
+        await cdp.send('Network.enable', {}, sessionId);
+      } catch (err) {
+        throw wrapRenderFailure('Failed to attach to launched Chrome for rendering', {
+          code: 'chrome_launch_failed',
+          retryable: true,
+          context: {
+            chromePath,
+          },
+          err,
+        });
+      }
+
+      logObservable('render.start', {
+        sourceKind,
+        width: opts.width,
+        height: opts.height,
+        deviceScaleFactor: opts.deviceScaleFactor,
+        format: opts.format,
+        channel: opts.channel,
+      });
+
+      await cdp.send('Emulation.setDeviceMetricsOverride', {
+        width: opts.width,
+        height: opts.height,
+        deviceScaleFactor: opts.deviceScaleFactor,
+        mobile: false,
+      }, sessionId);
+
+      const networkTracker = createNetworkIdleTracker(cdp, sessionId);
+      try {
+        try {
+          const loadWaiters = createLoadWaiters(cdp, sessionId, opts.timeout);
+          await navigateRenderSource(cdp, sessionId, source, sourceKind, opts.timeout);
+          await waitForLoadComplete(cdp, sessionId, loadWaiters, opts.timeout);
+          if (opts.waitForNetworkIdle) {
+            await networkTracker.waitForIdle(opts.timeout);
+          }
+          if (opts.waitForFonts) {
+            await waitForFontsReady(cdp, sessionId);
+          }
+        } catch (err) {
+          throw wrapRenderFailure('Render navigation failed', {
+            code: 'navigation_failed',
+            retryable: false,
+            context: {
+              sourceKind,
+              chromePath,
+              timeout: opts.timeout,
+            },
+            err,
+          });
+        }
+
+        try {
+          const clip = await computeCaptureClip(cdp, sessionId, opts.width, opts.height, opts.fullPage);
+          const { data } = await cdp.send('Page.captureScreenshot', {
+            format: opts.format,
+            quality: opts.format === 'jpeg' ? opts.quality : undefined,
+            clip,
+            captureBeyondViewport: opts.fullPage,
+            fromSurface: true,
+          }, sessionId);
+          const buffer = Buffer.from(data, 'base64');
+          const durationMs = Date.now() - started;
+          logObservable('render.ok', {
+            durationMs,
+            bytes: buffer.length,
+            width: opts.width,
+            height: opts.height,
+          });
+          return {
+            buffer,
+            width: opts.width,
+            height: opts.height,
+            deviceScaleFactor: opts.deviceScaleFactor,
+            format: opts.format,
+            durationMs,
+          };
+        } catch (err) {
+          throw wrapRenderFailure('Screenshot capture failed', {
+            code: 'screenshot_failed',
+            retryable: false,
+            context: {
+              sourceKind,
+              chromePath,
+              fullPage: opts.fullPage,
+              format: opts.format,
+            },
+            err,
+          });
+        }
+      } finally {
+        networkTracker.close();
+      }
+    } catch (err) {
+      if (err instanceof RenderFailedError) throw err;
+      throw wrapRenderFailure('Render pipeline failed', {
+        code: 'render_failed',
+        retryable: false,
+        context: {
+          sourceKind,
+          chromePath,
+        },
+        err,
+      });
+    }
+  } finally {
+    await teardownRenderSession({ cdp, targetId, child, userDataDir });
+  }
+}
+
+/**
+ * @param {{ html?: string, url?: string, output?: string } & RenderOptions} options
+ * @returns {Promise<{ output?: string, width: number, height: number, deviceScaleFactor: number, format: 'png'|'jpeg', bytes: number, durationMs: number }>}
+ */
+export async function captureCreative(options) {
+  if (!options || typeof options !== 'object') {
+    throw new RenderFailedError('captureCreative requires an options object', { code: 'invalid_options' });
+  }
+  const hasHtml = typeof options.html === 'string' && options.html.length > 0;
+  const hasUrl = typeof options.url === 'string' && options.url.length > 0;
+  if (hasHtml === hasUrl) {
+    throw new RenderFailedError('captureCreative requires exactly one of { html, url }', {
+      code: 'invalid_options',
+      context: { hasHtml, hasUrl },
+    });
+  }
+
+  const source = hasHtml ? /** @type {string} */ (options.html) : /** @type {string} */ (options.url);
+  const sourceKind = hasHtml ? 'html' : 'url';
+  const result = await renderHtml(source, { ...options, sourceKind });
+  const output = {
+    width: result.width,
+    height: result.height,
+    deviceScaleFactor: result.deviceScaleFactor,
+    format: result.format,
+    bytes: result.buffer.length,
+    durationMs: result.durationMs,
+  };
+  if (!options.output) return output;
+
+  try {
+    const abs = resolve(options.output);
+    writeFileSync(abs, result.buffer);
+    return { ...output, output: abs };
+  } catch (err) {
+    throw wrapRenderFailure('Failed to write creative output', {
+      code: 'render_failed',
+      retryable: false,
+      context: {
+        output: options.output,
+      },
+      err,
+    });
+  }
+}
+
+const USAGE = `browser-core/render.mjs v${BROWSER_CORE_VERSION}
+
+Usage:
+  render.mjs --self-check
+  render.mjs render_html  <html-file|url|-> --output <path> [--width N] [--height N] [--dpr N] [--format png|jpeg] [--quality N] [--full-page] [--channel chrome]
+  render.mjs capture_creative <html-file|url|-> --output <path> --width N --height N [--dpr N] [--format png|jpeg] [--quality N] [--channel chrome]
+
+Input forms for the source argument:
+  path/to/file.html        - read file, treat contents as raw HTML
+  https://example.com      - navigate Chrome to the URL
+  -                        - read raw HTML from stdin
+
+Environment:
+  BROWSER_CORE_QUIET=1     suppress observable NDJSON render.start/render.ok log lines on stderr
+  CHROME_PATH=<path>       override Chrome binary discovery for the render path
+
+Notes:
+  --channel is deprecated under CDP. It is accepted for backward compatibility and has no effect.
+`;
+
+/** @param {string[]} argv */
+function parseFlags(argv) {
+  /** @type {Record<string, string|boolean>} */
+  const flags = {};
+  /** @type {string[]} */
+  const positional = [];
+  for (let i = 0; i < argv.length; i++) {
+    const tok = argv[i];
+    if (!tok.startsWith('--')) {
+      positional.push(tok);
+      continue;
+    }
+    const key = tok.slice(2);
+    const next = argv[i + 1];
+    if (next === undefined || next.startsWith('--')) {
+      flags[key] = true;
+    } else {
+      flags[key] = next;
+      i++;
+    }
+  }
+  return { flags, positional };
+}
+
+/**
+ * @param {string} arg
+ * @returns {Promise<{ source: string, kind: 'html'|'url' }>}
+ */
+async function resolveSource(arg) {
+  if (arg === '-') {
+    /** @type {Buffer[]} */
+    const chunks = [];
+    for await (const chunk of process.stdin) chunks.push(/** @type {Buffer} */ (chunk));
+    return { source: Buffer.concat(chunks).toString('utf8'), kind: 'html' };
+  }
+  if (detectSourceKind(arg) === 'url') {
+    return { source: arg, kind: 'url' };
+  }
+  if (existsSync(arg)) {
+    return { source: readFileSync(arg, 'utf8'), kind: 'html' };
+  }
+  return { source: arg, kind: 'html' };
+}
+
+/** @param {Record<string, string|boolean>} flags */
+function flagsToOptions(flags) {
+  /** @type {RenderOptions & { output?: string }} */
+  const out = {};
+  if (typeof flags.width === 'string') out.width = Number(flags.width);
+  if (typeof flags.height === 'string') out.height = Number(flags.height);
+  if (typeof flags.dpr === 'string') out.deviceScaleFactor = Number(flags.dpr);
+  if (flags.format === 'png' || flags.format === 'jpeg') out.format = flags.format;
+  if (typeof flags.quality === 'string') out.quality = Number(flags.quality);
+  if (flags['full-page'] === true) out.fullPage = true;
+  if (typeof flags.channel === 'string') out.channel = flags.channel;
+  if (typeof flags.output === 'string') /** @type {any} */ (out).output = flags.output;
+  return out;
+}
+
+function buildSelfCheckPayload() {
+  try {
+    const chromePath = resolveChromeBinary();
+    return {
+      ok: true,
+      module: 'render',
+      version: BROWSER_CORE_VERSION,
+      phase: PHASE,
+      chrome: 'found',
+      chromePath,
+    };
+  } catch (err) {
+    if (err instanceof RenderFailedError && err.code === 'chrome_binary_not_found') {
+      return {
+        ok: true,
+        module: 'render',
+        version: BROWSER_CORE_VERSION,
+        phase: PHASE,
+        chrome: 'not_found',
+        chromePath: null,
+      };
+    }
+    throw err;
+  }
+}
+
+async function main() {
+  const argv = process.argv.slice(2);
+  const cmd = argv[0];
+
+  if (!cmd || cmd === '--help' || cmd === '-h') {
+    process.stdout.write(USAGE);
+    process.exit(0);
+  }
+
+  if (cmd === '--self-check') {
+    console.log(JSON.stringify(buildSelfCheckPayload()));
+    process.exit(0);
+  }
+
+  if (cmd === 'render_html' || cmd === 'capture_creative') {
+    const { flags, positional } = parseFlags(argv.slice(1));
+    const sourceArg = positional[0];
+    if (!sourceArg) {
+      process.stderr.write(`${cmd}: missing source argument\n\n${USAGE}`);
+      process.exit(2);
+    }
+    const options = flagsToOptions(flags);
+    const output = /** @type {string|undefined} */ (/** @type {any} */ (options).output);
+    delete (/** @type {any} */ (options)).output;
+
+    const { source, kind } = await resolveSource(sourceArg);
+
+    try {
+      if (cmd === 'capture_creative') {
+        if (!output) {
+          process.stderr.write('capture_creative: --output <path> is required\n');
+          process.exit(2);
+        }
+        const result = kind === 'url'
+          ? await captureCreative({ ...options, url: source, output })
+          : await captureCreative({ ...options, html: source, output });
+        console.log(JSON.stringify(result));
+      } else {
+        const result = await renderHtml(source, { ...options, sourceKind: kind });
+        if (output) {
+          writeFileSync(resolve(output), result.buffer);
+          console.log(JSON.stringify({
+            output: resolve(output),
+            width: result.width,
+            height: result.height,
+            deviceScaleFactor: result.deviceScaleFactor,
+            format: result.format,
+            bytes: result.buffer.length,
+            durationMs: result.durationMs,
+          }));
+        } else {
+          process.stdout.write(result.buffer);
+        }
+      }
+      process.exit(0);
+    } catch (e) {
+      if (e instanceof BrowserCoreError) {
+        process.stderr.write(JSON.stringify(e.toJSON()) + '\n');
+      } else {
+        process.stderr.write(String(e instanceof Error ? e.stack || e.message : e) + '\n');
+      }
+      process.exit(1);
+    }
+  }
+
+  process.stderr.write(`unknown command: ${cmd}\n\n${USAGE}`);
+  process.exit(2);
+}
+
+const isDirectRun =
+  import.meta.url === pathToFileURL(process.argv[1] ?? '').href ||
+  (process.argv[1] ?? '').endsWith('render.mjs');
+
+if (isDirectRun) {
+  main().catch((e) => {
+    process.stderr.write(String(e instanceof Error ? e.stack || e.message : e) + '\n');
+    process.exit(1);
+  });
+}

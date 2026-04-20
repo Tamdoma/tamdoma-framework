@@ -1,0 +1,331 @@
+---
+name: phases/content-extraction
+parent_skill: dev-build-astro
+version: "1.0.0"
+description: |
+  Extract all content from mockup to JSON data files. Includes writer content
+  integration for local-business-website blueprint.
+inputs:
+  required:
+    - key: component_map
+      type: object
+      description: "Output from mockup-analysis subroutine"
+  optional:
+    - key: mockup_path
+      type: path
+      description: "Path to HTML mockup (content source if no writer)"
+    - key: writer_content_path
+      type: path
+      description: "Path to writer deliverables folder"
+    - key: composition_maps_path
+      type: path
+      description: "Path to composition maps directory (JSON files from design-create-compositions)"
+    - key: media_manifest_path
+      type: path
+      description: "Path to media manifest JSON (photo-to-page mapping)"
+    - key: media_manifest_mode
+      type: enum
+      description: "auto (default), require, or skip. Passed through to media-asset-integration."
+    - key: media_path
+      type: path
+      description: "Path to user-provided photos directory. Passed through to media-asset-integration."
+    - key: team_data_path
+      type: path
+      description: "Path to structured team JSON (provider-location assignments)"
+outputs:
+  - key: data_directory
+    type: path
+    description: "src/data/ directory populated with per-page JSON/TS content files, shared content files, type definitions, and registry"
+  - key: coverage_report
+    type: object
+    description: "Content coverage report with per-page percentages"
+---
+
+# Subroutine: phases/content-extraction
+
+## Purpose
+
+Extract all content from mockup to JSON data files. Includes writer content integration for local-business-website blueprint.
+
+## When to Use
+
+Invoke after mockup-analysis (Phase 3). This covers Phase 4 and Phase 4C of dev-build-astro.
+
+## Execution Model: Three-Phase Split
+
+Content extraction uses a pre-pass → batch → finalize model when processing multiple pages:
+
+1. **Sequential pre-pass** (Steps 2.5 and 1.6 below): Navigation extraction and parity verification. Single-writer — produces `src/data/shared/navigation.json`.
+2. **Batch execution** (Steps 2, 3, 4): Per-page content extraction. Each batch agent processes a subset of pages, writing only page-local data files. Uses `prep/compute-content-batch-assignments` for partitioning and `batch/content-extraction-batch` for execution.
+3. **Sequential finalize** (Steps 5 and 6): Media-asset-integration and team-data-integration. Single-writer — writes to shared artifacts (`team-directory.json`, per-service/per-location files). Uses `finalize/content-extraction-finalize`.
+
+For small page counts (< 3 pages), all steps may run sequentially in a single agent context.
+
+## Input
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `mockup_path` | string | No | Path to HTML mockup (content source if no writer) |
+| `writer_content_path` | string | No | Path to writer deliverables folder |
+| `composition_maps_path` | string | No | Path to composition maps directory (JSON files from design-create-compositions) |
+| `component_map` | object | Yes | Output from mockup-analysis subroutine |
+| `media_manifest_path` | string | No | Path to media manifest JSON (photo-to-page mapping) |
+| `media_manifest_mode` | enum | No | `auto` (default), `require`, or `skip`. Passed through to media-asset-integration. |
+| `media_path` | string | No | Path to user-provided photos directory. Passed through to media-asset-integration for auto-mode resolver. |
+| `team_data_path` | string | No | Path to structured team JSON (provider-location assignments) |
+
+## Process
+
+### Step 1: Determine Content Authority
+
+**Authority Model:**
+- If `mockup_path` provided: Mockup is canonical; writer deliverables are reference only
+- If `mockup_path` is `none` and `writer_content_path` provided: Writer deliverables are canonical
+- If both provided and disagree: HALT for reconciliation
+
+**Composition Maps Consumption (when `composition_maps_path` provided):**
+
+When composition maps are available, use them to guide content structure:
+- **CUSTOM pages:** Read `composition_maps_path/custom/[slug].json` to understand section-to-component mapping. Structure the data file to match composition section order.
+- **Named template types:** Read `composition_maps_path/templates/[type].json` to understand content area structure. Structure data files to match template content sections.
+- **SECONDARY pages:** No composition map — extract content as a single prose block.
+
+The composition JSON's `content_source` or `content_mapping` fields indicate which written content sections map to which data keys. Use these to structure the JSON data files so page assembly can wire them directly to component props.
+
+### Step 2.5: Navigation Structure Extraction
+
+When `composition_maps_path` is provided, check for `_navigation-spec.json`:
+
+**If `_navigation-spec.json` exists:**
+Generate `src/data/shared/navigation.json` with full hierarchy:
+```json
+{
+  "logo": { "src": "/images/logo.svg", "alt": "Business Name" },
+  "desktop": {
+    "items": [
+      { "label": "Home", "href": "/", "type": "link" },
+      {
+        "label": "Services", "href": "/services/", "type": "dropdown",
+        "groups": [
+          {
+            "header": "Residential",
+            "headerClickable": false,
+            "items": [
+              { "label": "Plumbing", "href": "/services/plumbing/" }
+            ]
+          }
+        ]
+      },
+      { "label": "Contact", "href": "/contact/", "type": "cta" }
+    ]
+  },
+  "mobile": { "strategy": "accordion", "items": "inherit" },
+  "cta": { "text": "Get Started", "href": "/contact/" }
+}
+```
+
+**CRITICAL:** Structured navigation JSON must preserve:
+- Dropdown groupings with non-clickable headers
+- Mega-menu categories with featured flags
+- CTA button designation
+- Mobile treatment strategy
+- All labels verbatim from the IA (no renaming or truncation)
+
+**If `_navigation-spec.json` absent:**
+If `navigation.md` exists alongside `ia_path` (or `require_navigation_spec: true` is set in handoff options):
+`HALT: NAV_SPEC_MISSING — _navigation-spec.json not found in composition_maps_path. Structured navigation is required to preserve IA hierarchy.`
+
+If no navigation source exists, legacy fallback is allowed only when BOTH conditions are met:
+1. `allow_flat_navigation_fallback: true` is explicitly set in handoff options.
+2. `ia_path` is present and readable for fallback extraction.
+
+If legacy fallback is explicitly enabled, emit:
+`WARN: NAV_SPEC_MISSING_LEGACY_FALLBACK — using flat link extraction from ia_path. Navigation hierarchy (dropdowns, mega-menus, mobile strategy) will be lost.`
+Then fall back to flat link extraction from IA pages:
+```json
+{
+  "logo": { "src": "/images/logo.svg", "alt": "Business Name" },
+  "links": [
+    { "text": "Home", "href": "/" },
+    { "text": "Services", "href": "/services/" }
+  ],
+  "cta": { "text": "Get Started", "href": "/contact/" }
+}
+```
+
+### Step 1.6: Verify Navigation Parity
+
+When `_navigation-spec.json` was used as the source (non-fallback path), compare the generated `navigation.json` against the source `_navigation-spec.json`:
+
+1. **Href completeness:** Every `href` in `_navigation-spec.json` must appear in `navigation.json`
+2. **Hierarchy preservation:** Dropdown groups and mega-menu categories must be structurally preserved (not flattened)
+3. **Label fidelity:** All labels must be verbatim — no renaming, truncation, or case changes
+4. **Mobile strategy match:** `mobile.strategy` in output must match the source spec
+5. **Href safety:** reject unsafe href schemes (`javascript:`, `data:`, `vbscript:`, `file:`, `//`) and control characters
+
+Mismatches -> `HALT: NAV_PARITY_DRIFT — [summary of differences]` with a diff of the specific fields that diverge.
+
+> **Concurrency note:** Generate `src/data/shared/navigation.json` in a single-writer pre-pass before page-parallel extraction begins. Page workers MUST NOT rewrite shared navigation artifacts.
+
+### Step 2: Extract Content to JSON
+
+**Pattern:** One content file per output page route.
+
+**Directory structure:**
+```
+src/data/
+├── pages/
+│   ├── home.json
+│   ├── about.json
+│   └── contact.json
+├── services/
+│   ├── _types.ts
+│   ├── _registry.ts
+│   ├── plumbing.ts
+│   └── electrical.ts
+└── shared/
+    ├── navigation.json
+    └── footer.json
+```
+
+**Rules:**
+- One content file per output page route
+- Use `src/data/pages/<routeKey>.json` for simple pages
+- Use `src/data/<family>/<slug>.{ts,json}` for route families
+- Shared content in `src/data/shared/*`
+- Structure matches component props
+- No hardcoded text in components
+- Copy content verbatim (no paraphrasing)
+
+**TypeScript data module vocabulary contract:**
+- When producing `.ts` data modules with `sections` bags, section keys MUST match the canonical vocabulary. If `_vocabulary-manifest.json` exists in the composition output, use its `canonicalDataKey` values as the authoritative key names. Data files that use different keys will fail the composition-coverage verification gate.
+- `as any` casts when accessing section data indicate a broken type contract between the composition declarations and the data file types. Fix the type definitions to match the canonical vocabulary instead of casting away the type system.
+- Prefer explicit per-category interfaces over `Record<string, T>` for section data types. `Record<string, T>` accepts any key and defeats compile-time mismatch detection.
+
+### Step 3: Writer Content Integration (if applicable)
+
+When `writer_content_path` is provided:
+
+1. **Verify Writer Deliverables**
+   - Check path exists
+   - Read `manifest.yaml`
+   - Verify status is "complete"
+
+2. **Scan Content Structure**
+   - Process ALL pages in manifest
+   - Resolve page markdown paths
+   - Extract route, slug, page_type
+
+3. **Parse Markdown Sections (Two-Level)**
+   - Before parsing sections, truncate deliverable body at `<!-- METADATA -->` delimiter per the framework deliverable metadata boundary convention. Fallback: if no delimiter found, truncate at the first `## ` heading matching the canonical fallback patterns in `_shared/constants/metadata-boundary.json`. Writer metadata must never enter parsed sections.
+   - Parse YAML frontmatter
+   - **Level 1 — Section boundaries:** Parse `<!-- section: {id} -->` metadata markers (see `_shared/constants/section-markers.json`). Each marker starts a new section. The section ID is the canonical key.
+   - **Level 2 — Content unit boundaries:** Within each section, identify content units using multiple signals: H3 headings (strongest), repeated list structures (3+ similar items), repeated blockquote + attribution patterns, markdown tables, bold-lead paragraph patterns, and numbered sequences. Each content unit is a structured block with optional heading text + body content.
+   - Store in `sections` map: `sections[sectionId] = { blocks: [{ heading, content, shape }] }`
+
+   **Mode A — Composition-Driven Extraction** (MANDATORY when `composition_maps_path` is provided):
+
+   > When `composition_maps_path` is provided, this is the **only** extraction path. There is no fallback to raw-only extraction. Mode A and Mode B are mutually exclusive.
+
+   1. Parse all sections via metadata markers into the two-level `sections` map first
+   2. Read the composition JSON for this page, branching by schema:
+      - `composition-v1` (CUSTOM): iterate `sections[]`, resolve via `content_source` (which is now a section ID like `"hero"`, `"faq"`)
+      - `template-composition-v1` (TEMPLATE): iterate `contentArea.sections[]`, resolve via `content_mapping` (also a section ID), respect `conditional` flag
+   3. For each composition section: resolve section ID → `sections[id]` → detect content shapes per content unit → apply parsers → store result by page type:
+      - **CUSTOM pages** → `sections[sectionId]` with nested `blocks[]` array (e.g., `data.sections.hero.blocks`)
+      - **TEMPLATE pages** → `data[sectionId]` with nested `blocks[]` array (e.g., `data.hero.blocks`)
+      Every composition section must produce an entry with `sectionId`, `parseStatus` (`"structured"`), `blocks` array, and `component` (the `comp-*` ID from the composition). Each block has optional `heading`, `content`, and `shape`.
+   3b. **Composition-override merge** (when the composition section has `props` or `images`):
+      After the structured entry is produced from content parsing, apply composition overrides:
+      - If the composition section has `props`: for each key in `props`, set or overwrite the corresponding key in the structured section entry. Precedence: `composition props > parsed content > component fallback`.
+      - If the composition section has `images`: preserve the entire `images` array as a stable field on the structured section entry (for example, `entry.images = compositionSection.images`). Do not flatten or rename slots into synthetic top-level keys.
+      - If neither `props` nor `images` is present on the composition section: no-op.
+      This step is distinct from content parsing. It applies after the content-derived entry exists and before the data file is written.
+      **Logging:** When a composition-override merge is applied, record in the execution log: `COMPOSITION_OVERRIDE: Section [sectionId] on [page] - [N] prop overrides, [M] image slots preserved.`
+   4. For unresolved non-conditional sections: **HALT** with `UNRESOLVED_CONTENT_SOURCE` error
+   5. For unresolved conditional sections: skip with INFO log
+   6. Emit WARN for parsed section IDs that no composition section references (orphan content)
+   7. **HALT** with `COMPOSITION_IGNORED` if any composition-driven page produces zero structured entries. This catches the failure mode where an agent skips composition-driven extraction entirely.
+   8. **Block Detection Gap Warning (deterministic):** After extracting content units for a section, if ALL of the following are true: (a) page is CUSTOM (composition JSON `pageType: "CUSTOM"`), (b) extraction found <= 1 content unit (no block structure), (c) raw markdown has paragraph_count >= 2 OR list_item_count >= 2 — emit: `WARNING: BLOCK_DETECTION_GAP: Section [sectionId] on [page] has [N] paragraphs / [M] list items but no block structure detected.` This is a non-halting warning signaling that the section will render as monolithic prose when it likely should be blocks.
+
+   See `kit/contracts.md` for the component-to-parser registry, data file output schema, and key derivation precedence rules.
+
+   **Mode B — Legacy Extraction** (only when `composition_maps_path` is NOT provided): `rawSections` only, current behavior unchanged. Mode B is for projects that do not use composition maps (e.g., simple blueprints without a design phase). It is NOT a fallback for composition projects.
+
+4. **Create Per-Page Data Files**
+   - One module per page/slug
+   - NEVER create centralized bundles
+   - Use `_registry.ts` for dynamic loading
+
+### Step 4: Verify Content Coverage
+
+After creating data files:
+1. Count section blocks in source
+2. Count keys in generated data
+3. Calculate coverage percentage
+
+**Thresholds:**
+- Average < 90%: WARN but continue
+- Any page < 50%: HALT and report
+
+### Step 5: Media Asset Integration
+
+Execute the `phases/media-asset-integration` subroutine with inputs `media_manifest_path`, `media_manifest_mode`, and `media_path`.
+
+All three inputs are passed through from the parent `dev-build-astro` handoff. `media_path` is required by auto-mode to invoke the shared resolver when no pre-existing manifest is provided.
+
+See: [`phases/media-asset-integration.md`](./media-asset-integration.md) for full process (auto-resolve, condition check, security validation, semantic safety, photo mapping, asset existence validation, and reporting).
+
+### Step 6: Team Data Integration (if applicable)
+
+When `team_data_path` is provided:
+
+1. **Validate team data**
+   - Check path exists and is valid JSON
+   - Verify `$schema` is `team-data-v1`
+   - If absent → no-op + `INFO: No team data provided — skipping provider integration`
+   - If present but invalid → `HALT: INVALID_INPUT: team_data_path`
+
+2. **PII denylist check (BLOCKING)**
+   - Scan all keys and values in the JSON
+   - **HALT** if any key matches (case-insensitive): `license`, `dea`, `npi`, `email`, `phone`, `ssn`
+   - The Escribe CSV (clinical credentialing) MUST NOT be consumed
+
+3. **Safe path check on imageSrc (BLOCKING)**
+   - Scan all `imageSrc` values
+   - **HALT** if any matches: `https?:`, `//`, `data:`, `javascript:`, `../`
+
+4. **Map to page data**
+   - Filter providers by `locations` array for each location data file
+   - Write `src/data/shared/team-directory.json` with full provider arrays
+
+**Subroutine:** `_shared/subroutines/prep/parse-team-csv.md`
+
+## Output
+
+- `src/data/` directory populated with:
+  - Per-page JSON/TS content files
+  - Shared content files
+  - Type definitions
+  - Registry for dynamic loading
+- Coverage report
+
+## Validation
+
+- [ ] No `pages.json` centralized bundle
+- [ ] No `services.ts` centralized bundle
+- [ ] Per-page data files exist for all routes
+- [ ] Content is verbatim from source (no paraphrasing)
+- [ ] Coverage >= 90% average
+- [ ] Media manifest consumed (if provided): `galleryImages` populated in service data files
+- [ ] Media manifest security: no external URLs or path traversal in image paths
+- [ ] Team data consumed (if provided): providers mapped to location data files
+- [ ] Team data security: no PII denylist fields in output, no unsafe imageSrc paths
+
+## Prohibited Patterns
+
+**NEVER create:**
+- `src/data/pages.json`
+- `src/data/services.ts` or `services.json`
+- `public/data/services.json`
+- `src/data/<family>/index.ts` that re-exports all modules

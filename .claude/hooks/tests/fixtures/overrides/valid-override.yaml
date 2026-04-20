@@ -1,0 +1,6 @@
+pack_id: fixture-pack
+inputs:
+  target_url: https://example.com
+  viewport_width: 1440
+  full_page: true
+  capture_mode: preview

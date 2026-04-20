@@ -1,0 +1,208 @@
+name: skill-schema
+version: "3.0.0"
+description: Validates SKILL.md frontmatter with semantic description format and kit/libraries support
+
+required_fields:
+  - name
+  - version
+  - description
+
+fields:
+  name:
+    type: string
+    pattern: "^(admin|arch|cast|design|dev|improve|meta|test|write)-[a-z0-9-]+$"
+
+  version:
+    type: string
+    pattern: "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+
+  description:
+    type: string
+    min_length: 200
+    max_length: 600
+    format: |
+      Semantic description optimized for ColBERT token-level matching (40-80 words).
+      Apply the 6 LLM-Friendly Principles:
+      1. VECTOR DENSITY: Include specific domain examples users would search for
+      2. SPO INTEGRITY: Clear Subject → Verb → Object in each sentence
+      3. PROPOSITION DENSITY: Remove glue words, maximize content words
+      4. TOKEN PROXIMITY: Keep related terms within 5-7 words
+      5. RUSSIAN DOLL: Object of sentence A = Subject of sentence B
+      6. ENTITY ANCHORING: Re-anchor to key deliverable every 2-3 clauses
+
+      AVOID: Generic categories, keyword lists, "Use when:", passive voice
+      PREFER: Dense prose with action verbs + specific outputs + domain examples + methods
+    example: |
+      Writes website copy and page content for local businesses including plumbers,
+      electricians, dentists, restaurants, med spas, HVAC contractors, landscapers,
+      law firms, and home service providers. Creates homepage headlines, service page
+      descriptions, about page text, location-specific content, and conversion-focused
+      calls-to-action. Targets city and neighborhood keywords with industry terminology
+      for local SEO ranking.
+
+  output-type:
+    type: enum
+    values: ["artifact", "log"]
+    nullable: true
+
+  context-files:
+    type: array
+    nullable: true
+    deprecated: true
+    description: |
+      DEPRECATED: Migrate to kit/ or libraries/ folders for new skills.
+      Reference files this skill requires (paths relative to skill folder).
+      Kept for backwards compatibility with existing skills.
+    items:
+      type: object
+      properties:
+        path:
+          type: string
+          description: Path relative to skill folder (e.g., libraries/filename.md)
+        purpose:
+          type: string
+          description: Why this context file is needed
+      required: [path, purpose]
+
+  cli_tools:
+    type: array
+    nullable: true
+    description: CLI tools this skill uses (e.g., wrangler for deploy tasks)
+    items:
+      type: string
+    example: ["wrangler"]
+
+  mcp_tools:
+    type: array
+    nullable: true
+    description: MCP tools this skill needs (see /.claude/mcp-tools.json for registry)
+    items:
+      type: string
+    example: ["mcp__server__tool_name"]
+
+  kit:
+    type: object
+    nullable: true
+    description: Kit folder configuration for operational docs (default-loaded)
+    properties:
+      quickref:
+        type: string
+        description: Path to quickref.md (default-loaded, 80/20 guidance)
+        default: kit/quickref.md
+      contracts:
+        type: string
+        description: Path to contracts.md (schemas and hard rules)
+      templates:
+        type: string
+        description: Path to templates.md (unit skeletons)
+      packs:
+        type: array
+        description: Domain accelerator packs (optional loading)
+        items:
+          type: string
+
+  libraries:
+    type: object
+    nullable: true
+    description: Deep reference documents (on-demand loading, not default-loaded)
+    properties:
+      required:
+        type: array
+        description: Libraries that MUST be applied for skill execution
+        items:
+          type: object
+          properties:
+            path:
+              type: string
+              description: Path to library file (relative to skill folder)
+            digest:
+              type: string
+              description: SHA256 prefix for binding verification
+            default_load:
+              type: boolean
+              description: When true, library is loaded into unit context by default (sticky methodology)
+              default: false
+          required: [path]
+      optional:
+        type: array
+        description: Libraries loaded when specific units invoke them
+        items:
+          type: string
+
+  parallel_mode:
+    type: enum
+    values: [internal]
+    nullable: true
+    description: |
+      Opt-out from orchestrator-driven batching. When set to "internal", the skill manages
+      its own parallelism and the orchestrator spawns a single agent. Required when
+      parallelizable: true but unit_execution.batching is not appropriate.
+
+  unit_execution:
+    type: object
+    nullable: true
+    description: Configuration for unit-based parallel execution
+    properties:
+      spec_path_pattern:
+        type: string
+        description: Path pattern for unit spec files or batch assignment output location
+        default: "/.spec/[workspace]/context/[project]/unit-specs/"
+      manifest_path_pattern:
+        type: string
+        description: Path pattern for manifest files
+        default: "[output_path]/manifest.yaml"
+      batch_assignments_pattern:
+        type: string
+        nullable: true
+        description: Path pattern for _batch-assignments.yaml (when using batch-based prep)
+      subroutine_path:
+        type: string
+        description: Path to unit or batch subroutines
+        default: "subroutines/units/"
+      batching:
+        type: object
+        nullable: true
+        description: Batch execution configuration for bounded parallelization
+        properties:
+          units_per_agent_per_round:
+            type: integer
+            description: Maximum units (pages) per agent per round
+            default: 15
+      allowed_prep:
+        type: array
+        nullable: true
+        description: Explicit list of prep subroutines allowed for direct spawning when batch prep is active. Unlisted prep subroutines are blocked.
+        items:
+          type: string
+
+  produces:
+    type: array
+    nullable: true
+    description: |
+      Declares what artifacts this skill produces. Used to auto-generate
+      skill-dependencies.yaml (which skills produce inputs for other skills).
+    items:
+      type: object
+      required: [key]
+      properties:
+        key:
+          type: string
+          pattern: "^[a-z_]+$"
+          description: The handoff.inputs key name this maps to in downstream skills
+        output_path_pattern:
+          type: string
+          description: |
+            Path pattern for the artifact (supports [project] placeholder).
+            Example: "/.spec/workspaces/[workspace]/deliverables/architecture/ia/[project].md"
+        format:
+          type: enum
+          values: [markdown, yaml, json, directory]
+          description: File format of the produced artifact
+        description:
+          type: string
+          description: Human-readable description of what this artifact contains
+    example:
+      - key: ia_path
+        output_path_pattern: "/.spec/workspaces/[workspace]/deliverables/architecture/ia/[project].md"
+        format: markdown
+        description: "Information architecture document for the website"

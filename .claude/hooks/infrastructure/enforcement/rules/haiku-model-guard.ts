@@ -1,0 +1,50 @@
+/**
+ * HAIKU MODEL GUARD RULE
+ * Priority: 32 (Execution)
+ *
+ * Blocks structured orchestration metadata when model is Haiku.
+ * Haiku's safety heuristics may refuse patterns like:
+ * - SUBROUTINE:
+ * - unit_spec_path:
+ * - task_id:
+ * - PARALLEL EXECUTION:
+ */
+
+import { makeRuleResult, pushBlock } from '../../hook-logger';
+import type { NormalizedInvocation, EnforcementContext, RuleResult } from '../../../types';
+
+const rule = {
+  id: 'haiku-model-guard',
+  appliesTo: {
+    tools: ['Task'],
+    phase: 'pre' as const
+  },
+
+  run(invocation: NormalizedInvocation, ctx: EnforcementContext): RuleResult {
+    const result = makeRuleResult();
+
+    // Only applies to Task tool
+    if (invocation.tool !== 'Task') {
+      return result;
+    }
+
+    const taskModel = (invocation.model || '').toLowerCase();
+    if (taskModel !== 'haiku') {
+      return result;
+    }
+
+    const taskContent = invocation.taskPrompt || '';
+    const structuredPatterns = /\b(SUBROUTINE|unit_spec_path|task_id|PARALLEL EXECUTION):/i;
+
+    if (structuredPatterns.test(taskContent)) {
+      const detected = taskContent.match(structuredPatterns)?.[0];
+      pushBlock(result, 'haiku-structured-metadata',
+        `Haiku may refuse structured orchestration metadata (${detected}). Use model: sonnet or model: opus.`,
+        { model: taskModel, detectedPatterns: detected || '' });
+    }
+
+    return result;
+  }
+};
+
+export default rule;

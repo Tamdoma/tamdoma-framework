@@ -1,0 +1,1641 @@
+#!/usr/bin/env node
+/**
+ * browser-core: CDP-first control path.
+ *
+ * Raw Chrome DevTools Protocol over WebSocket. No Puppeteer, no Playwright,
+ * no external npm deps at install-site. Requires Node 22+ (built-in WebSocket).
+ *
+ * Architecture (ported from ~/.claude/skills/chrome-cdp/scripts/cdp.mjs):
+ *   - Discovery: locate DevToolsActivePort across mac/linux/win/flatpak layouts
+ *   - Attach: CDP WebSocket + Target.attachToTarget per page
+ *   - Per-tab daemon: one long-lived Node process per attached tab, holding
+ *     the CDP session open so Chrome's "Allow debugging?" modal fires once
+ *     per tab rather than per command. Daemon auto-exits after 20min idle
+ *     or when the tab closes.
+ *   - IPC: Unix socket (POSIX) / named pipe (Windows), NDJSON protocol
+ *
+ * browser-core additions over chrome-cdp:
+ *   - Typed error classes (`BrowserCoreError` + subclasses) with stable `code`,
+ *     `retryable`, and `toJSON()` for clean tool-call serialization
+ *   - Observable attach log (structured NDJSON on stderr) on daemon start;
+ *     silenceable via `BROWSER_CORE_QUIET=1`
+ *   - Runtime dir at `~/.tamdoma/browser-core/runtime/` (operator-visible,
+ *     separate from chrome-cdp's `~/.cache/cdp/` so both skills can coexist)
+ *   - Exports all helpers for unit testing; CLI main runs only when executed
+ *     directly
+ */
+
+import { readFileSync, writeFileSync, unlinkSync, existsSync, mkdirSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { resolve, isAbsolute, sep } from 'node:path';
+import { spawn } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
+import net from 'node:net';
+
+// ---------------------------------------------------------------------------
+// Constants
+// ---------------------------------------------------------------------------
+
+export const BROWSER_CORE_VERSION = '0.4.0-phase-d';
+/** @type {'A' | 'B' | 'C' | 'D' | 'E'} */
+export const PHASE = 'D';
+
+const TIMEOUT = 15000;
+const NAVIGATION_TIMEOUT = 30000;
+const IDLE_TIMEOUT = 20 * 60 * 1000;
+const DAEMON_CONNECT_RETRIES = 20;
+const DAEMON_CONNECT_DELAY = 300;
+const MIN_TARGET_PREFIX_LEN = 8;
+const MODIFIER_BITS = { alt: 1, ctrl: 2, meta: 4, shift: 8 };
+
+const IS_WINDOWS = process.platform === 'win32';
+if (!IS_WINDOWS) process.umask(0o077);
+
+export const RUNTIME_DIR = resolve(homedir(), '.tamdoma', 'browser-core', 'runtime');
+try { mkdirSync(RUNTIME_DIR, { recursive: true, mode: 0o700 }); } catch {}
+const PAGES_CACHE = resolve(RUNTIME_DIR, 'pages.json');
+
+/** @param {string} targetId */
+export function sockPath(targetId) {
+  return IS_WINDOWS
+    ? `\\\\.\\pipe\\browser-core-${targetId}`
+    : resolve(RUNTIME_DIR, `browser-core-${targetId}.sock`);
+}
+
+// ---------------------------------------------------------------------------
+// Typed errors
+// ---------------------------------------------------------------------------
+
+export class BrowserCoreError extends Error {
+  /**
+   * @param {string} message
+   * @param {{ code: string, retryable?: boolean, context?: Record<string, unknown> }} opts
+   */
+  constructor(message, { code, retryable = false, context = {} }) {
+    super(message);
+    this.name = 'BrowserCoreError';
+    this.code = code;
+    this.retryable = retryable;
+    this.context = context;
+  }
+
+  toJSON() {
+    return {
+      name: this.name,
+      code: this.code,
+      retryable: this.retryable,
+      message: this.message,
+      context: this.context,
+    };
+  }
+}
+
+export class ChromeNotFoundError extends BrowserCoreError {
+  /** @param {{ searched_paths: string[] }} context */
+  constructor(context) {
+    super(
+      'No DevToolsActivePort found. Start Chrome with --remote-debugging-port or enable remote debugging at chrome://inspect/#remote-debugging',
+      { code: 'chrome_not_found', retryable: false, context }
+    );
+    this.name = 'ChromeNotFoundError';
+  }
+}
+
+export class ConnectionRefusedError extends BrowserCoreError {
+  /** @param {{ endpoint: string, reason: string }} context */
+  constructor(context) {
+    super(`CDP connection refused: ${context.endpoint} (${context.reason})`, {
+      code: 'connection_refused',
+      retryable: true,
+      context,
+    });
+    this.name = 'ConnectionRefusedError';
+  }
+}
+
+export class WebSocketDroppedError extends BrowserCoreError {
+  /** @param {{ method: string }} context */
+  constructor(context) {
+    super(`CDP WebSocket dropped during ${context.method}`, {
+      code: 'websocket_dropped',
+      retryable: true,
+      context,
+    });
+    this.name = 'WebSocketDroppedError';
+  }
+}
+
+export class CDPProtocolError extends BrowserCoreError {
+  /** @param {{ method: string, chrome_error: string }} context */
+  constructor(context) {
+    super(`CDP ${context.method} failed: ${context.chrome_error}`, {
+      code: 'cdp_protocol_error',
+      retryable: false,
+      context,
+    });
+    this.name = 'CDPProtocolError';
+  }
+}
+
+export class ActionFailedError extends BrowserCoreError {
+  /** @param {{ action: string, underlying: string, selector?: string, retryable?: boolean }} context */
+  constructor(context) {
+    const selPart = context.selector ? ` (selector=${context.selector})` : '';
+    super(`action ${context.action} failed${selPart}: ${context.underlying}`, {
+      code: 'action_failed',
+      retryable: context.retryable ?? false,
+      context,
+    });
+    this.name = 'ActionFailedError';
+  }
+}
+
+export class RenderFailedError extends BrowserCoreError {
+  /** @param {string} message @param {{ code?: string, retryable?: boolean, context?: Record<string, unknown> }} [opts] */
+  constructor(message, opts = {}) {
+    super(message, {
+      code: opts.code ?? 'render_failed',
+      retryable: opts.retryable ?? false,
+      context: opts.context ?? {},
+    });
+    this.name = 'RenderFailedError';
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Observable attach log
+// ---------------------------------------------------------------------------
+
+/**
+ * Emit a structured attach/detach log line to stderr. Per the plan, CDP
+ * attaches must be observable rather than silent. Default on; suppressable
+ * via `BROWSER_CORE_QUIET=1` for noisy test runs.
+ * @param {string} event
+ * @param {Record<string, unknown>} fields
+ */
+export function logObservable(event, fields) {
+  if (process.env.BROWSER_CORE_QUIET === '1') return;
+  const line = JSON.stringify({
+    ts: new Date().toISOString(),
+    skill: 'browser-core',
+    event,
+    ...fields,
+  });
+  process.stderr.write(line + '\n');
+}
+
+// ---------------------------------------------------------------------------
+// DevToolsActivePort discovery
+// ---------------------------------------------------------------------------
+
+/** @returns {string[]} */
+export function devToolsCandidatePaths() {
+  const home = homedir();
+  const macBrowsers = [
+    'Google/Chrome', 'Google/Chrome Beta', 'Google/Chrome for Testing',
+    'Chromium', 'BraveSoftware/Brave-Browser', 'Microsoft Edge',
+  ];
+  const linuxBrowsers = [
+    'google-chrome', 'google-chrome-beta', 'chromium',
+    'vivaldi', 'vivaldi-snapshot',
+    'BraveSoftware/Brave-Browser', 'microsoft-edge',
+  ];
+  const flatpakBrowsers = [
+    ['org.chromium.Chromium', 'chromium'],
+    ['com.google.Chrome', 'google-chrome'],
+    ['com.brave.Browser', 'BraveSoftware/Brave-Browser'],
+    ['com.microsoft.Edge', 'microsoft-edge'],
+    ['com.vivaldi.Vivaldi', 'vivaldi'],
+  ];
+  /** @type {(string | undefined)[]} */
+  const raw = [
+    process.env.CDP_PORT_FILE,
+    ...macBrowsers.flatMap(b => [
+      resolve(home, 'Library/Application Support', b, 'DevToolsActivePort'),
+      resolve(home, 'Library/Application Support', b, 'Default/DevToolsActivePort'),
+    ]),
+    ...linuxBrowsers.flatMap(b => [
+      resolve(home, '.config', b, 'DevToolsActivePort'),
+      resolve(home, '.config', b, 'Default/DevToolsActivePort'),
+    ]),
+    ...flatpakBrowsers.flatMap(([appId, name]) => [
+      resolve(home, '.var/app', appId, 'config', name, 'DevToolsActivePort'),
+      resolve(home, '.var/app', appId, 'config', name, 'Default/DevToolsActivePort'),
+    ]),
+    ...(IS_WINDOWS ? ['Google/Chrome', 'BraveSoftware/Brave-Browser', 'Microsoft/Edge'].flatMap(b => {
+      const base = process.env.LOCALAPPDATA || resolve(home, 'AppData/Local');
+      return [
+        resolve(base, b, 'User Data/DevToolsActivePort'),
+        resolve(base, b, 'User Data/Default/DevToolsActivePort'),
+      ];
+    }) : []),
+  ];
+  return raw.filter((p) => typeof p === 'string' && p.length > 0);
+}
+
+export function getWsUrl() {
+  const candidates = devToolsCandidatePaths();
+  const portFile = candidates.find(p => existsSync(p));
+  if (!portFile) throw new ChromeNotFoundError({ searched_paths: candidates });
+  const lines = readFileSync(portFile, 'utf8').trim().split('\n');
+  if (lines.length < 2 || !lines[0] || !lines[1]) {
+    throw new BrowserCoreError(`Invalid DevToolsActivePort file: ${portFile}`, {
+      code: 'invalid_port_file',
+      retryable: false,
+      context: { portFile, lines },
+    });
+  }
+  const host = process.env.CDP_HOST || '127.0.0.1';
+  return `ws://${host}:${lines[0]}${lines[1]}`;
+}
+
+// ---------------------------------------------------------------------------
+// Prefix resolution helpers
+// ---------------------------------------------------------------------------
+
+const sleep = (/** @type {number} */ ms) => new Promise(r => setTimeout(r, ms));
+
+/**
+ * @param {string} prefix
+ * @param {string[]} candidates
+ * @param {string} [noun]
+ * @param {string} [missingHint]
+ */
+export function resolvePrefix(prefix, candidates, noun = 'target', missingHint = '') {
+  const upper = prefix.toUpperCase();
+  const matches = candidates.filter(c => c.toUpperCase().startsWith(upper));
+  if (matches.length === 0) {
+    const hint = missingHint ? ` ${missingHint}` : '';
+    throw new BrowserCoreError(`No ${noun} matching prefix "${prefix}".${hint}`, {
+      code: 'prefix_not_found',
+      retryable: false,
+      context: { prefix, candidates },
+    });
+  }
+  if (matches.length > 1) {
+    throw new BrowserCoreError(`Ambiguous prefix "${prefix}" — matches ${matches.length} ${noun}s. Use more characters.`, {
+      code: 'prefix_ambiguous',
+      retryable: false,
+      context: { prefix, matchCount: matches.length },
+    });
+  }
+  return matches[0];
+}
+
+/** @param {string[]} targetIds */
+export function getDisplayPrefixLength(targetIds) {
+  if (targetIds.length === 0) return MIN_TARGET_PREFIX_LEN;
+  const maxLen = Math.max(...targetIds.map(id => id.length));
+  for (let len = MIN_TARGET_PREFIX_LEN; len <= maxLen; len++) {
+    const prefixes = new Set(targetIds.map(id => id.slice(0, len).toUpperCase()));
+    if (prefixes.size === targetIds.length) return len;
+  }
+  return maxLen;
+}
+
+// ---------------------------------------------------------------------------
+// CDP WebSocket client
+// ---------------------------------------------------------------------------
+
+export class CDP {
+  #ws; #id = 0; #pending = new Map(); #eventHandlers = new Map(); #closeHandlers = [];
+
+  /** @param {string} wsUrl */
+  async connect(wsUrl) {
+    return new Promise((res, rej) => {
+      this.#ws = new WebSocket(wsUrl);
+      this.#ws.onopen = () => res(undefined);
+      this.#ws.onerror = (e) => rej(new ConnectionRefusedError({
+        endpoint: wsUrl,
+        reason: e.message || e.type || 'unknown',
+      }));
+      this.#ws.onclose = () => this.#closeHandlers.forEach(h => h());
+      this.#ws.onmessage = (ev) => {
+        const msg = JSON.parse(ev.data);
+        if (msg.id && this.#pending.has(msg.id)) {
+          const { resolve: r, reject: j, method } = this.#pending.get(msg.id);
+          this.#pending.delete(msg.id);
+          if (msg.error) {
+            j(new CDPProtocolError({ method, chrome_error: msg.error.message }));
+          } else {
+            r(msg.result);
+          }
+        } else if (msg.method && this.#eventHandlers.has(msg.method)) {
+          for (const handler of [...this.#eventHandlers.get(msg.method)]) {
+            handler(msg.params || {}, msg);
+          }
+        }
+      };
+    });
+  }
+
+  /**
+   * @param {string} method
+   * @param {Record<string, unknown>} [params]
+   * @param {string} [sessionId]
+   */
+  send(method, params = {}, sessionId) {
+    const id = ++this.#id;
+    return new Promise((resolve, reject) => {
+      this.#pending.set(id, { resolve, reject, method });
+      /** @type {Record<string, unknown>} */
+      const msg = { id, method, params };
+      if (sessionId) msg.sessionId = sessionId;
+      this.#ws.send(JSON.stringify(msg));
+      setTimeout(() => {
+        if (this.#pending.has(id)) {
+          this.#pending.delete(id);
+          reject(new BrowserCoreError(`Timeout: ${method}`, {
+            code: 'cdp_timeout',
+            retryable: true,
+            context: { method, timeoutMs: TIMEOUT },
+          }));
+        }
+      }, TIMEOUT);
+    });
+  }
+
+  /**
+   * @param {string} method
+   * @param {(params: any, msg: any) => void} handler
+   */
+  onEvent(method, handler) {
+    if (!this.#eventHandlers.has(method)) this.#eventHandlers.set(method, new Set());
+    const handlers = this.#eventHandlers.get(method);
+    handlers.add(handler);
+    return () => {
+      handlers.delete(handler);
+      if (handlers.size === 0) this.#eventHandlers.delete(method);
+    };
+  }
+
+  /**
+   * @param {string} method
+   * @param {number} [timeout]
+   */
+  waitForEvent(method, timeout = TIMEOUT) {
+    let settled = false;
+    /** @type {(() => void) | undefined} */
+    let off;
+    /** @type {ReturnType<typeof setTimeout> | undefined} */
+    let timer;
+    const promise = new Promise((res, rej) => {
+      off = this.onEvent(method, (params) => {
+        if (settled) return;
+        settled = true;
+        if (timer) clearTimeout(timer);
+        off?.();
+        res(params);
+      });
+      timer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        off?.();
+        rej(new BrowserCoreError(`Timeout waiting for event: ${method}`, {
+          code: 'event_timeout',
+          retryable: true,
+          context: { method, timeoutMs: timeout },
+        }));
+      }, timeout);
+    });
+    return {
+      promise,
+      cancel() {
+        if (settled) return;
+        settled = true;
+        if (timer) clearTimeout(timer);
+        off?.();
+      },
+    };
+  }
+
+  /** @param {() => void} handler */
+  onClose(handler) { this.#closeHandlers.push(handler); }
+  close() { this.#ws?.close(); }
+}
+
+// ---------------------------------------------------------------------------
+// Command implementations
+// ---------------------------------------------------------------------------
+
+/** @param {CDP} cdp */
+async function getPages(cdp) {
+  const { targetInfos } = await cdp.send('Target.getTargets');
+  return targetInfos.filter((/** @type {any} */ t) => t.type === 'page' && !t.url.startsWith('chrome://'));
+}
+
+/** @param {Array<{targetId: string, title: string, url: string}>} pages */
+export function formatPageList(pages) {
+  const prefixLen = getDisplayPrefixLength(pages.map(p => p.targetId));
+  return pages.map(p => {
+    const id = p.targetId.slice(0, prefixLen).padEnd(prefixLen);
+    const title = p.title.substring(0, 54).padEnd(54);
+    return `${id}  ${title}  ${p.url}`;
+  }).join('\n');
+}
+
+/** @param {any} node @param {boolean} [compact] */
+function shouldShowAxNode(node, compact = false) {
+  const role = node.role?.value || '';
+  const name = node.name?.value ?? '';
+  const value = node.value?.value;
+  if (compact && role === 'InlineTextBox') return false;
+  return role !== 'none' && role !== 'generic' && !(name === '' && (value === '' || value == null));
+}
+
+/** @param {any} node @param {number} depth */
+function formatAxNode(node, depth) {
+  const role = node.role?.value || '';
+  const name = node.name?.value ?? '';
+  const value = node.value?.value;
+  const indent = '  '.repeat(Math.min(depth, 10));
+  let line = `${indent}[${role}]`;
+  if (name !== '') line += ` ${name}`;
+  if (!(value === '' || value == null)) line += ` = ${JSON.stringify(value)}`;
+  return line;
+}
+
+/** @param {any} node @param {Map<number, any>} nodesById @param {Map<number, any[]>} childrenByParent */
+function orderedAxChildren(node, nodesById, childrenByParent) {
+  const children = [];
+  const seen = new Set();
+  for (const childId of node.childIds || []) {
+    const child = nodesById.get(childId);
+    if (child && !seen.has(child.nodeId)) {
+      seen.add(child.nodeId);
+      children.push(child);
+    }
+  }
+  for (const child of childrenByParent.get(node.nodeId) || []) {
+    if (!seen.has(child.nodeId)) {
+      seen.add(child.nodeId);
+      children.push(child);
+    }
+  }
+  return children;
+}
+
+/** @param {CDP} cdp @param {string} sid @param {boolean} [compact] */
+async function snapshotStr(cdp, sid, compact = false) {
+  const { nodes } = await cdp.send('Accessibility.getFullAXTree', {}, sid);
+  /** @type {Map<number, any>} */
+  const nodesById = new Map(nodes.map((/** @type {any} */ n) => [n.nodeId, n]));
+  /** @type {Map<number, any[]>} */
+  const childrenByParent = new Map();
+  for (const node of nodes) {
+    if (!node.parentId) continue;
+    if (!childrenByParent.has(node.parentId)) childrenByParent.set(node.parentId, []);
+    childrenByParent.get(node.parentId).push(node);
+  }
+
+  const lines = [];
+  const visited = new Set();
+  /** @param {any} node @param {number} depth */
+  function visit(node, depth) {
+    if (!node || visited.has(node.nodeId)) return;
+    visited.add(node.nodeId);
+    if (shouldShowAxNode(node, compact)) lines.push(formatAxNode(node, depth));
+    for (const child of orderedAxChildren(node, nodesById, childrenByParent)) {
+      visit(child, depth + 1);
+    }
+  }
+
+  const roots = nodes.filter((/** @type {any} */ n) => !n.parentId || !nodesById.has(n.parentId));
+  for (const root of roots) visit(root, 0);
+  for (const node of nodes) visit(node, 0);
+
+  return lines.join('\n');
+}
+
+/** @param {CDP} cdp @param {string} sid @param {string} expression */
+async function evalStr(cdp, sid, expression) {
+  await cdp.send('Runtime.enable', {}, sid);
+  const result = await cdp.send('Runtime.evaluate', {
+    expression, returnByValue: true, awaitPromise: true,
+  }, sid);
+  if (result.exceptionDetails) {
+    throw new ActionFailedError({
+      action: 'eval',
+      underlying: result.exceptionDetails.text || result.exceptionDetails.exception?.description || 'unknown',
+    });
+  }
+  const val = result.result.value;
+  return typeof val === 'object' ? JSON.stringify(val, null, 2) : String(val ?? '');
+}
+
+/** @param {CDP} cdp @param {string} sid @param {string} [filePath] @param {string} [targetId] */
+async function shotStr(cdp, sid, filePath, targetId) {
+  let dpr = 1;
+  try {
+    const { deviceScaleFactor } = await cdp.send('Emulation.getDeviceMetricsOverride', {}, sid).catch(() => ({}));
+    if (deviceScaleFactor) dpr = deviceScaleFactor;
+  } catch {}
+  if (dpr === 1) {
+    try {
+      const raw = await evalStr(cdp, sid, 'window.devicePixelRatio');
+      const parsed = parseFloat(raw);
+      if (parsed > 0) dpr = parsed;
+    } catch {}
+  }
+
+  const { data } = await cdp.send('Page.captureScreenshot', { format: 'png' }, sid);
+  const out = filePath || resolve(RUNTIME_DIR, `screenshot-${(targetId || 'unknown').slice(0, 8)}.png`);
+  writeFileSync(out, Buffer.from(data, 'base64'));
+
+  const lines = [out];
+  lines.push(`Screenshot saved. Device pixel ratio (DPR): ${dpr}`);
+  lines.push(`Coordinate mapping:`);
+  lines.push(`  Screenshot pixels → CSS pixels (for CDP Input events): divide by ${dpr}`);
+  lines.push(`  e.g. screenshot point (${Math.round(100 * dpr)}, ${Math.round(200 * dpr)}) → CSS (100, 200) → use clickxy <target> 100 200`);
+  if (dpr !== 1) {
+    lines.push(`  On this ${dpr}x display: CSS px = screenshot px / ${dpr} ≈ screenshot px × ${Math.round(100/dpr)/100}`);
+  }
+  return lines.join('\n');
+}
+
+/** @param {CDP} cdp @param {string} sid @param {string} [selector] */
+async function htmlStr(cdp, sid, selector) {
+  const expr = selector
+    ? `document.querySelector(${JSON.stringify(selector)})?.outerHTML || 'Element not found'`
+    : `document.documentElement.outerHTML`;
+  return evalStr(cdp, sid, expr);
+}
+
+/** @param {CDP} cdp @param {string} sid @param {number} [timeoutMs] */
+async function waitForDocumentReady(cdp, sid, timeoutMs = NAVIGATION_TIMEOUT) {
+  const deadline = Date.now() + timeoutMs;
+  let lastState = '';
+  /** @type {Error | undefined} */
+  let lastError;
+  while (Date.now() < deadline) {
+    try {
+      const state = await evalStr(cdp, sid, 'document.readyState');
+      lastState = state;
+      if (state === 'complete') return;
+    } catch (e) {
+      lastError = /** @type {Error} */ (e);
+    }
+    await sleep(200);
+  }
+  throw new ActionFailedError({
+    action: 'navigate.waitForReady',
+    underlying: lastState
+      ? `timed out (last readyState: ${lastState})`
+      : lastError?.message || 'timed out waiting for navigation',
+    retryable: true,
+  });
+}
+
+/**
+ * @param {unknown} raw
+ * @param {string} action
+ * @returns {Record<string, unknown>}
+ */
+function commandRecord(raw, action) {
+  if (raw === undefined) return {};
+  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new ActionFailedError({ action, underlying: 'arguments must be an object' });
+  }
+  return /** @type {Record<string, unknown>} */ (raw);
+}
+
+/**
+ * @param {Record<string, unknown>} raw
+ * @param {string} key
+ * @param {string} action
+ * @param {string} [label]
+ * @returns {string}
+ */
+function requiredString(raw, key, action, label = key) {
+  const value = raw[key];
+  if (typeof value !== 'string' || value.trim() === '') {
+    throw new ActionFailedError({ action, underlying: `${label} required` });
+  }
+  return value;
+}
+
+/**
+ * @param {unknown} raw
+ * @returns {{ selector: string, state: 'present' | 'absent', timeoutMs: number }}
+ */
+export function normalizeWaitForSelector(raw) {
+  const record = commandRecord(raw, 'wait_for_selector');
+  const selector = requiredString(record, 'selector', 'wait_for_selector', 'selector');
+  const stateRaw = record.state;
+  const state = stateRaw === undefined ? 'present' : stateRaw;
+  if (state !== 'present' && state !== 'absent') {
+    throw new ActionFailedError({
+      action: 'wait_for_selector',
+      underlying: 'state must be "present" or "absent"',
+    });
+  }
+  const timeoutRaw = record.timeout_ms;
+  if (timeoutRaw === undefined) {
+    return { selector, state, timeoutMs: 10000 };
+  }
+  const timeoutMs = typeof timeoutRaw === 'number' ? timeoutRaw : Number(timeoutRaw);
+  if (!Number.isFinite(timeoutMs)) {
+    throw new ActionFailedError({
+      action: 'wait_for_selector',
+      underlying: 'timeout_ms must be a finite number',
+    });
+  }
+  return {
+    selector,
+    state,
+    timeoutMs: Math.min(Math.max(Math.trunc(timeoutMs), 0), NAVIGATION_TIMEOUT),
+  };
+}
+
+/** @param {CDP} cdp @param {string} sid @param {{ selector: string, state: 'present' | 'absent', timeoutMs: number }} waitArgs */
+async function waitForSelectorStr(cdp, sid, waitArgs) {
+  const deadline = Date.now() + waitArgs.timeoutMs;
+  while (Date.now() < deadline) {
+    const raw = await evalStr(cdp, sid, `!!document.querySelector(${JSON.stringify(waitArgs.selector)})`);
+    const found = raw === 'true';
+    if (waitArgs.state === 'present' ? found : !found) {
+      return `Selector ${waitArgs.selector} is ${waitArgs.state}`;
+    }
+    await sleep(150);
+  }
+  throw new ActionFailedError({
+    action: 'wait_for_selector',
+    selector: waitArgs.selector,
+    underlying: `timed out waiting for ${waitArgs.selector} to be ${waitArgs.state}`,
+    retryable: true,
+  });
+}
+
+/** @param {CDP} cdp @param {string} sid @param {string} url */
+async function navStr(cdp, sid, url) {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      throw new ActionFailedError({
+        action: 'navigate',
+        underlying: `Only http/https URLs allowed, got: ${url}`,
+      });
+    }
+  } catch (e) {
+    if (e instanceof ActionFailedError) throw e;
+    throw new ActionFailedError({
+      action: 'navigate',
+      underlying: `Invalid URL: ${url}`,
+    });
+  }
+  await cdp.send('Page.enable', {}, sid);
+  const loadEvent = cdp.waitForEvent('Page.loadEventFired', NAVIGATION_TIMEOUT);
+  const result = await cdp.send('Page.navigate', { url }, sid);
+  if (result.errorText) {
+    loadEvent.cancel();
+    throw new ActionFailedError({
+      action: 'navigate',
+      underlying: result.errorText,
+      retryable: true,
+    });
+  }
+  if (result.loaderId) {
+    await loadEvent.promise;
+  } else {
+    loadEvent.cancel();
+  }
+  await waitForDocumentReady(cdp, sid, 5000);
+  return `Navigated to ${url}`;
+}
+
+/**
+ * @param {unknown} raw
+ * @returns {{ steps: number }}
+ */
+export function normalizeBack(raw) {
+  const record = commandRecord(raw, 'back');
+  if (record.steps === undefined) return { steps: 1 };
+  const steps = typeof record.steps === 'number' ? record.steps : Number(record.steps);
+  if (!Number.isFinite(steps) || !Number.isInteger(steps)) {
+    throw new ActionFailedError({ action: 'back', underlying: 'steps must be an integer' });
+  }
+  return { steps: Math.max(steps, 1) };
+}
+
+/** @param {CDP} cdp @param {string} sid @param {{ steps: number }} backArgs */
+async function backStr(cdp, sid, backArgs) {
+  await cdp.send('Page.enable', {}, sid);
+  const { entries, currentIndex } = await cdp.send('Page.getNavigationHistory', {}, sid);
+  const targetIndex = currentIndex - backArgs.steps;
+  if (targetIndex < 0 || !entries[targetIndex]) {
+    throw new ActionFailedError({
+      action: 'back',
+      underlying: `no history entry ${backArgs.steps} back`,
+    });
+  }
+  const loadEvent = cdp.waitForEvent('Page.loadEventFired', NAVIGATION_TIMEOUT);
+  await cdp.send('Page.navigateToHistoryEntry', { entryId: entries[targetIndex].id }, sid);
+  await loadEvent.promise;
+  await waitForDocumentReady(cdp, sid, 5000);
+  return entries[targetIndex].url;
+}
+
+/**
+ * @param {unknown} raw
+ * @returns {{ ignoreCache: boolean }}
+ */
+export function normalizeReload(raw) {
+  const record = commandRecord(raw, 'reload');
+  if (record.ignore_cache === undefined) return { ignoreCache: false };
+  if (typeof record.ignore_cache !== 'boolean') {
+    throw new ActionFailedError({
+      action: 'reload',
+      underlying: 'ignore_cache must be true or false',
+    });
+  }
+  return { ignoreCache: record.ignore_cache };
+}
+
+/** @param {CDP} cdp @param {string} sid @param {{ ignoreCache: boolean }} reloadArgs */
+async function reloadStr(cdp, sid, reloadArgs) {
+  await cdp.send('Page.enable', {}, sid);
+  const loadEvent = cdp.waitForEvent('Page.loadEventFired', NAVIGATION_TIMEOUT);
+  await cdp.send('Page.reload', { ignoreCache: reloadArgs.ignoreCache }, sid);
+  await loadEvent.promise;
+  await waitForDocumentReady(cdp, sid, 5000);
+  return 'Reloaded current page';
+}
+
+/** @param {CDP} cdp @param {string} sid */
+async function netStr(cdp, sid) {
+  const raw = await evalStr(cdp, sid, `JSON.stringify(performance.getEntriesByType('resource').map(e => ({
+    name: e.name.substring(0, 120), type: e.initiatorType,
+    duration: Math.round(e.duration), size: e.transferSize
+  })))`);
+  return JSON.parse(raw).map((/** @type {any} */ e) =>
+    `${String(e.duration).padStart(5)}ms  ${String(e.size || '?').padStart(8)}B  ${e.type.padEnd(8)}  ${e.name}`
+  ).join('\n');
+}
+
+/** @param {CDP} cdp @param {string} sid @param {string} selector */
+async function clickStr(cdp, sid, selector) {
+  if (!selector) throw new ActionFailedError({ action: 'click', underlying: 'CSS selector required' });
+  const expr = `
+    (function() {
+      const el = document.querySelector(${JSON.stringify(selector)});
+      if (!el) return { ok: false, error: 'Element not found: ' + ${JSON.stringify(selector)} };
+      el.scrollIntoView({ block: 'center' });
+      el.click();
+      return { ok: true, tag: el.tagName, text: el.textContent.trim().substring(0, 80) };
+    })()
+  `;
+  const result = await evalStr(cdp, sid, expr);
+  const r = JSON.parse(result);
+  if (!r.ok) throw new ActionFailedError({ action: 'click', selector, underlying: r.error, retryable: true });
+  return `Clicked <${r.tag}> "${r.text}"`;
+}
+
+/**
+ * @param {unknown} raw
+ * @returns {{ kind: 'selector', selector: string } | { kind: 'delta', x: number, y: number | null }}
+ */
+export function normalizeScroll(raw) {
+  const record = commandRecord(raw, 'scroll');
+  const hasSelector = record.selector !== undefined;
+  const hasX = record.x !== undefined;
+  const hasY = record.y !== undefined;
+  if (hasSelector && (hasX || hasY)) {
+    throw new ActionFailedError({
+      action: 'scroll',
+      underlying: 'selector cannot be combined with x or y',
+    });
+  }
+  if (hasSelector) {
+    return { kind: 'selector', selector: requiredString(record, 'selector', 'scroll', 'selector') };
+  }
+  const x = record.x === undefined ? 0 : (typeof record.x === 'number' ? record.x : Number(record.x));
+  if (!Number.isFinite(x)) {
+    throw new ActionFailedError({ action: 'scroll', underlying: 'x must be a finite number' });
+  }
+  const y = record.y === undefined ? null : (typeof record.y === 'number' ? record.y : Number(record.y));
+  if (y !== null && !Number.isFinite(y)) {
+    throw new ActionFailedError({ action: 'scroll', underlying: 'y must be a finite number' });
+  }
+  return { kind: 'delta', x, y };
+}
+
+/** @param {CDP} cdp @param {string} sid @param {{ kind: 'selector', selector: string } | { kind: 'delta', x: number, y: number | null }} scrollArgs */
+async function scrollStr(cdp, sid, scrollArgs) {
+  const expr = scrollArgs.kind === 'selector'
+    ? `
+      (function() {
+        const el = document.querySelector(${JSON.stringify(scrollArgs.selector)});
+        if (!el) return { ok: false, error: 'Element not found: ' + ${JSON.stringify(scrollArgs.selector)} };
+        el.scrollIntoView({ block: 'center', inline: 'nearest' });
+        return { ok: true };
+      })()
+    `
+    : `
+      (function() {
+        const deltaX = ${JSON.stringify(scrollArgs.x)};
+        const deltaY = ${JSON.stringify(scrollArgs.y)};
+        window.scrollBy({
+          left: deltaX,
+          top: deltaY === null ? window.innerHeight : deltaY,
+          behavior: 'auto'
+        });
+        return { ok: true };
+      })()
+    `;
+  const raw = await evalStr(cdp, sid, expr);
+  const result = JSON.parse(raw);
+  if (!result.ok) {
+    throw new ActionFailedError({
+      action: 'scroll',
+      selector: scrollArgs.kind === 'selector' ? scrollArgs.selector : undefined,
+      underlying: result.error,
+      retryable: scrollArgs.kind === 'selector',
+    });
+  }
+  return scrollArgs.kind === 'selector'
+    ? `Scrolled ${scrollArgs.selector} into view`
+    : `Scrolled by (${scrollArgs.x}, ${scrollArgs.y === null ? 'window.innerHeight' : scrollArgs.y})`;
+}
+
+/**
+ * @param {unknown} raw
+ * @returns {{ selector: string, matchBy: 'value' | 'label', needle: string }}
+ */
+export function normalizeSelectOption(raw) {
+  const record = commandRecord(raw, 'select_option');
+  const selector = requiredString(record, 'selector', 'select_option', 'selector');
+  const hasValue = record.value !== undefined;
+  const hasLabel = record.label !== undefined;
+  if (hasValue === hasLabel) {
+    throw new ActionFailedError({
+      action: 'select_option',
+      underlying: 'exactly one of value or label is required',
+    });
+  }
+  if (hasValue) {
+    return {
+      selector,
+      matchBy: 'value',
+      needle: requiredString(record, 'value', 'select_option', 'value'),
+    };
+  }
+  return {
+    selector,
+    matchBy: 'label',
+    needle: requiredString(record, 'label', 'select_option', 'label'),
+  };
+}
+
+/** @param {CDP} cdp @param {string} sid @param {{ selector: string, matchBy: 'value' | 'label', needle: string }} selectArgs */
+async function selectOptionStr(cdp, sid, selectArgs) {
+  const expr = `
+    (function() {
+      const selector = ${JSON.stringify(selectArgs.selector)};
+      const matchBy = ${JSON.stringify(selectArgs.matchBy)};
+      const needle = ${JSON.stringify(selectArgs.needle)};
+      const el = document.querySelector(selector);
+      if (!el) return { ok: false, error: 'Element not found: ' + selector };
+      if (el.tagName !== 'SELECT') return { ok: false, error: 'Element is not a <select>: ' + selector };
+      const options = Array.from(el.options);
+      const chosen = options.find((option) =>
+        matchBy === 'value'
+          ? option.value === needle
+          : (option.label || option.text) === needle
+      );
+      if (!chosen) {
+        return {
+          ok: false,
+          error: matchBy === 'value'
+            ? 'Option value not found: ' + needle
+            : 'Option label not found: ' + needle
+        };
+      }
+      el.value = chosen.value;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      return { ok: true, chosen: chosen.value, label: chosen.label || chosen.text };
+    })()
+  `;
+  const raw = await evalStr(cdp, sid, expr);
+  const result = JSON.parse(raw);
+  if (!result.ok) {
+    throw new ActionFailedError({
+      action: 'select_option',
+      selector: selectArgs.selector,
+      underlying: result.error,
+      retryable: true,
+    });
+  }
+  return `Selected ${result.label} (${result.chosen})`;
+}
+
+/** @param {CDP} cdp @param {string} sid @param {string|number} x @param {string|number} y */
+async function clickXyStr(cdp, sid, x, y) {
+  const cx = typeof x === 'number' ? x : parseFloat(x);
+  const cy = typeof y === 'number' ? y : parseFloat(y);
+  if (isNaN(cx) || isNaN(cy)) {
+    throw new ActionFailedError({ action: 'clickxy', underlying: 'x and y must be numbers (CSS pixels)' });
+  }
+  const base = { x: cx, y: cy, button: 'left', clickCount: 1, modifiers: 0 };
+  await cdp.send('Input.dispatchMouseEvent', { ...base, type: 'mouseMoved' }, sid);
+  await cdp.send('Input.dispatchMouseEvent', { ...base, type: 'mousePressed' }, sid);
+  await sleep(50);
+  await cdp.send('Input.dispatchMouseEvent', { ...base, type: 'mouseReleased' }, sid);
+  return `Clicked at CSS (${cx}, ${cy})`;
+}
+
+/** @param {CDP} cdp @param {string} sid @param {string} text */
+async function typeStr(cdp, sid, text) {
+  if (text == null || text === '') {
+    throw new ActionFailedError({ action: 'type', underlying: 'text required' });
+  }
+  await cdp.send('Input.insertText', { text }, sid);
+  return `Typed ${text.length} characters`;
+}
+
+/**
+ * @param {unknown} raw
+ * @returns {{ key: string, modifiers: number }}
+ */
+export function normalizePressKey(raw) {
+  const record = commandRecord(raw, 'press_key');
+  const key = requiredString(record, 'key', 'press_key', 'key');
+  const modifiers = record.modifiers;
+  if (modifiers === undefined) {
+    return { key, modifiers: 0 };
+  }
+  const list = Array.isArray(modifiers)
+    ? modifiers
+    : typeof modifiers === 'string'
+      ? modifiers.split(',').map((entry) => entry.trim()).filter(Boolean)
+      : null;
+  if (!list || !list.every((entry) => typeof entry === 'string')) {
+    throw new ActionFailedError({
+      action: 'press_key',
+      underlying: 'modifiers must be an array of strings',
+    });
+  }
+  let bitmask = 0;
+  for (const entry of list) {
+    const normalized = entry.trim().toLowerCase();
+    const bit = MODIFIER_BITS[normalized];
+    if (!bit) {
+      throw new ActionFailedError({
+        action: 'press_key',
+        underlying: `unknown modifier: ${entry}`,
+      });
+    }
+    bitmask |= bit;
+  }
+  return { key, modifiers: bitmask };
+}
+
+/** @param {CDP} cdp @param {string} sid @param {{ key: string, modifiers: number }} pressArgs */
+async function pressKeyStr(cdp, sid, pressArgs) {
+  const base = { key: pressArgs.key, modifiers: pressArgs.modifiers };
+  await cdp.send('Input.dispatchKeyEvent', { ...base, type: 'keyDown' }, sid);
+  await cdp.send('Input.dispatchKeyEvent', { ...base, type: 'keyUp' }, sid);
+  return `Pressed ${pressArgs.key}`;
+}
+
+/**
+ * @param {unknown} raw
+ * @param {string} workspaceRoot
+ * @returns {{ selector: string, absolutePath: string }}
+ */
+export function normalizeUploadFile(raw, workspaceRoot) {
+  const record = commandRecord(raw, 'upload_file');
+  const selector = requiredString(record, 'selector', 'upload_file', 'selector');
+  const filePath = requiredString(record, 'path', 'upload_file', 'path');
+  if (isAbsolute(filePath)) {
+    throw new ActionFailedError({
+      action: 'upload_file',
+      underlying: 'path must be workspace-relative',
+    });
+  }
+  const root = resolve(workspaceRoot);
+  const absolutePath = resolve(root, filePath);
+  const rootWithSep = root.endsWith(sep) ? root : root + sep;
+  if (absolutePath !== root && !absolutePath.startsWith(rootWithSep)) {
+    throw new ActionFailedError({
+      action: 'upload_file',
+      underlying: 'path escapes workspace root',
+    });
+  }
+  if (!existsSync(absolutePath)) {
+    throw new ActionFailedError({
+      action: 'upload_file',
+      underlying: `path does not exist: ${filePath}`,
+    });
+  }
+  return { selector, absolutePath };
+}
+
+/** @param {CDP} cdp @param {string} sid @param {{ selector: string, absolutePath: string }} uploadArgs */
+async function uploadFileStr(cdp, sid, uploadArgs) {
+  await cdp.send('DOM.enable', {}, sid);
+  const { root } = await cdp.send('DOM.getDocument', {}, sid);
+  const { nodeId } = await cdp.send('DOM.querySelector', {
+    nodeId: root.nodeId,
+    selector: uploadArgs.selector,
+  }, sid);
+  if (!nodeId) {
+    throw new ActionFailedError({
+      action: 'upload_file',
+      selector: uploadArgs.selector,
+      underlying: `Element not found: ${uploadArgs.selector}`,
+      retryable: true,
+    });
+  }
+  await cdp.send('DOM.setFileInputFiles', {
+    nodeId,
+    files: [uploadArgs.absolutePath],
+  }, sid);
+  return `Uploaded ${uploadArgs.absolutePath}`;
+}
+
+/**
+ * @param {string|number|undefined} value
+ * @param {'latitude'|'longitude'} field
+ */
+function parseCoordinate(value, field) {
+  const numeric = typeof value === 'number'
+    ? value
+    : parseStrictCoordinateString(value, field);
+  if (!Number.isFinite(numeric)) {
+    throw new ActionFailedError({
+      action: 'set_geolocation',
+      underlying: `${field} must be a finite number`,
+    });
+  }
+  return numeric;
+}
+
+/**
+ * @param {string|number|undefined} value
+ * @returns {number}
+ */
+function parseAccuracy(value) {
+  if (value === undefined) return 100;
+  const numeric = typeof value === 'number'
+    ? value
+    : parseStrictAccuracyString(value);
+  if (!Number.isInteger(numeric) || numeric <= 0) {
+    throw new ActionFailedError({
+      action: 'set_geolocation',
+      underlying: 'accuracy must be a positive integer',
+    });
+  }
+  return numeric;
+}
+
+/**
+ * @param {string|number|undefined} value
+ * @param {'latitude'|'longitude'} field
+ * @returns {number}
+ */
+function parseStrictCoordinateString(value, field) {
+  const raw = String(value ?? '').trim();
+  if (!/^-?\d+(?:\.\d+)?$/.test(raw)) {
+    throw new ActionFailedError({
+      action: 'set_geolocation',
+      underlying: `${field} must be a finite number`,
+    });
+  }
+  return Number(raw);
+}
+
+/**
+ * @param {string|number|undefined} value
+ * @returns {number}
+ */
+function parseStrictAccuracyString(value) {
+  const raw = String(value ?? '').trim();
+  if (!/^\d+$/.test(raw)) {
+    throw new ActionFailedError({
+      action: 'set_geolocation',
+      underlying: 'accuracy must be a positive integer',
+    });
+  }
+  return Number(raw);
+}
+
+/**
+ * @param {{ latitude: string|number|undefined, longitude: string|number|undefined, accuracy?: string|number|undefined }} params
+ */
+export function normalizeGeolocationOverride(params) {
+  return {
+    latitude: parseCoordinate(params.latitude, 'latitude'),
+    longitude: parseCoordinate(params.longitude, 'longitude'),
+    accuracy: parseAccuracy(params.accuracy),
+  };
+}
+
+/** @param {CDP} cdp @param {string} sid @param {string|number} latitude @param {string|number} longitude @param {string|number|undefined} accuracy */
+async function setGeolocationStr(cdp, sid, latitude, longitude, accuracy) {
+  const override = normalizeGeolocationOverride({ latitude, longitude, accuracy });
+  await cdp.send('Emulation.setGeolocationOverride', override, sid);
+  return `Geolocation override set to ${override.latitude}, ${override.longitude} (${override.accuracy}m)`;
+}
+
+/** @param {CDP} cdp @param {string} sid */
+async function clearGeolocationOverride(cdp, sid) {
+  await cdp.send('Emulation.clearGeolocationOverride', {}, sid);
+}
+
+// ---------------------------------------------------------------------------
+// Per-tab daemon
+// ---------------------------------------------------------------------------
+
+/** @param {string} targetId */
+async function runDaemon(targetId) {
+  const sp = sockPath(targetId);
+
+  const cdp = new CDP();
+  try {
+    await cdp.connect(getWsUrl());
+  } catch (e) {
+    const msg = e instanceof BrowserCoreError ? JSON.stringify(e.toJSON()) : String(e);
+    process.stderr.write(`Daemon: cannot connect to Chrome: ${msg}\n`);
+    process.exit(1);
+  }
+
+  /** @type {string | undefined} */
+  let sessionId;
+  try {
+    const res = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
+    sessionId = res.sessionId;
+  } catch (e) {
+    const msg = e instanceof BrowserCoreError ? JSON.stringify(e.toJSON()) : String(e);
+    process.stderr.write(`Daemon: attach failed: ${msg}\n`);
+    cdp.close();
+    process.exit(1);
+  }
+
+  logObservable('cdp.attach', { targetId, sessionId, pid: process.pid });
+
+  let alive = true;
+  function shutdown() {
+    if (!alive) return;
+    alive = false;
+    Promise.resolve()
+      .then(async () => {
+        if (sessionId) {
+          await clearGeolocationOverride(cdp, sessionId);
+        }
+      })
+      .catch((error) => {
+        process.stderr.write(`Daemon: failed to clear geolocation override: ${error instanceof Error ? error.message : String(error)}\n`);
+      })
+      .finally(() => {
+        logObservable('cdp.detach', { targetId, sessionId, pid: process.pid });
+        server.close();
+        if (!IS_WINDOWS) try { unlinkSync(sp); } catch {}
+        cdp.close();
+        process.exit(0);
+      });
+  }
+
+  cdp.onEvent('Target.targetDestroyed', (params) => {
+    if (params.targetId === targetId) shutdown();
+  });
+  cdp.onEvent('Target.detachedFromTarget', (params) => {
+    if (params.sessionId === sessionId) shutdown();
+  });
+  cdp.onClose(() => shutdown());
+  process.on('SIGTERM', shutdown);
+  process.on('SIGINT', shutdown);
+
+  let idleTimer = setTimeout(shutdown, IDLE_TIMEOUT);
+  function resetIdle() {
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(shutdown, IDLE_TIMEOUT);
+  }
+
+  /** @param {{ cmd: string, args: any[] }} req */
+  async function handleCommand({ cmd, args }) {
+    resetIdle();
+    try {
+      let result;
+      switch (cmd) {
+        case 'list': {
+          const pages = await getPages(cdp);
+          result = formatPageList(pages);
+          break;
+        }
+        case 'list_raw': {
+          const pages = await getPages(cdp);
+          result = JSON.stringify(pages);
+          break;
+        }
+        case 'snap': case 'snapshot':
+          result = await snapshotStr(cdp, /** @type {string} */ (sessionId), true); break;
+        case 'eval':
+          result = await evalStr(cdp, /** @type {string} */ (sessionId), args[0]); break;
+        case 'shot': case 'screenshot':
+          result = await shotStr(cdp, /** @type {string} */ (sessionId), args[0], targetId); break;
+        case 'html':
+          result = await htmlStr(cdp, /** @type {string} */ (sessionId), args[0]); break;
+        case 'nav': case 'navigate':
+          result = await navStr(cdp, /** @type {string} */ (sessionId), args[0]); break;
+        case 'net': case 'network':
+          result = await netStr(cdp, /** @type {string} */ (sessionId)); break;
+        case 'click':
+          result = await clickStr(cdp, /** @type {string} */ (sessionId), args[0]); break;
+        case 'clickxy':
+          result = await clickXyStr(cdp, /** @type {string} */ (sessionId), args[0], args[1]); break;
+        case 'type':
+          result = await typeStr(cdp, /** @type {string} */ (sessionId), args[0]); break;
+        case 'key': case 'press_key': {
+          const pressArgs = normalizePressKey(args[0]);
+          result = await pressKeyStr(cdp, /** @type {string} */ (sessionId), pressArgs);
+          break;
+        }
+        case 'scroll': {
+          const scrollArgs = normalizeScroll(args[0]);
+          result = await scrollStr(cdp, /** @type {string} */ (sessionId), scrollArgs);
+          break;
+        }
+        case 'select': case 'select_option': {
+          const selectArgs = normalizeSelectOption(args[0]);
+          result = await selectOptionStr(cdp, /** @type {string} */ (sessionId), selectArgs);
+          break;
+        }
+        case 'wait': case 'wait_for_selector': {
+          const waitArgs = normalizeWaitForSelector(args[0]);
+          result = await waitForSelectorStr(cdp, /** @type {string} */ (sessionId), waitArgs);
+          break;
+        }
+        case 'upload': case 'upload_file': {
+          const uploadArgs = normalizeUploadFile(args[0], process.cwd());
+          result = await uploadFileStr(cdp, /** @type {string} */ (sessionId), uploadArgs);
+          break;
+        }
+        case 'back': {
+          const backArgs = normalizeBack(args[0]);
+          result = await backStr(cdp, /** @type {string} */ (sessionId), backArgs);
+          break;
+        }
+        case 'reload': {
+          const reloadArgs = normalizeReload(args[0]);
+          result = await reloadStr(cdp, /** @type {string} */ (sessionId), reloadArgs);
+          break;
+        }
+        case 'stop':
+          await clearGeolocationOverride(cdp, /** @type {string} */ (sessionId));
+          return { ok: true, result: '', stopAfter: true };
+        case 'set_geolocation':
+          result = await setGeolocationStr(cdp, /** @type {string} */ (sessionId), args[0], args[1], args[2]); break;
+        default:
+          return { ok: false, error: `Unknown command: ${cmd}` };
+      }
+      return { ok: true, result: result ?? '' };
+    } catch (e) {
+      if (e instanceof BrowserCoreError) {
+        return { ok: false, error: e.message, errorJson: e.toJSON() };
+      }
+      return { ok: false, error: e instanceof Error ? e.message : String(e) };
+    }
+  }
+
+  const server = net.createServer((conn) => {
+    let buf = '';
+    conn.on('data', (chunk) => {
+      buf += chunk.toString();
+      const lines = buf.split('\n');
+      buf = /** @type {string} */ (lines.pop());
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        /** @type {any} */
+        let req;
+        try {
+          req = JSON.parse(line);
+        } catch {
+          conn.write(JSON.stringify({ ok: false, error: 'Invalid JSON request', id: null }) + '\n');
+          continue;
+        }
+        handleCommand(req).then((res) => {
+          const payload = JSON.stringify({ ...res, id: req.id }) + '\n';
+          if ('stopAfter' in res && res.stopAfter) conn.end(payload, shutdown);
+          else conn.write(payload);
+        });
+      }
+    });
+  });
+
+  server.on('error', (e) => {
+    process.stderr.write(`Daemon server listen failed: ${e.message}\n`);
+    process.exit(1);
+  });
+
+  if (!IS_WINDOWS) try { unlinkSync(sp); } catch {}
+  server.listen(sp);
+}
+
+// ---------------------------------------------------------------------------
+// CLI ↔ daemon IPC
+// ---------------------------------------------------------------------------
+
+/** @param {string} sp */
+function connectToSocket(sp) {
+  /** @type {Promise<net.Socket>} */
+  return new Promise((resolve, reject) => {
+    const conn = net.connect(sp);
+    conn.on('connect', () => resolve(conn));
+    conn.on('error', reject);
+  });
+}
+
+/** @param {string} targetId */
+async function getOrStartTabDaemon(targetId) {
+  const sp = sockPath(targetId);
+  try { return await connectToSocket(sp); } catch {}
+  if (!IS_WINDOWS) try { unlinkSync(sp); } catch {}
+
+  const child = spawn(process.execPath, [process.argv[1], '_daemon', targetId], {
+    detached: true,
+    stdio: 'ignore',
+  });
+  child.unref();
+
+  for (let i = 0; i < DAEMON_CONNECT_RETRIES; i++) {
+    await sleep(DAEMON_CONNECT_DELAY);
+    try { return await connectToSocket(sp); } catch {}
+  }
+  throw new BrowserCoreError('Daemon failed to start — did you click Allow in Chrome?', {
+    code: 'daemon_start_failed',
+    retryable: true,
+    context: { targetId, sp },
+  });
+}
+
+/**
+ * @param {net.Socket} conn
+ * @param {{ cmd: string, args?: any[] }} req
+ */
+function sendCommand(conn, req) {
+  return new Promise((resolve, reject) => {
+    let buf = '';
+    let settled = false;
+
+    const cleanup = () => {
+      conn.off('data', onData);
+      conn.off('error', onError);
+      conn.off('end', onEnd);
+      conn.off('close', onClose);
+    };
+    const onData = (/** @type {Buffer} */ chunk) => {
+      buf += chunk.toString();
+      const idx = buf.indexOf('\n');
+      if (idx === -1) return;
+      settled = true;
+      cleanup();
+      resolve(JSON.parse(buf.slice(0, idx)));
+      conn.end();
+    };
+    const onError = (/** @type {Error} */ error) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(error);
+    };
+    const onEnd = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(new WebSocketDroppedError({ method: req.cmd }));
+    };
+    const onClose = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(new WebSocketDroppedError({ method: req.cmd }));
+    };
+    conn.on('data', onData);
+    conn.on('error', onError);
+    conn.on('end', onEnd);
+    conn.on('close', onClose);
+    const msg = { id: 1, cmd: req.cmd, args: req.args ?? [] };
+    conn.write(JSON.stringify(msg) + '\n');
+  });
+}
+
+/** @param {string} [targetPrefix] */
+async function stopDaemons(targetPrefix) {
+  if (!existsSync(PAGES_CACHE)) return;
+  /** @type {Array<{targetId: string}>} */
+  const pages = JSON.parse(readFileSync(PAGES_CACHE, 'utf8'));
+  const targets = targetPrefix
+    ? [resolvePrefix(targetPrefix, pages.map(p => p.targetId), 'target')]
+    : pages.map(p => p.targetId);
+
+  for (const targetId of targets) {
+    const sp = sockPath(targetId);
+    try {
+      const conn = await connectToSocket(sp);
+      await sendCommand(conn, { cmd: 'stop' });
+    } catch {
+      if (!IS_WINDOWS) try { unlinkSync(sp); } catch {}
+    }
+  }
+}
+
+/**
+ * @param {string} cmd
+ * @param {string[]} args
+ * @returns {any[]}
+ */
+function buildCommandArgs(cmd, args) {
+  switch (cmd) {
+    case 'key':
+    case 'press_key':
+      return [{
+        key: args[0],
+        modifiers: args[1] ? args[1].split(',').map((entry) => entry.trim()).filter(Boolean) : undefined,
+      }];
+    case 'scroll':
+      return args.length >= 2
+        ? [{ x: args[0], y: args[1] }]
+        : [{ selector: args[0] }];
+    case 'select':
+    case 'select_option':
+      if (args[1] === '--label') return [{ selector: args[0], label: args[2] }];
+      if (args[1] === '--value') return [{ selector: args[0], value: args[2] }];
+      return [{ selector: args[0], value: args[1] }];
+    case 'wait':
+    case 'wait_for_selector':
+      return [{ selector: args[0], state: args[1], timeout_ms: args[2] }];
+    case 'upload':
+    case 'upload_file':
+      return [{ selector: args[0], path: args[1] }];
+    case 'back':
+      return [{ steps: args[0] }];
+    case 'reload':
+      return [{ ignore_cache: args.includes('--ignore-cache') }];
+    default:
+      return args;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// CLI main
+// ---------------------------------------------------------------------------
+
+const USAGE = `browser-core cdp-core — CDP-first browser control (Phase B)
+
+Usage: cdp-core <command> [args]
+
+  --version                         Print version and exit
+  --self-check                      Print JSON health payload and exit
+  list                              List open pages (shows unique target prefixes)
+  open  [url]                       Open a new tab (default: about:blank)
+  snap  <target>                    Accessibility tree snapshot
+  eval  <target> <expr>             Evaluate JS expression
+  shot  <target> [file]             Screenshot; prints DPR and coordinate mapping
+  html  <target> [selector]         Get HTML (full page or CSS selector)
+  nav   <target> <url>              Navigate to URL and wait for load
+  net   <target>                    Network performance entries
+  click   <target> <selector>       Click an element by CSS selector
+  clickxy <target> <x> <y>          Click at CSS pixel coordinates
+  type    <target> <text>           Type text via Input.insertText
+  key     <target> <key> [mods]     Press key; mods are comma-separated alt,ctrl,meta,shift
+  scroll  <target> <selector>       Scroll element into view
+  scroll  <target> <x> <y>          Scroll by CSS-pixel delta
+  select  <target> <selector> <value>
+                                     Select option by value (or use --label <label>)
+  wait    <target> <selector> [state] [timeout_ms]
+                                     Wait for selector to become present/absent
+  upload  <target> <selector> <path>
+                                     Set a file input from a workspace-relative path
+  back    <target> [steps]          Navigate backward in history
+  reload  <target> [--ignore-cache] Reload current page and wait for load
+  set_geolocation <target> <latitude> <longitude> [accuracy]
+                                     Override target geolocation (meters; default 100)
+  stop  [target]                    Stop daemon(s)
+
+<target> is a unique targetId prefix from "list". If ambiguous, use more chars.
+
+Runtime state: ~/.tamdoma/browser-core/runtime/
+Quiet observability: BROWSER_CORE_QUIET=1
+`;
+
+const NEEDS_TARGET = new Set([
+  'snap','snapshot','eval','shot','screenshot','html','nav','navigate',
+  'net','network','click','clickxy','type','key','press_key','scroll',
+  'select','select_option','wait','wait_for_selector','upload','upload_file',
+  'back','reload','set_geolocation',
+]);
+
+export async function main() {
+  const [cmd, ...args] = process.argv.slice(2);
+
+  if (cmd === '_daemon') { await runDaemon(args[0]); return; }
+
+  if (cmd === '--version') { console.log(BROWSER_CORE_VERSION); return; }
+  if (cmd === '--self-check') {
+    console.log(JSON.stringify({
+      ok: true, skill: 'browser-core', phase: PHASE, version: BROWSER_CORE_VERSION,
+      node: process.version, platform: process.platform,
+    }));
+    return;
+  }
+
+  if (!cmd || cmd === 'help' || cmd === '--help' || cmd === '-h') {
+    console.log(USAGE); return;
+  }
+
+  if (cmd === 'list' || cmd === 'ls') {
+    const cdp = new CDP();
+    await cdp.connect(getWsUrl());
+    logObservable('cdp.list', { pid: process.pid });
+    const pages = await getPages(cdp);
+    cdp.close();
+    writeFileSync(PAGES_CACHE, JSON.stringify(pages), { mode: 0o600 });
+    console.log(formatPageList(pages));
+    setTimeout(() => process.exit(0), 100);
+    return;
+  }
+
+  if (cmd === 'open') {
+    const url = args[0] || 'about:blank';
+    const cdp = new CDP();
+    await cdp.connect(getWsUrl());
+    logObservable('cdp.open', { url, pid: process.pid });
+    const { targetId } = await cdp.send('Target.createTarget', { url });
+    const pages = await getPages(cdp);
+    if (!pages.some((/** @type {any} */ p) => p.targetId === targetId)) {
+      pages.push({ targetId, title: url, url });
+    }
+    cdp.close();
+    writeFileSync(PAGES_CACHE, JSON.stringify(pages), { mode: 0o600 });
+    console.log(`Opened new tab: ${targetId.slice(0, 8)}  ${url}`);
+    console.log('Note: this tab will need "Allow debugging?" approval on first access.');
+    return;
+  }
+
+  if (cmd === 'stop') { await stopDaemons(args[0]); return; }
+
+  if (!NEEDS_TARGET.has(cmd)) {
+    console.error(`Unknown command: ${cmd}\n`);
+    console.log(USAGE);
+    process.exit(1);
+  }
+
+  const targetPrefix = args[0];
+  if (!targetPrefix) {
+    console.error('Error: target ID required. Run "cdp-core list" first.');
+    process.exit(1);
+  }
+  if (!existsSync(PAGES_CACHE)) {
+    console.error('No page list cached. Run "cdp-core list" first.');
+    process.exit(1);
+  }
+  /** @type {Array<{targetId: string}>} */
+  const pages = JSON.parse(readFileSync(PAGES_CACHE, 'utf8'));
+  const targetId = resolvePrefix(targetPrefix, pages.map(p => p.targetId), 'target', 'Run "cdp-core list".');
+
+  const conn = await getOrStartTabDaemon(targetId);
+  const cmdArgs = args.slice(1);
+
+  if (cmd === 'eval') {
+    const expr = cmdArgs.join(' ');
+    if (!expr) { console.error('Error: expression required'); process.exit(1); }
+    cmdArgs[0] = expr;
+  } else if (cmd === 'type') {
+    const text = cmdArgs.join(' ');
+    if (!text) { console.error('Error: text required'); process.exit(1); }
+    cmdArgs[0] = text;
+  }
+
+  if ((cmd === 'nav' || cmd === 'navigate') && !cmdArgs[0]) {
+    console.error('Error: URL required');
+    process.exit(1);
+  }
+
+  const response = await sendCommand(conn, { cmd, args: buildCommandArgs(cmd, cmdArgs) });
+
+  if (response.ok) {
+    if (response.result) console.log(response.result);
+  } else {
+    console.error('Error:', response.error);
+    if (response.errorJson) console.error(JSON.stringify(response.errorJson));
+    process.exitCode = 1;
+  }
+}
+
+// Only run main when executed directly (not when imported for tests).
+const invokedDirectly = process.argv[1] && (
+  import.meta.url === pathToFileURL(process.argv[1]).href ||
+  process.argv[1].endsWith('cdp-core.mjs')
+);
+if (invokedDirectly) {
+  main().catch((e) => {
+    if (e instanceof BrowserCoreError) {
+      console.error('Error:', e.message);
+      console.error(JSON.stringify(e.toJSON()));
+    } else {
+      console.error(e instanceof Error ? e.message : String(e));
+    }
+    process.exit(1);
+  });
+}

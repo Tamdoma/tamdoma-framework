@@ -1,0 +1,102 @@
+---
+/**
+ * OptimizedImage Component Template
+ *
+ * Wrapper around Astro's <Image> with sensible defaults.
+ * Prevents CLS by requiring dimensions (from ImageMetadata).
+ * Enforces lazy loading for below-fold images.
+ *
+ * Usage:
+ * <!-- Standard lazy-loaded image -->
+ * <OptimizedImage src={photoImage} alt="Photo description" />
+ *
+ * <!-- LCP/hero image (above fold) -->
+ * <OptimizedImage
+ *   src={heroImage}
+ *   alt="Hero"
+ *   priority
+ *   sizes="100vw"
+ * />
+ *
+ * Reference: libraries/performance-checklist.md
+ */
+
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
+interface Props {
+  /** Image source - must be imported ImageMetadata, not a string path */
+  src: ImageMetadata;
+  /** Alt text - required for accessibility */
+  alt: string;
+  /** Mark as LCP/priority image (sets eager loading + high fetchpriority) */
+  priority?: boolean;
+  /** Responsive sizes attribute for srcset */
+  sizes?: string;
+  /** Additional CSS classes */
+  class?: string;
+  /** Override width (defaults to source width) */
+  width?: number;
+  /** Override height (defaults to source height) */
+  height?: number;
+}
+
+const {
+  src,
+  alt,
+  priority = false,
+  sizes,
+  class: className,
+  width,
+  height,
+} = Astro.props;
+
+// LCP images get eager loading and high priority
+const loading = priority ? 'eager' : 'lazy';
+const fetchpriority = priority ? 'high' : undefined;
+
+// Use source dimensions if not overridden
+const imageWidth = width ?? src.width;
+const imageHeight = height ?? src.height;
+---
+
+<Image
+  src={src}
+  alt={alt}
+  width={imageWidth}
+  height={imageHeight}
+  loading={loading}
+  fetchpriority={fetchpriority}
+  decoding="async"
+  sizes={sizes}
+  class={className}
+/>
+
+<!--
+  USAGE NOTES:
+
+  1. ALWAYS import images as modules, never use string paths:
+
+     // GOOD
+     import heroImage from '../assets/hero.jpg';
+     <OptimizedImage src={heroImage} alt="Hero" priority />
+
+     // BAD - will not work
+     <OptimizedImage src="/images/hero.jpg" alt="Hero" />
+
+  2. For LCP/hero images, use priority prop:
+
+     <OptimizedImage src={heroImage} alt="Hero" priority sizes="100vw" />
+
+     This sets:
+     - loading="eager" (load immediately)
+     - fetchpriority="high" (prioritize this resource)
+
+  3. Only ONE image per page should have priority={true}
+
+  4. Always provide meaningful alt text for accessibility
+
+  5. Use sizes prop for responsive images:
+     - "100vw" for full-width images
+     - "(max-width: 768px) 100vw, 50vw" for responsive layouts
+-->

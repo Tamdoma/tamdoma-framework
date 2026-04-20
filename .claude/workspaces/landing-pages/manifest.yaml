@@ -1,0 +1,4 @@
+name: landing-pages
+scope: named
+default_artifact_root: landing-pages/
+default_planning_root: .spec/workspaces/landing-pages/

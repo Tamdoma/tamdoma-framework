@@ -1,0 +1,224 @@
+# Goals Input Schema v1.0
+# Defines the structure for goal-based tracking configuration
+
+$schema: goals-schema-v1
+
+# Goals array - each goal maps to GTM triggers and GA4 events
+goals:
+  type: array
+  description: "List of tracking goals to implement"
+  items:
+    type: object
+    properties:
+
+      # Required fields
+      goal_type:
+        type: string
+        required: true
+        description: "Goal type from enumeration (or 'custom' for escape hatch)"
+        enum:
+          # Lead Generation & Engagement
+          - form_submission
+          - cta_click
+          - phone_click
+          - email_click
+          - scroll_depth
+          - video_play
+          - file_download
+          - outbound_click
+          - signup
+          # E-commerce
+          - view_item
+          - view_item_list
+          - select_item
+          - add_to_cart
+          - remove_from_cart
+          - view_cart
+          - begin_checkout
+          - add_shipping_info
+          - add_payment_info
+          - purchase
+          - refund
+          - add_to_wishlist
+          - view_promotion
+          # Escape hatch
+          - custom
+
+      name:
+        type: string
+        required: true
+        description: "Human-readable name for GTM trigger/tag naming"
+        pattern: "^[A-Za-z][A-Za-z0-9 _-]*$"
+        maxLength: 50
+
+      # Optional fields (with smart defaults from goal_type mapping)
+      selector:
+        type: string
+        required: false
+        description: "CSS selector override (uses default from mapping if not specified)"
+
+      is_conversion:
+        type: boolean
+        required: false
+        description: "Override conversion status (uses default from mapping if not specified)"
+
+      # Custom goal_type escape hatch fields
+      # Only used when goal_type: custom
+      custom:
+        type: object
+        required: false  # Required only when goal_type: custom
+        description: "Custom configuration for goal_type: custom"
+        properties:
+          ga4_event:
+            type: string
+            required: true
+            description: "GA4 event name to fire"
+          trigger_type:
+            type: string
+            required: true
+            description: "GTM trigger type"
+            enum:
+              - pageview
+              - click
+              - linkClick
+              - formSubmission
+              - scrollDepth
+              - youTubeVideo
+              - customEvent
+              - timer
+              - historyChange
+              - windowLoaded
+              - domReady
+          trigger_source:
+            type: string
+            required: true
+            description: "Trigger source: 'selector', 'dataLayer', or 'url'"
+            enum:
+              - selector
+              - dataLayer
+              - url
+          selector:
+            type: string
+            required: false
+            description: "CSS selector (required if trigger_source: selector)"
+          dataLayer_event:
+            type: string
+            required: false
+            description: "dataLayer event name (required if trigger_source: dataLayer)"
+          url_pattern:
+            type: string
+            required: false
+            description: "URL regex pattern (required if trigger_source: url)"
+          params:
+            type: object
+            required: false
+            description: "Additional GA4 event parameters"
+            additionalProperties:
+              type: string
+
+      # E-commerce specific fields
+      ecommerce:
+        type: object
+        required: false
+        description: "E-commerce configuration (auto-enabled for e-commerce goal_types)"
+        properties:
+          items_variable:
+            type: string
+            default: "{{ecommerce.items}}"
+            description: "GTM variable for items array"
+          value_variable:
+            type: string
+            default: "{{ecommerce.value}}"
+            description: "GTM variable for transaction value"
+          currency_variable:
+            type: string
+            default: "{{ecommerce.currency}}"
+            description: "GTM variable for currency"
+          transaction_id_variable:
+            type: string
+            default: "{{ecommerce.transaction_id}}"
+            description: "GTM variable for transaction ID (required for GA4 purchase)"
+
+# Mode parameter
+mode:
+  type: string
+  enum: [plan, apply]
+  default: plan
+  description: |
+    plan: Preview what would be created (no API mutations)
+    apply: Create resources via API and publish
+
+# E-commerce platform hint
+ecommerce_platform:
+  type: string
+  enum: [shopify, woocommerce, magento, bigcommerce, custom]
+  default: custom
+  description: "Affects implementation hints in client-side-tracking.md"
+
+# Example goals configuration
+example:
+  goals:
+    # Lead generation site
+    - goal_type: form_submission
+      name: "Contact Form"
+      selector: "form#contact-form"  # Override default selector
+
+    - goal_type: cta_click
+      name: "Hero CTA"
+      selector: "[data-track-cta='hero']"
+
+    - goal_type: phone_click
+      name: "Phone Number"
+      # Uses default selector: a[href^="tel:"]
+
+    - goal_type: scroll_depth
+      name: "Page Scroll"
+      # Uses default thresholds: 25%, 50%, 75%, 90%
+
+    # E-commerce site
+    - goal_type: view_item
+      name: "Product View"
+
+    - goal_type: add_to_cart
+      name: "Add to Cart"
+
+    - goal_type: purchase
+      name: "Purchase"
+      is_conversion: true  # Explicit (also default for purchase)
+
+    # Custom escape hatch
+    - goal_type: custom
+      name: "Chat Started"
+      custom:
+        ga4_event: "chat_started"
+        trigger_type: customEvent
+        trigger_source: dataLayer
+        dataLayer_event: "intercom_chat_started"
+        params:
+          chat_type: "support"
+
+  mode: plan
+  ecommerce_platform: shopify
+
+# Validation rules
+validation:
+  rules:
+    - name: custom_requires_custom_config
+      condition: "goal_type == 'custom'"
+      requirement: "custom field must be present with ga4_event, trigger_type, trigger_source"
+
+    - name: selector_source_requires_selector
+      condition: "custom.trigger_source == 'selector'"
+      requirement: "custom.selector must be present"
+
+    - name: dataLayer_source_requires_event
+      condition: "custom.trigger_source == 'dataLayer'"
+      requirement: "custom.dataLayer_event must be present"
+
+    - name: url_source_requires_pattern
+      condition: "custom.trigger_source == 'url'"
+      requirement: "custom.url_pattern must be present"
+
+    - name: ecommerce_goals_auto_config
+      condition: "goal_type in ['view_item', 'add_to_cart', 'purchase', ...]"
+      behavior: "ecommerce field auto-populated with defaults if not specified"

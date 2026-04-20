@@ -1,0 +1,1058 @@
+---
+name: advertising-landing-page
+version: 2.0.0
+type: blueprint
+_schema_version: "1.0.0"
+workspace_package: landing-pages
+workspace_scope: named
+artifact_root: landing-pages/
+planning_root: .spec/workspaces/landing-pages/
+phases:
+  - name: project-init
+    skill: manual
+    checkpoint: false
+    actor: system
+  - name: info-gathering
+    skill: manual
+    checkpoint: true
+    actor: user
+  - name: copy-prep
+    skill: write-draft-landing-copy
+    checkpoint: true
+    scope: prep
+    subroutines:
+      - prep/voc-research-synthesis
+      - prep/awareness-stage-classifier
+      - prep/trust-signal-planner
+      - prep/section-sequence-planner
+  - name: copy-execution
+    skill: write-draft-landing-copy
+    checkpoint: true
+    scope: execution
+    subroutines:
+      - framework/rule-of-one
+      - validation/rule-of-one
+      - validation/seven-sweeps
+  - name: copy-verify
+    skill: test-verify
+    checkpoint: false
+    scope: writing
+    subroutines:
+      - verify/content-writing-coverage
+  - name: design-system
+    skill: design-create-design-system
+    checkpoint: true
+  - name: mockups
+    skill: design-create-mockup
+    checkpoint: true
+    subroutines:
+      - prep/variant-planner
+      - validation/above-the-fold
+      - validation/mobile-first
+  - name: design-components
+    skill: design-create-components
+    checkpoint: true
+    subroutines:
+      - prep/compute-batch-assignments
+  - name: composition-maps
+    skill: design-create-compositions
+    checkpoint: false
+    subroutines:
+      - prep/page-planner
+  - name: analytics-config
+    skill: arch-create-analytics-config
+    checkpoint: false
+    scope: plan
+    subroutines:
+      - prep/analyze-requirements
+      - decisions/container-type
+      - planning/generate-desired-state
+      - output/write-deliverables
+  - name: development-data-extraction
+    skill: dev-build-astro
+    checkpoint: false
+    scope: data-extraction
+    parallelizable: true
+  - name: development-component-build
+    skill: dev-build-astro
+    checkpoint: false
+    scope: component-build
+    parallelizable: true
+    parallel-with: development-data-extraction
+  - name: development-foundation-verify
+    skill: test-verify
+    checkpoint: false
+    scope: foundation
+    subroutines:
+      - verify/content-extraction-coverage
+      - verify/component-coverage
+  - name: development-page-assembly
+    skill: dev-build-astro
+    checkpoint: true
+    scope: page-assembly
+  - name: development-render-verify
+    skill: test-verify
+    checkpoint: false
+    scope: render
+    subroutines:
+      - verify/render-coverage
+  - name: pre-deploy-validation
+    skill: internal
+    checkpoint: true
+    subroutines:
+      - validation/message-match
+      - validation/no-navigation
+      - validation/page-speed
+      - validation/form-integration
+      - validation/build-check
+  - name: deployment
+    skill: manual
+    checkpoint: true
+    actor: user
+  - name: analytics-apply-preflight
+    skill: arch-create-analytics-config
+    checkpoint: false
+    scope: preflight
+  - name: analytics-apply-execute
+    skill: arch-create-analytics-config
+    checkpoint: true
+    scope: execute
+---
+
+# Advertising Landing Page
+
+End-to-end workflow for building an ad-driven landing page package: one conversion page plus required legal pages, analytics planning, split Astro implementation, and post-deploy analytics activation.
+
+## Metadata
+- **Name:** advertising-landing-page
+- **Version:** 2.0.0
+- **Complexity:** 19 executable phases across 4 grouped cohorts plus explicit verification phases
+- **Characteristics:** one scroll conversion page, static delivery, form-provider integration, Joanna Wiebe-informed copy system, A/B-ready route variants, post-deploy analytics activation
+
+## Workflow Diagram
+
+```text
+USER REQUEST
+  "Create advertising landing page for [campaign]"
+        |
+        v
+Phase 0  Project Init
+        |
+        v
+Phase 1  Info Gathering [checkpoint]
+        |
+        v
+COPY GROUP
+  2a Copy Prep [checkpoint]
+        |
+        v
+  2b Copy Execution [checkpoint]
+        |
+        v
+DESIGN GROUP
+  3a Design System [checkpoint]
+        |
+        v
+  3b Mockups [checkpoint]
+        |
+        v
+  3c Design Components [checkpoint]
+        |
+        v
+  3d Composition Maps
+        |
+        v
+  3e Analytics Config
+        |
+        +--------------------+
+        |                    |
+        v                    v
+  4a Development Data   4b Development
+     Extraction             Component Build
+  [verification follows] [verification follows]
+        \                    /
+         \                  /
+          +------ join -----+
+                    |
+                    v
+             4c Development Page Assembly [checkpoint]
+                    |
+                    v
+Phase 5  Pre-Deploy Validation [checkpoint]
+                    |
+                    v
+Phase 6  Deployment [checkpoint]
+                    |
+                    v
+ANALYTICS APPLY
+  6a Analytics Apply Preflight
+        |
+        v
+  6b Analytics Apply Execute [checkpoint]
+        |
+        v
+COMPLETED
+  Landing package live with analytics resources activated
+```
+
+## Architecture
+
+Orchestrator-managed workflow. Manual phases collect or confirm inputs, skill phases generate artifacts, and internal validation gates enforce readiness before deployment and analytics apply.
+
+```text
+USER
+  |
+  v
+ORCHESTRATOR
+  - state tracking
+  - task dispatch
+  - checkpoint gating
+  - validation routing
+  |
+  +--> skill phases run with explicit PHASE headers when skills repeat
+  +--> manual phases pause for user action
+  +--> internal validation blocks release on failed checks
+```
+
+## Verification Strategy
+
+Every skill phase receives deterministic deliverable verification before the orchestrator advances. This blueprint also inserts explicit `test-verify` phases after copy execution, after the split Astro foundation work, and after rendered page assembly so coverage failures surface before later checkpoints.
+
+- **Explicit verification phases:** `copy-verify`, `development-foundation-verify`, `development-render-verify`
+- **Hook-only verification:** prep, design, analytics planning, analytics preflight, and execution phases without an adjacent `test-verify`
+- **Excluded from adjacent verification phases:** `project-init`, `info-gathering`, `pre-deploy-validation`, `deployment`
+
+## Phases
+
+### Phase Index
+
+| # | YAML Name | Skill | Type | Checkpoint | Parallelizable |
+|---|---|---|---|---|---|
+| 0 | `project-init` | manual | system | No | No |
+| 1 | `info-gathering` | manual | user | Yes | No |
+| 2 | `copy-prep` | write-draft-landing-copy | prep | Yes | No |
+| 3 | `copy-execution` | write-draft-landing-copy | execution | Yes | No |
+| 4 | `copy-verify` | test-verify | verification | No | No |
+| 5 | `design-system` | design-create-design-system | skill | Yes | No |
+| 6 | `mockups` | design-create-mockup | skill | Yes | No |
+| 7 | `design-components` | design-create-components | skill | Yes | No |
+| 8 | `composition-maps` | design-create-compositions | skill | No | No |
+| 9 | `analytics-config` | arch-create-analytics-config | plan | No | No |
+| 10 | `development-data-extraction` | dev-build-astro | data-extraction | No | Yes |
+| 11 | `development-component-build` | dev-build-astro | component-build | No | Yes |
+| 12 | `development-foundation-verify` | test-verify | verification | No | No |
+| 13 | `development-page-assembly` | dev-build-astro | page-assembly | Yes | No |
+| 14 | `development-render-verify` | test-verify | verification | No | No |
+| 15 | `pre-deploy-validation` | internal | system | Yes | No |
+| 16 | `deployment` | manual | user | Yes | No |
+| 17 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | No | No |
+| 18 | `analytics-apply-execute` | arch-create-analytics-config | execute | Yes | No |
+
+### Phase 0: Project Init
+- **Skill:** Manual
+- **Type:** system
+- **Checkpoint:** No
+- **Purpose:** Initialize the landing-page workspace and create the business-input structure needed for ad-driven copy, design, development, and analytics planning.
+
+**Actions:**
+1. Orchestrator creates `/.spec/shared/business/` with landing-specific inputs:
+
+```text
+/.spec/shared/business/
+|-- campaigns/
+|   `-- brief.md
+|-- goals/
+|   |-- audience.md
+|   `-- conversion.md
+|-- brand/
+|   |-- voice.md
+|   `-- assets/
+|-- voc/
+|   |-- testimonials.md
+|   `-- research.md
+|-- integrations/
+|   |-- form-access-key.txt
+|   `-- ad-pixel-config.md
+`-- competitors/
+    `-- swipe-file/
+```
+
+2. Orchestrator creates downstream workspace anchors when missing:
+   - `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/`
+   - `/.spec/workspaces/[workspace]/deliverables/design/`
+   - `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/`
+   - `/.spec/workspaces/[workspace]/deliverables/development/`
+   - `/.spec/workspaces/[workspace]/deliverables/testing/landing-validation/`
+
+### Phase 1: Info Gathering
+- **Skill:** Manual
+- **Type:** user
+- **Checkpoint:** Yes
+- **Purpose:** Collect campaign inputs, conversion goals, ad-pixel requirements, swipe references, and brand assets before copy prep begins.
+
+**Required Files:**
+- `/.spec/shared/business/campaigns/brief.md`
+- `/.spec/shared/business/goals/audience.md`
+- `/.spec/shared/business/goals/conversion.md`
+- `/.spec/shared/business/integrations/form-access-key.txt`
+- `/.spec/shared/business/integrations/ad-pixel-config.md`
+
+**Recommended Files:**
+- `/.spec/shared/business/brand/voice.md`
+- `/.spec/shared/business/voc/testimonials.md`
+- `/.spec/shared/business/voc/research.md`
+- `/.spec/shared/business/competitors/swipe-file/`
+
+**Actions:**
+1. User populates campaign, audience, conversion, and integration files.
+2. User adds brand assets and any swipe-file references or screenshots.
+3. Orchestrator verifies required files exist and checks `ad-pixel-config.md` includes platform names, pixel or conversion IDs, and expected conversion events.
+4. User confirms inputs are complete and ready for copy prep.
+
+### Copy Group (Phases 2a-2b)
+
+Landing pages do not use a separate wireframing phase. Copy prep produces the section sequence and trust map that design consumes directly.
+
+#### Phase 2a: Copy Prep
+- **Skill:** write-draft-landing-copy
+- **Scope:** `prep`
+- **Type:** artifact
+- **Checkpoint:** Yes
+- **Purpose:** Transform campaign inputs into an approved conversion brief: VOC synthesis, awareness classification, trust-signal placement, and section order.
+
+**Input:**
+- `/.spec/shared/business/campaigns/brief.md`
+- `/.spec/shared/business/goals/audience.md`
+- `/.spec/shared/business/goals/conversion.md`
+- `/.spec/shared/business/brand/voice.md` (optional)
+- `/.spec/shared/business/voc/testimonials.md` (optional)
+- `/.spec/shared/business/voc/research.md` (optional)
+- `/.spec/shared/business/competitors/swipe-file/` (optional)
+
+**Output:**
+- `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/prep/voc-synthesis.md`
+- `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/prep/awareness-and-offer-mode.md`
+- `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/prep/trust-signal-plan.md`
+- `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/prep/section-sequence.md`
+
+**Subroutines:**
+- `/.claude/skills/write-draft-landing-copy/subroutines/prep/voc-research-synthesis.md`
+- `/.claude/skills/write-draft-landing-copy/subroutines/prep/awareness-stage-classifier.md`
+- `/.claude/skills/write-draft-landing-copy/subroutines/prep/trust-signal-planner.md`
+- `/.claude/skills/write-draft-landing-copy/subroutines/prep/section-sequence-planner.md`
+
+**Actions:**
+1. Synthesize available VOC into pain points, desires, objections, and sticky language.
+2. Classify audience awareness stage and offer commitment level, then recommend short or long copy mode with reasoning.
+3. Map trust elements to the sections where hesitation is most likely.
+4. Produce the landing-page section sequence that replaces wireframing for this blueprint.
+5. If VOC is absent, record the absence explicitly, warn that copy confidence is lower, and continue without inventing pseudo-VOC.
+6. Pause for checkpoint approval of copy mode, section order, and trust-signal plan.
+
+#### Phase 2b: Copy Execution
+- **Skill:** write-draft-landing-copy
+- **Scope:** `execution`
+- **Type:** artifact
+- **Checkpoint:** Yes
+- **Purpose:** Write conversion-ready landing copy using the approved prep packet, with dual-mode PAS or PAS plus Why-Try-Buy structure and bounded A/B variants.
+
+**Input:**
+- All Phase 2a outputs
+- `/.spec/shared/business/campaigns/brief.md`
+- `/.spec/shared/business/goals/audience.md`
+- `/.spec/shared/business/goals/conversion.md`
+- `/.spec/shared/business/brand/voice.md` (optional)
+
+**Output:**
+- `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/landing-page.md`
+- `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/landing-page-variants.md`
+- `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/disclaimer.md`
+- `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/privacy-policy.md`
+- `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/field-mapping.md`
+
+**Subroutines:**
+- `/.claude/skills/write-draft-landing-copy/subroutines/framework/rule-of-one.md`
+- `/.claude/skills/write-draft-landing-copy/subroutines/validation/rule-of-one.md`
+- `/.claude/skills/write-draft-landing-copy/subroutines/validation/seven-sweeps.md`
+
+**Actions:**
+1. Write the primary landing page in the approved mode:
+   - short mode for lower-commitment or highly aware traffic
+   - long mode for colder or higher-commitment traffic
+2. Include buyer-modality coverage for competitive, methodical, spontaneous, and humanistic readers.
+3. Produce 2-3 approved headline variants and 2-3 CTA variants in `landing-page-variants.md`.
+4. Write disclaimer and privacy-policy copy for the required legal pages.
+5. Document form labels, helper text, confirmation text, and field names in `field-mapping.md`.
+6. Run Rule of One twice: first as methodology reference, then as validation check distinct from the framework reference.
+7. Run Seven Sweeps before checkpoint sign-off.
+
+### Design Group (Phases 3a-3e)
+
+#### Phase 3a: Design System
+- **Skill:** design-create-design-system
+- **Type:** artifact
+- **Checkpoint:** Yes
+- **Purpose:** Create the visual system for the landing package using the approved copy direction and brand inputs.
+
+**Input:**
+- `/.spec/shared/business/brand/assets/`
+- `/.spec/shared/business/brand/voice.md` (optional)
+- `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/landing-page.md`
+- `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/landing-page-variants.md`
+
+**Output:**
+- `/.spec/workspaces/[workspace]/deliverables/design/systems/[project]/design-system.md`
+- `/.spec/workspaces/[workspace]/deliverables/design/systems/[project]/tokens.yaml`
+
+**Actions:**
+1. Build the color, typography, spacing, form, and button token system.
+2. Keep the design tuned for fast-scanning ad traffic rather than deep multi-page browsing.
+3. Pause for user approval before mockups begin.
+
+#### Phase 3b: Mockups
+- **Skill:** design-create-mockup
+- **Type:** artifact
+- **Checkpoint:** Yes
+- **Purpose:** Generate mockup variants for the landing page using the approved design system and copy, then validate the hero and mobile experience before selection.
+
+**Input:**
+- `/.spec/workspaces/[workspace]/deliverables/design/systems/[project]/tokens.yaml`
+- `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/landing-page.md`
+- `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/landing-page-variants.md`
+- `/.spec/shared/business/brand/assets/`
+
+**Output:**
+- `/.spec/workspaces/[workspace]/deliverables/design/mockups/[project]/variant-01-[style].html` through `variant-07-[style].html`
+- `/.spec/workspaces/[workspace]/deliverables/design/mockups/[project]/_variant-notes.md`
+- `/.spec/workspaces/[workspace]/deliverables/design/mockups/[project]/_mockup-notes.md`
+- `/.spec/workspaces/[workspace]/deliverables/design/mockups/[project]/_preview-links.md`
+
+**Subroutines:**
+- `/.claude/skills/design-create-mockup/subroutines/prep/variant-planner.md`
+- `/.claude/skills/design-create-mockup/subroutines/validation/above-the-fold.md`
+- `/.claude/skills/design-create-mockup/subroutines/validation/mobile-first.md`
+
+**Actions:**
+1. Produce 7-10 layout variants for the main landing page.
+2. Validate every variant for above-the-fold clarity, single-primary CTA focus, and mobile-first readability.
+3. Deploy the review set to Cloudflare Pages or equivalent preview environment.
+4. Pause for user selection of the preferred visual direction.
+
+#### Phase 3c: Design Components
+- **Skill:** design-create-components
+- **Type:** artifact
+- **Checkpoint:** Yes
+- **Purpose:** Extract the chosen mockup into a reusable component library that development can implement directly.
+
+**Input:**
+- Chosen variant from `/.spec/workspaces/[workspace]/deliverables/design/mockups/[project]/`
+- `/.spec/workspaces/[workspace]/deliverables/design/systems/[project]/tokens.yaml`
+- `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/landing-page.md`
+- `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/landing-page-variants.md`
+
+**Output:**
+- `/.spec/workspaces/[workspace]/deliverables/design/components/[project]/_component-library.html`
+- `/.spec/workspaces/[workspace]/deliverables/design/components/[project]/_component-map.json`
+
+**Subroutines:**
+- `/.claude/skills/design-create-components/subroutines/prep/compute-batch-assignments.md`
+
+**Actions:**
+1. Extract reusable sections, components, and states from the chosen mockup.
+2. Encode variant-capable regions so development can expose headline and CTA slots as props instead of forking component structures.
+3. Treat the component library as the authoritative source for individual component internals during development.
+4. Pause for component-library approval before composition mapping.
+
+#### Phase 3d: Composition Maps
+- **Skill:** design-create-compositions
+- **Type:** artifact
+- **Checkpoint:** No
+- **Purpose:** Produce page-level composition contracts that define section order, component usage, and variant-bearing surfaces for the landing package.
+
+**Input:**
+- `/.spec/workspaces/[workspace]/deliverables/design/components/[project]/_component-library.html`
+- `/.spec/workspaces/[workspace]/deliverables/design/components/[project]/_component-map.json`
+- `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/landing-page.md`
+- `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/landing-page-variants.md`
+- `/.spec/workspaces/[workspace]/deliverables/design/systems/[project]/tokens.yaml`
+
+**Output:**
+- `/.spec/workspaces/[workspace]/deliverables/design/compositions/[project]/custom/landing-page.json`
+- `/.spec/workspaces/[workspace]/deliverables/design/compositions/[project]/custom/landing-page-variant-b.json` (when used)
+- `/.spec/workspaces/[workspace]/deliverables/design/compositions/[project]/custom/landing-page-variant-c.json` (when used)
+- `/.spec/workspaces/[workspace]/deliverables/design/compositions/[project]/custom/_composition-notes.md`
+
+**Subroutines:**
+- `/.claude/skills/design-create-compositions/subroutines/prep/page-planner.md`
+
+**Actions:**
+1. Map the landing page and any variant-bearing surfaces to concrete component compositions.
+2. Preserve a stable base layout while making variant differences explicit in the composition output.
+3. Do not create individual composition files for disclaimer or privacy-policy pages. Those pages use a declared boilerplate layout: page header -> legal content -> page footer.
+4. Treat composition maps as authoritative for page-level section order and page assembly decisions.
+
+#### Phase 3e: Analytics Configuration
+- **Skill:** arch-create-analytics-config
+- **Scope:** `plan`
+- **Type:** artifact
+- **Checkpoint:** No
+- **Purpose:** Generate the desired-state analytics package for ad-driven landing traffic before Astro implementation begins.
+
+**Input:**
+- `/.spec/shared/business/goals/conversion.md`
+- `/.spec/shared/business/integrations/ad-pixel-config.md`
+- `/.spec/workspaces/[workspace]/deliverables/design/compositions/[project]/custom/`
+- Landing routes implied by Phase 3d
+- Optional consent or heatmap preferences collected during execution
+
+**Output:**
+- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml`
+- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/gtm-desired-state.json`
+- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/implementation-guide.md`
+
+**Subroutines:**
+- `/.claude/skills/arch-create-analytics-config/subroutines/prep/analyze-requirements.md`
+- `/.claude/skills/arch-create-analytics-config/subroutines/decisions/container-type.md`
+- `/.claude/skills/arch-create-analytics-config/subroutines/planning/generate-desired-state.md`
+- `/.claude/skills/arch-create-analytics-config/subroutines/output/write-deliverables.md`
+
+**Actions:**
+1. Map ad-platform pixel requirements and expected conversion events from `ad-pixel-config.md`.
+2. Generate GTM, GA4, and optional Clarity configuration aligned to landing routes and form-conversion goals.
+3. Produce implementation guidance for dataLayer events, conversion tags, consent handling, and CSP hints.
+4. Keep this handoff continuous into development rather than as a detached later add-on.
+
+### Development Group (Phases 4a-4c)
+
+All development sub-phases must use the shared execution-log convention at `/.claude/skills/_shared/subroutines/logging/execution-log.md`. Logs are written last and passed forward with each handoff.
+
+#### Phase 4a: Development Data Extraction
+- **Skill:** dev-build-astro
+- **Scope:** `data-extraction`
+- **Type:** log
+- **Checkpoint:** No
+- **Parallelizable:** Yes
+- **Purpose:** Convert approved copy, composition, and analytics planning into structured data inputs for Astro page assembly.
+
+**Input:**
+- `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/landing-page.md`
+- `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/landing-page-variants.md`
+- `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/field-mapping.md`
+- `/.spec/workspaces/[workspace]/deliverables/design/compositions/[project]/custom/`
+- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml`
+- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/implementation-guide.md`
+
+**Output:**
+- `/.spec/workspaces/[workspace]/deliverables/development/[project]/data/landing-page.json`
+- `/.spec/workspaces/[workspace]/deliverables/development/[project]/data/variant-overrides.json`
+- `/.spec/workspaces/[workspace]/deliverables/development/[project]/data/analytics-events.json`
+- `/.spec/workspaces/[workspace]/logs/development/dev-build-astro/[YYYY-MM-DD]-landing-data-extraction.md`
+
+**Actions:**
+1. Normalize page copy and variant overrides into structured data.
+2. Extract form field definitions and analytics-event metadata for downstream implementation.
+3. Write the execution log using the shared execution-log convention and include the log path in the task output.
+
+#### Phase 4b: Development Component Build
+- **Skill:** dev-build-astro
+- **Scope:** `component-build`
+- **Type:** log
+- **Checkpoint:** No
+- **Parallel-with:** `development-data-extraction`
+- **Purpose:** Translate the approved component library into Astro components and expose the agreed variant slots as component props.
+
+**Input:**
+- `/.spec/workspaces/[workspace]/deliverables/design/components/[project]/_component-library.html`
+- `/.spec/workspaces/[workspace]/deliverables/design/components/[project]/_component-map.json`
+- `/.spec/workspaces/[workspace]/deliverables/design/systems/[project]/tokens.yaml`
+- `/.spec/shared/business/brand/assets/`
+
+**Output:**
+- `/.spec/workspaces/[workspace]/deliverables/development/[project]/components/`
+- `/.spec/workspaces/[workspace]/deliverables/development/[project]/styles/`
+- `/.spec/workspaces/[workspace]/logs/development/dev-build-astro/[YYYY-MM-DD]-landing-component-build.md`
+
+**Actions:**
+1. Build Astro component equivalents from the component library.
+2. Keep headline and CTA variant differences in props or equivalent component inputs rather than duplicated component trees.
+3. Write the execution log using the shared execution-log convention and include the log path in the task output.
+
+#### Phase 4c: Development Page Assembly
+- **Skill:** dev-build-astro
+- **Scope:** `page-assembly`
+- **Type:** log
+- **Checkpoint:** Yes
+- **Purpose:** Join the structured data and built components into a static Astro landing package with bounded variants, analytics hooks, and production-ready routes.
+
+**Input:**
+- All Phase 4a outputs
+- All Phase 4b outputs
+- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml`
+- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/implementation-guide.md`
+
+**Output:**
+- Built Astro project in the target project folder
+- `/.spec/workspaces/[workspace]/deliverables/development/[project]/variant-manifest.json`
+- `/.spec/workspaces/[workspace]/logs/development/dev-build-astro/[YYYY-MM-DD]-landing-page-assembly.md`
+
+**Actions:**
+1. Assemble the landing page from component outputs plus extracted content data.
+2. Emit static route variants such as `/`, `/v/b`, and `/v/c` when approved variants exist.
+3. Enforce the max-3-variant cap.
+4. Produce `variant-manifest.json` documenting route, variant identity, headline, CTA, and enough structure for pre-deploy validation to detect drift. The exact JSON schema is implementation-owned by `dev-build-astro`.
+5. Implement analytics hooks from `analytics-config.yaml` and `implementation-guide.md`.
+6. Write the execution log using the shared execution-log convention and include the log path in the task output.
+
+### Phase 5: Pre-Deploy Validation
+- **Skill:** Internal
+- **Type:** system
+- **Checkpoint:** Yes
+- **Purpose:** Validate the built landing package against its conversion, build, and integration contract before user deployment.
+
+**Input:**
+- Built Astro project from Phase 4c
+- `/.spec/workspaces/[workspace]/deliverables/development/[project]/variant-manifest.json`
+- `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/field-mapping.md`
+- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml`
+- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/implementation-guide.md`
+
+**Output:**
+- `/.spec/workspaces/[workspace]/deliverables/testing/landing-validation/[YYYY-MM-DD]-[project].md`
+
+**Subroutines:**
+- `/.claude/skills/_shared/subroutines/validation/message-match.md`
+- `/.claude/skills/_shared/subroutines/validation/no-navigation.md`
+- `/.claude/skills/_shared/subroutines/validation/page-speed.md`
+- `/.claude/skills/_shared/subroutines/validation/form-integration.md`
+- `/.claude/skills/_shared/subroutines/validation/build-check.md`
+
+**Actions:**
+1. Verify the ad promise and the landing-page promise still match.
+2. Verify no navigation distracts from the primary landing conversion path.
+3. Verify the build succeeds, the required routes exist, and assets are present.
+4. Verify form configuration, field mapping, and required environment setup.
+5. Verify page-speed readiness and variant drift against `variant-manifest.json`.
+6. Block deployment until all validation checks pass or are resolved.
+
+### Phase 6: Deployment
+- **Skill:** Manual
+- **Type:** user
+- **Checkpoint:** Yes
+- **Purpose:** Deploy the static landing package and confirm the live site before analytics resources are applied.
+
+**Actions:**
+1. Deploy the built Astro project to the chosen static host.
+2. Configure required environment variables such as `FORM_ACCESS_KEY`.
+3. Test the live landing page, legal pages, and form flow.
+4. Confirm the production URL for analytics apply.
+
+### Analytics Apply Group (Phases 6a-6b)
+
+These two phases are a continuous post-build handoff. Preflight validates the live inputs; execute creates and publishes the real analytics resources using the already-approved desired state from Phase 3e.
+
+#### Phase 6a: Analytics Apply Preflight
+- **Skill:** arch-create-analytics-config
+- **Scope:** `preflight`
+- **Type:** artifact
+- **Checkpoint:** No
+- **Purpose:** Validate credentials, live URL, and required analytics inputs before API-side resource creation begins.
+
+**Input:**
+- `project_slug` from project context
+- Live `website_url` confirmed in Phase 6
+- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml`
+- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/gtm-desired-state.json`
+- `/.spec/shared/business/integrations/google-analytics.yaml`
+
+**Output:**
+- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/preflight-report.md`
+
+**Actions:**
+1. Validate OAuth and integration prerequisites.
+2. Confirm the live URL is reachable and matches the intended landing package.
+3. Confirm the desired-state files from Phase 3e are present and internally coherent.
+
+#### Phase 6b: Analytics Apply Execute
+- **Skill:** arch-create-analytics-config
+- **Scope:** `execute`
+- **Type:** artifact
+- **Checkpoint:** Yes
+- **Purpose:** Create the real GTM and GA4 resources, publish the container version, and record the resulting identifiers.
+
+**Input:**
+- All Phase 6a inputs
+- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/preflight-report.md`
+
+**Output:**
+- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/outputs.json`
+- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/api-log.md`
+
+**Actions:**
+1. Create or update GTM and GA4 resources using the approved desired state.
+2. Publish the GTM container version and record resource identifiers.
+3. Write outputs and API logs beside the planning artifacts from Phase 3e.
+
+## Skill Assignments
+
+| Phase | Skill | Type | Output |
+|---|---|---|---|
+| 0 | (manual) | system | `/.spec/shared/business/` structure |
+| 1 | (manual) | user | user-populated campaign and integration inputs |
+| 2a | write-draft-landing-copy (`prep`) | artifact | copy prep packet |
+| 2b | write-draft-landing-copy (`execution`) | artifact | landing copy package |
+| 3a | design-create-design-system | artifact | `/.spec/workspaces/[workspace]/deliverables/design/systems/` |
+| 3b | design-create-mockup | artifact | `/.spec/workspaces/[workspace]/deliverables/design/mockups/` |
+| 3c | design-create-components | artifact | `/.spec/workspaces/[workspace]/deliverables/design/components/` |
+| 3d | design-create-compositions | artifact | `/.spec/workspaces/[workspace]/deliverables/design/compositions/` |
+| 3e | arch-create-analytics-config (`plan`) | artifact | `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/` |
+| 4a | dev-build-astro (`data-extraction`) | log | structured data files + execution log |
+| 4b | dev-build-astro (`component-build`) | log | Astro components + execution log |
+| 4c | dev-build-astro (`page-assembly`) | log | built Astro package + variant manifest + execution log |
+| 5 | (internal) | system | pre-deploy validation report |
+| 6 | (manual) | user | live URL confirmation |
+| 6a | arch-create-analytics-config (`preflight`) | artifact | preflight report |
+| 6b | arch-create-analytics-config (`execute`) | artifact | outputs.json + api-log.md |
+
+## Handoffs
+
+### Handoff 1: Phase 0 -> Phase 1
+**Context to pass:**
+- Created `/.spec/shared/business/` structure
+- Required and recommended input file list
+
+**Validation criteria:**
+- All required folders exist
+- `integrations/ad-pixel-config.md` path exists
+- `competitors/swipe-file/` path exists
+
+**Failure action:** block
+
+### Handoff 2: Phase 1 -> Phase 2a
+**Context to pass:**
+- Campaign brief
+- Audience and conversion goals
+- Brand assets and voice guidance
+- VOC files, if provided
+- `ad-pixel-config.md` as a pass-through dependency for later analytics planning
+- Swipe-file references, if provided
+
+**Validation criteria:**
+- Required Phase 1 files exist
+- `ad-pixel-config.md` lists ad platforms plus expected conversion events
+- `form-access-key.txt` exists
+
+**Failure action:** block
+
+### Handoff 3: Phase 2a -> Phase 2b
+**Context to pass:**
+- VOC synthesis packet
+- Awareness and offer-commitment recommendation
+- Trust-signal plan
+- Approved section sequence
+
+**Validation criteria:**
+- All Phase 2a prep outputs exist
+- Copy mode recommendation is explicit
+- VOC absence is documented when applicable
+
+**Failure action:** retry
+
+### Handoff 4: Phase 2b -> Phase 3a
+**Context to pass:**
+- Approved landing-page copy
+- Variant headline and CTA set
+- Legal-page copy
+- Form-label and field-mapping text
+
+**Validation criteria:**
+- `landing-page.md` exists
+- `landing-page-variants.md` exists
+- `disclaimer.md` and `privacy-policy.md` exist
+- Rule of One and Seven Sweeps validation completed
+
+**Failure action:** retry
+
+### Handoff 5: Phase 3a -> Phase 3b
+**Context to pass:**
+- Design tokens
+- Approved copy package
+- Brand assets
+
+**Validation criteria:**
+- `design-system.md` exists
+- `tokens.yaml` exists
+- Token system covers typography, color, spacing, and form styles
+
+**Failure action:** retry
+
+### Handoff 6: Phase 3b -> Phase 3c
+**Context to pass:**
+- Chosen mockup variant
+- Variant notes and preview links
+- Above-the-fold and mobile-first validation results
+
+**Validation criteria:**
+- At least one variant HTML exists
+- User selected a preferred variant
+- Mockup validation subroutines passed
+
+**Failure action:** retry
+
+### Handoff 7: Phase 3c -> Phase 3d
+**Context to pass:**
+- Component library HTML
+- Component map
+- Variant-capable component regions
+
+**Validation criteria:**
+- `_component-library.html` exists
+- `_component-map.json` exists
+- Variant slots are documented without duplicating component structures
+
+**Failure action:** retry
+
+### Handoff 8: Phase 3d -> Phase 3e
+**Context to pass:**
+- Composition maps for the landing page and approved variants
+- Declared boilerplate legal-page layout
+- `ad-pixel-config.md` carried forward from Phase 1
+- Conversion goals from `goals/conversion.md`
+
+**Validation criteria:**
+- Composition files exist for every variant-bearing landing surface
+- Legal-page boilerplate layout is declared in Phase 3d documentation
+- `ad-pixel-config.md` remains available and complete
+
+**Failure action:** retry
+
+### Handoff 9: Phase 3e -> Phase 4a + Phase 4b
+**Context to pass:**
+- `analytics-config.yaml`
+- `implementation-guide.md`
+- Component library and component map
+- Composition maps
+- Copy package and field mapping
+
+**Validation criteria:**
+- Desired-state analytics deliverables exist
+- Component library exists
+- Composition maps exist
+- Copy package is approved
+
+**Failure action:** retry
+
+### Handoff 10: Phase 4a + Phase 4b -> Phase 4c
+**Context to pass:**
+- Structured content and analytics data from Phase 4a
+- Astro components and styles from Phase 4b
+- Execution logs from both sub-phases
+
+**Validation criteria:**
+- Data extraction outputs exist
+- Component-build outputs exist
+- Both execution logs exist and identify the correct phase scope
+
+**Failure action:** retry
+
+### Handoff 11: Phase 4c -> Phase 5
+**Context to pass:**
+- Built Astro package
+- Variant manifest
+- Page-assembly execution log
+- Analytics implementation inputs
+
+**Validation criteria:**
+- Build output exists
+- `variant-manifest.json` exists when variants are used
+- Page assembly log exists
+- Landing routes and legal routes are present
+
+**Failure action:** block
+
+### Handoff 12: Phase 5 -> Phase 6
+**Context to pass:**
+- Validation report
+- Deployment instructions
+- Required environment and form-integration notes
+
+**Validation criteria:**
+- Validation report shows all required checks passed
+- Variant drift check passed
+- Form integration check passed
+
+**Failure action:** block
+
+### Handoff 13: Phase 6 -> Phase 6a
+**Context to pass:**
+- Live production URL
+- Existing desired-state analytics files from Phase 3e
+- Deployment confirmation and host context
+
+**Validation criteria:**
+- User confirmed the site is live
+- Live URL is available for analytics apply
+- `analytics-config.yaml` still matches the deployed landing package
+
+**Failure action:** block
+
+### Handoff 14: Phase 6a -> Phase 6b
+**Context to pass:**
+- All Phase 6a inputs
+- Preflight validation results
+
+**Validation criteria:**
+- Required OAuth credentials are configured
+- `google-analytics.yaml` exists with needed account identifiers
+- Preflight report passed without blocking issues
+
+**Failure action:** block
+
+## Landing-Specific Divergences
+
+| Website Blueprint Surface | Landing Blueprint Difference | Reason |
+|---|---|---|
+| Information architecture phase | Omitted | Landing pages have a fixed, narrow page package and do not need full IA before copy. |
+| Wireframing phase | Replaced by copy prep section sequencing | Section order is a copy decision first for ad traffic and does not need separate wireframes. |
+| SEO planning and SEO validation | Omitted | This workflow is optimized for paid-traffic conversion, not organic search growth. |
+| Content writing phases | Renamed to `copy-prep` and `copy-execution` | Landing copy is conversion-specific and uses awareness plus offer-commitment mode selection instead of general page batching. |
+| Mockup scope | Focused on one landing page with variants | The package centers on one conversion page, not a broad multi-page homepage plus inner-page set. |
+| Composition maps | Only for landing and variant-bearing surfaces | Legal pages are boilerplate and do not justify individual composition files. |
+| Development | Emits static route variants and a variant manifest | Landing pages require bounded A/B testing without client-side switching. |
+| Pre-deploy validation | Uses conversion-focused validators | Message match, no navigation, page speed, form integration, and build integrity matter more than SEO validation here. |
+| Deployment follow-up | Adds analytics apply preflight and execute | Paid campaigns need GTM and GA4 resources activated after the site is live. |
+| Inputs | Adds `ad-pixel-config.md` and swipe-file references | Ad-to-page continuity and competitive reference patterns are core landing-page inputs. |
+
+## Subroutine Implementation Priority Tiers
+
+### Tier 1
+
+| Subroutine | Phase | Why First |
+|---|---|---|
+| `prep/voc-research-synthesis` | 2a | VOC synthesis anchors the strongest conversion copy decisions. |
+| `prep/awareness-stage-classifier` | 2a | Copy mode depends on awareness and offer commitment. |
+| `validation/message-match` | 5 | Ad promise and page promise must align for paid traffic. |
+| `validation/page-speed` | 5 | Slow landing pages destroy conversion before copy can matter. |
+
+### Tier 2
+
+| Subroutine | Phase | Why Second |
+|---|---|---|
+| `prep/trust-signal-planner` | 2a | Trust placement changes conversion performance materially. |
+| `prep/section-sequence-planner` | 2a | Section order replaces wireframing in this blueprint. |
+| `validation/above-the-fold` | 3b | The hero must communicate offer, audience, and action immediately. |
+| `validation/mobile-first` | 3b | Most paid traffic lands on mobile devices first. |
+
+### Tier 3
+
+| Subroutine | Phase | Why Later |
+|---|---|---|
+| `validation/rule-of-one` | 2b | Important guard rail, but piggybacks on existing methodology reference. |
+| `validation/no-navigation` | 5 | Simple structural check with low implementation risk. |
+| `validation/form-integration` | 5 | Formalizes a contract already implied by existing validation. |
+| `validation/build-check` | 5 | Formalizes build and route verification already expected in this workflow. |
+
+## User Checkpoints
+
+1. **After Phase 1:** Confirm campaign inputs, ad pixels, and form access are complete.
+2. **After Phase 2a:** Approve copy mode recommendation, section sequence, and trust-signal plan.
+3. **After Phase 2b:** Approve landing copy, legal copy, and headline plus CTA variants.
+4. **After Phase 3a:** Approve design-system direction.
+5. **After Phase 3b:** Select the preferred mockup variant.
+6. **After Phase 3c:** Approve the component library before composition mapping.
+7. **After Phase 4c:** Review the built landing package before validation closes.
+8. **After Phase 5:** Review validation results and confirm deployment readiness.
+9. **After Phase 6:** Confirm the live production URL for analytics apply.
+10. **After Phase 6b:** Review analytics resource outputs and confirm activation.
+
+## Constraints
+
+1. Blueprint scope is document contract plus stub surfaces only. No skill internals are changed here.
+2. No separate wireframing phase exists in this workflow.
+3. No SEO planning or SEO validation phases exist in this workflow.
+4. The landing package always includes one main landing page plus disclaimer and privacy-policy pages.
+5. The main landing page is a one-scroll conversion surface with one primary offer.
+6. Maximum static variants is 3.
+7. Composition maps cover landing and variant-bearing surfaces only.
+8. Legal pages use the declared boilerplate layout and do not receive individual composition files.
+9. Existing subroutine files remain untouched. This blueprint only adds new stub surfaces.
+10. `variant-manifest.json` is required whenever more than one landing variant is assembled.
+11. Development execution logs must follow the shared execution-log convention.
+12. Authority language in this document is documentation-scoped only.
+
+## Technical Requirements
+
+### Stack
+- **Framework:** Astro
+- **Styling:** Tailwind CSS
+- **Hosting:** static host such as Cloudflare Pages, Netlify, or Vercel
+- **Forms:** form provider
+- **Analytics:** GTM, GA4, optional Clarity via analytics config
+
+### Pages Required
+1. **Landing Page** (`/`)
+2. **Disclaimer** (`/disclaimer`)
+3. **Privacy Policy** (`/privacy`)
+
+### A/B Variant Requirements
+- Copy execution may approve up to 3 route variants.
+- Component build exposes approved variant slots as component props or equivalent inputs.
+- Page assembly emits static routes rather than client-side experiments.
+- `variant-manifest.json` must record route, variant identity, headline, CTA, and enough structural information for drift validation.
+- Pre-deploy validation must reject variants that diverge outside the approved variant-bearing slots.
+
+### Form Requirements
+- All forms submit through the configured form provider.
+- `FORM_ACCESS_KEY` or equivalent required key is stored in environment configuration.
+- Field names and user-facing labels are documented in `field-mapping.md`.
+- Form validation, confirmation, and error states must be implemented before deployment.
+
+### Analytics Requirements
+- `ad-pixel-config.md` must map ad platforms to expected conversion events.
+- Analytics config must produce desired-state files before development begins.
+- Deployment must be complete before analytics apply preflight can run.
+- Analytics apply execute writes `outputs.json` and `api-log.md` beside the plan artifacts.
+
+## Prerequisites
+
+### Required Skills
+
+| Skill | Status | Notes |
+|---|---|---|
+| `write-draft-landing-copy` | Exists | repeated across `copy-prep` and `copy-execution` |
+| `design-create-design-system` | Exists | design-system generation |
+| `design-create-mockup` | Exists | mockup generation plus validation subroutines |
+| `design-create-components` | Exists | component library extraction |
+| `design-create-compositions` | Exists | composition mapping |
+| `arch-create-analytics-config` | Exists | planning, preflight, and execute modes |
+| `dev-build-astro` | Exists | split development lifecycle |
+
+### Required Folders
+- `/.spec/shared/business/`
+- `/.spec/writing/`
+- `/.spec/design/`
+- `/.spec/architecture/`
+- `/.spec/development/`
+- `/.spec/testing/`
+
+## Error Handling
+
+| Error Type | Action |
+|---|---|
+| Missing required user input | block and return to Phase 1 |
+| Copy-prep checkpoint rejection | return to Phase 2a |
+| Copy or design checkpoint rejection | return to the immediately preceding producing phase |
+| Validation failure in Phase 5 | block deployment until fixed in Phase 4c |
+| Build failure during development | retry the failing development sub-phase with specific correction |
+| Analytics preflight failure | block execute until credentials or integrations are corrected |
+| Analytics execute API failure | stop and report exact failing step plus resource context |
+
+## Handoff Notes
+
+1. Landing workflows are conversion-first, so section sequence and message match matter more than wireframe completeness or SEO breadth.
+2. Copy prep replaces wireframing by producing section order, trust placement, and copy mode before design begins.
+3. The mockup phase must validate above-the-fold clarity and mobile readiness before variant selection.
+4. The component library is authoritative for component internals; composition maps are authoritative for page-level layout and variant-bearing surfaces.
+5. `ad-pixel-config.md` is an upstream input, not a late deployment note. Its event expectations flow into analytics planning and then into Astro implementation.
+6. Development is a fork/join flow: data extraction and component build happen in parallel, but page assembly waits for both.
+7. Analytics apply is a continuous post-build follow-through from deployment, not a separate discovery cycle.
+8. Existing legacy subroutines remain valid. This blueprint adds new stub contracts without renaming or normalizing old ones.

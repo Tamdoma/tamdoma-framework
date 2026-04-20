@@ -1,0 +1,117 @@
+---
+/**
+ * Button Component Template
+ *
+ * Accessible button with semantic color tokens.
+ * Uses brand.accent for proper contrast (≥4.5:1 both directions).
+ *
+ * Usage:
+ * <Button>Click me</Button>
+ * <Button variant="secondary">Cancel</Button>
+ * <Button variant="ghost">Learn more</Button>
+ * <Button href="/about">Link Button</Button>
+ *
+ * Accessibility:
+ * - Uses semantic tokens for guaranteed contrast
+ * - Focus ring with 3:1 contrast against adjacent colors
+ * - Disabled state with reduced opacity (still readable)
+ *
+ * Reference: libraries/wcag-contrast.md
+ */
+
+interface Props {
+  variant?: 'primary' | 'secondary' | 'ghost';
+  size?: 'sm' | 'md' | 'lg';
+  href?: string;
+  disabled?: boolean;
+  type?: 'button' | 'submit' | 'reset';
+  class?: string;
+}
+
+const {
+  variant = 'primary',
+  size = 'md',
+  href,
+  disabled = false,
+  type = 'button',
+  class: className = '',
+} = Astro.props;
+
+// Determine if this is a link or button
+const Tag = href ? 'a' : 'button';
+
+// Size classes
+const sizeClasses = {
+  sm: 'px-3 py-1.5 text-sm',
+  md: 'px-4 py-2 text-base',
+  lg: 'px-6 py-3 text-lg',
+};
+
+// Variant classes using SEMANTIC tokens (not raw brand scales)
+const variantClasses = {
+  // Primary: Dark accent background with white text (both ≥4.5:1)
+  primary: `
+    bg-brand-accent text-brand-on-accent
+    hover:bg-brand-accent-hover
+    active:bg-brand-accent-active
+    focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2
+  `,
+  // Secondary: Outlined with accent border/text
+  secondary: `
+    bg-transparent text-brand-accent border-2 border-brand-accent
+    hover:bg-brand-tint
+    active:bg-brand-tint
+    focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2
+  `,
+  // Ghost: Text only, subtle hover
+  ghost: `
+    bg-transparent text-brand-accent
+    hover:bg-brand-tint hover:text-brand-accent
+    active:bg-brand-tint
+    focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2
+  `,
+};
+
+// Base classes (shared across all variants)
+const baseClasses = `
+  inline-flex items-center justify-center
+  font-medium rounded-md
+  transition-colors duration-150
+  focus:outline-none
+  disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none
+`;
+---
+
+<Tag
+  href={href}
+  type={!href ? type : undefined}
+  disabled={!href && disabled}
+  aria-disabled={href && disabled ? 'true' : undefined}
+  class:list={[
+    baseClasses,
+    sizeClasses[size],
+    variantClasses[variant],
+    className,
+  ]}
+>
+  <slot />
+</Tag>
+
+<style>
+  /*
+   * Fallback styles if Tailwind tokens aren't configured.
+   * These use safe default colors that pass WCAG AA.
+   *
+   * Projects should define these in global.css:
+   * --color-brand-accent: #0d9488;      (teal-600 or similar)
+   * --color-brand-accent-hover: #0f766e;
+   * --color-brand-accent-active: #115e59;
+   * --color-brand-on-accent: #ffffff;
+   * --color-brand-tint: #ccfbf1;
+   */
+
+  /* Ensure focus ring is always visible */
+  :global(.focus-visible\:ring-brand-accent:focus-visible) {
+    --tw-ring-color: var(--color-brand-accent, #0d9488);
+  }
+</style>

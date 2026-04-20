@@ -1,0 +1,8 @@
+# Environment files
+# .env and .env.local may contain secrets - NEVER commit
+.env
+.env.local
+.env.*.local
+
+# .env.development contains URL-only config (localhost) - safe to commit
+!.env.development

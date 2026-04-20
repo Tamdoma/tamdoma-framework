@@ -1,0 +1,346 @@
+---
+name: meta-update-skill-subroutines
+version: 1.1.0
+_schema_version: "3.0.0"
+description: |
+  Adds and updates subroutines in existing tamdoma skills deterministically. Enforces dispatcher-compatible paths with exactly two kebab-case segments like analytics/ga4 or units/service-page. Validates YAML specs against hard gates for ID format, target path, and required sections. Updates SKILL.md subroutine tables with lexicographic ordering. Creates feature subroutines, prep subroutines for unit extraction, and unit writers for parallel execution. Halts on missing inputs rather than inferring or improvising.
+output-type: artifact
+workspace: meta
+tools: Read, Write, Edit, Glob, Grep, Bash
+inputs:
+  optional:
+    - key: subroutine_spec_path
+      type: path
+      description: "Path to YAML spec file (mutually exclusive with subroutine_spec)"
+    - key: subroutine_spec
+      type: string
+      description: "Inline YAML spec content (mutually exclusive with subroutine_spec_path)"
+    - key: subroutine
+      type: string
+      description: "Optional dispatcher target (partition/name)"
+  one_of:
+    - mode: exactly_one
+      keys: [subroutine_spec_path, subroutine_spec]
+      description: "Provide exactly one: subroutine_spec_path OR subroutine_spec"
+# CC2.x Skill Tool Configuration
+context: fork
+allowed-tools: [Read, Write, Glob, Grep, Bash]
+disable-model-invocation: true
+argument-hint: "[handoff-json-path]"
+kit:
+  quickref: kit/quickref.md
+  templates: kit/feature-subroutine-template.md
+  spec-template: kit/subroutine-spec-template.yaml
+libraries:
+  required:
+    - path: libraries/subroutine-spec-schema.md
+      purpose: Full schema documentation for spec validation
+    - path: libraries/dispatcher-contract.md
+      purpose: Orchestrator path rules and ID format requirements
+---
+
+# meta-update-skill-subroutines
+
+## Purpose
+
+Deterministically add or update subroutines in existing skills. This skill enforces dispatcher-compatible file placement, consistent documentation in the target skill's SKILL.md table, and explicit input/output specifications. It prevents improvisation by requiring a complete subroutine spec and halting when required fields are missing.
+
+## When to Use
+
+- Adding a new feature subroutine to an existing skill
+- Adding unit writer subroutines for parallel execution
+- Adding prep subroutines for unit extraction or manifest initialization
+- Adding validation or semantic subroutines
+- Updating an existing subroutine's definition (with explicit overwrite policy)
+- Migrating legacy subroutine structures to the flat format
+
+**Convention:** Subroutines producing markdown deliverables consumed by downstream skills MUST set `metadata_boundary: true` in their spec and include `<!-- METADATA -->` in output (per `_shared/subroutines/conventions/deliverable-metadata-boundary.md`).
+
+## When NOT to Use
+
+- **Creating a new skill from scratch**: Use `meta-create-skill` instead
+- **Major skill restructuring**: Manual editing is more appropriate
+- **Changing skill frontmatter or process sections**: Edit SKILL.md directly
+- **Renaming a skill**: Not supported; create new and migrate
+
+## Subroutines
+
+When invoked with `subroutine: [partition]/[name]`, load and execute the corresponding subroutine file.
+
+| ID | Description | Path |
+|----|-------------|------|
+| `spec/validate-schema` | Validate subroutine spec YAML against schema with hard gates | `subroutines/spec/validate-schema.md` |
+| `writer/subroutine-file` | Generate subroutine markdown file from validated spec | `subroutines/writer/subroutine-file.md` |
+| `updater/skill-table` | Update target SKILL.md with new subroutine entry | `subroutines/updater/skill-table.md` |
+| `migration/legacy-structure` | Migrate old subroutine patterns to flat structure | `subroutines/migration/legacy-structure.md` |
+
+## Input Validation (BLOCKING)
+
+### Step 1: Check Provided Inputs
+
+Exactly ONE of the following must be provided:
+
+- [ ] `subroutine_spec_path`: [path or MISSING]
+- [ ] `subroutine_spec`: [inline YAML or MISSING]
+
+### Step 2: HALT if Missing
+
+If NEITHER input is provided:
+```
+HALT: MISSING_INPUT: [subroutine_spec]
+```
+
+**Do NOT search for specs.** The orchestrator resolves inputs; skills receive them.
+
+### Handoff JSON (CC2.x Pattern)
+
+This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
+
+**BLOCKING: Read Handoff First**
+```
+1. Read handoff JSON from path: $ARGUMENTS
+2. Validate: schema must be "handoff-v1"
+3. Extract inputs from handoff.inputs.*
+4. Extract output paths from handoff.outputs.*
+5. HALT if $ARGUMENTS is empty or handoff is invalid
+```
+
+## Required Inputs
+
+| Input | Type | Description |
+|-------|------|-------------|
+| `subroutine_spec_path` | path | Path to YAML spec file (mutually exclusive with `subroutine_spec`) |
+| `subroutine_spec` | yaml | Inline YAML spec content (mutually exclusive with `subroutine_spec_path`) |
+
+**Contract**: Exactly one of `subroutine_spec_path` or `subroutine_spec` must be provided. If both are provided, prefer `subroutine_spec` (inline). If neither is provided, HALT.
+
+### Subroutine Spec Schema (Required Fields)
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `subroutine_id` | string | Exactly `<partition>/<name>`, kebab-case |
+| `description` | string | One sentence, used in SKILL.md table |
+| `target_skill_path` | path | Path to skill folder under `/.claude/skills/` |
+| `target_category` | string | Category folder name, must match path |
+| `inputs_required` | array | List of inputs with name, type, description |
+| `outputs_written` | array | List of outputs with path, description |
+| `procedure_steps` | array | Explicit numbered procedure steps (no inference allowed) |
+| `halt_conditions` | array | List of HALT conditions including MISSING_INPUT |
+| `verification` | array | At least 3 binary verification checks |
+
+### Optional Spec Fields
+
+| Field | Default | Description |
+|-------|---------|-------------|
+| `subroutine_kind` | `feature` | One of: `feature`, `prep`, `unit` |
+| `overwrite_policy` | `halt` | One of: `halt`, `version`, `overwrite` |
+| `log_path` | null | Explicit log path if subroutine creates separate log |
+| `kit_updates` | null | List of kit file updates |
+| `library_bindings` | null | List of library bindings |
+
+## Process
+
+### Step 0: Load Handoff (BLOCKING)
+
+**CRITICAL: This step runs FIRST before any other work.**
+
+1. Read handoff JSON from `$ARGUMENTS`
+2. If `$ARGUMENTS` is empty: `HALT: MISSING_INPUT: [handoff_path]`
+3. Validate `$schema` is `handoff-v1`
+4. Extract `handoff.inputs.*` for all input paths
+5. Extract output paths:
+   - `handoff.outputs.log_path` (required)
+   - `handoff.outputs.deliverable_path` (single-file output) OR
+   - `handoff.outputs.deliverable_dir` (batch/multi-file output with `work.items`)
+6. If handoff is invalid or missing required fields: `HALT: INVALID_HANDOFF`
+
+### Step 1: Validate Inputs
+- **Scope Fit Gate:** Read `## Scope Fit Gates` from `_principles/principles-meta.md`. Evaluate the proposed subroutine against the 3 subroutine gates. If any gate fails: `HALT: SCOPE_GATE_FAILED: [gate] - [reason]`
+Run Input Validation (BLOCKING) above. Halt if spec is missing.
+
+### Step 2: Parse Subroutine Spec
+Load and parse YAML from `subroutine_spec_path` or `subroutine_spec`.
+
+### Step 3: Validate Spec Schema
+Dispatch to `spec/validate-schema` subroutine. This enforces:
+- **ID Gating**: Exactly 2 kebab-case segments
+- **Path Gating**: Target under `/.claude/skills/`, SKILL.md exists
+- **Content Gating**: Required fields present, verification has 3+ items
+
+If validation fails → HALT with specific errors.
+
+### Step 4: Verify Target Skill Exists
+Read `[target_skill_path]/SKILL.md`. If missing → HALT: INVALID_TARGET_SKILL.
+
+### Step 5: Check for Existing Subroutine
+Check if `[target_skill_path]/subroutines/[partition]/[name].md` exists.
+Apply `overwrite_policy`:
+- `halt`: If exists → HALT: SUBROUTINE_EXISTS
+- `version`: If exists → Append `-v2` (or increment) to name
+- `overwrite`: Continue and replace
+
+### Step 6: Generate Subroutine File
+Dispatch to `writer/subroutine-file` subroutine.
+- Select template by `subroutine_kind`
+- Substitute all placeholders with spec values
+- Create partition directory if needed
+- Write to: `[target_skill_path]/subroutines/[partition]/[name].md`
+
+### Step 7: Update SKILL.md Table
+Dispatch to `updater/skill-table` subroutine.
+- Find `## Subroutines` section in target SKILL.md
+- Add/update entry for subroutine_id
+- Sort table entries lexicographically by ID
+
+### Step 8: Update Target Skill Manifest (CONDITIONAL)
+
+When the new subroutine requires additional inputs beyond the base skill's requirements, update the target skill's input manifest:
+
+**If target skill has `inputs:` manifest in frontmatter:**
+1. Ensure `inputs.optional` includes `subroutine` (string) if not already present
+2. Add a `variants` entry for the new subroutine:
+   ```yaml
+   variants:
+     - when:
+         subroutine: "[partition]/[name]"
+       required:
+         - key: [input_key]
+           type: [string|path|boolean|array|enum|object]
+           description: "[description]"
+   ```
+3. Derive variant required inputs from `inputs_required` in the subroutine spec
+
+**If target skill has NO `inputs:` manifest:**
+- Option A: Add minimal manifest with only subroutine-related contract
+- Option B: Leave manifest absent and document in execution log: "Target skill lacks input manifest; subroutine inputs not enforced by hooks"
+
+**Skip this step if:**
+- Subroutine uses only the base skill's existing required inputs
+- Subroutine spec has empty or null `inputs_required`
+
+### Step 9: Optional Kit Updates
+If `kit_updates` provided in spec:
+- Add subroutine reference to kit/quickref.md
+- Add any specified bindings
+
+### Step 10: Verify Outputs
+- Confirm subroutine file exists at expected path
+- Confirm SKILL.md table contains entry
+- Confirm all required sections present in subroutine file
+
+### Return Format (CC2.x Uniform)
+
+**CRITICAL: Return ONLY this format:**
+```
+DONE
+Log: [handoff.outputs.log_path]
+```
+
+Do NOT include:
+- Content samples or excerpts
+- Explanations or summaries
+- Next steps or chaining instructions
+
+The orchestrator reads the log file for details. Keep the return minimal.
+
+## Output
+
+### Primary Output
+- Subroutine file: `[target_skill_path]/subroutines/[partition]/[name].md`
+
+### Secondary Output
+- Updated: `[target_skill_path]/SKILL.md` (table entry added)
+
+### Output Format
+```
+SUBROUTINE CREATION COMPLETE
+============================
+Target Skill: [target_skill_path]
+Subroutine ID: [partition]/[name]
+Kind: [feature|prep|unit]
+
+Files Written:
+✓ [target_skill_path]/subroutines/[partition]/[name].md
+✓ [target_skill_path]/SKILL.md (table updated)
+[✓|—] [target_skill_path]/SKILL.md (manifest updated|no manifest|no new inputs)
+
+Verification:
+✓ File exists at dispatcher-compatible path
+✓ SKILL.md table entry present
+✓ All required sections present
+✓ Manifest updated OR documented as absent
+```
+
+## Validation Checklist
+
+- [ ] Subroutine spec provided (not invented)
+- [ ] Subroutine ID has exactly 2 segments separated by `/`
+- [ ] Both ID segments are kebab-case (lowercase, hyphens only)
+- [ ] Target skill path is under `/.claude/skills/`
+- [ ] Target SKILL.md exists
+- [ ] inputs_required is non-empty array
+- [ ] outputs_written is non-empty array
+- [ ] halt_conditions includes MISSING_INPUT
+- [ ] verification has at least 3 items
+- [ ] Subroutine file written to correct path
+- [ ] SKILL.md table updated with new entry
+- [ ] Table entries are sorted lexicographically
+- [ ] If subroutine adds inputs: target manifest updated OR documented as missing
+
+## Quality Criteria
+
+### Good: Deterministic Spec
+```yaml
+subroutine_id: analytics/ga4
+description: Add GA4 tracking to Astro project
+target_skill_path: /.claude/skills/dev-build-astro
+target_category: dev
+inputs_required:
+  - name: project_path
+    type: path
+    description: Root path of Astro project
+outputs_written:
+  - path: "[project_path]/src/components/Analytics.astro"
+    description: GA4 tracking component
+halt_conditions:
+  - "HALT: MISSING_INPUT: [project_path]"
+verification:
+  - "Analytics.astro file exists"
+  - "Component contains gtag script"
+  - "No TypeScript errors"
+```
+
+### Bad: Vague Spec (Will HALT)
+```yaml
+subroutine_id: analytics  # Missing second segment
+description: Add tracking  # Too vague
+target_skill_path: ./astro  # Not under /.claude/skills/
+# Missing: inputs_required, outputs_written, halt_conditions, verification
+```
+
+## HALT Conditions
+
+- `HALT: MISSING_INPUT: [subroutine_spec]` – No spec file or inline spec provided
+- `HALT: INVALID_ID: [subroutine_id]` – ID doesn't have exactly 2 kebab-case segments
+- `HALT: INVALID_PATH: [target_skill_path]` – Path not under `/.claude/skills/`
+- `HALT: INVALID_TARGET_SKILL: [path]` – SKILL.md not found at target path
+- `HALT: SUBROUTINE_EXISTS: [id]` – Subroutine exists and overwrite_policy is `halt`
+- `HALT: MISSING_REQUIRED_FIELD: [field]` – Required spec field is missing
+- `HALT: INSUFFICIENT_VERIFICATION: [count]` – Fewer than 3 verification items
+
+## Handoff Notes Template
+
+```markdown
+## Handoff Notes
+
+- **Created**: Subroutine `[partition]/[name]` in `[target_skill]`
+- **Kind**: [feature|prep|unit]
+- **Overwrite Policy Applied**: [halt|version|overwrite]
+- **Manifest Update**: [updated variants|added minimal manifest|no manifest (documented)|no new inputs]
+- **Decisions**:
+  - [Any naming decisions]
+  - [Template customizations]
+- **Open Items**:
+  - [Any manual steps needed]
+  - [Integration testing recommendations]
+```

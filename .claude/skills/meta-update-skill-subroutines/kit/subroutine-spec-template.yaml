@@ -1,0 +1,109 @@
+# Subroutine Specification Template
+# ================================
+# All fields marked [REQUIRED] must be provided - no inference allowed.
+# Copy this template and fill in all required fields before invoking the skill.
+
+# IDENTITY
+# --------
+subroutine_id: "[partition]/[name]"  # [REQUIRED] Exactly 2 segments, kebab-case only
+# Examples: analytics/ga4, units/service-page, prep/extract-specs
+# Invalid: forms/contact/formspark (3 segments), Analytics_GA4 (underscores/caps)
+
+description: "[1 sentence description]"  # [REQUIRED] Used in SKILL.md subroutines table
+# Keep concise - this appears in the table, not the full docs
+
+# TARGET
+# ------
+target_skill_path: "/.claude/skills/[prefix]-[skill-name]"  # [REQUIRED]
+# Must be under /.claude/skills/ - no relative paths (flat structure)
+
+target_category: "[prefix]"  # [REQUIRED] Must match prefix in skill name
+# Options: admin, arch, cast, design, dev, improve, meta, test, write
+
+# TYPE
+# ----
+subroutine_kind: "feature"  # [feature|prep|unit] Default: feature
+# - feature: Standalone functionality, runs on-demand
+# - prep: Pre-parallel setup, runs once before units
+# - unit: Parallel unit writer, runs in batches of 1-5
+
+# INPUTS
+# ------
+inputs_required:  # [REQUIRED] Non-empty list - no inference allowed
+  - name: "[input_name]"
+    type: "[path|string|yaml|boolean|number]"
+    description: "[what this input provides]"
+  # Add more inputs as needed:
+  # - name: "[another_input]"
+  #   type: "[type]"
+  #   description: "[description]"
+
+# OPTIONAL INPUTS
+# ---------------
+inputs_optional: []  # Optional inputs with defaults or fallbacks
+# Format same as inputs_required:
+#   - name: "[input_name]"
+#     type: "[path|string|yaml|boolean|number]"
+#     description: "[what this input provides]"
+
+# OUTPUTS
+# -------
+outputs_written:  # [REQUIRED] Explicit paths or patterns
+  - path: "[output path or pattern]"
+    description: "[what this output contains]"
+    metadata_boundary: false  # Set true if output is a markdown deliverable consumed by other skills
+  # Patterns can include variables like [project_path], [unit_id]
+  # Example: "[project_path]/src/pages/[slug].astro"
+
+# LOGGING
+# -------
+log_path: null  # Or explicit path if subroutine creates separate log
+# Example: "/.spec/workspaces/[workspace]/logs/development/astro-development/[YYYY-MM-DD]-[project].md"
+# Use null if parent skill already defines log format
+
+# HALT CONDITIONS
+# ---------------
+procedure_steps:  # [REQUIRED] Explicit steps - no inference allowed
+  - "Step 1: Validate inputs - check all required inputs present"
+  - "Step 2: [Describe main action]"
+  - "Step 3: [Describe follow-up action]"
+  - "Step 4: Write output to specified location"
+  # The writer will use these EXACTLY - it will NOT invent procedure content
+
+halt_conditions:  # [REQUIRED] At least one MISSING_INPUT condition
+  - "HALT: MISSING_INPUT: [list of required inputs]"
+  # Add specific halt conditions:
+  # - "HALT: INVALID_CONFIG: [description]"
+  # - "HALT: FILE_NOT_FOUND: [description]"
+
+# VERIFICATION
+# ------------
+verification:  # [REQUIRED] At least 3 binary (yes/no) checks
+  - "[check 1 - must be verifiable as true/false]"
+  - "[check 2]"
+  - "[check 3]"
+  # Examples:
+  # - "Output file exists at expected path"
+  # - "No placeholder brackets remain in output"
+  # - "YAML frontmatter is valid"
+
+# OPTIONAL FIELDS
+# ===============
+
+overwrite_policy: "halt"  # [halt|version|overwrite]
+# - halt: Stop if subroutine already exists (default, safest)
+# - version: Create [name]-v2 if exists
+# - overwrite: Replace existing file
+
+kit_updates: null  # List of kit file updates, or null if none needed
+# Example:
+# kit_updates:
+#   - file: "kit/quickref.md"
+#     section: "## Available Subroutines"
+#     content: "- `[id]`: [description]"
+
+library_bindings: null  # List of library file bindings, or null if none needed
+# Example:
+# library_bindings:
+#   - path: "libraries/ga4-reference.md"
+#     default_load: true  # Set to true for crucial methodology

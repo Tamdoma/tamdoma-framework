@@ -1,0 +1,205 @@
+---
+name: prep/init-manifest
+parent_skill: write-content
+version: "1.0.0"
+description: |
+  Initializes manifest.yaml with all units in pending status.
+  Creates tracking file for parallel unit execution.
+inputs:
+  required:
+    - key: spec_path
+      type: path
+      description: "Path to unit spec files (from extract-unit-specs)"
+    - key: output_path
+      type: path
+      description: "Where to write manifest and deliverables"
+    - key: project
+      type: string
+      description: "Project identifier"
+    - key: batch_assignments_path
+      type: path
+      description: "Path to _batch-assignments.yaml (from extract-unit-specs)"
+outputs:
+  - key: manifest
+    type: path
+    description: "Manifest file at [output_path]/manifest.yaml"
+  - key: output_directories
+    type: path
+    description: "Created output directories for deliverables"
+---
+
+# Initialize Manifest
+
+## Purpose
+
+Creates the `manifest.yaml` file that tracks page completion status. Enables verification, progress tracking, and QA validation.
+
+## When to Use
+
+- After `prep/extract-unit-specs` completes
+- Before spawning parallel page writer Tasks
+- At the start of content writing phase
+
+## Input
+
+**Required:**
+- `spec_path`: Path to unit spec files (from extract-unit-specs)
+- `output_path`: Where to write manifest and deliverables
+- `project`: Project identifier
+- `batch_assignments_path`: Path to `_batch-assignments.yaml` (from extract-unit-specs)
+
+## Process
+
+### Step 1: Collect Unit Inventory
+
+Read all unit spec files from `spec_path`:
+
+1. Glob for `*.yaml` files (excluding `internal-links.yaml` and `_batch-assignments.yaml`)
+2. Parse each spec
+3. Extract: `unit_id`, `unit_type`, `output_relpath`, `route`, `title`
+
+### Step 2: Build Manifest
+
+Read `_batch-assignments.yaml` (from extract-unit-specs) to populate batch fields.
+
+```yaml
+project: "[project-name]"
+created: "[YYYY-MM-DD]"
+updated: "[YYYY-MM-DD]"
+skill: write-content
+status: in_progress
+total_units: [N]
+
+# Batching configuration (from _batch-assignments.yaml)
+batching:
+  parallel_max: 5              # From SKILL.md parallel_max
+  total_batches: [M]           # min(total_units, parallel_max)
+
+units:
+  - unit_id: homepage
+    unit_type: core-homepage
+    path: core-pages/homepage.md
+    route: /
+    title: "[Business] - [Service] in [Location]"
+    status: pending
+    batch_id: 1                # From _batch-assignments.yaml
+    batch_sequence: 0          # Sequence within batch (0-based)
+  - unit_id: about
+    unit_type: core-about
+    path: core-pages/about.md
+    route: /about/
+    title: "About [Business]"
+    status: pending
+    batch_id: 2
+    batch_sequence: 0
+  - unit_id: "[service-slug]"
+    unit_type: service-page
+    path: service-pages/[slug].md
+    route: /services/[slug]/
+    title: "[Service] in [Location]"
+    status: pending
+    batch_id: 3
+    batch_sequence: 0
+  # ... all units with batch_id and batch_sequence from _batch-assignments.yaml
+```
+
+### Step 3: Create Output Directories
+
+Create directories based on scope (only create directories for unit types present in manifest):
+
+**Always (all scopes):**
+- `[output_path]/core-pages/`
+- `[output_path]/legal-pages/`
+
+**Local scope:**
+- `[output_path]/service-pages/`
+- `[output_path]/location-pages/`
+
+**National scope:**
+- `[output_path]/solution-pages/`
+- `[output_path]/industry-pages/`
+- `[output_path]/resource-pages/`
+- `[output_path]/case-study-pages/`
+- `[output_path]/pricing-pages/`
+
+**Ecommerce scope:**
+- `[output_path]/product-pages/`
+- `[output_path]/category-pages/`
+- `[output_path]/buying-guides/`
+- `[output_path]/comparison-pages/`
+- `[output_path]/commerce-functional/`
+
+**Hybrid (`has_ecommerce=true` with LOCAL or NATIONAL scope):**
+Also create ecommerce directories in addition to scope-specific ones:
+- `[output_path]/product-pages/`
+- `[output_path]/category-pages/`
+- `[output_path]/buying-guides/`
+- `[output_path]/comparison-pages/`
+- `[output_path]/commerce-functional/`
+
+### Step 4: Write Manifest
+
+Write to `[output_path]/manifest.yaml`
+
+### Step 5: Confirm Creation
+
+```
+MANIFEST INITIALIZED
+====================
+Path: [output_path]/manifest.yaml
+Project: [project]
+Skill: write-content
+Scope: [LOCAL|NATIONAL|ECOMMERCE] (+ ecommerce addon: [yes|no])
+Status: in_progress
+Total units: [N]
+
+Batching:
+- parallel_max: 5
+- total_batches: [M]
+
+By type (only list types with count > 0):
+- core-homepage: 1 pending
+- core-about: 1 pending
+- core-contact: 1 pending
+- legal-page: [n] pending
+- service-page: [n] pending           # Local
+- location-page: [n] pending          # Local
+- solution-page: [n] pending          # National
+- industry-page: [n] pending          # National
+- resource-page: [n] pending          # National
+- case-study-page: [n] pending        # National
+- core-pricing: [n] pending           # National
+- product-page: [n] pending           # Ecommerce
+- category-page: [n] pending          # Ecommerce
+- buying-guide: [n] pending           # Ecommerce
+- comparison-page: [n] pending        # Ecommerce
+- commerce-functional: [n] pending    # Ecommerce
+
+Directories created:
+- [output_path]/core-pages/
+- [output_path]/legal-pages/
+- [output_path]/[scope-specific directories]/
+```
+
+## Output
+
+- Manifest file at `[output_path]/manifest.yaml`
+- Output directories created
+- Confirmation for orchestrator
+
+## Validation
+
+- [ ] Manifest file created
+- [ ] All unit specs have manifest entries
+- [ ] No duplicate `unit_id` values
+- [ ] All units start with `pending` status
+- [ ] All units have `batch_id` and `batch_sequence` (from `_batch-assignments.yaml`)
+- [ ] `batching` block has `parallel_max` and `total_batches`
+- [ ] Output directories exist
+
+## Notes
+
+- Run once before parallel unit execution
+- Manifest is source of truth for verification
+- Unit writers update manifest after completing each page
+- Never manually edit manifest during execution

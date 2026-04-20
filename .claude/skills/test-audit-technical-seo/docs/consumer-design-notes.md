@@ -1,0 +1,108 @@
+# SEO Consumer Design Notes
+
+`schema_version: "2.0.0"`
+
+This document defines the downstream contract for the SEO audit pack promoted from `/.spec/workspaces/seo/deliverables/seo/technical-seo-audit/<site-slug>/` to `/.spec/shared/deliverables/seo/technical-seo-audit/<site-slug>/`.
+
+## Deliverables
+
+- `findings.json`
+- `remediation-plan.md`
+
+These files co-promote as one shared deliverable pack.
+
+## Finding Schema
+
+Required fields:
+- URL-scoped: `address`, `category`, `evidence`, `source_file`
+- Relationship: `source_address`, `destination_address`, `category`, `evidence`, `source_file`
+- Site-scoped: `category`, `scope`, `evidence`, `source_file`
+
+Optional fields:
+- metrics such as counts, lengths, sizes, response values, or validation totals
+- contextual fields such as `handler`, `crawl_budget_impact`, or enrichment pulled from `Internal:All`
+
+## Enums
+
+Severity:
+- `error`: broken, blocking, or materially misleading implementation
+- `warning`: important issue worth remediation but not always release-blocking
+- `info`: context, inventory, or lower-priority hygiene note
+
+Fixability:
+- `auto-fixable`: deterministic framework or project change is usually safe
+- `review-needed`: requires business, content, IA, or security judgment
+- `external`: not a site defect or requires rerunning the crawl or extending the pipeline
+
+## Finding Shapes
+
+URL-scoped findings:
+- best for metadata, directives, indexability, structured-data summary, URL hygiene, and similar per-page facts
+
+Relationship findings:
+- best for redirects, redirect chains, internal links, external links, and redirected-inlink cleanup
+
+Site-scoped findings:
+- best for crawl overview and data-gap visibility where no single URL is the right owner
+
+## Category Enum
+
+The current ingest contract exposes 31 categories:
+
+- `amp`
+- `canonical`
+- `content-quality`
+- `crawl-depth`
+- `data_not_available`
+- `directives`
+- `external-link`
+- `h1`
+- `h2`
+- `hreflang`
+- `http-status`
+- `image-alt`
+- `image-asset`
+- `indexability`
+- `inlinks`
+- `internal-link`
+- `javascript-rendering`
+- `meta-description`
+- `page-title`
+- `pagespeed`
+- `pagination`
+- `redirect`
+- `redirect-chain`
+- `redirected-inlink`
+- `security-header`
+- `site-overview`
+- `sitemap-membership`
+- `structured-data-detail`
+- `structured-data-summary`
+- `unrecognized-export`
+- `url-hygiene`
+
+## Astro Remediation Mapping
+
+Page-level patterns:
+- `page-title`, `meta-description`, `h1`, `h2`, `canonical`, `directives`, `indexability`, `hreflang`, `javascript-rendering`
+- Typical targets: page frontmatter, route metadata, layout head tags, robots metadata, canonical helpers
+
+Project-level patterns:
+- `http-status`, `redirect`, `redirect-chain`, `redirected-inlink`, `security-header`, `sitemap-membership`, `pagination`, `pagespeed`, `site-overview`
+- Typical targets: redirects config, middleware, server headers, sitemap generation, routing, build or adapter config
+
+Asset-level patterns:
+- `image-alt`, `image-asset`, `url-hygiene`, `internal-link`, `external-link`, `crawl-depth`, `inlinks`
+- Typical targets: image components, content collections, navigation, breadcrumbs, slug generation, link references
+
+Structured-data patterns:
+- `structured-data-summary`, `structured-data-detail`
+- Typical targets: JSON-LD generators, schema helpers, per-template structured data
+
+Content and editorial patterns:
+- `content-quality`, `amp`
+- These often need human review even when a mechanical mitigation exists
+
+Pipeline and data-gap patterns:
+- `data_not_available`, `unrecognized-export`
+- These are consumer visibility signals, not website defects; the right follow-up is usually crawl enrichment or pipeline extension

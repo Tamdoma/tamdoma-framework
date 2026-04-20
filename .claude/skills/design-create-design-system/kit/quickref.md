@@ -1,0 +1,48 @@
+---
+version: "3.0.0"
+skill: design-create-design-system
+bindings:
+  - path: libraries/tailwind-colors.md
+  - path: libraries/wcag-contrast.md
+---
+
+# design-create-design-system Quick Reference
+
+Brand identity tokens only. No spacing, shadows, component specs, or DNA dimensions — those are creative decisions made by the mockup skill per-variant.
+
+## Inputs (from handoff)
+| Key | Type | Required |
+|-----|------|----------|
+| `output_path` | path | Yes |
+| `business_name` | string | Yes |
+| `business_type` | string | Yes |
+| `brand_colors` | object | Yes |
+| `logo` | string | Yes |
+| `brief_path` | path | One of |
+| `discovery_answers` | object | One of |
+| `media_path` | path | No |
+
+## Output
+```
+[output_path]/
+├── design-system.md    # Brand identity + colors + typography + accessibility
+└── tokens.yaml         # Slim: meta, colors, typography, accessibility
+```
+
+## Process (6 steps)
+1. **Input Validation** — HALT if brand colors missing (no smart defaults)
+2. **Establish Brand Identity** — Vision, principles, archetype
+3. **Define Color System** — Brand scales, neutrals, semantic, surfaces, WCAG check
+4. **Establish Typography** — Google Fonts ONLY, heading + body + mono
+4.5. **Photo Treatment Tokens** — When `media_path` provided: overlay, filter, aspect ratios, object-fit, border radius
+5. **Generate Dual Output** — design-system.md + tokens.yaml
+
+## Key Rules
+- HALT on missing brand colors (never use smart defaults)
+- Google Fonts ONLY — REJECTED: system-ui, -apple-system, BlinkMacSystemFont, Segoe UI
+- WCAG AA contrast: 4.5:1 body, 3:1 large text
+- Include `business_type` in tokens.yaml metadata (mockup skill uses it for industry research)
+- NO spacing, shadows, z-index, blur, animations, component specs in tokens
+
+## When To Load Full Libraries
+Load `libraries/*` only when deeper reference needed beyond this quickref.

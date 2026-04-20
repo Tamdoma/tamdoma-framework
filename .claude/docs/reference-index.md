@@ -1,0 +1,193 @@
+# Framework Reference Index
+
+This index helps merge-time documentation maintenance and explain-time lookup. Use it to narrow which framework files and docs to inspect before doing broader searches.
+
+## Skills
+
+Read this section when an issue names a skill, changes skill behavior, or asks how framework work is routed to an agent capability.
+
+| Path | Purpose | Related Docs |
+|---|---|---|
+| `.claude/skills/admin-activate-workspace/` | Activates or reuses workspace runtime state before blueprint execution. | `.claude/docs/commands.md`; `.claude/docs/getting-started.md`; `.claude/docs/framework-overview.md` |
+| `.claude/skills/admin-apply-framework-update/` | Applies upstream framework updates to active project state and records update results. | `---` |
+| `.claude/skills/admin-fetchmerge/` | Fetches and merges the latest framework updates. | `.claude/docs/commands.md` |
+| `.claude/skills/admin-pre-update-check/` | Checks for local `.claude/` changes before framework updates. | `.claude/docs/commands.md`; `.claude/docs/getting-started.md` |
+| `.claude/skills/admin-project-init/` | Creates root control-plane state for Direct mode projects. | `.claude/docs/commands.md`; `.claude/docs/getting-started.md`; `.claude/docs/framework-overview.md`; `.claude/docs/troubleshooting.md` |
+| `.claude/skills/admin-project-status/` | Reports project mode, phase, actor, progress, blockers, and next action. | `.claude/docs/commands.md`; `.claude/docs/getting-started.md`; `.claude/docs/troubleshooting.md` |
+| `.claude/skills/admin-review-handoff/` | Cross-checks deliverables before spawning the next Blueprint-mode agent. | `.claude/docs/commands.md`; `.claude/docs/troubleshooting.md` |
+| `.claude/skills/admin-schema-sync/` | Applies schema updates with version-aware handling. | `.claude/docs/commands.md` |
+| `.claude/skills/admin-select-blueprint/` | Selects a workspace blueprint to start a guided workflow. | `.claude/docs/commands.md`; `.claude/docs/getting-started.md`; `.claude/docs/framework-overview.md` |
+| `.claude/skills/arch-create-analytics-config/` | Plans and creates website analytics configuration, GTM, GA4, dataLayer, consent, and tracking outputs. | `.claude/docs/analytics-tracking.md`; `.claude/docs/naming-convention.md` |
+| `.claude/skills/arch-create-ia/` | Designs website information architecture and URL hierarchies. | `.claude/docs/framework-overview.md`; `.claude/docs/semantic-routing.md` |
+| `.claude/skills/arch-create-wireframe/` | Creates simplified page wireframes as structural authority for content, design, and development. | `.claude/docs/creating-components.md`; `.claude/docs/naming-convention.md` |
+| `.claude/skills/arch-design-landing-wireframe/` | Creates conversion-focused advertising landing page wireframes. | `.claude/docs/naming-convention.md` |
+| `.claude/skills/cast-broadcast-framework-update/` | Posts framework update summaries to Discord. | `.claude/docs/naming-convention.md` |
+| `.claude/skills/design-create-components/` | Extracts reusable design component libraries from chosen mockups. | `---` |
+| `.claude/skills/design-create-compositions/` | Maps written content to design components for each page. | `---` |
+| `.claude/skills/design-create-design-system/` | Defines brand design tokens, color systems, and typography foundations. | `.claude/docs/naming-convention.md` |
+| `.claude/skills/design-create-mockup/` | Creates responsive homepage mockup variants and interactive prototypes. | `.claude/docs/input-manifests.md`; `.claude/docs/naming-convention.md` |
+| `.claude/skills/dev-build-astro/` | Builds production Astro websites from mockups, content, and component plans. | `.claude/docs/naming-convention.md` |
+| `.claude/skills/meta-create-blueprint/` | Generates multi-phase workflow blueprints and skill sufficiency analysis. | `.claude/docs/naming-convention.md` |
+| `.claude/skills/meta-create-skill/` | Builds new skills with folder structure, process steps, contracts, and quality criteria. | `.claude/docs/creating-components.md`; `.claude/docs/naming-convention.md` |
+| `.claude/skills/meta-update-skill-subroutines/` | Adds or updates partitioned skill subroutines and SKILL.md dispatch tables. | `---` |
+| `.claude/skills/test-audit-deliverable/` | Validates deliverables against specifications, rule packs, and quality criteria. | `.claude/docs/naming-convention.md` |
+| `.claude/skills/test-audit-technical-seo/` | Plans and validates technical SEO outputs and crawl workflows. | `---` |
+| `.claude/skills/test-review-code/` | Performs systematic code review and severity-classified findings. | `.claude/docs/creating-components.md`; `.claude/docs/naming-convention.md` |
+| `.claude/skills/test-verify/` | Verifies phase outputs against upstream artifacts after transformations. | `.claude/docs/concepts.md`; `.claude/docs/phase-lifecycle.md`; `.claude/docs/system-diagrams.md`; `.claude/docs/validation.md` |
+| `.claude/skills/write-content/` | Writes website copy for local, national, and ecommerce scopes. | `---` |
+| `.claude/skills/write-draft-landing-copy/` | Writes conversion-focused landing page copy from VOC and copywriting methodology. | `.claude/docs/naming-convention.md` |
+| `.claude/skills/_template/` | Template folder for new skill structure and subroutine examples. | `.claude/docs/creating-components.md` |
+
+## Principles
+
+Read this section when an issue changes category-level standards, quality gates, or the rules skills should follow.
+
+| Path | Purpose | Related Docs |
+|---|---|---|
+| `.claude/skills/_principles/principles-arch.md` | Architecture standards for structure and planning skills. | `---` |
+| `.claude/skills/_principles/principles-cast.md` | Broadcast and external communication standards. | `---` |
+| `.claude/skills/_principles/principles-design.md` | Design quality standards for visual and component work. | `---` |
+| `.claude/skills/_principles/principles-dev.md` | Development standards for build and implementation work. | `---` |
+| `.claude/skills/_principles/principles-improve.md` | Improvement and refinement standards. | `---` |
+| `.claude/skills/_principles/principles-meta.md` | Meta-skill creation and maintenance standards. | `---` |
+| `.claude/skills/_principles/principles-test.md` | Testing, audit, and verification standards. | `---` |
+| `.claude/skills/_principles/principles-write.md` | Writing and content quality standards. | `---` |
+
+## Shared
+
+Read this section when an issue changes reused contracts, shared helper patterns, common subroutines, or cross-skill libraries.
+
+| Path | Purpose | Related Docs |
+|---|---|---|
+| `.claude/skills/_shared/business-data-discovery.md` | Shared guidance for discovering business data needed by multiple skills. | `---` |
+| `.claude/skills/_shared/common-boilerplate.md` | Common reusable boilerplate for skill outputs. | `---` |
+| `.claude/skills/_shared/craftsmanship.md` | Shared workmanship and quality guidance. | `---` |
+| `.claude/skills/_shared/constants/` | Shared JSON constants such as section markers and metadata boundaries. | `---` |
+| `.claude/skills/_shared/libraries/` | Shared reference libraries used by multiple skills. | `.claude/docs/creating-components.md`; `.claude/docs/troubleshooting.md` |
+| `.claude/skills/_shared/patterns/` | Shared TypeScript and markdown implementation patterns. | `---` |
+| `.claude/skills/_shared/schemas/` | Shared markdown schemas for skill inputs and manifests. | `.claude/docs/creating-components.md` |
+| `.claude/skills/_shared/subroutines/` | Reusable subroutines for validation, prep, connectors, loading, mapping, logging, and invoke (pack dispatch). | `.claude/docs/creating-components.md`; `.claude/docs/framework-overview.md`; `.claude/docs/troubleshooting.md` |
+| `.claude/browser-core/` | Dev home for the shared `browser-core` global skill: CDP-first browser control, internal managed-CDP render path, one unified adapter shared by Claude Code and Codex. | `.claude/docs/architecture.md`; `.claude/docs/getting-started.md` |
+| `.claude/browser-packs/` | Authored browser packs invokable by id on top of `browser-core`. Each pack ships a `pack.yaml` manifest plus a `pack.md` doc with purpose, inputs, outputs, non-goals, and the append-only `## Signoffs` section. | `.claude/docs/browser-packs.md`; `.claude/docs/browser-pack-authoring.md`; `.claude/docs/browser-pack-review.md` |
+
+## Documentation
+
+Read this section when an issue changes framework concepts, operator guidance, or docs that should stay aligned with file behavior.
+
+| Path | Purpose | Related Docs |
+|---|---|---|
+| `.claude/README.md` | Documentation index for the framework docs set. | `---` |
+| `.claude/docs/analytics-tracking.md` | Analytics, GTM, GA4, and tracking automation guidance. | `---` |
+| `.claude/docs/architecture.md` | Folder structure, ownership boundaries, and system layout. | `---` |
+| `.claude/docs/batched-delivery.md` | Fallback pattern for oversized single deliverables. | `---` |
+| `.claude/docs/browser-default.md` | Default framework browser policy: connector-first routing, carve-outs, documented exceptions, and verifier scope. | `.claude/docs/architecture.md`; `.claude/docs/browser-packs.md`; `.claude/docs/framework-overview.md` |
+| `.claude/docs/browser-packs.md` | Browser pack layer — how blueprints invoke reusable browser workflows by id on top of the `browser-core` global skill. Includes the four-stage promotion ladder and `status:` lifecycle. | `.claude/docs/architecture.md`; `.claude/docs/browser-pack-authoring.md`; `.claude/docs/browser-pack-review.md` |
+| `.claude/docs/browser-pack-authoring.md` | Author-facing guide for writing a pack manifest, including the `{ input: "<name>" }` binding form and the `## Approval Boundary` convention. | `.claude/docs/browser-packs.md`; `.claude/docs/browser-pack-review.md` |
+| `.claude/docs/browser-pack-candidates.md` | Forward-planning inventory split into proving workflows and internal subroutine promotions, each with its own verification bar. | `.claude/docs/browser-packs.md` |
+| `.claude/docs/browser-pack-review.md` | Reviewer guide for promoting a candidate pack to `verified` and for deprecation, including evidence categories, signoff convention, and reviewer checklist lenses. | `.claude/docs/browser-packs.md`; `.claude/docs/browser-pack-authoring.md` |
+| `.claude/docs/browser-project-overlays.md` | Workspace-local browser automation overlays — project recipes, overrides, and dry-run residency under `.spec/workspaces/<ws>/browser-automation/`. | `.claude/docs/browser-packs.md`; `.claude/browser-packs/README.md` |
+| `.claude/docs/commands.md` | Operator command reference for admin workflows. | `.claude/docs/getting-started.md`; `.claude/docs/troubleshooting.md` |
+| `.claude/docs/concepts.md` | Core framework terms and mental models. | `---` |
+| `.claude/docs/creating-components.md` | Guidance for adding or extending framework components. | `---` |
+| `.claude/docs/framework-overview.md` | End-to-end overview of how the framework works. | `---` |
+| `.claude/docs/getting-started.md` | Setup and first-run guide for framework users. | `.claude/docs/commands.md`; `.claude/docs/troubleshooting.md` |
+| `.claude/docs/input-manifests.md` | Declarative input contracts for skills. | `---` |
+| `.claude/docs/naming-convention.md` | Naming rules for skills and related framework surfaces. | `---` |
+| `.claude/docs/phase-lifecycle.md` | Runtime phase shapes and phase transitions. | `---` |
+| `.claude/docs/reference-index.md` | Lookup map from framework files to purposes and related docs. | `---` |
+| `.claude/docs/semantic-routing.md` | How skills are discovered, selected, and routed. | `.claude/docs/troubleshooting.md` |
+| `.claude/docs/system-diagrams.md` | Visual map of major framework flows and components. | `---` |
+| `.claude/docs/troubleshooting.md` | Common issues, checks, and recovery guidance. | `---` |
+| `.claude/docs/validation.md` | Hook and enforcement layers that guard quality. | `.claude/docs/architecture.md` |
+
+## Workflow
+
+Read this section when an issue changes orchestration, lifecycle state, routing, templates, or workflow support scripts.
+
+| Path | Purpose | Related Docs |
+|---|---|---|
+| `.claude/workflow/orchestrator.md` | Main orchestrator contract and execution model. | `.claude/docs/architecture.md`; `.claude/docs/framework-overview.md`; `.claude/docs/semantic-routing.md` |
+| `.claude/workflow/patterns.md` | Shared workflow patterns. | `---` |
+| `.claude/workflow/phase-decomposition-rules.md` | Rules for decomposing work into phases. | `---` |
+| `.claude/workflow/skill-dependencies.yaml` | Skill dependency graph for routing and ordering. | `---` |
+| `.claude/workflow/spec.md` | Workflow specification contract. | `---` |
+| `.claude/workflow/state-machine.json` | Lifecycle state machine definitions. | `.claude/docs/troubleshooting.md` |
+| `.claude/workflow/orchestrator/` | Detailed orchestrator modules for startup, routing, delegation, handoff, batching, and verification. | `.claude/docs/architecture.md`; `.claude/docs/batched-delivery.md`; `.claude/docs/troubleshooting.md` |
+| `.claude/workflow/templates/` | Runtime templates for handoff, state, logs, and batch manifests. | `.claude/docs/creating-components.md` |
+| `.claude/workflow/scripts/` | Workflow verification and generation scripts. | `---` |
+| `.claude/workflow/guides/` | Migration and workflow maintenance guides. | `---` |
+
+## Guides
+
+Read this section when an issue concerns creating or extending framework components for humans or agents.
+
+| Path | Purpose | Related Docs |
+|---|---|---|
+| `.claude/guides/creating-agents.md` | Guide for creating framework agents. | `---` |
+| `.claude/guides/creating-skills.md` | Guide for creating framework skills. | `---` |
+
+## Schemas
+
+Read this section when an issue changes YAML/JSON contracts, validation expectations, or frontmatter shape.
+
+| Path | Purpose | Related Docs |
+|---|---|---|
+| `.claude/schemas/agent.schema.yaml` | Agent definition schema. | `---` |
+| `.claude/schemas/batch.schema.yaml` | Batch manifest schema. | `---` |
+| `.claude/schemas/blueprint.schema.yaml` | Blueprint definition schema. Phase item field `browser_packs:` is additive. | `.claude/docs/browser-packs.md` |
+| `.claude/schemas/browser-pack.schema.yaml` | Browser pack manifest schema. Optional `status:` lifecycle field. Flat ops over the current canonical set (22 ops) of `browser-core` operations (includes `set_geolocation` plus the keyboard / scroll / select / wait / upload / back / reload tranche). Documents the `{ input: "<name>" }` binding form for `with:` values. | `.claude/docs/browser-pack-authoring.md` |
+| `.claude/schemas/browser-recipe.schema.yaml` | Workspace project recipe manifest schema — pack-schema subset with optional `forked_from`, forbids `id`/`version`. | `.claude/docs/browser-project-overlays.md` |
+| `.claude/schemas/browser-override.schema.yaml` | Workspace pack override manifest schema — `pack_id` + optional `inputs` only; forbids ops and DSL keys. | `.claude/docs/browser-project-overlays.md` |
+| `.claude/schemas/browser-run-manifest.schema.yaml` | Dry-run browser manifest schema — captures workspace, phase, ops, and timestamps for runs. | `.claude/docs/browser-project-overlays.md` |
+| `.claude/schemas/config.schema.yaml` | Framework configuration schema. | `---` |
+| `.claude/schemas/skill.schema.yaml` | Skill definition schema. | `---` |
+| `.claude/schemas/state.schema.yaml` | Runtime state schema. | `---` |
+
+## Agents
+
+Read this section when an issue changes agent definitions, agent templates, or human guidance for agent creation.
+
+| Path | Purpose | Related Docs |
+|---|---|---|
+| `.claude/agents/README.md` | Agent directory guidance. | `---` |
+| `.claude/agents/_template/agent.md` | Template for new agent definitions. | `---` |
+
+## Hooks
+
+Read this section when an issue changes pre-tool or post-tool enforcement, validation rules, hook infrastructure, or the enforcement engine.
+
+| Path | Purpose | Related Docs |
+|---|---|---|
+| `.claude/hooks/index.ts` | Hook entrypoint that wires the hook runtime. | `---` |
+| `.claude/hooks/infrastructure/` | Shared hook infrastructure, enforcement engine, state, logging, paths, and Git helpers. | `.claude/docs/validation.md` |
+| `.claude/hooks/pretool/` | Pre-tool hook rules that inspect requests before tool execution. | `.claude/docs/validation.md` |
+| `.claude/hooks/posttool/` | Post-tool hook rules that inspect results after tool execution. | `.claude/docs/validation.md` |
+| `.claude/hooks/userprompt/` | User-prompt hook controls and prompt-time handling. | `---` |
+| `.claude/hooks/validation/` | Validation rules for state transitions, specs, skill invocation, handoffs, and quality contracts. | `.claude/docs/validation.md` |
+| `.claude/hooks/scripts/` | Hook maintenance scripts for checksums and wireframe validation. | `---` |
+| `.claude/hooks/types/` | Shared TypeScript contracts for hook code. | `---` |
+
+## Root Artifacts
+
+Read this section when an issue changes repository-level contracts, package scripts, compiler targets, or top-level operator instructions.
+
+| Path | Purpose | Related Docs |
+|---|---|---|
+| `README.md` | Repository-level project overview. | `---` |
+| `CLAUDE.md` | Claude Code instructions for the framework repo. | `.claude/docs/batched-delivery.md` |
+| `package.json` | Project scripts and package metadata. | `---` |
+| `tsconfig.hooks.json` | TypeScript configuration for hook code. | `---` |
+| `tsconfig.skills.json` | TypeScript configuration for skill code and scripts. | `---` |
+| `tsconfig.tests.json` | TypeScript configuration for test code. | `---` |
+
+## Integration Docs
+
+Read this section when an issue changes framework-owned integration contracts with external or app-side systems.
+
+| Path | Purpose | Related Docs |
+|---|---|---|
+| `integrations/docs/README.md` | Overview of framework-owned app integration docs. | `---` |
+| `integrations/docs/add-integration.md` | Process for adding a new integration. | `---` |
+| `integrations/docs/app-api-contract.md` | App-side API contract for integrations. | `---` |
+| `integrations/lens/README.md` | Lens review widget integration guide including CSP requirements. | `---` |
+| `integrations/lens/CSP-REMEDIATION.md` | Phased CSP remediation handoff for the external Lens team. | `---` |

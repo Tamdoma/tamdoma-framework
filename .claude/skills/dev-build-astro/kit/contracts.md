@@ -1,0 +1,276 @@
+---
+version: "1.0.0"
+skill: dev-build-astro
+purpose: Canonical data file output schema, component-to-parser registry, and key derivation rules for composition-driven extraction
+---
+
+# Composition Data Contracts
+
+## A. `composition-data-v1` Schema
+
+The **one** output shape for data file entries when composition-driven extraction (Mode A) is active.
+
+Every composition section produces a data entry with these required fields:
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `sectionId` | string | The metadata section identifier from the wireframe (e.g., `"hero"`, `"faq"`) — the canonical key for this section |
+| `parseStatus` | `"structured"` | All entries are structured with `blocks[]` — unrecognized shapes produce `shape: "prose"` blocks |
+| `component` | string | The `comp-*` ID from the composition section (e.g., `"comp-section-faq"`) |
+
+**Structured entries** (`parseStatus: "structured"`) additionally contain typed props matching the target component's Props interface.
+
+Every section entry contains a `blocks[]` array of content units. If no typed parser matches, blocks are stored with `shape: "prose"` — content is never dropped.
+
+### Storage by page type
+
+| Page Type | Storage Path | Example |
+|-----------|-------------|---------|
+| CUSTOM | `data.sections[sectionId]` (nested under `sections` wrapper) | `data.sections.hero`, `data.sections.faq` |
+| TEMPLATE | `data[sectionId]` (flat, no wrapper) | `data.hero`, `data.faq` |
+
+Section entries are keyed by their metadata section identifier (e.g., `hero`, `faq`).
+
+---
+
+## B. Component-to-Parser Registry
+
+When applying Mode A extraction, the agent inspects the target component's Props interface and selects the matching parser from this registry. Parsers are listed in priority order — the first match wins.
+
+| Priority | Target Component Pattern | Parser | Output Shape |
+|----------|------------------------|--------|-------------|
+| 1 | Props with `items: Array<{question, answer}>` (FAQ) | `parseFaqs()` | `{ heading, items: Array<{question: string, answer: string}> }` |
+| 2 | Props with `steps: Array<{step, title, description}>` | `parseNumberedSteps()` | `{ steps: Array<{step: number, title: string, description: string}> }` |
+| 3 | Props with `features[]` or `items[]` with `{title, description}` | `parseBoldLeadList()` | `{ items: Array<{title: string, description: string}> }` |
+| 4 | Props with `stats[]` or stat/metric arrays | `parseStats()` | `{ stats: Array<{value: string, label: string}> }` |
+| 5 | Props with `headline` + `ctaText` + `ctaHref` | CTA parser | `{ headline: string, body: string, ctaText: string, ctaHref: string }` |
+| 6 | Props with `body` (prose) or `heading` + prose content | Heading + body parser | `{ heading: string, body: string }` |
+| 7 | No pattern match (plain prose) | Prose block | `{ blocks: [{ heading, content, shape: "prose" }] }` (structured, never raw fallback) |
+
+**Extensibility:** When a project introduces a component with a novel Props shape (e.g., timeline, pricing table, comparison grid), the agent should:
+1. Inspect the component's Props interface from the component library
+2. Create a project-local parser that produces output matching those Props
+3. Use `parseStatus: "structured"` for the result
+
+If no pattern matches, store as a structured `prose` block — never silently drop or flatten the content.
+
+---
+
+## C. Key Derivation Precedence
+
+### Primary (deterministic): Vocabulary Manifest
+
+When `_vocabulary-manifest.json` exists in `composition_maps_path`, use its `canonicalDataKey` values as the authoritative key names.
+
+The vocabulary manifest is emitted by `design-create-compositions` (Gate 7 in `composition-validator.md`) and is the **single authoritative vocabulary artifact**. This contracts file does NOT define a competing derivation — it defers to the manifest.
+
+### Section Key Derivation
+
+Section data keys are the **metadata section identifiers** directly — no heuristic derivation needed. The `content_source`/`content_mapping` value in composition JSON is already a kebab-case section ID from the wireframe (e.g., `"hero"`, `"service-intro"`, `"faq"`). This IS the data key.
+
+**Examples:**
+
+| Content Source (Section ID) | Data Key |
+|-----------------------------|----------|
+| `"hero"` | `hero` |
+| `"faq"` | `faq` |
+| `"service-intro"` | `service-intro` |
+| `"pricing-tiers"` | `pricing-tiers` |
+| `"cta-banner"` | `cta-banner` |
+
+**HALT** on duplicate keys within a single page — collision indicates ambiguous section naming.
+
+---
+
+## D. Render Obligations
+
+These obligations apply at the page-assembly boundary for every structured section entry.
+
+1. **Iterate all blocks.** Page-assembly and downstream components MUST render all entries in a section's `blocks[]` array. Truncating to `blocks[0]` is a contract violation.
+
+2. **Parse markdown before rendering.** When a section's content contains markdown and the target component renders via `set:html` or equivalent, page-assembly MUST parse the markdown before passing it to the component. Rendering raw markdown syntax as visible text is a contract violation.
+
+3. **Surface ambiguous format.** When content format is ambiguous and cannot be determined from explicit section metadata or the component-to-parser registry above, log a warning with section details: `[CONTRACT] Ambiguous content format in section [id] - verify render path`. Do not silently guess a render mode.
+
+Data extraction SHOULD declare content format per section in extraction output metadata when the format is not plaintext. This remains a SHOULD, not a MUST.
+
+---
+
+## E. Worked Example: Full Extraction Chain
+
+**Input:** A CUSTOM page `about.md` with a composition JSON:
+
+```json
+{
+  "$schema": "composition-v1",
+  "page": "/about/",
+  "pageType": "CUSTOM",
+  "sections": [
+    {
+      "order": 1,
+      "component": "comp-hero-about",
+      "content_source": "hero",
+      "background": "bg-white"
+    },
+    {
+      "order": 2,
+      "component": "comp-section-faq",
+      "content_source": "faq",
+      "background": "bg-brand-50"
+    }
+  ]
+}
+```
+
+**Step 1 — Content source resolution:**
+- `"hero"` → section ID → `sections["hero"]` (parsed from `<!-- section: hero -->` marker in about.md)
+- `"faq"` → section ID → `sections["faq"]` (parsed from `<!-- section: faq -->` marker in about.md)
+
+**Step 2 — Data key:**
+- Section ID IS the data key directly: `hero`, `faq`
+- No vocabulary manifest lookup or heuristic derivation needed
+
+**Step 3 — Parser application:**
+- `comp-hero-about` Props has `heading` + `body` → parse `sections["hero"].blocks` → `parseStatus: "structured"`
+- `comp-section-faq` Props has `items: Array<{question, answer}>` → parse `sections["faq"].blocks` (each content unit = one Q&A) → `parseStatus: "structured"`
+
+**Step 4 — Data file output** (`src/data/pages/about.json`):
+
+```json
+{
+  "meta": { "title": "About Us", "description": "..." },
+  "sections": {
+    "hero": {
+      "sectionId": "hero",
+      "parseStatus": "structured",
+      "component": "comp-hero-about",
+      "blocks": [
+        { "heading": "About Our Practice", "content": "We've been serving...", "shape": "prose" }
+      ]
+    },
+    "faq": {
+      "sectionId": "faq",
+      "parseStatus": "structured",
+      "component": "comp-section-faq",
+      "blocks": [
+        { "heading": "Frequently Asked Questions", "content": "", "shape": "faq-list" }
+      ],
+      "items": [
+        { "question": "What insurance do you accept?", "answer": "We accept most..." }
+      ]
+    }
+  }
+}
+```
+
+**Step 5 — Page assembly** (`src/pages/about.astro`):
+
+```astro
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import HeroAbout from '../components/heroes-banners/HeroAbout.astro';
+import SectionFaq from '../components/faq/SectionFaq.astro';
+import data from '../data/pages/about.json';
+---
+<BaseLayout title={data.meta.title}>
+  <HeroAbout {...data.sections.hero} className="bg-white" />
+  <SectionFaq {...data.sections.faq} className="bg-brand-50" />
+</BaseLayout>
+```
+
+Each composition section renders through its specified component — not through a generic prose fallback.
+
+---
+
+## F. Enriched Composition: Override Merge Example
+
+When a composition section carries `props` and/or `images`, content extraction merges those values into the structured section entry before writing the data file.
+
+### Props merge
+
+**Input:** Composition JSON with `props`:
+
+```json
+{
+  "order": 1,
+  "component": "comp-hero-home-image",
+  "content_source": "hero",
+  "props": {
+    "headingLine1": "Aesthetic",
+    "headingLine2": "Medicine",
+    "locationLabel": "Harrison, NY"
+  }
+}
+```
+
+**Content-parsed entry** (before merge):
+
+```json
+{
+  "sectionId": "hero",
+  "parseStatus": "structured",
+  "component": "comp-hero-home-image",
+  "blocks": [
+    { "heading": "Aesthetic Medicine", "content": "Dr. Epstein's practice...", "shape": "prose" }
+  ]
+}
+```
+
+**After composition-override merge:**
+
+```json
+{
+  "sectionId": "hero",
+  "parseStatus": "structured",
+  "component": "comp-hero-home-image",
+  "blocks": [
+    { "heading": "Aesthetic Medicine", "content": "Dr. Epstein's practice...", "shape": "prose" }
+  ],
+  "headingLine1": "Aesthetic",
+  "headingLine2": "Medicine",
+  "locationLabel": "Harrison, NY"
+}
+```
+
+The `headingLine1`, `headingLine2`, and `locationLabel` values came from composition `props`, not from content parsing. Page assembly spreads the entire entry into the component, so the component receives both content-parsed and composition-override values.
+
+### Images preservation
+
+**Input:** Composition JSON with `images`:
+
+```json
+{
+  "order": 2,
+  "component": "comp-section-trust-grid",
+  "content_source": "trust",
+  "images": [
+    { "slot": "card-1", "media_path": "/.spec/shared/business/media/photos/trust-1.jpg" },
+    { "slot": "card-2", "media_path": "/.spec/shared/business/media/photos/trust-2.jpg" },
+    { "slot": "card-3", "media_path": "/.spec/shared/business/media/photos/trust-3.jpg" },
+    { "slot": "card-4", "media_path": "/.spec/shared/business/media/photos/trust-4.jpg" }
+  ]
+}
+```
+
+**After composition-override merge:**
+
+```json
+{
+  "sectionId": "trust",
+  "parseStatus": "structured",
+  "component": "comp-section-trust-grid",
+  "blocks": [
+    { "heading": "Why patients stay with us", "content": "...", "shape": "prose" }
+  ],
+  "images": [
+    { "slot": "card-1", "media_path": "/.spec/shared/business/media/photos/trust-1.jpg" },
+    { "slot": "card-2", "media_path": "/.spec/shared/business/media/photos/trust-2.jpg" },
+    { "slot": "card-3", "media_path": "/.spec/shared/business/media/photos/trust-3.jpg" },
+    { "slot": "card-4", "media_path": "/.spec/shared/business/media/photos/trust-4.jpg" }
+  ]
+}
+```
+
+The `images` array is preserved as a stable structured field on the section entry, not flattened into synthetic top-level keys. The component reads per-slot image assignments from the `images` array by slot name.
+
+**Precedence rule:** `composition props > parsed content > component fallback`. Documented here and in `content-extraction.md` Mode A step 3b.

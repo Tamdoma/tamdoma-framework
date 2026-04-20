@@ -1,0 +1,376 @@
+/**
+ * SKILL REGISTRY
+ *
+ * Catalog-only skill discovery for the framework. This module scans the
+ * filesystem, loads SKILL frontmatter, and exposes contract/library helpers.
+ * It intentionally does not perform semantic matching or suggestion scoring.
+ */
+
+import * as fs from 'fs';
+import * as path from 'path';
+import { extractFrontmatter, isFrontmatterError } from './frontmatter-utils';
+import { repoRoot, normalizePath, resolveInClaude } from './paths';
+import type { Frontmatter } from '../types';
+import type { InputManifest, ProducesEntry, SkillContract } from '../types/contracts';
+
+interface SkillInfo {
+  name: string;
+  category: string;
+  aliases: string[];
+  workspace: string | null;
+  outputScope?: 'shared';
+  inputs: InputManifest | null;
+  produces: ProducesEntry[] | null;
+  unitExecution?: unknown;
+  parallel_max?: number;
+  agent: string;
+  path: string;
+  resolvedFromAlias?: string;
+}
+
+interface SkillRegistryData {
+  skills: SkillInfo[];
+  agentSkillMap: Record<string, string[]>;
+  aliasMap: Record<string, string>;
+  lastUpdated: number;
+}
+
+interface LibraryInfo {
+  path: string;
+  digest: string | null;
+  default_load: boolean;
+  content?: string | null;
+}
+
+interface SelfTestResults {
+  passed: number;
+  failed: number;
+  details: Array<{ test: string; status: string; info: string }>;
+}
+
+const SKILL_NAME_PATTERN = /^(admin|arch|cast|design|dev|improve|meta|test|write)-[a-z0-9-]+$/;
+const PREFIX_TO_CATEGORY: Record<string, string> = {
+  admin: 'administration',
+  arch: 'architecture',
+  cast: 'broadcasting',
+  design: 'design',
+  dev: 'development',
+  improve: 'improvement',
+  meta: 'meta',
+  test: 'testing',
+  write: 'writing'
+};
+
+let cachedRegistry: SkillRegistryData | null = null;
+let lastScanTime = 0;
+// One engine run can hit getSkillByName() from normalize, library-injection, and context-embed.
+// This short TTL avoids three directory scans within the same invocation without creating long-lived staleness.
+const CACHE_TTL_MS = 5000;
+
+export function isValidSkillName(name: string): boolean {
+  return SKILL_NAME_PATTERN.test(name);
+}
+
+export function findSkillFiles(dir: string, files: string[] = []): string[] {
+  if (!fs.existsSync(dir)) return files;
+
+  const entries = fs.readdirSync(dir, { withFileTypes: true });
+  for (const entry of entries) {
+    const fullPath = path.join(dir, entry.name);
+    if (!entry.isDirectory()) continue;
+    if (entry.name === '_template') continue;
+
+    if (isValidSkillName(entry.name)) {
+      const skillFile = path.join(fullPath, 'SKILL.md');
+      if (fs.existsSync(skillFile)) {
+        files.push(skillFile);
+      }
+    }
+
+    findSkillFiles(fullPath, files);
+  }
+
+  return files;
+}
+
+function extractCategory(filePath: string): string {
+  const match = filePath.match(/\.claude[/\\]skills[/\\]((?:admin|arch|cast|design|dev|improve|meta|test|write)-[a-z0-9-]+)[/\\]/);
+  if (!match) return 'uncategorized';
+  const prefix = match[1].match(/^(admin|arch|cast|design|dev|improve|meta|test|write)-/)?.[1];
+  return prefix ? PREFIX_TO_CATEGORY[prefix] || prefix : 'uncategorized';
+}
+
+function extractNameFallback(content: string): string | null {
+  const match = content.match(/^name:\s*(.+)$/m);
+  return match ? match[1].trim().replace(/^["']|["']$/g, '') : null;
+}
+
+function parseSkillFile(filePath: string): SkillInfo | null {
+  try {
+    const content = fs.readFileSync(filePath, 'utf8');
+    const fm = extractFrontmatter(content) as Frontmatter | null;
+
+    if (isFrontmatterError(fm)) {
+      const fallbackName = extractNameFallback(content);
+      if (!fallbackName) return null;
+      console.warn(`[skill-registry] YAML parse error in ${filePath}, using fallback. Error: ${fm._error}`);
+      return {
+        name: fallbackName,
+        category: extractCategory(filePath),
+        aliases: [],
+        workspace: null,
+        inputs: null,
+        produces: null,
+        agent: 'orchestrator',
+        path: normalizeRegistryPath(filePath)
+      };
+    }
+
+    if (!fm || typeof fm.name !== 'string' || fm.name.trim() === '') {
+      return null;
+    }
+
+    const outputScope = fm.output_scope === 'shared' ? fm.output_scope : undefined;
+
+    return {
+      name: fm.name,
+      category: extractCategory(filePath),
+      aliases: Array.isArray(fm.aliases) ? (fm.aliases as string[]) : [],
+      workspace: typeof fm.workspace === 'string' ? fm.workspace : null,
+      outputScope,
+      inputs: fm.inputs && typeof fm.inputs === 'object' ? fm.inputs as InputManifest : null,
+      produces: Array.isArray(fm.produces) ? fm.produces as ProducesEntry[] : null,
+      unitExecution: fm.unit_execution || null,
+      parallel_max: typeof fm.parallel_max === 'number' ? fm.parallel_max : undefined,
+      agent: 'orchestrator',
+      path: normalizeRegistryPath(filePath)
+    };
+  } catch {
+    return null;
+  }
+}
+
+function normalizeRegistryPath(filePath: string): string {
+  const relativePath = normalizePath(filePath.replace(repoRoot(), ''));
+  return relativePath.startsWith('/') ? relativePath.slice(1) : relativePath;
+}
+
+export function buildSkillRegistry(): SkillRegistryData {
+  const skillsDir = resolveInClaude('skills');
+  const skillFiles = findSkillFiles(skillsDir);
+  const skills: SkillInfo[] = [];
+  const agentSkillMap: Record<string, string[]> = {};
+  const aliasMap: Record<string, string> = {};
+
+  for (const filePath of skillFiles) {
+    const skill = parseSkillFile(filePath);
+    if (!skill) continue;
+
+    skills.push(skill);
+    for (const alias of skill.aliases) {
+      aliasMap[alias] = skill.name;
+    }
+
+    if (!agentSkillMap[skill.agent]) {
+      agentSkillMap[skill.agent] = [];
+    }
+    agentSkillMap[skill.agent].push(skill.name);
+  }
+
+  return {
+    skills,
+    agentSkillMap,
+    aliasMap,
+    lastUpdated: Date.now()
+  };
+}
+
+export function getSkillRegistry(): SkillRegistryData {
+  const now = Date.now();
+  if (cachedRegistry && (now - lastScanTime) < CACHE_TTL_MS) {
+    return cachedRegistry;
+  }
+
+  cachedRegistry = buildSkillRegistry();
+  lastScanTime = now;
+  return cachedRegistry;
+}
+
+export function invalidateCache(): void {
+  cachedRegistry = null;
+  lastScanTime = 0;
+}
+
+export function getSkillByName(name: string): SkillInfo | null {
+  const registry = getSkillRegistry();
+  const direct = registry.skills.find(skill => skill.name === name);
+  if (direct) return direct;
+
+  const canonicalName = registry.aliasMap[name];
+  if (!canonicalName) return null;
+  const aliased = registry.skills.find(skill => skill.name === canonicalName);
+  return aliased ? { ...aliased, resolvedFromAlias: name } : null;
+}
+
+export function resolveSkillAlias(name: string): string {
+  const registry = getSkillRegistry();
+  return registry.aliasMap[name] || name;
+}
+
+export function hasSkillPath(taskPrompt: string): boolean {
+  return /skills.*?SKILL\.md/i.test(taskPrompt) || /Skills to use:/i.test(taskPrompt);
+}
+
+export function getSkillInputs(skillName: string): InputManifest | null {
+  return getSkillByName(skillName)?.inputs || null;
+}
+
+export function getSkillContract(skillName: string): SkillContract | null {
+  const skill = getSkillByName(skillName);
+  if (!skill) return null;
+
+  return {
+    name: skill.name,
+    inputs: skill.inputs,
+    produces: skill.produces,
+    workspace: skill.workspace,
+    libraries: null
+  };
+}
+
+export function getSkillLibraries(
+  skillName: string,
+  options: { loadContent?: boolean; defaultLoadOnly?: boolean } = {}
+): LibraryInfo[] | null {
+  const { loadContent = false, defaultLoadOnly = false } = options;
+  const skill = getSkillByName(skillName);
+  if (!skill?.path) return null;
+
+  const fullSkillPath = path.join(repoRoot(), skill.path);
+  let skillContent: string;
+  try {
+    skillContent = fs.readFileSync(fullSkillPath, 'utf8');
+  } catch {
+    return null;
+  }
+
+  const fm = extractFrontmatter(skillContent) as Frontmatter | null;
+  if (!fm || isFrontmatterError(fm) || !(fm.libraries as any)?.required) {
+    return null;
+  }
+
+  const skillDir = path.dirname(fullSkillPath);
+  let libraries: LibraryInfo[] = ((fm.libraries as any).required as Array<{ path: string; digest?: string; default_load?: boolean }>).map(lib => ({
+    path: lib.path,
+    digest: lib.digest || null,
+    default_load: lib.default_load === true
+  }));
+
+  if (defaultLoadOnly) {
+    libraries = libraries.filter(lib => lib.default_load);
+  }
+
+  if (loadContent) {
+    libraries = libraries.map(lib => {
+      const libraryPath = path.join(skillDir, lib.path);
+      let content: string | null = null;
+      try {
+        content = fs.readFileSync(libraryPath, 'utf8');
+      } catch {
+        content = null;
+      }
+      return { ...lib, content };
+    });
+  }
+
+  return libraries.length > 0 ? libraries : null;
+}
+
+function runSelfTest(): SelfTestResults {
+  const results: SelfTestResults = { passed: 0, failed: 0, details: [] };
+
+  try {
+    invalidateCache();
+    const registry = getSkillRegistry();
+    if (registry.skills.length > 0) {
+      results.passed++;
+      results.details.push({ test: 'registry_builds', status: 'PASS', info: `${registry.skills.length} skills discovered` });
+    } else {
+      results.failed++;
+      results.details.push({ test: 'registry_builds', status: 'FAIL', info: 'No skills found' });
+    }
+  } catch (e: any) {
+    results.failed++;
+    results.details.push({ test: 'registry_builds', status: 'FAIL', info: e.message });
+  }
+
+  try {
+    const registry = getSkillRegistry();
+    const skillWithManifest = registry.skills.find(skill => skill.inputs !== null);
+    if (!skillWithManifest || skillWithManifest.inputs) {
+      results.passed++;
+      results.details.push({ test: 'manifest_loading', status: 'PASS', info: skillWithManifest ? `${skillWithManifest.name} manifest loaded` : 'No manifests present' });
+    } else {
+      results.failed++;
+      results.details.push({ test: 'manifest_loading', status: 'FAIL', info: 'Expected manifest not available' });
+    }
+  } catch (e: any) {
+    results.failed++;
+    results.details.push({ test: 'manifest_loading', status: 'FAIL', info: e.message });
+  }
+
+  try {
+    const inputs = getSkillInputs('test-nonexistent-skill');
+    if (inputs === null) {
+      results.passed++;
+      results.details.push({ test: 'unknown_skill_returns_null', status: 'PASS', info: 'Unknown skill returns null' });
+    } else {
+      results.failed++;
+      results.details.push({ test: 'unknown_skill_returns_null', status: 'FAIL', info: 'Unknown skill did not return null' });
+    }
+  } catch (e: any) {
+    results.failed++;
+    results.details.push({ test: 'unknown_skill_returns_null', status: 'FAIL', info: e.message });
+  }
+
+  return results;
+}
+
+if (require.main === module) {
+  const args = process.argv.slice(2);
+
+  if (args[0] === 'manifest' && args[1]) {
+    const skill = getSkillByName(args[1]);
+    if (!skill) {
+      console.error(`Error: Skill '${args[1]}' not found`);
+      process.exit(1);
+    }
+    console.log(JSON.stringify({
+      name: skill.name,
+      path: skill.path,
+      workspace: skill.workspace,
+      outputScope: skill.outputScope,
+      inputs: skill.inputs,
+      produces: skill.produces
+    }, null, 2));
+    process.exit(0);
+  }
+
+  if (args[0] === 'selftest') {
+    console.log('Running skill-registry self-test...\n');
+    const results = runSelfTest();
+    for (const detail of results.details) {
+      const icon = detail.status === 'PASS' ? '✓' : '✗';
+      console.log(`  ${icon} ${detail.test}: ${detail.info}`);
+    }
+    console.log(`\nResults: ${results.passed} passed, ${results.failed} failed`);
+    process.exit(results.failed > 0 ? 1 : 0);
+  }
+
+  const registry = getSkillRegistry();
+  console.log('Skill Registry');
+  console.log('==============\n');
+  for (const skill of registry.skills) {
+    console.log(`  ${skill.name} (${skill.agent})`);
+  }
+}

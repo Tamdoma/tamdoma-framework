@@ -1,0 +1,279 @@
+---
+version: "1.0.0"
+skill: design-create-compositions
+purpose: JSON schemas and validation rules for composition files
+---
+
+# Composition Contracts
+
+## Composition JSON Schema (composition-v1)
+
+Used for CUSTOM pages — each page gets a bespoke composition.
+
+```json
+{
+  "$schema": "composition-v1",
+  "page": "/url-path/",
+  "pageType": "CUSTOM",
+  "title": "Page Title",
+  "bodyBackground": "bg-white",
+  "svgSymbols": ["leaf-1", "petal-cluster"],
+  "globalDecorations": ["linen-texture-overlay"],
+  "sections": [
+    {
+      "order": 1,
+      "component": "comp-section-{root}",
+      "variant": "base | image",
+      "rationale": "Why this component was chosen for this section",
+      "content_source": "section-id",
+      "image": {
+        "slot": "hero | inline | background",
+        "suggestion": "Description of ideal image",
+        "media_path": "/.spec/shared/business/media/photos/[path]"
+      },
+      "props": {
+        "headingLine1": "Approved mockup prop value",
+        "locationLabel": "Approved mockup prop value"
+      },
+      "images": [
+        {
+          "slot": "card-1",
+          "media_path": "/.spec/shared/business/media/photos/[path]"
+        }
+      ],
+      "background": "bg-white | bg-brand-50 | bg-surface | ...",
+      "decorations": ["accent-line-left", "gradient-overlay", ...],
+      "wrapper": "grid-3col | carousel | null"
+    }
+  ]
+}
+```
+
+### Required Fields (page-level)
+- `$schema`: Must be `"composition-v1"`
+- `page`: URL path for this page
+- `pageType`: Must be `"CUSTOM"`
+- `title`: Human-readable page title
+- `sections`: Ordered array of section entries
+
+### Optional Fields (page-level)
+- `bodyBackground`: Tailwind class for the page body/outermost wrapper background
+- `svgSymbols`: SVG symbol IDs to include in the page's `<svg>` sprite block
+- `globalDecorations`: Page-level decorative elements (texture overlays, grain filters)
+
+### Required Fields (per section)
+- `order`: Sequential integer (1, 2, 3, ...)
+- `component`: Valid `comp-*` ID from `_component-map.json`
+- `variant`: `base` or `image` (must match component capability)
+- `content_source`: Reference to the written content section
+
+### Optional Fields (per section)
+- `rationale`: Design reasoning (strongly recommended)
+- `image`: Image assignment object (only for `variant: image`)
+- `props`: Free-form JSON object of component-facing visual prop decisions extracted from the approved mockup. Each key is a component prop name; each value is the approved literal value. Only present when `mockup_path` was provided during composition generation. Stores explicit approved decisions - omission means "no mockup decision was extracted," not "the default is confirmed correct." `props` keys are component prop names (for example `headingLine1`, `locationLabel`), not section IDs.
+- `images`: Array of slot-addressable image assignments for multi-image sections. Each entry uses `{ slot, media_path }`. When absent, fall back to legacy `image`.
+- `background`: Tailwind background class for this section's wrapper
+- `decorations`: Array of decoration identifiers
+- `wrapper`: Layout wrapper pattern (e.g., `"grid-3col"`, `"carousel"`, `null` for none)
+- `overflow`: Boolean — controls overflow behavior for this section. Trigger precedence: `false` forces overflow off (no overflow regardless of content length); `true` forces overflow on (always overflow regardless of content length); when omitted, overflow activates automatically if content exceeds `contentArea.maxParagraphs`. When overflow is active, the dev skill applies the resolved strategy (see `overflowStrategy`).
+- `overflowStrategy`: String — override of the component's default overflow strategy for this specific page/section (e.g., `"accordion"` instead of `"subsection"`). Resolution: this field takes precedence over `contentArea.overflowStrategies[0]`, which takes precedence over the default `"subsection"`.
+
+## Template Composition JSON Schema (template-composition-v1)
+
+Used for named template types — shared structure for all pages of that type.
+
+```json
+{
+  "$schema": "template-composition-v1",
+  "templateType": "SERVICE",
+  "pageCount": 8,
+  "bodyBackground": "bg-white",
+  "svgSymbols": [],
+  "globalDecorations": [],
+  "pages": ["plumbing", "electrical", "hvac"],
+  "chrome": {
+    "header": "comp-header-main",
+    "footer": "comp-footer-main",
+    "sidebar": null,
+    "breadcrumbs": "comp-breadcrumb"
+  },
+  "contentArea": {
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-hero",
+        "variant": "image",
+        "content_mapping": "hero",
+        "rationale": "Service pages need a strong hero with contextual imagery",
+        "image": {
+          "slot": "hero",
+          "suggestion": "service-specific photo"
+        },
+        "background": "bg-white",
+        "decorations": [],
+        "wrapper": null,
+        "conditional": false
+      },
+      {
+        "order": 2,
+        "component": "comp-section-specialty-body",
+        "variant": "base",
+        "content_mapping": "specialty-body",
+        "rationale": "Wrapper shell for specialty content with atomized inner blocks",
+        "content_atoms": [
+          { "role": "section-intro", "atom": "comp-block-section-label", "condition": "always" },
+          { "role": "section-intro", "atom": "comp-block-section-heading", "condition": "always" },
+          { "role": "body-prose", "atom": "comp-section-content-body", "condition": "always" },
+          { "role": "callout", "atom": "comp-block-callout-box", "condition": "when_present" }
+        ],
+        "background": "bg-white",
+        "decorations": [],
+        "wrapper": null,
+        "conditional": false
+      }
+    ]
+  }
+}
+```
+
+### Required Fields (template-level)
+- `$schema`: Must be `"template-composition-v1"`
+- `templateType`: Named template type (e.g., `"SERVICE"`, `"LOCATION"`)
+- `pageCount`: Number of pages using this template
+- `pages`: Array of page slugs that use this template composition
+- `chrome`: Chrome zone component assignments
+- `contentArea`: Content area with ordered sections
+
+### Optional Fields (template-level)
+- `bodyBackground`: Tailwind class for the page body/outermost wrapper background
+- `svgSymbols`: SVG symbol IDs to include in the page's `<svg>` sprite block
+- `globalDecorations`: Page-level decorative elements (texture overlays, grain filters)
+
+### Chrome Zone Fields
+- `header`: Component ID for page header (required)
+- `footer`: Component ID for page footer (required)
+- `sidebar`: Component ID for sidebar or `null` (optional)
+- `breadcrumbs`: Component ID for breadcrumbs or `null` (optional)
+
+### Content Area Section Fields
+- Same as composition-v1 section fields, plus:
+- `content_mapping`: Generic description of how content maps to the component (template-level, not page-specific)
+- `content_atoms`: Optional array of atom entries for sub-section rendering. When present, the section-level `component` becomes a wrapper shell and atoms render as children inside it. When absent, `component` renders everything as before. Each entry: `{role: string, atom: string, condition: "always" | "when_present"}`. Exactly one component ID per `atom` value.
+- `conditional`: Boolean — whether this section only appears when content exists for it
+- `wrapper`: Layout wrapper pattern (e.g., `"grid-3col"`, `"carousel"`, `null` for none)
+
+### Canonical Role Vocabulary
+
+Recommended `content_atoms[].role` values:
+- `section-intro`
+- `body-prose`
+- `callout`
+- `list-items`
+- `faq`
+- `cta`
+- `related-links`
+- `child-listing`
+- `stats`
+- `process-steps`
+
+Additional roles require vocabulary manifest registration. The same role names should appear as `blocks[].shape` values in extracted data.
+
+### Wrapper/Child Ownership Contract
+
+| Surface | Responsibility |
+|---------|----------------|
+| Wrapper (`component`) | Renders once as the section shell and owns spacing, background, decorations, and insertion point. In atom mode it does **not** consume `blocks[]` directly. |
+| Atoms (`content_atoms[]`) | Render inside the wrapper in composition array order. Each atom consumes the blocks whose `shape` matches its `role`. |
+| Legacy mode | When `content_atoms` is absent, the section `component` renders the full section exactly as before. |
+
+## Navigation Spec Schema (navigation-spec-v1)
+
+Produced alongside composition files when `navigation.md` exists in the IA deliverable. Defines the IA-authoritative navigation hierarchy consumed by the dev skill.
+
+```json
+{
+  "$schema": "navigation-spec-v1",
+  "desktop": {
+    "items": [
+      { "label": "Home", "href": "/", "type": "link" },
+      {
+        "label": "Services", "href": "/services/", "type": "dropdown",
+        "groups": [
+          {
+            "header": "Residential",
+            "headerClickable": false,
+            "items": [
+              { "label": "Plumbing", "href": "/services/plumbing/" },
+              { "label": "Electrical", "href": "/services/electrical/" }
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Solutions", "href": null, "type": "mega-menu",
+        "categories": [
+          {
+            "label": "By Industry",
+            "featured": true,
+            "items": [
+              { "label": "Healthcare", "href": "/solutions/healthcare/" },
+              { "label": "Retail", "href": "/solutions/retail/" }
+            ]
+          }
+        ]
+      },
+      { "label": "Get Started", "href": "/contact/", "type": "cta" }
+    ]
+  },
+  "mobile": {
+    "strategy": "accordion",
+    "items": "inherit"
+  },
+  "footer": {
+    "columns": [
+      {
+        "heading": "Services",
+        "links": [
+          { "label": "Plumbing", "href": "/services/plumbing/" },
+          { "label": "Electrical", "href": "/services/electrical/" }
+        ]
+      }
+    ]
+  }
+}
+```
+
+### Desktop Item Types
+- `link`: Simple top-level navigation link (`label`, `href`)
+- `dropdown`: Expandable group with `groups[]`, each containing `header`, `headerClickable` (boolean), and `items[]`
+- `mega-menu`: Multi-column dropdown with `categories[]`, each containing `label`, `featured` (boolean), and `items[]`
+- `cta`: Call-to-action button (`label`, `href`)
+
+### Mobile Strategy
+- `accordion`: Groups collapse/expand (default)
+- `drawer`: Full-screen slide-out navigation
+
+### Validation Rules
+- `link` and `cta` items MUST have non-empty `href` values
+- `dropdown` and `mega-menu` parents MAY use `href: null` (or omit `href`) when non-clickable
+- Every non-null `href` must resolve to a URL in the IA site tree
+- Every non-null `href` must pass scheme safety checks: reject `javascript:`, `data:`, `vbscript:`, `file:`, protocol-relative `//`, and control characters
+- Non-clickable headers (`headerClickable: false`) must NOT appear as standalone pages in the IA
+- Every `type: "dropdown"` must have at least one group with at least one item
+- Every `type: "mega-menu"` must have at least one category with at least one item
+- `mobile.items` must be `"inherit"` or a separate items array
+
+## Validation Rules
+
+1. **Component existence:** Every `component` value must exist as a key in `_component-map.json`
+2. **Variant validity:** `image` variant only allowed if the component has `imageVariant` in the map
+3. **Order sequence:** `order` values must be sequential with no gaps
+4. **Path safety:** All `media_path` values must pass safety checks (no `../`, no external URLs, no `data:`, no `javascript:`)
+5. **Coverage:** Every CUSTOM page and every template type must have a composition file
+6. **SECONDARY exclusion:** SECONDARY pages must NOT have composition files
+7. **Navigation spec:** When `_navigation-spec.json` is produced, all non-null hrefs must resolve against the IA site tree and pass scheme safety checks
+8. **Props structure:** When present, `props` must be a plain JSON object (not a string, array, or null)
+9. **Images structure:** When present, `images` must be an array of objects each with `slot` (string) and `media_path` (string). No duplicate slots within a section.
+10. **Images fallback:** When `images` is absent, the legacy `image` field is used. When both are present, `images` takes precedence.
+11. **Atom structure:** When `content_atoms` is present, it must be an array of objects each with `role` (string), `atom` (valid `comp-*` ID from `_component-map.json`), and `condition` (`"always"` or `"when_present"`)
+12. **Atom uniqueness:** Each `atom` value within a section's `content_atoms` should reference exactly one component ID (no concatenated strings)

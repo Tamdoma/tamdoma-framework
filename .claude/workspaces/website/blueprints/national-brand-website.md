@@ -1,0 +1,1166 @@
+---
+name: national-brand-website
+version: 2.0.0
+type: blueprint
+_schema_version: "1.0.0"
+workspace_package: website
+workspace_scope: named
+artifact_root: website/
+planning_root: .spec/workspaces/website/
+phases:
+  - name: project-init
+    skill: manual
+    checkpoint: false
+  - name: info-gathering
+    skill: manual
+    checkpoint: true
+  - name: information-architecture
+    skill: arch-create-ia
+    checkpoint: true
+    subroutines:
+      - detection/business-scope
+      - detection/business-model
+      - mapping/solution-hierarchy
+      - mapping/industry-verticals
+      - mapping/content-hub
+      - structure/url-design
+      - output/site-tree-diagram
+  - name: wireframing
+    skill: arch-create-wireframe
+    checkpoint: true
+  - name: seo-planning
+    skill: test-audit-technical-seo
+    checkpoint: false
+    scope: planning
+    subroutines:
+      - planning/national-meta-tag-generation
+      - planning/national-schema-recommendation
+      - planning/content-cluster-mapping
+  - name: content-writing-prep
+    skill: write-content
+    checkpoint: false
+    scope: prep
+  - name: content-writing-execution
+    skill: write-content
+    checkpoint: true
+    scope: execution
+    parallelizable: true
+  - name: content-writing-verify
+    skill: test-verify
+    checkpoint: false
+    scope: writing
+    subroutines:
+      - verify/content-writing-coverage
+  - name: design-system
+    skill: design-create-design-system
+    checkpoint: true
+  - name: mockups
+    skill: design-create-mockup
+    checkpoint: true
+    subroutines:
+      - prep/variant-planner
+  - name: design-components
+    skill: design-create-components
+    checkpoint: true
+    subroutines:
+      - prep/compute-batch-assignments
+  - name: composition-maps
+    skill: design-create-compositions
+    checkpoint: false
+    parallelizable: true
+    subroutines:
+      - prep/page-planner
+  - name: analytics-config
+    skill: arch-create-analytics-config
+    checkpoint: false
+    scope: plan
+    subroutines:
+      - prep/analyze-requirements
+      - decisions/container-type
+      - planning/generate-desired-state
+      - output/write-deliverables
+  - name: development-data-extraction
+    skill: dev-build-astro
+    checkpoint: false
+    scope: data-extraction
+    parallelizable: true
+  - name: development-component-build
+    skill: dev-build-astro
+    checkpoint: false
+    scope: component-build
+    parallel-with: development-data-extraction
+  - name: development-foundation-verify
+    skill: test-verify
+    checkpoint: false
+    scope: foundation
+    subroutines:
+      - verify/content-extraction-coverage
+      - verify/component-coverage
+  - name: development-page-assembly
+    skill: dev-build-astro
+    checkpoint: true
+    scope: page-assembly
+  - name: development-render-verify
+    skill: test-verify
+    checkpoint: false
+    scope: render
+    subroutines:
+      - verify/render-coverage
+    parallelizable: true
+  - name: seo-validation
+    skill: test-audit-technical-seo
+    checkpoint: true
+    scope: validation
+    subroutines:
+      - validation/crawling-analysis
+      - validation/security-audit
+      - validation/content-cluster-validation
+  - name: deployment
+    skill: manual
+    checkpoint: true
+    actor: user
+  - name: analytics-apply-preflight
+    skill: arch-create-analytics-config
+    checkpoint: false
+    scope: preflight
+  - name: analytics-apply-execute
+    skill: arch-create-analytics-config
+    checkpoint: true
+    scope: execute
+---
+
+# National Brand Website
+
+End-to-end workflow for creating a website for a national brand: SaaS, e-commerce, nationwide services, media companies. SEO strategy is topical authority and content clusters rather than geographic proximity.
+
+## Metadata
+- **Name:** national-brand-website
+- **Version:** 2.0.0
+- **Complexity:** 22 phases (sequential with parallel sub-phases and explicit verification phases)
+- **Business Models:** B2B, B2C, B2B2C, D2C
+
+## Workflow Diagram
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                         USER REQUEST                             │
+│        "Create website for [national brand name]"                │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                    PHASE 0: PROJECT INIT                         │
+│  • Orchestrator changes config.md type to project                │
+│  • Creates /.spec/shared/business/ folder structure (national)              │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                  PHASE 1: INFO GATHERING                         │
+│  • User populates /.spec/shared/business/ folders with business info        │
+│  • CHECKPOINT: User confirms all info provided                   │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│               PHASE 2: INFORMATION ARCHITECTURE                  │
+│  • Skill: arch-create-ia (scope: NATIONAL)                      │
+│  • Solution hierarchy, industry verticals, content hubs          │
+│  • CHECKPOINT: User approves IA                                  │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                   PHASE 2b: WIREFRAMING                          │
+│  • Skill: arch-create-wireframe                                  │
+│  • Section lists (names + order) per template type               │
+│  • CHECKPOINT: User approves wireframes                          │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                   PHASE 2c: SEO PLANNING                         │
+│  • Skill: test-audit-technical-seo (scope: planning)             │
+│  • Meta mapping, schema recommendations, content clusters        │
+│  • No checkpoint                                                 │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│             PHASE 3: CONTENT WRITING (phase group)               │
+│                                                                  │
+│  ┌────────────────────────────────────────────────────────────┐  │
+│  │  3a: CONTENT-WRITING-PREP                                  │  │
+│  │  • Skill: write-content (scope: prep)                      │  │
+│  │  • Extract unit specs, batch assignments                   │  │
+│  │  • Verification follows                                         │  │
+│  └────────────────────────────────────────────────────────────┘  │
+│                              │                                   │
+│                              ▼                                   │
+│  ┌────────────────────────────────────────────────────────────┐  │
+│  │  3b: CONTENT-WRITING-EXECUTION                             │  │
+│  │  • Skill: write-content (scope: execution)                 │  │
+│  │  • Batch writer execution (parallelizable)                 │  │
+│  │  • CHECKPOINT: User approves content                       │  │
+│  └────────────────────────────────────────────────────────────┘  │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                   PHASE 4a: DESIGN SYSTEM                        │
+│  • Skill: design-create-design-system                            │
+│  • Creates Tailwind design tokens, color system, typography      │
+│  • CHECKPOINT: User approves design system                       │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                     PHASE 4b: MOCKUPS                            │
+│  • Skill: design-create-mockup                                   │
+│  • Creates 7-10 homepage variant mockups for client choice       │
+│  • Deploys to Cloudflare Pages for client preview                │
+│  • CHECKPOINT: User picks preferred variant                      │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                   PHASE 4c: DESIGN COMPONENTS                    │
+│  • Skill: design-create-components                               │
+│  • Extracts component library from chosen variant                │
+│  • Produces _component-library.html + _component-map.json        │
+│  • CHECKPOINT: User approves component library                   │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│               PHASE 4d: COMPOSITION MAPS                         │
+│  • Skill: design-create-compositions                             │
+│  • Per-page composition JSON mapping content to components       │
+│  • Parallelizable (up to 5 agents)                               │
+│  • No checkpoint                                                 │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                PHASE 4e: ANALYTICS CONFIGURATION                 │
+│  • Skill: arch-create-analytics-config (scope: plan)             │
+│  • GTM container, GA4 property, Clarity config                   │
+│  • Funnel-oriented (MQL/SQL/demo/trial tracking)                 │
+│  • No checkpoint                                                 │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│              PHASE 5: DEVELOPMENT (phase group)                  │
+│                                                                  │
+│  ┌──────────────────────────┐  ┌──────────────────────────────┐  │
+│  │ 5a: DATA EXTRACTION      │  │ 5b: COMPONENT BUILD          │  │
+│  │ • dev-build-astro         │  │ • dev-build-astro            │  │
+│  │   (scope: data-extraction)│  │   (scope: component-build)   │  │
+│  │ • Content extraction      │  │ • Astro component build      │  │
+│  │   prep/batch/finalize     │  │ • parallel-with: 5a          │  │
+│  │ • Verification follows         │  │ • Verification follows            │  │
+│  └────────────┬─────────────┘  └──────────────┬───────────────┘  │
+│               └──────────────┬────────────────┘                  │
+│                              ▼ (barrier)                         │
+│  ┌────────────────────────────────────────────────────────────┐  │
+│  │  5c: PAGE ASSEMBLY                                         │  │
+│  │  • dev-build-astro (scope: page-assembly)                  │  │
+│  │  • Page assembly prep/batch + verification                 │  │
+│  │  • CHECKPOINT: Development complete                        │  │
+│  └────────────────────────────────────────────────────────────┘  │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                  PHASE 5d: SEO VALIDATION                        │
+│  • Skill: test-audit-technical-seo (scope: validation)           │
+│  • Technical SEO audit + content cluster link validation         │
+│  • CHECKPOINT: Must pass before deployment                       │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                   PHASE 6: DEPLOYMENT                            │
+│  • User deploys built website to hosting platform                │
+│  • User confirms website is live and accessible                  │
+│  • CHECKPOINT: User confirms deployment                          │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│            PHASE 6a: ANALYTICS APPLY (phase group)               │
+│                                                                  │
+│  ┌────────────────────────────────────────────────────────────┐  │
+│  │  6a-i: ANALYTICS-APPLY-PREFLIGHT                           │  │
+│  │  • Skill: arch-create-analytics-config (scope: preflight)  │  │
+│  │  • Credential check, workspace resolution                  │  │
+│  │  • Verification follows                                         │  │
+│  └────────────────────────────────────────────────────────────┘  │
+│                              │                                   │
+│                              ▼                                   │
+│  ┌────────────────────────────────────────────────────────────┐  │
+│  │  6a-ii: ANALYTICS-APPLY-EXECUTE                            │  │
+│  │  • Skill: arch-create-analytics-config (scope: execute)    │  │
+│  │  • Creates GTM container and GA4 property via API          │  │
+│  │  • Publishes container version                             │  │
+│  │  • CHECKPOINT: User reviews created resources              │  │
+│  └────────────────────────────────────────────────────────────┘  │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                        COMPLETED                                 │
+│               Website Live + Analytics Active                    │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+**Phase Index**
+
+| # | YAML Name | Skill | Type | Checkpoint |
+|---|-----------|-------|------|------------|
+| 0 | `project-init` | manual | system | No |
+| 1 | `info-gathering` | manual | user | Yes |
+| 2 | `information-architecture` | arch-create-ia | skill | Yes |
+| 3 | `wireframing` | arch-create-wireframe | skill | Yes |
+| 4 | `seo-planning` | test-audit-technical-seo | planning | No |
+| 5 | `content-writing-prep` | write-content | prep | No |
+| 6 | `content-writing-execution` | write-content | execution | Yes |
+| 7 | `content-writing-verify` | test-verify | verification | No |
+| 8 | `design-system` | design-create-design-system | skill | Yes |
+| 9 | `mockups` | design-create-mockup | skill | Yes |
+| 10 | `design-components` | design-create-components | skill | Yes |
+| 11 | `composition-maps` | design-create-compositions | skill | No |
+| 12 | `analytics-config` | arch-create-analytics-config | plan | No |
+| 13 | `development-data-extraction` | dev-build-astro | data-extraction | No |
+| 14 | `development-component-build` | dev-build-astro | component-build | No |
+| 15 | `development-foundation-verify` | test-verify | verification | No |
+| 16 | `development-page-assembly` | dev-build-astro | page-assembly | Yes |
+| 17 | `development-render-verify` | test-verify | verification | No |
+| 18 | `seo-validation` | test-audit-technical-seo | validation | Yes |
+| 19 | `deployment` | manual | user | Yes |
+| 20 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | No |
+| 21 | `analytics-apply-execute` | arch-create-analytics-config | execute | Yes |
+
+## Architecture
+
+Orchestrator spawns itself with skills. No sub-agents.
+
+```
+     ┌──────────┐
+     │   USER   │
+     └────┬─────┘
+          │
+          ▼
+┌─────────────────────┐
+│    ORCHESTRATOR     │
+│                     │
+│  • State Manager    │
+│  • Task Dispatcher  │────▶ Respawns self with skill context
+│  • Quality Gate     │
+│                     │
+└─────────────────────┘
+```
+
+## Verification Strategy
+
+Insert explicit `test-verify` phases after lossy or fidelity-sensitive outputs. In this blueprint they follow content writing, Astro foundation assembly inputs, and rendered page assembly so failures surface before later checkpoints.
+
+All skill phases still receive deterministic deliverable verification in the hooks. Manual/system phases such as project-init, info-gathering, and deployment do not add adjacent `test-verify` phases because they do not produce skill deliverables.
+
+## Phases
+
+### Phase 0: Project Init
+- **Skill:** Manual
+- **Type:** system
+- **Checkpoint:** No
+- **Purpose:** Initialize project, change config.md type to project, create business folder structure
+
+**Actions:**
+1. User runs `/admin-project-init`
+2. User runs `/admin-activate-workspace website`
+3. User runs `/admin-select-blueprint national-brand-website`
+4. Orchestrator updates `/.spec/config.md` to `mode: blueprint`
+5. Orchestrator creates `/.spec/shared/business/` folder structure:
+
+```
+/.spec/shared/business/
+├── .spec/shared/business/
+│   ├── info.md              # Company name, model (B2B/B2C/B2B2C/D2C), industry, year founded
+│   ├── usp.md               # Value proposition, differentiators, positioning
+│   └── competitors.md       # Competitive landscape, feature comparison
+├── solutions/
+│   ├── categories.md        # Solution/product categories (3-7)
+│   └── [solution-slug].md   # Features, benefits, use cases per solution
+├── industries/
+│   ├── overview.md          # Target industries/verticals
+│   └── [industry-slug].md   # Industry pain points, use cases, terminology
+├── customers/
+│   ├── segments.md          # Buyer personas / ICP profiles
+│   ├── case-studies/
+│   │   └── [company-slug].md  # Customer story with metrics and outcomes
+│   └── testimonials.md      # Customer quotes, logos
+├── team/
+│   ├── overview.md          # Leadership, culture, mission
+│   └── [member-slug].md     # Bio, role (optional)
+├── brand/
+│   ├── guidelines.md        # Colors, fonts, visual identity
+│   ├── voice.md             # Brand voice, messaging framework
+│   └── assets/              # Logo, product screenshots, hero images
+├── content/
+│   ├── topics.md            # Content pillar topics for blog/resources
+│   └── existing-content.md  # Existing content to migrate or reference
+├── media/
+│   ├── photos/              # Team photos, office, product shots
+│   └── credentials.md       # Awards, press mentions, partnerships
+└── goals/
+    ├── audience.md          # Target audience profiles by segment
+    ├── conversion.md        # CTAs by funnel stage (demo, trial, contact, gated)
+    └── metrics.md           # KPIs: MQLs, SQLs, demos booked, trials started
+```
+
+---
+
+### Phase 1: Info Gathering
+- **Skill:** Manual
+- **Type:** system
+- **Checkpoint:** Yes
+- **Purpose:** Collect all business information from user
+
+**Actions:**
+1. Orchestrator presents folder structure to user
+2. User populates files with business information
+3. Orchestrator validates required files exist
+4. User confirms all info provided
+
+---
+
+### Phase 2: Information Architecture
+- **Skill:** arch-create-ia
+- **Scope:** NATIONAL
+- **Type:** artifact
+- **Checkpoint:** Yes
+- **Purpose:** Design website structure — solution hierarchy, industry verticals, content hub, URL hierarchy, navigation
+
+**Input:**
+- All files from `/.spec/shared/business/`
+- Business model (B2B/B2C/B2B2C/D2C — auto-detected)
+
+**Output:**
+- `/.spec/workspaces/[workspace]/deliverables/architecture/ia/[project].md`
+- `/.spec/workspaces/[workspace]/deliverables/architecture/ia/[project]-navigation.md`
+
+**Key Differences from Local:**
+- Solution-first navigation (not location-first)
+- Content hub architecture (pillar + spoke pages)
+- Deeper URL hierarchy (3-4 levels vs 2-3)
+- Industry vertical pages alongside solution pages
+- Resource/blog section architecture
+
+---
+
+### Phase 2b: Wireframing
+- **Skill:** arch-create-wireframe
+- **Type:** artifact
+- **Checkpoint:** Yes
+- **Purpose:** Produce simplified section lists (names + order) per template type, establishing canonical section structure for content writing and composition maps
+
+**Input:**
+- Complete IA structure (architecture.md)
+- Navigation structure (navigation.md)
+- Template type list with pageType classifications
+- Business type and scope
+
+**Output:**
+- `/.spec/workspaces/[workspace]/deliverables/architecture/wireframes/[project]/`
+  - Per-template wireframe files with numbered section lists and kebab-case IDs
+
+---
+
+### Phase 2c: SEO Planning
+- **Skill:** test-audit-technical-seo
+- **Scope:** planning
+- **Type:** artifact
+- **Checkpoint:** No
+- **Purpose:** Generate SEO meta tags, schema recommendations, and content cluster mapping
+
+**Input:**
+- IA deliverable (page inventory, target keywords, template types)
+- Business name and model from `/.spec/shared/business/business/`
+
+**Output:**
+- `/.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/meta-mapping.md`
+- `/.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/schema-recommendations.md`
+- `/.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/content-cluster-map.md`
+
+**Generates:**
+- Title tags for all pages (50-60 characters, topical keywords)
+- Meta descriptions for all pages (150-160 characters)
+- JSON-LD schema templates: Organization, Product, Article, FAQ, HowTo, BreadcrumbList
+- Content cluster map: pillar pages → spoke pages with link direction
+- Implementation notes for developer
+
+---
+
+### Phase 3a: Content Writing — Prep
+- **Skill:** write-content
+- **Scope:** prep
+- **Type:** artifact
+- **Verification:** Deliverable verification only
+- **Checkpoint:** No
+- **Purpose:** Extract unit specs, generate batch assignments and manifest from IA and wireframes
+
+**Input:**
+- IA deliverable (keywords, page list, content clusters)
+- Wireframe deliverables (`wireframes_path`) — canonical section names and order per template type
+- SEO meta mapping (for title alignment)
+- User files (business info, solutions, industries, customers)
+
+**Output:**
+- Unit spec directory, batch assignments, manifest
+
+---
+
+### Phase 3b: Content Writing — Execution
+- **Skill:** write-content
+- **Scope:** execution
+- **Type:** artifact
+- **Checkpoint:** Yes
+- **Purpose:** Write copy for all pages — solution pages, industry pages, resources, case studies, core pages
+
+**Input:**
+- Unit specs, batch assignments, manifest from Phase 3a
+- Content cluster map from Phase 2c
+
+**Output:**
+- `/.spec/workspaces/[workspace]/deliverables/writing/pages/[project]/[page-name].md`
+
+**National Page Types:**
+- Solution pages (features, use cases, topical authority vectors)
+- Industry pages (vertical pain points, case study references)
+- Resource pages (blog posts, guides — informational intent)
+- Case study pages (customer stories with metrics)
+- Pricing page (tier comparison, feature matrix)
+- Core pages (homepage, about, contact)
+
+---
+
+### Phase 4a: Design System
+- **Skill:** design-create-design-system
+- **Type:** artifact
+- **Checkpoint:** Yes
+- **Purpose:** Create comprehensive Tailwind CSS design system with token architecture
+
+**Input:**
+- Brand assets from `/.spec/shared/business/brand/`
+- Business type/industry for appropriate visual tone
+
+**Output:**
+- `/.spec/workspaces/[workspace]/deliverables/design/systems/[project]/design-system.md`
+- `/.spec/workspaces/[workspace]/deliverables/design/systems/[project]/tokens.yaml`
+
+---
+
+### Phase 4b: Mockups
+- **Skill:** design-create-mockup
+- **Type:** artifact
+- **Checkpoint:** Yes
+- **Purpose:** Generate 7-10 diverse homepage variant mockups for client choice
+
+**Input:**
+- Design system tokens
+- Written content from Phase 3b
+- User data (brand assets, media, testimonials via `business_data_path` discovery)
+
+**Note:** `business_data_path` is a framework input — always present in handoff. Skills discover what they need via [business-data-discovery.md](../skills/_shared/business-data-discovery.md).
+
+**Output:**
+- `/.spec/workspaces/[workspace]/deliverables/design/mockups/[project]/`
+  - `variant-01-[style].html` through `variant-07-[style].html`
+  - `_variant-notes.md` (comparison table)
+  - `_mockup-notes.md`
+
+**Deployment:**
+- Variants deployed to Cloudflare Pages for client preview
+
+---
+
+### Phase 4c: Design Components
+- **Skill:** design-create-components
+- **Type:** artifact
+- **Checkpoint:** Yes
+- **Purpose:** Extract reusable component library from client-chosen variant
+
+**Input:**
+- Chosen variant HTML (client picks from Phase 4b)
+- Design system tokens
+- Written content
+- Page list from IA
+
+**Output:**
+- `/.spec/workspaces/[workspace]/deliverables/design/components/[project]/`
+  - `_component-library.html`
+  - `_component-map.json`
+
+---
+
+### Phase 4d: Composition Maps
+- **Skill:** design-create-compositions
+- **Type:** artifact
+- **Checkpoint:** No
+- **Purpose:** Produce per-page composition JSON files mapping written content to design components
+
+**Input:**
+- Component library from Phase 4c
+- Written content from Phase 3b
+- IA deliverable (page list, pageType classifications)
+- Design system tokens
+
+**Output:**
+- `/.spec/workspaces/[workspace]/deliverables/design/compositions/[project]/`
+  - `custom/[page-slug].json` — per-page composition for CUSTOM pages
+  - `templates/[template-type].json` — composition for template types (chrome zones + content area)
+
+**Parallelizable:** Yes (up to 5 agents)
+
+---
+
+### Phase 4e: Analytics Configuration
+- **Skill:** arch-create-analytics-config
+- **Scope:** plan
+- **Type:** artifact
+- **Checkpoint:** No
+- **Purpose:** Generate analytics tracking configuration (GTM, GA4, Clarity)
+
+**Input:**
+- Business goals from `/.spec/shared/business/goals/conversion.md` and `/.spec/shared/business/goals/metrics.md`
+- Page inventory from IA (routes, template types)
+- Funnel stages (awareness → consideration → decision)
+- Composition maps from Phase 4d (for event placement context)
+
+**Output:**
+- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml`
+- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/gtm-desired-state.json`
+- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/implementation-guide.md`
+
+**National-Specific Tracking:**
+- Funnel stage tracking (MQL, SQL, demo, trial, purchase)
+- Content engagement events (resource downloads, video plays)
+- Cross-page journey tracking (pillar → spoke → conversion)
+- A/B test event framework (pricing page, CTA variants)
+
+---
+
+### Phase 5a: Development — Data Extraction
+- **Skill:** dev-build-astro
+- **Scope:** data-extraction
+- **Type:** log
+- **Verification:** Deliverable verification only
+- **Checkpoint:** No
+- **Purpose:** Content extraction prep/batch/finalize. Phase gates: environment check, schema definition, navigation pre-pass
+
+**Input:**
+- Written content from Phase 3bb
+- IA deliverable (page list, pageType classifications)
+- Design system tokens
+- SEO meta mapping from Phase 2c
+- Schema recommendations from Phase 2c
+- Content cluster map from Phase 2c
+- Media assets
+
+**Output:**
+- Data extraction directory, navigation artifacts, schema definitions
+
+---
+
+### Phase 5b: Development — Component Build
+- **Skill:** dev-build-astro
+- **Scope:** component-build
+- **Type:** log
+- **Verification:** Deliverable verification only
+- **Checkpoint:** No
+- **Parallel-with:** development-data-extraction
+- **Purpose:** Build Astro components from component library (library analysis folded in as prerequisite)
+
+**Input:**
+- Component library from Phase 4c (authoritative for individual component internals)
+- Design system tokens
+
+**Output:**
+- Astro component directory
+
+---
+
+### Phase 5c: Development — Page Assembly
+- **Skill:** dev-build-astro
+- **Scope:** page-assembly
+- **Type:** log
+- **Checkpoint:** Yes
+- **Purpose:** Page assembly prep/batch + verification. Barrier: requires both data-extraction and component-build complete
+
+**Input:**
+- Data directory from Phase 5a
+- Components directory from Phase 5b
+- Composition maps from Phase 4d (authoritative for section order, backgrounds, decorations per page/template)
+- Analytics config from Phase 4e
+
+**Output:**
+- Built website in project folder
+- Change log
+
+**Developer implements:**
+- Title tags and meta descriptions from meta-mapping.md
+- JSON-LD schema markup from schema-recommendations.md
+- Internal link structure per content-cluster-map.md
+- Canonical tags (self-referential by default)
+- robots.txt and sitemap.xml
+- GTM container script via `analytics/apply-config` subroutine
+- dataLayer events per implementation-guide.md
+- CSP headers from analytics-config.yaml security.csp_hints
+
+---
+
+### Phase 5d: SEO Validation
+- **Skill:** test-audit-technical-seo
+- **Scope:** validation
+- **Type:** artifact
+- **Checkpoint:** Yes
+- **Purpose:** Audit built site and verify SEO implementation including content cluster links
+
+**Input:**
+- Built website (URL or codebase path)
+- Prior meta mapping from Phase 2c
+- Content cluster map from Phase 2c
+
+**Output:**
+- `/.spec/workspaces/[workspace]/deliverables/testing/seo-audits/[YYYY-MM-DD]-[project].md`
+- `/.spec/workspaces/[workspace]/deliverables/testing/seo-audits/[YYYY-MM-DD]-[project]-meta-mapping.md`
+
+**Validates:**
+- robots.txt configuration
+- XML sitemap presence and validity
+- Canonical tag implementation
+- Title/description implementation matches plan
+- Schema markup presence and validity (Organization, Product, Article, FAQ, HowTo)
+- Content cluster internal links (pillar ↔ spoke bidirectional)
+- HTTPS and security headers
+- Mobile-first readiness
+- Core Web Vitals baseline
+
+**Verdict:** Must pass (no Critical findings) before deployment.
+
+---
+
+### Phase 6: Deployment
+- **Skill:** Manual
+- **Type:** user
+- **Checkpoint:** Yes
+- **Purpose:** User deploys the built website to their chosen hosting platform and confirms it is live
+
+**Actions:**
+1. Orchestrator presents deployment instructions and built website location
+2. User deploys to hosting platform (Cloudflare Pages, Netlify, Vercel, or other)
+3. User confirms the website is live and publicly accessible at the production URL
+4. User provides the live URL for Analytics Apply phase
+
+**Note:** Deployment is entirely user-managed. The orchestrator does not deploy.
+
+---
+
+### Phase 6a-i: Analytics Apply — Preflight
+- **Skill:** arch-create-analytics-config
+- **Scope:** preflight
+- **Type:** artifact
+- **Verification:** Deliverable verification only
+- **Checkpoint:** No
+- **Purpose:** Validate OAuth credentials, resolve GTM/GA4 workspace IDs, verify GSC site access
+
+**Input:**
+- `project_slug` from project context
+- `website_url` (live URL provided by user in Phase 6)
+- `analytics_config_path` from Phase 4e (re-uses existing desired state)
+
+**Output:**
+- Validated credentials, resolved workspace IDs
+
+**Prerequisites:**
+- OAuth credentials configured (`GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REFRESH_TOKEN`)
+- Google Analytics integrations file exists at `/.spec/shared/business/integrations/google-analytics.yaml`
+- Website is live (for GSC site verification, optional but recommended)
+
+---
+
+### Phase 6a-ii: Analytics Apply — Execute
+- **Skill:** arch-create-analytics-config
+- **Scope:** execute
+- **Type:** artifact
+- **Checkpoint:** Yes
+- **Purpose:** Create real GTM container and GA4 property via Google APIs, publish container version
+
+**Input:**
+- Validated credentials and workspace IDs from Phase 6a-i
+- `mode: apply` (must be set explicitly in handoff `inputs.mode`)
+- `analytics_config_path` from Phase 4e (re-uses existing desired state)
+- `deliverable_dir` from Phase 4e (writes `outputs.json` alongside existing files)
+
+**Output:**
+- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/outputs.json` (real resource IDs)
+- Updated `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/api-log.md`
+
+**What the skill does in apply mode:**
+- Re-runs planning (same desired state from Phase 4e)
+- Creates GTM container and GA4 property via API
+- Creates variables, triggers, and tags in GTM workspace
+- Marks conversion events in GA4 (including funnel-stage conversions)
+- Publishes a container version
+- Writes real resource IDs to `outputs.json`
+
+---
+
+## Skill Assignments
+
+| Phase | Skill | Type | Output |
+|-------|-------|------|--------|
+| 0 | (manual) | system | /.spec/shared/business/ structure |
+| 1 | (manual) | user | User-populated files |
+| 2 | arch-create-ia | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/ia/ |
+| 2b | arch-create-wireframe | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/wireframes/ |
+| 2c | test-audit-technical-seo (planning) | artifact | /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/ |
+| 3a | write-content (prep) | artifact | Unit specs, batch assignments, manifest |
+| 3b | write-content (execution) | artifact | /.spec/workspaces/[workspace]/deliverables/writing/pages/ |
+| 4a | design-create-design-system | artifact | /.spec/workspaces/[workspace]/deliverables/design/ |
+| 4b | design-create-mockup | artifact | /.spec/workspaces/[workspace]/deliverables/design/mockups/ |
+| 4c | design-create-components | artifact | /.spec/workspaces/[workspace]/deliverables/design/components/ |
+| 4d | design-create-compositions | artifact | /.spec/workspaces/[workspace]/deliverables/design/compositions/ |
+| 4e | arch-create-analytics-config (plan) | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/ |
+| 5a | dev-build-astro (data-extraction) | log | Data directory, navigation artifacts |
+| 5b | dev-build-astro (component-build) | log | Astro component directory |
+| 5c | dev-build-astro (page-assembly) | log | Built website |
+| 5d | test-audit-technical-seo (validation) | artifact | /.spec/workspaces/[workspace]/deliverables/testing/seo-audits/ |
+| 6  | (manual)                              | user     | Live URL |
+| 6a-i | arch-create-analytics-config (preflight) | artifact | Validated credentials, workspace IDs |
+| 6a-ii | arch-create-analytics-config (execute) | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/ |
+
+## Handoffs
+
+### Phase 1 → Phase 2
+**Context to pass:**
+- Business name and model (B2B/B2C/B2B2C/D2C)
+- Solution categories and details
+- Industry verticals and pain points
+- Customer segments (ICP profiles)
+- Goals and KPIs
+
+**Validation criteria:**
+- `/.spec/shared/business/business/info.md` exists and has business model
+- At least one solution defined in `/.spec/shared/business/solutions/`
+- At least one industry defined in `/.spec/shared/business/industries/`
+- Goals defined
+
+**Failure action:** block
+
+### Phase 2 → Phase 2b (Wireframing)
+**Context to pass:**
+- Complete IA structure (architecture.md)
+- Navigation structure (navigation.md)
+- Template type list with pageType classifications
+- Business type and scope
+
+**Skill:** `arch-create-wireframe` — produces simplified section lists (names + order) per template type.
+
+**Validation criteria:**
+- architecture.md exists
+- navigation.md exists
+
+**Failure action:** retry
+
+### Phase 2b → Phase 2c (SEO Planning)
+**Context to pass:**
+- Complete IA structure (architecture.md)
+- Page inventory with target keywords
+- Content hub structure (pillar + spoke assignments)
+- Business name and model
+
+**Validation criteria:**
+- architecture.md exists
+- Target keywords assigned to all pages
+- Content hub structure defined
+- Wireframe files exist for each non-homepage template type
+
+**Failure action:** retry
+
+### Phase 2c → Phase 3a (Content Writing — Prep)
+**Context to pass:**
+- Complete IA structure (architecture.md)
+- Navigation structure (navigation.md)
+- Wireframe deliverables (`wireframes_path`) — canonical section names and order per template type
+- Template type list with pageType classifications
+- SEO meta mapping (for title alignment)
+- Content cluster map (for internal linking in content)
+
+**Validation criteria:**
+- architecture.md exists
+- navigation.md exists
+- wireframes directory exists with section-list files
+- All pages have template assignments and pageType classifications
+- meta-mapping.md exists from Phase 2c
+- content-cluster-map.md exists from Phase 2c
+
+**Failure action:** retry
+
+### Phase 3a → Phase 3b (Content Writing — Execution)
+**Context to pass:**
+- Unit spec directory from Phase 3a
+- Batch assignments from Phase 3a
+- Manifest from Phase 3a
+- Content cluster map from Phase 2c
+
+**Validation criteria:**
+- Unit spec directory exists and is non-empty
+- Batch assignments file exists
+- Manifest file exists
+
+**Failure action:** retry
+
+### Phase 3b → Phase 4a
+**Context to pass:**
+- All page content files
+- Brand assets location
+- Business model/industry
+
+**Validation criteria:**
+- Content exists for every page in IA
+- Keywords assigned match IA
+
+**Failure action:** retry
+
+### Phase 4a → Phase 4b
+**Context to pass:**
+- Design system tokens
+- Written content location
+- `media_path` (when `/.spec/shared/business/media/photos/` contains files)
+
+**Validation criteria:**
+- design-system.md exists
+- tokens.yaml exists
+
+**Failure action:** retry
+
+### Phase 4b → Phase 4c (Design Components)
+**Context to pass:**
+- Chosen variant HTML path (client-selected from variant set)
+- Design system tokens
+- Written content
+- Page list from IA
+- `media_path` (when `/.spec/shared/business/media/photos/` contains files)
+
+**Validation criteria:**
+- At least one variant HTML exists
+- Client has selected a variant
+- tokens.yaml exists
+
+**Failure action:** retry
+
+### Phase 4c → Phase 4d (Composition Maps)
+**Context to pass:**
+- Component library from Phase 4c
+- Written content from Phase 3b
+- IA deliverable (page list, pageType classifications)
+- Design system tokens
+- `media_path` (pass-through for chain continuity)
+
+**Validation criteria:**
+- Component library approved (checkpoint passed)
+- Written content exists for all pages
+
+**Failure action:** retry
+
+### Phase 4d → Phase 4e (Analytics Configuration)
+**Context to pass:**
+- Business goals from `/.spec/shared/business/goals/conversion.md` and `/.spec/shared/business/goals/metrics.md`
+- Page inventory from IA (routes, template types)
+- Funnel stages
+- `media_path` (pass-through for chain continuity)
+
+**Validation criteria:**
+- Composition maps produced for all CUSTOM pages and template types
+- Goals defined in `/.spec/shared/business/goals/`
+
+**Failure action:** retry
+
+### Phase 4e → Phase 5a/5b (Development — Data Extraction + Component Build)
+**Context to pass (shared by both sub-phases):**
+- `component_library_path`: `/.spec/workspaces/[workspace]/deliverables/design/components/[project]/` (`_component-library.html` + `_component-map.json`)
+- `composition_maps_path`: `/.spec/workspaces/[workspace]/deliverables/design/compositions/[project]/`
+- `design_system_path`: design system tokens path
+- `media_path`: `/.spec/shared/business/media/photos/` (when directory contains image files)
+- `media_manifest_mode`: `auto` (default — generates manifest from photos; set `require` to enforce pre-existing manifest, `skip` to build without photos)
+- Content files
+- Asset manifest
+- SEO meta mapping from Phase 2c
+- Schema recommendations from Phase 2c
+- Content cluster map from Phase 2c
+- `analytics_config_path`: `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml`
+- Implementation guide path
+
+**Validation criteria:**
+- Composition maps exist for all CUSTOM pages and template types
+- All composition section references exist in component library
+- Content integrated (no lorem ipsum)
+- All Phase 2c outputs accessible (meta-mapping.md, schema-recommendations.md, content-cluster-map.md)
+- analytics-config.yaml exists
+- If `/.spec/shared/business/media/photos/` contains files, `media_path` must be set in handoff
+
+**Failure action:** retry
+
+### Phase 5a + 5b → Phase 5c (Development — Page Assembly)
+**Context to pass:**
+- Data directory from Phase 5a (data extraction)
+- Components directory from Phase 5b (component build)
+- Composition maps from Phase 4d
+- Analytics config from Phase 4e
+
+**Validation criteria:**
+- Data extraction directory exists and is non-empty (Phase 5a complete)
+- Astro component directory exists and is non-empty (Phase 5b complete)
+- Both Phase 5a and 5b must complete before 5c starts (barrier)
+
+**Failure action:** retry
+
+### Phase 5c → Phase 5d (SEO Validation)
+**Context to pass:**
+- Built website URL or codebase path
+- Prior meta mapping from Phase 2c
+- Content cluster map from Phase 2c
+- Analytics config path
+
+**Validation criteria:**
+- Website is built and accessible
+- All templates implemented
+- Phase 2c outputs accessible
+- analytics-config.yaml exists
+
+**Failure action:** retry
+
+### Phase 5d → Phase 6 (Deployment)
+**Context to pass:**
+- Built website location (codebase path)
+- Deployment instructions (hosting platform)
+- Business name (for deployment confirmation)
+
+**Validation criteria:**
+- SEO audit passed (no Critical findings)
+- All pages implemented and accessible locally
+
+**Failure action:** block
+
+### Phase 6 → Phase 6a-i (Analytics Apply — Preflight)
+**Context to pass:**
+- `project_slug` from project context
+- `website_url` (live production URL confirmed by user)
+- `analytics_config_path`: `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml`
+
+**Validation criteria:**
+- User confirmed website is live at production URL
+- OAuth credentials exist: `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REFRESH_TOKEN` env vars are set
+- Integrations file exists: `/.spec/shared/business/integrations/google-analytics.yaml` with `gtm.parent_account_id` and `ga4.parent_account_id`
+- `analytics-config.yaml` exists from Phase 4e
+
+**Failure action:** block (credentials not configured = cannot apply; instruct user to configure OAuth credentials and re-run)
+
+### Phase 6a-i → Phase 6a-ii (Analytics Apply — Execute)
+**Context to pass:**
+- Validated credentials and workspace IDs from Phase 6a-i
+- `inputs.mode: apply` (explicit — required because the skill defaults to plan mode)
+- `analytics_config_path`: `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml`
+- `deliverable_dir`: `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/`
+
+**Validation criteria:**
+- Preflight passed (credentials validated, workspace IDs resolved)
+- `analytics-config.yaml` exists
+
+**Failure action:** block
+
+## User Checkpoints
+
+1. **After Phase 1 (Info Gathering):** Confirm all business info provided
+2. **After Phase 2 (IA):** Approve site structure — solution hierarchy, industry verticals, content hub, navigation
+3. **After Phase 2b (Wireframing):** Approve section structure per template type
+4. **After Phase 3b (Content Writing — Execution):** Review all page copy before design begins
+5. **After Phase 4a (Design System):** Approve colors, typography, visual direction
+6. **After Phase 4b (Mockups):** Pick preferred variant from 7-10 options
+7. **After Phase 4c (Design Components):** Approve component library before development
+8. **After Phase 5c (Development — Page Assembly):** Development complete
+9. **After Phase 5d (SEO Validation):** Review audit findings, ready for deployment
+10. **After Phase 6 (Deployment):** Confirm website is live and accessible at production URL
+11. **After Phase 6a-ii (Analytics Apply — Execute):** Review created GTM/GA4 resources and verify tag firing
+
+**Note:** Phase 2c (SEO Planning), Phase 3a (Content Writing — Prep), Phase 4d (Composition Maps), Phase 4e (Analytics Config), Phase 5a (Data Extraction), Phase 5b (Component Build), and Phase 6a-i (Analytics Apply — Preflight) have no user checkpoints - these are technical artifacts with deterministic deliverable verification.
+
+## Constraints
+
+1. One deliverable per phase
+2. Check corrections.md before starting each phase
+3. Include Handoff Notes in all outputs
+4. Solutions MUST appear before Industries in navigation
+5. Content hub pages (resources/blog) go after core sections in nav
+6. All pages must have assigned keywords from IA
+7. Internal links must follow content cluster map
+8. max-retries: 3
+9. require-qa-logs: true
+10. require-handoff-notes: true
+
+## Prerequisites
+
+### Required Skills
+| Skill | Status | Category | Notes |
+|-------|--------|----------|-------|
+| arch-create-ia | Exists | architecture | Running in NATIONAL scope |
+| arch-create-wireframe | Exists | architecture | Section lists per template type |
+| test-audit-technical-seo | Exists | testing | v2.0.0 with planning mode + content clusters |
+| write-content | Exists | writing | Running in NATIONAL scope |
+| design-create-design-system | Exists | design | Scope-agnostic |
+| design-create-mockup | Exists | design | Scope-agnostic |
+| design-create-components | Exists | design | Scope-agnostic |
+| design-create-compositions | Exists | design | Per-page composition maps |
+| dev-build-astro | Exists | development | Scope-agnostic |
+| arch-create-analytics-config | Exists | architecture | v3.1.0 plan + apply mode |
+
+### Required Folders
+- `/.spec/shared/business/` - Business input workspace (national structure)
+- `/.spec/architecture/` - Architecture workspace
+- `/.spec/design/` - Design workspace
+- `/.spec/writing/` - Writing workspace
+- `/.spec/testing/` - Testing workspace (SEO planning + validation)
+- `/.spec/development/` - Development workspace
+
+## Error Handling
+
+| Error Type | Action |
+|------------|--------|
+| Skill failure | Retry up to 3 times |
+| Missing deliverable | Block and report |
+| Validation failure | Retry with specific instruction |
+| User rejection | Return to previous phase |
+| Missing user input | Block and request input |
+
+## Handoff Notes
+
+This blueprint covers the national brand website workflow through deployment and analytics activation. Key points:
+
+1. **Info gathering is critical** - Solutions, industries, and customer data must be collected before IA begins
+2. **Wireframing before content** - Phase 2b produces section lists per template type; content writers and composition maps consume these as canonical structure
+3. **SEO planning includes content clusters** - Not just meta tags but pillar-spoke link architecture
+4. **Content clusters carry through** - Generated in Phase 2c, implemented in Phase 3b content and Phase 5 development, verified in Phase 5d
+5. **Content writing is split** - Phase 3a (prep) extracts unit specs from IA and wireframes; Phase 3b (execution) batch-writes pages. Lightweight QA between prep and execution
+6. **Content before design** - Writer delivers content using wireframe-defined section structure; content shapes drive component design
+7. **Four design phases** - Design system → homepage mockup variants → component extraction → composition maps
+8. **Simplified wireframes define section structure; composition maps assign components to those sections** - Per-page JSON files map written content to design components with section order, rationale, and image assignments
+9. **Mockups use real content** - No lorem ipsum; writer delivers before mockups
+10. **Client preview via Cloudflare Pages** - Mockups deployable for easy review
+11. **Development is split into 3 sub-phases** - Data extraction and component build run in parallel (`parallel-with`), then page assembly runs after both complete (barrier). Lightweight QA on the first two; deliverable verification plus checkpoint review on page assembly
+12. **SEO validation includes cluster links** - Verifies bidirectional pillar ↔ spoke internal linking
+13. **Analytics tracks funnel stages** — MQL/SQL/demo/trial oriented, not just pageviews
+14. **Deployment is manual** — After SEO validation passes, deploy via preferred hosting method
+15. **Analytics apply is split** — Phase 6a-i (preflight) validates credentials and resolves workspace IDs with deliverable verification; Phase 6a-ii (execute) creates real GTM/GA4 resources via API. `inputs.mode: apply` must be set explicitly in the handoff (not inferred from `scope`)
+

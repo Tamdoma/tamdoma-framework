@@ -1,0 +1,52 @@
+# Verification
+
+Verification now has two layers:
+
+1. hook-owned deterministic deliverable verification
+2. explicit blueprint-authored `test-verify` phases
+
+## Deterministic Deliverable Verification
+
+After a non-manual, non-internal skill phase completes, hooks verify:
+
+1. the execution log exists and is non-empty
+2. legacy top-level deliverable paths still resolve when present
+3. output paths declared in the handoff exist on disk
+4. canonical deliverables referenced by the handoff or log exist
+5. canonical deliverables do not contain placeholder text
+6. shared outputs promote successfully before progression
+
+If these checks fail, progression does not advance.
+
+## Explicit Verification Phases
+
+Blueprint authors add `test-verify` when they want deeper cross-reference checks after risky output phases.
+
+Recommended placements:
+- after content extraction
+- after content writing
+- after component build / composition realization
+- after rendered page assembly
+
+Recommended subroutines:
+- `verify/content-extraction-coverage`
+- `verify/content-writing-coverage`
+- `verify/component-coverage`
+- `verify/render-coverage`
+
+## Execution Order
+
+```text
+skill completes
+  -> log recorded
+  -> deterministic deliverable verification
+  -> shared-output promotion when needed
+  -> checkpoint or auto-advance
+  -> explicit test-verify phase only if the blueprint inserted one
+```
+
+## Notes
+
+- `test-verify` is modeled as a normal skill phase, not hidden hook behavior.
+- Verification-gate scripts remain separate from deliverable verification and may still block progression for skill-specific contract failures.
+- Manual and internal phases do not receive automatic deliverable verification beyond normal log handling rules.

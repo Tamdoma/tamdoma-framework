@@ -1,0 +1,51 @@
+{
+  "description": "Baseline test cases for posttool-skill.js completion handling",
+  "hook": "posttool/posttool-skill.ts",
+  "cases": [
+    {
+      "name": "skill_completion_sets_pending_log",
+      "description": "Skill completion with log output should set pending log read",
+      "input": {
+        "tool_name": "Skill",
+        "tool_input": {
+          "skill": "test-review-code"
+        },
+        "tool_result": "DONE\nLog: /.spec/orchestrator/logs/skill-123.log"
+      },
+      "setup": {},
+      "expected": {
+        "exitCode": 0
+      }
+    },
+    {
+      "name": "skill_halt_sets_pending_halt",
+      "description": "Skill returning HALT should set pending halt state",
+      "input": {
+        "tool_name": "Skill",
+        "tool_input": {
+          "skill": "test-review-code"
+        },
+        "tool_result": "HALT: MISSING_INPUT\n- review_paths: Required\n- review_scope: Required"
+      },
+      "setup": {},
+      "expected": {
+        "exitCode": 0
+      }
+    },
+    {
+      "name": "non_skill_tool_passthrough",
+      "description": "Non-Skill tool passes through without processing",
+      "input": {
+        "tool_name": "Read",
+        "tool_input": {
+          "file_path": "/some/file.md"
+        },
+        "tool_result": "file contents here"
+      },
+      "setup": {},
+      "expected": {
+        "exitCode": 0
+      }
+    }
+  ]
+}

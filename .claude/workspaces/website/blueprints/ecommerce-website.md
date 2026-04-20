@@ -1,0 +1,1084 @@
+---
+name: ecommerce-website
+version: 2.0.0
+type: blueprint
+_schema_version: "1.0.0"
+workspace_package: website
+workspace_scope: named
+artifact_root: website/
+planning_root: .spec/workspaces/website/
+phases:
+  - name: project-init
+    skill: manual
+    checkpoint: false
+  - name: info-gathering
+    skill: manual
+    checkpoint: true
+  - name: information-architecture
+    skill: arch-create-ia
+    checkpoint: true
+    subroutines:
+      - detection/business-scope
+      - detection/ecommerce-model
+      - mapping/product-catalog
+      - mapping/commerce-pages
+      - mapping/buying-guides
+      - structure/url-design
+      - output/site-tree-diagram
+  - name: wireframing
+    skill: arch-create-wireframe
+    checkpoint: true
+  - name: seo-planning
+    skill: test-audit-technical-seo
+    checkpoint: false
+    scope: planning
+    subroutines:
+      - planning/ecommerce-schema-recommendation
+      - planning/ecommerce-meta-tag-generation
+  - name: content-writing-prep
+    skill: write-content
+    checkpoint: false
+    scope: prep
+  - name: content-writing-execution
+    skill: write-content
+    checkpoint: true
+    scope: execution
+    parallelizable: true
+  - name: content-writing-verify
+    skill: test-verify
+    checkpoint: false
+    scope: writing
+    subroutines:
+      - verify/content-writing-coverage
+  - name: design-system
+    skill: design-create-design-system
+    checkpoint: true
+  - name: mockups
+    skill: design-create-mockup
+    checkpoint: true
+    subroutines:
+      - prep/variant-planner
+  - name: design-components
+    skill: design-create-components
+    checkpoint: true
+    subroutines:
+      - prep/compute-batch-assignments
+  - name: composition-maps
+    skill: design-create-compositions
+    checkpoint: false
+    parallelizable: true
+    subroutines:
+      - prep/page-planner
+  - name: analytics-config
+    skill: arch-create-analytics-config
+    checkpoint: false
+    scope: plan
+    subroutines:
+      - prep/analyze-requirements
+      - decisions/container-type
+      - planning/generate-desired-state
+      - output/write-deliverables
+  - name: development-data-extraction
+    skill: dev-build-astro
+    checkpoint: false
+    scope: data-extraction
+    parallelizable: true
+  - name: development-component-build
+    skill: dev-build-astro
+    checkpoint: false
+    scope: component-build
+    parallel-with: development-data-extraction
+  - name: development-foundation-verify
+    skill: test-verify
+    checkpoint: false
+    scope: foundation
+    subroutines:
+      - verify/content-extraction-coverage
+      - verify/component-coverage
+  - name: development-page-assembly
+    skill: dev-build-astro
+    checkpoint: true
+    scope: page-assembly
+  - name: development-render-verify
+    skill: test-verify
+    checkpoint: false
+    scope: render
+    subroutines:
+      - verify/render-coverage
+    parallelizable: true
+  - name: seo-validation
+    skill: test-audit-technical-seo
+    checkpoint: true
+    scope: validation
+    subroutines:
+      - validation/crawling-analysis
+      - validation/security-audit
+      - validation/ecommerce-seo-validation
+  - name: deployment
+    skill: manual
+    checkpoint: true
+    actor: user
+  - name: analytics-apply-preflight
+    skill: arch-create-analytics-config
+    checkpoint: false
+    scope: preflight
+  - name: analytics-apply-execute
+    skill: arch-create-analytics-config
+    checkpoint: true
+    scope: execute
+---
+
+# E-Commerce Website
+
+End-to-end workflow for creating an e-commerce website: online stores, product catalogs, DTC brands, marketplaces, and content-commerce hybrids. SEO strategy is product-focused keywords, category page authority, and content-commerce (buying guides, comparisons).
+
+## Metadata
+- **Name:** ecommerce-website
+- **Version:** 2.0.0
+- **Complexity:** 22 phases (sequential with parallel sub-phases and explicit verification phases)
+- **E-commerce Models:** B2C, DTC, Marketplace, B2B Commerce
+
+## Workflow Diagram
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                         USER REQUEST                             │
+│      "Create e-commerce website for [brand / store name]"        │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                    PHASE 0: PROJECT INIT                         │
+│  • Orchestrator changes config.md type to project                │
+│  • Creates /.spec/shared/business/ folder structure (ecommerce)             │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                  PHASE 1: INFO GATHERING                         │
+│  • User populates /.spec/shared/business/ folders with business info        │
+│  • Product catalog, departments, policies, brand assets          │
+│  • CHECKPOINT: User confirms all info provided                   │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│               PHASE 2: INFORMATION ARCHITECTURE                  │
+│  • Skill: arch-create-ia (scope: ECOMMERCE)                     │
+│  • Catalog taxonomy, commerce pages, buying guides, URL design   │
+│  • CHECKPOINT: User approves IA                                  │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                   PHASE 2b: WIREFRAMING                          │
+│  • Skill: arch-create-wireframe                                  │
+│  • Section lists per template type (names + order)               │
+│  • CHECKPOINT: User approves wireframes                          │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                   PHASE 2c: SEO PLANNING                         │
+│  • Skill: test-audit-technical-seo (scope: planning)            │
+│  • Product/Offer schema, meta mapping, category SEO              │
+│  • No checkpoint                                                 │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────────────┐
+│                    CONTENT WRITING (phase group)                        │
+│  ┌───────────────────────────────────────────────────────────────────┐  │
+│  │  PHASE 4: CONTENT-WRITING-PREP                                    │  │
+│  │  • Skill: write-content (scope: prep)                             │  │
+│  │  • Extract unit specs, batch assignments, manifest                │  │
+│  │  • Verification follows                                                │  │
+│  └───────────────────────────────────────────────────────────────────┘  │
+│                              │                                          │
+│                              ▼                                          │
+│  ┌───────────────────────────────────────────────────────────────────┐  │
+│  │  PHASE 4b: CONTENT-WRITING-EXECUTION                              │  │
+│  │  • Skill: write-content (scope: execution)                        │  │
+│  │  • Product pages, category pages, buying guides, comparisons      │  │
+│  │  • Parallelizable — batch writer execution                        │  │
+│  │  • CHECKPOINT: User approves content                              │  │
+│  └───────────────────────────────────────────────────────────────────┘  │
+└─────────────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                   PHASE 4c: DESIGN SYSTEM                        │
+│  • Skill: design-create-design-system                            │
+│  • Creates Tailwind design tokens, color system, typography      │
+│  • CHECKPOINT: User approves design system                       │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                     PHASE 4d: MOCKUPS                            │
+│  • Skill: design-create-mockup                                   │
+│  • Creates 7-10 homepage variant mockups for client choice       │
+│  • Deploys to Cloudflare Pages for client preview                │
+│  • CHECKPOINT: User picks preferred variant                      │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                   PHASE 4e: DESIGN COMPONENTS                    │
+│  • Skill: design-create-components                               │
+│  • Extracts component library from chosen variant                │
+│  • Produces _component-library.html + _component-map.json        │
+│  • CHECKPOINT: User approves component library                   │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│               PHASE 4f: COMPOSITION MAPS                         │
+│  • Skill: design-create-compositions                             │
+│  • Per-page composition JSON mapping content to components       │
+│  • Parallelizable (up to 5 agents)                               │
+│  • No checkpoint                                                 │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                PHASE 4g: ANALYTICS CONFIGURATION                 │
+│  • Skill: arch-create-analytics-config (scope: plan)             │
+│  • GTM container, GA4 property, Clarity config                   │
+│  • E-commerce funnel tracking (cart, checkout, purchase)          │
+│  • No checkpoint                                                 │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────────────┐
+│                    DEVELOPMENT (phase group)                            │
+│  ┌────────────────────────────┐  ┌────────────────────────────┐        │
+│  │  PHASE 5a: DATA EXTRACTION │  │  PHASE 5b: COMPONENT BUILD │        │
+│  │  • dev-build-astro         │  │  • dev-build-astro         │        │
+│  │    (scope: data-extraction)│  │    (scope: component-build)│        │
+│  │  • Content extraction      │  │  • Library analysis +      │        │
+│  │    prep→batch→finalize     │  │    Astro component build   │        │
+│  │  • Parallelizable          │  │  • parallel-with:          │        │
+│  │  • Verification follows         │  │    data-extraction         │        │
+│  └─────────────┬──────────────┘  │  • Verification follows         │        │
+│                │                  └─────────────┬──────────────┘        │
+│                └────────────┬───────────────────┘                       │
+│                             ▼ (barrier)                                 │
+│  ┌───────────────────────────────────────────────────────────────────┐  │
+│  │  PHASE 5c: PAGE ASSEMBLY                                          │  │
+│  │  • Skill: dev-build-astro (scope: page-assembly)                  │  │
+│  │  • Page assembly prep→batch + verification                        │  │
+│  │  • Parallelizable                                                 │  │
+│  │  • CHECKPOINT: Development complete                               │  │
+│  └───────────────────────────────────────────────────────────────────┘  │
+└─────────────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                  PHASE 5d: SEO VALIDATION                        │
+│  • Skill: test-audit-technical-seo (scope: validation)           │
+│  • Technical SEO audit + product schema + faceted nav check      │
+│  • CHECKPOINT: Must pass before deployment                       │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                   PHASE 6: DEPLOYMENT                            │
+│  • User deploys built website to hosting platform                │
+│  • User confirms website is live and accessible                  │
+│  • CHECKPOINT: User confirms deployment                          │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────────────┐
+│                    ANALYTICS APPLY (phase group)                        │
+│  ┌───────────────────────────────────────────────────────────────────┐  │
+│  │  PHASE 6a: ANALYTICS-APPLY-PREFLIGHT                              │  │
+│  │  • Skill: arch-create-analytics-config (scope: preflight)         │  │
+│  │  • Credential check, workspace resolution                         │  │
+│  │  • Verification follows                                                │  │
+│  └───────────────────────────────────────────────────────────────────┘  │
+│                              │                                          │
+│                              ▼                                          │
+│  ┌───────────────────────────────────────────────────────────────────┐  │
+│  │  PHASE 6b: ANALYTICS-APPLY-EXECUTE                                │  │
+│  │  • Skill: arch-create-analytics-config (scope: execute)           │  │
+│  │  • Creates GTM container and GA4 property via API                 │  │
+│  │  • Publishes container version                                    │  │
+│  │  • CHECKPOINT: User reviews created resources                     │  │
+│  └───────────────────────────────────────────────────────────────────┘  │
+└─────────────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                        COMPLETED                                 │
+│               Website Live + Analytics Active                    │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### Phase Index
+
+| # | YAML Name | Skill | Sub-Phase Type | Verification | Checkpoint |
+|---|-----------|-------|----------------|---------|------------|
+| 0 | project-init | manual | — | — | No |
+| 1 | info-gathering | manual | — | — | Yes |
+| 2 | information-architecture | arch-create-ia | — | deliverable + checkpoint | Yes |
+| 2b | wireframing | arch-create-wireframe | — | deliverable + checkpoint | Yes |
+| 2c | seo-planning | test-audit-technical-seo (planning) | — | deliverable + checkpoint | No |
+| 4 | content-writing-prep | write-content (prep) | single dispatch | deliverable | No |
+| 4b | content-writing-execution | write-content (execution) | lifecycle | deliverable + checkpoint | Yes |
+| 4c | design-system | design-create-design-system | — | deliverable + checkpoint | Yes |
+| 4d | mockups | design-create-mockup | — | deliverable + checkpoint | Yes |
+| 4e | design-components | design-create-components | — | deliverable + checkpoint | Yes |
+| 4f | composition-maps | design-create-compositions | — | deliverable + checkpoint | No |
+| 4g | analytics-config | arch-create-analytics-config (plan) | — | deliverable + checkpoint | No |
+| 5a | development-data-extraction | dev-build-astro (data-extraction) | lifecycle | deliverable | No |
+| 5b | development-component-build | dev-build-astro (component-build) | single dispatch | deliverable | No |
+| 5c | development-page-assembly | dev-build-astro (page-assembly) | lifecycle | deliverable + checkpoint | Yes |
+| 5d | seo-validation | test-audit-technical-seo (validation) | — | deliverable + checkpoint | Yes |
+| 6 | deployment | manual | — | — | Yes |
+| 6a | analytics-apply-preflight | arch-create-analytics-config (preflight) | single dispatch | deliverable | No |
+| 6b | analytics-apply-execute | arch-create-analytics-config (execute) | single dispatch | deliverable + checkpoint | Yes |
+
+## Architecture
+
+Orchestrator spawns itself with skills. No sub-agents.
+
+```
+     ┌──────────┐
+     │   USER   │
+     └────┬─────┘
+          │
+          ▼
+┌─────────────────────┐
+│    ORCHESTRATOR     │
+│                     │
+│  • State Manager    │
+│  • Task Dispatcher  │────▶ Respawns self with skill context
+│  • Quality Gate     │
+│                     │
+└─────────────────────┘
+```
+
+## Verification Strategy
+
+Insert explicit `test-verify` phases after lossy or fidelity-sensitive outputs. In this blueprint they follow content writing, Astro foundation assembly inputs, and rendered page assembly so failures surface before later checkpoints.
+
+All skill phases still receive deterministic deliverable verification in the hooks. Manual/system phases such as project-init, info-gathering, and deployment do not add adjacent `test-verify` phases because they do not produce skill deliverables.
+
+## Phases
+
+### Phase 0: Project Init
+- **Skill:** Manual
+- **Type:** system
+- **Checkpoint:** No
+- **Purpose:** Initialize project, change config.md type to project, create business folder structure
+
+**Actions:**
+1. User runs `/admin-project-init`
+2. User runs `/admin-activate-workspace website`
+3. User runs `/admin-select-blueprint ecommerce-website`
+4. Orchestrator updates `/.spec/config.md` to `mode: blueprint`
+5. Orchestrator creates `/.spec/shared/business/` folder structure:
+
+```
+/.spec/shared/business/
+├── .spec/shared/business/
+│   ├── info.md              # Business name, model (B2C/DTC/Marketplace/B2B Commerce), industry
+│   ├── usp.md               # Value proposition, unique selling points
+│   └── competitors.md       # Competitive landscape, pricing analysis
+├── products/
+│   ├── catalog-overview.md  # Departments, categories, product count
+│   ├── departments/
+│   │   └── [dept-slug].md   # Department details (categories within)
+│   └── sample-products/
+│       └── [product-slug].md # Sample product data (price, specs, images)
+├── customers/
+│   ├── segments.md          # Target customer segments / buyer personas
+│   └── testimonials.md      # Customer reviews, social proof
+├── brand/
+│   ├── guidelines.md        # Colors, fonts, visual identity
+│   ├── voice.md             # Brand voice, tone for product descriptions
+│   └── assets/              # Logo, product photography, lifestyle shots
+├── policies/
+│   ├── shipping.md          # Shipping options, costs, timeframes
+│   ├── returns.md           # Return policy, warranty info
+│   └── privacy.md           # Privacy policy requirements
+├── content/
+│   ├── buying-guides.md     # Planned buying guides / comparison topics
+│   └── existing-content.md  # Existing content to migrate
+└── goals/
+    ├── audience.md          # Target audience profiles
+    ├── conversion.md        # Revenue targets, AOV goals, conversion rate targets
+    └── metrics.md           # KPIs: revenue, AOV, cart abandonment, conversion rate
+```
+
+---
+
+### Phase 1: Info Gathering
+- **Skill:** Manual
+- **Type:** system
+- **Checkpoint:** Yes
+- **Purpose:** Collect all business and product information from user
+
+**Actions:**
+1. Orchestrator presents folder structure to user
+2. User populates files with business and product information
+3. Orchestrator validates required files exist
+4. User confirms all info provided
+
+**Required information:**
+- Business name and description
+- E-commerce model (B2C/DTC/Marketplace/B2B Commerce)
+- Product catalog overview (departments, categories, product count)
+- Sample product data (at least 2-3 products per department)
+- Target audience segments
+- Competitive landscape
+- Shipping and returns policies
+- Brand voice (optional)
+
+---
+
+### Phase 2: Information Architecture
+- **Skill:** arch-create-ia
+- **Scope:** ECOMMERCE
+- **Type:** artifact
+- **Checkpoint:** Yes
+- **Purpose:** Design website structure — catalog taxonomy, commerce pages, buying guides, URL hierarchy, navigation
+
+**Input:**
+- All files from `/.spec/shared/business/`
+- E-commerce model (B2C/DTC/Marketplace/B2B Commerce — auto-detected)
+
+**Output:**
+- `/.spec/workspaces/[workspace]/deliverables/architecture/ia/[project].md` — site architecture
+- `/.spec/workspaces/[workspace]/deliverables/architecture/ia/[project]-navigation.md` — navigation structure
+
+**Subroutines:**
+1. `detection/business-scope` -- confirms ECOMMERCE scope
+2. `detection/ecommerce-model` -- classifies B2C/DTC/Marketplace/B2B
+3. `mapping/product-catalog` -- builds catalog taxonomy (departments -> categories -> products)
+4. `mapping/commerce-pages` -- defines functional pages (cart, checkout, account)
+5. `mapping/buying-guides` -- plans content-commerce pages (guides, comparisons)
+6. `structure/url-design` -- URL hierarchy (max 3-5 levels for deep catalog)
+7. `output/site-tree-diagram` -- ASCII tree with e-commerce emojis
+
+**Key Differences from National:**
+- Product-first navigation (not solution-first)
+- Catalog taxonomy architecture (departments -> categories -> subcategories)
+- Commerce functional pages (cart, checkout, account, wishlist, order tracking)
+- Content-commerce integration (buying guides link to products)
+- Deeper URL hierarchy (3-5 levels for large catalogs vs 3-4)
+- Faceted navigation considerations for category pages
+- Canonical URL strategy for product variants (color, size)
+
+---
+
+### Phase 2b: SEO Planning
+- **Skill:** test-audit-technical-seo
+- **Scope:** planning
+- **Type:** artifact
+- **Checkpoint:** No
+- **Purpose:** Generate SEO meta tags, product schema recommendations, and category page SEO strategy
+
+**Input:**
+- IA deliverable (page inventory, target keywords, template types)
+- Business name and model from `/.spec/shared/business/business/`
+- Product catalog structure from `/.spec/shared/business/products/`
+
+**Output:**
+- `/.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/meta-mapping.md`
+- `/.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/schema-recommendations.md`
+
+**Subroutines:**
+1. `planning/ecommerce-schema-recommendation` -- Product, Offer, AggregateOffer, ItemList, BreadcrumbList, FAQPage schema
+2. `planning/ecommerce-meta-tag-generation` -- title tags and meta descriptions for e-commerce page types
+
+**Generates:**
+- Title tags for all pages (50-60 characters, product/category keywords)
+- Meta descriptions for all pages (150-160 characters)
+- JSON-LD schema templates: Product, Offer, AggregateOffer, ItemList, BreadcrumbList, Organization, FAQPage
+- Product variant canonical strategy (self-referential vs parameterized)
+- Category page pagination strategy (rel=next/prev or load-more)
+- Implementation notes for developer
+
+---
+
+### Phase 4: Content Writing
+- **Skill:** write-content
+- **Scope:** ECOMMERCE
+- **Type:** artifact
+- **Checkpoint:** Yes
+- **Purpose:** Write copy for all pages — product pages, category pages, buying guides, comparisons, commerce functional, core pages
+
+**Input:**
+- IA deliverable (keywords, page list, catalog taxonomy)
+- User files (business info, products, customers)
+- SEO meta mapping from Phase 2b
+
+**Output:**
+- `/.spec/workspaces/[workspace]/deliverables/writing/pages/[project]/[page-name].md`
+
+**Unit types for e-commerce:**
+- `product-page` -- product descriptions, specs, features
+- `category-page` -- category descriptions (unique per category)
+- `buying-guide` -- "Best X for Y" content-commerce pages
+- `comparison-page` -- "[Product A] vs [Product B]" comparisons
+- `commerce-functional` -- micro-copy for cart, checkout, account
+- `core-homepage` -- homepage content
+- `core-about` / `core-contact` -- standard pages
+- `legal-page` -- privacy, terms, shipping, returns
+
+**E-Commerce Content Notes:**
+- Product descriptions must be unique per product (no duplicate manufacturer copy)
+- Category pages need original editorial introductions (not just product grids)
+- Buying guides must naturally link to relevant product pages (content-commerce integration)
+- Commerce micro-copy (cart, checkout) must be concise and trust-building
+- Legal pages (shipping, returns) sourced from `/.spec/shared/business/policies/`
+
+---
+
+### Phase 4a: Design System
+- **Skill:** design-create-design-system
+- **Type:** artifact
+- **Checkpoint:** Yes
+- **Purpose:** Create comprehensive Tailwind CSS design system with token architecture
+
+**Input:**
+- Brand assets from `/.spec/shared/business/brand/`
+- Business type/industry for appropriate visual tone
+
+**Output:**
+- `/.spec/workspaces/[workspace]/deliverables/design/systems/[project]/design-system.md`
+- `/.spec/workspaces/[workspace]/deliverables/design/systems/[project]/tokens.yaml`
+
+---
+
+### Phase 4b: Mockups
+- **Skill:** design-create-mockup
+- **Type:** artifact
+- **Checkpoint:** Yes
+- **Purpose:** Generate 7-10 diverse homepage variant mockups for client choice
+
+**Input:**
+- Design system tokens
+- Written content from Phase 4
+- Brand assets (logo, product photography)
+
+**Output:**
+- `/.spec/workspaces/[workspace]/deliverables/design/mockups/[project]/`
+  - `variant-01-[style].html` through `variant-07-[style].html`
+  - `_variant-notes.md` (comparison table)
+  - `_mockup-notes.md`
+
+**Deployment:**
+- Variants deployed to Cloudflare Pages for client preview
+
+---
+
+### Phase 4c: Design Components
+- **Skill:** design-create-components
+- **Type:** artifact
+- **Checkpoint:** Yes
+- **Purpose:** Extract reusable component library from client-chosen variant
+
+**Input:**
+- Chosen variant HTML (client picks from Phase 4b)
+- Design system tokens
+- Content object
+- Page list from IA
+
+**Output:**
+- `/.spec/workspaces/[workspace]/deliverables/design/components/[project]/`
+  - `_component-library.html`
+  - `_component-map.json`
+
+---
+
+### Phase 4d: Composition Maps
+- **Skill:** design-create-compositions
+- **Type:** artifact
+- **Checkpoint:** No
+- **Parallelizable:** Yes (up to 5 agents)
+- **Purpose:** Generate per-page composition JSON that maps written content to design components
+
+**Input:**
+- Component library from Phase 4c (`_component-library.html`, `_component-map.json`)
+- Written content from Phase 4
+- IA deliverable (page list, template types)
+- Design system tokens
+
+**Output:**
+- `/.spec/workspaces/[workspace]/deliverables/design/compositions/[project]/`
+  - One composition JSON per page (maps content blocks to components)
+  - `_composition-notes.md`
+
+**Notes:**
+- Composition maps replace the former wireframes phase — they serve as the bridge between content and components
+- Each composition specifies which component renders each content block, with layout order and responsive hints
+- Parallelizable: independent pages can be composed simultaneously by up to 5 agents
+
+---
+
+### Phase 4e: Analytics Configuration
+- **Skill:** arch-create-analytics-config
+- **Scope:** plan
+- **Type:** artifact
+- **Checkpoint:** No
+- **Purpose:** Generate analytics tracking configuration (GTM, GA4, Clarity)
+
+**Input:**
+- Business goals from `/.spec/shared/business/goals/conversion.md` and `/.spec/shared/business/goals/metrics.md`
+- Page inventory from IA (routes, template types)
+- Commerce funnel stages (browse -> add-to-cart -> checkout -> purchase)
+
+**Output:**
+- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml`
+- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/gtm-desired-state.json`
+- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/implementation-guide.md`
+
+**E-commerce-specific tracking:**
+- Add-to-cart events (product ID, name, price, quantity)
+- Checkout funnel steps (shipping -> payment -> review -> confirmation)
+- Product view events (product detail page impressions)
+- Category browsing events (filter usage, sort changes, pagination)
+- Revenue tracking (transaction-level and item-level)
+- Cart abandonment tracking (funnel drop-off detection)
+- Promo code usage tracking
+- Search query tracking (internal site search)
+
+---
+
+### Phase 5: Development
+- **Skill:** dev-build-astro
+- **Type:** log
+- **Checkpoint:** No
+- **Purpose:** Build actual website from component library + composition maps
+
+**Input:**
+- Component library from Phase 4c (authoritative for individual component internals)
+- Composition maps from Phase 4d — authoritative for section order, backgrounds, decorations per page
+- Design system tokens
+- Written content
+- Media assets
+- SEO meta mapping from Phase 2b
+- Schema recommendations from Phase 2b
+- Analytics config from Phase 4e
+- Composition maps from Phase 4d
+
+**Sub-phases (DAG):**
+```
+5.0 Config/foundation (static-first default)
+ │
+ ▼
+5.1a Schema definition (template-type collections only; CUSTOM pages use plain JSON)
+ │
+ ├──────────────────┐
+ ▼                  ▼
+5.1b Data         5.2 Component
+ extraction        build
+ │                  │
+ ├──────────────────┘
+ ▼ (barrier)
+5.3 Page assembly
+ │
+ ▼
+5.4 Polish/verification
+```
+
+**Output:**
+- Built website in project folder
+- Change log
+
+**Developer implements:**
+- Title tags and meta descriptions from meta-mapping.md
+- JSON-LD schema markup from schema-recommendations.md (Product, Offer, ItemList, BreadcrumbList)
+- Product variant canonical tags per schema-recommendations.md
+- Category page pagination handling
+- Faceted navigation with noindex/canonical strategy
+- robots.txt and sitemap.xml (product pages included)
+- GTM container script via `analytics/apply-config` subroutine
+- dataLayer events per implementation-guide.md (enhanced e-commerce)
+- CSP headers from analytics-config.yaml security.csp_hints
+
+---
+
+### Phase 5a: SEO Validation
+- **Skill:** test-audit-technical-seo
+- **Scope:** validation
+- **Type:** artifact
+- **Checkpoint:** Yes
+- **Purpose:** Audit built site and verify SEO implementation including product schema and e-commerce specifics
+
+**Input:**
+- Built website (URL or codebase path)
+- Prior meta mapping from Phase 2b
+- Schema recommendations from Phase 2b
+
+**Output:**
+- `/.spec/workspaces/[workspace]/deliverables/testing/seo-audits/[YYYY-MM-DD]-[project].md`
+- `/.spec/workspaces/[workspace]/deliverables/testing/seo-audits/[YYYY-MM-DD]-[project]-meta-mapping.md`
+
+**Subroutines:**
+1. `validation/crawling-analysis` -- robots.txt, sitemap, canonicals
+2. `validation/security-audit` -- HTTPS, headers, status codes
+3. `validation/ecommerce-seo-validation` -- product schema, canonical variants, pagination, faceted nav
+
+**Validates:**
+- robots.txt configuration (block faceted nav parameters if applicable)
+- XML sitemap presence and validity (product pages, category pages included)
+- Canonical tag implementation (self-referential + variant strategy)
+- Title/description implementation matches plan
+- Schema markup presence and validity (Product, Offer, AggregateOffer, ItemList, BreadcrumbList)
+- Product variant canonical handling (color/size parameters)
+- Category page pagination (rel=next/prev or JavaScript load-more)
+- Faceted navigation SEO (noindex or canonical consolidation)
+- HTTPS and security headers
+- Mobile-first readiness
+- Core Web Vitals baseline (LCP for product images)
+
+**Verdict:** Must pass (no Critical findings) before deployment.
+
+---
+
+### Phase 6: Deployment
+- **Skill:** Manual
+- **Type:** user
+- **Checkpoint:** Yes
+- **Purpose:** User deploys the built website to their chosen hosting platform and confirms it is live
+
+**Actions:**
+1. Orchestrator presents deployment instructions and built website location
+2. User deploys to hosting platform (Cloudflare Pages, Netlify, Vercel, or other)
+3. User confirms the website is live and publicly accessible at the production URL
+4. User provides the live URL for Analytics Apply phase
+
+**Note:** Deployment is entirely user-managed. The orchestrator does not deploy.
+
+---
+
+### Phase 6a: Analytics Apply
+- **Skill:** arch-create-analytics-config
+- **Scope:** apply
+- **Type:** artifact
+- **Checkpoint:** Yes
+- **Purpose:** Create real GTM container and GA4 property via Google APIs, publish container version
+
+**Input:**
+- `project_slug` from project context
+- `website_url` (live URL provided by user in Phase 6)
+- `mode: apply` (must be set explicitly in handoff `inputs.mode` — `scope: apply` is for phase disambiguation only)
+- `analytics_config_path` from Phase 4e (re-uses existing desired state)
+- `deliverable_dir` from Phase 4e (writes `outputs.json` alongside existing files)
+
+**Output:**
+- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/outputs.json` (real resource IDs)
+- Updated `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/api-log.md`
+
+**What the skill does in apply mode:**
+- Re-runs planning (same desired state from Phase 4e)
+- Creates GTM container and GA4 property via API
+- Creates variables, triggers, and tags in GTM workspace
+- Marks conversion events in GA4 (including enhanced e-commerce conversions)
+- Publishes a container version
+- Writes real resource IDs to `outputs.json`
+
+**Prerequisites:**
+- OAuth credentials configured (`GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REFRESH_TOKEN`)
+- Google Analytics integrations file exists at `/.spec/shared/business/integrations/google-analytics.yaml`
+- Website is live (for GSC site verification, optional but recommended)
+
+---
+
+## Skill Assignments
+
+| Phase | Skill | Type | Output |
+|-------|-------|------|--------|
+| 0 | (manual) | system | /.spec/shared/business/ structure |
+| 1 | (manual) | system | User-populated files |
+| 2 | arch-create-ia | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/ia/ |
+| 2b | test-audit-technical-seo (planning) | artifact | /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/ |
+| 4 | write-content | artifact | /.spec/workspaces/[workspace]/deliverables/writing/pages/ |
+| 4a | design-create-design-system | artifact | /.spec/workspaces/[workspace]/deliverables/design/ |
+| 4b | design-create-mockup | artifact | /.spec/workspaces/[workspace]/deliverables/design/mockups/ |
+| 4c | design-create-components | artifact | /.spec/workspaces/[workspace]/deliverables/design/components/ |
+| 4d | design-create-compositions | artifact | /.spec/workspaces/[workspace]/deliverables/design/compositions/ |
+| 4e | arch-create-analytics-config (plan) | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/ |
+| 5 | dev-build-astro | log | Project folder |
+| 5a | test-audit-technical-seo (validation) | artifact | /.spec/workspaces/[workspace]/deliverables/testing/seo-audits/ |
+| 6  | (manual)                              | user     | Live URL |
+| 6a | arch-create-analytics-config (apply)  | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/ |
+
+## Handoffs
+
+### Phase 1 → Phase 2
+**Context to pass:**
+- Business name and model (B2C/DTC/Marketplace/B2B Commerce)
+- Product catalog overview (departments, categories, product count)
+- Sample product data
+- Customer segments and buyer personas
+- Goals and KPIs (revenue, AOV, conversion rate)
+
+**Validation criteria:**
+- `/.spec/shared/business/business/info.md` exists and has e-commerce model
+- `/.spec/shared/business/products/catalog-overview.md` exists with at least one department
+- At least one sample product defined in `/.spec/shared/business/products/sample-products/`
+- Goals defined
+
+**Failure action:** block
+
+### Phase 2 → Phase 2b (SEO Planning)
+**Context to pass:**
+- Complete IA structure (architecture.md)
+- Page inventory with target keywords
+- Catalog taxonomy (departments, categories, product URLs)
+- Business name and model
+
+**Validation criteria:**
+- architecture.md exists
+- Target keywords assigned to all pages
+- Catalog taxonomy defined with URL patterns
+
+**Failure action:** retry
+
+### Phase 2b → Phase 2c (Wireframing)
+**Context to pass:**
+- Complete IA structure (architecture.md)
+- Navigation structure (navigation.md)
+- Template type list with page assignments
+- Business type and scope
+
+**Skill:** `arch-create-wireframe` — produces simplified section lists (names + order) per template type.
+
+**Validation criteria:**
+- Wireframe files exist for each non-homepage template type
+- Each wireframe contains a numbered section list with kebab-case IDs
+
+### Phase 2c → Phase 4 (Content Writing)
+**Context to pass:**
+- Complete IA structure (architecture.md)
+- Navigation structure (navigation.md)
+- Wireframe deliverables (`wireframes_path`) — canonical section names and order per template type
+- Template type list with page assignments
+- SEO meta mapping (for keyword alignment)
+- Schema recommendations (for structured data context)
+- Product data from `/.spec/shared/business/products/`
+
+**Validation criteria:**
+- architecture.md exists
+- navigation.md exists
+- wireframes directory exists with section-list files
+- All pages have template assignments
+- meta-mapping.md exists from Phase 2b
+- schema-recommendations.md exists from Phase 2b
+
+**Failure action:** retry
+
+### Phase 4 → Phase 4a (Design System)
+**Context to pass:**
+- All page content files
+- Brand assets location
+- Business model/industry
+- E-commerce visual requirements (product grid density, trust signals)
+
+**Validation criteria:**
+- Content exists for every page in IA
+- Keywords assigned match IA
+
+**Failure action:** retry
+
+### Phase 4a → Phase 4b (Mockups)
+**Context to pass:**
+- Design system tokens
+- Written content location
+- Product photography / sample product images
+
+**Validation criteria:**
+- design-system.md exists
+- tokens.yaml exists
+
+**Failure action:** retry
+
+### Phase 4b → Phase 4c (Design Components)
+**Context to pass:**
+- Chosen variant HTML path (client-selected from variant set)
+- Design system tokens
+- Content object
+- Page list from IA
+
+**Validation criteria:**
+- At least one variant HTML exists
+- Client has selected a variant
+- tokens.yaml exists
+
+**Failure action:** retry
+
+### Phase 4c → Phase 4d (Composition Maps)
+**Context to pass:**
+- Component library (`_component-library.html`, `_component-map.json`)
+- Written content from Phase 4
+- IA deliverable (page list, template types)
+- Design system tokens
+
+**Validation criteria:**
+- Component library approved
+- `_component-library.html` exists
+- `_component-map.json` exists
+- Content exists for every page in IA
+
+**Failure action:** retry
+
+### Phase 4d → Phase 4e (Analytics Configuration)
+**Context to pass:**
+- Business goals from `/.spec/shared/business/goals/conversion.md` and `/.spec/shared/business/goals/metrics.md`
+- Page inventory from IA (routes, template types)
+- Commerce funnel stages (browse, add-to-cart, checkout, purchase)
+
+**Validation criteria:**
+- Composition maps generated
+- Goals defined in `/.spec/shared/business/goals/`
+
+**Failure action:** retry
+
+### Phase 4e → Phase 5 (Development)
+**Context to pass:**
+- Component library HTML and map
+- Composition maps from Phase 4d
+- Design system tokens
+- Content files
+- Asset manifest
+- SEO meta mapping from Phase 2b
+- Schema recommendations from Phase 2b
+- Analytics config path
+
+**Validation criteria:**
+- Mockup exists for each template type
+- All mockups use design system tokens
+- Content integrated (no lorem ipsum)
+- Composition maps exist for all pages
+- All Phase 2b outputs accessible
+- analytics-config.yaml exists
+
+**Failure action:** retry
+
+### Phase 5 → Phase 5a (SEO Validation)
+**Context to pass:**
+- Built website URL or codebase path
+- Prior meta mapping from Phase 2b
+- Schema recommendations from Phase 2b
+- Analytics config path
+
+**Validation criteria:**
+- Website is built and accessible
+- All templates implemented
+- Phase 2b outputs accessible
+- analytics-config.yaml exists
+
+**Failure action:** retry
+
+### Phase 5a → Phase 6 (Deployment)
+**Context to pass:**
+- Built website location (codebase path)
+- Deployment instructions (hosting platform)
+- Business name (for deployment confirmation)
+
+**Validation criteria:**
+- SEO audit passed (no Critical findings)
+- All pages implemented and accessible locally
+
+**Failure action:** block
+
+### Phase 6 → Phase 6a (Analytics Apply)
+**Context to pass:**
+- `project_slug` from project context
+- `website_url` (live production URL confirmed by user)
+- `inputs.mode: apply` (explicit — required because the skill defaults to plan mode; `scope: apply` is only for phase disambiguation)
+- `analytics_config_path`: `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml`
+- `deliverable_dir`: `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/`
+
+**Validation criteria:**
+- User confirmed website is live at production URL
+- OAuth credentials exist: `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REFRESH_TOKEN` env vars are set
+- Integrations file exists: `/.spec/shared/business/integrations/google-analytics.yaml` with `gtm.parent_account_id` and `ga4.parent_account_id`
+- `analytics-config.yaml` exists from Phase 4e
+
+**Failure action:** block (credentials not configured = cannot apply; instruct user to configure OAuth credentials and re-run Phase 6a)
+
+## User Checkpoints
+
+1. **After Phase 1 (Info Gathering):** Confirm all business and product info provided
+2. **After Phase 2 (IA):** Approve site structure — catalog taxonomy, commerce pages, buying guides, navigation
+3. **After Phase 4 (Content):** Review all page copy before design begins
+4. **After Phase 4a (Design System):** Approve colors, typography, visual direction
+5. **After Phase 4b (Mockups):** Pick preferred variant from 7-10 options
+6. **After Phase 4c (Design Components):** Approve component library before development
+7. **After Phase 5a (SEO Validation):** Review audit findings, ready for deployment
+8. **After Phase 6 (Deployment):** Confirm website is live and accessible at production URL
+9. **After Phase 6a (Analytics Apply):** Review created GTM/GA4 resources and verify tag firing
+
+**Note:** Phase 2b (SEO Planning), Phase 4d (Composition Maps), and Phase 4e (Analytics Config) have no user checkpoints — these are technical artifacts that do not require user approval.
+
+## Constraints
+
+1. One deliverable per phase
+2. Check corrections.md before starting each phase
+3. Include Handoff Notes in all outputs
+4. Departments/categories MUST appear before content pages (buying guides) in navigation
+5. Commerce functional pages (cart, checkout, account) go in utility nav, not main nav
+6. All pages must have assigned keywords from IA
+7. Product descriptions must be unique (no duplicate manufacturer copy)
+8. max-retries: 3
+9. require-qa-logs: true
+10. require-handoff-notes: true
+
+## Prerequisites
+
+### Required Skills
+| Skill | Status | Category | Notes |
+|-------|--------|----------|-------|
+| arch-create-ia | Exists | architecture | Running in ECOMMERCE scope |
+| arch-create-wireframe | Exists | architecture | Section lists per template type |
+| test-audit-technical-seo | Exists | testing | v2.0.0 with planning mode + product schema |
+| write-content | Exists | writing | Running in ECOMMERCE scope |
+| design-create-design-system | Exists | design | Scope-agnostic |
+| design-create-mockup | Exists | design | Scope-agnostic |
+| design-create-components | Exists | design | Scope-agnostic |
+| design-create-compositions | Exists | design | Per-page composition JSON mapping |
+| dev-build-astro | Exists | development | Scope-agnostic |
+| arch-create-analytics-config | Exists | architecture | v3.1.0 plan + apply mode |
+
+### Required Folders
+- `/.spec/shared/business/` - Business input workspace (ecommerce structure)
+- `/.spec/architecture/` - Architecture workspace
+- `/.spec/design/` - Design workspace
+- `/.spec/writing/` - Writing workspace
+- `/.spec/testing/` - Testing workspace (SEO planning + validation)
+- `/.spec/development/` - Development workspace
+
+## Error Handling
+
+| Error Type | Action |
+|------------|--------|
+| Skill failure | Retry up to 3 times |
+| Missing deliverable | Block and report |
+| Validation failure | Retry with specific instruction |
+| User rejection | Return to previous phase |
+| Missing user input | Block and request input |
+
+## Handoff Notes
+
+This blueprint covers the e-commerce website workflow through deployment and analytics activation. Key points:
+
+1. **Info gathering must include product data** - Catalog overview, sample products, and policies must be collected before IA begins; product data drives the entire taxonomy
+2. **SEO planning focuses on product schema** - Not just meta tags but Product/Offer/AggregateOffer structured data and canonical variant strategy
+3. **Catalog taxonomy is the backbone** - Departments -> categories -> subcategories -> products; this hierarchy drives navigation, URLs, breadcrumbs, and internal linking
+4. **Content-commerce integration is critical** - Buying guides and comparison pages must link naturally to product pages; content drives discovery, products drive conversion
+5. **Four design phases** - Design system → mockup variants → component extraction → composition maps (with product photography)
+6. **Simplified wireframes define section structure; composition maps assign components to those sections** - Per-page JSON mapping content blocks to components; parallelizable across pages
+7. **Mockups use real content** - No lorem ipsum; writer delivers before mockups (product descriptions, category intros, buying guide copy)
+8. **Client preview via Cloudflare Pages** - Mockups deployable for easy review
+9. **Commerce functional pages need micro-copy** - Cart, checkout, account pages require concise, trust-building copy
+10. **Analytics tracks the full purchase funnel** - Browse -> add-to-cart -> checkout steps -> purchase; cart abandonment and AOV are primary KPIs
+11. **SEO validation includes e-commerce specifics** — Product schema validity, canonical variant handling, faceted navigation SEO, category pagination
+12. **Deployment is manual** — After SEO validation passes, deploy via preferred hosting method
+13. **Analytics apply is post-deployment** — Phase 6a creates real GTM/GA4 resources via API after the website is live. Requires OAuth credentials. The live URL is passed to the skill for GSC site verification. `inputs.mode: apply` must be set explicitly in the handoff (not inferred from `scope`)

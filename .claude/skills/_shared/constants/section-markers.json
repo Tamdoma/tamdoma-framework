@@ -1,0 +1,8 @@
+{
+  "section_start": "<!-- section: {id} -->",
+  "section_end": "<!-- /section -->",
+  "pattern_regex": "^<!-- section: ([a-z0-9-]+) -->$",
+  "id_format": "lowercase-kebab-case",
+  "id_examples": ["hero", "service-intro", "faq", "cta", "testimonials", "team-grid"],
+  "notes": "Section markers are invisible to rendering. Writers place them on their own line before the section's H2 heading. The id is the canonical section identifier used by all downstream skills (design, composition, dev-build). IDs come from wireframe definitions."
+}

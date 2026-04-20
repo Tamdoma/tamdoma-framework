@@ -1,0 +1,59 @@
+{
+  "meta": {
+    "title": "[Page Title] | [Site Name]",
+    "description": "[Page description for SEO - keep under 160 characters]"
+  },
+  "hero": {
+    "headline": "[Main headline text]",
+    "subheadline": "[Supporting text or tagline]",
+    "cta": {
+      "text": "[Button text]",
+      "href": "/[target-page]"
+    },
+    "backgroundImage": "/images/[hero-bg.jpg]"
+  },
+  "features": [
+    {
+      "icon": "[icon-name]",
+      "title": "[Feature 1 Title]",
+      "description": "[Feature 1 description text]"
+    },
+    {
+      "icon": "[icon-name]",
+      "title": "[Feature 2 Title]",
+      "description": "[Feature 2 description text]"
+    },
+    {
+      "icon": "[icon-name]",
+      "title": "[Feature 3 Title]",
+      "description": "[Feature 3 description text]"
+    }
+  ],
+  "testimonials": [
+    {
+      "quote": "[Testimonial quote text]",
+      "author": "[Author Name]",
+      "role": "[Author Role/Title]",
+      "company": "[Company Name]",
+      "avatar": "/images/avatars/[avatar.jpg]"
+    }
+  ],
+  "cta": {
+    "headline": "[Call to action headline]",
+    "description": "[Supporting text for CTA section]",
+    "button": {
+      "text": "[Button text]",
+      "href": "/[target-page]"
+    }
+  },
+  "_template_notes": {
+    "usage": "Copy this file to src/data/[page-name].json and replace all [placeholders]",
+    "rules": [
+      "All text content comes from this JSON file",
+      "Components receive content via props",
+      "No hardcoded text in components or pages",
+      "Add/remove sections as needed for your page"
+    ],
+    "reference": "libraries/content-separation-patterns.md"
+  }
+}

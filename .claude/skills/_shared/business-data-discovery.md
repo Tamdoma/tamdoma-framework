@@ -1,0 +1,40 @@
+# Business Data Discovery
+
+## When to Use
+
+When your handoff includes `business_data_path`, use this guide to discover relevant business data for your skill's needs.
+
+## Precedence Rule
+
+Explicit handoff paths always override discovery. If your handoff already includes `brand_voice_path`, do NOT re-discover brand voice from `business_data_path`. Discovery is for data not already in the handoff.
+
+## Discovery Algorithm
+
+1. **Check explicit paths first** - skip discovery for data already provided via named inputs
+2. **Structural discovery** (Glob/Read) - for known folder patterns:
+   | Category | Path Pattern | Method |
+   |----------|-------------|--------|
+   | Photos/media | `<business_data_path>/media/photos/**/*` | Glob |
+   | Media index | `<business_data_path>/media/MEDIA-INDEX.md` | Read |
+   | Brand guidelines | `<business_data_path>/brand/guidelines.md` | Read |
+   | Brand voice | `<business_data_path>/brand/voice.md` | Read |
+   | Business info | `<business_data_path>/business/info.md` | Read |
+   | Testimonials | `<business_data_path>/customers/testimonials.md` | Read |
+   | Team | `<business_data_path>/team/overview.md` | Read |
+   | Logos | `<business_data_path>/media/photos/logos/*` | Glob |
+   | Goals | `<business_data_path>/goals/` | Glob `*.md` |
+   | Solutions | `<business_data_path>/solutions/` | Glob `*.md` |
+   | Industries | `<business_data_path>/industries/` | Glob `*.md` |
+3. **Semantic discovery** - when structural paths return nothing for a category, invoke
+   `discovery/semantic-search` with the category's query keywords from the templates table.
+   Read: `/.claude/skills/_shared/subroutines/discovery/semantic-search.md`
+
+## Fallback Chain
+
+1. Try structural discovery (Glob/Read of known paths from table above)
+2. If structural returns nothing for a category, invoke `discovery/semantic-search` subroutine
+3. If both return nothing, proceed without it. Do not HALT. The business folder may be sparse in Direct mode.
+
+## Zero-Hit Handling
+
+If discovery returns no results for a category, proceed without that data. Do NOT HALT. The business folder may not contain all categories, especially in Direct mode.

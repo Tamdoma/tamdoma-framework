@@ -1,0 +1,99 @@
+---
+name: prep/compute-template-batches
+parent_skill: arch-create-wireframe
+version: "1.0.0"
+description: |
+  Partitions template types into batches for parallel wireframe building.
+  Runs AFTER research completes. Research stays sequential — only
+  definition and pattern steps are parallelized.
+inputs:
+  required:
+    - key: output_path
+      type: path
+      description: "Wireframe deliverables directory"
+    - key: template_types
+      type: array
+      description: "Template types from IA extraction"
+    - key: section_research_path
+      type: path
+      description: "Path to _section-research.yaml"
+outputs:
+  - key: batch_assignments
+    type: path
+    description: "Batch assignments at .spec/architecture/_batch-assignments.yaml"
+  - key: manifest
+    type: path
+    description: "Initial manifest with all template types at pending"
+---
+
+# Compute Template Batches
+
+## Purpose
+
+Partitions template types into batches for parallel wireframe building. This runs AFTER `research/page-section-intelligence` completes (single sequential invocation for all template types). Only the definition and pattern-referencing steps are parallelized per template type.
+
+## Phase Gate
+
+**BLOCKING:** Research must be complete before template batching.
+
+Verify:
+- [ ] `_section-research.yaml` exists in the wireframe output directory
+- [ ] Research status is `complete` or `degraded` (not absent)
+
+If `_section-research.yaml` does not exist: `HALT: PHASE_GATE_FAILED: research/page-section-intelligence must complete before template batching.`
+
+## Input
+
+| Input | Type | Required | Description |
+|-------|------|----------|-------------|
+| `output_path` | path | Yes | Wireframe deliverables directory |
+| `template_types` | array | Yes | Template types from IA extraction |
+| `section_research_path` | path | Yes | Path to `_section-research.yaml` |
+
+## Process
+
+### Step 1: Read Research Artifact
+
+1. Read `_section-research.yaml`
+2. For each template type, extract its research slice (consensus, IA gaps, opportunities, anti-patterns, recommended order)
+3. If any template type has no research data: note as `degraded` for that type
+
+### Step 2: Partition Template Types
+
+```yaml
+config:
+  parallel_max: 5
+  units_per_agent_per_round: 5
+  total_templates: [T]
+  total_batches: [M]
+batches:
+  - batch_id: 1
+    template_types: [HOME, SERVICE, LOCATION]
+    type_count: 3
+  - batch_id: 2
+    template_types: [SERVICE-LOCATION, CUSTOM, SECONDARY]
+    type_count: 3
+```
+
+Since template types are typically 4-6, this often results in a single batch.
+
+### Step 3: Write Files
+
+1. Write `_batch-assignments.yaml` under `.spec/architecture/`
+2. Write initial manifest with all template types at `pending`
+
+### Step 4: Return Summary
+
+```
+TEMPLATE BATCH ASSIGNMENTS COMPUTED
+=====================================
+Total templates: [T]
+Total batches: [M]
+Research status: complete
+```
+
+## Validation Checklist
+
+- [ ] `_section-research.yaml` exists (phase gate passed)
+- [ ] All template types accounted for
+- [ ] Output paths under `.spec/`

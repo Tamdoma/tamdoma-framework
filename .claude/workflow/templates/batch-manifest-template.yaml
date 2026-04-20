@@ -1,0 +1,67 @@
+# Batch Manifest Template
+# Copy this to: /.spec/[agent]/deliverables/[type]/[name]/_batch.yaml
+#
+# Batched delivery is used when deliverables exceed ~20K tokens.
+# Each batch should be ~20K target, <=30K max to stay within validator limits.
+
+# === REQUIRED FIELDS ===
+
+deliverable_name: [name]           # e.g., homepage-copy
+deliverable_type: [type]           # e.g., homepage, architecture
+skill: [prefix]-[skill-name]       # Skill producing this deliverable
+created: [YYYY-MM-DDTHH:MM:SSZ]    # ISO8601 timestamp
+last_updated: [YYYY-MM-DDTHH:MM:SSZ]
+
+# === BATCH TRACKING ===
+
+total_batches: [N]                 # Estimated total batches needed
+completed_batches: 0               # Increment after each batch write
+current_batch: 1                   # Set to null when complete
+status: in_progress                # in_progress | complete | failed
+
+# === TOKEN ACCOUNTING ===
+
+estimated_total_tokens: [N]        # Estimated total for entire deliverable
+tokens_per_batch:
+  - batch: 1
+    tokens: null                   # Fill after writing batch
+    checksum: null                 # SHA-256 of batch content (optional)
+
+# === CONTINUITY TRACKING ===
+# Critical for resumption after interruption
+
+last_section_completed: null       # e.g., "## Services - Electrical"
+next_section_planned: [section]    # e.g., "## Services - Plumbing"
+
+# Section-by-section progress (optional but recommended for large deliverables)
+continuity:
+  outline:
+    - section: "[First H2 Section]"
+      status: pending              # pending | in_progress | complete
+      batch: null                  # Which batch contains this section
+    - section: "[Second H2 Section]"
+      status: pending
+      batch: null
+
+# === FAILURE RECOVERY ===
+
+failure_reason: null               # Set if status == failed
+recoverable: true                  # Can this batch operation be resumed?
+
+# === USAGE NOTES ===
+#
+# 1. Create this manifest BEFORE writing any batch files
+# 2. Write batches to: batch-001.md, batch-002.md, etc.
+# 3. Each batch must end with:
+#    <!-- BATCH_BOUNDARY -->
+#    <!-- Next batch starts with: [section name] -->
+# 4. Update manifest after EACH batch:
+#    - Increment completed_batches
+#    - Update current_batch
+#    - Update last_section_completed
+#    - Update next_section_planned
+#    - Update tokens_per_batch
+# 5. When complete:
+#    - Set status: complete
+#    - Set current_batch: null
+#    - Ensure completed_batches == total_batches

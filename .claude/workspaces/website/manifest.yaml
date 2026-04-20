@@ -1,0 +1,4 @@
+name: website
+scope: named
+default_artifact_root: website/
+default_planning_root: .spec/workspaces/website/

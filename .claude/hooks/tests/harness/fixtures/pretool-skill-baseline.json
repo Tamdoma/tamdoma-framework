@@ -1,0 +1,65 @@
+{
+  "description": "Baseline test cases for pretool-skill.js enforcement",
+  "hook": "pretool/pretool-skill.ts",
+  "cases": [
+    {
+      "name": "blocked_missing_handoff",
+      "description": "Skill invocation blocked when handoff path missing",
+      "input": {
+        "tool_name": "Skill",
+        "tool_input": {
+          "skill": "test-review-code"
+        }
+      },
+      "setup": {},
+      "expected": {
+        "exitCode": 1,
+        "stderr_contains": "handoff-missing"
+      }
+    },
+    {
+      "name": "blocked_invalid_handoff_path",
+      "description": "Skill invocation blocked when handoff JSON is invalid/missing",
+      "input": {
+        "tool_name": "Skill",
+        "tool_input": {
+          "skill": "test-review-code",
+          "args": "/.spec/orchestrator/handoffs/nonexistent.json"
+        }
+      },
+      "setup": {},
+      "expected": {
+        "exitCode": 1,
+        "stderr_contains": "handoff-invalid"
+      }
+    },
+    {
+      "name": "non_skill_tool_passthrough",
+      "description": "Non-Skill tool passes through without enforcement",
+      "input": {
+        "tool_name": "Read",
+        "tool_input": {
+          "file_path": "/some/file.md"
+        }
+      },
+      "setup": {},
+      "expected": {
+        "exitCode": 0
+      }
+    },
+    {
+      "name": "non_framework_skill_passthrough",
+      "description": "Non-framework skills pass through without enforcement",
+      "input": {
+        "tool_name": "Skill",
+        "tool_input": {
+          "skill": "some-other-skill"
+        }
+      },
+      "setup": {},
+      "expected": {
+        "exitCode": 0
+      }
+    }
+  ]
+}

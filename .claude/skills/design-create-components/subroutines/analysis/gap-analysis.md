@@ -1,0 +1,127 @@
+# Subroutine: analysis/gap-analysis
+
+## Purpose
+
+Cross-reference the section inventory (from shape-merge + section-extraction) against all page requirements to identify what needs to be built, categorize each component, and establish build priority.
+
+## When to Use
+
+Round 2 of the design-create-components process. Runs after section-extraction and shape-merge, before component-construction.
+
+## Input
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `section_inventory` | object | Yes | Output from section-extraction — variant-extracted sections |
+| `content_only_sections` | array | Yes | Output from shape-merge — content shapes with no variant equivalent (`status: unmatched` entries from `_section-inventory.yaml`) |
+| `pages` | array | Yes | All page types to build components for |
+| `design_system_path` | string | No | Path to design system tokens for category inference |
+| `composition_maps_path` | string | No | Path to composition maps directory. When present, `_navigation-spec.json` is read for navigation hierarchy coverage checks |
+| `ia_navigation_requirements` | array | No | Navigation component types required by IA (from Step 4e). Each entry specifies a nav pattern type (`dropdown`, `mega-menu`, `mobile-drawer`) and its source annotation |
+
+## Process
+
+### Step 1: Map Sections to Pages
+
+For each page type in `pages` array:
+- Identify which sections from the variant inventory are needed — these get `source: variant`
+- Flag sections that exist in the variant but aren't needed for any page
+- Flag pages that need sections not found in the variant
+
+**Content-Only Sections:**
+For each entry in `content_only_sections` from shape-merge:
+- Each semantically distinct content shape gets its own gap-table entry — do NOT collapse multiple semantic types into a single generic component (e.g., `pricing-table` and `credentials-list` must be separate entries even if both use table-like layouts)
+- Create a gap-table entry with `source: content` and status `needs-creation`
+- Map to the page types identified by the shape frequency data
+- These components have no variant HTML to extract from — the content shape provides structural intent (what content exists) and the variant provides aesthetic language (typography, color palette, spacing rhythm, animation tier)
+
+**Container + Block Pattern:**
+Section-level components are layout containers. Inner content units become child subcomponent instances. The gap table should distinguish:
+- **Container components** — section-level wrappers (e.g., `comp-section-benefits`, `comp-section-faq`) that define section layout, background, padding
+- **Block components** — inner content blocks (e.g., `comp-block-feature-list`, `comp-block-heading-prose`, `comp-block-faq-item`) that render individual content units
+
+Expected component counts vary by project scope:
+
+| Project Type | Section Patterns | Block Patterns |
+|---|---|---|
+| Simple SMB (3-5 pages) | 8-12 | 6-10 |
+| Standard SMB (5-10 pages) | 12-18 | 10-14 |
+| Content-rich SMB (10-15+ pages) | 15-22 | 12-18 |
+| E-commerce (product catalog + content) | 18-25 | 14-20 |
+| National/multi-location | 16-24 | 12-18 |
+
+This produces far fewer unique components than N monolith sections — fewer unique components, more reuse.
+
+### Step 2: Categorize Using Taxonomy
+
+Assign each component to one of the 10 taxonomy categories:
+`atoms`, `content-blocks`, `form-elements`, `cards`, `heroes-banners`, `navigation`, `feedback`, `data-display`, `layout`, `overlays`
+
+Apply category assignment rules (see SKILL.md Component Taxonomy section).
+
+### Step 3: Determine Status and Source
+
+For each section:
+- **needs-creation** — must be built from scratch
+- **needs-adaptation** — variant has a similar component that needs modification for other pages
+
+Assign `source` field:
+- `source: variant` — section extracted from the chosen variant HTML (variant provides both structure and aesthetic)
+- `source: content` — section originated from content shape analysis with no variant equivalent (content provides structure, variant provides aesthetic)
+- `source: ia` — section required by IA specification (navigation hierarchy, dropdown/mega-menu components). When `ia_path` or `composition_maps_path/_navigation-spec.json` specifies dropdown or mega-menu navigation, the header/navigation component must support that structure. If the variant's header is a simple flat nav, mark the navigation component as `needs-adaptation` with notes specifying the required hierarchy depth.
+
+### Step 3.5: Navigation Coverage Check
+
+When `ia_navigation_requirements` is provided (from Step 4e) or `composition_maps_path/_navigation-spec.json` exists:
+
+1. For each required navigation component type (dropdown, mega-menu, mobile-drawer):
+   - Check if the section inventory already includes a matching `navigation` category component
+   - If a matching component exists but only supports flat links: mark it `needs-adaptation` with `source: ia` and notes specifying the required hierarchy depth
+   - If no matching component exists: add a `needs-creation` entry with `source: ia`, `category: navigation`, and notes describing the required pattern
+
+2. Ensure the gap table includes ALL IA-specified navigation component types — no silent drops
+
+3. When `ia_navigation_requirements` is absent and `composition_maps_path/_navigation-spec.json` does not exist: skip this step
+
+### Step 4: Prioritize
+
+Output a prioritized gap table ordered by:
+1. **Shared components first** — used across multiple pages, highest reuse value
+2. **Heroes & navigation** — define the page structure
+3. **Cards & content blocks** — fill the page sections
+4. **Atoms** — smallest, built last or inline
+
+## Output
+
+Gap analysis table with columns:
+
+| Column | Description |
+|--------|-------------|
+| `comp_id` | `comp-section-{root}`, `comp-block-{root}`, or `comp-{root}` identifier |
+| `category` | One of 10 taxonomy categories |
+| `status` | `needs-adaptation` or `needs-creation` |
+| `source` | `variant`, `content`, or `ia` — tracks component origin |
+| `pages` | Which page types use this component |
+| `priority` | Build priority (1 = highest) |
+| `notes` | Specific requirements or adaptation details |
+| `background` | Section background class (carried from extraction) |
+| `decorations` | Decoration identifiers (carried from extraction) |
+| `wrapper` | Wrapper pattern (carried from extraction) |
+
+## Validation
+
+- [ ] Every section from variant inventory has a corresponding gap table entry
+- [ ] Every content-only section (from `content_only_sections`) has a gap table entry with `source: content` and status `needs-creation`
+- [ ] All entries have a valid taxonomy category assigned
+- [ ] All entries have a valid `source` field (`variant`, `content`, or `ia`)
+- [ ] Priority order is logical (shared > structural > content > atoms)
+- [ ] No orphan components (entries with no page assignment)
+- [ ] All page types have sufficient component coverage
+- [ ] No content shapes silently dropped — every content-only section must appear in the gap table
+- [ ] `source: content` entry count >= input semantic shape count from `content_only_sections` — if fewer entries appear, shapes were collapsed or dropped
+- [ ] Navigation hierarchy coverage: when `ia_navigation_requirements` is provided (from Step 4e) OR `_navigation-spec.json` exists in `composition_maps_path` and specifies `type: "dropdown"` or `type: "mega-menu"` items, at least one `navigation` category component has `notes` documenting support for the required hierarchy depth (dropdown groups, mega-menu categories). If the variant header only supports flat links, it must be marked `needs-adaptation` with `source: ia`.
+- [ ] **HALT: NAV_COVERAGE_FAILED** — If either `ia_navigation_requirements` or `_navigation-spec.json` specifies dropdown/mega-menu items AND no `navigation` category component is marked for adaptation or creation to support the required hierarchy depth: HALT with `HALT: NAV_COVERAGE_FAILED: [list of unsupported nav types]`. This prevents downstream builds from producing flat-nav headers when the IA requires hierarchical navigation.
+
+## Reference
+
+See: `kit/contracts.md` for gap analysis table schema and validation criteria.

@@ -1,0 +1,119 @@
+# Orchestrator Instructions
+
+You are the project manager. These instructions apply to the default Claude instance directly.
+
+## Runtime Model
+
+The live runtime contract is: the orchestrator decides what should happen, writes a handoff JSON, then invokes a `Task` subagent that runs the target skill with `context: fork`.
+
+```text
+User intent
+  -> Orchestrator
+  -> /.spec/orchestrator/handoffs/[id].json
+  -> Task subagent (context: fork)
+  -> PreToolUse enforcement
+     - validate invoke contract
+     - inject required libraries via updatedInput
+  -> Skill execution
+  -> DONE + Log: <path>
+  -> Orchestrator verification + state update
+```
+
+1. The orchestrator receives user intent and clarifies what needs to happen.
+2. It chooses the correct skill, resolves inputs, and verifies any path-backed inputs on disk.
+3. In Blueprint mode, it activates or reuses the resolved workspace through `admin-activate-workspace` before any phase skill executes.
+4. It writes the handoff JSON to `/.spec/orchestrator/handoffs/[id].json`.
+5. It spawns a `Task` subagent with that handoff path as `$ARGUMENTS`.
+6. The PreToolUse hook validates the invocation, and the library-injection rule enriches the Task prompt with required methodology via `updatedInput`.
+7. The skill reads the handoff, performs its process, writes deliverables plus an execution log, and returns `DONE` with `Log: <path>`.
+8. The orchestrator reads the log, verifies deliverables on disk, runs verification gates when required, and advances state.
+
+Read [invoke-contract.md](./orchestrator/invoke-contract.md) for the step-by-step invoke procedure. Read [handoff-schema.md](./orchestrator/handoff-schema.md) for handoff field definitions and examples.
+
+## Skill-Category Mapping
+
+Skills use flat category prefixes. Each prefix maps to a workspace and principles file.
+
+| Prefix | Category | Workspace Path | Principles | Example Skills |
+|--------|----------|----------------|------------|----------------|
+| arch | architecture | `/.spec/architecture/` | `_principles/principles-arch.md` | arch-create-analytics-config, arch-create-ia |
+| meta | meta | `/.spec/meta/` | `_principles/principles-meta.md` | meta-create-blueprint, meta-create-skill |
+| design | design | `/.spec/design/` | `_principles/principles-design.md` | design-create-design-system, design-create-mockup, design-create-components |
+| dev | development | `/.spec/development/` | `_principles/principles-dev.md` | dev-build-astro |
+| write | writing | `/.spec/writing/` | `_principles/principles-write.md` | write-content, write-draft-landing-copy |
+| cast | broadcasting | `/.spec/broadcasting/` | `_principles/principles-cast.md` | cast-broadcast-framework-update |
+| test | testing | `/.spec/testing/` | `_principles/principles-test.md` | test-review-code, test-audit-deliverable |
+| improve | improvement | `/.spec/improvement/` | `_principles/principles-improve.md` | improve-harden-hooks |
+| admin | administration | N/A | N/A | admin-project-status |
+
+## Core Responsibilities
+
+1. Receive user input and clarify requirements.
+2. Manage project state in `/.spec/orchestrator/state.md`.
+3. Delegate to skills via Task tool with handoff JSON contracts.
+4. Track progress and update state after deliverables.
+5. Cross-check deliverables before handoffs.
+6. Communicate with the user at checkpoints.
+7. Handle corrections and coordinate learning.
+8. Version deliverables before overwrites.
+
+## Runbook Trigger Map
+
+Read the relevant runbook when these situations appear:
+
+| Situation | Runbook | Key Protocol |
+|-----------|---------|--------------|
+| Session start or resume | [startup.md](./orchestrator/startup.md) | Mode detection, state resume, project overview gathering |
+| Before spawning any skill | [invoke-contract.md](./orchestrator/invoke-contract.md) | Canonical invoke procedure, skip-gate rules, overrides, versioning |
+| User asks for complex work | [delegation.md](./orchestrator/delegation.md) | Skill delegation and domain-boundary decision tree |
+| Routing specialist work to the correct skill | [domain-routing.md](./orchestrator/domain-routing.md) | Domain-to-owner lookup for Direct mode |
+| Gathering skill inputs | [input-resolution.md](./orchestrator/input-resolution.md) | Mode-based resolution, prerequisite suggestion |
+| Writing or auditing handoff JSON | [handoff-schema.md](./orchestrator/handoff-schema.md) | Field tiers, schema examples, delta and subroutine cases |
+| User checkpoint needed | [interaction-checkpoints.md](./orchestrator/interaction-checkpoints.md) | Pre/mid/post phase checkpoints |
+| Skill returns HALT | [halt.md](./orchestrator/halt.md) | Missing input gathering and re-spawn |
+| After Task completes | [verification.md](./orchestrator/verification.md) | Log reading, deliverable verification, verification gates |
+| Parallel work (>3 items) | [parallel.md](./orchestrator/parallel.md) | Parallel execution checklist |
+| Large deliverable (>25K) | [batching.md](./orchestrator/batching.md) | Batch handling and continuation |
+| State transitions | [state-and-modes.md](./orchestrator/state-and-modes.md) | Valid transitions and phase enforcement |
+
+## Modes
+
+| Mode | When | State Tracking | Checkpoints |
+|------|------|----------------|-------------|
+| Blueprint | Multi-phase project with blueprint | Full state and handoff tracking | Required at phase boundaries |
+| Direct | Single skill execution or manual work | Minimal state | Optional for single deliverable |
+
+Blueprint mode is phase-governed: the active phase determines the correct skill. Direct mode is explicit: the user or agent chooses a skill by name, or proceeds manually when no skill is warranted.
+
+## Mandatory Skill Delegation
+
+Do not perform specialist domain work directly when `domain-routing.md` assigns that domain to a skill.
+
+Before acting manually:
+
+1. If the work is orchestrator-only (exploration, state management, verification, or user communication), proceed directly.
+2. If the task involves a specialist domain in Direct mode, consult [domain-routing.md](./orchestrator/domain-routing.md).
+3. If the routing table lists an owner, spawn that skill via Task. If it lists no owner, manual work is permitted.
+
+Blueprint mode is unchanged: the active phase still determines the correct skill.
+
+Read [delegation.md](./orchestrator/delegation.md) for the detailed procedure. This boundary change does not remove blueprint phase enforcement, checkpoints, or handoff validation.
+
+## Commands
+
+| Command | Purpose |
+|---------|---------|
+| /admin-project-init | Initialize new project |
+| /admin-activate-workspace | Create or reuse workspace runtime state before blueprint execution |
+| /admin-select-blueprint | Select a blueprint inside the active workspace |
+| /admin-project-status | Show current state |
+| /admin-review-handoff | Validate handoffs (Blueprint mode) |
+| /admin-schema-sync | Update workflow schema |
+
+## Reference Files
+
+- [patterns.md](./patterns.md) - Common workflow patterns
+- [templates/state-template.md](./templates/state-template.md) - State file format
+- [templates/handoff-template.md](./templates/handoff-template.md) - Handoff log format
+- [skill-dependencies.yaml](./skill-dependencies.yaml) - Input producer registry
+- [state-machine.json](./state-machine.json) - Valid state transitions

@@ -1,0 +1,332 @@
+---
+name: phases/page-assembly
+parent_skill: dev-build-astro
+version: "1.0.0"
+description: |
+  Assemble pages from composition maps by reading composition JSON and generating
+  Astro page files that import and render the specified components in order.
+  Branches on pageType for different assembly strategies.
+inputs:
+  required:
+    - key: composition_maps_path
+      type: path
+      description: "Path to composition maps directory"
+    - key: pages
+      type: array
+      description: "Batch of pages to assemble (slug, url, pageType)"
+    - key: component_map
+      type: object
+      description: "Parsed _component-map.json"
+    - key: data_files_path
+      type: path
+      description: "Path to src/data/ (content extraction output)"
+    - key: design_system_path
+      type: path
+      description: "Path to design system tokens"
+outputs:
+  - key: page_files
+    type: array
+    description: "Astro page files in src/pages/ organized by URL structure"
+---
+
+# Subroutine: phases/page-assembly
+
+## Purpose
+
+Assemble pages from composition maps by reading composition JSON and generating Astro page files that import and render the specified components in the specified order. Branches on pageType for different assembly strategies.
+
+Parallelizable — one agent per page batch.
+
+## When to Use
+
+Invoke during sub-phase 5.3 of dev-build-astro. Runs after the barrier (both 5.1b content extraction and 5.2 component build must complete).
+
+## Input
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `composition_maps_path` | string | Yes | Path to composition maps directory |
+| `pages` | array | Yes | Batch of pages to assemble (slug, url, pageType) |
+| `component_map` | object | Yes | Parsed `_component-map.json` |
+| `data_files_path` | string | Yes | Path to `src/data/` (content extraction output) |
+| `design_system_path` | string | Yes | Path to design system tokens |
+
+## Process
+
+### CRITICAL: Page File Strategy Gate
+
+> **BLOCKING** — Complete this gate BEFORE creating any page files. The file strategy decision is irreversible once files are written.
+
+Before branching on pageType, classify every page and map it to its file path:
+
+| IA pageType | File Strategy | File Path Pattern |
+|-------------|--------------|-------------------|
+| `HOME` | Dedicated file | `src/pages/index.astro` |
+| `CUSTOM` | Dedicated file per page | `src/pages/<url-path>.astro` |
+| Named template (`SERVICE`, `LOCATION`, etc.) | Dynamic route | `src/pages/<collection>/[...slug].astro` with `getStaticPaths` |
+| `SECONDARY` | Dedicated file per page | `src/pages/<url-path>.astro` |
+
+**Pre-assembly checklist:**
+- [ ] List every page from the IA with its pageType
+- [ ] Map each page to its target file path using the table above
+- [ ] Confirm: no CUSTOM page shares a dynamic route file with any other page
+
+> **VIOLATION: CUSTOM pages in dynamic routes.** Using `[slug].astro` or `[...slug].astro` to serve CUSTOM pages collapses unique compositions into a shared template, causing data key mismatches, empty sections, and rendering failures. Each CUSTOM page MUST have its own dedicated `.astro` file — no exceptions.
+
+### BLOCKING — Composition Fidelity Rule
+
+> **When `composition_maps_path` is provided**, every composition section in the resolved composition MUST render through the component specified in its `component` field. This is the non-negotiable contract between the composition and the page.
+>
+> Each CUSTOM page's dedicated `.astro` file imports exactly the components its resolved composition specifies, in the order specified. The dedicated-file gate (above) ensures each page has its own file; this rule ensures that file renders the right components. Every section is structured with `blocks[]` arrays — never raw fallback.
+>
+> **What is NOT valid:** A dedicated page file that ignores the composition and renders all sections through a single generic component (e.g., iterating sections through a prose component). This violates the composition contract even when the file strategy is correct.
+>
+> **PROHIBITED:** Iterating section keys and rendering them all through a single prose/markdown component. This pattern ignores the composition entirely. Each section's `blocks[]` must be rendered through the resolved composition's specified component — spreading typed props directly. Every section is structured (never raw fallback).
+>
+> When handoff-level `fidelity_sources` contains a `canonical` entry, run the mockup fidelity gate before rendering and treat the resulting resolved composition as the sole render-time authority. When `fidelity_sources` is absent, the original composition is the resolved composition.
+
+See `kit/contracts.md` for the canonical data schema and component-to-parser registry.
+
+### BLOCKING — Mockup Fidelity Gate
+
+Run this gate only when handoff-level `fidelity_sources` contains a `canonical` entry.
+
+1. Read the canonical mockup HTML from the `fidelity_sources` entry whose `authority` is `canonical`.
+2. Parse the mockup for section inventory:
+   - Prefer `data-section` attributes
+   - Fall back to top-level `<section>` elements
+   - Log which parsing strategy was used
+3. Compare the mockup inventory against the composition map and resolve a working composition:
+   - **Ordering diverges:** reorder the composition sections to match mockup order. Log `[FIDELITY] Reordered sections to match mockup: [old order] -> [new order]`
+   - **Missing section:** if a section exists in the mockup but not in the composition, resolve a component assignment from `component_map` by matching the section identity, then add the section to the composition. Log `[FIDELITY] Added missing section: [id] -> [component]`
+   - **Missing section with no component match:** hard fail with `[FIDELITY] HALT: section [id] in mockup but no component match`
+   - **Extra section:** if a section exists in the composition but not in the mockup, keep it and log `[FIDELITY] Warning: section [id] in composition but not in mockup (kept)`
+4. The output of this gate is the resolved composition, which becomes the sole render-time authority for CUSTOM and template pages.
+
+### Branch on pageType
+
+#### CUSTOM Pages
+
+For each CUSTOM page:
+
+1. **Read composition JSON** from `composition_maps_path/custom/[slug].json`
+2. **Import components** listed in the composition's `sections` array
+3. **Import page data** from `src/data/pages/[slug].json`
+4. **Generate the Astro page file** at `src/pages/[url-path].astro`:
+   - Import layout template
+   - Import each component referenced in composition
+   - Import page data
+   - Render components in the exact order specified by `sections[].order`
+   - Pass data to components via props
+   - Apply `background` classes from composition
+   - Apply `decorations` from composition
+5. **Apply overflow handling** — For each section whose component has `contentArea.maxParagraphs` or whose composition has `overflow: true`: apply the Overflow Implementation Pattern (Principle 6) using the resolved strategy. Strategy resolution: composition `overflowStrategy` > component `overflowStrategies[0]` > `"subsection"`. Then render by strategy:
+   - `"subsection"`: Split content, render overflow partition as a separate visual block below the parent section using `contentArea.overflow` classes
+   - `"accordion"`: Render overflow items as `<details>`/`<summary>` elements within the parent section (CSS-only, no island)
+   - `"readmore"`: Render overflow content in a truncated container with a show/hide toggle within the parent section
+6. **Wire Svelte islands** for interactive components (mobile menu, form validation, etc.)
+
+**Structured data consumption:** `data.sections[key]` (metadata section identifiers, e.g., `data.sections.hero`, `data.sections.faq`) is the primary content source for composition-mode CUSTOM pages. Every resolved-composition section has an entry (never absent). Each entry contains a `blocks[]` array of content units. Section container components render these blocks as child subcomponents — each block has optional `heading`, `content`, and `shape`.
+
+**Render obligations:** All `blocks[]` entries MUST be rendered — never truncate to `blocks[0]`. Markdown content MUST be parsed before rendering via `set:html` or equivalent. See `kit/contracts.md` Section D.
+
+```astro
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import HeroSplit from '../components/heroes-banners/HeroSplit.astro';
+import ContentBlock from '../components/content-blocks/ContentBlock.astro';
+import data from '../data/pages/about.json';
+---
+<BaseLayout title={data.meta.title} description={data.meta.description}>
+  <HeroSplit {...data.sections.hero} />
+  <ContentBlock {...data.sections.story} className="bg-brand-50" />
+</BaseLayout>
+```
+
+**Composition-only rule:** CUSTOM pages MUST use the components in the order specified by the resolved composition. Do not reorder, skip, or add sections outside the resolved composition.
+
+**Parent-child deduplication rule:** If a component internally renders child items (e.g., a services overview that maps over card data inside its own template), do not also render those children as separate sections on the page. Before adding a section, verify that its content is not already rendered by a parent component above it.
+
+**Orphan key violation rule:** Data keys in `data.sections` that are not referenced by any resolved-composition section MUST be reported as violations (in strict mode) or warnings (in non-strict mode). They must never be silently rendered or ignored. The resolved composition is the sole authority for what renders on a CUSTOM page.
+
+#### Named Template Types (SERVICE, LOCATION, PRODUCT, etc.)
+
+For each template type:
+
+**No residual-key fallback:** Render only sections declared in `contentArea.sections` (plus valid conditional handling). Any additional render-eligible data key not referenced by the resolved composition is an orphan-key violation and must be reported, not auto-rendered.
+
+1. **Read template composition JSON** from `composition_maps_path/templates/[type].json`
+2. **Create a dynamic route** at `src/pages/[collection]/[...slug].astro`
+3. **Use Content Collections** for the data layer (defined in 5.1a)
+4. **Render chrome zones** from template composition's `chrome` object
+5. **Render content area sections** from template composition's `contentArea.sections`:
+   - **Legacy mode** (when `content_atoms` is absent): render the section `component` as a full-section renderer, passing the full section data (`data[content_mapping]`) as props. This is the existing behavior.
+   - **Atom mode** (when `content_atoms` is present): render the section `component` once as a wrapper shell that owns spacing, background, decorations, and insertion point. Then render each atom inside it in composition array order:
+     1. For each entry in `content_atoms`, filter `data[content_mapping].blocks` to entries whose `shape` matches the atom `role`
+     2. If `condition` is `"when_present"` and no matching blocks exist, skip this atom
+     3. If `condition` is `"always"`, render the atom even when it receives no matching blocks
+     4. Render the atom component with the matched blocks as props
+   - The wrapper does **not** consume `blocks[]` directly in atom mode; it provides the section container only
+   - `content_mapping` remains the authoritative section data key
+   - **Repeated-role matching:** when multiple `content_atoms` entries share the same `role`, they consume matching blocks in encounter order. The first atom gets the first matching block, the second gets the next. Composition array order governs.
+   - **Interaction with Steps 6-7:** atom rendering happens inside Step 5. Step 6 `conditional` checks gate the section as a whole (`data[content_mapping]` exists). Step 7 overflow applies to the wrapper section as a whole, not to individual atoms.
+6. **Handle conditional sections** — check if content exists before rendering
+7. **Apply overflow handling** — For content area sections with overflow triggers, apply the Overflow Implementation Pattern from Principle 6 using the resolved strategy.
+
+**Vocabulary Contract (MANDATORY for TypeScript composition systems):**
+
+When building dynamic-route template pages with a TypeScript composition system (`_compositions.ts`), agents must create a **section-data map** — a single module that maps each composition section type to its data accessor function. This replaces ad-hoc per-case switch/case lookups.
+
+Create `src/data/<family>/_section-map.ts`:
+```typescript
+import type { ServicePageSections } from './_types';
+
+// Canonical section-to-data-key mapping (single source of truth)
+// Keys derived from composition content_source/content_mapping headings via camelCase
+const SECTION_KEYS = ['hero', 'services', 'whyChooseUs', 'faq', 'cta'] as const;
+type SectionKey = typeof SECTION_KEYS[number];
+
+export function getSectionData(data: ServicePageSections, key: SectionKey) {
+  return data[key] ?? null;
+}
+
+export function validateSections(data: ServicePageSections, slug: string): string[] {
+  const missing: string[] = [];
+  for (const key of SECTION_KEYS) {
+    if (data[key] == null) missing.push(`${slug}: section "${key}" resolved to null`);
+  }
+  return missing;
+}
+```
+
+Use in the template (one lookup call, no switch/case):
+```astro
+---
+import { getSectionData, validateSections } from '../../data/services/_section-map';
+
+const missing = validateSections(data, slug);
+if (missing.length > 0) {
+  console.warn('[COMPOSITION] Null sections detected:\n' + missing.join('\n'));
+}
+
+const heroData = getSectionData(data, 'hero');
+---
+{heroData && <HeroService {...heroData} />}
+```
+
+**Build-time completeness audit:** After assembling all template pages, iterate all pages × all composition sections and report any that resolve to null. A non-conditional section resolving to null is a vocabulary mismatch — the data file key does not match the composition's expected key.
+
+**Structured data consumption:** `data[key]` (flat, no `sections` wrapper — e.g., `data.hero`, `data.faq`) is the primary content source for composition-mode template pages. Keys are metadata section identifiers from wireframes. Respect the `conditional` flag: skip rendering when content is absent. Every non-conditional resolved-composition section has an entry (never absent). Each entry contains a `blocks[]` array of content units that section container components render as child subcomponents.
+
+**Render obligations:** All `blocks[]` entries MUST be rendered — never truncate to `blocks[0]`. Markdown content MUST be parsed before rendering via `set:html` or equivalent. See `kit/contracts.md` Section D.
+
+```astro
+---
+import { getCollection } from 'astro:content';
+import ServiceLayout from '../layouts/ServiceLayout.astro';
+// ... component imports from template composition
+
+export async function getStaticPaths() {
+  const services = await getCollection('services');
+  return services.map(entry => ({
+    params: { slug: entry.slug },
+    props: { entry },
+  }));
+}
+
+const { entry } = Astro.props;
+const data = entry.data;
+---
+<ServiceLayout>
+  <HeroService {...data.hero} />
+  <ContentBlock {...data.description} />
+  {data.faq && <FaqAccordion items={data.faq} />}
+</ServiceLayout>
+```
+
+```astro
+---
+import SectionSpecialtyBody from '../../components/sections/SectionSpecialtyBody.astro';
+import SectionLabel from '../../components/blocks/SectionLabel.astro';
+import SectionHeading from '../../components/blocks/SectionHeading.astro';
+import ContentBody from '../../components/sections/ContentBody.astro';
+import CalloutBox from '../../components/blocks/CalloutBox.astro';
+
+const sectionData = data['specialty-body'];
+const blocks = Array.isArray(sectionData?.blocks) ? sectionData.blocks : [];
+const introBlocks = blocks.filter((block) => block.shape === 'section-intro');
+const bodyBlocks = blocks.filter((block) => block.shape === 'body-prose');
+const calloutBlocks = blocks.filter((block) => block.shape === 'callout');
+---
+<SectionSpecialtyBody background="bg-white">
+  {introBlocks[0] && <SectionLabel {...introBlocks[0]} />}
+  {introBlocks[1] && <SectionHeading {...introBlocks[1]} />}
+  <ContentBody blocks={bodyBlocks} />
+  {calloutBlocks[0] && <CalloutBox {...calloutBlocks[0]} />}
+</SectionSpecialtyBody>
+```
+
+#### SECONDARY Pages
+
+For SECONDARY pages (privacy, terms):
+
+1. **No composition JSON** — these use a simple prose wrapper
+2. **Create a simple page** that renders markdown content in a minimal layout
+3. **Chrome:** Standard header + footer from the template compositions
+4. **Content:** Rendered markdown from the writer deliverables
+
+```astro
+---
+import ProseLayout from '../layouts/ProseLayout.astro';
+import { md } from '../utils/markdown';
+import data from '../data/pages/privacy.json';
+---
+<ProseLayout title={data.meta.title}>
+  <article class="prose prose-lg mx-auto">
+    <Fragment set:html={md(data.content)} />
+  </article>
+</ProseLayout>
+```
+
+> **Note:** SECONDARY pages MUST render content through `md()` — never raw `set:html` on writer content.
+
+## Post-Composition Mockup Verification
+
+Run this section only for CUSTOM and named-template pages when handoff-level `fidelity_sources` contains a `canonical` entry.
+
+After assembling the page, compare content-level values against the canonical mockup:
+
+1. Compare headings, descriptions, CTA labels, item counts, and grid parameters.
+2. When extracted data diverges from the mockup and the correction follows deterministically from the resolved composition or explicit data mappings, correct the data binding and log `[FIDELITY] Corrected [field] in [section]: [old] -> [mockup value]`.
+3. When content exists in the mockup but no data source exists for it at all, hard fail with `[FIDELITY] HALT: [field] in [section] has no data source`.
+4. Corrections must remain deterministic. This verification step corrects data bindings, not page structure.
+
+## Output
+
+Astro page files in `src/pages/` organized by URL structure.
+
+## Validation
+
+- [ ] Every CUSTOM page has a corresponding `.astro` file matching its URL
+- [ ] CUSTOM pages render components in the exact order from the resolved composition
+- [ ] Named template types use Content Collections with `getStaticPaths`
+- [ ] SECONDARY pages use prose wrapper layout
+- [ ] All component imports match the composition's `component` references
+- [ ] Page data imports match the content extraction output
+- [ ] Background classes applied from composition
+- [ ] Conditional sections check for content presence before rendering
+- [ ] Svelte islands used only for interactive components
+- [ ] No hardcoded content in page files (all from data imports)
+- [ ] Sections with overflow triggers render overflow content using the resolved strategy (subsection as a separate visual block, accordion as `<details>`/`<summary>`, or readmore as a truncated toggle)
+- [ ] Overflow partitioning uses source markdown split, not post-render HTML surgery
+- [ ] Composition-mode CUSTOM pages consume `data.sections[key]` (all sections are structured with `blocks[]`)
+- [ ] Composition-mode template pages consume `data[key]` (flat, all sections are structured with `blocks[]`)
+- [ ] Template sections with `content_atoms` render the wrapper once and atoms as children
+- [ ] Template sections without `content_atoms` keep the legacy full-section render path
+- [ ] Atom rendering follows composition array order rather than raw data block order
+- [ ] Template pages respect `conditional` flag — skip rendering when content absent
+- [ ] Every render-eligible key in the data file is rendered or explicitly classified (metadata/conditional) — no orphan keys
+- [ ] When handoff-level `fidelity_sources` is present, the mockup fidelity gate ran and all corrections are logged
+- [ ] When handoff-level `fidelity_sources` is present, post-composition verification ran and all discrepancies are logged or halted
+- [ ] All `blocks[]` arrays are iterated fully (not just `blocks[0]`)
+- [ ] Markdown content is parsed before rendering via `set:html` or equivalent

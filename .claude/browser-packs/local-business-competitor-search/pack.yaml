@@ -1,0 +1,50 @@
+id: local-business-competitor-search
+version: "0.1.0"
+status: candidate
+description: Search a general search engine for a local-business keyword while overriding Chrome's reported geolocation to the client's coordinates. Returns a results snapshot plus results HTML.
+inputs:
+  - name: search_query
+    type: string
+    required: true
+    description: Combined keyword plus optional locale hint (for example, "pizza restaurant near me"). The geolocation override provides the actual location scope.
+  - name: client_latitude
+    type: string
+    required: true
+    description: Client location latitude in decimal degrees (for example, "30.2672"). Travels as a string; browser-core parses it via parseFloat.
+  - name: client_longitude
+    type: string
+    required: true
+    description: Client location longitude in decimal degrees (for example, "-97.7431"). Travels as a string; browser-core parses it via parseFloat.
+  - name: max_competitors
+    type: integer
+    required: false
+    default: "3"
+    description: Advisory cap only. The caller parses the top-N competitor URLs from the returned HTML.
+ops:
+  - op: open_tab
+  - op: set_geolocation
+    with:
+      latitude: { input: "client_latitude" }
+      longitude: { input: "client_longitude" }
+      accuracy: 100
+  - op: navigate
+    with:
+      url: "https://www.google.com/"
+  - op: type
+    with:
+      selector: "textarea[name='q']"
+      text: { input: "search_query" }
+  - op: click
+    with:
+      selector: "input[name='btnK']"
+  - op: snapshot
+  - op: html
+    with:
+      selector: "#search"
+outputs:
+  - name: results_snapshot
+    format: json
+    description: Accessibility-tree capture of the resulting SERP state.
+  - name: results_html
+    format: string
+    description: Outer HTML for the `#search` results container.

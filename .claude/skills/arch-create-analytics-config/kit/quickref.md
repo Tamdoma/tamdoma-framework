@@ -1,0 +1,171 @@
+# Analytics Config Quick Reference
+
+> **Canonical Schema:** See `kit/config-schema.yaml` for the authoritative config structure.
+> All inline examples in this document and SKILL.md should match that schema.
+
+## GTM-First Model
+
+**Default to GTM as the container.** GA4 runs inside GTM, not via standalone gtag.js.
+
+Why:
+- GTM provides flexibility to add/change tags without code deploys
+- GA4 can be configured entirely within GTM
+- Easier to implement consent gating
+- Single script load vs multiple
+
+If `container.type: ga4-direct` is used, GTM-dependent providers (like Microsoft Clarity via GTM) must be disabled.
+
+## Environment Variable Naming
+
+Use `PUBLIC_` prefix for client-side safe values. Store NAMES in config, not values.
+
+```yaml
+# CORRECT - env var names
+public_env:
+  container_id: PUBLIC_GTM_CONTAINER_ID
+  measurement_id: PUBLIC_GA4_MEASUREMENT_ID
+
+# WRONG - actual values
+public_env:
+  container_id: GTM-XXXXXXX
+  measurement_id: G-XXXXXXXXXX
+```
+
+## Consent Defaults
+
+**Always default to `denied`** - this is the GDPR-safe choice.
+
+| Default | Behavior | Use When |
+|---------|----------|----------|
+| `denied` | No tracking until consent | EU audience, unsure |
+| `granted` | Track immediately | US-only, no regulations |
+
+When in doubt, use `denied`.
+
+## Consent Modes
+
+| Mode | Implementation | Use When |
+|------|----------------|----------|
+| `none` | No consent UI | Internal tools, no regulations |
+| `external_cmp` | Third-party consent platform | Enterprise, complex requirements |
+| `simple_banner` | Built-in cookie banner | Small sites, basic compliance |
+
+## SPA Tracking
+
+For sites with client-side navigation (Astro View Transitions, SPA frameworks):
+
+```yaml
+tracking:
+  page_views:
+    enabled: true
+    spa_mode: true  # Triggers astro:page-load listener
+```
+
+Build skill will implement:
+```javascript
+document.addEventListener('astro:page-load', () => {
+  // Track page view via GTM dataLayer
+  window.dataLayer?.push({
+    event: 'page_view',
+    page_path: window.location.pathname
+  });
+});
+```
+
+## Custom Event Patterns
+
+Use data attributes for event targeting (stable across refactors):
+
+```yaml
+custom_events:
+  - name: form_submit
+    selector: form[data-track-form]
+    on: submit
+    params:
+      form_name_attr: data-form-name
+
+  - name: cta_click
+    selector: "[data-track-cta]"
+    on: click
+    params:
+      location_attr: data-cta-location
+```
+
+Build skill will implement:
+```javascript
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-track-cta]');
+  if (!el) return;
+
+  window.dataLayer?.push({
+    event: 'cta_click',
+    cta_location: el.getAttribute('data-cta-location') || 'unknown'
+  });
+});
+```
+
+## CSP Hints
+
+Always include these domains for GTM + GA4:
+
+```yaml
+security:
+  csp_hints:
+    script_src:
+      - self
+      - https://www.googletagmanager.com
+      # Add if Clarity enabled:
+      - https://www.clarity.ms
+      # Tamdoma first-party (always included):
+      - https://lens.tamdoma.ai
+    connect_src:
+      - self
+      - https://www.google-analytics.com
+      - https://analytics.google.com
+      # Add if Clarity enabled:
+      - https://www.clarity.ms
+      # Tamdoma first-party (always included):
+      - https://lens.tamdoma.ai
+      - "*.pages.dev"
+      - "*.workers.dev"
+    img_src:
+      - self
+      - https://www.google-analytics.com
+      # Tamdoma first-party (always included):
+      - "*.workers.dev"
+```
+
+Tamdoma first-party integration domains (Lens, Workers, Pages) are always included. If using additional services (Facebook Pixel, etc.), add their domains.
+
+## Microsoft Clarity (Optional)
+
+Clarity provides heatmaps and session recording. Enabled via GTM Custom HTML tag.
+
+```yaml
+analytics:
+  clarity:
+    enabled: true
+    # NOTE: Project ID is configured in GTM as a Constant variable,
+    # not via environment variable. See implementation-guide.md.
+```
+
+**Key points:**
+- Requires GTM container (not supported with `ga4-direct`)
+- Skill asks user if they want Clarity unless handoff has `providers.clarity: true`
+- **Consent gating is REQUIRED**: The GTM tag must be configured to require `analytics_storage` consent
+- **Clarity does NOT auto-pause** based on Consent Mode - the tag must be explicitly gated
+- GTM variable `{{Clarity Project ID}}` must exist (Constant type) or the tag will not work
+- See `kit/config-schema.yaml` for canonical config format
+
+## Config Validation Checklist
+
+Before completing config:
+
+- [ ] Schema is `analytics-config-v1`
+- [ ] Container type is `gtm`
+- [ ] All IDs use env var NAMES (not values)
+- [ ] Consent default is `denied`
+- [ ] SPA mode matches project requirements
+- [ ] CSP hints cover all third-party domains
+- [ ] Custom events use data-attribute selectors
+- [ ] If Clarity enabled: GTM container required, CSP hints include clarity.ms

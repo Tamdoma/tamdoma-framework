@@ -1,0 +1,4 @@
+name: seo
+scope: named
+default_artifact_root: seo/
+default_planning_root: .spec/workspaces/seo/

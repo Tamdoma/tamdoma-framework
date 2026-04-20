@@ -1,0 +1,491 @@
+# Tamdoma Framework — How It All Works
+
+A bird's-eye explainer for anyone new to the framework.
+No code knowledge required.
+
+---
+
+## The Big Picture (30 Seconds)
+
+Tamdoma is an AI-powered project factory. You describe what you want built
+(a website, a landing page, an e-commerce store, an SEO campaign, a Google Ads compaign), and the framework breaks that goal into an ordered sequence of steps — each handled by a specialized AI "skill" — to produce real, finished deliverables.
+
+Think of it like a **digital agency inside your terminal**, where every
+department (architecture, design, copywriting, development, QA) is an AI
+skill that knows its craft, follows a playbook, and hands its work to
+the next department automatically.
+
+---
+
+## Getting Started — The Init Lifecycle
+
+Before any work begins, three commands set up the project:
+
+```
+/admin-project-init  →  /admin-activate-workspace  →  /admin-select-blueprint
+     (root state)           (workspace state)             (playbook)
+```
+
+1. **Project init** creates the root control-plane state (`.spec/orchestrator/state.md`).
+2. **Activate workspace** creates or reuses workspace runtime state under `.spec/workspaces/<name>/`.
+3. **Select blueprint** picks the playbook that drives the phase sequence.
+
+After these three steps, the orchestrator begins running phases.
+
+---
+
+## Branch 1 — The Three Zones
+
+Everything in the project lives in one of three zones.
+Each zone has a clear job:
+
+```
+YOUR PROJECT ROOT
+│
+├── .claude/          THE FRAMEWORK        (the machine)
+├── .spec/            THE PROJECT TRUTH    (the memory)
+└── website/          THE DELIVERABLES     (the output)
+    docs/
+    (other root folders)
+```
+
+### What each zone does
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                                                             │
+│   .claude/   =   THE MACHINE                                │
+│                                                             │
+│   This is the engine. It contains:                          │
+│     - Skills        (the workers — design, write, build)    │
+│     - Blueprints    (the playbooks — step-by-step plans)    │
+│     - Hooks         (the guardrails — quality enforcement)  │
+│     - Orchestrator  (the manager — runs the show)           │
+│                                                             │
+│   You don't edit this. It runs things for you.              │
+│                                                             │
+├─────────────────────────────────────────────────────────────┤
+│                                                             │
+│   .spec/   =   THE MEMORY                                   │
+│                                                             │
+│   This is where all project knowledge lives:                │
+│     - Root state (.spec/orchestrator/) — project-level      │
+│     - Workspace state (.spec/workspaces/<name>/) — per-     │
+│       workspace handoffs, logs, and deliverables            │
+│     - Shared assets (.spec/shared/) — brand info and        │
+│       cross-workspace deliverables                          │
+│     - Learnings the AI picks up along the way               │
+│                                                             │
+│   Root owns the control plane. Workspaces own runtime.      │
+│                                                             │
+├─────────────────────────────────────────────────────────────┤
+│                                                             │
+│   Root folders (website/, docs/, etc.)   =   THE OUTPUT     │
+│                                                             │
+│   These are the actual things you ship:                     │
+│     - Built websites ready to deploy                        │
+│     - Production code, assets, pages                        │
+│                                                             │
+│   This is what your clients see and what goes live.         │
+│                                                             │
+└─────────────────────────────────────────────────────────────┘
+```
+
+### A simple analogy
+
+| Zone       | Analogy                      |
+|------------|------------------------------|
+| `.claude/` | The factory and its workers  |
+| `.spec/`   | The project binder and notes |
+| Root folders | The finished product on the shelf |
+
+---
+
+## Branch 2 — The Execution Hierarchy
+
+This is how work actually flows, from top to bottom.
+
+```
+  WORKSPACE                     "What kind of project is this?"
+      │
+      ▼
+  BLUEPRINT                     "What's the full game plan?"
+      │
+      ▼
+  PHASE  →  PHASE  →  PHASE    "What step are we on right now?"
+      │
+      ▼
+  SKILL                         "Who does this step?"
+      │
+      ▼
+  SUBROUTINES                   "What specific techniques do they use?"
+```
+
+Let's walk through each level.
+
+---
+
+### Level 1: Workspaces — "What kind of project is this?"
+
+A workspace is a **project type**. It groups together all the blueprints
+that belong to one category of work.
+
+```
+┌──────────────────────────────────────────────────────┐
+│                    WORKSPACES                        │
+│                                                      │
+│   ┌──────────────┐       ┌──────────────────────┐    │
+│   │   "website"  │       │      "global"        │    │
+│   │              │       │                      │    │
+│   │  Blueprints  │       │  Shared templates    │    │
+│   │  for building│       │  and cross-project   │    │
+│   │  websites    │       │  blueprints          │    │
+│   └──────────────┘       └──────────────────────┘    │
+│                                                      │
+└──────────────────────────────────────────────────────┘
+```
+
+**Analogy:** Workspaces are like departments in a company.
+The "website" department handles all website projects.
+
+---
+
+### Level 2: Blueprints — "What's the full game plan?"
+
+Each workspace contains **blueprints** — complete playbooks for a
+specific type of project. A blueprint lists every phase needed from
+start to finish.
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│              WEBSITE WORKSPACE — BLUEPRINTS                     │
+│                                                                 │
+│   ┌─────────────────┐  ┌─────────────────┐                      │
+│   │  National Brand  │  │  Local Business │                     │
+│   │  Website         │  │  Website        │                     │
+│   │                  │  │                 │                     │
+│   │  13 phases       │  │  13 phases      │                     │
+│   │  Full branding   │  │  SEO-focused    │                     │
+│   │  + SEO + content │  │  + maps + local │                     │
+│   └─────────────────┘  └─────────────────┘                      │
+│                                                                 │
+│   ┌─────────────────┐  ┌─────────────────┐                      │
+│   │  E-commerce      │  │  Advertising    │                     │
+│   │  Website         │  │  Landing Page   │                     │
+│   │                  │  │                 │                     │
+│   │  Product catalog │  │  9 phases       │                     │
+│   │  + payments      │  │  Quick, focused │                     │
+│   │  + checkout      │  │  conversion page│                     │
+│   └─────────────────┘  └─────────────────┘                      │
+│                                                                 │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+**Analogy:** If a workspace is a department, a blueprint is a
+Standard Operating Procedure (SOP) — the exact recipe for how
+to deliver a specific type of project.
+
+---
+
+### Level 3: Phases — "What step are we on right now?"
+
+A blueprint breaks the project into **phases** — ordered steps
+that run one after another. Some phases need your approval before
+the next one starts (checkpoints).
+
+Here's what a typical National Brand Website blueprint looks like:
+
+```
+ PHASE 1          PHASE 2          PHASE 3          PHASE 4
+┌──────────┐    ┌──────────┐    ┌──────────┐    ┌──────────┐
+│ Project  │───>│  Info    │───>│  Info    │───>│ Wire-    │
+│ Init     │    │ Gathering│    │ Architec.│    │ framing  │
+│          │    │          │    │          │    │          │
+│ (manual) │    │ (manual) │    │ (skill)  │    │ (skill)  │
+└──────────┘    └──────────┘    └──────────┘    └──────────┘
+                  STOP ◆          STOP ◆          STOP ◆
+                checkpoint      checkpoint      checkpoint
+
+ PHASE 5          PHASE 6          PHASE 7          PHASE 8
+┌──────────┐    ┌──────────┐    ┌──────────┐    ┌──────────┐
+│  SEO     │───>│ Content  │───>│ Content  │───>│ Design   │
+│ Planning │    │ Writing  │    │ Writing  │    │ System   │
+│          │    │ (prep)   │    │ (execute)│    │          │
+│ (skill)  │    │ (skill)  │    │ (skill)  │    │ (skill)  │
+└──────────┘    └──────────┘    └──────────┘    └──────────┘
+                                  STOP ◆          STOP ◆
+
+ PHASE 9         PHASE 10         PHASE 11        PHASE 12+
+┌──────────┐    ┌──────────┐    ┌──────────┐    ┌──────────┐
+│ Mockups  │───>│ Design   │───>│ Compo-   │───>│ Dev,     │
+│          │    │Components│    │ sition   │    │ QA,      │
+│          │    │          │    │ Maps     │    │ Deploy   │
+│ (skill)  │    │ (skill)  │    │ (skill)  │    │ (skill)  │
+└──────────┘    └──────────┘    └──────────┘    └──────────┘
+  STOP ◆          STOP ◆
+
+◆ = Checkpoint: you review and approve before moving on
+```
+
+**Analogy:** Phases are like stations on an assembly line.
+The car body gets welded at station 1, painted at station 2,
+and so on. Each station is a specialist.
+
+---
+
+### Level 4: Skills — "Who does this step?"
+
+Each phase calls a **skill** — a specialist AI worker that knows
+exactly how to do one type of job.
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                    SKILL CATEGORIES                             │
+│                                                                 │
+│   CATEGORY      WHAT THEY DO                    EXAMPLES        │
+│   ─────────     ──────────────────────────      ──────────      │
+│   arch-         Plan structure & systems        Site maps,      │
+│                                                 wireframes,     │
+│                                                 analytics       │
+│                                                                 │
+│   design-       Create visual designs           Design systems, │
+│                                                 mockups,        │
+│                                                 components      │
+│                                                                 │
+│   write-        Write content & copy            Page content,   │
+│                                                 landing copy    │
+│                                                                 │
+│   dev-          Build & code                    Astro sites,    │
+│                                                 SvelteKit apps  │
+│                                                                 │
+│   test-         Review & validate               SEO audits,     │
+│                                                 code review,    │
+│                                                 QA testing      │
+│                                                                 │
+│   admin-        Manage the project              Launch, resume, │
+│                                                 merge, status   │
+│                                                                 │
+│   cast-         Communicate externally          Discord updates │
+│                                                                 │
+│   meta-         Improve the framework itself    Create new      │
+│                                                skills/blueprints│
+│                                                                 │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+**Analogy:** Skills are the employees. The architect draws the
+floor plan, the designer picks the colors, the writer fills
+the pages, the developer builds it, and QA checks the work.
+
+---
+
+### Level 5: Subroutines — "What specific techniques do they use?"
+
+Skills can load **subroutines** — small, reusable methodology
+modules that give the skill extra instructions for a specific task.
+
+```
+   SKILL: arch-create-ia (Information Architecture)
+      │
+      ├── subroutine: detection/business-scope
+      │     "Figure out what the business actually does"
+      │
+      ├── subroutine: detection/business-model
+      │     "Identify how they make money"
+      │
+      ├── subroutine: mapping/solution-hierarchy
+      │     "Organize services into a logical tree"
+      │
+      ├── subroutine: mapping/content-hub
+      │     "Plan content clusters for SEO"
+      │
+      └── subroutine: structure/url-design
+            "Design clean, SEO-friendly URLs"
+```
+
+**Analogy:** If a skill is an employee, subroutines are the
+specific techniques in their training manual. A designer knows
+how to create mockups (the skill), and within that they use
+specific techniques like "variant planning" (the subroutine).
+
+---
+
+## Deliverables — Where the Work Product Lives
+
+Deliverables are the **actual files produced** by skills during
+execution. They live in `.spec/` and are split into two buckets:
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                       DELIVERABLES                              │
+│                                                                 │
+│   .spec/                                                        │
+│     │                                                           │
+│     ├── shared/deliverables/         SHARED DELIVERABLES        │
+│     │     │                                                     │
+│     │     └── design/                                           │
+│     │           └── brand-tokens/    Colors, fonts, spacing     │
+│     │                                that apply to ALL projects │
+│     │                                                           │
+│     └── workspaces/                                             │
+│           └── website/                                          │
+│                 └── deliverables/     WORKSPACE DELIVERABLES    │
+│                       │                                         │
+│                       └── design/    Design files specific      │
+│                                      to THIS website project   │
+│                                                                 │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### Shared Deliverables — `.spec/shared/deliverables/`
+
+These are **cross-project assets** that any workspace can use.
+
+- Brand tokens (colors, typography, spacing) that define your
+  company's visual identity
+- Anything that should stay consistent no matter what project
+  you're building
+
+Think of it as your **brand headquarters** — the single source
+of truth for "what does our brand look like?"
+
+### Workspace Deliverables — `.spec/workspaces/<name>/deliverables/`
+
+These are **project-specific outputs** produced by the skills
+during that particular project.
+
+- The site map for *this* website
+- The mockups for *this* landing page
+- The design components for *this* e-commerce store
+
+Think of it as the **project folder** — everything created
+specifically for the job at hand.
+
+### How they connect
+
+```
+  Shared Deliverables                 Workspace Deliverables
+  (your brand DNA)                    (this project's work)
+        │                                      │
+        │    ┌──────────────────────┐          │
+        └───>│    SKILL EXECUTION   │<─────────┘
+             │                      │
+             │  Skills READ shared  │
+             │  assets and WRITE    │
+             │  workspace-specific  │
+             │  deliverables.       │
+             │                      │
+             │  When something is   │
+             │  useful for ALL      │──── "promote" ───> Shared
+             │  projects, it gets   │
+             │  promoted to shared. │
+             └──────────────────────┘
+```
+
+---
+
+## Integrations
+
+The framework can bridge to external apps through an integrations layer at `integrations/`. Each integration provides a `config.yaml` and is auto-discovered by the framework's registry. Integrations are not services — they talk to external APIs the framework does not host.
+
+---
+
+## Skill Discovery
+
+Skills are found through **direct invocation** (you name the command or skill) and a **catalog-only registry** that reads each skill's `SKILL.md` `description:` field. There is no semantic search layer. For details, see [Semantic Routing](semantic-routing.md).
+
+---
+
+## The Full Picture — Everything Together
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                                                                 │
+│   YOU: "I need a national brand website"                        │
+│                                                                 │
+└───────────────────────────┬─────────────────────────────────────┘
+                            │
+                            ▼
+┌─────────────────────────────────────────────────────────────────┐
+│  .claude/  ORCHESTRATOR                                         │
+│                                                                 │
+│  "Got it. Let me find the right playbook."                      │
+│                                                                 │
+│   1. Picks workspace: "website"                                 │
+│   2. Picks blueprint: "national-brand-website"                  │
+│   3. Reads your brand info from .spec/shared/business/          │
+│   4. Starts running phases in order                             │
+│                                                                 │
+└───────────────────────────┬─────────────────────────────────────┘
+                            │
+         ┌──────────────────┼──────────────────┐
+         ▼                  ▼                  ▼
+ ┌──────────────┐  ┌──────────────┐  ┌──────────────┐
+ │  PHASE 1     │  │  PHASE 2     │  │  PHASE 3     │
+ │  Info        │  │  Site Map &  │  │  Wireframes  │    ...
+ │  Gathering   │  │  URL Design  │  │              │
+ │              │  │              │  │              │
+ │  skill:      │  │  skill:      │  │  skill:      │
+ │  (manual)    │  │  arch-       │  │  arch-       │
+ │              │  │  create-ia   │  │  create-     │
+ │  YOU fill in │  │              │  │  wireframe   │
+ │  your brand  │  │  subroutines:│  │              │
+ │  details     │  │  - biz scope │  │              │
+ │              │  │  - biz model │  │              │
+ │              │  │  - url design│  │              │
+ └──────┬───────┘  └──────┬───────┘  └──────┬───────┘
+        │                 │                 │
+        ▼                 ▼                 ▼
+ ┌────────────────────────────────────────────────────┐
+ │                                                    │
+ │   .spec/  PROJECT TRUTH                            │
+ │                                                    │
+ │   shared/business/        Your brand, goals, etc.  │
+ │   shared/deliverables/    Cross-project assets     │
+ │   workspaces/website/                              │
+ │     ├── deliverables/     This project's outputs   │
+ │     ├── logs/             What happened and when   │
+ │     └── orchestrator/     Current phase & state    │
+ │                                                    │
+ └────────────────────────────┬───────────────────────┘
+                              │
+                              ▼
+ ┌────────────────────────────────────────────────────┐
+ │                                                    │
+ │   website/   FINAL DELIVERABLE                     │
+ │                                                    │
+ │   The actual built website, ready to deploy.       │
+ │   This is what your client sees.                   │
+ │                                                    │
+ └────────────────────────────────────────────────────┘
+```
+
+---
+
+## Quick Reference — Key Concepts
+
+| Concept         | What it is                                         | Analogy                        |
+|-----------------|----------------------------------------------------|--------------------------------|
+| **Workspace**   | A category of projects (e.g., "website")           | A department                   |
+| **Blueprint**   | A full playbook for one project type               | A standard operating procedure |
+| **Phase**       | One step in the playbook                           | A station on the assembly line |
+| **Checkpoint**  | A pause where you review before continuing         | A quality gate                 |
+| **Skill**       | An AI specialist that does one type of work        | An employee / craftsperson     |
+| **Subroutine**  | A reusable technique a skill can load              | A page from the training manual|
+| **Orchestrator**| The manager that runs phases in order              | The project manager            |
+| **Hooks**       | Automated checks that enforce quality rules        | The compliance department      |
+| **Default browser path** | Agent-driven browser work defaults to [`connectors/browser-automation`](browser-default.md), with packs only for deduplicated recipes | The standard browser lane |
+| **Shared Deliverables** | Brand assets used across all projects      | Brand headquarters             |
+| **Workspace Deliverables** | Files produced for one specific project | The project folder             |
+| `.claude/`      | The framework engine (skills, blueprints, hooks)   | The factory                    |
+| `.spec/`        | Project knowledge, state, and intermediate outputs | The filing cabinet             |
+| Root folders    | The final shipped product                          | The product on the shelf       |
+
+---
+
+## One-Liner Summary
+
+> **You pick a blueprint. The orchestrator runs its phases.
+> Each phase calls a skill. Skills produce deliverables.
+> Hooks keep quality high. You approve at checkpoints.
+> The finished product lands in your root folder, ready to ship.**

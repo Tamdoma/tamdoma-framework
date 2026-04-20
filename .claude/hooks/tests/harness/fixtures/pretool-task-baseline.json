@@ -1,0 +1,252 @@
+{
+  "description": "Baseline test cases for pretool-task.js enforcement",
+  "hook": "pretool/pretool-task.ts",
+  "cases": [
+    {
+      "name": "blocked_by_pending_log_read",
+      "description": "Task spawn blocked when pending log read not fulfilled (>5 tool calls)",
+      "input": {
+        "tool_name": "Task",
+        "tool_input": {
+          "prompt": "Handoff ($ARGUMENTS): /.spec/orchestrator/handoffs/test-review-code.json\n\n## INPUT VALIDATION\n- review_paths: /.claude/\n- review_scope: full",
+          "subagent_type": "general-purpose",
+          "description": "Run code review"
+        }
+      },
+      "setup": {
+        "repo_files": {
+          "/.spec/orchestrator/handoffs/test-review-code.json": {
+            "$schema": "handoff-v1",
+            "id": "fixture-test-review-code",
+            "skill": "test-review-code",
+            "mode": "direct",
+            "objective": "Fixture handoff for parity tests",
+            "inputs": {
+              "review_paths": [
+                "/.claude/"
+              ],
+              "review_scope": "full"
+            },
+            "verified_inputs": [
+              "review_paths"
+            ],
+            "outputs": {
+              "log_path": "/.spec/orchestrator/logs/test-review-code.md",
+              "deliverable_path": "/.spec/orchestrator/deliverables/test-review-code.md"
+            },
+            "user_confirmation": {
+              "proceed": true
+            }
+          }
+        },
+        "pending_log_read": {
+          "path": "/.spec/orchestrator/logs/previous-task.log",
+          "set_at": 9999999999999,
+          "tool_calls_since": 6
+        }
+      },
+      "expected": {
+        "exitCode": 1,
+        "stderr_contains": "pending-log"
+      }
+    },
+    {
+      "name": "blocked_by_checkpoint_gate_stopped",
+      "description": "Task spawn blocked when checkpoint gate is stopped",
+      "input": {
+        "tool_name": "Task",
+        "tool_input": {
+          "prompt": "Handoff ($ARGUMENTS): /.spec/orchestrator/handoffs/test-review-code.json\n\n## INPUT VALIDATION\n- review_paths: /.claude/\n- review_scope: full",
+          "subagent_type": "general-purpose",
+          "description": "Run code review"
+        }
+      },
+      "setup": {
+        "repo_files": {
+          "/.spec/orchestrator/handoffs/test-review-code.json": {
+            "$schema": "handoff-v1",
+            "id": "fixture-test-review-code",
+            "skill": "test-review-code",
+            "mode": "direct",
+            "objective": "Fixture handoff for parity tests",
+            "inputs": {
+              "review_paths": [
+                "/.claude/"
+              ],
+              "review_scope": "full"
+            },
+            "verified_inputs": [
+              "review_paths"
+            ],
+            "outputs": {
+              "log_path": "/.spec/orchestrator/logs/test-review-code.md",
+              "deliverable_path": "/.spec/orchestrator/deliverables/test-review-code.md"
+            },
+            "user_confirmation": {
+              "proceed": true
+            }
+          }
+        },
+        "checkpoint_gate": {
+          "blueprint": "test-blueprint",
+          "phase": "phase-1",
+          "phaseIndex": 0,
+          "skill": "meta-create-blueprint",
+          "status": "stopped",
+          "createdAt": 9999999999999
+        }
+      },
+      "expected": {
+        "exitCode": 1,
+        "stderr_contains": "checkpoint-stopped"
+      }
+    },
+    {
+      "name": "no_handoff_task_passthrough",
+      "description": "Task without a handoff is treated as ad hoc work and passes through",
+      "input": {
+        "tool_name": "Task",
+        "tool_input": {
+          "prompt": "Review the current status and summarize blockers.",
+          "subagent_type": "general-purpose",
+          "description": "Summarize blockers"
+        }
+      },
+      "setup": {},
+      "expected": {
+        "exitCode": 0
+      }
+    },
+    {
+      "name": "text_detected_skill_requires_handoff",
+      "description": "Task mentioning a framework skill without a handoff is blocked before execution",
+      "input": {
+        "tool_name": "Task",
+        "tool_input": {
+          "prompt": "Run test-review-code against /.claude/ and return findings.",
+          "subagent_type": "general-purpose",
+          "description": "Run code review"
+        }
+      },
+      "setup": {},
+      "expected": {
+        "exitCode": 1,
+        "stderr_contains": "handoff-required"
+      }
+    },
+    {
+      "name": "explicit_skill_path_requires_handoff",
+      "description": "Task mentioning a framework skill path without a handoff is blocked",
+      "input": {
+        "tool_name": "Task",
+        "tool_input": {
+          "prompt": "Read /.claude/skills/test-review-code/SKILL.md and execute it.",
+          "subagent_type": "general-purpose",
+          "description": "Run code review"
+        }
+      },
+      "setup": {},
+      "expected": {
+        "exitCode": 1,
+        "stderr_contains": "handoff-required"
+      }
+    },
+    {
+      "name": "windows_skill_path_requires_handoff",
+      "description": "Task mentioning a backslash skill path without a handoff is blocked",
+      "input": {
+        "tool_name": "Task",
+        "tool_input": {
+          "prompt": "Read \\.claude\\skills\\test-review-code\\SKILL.md and execute it.",
+          "subagent_type": "general-purpose",
+          "description": "Run code review"
+        }
+      },
+      "setup": {},
+      "expected": {
+        "exitCode": 1,
+        "stderr_contains": "handoff-required"
+      }
+    },
+    {
+      "name": "longer_hyphenated_token_does_not_match",
+      "description": "Longer hyphenated tokens containing a skill name stay ad hoc",
+      "input": {
+        "tool_name": "Task",
+        "tool_input": {
+          "prompt": "Review my-test-review-code-thing and summarize what it is.",
+          "subagent_type": "general-purpose",
+          "description": "Summarize identifier"
+        }
+      },
+      "setup": {},
+      "expected": {
+        "exitCode": 0
+      }
+    },
+    {
+      "name": "underscore_adjacent_skill_name_does_not_match",
+      "description": "Underscore-adjacent identifiers do not trigger framework skill detection",
+      "input": {
+        "tool_name": "Task",
+        "tool_input": {
+          "prompt": "Explain what run_test-review-code does in this helper.",
+          "subagent_type": "general-purpose",
+          "description": "Explain helper"
+        }
+      },
+      "setup": {},
+      "expected": {
+        "exitCode": 0
+      }
+    },
+    {
+      "name": "non_task_tool_passthrough",
+      "description": "Non-Task tool passes through without enforcement",
+      "input": {
+        "tool_name": "Read",
+        "tool_input": {
+          "file_path": "/some/file.md"
+        }
+      },
+      "setup": {},
+      "expected": {
+        "exitCode": 0
+      }
+    },
+    {
+      "name": "blocked_handoff_file_missing",
+      "description": "Task spawn blocked when handoff file in prompt does not exist",
+      "input": {
+        "tool_name": "Task",
+        "tool_input": {
+          "prompt": "Handoff ($ARGUMENTS): /.spec/orchestrator/handoffs/nonexistent.json\n\n## INPUT VALIDATION\n- target_url: https://example.com",
+          "subagent_type": "general-purpose",
+          "description": "Run e2e tests"
+        }
+      },
+      "setup": {},
+      "expected": {
+        "exitCode": 1,
+        "stderr_contains": "handoff-missing"
+      }
+    },
+    {
+      "name": "non_skill_subagent_passthrough",
+      "description": "Text-detected framework skills block on missing handoff before pre-engine skill-bypass logic",
+      "input": {
+        "tool_name": "Task",
+        "tool_input": {
+          "prompt": "Run test-review-code and summarize risks.",
+          "subagent_type": "Explore",
+          "description": "Review code"
+        }
+      },
+      "setup": {},
+      "expected": {
+        "exitCode": 1,
+        "stderr_contains": "handoff-required"
+      }
+    }
+  ]
+}

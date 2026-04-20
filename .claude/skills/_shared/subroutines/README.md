@@ -1,0 +1,77 @@
+# Shared Subroutines
+
+This folder contains reusable subroutine patterns that can be referenced by multiple skills.
+
+## Usage
+
+Skills can reference shared subroutines using the standard dispatcher pattern:
+
+```markdown
+When invoking `validation/blocking-input`:
+1. Read `/.claude/skills/_shared/subroutines/validation/blocking-input.md`
+2. Execute the subroutine process
+3. Return to the main skill flow
+```
+
+## Available Shared Subroutines
+
+| Subroutine | Description | Used By |
+|------------|-------------|---------|
+| `validation/blocking-input` | 3-step input validation protocol | All skills |
+| `logging/execution-log` | Standard execution log generation | All skills |
+| `loading/context-files` | Legacy `context-files` loader (deprecated) | Legacy skills only |
+| `loading/kit-quickref` | Default loader for kit-based skills | All skills |
+| `prep/unit-spec-generation` | Generate deterministic unit spec YAMLs from input data | Unit-execution skills |
+| `prep/manifest-init` | Initialize manifest.yaml with pending units | Unit-execution skills |
+| `prep/parse-team-csv` | Parse provider CSV into structured team-data-v1 JSON with location assignments | Development skills |
+| `prep/media-asset-preparation` | Copy and organize user photos/brand assets into project `public/` directory before manifest generation | Development skills |
+| `batch/batch-writer-base` | Canonical batch-writer template for bounded parallelization — inline execution contract, continue-on-failure, manifest sync | Unit-execution skills |
+| `discovery/semantic-search` | General-purpose keyword search for any handoff path | All skills with path-based inputs |
+| `detection/placeholder-scanning` | Detect `[TBD]`, `[...]` patterns | 5+ skills |
+| `connectors/context7` | Fetch library docs from context7.com API | Architecture skills, build skills |
+| `connectors/gtm-api` | Authenticated GTM API calls (OAuth 2.0) | Analytics config, GTM connector skills |
+| `connectors/ga4-admin-api` | Authenticated GA4 Admin API calls (OAuth 2.0) | Analytics config skills |
+| `connectors/gsc-api` | Authenticated GSC API calls (OAuth 2.0) | Analytics config skills |
+| `invoke/browser-pack` | Invoke a browser pack by id — resolves from the pack registry at `.claude/browser-packs/`, validates caller inputs, expands the flat ops list into `connectors/browser-automation` calls | Any skill that needs a reusable browser workflow |
+
+## Invocation Partition
+
+`invoke/` hosts zero-runtime dispatcher subroutines that resolve a higher-level artifact (by id) and drive it through an existing connector. These subroutines do not own execution state, daemons, or engines — they are adapters from an id-addressable recipe to a connector call sequence.
+
+| Subroutine | What It Resolves | Dispatches Through |
+|------------|------------------|---------------------|
+| `invoke/browser-pack` | `pack_id` → `.claude/browser-packs/<id>/pack.yaml` | `connectors/browser-automation` |
+
+## Conventions
+
+Convention docs live in `conventions/` and define framework-wide contracts between skills.
+
+| Convention | File | What It Does |
+|------------|------|-------------|
+| Deliverable Metadata Boundary | `conventions/deliverable-metadata-boundary.md` | `<!-- METADATA -->` delimiter separating renderable content from internal metadata |
+
+Canonical constant values referenced by conventions live in `/_shared/constants/`.
+
+## Schema Contracts
+
+Data schema definitions for handoff artifacts live in `_shared/schemas/`. These define the JSON structure contracts between orchestrator-created artifacts and consuming skills.
+
+| Schema | File | Description |
+|--------|------|-------------|
+| `media-manifest-v1` | `schemas/media-manifest.md` | Photo-to-page mapping manifest with semantic safety fields (`needs_photography`, `confidence`) and cross-reference validation |
+| `team-data-v1` | `schemas/team-data.md` | Structured provider data with location assignments |
+
+## Creating New Shared Subroutines
+
+1. Create file: `_shared/subroutines/[partition]/[name].md`
+2. Update this README with the new subroutine
+3. Reference from skills using the dispatcher pattern
+
+**Note:** Subroutine IDs are exactly two segments: `<partition>/<name>` (e.g., `validation/blocking-input`).
+
+## Difference from Skill-Specific Subroutines
+
+- **Shared subroutines** are in `_shared/subroutines/` and can be used by any skill
+- **Skill-specific subroutines** are in `[skill]/subroutines/` and are only for that skill
+
+When a pattern appears in 3+ skills, consider extracting it to a shared subroutine.

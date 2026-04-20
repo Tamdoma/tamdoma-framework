@@ -1,0 +1,4 @@
+name: global
+scope: global
+default_artifact_root: null
+default_planning_root: .spec/workspaces/global/

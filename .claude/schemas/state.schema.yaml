@@ -1,0 +1,237 @@
+name: state-schema
+version: "1.0.0"
+description: Validates state.md frontmatter
+
+required_fields:
+  - mode
+  - phase
+  - active_agent
+  - blocked
+  - last_updated
+
+fields:
+  mode:
+    type: enum
+    values: ["blueprint", "direct"]
+    default: "blueprint"
+
+  workspace:
+    type: string
+    nullable: true
+    pattern: "^[a-zA-Z0-9._-]+$|^null$"
+    description: "Active workspace name, resolves to `/.spec/workspaces/<name>/` for runtime state"
+
+  phase:
+    type: string
+    nullable: true
+    description: "Current phase name or null"
+
+  active_agent:
+    type: string
+    nullable: true
+    pattern: "^(admin|arch|cast|design|dev|improve|meta|test|write)-[a-z0-9-]+$|^null$"
+
+  blocked:
+    type: boolean
+    default: false
+
+  blocked_reason:
+    type: string
+    nullable: true
+    required_when: "blocked == true"
+
+  last_updated:
+    type: datetime
+    format: "ISO8601"
+
+  # Batch tracking (for multi-batch deliverable operations)
+  active_batch:
+    type: object
+    nullable: true
+    description: "Tracks in-progress batched deliverable (null when no batch active)"
+    fields:
+      manifest_path:
+        type: string
+        description: "Path to _batch.yaml manifest"
+        pattern: "^\\.spec/(?:[a-z-]+|workspaces/[a-zA-Z0-9._-]+)/deliverables/[a-z-]+/[a-z0-9-]+/_batch\\.yaml$"
+      current_batch:
+        type: integer
+        min: 1
+        description: "Batch number currently being written"
+      started_at:
+        type: datetime
+        format: "ISO8601"
+        description: "When batch operation started"
+      agent:
+        type: string
+        pattern: "^(admin|arch|cast|design|dev|improve|meta|test|write)-[a-z0-9-]+$"
+        description: "Agent producing the batched deliverable"
+
+  # Parallel execution tracking (PE1: parallel-skill-execution-review.md)
+  parallel_execution:
+    type: object
+    nullable: true
+    description: "Tracks concurrent skill executions (null when no parallel execution active)"
+    fields:
+      active:
+        type: boolean
+        default: true
+        description: "Whether parallel execution is currently active"
+      group_id:
+        type: string
+        pattern: "^pg-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{3}$"
+        description: "Unique identifier for parallel execution group"
+      mode:
+        type: enum
+        values: ["parallel-pages", "parallel-multi-skill", "wave-based", "bounded-batch"]
+        description: "Type of parallel execution (bounded-batch for batched unit execution)"
+      max_concurrent:
+        type: integer
+        min: 1
+        max: 5
+        default: 5
+        description: "Maximum concurrent tasks (uses SKILL.md parallel_max)"
+      # Bounded batch mode fields
+      total_batches:
+        type: integer
+        min: 1
+        max: 5
+        nullable: true
+        description: "Total number of batches (bounded-batch mode, max = parallel_max)"
+      current_round:
+        type: integer
+        min: 1
+        nullable: true
+        description: "Current execution round (>1 when units exceed single-round capacity)"
+      total_rounds:
+        type: integer
+        min: 1
+        nullable: true
+        description: "Total rounds: ceil(units / (max_agents × units_per_round)); 1 for ≤105 units"
+      batch_assignments_path:
+        type: string
+        nullable: true
+        description: "Path to _batch-assignments.yaml file"
+      tasks:
+        type: array
+        description: "List of parallel tasks in this group"
+        items:
+          type: object
+          fields:
+            task_id:
+              type: string
+              pattern: "^(task|batch)-[0-9]{3}$"
+              description: "Unique task identifier within group (batch-NNN for bounded-batch mode)"
+            skill:
+              type: string
+              pattern: "^(admin|arch|cast|design|dev|improve|meta|test|write)-[a-z0-9-]+$"
+              description: "Skill being executed"
+            subroutine:
+              type: string
+              nullable: true
+              description: "Subroutine being executed (e.g., batch/batch-writer)"
+            agent:
+              type: string
+              pattern: "^(admin|arch|cast|design|dev|improve|meta|test|write)-[a-z0-9-]+$"
+              description: "Agent executing the skill"
+            target:
+              type: string
+              description: "Target being processed (e.g., page name)"
+            batch_id:
+              type: integer
+              min: 1
+              max: 5
+              nullable: true
+              description: "Batch number (bounded-batch mode, max = parallel_max)"
+            unit_count:
+              type: integer
+              min: 1
+              nullable: true
+              description: "Number of units in this batch (bounded-batch mode only)"
+            status:
+              type: enum
+              values: ["pending", "in-progress", "completed", "failed", "blocked", "partial"]
+              description: "Current task status (partial = some units failed)"
+            started:
+              type: datetime
+              format: "ISO8601"
+              nullable: true
+              description: "When task started"
+            completed:
+              type: datetime
+              format: "ISO8601"
+              nullable: true
+              description: "When task completed (if completed)"
+            failed:
+              type: datetime
+              format: "ISO8601"
+              nullable: true
+              description: "When task failed (if failed)"
+            error:
+              type: string
+              nullable: true
+              description: "Error message if task failed"
+            log_path:
+              type: string
+              nullable: true
+              description: "Path to execution log (populated on completion)"
+            wave:
+              type: integer
+              min: 1
+              nullable: true
+              description: "Wave number for wave-based execution"
+            dependencies:
+              type: array
+              nullable: true
+              description: "Task IDs this task depends on"
+              items:
+                type: string
+                pattern: "^task-[0-9]{3}$"
+      waves:
+        type: array
+        nullable: true
+        description: "Wave definitions for wave-based execution"
+        items:
+          type: object
+          fields:
+            wave_number:
+              type: integer
+              min: 1
+            status:
+              type: enum
+              values: ["pending", "in-progress", "completed", "failed"]
+            task_ids:
+              type: array
+              items:
+                type: string
+                pattern: "^task-[0-9]{3}$"
+            started:
+              type: datetime
+              format: "ISO8601"
+              nullable: true
+            completed:
+              type: datetime
+              format: "ISO8601"
+              nullable: true
+
+  # Last parallel execution result (for audit trail)
+  last_parallel_group:
+    type: object
+    nullable: true
+    description: "Record of last completed parallel execution"
+    fields:
+      group_id:
+        type: string
+        pattern: "^pg-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{3}$"
+      completed:
+        type: datetime
+        format: "ISO8601"
+      tasks_completed:
+        type: integer
+        min: 0
+      tasks_failed:
+        type: integer
+        min: 0
+      user_action:
+        type: enum
+        values: ["approved-all", "approved-partial", "retry-failed", "discarded"]

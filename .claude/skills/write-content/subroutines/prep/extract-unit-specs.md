@@ -1,0 +1,725 @@
+---
+name: prep/extract-unit-specs
+parent_skill: write-content
+version: "1.0.0"
+description: |
+  Parses IA deliverable and business data to generate deterministic unit spec YAMLs.
+  Produces one spec per page for parallel unit execution.
+inputs:
+  required:
+    - key: ia_path
+      type: path
+      description: "Path to IA deliverable"
+    - key: business_data_path
+      type: path
+      description: "Path to business info files"
+    - key: spec_output_path
+      type: path
+      description: "Where to write unit specs (typically /.spec/workspaces/[workspace]/context/writing/[project]/unit-specs/)"
+    - key: output_path
+      type: path
+      description: "Where pages will be written"
+    - key: meta_mapping_path
+      type: path
+      description: "Path to meta-mapping.md (SEO metadata for all pages)"
+    - key: wireframes_path
+      type: path
+      description: "Path to wireframe files for section definitions per template type"
+  optional:
+    - key: brand_voice_path
+      type: path
+      description: "Path to brand voice file (e.g., /.spec/shared/business/brand/voice.md)"
+    - key: content_research_path
+      type: path
+      description: "Path to _content-research.yaml (consensus topics, recommended structure per page type)"
+    - key: word_count_targets
+      type: object
+      description: "Pre-computed targets from competitor analysis"
+    - key: entity_vectors
+      type: array
+      description: "Pre-extracted geographical/topical vectors"
+outputs:
+  - key: unit_spec_files
+    type: path
+    description: "Unit spec files at [spec_output_path]/[unit_id].yaml"
+  - key: internal_links_map
+    type: path
+    description: "Internal links map at [spec_output_path]/internal-links.yaml"
+  - key: batch_assignments
+    type: path
+    description: "Batch assignments at [spec_output_path]/_batch-assignments.yaml"
+---
+
+# Extract Unit Specs
+
+## Purpose
+
+Transforms IA deliverable and business data into deterministic YAML unit spec files. Each spec defines one page's requirements so unit writers don't re-interpret upstream artifacts.
+
+## When to Use
+
+- Prep phase of content writing execution
+- Before spawning parallel page writer Tasks
+- After IA is complete and approved
+
+## Input
+
+**Required:**
+- `ia_path`: Path to IA deliverable
+- `business_data_path`: Path to business info files
+- `spec_output_path`: Where to write unit specs (typically `/.spec/workspaces/[workspace]/context/writing/[project]/unit-specs/`)
+- `output_path`: Where pages will be written
+- `meta_mapping_path`: Path to meta-mapping.md (SEO metadata for all pages)
+
+**Optional:**
+- `brand_voice_path`: Path to brand voice file (e.g., `/.spec/shared/business/brand/voice.md`)
+- `content_research_path`: Path to `_content-research.yaml` (consensus topics, recommended structure per page type)
+- `word_count_targets`: Pre-computed targets from competitor analysis
+- `entity_vectors`: Pre-extracted geographical/topical vectors
+
+## Token Efficiency Principle
+
+**This subroutine reads large shared files ONCE so unit agents don't have to.**
+
+| File | Size | Extract For Each Unit |
+|------|------|----------------------|
+| meta-mapping.md | ~42KB | SEO title, description, keywords (one row) |
+| IA deliverable | ~11KB | Route, sections, internal links (one page) |
+| _content-research.yaml | ~10KB | Consensus topics, recommended structure per page type |
+| Business data | ~7KB | Name, type, USPs |
+
+**Result:** Unit spec ~2-3KB contains everything. Units never read the large files.
+
+## Process
+
+### Step 1: Read IA Deliverable
+
+Read IA from `ia_path` and extract:
+- Page inventory (all pages to write)
+- Page types (service, location, core, legal)
+- Route paths
+- Section requirements per page
+- Internal linking map
+
+### Step 2: Read Business Data
+
+From `business_data_path`, extract (scope-dependent):
+
+**All scopes:**
+- Business/brand name
+- USPs (unique selling points)
+- Brand voice (if available)
+
+**Local scope (PLB/SAB):**
+- Business type (PLB/SAB)
+- Service list with descriptions
+- Location list with details
+
+**National scope (B2B/B2C/D2C):**
+- Business type (B2B/B2C/B2B2C/D2C)
+- Solution list with features and use cases
+- Industry verticals served
+- Case studies / customer references
+
+**Ecommerce scope (D2C/marketplace/B2B Commerce):**
+- Store model (B2C/DTC/Marketplace/B2B Commerce)
+- Product catalog structure (departments, categories)
+- Sample product data (names, categories, features, specifications, pricing)
+
+### Step 2.5: Read Meta-Mapping (SEO Data)
+
+**CRITICAL:** Read `meta_mapping_path` ONCE and build a lookup table.
+
+From meta-mapping.md, extract for each route:
+- SEO title
+- Meta description
+- Primary keyword
+- Secondary keywords
+
+```python
+# Conceptual: Build lookup from meta-mapping
+seo_lookup = {}
+for row in meta_mapping:
+    seo_lookup[row.route] = {
+        "title": row.seo_title,
+        "description": row.meta_description,
+        "keywords": [row.primary_kw] + row.secondary_kws
+    }
+```
+
+### Step 2.6: Read Wireframe Section Definitions (Single Source)
+
+If `wireframes_path` provided, read wireframe files to get section lists per template type:
+
+```python
+# Conceptual: Build sections by page type from wireframe deliverables
+# Wireframes are the SINGLE authoritative source for section names and order
+sections_by_type = {}
+for wireframe_file in glob(wireframes_path + "/*.md"):
+    template_type = wireframe_file.frontmatter["template-type"]
+    sections = wireframe_file.parse_sections_list()  # Ordered list of kebab-case IDs
+    sections_by_type[template_type] = sections
+# Example result:
+# sections_by_type = {
+#     "SERVICE": ["hero", "service-intro", "process-steps", "benefits", "faq", "cta-banner"],
+#     "LOCATION": ["hero", "location-details", "services-grid", "testimonials", "cta-banner"],
+# }
+```
+
+If `wireframes_path` is absent, **HALT** with `MISSING_INPUT: wireframes_path` — section definitions require wireframes as the single structural authority.
+
+Also read `content_research_path` if provided — content research informs topic depth and coverage within sections, NOT section naming:
+
+```python
+content_research_by_type = {
+    "service-page": {"consensus_topics": [...], "recommended_depth": "..."},
+    # ... etc
+}
+```
+
+### Step 2.7: Read Brand Voice (If Provided)
+
+If `brand_voice_path` is provided and file exists, extract:
+
+```python
+# Conceptual: Build voice object from brand voice file
+voice_data = {
+    "core_theme": "",      # Core tagline/message
+    "tone": [],            # Tone descriptors (elevated, serene, etc.)
+    "sample_phrases": [],  # Approved brand phrases (max 5)
+    "vocabulary": {
+        "use": [],         # Approved words (max 10)
+        "avoid": []        # Words to avoid (max 10)
+    }
+}
+
+# Page-type specific guidance from "Application by Page Type" table
+page_voice_guidance = {
+    "homepage": "",        # e.g., "Aspirational, emotional"
+    "location": "",        # e.g., "Welcoming, local"
+    "service": "",         # e.g., "Expert, reassuring"
+    "about": "",
+    "contact": "",
+    "legal": ""
+}
+```
+
+**File not found behavior:** Log warning, set `voice_data = null`. Units will use professional neutral tone.
+
+### Step 3: Generate Unit Specs
+
+For each page in inventory, generate a **complete** spec using lookups from Steps 1-2.7:
+
+```yaml
+unit_id: "[slug]"
+unit_type: "service-page"     # or location-page, core-homepage, etc.
+output_relpath: "service-pages/[slug].md"
+route: "/services/[slug]/"
+
+inputs:
+  # SEO metadata (from meta-mapping.md lookup)
+  seo:
+    title: "[SEO title from meta-mapping]"
+    description: "[Meta description from meta-mapping]"
+    keywords:
+      primary: "[primary keyword]"
+      secondary: ["[kw1]", "[kw2]"]
+
+  # Business context (from business data)
+  business:
+    name: "[Business Name]"
+    type: "PLB"                  # or SAB
+    usps:
+      - "[USP 1]"
+      - "[USP 2]"
+
+  # Brand voice (from brand voice file, null if not provided)
+  voice:                         # null if brand_voice_path not provided or file missing
+    core_theme: "[Core tagline]"
+    tone: ["elevated", "serene", "..."]
+    sample_phrases: ["Phrase 1", "Phrase 2"]
+    page_guidance: "[From Application by Page Type table for this page type]"
+    vocabulary:
+      use: ["sanctuary", "harmony", "..."]
+      avoid: ["premier", "cheap", "..."]
+
+  # Page structure (from IA + content research)
+  sections:
+    - "Hero Section"
+    - "Service Intro Section"
+    - "Process Section"
+    - "Benefits Section"
+    - "FAQ Section"
+
+  # Content research context (from _content-research.yaml, null if not provided)
+  content_research:
+    consensus_topics: ["[topic1]", "[topic2]"]   # Recommended topics for this page type
+    recommended_structure: "[structure notes]"     # Structural guidance from research
+
+  # Internal linking (from IA)
+  internal_links:
+    - to_route: "/locations/[slug]/"
+      anchor_text: "[suggested text]"
+    - to_route: "/services/[related]/"
+      anchor_text: "[suggested text]"
+
+  # Page-specific (from IA)
+  primary_service: "[value]"     # null for non-service pages
+  primary_location: "[value]"
+  target_word_count: [number|null]
+
+  # Location details (for location pages only)
+  location_details:
+    address: "[full address]"
+    phone: "[phone]"
+    hours: "[hours]"
+    neighborhoods: ["[n1]", "[n2]"]
+    landmarks: ["[l1]", "[l2]"]
+    services: ["[s1]", "[s2]"]
+
+source:
+  path: "[ia_path]"
+  section: "[section reference in IA]"
+  notes: null
+
+status: pending
+reason: null                     # Failure reason if status=failed
+```
+
+#### National Scope Spec Template
+
+For national pages (solution, industry, resource, case-study, pricing), use `inputs.brand.*` (not `inputs.business.*`):
+
+```yaml
+unit_id: "[slug]"
+unit_type: "solution-page"     # or industry-page, resource-page, case-study-page, core-pricing
+output_relpath: "solution-pages/[slug].md"
+route: "/solutions/[slug]/"
+
+inputs:
+  # SEO metadata (from meta-mapping.md lookup)
+  seo:
+    title: "[SEO title from meta-mapping]"
+    description: "[Meta description from meta-mapping]"
+    keywords:
+      primary: "[primary keyword]"
+      secondary: ["[kw1]", "[kw2]"]
+
+  # Brand context (from business data — note: brand.*, not business.*)
+  brand:
+    name: "[Brand Name]"
+    usps:
+      - "[USP 1]"
+      - "[USP 2]"
+
+  # Brand voice (from brand voice file, null if not provided)
+  voice: null                    # Same structure as local spec if provided
+
+  # Page structure (from IA + content research)
+  sections:
+    - "Hero Section"
+    - "Solution Overview Section"
+    - "Features Section"
+
+  # Internal linking (from IA)
+  internal_links:
+    - to_route: "/industries/[slug]/"
+      anchor_text: "[suggested text]"
+
+  # Page-specific (varies by unit_type)
+
+  # --- Solution page fields ---
+  solution_name: "[value]"
+  solution_category: "[value]"
+  features: ["[f1]"]
+  use_cases: ["[u1]"]
+  integrations: ["[i1]"]              # Optional
+
+  # --- Industry page fields ---
+  industry_name: "[value]"
+  industry_challenges: ["[c1]"]
+  solution_fit: "[value]"
+  case_study_ref:
+    customer: "[name]"
+    result: "[headline result]"
+    metric: "[key metric]"
+
+  # --- Case study page fields ---
+  customer_name: "[value]"
+  customer_industry: "[value]"
+  customer_description: "[value]"
+  challenge: "[value]"
+  solution: "[value]"
+  results:
+    - metric: "[name]"
+      value: "[result]"
+
+  # --- Resource page fields ---
+  resource_topic: "[value]"
+
+  # --- Pricing page fields ---
+  value_proposition: "[value]"
+  pricing_tiers:
+    - name: "[tier]"
+      price: "[value]"
+      features: ["[f1]"]
+  feature_matrix: {}
+  faq_items:
+    - question: "[q]"
+      answer: "[a]"
+
+  target_word_count: [number|null]
+
+source:
+  path: "[ia_path]"
+  section: "[section reference in IA]"
+  notes: null
+
+status: pending
+reason: null
+```
+
+#### Ecommerce Scope Spec Template
+
+For ecommerce pages (product, category, buying-guide, comparison, commerce-functional), use `inputs.brand.*`:
+
+```yaml
+unit_id: "[slug]"
+unit_type: "product-page"      # or category-page, buying-guide, comparison-page, commerce-functional
+output_relpath: "product-pages/[slug].md"
+route: "/products/[slug]/"
+
+inputs:
+  # SEO metadata (from meta-mapping.md lookup)
+  seo:
+    title: "[SEO title from meta-mapping]"
+    description: "[Meta description from meta-mapping]"
+    keywords:
+      primary: "[primary keyword]"
+      secondary: ["[kw1]", "[kw2]"]
+
+  # Brand context (from business data — note: brand.*, not business.*)
+  brand:
+    name: "[Store/Brand Name]"
+
+  # Brand voice (from brand voice file, null if not provided)
+  voice: null                    # Same structure as local spec if provided
+
+  # Page structure (from IA + content research)
+  sections:
+    - "Product Title"
+    - "Product Description Section"
+    - "Specifications Table Section"
+
+  # Internal linking (from IA)
+  internal_links:
+    - to_route: "/categories/[slug]/"
+      anchor_text: "[suggested text]"
+
+  # Page-specific (varies by unit_type)
+
+  # --- Product page fields ---
+  product_name: "[value]"
+  product_category: "[value]"
+  product_description_brief: "[value]"
+  product_features: ["[f1]"]
+  product_specifications: {}
+  product_price: "[value]"
+
+  # --- Category page fields ---
+  category_name: "[value]"
+  category_hierarchy: ["[root]", "[parent]", "[current]"]
+  category_description_points: ["[p1]"]
+
+  # --- Buying guide fields ---
+  guide_topic: "[value]"
+  target_audience: "[value]"
+  comparison_criteria: ["[c1]"]
+  top_picks:
+    - name: "[product]"
+      route: "/products/[slug]/"
+      strengths: ["[s1]"]
+      weaknesses: ["[w1]"]
+  verdict: "[value]"
+
+  # --- Comparison page fields ---
+  comparison_category: "[value]"
+  products:
+    - name: "[product]"
+      route: "/products/[slug]/"
+      key_features: ["[f1]"]
+      specifications: {}
+      price: "[value]"
+      pros: ["[p1]"]
+      cons: ["[c1]"]
+      best_for: "[use case]"
+  comparison_criteria: ["[c1]"]
+  quick_verdict: "[value]"
+
+  # --- Commerce functional fields ---
+  page_function: "[value]"
+  trust_signals: ["[t1]"]
+  support_contact: "[value]"
+
+  target_word_count: [number|null]
+
+source:
+  path: "[ia_path]"
+  section: "[section reference in IA]"
+  notes: null
+
+status: pending
+reason: null
+```
+
+**CRITICAL:** Every `inputs.*` field must be populated from source data. If data is missing:
+- Log which field is missing
+- Set field to `null` with a note
+- Unit will fail fast with clear reason rather than searching shared files
+
+### Step 4: Determine Unit Types
+
+Map page types to unit subroutines:
+
+| IA Page Type | unit_type | Subroutine | Scope |
+|--------------|-----------|------------|-------|
+| homepage | core-homepage | units/core-homepage | All |
+| about | core-about | units/core-about | All |
+| contact | core-contact | units/core-contact | All |
+| service-* | service-page | units/service-page | Local |
+| location-* | location-page | units/location-page | Local |
+| service-area-* | location-page | units/location-page | Local |
+| privacy, terms | legal-page | units/legal-page | All |
+| solution-* | solution-page | units/solution-page | National |
+| industry-* | industry-page | units/industry-page | National |
+| resource-*, blog-* | resource-page | units/resource-page | National |
+| case-study-* | case-study-page | units/case-study-page | National |
+| pricing | core-pricing | units/core-pricing | National |
+| product-* | product-page | units/product-page | Ecommerce |
+| category-* | category-page | units/category-page | Ecommerce |
+| buying-guide-*, guide-* | buying-guide | units/buying-guide | Ecommerce |
+| comparison-*, vs-* | comparison-page | units/comparison-page | Ecommerce |
+| cart, checkout, account, wishlist, order-* | commerce-functional | units/commerce-functional | Ecommerce |
+
+**Hybrid projects** (LOCAL/NATIONAL with `has_ecommerce=true`): Use the primary scope's mappings from the table above PLUS the Ecommerce mappings. For example, a LOCAL + ecommerce project maps `service-*` → `service-page` (Local) AND `product-*` → `product-page` (Ecommerce).
+
+### Step 5: Write Spec Files
+
+Write each spec to `[spec_output_path]/[unit_id].yaml`
+
+### Step 6: Generate Internal Link Map
+
+Create `[spec_output_path]/internal-links.yaml`:
+
+```yaml
+rules:
+  service_to_location: true
+  location_to_services: true
+links:
+  - from_slug: "[service-slug]"
+    to_route: "/locations/[location]/"
+    anchor_text: "[suggested text]"
+```
+
+### Step 7: Return Summary
+
+```
+UNIT SPECS GENERATED
+====================
+Total: [N] units
+Path: [spec_output_path]
+Scope: [LOCAL|NATIONAL|ECOMMERCE]
+
+By type (only list types with count > 0):
+- core-homepage: 1
+- core-about: 1
+- core-contact: 1
+- legal-page: [n]
+- service-page: [n]           # Local
+- location-page: [n]          # Local
+- solution-page: [n]          # National
+- industry-page: [n]          # National
+- resource-page: [n]          # National
+- case-study-page: [n]        # National
+- core-pricing: [n]           # National
+- product-page: [n]           # Ecommerce
+- category-page: [n]          # Ecommerce
+- buying-guide: [n]           # Ecommerce
+- comparison-page: [n]        # Ecommerce
+- commerce-functional: [n]    # Ecommerce
+
+Files:
+- homepage.yaml
+- about.yaml
+- [slug].yaml
+- ...
+```
+
+### Step 8: Compute Batch Assignments (Bounded Parallelization)
+
+**Purpose:** Distribute units across batches for bounded parallel execution (`parallel_max` agents instead of N agents).
+
+#### 8.1 Read Batching Configuration
+
+From parent SKILL.md `parallel_max` and `unit_execution.batching`:
+```yaml
+parallel_max: 5                  # Max concurrent agents (default: 5)
+batching:
+  units_per_agent_per_round: 15  # Context window safety limit
+```
+
+#### 8.2 Compute Batch Distribution
+
+```python
+# Conceptual algorithm
+total_units = len(unit_specs)
+parallel_max = skill.parallel_max  # 5 (from SKILL.md)
+units_per_agent_per_round = config.units_per_agent_per_round  # 15
+
+# Actual batch count (no more batches than units)
+total_batches = min(total_units, parallel_max)
+
+# Units per batch (approximately equal distribution)
+units_per_batch = ceil(total_units / total_batches)
+
+# Round computation - kicks in whenever units exceed single-round capacity
+# Threshold: 5 agents × 15 units/agent = 75 units
+units_per_round = parallel_max * units_per_agent_per_round  # 75
+total_rounds = ceil(total_units / units_per_round)
+
+# Examples:
+#   50 units → 1 round (50 < 75)
+#   100 units → 2 rounds (100 / 75 = 1.33 → ceil = 2)
+#   200 units → 3 rounds (200 / 75 = 2.67 → ceil = 3)
+```
+
+#### 8.3 Assign Units to Batches (Round-Robin)
+
+```python
+# Round-robin assignment ensures even distribution
+batches = [[] for _ in range(total_batches)]
+
+for index, unit_spec in enumerate(unit_specs):
+    batch_id = (index % total_batches) + 1  # 1-based
+    batch_sequence = index // total_batches  # 0-based sequence within batch
+
+    batches[batch_id - 1].append(unit_spec.unit_id)
+
+    # Update unit spec with batch assignment
+    unit_spec.batch = {
+        "batch_id": batch_id,
+        "sequence": batch_sequence
+    }
+```
+
+#### 8.4 Update Unit Specs with Batch Fields
+
+Each unit spec YAML gets batch assignment added:
+
+```yaml
+unit_id: "[slug]"
+unit_type: "service-page"
+# ... existing fields ...
+
+batch:
+  batch_id: 3              # Which batch this unit belongs to
+  sequence: 2              # Order within the batch (0-based)
+```
+
+#### 8.5 Write _batch-assignments.yaml
+
+Write to `[spec_output_path]/_batch-assignments.yaml`:
+
+**Note:** This file is IMMUTABLE after creation. Do NOT include status fields - status is tracked in manifest.
+
+```yaml
+config:
+  parallel_max: 5
+  units_per_agent_per_round: 15
+  total_units: 50
+  total_batches: 5
+  total_rounds: 1          # ceil(50 / (5 * 15)) = 1
+
+batches:
+  - batch_id: 1
+    unit_ids:
+      - homepage
+      - services-drain-cleaning
+      - locations-downtown
+      # ... every 5th unit
+    unit_count: 10
+
+  - batch_id: 2
+    unit_ids:
+      - about
+      - services-water-heater
+      - locations-midtown
+      # ... every 5th unit (offset by 1)
+    unit_count: 10
+
+  # ... batches 3-5
+
+rounds:
+  - round_number: 1
+    batch_ids: [1, 2, 3, 4, 5]
+    units_in_round: 50
+```
+
+#### 8.6 Update Manifest with Batch Config
+
+Update the manifest at `[output_path]/manifest.yaml` to include batching metadata:
+
+```yaml
+# Add to manifest header
+batching:
+  parallel_max: 5
+  total_batches: 5
+
+# Each unit entry gets batch fields
+units:
+  - unit_id: homepage
+    # ... existing fields ...
+    batch_id: 1
+    batch_sequence: 0
+```
+
+#### 8.7 Return Batch Summary
+
+Append to Step 7 summary:
+
+```
+BATCH ASSIGNMENTS
+=================
+Total batches: 5
+Units per batch: ~10
+Batch assignments: [spec_output_path]/_batch-assignments.yaml
+
+Batch distribution:
+- Batch 1: 10 units (homepage, services-drain-cleaning, ...)
+- Batch 2: 10 units (about, services-water-heater, ...)
+- Batch 3: 10 units (...)
+- Batch 4: 10 units (...)
+- Batch 5: 10 units (...)
+
+Token savings: ~90% reduction vs N-agents pattern
+```
+
+## Output
+
+- Unit spec files at `[spec_output_path]/[unit_id].yaml`
+- Internal links map at `[spec_output_path]/internal-links.yaml`
+- Summary for orchestrator
+
+## Validation
+
+- [ ] All IA pages have corresponding unit specs
+- [ ] All unit specs have valid `unit_type`
+- [ ] All routes are unique
+- [ ] All slugs are path-safe
+- [ ] Internal links reference valid routes
+
+## Notes
+
+- This subroutine runs ONCE before parallel unit execution
+- Unit specs are deterministic: same IA = same specs
+- Does NOT write page content, only specs

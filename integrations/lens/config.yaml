@@ -1,0 +1,23 @@
+integration: lens
+status: active
+
+profiles:
+  local:
+    base_url: http://127.0.0.1:8787
+    credentials:
+      api_key_env: LENS_PROJECT_API_KEY_LOCAL
+  prod:
+    base_url: https://lens.example.com
+    credentials:
+      api_key_env: LENS_PROJECT_API_KEY_PROD
+
+agent_api:
+  base_path: /agent
+  required_scopes:
+    - annotations.read
+    - annotations.resolve
+
+app:
+  project_id_env:
+    local: LENS_PROJECT_ID_LOCAL
+    prod: LENS_PROJECT_ID_PROD

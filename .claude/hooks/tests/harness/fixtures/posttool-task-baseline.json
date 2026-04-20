@@ -1,0 +1,105 @@
+{
+  "description": "Baseline test cases for posttool-task.js completion handling",
+  "hook": "posttool/posttool-task.ts",
+  "cases": [
+    {
+      "name": "task_completion_sets_pending_log",
+      "description": "Task completion with log output should set pending log read",
+      "input": {
+        "tool_name": "Task",
+        "tool_input": {
+          "prompt": "Handoff ($ARGUMENTS): /.spec/orchestrator/handoffs/test-review-code.json",
+          "subagent_type": "general-purpose"
+        },
+        "tool_result": "DONE\nLog: /.spec/orchestrator/logs/task-123.log"
+      },
+      "setup": {
+        "repo_files": {
+          "/.spec/orchestrator/handoffs/test-review-code.json": {
+            "$schema": "handoff-v1",
+            "id": "fixture-test-review-code",
+            "skill": "test-review-code",
+            "mode": "direct",
+            "objective": "Fixture handoff for parity tests",
+            "inputs": {
+              "review_paths": [
+                "/.claude/"
+              ],
+              "review_scope": "full"
+            },
+            "verified_inputs": [
+              "review_paths"
+            ],
+            "outputs": {
+              "log_path": "/.spec/orchestrator/logs/test-review-code.md",
+              "deliverable_path": "/.spec/orchestrator/deliverables/test-review-code.md"
+            },
+            "user_confirmation": {
+              "proceed": true
+            }
+          }
+        }
+      },
+      "expected": {
+        "exitCode": 0
+      }
+    },
+    {
+      "name": "task_halt_sets_pending_halt",
+      "description": "Task returning HALT should set pending halt state",
+      "input": {
+        "tool_name": "Task",
+        "tool_input": {
+          "prompt": "Handoff ($ARGUMENTS): /.spec/orchestrator/handoffs/test-review-code.json",
+          "subagent_type": "general-purpose"
+        },
+        "tool_result": "HALT: MISSING_INPUT\n- review_paths: Required\n- review_scope: Required"
+      },
+      "setup": {
+        "repo_files": {
+          "/.spec/orchestrator/handoffs/test-review-code.json": {
+            "$schema": "handoff-v1",
+            "id": "fixture-test-review-code",
+            "skill": "test-review-code",
+            "mode": "direct",
+            "objective": "Fixture handoff for parity tests",
+            "inputs": {
+              "review_paths": [
+                "/.claude/"
+              ],
+              "review_scope": "full"
+            },
+            "verified_inputs": [
+              "review_paths"
+            ],
+            "outputs": {
+              "log_path": "/.spec/orchestrator/logs/test-review-code.md",
+              "deliverable_path": "/.spec/orchestrator/deliverables/test-review-code.md"
+            },
+            "user_confirmation": {
+              "proceed": true
+            }
+          }
+        }
+      },
+      "expected": {
+        "exitCode": 0
+      }
+    },
+    {
+      "name": "non_task_tool_passthrough",
+      "description": "Non-Task tool passes through without processing",
+      "input": {
+        "tool_name": "Read",
+        "tool_input": {
+          "file_path": "/some/file.md"
+        },
+        "tool_result": "file contents here"
+      },
+      "setup": {},
+      "expected": {
+        "exitCode": 0
+      }
+    }
+  ]
+}

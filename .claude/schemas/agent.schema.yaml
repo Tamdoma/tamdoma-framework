@@ -1,0 +1,44 @@
+name: agent-schema
+version: "2.0.0"
+description: Validates agent.md frontmatter with semantic description format
+
+required_fields:
+  - name
+  - description
+  - tools
+  - model
+
+fields:
+  name:
+    type: string
+    pattern: "^(admin|arch|cast|design|dev|improve|meta|test|write)-[a-z0-9-]+$"
+
+  description:
+    type: string
+    min_length: 200
+    max_length: 600
+    format: |
+      Clear, discoverable description for human and orchestrator selection (40-80 words).
+      Apply the 6 LLM-Friendly Principles:
+      1. VECTOR DENSITY: Include specific domain examples (plumber, Tailwind, not just "businesses" or "design")
+      2. SPO INTEGRITY: Clear Subject → Verb → Object in each sentence
+      3. PROPOSITION DENSITY: Remove glue words, maximize content words
+      4. TOKEN PROXIMITY: Keep related terms within 5-7 words
+      5. RUSSIAN DOLL: Object of sentence A = Subject of sentence B
+      6. ENTITY ANCHORING: Re-anchor to agent's role every 2-3 clauses
+
+      AVOID: Generic categories, keyword lists, "Use when:", "expert in X"
+      PREFER: Dense prose with action verbs + outputs + domain terms + methods
+    example: |
+      Transforms knowledge artifacts into reusable skills and improvements. Converts user
+      corrections into prevention patterns stored in corrections.md. Distills documentation
+      into structured skill templates with semantic descriptions. Creates agent definitions
+      from domain expertise using clear descriptions that distinguish the agent from nearby options.
+
+  tools:
+    type: string
+    min_length: 4
+
+  model:
+    type: enum
+    values: ["opus", "sonnet", "haiku"]

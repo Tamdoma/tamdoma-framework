@@ -1,0 +1,33 @@
+name: browser-override-schema
+version: "1.0.0"
+description: Project-local pack override manifest. This issue supports input defaults only.
+
+required_fields:
+  - pack_id
+
+optional_fields:
+  - inputs
+
+forbidden_fields:
+  - id
+  - version
+  - ops
+  - selectors
+  - outputs
+  - if
+  - when
+  - loop
+  - retry
+  - wait
+  - assert
+
+fields:
+  pack_id:
+    type: string
+    pattern: "^[a-z][a-z0-9-]*$"
+    description: "Registered global pack id this override targets."
+
+  inputs:
+    type: object
+    required: false
+    description: "Optional map of input default overrides keyed by pack input name."

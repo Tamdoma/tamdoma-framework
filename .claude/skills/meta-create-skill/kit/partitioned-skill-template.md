@@ -1,0 +1,316 @@
+---
+name: [prefix]-[action]-[object]  # e.g., arch-create-wireframe, dev-build-astro
+version: "1.0.0"
+_schema_version: "3.0.0"
+description: |
+  [Semantic description following 6 LLM-friendly principles: 40-80 words]
+model: sonnet
+tools: Read, Write, Glob, Grep
+output-type: artifact
+workspace: [arch|cast|design|dev|improve|meta|test|write]
+
+# CC2.x Skill Tool Configuration
+context: fork
+allowed-tools: [Read, Write, Glob, Grep]
+disable-model-invocation: true
+argument-hint: "[handoff-json-path]"
+
+kit:
+  quickref: kit/quickref.md
+  contracts: kit/contracts.md
+  templates: kit/templates.md
+libraries:
+  required:
+    - path: libraries/[domain]-reference.md
+      default_load: true  # Inject for nuance - units still need methodology context
+unit_execution:
+  spec_path_pattern: "/.spec/[workspace]/context/[project]/unit-specs/"
+  manifest_path_pattern: "/.spec/[workspace]/context/[project]/manifest.yaml"
+  batch_assignments_pattern: "/.spec/[workspace]/context/[project]/_batch-assignments.yaml"
+  subroutine_path: "subroutines/batch/"
+  batching:
+    units_per_agent_per_round: 5
+  allowed_prep:
+    - "prep/compute-batch-assignments"
+# NOTE: One control plane only.
+# If using parallel_mode: internal instead of orchestrator-driven batching,
+# remove the entire unit_execution block above and add:
+#   parallel_mode: internal
+
+# PE2: Parallel Execution Flags
+parallelizable: true
+parallel_dimension: units
+parallel_max: 5
+parallel_condition: null           # Condition for phased prereqs (e.g., "Layout must exist")
+output_structure: per-unit
+output_path_pattern: "/.spec/[workspace]/deliverables/[skill]/[project]/[unit-type]/[slug].md"
+shared_inputs:
+  - [shared_input_1]
+  - [shared_input_2]
+unique_inputs:
+  - unit_spec_path
+parallel_notes: |
+  Each unit is an independent artifact with no shared state.
+  Multiple units can be processed concurrently with shared context.
+
+# Input Manifest (handoff.inputs.* contract)
+# OPTIONAL: Only add when the contract is accurate. Skills work without it.
+# See: /.claude/workflow/orchestrator/input-manifest.md
+#
+# inputs:
+#   required:
+#     - key: output_path
+#       type: path                        # string|path|boolean|number|array|enum|object
+#       description: "Where to write deliverables"
+#   optional:
+#     - key: subroutine
+#       type: string
+#       description: "Dispatcher target (prep/* or units/*)"
+#  # one_of:                               # any_of|exactly_one (optional)
+#  #   - mode: any_of
+#  #     keys: [design_system_path, use_smart_defaults]
+#  #     description: "Provide a design system path OR set use_smart_defaults=true"
+#   variants:
+#     - when:
+#         subroutine: "units/service-page"
+#       required:
+#         - key: unit_spec_path
+#           type: path
+#           description: "Unit spec YAML for the specific page"
+---
+
+# [Skill Name]
+
+## Subroutines
+
+| Subroutine | Description |
+|------------|-------------|
+| `prep/extract-unit-specs` | Parse input to generate deterministic unit specs |
+| `prep/compute-batch-assignments` | Partition units into batches, write `_batch-assignments.yaml` |
+| `batch/batch-writer` | Process a batch of units sequentially (bounded parallelization) |
+| `units/[unit-type]` | Write specific unit type (called inline by batch-writer) |
+| `finalize/[name]` | Cross-unit work (dedupe, consistency, link validation) |
+
+**Subroutine Dispatcher:**
+When invoked with `subroutine: [partition]/[name]`, load and execute:
+`subroutines/[partition]/[name].md`
+
+## Purpose
+
+See: `/.claude/skills/_shared/craftsmanship.md`
+
+[2-3 sentences: what this produces and why it's valuable]
+
+## Scaling
+
+**Parallelizable:** Yes
+**Max Concurrent Tasks:** 5 (parallel Tasks in flight at once)
+**Items Per Task:** 1-5 units per Task (batch size)
+**Threshold:** 10+ units mandatory parallel, 3+ units recommended
+**Dimension:** units (each unit is an independent artifact)
+
+## When This Skill Is Used
+
+Orchestrator spawns [agent] with this skill when:
+- [Trigger condition 1]
+- [Trigger condition 2]
+
+## Input
+
+### Handoff JSON (CC2.x Pattern)
+
+This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
+
+**BLOCKING: Read Handoff First**
+```
+1. Read handoff JSON from path: $ARGUMENTS
+2. Validate: schema must be "handoff-v1"
+3. Extract inputs from handoff.inputs.*
+4. Extract output paths from handoff.outputs.*
+5. HALT if $ARGUMENTS is empty or handoff is invalid
+```
+
+**Required:**
+- `output_path`: Where to write deliverables
+- `[input_1]`: [Description]
+- `[input_2]`: [Description]
+
+**For Unit Execution (passed to unit subroutines):**
+- `unit_spec_path`: Path to unit spec YAML file (from prep phase)
+
+**Optional:**
+- `[optional_input]`: [Description] (null if not provided)
+
+## Process
+
+### Step 0: Load Handoff (BLOCKING)
+
+**CRITICAL: This step runs FIRST before any other work.**
+
+1. Read handoff JSON from `$ARGUMENTS`
+2. If `$ARGUMENTS` is empty: `HALT: MISSING_INPUT: [handoff_path]`
+3. Validate `$schema` is `handoff-v1`
+4. Extract `handoff.inputs.*` for all input paths
+5. Extract output paths:
+   - `handoff.outputs.log_path` (required)
+   - `handoff.outputs.deliverable_path` (single-file output) OR
+   - `handoff.outputs.deliverable_dir` (batch/multi-file output with `work.items`)
+6. If handoff is invalid or missing required fields: `HALT: INVALID_HANDOFF`
+
+### Step 0.5: Semantic Discovery (when path-based inputs present)
+
+If the handoff includes path-based inputs (`business_data_path`, `media_path`, or similar) — *required so downstream subroutines operate on real business assets instead of placeholders*:
+
+1. For `business_data_path`: discover relevant business data per `/.claude/skills/_shared/business-data-discovery.md`.
+   **Data categories for this skill:** [list categories relevant to this skill's domain]
+2. For other path-based inputs: invoke `discovery/semantic-search` to find relevant content within the path.
+   Read: `/.claude/skills/_shared/subroutines/discovery/semantic-search.md`
+
+Skip any categories already provided via explicit handoff inputs. If no path-based inputs exist, skip this step entirely.
+
+### Input Validation (BLOCKING)
+
+See: `/.claude/skills/_shared/common-boilerplate.md#input-validation`
+
+Required inputs for this skill:
+- [ ] `output_path`: [value or MISSING]
+- [ ] `[input_1]`: [value or MISSING]
+- [ ] `[input_2]`: [value or MISSING]
+
+If ANY required input is missing:
+`HALT: MISSING_INPUT: [list]`
+
+### 1. Load Kit Context
+
+Load default context from kit/:
+- `kit/quickref.md` (always loaded)
+- `kit/contracts.md` (schemas and rules)
+
+Libraries with `default_load: true` are automatically injected.
+
+### 2. Dispatch Based on Mode
+
+<!-- FRAMEWORK: Blocking prerequisite prevents agents from skipping startup when dispatching to subroutines. -->
+> **BLOCKING PREREQUISITE:** Before dispatching, ensure Step 0 and all Step 0.x steps above have executed. Skipping causes silent data loss — handoff inputs and business assets will not be loaded.
+
+**If prep phase (subroutine = prep/*):**
+Route to prep subroutines for spec generation.
+
+**If unit execution (subroutine = units/*):**
+Route to unit subroutine with unit_spec_path.
+
+**If finalize phase (subroutine = finalize/*):**
+Route to finalize subroutine after all units complete.
+
+### Finalize Phase (Optional)
+
+If skill requires cross-unit coupling (dedupe, consistency checks, link validation):
+
+1. Create `subroutines/finalize/` directory
+2. Add finalize subroutine that runs AFTER all units complete
+3. Finalize reads all unit outputs, performs global work, marks run complete
+
+**When to add Finalize:**
+- Cross-unit link validation
+- Dedupe or consistency checks across units
+- Aggregate reports or manifests
+- Post-processing that requires all unit outputs
+
+### 3. [Additional Process Steps]
+
+[Skill-specific process steps]
+
+### Final Step: Write Execution Log
+
+Write log to: `/.spec/[workspace]/logs/[skill]/[YYYY-MM-DD]-[project].md`
+
+Log must include:
+- **Summary**: Units processed, status
+- **Deliverables Created**: Paths to output files
+- **Manifest Status**: Updated manifest path
+- **Handoff Notes**: Any issues or follow-up needed
+
+Return log path in Task output: `Log: [path]`
+
+## Output
+
+**Convention:** If unit deliverables are markdown files consumed by downstream skills, each unit MUST include the `<!-- METADATA -->` delimiter before internal metadata sections (per `_shared/subroutines/conventions/deliverable-metadata-boundary.md`).
+
+### Deliverable Location
+
+Write to `output_path` provided by orchestrator, organized by unit type.
+
+### Structure
+
+```
+[output_path]/
+├── manifest.yaml              # Unit inventory (REQUIRED)
+├── [unit-type-1]/
+│   └── [slug].md
+└── [unit-type-2]/
+    └── [slug].md
+```
+
+### Manifest Format
+
+```yaml
+project: [project-name]
+created: [YYYY-MM-DD]
+skill: [prefix]-[skill-name]
+status: in_progress | complete
+total_units: [N]
+
+units:
+  - unit_id: [slug]
+    unit_type: [type]
+    path: [unit-type]/[slug].md
+    route: /[route]/
+    status: pending | in_progress | complete | failed
+```
+
+## Validation Checklist
+
+### Execution Log
+- [ ] Log exists at correct path
+- [ ] Log includes Summary, Deliverables, Manifest Status, Handoff Notes
+- [ ] Task output includes `Log: [path]`
+
+### Input Validation
+- [ ] Input Validation block completed before proceeding
+- [ ] All required inputs verified or HALT returned
+- [ ] No invented data used for missing inputs
+
+### Partitioned Execution
+- [ ] Kit/quickref.md loaded as default context
+- [ ] Required libraries loaded
+- [ ] Unit specs exist at spec_path
+- [ ] Manifest.yaml exists and is current
+- [ ] All units in manifest have corresponding files
+
+### [Domain-Specific Validation]
+- [ ] [Domain check 1]
+- [ ] [Domain check 2]
+- [ ] [Domain check 3]
+
+## Quality Criteria
+
+**Good outputs:**
+- [Quality indicator 1]
+- [Quality indicator 2]
+- Manifest accurately reflects unit status
+- All units follow consistent structure
+
+**Bad outputs:**
+- [Anti-pattern 1]
+- [Anti-pattern 2]
+- Manifest out of sync with actual files
+- Units missing required sections
+
+## Handoff Requirements
+
+The receiving agent/orchestrator needs:
+
+- **Manifest path:** For verification and progress tracking
+- **Completed units:** Which units were written
+- **Open items:** Any units pending or failed
+- **Context notes:** Decisions made during execution

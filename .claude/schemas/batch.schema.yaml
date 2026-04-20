@@ -1,0 +1,132 @@
+name: batch-manifest-schema
+version: "1.0.0"
+description: Validates _batch.yaml manifest files for batched deliverables
+
+required_fields:
+  - deliverable_name
+  - deliverable_type
+  - agent
+  - created
+  - total_batches
+  - completed_batches
+  - status
+
+fields:
+  deliverable_name:
+    type: string
+    description: "Name of the deliverable (e.g., homepage-copy)"
+    pattern: "^[a-z0-9-]+$"
+
+  deliverable_type:
+    type: string
+    description: "Type folder name (e.g., homepage, architecture)"
+    pattern: "^[a-z0-9-]+$"
+
+  agent:
+    type: string
+    description: "Agent that owns this deliverable"
+    pattern: "^(admin|arch|cast|design|dev|improve|meta|test|write)-[a-z0-9-]+$"
+
+  created:
+    type: datetime
+    format: "ISO8601"
+    description: "When batching started"
+
+  last_updated:
+    type: datetime
+    format: "ISO8601"
+    description: "Last manifest update"
+
+  total_batches:
+    type: integer
+    min: 1
+    description: "Expected total number of batches"
+
+  completed_batches:
+    type: integer
+    min: 0
+    description: "Number of batches written so far"
+
+  current_batch:
+    type: integer
+    min: 1
+    nullable: true
+    description: "Batch currently being written (null when complete)"
+
+  status:
+    type: enum
+    values: ["in_progress", "complete", "failed"]
+    description: "Current batch operation status"
+
+  estimated_total_tokens:
+    type: integer
+    min: 0
+    description: "Estimated total tokens for entire deliverable"
+
+  tokens_per_batch:
+    type: array
+    items:
+      type: object
+      fields:
+        batch:
+          type: integer
+          min: 1
+        tokens:
+          type: integer
+          nullable: true
+        checksum:
+          type: string
+          nullable: true
+
+  last_section_completed:
+    type: string
+    nullable: true
+    description: "Last section written (for continuity)"
+
+  next_section_planned:
+    type: string
+    nullable: true
+    description: "Next section to write (for resumption)"
+
+  failure_reason:
+    type: string
+    nullable: true
+    required_when: "status == failed"
+
+  recoverable:
+    type: boolean
+    default: true
+    description: "Whether failed batch can be resumed"
+
+  continuity:
+    type: object
+    nullable: true
+    description: "Section-by-section status tracking"
+    fields:
+      outline:
+        type: array
+        items:
+          type: object
+          fields:
+            section:
+              type: string
+            status:
+              type: enum
+              values: ["pending", "in_progress", "complete"]
+            batch:
+              type: integer
+              nullable: true
+
+# Validation rules
+rules:
+  - name: completed_not_exceeds_total
+    condition: "completed_batches <= total_batches"
+    message: "completed_batches cannot exceed total_batches"
+
+  - name: status_matches_completion
+    condition: "(status == 'complete') implies (completed_batches == total_batches)"
+    message: "Status 'complete' requires all batches to be completed"
+
+  - name: current_batch_when_in_progress
+    condition: "(status == 'in_progress') implies (current_batch != null)"
+    message: "current_batch required when status is in_progress"
