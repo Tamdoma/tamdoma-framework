@@ -405,18 +405,31 @@ ordering preferences live in `## Execution Notes` below.
 ## Review Addendum
 
 - Last review date: 2026-04-20
-- Issue state: C-fix-browser-core-flexible
-- Summary: Claude's independent check pass is accepted. This
-  issue's implementation contract is narrowed to its four-file
-  runtime-dir surface plus the `cdp-core.mjs` to `render.mjs`
-  inheritance path. Pre-existing failures tied to missing
-  parity fixtures for issue `06-unify-render-engine` and
-  unrelated browser-core-wide `checkJs` debt are no longer
-  acceptance blockers for this issue unless they begin touching
-  the changed runtime-dir surfaces. State stays at `C-fix`
-  pending a fresh review pass against the amended brief.
+- Checked by agent: Codex
+- Checker LLM: Codex (GPT-5-based; exact variant not exposed in session)
+- Addendum authored by: Codex
+- Issue state: D-merge-browser-core-flexible
+- Summary: Fresh Claude re-check against the amended Path A
+  contract is clean. All three scoped gates pass against
+  commit `cdb2eaf` on top of `c0d3bde`: runtime-dir unit tests
+  3/3 green, scoped typecheck returns no diagnostics against
+  the changed runtime-dir surface, and `RUNTIME_DIR` grep
+  surfaces only the expected matches. Issue advances to
+  `D-merge`.
 
 ### Claude check pass — contract review
+
+### Fix Checklist
+- [x] Verify the runtime-dir implementation surfaces still match the current brief.
+  - [x] `cdp-core.mjs`, `runtime-dir.test.mjs`, `SKILL.md`, and `.env.example` still satisfy the four-file contract.
+  - [x] `render.mjs` still imports `RUNTIME_DIR` from `./cdp-core.mjs` without redeclaration.
+- [x] Re-run the amended scoped verification gates.
+  - [x] `node --test tests/unit/runtime-dir.test.mjs` passes.
+  - [x] `rg -n "RUNTIME_DIR" .claude/browser-core/scripts` returns only the expected matches.
+  - [x] `npm run typecheck 2>&1 | Select-String "runtime-dir.test.mjs|scripts/cdp-core.mjs\((54|55|56|57|58|59|60|61|62|63),"` returns no output.
+- [x] Confirm unrelated browser-core failures remain out of scope under the amended brief.
+
+### Historical Review Context
 
 Commit under review: `c0d3bde browser-core: make runtime-state
 directory configurable via BROWSER_CORE_RUNTIME_DIR`.
@@ -856,6 +869,34 @@ Implementation is done when all of the following hold:
     Path B (fix the `06-unify-render-engine` upstream first,
     then advance). Decision fork is recorded in the active
     `## Review Addendum`.
+- Contract amendment 2026-04-20 (commit `cdb2eaf`): user
+  adopted Path A. `## Done Means` narrowed to issue-local
+  verification — runtime-dir unit tests green, scoped
+  typecheck returns no diagnostics against the changed
+  surfaces, `RUNTIME_DIR` grep is clean. Pre-existing
+  `06-unify-render-engine` parity-fixture failures and
+  browser-core-wide `checkJs` debt are explicitly no longer
+  acceptance blockers for this issue. Active Fix Checklist
+  items satisfied under the amended contract; Path B
+  checklist retained for traceability only.
+- Claude re-check pass 2026-04-20 (post-amendment):
+  - Checker LLM: Claude Opus 4.7 (1M context) in Claude Code.
+  - Ran the three amended gates fresh:
+    - `node --test tests/unit/runtime-dir.test.mjs` → 3/3
+      green (RUNTIME_DIR default, absolute override, empty
+      string).
+    - `npm run typecheck 2>&1 | grep -E "runtime-dir\.test\.mjs|scripts/cdp-core\.mjs\((54|55|56|57|58|59|60|61|62|63),"`
+      → no output; no diagnostics against the runtime-dir
+      surface.
+    - `rg -n "RUNTIME_DIR" .claude/browser-core/scripts` →
+      only expected matches (`cdp-core.mjs` resolver area
+      plus `render.mjs` import and line 220 consumer).
+  - Verified worktree `git ls-files --stage` shows exactly
+    one tracked root for this slug
+    (`C-fix-browser-core-flexible/`) at check time; main
+    checkout filesystem matches.
+  - Advanced state from `C-fix-browser-core-flexible` to
+    `D-merge-browser-core-flexible` in both checkouts.
 - Implementation follow-up 2026-04-20:
   - Acting on Claude's review findings, this issue adopts Path
     A. The implementation brief now scopes acceptance to the
@@ -869,3 +910,17 @@ Implementation is done when all of the following hold:
     returned only expected matches, `render.mjs:23-30` still
     imports `RUNTIME_DIR` from `./cdp-core.mjs`, and
     `npm run typecheck 2>&1 | Select-String "runtime-dir.test.mjs|scripts/cdp-core.mjs\((54|55|56|57|58|59|60|61|62|63),"` returned no output.
+- Review pass 2026-04-20:
+  - Checked by agent: Codex
+  - Checker LLM: Codex (GPT-5-based; exact variant not exposed
+    in session)
+  - Addendum authored by: Codex
+  - Result: issue advanced from
+    `C-fix-browser-core-flexible` to
+    `D-merge-browser-core-flexible`.
+  - Findings: none. Re-check clean against the amended
+    issue-local contract. The four implementation surfaces
+    still match the brief, and the scoped verification gates
+    (`node --test tests/unit/runtime-dir.test.mjs`,
+    `rg -n "RUNTIME_DIR" .claude/browser-core/scripts`, and the
+    runtime-dir-surface `typecheck` grep) all passed.
