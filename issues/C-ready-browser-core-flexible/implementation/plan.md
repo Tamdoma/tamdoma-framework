@@ -1,0 +1,657 @@
+# Browser-Core Runtime-Dir Coupling Implementation Brief
+
+## Inherited Intent Snapshot
+
+- Requested change: execute the `BROWSER_CORE_RUNTIME_DIR`
+  override across four surfaces —
+  `.claude/browser-core/scripts/cdp-core.mjs`,
+  `.claude/browser-core/SKILL.md`,
+  a new `.claude/browser-core/tests/unit/runtime-dir.test.mjs`,
+  and the repo-root `.env.example`.
+- Execution outcome sought: one atomic change that makes the
+  runtime-state directory honor `BROWSER_CORE_RUNTIME_DIR` at
+  first import, defaults byte-for-byte to
+  `~/.tamdoma/browser-core/runtime/` when unset or empty, and
+  is documented where operators look for knobs — SKILL.md for
+  capability-local docs, `.env.example` for repo-root
+  vendoring ergonomics.
+- Why this implementation matters now: planning is complete and
+  approved. Both implementation consultants converged on the
+  same design across two rebuttal rounds with zero unresolved
+  design fork. Delay here only lets the placeholder prose in
+  this brief (from the skeleton seed) grow more stale against
+  the synthesized planning brief.
+- Constraints and exclusions: no new env var beyond
+  `BROWSER_CORE_RUNTIME_DIR`, no new exports from
+  `cdp-core.mjs` or `render.mjs`, no changes to `install.mjs`,
+  `uninstall.mjs`, `verify-install.mjs`, or `browser-core.mjs`,
+  no change to the default runtime directory, no rename /
+  removal / value change for any existing `.env.example`
+  variable, no reflow of unrelated SKILL.md sections, no
+  live-browser spot-checks required as acceptance gates.
+- Complexity posture: Prefer the lowest net complexity change
+  that satisfies the issue. Reuse, reshape, or remove existing
+  code when safe instead of layering parallel paths. One line
+  of source, one `.env.example` knob with two section headers,
+  three SKILL.md sentences plus one bullet, one unit-test file.
+- Execution trigger: **Fired.** Planning synthesis is complete
+  and approved (phase state is `I-synth`, advancing to
+  `I-ready` on user approval of this brief). Implementation
+  synthesis is complete as of the addendum log entry below.
+
+## Implementation Scope
+
+Four files, one atomic commit.
+
+1. `.claude/browser-core/scripts/cdp-core.mjs` — replace the
+   `RUNTIME_DIR` initializer at line 54 with an import-time
+   env-aware resolver. No other edits in this file.
+2. `.claude/browser-core/SKILL.md` — add one bullet to the
+   `Environment knobs` list (lines 94-100) and three short
+   sentences to the `Operator state` paragraph (line 92).
+3. `.claude/browser-core/tests/unit/runtime-dir.test.mjs` (new)
+   — three deterministic test cases asserting default, absolute
+   override with directory creation and POSIX `sockPath()`
+   rooting, and empty-string fallback. Env save/restore with
+   absent-vs-present semantics; cache-busted dynamic imports.
+4. Repo-root `.env.example` — add one section header above the
+   existing three SEO spider SSH variables, one section header
+   for browser-core, and one new `BROWSER_CORE_RUNTIME_DIR=`
+   entry with a short comment. No rename, removal, or value
+   change to any existing variable.
+
+## Non-Goals
+
+Carried from the synthesized planning brief:
+
+- Publishing `browser-core` as an npm package.
+- Changing the default runtime-state directory.
+- Changing installer target directories.
+- Reopening `browser-core`'s three-module structure, canonical
+  op names, or connector contract.
+- Generalizing env-var conventions across capabilities beyond
+  `browser-core`.
+- Any change to CDP discovery logic for live Chrome.
+- Adding new exports from `render.mjs` or `cdp-core.mjs` solely
+  to make testing easier.
+- Requiring live-browser / live-render spot-checks as an
+  acceptance contract (live checks are optional operator sanity
+  only).
+- Renaming, removing, or changing the default values of any
+  existing variable in `.env.example`.
+- Any regression inspection outside the
+  `cdp-core.mjs` → `render.mjs` inheritance path (in particular,
+  `browser-core.mjs` contains no `RUNTIME_DIR` surface and is
+  out of the inspection scope).
+
+## Deliverables
+
+- One canonical import-time resolver in `cdp-core.mjs:54` that
+  trims the env var, treats empty/whitespace as unset, and
+  passes non-empty values through `resolve()`.
+- Unchanged `mkdirSync` behavior at `cdp-core.mjs:55`.
+- One SKILL.md bullet plus three short Operator state sentences,
+  where the literal Windows pipe namespace token
+  `\\\\.\\pipe\\browser-core-<targetId>` appears verbatim (it is
+  the operator-facing grep token for debugging live IPC).
+- One new unit-test file with three cases.
+- One additive edit to the repo-root `.env.example`.
+- One atomic commit covering all four files.
+
+## Complexity Posture
+
+Prefer the lowest net complexity change that satisfies the
+issue. The source change is five lines added and one line
+removed. The test is a self-contained file (~70 lines). SKILL.md
+gains four lines. `.env.example` gains roughly six lines. No
+new module, no new export, no new installer target, no new
+regression surface beyond the one code-inspection item.
+
+## Risks
+
+Scope-critical risks only. Operational risks are in
+`## Rollout Notes`.
+
+1. **`implementation/plan.md` placeholder prose conflicted with
+   actual phase state.** The skeleton this brief replaced still
+   read "placeholder until planning/plan.md reaches P-synth"
+   and "Execution trigger: Planning phase must reach I-ready."
+   Both were already false when the user approved the planning
+   synthesis. **Mitigation:** this synthesis rewrites the brief
+   end-to-end, not as a patch. The old placeholder sentences
+   are gone; the addendum log preserves the history.
+
+2. **`.env.example` file shape was not directly observed by
+   Claude at position-write time.** Codex's live-repo evidence
+   (three SEO spider SSH variables only) is the authoritative
+   layout; the synthesis adopts that layout. **Mitigation:**
+   execution step 5 still reads the file in full before
+   editing, and the checklist preserves every existing variable
+   byte-for-byte. The diff should contain only additions plus
+   the two new section-header comment lines.
+
+## Ordered Execution Structure
+
+Execute in this order. Required steps are gates; optional
+ordering preferences live in `## Execution Notes` below.
+
+### Step 1 — Source change (`cdp-core.mjs`)
+
+- Open `.claude/browser-core/scripts/cdp-core.mjs`.
+- Replace line 54. Remove:
+
+  ```js
+  export const RUNTIME_DIR = resolve(homedir(), '.tamdoma', 'browser-core', 'runtime');
+  ```
+
+  Insert:
+
+  ```js
+  const envRuntimeDir = (process.env.BROWSER_CORE_RUNTIME_DIR || '').trim();
+  export const RUNTIME_DIR = envRuntimeDir
+    ? resolve(envRuntimeDir)
+    : resolve(homedir(), '.tamdoma', 'browser-core', 'runtime');
+  ```
+
+- Leave line 55 (`mkdirSync(RUNTIME_DIR, { recursive: true, mode: 0o700 })` wrapped in `try {} catch {}`) byte-identical.
+- Leave line 56 (`PAGES_CACHE`) byte-identical.
+- Leave lines 59-63 (`sockPath()`) byte-identical.
+- Leave line 542 (screenshot fallback) byte-identical.
+- Confirm no new imports are required — `resolve` from
+  `node:path` and `homedir` from `node:os` are already imported
+  at lines 29-30.
+
+### Step 2 — New unit-test file
+
+- Create `.claude/browser-core/tests/unit/runtime-dir.test.mjs`.
+- Use the exact shape below. The shape is normative: it
+  captures env hygiene (absent-vs-present), cache-busting per
+  case, Windows slash normalization via `sep`, and the POSIX-
+  only `sockPath()` branch.
+
+  ```js
+  import { test, after } from 'node:test';
+  import assert from 'node:assert/strict';
+  import { mkdtempSync, rmSync, existsSync } from 'node:fs';
+  import { tmpdir } from 'node:os';
+  import { resolve, sep } from 'node:path';
+
+  const KEY = 'BROWSER_CORE_RUNTIME_DIR';
+  const originalValue = process.env[KEY];
+  const originalAbsent = !(KEY in process.env);
+
+  async function loadCore(cacheKey) {
+    return import('../../scripts/cdp-core.mjs?t=' + cacheKey);
+  }
+
+  function restoreEnv() {
+    if (originalAbsent) delete process.env[KEY];
+    else process.env[KEY] = originalValue;
+  }
+
+  after(restoreEnv);
+
+  test('RUNTIME_DIR falls back to default when env var is unset', async () => {
+    delete process.env[KEY];
+    try {
+      const core = await loadCore('a');
+      assert.ok(
+        core.RUNTIME_DIR.includes('.tamdoma' + sep + 'browser-core' + sep + 'runtime'),
+        `expected default path, got ${core.RUNTIME_DIR}`,
+      );
+    } finally {
+      restoreEnv();
+    }
+  });
+
+  test('RUNTIME_DIR honors absolute override and creates the directory', async () => {
+    const dir = mkdtempSync(resolve(tmpdir(), 'bc-runtime-'));
+    process.env[KEY] = dir;
+    try {
+      const core = await loadCore('b');
+      assert.equal(core.RUNTIME_DIR, resolve(dir));
+      assert.equal(existsSync(dir), true);
+      if (process.platform !== 'win32') {
+        assert.ok(
+          core.sockPath('abcd1234').startsWith(resolve(dir)),
+          `sockPath should be rooted at override on POSIX, got ${core.sockPath('abcd1234')}`,
+        );
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+      restoreEnv();
+    }
+  });
+
+  test('RUNTIME_DIR treats empty string as unset', async () => {
+    process.env[KEY] = '';
+    try {
+      const core = await loadCore('c');
+      assert.ok(
+        core.RUNTIME_DIR.includes('.tamdoma' + sep + 'browser-core' + sep + 'runtime'),
+        `expected default path, got ${core.RUNTIME_DIR}`,
+      );
+    } finally {
+      restoreEnv();
+    }
+  });
+  ```
+
+- Do not assert on `PAGES_CACHE` (not exported). Do not import
+  anything from `render.mjs`. Do not add any new `export` in
+  `cdp-core.mjs` or `render.mjs` to support testing.
+
+### Step 3 — Verification round 1
+
+- From `.claude/browser-core/`, run `npm test`. All cases green
+  including the three new ones.
+- From `.claude/browser-core/`, run `npm run typecheck`. Zero
+  errors.
+
+### Step 4 — Documentation (`SKILL.md`)
+
+- Open `.claude/browser-core/SKILL.md`.
+- In the `Operator state` paragraph at line 92, after the
+  existing sentence, append three short sentences that
+  communicate:
+  1. Operators vendoring the runtime scripts can redirect the
+     runtime root with `BROWSER_CORE_RUNTIME_DIR`.
+  2. Windows per-tab daemon IPC uses named pipes in
+     `\\\\.\\pipe\\browser-core-<targetId>` and is not
+     runtime-dir-rooted. (The literal namespace template
+     `\\\\.\\pipe\\browser-core-<targetId>` must appear
+     verbatim in the sentence so operators can grep for it
+     when debugging live IPC.)
+  3. The override is captured at first import of `cdp-core.mjs`
+     and is not re-read mid-process.
+
+  Exact wording beyond the Windows-pipe template is at the
+  implementer's discretion; the synthesis does not prescribe
+  verbatim prose for sentences 1 and 3.
+
+- In the `Environment knobs` list (lines 94-100), insert one
+  new bullet above the `CHROME_PATH` line:
+
+  `BROWSER_CORE_RUNTIME_DIR — override for the runtime-state directory (default ~/.tamdoma/browser-core/runtime/)`
+
+  Match the existing em-dash character (U+2014) exactly. Copy
+  the shape of an adjacent bullet to ensure character parity.
+
+- Do not reflow, reorder, or reformat any other SKILL.md
+  section. Review the resulting diff for whitespace noise.
+
+### Step 5 — Documentation (`.env.example`)
+
+- Open repo-root `.env.example`. Read every existing line in
+  full.
+- Confirm the file contains exactly the three SEO spider SSH
+  variables observed by Codex at live-repo position-write time:
+  `SEO_SPIDER_SSH_HOST=`, `SEO_SPIDER_SSH_USER=`, and
+  `SEO_SPIDER_SSH_KEY_PATH=`. If the file contents differ,
+  stop execution, record the divergence in the addendum log,
+  and reconcile before proceeding.
+- Add a section header `# SEO spider` above the first existing
+  SSH variable.
+- Add a section header `# Browser core` below the SEO spider
+  block (separated by a blank line for readability).
+- Add a new entry under `# Browser core`:
+
+  ```
+  # Override for the runtime-state directory
+  # (default: ~/.tamdoma/browser-core/runtime/).
+  # Empty or unset keeps the default.
+  BROWSER_CORE_RUNTIME_DIR=
+  ```
+
+- Do not invent `# CDP` or `# Chrome binary` headers — those
+  variable families do not exist in `.env.example`.
+- Preserve every existing variable name, value, and inline
+  comment byte-for-byte.
+- Run `git diff .env.example` before staging and manually
+  confirm: the diff is pure addition plus the two section-header
+  comment lines; no existing line is renamed, reordered across
+  groups, or value-changed.
+
+### Step 6 — Code-inspection regression
+
+- Read `.claude/browser-core/scripts/render.mjs` lines 23-30.
+  Confirm `RUNTIME_DIR` is imported from `./cdp-core.mjs` and
+  is not redeclared, re-exported, or reassigned anywhere else
+  in the file.
+- Do NOT inspect `browser-core.mjs` — it contains no
+  `RUNTIME_DIR` surface (verified by live grep during
+  implementation consultation).
+- Grep `.claude/browser-core/scripts/` for any other
+  `RUNTIME_DIR` reference:
+
+  ```
+  grep -n "RUNTIME_DIR" .claude/browser-core/scripts/*.mjs
+  ```
+
+  Expected matches: `cdp-core.mjs` (the resolver plus the
+  `mkdirSync` line plus `PAGES_CACHE` derivation plus the
+  `sockPath()` POSIX branch plus the screenshot fallback plus
+  its own export), and `render.mjs` (one import plus one
+  consumer at line 220). No other matches are permissible.
+
+### Step 7 — Staging and commit
+
+- Run `git status`. Confirm exactly four paths are
+  modified / added:
+  - `.claude/browser-core/scripts/cdp-core.mjs` (modified)
+  - `.claude/browser-core/tests/unit/runtime-dir.test.mjs`
+    (added)
+  - `.claude/browser-core/SKILL.md` (modified)
+  - `.env.example` (modified)
+- Run `git diff --stat`. Sanity check line counts:
+  - `cdp-core.mjs`: roughly +5 / -1
+  - `runtime-dir.test.mjs`: roughly +70 new lines
+  - `SKILL.md`: roughly +4 new lines
+  - `.env.example`: roughly +6 new lines (two section headers,
+    one blank line, three comment lines plus one variable
+    line)
+- Stage only the four expected files. Do not use `git add -A`
+  or `git add .`.
+- Commit with a single message. Suggested subject:
+
+  `browser-core: make runtime-state directory configurable via BROWSER_CORE_RUNTIME_DIR`
+
+  Body should:
+  - list the four touched files
+  - note that `.env.example` is additive only
+  - record that `render.mjs` inheritance was verified by code
+    inspection per the synthesized planning decision
+- Do not use `--no-verify`. If a pre-commit hook fails,
+  investigate the underlying issue and fix it in a new commit;
+  do not amend.
+- Do not use `git commit --amend` for any reason in this issue.
+
+### Step 8 — Verification round 2 (required)
+
+- From `.claude/browser-core/`, run `npm test` one final time
+  against the committed tree. All cases green.
+- From `.claude/browser-core/`, run `npm run typecheck` one
+  final time. Zero errors.
+- This post-commit rerun is a required gate, not a choreography
+  preference. Its purpose is to catch the rare case where the
+  pre-commit working tree is green but the committed tree
+  differs (missed stage, merge-conflict residue, or
+  hook-injected mutation).
+
+## Review Addendum
+
+- [x] Implemented the four scoped deliverables from the brief:
+      `cdp-core.mjs`, `SKILL.md`, new
+      `tests/unit/runtime-dir.test.mjs`, and repo-root
+      `.env.example`.
+- [x] Focused verification passed:
+      `node --test tests/unit/runtime-dir.test.mjs`
+      (`3` tests passed).
+- [ ] Full `npm test` is still blocked by pre-existing
+      integration-fixture assumptions in
+      `tests/integration/render.parity.test.mjs` and
+      `tests/integration/render.pipeline.test.mjs`, which fail
+      in this worktree because they expect issue
+      `06-unify-render-engine` parity fixtures under the local
+      `issues/` tree.
+- [ ] Full `npm run typecheck` is still blocked by existing
+      `checkJs` / typing failures across untouched browser-core
+      sources and tests. After fixing the new test file's only
+      local complaint (`cacheKey` typing), the remaining errors
+      are all outside this issue's four-file scope.
+- [ ] Mandatory QA reviewer agent pass could not be performed
+      because current tool policy for this session does not
+      allow spawning sub-agents without explicit user
+      delegation. Degraded self-QA completed instead.
+
+## Regression Checklist
+
+Scope-discipline items and verification commands. Run these
+during step 3 and step 8 above; do not skip any.
+
+- [ ] `.claude/browser-core/` `npm test` passes. Record the
+      full case count in the commit body if it changed.
+- [ ] `.claude/browser-core/` `npm run typecheck` passes with
+      zero errors.
+- [x] `grep -n "RUNTIME_DIR" .claude/browser-core/scripts/*.mjs`
+      returns only expected matches (`cdp-core.mjs` resolver
+      area and `render.mjs` import + line 220 consumer). No
+      stray or new redeclarations.
+- [x] `render.mjs:23-30` still imports `RUNTIME_DIR` from
+      `./cdp-core.mjs` and does not re-export or reassign it.
+- [x] `browser-core.mjs` still has no `RUNTIME_DIR` surface.
+      (Verification by grep; no inspection reading required.)
+- [x] Canonical op signatures, return shapes, error classes,
+      and CLI flags are unchanged.
+- [x] Default runtime-state directory is unchanged
+      (`~/.tamdoma/browser-core/runtime/`). Case A of the
+      unit test asserts this.
+- [x] No new `export` statements in `cdp-core.mjs` or
+      `render.mjs`.
+- [x] No changes to `install.mjs`, `uninstall.mjs`,
+      `verify-install.mjs`, or `browser-core.mjs`.
+- [x] No rename, removal, or value change to any existing
+      variable in `.env.example`.
+- [x] No unrelated SKILL.md section reflowed or reformatted.
+
+## Execution Notes
+
+These are recommended execution practices, not required
+workstream gates. Apply them when useful; skip them when they
+would slow down a clean single-pass execution.
+
+- **Test-first ordering.** Before doing the source change, run
+  `npm test` against the new test file alone. Case A (default
+  unset) should pass, Cases B and C should fail with specific
+  assertion messages. Record the exact failures, then do the
+  source change, then re-run. If Cases B and C suddenly pass
+  before the source change, something is wrong with the
+  cache-bust — investigate rather than proceed. This discipline
+  proves the test actually exercises the override code path
+  rather than silently passing for the wrong reason.
+- **Incremental verification between steps.** The feedback loop
+  for `npm test` + `npm run typecheck` is under 15 seconds.
+  Running after each source-touching step catches cascading
+  mistakes before they compound across multiple files.
+
+## Rollout Notes
+
+Operational risks surfaced during implementation consultation.
+None block acceptance; each has a known mitigation.
+
+1. **Windows test-runner temp-dir deletion.**
+   `rmSync(dir, { recursive: true, force: true })` is the
+   standard pattern. If Windows CI ever surfaces `EBUSY`, add
+   `maxRetries: 3, retryDelay: 50` to the `rmSync` options —
+   but do not add preemptively.
+2. **Cache-bust query-string stability.** `?t=<key>` suffixes
+   work on Node 20+ and are the standard ESM dynamic-import
+   cache-bust. The repo targets Node 22+. If a future Node
+   release tightens this, swap to `import.meta.resolve()` plus
+   distinct on-disk file copies, but that is a future concern.
+3. **Git-diff noise on `.env.example`.** The file's existing
+   layout should not require reorders, only additions. If a
+   diff review surfaces unexpected moves, stop and reconcile
+   — moves indicate the existing layout diverged from what
+   Codex observed.
+4. **Pre-commit hook scope rejection.** One commit covers four
+   files across two broad areas (`.claude/browser-core/` and
+   repo root). If a pre-commit hook enforces per-area commits
+   and rejects, investigate the hook's rationale before
+   splitting. A split into two commits
+   (`browser-core` + `.env.example`) is acceptable if the hook
+   is itself authoritative; document the split in the addendum
+   log. Do not use `--no-verify`.
+5. **Operator sets override mid-process and observes no
+   change.** The override is captured at first import and
+   frozen for the process lifetime. This is the correct
+   semantic for a root-of-state value but must be communicated
+   to operators — hence the SKILL.md first-import-timing
+   sentence.
+
+## Judge Synthesis
+
+Both consultants converged on the same design across the entire
+decision surface: resolver shape, normalization rules,
+single-source placement at `cdp-core.mjs:54`, preserved
+`mkdirSync`, Windows named-pipe carveout, test-surface
+discipline, verification tooling, and scope discipline. Two
+rebuttal rounds refined the implementation brief without
+opening a single unresolved design fork. Five micro-forks were
+resolved on merit; four Claude-held expansions were kept
+because they pay operational dividends without fighting
+Codex's direction.
+
+### Micro-forks resolved
+
+1. **`.env.example` grouping.** Claude's independent position
+   defaulted to prefix-family headers (`# Browser core`,
+   `# CDP`, `# Chrome binary`). Codex's independent position
+   observed the live file and reported only three SEO spider
+   SSH variables. **Codex won** on facts. Synthesis adopts the
+   `# SEO spider` + `# Browser core` contract.
+2. **Implementation-brief placeholder prose.** Claude did not
+   flag the skeleton's "Placeholder until planning/plan.md
+   reaches P-synth" language as a rewrite requirement.
+   Codex did. **Codex won.** Synthesis performs a full
+   rewrite, not a patch.
+3. **Test-first as required contract.** Claude's independent
+   position and round-1 rebuttal locked test-first ordering
+   into Ordered Execution Structure as required steps. Codex's
+   rebuttal argued the brief should specify required outcomes,
+   not required choreography. **Codex won.** Synthesis moves
+   test-first to `## Execution Notes` as a recommended
+   practice.
+4. **`browser-core.mjs` inheritance inspection.** Claude's
+   round-1 position added a defensive read of `browser-core.mjs`
+   to check for `RUNTIME_DIR` redeclaration. Codex grep'd live
+   and found no `RUNTIME_DIR` surface there. **Codex won.**
+   Synthesis drops that inspection line entirely.
+5. **Verbatim SKILL.md prose.** Claude's round-1 position
+   prescribed near-verbatim sentences. Codex argued for
+   semantic requirements. **Codex won mostly.** Synthesis
+   specifies semantic requirements for the override-redirect
+   sentence and the first-import-timing sentence, but keeps
+   the literal Windows pipe namespace template
+   `\\\\.\\pipe\\browser-core-<targetId>` as required verbatim
+   prose because it is the operator-facing grep token for
+   live IPC debugging.
+
+### Claude-held expansions kept
+
+1. **Concrete test-file code sketch in the brief itself.**
+   Reduces synthesis-to-execution translation error. Kept
+   verbatim under `## Ordered Execution Structure` step 2.
+2. **Commit-scope and hook discipline.** One atomic commit,
+   stage only the four expected files, no `--no-verify`, no
+   `--amend`. Kept under step 7.
+3. **Post-commit verification rerun.** Distinct from test-first
+   choreography — catches the tree-drift case where the
+   pre-commit working tree is green but the committed tree
+   differs. Kept as a required gate under step 8.
+4. **Operational risk register.** Four operational risks
+   (Windows `rmSync` EBUSY, cache-bust stability, git-diff
+   noise, commit-scope hook rejection) demoted from first-class
+   risks to `## Rollout Notes` per Codex's scope-discipline
+   framing, plus one additional first-import-timing note for
+   operator communication.
+
+### Direction summary
+
+One atomic commit. Source change at `cdp-core.mjs:54`. One new
+test file with three cases. One SKILL.md bullet plus three
+short sentences. One additive `.env.example` edit with two
+section headers plus the new knob. Verification is
+`.claude/browser-core/`-local `npm test` and `npm run typecheck`,
+run once before commit and once after. `render.mjs` inheritance
+verified by code inspection; `browser-core.mjs` not inspected
+(no surface). No live-browser spot-checks as acceptance gates.
+
+## Done Means
+
+Implementation is done when all of the following hold:
+
+- The single atomic commit described in step 7 is on the
+  feature branch.
+- `.claude/browser-core/` `npm test` passes against the
+  committed tree, including the three new cases in
+  `tests/unit/runtime-dir.test.mjs`.
+- `.claude/browser-core/` `npm run typecheck` passes with zero
+  errors against the committed tree.
+- The four deliverable files (and only those four files) show
+  in `git status` as added or modified.
+- `.env.example` contains only additive edits (one new knob,
+  two new section headers); all existing variables are
+  byte-identical.
+- SKILL.md contains the new bullet and the three-sentence
+  Operator-state extension; no other section is reflowed.
+- The commit body documents the `render.mjs` code-inspection
+  result.
+- The issue phase advances from `I-synth` to `I-ready` via
+  user approval, and from `I-ready` to `C-ready` once this
+  commit lands.
+
+## Addendum Log
+
+- Skeleton created alongside the planning brief for issue
+  `P-draft-browser-core-runtime-dir-coupling`.
+- 2026-04-20: user-directed scope addition pre-loaded into
+  `## Implementation Scope`. Repo-root `.env.example` became an
+  execution target for Step 5 (documentation). Edit is
+  additive: new `BROWSER_CORE_RUNTIME_DIR=` entry with a short
+  comment plus labelled section-header comments grouping
+  existing variables. No rename, removal, or value change to
+  existing variables.
+- Implementation consultation completed 2026-04-20.
+  - Claude's independent implementation position and Codex's
+    independent implementation position converged on design.
+  - Claude's round-1 rebuttal conceded `.env.example`
+    prefix-family headers (Codex's factual observation: file
+    contains only three SEO spider SSH variables) and flagged
+    the placeholder-prose rewrite requirement. Three
+    execution-discipline additions held: test-first ordering,
+    concrete test-file code sketch, commit-scope and hook
+    discipline. Four operational risks flagged as Rollout Notes
+    candidates.
+  - Codex's round-1 rebuttal pushed back on test-first as
+    phase contract (wants required outcomes, not choreography),
+    on the defensive `browser-core.mjs` inspection (no surface
+    there — verified by live grep), and on verbatim SKILL.md
+    prose (semantic requirements preferred).
+  - Claude's round-2 rebuttal (at user's explicit request for
+    a second debate round) conceded the `browser-core.mjs`
+    inspection fully, partially conceded test-first ordering
+    by moving it to `## Execution Notes` while keeping the
+    post-commit verification rerun as a required gate, and
+    partially conceded verbatim SKILL.md prose by keeping only
+    the Windows pipe namespace template as required verbatim
+    text.
+- Implementation synthesis 2026-04-20: judge pass produced
+  this merged brief. Five micro-forks resolved toward Codex
+  (`.env.example` grouping, placeholder-prose rewrite,
+  test-first framing, `browser-core.mjs` inspection, verbatim
+  SKILL.md prose). Four Claude-held expansions preserved
+  (concrete test-file code sketch, commit-scope and hook
+  discipline, post-commit verification rerun, operational-risk
+  register under `## Rollout Notes`). No unresolved design
+  fork. Brief is rewritten end-to-end to replace skeleton
+  placeholder prose with real execution content. The
+  `Inherited Intent Snapshot` block now reads as post-trigger
+  ("Execution trigger: Fired") rather than
+  planning-pending.
+- Implementation pass 2026-04-20:
+  - Applied the four scoped source/doc/test changes from this
+    brief with no added exports and no edits to installer,
+    adapter, or render logic.
+  - Focused verification succeeded:
+    `node --test tests/unit/runtime-dir.test.mjs`
+    (`3` passing tests).
+  - Full `npm test` remains red for two pre-existing
+    integration tests that require missing parity fixtures for
+    issue `06-unify-render-engine` in this worktree.
+  - Full `npm run typecheck` remains red for existing
+    browser-core-wide `checkJs` / dependency typing failures
+    outside this issue's four touched files.
+  - QA reviewer-agent pass degraded to self-QA because current
+    session policy does not permit spawning sub-agents without
+    explicit user delegation.

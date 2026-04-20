@@ -51,7 +51,10 @@ const MODIFIER_BITS = { alt: 1, ctrl: 2, meta: 4, shift: 8 };
 const IS_WINDOWS = process.platform === 'win32';
 if (!IS_WINDOWS) process.umask(0o077);
 
-export const RUNTIME_DIR = resolve(homedir(), '.tamdoma', 'browser-core', 'runtime');
+const envRuntimeDir = (process.env.BROWSER_CORE_RUNTIME_DIR || '').trim();
+export const RUNTIME_DIR = envRuntimeDir
+  ? resolve(envRuntimeDir)
+  : resolve(homedir(), '.tamdoma', 'browser-core', 'runtime');
 try { mkdirSync(RUNTIME_DIR, { recursive: true, mode: 0o700 }); } catch {}
 const PAGES_CACHE = resolve(RUNTIME_DIR, 'pages.json');
 

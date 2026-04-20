@@ -89,7 +89,7 @@ All failures surface as `BrowserCoreError` subclasses with a stable `code`, a `r
 
 ## Operator state
 
-Shared runtime state lives outside the repo at `~/.tamdoma/browser-core/` (sub-paths: `runtime/`, `logs/`, optionally `browser-profiles/` if a managed profile is later needed). Per-tab daemon sockets and the `pages.json` cache live in `runtime/`.
+Shared runtime state lives outside the repo at `~/.tamdoma/browser-core/` (sub-paths: `runtime/`, `logs/`, optionally `browser-profiles/` if a managed profile is later needed). Per-tab daemon sockets and the `pages.json` cache live in `runtime/`. Operators vendoring the runtime scripts can redirect that runtime root with `BROWSER_CORE_RUNTIME_DIR`. On Windows, per-tab daemon IPC uses named pipes in `\\.\pipe\browser-core-<targetId>` and is not runtime-dir-rooted. The override is captured at first import of `cdp-core.mjs` and is not re-read mid-process.
 
 Environment knobs:
 
@@ -97,6 +97,7 @@ Environment knobs:
 - `BROWSER_CORE_QUIET` — set to `1` to suppress observable attach/detach/render NDJSON lines on stderr
 - `CDP_PORT_FILE` — override for `DevToolsActivePort` discovery when the browser writes it to a non-standard location
 - `CDP_HOST` — override CDP host (default `127.0.0.1`)
+- `BROWSER_CORE_RUNTIME_DIR` — override for the runtime-state directory (default `~/.tamdoma/browser-core/runtime/`)
 - `CHROME_PATH` — override Chrome binary discovery for the render path
 
 ## Install
