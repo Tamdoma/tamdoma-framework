@@ -37,7 +37,7 @@
 ## Non-Goals
 
 - Do not revisit the seven stateless ops from
-  `ISSUES/D-merge-07-expand-canonical-ops/implementation/plan.md`.
+  `issues/D-merge-07-expand-canonical-ops/implementation/plan.md`.
 - Do not decide the credential surface for `auth_basic`.
 - Do not decide the approval boundary for request interception.
 - Do not silently fold `get_console_logs` buffer design into the
@@ -45,7 +45,7 @@
 
 ## Findings
 
-- `ISSUES/D-merge-07-expand-canonical-ops/implementation/plan.md`
+- `issues/D-merge-07-expand-canonical-ops/implementation/plan.md`
   explicitly deferred override-class and subscription-class ops to a
   follow-up once cleanup was formalised.
 - `.claude/browser-core/scripts/cdp-core.mjs` currently has one
@@ -101,4 +101,4 @@ runtime work.
 
 - Seeded from issue 07 implementation follow-up planning. Inherits
   the deferral boundary recorded in
-  `ISSUES/D-merge-07-expand-canonical-ops/implementation/plan.md`.
+  `issues/D-merge-07-expand-canonical-ops/implementation/plan.md`.

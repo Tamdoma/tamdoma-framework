@@ -8,7 +8,7 @@
 !.spec/workspaces/pack-promotion-proving/
 !.spec/workspaces/pack-promotion-proving/**
 .temp/
-#ISSUES/
+#issues/
 
 # Dependencies
 node_modules/

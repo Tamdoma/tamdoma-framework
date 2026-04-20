@@ -8,7 +8,7 @@ import pixelmatch from 'pixelmatch';
 import { PNG } from 'pngjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const ISSUE_ROOT = resolve(HERE, '..', '..', '..', '..', 'ISSUES');
+const ISSUE_ROOT = resolve(HERE, '..', '..', '..', '..', 'issues');
 const ISSUE_SLUG = '06-unify-render-engine';
 
 function resolveParityRoot() {

@@ -36,7 +36,7 @@
 
 ## Findings
 
-- `ISSUES/D-merge-07-expand-canonical-ops/planning/plan.md`
+- `issues/D-merge-07-expand-canonical-ops/planning/plan.md`
   records the issue 07 Fork D disposition that deferred `auth_basic`
   into a dedicated follow-up instead of widening issue 07.
 - The current pack contract transports caller values through the

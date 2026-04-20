@@ -38,7 +38,7 @@
 
 ## Findings
 
-- `ISSUES/D-merge-07-expand-canonical-ops/planning/plan.md`
+- `issues/D-merge-07-expand-canonical-ops/planning/plan.md`
   records the issue 07 Fork D disposition that deferred
   interception-class ops into a dedicated follow-up.
 - `.claude/browser-core/scripts/cdp-core.mjs` currently exposes
