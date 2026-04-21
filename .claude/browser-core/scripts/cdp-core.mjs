@@ -43,10 +43,22 @@ export const PHASE = 'D';
 const TIMEOUT = 15000;
 const NAVIGATION_TIMEOUT = 30000;
 const IDLE_TIMEOUT = 20 * 60 * 1000;
+const STOP_DRAIN_TIMEOUT = 2000;
 const DAEMON_CONNECT_RETRIES = 20;
 const DAEMON_CONNECT_DELAY = 300;
 const MIN_TARGET_PREFIX_LEN = 8;
 const MODIFIER_BITS = { alt: 1, ctrl: 2, meta: 4, shift: 8 };
+const USER_AGENT_METADATA_HINTS = [
+  'architecture',
+  'bitness',
+  'brands',
+  'fullVersionList',
+  'mobile',
+  'model',
+  'platform',
+  'platformVersion',
+  'wow64',
+];
 
 const IS_WINDOWS = process.platform === 'win32';
 if (!IS_WINDOWS) process.umask(0o077);
@@ -54,6 +66,25 @@ if (!IS_WINDOWS) process.umask(0o077);
 export const RUNTIME_DIR = resolve(homedir(), '.tamdoma', 'browser-core', 'runtime');
 try { mkdirSync(RUNTIME_DIR, { recursive: true, mode: 0o700 }); } catch {}
 const PAGES_CACHE = resolve(RUNTIME_DIR, 'pages.json');
+
+/**
+ * @typedef {{ brand: string, version: string }} UserAgentBrandVersion
+ * @typedef {{
+ *   architecture: string,
+ *   bitness: string,
+ *   brands: UserAgentBrandVersion[],
+ *   fullVersionList: UserAgentBrandVersion[],
+ *   mobile: boolean,
+ *   model: string,
+ *   platform: string,
+ *   platformVersion: string,
+ *   wow64: boolean,
+ * }} UserAgentMetadata
+ * @typedef {{ userAgent: string, userAgentMetadata: UserAgentMetadata }} UserAgentBaseline
+ * @typedef {{ source_action: string, cleanup: () => Promise<void> }} CleanupEntry
+ * @typedef {{ surface: string, source_action: string, error: string }} CleanupFailure
+ * @typedef {{ surface: string, source_action: string, underlying: string }} StopCleanupFailure
+ */
 
 /** @param {string} targetId */
 export function sockPath(targetId) {
@@ -615,6 +646,244 @@ function requiredString(raw, key, action, label = key) {
 }
 
 /**
+ * @param {unknown} value
+ * @param {string} action
+ * @param {string} label
+ * @returns {boolean}
+ */
+function parseBooleanLike(value, action, label) {
+  if (typeof value === 'boolean') return value;
+  if (typeof value === 'string') {
+    const normalized = value.trim().toLowerCase();
+    if (normalized === 'true') return true;
+    if (normalized === 'false') return false;
+  }
+  throw new ActionFailedError({ action, underlying: `${label} must be true or false` });
+}
+
+/**
+ * @param {unknown} value
+ * @param {string} action
+ * @param {string} label
+ * @returns {number}
+ */
+function parsePositiveIntegerLike(value, action, label) {
+  const numeric = typeof value === 'number'
+    ? value
+    : typeof value === 'string' && /^\d+$/.test(value.trim())
+      ? Number(value.trim())
+      : Number.NaN;
+  if (!Number.isInteger(numeric) || numeric <= 0) {
+    throw new ActionFailedError({ action, underlying: `${label} must be a positive integer` });
+  }
+  return numeric;
+}
+
+/**
+ * @param {unknown} value
+ * @param {string} action
+ * @param {string} label
+ * @returns {number}
+ */
+function parsePositiveNumberLike(value, action, label) {
+  const numeric = typeof value === 'number'
+    ? value
+    : typeof value === 'string'
+      ? Number(value.trim())
+      : Number.NaN;
+  if (!Number.isFinite(numeric) || numeric <= 0) {
+    throw new ActionFailedError({ action, underlying: `${label} must be a positive number` });
+  }
+  return numeric;
+}
+
+/**
+ * @param {unknown} value
+ * @param {string} action
+ * @param {string} label
+ * @returns {UserAgentBrandVersion[]}
+ */
+function normalizeUserAgentBrandVersionList(value, action, label) {
+  if (!Array.isArray(value)) {
+    throw new ActionFailedError({ action, underlying: `${label} must be an array` });
+  }
+  return value.map((entry, index) => {
+    if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) {
+      throw new ActionFailedError({
+        action,
+        underlying: `${label}[${index}] must be an object`,
+      });
+    }
+    const record = /** @type {Record<string, unknown>} */ (entry);
+    const brand = requiredString(record, 'brand', action, `${label}[${index}].brand`);
+    const version = requiredString(record, 'version', action, `${label}[${index}].version`);
+    return { brand, version };
+  });
+}
+
+/**
+ * @param {unknown} value
+ * @param {string} action
+ * @returns {UserAgentMetadata}
+ */
+function normalizeUserAgentMetadata(value, action) {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    throw new ActionFailedError({ action, underlying: 'userAgentMetadata must be an object' });
+  }
+  const record = /** @type {Record<string, unknown>} */ (value);
+  const architecture = requiredString(record, 'architecture', action, 'userAgentMetadata.architecture');
+  const bitness = requiredString(record, 'bitness', action, 'userAgentMetadata.bitness');
+  const platform = requiredString(record, 'platform', action, 'userAgentMetadata.platform');
+  const platformVersion = requiredString(record, 'platformVersion', action, 'userAgentMetadata.platformVersion');
+  const model = typeof record.model === 'string' ? record.model : '';
+  return {
+    architecture,
+    bitness,
+    brands: normalizeUserAgentBrandVersionList(record.brands, action, 'userAgentMetadata.brands'),
+    fullVersionList: normalizeUserAgentBrandVersionList(
+      record.fullVersionList,
+      action,
+      'userAgentMetadata.fullVersionList'
+    ),
+    mobile: parseBooleanLike(record.mobile, action, 'userAgentMetadata.mobile'),
+    model,
+    platform,
+    platformVersion,
+    wow64: parseBooleanLike(record.wow64, action, 'userAgentMetadata.wow64'),
+  };
+}
+
+/**
+ * @param {CDP} cdp
+ * @param {string} sid
+ * @param {string} expression
+ * @param {string} action
+ * @param {boolean} [awaitPromise]
+ * @returns {Promise<unknown>}
+ */
+async function runtimeEvaluateValue(cdp, sid, expression, action, awaitPromise = false) {
+  const response = await cdp.send('Runtime.evaluate', {
+    expression,
+    awaitPromise,
+    returnByValue: true,
+  }, sid);
+  if (response.exceptionDetails) {
+    throw new ActionFailedError({
+      action,
+      underlying: response.exceptionDetails.text || 'Runtime.evaluate raised an exception',
+    });
+  }
+  return response.result?.value;
+}
+
+/**
+ * @param {CDP} cdp
+ * @param {string} sid
+ * @returns {Promise<UserAgentBaseline>}
+ */
+async function captureUserAgentBaseline(cdp, sid) {
+  const userAgentValue = await runtimeEvaluateValue(cdp, sid, 'navigator.userAgent', 'set_user_agent');
+  if (typeof userAgentValue !== 'string' || userAgentValue.trim() === '') {
+    throw new ActionFailedError({
+      action: 'set_user_agent',
+      underlying: 'navigator.userAgent did not return a non-empty string',
+    });
+  }
+  const metadataExpression = `(() => {
+    if (!navigator.userAgentData || typeof navigator.userAgentData.getHighEntropyValues !== 'function') {
+      throw new Error('navigator.userAgentData.getHighEntropyValues unavailable');
+    }
+    return navigator.userAgentData.getHighEntropyValues(${JSON.stringify(USER_AGENT_METADATA_HINTS)});
+  })()`;
+  const metadataValue = await runtimeEvaluateValue(cdp, sid, metadataExpression, 'set_user_agent', true);
+  return {
+    userAgent: userAgentValue,
+    userAgentMetadata: normalizeUserAgentMetadata(metadataValue, 'set_user_agent'),
+  };
+}
+
+/**
+ * @param {unknown} error
+ * @returns {string}
+ */
+function errorMessage(error) {
+  return error instanceof Error ? error.message : String(error);
+}
+
+/**
+ * @param {StopCleanupFailure[]} failures
+ * @returns {{ ok: true, result: '', stopAfter: true } | { ok: false, error: string, errorJson: { failures: StopCleanupFailure[] }, stopAfter: true }}
+ */
+function buildStopCleanupResult(failures) {
+  if (failures.length === 0) {
+    return { ok: true, result: '', stopAfter: true };
+  }
+  return {
+    ok: false,
+    error: failures
+      .map((failure) => `cleanup failed for ${failure.surface} (${failure.source_action}): ${failure.underlying}`)
+      .join('; '),
+    errorJson: { failures },
+    stopAfter: true,
+  };
+}
+
+/**
+ * @param {Array<[string, string, () => Promise<void>] >} entries
+ * @returns {Promise<CleanupFailure[]>}
+ */
+export async function drainEntries(entries) {
+  /** @type {CleanupFailure[]} */
+  const failures = [];
+  for (let index = entries.length - 1; index >= 0; index -= 1) {
+    const [surface, source_action, cleanup] = entries[index];
+    try {
+      await Promise.resolve().then(() => cleanup());
+    } catch (error) {
+      failures.push({
+        surface,
+        source_action,
+        error: errorMessage(error),
+      });
+    }
+  }
+  return failures;
+}
+
+/**
+ * @param {() => Promise<CleanupFailure[]>} runDrain
+ * @param {number} [timeoutMs]
+ * @returns {Promise<{ ok: true, result: '', stopAfter: true } | { ok: false, error: string, errorJson: { failures: StopCleanupFailure[] }, stopAfter: true }>}
+ */
+async function drainForStop(runDrain, timeoutMs = STOP_DRAIN_TIMEOUT) {
+  let timer = /** @type {NodeJS.Timeout | undefined} */ (undefined);
+  const timedOut = /** @type {const} */ ({ timedOut: true });
+  try {
+    const outcome = await Promise.race([
+      Promise.resolve().then(() => runDrain()),
+      new Promise((resolve) => {
+        timer = setTimeout(() => resolve(timedOut), timeoutMs);
+      }),
+    ]);
+    if (outcome === timedOut) {
+      return buildStopCleanupResult([{
+        surface: '<timeout>',
+        source_action: 'stop',
+        underlying: `drain exceeded ${timeoutMs / 1000}s timeout`,
+      }]);
+    }
+    const failures = /** @type {CleanupFailure[]} */ (outcome);
+    return buildStopCleanupResult(failures.map((failure) => ({
+      surface: failure.surface,
+      source_action: failure.source_action,
+      underlying: failure.error,
+    })));
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+/**
  * @param {unknown} raw
  * @returns {{ selector: string, state: 'present' | 'absent', timeoutMs: number }}
  */
@@ -1138,9 +1407,152 @@ async function setGeolocationStr(cdp, sid, latitude, longitude, accuracy) {
   return `Geolocation override set to ${override.latitude}, ${override.longitude} (${override.accuracy}m)`;
 }
 
-/** @param {CDP} cdp @param {string} sid */
-async function clearGeolocationOverride(cdp, sid) {
-  await cdp.send('Emulation.clearGeolocationOverride', {}, sid);
+/**
+ * @param {unknown} raw
+ * @returns {{ width: number, height: number, deviceScaleFactor: number, mobile: boolean }}
+ */
+export function normalizeSetViewport(raw) {
+  const record = commandRecord(raw, 'set_viewport');
+  return {
+    width: parsePositiveIntegerLike(record.width, 'set_viewport', 'width'),
+    height: parsePositiveIntegerLike(record.height, 'set_viewport', 'height'),
+    deviceScaleFactor: record.deviceScaleFactor === undefined
+      ? 1
+      : parsePositiveNumberLike(record.deviceScaleFactor, 'set_viewport', 'deviceScaleFactor'),
+    mobile: record.mobile === undefined
+      ? false
+      : parseBooleanLike(record.mobile, 'set_viewport', 'mobile'),
+  };
+}
+
+/** @param {CDP} cdp @param {string} sid @param {{ width: number, height: number, deviceScaleFactor: number, mobile: boolean }} viewportArgs */
+async function setViewportStr(cdp, sid, viewportArgs) {
+  await cdp.send('Emulation.setDeviceMetricsOverride', viewportArgs, sid);
+  return `Viewport set to ${viewportArgs.width}x${viewportArgs.height} @ ${viewportArgs.deviceScaleFactor}x (mobile=${viewportArgs.mobile})`;
+}
+
+/**
+ * @param {unknown} raw
+ * @returns {{ userAgent: string, userAgentMetadata?: UserAgentMetadata }}
+ */
+export function normalizeSetUserAgent(raw) {
+  if (typeof raw === 'string') {
+    const userAgent = raw.trim();
+    if (!userAgent) {
+      throw new ActionFailedError({ action: 'set_user_agent', underlying: 'userAgent required' });
+    }
+    return { userAgent };
+  }
+  const record = commandRecord(raw, 'set_user_agent');
+  return {
+    userAgent: requiredString(record, 'userAgent', 'set_user_agent', 'userAgent'),
+    userAgentMetadata: record.userAgentMetadata === undefined
+      ? undefined
+      : normalizeUserAgentMetadata(record.userAgentMetadata, 'set_user_agent'),
+  };
+}
+
+/** @param {CDP} cdp @param {string} sid @param {{ userAgent: string, userAgentMetadata: UserAgentMetadata }} userAgentArgs */
+async function setUserAgentStr(cdp, sid, userAgentArgs) {
+  await cdp.send('Network.setUserAgentOverride', userAgentArgs, sid);
+  return `User agent override set to ${userAgentArgs.userAgent}`;
+}
+
+/**
+ * @param {unknown} raw
+ * @returns {{ width: number, height: number, deviceScaleFactor: number, mobile: boolean, userAgent: string, userAgentMetadata?: UserAgentMetadata, touch: boolean, maxTouchPoints: number }}
+ */
+export function normalizeEmulateDevice(raw) {
+  const action = 'emulate_device';
+  const parsed = typeof raw === 'string'
+    ? (() => {
+        try {
+          return JSON.parse(raw);
+        } catch {
+          throw new ActionFailedError({
+            action,
+            underlying: 'device spec must be valid JSON',
+          });
+        }
+      })()
+    : raw;
+  const record = commandRecord(parsed, action);
+  return {
+    width: parsePositiveIntegerLike(record.width, action, 'width'),
+    height: parsePositiveIntegerLike(record.height, action, 'height'),
+    deviceScaleFactor: record.deviceScaleFactor === undefined
+      ? 1
+      : parsePositiveNumberLike(record.deviceScaleFactor, action, 'deviceScaleFactor'),
+    mobile: record.mobile === undefined
+      ? false
+      : parseBooleanLike(record.mobile, action, 'mobile'),
+    userAgent: requiredString(record, 'userAgent', action, 'userAgent'),
+    userAgentMetadata: record.userAgentMetadata === undefined
+      ? undefined
+      : normalizeUserAgentMetadata(record.userAgentMetadata, action),
+    touch: record.touch === undefined
+      ? false
+      : parseBooleanLike(record.touch, action, 'touch'),
+    maxTouchPoints: record.maxTouchPoints === undefined
+      ? 1
+      : parsePositiveIntegerLike(record.maxTouchPoints, action, 'maxTouchPoints'),
+  };
+}
+
+/**
+ * @param {CDP} cdp
+ * @param {string} sid
+ * @param {{ width: number, height: number, deviceScaleFactor: number, mobile: boolean, userAgent: string, userAgentMetadata?: UserAgentMetadata, touch: boolean, maxTouchPoints: number }} emulateArgs
+ * @param {{
+ *   getUserAgentBaseline: () => Promise<UserAgentBaseline>,
+ *   registerCleanup: (surface: string, source_action: string, cleanup: () => Promise<void>) => void,
+ *   unregisterCleanup: (surface: string) => void,
+ * }} deps
+ * @returns {Promise<string>}
+ */
+async function emulateDeviceStr(cdp, sid, emulateArgs, deps) {
+  await cdp.send('Emulation.setDeviceMetricsOverride', {
+    width: emulateArgs.width,
+    height: emulateArgs.height,
+    deviceScaleFactor: emulateArgs.deviceScaleFactor,
+    mobile: emulateArgs.mobile,
+  }, sid);
+  deps.registerCleanup(
+    'device_metrics',
+    'emulate_device',
+    () => cdp.send('Emulation.clearDeviceMetricsOverride', {}, sid)
+  );
+
+  const uaBaseline = await deps.getUserAgentBaseline();
+  await cdp.send('Network.setUserAgentOverride', {
+    userAgent: emulateArgs.userAgent,
+    userAgentMetadata: emulateArgs.userAgentMetadata ?? uaBaseline.userAgentMetadata,
+  }, sid);
+  deps.registerCleanup(
+    'user_agent',
+    'emulate_device',
+    () => cdp.send('Network.setUserAgentOverride', {
+      userAgent: uaBaseline.userAgent,
+      userAgentMetadata: uaBaseline.userAgentMetadata,
+    }, sid)
+  );
+
+  await cdp.send('Emulation.setTouchEmulationEnabled', emulateArgs.touch
+    ? { enabled: true, maxTouchPoints: emulateArgs.maxTouchPoints }
+    : { enabled: false }, sid);
+  if (emulateArgs.touch) {
+    deps.registerCleanup(
+      'touch',
+      'emulate_device',
+      async () => {
+        await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false }, sid);
+      }
+    );
+  } else {
+    deps.unregisterCleanup('touch');
+  }
+
+  return `Device emulation set to ${emulateArgs.width}x${emulateArgs.height} @ ${emulateArgs.deviceScaleFactor}x (mobile=${emulateArgs.mobile}, touch=${emulateArgs.touch})`;
 }
 
 // ---------------------------------------------------------------------------
@@ -1174,18 +1586,68 @@ async function runDaemon(targetId) {
 
   logObservable('cdp.attach', { targetId, sessionId, pid: process.pid });
 
+  /** @type {Map<string, CleanupEntry>} */
+  const cleanups = new Map();
+  /** @type {UserAgentBaseline | null} */
+  let uaBaseline = null;
+
+  /**
+   * @param {string} surface
+   * @param {string} source_action
+   * @param {() => Promise<void>} cleanup
+   */
+  function registerCleanup(surface, source_action, cleanup) {
+    cleanups.delete(surface);
+    cleanups.set(surface, { source_action, cleanup });
+  }
+
+  /** @param {string} surface */
+  function unregisterCleanup(surface) {
+    cleanups.delete(surface);
+  }
+
+  /** @returns {Promise<CleanupFailure[]>} */
+  async function drainCleanups() {
+    const entries = /** @type {Array<[string, string, () => Promise<void>]>} */ (Array.from(cleanups.entries()).map(([surface, entry]) => [
+      surface,
+      entry.source_action,
+      entry.cleanup,
+    ]));
+    cleanups.clear();
+    return drainEntries(entries);
+  }
+
+  /** @returns {Promise<UserAgentBaseline>} */
+  async function getUserAgentBaseline() {
+    if (!uaBaseline) {
+      uaBaseline = await captureUserAgentBaseline(cdp, /** @type {string} */ (sessionId));
+    }
+    return uaBaseline;
+  }
+
   let alive = true;
   function shutdown() {
     if (!alive) return;
     alive = false;
     Promise.resolve()
-      .then(async () => {
-        if (sessionId) {
-          await clearGeolocationOverride(cdp, sessionId);
+      .then(() => drainCleanups())
+      .then((failures) => {
+        for (const failure of failures) {
+          logObservable('cdp.cleanup_failed', {
+            targetId,
+            sessionId,
+            surface: failure.surface,
+            source_action: failure.source_action,
+            error: failure.error,
+          });
+          process.stderr.write(`Daemon: cleanup '${failure.surface}' failed: ${failure.error}\n`);
         }
-      })
-      .catch((error) => {
-        process.stderr.write(`Daemon: failed to clear geolocation override: ${error instanceof Error ? error.message : String(error)}\n`);
+        if (sessionId) {
+          return cdp.send('Target.detachFromTarget', { sessionId })
+            .catch(() => undefined)
+            .then(() => failures);
+        }
+        return failures;
       })
       .finally(() => {
         logObservable('cdp.detach', { targetId, sessionId, pid: process.pid });
@@ -1282,10 +1744,56 @@ async function runDaemon(targetId) {
           break;
         }
         case 'stop':
-          await clearGeolocationOverride(cdp, /** @type {string} */ (sessionId));
-          return { ok: true, result: '', stopAfter: true };
+          return await drainForStop(() => drainCleanups());
         case 'set_geolocation':
-          result = await setGeolocationStr(cdp, /** @type {string} */ (sessionId), args[0], args[1], args[2]); break;
+          result = await setGeolocationStr(cdp, /** @type {string} */ (sessionId), args[0], args[1], args[2]);
+          registerCleanup(
+            'geolocation',
+            'set_geolocation',
+            () => cdp.send('Emulation.clearGeolocationOverride', {}, /** @type {string} */ (sessionId))
+          );
+          break;
+        case 'set_viewport': {
+          const viewportArgs = normalizeSetViewport({
+            width: args[0],
+            height: args[1],
+            deviceScaleFactor: args[2],
+            mobile: args[3],
+          });
+          result = await setViewportStr(cdp, /** @type {string} */ (sessionId), viewportArgs);
+          registerCleanup(
+            'device_metrics',
+            'set_viewport',
+            () => cdp.send('Emulation.clearDeviceMetricsOverride', {}, /** @type {string} */ (sessionId))
+          );
+          break;
+        }
+        case 'set_user_agent': {
+          const baseline = await getUserAgentBaseline();
+          const userAgentArgs = normalizeSetUserAgent(args[0]);
+          result = await setUserAgentStr(cdp, /** @type {string} */ (sessionId), {
+            userAgent: userAgentArgs.userAgent,
+            userAgentMetadata: userAgentArgs.userAgentMetadata ?? baseline.userAgentMetadata,
+          });
+          registerCleanup(
+            'user_agent',
+            'set_user_agent',
+            () => cdp.send('Network.setUserAgentOverride', {
+              userAgent: baseline.userAgent,
+              userAgentMetadata: baseline.userAgentMetadata,
+            }, /** @type {string} */ (sessionId))
+          );
+          break;
+        }
+        case 'emulate_device': {
+          const emulateArgs = normalizeEmulateDevice(args[0]);
+          result = await emulateDeviceStr(cdp, /** @type {string} */ (sessionId), emulateArgs, {
+            getUserAgentBaseline,
+            registerCleanup,
+            unregisterCleanup,
+          });
+          break;
+        }
         default:
           return { ok: false, error: `Unknown command: ${cmd}` };
       }
@@ -1428,16 +1936,25 @@ async function stopDaemons(targetPrefix) {
   const targets = targetPrefix
     ? [resolvePrefix(targetPrefix, pages.map(p => p.targetId), 'target')]
     : pages.map(p => p.targetId);
+  let hadFailure = false;
 
   for (const targetId of targets) {
     const sp = sockPath(targetId);
     try {
       const conn = await connectToSocket(sp);
-      await sendCommand(conn, { cmd: 'stop' });
-    } catch {
+      const response = await sendCommand(conn, { cmd: 'stop' });
+      if (!response.ok) {
+        hadFailure = true;
+        process.stderr.write(`Error: ${response.error}\n`);
+        if (response.errorJson) process.stderr.write(JSON.stringify(response.errorJson) + '\n');
+      }
+    } catch (error) {
+      hadFailure = true;
+      process.stderr.write(`Error: ${errorMessage(error)}\n`);
       if (!IS_WINDOWS) try { unlinkSync(sp); } catch {}
     }
   }
+  if (hadFailure) process.exitCode = 1;
 }
 
 /**
@@ -1472,6 +1989,8 @@ function buildCommandArgs(cmd, args) {
       return [{ steps: args[0] }];
     case 'reload':
       return [{ ignore_cache: args.includes('--ignore-cache') }];
+    case 'emulate_device':
+      return [args.join(' ')];
     default:
       return args;
   }
@@ -1511,6 +2030,12 @@ Usage: cdp-core <command> [args]
   reload  <target> [--ignore-cache] Reload current page and wait for load
   set_geolocation <target> <latitude> <longitude> [accuracy]
                                      Override target geolocation (meters; default 100)
+  set_viewport <target> <width> <height> [dpr] [mobile]
+                                     Override viewport/device metrics until teardown
+  set_user_agent <target> <user-agent-string>
+                                     Override navigator.userAgent and client hints until teardown
+  emulate_device <target> <device-spec>
+                                     Apply JSON device spec (width/height/dpr/mobile/userAgent/touch)
   stop  [target]                    Stop daemon(s)
 
 <target> is a unique targetId prefix from "list". If ambiguous, use more chars.
@@ -1523,7 +2048,7 @@ const NEEDS_TARGET = new Set([
   'snap','snapshot','eval','shot','screenshot','html','nav','navigate',
   'net','network','click','clickxy','type','key','press_key','scroll',
   'select','select_option','wait','wait_for_selector','upload','upload_file',
-  'back','reload','set_geolocation',
+  'back','reload','set_geolocation','set_viewport','set_user_agent','emulate_device',
 ]);
 
 export async function main() {
@@ -1601,9 +2126,12 @@ export async function main() {
     const expr = cmdArgs.join(' ');
     if (!expr) { console.error('Error: expression required'); process.exit(1); }
     cmdArgs[0] = expr;
-  } else if (cmd === 'type') {
+  } else if (cmd === 'type' || cmd === 'set_user_agent') {
     const text = cmdArgs.join(' ');
-    if (!text) { console.error('Error: text required'); process.exit(1); }
+    if (!text) {
+      console.error(cmd === 'type' ? 'Error: text required' : 'Error: user-agent string required');
+      process.exit(1);
+    }
     cmdArgs[0] = text;
   }
 
