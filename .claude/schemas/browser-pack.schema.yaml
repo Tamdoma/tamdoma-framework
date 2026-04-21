@@ -93,7 +93,10 @@ fields:
           - reload
           - render_html
           - capture_creative
-        description: "One of the 22 canonical browser-core operations."
+          - set_viewport
+          - set_user_agent
+          - emulate_device
+        description: "One of the 25 canonical browser-core operations."
       with:
         type: object
         required: false
