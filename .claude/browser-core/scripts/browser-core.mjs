@@ -13,8 +13,9 @@
  *   Control (CDP)                  → scripts/cdp-core.mjs
  *     list_tabs, open_tab, navigate, click, click_xy, type, eval,
  *     snapshot, screenshot, html, network, stop, set_geolocation,
- *     press_key, scroll, select_option, wait_for_selector,
- *     upload_file, back, reload
+ *     set_viewport, set_user_agent, emulate_device, press_key,
+ *     scroll, select_option, wait_for_selector, upload_file, back,
+ *     reload
  *
  *   Render (managed CDP)           → scripts/render.mjs
  *     render_html, capture_creative
@@ -128,6 +129,24 @@ export const COMMAND_MAP = {
     internal: 'set_geolocation',
     signature: '<target> <latitude> <longitude> [accuracy]',
     summary: 'Override geolocation for the active target (clears on stop/teardown)',
+  },
+  set_viewport: {
+    engine: 'cdp',
+    internal: 'set_viewport',
+    signature: '<target> <width> <height> [dpr] [mobile]',
+    summary: 'Override viewport/device metrics until stop or daemon teardown',
+  },
+  set_user_agent: {
+    engine: 'cdp',
+    internal: 'set_user_agent',
+    signature: '<target> <user-agent-string>',
+    summary: 'Override navigator.userAgent and client hints until stop or teardown',
+  },
+  emulate_device: {
+    engine: 'cdp',
+    internal: 'emulate_device',
+    signature: '<target> <device-spec>',
+    summary: 'Apply a JSON device spec across metrics, user agent, and touch surfaces',
   },
   press_key: {
     engine: 'cdp',
