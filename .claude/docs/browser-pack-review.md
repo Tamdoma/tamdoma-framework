@@ -56,6 +56,25 @@ Worked example:
 - Duplication check: has an overlapping skill-local subroutine or older
   pack become redundant enough that the framework should consolidate?
 
+## Credential Boundary
+
+Issue 09 reserves `{ secret_env }` as the only credential-binding shape
+that may eventually appear inside `with:`. Reviewers should enforce four
+things:
+
+- No literal credentials in `pack.yaml`, `pack.md`, blueprints, recipes,
+  overrides, or run manifests.
+- Ordinary pack `inputs[]` stay business-data only; credentials do not
+  come through a special input type.
+- Any future credential-bearing field must be explicitly allowlisted by
+  op and field name before a pack may use `{ secret_env }`.
+- Approval review stays tied to consequential action, not to
+  authentication alone. A future auth-bearing pack still needs the same
+  checkpoint analysis as any other consequential workflow.
+
+Until the first allowlist entry ships, every `{ secret_env }` usage is a
+review failure because the validator rejects it everywhere.
+
 ## Deprecation Protocol
 
 Flip `status:` to `deprecated` when the pack is still useful as history

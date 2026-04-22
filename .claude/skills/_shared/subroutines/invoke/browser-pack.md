@@ -62,6 +62,27 @@ Expand the flat `ops:` list into sequential
   `{ pack_id, op_index, op }` context field — do not re-classify the
   error.
 
+## Credential handling
+
+Issue 09 reserves `{ secret_env }` as a pack-op argument shape, but it
+does not activate any live op field yet. The validator allows the shape
+to be recognized and then rejects every current use because the
+allowlist is empty.
+
+- String form: `{ secret_env: "SITE_PASSWORD" }`
+- Indirect form: `{ secret_env: { input: "password_env_name" } }`
+
+Today this subroutine still performs only the existing caller-input
+substitution for `{ input: "<name>" }`. It does not resolve
+`{ secret_env }`, and it must not invent `missing_secret_env` or any
+other runtime credential error until the follow-on canonical-op issue
+ships the first consumer.
+
+When future NDJSON emitters include resolved op-argument maps in
+`pack.start` or `pack.end`, those emitters must route the raw `with:`
+map through `redactSecretBindings` from
+`.claude/hooks/infrastructure/pack-manifest-shared.ts` before logging.
+
 ## Logging
 
 Emit NDJSON lines on the skill's stderr pipe to match the logging

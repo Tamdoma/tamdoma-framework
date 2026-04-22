@@ -88,8 +88,16 @@ export function validateRecipeManifest(raw: unknown, source: string): Validation
     push(errors, source, 'forked_from', `must match pattern ${FORKED_FROM_PATTERN.source}`);
   }
 
+  const declaredInputNames =
+    Array.isArray(record.inputs)
+      ? record.inputs
+          .filter((input): input is Record<string, unknown> => typeof input === 'object' && input !== null && !Array.isArray(input))
+          .map((input) => input.name)
+          .filter((name): name is string => typeof name === 'string')
+      : [];
+
   validatePackInputs(record.inputs, source, 'inputs', errors);
-  validatePackOps(record.ops, source, 'ops', errors);
+  validatePackOps(record.ops, source, 'ops', errors, declaredInputNames);
   validatePackOutputs(record.outputs, source, 'outputs', errors);
 
   return { valid: errors.length === 0, errors, warnings: [] };

@@ -1,4 +1,4 @@
-# Design Auth Surface Implementation Brief
+# Design Secret Store Implementation Brief
 
 ## Inherited Intent Snapshot
 

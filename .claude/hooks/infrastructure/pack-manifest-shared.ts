@@ -1,3 +1,5 @@
+import { SECRET_FIELD_ALLOWLIST, isSecretFieldAllowed } from './secret-field-registry';
+
 export type PackInputType = 'string' | 'integer' | 'boolean' | 'enum';
 export type PackOutputFormat = 'file' | 'string' | 'json';
 export type PackStatus = 'candidate' | 'verified' | 'deprecated';
@@ -47,6 +49,16 @@ export interface PackInputReference {
   input: string;
 }
 
+export interface PackSecretEnvNameReference {
+  secret_env: string;
+}
+
+export interface PackSecretEnvInputReference {
+  secret_env: PackInputReference;
+}
+
+export type PackSecretEnvReference = PackSecretEnvNameReference | PackSecretEnvInputReference;
+
 export interface PackOutput {
   name: string;
   format: PackOutputFormat;
@@ -68,6 +80,7 @@ export const PACK_ID_PATTERN = /^[a-z][a-z0-9-]*$/;
 export const SEMVER_PATTERN = /^[0-9]+\.[0-9]+\.[0-9]+$/;
 export const PACK_INPUT_NAME_PATTERN = /^[a-z][a-z0-9_]*$/;
 export const PACK_OUTPUT_NAME_PATTERN = /^[a-z][a-z0-9_]*$/;
+export const SECRET_ENV_NAME_PATTERN = /^[A-Z][A-Z0-9_]*$/;
 export const VALID_INPUT_TYPES: readonly PackInputType[] = ['string', 'integer', 'boolean', 'enum'];
 export const VALID_OUTPUT_FORMATS: readonly PackOutputFormat[] = ['file', 'string', 'json'];
 export const DESCRIPTION_MAX_LENGTH = 200;
@@ -80,6 +93,42 @@ export function isPackInputReference(value: unknown): value is PackInputReferenc
   if (!isPlainRecord(value)) return false;
   const keys = Object.keys(value);
   return keys.length === 1 && keys[0] === 'input' && typeof value.input === 'string';
+}
+
+export function isPackSecretEnvReference(value: unknown): value is PackSecretEnvReference {
+  if (!isPlainRecord(value)) return false;
+  const keys = Object.keys(value);
+  if (keys.length !== 1 || keys[0] !== 'secret_env') return false;
+  if (typeof value.secret_env === 'string') {
+    return SECRET_ENV_NAME_PATTERN.test(value.secret_env);
+  }
+  return isPackInputReference(value.secret_env);
+}
+
+function hasSecretEnvBindingKey(value: unknown): value is Record<'secret_env', unknown> {
+  if (!isPlainRecord(value)) return false;
+  return Object.prototype.hasOwnProperty.call(value, 'secret_env');
+}
+
+function listAllowlistedSecretFields(): string {
+  const entries = Object.entries(SECRET_FIELD_ALLOWLIST).flatMap(([op, fields]) =>
+    [...fields].map((field) => `${op}.${field}`)
+  );
+  return entries.length > 0 ? entries.join(', ') : 'none';
+}
+
+export function redactSecretBindings(
+  withMap: Record<string, unknown> | undefined
+): Record<string, unknown> | undefined {
+  if (withMap === undefined) return undefined;
+
+  const redacted = { ...withMap };
+  for (const [key, value] of Object.entries(withMap)) {
+    if (isPackSecretEnvReference(value)) {
+      redacted[key] = { secret_env: '<redacted>' };
+    }
+  }
+  return redacted;
 }
 
 export function coerceInputs(raw: unknown): PackInput[] | null {
@@ -227,12 +276,45 @@ export function validatePackOps(
       errors.push({ field: `${source}:${field}[${idx}].with`, message: 'must be a YAML mapping when present' });
     }
     if (isPlainRecord(entry.with)) {
+      const opName = typeof entry.op === 'string' ? entry.op : '<unknown-op>';
       for (const [withKey, withValue] of Object.entries(entry.with)) {
+        if (hasSecretEnvBindingKey(withValue)) {
+          if (!isPackSecretEnvReference(withValue)) {
+            errors.push({
+              field: `${source}:${field}[${idx}].with.${withKey}`,
+              message: '{ secret_env } binding must be { secret_env: "<UPPER_SNAKE>" } or { secret_env: { input: "<name>" } }',
+            });
+            continue;
+          }
+
+          if (typeof withValue.secret_env !== 'string' && !declaredInputs.includes(withValue.secret_env.input)) {
+            errors.push({
+              field: `${source}:${field}[${idx}].with.${withKey}`,
+              message: `unknown input reference "${withValue.secret_env.input}"`,
+            });
+            continue;
+          }
+
+          if (!isSecretFieldAllowed(opName, withKey)) {
+            errors.push({
+              field: `${source}:${field}[${idx}].with.${withKey}`,
+              message: `{ secret_env } binding is not permitted on op field "${opName}.${withKey}"; allowlisted fields: ${listAllowlistedSecretFields()}`,
+            });
+          }
+          continue;
+        }
+
         if (!isPackInputReference(withValue)) continue;
         if (!declaredInputs.includes(withValue.input)) {
           errors.push({
             field: `${source}:${field}[${idx}].with.${withKey}`,
             message: `unknown input reference "${withValue.input}"`,
+          });
+        }
+        if (isSecretFieldAllowed(opName, withKey)) {
+          errors.push({
+            field: `${source}:${field}[${idx}].with.${withKey}`,
+            message: `input-reference binding is not permitted on secret-typed op field "${opName}.${withKey}"; use { secret_env: "<NAME>" } instead`,
           });
         }
       }
