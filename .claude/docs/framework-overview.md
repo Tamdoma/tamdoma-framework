@@ -8,7 +8,7 @@ No code knowledge required.
 ## The Big Picture (30 Seconds)
 
 Tamdoma is an AI-powered project factory. You describe what you want built
-(a website, a landing page, an e-commerce store, an SEO campaign, a Google Ads compaign), and the framework breaks that goal into an ordered sequence of steps — each handled by a specialized AI "skill" — to produce real, finished deliverables.
+(a website, a landing page, an e-commerce store, an SEO campaign, a Google Ads campaign), and the framework breaks that goal into an ordered sequence of steps — each handled by a specialized AI "skill" — to produce real, finished deliverables.
 
 Think of it like a **digital agency inside your terminal**, where every
 department (architecture, design, copywriting, development, QA) is an AI
