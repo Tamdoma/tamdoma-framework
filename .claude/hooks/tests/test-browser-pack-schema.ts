@@ -23,7 +23,11 @@ import {
   checkConnectorDocMatchesAdapter,
   checkInvokeBrowserPackDocContract,
 } from '../infrastructure/pack-registry';
-import { CANONICAL_BROWSER_OPS } from '../infrastructure/pack-manifest-shared';
+import {
+  CANONICAL_BROWSER_OPS,
+  SECRET_ENV_NAME_PATTERN,
+  isPackSecretEnvReference,
+} from '../infrastructure/pack-manifest-shared';
 
 interface BrowserPackSchemaFile {
   fields?: {
@@ -308,6 +312,106 @@ test('undeclared input reference inside with fails', () => {
   assert(!result.valid, 'expected invalid');
   assert(
     result.errors.some(e => e.message === 'unknown input reference "qeury"'),
+    `expected unknown-input-reference error; got ${JSON.stringify(result.errors)}`
+  );
+});
+
+test('valid secret_env string form is recognized by the shared guard', () => {
+  assert(isPackSecretEnvReference({ secret_env: 'SITE_PASSWORD' }), 'expected valid secret_env reference');
+});
+
+test('invalid secret_env string form fails the shared guard pattern check', () => {
+  assert(!isPackSecretEnvReference({ secret_env: 'site_password' }), 'expected lowercase secret_env name to fail');
+  assert(SECRET_ENV_NAME_PATTERN.test('SITE_PASSWORD'), 'expected control pattern to accept uppercase fixture');
+});
+
+test('secret_env string binding is rejected on all ops while allowlist is empty', () => {
+  const data = {
+    ...minimalValid(),
+    ops: [{ op: 'type', with: { text: { secret_env: 'SITE_PASSWORD' } } }],
+  };
+  const result = validateManifest(data, 'test:fixture');
+  assert(!result.valid, 'expected invalid');
+  assert(
+    result.errors.some(e => e.message.includes('{ secret_env } binding is not permitted on op field "type.text"; allowlisted fields: none')),
+    `expected empty-allowlist rejection; got ${JSON.stringify(result.errors)}`
+  );
+});
+
+test('secret_env string binding rejects lowercase env names', () => {
+  const data = {
+    ...minimalValid(),
+    ops: [{ op: 'type', with: { text: { secret_env: 'site_password' } } }],
+  };
+  const result = validateManifest(data, 'test:fixture');
+  assert(!result.valid, 'expected invalid');
+  assert(
+    result.errors.some(e => e.message.includes('{ secret_env } binding must be { secret_env: "<UPPER_SNAKE>" }')),
+    `expected invalid-shape rejection; got ${JSON.stringify(result.errors)}`
+  );
+});
+
+test('secret_env string binding rejects extra keys instead of passing through as a literal', () => {
+  const data = {
+    ...minimalValid(),
+    ops: [{ op: 'type', with: { text: { secret_env: 'SITE_PASSWORD', extra: true } } }],
+  };
+  const result = validateManifest(data as unknown, 'test:fixture');
+  assert(!result.valid, 'expected invalid');
+  assert(
+    result.errors.some(e => e.message.includes('{ secret_env } binding must be { secret_env: "<UPPER_SNAKE>" }')),
+    `expected invalid-shape rejection; got ${JSON.stringify(result.errors)}`
+  );
+});
+
+test('{ input: "x" } binding remains accepted for non-secret fields', () => {
+  const data = {
+    ...minimalValid(),
+    inputs: [{ name: 'x', type: 'string', required: true }],
+    ops: [{ op: 'type', with: { text: { input: 'x' } } }],
+  };
+  const result = validateManifest(data, 'test:fixture');
+  assert(result.valid, `expected valid; got ${JSON.stringify(result.errors)}`);
+});
+
+test('secret_env input indirection is structurally valid but rejected while allowlist is empty', () => {
+  const data = {
+    ...minimalValid(),
+    inputs: [{ name: 'env_name', type: 'string', required: true }],
+    ops: [{ op: 'type', with: { text: { secret_env: { input: 'env_name' } } } }],
+  };
+  const result = validateManifest(data, 'test:fixture');
+  assert(!result.valid, 'expected invalid');
+  assert(
+    result.errors.some(e => e.message.includes('{ secret_env } binding is not permitted on op field "type.text"; allowlisted fields: none')),
+    `expected empty-allowlist rejection; got ${JSON.stringify(result.errors)}`
+  );
+});
+
+test('secret_env input indirection rejects extra keys instead of passing through as a literal', () => {
+  const data = {
+    ...minimalValid(),
+    inputs: [{ name: 'env_name', type: 'string', required: true }],
+    ops: [{ op: 'type', with: { text: { secret_env: { input: 'env_name' }, extra: true } } }],
+  };
+  const result = validateManifest(data as unknown, 'test:fixture');
+  assert(!result.valid, 'expected invalid');
+  assert(
+    result.errors.some(e => e.message.includes('{ secret_env } binding must be { secret_env: "<UPPER_SNAKE>" }')),
+    `expected invalid-shape rejection; got ${JSON.stringify(result.errors)}`
+  );
+});
+
+test('secret_env input indirection still validates referenced input existence', () => {
+  const data = {
+    ...minimalValid(),
+    inputs: [{ name: 'env_name', type: 'string', required: true }],
+    ops: [{ op: 'type', with: { text: { secret_env: { input: 'missing_env_name' } } } }],
+  };
+  const result = validateManifest(data, 'test:fixture');
+  assert(!result.valid, 'expected invalid');
+  assert(
+    result.errors.some(e => e.message === 'unknown input reference "missing_env_name"'),
     `expected unknown-input-reference error; got ${JSON.stringify(result.errors)}`
   );
 });

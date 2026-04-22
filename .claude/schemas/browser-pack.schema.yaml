@@ -100,7 +100,7 @@ fields:
       with:
         type: object
         required: false
-        description: "Map of per-op arguments. A direct value of the exact shape { input: \"<name>\" } references a declared caller input; every other value is literal. Template-string syntax is not permitted."
+        description: "Map of per-op arguments. Accepted direct value shapes are a literal value, { input: \"<name>\" } for a declared caller input, and { secret_env: \"<UPPER_SNAKE>\" } or { secret_env: { input: \"<name>\" } } for the reserved credential-binding form. Template-string syntax is not permitted."
 
   outputs:
     type: array

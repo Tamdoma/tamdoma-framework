@@ -6,7 +6,10 @@ ready to merge (`D-merge`) after the authored proving pack landed at
 `.claude/browser-packs/local-business-competitor-search/`;
 issue 06 (render-engine revision, independent of 03-05) opened as a new
 planning draft; issue 07 (canonical-op surface expansion audit, filed
-from issue 05 scope amendment) opened as a new planning draft
+from issue 05 scope amendment) opened as a new planning draft; issue 09
+(auth-surface contract) is implemented and ready for review (`C-ready`)
+with contract-only scope; secret-store follow-on opened as
+`P-draft-design-secret-store`
 
 This file is the top-level checklist for the browser platform program.
 It tracks the ordered issue sequence and the dependency chain across the
@@ -85,6 +88,15 @@ modular issue set.
   disposition. Independent of 03/04/05/06; branches off issue 01's
   op-surface choice. Does not modify `set_geolocation` (shipped with
   issue 05).
+- [x] 09 `C-ready-09-design-auth-surface`
+  Contract-only credential surface for future auth-bearing ops. Ships
+  the reserved `{ secret_env }` binding shape, shared validator
+  enforcement, empty secret-field allowlist, redaction helper, docs,
+  and tracker notes. Explicitly does not ship `auth_basic`, a runtime
+  resolver, `missing_secret_env`, or the blueprint shorthand. The
+  follow-on canonical-op issue owns the first live allowlist entry and
+  activation path; secret-store backend design is split into
+  `P-draft-design-secret-store`.
 
 ## Dependency Graph
 
@@ -108,6 +120,11 @@ modular issue set.
 07 expand-canonical-ops  (independent op-surface expansion;
                           issue 05 already scope-amended in
                           one op, `set_geolocation`)
+
+07 expand-canonical-ops
+   ->
+09 design-auth-surface  (credential transport contract only;
+                         canonical-op activation deferred)
 ```
 
 ## Program Checklist
@@ -125,6 +142,8 @@ modular issue set.
 - [ ] Approve issue 07 planning independently; it does not block 03/04/05/06.
       Issue 05 already scope-amended in exactly one op
       (`set_geolocation`); issue 07 handles the broader audit.
+- [x] Execute issue 09 after implementation synthesis and narrowed-scope
+      reapproval on the blueprint shorthand deviation.
 - [x] Execute issue 03 after planning approval and implementation synthesis.
 - [ ] Execute the remaining numbered issues in order unless a later issue can prove it
       has no unresolved dependency on an earlier one.
@@ -148,3 +167,6 @@ modular issue set.
   engine choice from issue 01.
 - The installed `chrome-cdp` skill is reference seed material and delivery
   reference only, not the final production browser runtime.
+- Issue 09 is intentionally contract-only: the first live credentialed
+  op remains a separate canonical-op follow-on, and the secret-store
+  backend remains a separate design follow-on.

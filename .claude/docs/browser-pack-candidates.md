@@ -44,6 +44,18 @@ target site changes often.
 - Note: `max_pages` is a good candidate for a future bounded-repeat
   `browser-core` op if issue 07 adds one
 
+### Design unblocked: `auth_basic`
+
+- Follow-on status: issue 09 shipped the reserved credential surface;
+  the canonical-op follow-on still owns implementation and activation
+- Shape target: `username` remains literal or `{ input: "<name>" }`;
+  `password` becomes the first allowlisted `{ secret_env }` field in the
+  follow-on issue
+- Non-goals: no secret-store backend choice here, no blueprint
+  shorthand commitment here, no runtime resolver yet
+- Review note: authentication alone does not force `checkpoint: true`;
+  consequential action still sets the approval boundary
+
 ## Internal subroutine promotions
 
 Verification bar: once a second real caller exists and the shared pack

@@ -123,6 +123,52 @@ with:
 
 Any other value shape is treated literally.
 
+## Credential Surface
+
+Credential-bearing op fields use a reserved binding form inside `with:`,
+not a new pack input type. The two reserved shapes are:
+
+```yaml
+with:
+  password: { secret_env: "SITE_PASSWORD" }
+```
+
+or:
+
+```yaml
+with:
+  password: { secret_env: { input: "password_env_name" } }
+```
+
+Issue 09 ships the contract and validator guardrails only. The
+allowlist is empty in v1, so every live pack using `{ secret_env }`
+still fails validation until the follow-on canonical-op issue activates
+the first allowlisted field. Treat the examples here as illustrative of
+the contract shape, not as an invokable pack pattern yet.
+
+Keep secrets out of framework files. Pack manifests, prose docs,
+blueprints, recipes, overrides, and run manifests must not contain
+literal credentials. The reserved binding form carries only an env-var
+name or an input that resolves to an env-var name later.
+
+Illustrative example only until the follow-on canonical-op issue ships
+the first allowlist entry:
+
+```yaml
+inputs:
+  - name: username
+    type: string
+    required: true
+  - name: password_env_name
+    type: string
+    required: true
+ops:
+  - op: auth_basic
+    with:
+      username: { input: "username" }
+      password: { secret_env: { input: "password_env_name" } }
+```
+
 ## Canonical op reference
 
 This reference section records the seven canonical ops added in issue 07.
@@ -529,6 +575,8 @@ shape is locked without polluting the registry.
   signoffs, and deprecation policy.
 - [Browser Pack Candidates](browser-pack-candidates.md) - current
   promotion inventory.
+- [`.claude/skills/_shared/subroutines/invoke/browser-pack.md`](../skills/_shared/subroutines/invoke/browser-pack.md) -
+  invocation contract, including the reserved credential-binding shape.
 - [`.claude/schemas/browser-pack.schema.yaml`](../schemas/browser-pack.schema.yaml) -
   the authoritative contract.
 - [`.claude/skills/_shared/subroutines/connectors/browser-automation.md`](../skills/_shared/subroutines/connectors/browser-automation.md) -
