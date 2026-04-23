@@ -9,23 +9,37 @@ user-invocable: true
 
 Initialize a new Tamdoma project. Defaults to Direct mode.
 
-## Step 0: Verify CLAUDE.md (Always First)
+## Terminal State
 
-1. Check if project `CLAUDE.md` contains `<!-- TAMDOMA-FRAMEWORK`
-2. If marker found, skip and report "Framework already configured"
-3. If no marker, something is wrong because `CLAUDE.md` should already exist in repo
+After a successful non-error run, all four signals are true:
 
-## Steps (Direct mode - Default)
+- Root `CLAUDE.md` contains `<!-- TAMDOMA-FRAMEWORK`
+- `/.spec/config.md` exists
+- `/.spec/orchestrator/state.md` exists
+- `/.spec/learnings/corrections.md` exists
 
-1. Create `/.spec/config.md` with `mode: direct`
-2. Create minimal structure:
-   ```
-   /.spec/
-   ├── config.md
-   ├── orchestrator/state.md
-   └── learnings/corrections.md
-   ```
-3. Ready for tasks
+Report exactly "Framework already configured" only when all four signals are true on entry.
+
+## Step 0: Check Precondition
+
+Confirm root `CLAUDE.md` exists. If absent, stop with a specific error that names `CLAUDE.md` and does not contain "already configured".
+
+## Step 1: Inspect Terminal Signals
+
+Read all four terminal-state signals above. Do not short-circuit on any single signal.
+
+## Step 2: Converge Additively
+
+If all four signals are already true, make no filesystem changes, report exactly "Framework already configured", and stop.
+
+Otherwise, apply each rule independently. Never overwrite an existing file:
+
+- If the marker is absent, add it using the framework's existing marker format from this repo's root `CLAUDE.md`: `<!-- TAMDOMA-FRAMEWORK v2.0.0 -->` at the top and `<!-- /TAMDOMA-FRAMEWORK -->` at the bottom. Preserve existing `CLAUDE.md` content between the markers; do not delete or reorder it.
+- If `/.spec/config.md` is missing, copy it byte-for-byte from `.claude/workflow/.spec-template/config.md`. If present, preserve it.
+- If `/.spec/orchestrator/state.md` is missing, copy it byte-for-byte from `.claude/workflow/.spec-template/orchestrator/state.md`. If present, preserve it.
+- If `/.spec/learnings/corrections.md` is missing, copy it byte-for-byte from `.claude/workflow/.spec-template/learnings/corrections.md`. If present, preserve it.
+
+Report enough to distinguish created required artifacts from already-present ones, whether the marker was added, and a summary distinct from the terminal string.
 
 ## Deprecated: `--blueprint` Flag
 
@@ -37,10 +51,6 @@ If this command receives `--blueprint`:
 4. If no workspace is active, stop with: "Run `/admin-activate-workspace <name>` first, then `/admin-select-blueprint`."
 5. Do NOT add workspace activation behavior here.
 
-## Integration Mode
+## Integration Use
 
-If running on an existing project without framework:
-
-1. Detect missing `/.spec/`
-2. Create minimal Direct mode structure
-3. Proceed with requested task
+Running on an existing project follows Steps 0-2 above. There is no separate Integration Mode behavior.

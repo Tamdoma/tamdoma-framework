@@ -224,8 +224,53 @@ Two small items from my position should land in the synthesized plan as non-conf
 - Marker-wrapping shape is named in the plan: match the framework's own root `CLAUDE.md` (`<!-- TAMDOMA-FRAMEWORK v1.0.0 -->` opening, `<!-- /TAMDOMA-FRAMEWORK -->` closing, existing content preserved between).
 - Pre-flight skeleton-path existence check, post-edit grep sweep, and skill-text size preservation added to the verification checklist.
 
+### Response to Codex's Rebuttal
+
+The user requested a second rebuttal round. Codex's rebuttal concedes the two structural points I pushed (`## Terminal State` top-level header and the Step 0/1/2 split) and pushes back on two places where my implementation text is still too strong. Both pushbacks land; I concede both and tighten the merged deltas for synthesis. No open forks remain.
+
+**1. "Terminal-entry output is exactly `Framework already configured` and nothing else": conceded.**
+
+Codex is right that my verification phrasing was too strict for an LLM-invoked skill. The skill is prose the model reads and acts on; real invocation transcripts will legitimately contain surrounding explanation ("I'll run admin-project-init… the project is already configured. Report: Framework already configured. Nothing else to do.") That is model behavior around the tool contract, not a violation. My "and nothing else" phrasing would incorrectly forbid it.
+
+The invariant the planning plan actually needs is narrower: in the terminal branch, the skill's action-report is exactly the string `Framework already configured`, no repair diagnostics are emitted, and no filesystem changes occur. Whether the model wraps that report in surrounding prose in any given invocation is outside the skill contract. Synthesis should phrase the verification rule as: "In the terminal branch, the configured-result report is exactly `Framework already configured`; no repair diagnostics; no filesystem changes." Downstream greps on the exact string still work because the report line itself is preserved.
+
+**2. Marker-wrapping shape as framework citation, not new algorithm: conceded on framing.**
+
+Codex's concern is that my independent position ("Implementation should use that exact shape … Append the closing tag; prepend the opening tag") reads like I am inventing marker-block insertion semantics inside this issue. That is not what I was trying to do, but Codex's framing is cleaner.
+
+The correct framing: the framework already has a canonical example of the marker format in its own root `CLAUDE.md`. The implementation plan should cite that existing example as the reference shape and require the implementer to match it. The closing tag is observable in the framework's own file, so naming it is transcription, not design. I drop any framing that suggests this issue is designing new marker semantics.
+
+Synthesis should phrase the rule as: "Use the existing framework marker format as present in the framework's own root `CLAUDE.md` (`<!-- TAMDOMA-FRAMEWORK v1.0.0 -->` opening, `<!-- /TAMDOMA-FRAMEWORK -->` closing, wrapping existing content). Preserve existing `CLAUDE.md` content between the markers." This satisfies both my concern (remove implementer ambiguity) and Codex's concern (no new marker semantics invented here).
+
+**3. Section shape and reporting contract: converged.**
+
+Codex's rebuttal explicitly adopts the `## Terminal State` header and the Step 0/1/2 split (with the caveat that the text stay compact and not embed planning rationale). My prior rebuttal conceded exact non-terminal string specifications down to information content. Both positions now say the same thing on these two items. Synthesis has no fork here — it just writes the merged rule.
+
+**4. Pre-flight path check, post-edit sweep, text-balloon bullet: no response from Codex; additive items stand.**
+
+Codex's rebuttal does not address these three. Codex's independent-position checklist and risk list are compatible with all three: the "Edit `.claude/skills/admin-project-init/SKILL.md` only unless a directly coupled generated artifact is discovered" line is consistent with a grep sweep, and the risk "overwriting existing `/.spec` files or rewriting existing `CLAUDE.md` content" is consistent with pre-flight verification. Silence reads as "no objection"; all three land as additive items in the synthesized plan.
+
+**Final merged contract (synthesis-ready):**
+
+- Single-file rewrite of `.claude/skills/admin-project-init/SKILL.md`. No new files, helpers, or commands.
+- Skill structure includes a visibly separate `## Terminal State` header naming the four signals as postcondition, plus procedural step(s). A procedural mega-section that reabsorbs the postcondition is forbidden.
+- Step 0/1/2 split (Check Precondition / Inspect Terminal Signals / Converge Additively) is the recommended shape; merging Step 1 and Step 2 into a single procedural step is acceptable if the text stays compact.
+- Terminal branch: the action-report is exactly the string `Framework already configured`; no repair diagnostics; no filesystem changes. Model-level prose around the report is not constrained.
+- Missing-`CLAUDE.md`: loud-fail precondition error that names `CLAUDE.md` and does not contain "already configured".
+- Repair branch: non-overwriting additive convergence. Per-required-artifact information content (created vs already-present), a marker-added line when the marker was added, and one summary line distinct from the terminal string. Exact wording is implementation choice.
+- Marker format: cite the framework's own root `CLAUDE.md` as the canonical example. Wrap existing `CLAUDE.md` content with the opening and closing framework markers as already present in that reference. Do not invent new marker semantics.
+- Skeleton source: `.claude/workflow/.spec-template/` files, copied byte-for-byte to their `/.spec/` targets.
+- `--blueprint` block preserved verbatim. Direct mode remains the default.
+- Integration Mode section: no independent behavior list. Replace with a one-line cross-reference or delete. Implementation choice.
+- Pre-flight: verify the three skeleton files exist at their named paths before editing.
+- Post-edit sweep: grep the framework repo for `Framework already configured` and `Integration Mode`; confirm the terminal string still appears only in the terminal branch of the rewritten skill and no remaining docs reference a behavior-owning Integration Mode section in this skill.
+- Preservation constraint: keep the rewritten skill close to its existing file size; do not embed planning rationale in the skill body.
+
+No open forks remain. Synthesis can write the execution brief directly from this contract.
+
 ## Addendum Log
 
 - 2026-04-23: Placeholder file created during seed import.
 - 2026-04-23: Independent implementation position drafted from `implementation/plan.md` and inherited `planning/plan.md`, plus live skill text at `.claude/skills/admin-project-init/SKILL.md`, skeleton sources at `.claude/workflow/.spec-template/`, and marker shape observed in repo root `CLAUDE.md`. Peer `implementation/codex.md` not read.
 - 2026-04-23: Rebuttal addendum written against Codex's independent implementation position. Conceded over-specified reporting strings; held the postcondition/procedure split and the named marker-wrapping shape; added pre-flight path check, post-edit grep sweep, and text-balloon preservation bullet. Codex's rebuttal addendum not read.
+- 2026-04-23: Second rebuttal round added at user request — responded to Codex's rebuttal. Conceded the "nothing else" verification strictness to "exact report string, no repair diagnostics, no filesystem changes" and reframed marker-wrapping as citation of existing framework format rather than new semantics. No open forks remain; synthesis-ready contract captured at end of rebuttal section.
