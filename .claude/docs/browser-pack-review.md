@@ -75,6 +75,15 @@ things:
 Until the first allowlist entry ships, every `{ secret_env }` usage is a
 review failure because the validator rejects it everywhere.
 
+## Request-Interception Boundary
+
+Issue 10 reserves a contract-only request-mutation surface. Use
+[Browser Pack Interception](browser-pack-interception.md) as the
+detailed review reference. In this reviewer guide, the important rule is
+simple: if a pack declares interception intent, verify that it stays on
+the documented contract-only side of that guide rather than assuming a
+live runtime exists yet.
+
 ## Deprecation Protocol
 
 Flip `status:` to `deprecated` when the pack is still useful as history

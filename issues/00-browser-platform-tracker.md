@@ -9,7 +9,10 @@ planning draft; issue 07 (canonical-op surface expansion audit, filed
 from issue 05 scope amendment) opened as a new planning draft; issue 09
 (auth-surface contract) is implemented and ready for review (`C-ready`)
 with contract-only scope; secret-store follow-on opened as
-`P-draft-design-secret-store`
+`P-draft-design-secret-store`; issue 10 (request-interception trust
+contract) is implemented and ready for review (`C-ready`) with
+contract-only scope; activation and `eval`-gap follow-ons remain open
+as tracker placeholders
 
 This file is the top-level checklist for the browser platform program.
 It tracks the ordered issue sequence and the dependency chain across the
@@ -97,6 +100,22 @@ modular issue set.
   follow-on canonical-op issue owns the first live allowlist entry and
   activation path; secret-store backend design is split into
   `P-draft-design-secret-store`.
+- [x] 10 `D-merge-10-design-request-interception`
+  Contract-only request-interception trust surface. Ships the reserved
+  `network_mutation` manifest contract, bounded interception scope
+  validation, empty interception-op allowlist, sibling intercepted-
+  request redactor, docs, tracker notes, and a candidate-only status
+  guard for interception-capable manifests. Explicitly does not ship
+  `block_request` or `intercept_request` runtime handlers, `Fetch.*`
+  CDP wiring, checkpoint registration, or the audit-event schema.
+- [ ] follow-on `P-draft-design-request-interception-activation`
+  Live interception runtime, `Fetch.*` binding, checkpoint registration,
+  and audit-event schema for the reserved request-mutation surface
+  shipped in issue 10.
+- [ ] follow-on `P-draft-eval-request-mutation-gap`
+  Close or formally bound the residual `eval` path that can still shape
+  request-affecting browser behavior outside the reserved interception
+  contract.
 
 ## Dependency Graph
 
@@ -125,6 +144,11 @@ modular issue set.
    ->
 09 design-auth-surface  (credential transport contract only;
                          canonical-op activation deferred)
+
+07 expand-canonical-ops
+   ->
+10 design-request-interception  (request-mutation contract only;
+                                 runtime activation deferred)
 ```
 
 ## Program Checklist

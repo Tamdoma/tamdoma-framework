@@ -1,4 +1,5 @@
 import { SECRET_FIELD_ALLOWLIST, isSecretFieldAllowed } from './secret-field-registry';
+import { INTERCEPTION_OP_ALLOWLIST, isInterceptionOpAllowed } from './interception-capability-registry';
 
 export type PackInputType = 'string' | 'integer' | 'boolean' | 'enum';
 export type PackOutputFormat = 'file' | 'string' | 'json';
@@ -30,6 +31,14 @@ export const CANONICAL_BROWSER_OPS = [
   'capture_creative',
 ] as const;
 export type CanonicalBrowserOp = (typeof CANONICAL_BROWSER_OPS)[number];
+export const RESERVED_INTERCEPTION_OPS = ['block_request', 'intercept_request'] as const;
+export type ReservedInterceptionOp = (typeof RESERVED_INTERCEPTION_OPS)[number];
+export const PACK_MANIFEST_BROWSER_OPS = [...CANONICAL_BROWSER_OPS, ...RESERVED_INTERCEPTION_OPS] as const;
+export type PackManifestBrowserOp = (typeof PACK_MANIFEST_BROWSER_OPS)[number];
+export const PACK_INTERCEPTION_MUTATION_MODES = ['block', 'intercept'] as const;
+export type PackInterceptionMutationMode = (typeof PACK_INTERCEPTION_MUTATION_MODES)[number];
+export const PACK_INTERCEPTION_SCOPE_SCHEMES = ['http', 'https'] as const;
+export type PackInterceptionScopeScheme = (typeof PACK_INTERCEPTION_SCOPE_SCHEMES)[number];
 
 export interface PackInput {
   name: string;
@@ -41,8 +50,21 @@ export interface PackInput {
 }
 
 export interface PackOp {
-  op: CanonicalBrowserOp;
+  op: PackManifestBrowserOp;
   with?: Record<string, unknown>;
+}
+
+export interface PackInterceptionScopeEntry {
+  scheme: PackInterceptionScopeScheme;
+  host: string;
+  path_prefix: string;
+}
+
+export interface InterceptedRequestRecord {
+  url: string;
+  method: string;
+  headers?: Record<string, unknown>;
+  body?: unknown;
 }
 
 export interface PackInputReference {
@@ -117,6 +139,15 @@ function listAllowlistedSecretFields(): string {
   return entries.length > 0 ? entries.join(', ') : 'none';
 }
 
+function listAllowedInterceptionOps(): string {
+  const entries = [...INTERCEPTION_OP_ALLOWLIST];
+  return entries.length > 0 ? entries.join(', ') : 'none';
+}
+
+export function isReservedInterceptionOp(op: string): op is ReservedInterceptionOp {
+  return (RESERVED_INTERCEPTION_OPS as readonly string[]).includes(op);
+}
+
 export function redactSecretBindings(
   withMap: Record<string, unknown> | undefined
 ): Record<string, unknown> | undefined {
@@ -129,6 +160,173 @@ export function redactSecretBindings(
     }
   }
   return redacted;
+}
+
+const SENSITIVE_INTERCEPTED_HEADERS = new Set([
+  'authorization',
+  'cookie',
+  'proxy-authorization',
+  'set-cookie',
+  'x-api-key',
+]);
+
+function redactInterceptedHeaders(
+  headers: Record<string, unknown> | undefined
+): Record<string, unknown> | undefined {
+  if (headers === undefined) return undefined;
+
+  const redacted = redactSecretBindings(headers) ?? { ...headers };
+  for (const [key] of Object.entries(redacted)) {
+    if (SENSITIVE_INTERCEPTED_HEADERS.has(key.toLowerCase())) {
+      redacted[key] = '<redacted>';
+    }
+  }
+  return redacted;
+}
+
+export function redactInterceptedRequest(
+  request: InterceptedRequestRecord | undefined
+): InterceptedRequestRecord | undefined {
+  if (request === undefined) return undefined;
+
+  const redacted: InterceptedRequestRecord = { ...request };
+  redacted.headers = redactInterceptedHeaders(request.headers);
+  if (isPlainRecord(request.body)) {
+    redacted.body = redactSecretBindings(request.body) ?? request.body;
+  }
+  return redacted;
+}
+
+function validateInterceptionMutationModes(
+  raw: unknown,
+  source: string,
+  errors: ValidationError[]
+): void {
+  if (!Array.isArray(raw) || raw.length === 0) {
+    errors.push({
+      field: `${source}:mutation_modes`,
+      message: 'must be a non-empty array when network_mutation is true',
+    });
+    return;
+  }
+
+  raw.forEach((mode, index) => {
+    if (typeof mode !== 'string') {
+      errors.push({
+        field: `${source}:mutation_modes[${index}]`,
+        message: 'must be a string',
+      });
+      return;
+    }
+    if (!PACK_INTERCEPTION_MUTATION_MODES.includes(mode as PackInterceptionMutationMode)) {
+      errors.push({
+        field: `${source}:mutation_modes[${index}]`,
+        message: `must be one of [${PACK_INTERCEPTION_MUTATION_MODES.join(', ')}], got "${mode}"`,
+      });
+    }
+  });
+}
+
+function validateInterceptionScope(
+  raw: unknown,
+  source: string,
+  errors: ValidationError[]
+): void {
+  if (!Array.isArray(raw) || raw.length === 0) {
+    errors.push({
+      field: `${source}:scope`,
+      message: 'must be a non-empty array when network_mutation is true',
+    });
+    return;
+  }
+
+  const allowedKeys = new Set(['scheme', 'host', 'path_prefix']);
+  raw.forEach((entry, index) => {
+    const fieldBase = `${source}:scope[${index}]`;
+    if (!isPlainRecord(entry)) {
+      errors.push({ field: fieldBase, message: 'must be a YAML mapping' });
+      return;
+    }
+    for (const key of Object.keys(entry)) {
+      if (!allowedKeys.has(key)) {
+        errors.push({
+          field: `${fieldBase}.${key}`,
+          message: `unknown scope key "${key}" - only \`scheme\`, \`host\`, and \`path_prefix\` are permitted`,
+        });
+      }
+    }
+
+    if (typeof entry.scheme !== 'string') {
+      errors.push({ field: `${fieldBase}.scheme`, message: 'required string is missing' });
+    } else if (!PACK_INTERCEPTION_SCOPE_SCHEMES.includes(entry.scheme as PackInterceptionScopeScheme)) {
+      errors.push({
+        field: `${fieldBase}.scheme`,
+        message: `must be one of [${PACK_INTERCEPTION_SCOPE_SCHEMES.join(', ')}], got "${entry.scheme}"`,
+      });
+    }
+
+    if (typeof entry.host !== 'string') {
+      errors.push({ field: `${fieldBase}.host`, message: 'required string is missing' });
+    } else if (entry.host.includes('*')) {
+      errors.push({
+        field: `${fieldBase}.host`,
+        message: 'wildcard hosts are not allowed; declare a concrete host',
+      });
+    }
+
+    if (typeof entry.path_prefix !== 'string') {
+      errors.push({ field: `${fieldBase}.path_prefix`, message: 'required string is missing' });
+    } else if (entry.path_prefix === '*' || entry.path_prefix === '**' || entry.path_prefix.includes('*')) {
+      errors.push({
+        field: `${fieldBase}.path_prefix`,
+        message: 'wildcard path prefixes are not allowed; declare a concrete path prefix',
+      });
+    } else if (!entry.path_prefix.startsWith('/')) {
+      errors.push({
+        field: `${fieldBase}.path_prefix`,
+        message: 'must start with "/"',
+      });
+    }
+  });
+}
+
+export function validateInterceptionManifestFields(
+  raw: Record<string, unknown>,
+  source: string,
+  errors: ValidationError[]
+): void {
+  const declaredNetworkMutation = raw.network_mutation;
+  const hasDeclaredInterceptionContract =
+    declaredNetworkMutation !== undefined ||
+    raw.mutation_modes !== undefined ||
+    raw.scope !== undefined;
+  const usesReservedOps =
+    Array.isArray(raw.ops) &&
+    raw.ops.some((entry) => isPlainRecord(entry) && typeof entry.op === 'string' && isReservedInterceptionOp(entry.op));
+
+  if (!hasDeclaredInterceptionContract && !usesReservedOps) {
+    return;
+  }
+
+  if (declaredNetworkMutation !== true) {
+    errors.push({
+      field: `${source}:network_mutation`,
+      message: 'must be literal true before interception contract fields or reserved interception ops may be declared',
+    });
+  }
+
+  if (declaredNetworkMutation === true || usesReservedOps) {
+    validateInterceptionMutationModes(raw.mutation_modes, source, errors);
+    validateInterceptionScope(raw.scope, source, errors);
+  }
+
+  const status = raw.status;
+  if ((declaredNetworkMutation === true || usesReservedOps) && status !== undefined && status !== 'candidate') {
+    errors.push({
+      field: `${source}:status`,
+      message: 'interception-capable packs must remain at status "candidate" until the follow-on activation issue ships an explicit promotion path',
+    });
+  }
 }
 
 export function coerceInputs(raw: unknown): PackInput[] | null {
@@ -160,9 +358,9 @@ export function coerceOps(raw: unknown): PackOp[] | null {
     if (!isPlainRecord(item)) return null;
     const op = typeof item.op === 'string' ? item.op : null;
     if (!op) return null;
-    if (!(CANONICAL_BROWSER_OPS as readonly string[]).includes(op)) return null;
+    if (!(PACK_MANIFEST_BROWSER_OPS as readonly string[]).includes(op)) return null;
 
-    const entry: PackOp = { op: op as CanonicalBrowserOp };
+    const entry: PackOp = { op: op as PackManifestBrowserOp };
     if (item.with !== undefined) {
       if (!isPlainRecord(item.with)) return null;
       entry.with = item.with;
@@ -266,10 +464,15 @@ export function validatePackOps(
     }
     if (typeof entry.op !== 'string') {
       errors.push({ field: `${source}:${field}[${idx}].op`, message: 'required string is missing' });
-    } else if (!(CANONICAL_BROWSER_OPS as readonly string[]).includes(entry.op)) {
+    } else if (!(PACK_MANIFEST_BROWSER_OPS as readonly string[]).includes(entry.op)) {
       errors.push({
         field: `${source}:${field}[${idx}].op`,
-        message: `must be one of [${CANONICAL_BROWSER_OPS.join(', ')}], got "${entry.op}"`,
+        message: `must be one of [${PACK_MANIFEST_BROWSER_OPS.join(', ')}], got "${entry.op}"`,
+      });
+    } else if (isReservedInterceptionOp(entry.op) && !isInterceptionOpAllowed(entry.op)) {
+      errors.push({
+        field: `${source}:${field}[${idx}].op`,
+        message: `reserved interception op "${entry.op}" is not activated; allowlisted ops: ${listAllowedInterceptionOps()}`,
       });
     }
     if (entry.with !== undefined && !isPlainRecord(entry.with)) {

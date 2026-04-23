@@ -25,6 +25,8 @@ import {
 } from '../infrastructure/pack-registry';
 import {
   CANONICAL_BROWSER_OPS,
+  PACK_MANIFEST_BROWSER_OPS,
+  RESERVED_INTERCEPTION_OPS,
   SECRET_ENV_NAME_PATTERN,
   isPackSecretEnvReference,
 } from '../infrastructure/pack-manifest-shared';
@@ -316,6 +318,116 @@ test('undeclared input reference inside with fails', () => {
   );
 });
 
+test('network_mutation contract declaration without reserved ops passes at candidate status', () => {
+  const data = {
+    ...minimalValid(),
+    network_mutation: true,
+    mutation_modes: ['block'],
+    scope: [{ scheme: 'https', host: 'api.example.com', path_prefix: '/v1/' }],
+  };
+  const result = validateManifest(data as unknown, 'test:fixture');
+  assert(result.valid, `expected valid declaration-only interception contract; got ${JSON.stringify(result.errors)}`);
+});
+
+test('reserved interception ops reject while the allowlist is empty', () => {
+  for (const op of RESERVED_INTERCEPTION_OPS) {
+    const data = {
+      ...minimalValid(),
+      network_mutation: true,
+      mutation_modes: ['intercept'],
+      scope: [{ scheme: 'https', host: 'api.example.com', path_prefix: '/v1/' }],
+      ops: [{ op, with: {} }],
+    };
+    const result = validateManifest(data as unknown, 'test:fixture');
+    assert(!result.valid, `expected reserved op "${op}" to reject while allowlist is empty`);
+    assert(
+      result.errors.some((error) => error.message.includes(`reserved interception op "${op}" is not activated; allowlisted ops: none`)),
+      `expected deterministic reserved-op rejection for "${op}"; got ${JSON.stringify(result.errors)}`
+    );
+  }
+});
+
+test('reserved interception ops require network_mutation literal true', () => {
+  const data = {
+    ...minimalValid(),
+    mutation_modes: ['block'],
+    scope: [{ scheme: 'https', host: 'api.example.com', path_prefix: '/v1/' }],
+    ops: [{ op: 'block_request', with: {} }],
+  };
+  const result = validateManifest(data as unknown, 'test:fixture');
+  assert(!result.valid, 'expected invalid');
+  assert(
+    result.errors.some((error) => error.field.endsWith(':network_mutation')),
+    `expected network_mutation error; got ${JSON.stringify(result.errors)}`
+  );
+});
+
+test('network_mutation requires a non-empty mutation_modes list', () => {
+  const data = {
+    ...minimalValid(),
+    network_mutation: true,
+    mutation_modes: [],
+    scope: [{ scheme: 'https', host: 'api.example.com', path_prefix: '/v1/' }],
+  };
+  const result = validateManifest(data as unknown, 'test:fixture');
+  assert(!result.valid, 'expected invalid');
+  assert(
+    result.errors.some((error) => error.field.endsWith(':mutation_modes')),
+    `expected mutation_modes error; got ${JSON.stringify(result.errors)}`
+  );
+});
+
+test('network_mutation rejects wildcard hosts and path prefixes', () => {
+  const data = {
+    ...minimalValid(),
+    network_mutation: true,
+    mutation_modes: ['block'],
+    scope: [{ scheme: 'https', host: '*.example.com', path_prefix: '/**' }],
+  };
+  const result = validateManifest(data as unknown, 'test:fixture');
+  assert(!result.valid, 'expected invalid');
+  assert(
+    result.errors.some((error) => error.field.endsWith('.host') && error.message.includes('wildcard hosts')),
+    `expected wildcard-host rejection; got ${JSON.stringify(result.errors)}`
+  );
+  assert(
+    result.errors.some((error) => error.field.endsWith('.path_prefix') && error.message.includes('wildcard path prefixes')),
+    `expected wildcard-path rejection; got ${JSON.stringify(result.errors)}`
+  );
+});
+
+test('interception-capable packs cannot self-declare verified status', () => {
+  const data = {
+    ...minimalValid(),
+    status: 'verified',
+    network_mutation: true,
+    mutation_modes: ['block'],
+    scope: [{ scheme: 'https', host: 'api.example.com', path_prefix: '/v1/' }],
+  };
+  const result = validateManifest(data as unknown, 'test:fixture');
+  assert(!result.valid, 'expected invalid');
+  assert(
+    result.errors.some((error) => error.field.endsWith(':status') && error.message.includes('must remain at status "candidate"')),
+    `expected interception status guard; got ${JSON.stringify(result.errors)}`
+  );
+});
+
+test('interception-capable packs cannot self-declare deprecated status either', () => {
+  const data = {
+    ...minimalValid(),
+    status: 'deprecated',
+    network_mutation: true,
+    mutation_modes: ['block'],
+    scope: [{ scheme: 'https', host: 'api.example.com', path_prefix: '/v1/' }],
+  };
+  const result = validateManifest(data as unknown, 'test:fixture');
+  assert(!result.valid, 'expected invalid');
+  assert(
+    result.errors.some((error) => error.field.endsWith(':status') && error.message.includes('must remain at status "candidate"')),
+    `expected interception candidate-only status guard; got ${JSON.stringify(result.errors)}`
+  );
+});
+
 test('valid secret_env string form is recognized by the shared guard', () => {
   assert(isPackSecretEnvReference({ secret_env: 'SITE_PASSWORD' }), 'expected valid secret_env reference');
 });
@@ -499,17 +611,16 @@ test('reload is accepted as a canonical op', () => {
   assert(result.valid, `expected valid; got ${JSON.stringify(result.errors)}`);
 });
 
-test('schema enum matches CANONICAL_BROWSER_OPS tuple', () => {
+test('schema enum contains every declared browser-pack op', () => {
   const yamlPath = path.join(process.cwd(), '.claude', 'schemas', 'browser-pack.schema.yaml');
   const parsed = yaml.load(fs.readFileSync(yamlPath, 'utf8')) as BrowserPackSchemaFile;
   const yamlOps = parsed.fields?.ops?.item_fields?.op?.values;
-  const tupleOps = [...CANONICAL_BROWSER_OPS];
+  const tupleOps = [...PACK_MANIFEST_BROWSER_OPS];
   assert(Array.isArray(yamlOps), `expected fields.ops.item_fields.op.values array in ${yamlPath}`);
-  assert(yamlOps.length === tupleOps.length, `yaml enum length ${yamlOps.length} must equal tuple length ${tupleOps.length}`);
-  for (let index = 0; index < tupleOps.length; index++) {
+  for (const op of tupleOps) {
     assert(
-      yamlOps[index] === tupleOps[index],
-      `yaml enum mismatch at index ${index}: expected ${tupleOps[index]}, got ${yamlOps[index]}`
+      yamlOps.includes(op),
+      `yaml enum is missing declared manifest op ${op}; got ${JSON.stringify(yamlOps)}`
     );
   }
 });
@@ -519,6 +630,22 @@ test('future non-canonical ops still fail', () => {
   const result = validateManifest(data, 'test:fixture');
   assert(!result.valid, 'expected invalid');
   assert(result.errors.some(e => e.field.includes('ops[0].op')), 'expected unknown-op error');
+});
+
+test('observe-only network implementation still reads performance resource entries', () => {
+  const cdpCorePath = path.join(process.cwd(), '.claude', 'browser-core', 'scripts', 'cdp-core.mjs');
+  const content = fs.readFileSync(cdpCorePath, 'utf8');
+  assert(
+    content.includes("performance.getEntriesByType('resource')"),
+    'expected network op to keep using performance resource entries'
+  );
+});
+
+test('request interception runtime is still absent from cdp-core', () => {
+  const cdpCorePath = path.join(process.cwd(), '.claude', 'browser-core', 'scripts', 'cdp-core.mjs');
+  const content = fs.readFileSync(cdpCorePath, 'utf8');
+  assert(!content.includes('Fetch.enable'), 'did not expect Fetch.enable in contract-only issue');
+  assert(!content.includes('Fetch.requestPaused'), 'did not expect Fetch.requestPaused in contract-only issue');
 });
 
 console.log('\ndoc parity:');

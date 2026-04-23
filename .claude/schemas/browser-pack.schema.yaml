@@ -34,6 +34,33 @@ fields:
     values: ["candidate", "verified", "deprecated"]
     description: "Promotion status for operator trust signaling. Defaults to candidate when omitted."
 
+  network_mutation:
+    type: boolean
+    required: false
+    description: "Reserved interception-capability opt-in. Must be literal true before reserved interception contract fields or ops may appear. Contract-only: the empty allowlist still rejects live usage."
+
+  mutation_modes:
+    type: array
+    required: false
+    values: ["block", "intercept"]
+    description: "Reserved non-empty request-mutation mode list. Required when `network_mutation: true` or when reserved interception ops are declared."
+
+  scope:
+    type: array
+    required: false
+    description: "Reserved bounded request-scope declaration. Required when `network_mutation: true` or when reserved interception ops are declared."
+    item_fields:
+      scheme:
+        type: enum
+        values: ["http", "https"]
+        description: "Concrete request scheme. Wildcards are not allowed."
+      host:
+        type: string
+        description: "Concrete request host. Wildcards are not allowed."
+      path_prefix:
+        type: string
+        description: "Concrete leading path segment beginning with `/`. Wildcards are not allowed."
+
   inputs:
     type: array
     description: "Typed input parameters accepted by this pack. Empty array when the pack takes no inputs."
@@ -96,7 +123,9 @@ fields:
           - set_viewport
           - set_user_agent
           - emulate_device
-        description: "One of the 25 canonical browser-core operations."
+          - block_request
+          - intercept_request
+        description: "One of the declared browser-pack ops, including reserved request-interception contract ops that remain validator-rejected until the follow-on activation issue ships."
       with:
         type: object
         required: false
