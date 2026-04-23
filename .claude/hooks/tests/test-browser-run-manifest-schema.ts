@@ -79,6 +79,17 @@ test('DSL key in ops fails', () => {
   assert(result.errors.some((error) => error.field.includes('ops[0].if')), 'expected DSL-key error');
 });
 
+test('reserved interception op in a run manifest rejects deterministically while allowlist is empty', () => {
+  const manifest = loadFixture();
+  manifest.ops = [{ op: 'intercept_request', with: {} }];
+  const result = validateRunManifest(manifest, 'fixture');
+  assert(!result.valid, 'expected invalid manifest');
+  assert(
+    result.errors.some((error) => error.message.includes('reserved interception op "intercept_request" is not activated; allowlisted ops: none')),
+    `expected deterministic reserved-op rejection; got ${JSON.stringify(result.errors)}`
+  );
+});
+
 console.log('\n' + '='.repeat(50));
 console.log(`Browser Run Manifest Schema Tests: ${passed} passed, ${failed} failed`);
 

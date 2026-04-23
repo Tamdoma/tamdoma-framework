@@ -16,6 +16,7 @@ import * as yaml from 'js-yaml';
 import { repoRoot, normalizePath, resolveInClaude } from './paths';
 import {
   CANONICAL_BROWSER_OPS,
+  PACK_MANIFEST_BROWSER_OPS,
   PACK_STATUSES,
   coerceInputs,
   coerceOps,
@@ -23,6 +24,7 @@ import {
   DESCRIPTION_MAX_LENGTH,
   PACK_ID_PATTERN,
   SEMVER_PATTERN,
+  validateInterceptionManifestFields,
   validatePackInputs,
   validatePackOps,
   validatePackOutputs,
@@ -38,6 +40,7 @@ import type {
 
 export {
   CANONICAL_BROWSER_OPS,
+  PACK_MANIFEST_BROWSER_OPS,
   DESCRIPTION_MAX_LENGTH,
   PACK_ID_PATTERN,
   PACK_INPUT_NAME_PATTERN,
@@ -233,6 +236,8 @@ export function validateManifest(raw: unknown, source: string): ValidationResult
     }
   }
 
+  validateInterceptionManifestFields(record, source, errors);
+
   const declaredInputNames =
     Array.isArray(record.inputs)
       ? record.inputs
@@ -405,6 +410,8 @@ function parsePackEntry(entry: PackDirectoryEntry): PackInfo | null {
   const fullManifestPath = path.join(repoRoot(), entry.manifestPath);
   const parsed = parsePackYaml(fullManifestPath);
   if (parsed.error || parsed.data == null) return null;
+  const validation = validateManifest(parsed.data, entry.manifestPath);
+  if (!validation.valid) return null;
   const manifest = coerceManifest(parsed.data);
   if (!manifest) return null;
   if (manifest.id !== entry.id) return null;

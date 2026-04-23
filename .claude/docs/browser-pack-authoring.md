@@ -174,6 +174,15 @@ ops:
       password: { secret_env: { input: "password_env_name" } }
 ```
 
+## Request Interception Contract
+
+Issue 10 reserves a contract-only request-mutation surface for future
+pack work. Author against the dedicated
+[Browser Pack Interception](browser-pack-interception.md) guide rather
+than duplicating the contract inline here. That guide owns the manifest
+fields, reserved op names, candidate-only status rule, empty allowlist
+behavior, and the residual `eval` gap note.
+
 ## Canonical op reference
 
 This reference section records the seven canonical ops added in issue 07.

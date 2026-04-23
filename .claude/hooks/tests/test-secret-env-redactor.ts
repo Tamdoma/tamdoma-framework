@@ -2,6 +2,7 @@
 
 import {
   isPackSecretEnvReference,
+  redactInterceptedRequest,
   redactSecretBindings,
 } from '../infrastructure/pack-manifest-shared';
 
@@ -62,6 +63,43 @@ test('redactSecretBindings replaces input-form secret env bindings shallowly', (
   const redacted = redactSecretBindings(original);
   assert(JSON.stringify(redacted?.password) === JSON.stringify({ secret_env: '<redacted>' }), 'expected input-form binding to be redacted');
   assert(redacted?.meta === nested, 'expected non-secret nested object to keep identity');
+});
+
+test('redactInterceptedRequest returns undefined unchanged', () => {
+  assert(redactInterceptedRequest(undefined) === undefined, 'expected undefined result');
+});
+
+test('redactInterceptedRequest redacts sensitive headers and preserves safe headers', () => {
+  const request = {
+    url: 'https://api.example.com/v1/orders',
+    method: 'POST',
+    headers: {
+      Authorization: 'Bearer token',
+      'X-Trace-Id': 'trace-123',
+    },
+  };
+  const redacted = redactInterceptedRequest(request);
+  assert(redacted !== undefined, 'expected defined request');
+  assert(redacted !== request, 'expected a shallow copy');
+  assert(redacted?.headers?.Authorization === '<redacted>', 'expected Authorization header to be redacted');
+  assert(redacted?.headers?.['X-Trace-Id'] === 'trace-123', 'expected non-sensitive header to remain visible');
+});
+
+test('redactInterceptedRequest delegates secret_env-shaped nested records to redactSecretBindings', () => {
+  const request = {
+    url: 'https://api.example.com/v1/orders',
+    method: 'POST',
+    body: {
+      password: { secret_env: 'SITE_PASSWORD' },
+      note: 'keep me',
+    },
+  };
+  const redacted = redactInterceptedRequest(request);
+  assert(redacted !== undefined, 'expected defined request');
+  assert(
+    JSON.stringify(redacted?.body) === JSON.stringify({ password: { secret_env: '<redacted>' }, note: 'keep me' }),
+    `expected nested secret_env record to be redacted; got ${JSON.stringify(redacted?.body)}`
+  );
 });
 
 console.log('\n' + '='.repeat(50));
