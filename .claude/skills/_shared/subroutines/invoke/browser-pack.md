@@ -83,6 +83,11 @@ When future NDJSON emitters include resolved op-argument maps in
 map through `redactSecretBindings` from
 `.claude/hooks/infrastructure/pack-manifest-shared.ts` before logging.
 
+Operator setup for render-into-env patterns lives in
+[Secret Env Operator Setup](../../../../docs/secret-env-operator-setup.md).
+That guide explains how to make the named env var present at invocation
+time without changing this subroutine's current non-resolving behavior.
+
 ## Logging
 
 Emit NDJSON lines on the skill's stderr pipe to match the logging

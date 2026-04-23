@@ -8,8 +8,9 @@ issue 06 (render-engine revision, independent of 03-05) opened as a new
 planning draft; issue 07 (canonical-op surface expansion audit, filed
 from issue 05 scope amendment) opened as a new planning draft; issue 09
 (auth-surface contract) is implemented and ready for review (`C-ready`)
-with contract-only scope; secret-store follow-on opened as
-`P-draft-design-secret-store`
+with contract-only scope; secret-store follow-on design approved (no
+framework-owned backend; env-var lookup at op-dispatch time);
+canonical-op follow-on owns activation
 
 This file is the top-level checklist for the browser platform program.
 It tracks the ordered issue sequence and the dependency chain across the
@@ -94,9 +95,9 @@ modular issue set.
   enforcement, empty secret-field allowlist, redaction helper, docs,
   and tracker notes. Explicitly does not ship `auth_basic`, a runtime
   resolver, `missing_secret_env`, or the blueprint shorthand. The
-  follow-on canonical-op issue owns the first live allowlist entry and
-  activation path; secret-store backend design is split into
-  `P-draft-design-secret-store`.
+  approved secret-store decision is: no framework-owned secret-store
+  backend; `{ secret_env }` keeps env-var name semantics; canonical-op
+  follow-on owns the first live allowlist entry and activation path.
 
 ## Dependency Graph
 
@@ -168,5 +169,6 @@ modular issue set.
 - The installed `chrome-cdp` skill is reference seed material and delivery
   reference only, not the final production browser runtime.
 - Issue 09 is intentionally contract-only: the first live credentialed
-  op remains a separate canonical-op follow-on, and the secret-store
-  backend remains a separate design follow-on.
+  op remains a separate canonical-op follow-on, and the approved
+  secret-store posture is "no framework-owned backend; env-var lookup
+  at op-dispatch time."

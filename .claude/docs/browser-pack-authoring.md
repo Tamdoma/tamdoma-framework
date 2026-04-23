@@ -151,6 +151,11 @@ blueprints, recipes, overrides, and run manifests must not contain
 literal credentials. The reserved binding form carries only an env-var
 name or an input that resolves to an env-var name later.
 
+Operator-side transport patterns for getting that env var into
+`process.env` live in [Secret Env Operator Setup](secret-env-operator-setup.md).
+That guide stays within the same binding shape and does not introduce a
+framework-owned store or a new pack-level credential lane.
+
 Illustrative example only until the follow-on canonical-op issue ships
 the first allowlist entry:
 
