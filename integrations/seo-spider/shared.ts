@@ -2,6 +2,15 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import * as yaml from 'js-yaml';
+import {
+  readProcessOutput,
+  sshExec,
+  type SshExecOptions,
+  type SshExecOutcome,
+  type SshParams,
+  type SshTransportFailureReason,
+  unwrapRemoteExit
+} from '../_internal/ssh';
 import type { IntegrationCommandResult, IntegrationContext } from '../_internal/types';
 
 export type ExportTier = 'core' | 'extended' | 'full';
@@ -42,24 +51,6 @@ export interface CrawlResult {
   manifest: CrawlManifest;
 }
 
-interface SshParams {
-  host: string;
-  user: string;
-  keyPath: string;
-}
-
-interface SshExecOptions extends SshParams {
-  command: string;
-  timeoutMs?: number;
-  stream?: boolean;
-}
-
-interface CommandResult {
-  stdout: string;
-  stderr: string;
-  exitCode: number;
-}
-
 interface ScpDownloadOptions extends SshParams {
   remotePath: string;
   localPath: string;
@@ -97,13 +88,14 @@ interface BuildCommandOptions {
 interface DoctorStep {
   name: string;
   ok: boolean;
+  kind: 'ok' | 'local-failure' | 'remote-failure' | 'transport-failure' | 'timeout';
   detail: string;
   required: boolean;
 }
 
 interface RuntimeHooks {
   commandExists: (command: string) => boolean;
-  sshExec: (options: SshExecOptions) => Promise<CommandResult>;
+  sshExec: (options: SshExecOptions) => Promise<SshExecOutcome>;
   scpDownload: (options: ScpDownloadOptions) => Promise<void>;
   now: () => Date;
 }
@@ -253,13 +245,6 @@ function parseOptionalString(value: unknown): string | undefined {
   return typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined;
 }
 
-async function readProcessOutput(stream: ReadableStream<Uint8Array> | null | undefined): Promise<string> {
-  if (!stream) {
-    return '';
-  }
-  return await new Response(stream).text();
-}
-
 function commandExists(command: string): boolean {
   return typeof Bun.which === 'function' ? Bun.which(command) !== null : true;
 }
@@ -294,10 +279,12 @@ async function moveIntoRaw(downloadedDir: string): Promise<string> {
 }
 
 async function readSfVersion(runtime: RuntimeHooks, sshParams: SshParams, sfCliPath: string): Promise<string> {
-  const result = await runtime.sshExec({
-    ...sshParams,
-    command: buildPowerShellCommand(buildPowerShellInvocation(sfCliPath, ['--version']))
-  });
+  const result = unwrapRemoteExit(
+    await runtime.sshExec({
+      ...sshParams,
+      command: buildPowerShellCommand(buildPowerShellInvocation(sfCliPath, ['--version']))
+    })
+  );
   if (result.exitCode !== 0) {
     return 'unknown';
   }
@@ -305,18 +292,20 @@ async function readSfVersion(runtime: RuntimeHooks, sshParams: SshParams, sfCliP
 }
 
 async function findLatestRemoteCrawlDir(runtime: RuntimeHooks, sshParams: SshParams, remoteSiteRoot: string): Promise<string> {
-  const result = await runtime.sshExec({
-    ...sshParams,
-    command: buildPowerShellCommand(
-      [
-        `$siteRoot = ${quoteForPowerShell(toRemoteWindowsPath(remoteSiteRoot))}`,
-        'if (-not (Test-Path -LiteralPath $siteRoot -PathType Container)) { exit 10 }',
-        '$latest = Get-ChildItem -LiteralPath $siteRoot -Directory | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1',
-        'if ($null -eq $latest) { exit 10 }',
-        '[Console]::Out.Write($latest.FullName)'
-      ].join('\n')
-    )
-  });
+  const result = unwrapRemoteExit(
+    await runtime.sshExec({
+      ...sshParams,
+      command: buildPowerShellCommand(
+        [
+          `$siteRoot = ${quoteForPowerShell(toRemoteWindowsPath(remoteSiteRoot))}`,
+          'if (-not (Test-Path -LiteralPath $siteRoot -PathType Container)) { exit 10 }',
+          '$latest = Get-ChildItem -LiteralPath $siteRoot -Directory | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1',
+          'if ($null -eq $latest) { exit 10 }',
+          '[Console]::Out.Write($latest.FullName)'
+        ].join('\n')
+      )
+    })
+  );
   if (result.exitCode !== 0 || !result.stdout.trim()) {
     throw new Error(`No crawl directory found under remote output root: ${remoteSiteRoot}`);
   }
@@ -433,41 +422,6 @@ export function sshParamsFromContext(ctx: Pick<IntegrationContext, 'appConfig' |
     throw new Error('Missing required seo-spider env var: SEO_SPIDER_SSH_KEY_PATH');
   }
   return { host, user, keyPath };
-}
-
-export async function sshExec(options: SshExecOptions): Promise<CommandResult> {
-  const args = [
-    'ssh',
-    '-i',
-    options.keyPath,
-    '-o',
-    'BatchMode=yes',
-    '-o',
-    'ConnectTimeout=10',
-    `${options.user}@${options.host}`,
-    options.command
-  ];
-
-  const proc = Bun.spawn(args, {
-    cwd: repoRoot(),
-    stdout: options.stream ? 'inherit' : 'pipe',
-    stderr: options.stream ? 'inherit' : 'pipe'
-  });
-
-  const timer = setTimeout(() => {
-    proc.kill();
-  }, options.timeoutMs ?? DEFAULT_TIMEOUT_MS);
-
-  try {
-    const [stdout, stderr, exitCode] = await Promise.all([
-      readProcessOutput(proc.stdout),
-      readProcessOutput(proc.stderr),
-      proc.exited
-    ]);
-    return { stdout, stderr, exitCode };
-  } finally {
-    clearTimeout(timer);
-  }
 }
 
 export async function scpDownload(options: ScpDownloadOptions): Promise<void> {
@@ -700,18 +654,20 @@ export async function executeCrawlAndFetch(options: CrawlExecutionOptions): Prom
       authConfigName: parseOptionalString(options.authConfig)
     });
 
-    const crawlResult = await runtime.sshExec({
-      ...sshParams,
-      command: buildPowerShellCommand(
-        [
-          `$siteRoot = ${quoteForPowerShell(remoteSiteRoot)}`,
-          'New-Item -ItemType Directory -Force -Path $siteRoot | Out-Null',
-          crawlCommand
-        ].join('\n')
-      ),
-      timeoutMs: 60 * 60 * 1000,
-      stream: true
-    });
+    const crawlResult = unwrapRemoteExit(
+      await runtime.sshExec({
+        ...sshParams,
+        command: buildPowerShellCommand(
+          [
+            `$siteRoot = ${quoteForPowerShell(remoteSiteRoot)}`,
+            'New-Item -ItemType Directory -Force -Path $siteRoot | Out-Null',
+            crawlCommand
+          ].join('\n')
+        ),
+        timeoutMs: 60 * 60 * 1000,
+        stream: true
+      })
+    );
 
     if (crawlResult.exitCode !== 0) {
       throw new Error(`Remote crawl failed for ${url}: ${crawlResult.stderr || crawlResult.stdout || 'no output'}`);
@@ -797,16 +753,18 @@ export async function listRemoteConfigProfiles(ctx: IntegrationContext): Promise
   const appConfig = getSeoSpiderAppConfig(ctx.appConfig);
   const sshParams = sshParamsFromContext(ctx);
   const configDir = resolveRemoteSfConfigDir(appConfig.sfConfigDir, sshParams.user);
-  const result = await runtime.sshExec({
-    ...sshParams,
-    command: buildPowerShellCommand(
-      [
-        `$configDir = ${quoteForPowerShell(toRemoteWindowsPath(configDir))}`,
-        'if (-not (Test-Path -LiteralPath $configDir -PathType Container)) { exit 0 }',
-        "Get-ChildItem -LiteralPath $configDir -File -Filter '*.seospiderconfig' | Sort-Object Name | ForEach-Object { [Console]::Out.WriteLine($_.Name) }"
-      ].join('\n')
-    )
-  });
+  const result = unwrapRemoteExit(
+    await runtime.sshExec({
+      ...sshParams,
+      command: buildPowerShellCommand(
+        [
+          `$configDir = ${quoteForPowerShell(toRemoteWindowsPath(configDir))}`,
+          'if (-not (Test-Path -LiteralPath $configDir -PathType Container)) { exit 0 }',
+          "Get-ChildItem -LiteralPath $configDir -File -Filter '*.seospiderconfig' | Sort-Object Name | ForEach-Object { [Console]::Out.WriteLine($_.Name) }"
+        ].join('\n')
+      )
+    })
+  );
   if (result.exitCode !== 0) {
     throw new Error(`Could not list remote Screaming Frog config profiles: ${result.stderr || result.stdout || 'no output'}`);
   }
@@ -814,6 +772,59 @@ export async function listRemoteConfigProfiles(ctx: IntegrationContext): Promise
     .split(/\r?\n/)
     .map((entry) => entry.trim())
     .filter((entry) => entry.length > 0);
+}
+
+function localDoctorStep(args: { name: string; ok: boolean; detail: string; required: boolean }): DoctorStep {
+  return {
+    ...args,
+    kind: args.ok ? 'ok' : 'local-failure'
+  };
+}
+
+function transportDetail(stepName: string, reason: SshTransportFailureReason): string {
+  return `SSH handshake failed while checking ${stepName} (${reason}); ${stepName} state was not determined. See integrations/seo-spider/docs/ssh-troubleshooting.md.`;
+}
+
+function timeoutDetail(stepName: string, elapsedMs: number): string {
+  return `SSH ${stepName} check timed out after ${elapsedMs}ms. See integrations/seo-spider/docs/ssh-troubleshooting.md.`;
+}
+
+function buildRemoteStep(args: {
+  name: string;
+  required: boolean;
+  outcome: SshExecOutcome;
+  onRemoteExit: (result: { stdout: string; stderr: string; exitCode: number }) => { ok: boolean; detail: string };
+  onTransportError: (reason: SshTransportFailureReason) => string;
+  onTimeout: (elapsedMs: number) => string;
+}): DoctorStep {
+  switch (args.outcome.kind) {
+    case 'remote-exit': {
+      const result = args.onRemoteExit(args.outcome);
+      return {
+        name: args.name,
+        ok: result.ok,
+        kind: result.ok ? 'ok' : 'remote-failure',
+        detail: result.detail,
+        required: args.required
+      };
+    }
+    case 'transport-error':
+      return {
+        name: args.name,
+        ok: false,
+        kind: 'transport-failure',
+        detail: args.onTransportError(args.outcome.reason),
+        required: args.required
+      };
+    case 'timeout':
+      return {
+        name: args.name,
+        ok: false,
+        kind: 'timeout',
+        detail: args.onTimeout(args.outcome.elapsedMs),
+        required: args.required
+      };
+  }
 }
 
 export async function runDoctorChecks(ctx: IntegrationContext): Promise<IntegrationCommandResult> {
@@ -824,13 +835,17 @@ export async function runDoctorChecks(ctx: IntegrationContext): Promise<Integrat
   const addAndMaybeStop = (step: DoctorStep): IntegrationCommandResult | null => {
     steps.push(step);
     if (step.required && !step.ok) {
+      const nextDoc =
+        step.kind === 'transport-failure' || step.kind === 'timeout'
+          ? 'integrations/seo-spider/docs/ssh-troubleshooting.md'
+          : 'integrations/seo-spider/docs/vps-setup.md';
       return {
         ok: false,
         action: 'doctor',
         integration: ctx.integration,
         profile: ctx.profile,
         steps,
-        nextDoc: 'integrations/seo-spider/docs/vps-setup.md'
+        nextDoc
       };
     }
     return null;
@@ -844,7 +859,7 @@ export async function runDoctorChecks(ctx: IntegrationContext): Promise<Integrat
     return typeof value !== 'string' || value.trim() === '';
   });
 
-  const envStep = addAndMaybeStop({
+  const envStep = addAndMaybeStop(localDoctorStep({
     name: 'env',
     ok: missingEnvVars.length === 0,
     detail:
@@ -852,46 +867,46 @@ export async function runDoctorChecks(ctx: IntegrationContext): Promise<Integrat
         ? 'Required seo-spider env vars are present.'
         : `Set these env vars in .env before retrying: ${missingEnvVars.join(', ')}`,
     required: true
-  });
+  }));
   if (envStep) {
     return envStep;
   }
 
   const keyExists = fs.existsSync(sshKeyPath);
-  const keyStep = addAndMaybeStop({
+  const keyStep = addAndMaybeStop(localDoctorStep({
     name: 'ssh-key',
     ok: keyExists,
     detail: keyExists
       ? `SSH key found at ${sshKeyPath}.`
       : `SSH key file not found at ${sshKeyPath}. Generate or point SEO_SPIDER_SSH_KEY_PATH at your private key.`,
     required: true
-  });
+  }));
   if (keyStep) {
     return keyStep;
   }
 
   const sshBinaryExists = runtime.commandExists('ssh');
-  const sshBinaryStep = addAndMaybeStop({
+  const sshBinaryStep = addAndMaybeStop(localDoctorStep({
     name: 'ssh-binary',
     ok: sshBinaryExists,
     detail: sshBinaryExists
       ? 'Local ssh client is available.'
       : 'Local ssh command was not found. On Windows install OpenSSH Client, then reopen the shell.',
     required: true
-  });
+  }));
   if (sshBinaryStep) {
     return sshBinaryStep;
   }
 
   const scpBinaryExists = runtime.commandExists('scp');
-  const scpBinaryStep = addAndMaybeStop({
+  const scpBinaryStep = addAndMaybeStop(localDoctorStep({
     name: 'scp-binary',
     ok: scpBinaryExists,
     detail: scpBinaryExists
       ? 'Local scp client is available.'
       : 'Local scp command was not found. On Windows install OpenSSH Client, then reopen the shell.',
     required: true
-  });
+  }));
   if (scpBinaryStep) {
     return scpBinaryStep;
   }
@@ -902,15 +917,21 @@ export async function runDoctorChecks(ctx: IntegrationContext): Promise<Integrat
     ...sshParams,
     command: buildPowerShellCommand("[Console]::Out.Write('connected')")
   });
-  const connectivityStep = addAndMaybeStop({
+  const connectivityStep = addAndMaybeStop(buildRemoteStep({
     name: 'connectivity',
-    ok: connectivity.exitCode === 0 && connectivity.stdout.trim() === 'connected',
-    detail:
-      connectivity.exitCode === 0 && connectivity.stdout.trim() === 'connected'
-        ? `SSH connectivity to ${sshUser}@${sshHost} succeeded.`
-        : `SSH connectivity failed: ${connectivity.stderr || connectivity.stdout || 'no output'}`,
-    required: true
-  });
+    required: true,
+    outcome: connectivity,
+    onRemoteExit: (result) => ({
+      ok: result.exitCode === 0 && result.stdout.trim() === 'connected',
+      detail:
+        result.exitCode === 0 && result.stdout.trim() === 'connected'
+          ? `SSH connectivity to ${sshUser}@${sshHost} succeeded.`
+          : `SSH connectivity failed: ${result.stderr || result.stdout || 'no output'}`
+    }),
+    onTransportError: (reason) =>
+      `SSH connectivity check could not complete the handshake (${reason}). The target host may be rate-limiting connections, briefly unreachable, or refusing new sessions. See integrations/seo-spider/docs/ssh-troubleshooting.md.`,
+    onTimeout: (elapsedMs) => timeoutDetail('connectivity', elapsedMs)
+  }));
   if (connectivityStep) {
     return connectivityStep;
   }
@@ -919,15 +940,20 @@ export async function runDoctorChecks(ctx: IntegrationContext): Promise<Integrat
     ...sshParams,
     command: buildPowerShellCommand(buildCliAvailabilityScript(appConfig.sfCliPath))
   });
-  const cliStep = addAndMaybeStop({
+  const cliStep = addAndMaybeStop(buildRemoteStep({
     name: 'sf-cli',
-    ok: cliCheck.exitCode === 0,
-    detail:
-      cliCheck.exitCode === 0
-        ? `Screaming Frog CLI is available as ${appConfig.sfCliPath}.`
-        : `Screaming Frog CLI not found on VPS. Install it and ensure ${appConfig.sfCliPath} is on PATH.`,
-    required: true
-  });
+    required: true,
+    outcome: cliCheck,
+    onRemoteExit: (result) => ({
+      ok: result.exitCode === 0,
+      detail:
+        result.exitCode === 0
+          ? `Screaming Frog CLI is available as ${appConfig.sfCliPath}.`
+          : `Screaming Frog CLI not found on VPS. Install it and ensure ${appConfig.sfCliPath} is on PATH.`
+    }),
+    onTransportError: (reason) => transportDetail('Screaming Frog CLI', reason),
+    onTimeout: (elapsedMs) => timeoutDetail('Screaming Frog CLI', elapsedMs)
+  }));
   if (cliStep) {
     return cliStep;
   }
@@ -942,15 +968,20 @@ export async function runDoctorChecks(ctx: IntegrationContext): Promise<Integrat
       ].join('\n')
     )
   });
-  const licenceStep = addAndMaybeStop({
+  const licenceStep = addAndMaybeStop(buildRemoteStep({
     name: 'licence',
-    ok: licenceCheck.exitCode === 0 && licenceCheck.stdout.trim() === 'present',
-    detail:
-      licenceCheck.exitCode === 0 && licenceCheck.stdout.trim() === 'present'
-        ? 'Licence file is present.'
-        : `Licence file missing under ${configDir}. Add licence.txt on the VPS before retrying.`,
-    required: true
-  });
+    required: true,
+    outcome: licenceCheck,
+    onRemoteExit: (result) => ({
+      ok: result.exitCode === 0 && result.stdout.trim() === 'present',
+      detail:
+        result.exitCode === 0 && result.stdout.trim() === 'present'
+          ? 'Licence file is present.'
+          : `Licence file missing under ${configDir}. Add licence.txt on the VPS before retrying.`
+    }),
+    onTransportError: (reason) => transportDetail('licence', reason),
+    onTimeout: (elapsedMs) => timeoutDetail('licence', elapsedMs)
+  }));
   if (licenceStep) {
     return licenceStep;
   }
@@ -967,15 +998,20 @@ export async function runDoctorChecks(ctx: IntegrationContext): Promise<Integrat
       ].join('\n')
     )
   });
-  const eulaStep = addAndMaybeStop({
+  const eulaStep = addAndMaybeStop(buildRemoteStep({
     name: 'eula',
-    ok: eulaCheck.exitCode === 0 && eulaCheck.stdout.trim() === 'accepted',
-    detail:
-      eulaCheck.exitCode === 0 && eulaCheck.stdout.trim() === 'accepted'
-        ? 'Screaming Frog EULA is accepted.'
-        : `EULA acceptance missing in ${configDir}\\spider.config. Set eula.accepted=11 in spider.config on the VPS. See docs/vps-setup.md.`,
-    required: true
-  });
+    required: true,
+    outcome: eulaCheck,
+    onRemoteExit: (result) => ({
+      ok: result.exitCode === 0 && result.stdout.trim() === 'accepted',
+      detail:
+        result.exitCode === 0 && result.stdout.trim() === 'accepted'
+          ? 'Screaming Frog EULA is accepted.'
+          : `EULA acceptance missing in ${configDir}\\spider.config. Set eula.accepted=11 in spider.config on the VPS. See docs/vps-setup.md.`
+    }),
+    onTransportError: (reason) => transportDetail('eula', reason),
+    onTimeout: (elapsedMs) => timeoutDetail('eula', elapsedMs)
+  }));
   if (eulaStep) {
     return eulaStep;
   }
@@ -984,15 +1020,20 @@ export async function runDoctorChecks(ctx: IntegrationContext): Promise<Integrat
     ...sshParams,
     command: buildPowerShellCommand(buildPowerShellInvocation(appConfig.sfCliPath, ['--version']))
   });
-  const versionStep = addAndMaybeStop({
+  const versionStep = addAndMaybeStop(buildRemoteStep({
     name: 'version',
-    ok: versionResult.exitCode === 0,
-    detail:
-      versionResult.exitCode === 0
-        ? `Screaming Frog version detected: ${(versionResult.stdout || versionResult.stderr).trim()}.`
-        : 'Could not detect Screaming Frog version (--version not supported by this build). Crawls will still work.',
-    required: false
-  });
+    required: false,
+    outcome: versionResult,
+    onRemoteExit: (result) => ({
+      ok: result.exitCode === 0,
+      detail:
+        result.exitCode === 0
+          ? `Screaming Frog version detected: ${(result.stdout || result.stderr).trim()}.`
+          : 'Could not detect Screaming Frog version (--version not supported by this build). Crawls will still work.'
+    }),
+    onTransportError: (reason) => transportDetail('Screaming Frog version', reason),
+    onTimeout: (elapsedMs) => timeoutDetail('Screaming Frog version', elapsedMs)
+  }));
   if (versionStep) {
     return versionStep;
   }
@@ -1012,23 +1053,27 @@ export async function runDoctorChecks(ctx: IntegrationContext): Promise<Integrat
       ].join('\n')
     )
   });
-  const availableKilobytes = parseAvailableKilobytes(diskResult.stdout);
-  const diskStep = addAndMaybeStop({
+  const diskStep = addAndMaybeStop(buildRemoteStep({
     name: 'disk-space',
-    ok:
-      diskResult.exitCode === 0 &&
-      availableKilobytes !== null &&
-      availableKilobytes >= MIN_REMOTE_FREE_KB,
-    detail:
-      diskResult.exitCode !== 0
-        ? `Could not inspect disk space for ${appConfig.defaultOutputDir}: ${diskResult.stderr || diskResult.stdout || 'no output'}`
-        : availableKilobytes === null
-          ? `Could not parse available disk space from: ${diskResult.stdout.trim()}`
-          : availableKilobytes < MIN_REMOTE_FREE_KB
-            ? `Remote output directory has only ${formatKilobytesAsGiB(availableKilobytes)} free. At least ${formatKilobytesAsGiB(MIN_REMOTE_FREE_KB)} is required.`
-            : `Remote output drive for ${appConfig.defaultOutputDir} has ${formatKilobytesAsGiB(availableKilobytes)} free.`,
-    required: true
-  });
+    required: true,
+    outcome: diskResult,
+    onRemoteExit: (result) => {
+      const availableKilobytes = parseAvailableKilobytes(result.stdout);
+      return {
+        ok: result.exitCode === 0 && availableKilobytes !== null && availableKilobytes >= MIN_REMOTE_FREE_KB,
+        detail:
+          result.exitCode !== 0
+            ? `Could not inspect disk space for ${appConfig.defaultOutputDir}: ${result.stderr || result.stdout || 'no output'}`
+            : availableKilobytes === null
+              ? `Could not parse available disk space from: ${result.stdout.trim()}`
+              : availableKilobytes < MIN_REMOTE_FREE_KB
+                ? `Remote output directory has only ${formatKilobytesAsGiB(availableKilobytes)} free. At least ${formatKilobytesAsGiB(MIN_REMOTE_FREE_KB)} is required.`
+                : `Remote output drive for ${appConfig.defaultOutputDir} has ${formatKilobytesAsGiB(availableKilobytes)} free.`
+      };
+    },
+    onTransportError: (reason) => transportDetail('disk space', reason),
+    onTimeout: (elapsedMs) => timeoutDetail('disk space', elapsedMs)
+  }));
   if (diskStep) {
     return diskStep;
   }

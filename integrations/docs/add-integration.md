@@ -20,6 +20,14 @@ Use this checklist when adding integration #2 or beyond.
 6. Provide `buildExchangePayload(...)` for the app-specific session-exchange body.
 7. Optionally provide `resolveArtifactId(...)` when artifact paths depend on app-specific identifiers.
 
+## SSH-Backed Integrations
+
+1. Import `sshExec`, `SshExecOutcome`, `TransportError`, `SshTimeoutError`, and retry constants from `integrations/_internal/ssh.ts`. Do not define or copy a local SSH primitive.
+2. Remote-command doctor steps should read the classified `SshExecOutcome` through a step-builder helper instead of branching directly on `exitCode`.
+3. Route transport failures and timeouts to the integration's SSH or network troubleshooting doc. Route local setup and remote domain failures to the integration's setup doc.
+4. Keep the framework retry policy as the default: 3 attempts, 250/500 ms linear backoff, and the shared retryable-signature allow-list.
+5. Add primitive-layer tests when depending on retry or timeout behavior. Doctor-layer tests mock above the retry loop and cannot prove retry behavior.
+
 ## Required Verification
 
 1. Run `bun run integrations:verify`.
