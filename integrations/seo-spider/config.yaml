@@ -19,4 +19,4 @@ app:
   sf_cli_path: C:/Program Files (x86)/Screaming Frog SEO Spider/ScreamingFrogSEOSpiderCli.exe
   sf_config_dir: C:/Users/<ssh-user>/.ScreamingFrogSEOSpider
   default_output_dir: C:/data/crawls
-  default_export_tier: extended
+  default_export_tier: full
