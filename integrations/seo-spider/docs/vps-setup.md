@@ -6,6 +6,8 @@ A VPS (Virtual Private Server) is a remote computer you rent from a hosting prov
 
 The SEO Spider integration works by connecting to your VPS over SSH, telling Screaming Frog to crawl a website, then downloading the results back to your local machine. You never need to install Screaming Frog locally.
 
+If `seo-spider doctor` reports an SSH transport failure such as a connection reset, handshake reset, banner exchange failure, or timeout, use [ssh-troubleshooting.md](ssh-troubleshooting.md) instead. That means the network or SSH layer failed before the integration could determine the VPS setup state.
+
 ## What Is SSH?
 
 SSH (Secure Shell) is a way to securely connect to a remote computer and run commands on it. Instead of typing a password every time, SSH uses a pair of key files:
