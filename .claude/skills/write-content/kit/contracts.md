@@ -22,7 +22,7 @@ Write complete specs       to read shared files           - Manifest rollup
 
 ### Spec-First Principle
 
-Unit specs must contain all **INPUT DATA** the unit agent needs. Libraries (methodology, voice guidelines) are still injected automatically via `default_load: true`.
+Unit specs must contain all **INPUT DATA** the unit agent needs. Libraries are injected automatically by `context_loading`; this skill currently uses `legacy_full` with `default_load: true`.
 
 **Token efficiency:** Comes from units not making READ tool calls to shared files—NOT from libraries being absent. Units have full methodology context; they just don't need to fetch input data.
 

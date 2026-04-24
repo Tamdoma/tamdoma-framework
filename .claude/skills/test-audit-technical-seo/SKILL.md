@@ -133,6 +133,8 @@ libraries:
     - path: libraries/site-architecture-guide.md
       default_load: true
       purpose: URL structure, internal linking, and site depth analysis
+context_loading:
+  mode: legacy_full
 sources:
   - https://www.linkgraph.com/blog/technical-seo-checklist/
   - https://www.usiq.org/technical-seo-checklist-for-2025-a-complete-guide-for-better-rankings/

@@ -18,6 +18,9 @@ inputs:
     - key: subroutine
       type: string
       description: "Optional dispatcher target (partition/name)"
+    - key: context_targets
+      type: object
+      description: "Required when the target skill uses context_loading.mode: conditional; maps new subroutine targets to complete library load sets"
   one_of:
     - mode: exactly_one
       keys: [subroutine_spec_path, subroutine_spec]
@@ -34,11 +37,29 @@ kit:
 libraries:
   required:
     - path: libraries/subroutine-spec-schema.md
-      default_load: true
       purpose: Full schema documentation for spec validation
     - path: libraries/dispatcher-contract.md
-      default_load: true
       purpose: Orchestrator path rules and ID format requirements
+context_loading:
+  mode: conditional
+  always:
+    libraries:
+      - libraries/dispatcher-contract.md
+  targets:
+    full:
+      libraries:
+        - libraries/subroutine-spec-schema.md
+    subroutines:
+      migration/legacy-structure:
+        libraries: []
+      spec/validate-schema:
+        libraries:
+          - libraries/subroutine-spec-schema.md
+      updater/skill-table:
+        libraries: []
+      writer/subroutine-file:
+        libraries:
+          - libraries/subroutine-spec-schema.md
 ---
 
 # meta-update-skill-subroutines
@@ -218,6 +239,12 @@ When the new subroutine requires additional inputs beyond the base skill's requi
    ```
 3. Derive variant required inputs from `inputs_required` in the subroutine spec
 
+### 5b. Update Context Loading Contract When Conditional
+
+If the target skill has `context_loading.mode: conditional`, the subroutine spec MUST provide `context_targets` for every new or changed callable subroutine. Verify each target key is lowercase `partition/name`, each referenced library is already present in `libraries.required[]`, and every callable subroutine remains covered. If context targets are missing or incomplete, HALT:
+
+`HALT: MISSING_CONTEXT_TARGETS: conditional target skill requires explicit context_loading target bindings`
+
 **If target skill has NO `inputs:` manifest:**
 - Option A: Add minimal manifest with only subroutine-related contract
 - Option B: Leave manifest absent and document in execution log: "Target skill lacks input manifest; subroutine inputs not enforced by hooks"
@@ -294,6 +321,7 @@ Verification:
 - [ ] SKILL.md table updated with new entry
 - [ ] Table entries are sorted lexicographically
 - [ ] If subroutine adds inputs: target manifest updated OR documented as missing
+- [ ] If target skill is conditional: `context_loading.targets.subroutines` updated from explicit `context_targets`
 
 ## Quality Criteria
 

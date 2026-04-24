@@ -104,7 +104,7 @@ fields:
   libraries:
     type: object
     nullable: true
-    description: Deep reference documents (on-demand loading, not default-loaded)
+    description: Deep reference documents owned by the skill inventory
     properties:
       required:
         type: array
@@ -120,7 +120,7 @@ fields:
               description: SHA256 prefix for binding verification
             default_load:
               type: boolean
-              description: When true, library is loaded into unit context by default (sticky methodology)
+              description: Required as true in context_loading.mode legacy_full; absent in context_loading.mode conditional
               default: false
           required: [path]
       optional:
@@ -128,6 +128,53 @@ fields:
         description: Libraries loaded when specific units invoke them
         items:
           type: string
+
+  context_loading:
+    type: object
+    nullable: true
+    description: Library loading contract for Task worker context
+    properties:
+      mode:
+        type: enum
+        values: [legacy_full, conditional]
+        description: legacy_full loads every required default_load library; conditional loads explicit target sets
+      always:
+        type: object
+        nullable: true
+        description: Libraries loaded for every conditional target
+        properties:
+          libraries:
+            type: array
+            items:
+              type: string
+      targets:
+        type: object
+        nullable: true
+        description: Explicit conditional target load sets
+        properties:
+          full:
+            type: object
+            nullable: true
+            description: Libraries loaded when no subroutine target is selected
+            properties:
+              libraries:
+                type: array
+                items:
+                  type: string
+          subroutines:
+            type: object
+            nullable: true
+            description: |
+              Map of lowercase partition/name target tokens to library sets.
+              Tokens use one forward slash, no leading or trailing slash, and no file extension.
+            additional_properties:
+              type: object
+              properties:
+                libraries:
+                  type: array
+                  items:
+                    type: string
+    required: [mode]
 
   parallel_mode:
     type: enum

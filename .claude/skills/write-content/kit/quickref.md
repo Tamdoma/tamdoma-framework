@@ -15,7 +15,7 @@ Default-loaded context for `write-content`. Provides 80/20 guidance for page wri
 |---------|---------|
 | `libraries/seo-conversion-blueprint.md` | 12 SEO principles for copywriting (incl. Paragraph Structure) |
 
-**Note:** Library with `default_load: true` is automatically injected at spawn time.
+**Note:** This legacy_full skill injects its required `default_load: true` library at spawn time.
 
 ---
 

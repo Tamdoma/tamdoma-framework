@@ -124,6 +124,8 @@ libraries:
       default_load: true
       purpose: Tiered animation library selection strategy
 # PE2: Parallel Execution Flags
+context_loading:
+  mode: legacy_full
 parallelizable: true
 parallel_dimension: variants
 parallel_max: 5

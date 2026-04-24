@@ -19,6 +19,20 @@ kit:
   quickref: kit/quickref.md
 libraries:
   required: []
+# If libraries.required is non-empty, add one context_loading block:
+# context_loading:
+#   mode: legacy_full
+# OR, only when every full/subroutine target is explicitly bound:
+# context_loading:
+#   mode: conditional
+#   always:
+#     libraries: []
+#   targets:
+#     full:
+#       libraries: []
+#     subroutines:
+#       units/service-page:
+#         libraries: []
 
 # Input Manifest (handoff.inputs.* contract)
 # OPTIONAL: Only add when the contract is accurate. Skills work without it.

@@ -50,6 +50,8 @@ libraries:
     - path: libraries/skill-quickref.md
       default_load: true
       purpose: Quick reference for skill creation patterns
+context_loading:
+  mode: legacy_full
 ---
 
 # Create Skill
@@ -186,6 +188,7 @@ kit:
   quickref: kit/quickref.md
 libraries:
   required: []
+# Add context_loading.mode when libraries.required is non-empty.
 ---
 ```
 
@@ -304,6 +307,7 @@ Create the base kit/libraries structure:
 
 If the skill needs deep reference docs, also create `libraries/` and bind them in:
 - SKILL frontmatter `libraries.required`
+- SKILL frontmatter `context_loading.mode` (`legacy_full` by default)
 - `kit/quickref.md` frontmatter `bindings`
 
 **For unit-execution skills**, see Step 6a below.
@@ -391,7 +395,8 @@ libraries:
   required:
     - path: libraries/[name].md
       default_load: true
-      default_load: true  # Set to true for crucial methodology
+context_loading:
+  mode: legacy_full
 unit_execution:
   spec_path_pattern: "/.spec/[workspace]/context/[project]/unit-specs/"
   manifest_path_pattern: "[output_path]/manifest.yaml"
@@ -403,7 +408,7 @@ unit_execution:
     - "prep/compute-batch-assignments"
 ```
 
-5. Mark libraries with `default_load: true` if they contain crucial methodology that must be loaded at spawn time.
+5. Use `context_loading.mode: legacy_full` by default for generated library-bearing skills. Generate `conditional` only when complete `targets.full` and `targets.subroutines` bindings are provided.
 ```
 
 Use templates from `kit/skill-template.md` (single deliverable) or `kit/partitioned-skill-template.md` + `kit/quickref-template.md` + `kit/contracts-template.md` (unit execution).
@@ -564,6 +569,7 @@ Before completing, verify:
 ### Kit/Libraries Structure
 - [ ] `kit:` section with quickref and contracts paths
 - [ ] `libraries:` section with required libraries
+- [ ] Library-bearing SKILL.md includes `context_loading.mode`
 - [ ] kit/quickref.md exists
 - [ ] kit/contracts.md exists with schemas and rules
 - [ ] **If parallelizable:** kit/contracts.md includes Parallel Unit Contract (allowed/forbidden reads, failure mode)

@@ -43,6 +43,20 @@ kit:
 libraries:
   # Optional: deep reference bindings (with digests)
   required: []
+# If libraries.required is non-empty, add one of:
+# context_loading:
+#   mode: legacy_full
+# OR, only with complete target bindings:
+# context_loading:
+#   mode: conditional
+#   always:
+#     libraries: []
+#   targets:
+#     full:
+#       libraries: []
+#     subroutines:
+#       [partition]/[name]:
+#         libraries: []
 # cli_tools: []                      # Optional: CLI tools this skill uses
                                      # Example: [wrangler] for Cloudflare deploy tasks
 # mcp_tools: []                      # Optional: MCP tools this skill needs

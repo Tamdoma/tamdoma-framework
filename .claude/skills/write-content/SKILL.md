@@ -144,6 +144,8 @@ libraries:
   required:
     - path: libraries/seo-conversion-blueprint.md
       default_load: true
+context_loading:
+  mode: legacy_full
 unit_execution:
   spec_path_pattern: "/.spec/workspaces/[workspace]/context/writing/[project]/unit-specs/"
   manifest_path_pattern: "[output_path]/manifest.yaml"

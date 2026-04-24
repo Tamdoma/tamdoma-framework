@@ -8,6 +8,8 @@ name: [prefix]-[action]-[object]  # e.g., arch-create-wireframe
 description: [sentence]     # 10+ characters
 version: 1.0.0              # semver
 output-type: artifact       # artifact or log
+context_loading:            # required when libraries.required is non-empty
+  mode: legacy_full          # default unless complete conditional targets exist
 ---
 ```
 

@@ -178,7 +178,7 @@ The `libraries/` folder contains deep reference loaded when needed:
 libraries:
   required:
     - path: libraries/deep-guide.md
-      default_load: true    # Set to true for crucial methodology
+      default_load: true    # legacy_full: load crucial methodology in every worker
 ```
 
 Use libraries for:

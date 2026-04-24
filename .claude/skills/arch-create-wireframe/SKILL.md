@@ -33,6 +33,8 @@ libraries:
       default_load: true
       purpose: E-commerce section name reference (product cards, checkout, cart)
 
+context_loading:
+  mode: legacy_full
 inputs:
   required:
     - key: ia_path

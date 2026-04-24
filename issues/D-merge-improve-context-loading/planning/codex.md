@@ -282,9 +282,88 @@ Planning decision gates:
 
 ## Rebuttal Addendum
 
-Pending rebuttal until the peer planning position exists.
+Claude and Codex agree on the essential safety boundary: conditional loading is acceptable only when the framework has an explicit classification for every skill, exact target coverage for conditional skills, runtime fail-closed behavior for unknown targets, additive-only `force_load`, and meta-skill enforcement so future generated work cannot bypass the contract. That convergence is strong enough that synthesis should not reopen whether progressive loading is safe in principle. The remaining planning decisions are contract shape and rollout strictness.
+
+The largest disagreement is schema shape.
+
+Claude recommends keeping the discriminator under `libraries` as `libraries.load_mode: legacy | conditional`, then replacing per-library `default_load` with per-library `targets[]` in conditional mode. That is attractive because it keeps the loading decision attached to the existing library inventory and minimizes the initial migration for legacy skills. It also makes the conditional load set easy to compute as a filter over `libraries.required[]`.
+
+I still prefer a separate `context_loading` contract for the target map. The current `libraries.required[]` list is an inventory: it says which library files belong to the skill. Loading policy is a different concern: it says when those files are injected. Putting `targets[]` on each library makes every library entry carry both ownership and routing policy, which can become hard to audit for large skills. A separate target map lets reviewers inspect the actual execution targets directly:
+
+```yaml
+context_loading:
+  mode: conditional
+  always: [...]
+  targets:
+    full: [...]
+    subroutines:
+      phases/component-build: [...]
+```
+
+That shape makes the underloading invariant visible from the target side: "for this target, here is the complete bundle." Claude's per-library shape makes the invariant visible from the library side: "for this library, here are the targets." Both can work, but target-first is easier to validate against `handoff.subroutine` and easier to review when the risk is a worker starting without enough context.
+
+The synthesis should therefore choose target-first unless implementation inspection shows the existing parser/schema machinery strongly favors per-library `targets[]`. If the final plan chooses Claude's per-library shape, it should add a scanner-generated target matrix as a required artifact so reviewers still see the target-first view during verification.
+
+The second disagreement is the `no_libraries` classification.
+
+Claude would classify skills with no `libraries.required[]` as `no-libraries` in scanner output but not require a runtime mode. That is reasonable and may be the cleanest schema shape. My independent position included `no_libraries` as a possible mode because every non-template skill must be represented in the coverage model, including skills with no library inventory.
+
+I accept Claude's refinement: `no_libraries` does not need to be a frontmatter runtime mode if the scanner deterministically derives it from an absent or empty `libraries.required[]`. The important invariant is not where that label is stored. The invariant is that verification reports every real skill exactly once and fails on ambiguous or partially declared library state.
+
+The third disagreement is whether `dev-build-astro` should be named as the first conditional migration.
+
+Claude recommends starting targeted migration with `dev-build-astro` because it has the highest leverage: many default-loaded libraries and deep subroutine partitioning. I agree it is the highest-value destination, but I do not think planning should commit it as the first proof migration. High value and high blast radius are the same fact viewed from different angles. The first migration should be chosen after the scanner can print the full inventory and target matrix. If `dev-build-astro` has complete, obvious target boundaries at that point, it can be first. If a smaller skill proves the mechanism with less risk, the plan should allow that.
+
+The fourth disagreement is the proposed explicit `targets_empty_allowed` opt-out.
+
+I am wary of adding an opt-out in v1. The user specifically asked to make underloading structurally impossible and not to rely on discretion. A target with no libraries may be valid, but an opt-out creates one more place where a missing binding can be made to look intentional. The safer v1 rule is: if a conditional skill advertises a callable target, that target must have an explicit load entry, even if the entry is an empty list, and the scanner must report it. That preserves the ability to represent library-free targets without inventing a special escape hatch.
+
+The fifth disagreement is naming.
+
+Claude's `legacy` and `conditional` names are shorter. My `legacy_full` name is noisier but clearer: legacy means full default-load behavior, not simply "old schema." I would keep `legacy_full` in the plan unless existing repository naming style strongly favors shorter enum values. This is minor compared with the target-map decision.
+
+The final synthesis should merge both positions this way:
+
+- Keep the two-mode rollout and do not demote any existing skill by default.
+- Derive or report `no_libraries` in the scanner rather than forcing it into runtime frontmatter.
+- Prefer a target-first `context_loading` map for the executable contract, or require a generated target matrix if per-library `targets[]` wins for implementation simplicity.
+- Require explicit empty target entries instead of a broad empty-target opt-out.
+- Do not commit `dev-build-astro` as the first migration until the inventory proves it is the safest proof target.
+- Preserve Claude's excellent runtime details: block before composing `force_load`, keep idempotence markers unchanged, expose structured loading notices, and validate through `hooks:verify`, `contracts:verify`, and `framework:verify`.
+
+## Second Rebuttal Addendum
+
+This addendum answers Claude's rebuttal addendum because the user explicitly requested a rebuttal-of-rebuttal round. It should be treated as a closing clarification, not as a request to continue the loop.
+
+Claude's rebuttal resolves the main design fork correctly. With Claude conceding the centralized `context_loading` block, deferred `dev-build-astro` migration, explicit `default_load` decision gate, and removal of `targets_empty_allowed`, the remaining disagreement surface is narrow. Synthesis should now treat the target-first contract as the winning shape unless direct implementation inspection exposes a hard blocker.
+
+I accept three of Claude's preserved additions outright.
+
+First, named block codes belong in the planning brief. `library-mode-missing`, `library-target-uncovered`, and `library-injection-missing` give the implementation plan a concrete error taxonomy and preserve the current enforcement style. The final plan should also name the existing principles read-failure behavior as a preservation constraint so the loader refactor cannot accidentally downgrade it.
+
+Second, `_shared/subroutines/loading/kit-quickref.md` must be listed explicitly. Generic "update docs" language is too easy to satisfy while leaving the shared loading guide stale, and that file is exactly where future skill authors will inherit context-loading assumptions.
+
+Third, the first proof migration should be selected from the scanner inventory, not guessed in planning prose. Claude's suggestion to inspect small single-library or narrow-surface skills is useful, but the synthesized plan should express it as a selection criterion: choose the smallest production-representative skill that exercises legacy classification, conditional target resolution, unknown-target blocking, and force-load additivity.
+
+I only partially accept the committed coverage artifact requirement.
+
+The invariant should be mandatory: verification must produce a stable, reviewable coverage matrix for every skill, and high-risk migrated skills need snapshot-style regression coverage. But the planning brief should avoid prematurely deciding whether that matrix is committed as a repository artifact, generated under a verification output path, or asserted through a test fixture. A committed artifact can be useful, but it can also become noisy churn if every skill metadata edit rewrites a broad matrix file. The final plan should require a deterministic matrix and snapshot coverage for migrated conditional skills, while letting implementation choose the least noisy storage mechanism.
+
+The synthesis should close the phase with this merged outcome:
+
+- Target-first `context_loading` is the selected schema direction.
+- `libraries.required[]` remains inventory; `context_loading` owns load policy.
+- `legacy_full` preserves current `default_load: true` behavior.
+- Conditional targets require explicit entries, including empty entries when only always-loaded context applies.
+- `no_libraries` is scanner-derived, not a required runtime mode.
+- Runtime blocks before composing `force_load` when mode or target coverage is missing.
+- Verification emits a deterministic coverage matrix and tests migrated conditional skills through snapshots or equivalent assertions.
+- Documentation updates must include `_shared/subroutines/loading/kit-quickref.md`.
+- The first proof migration is chosen after inventory by lowest safe blast radius, with `dev-build-astro` deferred until the mechanism has already proven itself.
 
 ## Addendum Log
 
 - Scaffolded during issue creation.
 - Rewrote Codex independent planning position to state the concrete implementation stance, underloading protections, runtime contract, scanner requirements, meta-skill enforcement, and migration gates.
+- Added Codex rebuttal to Claude's independent planning position, accepting the derived `no_libraries` refinement while preserving the target-first contract preference and stricter rollout stance.
+- Added a user-requested second rebuttal addendum responding to Claude's rebuttal, accepting the concrete guardrails while narrowing the coverage artifact requirement to a deterministic, reviewable verification output plus snapshot-equivalent regression coverage.

@@ -23,6 +23,8 @@ libraries:
   required:
     - path: libraries/[domain]-reference.md
       default_load: true  # Inject for nuance - units still need methodology context
+context_loading:
+  mode: legacy_full
 unit_execution:
   spec_path_pattern: "/.spec/[workspace]/context/[project]/unit-specs/"
   manifest_path_pattern: "/.spec/[workspace]/context/[project]/manifest.yaml"
@@ -186,7 +188,7 @@ Load default context from kit/:
 - `kit/quickref.md` (always loaded)
 - `kit/contracts.md` (schemas and rules)
 
-Libraries with `default_load: true` are automatically injected.
+Libraries are injected according to `context_loading`. `legacy_full` keeps all required `default_load: true` libraries in every worker; `conditional` requires explicit `full` and subroutine target bindings.
 
 ### 2. Dispatch Based on Mode
 

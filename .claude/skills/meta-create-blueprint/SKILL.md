@@ -50,6 +50,8 @@ libraries:
     - path: libraries/skill-gap-analysis.md
       default_load: true
       purpose: Patterns for identifying and suggesting missing skills
+context_loading:
+  mode: legacy_full
 ---
 
 # Create Blueprint
@@ -205,6 +207,8 @@ Execute subroutine scanning per `subroutines/detection/subroutine-scanning.md`.
 
 For each phase with an existing skill (not `manual`), the subroutine records validated, scope-filtered identifiers for phase generation.
 
+Cross-check any recorded subroutine identifier against `.claude/hooks/tests/context-loading-coverage.md` when the skill appears there as `conditional`; do not emit a phase target that lacks scanner coverage.
+
 ### 4. Generate Blueprint Content
 
 Generate all sections:
@@ -230,6 +234,7 @@ Quick reference:
 - Include `subroutines` when: skill exists, has `## Subroutines` table, files exist, survives scope filter
 - Omit when: `manual`, no subroutines, or all filtered out by scope
 - Scope filtering: `planning` → `planning/*`, `validation` → `validation/*`, `full`/none → all
+- Conditional context loading: referenced subroutines must also appear in the scanner coverage matrix for that skill
 
 **Verification Awareness:**
 Use explicit `test-verify` phases after outputs that are lossy, fidelity-sensitive, or expensive to debug later.
@@ -346,6 +351,7 @@ If `subroutine` parameter provided:
 ### Subroutine Population
 - [ ] Skills with subroutines have `## Subroutines` table parsed
 - [ ] Subroutine file existence validated for each identifier
+- [ ] Conditional skills' referenced subroutines appear in context-loading coverage
 - [ ] Scope filtering applied correctly (`planning` → `planning/*`, `validation` → `validation/*`, `full`/none → all)
 - [ ] Frontmatter phases include `subroutines` array when applicable
 - [ ] Manual phases do NOT have `subroutines` field

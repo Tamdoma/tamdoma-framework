@@ -137,14 +137,14 @@ Verified from `.claude/hooks/infrastructure/skill-registry.ts`.
 - unknown skill lookup returns `null`
 
 `selftest` does not validate:
-- that `libraries.required[]` entries have `default_load: true`
+- that `legacy_full` `libraries.required[]` entries have `default_load: true`
 - that required library files exist
 - that library declarations are complete
 - that subroutine contract wording is present in SKILL files
 
 Reason Stage 2 keeps both gates:
 - Gate A (`skill-registry.ts selftest`) validates registry/manifest loading shape.
-- Gate B (`hooks:verify-libraries`) validates the content requirement that every required library is explicitly `default_load: true`.
+- Gate B (`hooks:verify-libraries`) validates the context-loading contract, including `legacy_full` default-load requirements.
 
 ## Section 6 - `_shared/common-boilerplate.md` Inclusion Mechanism
 

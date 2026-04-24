@@ -767,4 +767,3 @@ The developer (dev-agent) needs:
 - Design system tokens (for Tailwind config)
 - Component notes with taxonomy rationale
 - Authority rule: when page mockup and component library disagree, the library wins
-

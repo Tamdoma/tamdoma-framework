@@ -21,7 +21,7 @@ Write complete specs       If spec complete → no shared    - Dedupe / link val
 
 ### Spec-First Principle
 
-Unit specs must contain all **INPUT DATA** the unit agent needs. Libraries (methodology, voice guidelines) are still injected automatically via `default_load: true`.
+Unit specs must contain all **INPUT DATA** the unit agent needs. Libraries are injected by the skill's `context_loading` contract; do not rely on unit agents reading shared source files to recover missing input data.
 
 **Token efficiency:** Comes from units not making READ tool calls to shared files—NOT from libraries being absent. Units have full methodology context; they just don't need to fetch input data.
 

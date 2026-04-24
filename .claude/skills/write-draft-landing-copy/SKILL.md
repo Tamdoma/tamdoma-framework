@@ -23,6 +23,8 @@ libraries:
       default_load: true
       purpose: Complete Copyhackers conversion copywriting methodology
 # Input Manifest
+context_loading:
+  mode: legacy_full
 inputs:
   required:
     - key: wireframe_path

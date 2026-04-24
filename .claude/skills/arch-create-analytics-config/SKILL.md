@@ -40,6 +40,8 @@ libraries:
       default_load: true
       purpose: Deterministic goal to GA4/GTM mapping
 
+context_loading:
+  mode: legacy_full
 inputs:
   required:
     - key: project_slug
