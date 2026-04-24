@@ -14,7 +14,7 @@
       "setup": {},
       "expected": {
         "exitCode": 1,
-        "stderr_contains": "handoff-missing"
+        "stderr_contains": "skill-invocation-non-canonical"
       }
     },
     {
@@ -30,7 +30,7 @@
       "setup": {},
       "expected": {
         "exitCode": 1,
-        "stderr_contains": "handoff-invalid"
+        "stderr_contains": "skill-invocation-non-canonical"
       }
     },
     {

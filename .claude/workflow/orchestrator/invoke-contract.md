@@ -7,6 +7,8 @@
 
 This is the canonical procedure for normal skill invocation, including the consolidated spawn-adjacent rules. For field definitions and schema examples, use [handoff-schema.md](./handoff-schema.md).
 
+Registered framework skills are invoked through the `Task` tool plus handoff path. Native `Skill` tool calls are non-canonical for framework skills until Skill-tool injection and user-authority parity are proven; the `skill-invocation-non-canonical` guard blocks those calls at priority slot `19`.
+
 ## Normal Invoke Path
 
 ### Step 0a: Phase Reset Check
@@ -112,7 +114,7 @@ Use these sparingly in the user prompt, not in the handoff:
 
 ### Step 6: Spawn
 
-Invoke the skill through the Task tool using the handoff path.
+Invoke the skill through the `Task` tool using the handoff path. This Task call is the canonical injectable worker envelope: PreToolUse can validate the handoff, enforce user authority, and inject default-load libraries and principles through `hookSpecificOutput.updatedInput.prompt` before the forked worker runs.
 
 Minimum Task spawn prompt pattern:
 
@@ -131,6 +133,8 @@ Log: /.spec/workspaces/[workspace]/logs/architecture/arch-create-ia/2026-01-22-p
 ```
 
 Read the log file for execution details. The return itself stays minimal.
+
+Do not invoke a registered framework skill through the native `Skill` tool. The `skill-invocation-non-canonical` rule refuses that lane before `handoff-schema`, because native Skill calls do not currently prove the same injected prompt and spawn-authority contract as the Task path.
 
 ### Unit-Execution Skill Spawning
 

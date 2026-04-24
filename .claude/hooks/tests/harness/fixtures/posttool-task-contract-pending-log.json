@@ -1,0 +1,56 @@
+{
+  "description": "PostTool Task completion pins pending-log output handling",
+  "hook": "posttool/posttool-task.ts",
+  "cases": [
+    {
+      "name": "task_completion_emits_pending_log_notice",
+      "input": {
+        "tool_name": "Task",
+        "tool_input": {
+          "prompt": "Handoff ($ARGUMENTS): /.spec/orchestrator/handoffs/posttool-pending-log-contract.json",
+          "subagent_type": "general-purpose"
+        },
+        "tool_output": "DONE\nLog: /.spec/testing/logs/posttool-pending-log.md"
+      },
+      "setup": {
+        "repo_files": {
+          "/.spec/orchestrator/handoffs/posttool-pending-log-contract.json": {
+            "$schema": "handoff-v1",
+            "id": "fixture-posttool-pending-log",
+            "skill": "test-review-code",
+            "mode": "direct",
+            "objective": "Fixture handoff for posttool pending log",
+            "inputs": {
+              "review_paths": [
+                "/.claude/"
+              ],
+              "review_scope": "full"
+            },
+            "verified_inputs": [
+              "review_paths"
+            ],
+            "outputs": {
+              "log_path": "/.spec/testing/logs/posttool-pending-log.md",
+              "deliverable_path": "/.spec/testing/deliverables/posttool-pending-log.md"
+            },
+            "user_confirmation": {
+              "proceed": true
+            }
+          }
+        }
+      },
+      "expected": {
+        "exitCode": 0,
+        "stdout_contains": "pending-log",
+        "state_contains": {
+          "pending_log_reads": {
+            "/.spec/testing/logs/posttool-pending-log.md": {
+              "path": "/.spec/testing/logs/posttool-pending-log.md",
+              "tool_calls_since": 0
+            }
+          }
+        }
+      }
+    }
+  ]
+}

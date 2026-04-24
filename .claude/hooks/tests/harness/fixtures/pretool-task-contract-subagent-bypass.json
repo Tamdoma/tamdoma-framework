@@ -1,0 +1,49 @@
+{
+  "description": "Task contract blocks framework skills on noncanonical subagent types after real handoff parsing",
+  "hook": "pretool/pretool-task.ts",
+  "cases": [
+    {
+      "name": "valid_handoff_disallowed_subagent_type_blocks",
+      "input": {
+        "tool_name": "Task",
+        "tool_input": {
+          "prompt": "Handoff ($ARGUMENTS): /.spec/orchestrator/handoffs/subagent-bypass-contract.json",
+          "subagent_type": "Explore",
+          "description": "Run review through wrong subagent"
+        }
+      },
+      "setup": {
+        "repo_files": {
+          "/.spec/orchestrator/handoffs/subagent-bypass-contract.json": {
+            "$schema": "handoff-v1",
+            "id": "fixture-subagent-bypass-contract",
+            "skill": "test-review-code",
+            "mode": "direct",
+            "objective": "Fixture handoff for subagent bypass tests",
+            "inputs": {
+              "review_paths": [
+                "/.claude/"
+              ],
+              "review_scope": "full"
+            },
+            "verified_inputs": [
+              "review_paths"
+            ],
+            "outputs": {
+              "log_path": "/.spec/testing/logs/test-review-code.md",
+              "deliverable_path": "/.spec/testing/deliverables/test-review-code.md"
+            },
+            "user_confirmation": {
+              "proceed": true
+            }
+          }
+        }
+      },
+      "expected": {
+        "exitCode": 1,
+        "stderr_contains": "subagent-skill-bypass",
+        "stdout_matches": "^(?![\\s\\S]*hookSpecificOutput)[\\s\\S]*$"
+      }
+    }
+  ]
+}
