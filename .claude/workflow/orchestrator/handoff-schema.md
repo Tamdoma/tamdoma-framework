@@ -69,7 +69,7 @@ These fields are active runtime surfaces when blueprint mode, disk verification,
 | `scope` | string\|null | Scope discriminator for duplicate-skill phases. Include it when the blueprint uses the same skill in multiple phases that need disambiguation. |
 | `objective` | string | User outcome framing for the skill. Include it when the skill benefits from explicit intent beyond the raw task instruction. |
 | `verified_inputs` | string[] | Include when the manifest declares any `type: path` or `source: deliverable` inputs. Hooks reject handoffs that omit required verified keys. |
-| `libraries` | object | Include when additional non-default methodology must be injected into the Task prompt via `force_load`. |
+| `libraries` | object | Include when additional methodology must be injected into the Task prompt via additive `force_load`. |
 | `fidelity_sources` | string[]\|null | Paths to HTML artifacts whose CSS classes, `<style>` definitions, and structural nesting must be preserved verbatim by the receiving skill. This is prompt-facing context for the LLM agent, not a hook-enforced field. Include when the skill receives HTML from a prior phase (mockup, component library) that is authoritative source material. For page-assembly scope, structured entries `[{path, authority, surface}]` are also supported. For component-build scope, the existing `string[]\|null` form continues unchanged. |
 
 #### Libraries Enforcement Traceability
@@ -119,7 +119,7 @@ These fields are real and supported. They serve specialized skills and revision 
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `subroutine` | string | Include when the skill should route to `subroutines/[partition]/[name].md`. The orchestrator passes this through but does not interpret the subroutine beyond routing shape. |
+| `subroutine` | string | Include when the skill should route to `subroutines/[partition]/[name].md`. The library-injection hook also uses this value to select `context_loading.targets.subroutines[partition/name]` for conditional skills. |
 | `work` | object | Include for batch or parallel execution when the handoff needs `items` and `parallel_max`. |
 | `delta` | object | Include for revision, followup, or retry handoffs that intentionally process a narrowed subset instead of the full scope. See Delta Handoffs above. |
 | `options` | object | Skill-specific execution options such as feature toggles or behavior flags. |
@@ -235,7 +235,7 @@ Hooks use `work.items.length` to enforce parallel execution policy (instead of p
 
 ## Default-Load Libraries
 
-For skills with `default_load: true` libraries, the library-injection hook loads them automatically from skill frontmatter. Use `libraries.force_load` only when you need to add extra non-default libraries for a specific run:
+For `legacy_full` skills, the library-injection hook loads required `default_load: true` libraries automatically from skill frontmatter. For `conditional` skills, it loads `context_loading.always` plus the selected `targets.full` or `targets.subroutines[partition/name]` set. Use `libraries.force_load` only when you need to add extra libraries for a specific run:
 
 ## HTML Artifact Fidelity
 

@@ -106,4 +106,10 @@ library_bindings: null  # List of library file bindings, or null if none needed
 # Example:
 # library_bindings:
 #   - path: "libraries/ga4-reference.md"
-#     default_load: true  # Set to true for crucial methodology
+
+context_targets: null  # Required when target skill uses context_loading.mode: conditional
+# Example:
+# context_targets:
+#   analytics/ga4:
+#     libraries:
+#       - libraries/ga4-reference.md

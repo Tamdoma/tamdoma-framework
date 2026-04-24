@@ -93,8 +93,10 @@ Include `blueprint` and `phase` in Blueprint mode.
 The PreToolUse enforcement engine then handles the runtime wiring:
 
 - `library-injection` injects required library content into the Task prompt via `updatedInput`.
-- Every `libraries.required[]` entry that must load at spawn time must declare `default_load: true`.
-- `libraries.force_load` is the additive path for non-skill-owned shared methodology on a specific run.
+- Library-bearing skills must declare `context_loading.mode`.
+- `legacy_full` skills require every `libraries.required[]` entry to declare `default_load: true`.
+- `conditional` skills use `handoff.subroutine` to select `context_loading.targets.subroutines[partition/name]`; when no subroutine is present, the selected target is `targets.full`.
+- `libraries.force_load` is additive for a specific run after conditional target coverage succeeds.
 
 ### Override Options
 

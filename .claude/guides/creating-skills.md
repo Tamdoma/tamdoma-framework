@@ -47,7 +47,7 @@ workspace: [category]          # matches skill folder
 kit:
   quickref: kit/quickref.md    # default-loaded 80/20 guidance
 libraries:
-  required: []                 # deep reference (set default_load: true for crucial methodology)
+  required: []                 # deep reference; add context_loading when non-empty
 ---
 ```
 
@@ -77,7 +77,7 @@ kit:
 libraries:
   required:
     - path: libraries/deep-guide.md
-      default_load: true         # Set to true for crucial methodology
+      default_load: true         # legacy_full: load crucial methodology in every worker
 ```
 
 ### Folder Structure

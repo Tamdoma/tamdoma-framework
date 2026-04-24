@@ -92,6 +92,8 @@ libraries:
       default_load: true
       purpose: Product page structure (ecommerce)
 
+context_loading:
+  mode: legacy_full
 produces:
   - key: ia_path
     output_path_pattern: "/.spec/workspaces/[workspace]/deliverables/architecture/ia/[project].md"

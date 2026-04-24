@@ -19,6 +19,8 @@ libraries:
       default_load: true
       purpose: Section types optimized for conversion funnels
 # CC2.x Skill Tool Configuration
+context_loading:
+  mode: legacy_full
 context: fork
 allowed-tools: [Read, Write, Glob, Grep, Bash]
 disable-model-invocation: true

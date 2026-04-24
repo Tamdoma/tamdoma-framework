@@ -7,7 +7,7 @@
  * The orchestrator context stays clean - libraries are injected at spawn time.
  *
  * Libraries to inject come from TWO sources:
- * 1. Skill frontmatter: libraries.required[].default_load: true (automatic)
+ * 1. Skill frontmatter: context_loading contract
  * 2. Handoff JSON: handoff.libraries.force_load[] (explicit paths)
  *
  * Detection source:
@@ -22,7 +22,7 @@ import { isTamdomaSkill } from '../normalize';
 import { makeRuleResult, pushBlock, pushNotice } from '../../hook-logger';
 import { repoRoot, resolveInClaude } from '../../paths';
 import type { NormalizedInvocation, EnforcementContext, RuleResult } from '../../../types';
-import { getSkillLibraries, getSkillByName } from '../../skill-registry';
+import { getSkillLibraries, getSkillByName, getSkillContextLoadingContract } from '../../skill-registry';
 
 const INJECTION_START_MARKER = '<!-- BEGIN INJECTED LIBRARIES -->';
 const INJECTION_END_MARKER = '<!-- END INJECTED LIBRARIES -->';
@@ -31,6 +31,13 @@ interface LibraryEntry {
   path: string;
   content: string | null;
   source: string;
+}
+
+interface LoadSelection {
+  paths: string[];
+  always: string[];
+  target: string[];
+  targetName: string;
 }
 
 /**
@@ -48,6 +55,43 @@ function loadLibraryByPath(skillPath: string, libPath: string): { path: string; 
   }
 
   return { path: libPath, content };
+}
+
+function pushLibraryEntry(entries: LibraryEntry[], injectedPaths: Set<string>, entry: LibraryEntry): void {
+  if (injectedPaths.has(entry.path)) return;
+  entries.push(entry);
+  injectedPaths.add(entry.path);
+}
+
+function selectedLoadSet(contract: NonNullable<ReturnType<typeof getSkillContextLoadingContract>>, handoff: Record<string, unknown> | null): LoadSelection | null {
+  if (contract.mode !== 'conditional') {
+    return null;
+  }
+
+  const subroutine = typeof handoff?.subroutine === 'string' ? handoff.subroutine : null;
+  if (subroutine) {
+    if (!Object.prototype.hasOwnProperty.call(contract.subroutines, subroutine)) {
+      return null;
+    }
+    const target = contract.subroutines[subroutine];
+    return {
+      paths: [...contract.always, ...target],
+      always: contract.always,
+      target,
+      targetName: subroutine
+    };
+  }
+
+  if (contract.full === null) {
+    return null;
+  }
+
+  return {
+    paths: [...contract.always, ...contract.full],
+    always: contract.always,
+    target: contract.full,
+    targetName: 'full'
+  };
 }
 
 const rule = {
@@ -81,55 +125,92 @@ const rule = {
     const librariesToInject: LibraryEntry[] = [];
     const injectedPaths = new Set<string>(); // Prevent duplicates
 
-    // Source 1: default_load libraries from skill frontmatter
     if (!skillName) {
       return result;
     }
-    const declaredLibs = getSkillLibraries(skillName, {
-      loadContent: false,
-      defaultLoadOnly: false
-    }) || [];
-    const missingDefaultLoad = declaredLibs.filter(lib => !lib.default_load);
-    if (missingDefaultLoad.length > 0) {
-      pushBlock(result, 'library-default-load-required',
-        `Cannot inject libraries for ${skillName}: every libraries.required entry must declare default_load: true. Missing on: ${missingDefaultLoad.map(lib => lib.path).join(', ')}`,
-        { skill: skillName || '', missing: missingDefaultLoad.map(lib => lib.path) });
+
+    const contract = getSkillContextLoadingContract(skillName);
+    let mode = 'no_libraries';
+    let selectedTarget = '';
+    let alwaysLoaded: string[] = [];
+    let targetLoaded: string[] = [];
+
+    if (contract?.mode === null) {
+      pushBlock(result, 'library-mode-missing',
+        `Cannot inject libraries for ${skillName}: libraries.required is present without context_loading.mode`,
+        { skill: skillName || '' });
       return result;
     }
 
-    const defaultLoadLibs = getSkillLibraries(skillName, {
-      loadContent: true,
-      defaultLoadOnly: true
-    }) || [];
+    if (contract?.mode === 'legacy_full') {
+      mode = 'legacy_full';
+      const missingDefaultLoad = contract.libraries.filter(lib => !lib.default_load);
+      if (missingDefaultLoad.length > 0) {
+        pushBlock(result, 'library-default-load-required',
+          `Cannot inject libraries for ${skillName}: every libraries.required entry must declare default_load: true. Missing on: ${missingDefaultLoad.map(lib => lib.path).join(', ')}`,
+          { skill: skillName || '', missing: missingDefaultLoad.map(lib => lib.path) });
+        return result;
+      }
 
-    for (const lib of defaultLoadLibs) {
-      if (!injectedPaths.has(lib.path)) {
-        librariesToInject.push({
+      const defaultLoadLibs = getSkillLibraries(skillName, {
+        loadContent: true,
+        defaultLoadOnly: true
+      }) || [];
+
+      for (const lib of defaultLoadLibs) {
+        pushLibraryEntry(librariesToInject, injectedPaths, {
           path: lib.path,
           content: lib.content || null,
           source: 'default_load'
         });
-        injectedPaths.add(lib.path);
+      }
+    }
+
+    const skill = getSkillByName(skillName);
+    const skillPath = skill?.path ? path.join(repoRoot(), skill.path.replace(/^\//, '')) : null;
+
+    if (contract?.mode === 'conditional') {
+      mode = 'conditional';
+      const loadSelection = selectedLoadSet(contract, handoff);
+      if (!loadSelection) {
+        const target = typeof handoff?.subroutine === 'string' ? handoff.subroutine : 'full';
+        pushBlock(result, 'library-target-uncovered',
+          `Cannot inject libraries for ${skillName}: context_loading has no explicit target entry for ${target}`,
+          { skill: skillName || '', target });
+        return result;
+      }
+
+      selectedTarget = loadSelection.targetName;
+      alwaysLoaded = loadSelection.always;
+      targetLoaded = loadSelection.target;
+
+      if (skillPath) {
+        for (const libPath of loadSelection.paths) {
+          const lib = loadLibraryByPath(skillPath, libPath);
+          const source = loadSelection.always.includes(libPath) ? 'always' : 'target';
+          pushLibraryEntry(librariesToInject, injectedPaths, {
+            path: lib.path,
+            content: lib.content,
+            source
+          });
+        }
       }
     }
 
     // Source 2: force_load libraries from handoff
     const handoffLibraries = handoff?.libraries as Record<string, unknown> | undefined;
     if (handoffLibraries?.force_load && Array.isArray(handoffLibraries.force_load)) {
-      const skill = getSkillByName(skillName);
-      const skillPath = skill?.path ? path.join(repoRoot(), skill.path.replace(/^\//, '')) : null;
-
       if (skillPath) {
         for (const libPath of handoffLibraries.force_load) {
+          if (typeof libPath !== 'string') continue;
           if (!libPath || injectedPaths.has(libPath)) continue;
 
           const lib = loadLibraryByPath(skillPath, libPath);
-          librariesToInject.push({
+          pushLibraryEntry(librariesToInject, injectedPaths, {
             path: lib.path,
             content: lib.content,
             source: 'force_load'
           });
-          injectedPaths.add(libPath);
         }
       }
     }
@@ -168,6 +249,8 @@ const rule = {
     }
 
     const defaultLoadCount = librariesToInject.filter(l => l.source === 'default_load').length;
+    const alwaysLoadCount = librariesToInject.filter(l => l.source === 'always').length;
+    const targetLoadCount = librariesToInject.filter(l => l.source === 'target').length;
     const forceLoadCount = librariesToInject.filter(l => l.source === 'force_load').length;
     const sections: string[] = [];
 
@@ -209,6 +292,13 @@ ${INJECTION_END_MARKER}
       {
         skill: skillName || '',
         libraries: librariesToInject.map(l => `${l.path} (${l.source})`),
+        mode,
+        target: selectedTarget,
+        always_loaded: alwaysLoaded,
+        target_loaded: targetLoaded,
+        force_loaded: librariesToInject.filter(l => l.source === 'force_load').map(l => l.path),
+        always_count: alwaysLoadCount,
+        target_count: targetLoadCount,
         principles: principlesFileName || ''
       });
 

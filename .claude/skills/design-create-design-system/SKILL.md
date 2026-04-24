@@ -25,6 +25,8 @@ libraries:
       default_load: true
       purpose: WCAG accessibility contrast requirements
 # PE2: Parallel Execution Flags (parallel-skill-execution-review.md)
+context_loading:
+  mode: legacy_full
 parallelizable: false
 parallel_reason: "Produces single coordinated design system with interdependent tokens"
 sequential_only: true

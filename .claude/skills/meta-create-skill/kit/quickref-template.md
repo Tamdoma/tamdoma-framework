@@ -13,7 +13,7 @@ Default-loaded context for `[prefix]-[skill-name]`. Provides 80/20 guidance for 
 |---------|---------|
 | `libraries/[domain]-reference.md` | [Purpose description] |
 
-**Note:** Libraries with `default_load: true` are automatically injected at spawn time.
+**Note:** Libraries are injected at spawn time from the skill's `context_loading` contract. Use `legacy_full` with `default_load: true` for every required library unless complete per-target bindings are supplied.
 
 ---
 
@@ -32,7 +32,7 @@ default       → [fallback-type]
 
 ### Kit Usage
 
-**Libraries:** Automatically injected at spawn time via `default_load: true`. Units have full methodology context.
+**Libraries:** Automatically injected at spawn time via `context_loading`. `legacy_full` gives units full methodology context; `conditional` loads only `always` plus the selected target.
 
 **Quickref purpose:**
 - Navigation index to library sections

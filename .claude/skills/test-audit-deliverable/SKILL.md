@@ -52,6 +52,8 @@ libraries:
     - path: libraries/rules/writing.md
       default_load: true
 # PE2: Parallel Execution Flags
+context_loading:
+  mode: legacy_full
 parallelizable: true
 parallel_dimension: check-categories
 parallel_max: 3

@@ -143,6 +143,8 @@ libraries:
     - path: libraries/view-transitions-guide.md
       default_load: true
       purpose: View Transitions API usage
+context_loading:
+  mode: legacy_full
 mcp_tools:
   - astro-docs
 

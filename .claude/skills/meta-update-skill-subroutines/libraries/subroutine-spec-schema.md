@@ -32,6 +32,7 @@ Optional fields have default values if not specified.
 | `log_path` | path/null | `null` | Explicit log path if separate log needed |
 | `kit_updates` | array/null | `null` | List of kit file updates |
 | `library_bindings` | array/null | `null` | List of library bindings |
+| `context_targets` | object/null | `null` | Required when target skill uses `context_loading.mode: conditional` |
 
 ## Field Specifications
 
@@ -276,6 +277,25 @@ verification:
 - **feature**: Standard subroutine, no special handling
 - **prep**: Should update manifest, extract specs for units
 - **unit**: Should load unit spec, update manifest status
+
+### context_targets
+
+**Required when:** The target skill has `context_loading.mode: conditional`.
+
+**Format:** Map each new or changed callable subroutine target to its explicit library set:
+
+```yaml
+context_targets:
+  writer/subroutine-file:
+    libraries:
+      - libraries/subroutine-spec-schema.md
+```
+
+**Validation Rules:**
+1. Keys must use lowercase `partition/name` with one `/`, no leading/trailing slash, and no `.md` extension.
+2. Every referenced library must already exist in the target skill's `libraries.required[]`.
+3. Empty `libraries: []` is allowed only when that explicit target needs no target-specific libraries.
+4. Missing `context_targets` for a conditional target skill triggers `HALT: MISSING_CONTEXT_TARGETS`.
 
 ### overwrite_policy
 
