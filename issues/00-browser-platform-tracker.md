@@ -11,9 +11,9 @@ from issue 05 scope amendment) opened as a new planning draft; issue 09
 with contract-only scope; secret-store follow-on design approved (no
 framework-owned backend; env-var lookup at op-dispatch time);
 canonical-op follow-on owns activation; issue 10 (request-interception
-trust contract) is implemented and merged (`D-merge`) with contract-only
-scope; activation and `eval`-gap follow-ons remain open as tracker
-placeholders
+trust contract) is implementation-complete and `D-merge` (merge-ready; not
+yet merged) with contract-only scope; activation and `eval`-gap follow-ons
+remain open as tracker placeholders
 
 This file is the top-level checklist for the browser platform program.
 It tracks the ordered issue sequence and the dependency chain across the
@@ -36,6 +36,10 @@ modular issue set.
   runs into project recipes and eventually global packs.
 
 ## Execution Order
+
+Legend: a checked box below means the issue's current phase is complete; the
+workflow action (`check-issue`, `merge-issue`) may still be pending. See each
+entry's state prefix and the top `Status:` paragraph for workflow state.
 
 - [x] 01 `merged — 01-browser-core`
   Foundation for one global `browser-core` capability, dual global-skill
@@ -91,7 +95,11 @@ modular issue set.
   `wait_for_selector`-class ops, `eval` scoping, and scope-risk
   disposition. Independent of 03/04/05/06; branches off issue 01's
   op-surface choice. Does not modify `set_geolocation` (shipped with
-  issue 05).
+  issue 05). Carries audit debt for the `set_geolocation` canonical op,
+  which shipped under issue 05 via scope amendment and must be reconciled
+  with issue 07's final op surface rather than treated as a fresh nomination.
+- 08 reserved slot. Not open for work; intentionally reserved for future
+  browser-core issues so existing issue numbers do not shift.
 - [x] 09 `C-ready-09-design-auth-surface`
   Contract-only credential surface for future auth-bearing ops. Ships
   the reserved `{ secret_env }` binding shape, shared validator
@@ -112,11 +120,11 @@ modular issue set.
 - [ ] follow-on `P-draft-design-request-interception-activation`
   Live interception runtime, `Fetch.*` binding, checkpoint registration,
   and audit-event schema for the reserved request-mutation surface
-  shipped in issue 10.
+  shipped in issue 10. Open only after issue 10 merges.
 - [ ] follow-on `P-draft-eval-request-mutation-gap`
   Close or formally bound the residual `eval` path that can still shape
   request-affecting browser behavior outside the reserved interception
-  contract.
+  contract. Open only after issue 10 merges.
 
 ## Dependency Graph
 
@@ -151,6 +159,11 @@ modular issue set.
 10 design-request-interception  (request-mutation contract only;
                                  runtime activation deferred)
 ```
+
+Note: the `04 -> 05` edge is historical. Issue 05 advanced first via a scope
+amendment (proving-pack rename and `set_geolocation` canonical-op addition)
+before issue 04's project-overlay planning finalized. The edge is retained for
+traceability, not as an active blocker.
 
 ## Program Checklist
 
