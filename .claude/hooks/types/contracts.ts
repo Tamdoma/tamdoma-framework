@@ -40,3 +40,114 @@ export interface SkillContract {
   workspace: string | null;
   libraries: unknown;
 }
+
+export interface HandoffObject {
+  $schema?: string;
+  skill?: string;
+  mode?: string;
+  objective?: string;
+  subroutine?: string;
+  blueprint?: string;
+  phase?: string;
+  inputs?: Record<string, unknown>;
+  outputs?: {
+    log_path?: string;
+    deliverable_path?: string;
+    deliverable_dir?: string;
+    ownership?: string;
+  };
+  constraints?: unknown;
+  libraries?: {
+    force_load?: unknown;
+    [key: string]: unknown;
+  };
+  fidelity_sources?: unknown;
+  work?: {
+    items?: unknown[];
+  };
+  options?: unknown;
+  user_confirmation?: {
+    proceed?: boolean;
+    [key: string]: unknown;
+  };
+  delta?: {
+    enabled?: boolean;
+    reason?: string;
+    base_handoff_id?: string;
+    revision_id?: string | null;
+    items_in_scope?: unknown;
+    items_excluded?: unknown;
+    apply_to?: string;
+    selection_reason?: string;
+    generated_at?: string;
+    context_sources?: unknown;
+  };
+  verified_inputs?: string[];
+  [key: string]: unknown;
+}
+
+export type ResolverStatus = 'RESOLVED' | 'AMBIGUOUS' | 'MISSING';
+
+export type ResolverSource =
+  | 'existing_handoff'
+  | 'user_overlay'
+  | 'skill_manifest'
+  | 'skill_dependencies'
+  | 'canonical_path'
+  | 'shared_business'
+  | 'resolver_skip';
+
+export type ResolverAmbiguityReason =
+  | 'multiple_candidates'
+  | 'invalid_overlay_missing_on_disk'
+  | 'no_contract_for_shared_business_candidate'
+  | 'invalid_overlay_path_security';
+
+export interface ResolverField {
+  key: string;
+  status: ResolverStatus;
+  source: ResolverSource;
+  value?: unknown;
+  verification_required: boolean;
+  reason?: ResolverAmbiguityReason | string;
+  candidates?: string[];
+  producer_skill?: string | null;
+}
+
+export interface VerificationAction {
+  key: string;
+  action: string;
+  target: string;
+  reason: string;
+}
+
+export interface OrchestratorNextStep {
+  type: string;
+  field?: string;
+  fields?: string[];
+  producer_skill?: string | null;
+  candidates?: string[];
+  message?: string;
+}
+
+export interface UserOverlay {
+  objective?: string;
+  inputs?: Record<string, unknown>;
+  outputs?: HandoffObject['outputs'];
+  constraints?: unknown;
+  libraries?: HandoffObject['libraries'];
+  fidelity_sources?: unknown;
+  work?: HandoffObject['work'];
+  options?: unknown;
+  delta?: HandoffObject['delta'];
+}
+
+export interface ResolverReport {
+  status: ResolverStatus;
+  draft_handoff: HandoffObject;
+  resolved_fields: ResolverField[];
+  ambiguous_fields: ResolverField[];
+  missing_fields: ResolverField[];
+  verification_actions: VerificationAction[];
+  orchestrator_next_steps: OrchestratorNextStep[];
+}

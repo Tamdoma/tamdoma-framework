@@ -3,11 +3,12 @@
 # Run: bun run generate:deps
 #
 # This file maps handoff.inputs keys to their producer skills.
-# Manual fields (description, fallback_option, prerequisite, note) are preserved on regeneration.
+# Manual fields (description, fallback_option, prerequisite, note, canonical_paths,
+# shared_business_mode, resolver_skip) are preserved on regeneration.
 
 schema_version: 2
 version: 1.0.0
-last_updated: '2026-03-24'
+last_updated: '2026-04-24'
 input_producers:
   analytics_config_path:
     description: Analytics configuration YAML (GTM container, GA4 config, consent mode, custom events)
@@ -19,6 +20,20 @@ input_producers:
     fallback_description: Answer discovery questions inline instead of providing brief file
     fallback_option: discovery_answers
     producer_skill: null
+  business_data_path:
+    canonical_paths:
+      - /.spec/shared/business/
+    description: Repo-root shared business data directory.
+    output_path_pattern: /.spec/shared/business/
+    producer_skill: null
+    shared_business_mode: exact
+  business_info_path:
+    canonical_paths:
+      - /.spec/shared/business/business/info.md
+    description: Business information source file.
+    output_path_pattern: /.spec/shared/business/business/info.md
+    producer_skill: null
+    shared_business_mode: exact
   chosen_variant_path:
     description: Path to the client-chosen mockup variant HTML file
     fallback_option: null
@@ -71,6 +86,8 @@ input_producers:
     output_path_pattern: /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project_slug]/gtm-desired-state.json
     producer_skill: arch-create-analytics-config
   ia_path:
+    canonical_paths:
+      - /.spec/workspaces/[workspace]/deliverables/architecture/ia/[project].md
     description: Information architecture document defining site structure and navigation
     fallback_description: Provide page requirements directly (skip IA)
     fallback_option: content_requirements
@@ -104,6 +121,8 @@ input_producers:
     output_path_pattern: null
     producer_skill: null
   media_manifest_path:
+    canonical_paths:
+      - /.spec/shared/business/media/media-manifest.json
     description: Photo-to-page mapping manifest for image integration
     fallback_option: null
     note: >-
@@ -111,11 +130,20 @@ input_producers:
       subroutine BEFORE generating the manifest to ensure all source photos are copied into public/.
     output_path_pattern: /.spec/shared/business/media/media-manifest.json
     producer_skill: null
+  media_path:
+    canonical_paths:
+      - /.spec/shared/business/media/photos/
+    description: Shared source media photos directory.
+    output_path_pattern: /.spec/shared/business/media/photos/
+    producer_skill: null
+    resolver_skip: true
   outputs_path:
     description: JSON record of all created/updated analytics resources and API outputs
     output_path_pattern: /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project_slug]/outputs.json
     producer_skill: arch-create-analytics-config
   source_photos_path:
+    canonical_paths:
+      - /.spec/shared/business/media/photos/
     description: Path to user-provided photos for prep/media-asset-preparation subroutine
     fallback_option: null
     note: >-
@@ -125,11 +153,14 @@ input_producers:
     output_path_pattern: /.spec/shared/business/media/photos/
     producer_skill: null
   team_data_path:
+    canonical_paths:
+      - /.spec/shared/business/team/team-data.json
     description: Structured provider data with location assignments
     fallback_option: null
     note: Parsed from provider CSV in /.spec/shared/business/team/
     output_path_pattern: /.spec/shared/business/team/team-data.json
     producer_skill: null
+    shared_business_mode: exact
   wireframes_path:
     description: Directory containing simplified wireframe files (section lists) for each page template
     format: directory
@@ -139,6 +170,8 @@ input_producers:
     output_path_pattern: /.spec/workspaces/[workspace]/deliverables/architecture/wireframes/[project]/
     producer_skill: arch-create-wireframe
   writer_content_path:
+    canonical_paths:
+      - /.spec/workspaces/[workspace]/deliverables/writing/pages/[project]/
     description: Path to per-page markdown deliverables for development skill content integration
     fallback_option: null
     note: REQUIRED for local-business-website blueprint. Contains manifest.yaml and [type]-pages/ subdirectories.

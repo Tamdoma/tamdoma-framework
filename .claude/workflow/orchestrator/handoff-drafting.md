@@ -1,0 +1,77 @@
+# Handoff Drafting
+
+## Scope
+
+**Read this when:** Running invoke-contract Step 2 for a skill handoff.
+**Skip this when:** Verifying files, asking for PROCEED authority, or handling post-skill results.
+
+## Resolver Command
+
+```bash
+bun .claude/hooks/infrastructure/handoff-resolver.ts draft <skill-name> --mode <blueprint|direct> [--blueprint <name>] [--phase <name>] [--scope <name>] [--subroutine <partition/name>] [--workspace <name>] [--overlay <json>] [--existing-handoff <json>] [--delta-scope <json>] [--state <json>]
+```
+
+The resolver is an internal drafting tool. It emits one `ResolverReport` JSON document on stdout. Malformed args, unknown overlay top-level keys, and path-security-invalid overlay output paths exit non-zero and emit no stdout JSON.
+
+## ResolverReport
+
+```json
+{
+  "status": "RESOLVED | AMBIGUOUS | MISSING",
+  "draft_handoff": {},
+  "resolved_fields": [],
+  "ambiguous_fields": [],
+  "missing_fields": [],
+  "verification_actions": [],
+  "orchestrator_next_steps": []
+}
+```
+
+`RESOLVED` means the draft has a deterministic value. It does not mean the path was verified on disk. Invoke-contract Step 3 still runs before the handoff is written.
+
+## Precedence
+
+| Level | Source | v1 behavior |
+|-------|--------|-------------|
+| 1 | `--existing-handoff` | Preserved first. Delta excluded items are not re-resolved. |
+| 2 | `user_overlay` | Preserved verbatim when valid. Missing overlay paths become `AMBIGUOUS`; defaults are not substituted. |
+| 3 | Prior-log inspection | v1 pass-through through existing handoff or overlay. |
+| 4 | Rich blueprint phase contract parsing | v1 pass-through through existing handoff or overlay. |
+| 5 | Skill manifest and `skill-dependencies.yaml` | Required inputs, producer-skill next steps, and candidate paths. |
+| 6 | Canonical paths | Machine-readable `canonical_paths` in `skill-dependencies.yaml`. |
+| 7 | Ambiguous | `ambiguous_fields` plus `orchestrator_next_steps`. |
+| 8 | Missing | `missing_fields` plus producer/user next steps. |
+
+## User Overlay
+
+Allowed top-level keys:
+
+- `objective`
+- `inputs`
+- `outputs`
+- `constraints`
+- `libraries`
+- `fidelity_sources`
+- `work`
+- `options`
+- `delta`
+
+Overlay values are user intent. Do not rewrite them from blueprint defaults. If an overlay path passes path security but is missing on disk, ask the user to fix the overlay or provide the intended path.
+
+## Shared Business
+
+Shared-business inputs resolve only when `skill-dependencies.yaml` declares an exact contract, such as `business_data_path: /.spec/shared/business/`. Candidate-style shared-business folders are ambiguous by default because folder names alone are not enough authority to choose a file.
+
+## Media Path
+
+`media_path` is declared with `resolver_skip: true`. The resolver records that boundary and leaves the value unset. `input-resolution.md` Step 2.6 remains the v1 owner for automatic media photo discovery.
+
+## Anti-Patterns
+
+| Anti-pattern | Correct behavior |
+|--------------|------------------|
+| Treating `RESOLVED` as verified | Run Step 3 Glob/Read verification. |
+| Replacing a user overlay path with a blueprint default | Report `AMBIGUOUS` and fix the overlay. |
+| Guessing output paths from naming conventions | Mark missing unless the path came from existing handoff, overlay, or explicit phase contract. |
+| Writing `verified_inputs` or `user_confirmation.proceed` from the resolver | Leave both to invoke-contract Steps 3 and 4. |
+| Choosing among shared-business candidates by folder name | Ask the user or add an exact canonical contract. |

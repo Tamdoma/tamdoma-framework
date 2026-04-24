@@ -23,6 +23,9 @@ interface ExistingProducerEntry {
   fallback_description?: string;
   prerequisite?: string;
   note?: string;
+  canonical_paths?: string[];
+  shared_business_mode?: string;
+  resolver_skip?: boolean;
   [key: string]: unknown;
 }
 
@@ -76,6 +79,9 @@ function generateYaml(contracts: SkillContract[], existingDeps: ExistingDeps): s
         if (existing.fallback_description) inputProducers[produce.key].fallback_description = existing.fallback_description;
         if (existing.prerequisite) inputProducers[produce.key].prerequisite = existing.prerequisite;
         if (existing.note) inputProducers[produce.key].note = existing.note;
+        if (existing.canonical_paths) inputProducers[produce.key].canonical_paths = existing.canonical_paths;
+        if (existing.shared_business_mode) inputProducers[produce.key].shared_business_mode = existing.shared_business_mode;
+        if (existing.resolver_skip) inputProducers[produce.key].resolver_skip = existing.resolver_skip;
       }
     }
   }
@@ -135,7 +141,8 @@ function main(): void {
 # Run: bun run generate:deps
 #
 # This file maps handoff.inputs keys to their producer skills.
-# Manual fields (description, fallback_option, prerequisite, note) are preserved on regeneration.
+# Manual fields (description, fallback_option, prerequisite, note, canonical_paths,
+# shared_business_mode, resolver_skip) are preserved on regeneration.
 
 `;
 
