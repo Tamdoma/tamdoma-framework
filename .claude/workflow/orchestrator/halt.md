@@ -9,6 +9,8 @@
 
 **CRITICAL:** Skills may return HALT signals when required inputs are missing. The orchestrator MUST handle these correctly.
 
+The handoff resolver reduces preventable missing-input HALTs by drafting manifest-required fields before spawn, but it does not change this protocol. A returned HALT is still authoritative execution feedback: verify existing resources, gather missing inputs when needed, and re-spawn only after the handoff is complete.
+
 ### HALT Signal Format
 
 Skills return HALT in their output when they cannot proceed:
@@ -195,6 +197,7 @@ A skill should NOT return HALT when:
 ## Related Runbooks
 
 - [input-resolution.md](./input-resolution.md) - Prerequisite suggestion for missing inputs
+- [handoff-drafting.md](./handoff-drafting.md) - Step 2 resolver report contract
 - [invoke-contract.md](./invoke-contract.md) - Canonical invoke procedure
 - [handoff-schema.md](./handoff-schema.md) - Handoff fields reused during re-spawn
 - [interaction-checkpoints.md](./interaction-checkpoints.md) - User interaction protocols

@@ -35,11 +35,15 @@ Resolve the inputs the target skill needs before writing the handoff.
   ```bash
   bun .claude/hooks/infrastructure/skill-registry.ts manifest <skill-name>
   ```
-- Use manifest-declared inputs when present.
-- Resolve inputs according to operating mode.
-- Gather any missing user inputs before continuing.
+- Draft the handoff fields with:
+  ```bash
+  bun .claude/hooks/infrastructure/handoff-resolver.ts draft <skill-name> --mode <blueprint|direct> [--blueprint <name>] [--phase <name>] [--scope <name>] [--subroutine <partition/name>] [--workspace <name>] [--overlay <json>] [--existing-handoff <json>] [--delta-scope <json>] [--state <json>]
+  ```
+- Adopt `resolved_fields` from the `ResolverReport` verbatim.
+- Resolve `ambiguous_fields` and `missing_fields` through `orchestrator_next_steps` before continuing.
+- Do not treat `RESOLVED` as filesystem verification.
 
-See [input-resolution.md](./input-resolution.md) for mode-specific resolution and prerequisite suggestions.
+See [input-resolution.md](./input-resolution.md) for mode-specific resolution and prerequisite suggestions. See [handoff-drafting.md](./handoff-drafting.md) for the resolver report contract.
 
 ### Workspace Launch Gate
 
@@ -198,6 +202,7 @@ bun -e "const r=require('./.claude/hooks/infrastructure/skill-registry.ts'); con
 - [orchestrator.md](../orchestrator.md) - dispatcher and reading-order index
 - [delegation.md](./delegation.md) - delegation and specialist detection
 - [input-resolution.md](./input-resolution.md) - mode-specific input resolution
+- [handoff-drafting.md](./handoff-drafting.md) - Step 2 resolver report contract
 - [handoff-schema.md](./handoff-schema.md) - full handoff field contract
 - [verification.md](./verification.md) - post-skill verification and verification gates
 - [parallel.md](./parallel.md) - parallel and bounded-batch execution

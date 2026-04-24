@@ -46,6 +46,24 @@ bun .claude/hooks/infrastructure/skill-registry.ts manifest <skill-name>
 
 ### Step 2: Resolve Inputs Based on Mode
 
+Invoke the deterministic resolver before writing the handoff. The resolver drafts fields only; it does not verify files for Step 3, ask the user for authority, write handoff JSON, spawn skills, or override user-supplied overlay values.
+
+```bash
+bun .claude/hooks/infrastructure/handoff-resolver.ts draft <skill-name> --mode <blueprint|direct> [--blueprint <name>] [--phase <name>] [--scope <name>] [--subroutine <partition/name>] [--workspace <name>] [--overlay <json>] [--existing-handoff <json>] [--delta-scope <json>] [--state <json>]
+```
+
+Consume the `ResolverReport` as follows:
+
+| Report field | Orchestrator action |
+|--------------|---------------------|
+| `resolved_fields` | Copy these values into the draft handoff exactly as emitted. |
+| `ambiguous_fields` | Follow `orchestrator_next_steps` to fix overlay, ask the user, or choose an explicit candidate. |
+| `missing_fields` | Use producer-skill or user-input next steps before continuing. |
+| `verification_actions` | Carry these into Step 3; they are not proof that verification already happened. |
+| `draft_handoff` | Use as the starting JSON object after all ambiguous and missing fields are resolved. |
+
+`user_overlay` may contain only `objective`, `inputs`, `outputs`, `constraints`, `libraries`, `fidelity_sources`, `work`, `options`, and `delta`. Overlay values win over blueprint defaults; invalid overlay paths must be fixed and must not be replaced by guessed canonical paths.
+
 **IF PROJECT MODE:**
 1. Use manifest from Step 1.5 (or read skill's Input section if no manifest)
 2. Point to existing deliverables from workflow at expected paths
@@ -121,6 +139,8 @@ Orchestrator: "The project-local design system was not found. I resolved shared 
 
 ### Step 2.6: Media Auto-Resolution
 
+`media_path` is declared as `resolver_skip: true` in `skill-dependencies.yaml`. The resolver reports that ownership boundary but does not write `media_path`; this Step 2.6 rule remains the single owner for v1.
+
 For skills with optional `media_path` input (`design-create-design-system`, `arch-create-wireframe`, `design-create-mockup`, `design-create-components`, `dev-build-astro`):
 
 1. Glob `/.spec/shared/business/media/photos/` for image files (`*.jpg`, `*.jpeg`, `*.png`, `*.webp`, `*.avif`)
@@ -144,7 +164,7 @@ This auto-resolution runs during Step 1 of spawning (input validation) before th
 3. **Confirm structure** via targeted Read for complex inputs (see [kit/input-verification-prompts.md](./kit/input-verification-prompts.md))
 4. **Use verified path** in the handoff JSON -- verbatim, not modified
 
-Use `skill-dependencies.yaml` `output_path_pattern` to find expected paths for each input. See [kit/input-verification-prompts.md](./kit/input-verification-prompts.md) for per-input verification patterns and [invoke-contract.md](./invoke-contract.md) for the owned procedure.
+Use the resolver's `verification_actions` plus `skill-dependencies.yaml` `output_path_pattern` to find expected paths for each input. See [kit/input-verification-prompts.md](./kit/input-verification-prompts.md) for per-input verification patterns and [invoke-contract.md](./invoke-contract.md) for the owned procedure.
 
 ### Input Resolution Principles
 
@@ -214,6 +234,7 @@ When spawning a phase skill with a subroutine:
 1. **Resolve base inputs** for the phase skill (standard resolution)
 2. **Add/override subroutine input** with the specific subroutine identifier
 3. **Load subroutine definition** from skill's subroutines folder
+4. **Let the resolver mirror the effective manifest**; subroutine frontmatter with `inputs` wins, and subroutines without `inputs` fall through to the parent skill manifest.
 
 **Input merge priority:**
 - `subroutine` input takes precedence (set by orchestrator)

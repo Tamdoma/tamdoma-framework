@@ -1,0 +1,402 @@
+#!/usr/bin/env bun
+
+import * as fs from 'fs';
+import * as path from 'path';
+import { spawnSync } from 'child_process';
+import {
+  draft,
+  loadSkillDependencies,
+  validateUserOverlayShape
+} from '../infrastructure/handoff-resolver';
+import { loadSubroutineInputs } from '../infrastructure/subroutine-registry';
+import { validateHandoffSchema } from '../validation/validate-handoff-schema';
+import { resolveInRepo } from '../infrastructure/paths';
+import type { HandoffObject, InputManifest, ResolverReport } from '../types/contracts';
+
+let passed = 0;
+let failed = 0;
+
+function test(name: string, fn: () => void): void {
+  try {
+    fn();
+    passed++;
+    console.log(`  \u2713 ${name}`);
+  } catch (e) {
+    failed++;
+    console.log(`  \u2717 ${name}`);
+    console.log(`    Error: ${(e as Error).message}`);
+  }
+}
+
+function assertEqual(actual: unknown, expected: unknown, msg: string): void {
+  if (actual !== expected) {
+    throw new Error(`${msg}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+  }
+}
+
+function assertTrue(actual: unknown, msg: string): void {
+  if (!actual) {
+    throw new Error(`${msg}: expected truthy value`);
+  }
+}
+
+function assertContains(haystack: string, needle: string, msg: string): void {
+  if (!haystack.includes(needle)) {
+    throw new Error(`${msg}: expected "${haystack}" to contain "${needle}"`);
+  }
+}
+
+function assertField(report: ResolverReport, key: string, bucket: 'resolved_fields' | 'ambiguous_fields' | 'missing_fields'): void {
+  if (!report[bucket].some(field => field.key === key)) {
+    throw new Error(`Expected ${bucket} to contain ${key}. Report: ${JSON.stringify(report, null, 2)}`);
+  }
+}
+
+const TEST_DIR = resolveInRepo('.temp', 'handoff-resolver-tests');
+
+function setup(): void {
+  fs.rmSync(TEST_DIR, { recursive: true, force: true });
+  fs.mkdirSync(TEST_DIR, { recursive: true });
+}
+
+function cleanup(): void {
+  fs.rmSync(TEST_DIR, { recursive: true, force: true });
+}
+
+function existsFromSet(paths: string[]): (repoRelativePath: string) => boolean {
+  const normalized = new Set(paths.map(value => value.replace(/^\/+/, '')));
+  return (repoRelativePath: string): boolean => normalized.has(repoRelativePath.replace(/^\/+/, ''));
+}
+
+const dependencyRegistry = {
+  input_producers: {
+    ia_path: {
+      producer_skill: 'arch-create-ia',
+      output_path_pattern: '/.spec/workspaces/[workspace]/deliverables/architecture/ia/[project].md',
+      canonical_paths: ['/.spec/workspaces/[workspace]/deliverables/architecture/ia/[project].md']
+    },
+    writer_content_path: {
+      producer_skill: 'write-content',
+      format: 'directory',
+      output_path_pattern: '/.spec/workspaces/[workspace]/deliverables/writing/pages/[project]/',
+      canonical_paths: ['/.spec/workspaces/[workspace]/deliverables/writing/pages/[project]/']
+    },
+    team_data_path: {
+      producer_skill: null,
+      output_path_pattern: '/.spec/shared/business/team/team-data.json',
+      shared_business_mode: 'candidate'
+    },
+    services_path: {
+      producer_skill: null,
+      output_path_pattern: '/.spec/shared/business/services/',
+      shared_business_mode: 'candidate'
+    },
+    media_path: {
+      producer_skill: null,
+      output_path_pattern: '/.spec/shared/business/media/photos/',
+      resolver_skip: true
+    }
+  }
+};
+
+console.log('Handoff Resolver Tests');
+console.log('======================');
+console.log('');
+
+setup();
+
+test('single-file input resolves from canonical path and records verification action', () => {
+  const manifest: InputManifest = {
+    required: [{ key: 'ia_path', type: 'path', description: 'IA' }]
+  };
+  const report = draft({
+    skillName: 'write-content',
+    mode: 'blueprint',
+    blueprint: 'local-business-website',
+    phase: 'content',
+    workspace: 'acme',
+    project: 'acme-plumbing',
+    manifest,
+    dependencyRegistry,
+    fileExists: existsFromSet(['.spec/workspaces/acme/deliverables/architecture/ia/acme-plumbing.md'])
+  });
+
+  assertEqual(report.status, 'RESOLVED', 'Should resolve');
+  assertField(report, 'ia_path', 'resolved_fields');
+  assertEqual(report.draft_handoff.inputs?.ia_path, '/.spec/workspaces/acme/deliverables/architecture/ia/acme-plumbing.md', 'Should use canonical path');
+  assertEqual(report.verification_actions.length, 1, 'Should require one verification action');
+});
+
+test('directory input resolves from canonical path', () => {
+  const manifest: InputManifest = {
+    required: [{ key: 'writer_content_path', type: 'path', description: 'Content directory' }]
+  };
+  const report = draft({
+    skillName: 'dev-build-astro',
+    mode: 'blueprint',
+    workspace: 'acme',
+    project: 'acme-plumbing',
+    manifest,
+    dependencyRegistry,
+    fileExists: existsFromSet(['.spec/workspaces/acme/deliverables/writing/pages/acme-plumbing/'])
+  });
+
+  assertEqual(report.status, 'RESOLVED', 'Should resolve directory');
+  assertEqual(report.draft_handoff.inputs?.writer_content_path, '/.spec/workspaces/acme/deliverables/writing/pages/acme-plumbing/', 'Should use directory path');
+});
+
+test('deliverable-backed existing input is resolved and verification-required', () => {
+  const manifest: InputManifest = {
+    required: [{ key: 'content', type: 'object', source: 'deliverable', description: 'Content object' }]
+  };
+  const report = draft({
+    skillName: 'design-create-mockup',
+    mode: 'direct',
+    manifest,
+    dependencyRegistry,
+    existingHandoff: { inputs: { content: { headline: 'Hello' } } }
+  });
+
+  assertEqual(report.status, 'RESOLVED', 'Should accept deliverable-backed object from existing handoff');
+  assertEqual(report.resolved_fields[0].verification_required, true, 'Deliverable-backed input must require verification');
+});
+
+test('overlay objective and output path are preserved verbatim', () => {
+  const manifest: InputManifest = {
+    required: [],
+    optional: [{ key: 'style_notes', type: 'string', description: 'Style notes' }]
+  };
+  const report = draft({
+    skillName: 'write-content',
+    mode: 'blueprint',
+    manifest,
+    dependencyRegistry,
+    userOverlay: validateUserOverlayShape({
+      objective: 'Custom objective',
+      outputs: {
+        deliverable_path: '/.spec/custom/out.md',
+        log_path: '/.spec/custom/log.md'
+      },
+      inputs: {
+        style_notes: 'Keep the client wording intact'
+      }
+    })
+  });
+
+  assertEqual(report.draft_handoff.objective, 'Custom objective', 'Objective should round-trip');
+  assertEqual(report.draft_handoff.outputs?.deliverable_path, '/.spec/custom/out.md', 'Output path should round-trip');
+  assertEqual(report.draft_handoff.inputs?.style_notes, 'Keep the client wording intact', 'Optional overlay input should round-trip');
+});
+
+test('missing overlay path becomes ambiguous without blueprint substitution', () => {
+  const manifest: InputManifest = {
+    required: [{ key: 'ia_path', type: 'path', description: 'IA' }]
+  };
+  const report = draft({
+    skillName: 'write-content',
+    mode: 'blueprint',
+    workspace: 'acme',
+    project: 'acme-plumbing',
+    manifest,
+    dependencyRegistry,
+    userOverlay: { inputs: { ia_path: '/.spec/workspaces/acme/deliverables/architecture/ia/missing.md' } },
+    fileExists: existsFromSet(['.spec/workspaces/acme/deliverables/architecture/ia/acme-plumbing.md'])
+  });
+
+  assertEqual(report.status, 'AMBIGUOUS', 'Missing overlay path should be ambiguous');
+  assertField(report, 'ia_path', 'ambiguous_fields');
+  assertEqual(report.draft_handoff.inputs?.ia_path, undefined, 'Resolver must not substitute blueprint default');
+  assertEqual(report.ambiguous_fields[0].reason, 'invalid_overlay_missing_on_disk', 'Should explain missing overlay');
+});
+
+test('optional overlay path with path-security failure becomes ambiguous without throwing', () => {
+  const manifest: InputManifest = {
+    required: [],
+    optional: [{ key: 'style_path', type: 'path', description: 'Style guide' }]
+  };
+  const report = draft({
+    skillName: 'write-content',
+    mode: 'direct',
+    manifest,
+    dependencyRegistry,
+    userOverlay: { inputs: { style_path: 'C:\\bad.md' } }
+  });
+
+  assertEqual(report.status, 'AMBIGUOUS', 'Invalid optional overlay path should be ambiguous');
+  assertField(report, 'style_path', 'ambiguous_fields');
+  assertEqual(report.ambiguous_fields[0].reason, 'invalid_overlay_path_security', 'Should explain path-security failure');
+  assertEqual(report.draft_handoff.inputs?.style_path, undefined, 'Invalid optional overlay should not be copied');
+});
+
+test('optional overlay path missing on disk becomes ambiguous without substitution', () => {
+  const manifest: InputManifest = {
+    required: [],
+    optional: [{ key: 'style_path', type: 'path', description: 'Style guide' }]
+  };
+  const report = draft({
+    skillName: 'write-content',
+    mode: 'direct',
+    manifest,
+    dependencyRegistry,
+    userOverlay: { inputs: { style_path: '/.spec/custom/style.md' } },
+    fileExists: existsFromSet([])
+  });
+
+  assertEqual(report.status, 'AMBIGUOUS', 'Missing optional overlay path should be ambiguous');
+  assertField(report, 'style_path', 'ambiguous_fields');
+  assertEqual(report.ambiguous_fields[0].reason, 'invalid_overlay_missing_on_disk', 'Should explain missing optional overlay');
+  assertEqual(report.orchestrator_next_steps[0].type, 'fix_overlay', 'Should request overlay repair');
+  assertEqual(report.draft_handoff.inputs?.style_path, undefined, 'Missing optional overlay should not be copied');
+});
+
+test('shared-business non-exact services contract is ambiguous', () => {
+  const manifest: InputManifest = {
+    required: [{ key: 'services_path', type: 'path', description: 'Services data' }]
+  };
+  const report = draft({
+    skillName: 'dev-build-astro',
+    mode: 'direct',
+    manifest,
+    dependencyRegistry,
+    fileExists: existsFromSet([
+      '.spec/shared/business/services/plumbing.md',
+      '.spec/shared/business/services/emergency.md'
+    ])
+  });
+
+  assertEqual(report.status, 'AMBIGUOUS', 'Shared-business candidate should not auto-resolve');
+  assertEqual(report.ambiguous_fields[0].reason, 'no_contract_for_shared_business_candidate', 'Should use shared-business ambiguity reason');
+});
+
+test('subroutine manifest reports missing subroutine-declared inputs', () => {
+  const manifest = loadSubroutineInputs('dev-build-astro', 'phases/component-build');
+  assertTrue(manifest, 'Expected real component-build subroutine manifest');
+
+  const report = draft({
+    skillName: 'dev-build-astro',
+    mode: 'direct',
+    subroutine: 'phases/component-build',
+    manifest,
+    dependencyRegistry
+  });
+
+  assertEqual(report.status, 'MISSING', 'Subroutine manifest should produce missing inputs');
+  assertTrue(report.missing_fields.length > 0, 'Expected at least one missing subroutine field');
+});
+
+test('delta scope and excluded items pass through without re-resolving keys', () => {
+  const manifest: InputManifest = {
+    required: [{ key: 'ia_path', type: 'path', description: 'IA' }]
+  };
+  const delta = {
+    enabled: true,
+    reason: 'revision',
+    base_handoff_id: 'base',
+    items_in_scope: ['homepage'],
+    items_excluded: ['ia_path'],
+    apply_to: 'handoff',
+    selection_reason: 'user request',
+    generated_at: '2026-04-24T00:00:00.000Z'
+  };
+  const report = draft({
+    skillName: 'write-content',
+    mode: 'direct',
+    workspace: 'acme',
+    project: 'acme-plumbing',
+    manifest,
+    dependencyRegistry,
+    deltaScope: delta,
+    fileExists: existsFromSet(['.spec/workspaces/acme/deliverables/architecture/ia/acme-plumbing.md'])
+  });
+
+  assertEqual(report.draft_handoff.inputs?.ia_path, undefined, 'Excluded input should not be re-resolved');
+  assertEqual(report.draft_handoff.delta?.items_excluded, delta.items_excluded, 'Delta exclusions should pass through');
+});
+
+test('media_path is resolver-skipped from declarative host', () => {
+  const manifest: InputManifest = {
+    required: [{ key: 'media_path', type: 'path', description: 'Media photos' }]
+  };
+  const report = draft({
+    skillName: 'dev-build-astro',
+    mode: 'direct',
+    manifest,
+    dependencyRegistry,
+    fileExists: existsFromSet(['.spec/shared/business/media/photos/'])
+  });
+
+  assertEqual(report.status, 'RESOLVED', 'Resolver skip should not block');
+  assertEqual(report.resolved_fields[0].source, 'resolver_skip', 'Should declare resolver skip owner');
+  assertEqual(report.draft_handoff.inputs?.media_path, undefined, 'Resolver must not write media_path when skipped');
+});
+
+test('canonical-path drift source includes the IA verification runbook path', () => {
+  const deps = loadSkillDependencies();
+  const iaPath = deps.input_producers?.ia_path?.canonical_paths?.[0] || '';
+  const kit = fs.readFileSync(resolveInRepo('.claude', 'workflow', 'orchestrator', 'kit', 'input-verification-prompts.md'), 'utf8');
+  assertTrue(iaPath.length > 0, 'Expected ia_path canonical path');
+  assertContains(kit, iaPath, 'Runbook should contain IA canonical path from machine-readable source');
+});
+
+test('complete synthetic handoff isolates verified_inputs hook parity', () => {
+  const handoff: HandoffObject = {
+    $schema: 'handoff-v1',
+    skill: 'dev-build-astro',
+    mode: 'direct',
+    inputs: {
+      output_path: '.',
+      project_name: 'resolver-test',
+      business_data_path: '.spec/shared/business/'
+    },
+    outputs: {
+      deliverable_dir: '.spec/development/deliverables/resolver-test/',
+      log_path: '.spec/development/logs/dev-build-astro/resolver-test.md'
+    },
+    verified_inputs: ['output_path'],
+    user_confirmation: { proceed: true }
+  };
+
+  fs.mkdirSync(resolveInRepo('.spec', 'shared', 'business'), { recursive: true });
+  const valid = validateHandoffSchema(handoff, 'dev-build-astro');
+  assertEqual(valid.valid, true, `Expected verified handoff to pass: ${JSON.stringify(valid.errors)}`);
+
+  const omitted = { ...handoff };
+  delete omitted.verified_inputs;
+  const invalid = validateHandoffSchema(omitted, 'dev-build-astro');
+  assertTrue(invalid.errors.some(error => error.includes('verified_inputs is required')), 'Expected omitted verified_inputs to block');
+});
+
+test('unknown overlay top-level key makes CLI exit non-zero without stdout JSON', () => {
+  const overlayPath = path.join(TEST_DIR, 'unknown-overlay.json');
+  fs.writeFileSync(overlayPath, JSON.stringify({ bad_key: true }), 'utf8');
+  const result = spawnSync('bun', ['.claude/hooks/infrastructure/handoff-resolver.ts', 'draft', 'write-content', '--mode', 'direct', '--overlay', overlayPath], {
+    cwd: resolveInRepo(),
+    encoding: 'utf8'
+  });
+
+  assertTrue(result.status !== 0, 'CLI should fail');
+  assertEqual(result.stdout.trim(), '', 'CLI should not emit JSON on stdout');
+  assertContains(result.stderr, 'Unknown overlay top-level key', 'CLI should explain unknown key');
+});
+
+test('path-security-invalid overlay output makes CLI exit non-zero', () => {
+  const overlayPath = path.join(TEST_DIR, 'bad-output-overlay.json');
+  fs.writeFileSync(overlayPath, JSON.stringify({
+    outputs: {
+      deliverable_path: 'C:\\bad\\out.md'
+    }
+  }), 'utf8');
+  const result = spawnSync('bun', ['.claude/hooks/infrastructure/handoff-resolver.ts', 'draft', 'write-content', '--mode', 'direct', '--overlay', overlayPath], {
+    cwd: resolveInRepo(),
+    encoding: 'utf8'
+  });
+
+  assertTrue(result.status !== 0, 'CLI should fail');
+  assertContains(result.stderr, 'absolute Windows paths not allowed', 'CLI should explain path security failure');
+});
+
+cleanup();
+
+console.log('');
+console.log(`Results: ${passed} passed, ${failed} failed`);
+process.exit(failed > 0 ? 1 : 0);
