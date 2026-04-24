@@ -2,6 +2,10 @@
 /**
  * POSTTOOL SKILL HOOK (CC2.x Skill Tool Enforcement)
  *
+ * Observational infrastructure only. Does not establish a canonical Skill
+ * spawn lane. See `.claude/workflow/orchestrator/invoke-contract.md` and the
+ * `skill-invocation-non-canonical` guard rule.
+ *
  * Tracks Skill outputs and enforces universal log discipline.
  * This is the CC2.x equivalent of posttool-task.js with cleaner enforcement:
  * - Uses tool_input.args (handoff path) to get explicit log_path

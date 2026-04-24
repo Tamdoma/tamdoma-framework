@@ -1,0 +1,48 @@
+{
+  "description": "Canonical Task contract injects libraries through hookSpecificOutput",
+  "hook": "pretool/pretool-task.ts",
+  "cases": [
+    {
+      "name": "task_handoff_emits_injected_prompt",
+      "input": {
+        "tool_name": "Task",
+        "tool_input": {
+          "prompt": "Handoff ($ARGUMENTS): /.spec/orchestrator/handoffs/write-content-contract.json\nIMPORTANT: Execute Step 0 first.",
+          "subagent_type": "general-purpose",
+          "description": "Run analytics config"
+        }
+      },
+      "setup": {
+        "repo_files": {
+          "/.spec/orchestrator/handoffs/write-content-contract.json": {
+            "$schema": "handoff-v1",
+            "id": "fixture-write-content-contract",
+            "skill": "arch-create-analytics-config",
+            "mode": "direct",
+            "objective": "Fixture handoff for Task contract tests",
+            "inputs": {
+              "project_slug": "fixture-project",
+              "business_data_path": ".spec/shared/business/"
+            },
+            "outputs": {
+              "log_path": "/.spec/testing/logs/arch-create-analytics-config.md",
+              "deliverable_dir": "/.spec/testing/deliverables/arch-create-analytics-config/"
+            },
+            "user_confirmation": {
+              "proceed": true
+            }
+          }
+        },
+        "spawn_override": {
+          "type": "NO PROCEED",
+          "createdAt": 9999999999999
+        }
+      },
+      "expected": {
+        "exitCode": 0,
+        "stdout_contains": "\"permissionDecision\":\"allow\"",
+        "stdout_matches": "hookSpecificOutput[\\s\\S]*updatedInput[\\s\\S]*BEGIN INJECTED LIBRARIES"
+      }
+    }
+  ]
+}

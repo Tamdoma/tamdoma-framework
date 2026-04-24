@@ -134,6 +134,7 @@ test('missing default_load: true blocks library injection fail-closed', () => {
 
   const result = rule.run(makeInvocation('test-library-default-load-missing'), { phase: 'pre' });
   assertHasBlock(result, 'library-default-load-required');
+  assertEqual(result.updatedInput, null, 'Blocked missing default_load spawn must not emit updatedInput');
 });
 
 test('default_load: true allows injection and updates the Task prompt', () => {
@@ -152,6 +153,7 @@ test('missing library file still blocks fail-closed when default_load is declare
 
   const result = rule.run(makeInvocation('test-library-default-load-unreadable'), { phase: 'pre' });
   assertHasBlock(result, 'library-injection-missing');
+  assertEqual(result.updatedInput, null, 'Blocked missing library spawn must not emit updatedInput');
 });
 
 test('write-content injects its existing library correctly', () => {

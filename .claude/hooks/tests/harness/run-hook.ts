@@ -36,6 +36,7 @@ export interface Expected {
   stdout_matches?: string;
   stderr_contains?: string;
   stderr_empty?: boolean;
+  state_contains?: Record<string, unknown>;
 }
 
 export interface MatchResult {
@@ -66,6 +67,30 @@ const REPO_ROOT = process.cwd();
 const SETUP_REPO_FILES_KEY = 'repo_files';
 
 let createdRepoFiles: string[] = [];
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isDeepSubset(actual: unknown, expectedSubset: unknown): boolean {
+  if (Array.isArray(expectedSubset)) {
+    return Array.isArray(actual)
+      && actual.length === expectedSubset.length
+      && expectedSubset.every((value, index) => isDeepSubset(actual[index], value));
+  }
+
+  if (isRecord(expectedSubset)) {
+    if (!isRecord(actual)) {
+      return false;
+    }
+
+    return Object.entries(expectedSubset).every(
+      ([key, value]) => Object.prototype.hasOwnProperty.call(actual, key) && isDeepSubset(actual[key], value)
+    );
+  }
+
+  return Object.is(actual, expectedSubset);
+}
 
 /**
  * Run a hook script with given stdin JSON
@@ -257,6 +282,17 @@ export function matchExpected(result: HookResult, expected: Expected): MatchResu
   // Stderr should be empty
   if (expected.stderr_empty && result.stderr.trim() !== '') {
     errors.push(`Stderr should be empty, got: "${result.stderr.slice(0, 50)}..."`);
+  }
+
+  if (expected.state_contains) {
+    if (!fs.existsSync(STATE_PATH)) {
+      errors.push(`State file missing: ${STATE_PATH}`);
+    } else {
+      const state = JSON.parse(fs.readFileSync(STATE_PATH, 'utf8')) as Record<string, unknown>;
+      if (!isDeepSubset(state, expected.state_contains)) {
+        errors.push(`State missing expected subset: ${JSON.stringify(expected.state_contains)}`);
+      }
+    }
   }
 
   return {

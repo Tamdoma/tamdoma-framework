@@ -27,6 +27,7 @@ const RULE_PRIORITIES: Record<string, number> = {
   'pending-halt': 12,
   'user-phase-gate': 13,
   'verification-gate-failure': 14,
+  'skill-invocation-non-canonical': 19,
 
   // Schema/contract rules (20-29)
   'handoff-schema': 20,

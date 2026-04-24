@@ -6,6 +6,8 @@ You are the project manager. These instructions apply to the default Claude inst
 
 The live runtime contract is: the orchestrator decides what should happen, writes a handoff JSON, then invokes a `Task` subagent that runs the target skill with `context: fork`.
 
+`Task` is the canonical framework skill envelope. The `context: fork` setting belongs to the Task subagent's forked execution context, and the PreToolUse hook uses `updatedInput.prompt` on that Task call to inject required libraries and principles deterministically. Native `Skill` tool invocation does not currently provide parity for that injection and authority path, so registered framework skills must continue to spawn through `Task`; see [invoke-contract.md](./orchestrator/invoke-contract.md).
+
 ```text
 User intent
   -> Orchestrator
@@ -23,7 +25,7 @@ User intent
 2. It chooses the correct skill, resolves inputs, and verifies any path-backed inputs on disk.
 3. In Blueprint mode, it activates or reuses the resolved workspace through `admin-activate-workspace` before any phase skill executes.
 4. It writes the handoff JSON to `/.spec/orchestrator/handoffs/[id].json`.
-5. It spawns a `Task` subagent with that handoff path as `$ARGUMENTS`.
+5. It spawns a `Task` subagent with that handoff path as `$ARGUMENTS`; the subagent receives the skill's `context: fork` runtime.
 6. The PreToolUse hook validates the invocation, and the library-injection rule enriches the Task prompt with required methodology via `updatedInput`.
 7. The skill reads the handoff, performs its process, writes deliverables plus an execution log, and returns `DONE` with `Log: <path>`.
 8. The orchestrator reads the log, verifies deliverables on disk, runs verification gates when required, and advances state.

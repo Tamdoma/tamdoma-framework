@@ -1,0 +1,69 @@
+{
+  "description": "PostTool Task HALT pins halt detection and pending-log output handling",
+  "hook": "posttool/posttool-task.ts",
+  "cases": [
+    {
+      "name": "task_halt_emits_halt_and_pending_log_notices",
+      "input": {
+        "tool_name": "Task",
+        "tool_input": {
+          "prompt": "Handoff ($ARGUMENTS): /.spec/orchestrator/handoffs/posttool-halt-contract.json",
+          "subagent_type": "general-purpose"
+        },
+        "tool_output": "skill: test-review-code\nHALT: MISSING_INPUT: [review_paths]\nLog: /.spec/testing/logs/posttool-halt.md"
+      },
+      "setup": {
+        "repo_files": {
+          "/.spec/orchestrator/handoffs/posttool-halt-contract.json": {
+            "$schema": "handoff-v1",
+            "id": "fixture-posttool-halt",
+            "skill": "test-review-code",
+            "mode": "direct",
+            "objective": "Fixture handoff for posttool halt",
+            "inputs": {
+              "review_paths": [
+                "/.claude/"
+              ],
+              "review_scope": "full"
+            },
+            "verified_inputs": [
+              "review_paths"
+            ],
+            "outputs": {
+              "log_path": "/.spec/testing/logs/posttool-halt.md",
+              "deliverable_path": "/.spec/testing/deliverables/posttool-halt.md"
+            },
+            "user_confirmation": {
+              "proceed": true
+            }
+          }
+        }
+      },
+      "expected": {
+        "exitCode": 0,
+        "stdout_matches": "halt-detected[\\s\\S]*pending-log",
+        "state_contains": {
+          "pending_log_reads": {
+            "/.spec/testing/logs/posttool-halt.md": {
+              "path": "/.spec/testing/logs/posttool-halt.md",
+              "tool_calls_since": 0
+            }
+          },
+          "pending_halt": {
+            "skill": "test-review-code",
+            "missingInputs": [
+              "review_paths"
+            ],
+            "reason": "missing_input"
+          },
+          "spawn_gate": {
+            "skill": "test-review-code",
+            "awaitingProceed": true,
+            "proceedConfirmedAt": null,
+            "reason": "halt"
+          }
+        }
+      }
+    }
+  ]
+}
