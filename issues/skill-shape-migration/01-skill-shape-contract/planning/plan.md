@@ -42,6 +42,10 @@ Proceed with a contract-only issue that defines the source-of-truth boundaries u
 
 Planning is complete when the implementation phase can encode the contract without migrating skills.
 
-## Addendum Log
+## Tracker Update Imperative
 
+Any `consult-issue`, `implement-issue`, or `check-issue` pass for this issue must update `issues/skill-shape-migration/README.md` in the same change whenever it changes this issue's durable state or folder prefix, migration status, guardrail ownership, dependency edges, or done evidence. Before finishing the pass, verify this issue's `## Subissue Status` row has the current folder link, `state-prefix`, dependencies, blocks, and done-evidence; verify any owned rows in `## Migration Status` changed by the pass. Treat a stale tracker row as a contract failure.
+
+## Addendum Log
 - Planning file restored during canonical issue-structure migration.
+- External Claude Code documentation reference recorded for implementation: `SKILL.md` is the required overview and navigation entrypoint, and Claude's public guidance recommends keeping it under 500 lines. This motivates the framework's stricter contract: universal rules remain in `SKILL.md`, while task-specific execution procedures move to exact subroutine targets.

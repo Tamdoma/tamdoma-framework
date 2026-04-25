@@ -127,9 +127,13 @@ The smallest acceptable scope is: migrate SEO audit fully, then either migrate `
 - [ ] Update scanner baseline entries.
 - [ ] Avoid migrating unrelated test or meta skills.
 
+# Tracker Update Imperative
+
+Codex's position includes the umbrella tracker as a required touched surface whenever this issue changes durable state or folder prefix, migration status, guardrail ownership, dependency edges, or done evidence. Every future pass must keep `issues/skill-shape-migration/README.md` current before finishing, and a stale tracker row should be treated as a contract failure during `check-issue`.
+
 ## Rebuttal Addendum
 
-Pending rebuttal until the peer planning position exists.
+Pending peer planning position.
 
 ## Addendum Log
 

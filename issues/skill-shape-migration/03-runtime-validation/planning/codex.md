@@ -121,9 +121,13 @@ If blueprint schema changes are too broad, the fallback is to validate singular 
 - [ ] Do not implement the size scanner.
 - [ ] Keep Task envelope behavior unchanged.
 
+# Tracker Update Imperative
+
+Codex's position includes the umbrella tracker as a required touched surface whenever this issue changes durable state or folder prefix, migration status, guardrail ownership, dependency edges, or done evidence. Every future pass must keep `issues/skill-shape-migration/README.md` current before finishing, and a stale tracker row should be treated as a contract failure during `check-issue`.
+
 ## Rebuttal Addendum
 
-Pending rebuttal until the peer planning position exists.
+Pending peer planning position.
 
 ## Addendum Log
 

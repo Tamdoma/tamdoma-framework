@@ -97,6 +97,9 @@ Exact names should be confirmed from existing files before editing.
 
 `dev-build-astro` demonstrates the new skill shape with parity: slimmer SKILL.md, explicit subroutines, preserved Direct Mode, preserved Blueprint targeting, and all verification passing.
 
-## Addendum Log
+## Tracker Update Imperative
 
+Any `consult-issue`, `implement-issue`, or `check-issue` pass for this issue must update `issues/skill-shape-migration/README.md` in the same change whenever it changes this issue's durable state or folder prefix, migration status, guardrail ownership, dependency edges, or done evidence. Before finishing the pass, verify this issue's `## Subissue Status` row has the current folder link, `state-prefix`, dependencies, blocks, and done-evidence; verify any owned rows in `## Migration Status` changed by the pass. Treat a stale tracker row as a contract failure.
+
+## Addendum Log
 - Created as the first large real migration issue.
