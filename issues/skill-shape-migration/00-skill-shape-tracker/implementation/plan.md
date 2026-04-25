@@ -59,7 +59,7 @@
 ## Verification
 
 - [ ] Confirm every numbered subissue folder exists.
-- [ ] Confirm every subissue has `plan.md`, `codex.md`, and `claude.md`.
+- [ ] Confirm every subissue has `planning/plan.md`, `planning/codex.md`, `planning/claude.md`, `implementation/plan.md`, `implementation/codex.md`, and `implementation/claude.md`.
 - [ ] Confirm tracker references match folder names exactly.
 - [ ] Confirm no source code or skill behavior changed in this tracker-only issue.
 
