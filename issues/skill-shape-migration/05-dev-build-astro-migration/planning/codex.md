@@ -1,29 +1,151 @@
 # Position
 
-Codex supports using `dev-build-astro` as the first real migration because it will expose contract gaps before the smaller skill work repeats them.
+Codex's planning position is that `dev-build-astro` is the right proof-case migration, but only after the earlier contract, generator, validation, and scanner issues exist.
+
+It is the right proof case because it is the largest skill in the live inventory:
+
+```text
+dev-build-astro/SKILL.md      2136 lines
+subroutine files                 20
+default-loaded libraries         12
+parallel_mode                    internal
+```
+
+It is also high risk. This skill is not just long prose. It carries framework-critical behavior: Astro implementation rules, content separation, mockup-to-component behavior, performance checks, SEO/schema obligations, Tailwind rules, testing setup, view transitions, media handling, and internal phase sequencing. A migration that simply cuts lines out of `SKILL.md` would be a regression.
+
+The goal should be extraction, not rewriting. Preserve behavior first; improve shape second.
+
+The target shape should be:
+
+```text
+dev-build-astro/SKILL.md
+  universal Astro rules
+  startup and handoff validation
+  Direct Mode default behavior
+  internal sequencing overview
+  dispatcher table
+  links to exact subroutines
+  final verification and log contract
+
+dev-build-astro/subroutines/
+  exact procedures for narrow phases or targets
+  target-specific inputs, outputs, HALT, verification
+```
+
+Direct Mode must still work. If the user asks for broad Astro build work, the skill can run its whole/default process. If the orchestrator has an exact target like `targeted/apply-change`, it should target that subroutine.
 
 # Recommended Direction
 
-Migrate one large skill, verify parity, and avoid broad cleanup outside that skill.
+The implementation plan should require a migration inventory before editing. The implementer should first map the current skill into categories:
+
+```text
+Keep in SKILL.md:
+  frontmatter and input manifest
+  universal architecture and safety rules
+  content separation invariants
+  startup/handoff validation
+  Direct Mode default
+  dispatcher table
+  final verification/logging obligations
+
+Move to subroutines:
+  target-specific execution procedures
+  phase-specific checklists
+  mockup analysis procedure
+  component/page assembly procedure
+  media preparation procedure
+  targeted change procedure
+  analytics/config procedure
+  final build verification procedure when it is a distinct target
+
+Keep as libraries:
+  deep references that are intentionally loaded by context rules
+```
+
+The plan should not invent new behavior or new target names without checking current subroutine files. The live skill already has 20 subroutine files. Implementation should inspect those first, then decide whether to reuse, rename, split, or leave them.
+
+Likely migration targets to verify against the current tree include:
+
+- `targeted/apply-change`
+- mockup/component translation targets
+- page or route assembly targets
+- media asset preparation targets
+- analytics/config targets
+- final verification targets
+
+Those names are planning hypotheses, not final names. The implementation must use the real current file paths.
+
+The migration should create a before/after obligation table:
+
+```text
+Current obligation | Current location | New location | Verification evidence
+```
+
+No section should be removed unless it is duplicated or obsolete and the plan says why.
+
+The final `SKILL.md` does not have to be tiny in one pass, but it should move toward the agreed shape and ideally below the scanner threshold unless preserving behavior requires a temporary exception. If it remains above threshold, the scanner baseline must record the reason and follow-up.
+
+The verification should include more than line count:
+
+- scanner passes or updates expected exception;
+- subroutine target validation passes;
+- existing framework verification passes;
+- a representative Direct Mode handoff still maps to whole/default execution;
+- a representative targeted handoff still maps to the exact subroutine;
+- library/context behavior is unchanged unless a separate context-loading contract explicitly changes it.
 
 # Risks
 
-The main risk is losing hidden obligations while moving procedure text into subroutines.
+The main risk is behavior loss. `dev-build-astro` likely contains many hard-earned rules. A line-count-only migration would delete important obligations.
+
+The second risk is breaking internal sequencing. The skill has `parallel_mode: internal`, which means it manages mixed sequential and parallel work itself. Subroutines must not accidentally turn internal phase sequencing into external blueprint sequencing unless the contract explicitly calls for that.
+
+The third risk is breaking Direct Mode. The migrated skill must still know what to do when no subroutine is selected.
+
+The fourth risk is over-splitting. Too many tiny subroutines would increase internal complexity and make the dispatcher harder to reason about. Split by coherent execution target, not by every paragraph heading.
+
+The fifth risk is changing context loading accidentally. This skill currently has 12 default-loaded libraries. Unless the context-loading issue has already changed the contract, this migration should preserve library declarations and loading behavior.
+
+The sixth risk is stale references. Any moved procedure must leave a correct pointer from `SKILL.md`, the subroutine table, or relevant docs. Broken links would make the new shape worse than the old one.
 
 # Simpler Alternative
 
-Start with a smaller skill, but that delays proof that the shape works for the hardest case.
+The simpler alternative is to leave `dev-build-astro` as an oversized exception and migrate a smaller skill first.
+
+That is safer but less useful. The purpose of this subissue is to prove the shape on the largest representative skill. I recommend proceeding only after issues 01 through 04 are ready. If they are not ready, this issue should stay blocked rather than choose a weaker proof.
+
+Within the issue, the simpler implementation is to migrate only the clearest existing target, such as a targeted-change path, and leave the rest baselined. That may be acceptable if the plan records it as partial proof, but the preferred outcome is a complete shape migration for this skill.
 
 # Checklist
 
-- [ ] Preserve obligations.
-- [ ] Keep scope to `dev-build-astro`.
-- [ ] Verify scanner and runtime expectations.
+- [ ] Confirm issues 01 through 04 are ready enough to guide this migration.
+- [ ] Read the current `dev-build-astro/SKILL.md`.
+- [ ] Inventory all 20 current subroutine files.
+- [ ] Inventory all 12 required/default-loaded libraries.
+- [ ] Build a before/after obligation table.
+- [ ] Identify universal rules that must remain in `SKILL.md`.
+- [ ] Identify target-specific procedures to move.
+- [ ] Preserve frontmatter and input manifest behavior.
+- [ ] Preserve `parallel_mode: internal` behavior.
+- [ ] Preserve Direct Mode whole/default execution.
+- [ ] Preserve targeted execution such as `targeted/apply-change`.
+- [ ] Preserve content separation rules.
+- [ ] Preserve mockup-to-component obligations.
+- [ ] Preserve media handling obligations.
+- [ ] Preserve performance, SEO, security, and testing obligations.
+- [ ] Update subroutine table/dispatcher links.
+- [ ] Avoid inventing target names without checking existing files.
+- [ ] Avoid changing library-loading behavior unless a separate context-loading contract requires it.
+- [ ] Run the skill-shape scanner.
+- [ ] Run target validation tests or equivalent verification.
+- [ ] Run framework verification commands listed by the implementation plan.
+- [ ] Remove or update the scanner baseline entry only when justified.
+- [ ] Record any deferred oversized residue explicitly.
 
 ## Rebuttal Addendum
 
-Pending peer planning position.
+Pending rebuttal until the peer planning position exists.
 
 ## Addendum Log
 
-- Planning consultant file restored during canonical issue-structure migration.
+- Rewritten as a detailed independent planning position for the dev-build-astro migration subissue.
