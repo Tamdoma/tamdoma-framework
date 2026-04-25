@@ -62,6 +62,9 @@
 
 The umbrella migration can close: current skills are compliant or explicitly justified, future generation is enforced, runtime validation exists, and scanner verification protects against regression.
 
-## Addendum Log
+## Tracker Update Imperative
 
+Any `consult-issue`, `implement-issue`, or `check-issue` pass for this issue must update `issues/skill-shape-migration/README.md` in the same change whenever it changes this issue's durable state or folder prefix, migration status, guardrail ownership, dependency edges, or done evidence. Before finishing the pass, verify this issue's `## Subissue Status` row has the current folder link, `state-prefix`, dependencies, blocks, and done-evidence; verify any owned rows in `## Migration Status` changed by the pass. Treat a stale tracker row as a contract failure.
+
+## Addendum Log
 - Created as the final cleanup issue for skill-shape migration.

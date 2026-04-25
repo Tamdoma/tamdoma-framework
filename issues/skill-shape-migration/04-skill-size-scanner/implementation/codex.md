@@ -115,8 +115,11 @@ Add a report-only script outside `hooks:verify`. This is safe but weak. Codex on
 - [ ] Run `bun run hooks:verify`.
 - [ ] Run `bun run framework:verify`.
 
-## Rebuttal Addendum
+# Tracker Update Imperative
 
+Codex's position includes the umbrella tracker as a required touched surface whenever this issue changes durable state or folder prefix, migration status, guardrail ownership, dependency edges, or done evidence. Every future pass must keep `issues/skill-shape-migration/README.md` current before finishing, and a stale tracker row should be treated as a contract failure during `check-issue`.
+
+## Rebuttal Addendum
 Pending peer implementation position.
 
 ## Addendum Log
