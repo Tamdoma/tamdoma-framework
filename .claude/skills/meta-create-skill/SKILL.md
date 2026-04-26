@@ -227,6 +227,15 @@ If no `subroutine` is provided, `HALT: INVALID_HANDOFF: subroutine required`.
    - `handoff.outputs.deliverable_dir` (batch/multi-file output with `work.items`)
 6. If handoff is invalid or missing required fields: `HALT: INVALID_HANDOFF`
 
+### 0.5. Choose Skill Shape
+
+Before generating files, answer:
+
+1. Is this a small single-purpose skill with one stable default path?
+2. Does the skill have repeated units, branches, phases, or target-specific procedures?
+
+If question 1 is yes and question 2 is no, generate the whole-skill shape from `kit/skill-template.md`. If question 2 is yes, generate the partitioned shape from `kit/partitioned-skill-template.md`. Whole-skill remains first-class; do not add subroutines just to be safe.
+
 ### 1. Validate Input
 
 Verify:
@@ -248,7 +257,7 @@ Extract patterns:
 - Process step format (numbered, actionable, specific)
 - Validation Checklist format (binary checks)
 - Quality Criteria format (Good vs Bad examples)
-- Line count range (80-150 lines)
+- Appropriate size for the declared shape
 
 ### 3. Generate Skill Content
 
@@ -413,6 +422,29 @@ unit_execution:
 
 Use templates from `kit/skill-template.md` (single deliverable) or `kit/partitioned-skill-template.md` + `kit/quickref-template.md` + `kit/contracts-template.md` (unit execution).
 
+### 6.5. Populate Partitioned Subroutines Catalog
+
+For partitioned skills only, populate `## Subroutines` from input metadata:
+
+| id | purpose | use when | multi-fit | key inputs | key outputs |
+|----|---------|----------|-----------|------------|-------------|
+
+Required columns are `id`, `purpose`, `use when`, and `multi-fit`. Include `key inputs` and `key outputs` only when the spec provides useful routing data. Sort rows lexicographically by `id`.
+
+### 6.6. Insert Partitioned Dispatch Guidance
+
+For partitioned skills only, insert the Direct Mode local-planning paragraph and `## Dispatch` section from `kit/partitioned-skill-template.md`.
+
+The paragraph must name all four delegated choices: pick the best advertised subroutine, run an ordered set, run the whole-skill/default path, or HALT with `NEEDS_CLARIFICATION`. It must end with `See: /.claude/skills/_shared/common-boilerplate.md#dispatch-contract`.
+
+On the whole-skill branch, assert the generated skill does not carry a `## Subroutines` catalog and uses only the one-line whole-skill dispatch statement.
+
+Partitioned-template anti-patterns:
+- No long reference manuals in `SKILL.md`
+- No every-target-specific steps in the skill body
+- No duplicated template prose across subroutines
+- No branch-specific instructions in the body that belong in `subroutines/[partition]/[name].md`
+
 ### 7. Build Validation Checklist
 
 Minimum 7 items including:
@@ -443,6 +475,8 @@ Scan output for ANY remaining placeholders:
 - Any `[...]` pattern
 
 If found, replace with actual values or remove.
+
+If `## Subroutines` is present and its table header includes `multi-fit`, verify the header contains all required columns: `id`, `purpose`, `use when`, and `multi-fit`. Legacy two-column catalogs do not match this gate and are owned by the migration issues.
 
 ### 11. Prepare Handoff
 
@@ -557,7 +591,7 @@ Before completing, verify:
 - [ ] Validation Checklist has 3+ domain-specific checks
 - [ ] **Validation Checklist has Input Validation section**
 - [ ] Quality Criteria has Good AND Bad examples
-- [ ] Skill is 80-150 lines (not too sparse, not bloated)
+- [ ] Skill body is appropriately sized for its declared shape (issue 04 owns the line-count threshold; do not block here)
 - [ ] Empty subfolders have .gitkeep files
 - [ ] NO placeholder text remains in output
 - [ ] Handoff Notes section included

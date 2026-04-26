@@ -205,7 +205,7 @@ See `libraries/skill-gap-analysis.md` for patterns.
 
 Execute subroutine scanning per `subroutines/detection/subroutine-scanning.md`.
 
-For each phase with an existing skill (not `manual`), the subroutine records validated, scope-filtered identifiers for phase generation.
+For each phase with an existing skill (not `manual`), the scanner returns validated, scope-filtered identifiers in user-declared spec order. Preserve that order for any hard-pinned phase targets; do not sort selected targets by catalog order.
 
 Cross-check any recorded subroutine identifier against `.claude/hooks/tests/context-loading-coverage.md` when the skill appears there as `conditional`; do not emit a phase target that lacks scanner coverage.
 
@@ -223,6 +223,10 @@ Generate all sections:
 **Frontmatter Phase Contract:**
 - Keep phase keys flat: `name`, `skill`, `checkpoint`, optional `actor`, `scope`, `ownership`, `parallelizable`, `parallel-with`, `subroutines`
 - Do not add nested execution wrappers or a phase-level `agent` field
+- A phase that hard-pins targets MUST emit a non-empty ordered `subroutines:` array. A phase that delegates target choice MUST omit the `subroutines:` key entirely.
+- Never emit an empty `subroutines` array.
+- Blueprint Mode and Direct Mode use the same dispatch rule: non-empty `subroutines:` means mandatory exact ordered execution; omission delegates local planning to `SKILL.md`.
+- Do not produce a hidden internal execution order anywhere downstream of the parse step.
 - Use optional `ownership` values `workspace` or `shared` only when the phase should explicitly override the skill's declared `output_scope`. Should this phase's output be promoted to shared scope after QA?
 
 **Convention:** Producer skills with `output-type: artifact` that emit markdown deliverables MUST use the `<!-- METADATA -->` boundary convention (see `_shared/subroutines/conventions/deliverable-metadata-boundary.md`).
@@ -231,10 +235,14 @@ Generate all sections:
 See `subroutines/detection/subroutine-scanning.md` for canonical rules.
 
 Quick reference:
-- Include `subroutines` when: skill exists, has `## Subroutines` table, files exist, survives scope filter
-- Omit when: `manual`, no subroutines, or all filtered out by scope
+- Include non-empty `subroutines` only when the phase hard-pins exact targets.
+- Omit `subroutines` when the phase delegates to SKILL.md local planning, is `manual`, has no subroutines, or all targets are filtered out by scope.
 - Scope filtering: `planning` → `planning/*`, `validation` → `validation/*`, `full`/none → all
 - Conditional context loading: referenced subroutines must also appear in the scanner coverage matrix for that skill
+
+### 4.5. Document Per-Phase Dispatch Behavior
+
+For each generated phase, add prose in the phase section stating whether the frontmatter delegates target selection to `SKILL.md` local planning or hard-pins the listed `subroutines:` array for mandatory exact ordered execution.
 
 **Verification Awareness:**
 Use explicit `test-verify` phases after outputs that are lossy, fidelity-sensitive, or expensive to debug later.
@@ -306,19 +314,16 @@ The orchestrator reads the log file for details. Keep the return minimal.
 
 ## Subroutines
 
-| Identifier | Purpose | When to Use |
-|------------|---------|-------------|
-| `validation/skill-existence` | Verify referenced skills exist | Step 3a |
-| `analysis/semantic-matching` | Assess phase-skill fit | Step 3c |
-| `analysis/skill-gap` | Generate suggestions for gaps | Steps 3e-3f |
-| `detection/subroutine-scanning` | Extract and validate subroutines from skills | Step 3g |
+| id | purpose | use when | multi-fit |
+|----|---------|----------|-----------|
+| `analysis/semantic-matching` | Assess phase-skill fit. | Step 3c needs confidence scoring. | yes |
+| `analysis/skill-gap` | Generate suggestions for gaps. | Steps 3e-3f identify missing or weak skills. | yes |
+| `detection/subroutine-scanning` | Extract and validate subroutines from skills. | Step 3g needs phase target candidates. | yes |
+| `validation/skill-existence` | Verify referenced skills exist. | Step 3a checks skill availability. | yes |
 
-### Dispatcher
+### Dispatch
 
-If `subroutine` parameter provided:
-1. Load `subroutines/[partition]/[name].md`
-2. Execute subroutine with provided inputs
-3. Return subroutine output
+Run startup before dispatch. Non-empty `handoff.subroutines` arrays execute exact targets in order; omitted or empty targets delegate local planning to this `SKILL.md`; `handoff.mode` does not decide dispatch behavior. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
 
 ## Validation Checklist
 
@@ -353,7 +358,9 @@ If `subroutine` parameter provided:
 - [ ] Subroutine file existence validated for each identifier
 - [ ] Conditional skills' referenced subroutines appear in context-loading coverage
 - [ ] Scope filtering applied correctly (`planning` → `planning/*`, `validation` → `validation/*`, `full`/none → all)
-- [ ] Frontmatter phases include `subroutines` array when applicable
+- [ ] Hard-pinned frontmatter phases include non-empty ordered `subroutines` array when applicable
+- [ ] Delegated phases omit `subroutines`
+- [ ] No generated phase emits an empty `subroutines` array
 - [ ] Manual phases do NOT have `subroutines` field
 
 ### Verification Awareness

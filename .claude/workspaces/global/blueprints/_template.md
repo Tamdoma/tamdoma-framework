@@ -7,13 +7,12 @@ workspace_scope: global
 artifact_root: docs/
 planning_root: .spec/workspaces/global/
 phases:
-  - name: phase-name
+  - name: delegated-phase
     skill: prefix-skill-name
     checkpoint: false
-    # actor: user
-    # scope: sub-phase-name
-    # parallelizable: true
-    # parallel-with: other-phase
+  - name: hard-pinned-phase
+    skill: prefix-skill-name
+    checkpoint: false
     subroutines:
       - partition/name
 ---
@@ -109,16 +108,14 @@ Typical subroutines:
 - **Skill:** [prefix]-[skill]
 - **Type:** [artifact | log]
 - **Checkpoint:** [Yes/No]
-- **Subroutines (available):**
-  - [partition]/[name] - [brief description]
+- **Dispatch:** Delegates target selection to SKILL.md local planning; omit `subroutines:` in frontmatter.
 
 ### Phase 2: [Name]
 - **Agent:** [prefix]-[name]
 - **Skill:** [prefix]-[skill]
 - **Type:** [artifact | log]
 - **Checkpoint:** [Yes/No]
-- **Subroutines (available):**
-  - [partition]/[name] - [brief description]
+- **Dispatch:** Hard-pins exact ordered execution through non-empty `subroutines:` frontmatter.
 
 ## Agent + Skill Assignments
 

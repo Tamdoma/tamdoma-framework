@@ -9,13 +9,16 @@ subroutine_id: "[partition]/[name]"  # [REQUIRED] Exactly 2 segments, kebab-case
 # Examples: analytics/ga4, units/service-page, prep/extract-specs
 # Invalid: forms/contact/formspark (3 segments), Analytics_GA4 (underscores/caps)
 
-description: "[1 sentence description]"  # [REQUIRED] Used in SKILL.md subroutines table
-# Keep concise - this appears in the table, not the full docs
+purpose: "[one-line purpose]"  # [REQUIRED] SKILL.md catalog purpose column
+use_when: "[concrete trigger for choosing this subroutine]"  # [REQUIRED]
+multi_fit: "yes"  # [REQUIRED] yes|no|ordered-only
 
 # TARGET
 # ------
 target_skill_path: "/.claude/skills/[prefix]-[skill-name]"  # [REQUIRED]
 # Must be under /.claude/skills/ - no relative paths (flat structure)
+
+target_skill_name: "[prefix]-[skill-name]"  # [REQUIRED]
 
 target_category: "[prefix]"  # [REQUIRED] Must match prefix in skill name
 # Options: admin, arch, cast, design, dev, improve, meta, test, write
@@ -86,6 +89,16 @@ verification:  # [REQUIRED] At least 3 binary (yes/no) checks
   # - "Output file exists at expected path"
   # - "No placeholder brackets remain in output"
   # - "YAML frontmatter is valid"
+
+direct_mode_or_whole_skill_impact: "none"  # [REQUIRED] Explain behavior changes or "none"
+
+skill_table_update:  # [REQUIRED] Exact SKILL.md catalog update
+  id: "[partition]/[name]"
+  purpose: "[one-line purpose]"
+  use_when: "[concrete trigger]"
+  multi_fit: "yes"
+  key_inputs: null
+  key_outputs: null
 
 # OPTIONAL FIELDS
 # ===============

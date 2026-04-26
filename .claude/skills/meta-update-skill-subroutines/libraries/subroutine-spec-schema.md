@@ -11,14 +11,19 @@ All required fields must be present and non-empty. Missing any required field tr
 | Field | Type | Validation | Description |
 |-------|------|------------|-------------|
 | `subroutine_id` | string | Exactly 2 kebab-case segments | Unique identifier: `partition/name` |
-| `description` | string | Non-empty | One sentence for SKILL.md table |
+| `target_skill_name` | string | Non-empty | Exact target skill name |
 | `target_skill_path` | path | Under `/.claude/skills/` | Skill folder to modify |
 | `target_category` | string | Valid category name | Must match path category |
+| `purpose` | string | Non-empty | One-line purpose for SKILL.md catalog |
+| `use_when` | string | Non-empty | Concrete trigger for choosing this subroutine |
+| `multi_fit` | string | `yes`, `no`, or `ordered-only` | Whether this target can join an ordered local plan |
 | `inputs_required` | array | Non-empty, valid items | List of input definitions |
 | `outputs_written` | array | Non-empty, valid items | List of output definitions |
 | `procedure_steps` | array | Non-empty, at least 3 items | Explicit numbered steps (no inference) |
 | `halt_conditions` | array | Contains MISSING_INPUT | List of HALT conditions |
 | `verification` | array | At least 3 items | Binary verification checks |
+| `direct_mode_or_whole_skill_impact` | string | Non-empty | Behavior impact summary, or `none` |
+| `skill_table_update` | object | Valid catalog row fields | Exact SKILL.md table update |
 
 ## Optional Fields
 
@@ -313,9 +318,12 @@ context_targets:
 
 ```yaml
 subroutine_id: analytics/ga4
-description: Add GA4 tracking to Astro project with CSP configuration
+target_skill_name: dev-build-astro
 target_skill_path: /.claude/skills/dev-build-astro
 target_category: dev
+purpose: Add GA4 tracking to Astro projects with CSP configuration
+use_when: The target Astro project needs GA4 analytics wired into the build
+multi_fit: ordered-only
 subroutine_kind: feature
 inputs_required:
   - name: project_path
@@ -337,6 +345,14 @@ verification:
   - "Component contains measurement ID"
   - "CSP headers include gtag domain"
   - "No TypeScript errors in component"
+direct_mode_or_whole_skill_impact: "none"
+skill_table_update:
+  id: analytics/ga4
+  purpose: Add GA4 tracking to Astro projects with CSP configuration
+  use_when: The target Astro project needs GA4 analytics wired into the build
+  multi_fit: ordered-only
+  key_inputs: project_path, measurement_id
+  key_outputs: Analytics component, CSP config
 overwrite_policy: halt
 ```
 
@@ -344,9 +360,12 @@ overwrite_policy: halt
 
 ```yaml
 subroutine_id: prep/extract-unit-specs
-description: Parse IA deliverable and generate unit specs for parallel execution
+target_skill_name: write-content
 target_skill_path: /.claude/skills/write-content
 target_category: write
+purpose: Parse IA deliverables into unit specs for parallel execution
+use_when: Content pages need deterministic unit specs before writing
+multi_fit: ordered-only
 subroutine_kind: prep
 inputs_required:
   - name: ia_deliverable_path
@@ -367,6 +386,14 @@ verification:
   - "Unit spec files created for each page"
   - "Manifest contains all unit IDs"
   - "All units have status: pending"
+direct_mode_or_whole_skill_impact: "Direct Mode can delegate prep to this subroutine when the objective is unit-spec extraction."
+skill_table_update:
+  id: prep/extract-unit-specs
+  purpose: Parse IA deliverables into unit specs for parallel execution
+  use_when: Content pages need deterministic unit specs before writing
+  multi_fit: ordered-only
+  key_inputs: ia_deliverable_path, project_name
+  key_outputs: unit specs, manifest
 overwrite_policy: overwrite
 ```
 
@@ -374,9 +401,12 @@ overwrite_policy: overwrite
 
 ```yaml
 subroutine_id: units/service-page
-description: Write content for a service page based on unit spec
+target_skill_name: write-content
 target_skill_path: /.claude/skills/write-content
 target_category: write
+purpose: Write a service page from a unit spec
+use_when: A unit spec selects the service-page content writer
+multi_fit: yes
 subroutine_kind: unit
 inputs_required:
   - name: unit_spec_path
@@ -395,6 +425,14 @@ verification:
   - "Service page file exists at output path"
   - "All sections from spec included"
   - "Manifest status updated to complete"
+direct_mode_or_whole_skill_impact: "none"
+skill_table_update:
+  id: units/service-page
+  purpose: Write a service page from a unit spec
+  use_when: A unit spec selects the service-page content writer
+  multi_fit: yes
+  key_inputs: unit_spec_path, manifest_path
+  key_outputs: service page markdown, manifest update
 overwrite_policy: overwrite
 ```
 

@@ -142,14 +142,19 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 | Field | Type | Description |
 |-------|------|-------------|
 | `subroutine_id` | string | Exactly `<partition>/<name>`, kebab-case |
-| `description` | string | One sentence, used in SKILL.md table |
+| `target_skill_name` | string | Exact target skill name |
 | `target_skill_path` | path | Path to skill folder under `/.claude/skills/` |
 | `target_category` | string | Category folder name, must match path |
+| `purpose` | string | One-line purpose for SKILL.md catalog |
+| `use_when` | string | Concrete trigger for choosing this subroutine |
+| `multi_fit` | string | One of `yes`, `no`, or `ordered-only` |
 | `inputs_required` | array | List of inputs with name, type, description |
 | `outputs_written` | array | List of outputs with path, description |
 | `procedure_steps` | array | Explicit numbered procedure steps (no inference allowed) |
 | `halt_conditions` | array | List of HALT conditions including MISSING_INPUT |
 | `verification` | array | At least 3 binary verification checks |
+| `direct_mode_or_whole_skill_impact` | string | Behavior impact summary, or `none` |
+| `skill_table_update` | object | Exact `id`, `purpose`, `use_when`, `multi_fit`, optional `key_inputs`, optional `key_outputs` |
 
 ### Optional Spec Fields
 
@@ -160,6 +165,7 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 | `log_path` | null | Explicit log path if subroutine creates separate log |
 | `kit_updates` | null | List of kit file updates |
 | `library_bindings` | null | List of library bindings |
+| `context_targets` | null | Required when target skill uses `context_loading.mode: conditional` |
 
 ## Subroutine Execution Contract
 
@@ -231,7 +237,7 @@ When the new subroutine requires additional inputs beyond the base skill's requi
    ```yaml
    variants:
      - when:
-         subroutine: "[partition]/[name]"
+         subroutines: ["[partition]/[name]"]
        required:
          - key: [input_key]
            type: [string|path|boolean|array|enum|object]
@@ -312,11 +318,17 @@ Verification:
 - [ ] Subroutine ID has exactly 2 segments separated by `/`
 - [ ] Both ID segments are kebab-case (lowercase, hyphens only)
 - [ ] Target skill path is under `/.claude/skills/`
+- [ ] Target skill name is provided
 - [ ] Target SKILL.md exists
+- [ ] purpose is non-empty
+- [ ] use_when is non-empty
+- [ ] multi_fit is one of `yes`, `no`, `ordered-only`
 - [ ] inputs_required is non-empty array
 - [ ] outputs_written is non-empty array
 - [ ] halt_conditions includes MISSING_INPUT
 - [ ] verification has at least 3 items
+- [ ] direct_mode_or_whole_skill_impact is provided
+- [ ] skill_table_update includes `id`, `purpose`, `use_when`, and `multi_fit`
 - [ ] Subroutine file written to correct path
 - [ ] SKILL.md table updated with new entry
 - [ ] Table entries are sorted lexicographically
@@ -328,9 +340,12 @@ Verification:
 ### Good: Deterministic Spec
 ```yaml
 subroutine_id: analytics/ga4
-description: Add GA4 tracking to Astro project
+target_skill_name: dev-build-astro
 target_skill_path: /.claude/skills/dev-build-astro
 target_category: dev
+purpose: Add GA4 tracking to Astro projects
+use_when: The target Astro project needs GA4 analytics wired into the build
+multi_fit: ordered-only
 inputs_required:
   - name: project_path
     type: path
@@ -344,14 +359,21 @@ verification:
   - "Analytics.astro file exists"
   - "Component contains gtag script"
   - "No TypeScript errors"
+direct_mode_or_whole_skill_impact: "none"
+skill_table_update:
+  id: analytics/ga4
+  purpose: Add GA4 tracking to Astro projects
+  use_when: The target Astro project needs GA4 analytics wired into the build
+  multi_fit: ordered-only
+  key_inputs: project_path
+  key_outputs: Analytics component
 ```
 
 ### Bad: Vague Spec (Will HALT)
 ```yaml
 subroutine_id: analytics  # Missing second segment
-description: Add tracking  # Too vague
 target_skill_path: ./astro  # Not under /.claude/skills/
-# Missing: inputs_required, outputs_written, halt_conditions, verification
+# Missing: target_skill_name, purpose, use_when, multi_fit, inputs_required, outputs_written, halt_conditions, verification, direct_mode_or_whole_skill_impact, skill_table_update
 ```
 
 ## HALT Conditions

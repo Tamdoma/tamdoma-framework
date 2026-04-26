@@ -10,7 +10,11 @@ Update the target skill's SKILL.md file to add or update an entry in the Subrout
 |-------|------|-------------|
 | `target_skill_path` | path | Path to target skill folder |
 | `subroutine_id` | string | ID in format `partition/name` |
-| `description` | string | One-sentence description for table |
+| `purpose` | string | One-line purpose for the table |
+| `use_when` | string | Concrete trigger for choosing this subroutine |
+| `multi_fit` | string | One of `yes`, `no`, or `ordered-only` |
+| `key_inputs` | string/null | Optional routing inputs column |
+| `key_outputs` | string/null | Optional routing outputs column |
 | `overwrite_policy` | string | One of: `halt`, `version`, `overwrite` |
 
 ## Procedure
@@ -21,7 +25,9 @@ Check required inputs are present:
 
 - [ ] `target_skill_path`: [value or MISSING]
 - [ ] `subroutine_id`: [value or MISSING]
-- [ ] `description`: [value or MISSING]
+- [ ] `purpose`: [value or MISSING]
+- [ ] `use_when`: [value or MISSING]
+- [ ] `multi_fit`: [value or MISSING]
 - [ ] `overwrite_policy`: [value or MISSING]
 
 If ANY input is MISSING:
@@ -51,9 +57,9 @@ Pattern to match:
 
 [optional description text]
 
-| ID | Description | Path |
-|----|-------------|------|
-| `existing/sub` | Description | `subroutines/existing/sub.md` |
+| id | purpose | use when | multi-fit | key inputs | key outputs |
+|----|---------|----------|-----------|------------|-------------|
+| `existing/sub` | Purpose | Concrete trigger | yes | Optional inputs | Optional outputs |
 ```
 
 If section not found:
@@ -69,7 +75,7 @@ Search the table for an entry matching `subroutine_id`.
 
 Parse table rows to find:
 ```markdown
-| `[subroutine_id]` | ... | ... |
+| `[subroutine_id]` | ... | ... | ... |
 ```
 
 If entry EXISTS:
@@ -82,12 +88,10 @@ If entry EXISTS:
 Create the new table row:
 
 ```markdown
-| `[subroutine_id]` | [description] | `subroutines/[partition]/[name].md` |
+| `[subroutine_id]` | [purpose] | [use_when] | [multi_fit] | [key_inputs] | [key_outputs] |
 ```
 
-Where:
-- `[partition]` = first segment of `subroutine_id`
-- `[name]` = second segment of `subroutine_id`
+The four required columns are `id`, `purpose`, `use when`, and `multi-fit`. Include `key inputs` and `key outputs` when those columns already exist in the target table or the spec provides either value. Reject specs missing `use_when` or `multi_fit`.
 
 ### Step 6: Update Table with Stable Ordering
 
@@ -105,9 +109,10 @@ Example ordering:
 
 Steps:
 1. Parse all existing table rows into array
-2. Add/update the new entry
-3. Sort array by ID (case-sensitive, ascending)
-4. Rebuild table with sorted entries
+2. Verify the table header has the four required columns: `id`, `purpose`, `use when`, `multi-fit`
+3. Add/update the new entry
+4. Sort array by ID (case-sensitive, ascending)
+5. Rebuild table with sorted entries
 
 ### Step 7: Write Updated SKILL.md
 
@@ -125,9 +130,10 @@ Write the updated file.
 Read back SKILL.md and confirm:
 
 1. Entry for `subroutine_id` exists in table
-2. Description matches provided value
-3. Path is correct: `subroutines/[partition]/[name].md`
-4. Table is sorted lexicographically
+2. Purpose matches provided value
+3. `use when` and `multi-fit` match provided values
+4. Table has the four required columns
+5. Table is sorted lexicographically
 
 ## Outputs
 
@@ -140,8 +146,9 @@ Read back SKILL.md and confirm:
 After update:
 
 - [ ] SKILL.md contains entry for `subroutine_id`
-- [ ] Entry description matches provided description
-- [ ] Entry path follows pattern `subroutines/[partition]/[name].md`
+- [ ] Entry purpose matches provided purpose
+- [ ] Entry has `use when` and `multi-fit` values
+- [ ] Table header has `id`, `purpose`, `use when`, and `multi-fit`
 - [ ] Table entries are sorted lexicographically by ID
 - [ ] No duplicate entries exist
 

@@ -21,22 +21,31 @@ Invoke during Step 3g of meta-create-blueprint after skill existence is confirme
 
 1. Read the skill's SKILL.md file
 2. Find the `## Subroutines` section
-3. Extract the table after the header:
+3. Extract the table after the header. Prefer the new catalog header when present; preserve legacy two-column parsing during the migration window:
 
 ```markdown
 ## Subroutines
 
+| id | purpose | use when | multi-fit |
+|----|---------|----------|-----------|
+| `detection/business-type` | Detect PLB vs SAB business type | Phase needs business-type classification | yes |
+| `mapping/plb-locations` | Map location structure | Phase needs PLB locations | ordered-only |
+```
+
+Legacy-compatible input:
+
+```markdown
 | Subroutine | Description |
 |------------|-------------|
 | `detection/business-type` | Detect PLB vs SAB business type |
-| `mapping/plb-locations` | Map location structure |
 ```
 
 ### Extract Identifiers
 
-Parse each row to extract subroutine identifiers:
+Parse each row to extract subroutine identifiers in the order provided by the user-authored spec or table:
 - Pattern: backtick-wrapped `[partition]/[name]`
 - Examples: `detection/business-type`, `planning/meta-tag-generation`
+- New-format rows expose routing metadata from `purpose`, `use when`, and `multi-fit`; legacy rows expose only identifier plus description.
 
 ### Validate File Existence
 
@@ -88,6 +97,8 @@ subroutines:
 **When no subroutines (or all filtered):**
 No `subroutines` field is added to phase.
 
+Never return an empty `subroutines` array. An empty result means the generated phase omits the key and delegates selection to SKILL.md local planning.
+
 ## Examples
 
 ### Example 1: Full Skill (No Scope Filter)
@@ -98,13 +109,13 @@ No `subroutines` field is added to phase.
 
 **Skill's Subroutine Table:**
 ```markdown
-| Subroutine | Description |
-|------------|-------------|
-| `detection/business-type` | Detect PLB vs SAB |
-| `mapping/plb-locations` | Map locations |
-| `mapping/sab-service-areas` | Map service areas |
-| `structure/url-design` | Design URL hierarchy |
-| `output/site-tree-diagram` | Build tree diagram |
+| id | purpose | use when | multi-fit |
+|----|---------|----------|-----------|
+| `detection/business-type` | Detect PLB vs SAB | Phase needs business-type classification | yes |
+| `mapping/plb-locations` | Map locations | Phase needs PLB locations | ordered-only |
+| `mapping/sab-service-areas` | Map service areas | Phase needs SAB service areas | ordered-only |
+| `structure/url-design` | Design URL hierarchy | Phase needs URL structure | yes |
+| `output/site-tree-diagram` | Build tree diagram | Phase needs visual IA output | no |
 ```
 
 **Output:**
@@ -162,4 +173,5 @@ subroutines:
 - [ ] File existence verified for each identifier
 - [ ] Scope filtering correctly applied (`planning`/`validation` only; other scopes include all)
 - [ ] Only existing + scope-passing subroutines returned
-- [ ] Empty result when skill has no subroutines
+- [ ] Empty result omits the `subroutines` field
+- [ ] New four-column catalogs parse, and legacy two-column catalogs remain parseable during issues 05-08 migration

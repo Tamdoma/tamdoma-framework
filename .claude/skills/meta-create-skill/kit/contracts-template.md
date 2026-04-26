@@ -4,6 +4,13 @@ Hard rules and schemas for `[prefix]-[skill-name]`. All unit writers MUST follow
 
 ---
 
+## Shared Skill-Shape Anchors
+
+- Dispatch contract: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
+- Subroutines catalog: `/.claude/skills/_shared/common-boilerplate.md#subroutines-catalog`
+
+---
+
 ## Parallel Unit Contract
 
 For parallel unit execution (`parallelizable: true`), units follow the Prep → Units → Finalize model.

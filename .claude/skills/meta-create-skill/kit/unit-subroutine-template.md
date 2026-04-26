@@ -45,7 +45,7 @@ This surfaces the problem to prep phase where it belongs.
 
 ## When to Use
 
-- Orchestrator dispatches with `subroutine: units/[unit-type]`
+- Orchestrator dispatches with `subroutines: ["units/[unit-type]"]`
 - Unit spec exists at provided `unit_spec_path`
 - Part of parallel execution wave for [skill-name]
 

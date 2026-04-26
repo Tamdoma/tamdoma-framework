@@ -15,7 +15,7 @@ phases:
     # scope: sub-phase-name
     # parallelizable: true
     # parallel-with: other-phase
-    subroutines:           # Optional
+    subroutines:           # Optional; only for hard-pinned exact targets
       - [partition]/[name]
 ---
 
@@ -53,14 +53,17 @@ For each phase:
 - [ ] Scope (optional): disambiguates duplicate-skill phases
 - [ ] Parallelizable (optional): `true` for phases that can fan out work items
 - [ ] Parallel-with (optional): phase name for a same-slot cohort
-- [ ] Subroutines (optional): list of callable micro-capabilities
+- [ ] Subroutines (optional): non-empty ordered exact targets for hard-pinned phases
 
 ## Subroutines
 
-Subroutines are optional micro-capabilities within a phase skill.
+Subroutines are optional exact targets within a phase skill.
 
 **Rules:**
-- Subroutines are a **selectable set, not ordered** - invoke as needed
+- Non-empty `subroutines:` is ordered and mandatory; the skill executes exact targets in array order
+- Omit `subroutines:` to delegate target choice to SKILL.md local planning
+- Do not write an empty `subroutines` array
+- Blueprint Mode and Direct Mode use the same dispatch rule
 - Phase does NOT advance just because one subroutine ran
 - Format: `[partition]/[name]` (e.g., `planning/meta-tag-generation`, `detection/business-type`)
 - Stored at: `/.claude/skills/{category}/{skill}/subroutines/{partition}/{name}.md`
@@ -81,8 +84,8 @@ phases:
 See: `subroutines/detection/subroutine-scanning.md` for full rules.
 
 **Quick Reference:**
-- **Include when:** skill exists, has `## Subroutines` table, files exist, survives scope filter
-- **Omit when:** `manual`, no subroutines, all filtered by scope
+- **Include when:** the phase hard-pins exact targets and at least one target survives validation/scope filtering
+- **Omit when:** the phase delegates to SKILL.md local planning, `manual`, no subroutines, all filtered by scope
 - **Scope filtering:** `planning` → only `planning/*`, `validation` → only `validation/*`, `full`/none → all
 
 ## Handoff Requirements

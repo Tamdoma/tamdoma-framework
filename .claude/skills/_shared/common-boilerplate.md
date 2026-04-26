@@ -77,6 +77,45 @@ Internal-parallel variant:
 
 ---
 
+## Dispatch Contract {#dispatch-contract}
+
+Canonical: `/.claude/workflow/skill-shape-contract.md#mode-independent-dispatch`
+Canonical: `/.claude/workflow/skill-shape-contract.md#plural-subroutines-field`
+
+Dispatch is controlled by `handoff.subroutines`, not by `handoff.mode`.
+
+Required behavior:
+- Non-empty `handoff.subroutines` array: read each `subroutines/<partition>/<name>.md` target in array order and execute inline. Do not substitute, reorder, skip, or fall back. Record the executed plan in the log.
+- Omitted or empty `handoff.subroutines`: read `handoff.objective` plus resolved `handoff.inputs.*`, choose one subroutine or an ordered set from the advertised `## Subroutines` catalog, run the whole-skill/default path when that fits better, or HALT with `NEEDS_CLARIFICATION` when no safe plan exists. Record the chosen plan and rationale in the execution log, including an empty plan when the whole-skill path is chosen.
+- `handoff.mode` governs workspace, log path, deliverable path, checkpoint policy, and other non-dispatch concerns. It does not gate mandatory versus delegated dispatch.
+
+An empty `subroutines` array is treated identically to omission by the dispatch contract. Generators emit omission for clarity.
+
+---
+
+## Subroutines Catalog {#subroutines-catalog}
+
+Canonical: `/.claude/workflow/skill-shape-contract.md#blueprint-phase-target-encoding`
+Canonical: `/.claude/workflow/skill-shape-contract.md#plural-subroutines-field`
+
+Partitioned skills advertise their local-planning surface in `SKILL.md` with a `## Subroutines` catalog.
+
+Required columns:
+- `id`: exact `<partition>/<name>` target.
+- `purpose`: one-line description of what the subroutine does.
+- `use when`: concrete trigger for choosing the subroutine.
+- `multi-fit`: `yes`, `no`, or `ordered-only`.
+
+Optional columns:
+- `key inputs`
+- `key outputs`
+
+Catalog rows are sorted lexicographically by `id`. Whole-skill skills with no `subroutines/` folder MUST NOT carry the catalog.
+
+The catalog lists advertised options for local planning. Blueprint phase frontmatter `subroutines:` carries only exact selected-and-mandatory targets, never the available-target list.
+
+---
+
 ## Deliverable Atomization Check {#size-check}
 
 **PRIMARY STRATEGY:** Atomic deliverables + parallel execution

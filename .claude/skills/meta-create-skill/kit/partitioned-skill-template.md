@@ -65,16 +65,16 @@ parallel_notes: |
 #       type: path                        # string|path|boolean|number|array|enum|object
 #       description: "Where to write deliverables"
 #   optional:
-#     - key: subroutine
-#       type: string
-#       description: "Dispatcher target (prep/* or units/*)"
+#     - key: subroutines
+#       type: array
+#       description: "Ordered dispatcher targets (prep/*, units/*, finalize/*)"
 #  # one_of:                               # any_of|exactly_one (optional)
 #  #   - mode: any_of
 #  #     keys: [design_system_path, use_smart_defaults]
 #  #     description: "Provide a design system path OR set use_smart_defaults=true"
 #   variants:
 #     - when:
-#         subroutine: "units/service-page"
+#         subroutines: ["units/service-page"]
 #       required:
 #         - key: unit_spec_path
 #           type: path
@@ -85,17 +85,19 @@ parallel_notes: |
 
 ## Subroutines
 
-| Subroutine | Description |
-|------------|-------------|
-| `prep/extract-unit-specs` | Parse input to generate deterministic unit specs |
-| `prep/compute-batch-assignments` | Partition units into batches, write `_batch-assignments.yaml` |
-| `batch/batch-writer` | Process a batch of units sequentially (bounded parallelization) |
-| `units/[unit-type]` | Write specific unit type (called inline by batch-writer) |
-| `finalize/[name]` | Cross-unit work (dedupe, consistency, link validation) |
+| id | purpose | use when | multi-fit | key inputs | key outputs |
+|----|---------|----------|-----------|------------|-------------|
+| `batch/batch-writer` | Process a batch of units sequentially. | Batch assignments exist and bounded parallel execution is active. | ordered-only | batch_id, manifest_path, batch_assignments_path | unit outputs, manifest updates |
+| `finalize/[name]` | Perform cross-unit work such as dedupe, consistency, or link validation. | All units must be reviewed together before completion. | ordered-only | output_path, manifest_path | final manifest, cross-unit report |
+| `prep/compute-batch-assignments` | Partition units into bounded batches. | Unit specs exist and the orchestrator needs batch work assignments. | ordered-only | manifest_path | _batch-assignments.yaml |
+| `prep/extract-unit-specs` | Parse input into deterministic unit specs. | Shared source material must be split into unit specs before writing. | ordered-only | source inputs | unit spec files |
+| `units/[unit-type]` | Write one specific unit type. | A unit spec selects this unit writer. | yes | unit_spec_path, output_path, manifest_path | unit artifact, manifest update |
 
-**Subroutine Dispatcher:**
-When invoked with `subroutine: [partition]/[name]`, load and execute:
-`subroutines/[partition]/[name].md`
+When `handoff.subroutines` is omitted or empty, use `handoff.objective` and resolved `handoff.inputs.*` to choose the best advertised subroutine, run an ordered set, run the whole-skill/default path when that fits better, or HALT with `NEEDS_CLARIFICATION`. Whole-skill is legitimate when the request is broad setup, diagnosis, or non-unit orchestration rather than a specific target. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
+
+## Dispatch
+
+Run Step 0 and every Step 0.x startup/context-loading step before dispatch. Non-empty `handoff.subroutines` arrays execute exact targets in order, including the length-1 case `subroutines: ["partition/name"]`; never use the singular target field. Omitted or empty targets delegate local planning to this `SKILL.md`; `handoff.mode` does not decide dispatch behavior. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
 
 ## Purpose
 
@@ -190,19 +192,17 @@ Load default context from kit/:
 
 Libraries are injected according to `context_loading`. `legacy_full` keeps all required `default_load: true` libraries in every worker; `conditional` requires explicit `full` and subroutine target bindings.
 
-### 2. Dispatch Based on Mode
+### 2. Dispatch from Handoff Targets or Local Plan
 
-<!-- FRAMEWORK: Blocking prerequisite prevents agents from skipping startup when dispatching to subroutines. -->
-> **BLOCKING PREREQUISITE:** Before dispatching, ensure Step 0 and all Step 0.x steps above have executed. Skipping causes silent data loss — handoff inputs and business assets will not be loaded.
+If `handoff.subroutines` is non-empty, load each listed `subroutines/[partition]/[name].md` file in array order and execute inline.
 
-**If prep phase (subroutine = prep/*):**
-Route to prep subroutines for spec generation.
+If `handoff.subroutines` is omitted or empty, use the `## Subroutines` catalog plus `handoff.objective` to select one target, an ordered set, or the whole-skill path. HALT with `NEEDS_CLARIFICATION` when no safe plan exists.
 
-**If unit execution (subroutine = units/*):**
-Route to unit subroutine with unit_spec_path.
-
-**If finalize phase (subroutine = finalize/*):**
-Route to finalize subroutine after all units complete.
+Anti-patterns:
+- Long reference manuals in `SKILL.md`
+- Every-target-specific steps in the skill body
+- Duplicated template prose across subroutines
+- Branch-specific instructions in the body that belong in `subroutines/[partition]/[name].md`
 
 ### Finalize Phase (Optional)
 

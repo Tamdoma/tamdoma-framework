@@ -69,27 +69,33 @@ HALT: INVALID_PATH: [target_skill_path] - [specific reason]
 
 Validate required content fields:
 
-1. **Check `description`**: Must be non-empty string
-2. **Check `target_category`**: Must be valid category name
+1. **Check `target_skill_name`**: Must be non-empty string
+2. **Check `purpose`**: Must be non-empty string
+3. **Check `use_when`**: Must be non-empty string
+4. **Check `multi_fit`**: Must be `yes`, `no`, or `ordered-only`
+5. **Check `target_category`**: Must be valid category name
    - Valid: `meta`, `development`, `writing`, `design`, `architecture`, `testing`, `broadcasting`, `improvement`
-3. **Check `inputs_required`**: Must be non-empty array
+6. **Check `inputs_required`**: Must be non-empty array
    - Each item must have `name`, `type`, `description`
-4. **Check `inputs_optional`**: If present, must be an array with valid items
+7. **Check `inputs_optional`**: If present, must be an array with valid items
    - Each item must have `name`, `type`, `description`
    - No duplicate `name` values with `inputs_required`
-5. **Check `outputs_written`**: Must be non-empty array
+8. **Check `outputs_written`**: Must be non-empty array
    - Each item must have `path`, `description`
    - If `ownership` is present, it must be `workspace` or `shared`
    - If `path` ends with `.md`, each item MUST include `metadata_boundary` as a boolean
    - If `path` ends with `.md` and does NOT include `/logs/`, `metadata_boundary` MUST be `true`
    - If `path` does NOT end with `.md`, `metadata_boundary` MUST be absent or `false`
-6. **Check `procedure_steps`**: Must be non-empty array
+9. **Check `procedure_steps`**: Must be non-empty array
    - Each item must be a string describing a step
    - First step should be input validation
    - At least 3 steps required
-7. **Check `halt_conditions`**: Must be non-empty array
+10. **Check `halt_conditions`**: Must be non-empty array
    - At least one must contain `MISSING_INPUT`
-8. **Check `verification`**: Must have at least 3 items
+11. **Check `verification`**: Must have at least 3 items
+12. **Check `direct_mode_or_whole_skill_impact`**: Must be non-empty string; use `none` only when behavior is unchanged
+13. **Check `skill_table_update`**: Must include `id`, `purpose`, `use_when`, and `multi_fit` matching this spec
+14. **Check `context_targets`**: Required when target skill uses `context_loading.mode: conditional`
 
 If ANY check fails:
 ```
@@ -125,7 +131,10 @@ validation_result:
   content_gating:
     status: [PASS|FAIL]
     fields_checked:
-      description: [PASS|FAIL]
+      target_skill_name: [PASS|FAIL]
+      purpose: [PASS|FAIL]
+      use_when: [PASS|FAIL]
+      multi_fit: [PASS|FAIL]
       target_category: [PASS|FAIL]
       inputs_required: [PASS|FAIL]
       inputs_optional: [PASS|FAIL|SKIPPED]

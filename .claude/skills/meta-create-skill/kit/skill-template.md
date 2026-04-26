@@ -54,7 +54,7 @@ libraries:
 #  #     description: "Provide a design system path OR set use_smart_defaults=true"
 #   variants:
 #     - when:
-#         subroutine: "units/service-page"
+#         subroutines: ["units/service-page"]
 #       required:
 #         - key: unit_spec_path
 #           type: path
@@ -74,6 +74,10 @@ See: `/.claude/skills/_shared/craftsmanship.md`
 Orchestrator spawns [agent] with this skill when:
 - [Trigger condition 1]
 - [Trigger condition 2]
+
+## Dispatch
+
+This skill has no subroutines; it always executes the whole-skill path documented below. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
 
 ## Input
 
@@ -103,8 +107,6 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 **Note:** This skill receives resolved inputs. It does NOT search for missing inputs. If required inputs are missing, it MUST HALT.
 
 ## Process
-
-<!-- FRAMEWORK: If subroutines are added to this skill, add a BLOCKING PREREQUISITE above the Subroutine Dispatcher referencing these startup steps. See /.claude/skills/_template/SKILL.md for the pattern. -->
 
 ### Step 0: Load Handoff (BLOCKING)
 

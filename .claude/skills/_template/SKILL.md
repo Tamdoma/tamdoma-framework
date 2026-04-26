@@ -83,7 +83,7 @@ libraries:
 #       default: true
 #   variants:                             # Conditional requirements based on other inputs
 #     - when:                             # Condition: matches handoff.inputs value
-#         subroutine: "forms/formspark"
+#         subroutines: ["forms/formspark"]
 #       required:                         # Additional required inputs when condition matches
 #         - key: form_action
 #           type: string
@@ -133,30 +133,23 @@ libraries:
 <!-- Domain Principles are defined at the category level in _principles.md -->
 <!-- This skill inherits principles from its parent folder automatically -->
 
-## Subroutines (Optional)
+## Subroutines
 
-<!-- DELETE this section if the skill has no subroutines -->
-<!-- Subroutines are modular, independently-callable micro-capabilities within this skill -->
+<!-- Whole-skill shape: replace this entire section with:
+This skill has no subroutines; it always executes the whole-skill path documented below.
+-->
 
-This skill supports the following subroutines:
+<!-- Partitioned shape: use this catalog only when the skill has subroutines. -->
 
-| Subroutine | Description |
-|------------|-------------|
-| `[partition]/[name]` | [Brief description of what this subroutine does] |
+| id | purpose | use when | multi-fit | key inputs | key outputs |
+|----|---------|----------|-----------|------------|-------------|
+| `[partition]/[name]` | [One-line purpose] | [Concrete trigger] | [yes/no/ordered-only] | [Optional inputs] | [Optional outputs] |
 
-Starter templates:
-- `/.claude/skills/_template/subroutines/_example.md` (general subroutine)
-- `/.claude/skills/_template/subroutines/_example-prep.md` (prep phase)
-- `/.claude/skills/_template/subroutines/_example-batch.md` (batch phase)
+When `handoff.subroutines` is omitted or empty, use `handoff.objective` and resolved `handoff.inputs.*` to choose the best advertised subroutine, run an ordered set, run the whole-skill/default path when that fits better, or HALT with `NEEDS_CLARIFICATION`. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
 
-<!-- FRAMEWORK: Blocking prerequisite prevents agents from skipping startup when dispatching to subroutines. -->
-> **BLOCKING PREREQUISITE:** Before dispatching, execute Step 0 and all Step 0.x steps in ## Process. Skipping causes silent data loss -- handoff inputs and business assets will not be loaded.
+## Dispatch
 
-**Subroutine Dispatcher:**
-When invoked with `subroutine: [partition]/[name]`, load and execute:
-`subroutines/[partition]/[name].md`
-
-The subroutine inherits all skill inputs plus the `subroutine` parameter.
+Run Step 0 and every Step 0.x startup/context-loading step before dispatch. Non-empty `handoff.subroutines` arrays execute exact targets in order; omitted or empty targets delegate local planning to this `SKILL.md`; `handoff.mode` does not decide dispatch behavior. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
 
 ## Subroutine Execution Contract
 

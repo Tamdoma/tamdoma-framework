@@ -31,7 +31,8 @@ Parse the validated spec to extract:
 
 ```yaml
 subroutine_id: [partition]/[name]
-description: [description]
+target_skill_name: [target_skill_name]
+purpose: [purpose]
 subroutine_kind: [feature|prep|unit]
 inputs_required: [array]
 inputs_optional: [array or empty]
@@ -64,10 +65,10 @@ Generate the file content. **No inference allowed** - use only spec values:
    ```yaml
    ---
    name: "[partition]/[name]"
-   parent_skill: "[target skill name from path]"
+   parent_skill: "[target_skill_name]"
    version: "1.0.0"
    description: |
-     [description from spec]
+     [purpose from spec]
    inputs:
      required:
        - key: "[inputs_required[].name]"
@@ -91,7 +92,7 @@ Generate the file content. **No inference allowed** - use only spec values:
    - Preserve `outputs_written[].ownership` only when the spec item includes it; omit absent ownership instead of writing `workspace`
    - Derive output `key` from the output path's semantic meaning (e.g., `[project_path]/src/components/Analytics.astro` → `analytics_component_path`)
 2. **Header**: Replace `[partition]/[name]` with actual ID
-3. **Purpose**: Use `description` from spec (verbatim)
+3. **Purpose**: Use `purpose` from spec (verbatim)
 4. **Required Inputs**: Build table from `inputs_required` array
    ```markdown
    | Input | Type | Description |

@@ -39,6 +39,8 @@ default       → [fallback-type]
 - Validation shortcuts (quick checks)
 - Decision trees for unit-type selection
 - Common gotchas to avoid
+- Dispatch contract anchor: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
+- Subroutines catalog anchor: `/.claude/skills/_shared/common-boilerplate.md#subroutines-catalog`
 
 **NOT for:** Duplicating library content, serving as "lite mode" alternative, being a source of truth for methodology.
 

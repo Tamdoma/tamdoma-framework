@@ -22,7 +22,7 @@ The migration must preserve Direct Mode. The handoff carries `subroutines` as an
 
 1. `00-skill-shape-tracker` is merged and cleaned up after creating the tracker.
 2. `D-merge-01-skill-shape-contract` defines the durable framework contract.
-3. `P-draft-02-meta-skill-enforcement` updates generators and templates so new framework work follows the contract.
+3. `D-merge-02-meta-skill-enforcement` updates generators and templates so new framework work follows the contract.
 4. `P-draft-03-runtime-validation` makes skill/subroutine targeting enforceable in blueprints, handoffs, and hooks.
 5. `P-draft-04-skill-size-scanner` adds line-count and shape verification with migration exceptions.
 6. `P-draft-05-dev-build-astro-migration` migrates the largest skill first as the proof case.
@@ -48,7 +48,7 @@ The migration must preserve Direct Mode. The handoff carries `subroutines` as an
 |---|---|---|---|---|---|---|
 | 00 | merged and cleaned up | Track sequencing, status, dependencies, and closure. | none | 01-08 | `D-merge` | Tracker README merged and issue folder removed. |
 | 01 | [`D-merge-01-skill-shape-contract`](./D-merge-01-skill-shape-contract/implementation/plan.md) | Define durable skill-shape contract. | 00 | 02, 03, 04, 05 | `D-merge` | Re-check clean after Codex C-fix repair; ready to merge. |
-| 02 | [`P-draft-02-meta-skill-enforcement`](./P-draft-02-meta-skill-enforcement/planning/plan.md) | Update generators and templates. | 01 | 05 | `P-draft` | Planning remains open. |
+| 02 | [`D-merge-02-meta-skill-enforcement`](./D-merge-02-meta-skill-enforcement/implementation/plan.md) | Update generators and templates. | 01 | 05 | `D-merge` | Claude re-check (Opus 4.7) confirms Codex's fix; all five gates pass; ready to merge. |
 | 03 | [`P-draft-03-runtime-validation`](./P-draft-03-runtime-validation/planning/plan.md) | Enforce targeting in controllers and hooks. | 01 | 05 | `P-draft` | Planning remains open. |
 | 04 | [`P-draft-04-skill-size-scanner`](./P-draft-04-skill-size-scanner/planning/plan.md) | Add scanner and migration exceptions. | 01 | 05, 08 | `P-draft` | Planning remains open. |
 | 05 | [`P-draft-05-dev-build-astro-migration`](./P-draft-05-dev-build-astro-migration/planning/plan.md) | Migrate the proof-case skill. | 01, 02, 03, 04 | 06, 07, 08 | `P-draft` | Planning remains open. |
