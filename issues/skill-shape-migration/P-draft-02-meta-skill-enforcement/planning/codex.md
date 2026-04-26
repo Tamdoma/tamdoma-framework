@@ -23,7 +23,7 @@ create a skill
 add a subroutine
   -> subroutine file gets exact procedure + inputs + outputs + HALT + verification
   -> SKILL.md table/dispatcher is updated
-  -> optional target selection remains external
+  -> Direct Mode can discover it from the advertised catalog when the handoff omits subroutine
 
 create a blueprint
   -> phases select skill + optional exact subroutine
@@ -32,7 +32,7 @@ create a blueprint
 
 This should not force every new skill to have subroutines. A small single-purpose skill can still be a skill-only artifact. The enforcement should be shape-aware, not subroutine-maximalist.
 
-The main planning principle is that generated artifacts should default to the new mental model without adding a new user mental model. The user should still ask for a skill, subroutine, or blueprint. The meta-skills should handle placement and structure behind the scenes.
+The main planning principle is that generated artifacts should default to the new mental model without adding a new user mental model or polluting orchestrator context. The user should still ask for a skill, subroutine, or blueprint. The meta-skills should handle placement and structure behind the scenes. In Direct Mode, generated `SKILL.md` files should actively encourage the LLM to inspect the advertised subroutine catalog and choose the best-fitting subroutine or ordered subroutine set when `handoff.subroutine` is omitted. The orchestrator should not have to read full skill bodies to make that Direct Mode choice.
 
 # Recommended Direction
 
@@ -57,7 +57,8 @@ The generated `SKILL.md` should include:
 - startup/handoff validation
 - Direct Mode behavior
 - universal rules
-- subroutine table when present
+- subroutine table when present, including ID, purpose, use-when, key inputs/outputs when helpful, and multi-subroutine suitability
+- Direct Mode Local Planning instructions that encourage best-fit advertised subroutine selection
 - dispatcher instructions
 - final log/output contract
 - references to supporting files
@@ -80,6 +81,8 @@ It should not include:
 - verification
 - whether Direct Mode or whole-skill behavior changes
 - required updates to the SKILL.md table and input variants
+- purpose/use-when text good enough for Direct Mode local planning
+- whether the subroutine can participate in multi-subroutine Direct Mode plans
 - context/library binding if the framework has context-loading metadata active
 
 This subissue should not implement the full context-loading issue, but it should avoid blocking it. If the repo already has `context_loading` support, the meta-skill templates should preserve that field and require explicit bindings where applicable.
@@ -98,11 +101,17 @@ phase has exact target
 
 If the blueprint lists `subroutines`, it should be clear whether that is a catalog of available targets or the exact selected target. The selected target should be singular when execution is intended.
 
+Blueprint generation must not rely on Direct Mode local planning. Blueprint Mode should stay explicit: if a phase needs a subroutine, the blueprint phase should name the exact singular `subroutine`; if it is broad, it should omit the field intentionally.
+
+That split is the context-saving reason for the structure: Blueprint Mode keeps subroutine selection in the blueprint/phase artifact, while Direct Mode lets the spawned skill use its own `SKILL.md` catalog after the orchestrator has chosen the skill.
+
 The template update should remove stale examples that duplicate `default_load: true`, encourage huge SKILL bodies, or treat libraries and subroutines as optional afterthoughts. Templates should show the new shape once, clearly.
 
 # Risks
 
 The main risk is making generators too rigid. If `meta-create-skill` forces subroutines for every skill, the framework becomes harder to use. The generator should support both compact whole-skill artifacts and partitioned skills.
+
+The Direct Mode-specific risk is under-documenting the subroutine catalog. If generated `SKILL.md` tables only list paths, the LLM cannot choose the best subroutine intelligently when `handoff.subroutine` is omitted. The table needs concise purpose/use-when descriptions without pulling procedure bodies back into `SKILL.md`.
 
 The second risk is leaving one generator behind. Updating `meta-create-skill` but not `meta-update-skill-subroutines` means future edits can still degrade the shape. Updating both but not `meta-create-blueprint` means blueprint phases may target ambiguous internals.
 
@@ -127,6 +136,9 @@ The smallest acceptable implementation is to update `meta-create-skill`, `meta-u
 - [ ] Preserve compact whole-skill generation for simple skills.
 - [ ] Add partitioned-skill generation for multi-target or large workflows.
 - [ ] Ensure generated `SKILL.md` contains universal rules, startup, dispatcher, and navigation.
+- [ ] Ensure partitioned generated `SKILL.md` files include a subroutine catalog with purpose/use-when detail.
+- [ ] Ensure the generated catalog can record multi-subroutine suitability when relevant.
+- [ ] Ensure partitioned generated `SKILL.md` files instruct Direct Mode workers to choose the best helpful advertised subroutine(s) when `handoff.subroutine` is omitted.
 - [ ] Ensure generated target-specific procedures go into `subroutines/`.
 - [ ] Remove or fix examples that duplicate `default_load: true`.
 - [ ] Remove language that implies every crucial detail belongs inline in `SKILL.md`.
@@ -134,6 +146,7 @@ The smallest acceptable implementation is to update `meta-create-skill`, `meta-u
 - [ ] Update `meta-update-skill-subroutines` spec requirements.
 - [ ] Require subroutine files to include inputs, outputs, HALT conditions, and verification.
 - [ ] Require SKILL.md table/dispatcher updates when subroutines are added.
+- [ ] Require SKILL.md catalog updates with enough routing detail for Direct Mode local planning.
 - [ ] Preserve Direct Mode behavior when adding subroutines.
 - [ ] Update `meta-create-blueprint` to distinguish catalogs from selected targets.
 - [ ] Use singular `subroutine` for exact phase target selection.
@@ -154,3 +167,5 @@ Pending peer planning position.
 ## Addendum Log
 
 - Rewritten as a detailed independent planning position for the meta-skill enforcement subissue.
+- 2026-04-25: Updated Codex position for Direct Mode local subroutine planning. Generation must make the `SKILL.md` catalog useful for choosing one or multiple advertised subroutines when the handoff omits `subroutine`.
+- 2026-04-25 [Contract reversal notice — preserves position above unchanged]: Issue 01 planning synthesis reversed the singular-handoff decision. The handoff field is now `subroutines` (optional ordered array, 0..N). Non-empty = mandatory exact ordered execution, where subroutines are mandatory because the source (Blueprint phase first spawn or Direct Mode handoff) listed them. Omitted/empty = delegated to SKILL.md (local plan or whole-skill) — the same rule for Direct Mode, Blueprint phases that omit subroutines, and follow-up orchestrator dispatches inside an active phase. The position above was authored against `handoff.subroutine` (singular) and uses "use singular `subroutine` for exact phase target selection" framing. The next consult-issue pass should re-evaluate generator deliverables (`meta-create-skill`, `meta-update-skill-subroutines`, `meta-create-blueprint`, `_template/SKILL.md`, blueprint quickref) against plural-on-handoff. See `P-synth-01-skill-shape-contract/planning/plan.md` decision 8.

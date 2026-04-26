@@ -18,8 +18,8 @@ design skill SKILL.md
   universal design rules
   output quality invariants
   startup/handoff checks
-  Direct Mode default behavior
-  dispatcher/navigation
+  Direct Mode best-fit local planning from advertised design subroutines
+  dispatcher/navigation with purpose/use-when catalog
   final verification/log contract
 
 design subroutines
@@ -78,7 +78,7 @@ The final verification should include more than scanner success:
 - existing subroutine files still resolve;
 - any new or moved subroutine is linked from `SKILL.md`;
 - design output expectations remain visible;
-- Direct Mode still has a clear path;
+- Direct Mode still has a clear local planning path that can choose one or multiple helpful advertised design subroutines without orchestrator skill-body reads;
 - component and mockup deliverable contracts remain unchanged;
 - scanner exceptions are reduced or updated.
 
@@ -93,6 +93,8 @@ The third risk is treating the two design skills as identical. Mockup generation
 The fourth risk is changing library loading for `design-create-mockup`. This issue should not reduce or conditionalize its four design libraries unless the context-loading issue has already made that safe.
 
 The fifth risk is stale references from blueprints or docs. These design skills are user-facing and likely referenced in workflow docs. Any moved target must leave correct navigation.
+
+The Direct Mode risk is making the orchestrator choose design subroutines. Direct requests should stay lightweight: the orchestrator chooses the design skill, then the spawned skill reads its own catalog and selects the best-fit mockup/component subroutine plan.
 
 # Simpler Alternative
 
@@ -112,7 +114,8 @@ The smallest acceptable implementation is to migrate only one design skill and l
 - [ ] Preserve mockup fidelity rules.
 - [ ] Preserve motion/animation obligations.
 - [ ] Preserve responsive and accessibility expectations.
-- [ ] Preserve Direct Mode for mockup creation.
+- [ ] Preserve Direct Mode local planning for mockup creation.
+- [ ] Ensure mockup `SKILL.md` encourages best-fit advertised subroutine selection when `handoff.subroutine` is omitted.
 - [ ] Move target-specific mockup procedures to subroutines.
 - [ ] Verify mockup subroutine links and dispatcher.
 - [ ] Read `design-create-components/SKILL.md`.
@@ -121,7 +124,8 @@ The smallest acceptable implementation is to migrate only one design skill and l
 - [ ] Preserve component output contracts.
 - [ ] Preserve design-system/token alignment obligations.
 - [ ] Preserve unit execution behavior.
-- [ ] Preserve Direct Mode for component creation.
+- [ ] Preserve Direct Mode local planning for component creation.
+- [ ] Ensure component `SKILL.md` encourages best-fit advertised subroutine selection when `handoff.subroutine` is omitted.
 - [ ] Move target-specific component procedures to subroutines.
 - [ ] Verify component subroutine links and dispatcher.
 - [ ] Run skill-shape scanner.
@@ -141,3 +145,5 @@ Pending peer planning position.
 ## Addendum Log
 
 - Rewritten as a detailed independent planning position for the design skill migrations subissue.
+- 2026-04-25: Updated Codex position for Direct Mode local subroutine planning. Design `SKILL.md` files should expose useful subroutine catalogs and encourage best-fit Direct Mode selection of one or multiple advertised design subroutines.
+- 2026-04-25 [Contract reversal notice — preserves position above unchanged]: Issue 01 planning synthesis reversed the singular-handoff decision. The handoff field is now `subroutines` (optional ordered array, 0..N). Migrated design `SKILL.md` local-planning instructions reference the plural field name. The next consult-issue pass should re-evaluate the design-skill migration plans under plural-on-handoff. See `P-synth-01-skill-shape-contract/planning/plan.md` decision 8.

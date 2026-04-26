@@ -76,6 +76,8 @@ The scanner may warn, rather than fail, when a baselined skill is still oversize
 The scanner should also perform lightweight shape checks where practical. It should not parse every obligation semantically, but it can check for obvious markers:
 
 - presence of `## Subroutines` when subroutine files exist;
+- presence of purpose/use-when detail in the advertised subroutine catalog when subroutine files exist;
+- presence of Direct Mode local planning guidance that tells the worker to consider helpful advertised subroutine(s) when `handoff.subroutine` is omitted;
 - subroutine files under `subroutines/[partition]/[name].md`;
 - absence of broken subroutine table links if links are explicit;
 - overly large SKILL.md files with no subroutines.
@@ -91,6 +93,8 @@ The second risk is making the threshold feel arbitrary. The threshold should be 
 The third risk is exception rot. If the baseline has no owner issue and no cleanup rule, it becomes permanent technical debt. Every exception needs a migration issue and eventual removal criteria.
 
 The fourth risk is overbuilding shape detection. The scanner should catch objective file-shape problems. It should not try to judge whether prose is "too procedural" through brittle text heuristics.
+
+The Direct Mode routing risk is making the scanner semantic. It should not decide whether the catalog descriptions are excellent. It should only check that partitioned skills expose a catalog and Direct Mode local planning section that issue 03 can validate structurally.
 
 The fifth risk is duplicate scanner logic. If there are existing verification helpers for walking skill files or parsing frontmatter, the implementation should reuse them instead of writing a parallel crawler.
 
@@ -132,6 +136,9 @@ Shape checks can be added if simple, but line-count enforcement with explicit ex
 - [ ] Fail baseline entries for missing skills.
 - [ ] Warn or fail baseline entries that are now under threshold and should be removed.
 - [ ] Add lightweight subroutine shape checks only if objective and low-risk.
+- [ ] Check partitioned skills for an advertised subroutine catalog.
+- [ ] Check partitioned skills for Direct Mode local planning guidance in `SKILL.md`.
+- [ ] Keep Direct Mode checks structural; do not attempt semantic route quality scoring.
 - [ ] Do not rewrite any skills.
 - [ ] Do not add runtime target validation here.
 - [ ] Wire scanner into the appropriate verification command.
@@ -148,3 +155,5 @@ Pending peer planning position.
 ## Addendum Log
 
 - Rewritten as a detailed independent planning position for the skill size scanner subissue.
+- 2026-04-25: Updated Codex position for Direct Mode local subroutine planning. Scanner should structurally check that partitioned `SKILL.md` files expose an advertised catalog and Direct Mode local planning guidance.
+- 2026-04-25 [Contract reversal notice — preserves position above unchanged]: Issue 01 planning synthesis reversed the singular-handoff decision. The handoff field is now `subroutines` (optional ordered array, 0..N). Scanner shape checks should look for SKILL.md local-planning instructions that reference the plural field name. No change to line-count behavior. See `P-synth-01-skill-shape-contract/planning/plan.md` decision 8.

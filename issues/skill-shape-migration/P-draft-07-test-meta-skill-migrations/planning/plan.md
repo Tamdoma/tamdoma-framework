@@ -13,11 +13,13 @@
 - Plan migration for `test-audit-technical-seo`.
 - Plan migration for `meta-create-skill`.
 - Preserve testing and generation behavior.
+- Preserve Direct Mode by adding `SKILL.md` guidance for best-fit local planning across advertised audit/meta subroutines.
 
 ## Deliverables
 
 - Migrated named skill files.
 - Targeted subroutines.
+- Advertised subroutine catalogs with purpose/use-when detail for Direct Mode local planning.
 - Verification updates where required.
 
 ## Decision
@@ -30,6 +32,7 @@ Proceed with the named test/meta skill migrations after earlier migration issues
 - [ ] Move specific procedures into subroutines.
 - [ ] Preserve SEO audit behavior.
 - [ ] Preserve skill creation behavior.
+- [ ] Ensure SKILL.md local planning chooses helpful advertised audit/meta subroutine(s) (one or an ordered set) when `handoff.subroutines` is omitted or empty.
 - [ ] Update scanner exceptions.
 
 ## Acceptance Criteria
@@ -37,6 +40,7 @@ Proceed with the named test/meta skill migrations after earlier migration issues
 - Both named skills follow the skill-shape contract.
 - Existing test/meta workflows remain intact.
 - Verification proves no regression in generated artifacts.
+- Direct Mode workers can discover best-fit advertised audit/meta subroutine plans from `SKILL.md` without orchestrator skill-body reads.
 
 ## Done Means
 
@@ -48,3 +52,5 @@ Any `consult-issue`, `implement-issue`, or `check-issue` pass for this issue mus
 
 ## Addendum Log
 - Planning file restored during canonical issue-structure migration.
+- 2026-04-25: Updated after issue 01 Direct Mode clarification. Test/meta skill migrations must preserve Direct Mode by exposing advertised subroutine catalogs and encouraging best-fit local planning across one or multiple audit/meta subroutines.
+- 2026-04-25: Issue 01 contract reversal — `handoff.subroutine` (singular scalar) replaced with `handoff.subroutines` (optional ordered array, 0..N). Migrated test/meta SKILL.md local-planning instructions reference the plural field name. See `P-synth-01-skill-shape-contract/planning/plan.md` decision 8.

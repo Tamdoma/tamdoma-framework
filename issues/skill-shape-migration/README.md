@@ -10,15 +10,18 @@ subroutines/
   specific executable procedures for specific work targets
 
 blueprints and handoffs
-  external controllers that select skill + optional exact subroutine
+  Blueprint Mode controllers that select skill + optional ordered array of exact subroutines
+
+Direct Mode local planning
+  SKILL.md encourages best-fit local planning from advertised subroutines
 ```
 
-The migration must preserve Direct Mode. A subroutine target is optional for broad or single-purpose work and should be selected only when the work target is specific and known.
+The migration must preserve Direct Mode. The handoff carries `subroutines` as an optional ordered array (0..N). When non-empty, it is mandatory exact ordered execution. When omitted or empty (Direct Mode, or a Blueprint phase that intentionally delegates), the spawned skill should look for the best-fit advertised subroutine or subroutine combination from its own catalog; it uses the whole-skill/default path when that is the better fit.
 
 ## Subissues
 
 1. `00-skill-shape-tracker` is merged and cleaned up after creating the tracker.
-2. `P-draft-01-skill-shape-contract` defines the durable framework contract.
+2. `D-merge-01-skill-shape-contract` defines the durable framework contract.
 3. `P-draft-02-meta-skill-enforcement` updates generators and templates so new framework work follows the contract.
 4. `P-draft-03-runtime-validation` makes skill/subroutine targeting enforceable in blueprints, handoffs, and hooks.
 5. `P-draft-04-skill-size-scanner` adds line-count and shape verification with migration exceptions.
@@ -29,11 +32,12 @@ The migration must preserve Direct Mode. A subroutine target is optional for bro
 
 ## Global Guardrails
 
-- Direct Mode preservation - canonical text in `P-draft-01-skill-shape-contract/planning/plan.md`.
-- Optional, exact subroutine targeting - canonical text in `P-draft-01-skill-shape-contract/planning/plan.md`.
-- `SKILL.md` scope - universal rules, startup, dispatcher, navigation; obligations relocated, never deleted; canonical text in `P-draft-01-skill-shape-contract/planning/plan.md`.
-- Subroutines as execution procedures, not miniature blueprints - canonical text in `P-draft-01-skill-shape-contract/planning/plan.md`.
-- Blueprints, phases, and handoffs as external controllers - canonical text in `P-draft-01-skill-shape-contract/planning/plan.md`.
+- Direct Mode preservation - canonical text in `/.claude/workflow/skill-shape-contract.md#direct-mode-preservation`.
+- Direct Mode local planning - canonical text in `/.claude/workflow/skill-shape-contract.md#omitted-target-local-planning`.
+- Optional, exact subroutine targeting - canonical text in `/.claude/workflow/skill-shape-contract.md#explicit-target-execution`.
+- `SKILL.md` scope - universal rules, startup, dispatcher, navigation; obligations relocated, never deleted; canonical text in `/.claude/workflow/skill-shape-contract.md#skill-md-allowed-content`.
+- Subroutines as execution procedures, not miniature blueprints - canonical text in `/.claude/workflow/skill-shape-contract.md#subroutine-as-execution-procedure`.
+- Blueprint phases and handoffs as exact Blueprint Mode controllers - canonical text in `/.claude/workflow/skill-shape-contract.md#blueprint-phase-target-encoding`.
 - Existing hook validation preserved - canonical enforcement in `P-draft-03-runtime-validation/planning/plan.md`.
 - Migrations gated by enforceable shape - order in this tracker, enforcement in `P-draft-03-runtime-validation` and `P-draft-04-skill-size-scanner`.
 - Line count is a pressure signal, not the migration's objective. The objective is better orchestration: universal rules stay discoverable, task-specific procedures move to exact targets, and controllers select those targets without growing the user mental model.
@@ -43,7 +47,7 @@ The migration must preserve Direct Mode. A subroutine target is optional for bro
 | # | folder | purpose | depends-on | blocks | state-prefix | done-evidence |
 |---|---|---|---|---|---|---|
 | 00 | merged and cleaned up | Track sequencing, status, dependencies, and closure. | none | 01-08 | `D-merge` | Tracker README merged and issue folder removed. |
-| 01 | [`P-draft-01-skill-shape-contract`](./P-draft-01-skill-shape-contract/planning/plan.md) | Define durable skill-shape contract. | 00 | 02, 03, 04, 05 | `P-draft` | Contract planning remains open. |
+| 01 | [`D-merge-01-skill-shape-contract`](./D-merge-01-skill-shape-contract/implementation/plan.md) | Define durable skill-shape contract. | 00 | 02, 03, 04, 05 | `D-merge` | Re-check clean after Codex C-fix repair; ready to merge. |
 | 02 | [`P-draft-02-meta-skill-enforcement`](./P-draft-02-meta-skill-enforcement/planning/plan.md) | Update generators and templates. | 01 | 05 | `P-draft` | Planning remains open. |
 | 03 | [`P-draft-03-runtime-validation`](./P-draft-03-runtime-validation/planning/plan.md) | Enforce targeting in controllers and hooks. | 01 | 05 | `P-draft` | Planning remains open. |
 | 04 | [`P-draft-04-skill-size-scanner`](./P-draft-04-skill-size-scanner/planning/plan.md) | Add scanner and migration exceptions. | 01 | 05, 08 | `P-draft` | Planning remains open. |

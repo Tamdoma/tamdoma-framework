@@ -52,6 +52,8 @@ Invoke the deterministic resolver before writing the handoff. The resolver draft
 bun .claude/hooks/infrastructure/handoff-resolver.ts draft <skill-name> --mode <blueprint|direct> [--blueprint <name>] [--phase <name>] [--scope <name>] [--subroutine <partition/name>] [--workspace <name>] [--overlay <json>] [--existing-handoff <json>] [--delta-scope <json>] [--state <json>]
 ```
 
+The live resolver accepts only one selected target through the legacy singular `--subroutine` flag. The canonical handoff contract is plural `handoff.subroutines`; issue 03 owns the resolver migration to plural CLI input and plural runtime output.
+
 Consume the `ResolverReport` as follows:
 
 | Report field | Orchestrator action |
@@ -229,19 +231,19 @@ When invoking a skill, write resolved inputs to handoff JSON (see [handoff-schem
 
 ### Subroutine Input Resolution
 
-When spawning a phase skill with a subroutine:
+When spawning a phase skill with a selected subroutine through the live resolver:
 
 1. **Resolve base inputs** for the phase skill (standard resolution)
-2. **Add/override subroutine input** with the specific subroutine identifier
-3. **Load subroutine definition** from skill's subroutines folder
+2. **Add/override subroutine input** with the specific legacy subroutine identifier
+3. **Load subroutine definition** from the skill's subroutines folder
 4. **Let the resolver mirror the effective manifest**; subroutine frontmatter with `inputs` wins, and subroutines without `inputs` fall through to the parent skill manifest.
 
 **Input merge priority:**
-- `subroutine` input takes precedence (set by orchestrator)
+- `subroutine` input takes precedence in the live resolver (set by orchestrator)
 - All other inputs follow standard resolution rules
 
 **Dispatcher pattern:**
-The skill receives the `subroutine` parameter and dispatches to:
+The live resolver emits the legacy `subroutine` parameter and the skill dispatches to:
 `/.claude/skills/{category}/{skill}/subroutines/{partition}/{name}.md`
 
 **Note:** Subroutine IDs are exactly two segments: `<partition>/<name>` (e.g., `forms/formspark`).
@@ -249,12 +251,14 @@ The skill receives the `subroutine` parameter and dispatches to:
 **Example:**
 ```
 Input (RESOLVED):
-- subroutine: forms/formspark              # Orchestrator sets this
+- subroutine: forms/formspark              # Live resolver output until issue 03
 - form_action: https://submit.example.com  # Base phase input
 - fields: [name, email, message]           # Base phase input
 ```
 
 The skill's dispatcher loads `subroutines/forms/formspark.md` and executes that subroutine's process with the resolved inputs.
+
+Issue 03 migrates this live resolver behavior to plural `subroutines` with ordered 0..N targets. Until then, do not rely on the resolver to accept or emit plural selected targets.
 
 ### Working Directory Verification (MANDATORY for Development Skills)
 

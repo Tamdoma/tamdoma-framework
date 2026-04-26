@@ -18,7 +18,7 @@ Current schema: `handoff-v1`
   "mode": "blueprint",
   "skill": "arch-create-ia",
   "objective": "Produce an IA that maximizes organic search capture for plumbing services in the Denver metro area",
-  "subroutine": "prep/extract-unit-specs",
+  "subroutines": ["prep/extract-unit-specs"],
   "blueprint": "local-business-website",
   "phase": "information-architecture",
   "scope": null,
@@ -67,7 +67,7 @@ These fields are active runtime surfaces when blueprint mode, disk verification,
 | `blueprint` | string\|null | Blueprint name in Blueprint mode. Set to `null` in Direct mode. |
 | `phase` | string\|null | Active blueprint phase in Blueprint mode. Set to `null` in Direct mode. |
 | `scope` | string\|null | Scope discriminator for duplicate-skill phases. Include it when the blueprint uses the same skill in multiple phases that need disambiguation. |
-| `objective` | string | User outcome framing for the skill. Include it when the skill benefits from explicit intent beyond the raw task instruction. |
+| `objective` | string | User outcome framing for the skill. Include it when the skill benefits from explicit intent beyond the raw task instruction. Required when `subroutines` is omitted or empty so the skill can plan locally. |
 | `verified_inputs` | string[] | Include when the manifest declares any `type: path` or `source: deliverable` inputs. Hooks reject handoffs that omit required verified keys. |
 | `libraries` | object | Include when additional methodology must be injected into the Task prompt via additive `force_load`. |
 | `fidelity_sources` | string[]\|null | Paths to HTML artifacts whose CSS classes, `<style>` definitions, and structural nesting must be preserved verbatim by the receiving skill. This is prompt-facing context for the LLM agent, not a hook-enforced field. Include when the skill receives HTML from a prior phase (mockup, component library) that is authoritative source material. For page-assembly scope, structured entries `[{path, authority, surface}]` are also supported. For component-build scope, the existing `string[]\|null` form continues unchanged. |
@@ -119,11 +119,15 @@ These fields are real and supported. They serve specialized skills and revision 
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `subroutine` | string | Include when the skill should route to `subroutines/[partition]/[name].md`. The library-injection hook also uses this value to select `context_loading.targets.subroutines[partition/name]` for conditional skills. |
+| `subroutines` | string[] | Contract target field. Optional ordered array of `<partition>/<name>` entries. Non-empty means mandatory exact ordered execution in array order; omitted/empty delegates local planning to `SKILL.md`. Field semantic contract: see [skill-shape-contract.md#blueprint-phase-target-encoding](../skill-shape-contract.md#blueprint-phase-target-encoding), [#explicit-target-execution](../skill-shape-contract.md#explicit-target-execution), and [#omitted-target-local-planning](../skill-shape-contract.md#omitted-target-local-planning). |
 | `work` | object | Include for batch or parallel execution when the handoff needs `items` and `parallel_max`. |
 | `delta` | object | Include for revision, followup, or retry handoffs that intentionally process a narrowed subset instead of the full scope. See Delta Handoffs above. |
 | `options` | object | Skill-specific execution options such as feature toggles or behavior flags. |
 | `inputs.asset_map` | object | Include when design or layout work needs per-section asset metadata instead of falling back to a directory-only asset path. |
+
+#### Compatibility
+
+The current runtime still accepts the legacy singular `handoff.subroutine` field until issue 03 (`P-draft-03-runtime-validation`) migrates validation, resolver, library injection, context embedding, shared promotion, and hook tests. New contract prose and examples use plural `handoff.subroutines`; issue 03 owns the deprecation window and final removal of the singular field.
 
 ## Warnings
 
@@ -269,7 +273,7 @@ Example handoff:
   "id": "2026-03-26T10-30-00Z__development-component-build",
   "mode": "blueprint",
   "skill": "dev-build-astro",
-  "subroutine": "phases/component-build",
+  "subroutines": ["phases/component-build"],
   "blueprint": "local-business-website",
   "phase": "development-component-build",
   "scope": "component-build",
@@ -308,7 +312,7 @@ Page-assembly example handoff:
   "id": "2026-04-02T10-45-00Z__development-page-assembly",
   "mode": "blueprint",
   "skill": "dev-build-astro",
-  "subroutine": "phases/page-assembly",
+  "subroutines": ["phases/page-assembly"],
   "blueprint": "local-business-website",
   "phase": "development-page-assembly",
   "scope": "page-assembly",
@@ -547,7 +551,7 @@ A sub-phase in the middle of a phase group relies on hook-owned deliverable veri
   "id": "2026-02-15T10-00-00Z__development-data-extraction",
   "mode": "blueprint",
   "skill": "dev-build-astro",
-  "subroutine": "phases/data-extraction",
+  "subroutines": ["phases/data-extraction"],
   "blueprint": "local-business-website",
   "phase": "development-data-extraction",
   "scope": "data-extraction",
@@ -568,9 +572,9 @@ A sub-phase in the middle of a phase group relies on hook-owned deliverable veri
 
 After this sub-phase completes, hooks run deterministic deliverable verification and the orchestrator constructs the next sub-phase handoff unless an explicit verification phase comes next.
 
-### Single Subroutine Dispatch
+### Subroutine Dispatch
 
-A sub-phase that targets a single subroutine uses the `subroutine` field to route the skill to one specific capability.
+A sub-phase that targets one or more subroutines uses the `subroutines` field to route the skill to exact ordered capabilities.
 
 ```json
 {
@@ -578,7 +582,7 @@ A sub-phase that targets a single subroutine uses the `subroutine` field to rout
   "id": "2026-02-15T10-30-00Z__development-component-build",
   "mode": "blueprint",
   "skill": "dev-build-astro",
-  "subroutine": "phases/component-build",
+  "subroutines": ["phases/component-build"],
   "blueprint": "local-business-website",
   "phase": "development-component-build",
   "scope": "component-build",
@@ -607,7 +611,7 @@ The final sub-phase in a group references outputs from prior sub-phases as its i
   "id": "2026-02-15T11-00-00Z__development-page-assembly",
   "mode": "blueprint",
   "skill": "dev-build-astro",
-  "subroutine": "phases/page-assembly",
+  "subroutines": ["phases/page-assembly"],
   "blueprint": "local-business-website",
   "phase": "development-page-assembly",
   "scope": "page-assembly",

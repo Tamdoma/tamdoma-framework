@@ -45,6 +45,8 @@ Resolve the inputs the target skill needs before writing the handoff.
 - Resolve `ambiguous_fields` and `missing_fields` through `orchestrator_next_steps` before continuing.
 - Do not treat `RESOLVED` as filesystem verification.
 
+Subroutine-selection rules: see [skill-shape-contract.md#explicit-target-execution](../skill-shape-contract.md#explicit-target-execution) and [#mode-independent-dispatch](../skill-shape-contract.md#mode-independent-dispatch). The live resolver CLI still uses the legacy singular `--subroutine` flag until issue 03 migrates it.
+
 See [input-resolution.md](./input-resolution.md) for mode-specific resolution and prerequisite suggestions. See [handoff-drafting.md](./handoff-drafting.md) for the resolver report contract.
 
 ### Workspace Launch Gate
@@ -88,6 +90,7 @@ Include `blueprint` and `phase` in Blueprint mode.
 
 - Keep the handoff aligned to the field tiers in [handoff-schema.md](./handoff-schema.md).
 - Include `verified_inputs` whenever the manifest declares path-backed or deliverable-backed inputs.
+- Include `subroutines` only when the controller has selected exact targets. A non-empty ordered array is mandatory exact execution. Omitted or empty `subroutines` delegates local planning to `SKILL.md`, which requires an actionable `objective`.
 - Leave `outputs.ownership` unset for the normal project-local path. Write it only when the blueprint phase or user chose shared promotion or an explicit override; otherwise the pre-execution hook resolves ownership from the subroutine contract, skill manifest `output_scope`, or workspace fallback. See the resolution chain in [handoff-schema.md](./handoff-schema.md).
 
 #### Default-Load Libraries
@@ -97,8 +100,12 @@ The PreToolUse enforcement engine then handles the runtime wiring:
 - `library-injection` injects required library content into the Task prompt via `updatedInput`.
 - Library-bearing skills must declare `context_loading.mode`.
 - `legacy_full` skills require every `libraries.required[]` entry to declare `default_load: true`.
-- `conditional` skills use `handoff.subroutine` to select `context_loading.targets.subroutines[partition/name]`; when no subroutine is present, the selected target is `targets.full`.
+- `conditional` skills use selected subroutine targets to choose `context_loading.targets.subroutines[partition/name]`; when no subroutines are present, the selected target is `targets.full`. The live hook migration from the legacy singular field to plural `handoff.subroutines` is owned by issue 03.
 - `libraries.force_load` is additive for a specific run after conditional target coverage succeeds.
+
+#### Compatibility
+
+Plural `--subroutines <partition/name>[,<partition/name>...]` is the contract target for future resolver inputs that populate plural `handoff.subroutines`. The live resolver still exposes the legacy singular `--subroutine` flag until issue 03 (`P-draft-03-runtime-validation`) migrates the resolver and hook stack. During that transition, do not use a plural resolver CLI flag unless the issue 03 implementation has landed; the handoff contract remains plural.
 
 ### Override Options
 
@@ -150,7 +157,7 @@ Skills that declare `unit_execution` cannot be spawned as a monolith. The handof
 - `batch/[name]` when batch infrastructure drives the execution
 - `units/[name]` when a unit-level spawn is expected
 
-For `batch/*` subroutines, provide the batch inputs required by the validator. For `units/*` subroutines, provide `unit_spec_path` in resolved inputs. The orchestrator passes the `subroutine` through to the skill; it does not reinterpret the subroutine itself.
+For `batch/*` subroutines, provide the batch inputs required by the validator. For `units/*` subroutines, provide `unit_spec_path` in resolved inputs. The orchestrator passes `subroutines` through to the skill; it does not reinterpret the targets itself.
 
 ### Parallelizable Skills Required Infrastructure
 

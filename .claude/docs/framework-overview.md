@@ -287,19 +287,19 @@ modules that give the skill extra instructions for a specific task.
 ```
    SKILL: arch-create-ia (Information Architecture)
       │
-      ├── subroutine: detection/business-scope
+      ├── subroutines: [detection/business-scope]
       │     "Figure out what the business actually does"
       │
-      ├── subroutine: detection/business-model
+      ├── subroutines: [detection/business-model]
       │     "Identify how they make money"
       │
-      ├── subroutine: mapping/solution-hierarchy
+      ├── subroutines: [mapping/solution-hierarchy]
       │     "Organize services into a logical tree"
       │
-      ├── subroutine: mapping/content-hub
+      ├── subroutines: [mapping/content-hub]
       │     "Plan content clusters for SEO"
       │
-      └── subroutine: structure/url-design
+      └── subroutines: [structure/url-design]
             "Design clean, SEO-friendly URLs"
 ```
 

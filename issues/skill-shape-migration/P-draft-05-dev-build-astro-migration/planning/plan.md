@@ -13,11 +13,13 @@
 - Plan `dev-build-astro` skill-shape migration.
 - Preserve existing obligations while relocating specific procedures.
 - Update references only as needed for the migrated shape.
+- Preserve Direct Mode by adding `SKILL.md` guidance for best-fit local planning across advertised dev subroutines.
 
 ## Deliverables
 
 - Migrated `SKILL.md`.
 - Targeted subroutines.
+- Advertised subroutine catalog with purpose/use-when detail for Direct Mode local planning.
 - Verification evidence.
 
 ## Decision
@@ -30,6 +32,7 @@ Proceed with `dev-build-astro` as the proof-case migration after prerequisite co
 - [ ] Keep universal rules in `SKILL.md`.
 - [ ] Move specific procedures to subroutines.
 - [ ] Preserve Direct Mode.
+- [ ] Ensure SKILL.md local planning chooses helpful advertised dev subroutine(s) (one or an ordered set) when `handoff.subroutines` is omitted or empty.
 - [ ] Run scanner and framework verification.
 
 ## Acceptance Criteria
@@ -37,6 +40,7 @@ Proceed with `dev-build-astro` as the proof-case migration after prerequisite co
 - Behavior and obligations are preserved.
 - `SKILL.md` is slimmed to the agreed shape.
 - References point at the new structure.
+- Direct Mode workers can discover the best-fit advertised dev subroutine or subroutine sequence from `SKILL.md` without orchestrator skill-body reads.
 
 ## Done Means
 
@@ -48,3 +52,5 @@ Any `consult-issue`, `implement-issue`, or `check-issue` pass for this issue mus
 
 ## Addendum Log
 - Planning file restored during canonical issue-structure migration.
+- 2026-04-25: Updated after issue 01 Direct Mode clarification. `dev-build-astro` migration must keep a `SKILL.md` advertised subroutine catalog and encourage best-fit Direct Mode local planning across one or multiple dev subroutines.
+- 2026-04-25: Issue 01 contract reversal — `handoff.subroutine` (singular scalar) replaced with `handoff.subroutines` (optional ordered array, 0..N). Migrated SKILL.md local-planning instructions reference the plural field name. Any blueprints that target this skill use `subroutines:` (plural ordered array). See `P-synth-01-skill-shape-contract/planning/plan.md` decision 8.

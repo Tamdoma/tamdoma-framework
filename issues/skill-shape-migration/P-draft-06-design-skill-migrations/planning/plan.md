@@ -13,11 +13,13 @@
 - Plan migration for `design-create-components`.
 - Plan migration for `design-create-mockup`.
 - Preserve existing design outputs and verification expectations.
+- Preserve Direct Mode by adding `SKILL.md` guidance for best-fit local planning across advertised design subroutines.
 
 ## Deliverables
 
 - Slim design skill `SKILL.md` files.
 - Targeted design subroutines.
+- Advertised design subroutine catalogs with purpose/use-when detail for Direct Mode local planning.
 - Updated references and verification.
 
 ## Decision
@@ -29,12 +31,14 @@ Proceed with the two named design skill migrations after `dev-build-astro` prove
 - [ ] Inventory both design skills.
 - [ ] Move specific procedures into subroutines.
 - [ ] Preserve output quality rules.
+- [ ] Ensure SKILL.md local planning chooses helpful advertised design subroutine(s) (one or an ordered set) when `handoff.subroutines` is omitted or empty.
 - [ ] Keep migration limited to named skills.
 
 ## Acceptance Criteria
 
 - Both named design skills follow the contract.
 - Existing design workflows remain intact.
+- Direct Mode workers can discover best-fit advertised design subroutine plans from `SKILL.md` without orchestrator skill-body reads.
 - Scanner exceptions are reduced accordingly.
 
 ## Done Means
@@ -47,3 +51,5 @@ Any `consult-issue`, `implement-issue`, or `check-issue` pass for this issue mus
 
 ## Addendum Log
 - Planning file restored during canonical issue-structure migration.
+- 2026-04-25: Updated after issue 01 Direct Mode clarification. Design skill migrations must preserve Direct Mode by exposing advertised subroutine catalogs and encouraging best-fit local planning across one or multiple design subroutines.
+- 2026-04-25: Issue 01 contract reversal — `handoff.subroutine` (singular scalar) replaced with `handoff.subroutines` (optional ordered array, 0..N). Migrated design SKILL.md local-planning instructions reference the plural field name. See `P-synth-01-skill-shape-contract/planning/plan.md` decision 8.

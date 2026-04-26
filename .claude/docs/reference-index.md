@@ -112,6 +112,7 @@ Read this section when an issue changes orchestration, lifecycle state, routing,
 | `.claude/workflow/orchestrator.md` | Main orchestrator contract and execution model. | `.claude/docs/architecture.md`; `.claude/docs/framework-overview.md`; `.claude/docs/semantic-routing.md` |
 | `.claude/workflow/patterns.md` | Shared workflow patterns. | `---` |
 | `.claude/workflow/phase-decomposition-rules.md` | Rules for decomposing work into phases. | `---` |
+| `.claude/workflow/skill-shape-contract.md` | Durable contract for `SKILL.md`, subroutines, blueprint `subroutines:`, and `handoff.subroutines` semantics. | `.claude/workflow/orchestrator.md`; `.claude/workflow/orchestrator/handoff-schema.md`; `.claude/workflow/orchestrator/invoke-contract.md` |
 | `.claude/workflow/skill-dependencies.yaml` | Skill dependency graph for routing and ordering. | `---` |
 | `.claude/workflow/spec.md` | Workflow specification contract. | `---` |
 | `.claude/workflow/state-machine.json` | Lifecycle state machine definitions. | `.claude/docs/troubleshooting.md` |

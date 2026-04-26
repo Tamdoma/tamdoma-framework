@@ -149,3 +149,4 @@ Pending peer implementation position.
 ## Addendum Log
 
 - Initial Codex implementation position created with the umbrella.
+- 2026-04-25 [Contract reversal notice — preserves position above unchanged]: Issue 01 planning synthesis reversed the singular-handoff decision. The handoff field is now `subroutines` (optional ordered array, 0..N). The position above includes "Teach blueprint creation to use singular `subroutine` as execution target" and "Update `blueprint-quickref.md` for singular `subroutine` target" — under plural-on-handoff, blueprints emit `subroutines:` (plural ordered array) per phase, and the quickref shows a single field that doubles as catalog and execution-target list (orchestrator carries verbatim into the first spawn handoff). The next consult-issue pass should re-evaluate the implementation plan under plural-on-handoff. See `P-synth-01-skill-shape-contract/planning/plan.md` decision 8.

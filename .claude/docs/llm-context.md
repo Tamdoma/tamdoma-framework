@@ -129,7 +129,7 @@ After init, the orchestrator runs phases in order.
 - File at `<skill-folder>/subroutines/<partition>/<name>.md` (e.g., `arch-create-ia/subroutines/detection/business-scope.md`).
 - ID is exactly two kebab-case segments: `<partition>/<name>`.
 - Partition folders (`detection/`, `mapping/`, `planning/`, `validation/`, etc.) are created as needed.
-- The parent skill's `SKILL.md` lists all subroutines in a `## Subroutines` table. Invocation is via `subroutine: <partition>/<name>` in the handoff input.
+- The parent skill's `SKILL.md` lists all subroutines in a `## Subroutines` table. Invocation is via `subroutines: [<partition>/<name>]` in the handoff input.
 - Subroutines are not requestable on their own — they only run inside their parent skill.
 - Created via `meta-update-skill-subroutines`.
 

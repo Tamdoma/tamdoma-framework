@@ -24,6 +24,7 @@ The key planning principle is restraint. This is not a chance to refactor every 
 
 - remaining scanner exceptions;
 - stale docs/guides/templates that contradict the new shape;
+- stale docs/guides/templates that push Direct Mode subroutine selection into orchestrator context;
 - baseline entries that should be removed or justified;
 - broken references caused by earlier migrations.
 
@@ -46,7 +47,7 @@ For each remaining oversized skill, the implementer should apply the same rule a
 do not delete obligations to reduce line count
 move target-specific procedures to subroutines
 keep universal rules in SKILL.md
-preserve Direct Mode
+preserve Direct Mode local planning from advertised subroutine catalogs
 verify links and behavior
 ```
 
@@ -65,6 +66,8 @@ SKILL.md exceeds
 put in SKILL.md
 subroutine required
 subroutines
+Direct Mode
+local planning
 overview and navigation
 ```
 
@@ -85,6 +88,8 @@ The main risk is scope creep. A cleanup issue can become an unbounded refactor. 
 The second risk is hiding unresolved work. If a skill still exceeds threshold for a valid reason, it should be explicitly justified or assigned to a follow-up. It should not disappear from the baseline without evidence.
 
 The third risk is stale docs. If docs still tell meta-skills or orchestrators to use the old shape, future work will regress even if current skills are fixed.
+
+The Direct Mode cleanup risk is leaving docs that imply the orchestrator should read full skills to choose subroutines. That would pollute orchestrator context and contradict the final contract. Direct Mode selection belongs in the spawned skill's local planning step.
 
 The fourth risk is accidental behavior loss in smaller migrations. A "quick" cleanup of a 533-line skill can still delete important obligations. Use the same obligation-table discipline as earlier issues.
 
@@ -115,11 +120,13 @@ update umbrella tracker
 - [ ] For each exception, decide migrate, justify, or assign follow-up.
 - [ ] If `arch-design-landing-wireframe` remains oversized, inventory it.
 - [ ] Preserve landing wireframe conversion and section-library obligations.
-- [ ] Preserve Direct Mode for any migrated remaining skill.
+- [ ] Preserve Direct Mode local planning for any migrated remaining skill.
+- [ ] Verify remaining partitioned skills expose advertised subroutine catalogs with purpose/use-when detail.
 - [ ] Move only target-specific procedures to subroutines.
 - [ ] Avoid migrating already-compliant skills for symmetry.
 - [ ] Search workflow docs for stale old-shape guidance.
 - [ ] Search meta-skill templates for stale old-shape guidance.
+- [ ] Search for stale guidance that makes the orchestrator read full skills to choose Direct Mode subroutines.
 - [ ] Fix contradictions without duplicating documentation.
 - [ ] Remove baseline entries for skills now under threshold.
 - [ ] Keep justified exceptions explicit and owned.
@@ -143,3 +150,4 @@ Pending peer planning position.
 ## Addendum Log
 
 - Rewritten as a detailed independent planning position for the remaining skill cleanup subissue.
+- 2026-04-25: Updated Codex position for Direct Mode local subroutine planning. Final cleanup must remove stale guidance that shifts Direct Mode subroutine selection into orchestrator context and verify migrated skills expose useful advertised catalogs.

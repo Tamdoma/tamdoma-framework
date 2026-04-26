@@ -30,7 +30,7 @@ User intent
 7. The skill reads the handoff, performs its process, writes deliverables plus an execution log, and returns `DONE` with `Log: <path>`.
 8. The orchestrator reads the log, verifies deliverables on disk, runs verification gates when required, and advances state.
 
-Read [invoke-contract.md](./orchestrator/invoke-contract.md) for the step-by-step invoke procedure. Read [handoff-schema.md](./orchestrator/handoff-schema.md) for handoff field definitions and examples.
+Read [invoke-contract.md](./orchestrator/invoke-contract.md) for the step-by-step invoke procedure. Read [handoff-schema.md](./orchestrator/handoff-schema.md) for handoff field definitions and examples. Read [skill-shape-contract.md](./skill-shape-contract.md) for the durable shape contract governing `SKILL.md`, subroutines, and `handoff.subroutines` semantics.
 
 ## Skill-Category Mapping
 
@@ -115,6 +115,7 @@ Read [delegation.md](./orchestrator/delegation.md) for the detailed procedure. T
 ## Reference Files
 
 - [patterns.md](./patterns.md) - Common workflow patterns
+- [skill-shape-contract.md](./skill-shape-contract.md) - Durable shape contract for `SKILL.md`, subroutines, and `handoff.subroutines` semantics.
 - [templates/state-template.md](./templates/state-template.md) - State file format
 - [templates/handoff-template.md](./templates/handoff-template.md) - Handoff log format
 - [skill-dependencies.yaml](./skill-dependencies.yaml) - Input producer registry

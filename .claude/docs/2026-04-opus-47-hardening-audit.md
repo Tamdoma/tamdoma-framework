@@ -79,7 +79,7 @@ Per-skill classification:
 | `write-content` | Step 0, Step 0.5, input validation | unit/batch/research/seo/conversion execution |
 | `write-draft-landing-copy` | Step 0, input validation | copywriting/editing/finalize sequence |
 
-Unit-execution-only skills that require an explicit subroutine:
+Unit-execution-only skills that require explicit subroutines:
 - `arch-create-wireframe`
 - `design-create-components`
 - `design-create-compositions`
@@ -93,8 +93,8 @@ Unit-execution-only skills that require an explicit subroutine:
 
 Concrete variant contract:
 
-- Without `handoff.subroutine`: run the full internal phase sequence documented by the skill. `parallel_mode: internal` remains authoritative for the mixed sequential/parallel flow.
-- With `handoff.subroutine`: run `Step 0` and any `Step 0.x` startup/context-loading steps, then dispatch only to the requested subroutine.
+- Without `handoff.subroutines`: run the full internal phase sequence documented by the skill. `parallel_mode: internal` remains authoritative for the mixed sequential/parallel flow.
+- With `handoff.subroutines`: run `Step 0` and any `Step 0.x` startup/context-loading steps, then dispatch only to the requested subroutines in array order.
 - Targeted dispatch does not grant permission to skip startup or invent alternate execution order.
 
 Representative handoff shapes:
@@ -116,7 +116,7 @@ Representative handoff shapes:
   "$schema": "handoff-v1",
   "skill": "dev-build-astro",
   "mode": "blueprint",
-  "subroutine": "phases/page-assembly",
+  "subroutines": ["phases/page-assembly"],
   "inputs": {
     "output_path": ".",
     "project_name": "website",

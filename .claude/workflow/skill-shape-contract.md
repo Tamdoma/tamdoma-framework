@@ -1,0 +1,148 @@
+# Skill Shape Contract
+
+## Purpose and Scope
+
+This contract defines the durable shape for framework skills: what belongs in `SKILL.md`, what belongs in `subroutines/<partition>/<name>.md`, how selected subroutines are encoded in blueprint phases and handoff JSON, and how a spawned skill behaves when explicit subroutine targets are present or omitted. It does not migrate any skill, change hook/runtime validation, set scanner thresholds, or update generators/templates; those changes are owned by issues 02, 03, 04, and 05-08 in `issues/skill-shape-migration/`.
+
+<a id="skill-md-allowed-content"></a>
+## SKILL.md Ownership
+
+`SKILL.md` is the local entrypoint for the skill. It contains guidance that is universal within that skill: startup rules, handoff-reading rules, logging requirements, verification rules, skill-wide invariants, and navigation into the skill's advertised subroutine catalog.
+
+`SKILL.md` must not contain per-target phase walkthroughs: procedure that only applies when one specific subroutine is selected belongs in `subroutines/<partition>/<name>.md`. Obligations are relocated, never deleted.
+
+Partitioned skills must include a `## Subroutines` catalog with enough metadata for local planning:
+
+| Field | Purpose |
+|---|---|
+| `id` | Exact `<partition>/<name>` target. |
+| `purpose` | What the subroutine does. |
+| `use when` | When this subroutine is a good fit. |
+| `key inputs/outputs` | Include when useful for safe routing. |
+| `multi-subroutine fit` | Whether it can participate in an ordered local plan. |
+
+`SKILL.md` must include a local-planning instruction block. When `handoff.subroutines` is omitted or empty, regardless of mode or handoff origin, the skill first looks for the best advertised subroutine or ordered set of advertised subroutines. It uses the whole-skill/default path when that broad path is the better fit. It halts with `NEEDS_CLARIFICATION` when no safe plan exists or required inputs are missing.
+
+`SKILL.md` must record the chosen plan and rationale in the execution log, including an empty plan when the whole-skill/default path is chosen.
+
+Tamdoma follows Claude Code's overview-and-navigation `SKILL.md` shape and adds framework obligations on top: Task envelope, handoff validation, library injection, log verification, and Direct Mode preservation. The recommended size guideline is a pressure signal owned by issue 04, not a functional limit; obligations move to the right file rather than disappearing to satisfy a line budget.
+
+<a id="subroutine-as-execution-procedure"></a>
+<a id="skill-md-as-local-entrypoint"></a>
+## Subroutine Ownership
+
+Each `subroutines/<partition>/<name>.md` file owns one specific execution procedure for one specific work target.
+
+Subroutine IDs are normative: exactly two kebab-case segments, `<partition>/<name>`, matching the on-disk path `subroutines/<partition>/<name>.md`. The dispatcher load instruction depends on this shape.
+
+Recognized partitions are informative, not exhaustive: `phases`, `prep`, `batch`, `finalize`, `targeted`, `analytics`, `validation`, `discovery`, `connectors`, `invoke`, `loading`, `logging`, `mapping`, `media`, `detection`, and `conventions`. Adding a partition is a `_shared/subroutines/README.md` update, not a contract amendment.
+
+Subroutines may include shared procedure by reading `_shared/subroutines/<partition>/<name>.md`.
+
+Subroutines must not:
+
+- inspect `handoff.subroutines` to switch their own behavior
+- dispatch to a sibling subroutine
+- spawn another `Task`/`Agent` against another skill
+
+The leaf-executor rule has three defenses:
+
+1. Platform: Claude Code documents that subagents cannot spawn other subagents in the Plan-agent context, and also states that subagent definitions without `Agent` cannot spawn subagents. See <https://code.claude.com/docs/en/sub-agents>.
+2. Framework permission posture: framework skills use `context: fork`, omit `Agent`/`Task` from `allowed-tools`, and set `disable-model-invocation: true`; Claude Code documents that this field prevents automatic skill invocation and preloading into subagents. See <https://code.claude.com/docs/en/skills>.
+3. Contract: even if platform or permissions changed later, subroutines remain leaf executors because state/audit visibility, recursion bounds, PROCEED authority, blueprint phase governance, and domain routing assume single-level delegation.
+
+`Agent` is the current Claude Code tool name. `Task` is the historical framework runbook name for the same delegation lane; deeper naming alignment is a follow-up issue if needed.
+
+## External-Control Boundary and Dispatch Contract
+
+<a id="mode-independent-dispatch"></a>
+<a id="explicit-target-execution"></a>
+<a id="omitted-target-local-planning"></a>
+### Mode-Independent Dispatch
+
+The discriminator for dispatch behavior is the presence and non-emptiness of `handoff.subroutines`, not `handoff.mode`.
+
+When `handoff.subroutines` is non-empty, the listed targets are mandatory. `SKILL.md` must dispatch to each listed `<partition>/<name>` subroutine, in array order, inline within the single skill invocation. It must not substitute, reorder, skip, or fall back to the whole-skill path. The controller made the choice; the skill obeys exactly.
+
+When `handoff.subroutines` is omitted or empty, target choice is delegated to `SKILL.md`. The skill may local-plan one or more advertised subroutines, run the whole-skill/default path when that is the better fit, or halt when no safe plan exists.
+
+This rule applies to every handoff origin:
+
+| Origin | `handoff.subroutines` state | Dispatch result |
+|---|---|---|
+| Blueprint first spawn from a phase with `subroutines:` | non-empty array | mandatory exact ordered execution |
+| Blueprint first spawn from a phase without `subroutines:` | omitted or empty | delegated local planning |
+| Blueprint follow-up dispatch inside an active phase | omitted or empty unless explicitly targeted | delegated local planning |
+| Direct Mode with explicit targets | non-empty array | mandatory exact ordered execution |
+| Direct Mode without targets | omitted or empty | delegated local planning |
+
+`handoff.mode` remains first-class. It governs workspace resolution, deliverable paths, log paths, downstream verification context, checkpoint policy, and other non-dispatch concerns. `SKILL.md` may read it for those concerns, but must not use it to choose mandatory vs. delegated dispatch.
+
+<a id="direct-mode-preservation"></a>
+<a id="whole-skill-fallback"></a>
+### Direct Mode Preservation
+
+Direct Mode remains usable without the user knowing subroutine IDs. If a Direct Mode handoff omits or empties `subroutines`, the skill chooses a best-fit local plan from its own advertised catalog, runs a documented whole-skill/default path when that is better, or halts with `NEEDS_CLARIFICATION`/`INVALID_HANDOFF` when the request or inputs are insufficient. Removing the no-target path without replacement violates this contract.
+
+<a id="local-subroutine-plan-rule"></a>
+<a id="local-plan-inline-execution"></a>
+<a id="one-shot-local-planning"></a>
+### Local Planning Bounds
+
+`SKILL.md` uses `handoff.objective` plus resolved `handoff.inputs.*` to plan when targets are omitted. The orchestrator must include `handoff.objective` whenever it omits `handoff.subroutines`, regardless of mode. Without an actionable objective, the skill halts with `NEEDS_CLARIFICATION`.
+
+Local plans run inline within the single skill invocation. The skill reads each selected `subroutines/<partition>/<name>.md` file in order and runs it. It must not spawn additional `Task`/`Agent` workers to chain its own subroutines.
+
+Local planning happens once at `SKILL.md` entry, before any subroutine runs. A subroutine reached through a local plan does not trigger another planning pass.
+
+<a id="intent-vs-execution-surface"></a>
+### Intent vs. Execution Surface
+
+Intent comes from a blueprint phase or a Direct Mode user request. The handoff JSON encodes that intent into one execution surface. When selected subroutines are present, the skill executes the handoff exactly; when targets are omitted, the skill uses its bounded local-planning authority.
+
+<a id="blueprint-phase-target-encoding"></a>
+### Blueprint Phase Target Encoding
+
+Blueprint phases encode exact selected targets with `subroutines:` as an ordered array. When that array is non-empty, the orchestrator must carry it verbatim into the spawned handoff. The skill receives the same ordered list and does not compress, split, filter, reorder, or substitute it. A blueprint phase may omit `subroutines:` to delegate selection to `SKILL.md`.
+
+### Field-Shape Relationship
+
+| Surface | Field | Cardinality | Authority |
+|---|---|---|---|
+| Blueprint phase | `subroutines:` (plural ordered array) | 0..N | Author-time exact target list, ordered. When non-empty, the orchestrator MUST carry the array verbatim into the first spawn handoff for that phase (no substitution, no reorder). When omitted/empty, the phase has not pre-selected subroutines and the first spawn handoff carries no entries. |
+| Handoff JSON | `subroutines:` (plural ordered array) | 0..N | Non-empty = mandatory exact ordered execution. Omitted/empty = delegated to SKILL.md (may local-plan one or more subroutines, fall through to whole-skill, or HALT). The same rule applies to first-spawn-of-Blueprint-phase handoffs, follow-up dispatches inside an active Blueprint phase, and Direct Mode handoffs. |
+| SKILL.md | `## Subroutines` catalog | 0..N | Full advertised catalog; the local-planning candidate set when the handoff delegates. |
+
+<a id="plural-subroutines-field"></a>
+### Plural Handoff Field
+
+Every surface that carries selected procedures uses the plural field name `subroutines`. Array order is execution order. `SKILL.md` must not reorder, skip, or substitute entries. The singular noun `subroutine` refers to one procedure at one `<partition>/<name>` path; the selected-target field name is plural.
+
+## What This Contract Does Not Govern
+
+This contract deliberately defers implementation work:
+
+- issue 02 owns generator and template changes, including `meta-create-skill/SKILL.md` and `_template/SKILL.md`
+- issue 03 owns hook validation, schema validation, context embedding, shared promotion, resolver migration, deprecation of legacy singular surfaces, and hook tests
+- issue 04 owns scanner thresholds and line-count enforcement
+- issues 05-08 own individual skill migrations
+- `handoff-schema.md` remains the handoff schema definition surface; this contract defines field-shape semantics
+
+## Citation Anchors
+
+These anchor IDs are frozen. Renaming one is a contract amendment and requires an addendum-log entry.
+
+- `#skill-md-allowed-content`
+- `#subroutine-as-execution-procedure`
+- `#direct-mode-preservation`
+- `#whole-skill-fallback`
+- `#explicit-target-execution`
+- `#omitted-target-local-planning`
+- `#blueprint-phase-target-encoding`
+- `#intent-vs-execution-surface`
+- `#local-subroutine-plan-rule`
+- `#skill-md-as-local-entrypoint`
+- `#local-plan-inline-execution`
+- `#one-shot-local-planning`
+- `#mode-independent-dispatch`
+- `#plural-subroutines-field`

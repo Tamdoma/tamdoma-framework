@@ -47,8 +47,8 @@
 - New skills default to a universal-rule `SKILL.md`.
 - New detailed procedures go into `subroutines/[partition]/[name].md`.
 - New subroutine specs declare purpose, inputs, outputs, context needs, HALT conditions, and verification.
-- New blueprints can select an exact `subroutine` for specific phases.
-- New blueprints can leave `subroutine` absent for broad whole-skill phases.
+- New blueprints can select an exact ordered `subroutines` array (1..N) for specific phases. When a phase lists subroutines, they are mandatory in the first spawn handoff and must be carried verbatim by the orchestrator.
+- New blueprints can leave `subroutines` absent or empty for broad/delegated phases. SKILL.md will then local-plan or run whole-skill, same as Direct Mode.
 - Meta-skills must not generate hidden internal phase orchestration inside `SKILL.md`.
 
 ## Ordered Execution Plan
@@ -65,10 +65,8 @@
 5. Update `meta-update-skill-subroutines` spec requirements with context/load binding fields.
 6. Update subroutine writer template so generated subroutines include exact execution procedure and verification.
 7. Update SKILL table updater guidance so new subroutines are cataloged but not silently sequenced.
-8. Update `meta-create-blueprint` to use exact `subroutine` when a phase is narrower than a whole skill.
-9. Update blueprint quickref to distinguish:
-   - `subroutine`: execution target
-   - `subroutines`: allowlist/catalog, if retained
+8. Update `meta-create-blueprint` to use an ordered `subroutines` array when a phase is narrower than a whole skill, and to leave the field absent for broad phases.
+9. Update blueprint quickref to describe `subroutines` as a single field that is both the catalog and the execution-target list per phase: when non-empty, the orchestrator carries the array verbatim into the first spawn handoff; when omitted/empty, the spawned skill local-plans or runs whole-skill.
 10. Update subroutine scanning guidance so it does not produce hidden execution order.
 11. Add validation checklist items to meta-skill outputs.
 
@@ -78,7 +76,7 @@
 - [ ] Generated partitioned skill has slim universal `SKILL.md`.
 - [ ] Generated subroutine has explicit inputs/outputs/HALT/verification.
 - [ ] Generated blueprint can reference whole skill.
-- [ ] Generated blueprint can reference exact subroutine.
+- [ ] Generated blueprint can reference an exact ordered `subroutines` array per phase.
 - [ ] Templates do not imply the user must choose subroutines.
 
 ## Verification
@@ -98,3 +96,4 @@ Any `consult-issue`, `implement-issue`, or `check-issue` pass for this issue mus
 
 ## Addendum Log
 - Created as the future-generation enforcement issue for skill-shape migration.
+- 2026-04-25: Issue 01 contract reversal — `handoff.subroutine` (singular scalar) replaced with `handoff.subroutines` (optional ordered array, 0..N). Generator deliverables must encode the plural field name across `_template/SKILL.md`, `meta-create-skill`, `meta-update-skill-subroutines`, and `meta-create-blueprint`. Blueprint quickref now shows a single `subroutines:` field per phase (ordered array). Subroutines listed in a phase are mandatory in the first spawn handoff (orchestrator carries verbatim, SKILL.md executes in array order); omitted/empty field triggers SKILL.md local planning or whole-skill execution — same rule for Direct Mode and Blueprint follow-up dispatches. The Codex implementation draft (`implementation/codex.md`) predates this reversal and uses singular-`subroutine` framing; the next consult-issue pass should re-evaluate. See `P-synth-01-skill-shape-contract/planning/plan.md` decision 8.

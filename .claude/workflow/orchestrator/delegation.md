@@ -28,7 +28,7 @@ This is a domain-ownership test. Artifact types and file paths can be supporting
 - In Direct mode, first decide whether the work is orchestrator-only or specialist-domain work.
 - For specialist-domain work in Direct mode, use [domain-routing.md](./domain-routing.md) as the canonical owner lookup.
 - If no domain owner exists in `domain-routing.md`, proceed manually.
-- For focused Astro changes inside an existing project, invoke `dev-build-astro` with `subroutine: "targeted/apply-change"` and describe the change in the top-level `objective` field.
+- For focused Astro changes inside an existing project, invoke `dev-build-astro` with `subroutines: ["targeted/apply-change"]` and describe the change in the top-level `objective` field.
 - Skill descriptions are a reference aid, not a suggestion engine.
 
 ## Common Delegation Mistakes

@@ -248,7 +248,7 @@ parallel_execution:
   tasks:
     - task_id: "batch-001"
       skill: "write-content"
-      subroutine: "batch/batch-writer"
+      subroutines: ["batch/batch-writer"]
       batch_id: 1
       status: "pending"
     - task_id: "batch-002"
@@ -267,9 +267,8 @@ FOR batch_id IN 1..min(total_batches, parallel_max):
       "id": "YYYY-MM-DDTHH-MM-SSZ__batch-{batch_id}",
       "mode": "blueprint",
       "skill": "write-content",
-      "subroutine": "batch/batch-writer",
+      "subroutines": ["batch/batch-writer"],
       "inputs": {
-        "subroutine": "batch/batch-writer",
         "output_path": "/.spec/workspaces/[workspace]/deliverables/writing/pages/",
         "ia_path": "/.spec/workspaces/[workspace]/deliverables/architecture/ia/project.md",
         "batch_id": {batch_id},
@@ -299,7 +298,7 @@ Use a dedicated prep handoff before spawning batch writers:
   "id": "2026-01-27T10-00-00Z__content-prep",
   "mode": "blueprint",
   "skill": "write-content",
-  "subroutine": "prep/extract-unit-specs",
+  "subroutines": ["prep/extract-unit-specs"],
   "blueprint": "local-business-website",
   "phase": "content",
   "inputs": {
@@ -326,11 +325,10 @@ The prep phase writes unit specs plus `_batch-assignments.yaml`.
   "id": "2026-01-27T10-00-00Z__batch-3",
   "mode": "blueprint",
   "skill": "write-content",
-  "subroutine": "batch/batch-writer",
+  "subroutines": ["batch/batch-writer"],
   "blueprint": "local-business-website",
   "phase": "content",
   "inputs": {
-    "subroutine": "batch/batch-writer",
     "output_path": "/.spec/workspaces/[workspace]/deliverables/writing/pages/",
     "ia_path": "/.spec/workspaces/[workspace]/deliverables/architecture/ia/project.md",
     "batch_id": 3,
@@ -611,7 +609,7 @@ See [phase-decomposition-rules.md](../phase-decomposition-rules.md) for the full
 Complex blueprint phases decompose into sub-phases in two ways:
 
 1. **Lifecycle sub-phases** -- A skill with `unit_execution` (prep/batch/finalize) produces one sub-phase per lifecycle stage. The orchestrator manages each stage as a separate spawn: prep once, batch N times, finalize once.
-2. **Single dispatch sub-phases** -- A subroutine that runs independently becomes its own sub-phase entry in the blueprint YAML, targeted via the `subroutine:` handoff field.
+2. **Dispatch sub-phases** -- One or more subroutines that run independently become a sub-phase entry in the blueprint YAML, targeted via the `subroutines:` handoff field.
 
 Setup steps that produce no verifiable disk artifacts (environment detection, config reads) fold into the nearest lifecycle's prep subroutine as phase gates rather than becoming sub-phases.
 

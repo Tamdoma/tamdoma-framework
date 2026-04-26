@@ -225,19 +225,19 @@ Invoke: `detection/business-type`
 
 ### Subroutine Dispatcher Pattern
 
-The orchestrator can route a skill invocation to a specific subroutine via the `subroutine` field in the handoff JSON. The skill reads `handoff.subroutine` and dispatches to `subroutines/[partition]/[name].md`.
+The orchestrator can route a skill invocation to one or more exact subroutines via the `subroutines` field in the handoff JSON. The skill reads `handoff.subroutines` and dispatches to each `subroutines/[partition]/[name].md` target in array order. When `subroutines` is omitted or empty, `SKILL.md` plans locally from its advertised catalog or uses the whole-skill/default path. See `/.claude/workflow/skill-shape-contract.md`.
 
-This enables one skill to handle multiple specialized workflows without creating separate skills. The input manifest supports `variants` that declare conditional required inputs based on the `subroutine` value:
+This enables one skill to handle multiple specialized workflows without creating separate skills. The input manifest supports `variants` that declare conditional required inputs based on the selected `subroutines` value:
 
 ```yaml
 inputs:
   optional:
-    - key: subroutine
-      type: string
-      description: "Dispatcher target (partition/name)"
+    - key: subroutines
+      type: string[]
+      description: "Ordered dispatcher targets (partition/name)"
   variants:
     - when:
-        subroutine: "forms/formspark"
+        subroutines: ["forms/formspark"]
       required:
         - key: form_action
           type: string

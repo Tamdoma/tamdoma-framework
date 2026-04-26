@@ -13,6 +13,7 @@
 - Plan line-count and shape checks.
 - Plan temporary migration exceptions.
 - Plan verification output that later issues can use.
+- Plan scanner checks for partitioned `SKILL.md` subroutine catalogs and Direct Mode local planning guidance.
 
 ## Deliverables
 
@@ -28,6 +29,7 @@ Proceed with a scanner that measures compliance and allows explicit temporary mi
 
 - [ ] Detect oversized `SKILL.md` files.
 - [ ] Detect old-shape migration patterns where practical.
+- [ ] Detect missing advertised subroutine catalog or Direct Mode local planning guidance when a skill has subroutines.
 - [ ] Record temporary exceptions.
 - [ ] Leave actual skill migrations to issues 05-08.
 
@@ -36,6 +38,7 @@ Proceed with a scanner that measures compliance and allows explicit temporary mi
 - Scanner output identifies migration targets.
 - Exceptions are explicit.
 - Later issues can remove exceptions as they migrate skills.
+- Scanner output helps verify migrated partitioned skills kept Direct Mode subroutine discovery visible in `SKILL.md`.
 
 ## Done Means
 
@@ -47,3 +50,5 @@ Any `consult-issue`, `implement-issue`, or `check-issue` pass for this issue mus
 
 ## Addendum Log
 - Planning file restored during canonical issue-structure migration.
+- 2026-04-25: Updated after issue 01 Direct Mode clarification. Scanner planning should include objective shape checks for advertised subroutine catalogs and Direct Mode local planning guidance in partitioned `SKILL.md` files.
+- 2026-04-25: Issue 01 contract reversal — `handoff.subroutine` (singular scalar) replaced with `handoff.subroutines` (optional ordered array, 0..N). Scanner shape checks should look for SKILL.md local-planning instructions that reference the plural field name. No change to line-count behavior. See `P-synth-01-skill-shape-contract/planning/plan.md` decision 8.

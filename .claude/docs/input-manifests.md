@@ -149,18 +149,18 @@ inputs:
       type: path
       description: "Where to write deliverables"
   optional:
-    - key: subroutine
-      type: string
-      description: "Optional dispatcher target (partition/name)"
+    - key: subroutines
+      type: string[]
+      description: "Optional ordered dispatcher targets (partition/name)"
   variants:
     - when:
-        subroutine: "forms/formspark"
+        subroutines: ["forms/formspark"]
       required:
         - key: form_action
           type: string
           description: "Endpoint for form submit"
     - when:
-        subroutine: "units/service-page"
+        subroutines: ["units/service-page"]
       required:
         - key: unit_spec_path
           type: path

@@ -21,9 +21,9 @@ The target shape should be:
 dev-build-astro/SKILL.md
   universal Astro rules
   startup and handoff validation
-  Direct Mode default behavior
+  Direct Mode best-fit local planning from advertised dev subroutines
   internal sequencing overview
-  dispatcher table
+  dispatcher/catalog table with purpose/use-when detail
   links to exact subroutines
   final verification and log contract
 
@@ -32,7 +32,7 @@ dev-build-astro/subroutines/
   target-specific inputs, outputs, HALT, verification
 ```
 
-Direct Mode must still work. If the user asks for broad Astro build work, the skill can run its whole/default process. If the orchestrator has an exact target like `targeted/apply-change`, it should target that subroutine.
+Direct Mode must still work without making the orchestrator read the full skill to pick subroutines. If the user asks for Astro build work and the handoff omits `subroutine`, the spawned skill should inspect its advertised catalog and choose the best helpful subroutine or ordered subroutine set. If the orchestrator has an exact target like `targeted/apply-change`, it should target that subroutine through the handoff.
 
 # Recommended Direction
 
@@ -44,8 +44,8 @@ Keep in SKILL.md:
   universal architecture and safety rules
   content separation invariants
   startup/handoff validation
-  Direct Mode default
-  dispatcher table
+  Direct Mode local planning guidance
+  dispatcher/catalog table with purpose/use-when detail
   final verification/logging obligations
 
 Move to subroutines:
@@ -90,7 +90,7 @@ The verification should include more than line count:
 - scanner passes or updates expected exception;
 - subroutine target validation passes;
 - existing framework verification passes;
-- a representative Direct Mode handoff still maps to whole/default execution;
+- a representative Direct Mode handoff with no `subroutine` selects and logs a best-fit advertised dev subroutine plan or the documented whole/default path;
 - a representative targeted handoff still maps to the exact subroutine;
 - library/context behavior is unchanged unless a separate context-loading contract explicitly changes it.
 
@@ -100,7 +100,7 @@ The main risk is behavior loss. `dev-build-astro` likely contains many hard-earn
 
 The second risk is breaking internal sequencing. The skill has `parallel_mode: internal`, which means it manages mixed sequential and parallel work itself. Subroutines must not accidentally turn internal phase sequencing into external blueprint sequencing unless the contract explicitly calls for that.
 
-The third risk is breaking Direct Mode. The migrated skill must still know what to do when no subroutine is selected.
+The third risk is breaking Direct Mode. The migrated skill must still know what to do when no subroutine is selected, and it should prefer useful advertised subroutines where they help rather than forcing the orchestrator to pick them.
 
 The fourth risk is over-splitting. Too many tiny subroutines would increase internal complexity and make the dispatcher harder to reason about. Split by coherent execution target, not by every paragraph heading.
 
@@ -127,13 +127,15 @@ Within the issue, the simpler implementation is to migrate only the clearest exi
 - [ ] Identify target-specific procedures to move.
 - [ ] Preserve frontmatter and input manifest behavior.
 - [ ] Preserve `parallel_mode: internal` behavior.
-- [ ] Preserve Direct Mode whole/default execution.
+- [ ] Preserve Direct Mode local planning from the advertised subroutine catalog.
+- [ ] Ensure Direct Mode can choose and log one or multiple helpful dev subroutines when omitted from the handoff.
 - [ ] Preserve targeted execution such as `targeted/apply-change`.
 - [ ] Preserve content separation rules.
 - [ ] Preserve mockup-to-component obligations.
 - [ ] Preserve media handling obligations.
 - [ ] Preserve performance, SEO, security, and testing obligations.
 - [ ] Update subroutine table/dispatcher links.
+- [ ] Add purpose/use-when detail to the subroutine catalog.
 - [ ] Avoid inventing target names without checking existing files.
 - [ ] Avoid changing library-loading behavior unless a separate context-loading contract requires it.
 - [ ] Run the skill-shape scanner.
@@ -153,3 +155,5 @@ Pending peer planning position.
 ## Addendum Log
 
 - Rewritten as a detailed independent planning position for the dev-build-astro migration subissue.
+- 2026-04-25: Updated Codex position for Direct Mode local subroutine planning. `dev-build-astro/SKILL.md` should encourage best-fit selection of one or multiple advertised dev subroutines when Direct Mode handoffs omit `subroutine`.
+- 2026-04-25 [Contract reversal notice — preserves position above unchanged]: Issue 01 planning synthesis reversed the singular-handoff decision. The handoff field is now `subroutines` (optional ordered array, 0..N). Migrated `dev-build-astro/SKILL.md` local-planning instructions reference the plural field name. Any blueprints that target this skill use `subroutines:` (plural ordered array). The next consult-issue pass should re-evaluate the migration plan under plural-on-handoff. See `P-synth-01-skill-shape-contract/planning/plan.md` decision 8.
