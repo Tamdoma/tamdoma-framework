@@ -66,7 +66,7 @@ console.log('========================================\n');
 cleanup();
 process.on('exit', cleanup);
 
-test('top-level handoff.subroutine triggers unit execution context checks', () => {
+test('top-level plural subroutines trigger unit execution context checks', () => {
   const { unitSpecPath, brandVoicePath } = setupFiles();
 
   const result = rule.run({
@@ -78,7 +78,36 @@ test('top-level handoff.subroutine triggers unit execution context checks', () =
     handoffPath: null,
     handoff: {
       skill: 'write-content',
-      subroutine: 'units/service-page',
+      subroutines: ['units/service-page'],
+      inputs: {
+        unit_spec_path: path.relative(process.cwd(), unitSpecPath).replace(/\\/g, '/'),
+        brand_voice_path: path.relative(process.cwd(), brandVoicePath).replace(/\\/g, '/')
+      }
+    },
+    skillPath: '.claude/skills/write-content/SKILL.md',
+    filePath: null,
+    content: null,
+    model: null,
+    raw: {}
+  }, { phase: 'pre' });
+
+  assertNoBlocks(result);
+  assertHasNotice(result, 'context-embed-validated');
+});
+
+test('plural mixed subroutines trigger unit execution context checks', () => {
+  const { unitSpecPath, brandVoicePath } = setupFiles();
+
+  const result = rule.run({
+    tool: 'Task',
+    skillName: 'write-content',
+    skillNameFromText: null,
+    subagentType: 'general-purpose',
+    taskPrompt: 'Execute write-content handoff',
+    handoffPath: null,
+    handoff: {
+      skill: 'write-content',
+      subroutines: ['prep/extract-unit-specs', 'units/service-page'],
       inputs: {
         unit_spec_path: path.relative(process.cwd(), unitSpecPath).replace(/\\/g, '/'),
         brand_voice_path: path.relative(process.cwd(), brandVoicePath).replace(/\\/g, '/')

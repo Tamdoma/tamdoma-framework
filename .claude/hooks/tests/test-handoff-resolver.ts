@@ -275,7 +275,7 @@ test('subroutine manifest reports missing subroutine-declared inputs', () => {
   const report = draft({
     skillName: 'dev-build-astro',
     mode: 'direct',
-    subroutine: 'phases/component-build',
+    subroutines: ['phases/component-build'],
     manifest,
     dependencyRegistry
   });
@@ -393,6 +393,45 @@ test('path-security-invalid overlay output makes CLI exit non-zero', () => {
 
   assertTrue(result.status !== 0, 'CLI should fail');
   assertContains(result.stderr, 'absolute Windows paths not allowed', 'CLI should explain path security failure');
+});
+
+test('CLI writes repeatable --subroutines as ordered plural field without mirror', () => {
+  const result = spawnSync('bun', [
+    '.claude/hooks/infrastructure/handoff-resolver.ts',
+    'draft',
+    'write-content',
+    '--mode',
+    'direct',
+    '--subroutines',
+    'prep/extract-unit-specs',
+    '--subroutines',
+    'units/core-homepage'
+  ], {
+    cwd: resolveInRepo(),
+    encoding: 'utf8'
+  });
+
+  assertEqual(result.status, 0, `CLI should pass: ${result.stderr}`);
+  const report = JSON.parse(result.stdout) as ResolverReport;
+  assertEqual(JSON.stringify(report.draft_handoff.subroutines), JSON.stringify(['prep/extract-unit-specs', 'units/core-homepage']), 'Should preserve plural order');
+});
+
+test('CLI rejects removed singular selected-target flag', () => {
+  const result = spawnSync('bun', [
+    '.claude/hooks/infrastructure/handoff-resolver.ts',
+    'draft',
+    'write-content',
+    '--mode',
+    'direct',
+    '--subroutine',
+    'prep/extract-unit-specs'
+  ], {
+    cwd: resolveInRepo(),
+    encoding: 'utf8'
+  });
+
+  assertTrue(result.status !== 0, 'CLI should fail');
+  assertContains(result.stderr, 'Use repeatable --subroutines for selected targets', 'CLI should explain the plural-only flag');
 });
 
 cleanup();

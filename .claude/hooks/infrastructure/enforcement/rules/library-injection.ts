@@ -23,6 +23,7 @@ import { makeRuleResult, pushBlock, pushNotice } from '../../hook-logger';
 import { repoRoot, resolveInClaude } from '../../paths';
 import type { NormalizedInvocation, EnforcementContext, RuleResult } from '../../../types';
 import { getSkillLibraries, getSkillByName, getSkillContextLoadingContract } from '../../skill-registry';
+import { getCanonicalSubroutines } from '../../subroutine-registry';
 
 const INJECTION_START_MARKER = '<!-- BEGIN INJECTED LIBRARIES -->';
 const INJECTION_END_MARKER = '<!-- END INJECTED LIBRARIES -->';
@@ -68,17 +69,18 @@ function selectedLoadSet(contract: NonNullable<ReturnType<typeof getSkillContext
     return null;
   }
 
-  const subroutine = typeof handoff?.subroutine === 'string' ? handoff.subroutine : null;
-  if (subroutine) {
-    if (!Object.prototype.hasOwnProperty.call(contract.subroutines, subroutine)) {
+  const entries = getCanonicalSubroutines(handoff).entries;
+  if (entries.length > 0) {
+    const missingEntries = entries.filter((entry) => !Object.prototype.hasOwnProperty.call(contract.subroutines, entry));
+    if (missingEntries.length > 0) {
       return null;
     }
-    const target = contract.subroutines[subroutine];
+    const target = Array.from(new Set(entries.flatMap((entry) => contract.subroutines[entry])));
     return {
       paths: [...contract.always, ...target],
       always: contract.always,
       target,
-      targetName: subroutine
+      targetName: entries.join(', ')
     };
   }
 
@@ -144,6 +146,14 @@ const rule = {
 
     if (contract?.mode === 'legacy_full') {
       mode = 'legacy_full';
+      const selectedEntries = getCanonicalSubroutines(handoff).entries;
+      if (Array.isArray(handoff?.subroutines) && selectedEntries.length > 0) {
+        pushBlock(result, 'library-mode-mismatch-plural',
+          `Cannot inject libraries for ${skillName}: legacy_full context loading cannot be combined with selected subroutines: ${selectedEntries.join(', ')}`,
+          { skill: skillName || '', targets: selectedEntries });
+        return result;
+      }
+
       const missingDefaultLoad = contract.libraries.filter(lib => !lib.default_load);
       if (missingDefaultLoad.length > 0) {
         pushBlock(result, 'library-default-load-required',
@@ -173,7 +183,8 @@ const rule = {
       mode = 'conditional';
       const loadSelection = selectedLoadSet(contract, handoff);
       if (!loadSelection) {
-        const target = typeof handoff?.subroutine === 'string' ? handoff.subroutine : 'full';
+        const selectedEntries = getCanonicalSubroutines(handoff).entries;
+        const target = selectedEntries.length > 0 ? selectedEntries.join(', ') : 'full';
         pushBlock(result, 'library-target-uncovered',
           `Cannot inject libraries for ${skillName}: context_loading has no explicit target entry for ${target}`,
           { skill: skillName || '', target });

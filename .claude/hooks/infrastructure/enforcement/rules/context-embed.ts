@@ -23,6 +23,7 @@ import { repoRoot } from '../../paths';
 import { extractFrontmatter, isFrontmatterError } from '../../frontmatter-utils';
 import type { NormalizedInvocation, EnforcementContext, RuleResult } from '../../../types';
 import { getSkillByName } from '../../skill-registry';
+import { getCanonicalSubroutines } from '../../subroutine-registry';
 
 /**
  * Get a nested value from an object using dot notation
@@ -70,26 +71,6 @@ function readUnitSpec(specPath: string): Record<string, unknown> | null {
   }
 }
 
-function getCanonicalSubroutine(handoff: Record<string, unknown> | null): string | null {
-  if (!handoff) {
-    return null;
-  }
-
-  const topLevel = typeof handoff.subroutine === 'string' && handoff.subroutine.trim() !== ''
-    ? handoff.subroutine.trim()
-    : null;
-  if (topLevel) {
-    return topLevel;
-  }
-
-  const inputs = handoff.inputs as Record<string, unknown> | undefined;
-  const mirror = typeof inputs?.subroutine === 'string' && inputs.subroutine.trim() !== ''
-    ? inputs.subroutine.trim()
-    : null;
-
-  return mirror;
-}
-
 const rule = {
   id: 'context-embed',
   appliesTo: {
@@ -108,11 +89,11 @@ const rule = {
     // Only applies to unit execution (units/* subroutines)
     const taskPrompt = invocation.taskPrompt || '';
     const handoff = invocation.handoff as Record<string, unknown> | null;
-    const subroutineValue = getCanonicalSubroutine(handoff) || '';
+    const subroutineEntries = getCanonicalSubroutines(handoff).entries;
 
     // Check if this is a unit execution by looking for units/ in prompt or subroutine
     const isUnitExecution = taskPrompt.includes('units/') ||
-                            subroutineValue.startsWith('units/');
+                            subroutineEntries.some((entry) => entry.startsWith('units/'));
 
     if (!isUnitExecution) {
       return result;

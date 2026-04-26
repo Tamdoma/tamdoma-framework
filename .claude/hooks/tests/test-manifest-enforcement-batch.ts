@@ -106,8 +106,8 @@ function makeBatchInvocation(skillName: string, subroutine: string, inputs: Reco
     handoff: {
       '$schema': 'handoff-v1',
       skill: skillName,
-      subroutine,
-      inputs: { subroutine, ...inputs }
+      subroutines: [subroutine],
+      inputs: { ...inputs }
     },
     skillPath: `.claude/skills/${skillName}/SKILL.md`,
     filePath: null,
@@ -128,8 +128,8 @@ function makeUnitInvocation(skillName: string, subroutine: string, inputs: Recor
     handoff: {
       '$schema': 'handoff-v1',
       skill: skillName,
-      subroutine,
-      inputs: { subroutine, ...inputs }
+      subroutines: [subroutine],
+      inputs: { ...inputs }
     },
     skillPath: `.claude/skills/${skillName}/SKILL.md`,
     filePath: null,
@@ -377,6 +377,16 @@ test('non-batch subroutine is not checked by this rule', () => {
   const inv = makeBatchInvocation('design-create-components', 'prep/compute-batch-assignments', {});
   const result = rule.run(inv, ctx);
   assertNoBlocks(result);
+});
+
+test('plural batch subroutine is checked by manifest enforcement', () => {
+  const inv = makeBatchInvocation('design-create-components', 'prep/compute-batch-assignments', {
+    batch_assignments_path: '/.spec/design/_test-batch/_batch-assignments.yaml'
+  });
+  inv.handoff.subroutines = ['prep/compute-batch-assignments', 'batch/shape-extraction-batch'];
+
+  const result = rule.run(inv, ctx);
+  assertHasBlock(result, 'batch-id-missing');
 });
 
 console.log('\nSection 5: unit manifest_path containment');

@@ -60,7 +60,7 @@ Required behavior:
 
 ## Subroutine Execution Contract {#subroutine-execution-contract}
 
-When a skill receives `handoff.subroutine`, targeted dispatch does not skip startup.
+When a skill receives non-empty `handoff.subroutines`, targeted dispatch does not skip startup.
 
 Core rules:
 - Always run `Step 0` and every `Step 0.x` startup/context-loading step before dispatching.
@@ -72,8 +72,8 @@ Unit-execution exception:
 - Skills that require unit or batch dispatch must HALT when no `subroutine` is provided: `HALT: INVALID_HANDOFF: subroutine required`.
 
 Internal-parallel variant:
-- Skills that declare `parallel_mode: internal` may keep their full internal phase sequence when no `handoff.subroutine` is present.
-- When such a skill does receive `handoff.subroutine`, the startup-first targeted-dispatch rule still applies.
+- Skills that declare `parallel_mode: internal` may keep their full internal phase sequence when no selected subroutine targets are present.
+- When such a skill does receive selected subroutine targets, the startup-first targeted-dispatch rule still applies.
 
 ---
 

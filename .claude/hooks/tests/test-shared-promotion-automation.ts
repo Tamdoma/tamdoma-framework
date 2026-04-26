@@ -48,7 +48,7 @@ process.env.CLAUDE_PROJECT_DIR = tempRoot;
 const modulePath = path.join(__dirname, '..', 'infrastructure', 'shared-promotion.ts');
 const promotionModule = require(modulePath) as {
   prepareHandoffOwnershipForExecution: (inputPath: string, skillName?: string) => { handoff: any; fullPath: string } | null;
-  resolveEffectiveOwnership: (handoff: any, skillName?: string) => { ownership: 'workspace' | 'shared'; source: 'subroutine' | 'skill' | 'skill-manifest' | 'default' };
+  resolveEffectiveOwnership: (handoff: any, skillName?: string) => { ownership: 'workspace' | 'shared'; source: 'subroutine' | 'subroutine-conflict' | 'skill' | 'skill-manifest' | 'default' };
   promoteSharedDeliverableForHandoff: (inputPath: string) => { promoted: boolean; alreadyPromoted: boolean; error?: string };
 };
 
@@ -89,6 +89,18 @@ function writeRealSkillAndSubroutine(): void {
   writeFile('.claude/workflow/orchestrator.md', '# orchestrator\n');
   copyRepoFile('.claude/skills/design-create-design-system/SKILL.md');
   copyRepoFile('.claude/skills/design-create-design-system/subroutines/finalize/brand-tokens.md');
+  writeFile('.claude/skills/design-create-design-system/subroutines/finalize/workspace-conflict-test.md', `---
+name: finalize/workspace-conflict-test
+parent_skill: design-create-design-system
+description: Temporary test subroutine with workspace ownership.
+outputs_written:
+  - path: "[output_path]"
+    description: Temporary conflicting ownership target
+    ownership: workspace
+---
+
+# Temporary Test Subroutine
+`);
 }
 
 function writeWorkspaceDefaultSkill(): void {
@@ -114,7 +126,7 @@ function writeTrackedHandoff(relativePath: string, ownership?: string): void {
     mode: 'blueprint',
     blueprint: 'local-business-website',
     phase: 'brand-system',
-    subroutine: 'finalize/brand-tokens',
+    subroutines: ['finalize/brand-tokens'],
     inputs: {
       output_path: '.spec/workspaces/website/deliverables/design/brand-tokens/'
     },
@@ -188,6 +200,34 @@ try {
 
     const persisted = JSON.parse(fs.readFileSync(path.join(tempRoot, '.spec', 'workspaces', 'website', 'orchestrator', 'handoffs', 'shared.json'), 'utf8'));
     assertEqual(persisted.outputs.ownership, 'shared', 'Persisted ownership');
+  });
+
+  test('cross-entry ownership conflict is detected without writeback', () => {
+    const handoffPath = '.spec/workspaces/website/orchestrator/handoffs/conflict.json';
+    const handoff = {
+      $schema: 'handoff-v1',
+      skill: 'design-create-design-system',
+      mode: 'direct',
+      subroutines: ['finalize/brand-tokens', 'finalize/workspace-conflict-test'],
+      inputs: {
+        output_path: '.spec/workspaces/website/deliverables/design/brand-tokens/'
+      },
+      outputs: {
+        deliverable_dir: '.spec/workspaces/website/deliverables/design/brand-tokens/',
+        log_path: '.spec/workspaces/website/logs/test-owned-skill/run.md'
+      },
+      user_confirmation: { proceed: true }
+    };
+    writeFile(handoffPath, `${JSON.stringify(handoff, null, 2)}\n`);
+
+    const resolved = promotionModule.resolveEffectiveOwnership(handoff, 'design-create-design-system');
+    assertEqual(resolved.source, 'subroutine-conflict', 'Ownership source');
+
+    const prepared = promotionModule.prepareHandoffOwnershipForExecution(handoffPath, 'design-create-design-system');
+    assertTrue(prepared, 'Expected prepared conflict handoff');
+
+    const persisted = JSON.parse(fs.readFileSync(path.join(tempRoot, handoffPath), 'utf8'));
+    assertEqual(persisted.outputs.ownership, undefined, 'Conflict should not write partial ownership state');
   });
 
   test('promoteSharedDeliverableForHandoff moves canonical deliverable to shared and leaves markers', () => {

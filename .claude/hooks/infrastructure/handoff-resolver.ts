@@ -41,7 +41,7 @@ export interface ResolverInput {
   workspace?: string;
   project?: string;
   scope?: string;
-  subroutine?: string;
+  subroutines?: string[];
   manifest?: InputManifest | null;
   dependencyRegistry?: DependencyRegistry;
   userOverlay?: UserOverlay;
@@ -317,9 +317,9 @@ export function draft(input: ResolverInput): ResolverReport {
 
   if (input.blueprint) draftHandoff.blueprint = input.blueprint;
   if (input.phase) draftHandoff.phase = input.phase;
-  if (input.subroutine) {
-    draftHandoff.subroutine = input.subroutine;
-    draftHandoff.inputs = { ...(draftHandoff.inputs || {}), subroutine: input.subroutine };
+  const selectedSubroutines = input.subroutines || [];
+  if (selectedSubroutines.length > 0) {
+    draftHandoff.subroutines = selectedSubroutines;
   }
   if (existing.objective !== undefined) draftHandoff.objective = existing.objective;
   if (existing.constraints !== undefined) draftHandoff.constraints = existing.constraints;
@@ -506,7 +506,10 @@ function parseCliArgs(args: string[]): ResolverInput {
     if (!next || next.startsWith('--')) {
       throw new Error(`Missing value for --${key}`);
     }
-    if (key === 'prior-log') {
+    if (key === 'subroutine') {
+      throw new Error('Use repeatable --subroutines for selected targets');
+    }
+    if (key === 'prior-log' || key === 'subroutines') {
       const current = values[key];
       values[key] = Array.isArray(current) ? [...current, next] : current ? [current, next] : [next];
     } else {
@@ -522,8 +525,9 @@ function parseCliArgs(args: string[]): ResolverInput {
 
   const overlayPath = typeof values.overlay === 'string' ? values.overlay : undefined;
   const existingPath = typeof values['existing-handoff'] === 'string' ? values['existing-handoff'] : undefined;
-  const subroutine = typeof values.subroutine === 'string' ? values.subroutine : undefined;
-  const skillManifest = subroutine ? loadSubroutineInputs(skillName, subroutine) || getSkillInputs(skillName) : getSkillInputs(skillName);
+  const subroutines = Array.isArray(values.subroutines) ? values.subroutines : typeof values.subroutines === 'string' ? [values.subroutines] : undefined;
+  const selectedSubroutines = subroutines || [];
+  const skillManifest = selectedSubroutines.length > 0 ? loadSubroutineInputs(skillName, selectedSubroutines[0]) || getSkillInputs(skillName) : getSkillInputs(skillName);
 
   return {
     skillName,
@@ -533,7 +537,7 @@ function parseCliArgs(args: string[]): ResolverInput {
     scope: typeof values.scope === 'string' ? values.scope : undefined,
     workspace: typeof values.workspace === 'string' ? values.workspace : undefined,
     project: typeof values.project === 'string' ? values.project : undefined,
-    subroutine,
+    subroutines,
     manifest: skillManifest,
     dependencyRegistry: loadSkillDependencies(),
     userOverlay: overlayPath ? validateUserOverlayShape(readJsonFile<unknown>(overlayPath)) : undefined,

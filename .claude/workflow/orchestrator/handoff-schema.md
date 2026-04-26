@@ -127,7 +127,7 @@ These fields are real and supported. They serve specialized skills and revision 
 
 #### Compatibility
 
-The current runtime still accepts the legacy singular `handoff.subroutine` field until issue 03 (`P-draft-03-runtime-validation`) migrates validation, resolver, library injection, context embedding, shared promotion, and hook tests. New contract prose and examples use plural `handoff.subroutines`; issue 03 owns the deprecation window and final removal of the singular field.
+The canonical selected-target field is `handoff.subroutines`. Runtime readers consume the plural array through the centralized subroutine registry helper.
 
 ## Warnings
 

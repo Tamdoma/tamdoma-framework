@@ -207,6 +207,7 @@ export interface HandoffDelta {
 export interface ParsedHandoff {
   skill: string;
   mode?: string;
+  subroutines?: string[];
   inputs: Record<string, string>;
   outputs: HandoffOutputs;
   user_confirmation?: { proceed: boolean };

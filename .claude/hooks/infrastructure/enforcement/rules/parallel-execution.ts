@@ -13,6 +13,7 @@ import { makeRuleResult, pushBlock, pushWarn } from '../../hook-logger';
 import { isTamdomaSkill } from '../normalize';
 import type { NormalizedInvocation, EnforcementContext, RuleResult } from '../../../types';
 import { clearParallelOverride } from '../../hook-state';
+import { getCanonicalSubroutines } from '../../subroutine-registry';
 
 // Not yet converted to TS
 const { validateParallelExecution } = require('../../../validation/validate-parallel-execution');
@@ -33,6 +34,7 @@ const rule = {
     }
 
     const handoff = invocation.handoff as Record<string, unknown> | null;
+    const subroutineEntries = getCanonicalSubroutines(handoff).entries;
 
     // For Task tool
     if (invocation.tool === 'Task') {
@@ -41,7 +43,7 @@ const rule = {
         fullSkillPath: invocation.skillPath,
         skillName: invocation.skillName,
         workItems: (handoff?.work as Record<string, unknown>)?.items,
-        handoffSubroutine: handoff?.subroutine || null,
+        handoffSubroutines: subroutineEntries,
         handoffInputs: handoff?.inputs || null
       });
 
@@ -72,7 +74,7 @@ const rule = {
         fullSkillPath: invocation.skillPath,
         skillName: invocation.skillName,
         workItems: (handoff!.work as Record<string, unknown>).items,
-        handoffSubroutine: handoff?.subroutine || null,
+        handoffSubroutines: subroutineEntries,
         handoffInputs: handoff?.inputs || null
       });
 

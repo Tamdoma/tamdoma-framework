@@ -394,39 +394,39 @@ test('handoff with whitespace-only objective produces warning', () => {
   assertTrue(result.warnings.some((w: string) => w.includes('objective')), 'Should warn about empty objective');
 });
 
-// --- Subroutine Field ---
+// --- Subroutines Field ---
 
 console.log('');
-console.log('Subroutine Field:');
+console.log('Subroutines Field:');
 
-test('handoff without subroutine passes', () => {
+test('handoff without subroutines passes', () => {
   const handoff = makeValidHandoff();
   const result = validateHandoffSchema(handoff, 'test-delta-stub');
   assertEqual(result.valid, true, 'Should be valid');
 });
 
-test('handoff with valid subroutine passes', () => {
-  const handoff = makeValidHandoff({ subroutine: 'prep/extract-unit-specs' });
+test('handoff with valid subroutines passes', () => {
+  const handoff = makeValidHandoff({ subroutines: ['prep/extract-unit-specs'] });
   const result = validateHandoffSchema(handoff, 'test-delta-stub');
   assertEqual(result.valid, true, 'Should be valid');
 });
 
 test('handoff with invalid subroutine format fails', () => {
-  const handoff = makeValidHandoff({ subroutine: 'no-slash-here' });
+  const handoff = makeValidHandoff({ subroutines: ['no-slash-here'] });
   const result = validateHandoffSchema(handoff, 'test-delta-stub');
   assertEqual(result.valid, false, 'Should be invalid');
   assertContains(result.errors, 'subroutine', 'Should mention subroutine');
 });
 
 test('handoff with empty subroutine fails', () => {
-  const handoff = makeValidHandoff({ subroutine: '' });
+  const handoff = makeValidHandoff({ subroutines: [''] });
   const result = validateHandoffSchema(handoff, 'test-delta-stub');
   assertEqual(result.valid, false, 'Should be invalid');
   assertContains(result.errors, 'subroutine', 'Should mention subroutine');
 });
 
 test('handoff with multi-segment subroutine fails', () => {
-  const handoff = makeValidHandoff({ subroutine: 'a/b/c' });
+  const handoff = makeValidHandoff({ subroutines: ['a/b/c'] });
   const result = validateHandoffSchema(handoff, 'test-delta-stub');
   assertEqual(result.valid, false, 'Should be invalid');
   assertContains(result.errors, 'subroutine', 'Should mention subroutine');

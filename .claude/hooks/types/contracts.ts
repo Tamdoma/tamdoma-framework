@@ -46,7 +46,7 @@ export interface HandoffObject {
   skill?: string;
   mode?: string;
   objective?: string;
-  subroutine?: string;
+  subroutines?: string[];
   blueprint?: string;
   phase?: string;
   inputs?: Record<string, unknown>;

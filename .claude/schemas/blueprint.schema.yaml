@@ -58,7 +58,10 @@ fields:
       subroutines:
         type: array
         required: false
-        description: "Optional allowlist of callable micro-capabilities (selectable set, not ordered). Format: [partition]/[name]. This is NOT an execution plan - it catalogs valid subroutine: values for the phase."
+        description: "Ordered allowlist of callable subroutines for this phase. Format: [partition]/[name]. Array order is execution order; the spawned handoff must carry the same ordered array verbatim."
+        items:
+          type: string
+          pattern: "^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$"
       browser_packs:
         type: array
         required: false

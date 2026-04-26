@@ -5,6 +5,7 @@ import * as path from 'path';
 
 const { getApplicableRules, runEnforcement } = require('../infrastructure/enforcement/engine');
 const { setSpawnOverride, clearSpawnOverride } = require('../infrastructure/hook-state');
+const { invalidateCache } = require('../infrastructure/skill-registry');
 
 let passed = 0;
 let failed = 0;
@@ -54,6 +55,8 @@ function assertOrderedSubset(haystack: string[], expected: string[], msg: string
 const STATE_PATH = path.join(process.cwd(), '.spec', 'orchestrator', '.hook-state.json');
 const STATE_BACKUP = STATE_PATH + '.pipeline-order-backup';
 const TEST_ROOT = path.join(process.cwd(), '.spec', '_test-rule-pipeline');
+const TEST_SKILL_NAME = 'test-rule-pipeline-skill';
+const TEST_SKILL_ROOT = path.join(process.cwd(), '.claude', 'skills', TEST_SKILL_NAME);
 
 function backupState(): void {
   if (fs.existsSync(STATE_PATH)) {
@@ -114,10 +117,57 @@ inputs:
   return files;
 }
 
+function setupSkill(): void {
+  fs.rmSync(TEST_SKILL_ROOT, { recursive: true, force: true });
+  fs.mkdirSync(path.join(TEST_SKILL_ROOT, 'libraries'), { recursive: true });
+  fs.mkdirSync(path.join(TEST_SKILL_ROOT, 'subroutines', 'units'), { recursive: true });
+  fs.writeFileSync(path.join(TEST_SKILL_ROOT, 'libraries', 'target.md'), '# target\n', 'utf8');
+  fs.writeFileSync(path.join(TEST_SKILL_ROOT, 'subroutines', 'units', 'service-page.md'), '# service page\n', 'utf8');
+  fs.writeFileSync(path.join(TEST_SKILL_ROOT, 'SKILL.md'), `---
+name: ${TEST_SKILL_NAME}
+version: "1.0.0"
+description: "Temporary pipeline order test skill"
+model: opus
+tools: Read
+output-type: artifact
+context: fork
+allowed-tools: [Read]
+disable-model-invocation: true
+argument-hint: "[handoff-json-path]"
+workspace: testing
+inputs:
+  required:
+    - key: output_path
+      type: path
+      description: "Where to write deliverables"
+  optional:
+    - key: brand_voice_path
+      type: path
+      description: "Brand voice"
+      embed_as: "inputs.voice"
+    - key: unit_spec_path
+      type: path
+      description: "Unit spec"
+context_loading:
+  mode: conditional
+  targets:
+    subroutines:
+      units/service-page:
+        libraries:
+          - libraries/target.md
+---
+
+# Test Rule Pipeline Skill
+`, 'utf8');
+  invalidateCache();
+}
+
 function cleanup(): void {
   clearSpawnOverride();
   restoreState();
   fs.rmSync(TEST_ROOT, { recursive: true, force: true });
+  fs.rmSync(TEST_SKILL_ROOT, { recursive: true, force: true });
+  invalidateCache();
 }
 
 function repoRelative(filePath: string): string {
@@ -137,17 +187,16 @@ async function main(): Promise<void> {
     assertOrderedSubset(ruleIds, ['library-injection', 'manifest-enforcement', 'context-embed'], 'Expected schema/contract ordering');
 
     const files = setupFiles();
+    setupSkill();
     setSpawnOverride('NO PROCEED');
 
     const handoff = {
       $schema: 'handoff-v1',
-      skill: 'write-content',
+      skill: TEST_SKILL_NAME,
       mode: 'direct',
-      subroutine: 'units/service-page',
+      subroutines: ['units/service-page'],
       inputs: {
         output_path: repoRelative(files.outputDir),
-        ia_path: repoRelative(files.iaPath),
-        wireframes_path: repoRelative(files.wireframesPath),
         brand_voice_path: repoRelative(files.brandVoicePath),
         unit_spec_path: repoRelative(files.unitSpecPath),
         manifest_path: repoRelative(files.manifestPath),
@@ -160,11 +209,8 @@ async function main(): Promise<void> {
       },
       verified_inputs: [
         'output_path',
-        'ia_path',
-        'wireframes_path',
         'brand_voice_path',
-        'unit_spec_path',
-        'manifest_path'
+        'unit_spec_path'
       ],
       user_confirmation: { proceed: true }
     };
@@ -172,13 +218,13 @@ async function main(): Promise<void> {
 
     const result = await runEnforcement({
       tool: 'Task',
-      skillName: 'write-content',
+      skillName: TEST_SKILL_NAME,
       skillNameFromText: null,
       subagentType: 'general-purpose',
-      taskPrompt: 'Execute write-content handoff',
+      taskPrompt: `${TEST_SKILL_NAME} units/service-page handoff`,
       handoffPath: repoRelative(files.handoffPath),
       handoff,
-      skillPath: '.claude/skills/write-content/SKILL.md',
+      skillPath: `.claude/skills/${TEST_SKILL_NAME}/SKILL.md`,
       filePath: null,
       content: null,
       model: null,

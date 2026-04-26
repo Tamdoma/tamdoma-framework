@@ -14,10 +14,11 @@ import {
 } from './paths';
 import { parseHandoffFile } from './handoff';
 import { getSkillByName } from './skill-registry';
+import { getCanonicalSubroutines } from './subroutine-registry';
 import type { ParsedHandoff } from '../types';
 
 export type OutputOwnership = 'workspace' | 'shared';
-export type OwnershipSource = 'subroutine' | 'skill' | 'skill-manifest' | 'default';
+export type OwnershipSource = 'subroutine' | 'subroutine-conflict' | 'skill' | 'skill-manifest' | 'default';
 
 interface OutputsWrittenEntry {
   path?: unknown;
@@ -130,14 +131,20 @@ export function resolveEffectiveOwnership(
   skillNameOverride?: string
 ): OwnershipResolution {
   const skillName = (skillNameOverride || handoff.skill || '').toLowerCase();
+  const subroutineEntries = getCanonicalSubroutines(handoff).entries;
 
-  if (skillName && typeof handoff.subroutine === 'string' && handoff.subroutine.trim() !== '') {
-    const subroutineOwnership = matchSubroutineOwnership(
-      handoff,
-      loadSubroutineOutputsWritten(skillName, handoff.subroutine)
-    );
-    if (subroutineOwnership) {
-      return { ownership: subroutineOwnership, source: 'subroutine' };
+  if (skillName && subroutineEntries.length > 0) {
+    const subroutineOwnerships = subroutineEntries
+      .map((entry) => matchSubroutineOwnership(handoff, loadSubroutineOutputsWritten(skillName, entry)))
+      .filter((ownership): ownership is OutputOwnership => ownership !== null);
+    const distinctOwnerships = new Set(subroutineOwnerships);
+
+    if (distinctOwnerships.size > 1) {
+      return { ownership: 'workspace', source: 'subroutine-conflict' };
+    }
+
+    if (distinctOwnerships.size === 1) {
+      return { ownership: Array.from(distinctOwnerships)[0], source: 'subroutine' };
     }
   }
 
@@ -173,6 +180,18 @@ export function prepareHandoffOwnershipForExecution(
   }
 
   const resolved = resolveEffectiveOwnership(handoff, skillNameOverride);
+  if (resolved.source === 'subroutine-conflict') {
+    emit(
+      'WARN',
+      'cross-entry-ownership-conflict',
+      'Selected subroutines declare conflicting output ownership; handoff ownership was not changed',
+      {
+        handoff: normalizePath(inputPath)
+      }
+    );
+    return parsed;
+  }
+
   const prior = normalizeOwnership(handoff.outputs.ownership);
   handoff.outputs.ownership = resolved.ownership;
 

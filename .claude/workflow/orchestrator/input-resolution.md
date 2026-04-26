@@ -49,10 +49,10 @@ bun .claude/hooks/infrastructure/skill-registry.ts manifest <skill-name>
 Invoke the deterministic resolver before writing the handoff. The resolver drafts fields only; it does not verify files for Step 3, ask the user for authority, write handoff JSON, spawn skills, or override user-supplied overlay values.
 
 ```bash
-bun .claude/hooks/infrastructure/handoff-resolver.ts draft <skill-name> --mode <blueprint|direct> [--blueprint <name>] [--phase <name>] [--scope <name>] [--subroutine <partition/name>] [--workspace <name>] [--overlay <json>] [--existing-handoff <json>] [--delta-scope <json>] [--state <json>]
+bun .claude/hooks/infrastructure/handoff-resolver.ts draft <skill-name> --mode <blueprint|direct> [--blueprint <name>] [--phase <name>] [--scope <name>] [--subroutines <partition/name>]... [--workspace <name>] [--overlay <json>] [--existing-handoff <json>] [--delta-scope <json>] [--state <json>]
 ```
 
-The live resolver accepts only one selected target through the legacy singular `--subroutine` flag. The canonical handoff contract is plural `handoff.subroutines`; issue 03 owns the resolver migration to plural CLI input and plural runtime output.
+The resolver emits canonical plural `handoff.subroutines`. Use repeatable `--subroutines <partition/name>` flags to preserve selected-target order.
 
 Consume the `ResolverReport` as follows:
 
@@ -231,19 +231,19 @@ When invoking a skill, write resolved inputs to handoff JSON (see [handoff-schem
 
 ### Subroutine Input Resolution
 
-When spawning a phase skill with a selected subroutine through the live resolver:
+When spawning a phase skill with selected subroutines through the resolver:
 
 1. **Resolve base inputs** for the phase skill (standard resolution)
-2. **Add/override subroutine input** with the specific legacy subroutine identifier
+2. **Pass selected targets** with repeatable `--subroutines <partition/name>` flags in the intended execution order
 3. **Load subroutine definition** from the skill's subroutines folder
-4. **Let the resolver mirror the effective manifest**; subroutine frontmatter with `inputs` wins, and subroutines without `inputs` fall through to the parent skill manifest.
+4. **Let the resolver mirror the effective manifest**; the first selected subroutine's frontmatter with `inputs` wins, and subroutines without `inputs` fall through to the parent skill manifest.
 
 **Input merge priority:**
-- `subroutine` input takes precedence in the live resolver (set by orchestrator)
+- `subroutines` is the canonical selected-target field emitted by the resolver
 - All other inputs follow standard resolution rules
 
 **Dispatcher pattern:**
-The live resolver emits the legacy `subroutine` parameter and the skill dispatches to:
+The resolver emits the canonical `subroutines` array and the skill dispatches to each target in order:
 `/.claude/skills/{category}/{skill}/subroutines/{partition}/{name}.md`
 
 **Note:** Subroutine IDs are exactly two segments: `<partition>/<name>` (e.g., `forms/formspark`).
@@ -251,14 +251,12 @@ The live resolver emits the legacy `subroutine` parameter and the skill dispatch
 **Example:**
 ```
 Input (RESOLVED):
-- subroutine: forms/formspark              # Live resolver output until issue 03
+- subroutines: [forms/formspark]           # Canonical selected target array
 - form_action: https://submit.example.com  # Base phase input
 - fields: [name, email, message]           # Base phase input
 ```
 
 The skill's dispatcher loads `subroutines/forms/formspark.md` and executes that subroutine's process with the resolved inputs.
-
-Issue 03 migrates this live resolver behavior to plural `subroutines` with ordered 0..N targets. Until then, do not rely on the resolver to accept or emit plural selected targets.
 
 ### Working Directory Verification (MANDATORY for Development Skills)
 

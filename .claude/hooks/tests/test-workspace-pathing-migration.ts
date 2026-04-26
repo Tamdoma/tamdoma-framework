@@ -521,7 +521,7 @@ last_updated: null
       tool: 'Skill',
       skillName: 'write-content',
       handoff: {
-        subroutine: 'batch/write',
+        subroutines: ['batch/write'],
         inputs: {
           batch_id: 1,
           batch_assignments_path: '.spec/workspaces/website/writing/context/site/unit-specs/_batch-assignments.yaml'

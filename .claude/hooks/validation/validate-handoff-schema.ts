@@ -17,7 +17,9 @@ import {
   resolveInRepo,
 } from '../infrastructure/paths';
 import { normalizeRepoRelativePath, validateOutputPathPolicy, validatePathSecurity } from '../infrastructure/path-security';
-import { loadSubroutineInputs, resolveSubroutinePath, subroutineFileExists } from '../infrastructure/subroutine-registry';
+import { parseBlueprintPhases } from '../infrastructure/phase-actor';
+import { resolveEffectiveOwnership } from '../infrastructure/shared-promotion';
+import { getCanonicalSubroutines, loadSubroutineInputs, resolveSubroutinePath, subroutineFileExists } from '../infrastructure/subroutine-registry';
 import type { HandoffObject, InputManifest, ManifestEntry, ManifestVariant, OneOfGroup } from '../types/contracts';
 
 interface HandoffValidationResult {
@@ -72,28 +74,80 @@ function validateNoFillInputValue(value: unknown, key: string): string | null {
   return null;
 }
 
-function getCanonicalSubroutineId(
-  handoff: HandoffObject,
-  warnings: string[],
-  errors: string[]
-): string | null {
-  const topLevel = typeof handoff.subroutine === 'string' && handoff.subroutine.trim() !== ''
-    ? handoff.subroutine.trim()
-    : null;
-  const mirrorRaw = handoff.inputs && typeof handoff.inputs.subroutine === 'string'
-    ? handoff.inputs.subroutine
-    : null;
-  const mirror = mirrorRaw && mirrorRaw.trim() !== '' ? mirrorRaw : null;
+const SUBROUTINE_ID_PATTERN = /^[a-z][a-z0-9-]*\/[a-z][a-z0-9-]*$/;
 
-  if (topLevel && mirror && topLevel !== mirror) {
-    errors.push(`Subroutine mismatch: handoff.subroutine "${topLevel}" and inputs.subroutine "${mirror}" differ`);
+function formatSubroutineFileNotFound(skillName: string, entry: string): string {
+  return [
+    `Subroutine file not found for ${skillName}: ${entry}`,
+    `Expected: .claude/skills/${skillName}/subroutines/${entry}.md`
+  ].join('\n');
+}
+
+function validateSubroutineEntries(h: HandoffObject, entries: string[], errors: string[]): void {
+  const seen = new Set<string>();
+
+  for (let index = 0; index < entries.length; index++) {
+    const entry = entries[index];
+    if (!SUBROUTINE_ID_PATTERN.test(entry)) {
+      errors.push(`subroutine field must be in format "partition/name" (e.g., "prep/extract-unit-specs") and lowercase kebab-case at subroutines[${index}], got: ${entry}`);
+      continue;
+    }
+
+    if (seen.has(entry)) {
+      errors.push(`subroutines[${index}] duplicates earlier entry: ${entry}`);
+      continue;
+    }
+    seen.add(entry);
+
+    if (h.skill && getSkillByName(h.skill) && !subroutineFileExists(h.skill, entry)) {
+      errors.push(formatSubroutineFileNotFound(h.skill, entry));
+    }
+  }
+}
+
+function validateBlueprintContinuity(h: HandoffObject, entries: string[], errors: string[]): void {
+  if (h.mode !== 'blueprint' || !h.blueprint || !h.phase) {
+    return;
   }
 
-  if (!topLevel && mirror) {
-    warnings.push('inputs.subroutine is accepted as a backward-compatibility mirror, but top-level handoff.subroutine is canonical');
+  const phases = parseBlueprintPhases(h.blueprint);
+  if (!phases) {
+    return;
   }
 
-  return topLevel || mirror;
+  const phaseScope = typeof h.scope === 'string' ? h.scope : undefined;
+  const phase = phases.find((candidate) =>
+    candidate.name === h.phase &&
+    (phaseScope === undefined || candidate.scope === phaseScope)
+  );
+
+  if (!phase) {
+    errors.push(`phase-not-in-blueprint: ${h.phase} was not found in blueprint ${h.blueprint}`);
+    return;
+  }
+
+  const phaseEntries = phase.subroutines || [];
+  if (phaseEntries.length === 0 && entries.length === 0) {
+    return;
+  }
+  if (phaseEntries.length > 0 && entries.length === 0) {
+    errors.push('phase-subroutines-not-carried: blueprint phase declares subroutines but handoff.subroutines is omitted or empty');
+    return;
+  }
+  if (phaseEntries.length === 0 && entries.length > 0) {
+    errors.push('handoff-subroutines-without-phase-controller: handoff.subroutines is non-empty but blueprint phase declares none');
+    return;
+  }
+  if (phaseEntries.length !== entries.length) {
+    errors.push(`subroutines length mismatch: blueprint phase declares ${phaseEntries.length}, handoff carries ${entries.length}`);
+    return;
+  }
+
+  for (let index = 0; index < phaseEntries.length; index++) {
+    if (phaseEntries[index] !== entries[index]) {
+      errors.push(`subroutines[${index}] mismatch: blueprint phase has ${phaseEntries[index]}, handoff has ${entries[index]}`);
+    }
+  }
 }
 
 // ============================================================================
@@ -742,17 +796,16 @@ function validateHandoffSchema(handoff: unknown, invokedSkill?: string): Handoff
     }
   }
 
-  const canonicalSubroutine = getCanonicalSubroutineId(h, warnings, errors);
-
-  // Optional: subroutine field (format: partition/name)
-  if (canonicalSubroutine !== null) {
-    if (!/^[a-zA-Z0-9_-]+\/[a-zA-Z0-9_-]+$/.test(canonicalSubroutine)) {
-      errors.push(`subroutine field must be in format "partition/name" (e.g., "prep/extract-unit-specs"), got: ${canonicalSubroutine}`);
-    } else if (h.skill && getSkillByName(h.skill) && !subroutineFileExists(h.skill, canonicalSubroutine)) {
-      errors.push(`Subroutine file not found for ${h.skill}: ${canonicalSubroutine}`);
+  const canonicalSubroutines = getCanonicalSubroutines(h);
+  warnings.push(...canonicalSubroutines.warnings);
+  errors.push(...canonicalSubroutines.errors);
+  validateSubroutineEntries(h, canonicalSubroutines.entries, errors);
+  validateBlueprintContinuity(h, canonicalSubroutines.entries, errors);
+  if (canonicalSubroutines.entries.length > 1 && h.skill) {
+    const ownership = resolveEffectiveOwnership(h as any, h.skill);
+    if (ownership.source === 'subroutine-conflict') {
+      errors.push('cross-entry-ownership-conflict: selected subroutines declare conflicting output ownership for this handoff output');
     }
-  } else if (h.subroutine !== undefined || h.inputs?.subroutine !== undefined) {
-    errors.push('subroutine field must be a non-empty string when provided');
   }
 
   // Delta field validation (optional extension — backward compatible)
@@ -858,8 +911,8 @@ function validateHandoffSchema(handoff: unknown, invokedSkill?: string): Handoff
   // inputs; otherwise we fall through to the parent skill manifest.
   if (h.skill) {
     try {
-      if (canonicalSubroutine) {
-        manifest = loadSubroutineInputs(h.skill, canonicalSubroutine);
+      if (canonicalSubroutines.entries.length > 0) {
+        manifest = loadSubroutineInputs(h.skill, canonicalSubroutines.entries[0]);
       }
       if (!manifest) {
         manifest = getSkillInputs(h.skill);
@@ -942,7 +995,7 @@ function validateHandoffSchema(handoff: unknown, invokedSkill?: string): Handoff
 }
 
 export {
-  getCanonicalSubroutineId,
+  getCanonicalSubroutines,
   resolveSubroutinePath,
   subroutineFileExists,
   validateHandoffSchema,

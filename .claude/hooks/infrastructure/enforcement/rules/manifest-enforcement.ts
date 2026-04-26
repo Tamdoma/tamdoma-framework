@@ -15,6 +15,7 @@ import { makeRuleResult, pushBlock, pushNotice } from '../../hook-logger';
 import { isTamdomaSkill } from '../normalize';
 import { parseYamlObject } from '../../frontmatter-utils';
 import { repoRoot, rootSpecDir, workspaceSpecDir } from '../../paths';
+import { getCanonicalSubroutines } from '../../subroutine-registry';
 import type { NormalizedInvocation, EnforcementContext, RuleResult } from '../../../types';
 
 interface ManifestUnit {
@@ -95,23 +96,23 @@ function validateBatchExecution(invocation: NormalizedInvocation, _ctx: Enforcem
   }
 
   const inputs = (invocation.handoff as Record<string, unknown>).inputs as Record<string, unknown>;
-  // Support both top-level subroutine and inputs.subroutine for input-manifest variants
-  const subroutine = ((invocation.handoff as Record<string, unknown>).subroutine || inputs.subroutine) as string | undefined;
+  const subroutines = getCanonicalSubroutines(invocation.handoff as Record<string, unknown>).entries;
 
   // Check if this is a batch execution (has batch_id and batch_assignments_path)
   const batchId = inputs.batch_id;
   const batchAssignmentsPath = inputs.batch_assignments_path as string | undefined;
 
   // If not a batch subroutine, skip
-  if (!subroutine || !subroutine.startsWith('batch/')) {
+  const batchSubroutine = subroutines.find((entry) => entry.startsWith('batch/'));
+  if (!batchSubroutine) {
     return result;
   }
 
   // Validate batch inputs are present
   if (batchId === undefined || batchId === null) {
     pushBlock(result, 'batch-id-missing',
-      `Batch subroutine '${subroutine}' requires batch_id input`,
-      { skill: invocation.skillName || '', subroutine });
+      `Batch subroutine '${batchSubroutine}' requires batch_id input`,
+      { skill: invocation.skillName || '', subroutine: batchSubroutine });
     return result;
   }
 
@@ -126,8 +127,8 @@ function validateBatchExecution(invocation: NormalizedInvocation, _ctx: Enforcem
 
   if (!batchAssignmentsPath) {
     pushBlock(result, 'batch-assignments-missing',
-      `Batch subroutine '${subroutine}' requires batch_assignments_path input`,
-      { skill: invocation.skillName || '', subroutine });
+      `Batch subroutine '${batchSubroutine}' requires batch_assignments_path input`,
+      { skill: invocation.skillName || '', subroutine: batchSubroutine });
     return result;
   }
 
@@ -208,11 +209,10 @@ const rule = {
     }
 
     const inputs = (invocation.handoff as Record<string, unknown>).inputs as Record<string, unknown>;
-    // Support both top-level subroutine and inputs.subroutine for input-manifest variants
-    const subroutine = ((invocation.handoff as Record<string, unknown>).subroutine || inputs.subroutine) as string | undefined;
+    const subroutines = getCanonicalSubroutines(invocation.handoff as Record<string, unknown>).entries;
 
     // Check if this is a batch execution - validate batch assignments first
-    if (subroutine && subroutine.startsWith('batch/')) {
+    if (subroutines.some((entry) => entry.startsWith('batch/'))) {
       return validateBatchExecution(invocation, ctx);
     }
 

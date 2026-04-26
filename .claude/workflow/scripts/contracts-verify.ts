@@ -32,6 +32,7 @@ interface ExistingDeps {
 
 const DEPS_PATH = resolveInClaude('workflow', 'skill-dependencies.yaml');
 const SKILLS_DIR = resolveInClaude('skills');
+const CLAUDE_DIR = resolveInClaude();
 
 function stripGeneratedHeader(content: string): string {
   return content.replace(/^#[^\n]*\n/gm, '');
@@ -154,6 +155,32 @@ function collectSubroutineConformanceWarnings(): string[] {
   return warnings;
 }
 
+function collectLiveSingularSubroutineReferences(): string[] {
+  const selectedObjectPattern = new RegExp('(^|[^A-Za-z0-9_])' + 'handoff\\.' + 'subroutine' + '([^A-Za-z0-9_]|$)');
+  const inputMirrorPattern = new RegExp('(^|[^A-Za-z0-9_])' + 'inputs\\.' + 'subroutine' + '([^A-Za-z0-9_]|$)');
+  const hits: string[] = [];
+
+  function walk(dirPath: string): void {
+    if (!fs.existsSync(dirPath)) return;
+
+    for (const entry of fs.readdirSync(dirPath, { withFileTypes: true })) {
+      const fullPath = path.join(dirPath, entry.name);
+      if (entry.isDirectory()) {
+        walk(fullPath);
+        continue;
+      }
+      if (!entry.isFile()) continue;
+      const content = fs.readFileSync(fullPath, 'utf8');
+      if (selectedObjectPattern.test(content) || inputMirrorPattern.test(content)) {
+        hits.push(path.relative(process.cwd(), fullPath));
+      }
+    }
+  }
+
+  walk(CLAUDE_DIR);
+  return hits;
+}
+
 function main(): void {
   if (!fs.existsSync(DEPS_PATH)) {
     console.log('contracts: verify skipped (skill-dependencies.yaml not found)');
@@ -165,6 +192,7 @@ function main(): void {
   const { registry, contracts } = collectSkillContracts();
   const expectedYaml = generateYaml(contracts, existingDeps);
   const warnings = collectSubroutineConformanceWarnings();
+  const singularReferenceHits = collectLiveSingularSubroutineReferences();
 
   const normalizedCommitted = normalizeForComparison(stripGeneratedHeader(committedContent));
   const normalizedExpected = normalizeForComparison(expectedYaml);
@@ -176,6 +204,14 @@ function main(): void {
       console.error(`First differing normalized line: ${diffLine}`);
     }
     console.error('Run: bun run generate:deps');
+    process.exit(1);
+  }
+
+  if (singularReferenceHits.length > 0) {
+    console.error('contracts: verify failed - live singular subroutine references remain');
+    for (const hit of singularReferenceHits) {
+      console.error(` - ${hit}`);
+    }
     process.exit(1);
   }
 

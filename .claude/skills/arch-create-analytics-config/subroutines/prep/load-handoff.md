@@ -117,7 +117,7 @@ timezone: handoff.inputs.timezone OR "America/Los_Angeles"
 goals: handoff.inputs.goals OR []
 mode: handoff.inputs.mode OR "plan"
 ecommerce_platform: handoff.inputs.ecommerce_platform OR "custom"
-subroutine: handoff.inputs.subroutine OR null
+subroutines: handoff.subroutines OR []
 ```
 
 ### Step 6: Extract Output Paths

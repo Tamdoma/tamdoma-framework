@@ -6,7 +6,7 @@
  * - Structure A (subroutine frontmatter with inputs) uses the subroutine manifest
  * - Structure A-partial (frontmatter without inputs) falls through to the skill manifest
  * - Structure B (no frontmatter) falls through to the skill manifest
- * - Handoff with subroutine for skill without manifest passes (backward compat)
+ * - Handoff with plural subroutines for skill without manifest passes
  *
  * Reads the actual subroutine files to stay aligned with the source of truth.
  */
@@ -166,6 +166,35 @@ function cleanupTestDir(): void {
   }
 }
 
+const TEMP_CONFLICT_SUBROUTINE = path.join(
+  repoRoot(),
+  '.claude',
+  'skills',
+  'design-create-design-system',
+  'subroutines',
+  'finalize',
+  'workspace-conflict-test.md'
+);
+
+function writeConflictSubroutine(): void {
+  fs.writeFileSync(TEMP_CONFLICT_SUBROUTINE, `---
+name: finalize/workspace-conflict-test
+parent_skill: design-create-design-system
+description: Temporary test subroutine with workspace ownership.
+outputs_written:
+  - path: "[output_path]"
+    description: Temporary conflicting ownership target
+    ownership: workspace
+---
+
+# Temporary Test Subroutine
+`, 'utf8');
+}
+
+function cleanupConflictSubroutine(): void {
+  fs.rmSync(TEMP_CONFLICT_SUBROUTINE, { force: true });
+}
+
 const SKILL_NAME = 'write-content';
 const STRUCTURE_A_SUBROUTINE_ID = 'prep/extract-unit-specs';
 const STRUCTURE_A_PARTIAL_SUBROUTINE_ID = 'units/core-homepage';
@@ -219,7 +248,7 @@ function makeSubroutineHandoff(
     $schema: 'handoff-v1',
     skill: SKILL_NAME,
     mode: 'direct',
-    subroutine: STRUCTURE_A_SUBROUTINE_ID,
+    subroutines: [STRUCTURE_A_SUBROUTINE_ID],
     inputs,
     outputs: {
       deliverable_dir: '.spec/writing/deliverables/test-subroutine-contracts/',
@@ -262,7 +291,7 @@ function makeSkillManifestHandoff(inputOverrides: Record<string, unknown> = {}):
 
 function makeFallbackSubroutineHandoff(subroutineId: string, inputOverrides: Record<string, unknown> = {}): Record<string, unknown> {
   const handoff = makeSkillManifestHandoff(inputOverrides);
-  (handoff as any).subroutine = subroutineId;
+  (handoff as any).subroutines = [subroutineId];
   (handoff as any).verified_inputs = ['output_path', 'ia_path', 'wireframes_path'];
   return handoff;
 }
@@ -272,7 +301,7 @@ function makeFakeSkillHandoff(): Record<string, unknown> {
     $schema: 'handoff-v1',
     skill: FAKE_SKILL_NAME,
     mode: 'direct',
-    subroutine: 'prep/some-subroutine',
+    subroutines: ['prep/some-subroutine'],
     inputs: {
       some_input: 'some-value'
     },
@@ -289,6 +318,7 @@ console.log('====================================================');
 console.log('');
 
 setupTestDir();
+process.on('exit', cleanupConflictSubroutine);
 
 let subroutineRequiredInputs: ParsedInput[];
 let outputsWrittenEntries: ParsedOutputWritten[];
@@ -350,7 +380,7 @@ test('real supported partition paths do not trigger subroutine file-not-found va
       $schema: 'handoff-v1',
       skill: testCase.skill,
       mode: 'direct',
-      subroutine: testCase.subroutine,
+      subroutines: [testCase.subroutine],
       inputs: {},
       outputs: {
         deliverable_dir: '.spec/test/deliverables/',
@@ -478,22 +508,22 @@ test('structure B subroutine still enforces verified_inputs from the skill manif
 });
 
 console.log('');
-console.log('Backward compatibility (skill without manifest):');
+console.log('Plural subroutines with skill without manifest:');
 
-test('handoff with subroutine for non-existent skill passes gracefully', () => {
+test('handoff with plural subroutines for non-existent skill passes gracefully', () => {
   const handoff = makeFakeSkillHandoff();
   const result = validateHandoffSchema(handoff, FAKE_SKILL_NAME);
   assertEqual(result.valid, true, `Should pass validation. Errors: ${JSON.stringify(result.errors)}`);
   assertEqual(result.errors.length, 0, `Should have no errors. Got: ${JSON.stringify(result.errors)}`);
 });
 
-test('handoff with subroutine for skill without manifest has no subroutine errors', () => {
+test('handoff with plural subroutines for skill without manifest has no subroutine errors', () => {
   const handoff = makeFakeSkillHandoff();
   const result = validateHandoffSchema(handoff, FAKE_SKILL_NAME);
   assertNotContains(result.errors, 'subroutine', 'Should not produce subroutine-related errors');
 });
 
-test('handoff with subroutine for skill without manifest has no manifest errors', () => {
+test('handoff with plural subroutines for skill without manifest has no manifest errors', () => {
   const handoff = makeFakeSkillHandoff();
   const result = validateHandoffSchema(handoff, FAKE_SKILL_NAME);
   assertNotContains(result.errors, 'Missing required input', 'Should not produce manifest-required input errors');
@@ -504,34 +534,182 @@ console.log('Edge cases:');
 
 test('missing subroutine file blocks for known skills', () => {
   const handoff = makeSkillManifestHandoff();
-  (handoff as any).subroutine = 'units/not-a-real-subroutine';
+  (handoff as any).subroutines = ['units/not-a-real-subroutine'];
   const result = validateHandoffSchema(handoff, SKILL_NAME);
   assertContains(result.errors, 'Subroutine file not found', 'Should block missing subroutine files');
 });
 
 test('malformed subroutine values fail the partition/name contract', () => {
   const handoff = makeSkillManifestHandoff();
-  (handoff as any).subroutine = 'not-a-partitioned-id';
+  (handoff as any).subroutines = ['not-a-partitioned-id'];
   const result = validateHandoffSchema(handoff, SKILL_NAME);
   assertContains(result.errors, 'subroutine field must be in format', 'Should reject malformed subroutine values');
 });
 
-test('canonical-vs-mirror subroutine mismatch blocks validation', () => {
-  const handoff = makeSkillManifestHandoff({
-    subroutine: STRUCTURE_B_SUBROUTINE_ID
-  });
-  (handoff as any).subroutine = STRUCTURE_A_PARTIAL_SUBROUTINE_ID;
+test('leading whitespace in plural subroutine blocks as malformed', () => {
+  const handoff = makeSkillManifestHandoff();
+  (handoff as any).subroutines = [` ${STRUCTURE_A_SUBROUTINE_ID}`];
   const result = validateHandoffSchema(handoff, SKILL_NAME);
-  assertContains(result.errors, 'Subroutine mismatch', 'Should reject top-level and mirror mismatch');
+  assertContains(result.errors, 'subroutines[0]', 'Should report index for whitespace-padded target');
+  assertContains(result.errors, 'subroutine field must be in format', 'Should reject leading whitespace instead of trimming');
 });
 
-test('mirror-only subroutine usage warns but remains backward compatible', () => {
-  const handoff = makeSkillManifestHandoff({
-    subroutine: STRUCTURE_B_SUBROUTINE_ID
-  });
+test('trailing whitespace in plural subroutine blocks as malformed', () => {
+  const handoff = makeSkillManifestHandoff();
+  (handoff as any).subroutines = [`${STRUCTURE_A_SUBROUTINE_ID} `];
   const result = validateHandoffSchema(handoff, SKILL_NAME);
-  assertWarningContains(result.warnings, 'inputs.subroutine is accepted as a backward-compatibility mirror', 'Should warn on mirror-only subroutine');
-  assertNotContains(result.errors, 'Subroutine file not found', 'Mirror-only subroutine should still resolve the canonical file');
+  assertContains(result.errors, 'subroutines[0]', 'Should report index for whitespace-padded target');
+  assertContains(result.errors, 'subroutine field must be in format', 'Should reject trailing whitespace instead of trimming');
+});
+
+test('duplicate plural subroutine entries block validation', () => {
+  const handoff = makeSkillManifestHandoff();
+  (handoff as any).subroutines = [STRUCTURE_A_PARTIAL_SUBROUTINE_ID, STRUCTURE_A_PARTIAL_SUBROUTINE_ID];
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  assertContains(result.errors, 'duplicates earlier entry', 'Should reject duplicate selected targets');
+});
+
+test('plural selected subroutine resolves canonical file', () => {
+  const handoff = makeSkillManifestHandoff();
+  (handoff as any).subroutines = [STRUCTURE_B_SUBROUTINE_ID];
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  assertNotContains(result.errors, 'Subroutine file not found', 'Plural subroutine should resolve the canonical file');
+});
+
+test('plural selected subroutines with conflicting output ownership block validation', () => {
+  writeConflictSubroutine();
+  const result = validateHandoffSchema({
+    $schema: 'handoff-v1',
+    skill: 'design-create-design-system',
+    mode: 'direct',
+    subroutines: ['finalize/brand-tokens', 'finalize/workspace-conflict-test'],
+    inputs: {
+      output_path: '.spec/workspaces/website/deliverables/design/brand-tokens/',
+      business_data_path: '.spec/shared/business/'
+    },
+    outputs: {
+      deliverable_dir: '.spec/workspaces/website/deliverables/design/brand-tokens/',
+      log_path: '.spec/design/logs/design-create-design-system/conflict.md'
+    },
+    user_confirmation: { proceed: true }
+  }, 'design-create-design-system');
+
+  assertContains(result.errors, 'cross-entry-ownership-conflict', 'Should block conflicting plural ownership');
+});
+
+test('blueprint phase subroutines must be carried verbatim', () => {
+  const handoff = {
+    $schema: 'handoff-v1',
+    skill: 'test-audit-technical-seo',
+    mode: 'blueprint',
+    blueprint: 'website/local-business-website',
+    phase: 'seo-planning',
+    scope: 'planning',
+    subroutines: ['planning/schema-recommendation', 'planning/meta-tag-generation'],
+    inputs: {
+      scope: 'planning',
+      ia_path: createPlaceholder('seo-ia.md')
+    },
+    outputs: {
+      deliverable_dir: '.spec/testing/deliverables/seo/',
+      log_path: '.spec/testing/logs/seo.md'
+    },
+    verified_inputs: ['ia_path'],
+    user_confirmation: { proceed: true }
+  };
+  const result = validateHandoffSchema(handoff, 'test-audit-technical-seo');
+  assertContains(result.errors, 'subroutines[0] mismatch', 'Should block ordered blueprint mismatch with index');
+});
+
+test('blueprint phase blocks whitespace-padded handoff target instead of normalizing it', () => {
+  const handoff = {
+    $schema: 'handoff-v1',
+    skill: 'test-audit-technical-seo',
+    mode: 'blueprint',
+    blueprint: 'website/local-business-website',
+    phase: 'seo-planning',
+    scope: 'planning',
+    subroutines: [' planning/meta-tag-generation', 'planning/schema-recommendation'],
+    inputs: {
+      scope: 'planning',
+      ia_path: createPlaceholder('seo-ia-whitespace.md')
+    },
+    outputs: {
+      deliverable_dir: '.spec/testing/deliverables/seo/',
+      log_path: '.spec/testing/logs/seo-whitespace.md'
+    },
+    verified_inputs: ['ia_path'],
+    user_confirmation: { proceed: true }
+  };
+  const result = validateHandoffSchema(handoff, 'test-audit-technical-seo');
+  assertEqual(result.valid, false, 'Should block whitespace-padded blueprint target');
+  assertContains(result.errors, 'subroutine field must be in format', 'Should reject whitespace before continuity can normalize it');
+});
+
+test('blueprint phase with subroutines blocks omitted handoff targets', () => {
+  const handoff = {
+    $schema: 'handoff-v1',
+    skill: 'test-audit-technical-seo',
+    mode: 'blueprint',
+    blueprint: 'website/local-business-website',
+    phase: 'seo-planning',
+    scope: 'planning',
+    inputs: {
+      scope: 'planning',
+      ia_path: createPlaceholder('seo-ia-omitted.md')
+    },
+    outputs: {
+      deliverable_dir: '.spec/testing/deliverables/seo/',
+      log_path: '.spec/testing/logs/seo-omitted.md'
+    },
+    verified_inputs: ['ia_path'],
+    user_confirmation: { proceed: true }
+  };
+  const result = validateHandoffSchema(handoff, 'test-audit-technical-seo');
+  assertContains(result.errors, 'phase-subroutines-not-carried', 'Should block omitted handoff targets');
+});
+
+test('blueprint phase without subroutines blocks unexpected handoff targets', () => {
+  const handoff = {
+    $schema: 'handoff-v1',
+    skill: 'arch-create-wireframe',
+    mode: 'blueprint',
+    blueprint: 'website/local-business-website',
+    phase: 'wireframing',
+    subroutines: ['finalize/wireframe-merge'],
+    inputs: {},
+    outputs: {
+      deliverable_dir: '.spec/testing/deliverables/wireframes/',
+      log_path: '.spec/testing/logs/wireframes.md'
+    },
+    user_confirmation: { proceed: true }
+  };
+  const result = validateHandoffSchema(handoff, 'arch-create-wireframe');
+  assertContains(result.errors, 'handoff-subroutines-without-phase-controller', 'Should block unexpected targets');
+});
+
+test('blueprint phase lookup failure blocks with phase-not-in-blueprint', () => {
+  const handoff = {
+    $schema: 'handoff-v1',
+    skill: 'test-audit-technical-seo',
+    mode: 'blueprint',
+    blueprint: 'website/local-business-website',
+    phase: 'not-a-real-phase',
+    scope: 'planning',
+    subroutines: ['planning/meta-tag-generation'],
+    inputs: {
+      scope: 'planning',
+      ia_path: createPlaceholder('seo-ia-missing-phase.md')
+    },
+    outputs: {
+      deliverable_dir: '.spec/testing/deliverables/seo/',
+      log_path: '.spec/testing/logs/seo-missing-phase.md'
+    },
+    verified_inputs: ['ia_path'],
+    user_confirmation: { proceed: true }
+  };
+  const result = validateHandoffSchema(handoff, 'test-audit-technical-seo');
+  assertContains(result.errors, 'phase-not-in-blueprint', 'Should block unknown phase');
 });
 
 test('placeholder values are rejected before type-specific validation', () => {

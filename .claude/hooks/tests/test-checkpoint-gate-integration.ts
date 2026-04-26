@@ -255,7 +255,7 @@ Log: /.spec/architecture/logs/arch-create-wireframe/2026-01-05-wireframes.md`
         ia_path: iaPath
       },
       ['ia_path'],
-      { subroutine: 'planning/meta-tag-generation' }
+      { subroutines: ['planning/meta-tag-generation'] }
     ));
 
     const result = runHook('.claude/hooks/pretool/pretool-task.ts', {
@@ -401,7 +401,7 @@ Log: /.spec/testing/logs/test-audit-technical-seo/2026-01-05-seo-planning.md`
         ia_path: iaPath
       },
       ['ia_path'],
-      { subroutine: 'planning/meta-tag-generation' }
+      { subroutines: ['planning/meta-tag-generation'] }
     ));
 
     const result = runHook('.claude/hooks/pretool/pretool-task.ts', {
@@ -439,7 +439,7 @@ Log: /.spec/testing/logs/test-audit-technical-seo/2026-01-05-seo-planning.md`
         ia_path: iaPath
       },
       ['ia_path'],
-      { subroutine: 'planning/meta-tag-generation' }
+      { subroutines: ['planning/meta-tag-generation'] }
     ));
 
     const result = runHook('.claude/hooks/pretool/pretool-task.ts', {
@@ -534,7 +534,7 @@ Log: /.spec/testing/logs/test-audit-technical-seo/2026-01-05-seo-planning.md`
         ia_path: iaPath
       },
       ['ia_path'],
-      { subroutine: 'validation/crawling-analysis' }
+      { subroutines: ['validation/crawling-analysis'] }
     ));
 
     const result = runHook('.claude/hooks/pretool/pretool-task.ts', {
@@ -601,7 +601,7 @@ revision: null
         ia_path: iaPath
       },
       ['ia_path'],
-      { subroutine: 'planning/meta-tag-generation' }
+      { subroutines: ['planning/meta-tag-generation'] }
     ));
 
     const result = runHook('.claude/hooks/pretool/pretool-task.ts', {

@@ -46,7 +46,7 @@ function validate(skillPath: string, skillName: string, subroutine: string, extr
     fullSkillPath: skillPath,
     skillName,
     workItems: ['a', 'b'],
-    handoffSubroutine: subroutine,
+    handoffSubroutines: [subroutine],
     handoffInputs: { subroutine, ...extraInputs }
   });
 }
@@ -97,6 +97,23 @@ test('write-content batch/batch-writer with valid inputs is ALLOWED', () => {
     batch_assignments_path: '/.spec/writing/context/project/unit-specs/_batch-assignments.yaml'
   });
   assertEqual(r.allowed, true, 'should allow');
+});
+
+test('plural selected subroutines enforce every applicable entry', () => {
+  const r = v.validateParallelExecution({
+    taskContent: '',
+    fullSkillPath: DESIGN_SKILL,
+    skillName: 'design-create-components',
+    workItems: ['a', 'b'],
+    handoffSubroutines: ['batch/shape-extraction-batch', 'prep/content-shape-extraction'],
+    handoffInputs: {
+      batch_id: 1,
+      manifest_path: '/.spec/design/deliverables/manifest.yaml',
+      batch_assignments_path: '/.spec/design/deliverables/_batch-assignments.yaml'
+    }
+  });
+  assertEqual(r.allowed, false, 'should block later prep entry');
+  assertIncludes(r.message, 'prep-requires-batch', 'error code');
 });
 
 console.log('\nSection 3: allowed_prep contract (isAllowedPrepSubroutine)');
@@ -235,7 +252,7 @@ function validateStructural(frontmatter: string, subroutine: string = 'batch/tes
     fullSkillPath: TEMP_SKILL,
     skillName: 'test-structural',
     workItems: ['a', 'b'],
-    handoffSubroutine: subroutine,
+    handoffSubroutines: [subroutine],
     handoffInputs: { subroutine, batch_id: 1, manifest_path: '/x', batch_assignments_path: '/y' }
   });
   return result;
@@ -305,7 +322,6 @@ phase: mockups
     fullSkillPath: './.claude/skills/design-create-mockup/SKILL.md',
     skillName: 'design-create-mockup',
     workItems: ['a', 'b'],
-    handoffSubroutine: null,
     handoffInputs: {}
   });
   assertEqual(r.allowed, true, 'should allow by inferring prep/variant-planner');
@@ -318,7 +334,6 @@ test('direct-mode style spawn without subroutine stays blocked', () => {
     fullSkillPath: './.claude/skills/design-create-mockup/SKILL.md',
     skillName: 'design-create-mockup',
     workItems: ['a', 'b'],
-    handoffSubroutine: null,
     handoffInputs: {}
   });
   assertEqual(r.allowed, false, 'should block without explicit or inferred subroutine');

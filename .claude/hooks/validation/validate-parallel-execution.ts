@@ -62,7 +62,7 @@ interface ValidateParallelParams {
   fullSkillPath: string;
   skillName: string;
   workItems?: string[];
-  handoffSubroutine?: string | null;
+  handoffSubroutines?: string[] | null;
   handoffInputs?: Record<string, unknown> | null;
 }
 
@@ -128,59 +128,55 @@ function hasParallelOverride(): boolean {
   }
 }
 
-/**
- * Resolve subroutine from structured handoff fields.
- * Checks both top-level handoff.subroutine and handoff.inputs.subroutine.
- * @param handoffSubroutine - Subroutine from handoff.subroutine (CC2.x)
- * @param inputsSubroutine - Subroutine from handoff.inputs.subroutine (input-manifest variants)
- * @returns Subroutine path or null if not found
- */
-function resolveSubroutine(
-  handoffSubroutine: string | null | undefined,
-  inputsSubroutine: string | null | undefined
-): string | null {
-  return handoffSubroutine || inputsSubroutine || null;
+function resolveSubroutines(handoffSubroutines: string[] | null | undefined): string[] {
+  if (Array.isArray(handoffSubroutines)) {
+    return handoffSubroutines.filter((entry) => entry.trim() !== '');
+  }
+  return [];
 }
 
 /**
  * Infer default subroutine for blueprint-mode phase when SUBROUTINE is omitted.
  * Deterministic only when active phase has exactly one subroutine and skill matches.
  */
-function inferPhaseDefaultSubroutine(skillName: string): string | null {
+function inferPhaseDefaultSubroutines(skillName: string): string[] {
   try {
     const statePath = specPath('orchestrator', 'state.md');
-    if (!fs.existsSync(statePath)) return null;
+    if (!fs.existsSync(statePath)) return [];
 
     const content = normalizeNewlines(fs.readFileSync(statePath, 'utf8'));
     const fmMatch = content.match(/^---\n([\s\S]*?)\n---/);
-    if (!fmMatch) return null;
+    if (!fmMatch) return [];
     const fm = fmMatch[1];
 
     const mode = fm.match(/mode:\s*(\S+)/)?.[1];
-    if (mode !== 'blueprint') return null;
+    if (mode !== 'blueprint') return [];
 
     const blueprint = fm.match(/blueprint:\s*(\S+)/)?.[1];
     const phaseName = fm.match(/phase:\s*(\S+)/)?.[1];
     const phaseIndexRaw = fm.match(/current_phase_index:\s*(\d+)/)?.[1];
     const phaseIndex = phaseIndexRaw ? Number(phaseIndexRaw) : null;
-    if (!blueprint || !phaseName) return null;
+    if (!blueprint || !phaseName) return [];
 
     const phases = parseBlueprintPhases(blueprint);
-    if (!phases || phases.length === 0) return null;
+    if (!phases || phases.length === 0) return [];
 
     let phase = phases.find((p) => p.name === phaseName) || null;
     if (phaseIndex !== null && Number.isInteger(phaseIndex) && phaseIndex >= 0 && phaseIndex < phases.length) {
       const byIndex = phases[phaseIndex];
       if (byIndex.name === phaseName) phase = byIndex;
     }
-    if (!phase) return null;
+    if (!phase) return [];
 
-    if ((phase.skill || '').toLowerCase() !== (skillName || '').toLowerCase()) return null;
-    if (!phase.subroutines || phase.subroutines.length !== 1) return null;
-    return phase.subroutines[0];
+    if ((phase.skill || '').toLowerCase() !== (skillName || '').toLowerCase()) return [];
+    return phase.subroutines || [];
   } catch {
-    return null;
+    return [];
   }
+}
+
+function inferPhaseDefaultSubroutine(skillName: string): string | null {
+  return inferPhaseDefaultSubroutines(skillName)[0] || null;
 }
 
 /**
@@ -226,7 +222,7 @@ export function isAllowedPrepSubroutine(subroutine: string, fm: SkillFrontmatter
     return fm.unit_execution.allowed_prep.includes(subroutine);
   }
 
-  // No allowed_prep list defined — block all prep subroutines
+  // No allowed_prep list defined â€” block all prep subroutines
   return false;
 }
 
@@ -265,6 +261,55 @@ function hasUnitSpecPath(
   return Boolean(handoffInputs?.unit_spec_path);
 }
 
+function validateUnitExecutionEntries(
+  fm: SkillFrontmatter,
+  skillName: string,
+  taskContent: string,
+  handoffInputs: Record<string, unknown> | null | undefined,
+  handoffSubroutines: string[] | null | undefined
+): ParallelValidationResult {
+  const selectedEntries = resolveSubroutines(handoffSubroutines);
+  const entries = selectedEntries.length > 0 ? selectedEntries : inferPhaseDefaultSubroutines(skillName);
+
+  if (entries.length === 0) {
+    return {
+      allowed: false,
+      message: `[tamdoma][BLOCK][unit-execution-required] ${fm.name} defines unit_execution and cannot be spawned as monolith. Use SUBROUTINES: prep/[name], batch/[name], or units/[name] per invoke-contract.md#unit-execution-skill-spawning`
+    };
+  }
+
+  for (const subroutine of entries) {
+    const [partition] = subroutine.split('/');
+
+    if (isBatchSubroutine(subroutine)) {
+      const batchValidation = validateBatchInputs(taskContent, handoffInputs);
+      if (!batchValidation.valid) {
+        return {
+          allowed: false,
+          message: `[tamdoma][BLOCK][batch-inputs-missing] Batch subroutine '${subroutine}' requires: ${batchValidation.missing!.join(', ')}`
+        };
+      }
+      continue;
+    }
+
+    if (partition === 'units' && !hasUnitSpecPath(taskContent, handoffInputs)) {
+      return {
+        allowed: false,
+        message: `[tamdoma][BLOCK][unit-spec-missing] Unit subroutine '${subroutine}' requires unit_spec_path in resolved inputs.`
+      };
+    }
+
+    if (partition === 'prep' && skillHasBatchPrep(fm) && !isAllowedPrepSubroutine(subroutine, fm)) {
+      return {
+        allowed: false,
+        message: `[tamdoma][BLOCK][prep-requires-batch] ${fm.name} has unit_execution.batching configured. Prep subroutine '${subroutine}' is not in allowed_prep list - use batch/* subroutine instead, or an allowed prep subroutine to produce assignments.`
+      };
+    }
+  }
+
+  return { allowed: true };
+}
+
 /**
  * Main validation function for parallel execution policy
  * @param params - Validation parameters
@@ -275,10 +320,11 @@ export function validateParallelExecution({
   fullSkillPath,
   skillName,
   workItems,
-  handoffSubroutine,
+  handoffSubroutines,
   handoffInputs
 }: ValidateParallelParams): ParallelValidationResult {
   const fm = readSkillFrontmatter(fullSkillPath) as SkillFrontmatter | null;
+  const selectedSubroutines = resolveSubroutines(handoffSubroutines);
 
   // Fail-closed: if frontmatter can't be read, block the spawn
   if (fm === null) {
@@ -308,55 +354,17 @@ export function validateParallelExecution({
   if (fm.parallelizable !== true) {
     // But if skill has unit_execution, enforce spawn shape
     if (fm.unit_execution) {
-      const subroutine = resolveSubroutine(
-        handoffSubroutine ?? null,
-        (handoffInputs?.subroutine as string) ?? null
-      ) || inferPhaseDefaultSubroutine(skillName || String(fm.name || ''));
-      if (!subroutine) {
-        return {
-          allowed: false,
-          message: `[tamdoma][BLOCK][unit-execution-required] ${fm.name} defines unit_execution and cannot be spawned as monolith. Use SUBROUTINE: prep/[name], batch/[name], or units/[name] per invoke-contract.md#unit-execution-skill-spawning`
-        };
-      }
-      const [partition] = subroutine.split('/');
-
-      // Batch subroutines have their own validation (skip parallel enforcement)
-      if (isBatchSubroutine(subroutine)) {
-        const batchValidation = validateBatchInputs(taskContent, handoffInputs);
-        if (!batchValidation.valid) {
-          return {
-            allowed: false,
-            message: `[tamdoma][BLOCK][batch-inputs-missing] Batch subroutine '${subroutine}' requires: ${batchValidation.missing!.join(', ')}`
-          };
-        }
-        return { allowed: true };
-      }
-
-      if (partition === 'units' && !hasUnitSpecPath(taskContent, handoffInputs)) {
-        return {
-          allowed: false,
-          message: `[tamdoma][BLOCK][unit-spec-missing] Unit subroutine '${subroutine}' requires unit_spec_path in resolved inputs.`
-        };
-      }
-
-      // Block internal prep subroutines when batching is configured
-      // Only batch-assignment producers are allowed as direct prep spawns
-      if (partition === 'prep' && skillHasBatchPrep(fm) && !isAllowedPrepSubroutine(subroutine, fm)) {
-        return {
-          allowed: false,
-          message: `[tamdoma][BLOCK][prep-requires-batch] ${fm.name} has unit_execution.batching configured. Prep subroutine '${subroutine}' is not in allowed_prep list — use batch/* subroutine instead, or an allowed prep subroutine to produce assignments.`
-        };
-      }
+      return validateUnitExecutionEntries(fm, skillName || String(fm.name || ''), taskContent, handoffInputs, handoffSubroutines);
     }
     return { allowed: true };
   }
 
   // Block mixed mode: parallel_mode: internal + unit_execution is ambiguous
-  // Only one control plane is allowed per skill — either internal or unit_execution
+  // Only one control plane is allowed per skill â€” either internal or unit_execution
   if (fm.parallel_mode === 'internal' && fm.unit_execution && typeof fm.unit_execution === 'object') {
     return {
       allowed: false,
-      message: `[tamdoma][BLOCK][mixed-parallel-mode] ${fm.name} declares both parallel_mode: internal and unit_execution — only one control plane is allowed. Remove one to proceed. See parallel.md#adding-batch-support-to-an-existing-skill`
+      message: `[tamdoma][BLOCK][mixed-parallel-mode] ${fm.name} declares both parallel_mode: internal and unit_execution â€” only one control plane is allowed. Remove one to proceed. See parallel.md#adding-batch-support-to-an-existing-skill`
     };
   }
 
@@ -382,46 +390,9 @@ export function validateParallelExecution({
 
   // Enforce unit_execution spawn shape for parallelizable skills too
   if (fm.unit_execution) {
-    const subroutine = resolveSubroutine(
-      handoffSubroutine ?? null,
-      (handoffInputs?.subroutine as string) ?? null
-    ) || inferPhaseDefaultSubroutine(skillName || String(fm.name || ''));
-    if (!subroutine) {
-      return {
-        allowed: false,
-        message: `[tamdoma][BLOCK][unit-execution-required] ${fm.name} defines unit_execution and cannot be spawned as monolith. Use SUBROUTINE: prep/[name], batch/[name], or units/[name] per invoke-contract.md#unit-execution-skill-spawning`
-      };
-    }
-    const [partition] = subroutine.split('/');
-
-    // Batch subroutines handle their own parallelization (skip parallel enforcement)
-    if (isBatchSubroutine(subroutine)) {
-      const batchValidation = validateBatchInputs(taskContent, handoffInputs);
-      if (!batchValidation.valid) {
-        return {
-          allowed: false,
-          message: `[tamdoma][BLOCK][batch-inputs-missing] Batch subroutine '${subroutine}' requires: ${batchValidation.missing!.join(', ')}`
-        };
-      }
-      // Batch IS the parallelization mechanism - skip item count checks
-      return { allowed: true };
-    }
-
-    if (partition === 'units' && !hasUnitSpecPath(taskContent, handoffInputs)) {
-      return {
-        allowed: false,
-        message: `[tamdoma][BLOCK][unit-spec-missing] Unit subroutine '${subroutine}' requires unit_spec_path in resolved inputs.`
-      };
-    }
-
-    // Block internal prep subroutines when batching is configured
-    // Only batch-assignment producers are allowed as direct prep spawns
-    if (partition === 'prep' && skillHasBatchPrep(fm) && !isAllowedPrepSubroutine(subroutine, fm)) {
-      return {
-        allowed: false,
-        message: `[tamdoma][BLOCK][prep-requires-batch] ${fm.name} has unit_execution.batching configured. Prep subroutine '${subroutine}' is not in allowed_prep list — use batch/* subroutine instead, or an allowed prep subroutine to produce assignments.`
-      };
-    }
+    const unitResult = validateUnitExecutionEntries(fm, skillName || String(fm.name || ''), taskContent, handoffInputs, handoffSubroutines);
+    if (!unitResult.allowed) return unitResult;
+    if (selectedSubroutines.length > 0 && selectedSubroutines.every((entry) => isBatchSubroutine(entry))) return unitResult;
   }
 
   // Defaults aligned to orchestrator docs

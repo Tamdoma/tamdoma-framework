@@ -13,6 +13,7 @@ import { makeRuleResult, pushBlock } from '../../hook-logger';
 import { isTamdomaSkill } from '../normalize';
 import { specPath } from '../../paths';
 import { parseBlueprintPhases, computePhaseSlots, getSlotForPhaseIndex } from '../../phase-actor';
+import { getCanonicalSubroutines } from '../../subroutine-registry';
 import type { NormalizedInvocation, EnforcementContext, RuleResult } from '../../../types';
 
 // validation/ not yet converted to TS
@@ -39,11 +40,12 @@ const rule = {
       const handoffWork = handoff.work as Record<string, unknown> | undefined;
       const handoffDelta = handoff.delta as Record<string, unknown> | undefined;
       const handoffInputs = handoff.inputs as Record<string, unknown> | undefined;
+      const subroutines = getCanonicalSubroutines(handoff).entries;
       const phaseResult = validatePhaseSequence({
         skillName: invocation.skillName,
         phaseName: (handoff.phase as string | null) || null,
         scope: (handoff.scope as string | null) || null,
-        subroutine: (handoff.subroutine as string | null) || null,
+        subroutine: subroutines[0] || null,
         workItems: Array.isArray(handoffWork?.items) ? handoffWork.items as string[] : null,
         deltaItemsInScope: Array.isArray(handoffDelta?.items_in_scope) ? handoffDelta.items_in_scope as string[] : null,
         pageToWrite: (handoffInputs?.page_to_write as string | string[] | null | undefined) ?? null

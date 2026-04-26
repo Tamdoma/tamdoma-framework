@@ -39,13 +39,13 @@ Resolve the inputs the target skill needs before writing the handoff.
   ```
 - Draft the handoff fields with:
   ```bash
-  bun .claude/hooks/infrastructure/handoff-resolver.ts draft <skill-name> --mode <blueprint|direct> [--blueprint <name>] [--phase <name>] [--scope <name>] [--subroutine <partition/name>] [--workspace <name>] [--overlay <json>] [--existing-handoff <json>] [--delta-scope <json>] [--state <json>]
+  bun .claude/hooks/infrastructure/handoff-resolver.ts draft <skill-name> --mode <blueprint|direct> [--blueprint <name>] [--phase <name>] [--scope <name>] [--subroutines <partition/name>]... [--workspace <name>] [--overlay <json>] [--existing-handoff <json>] [--delta-scope <json>] [--state <json>]
   ```
 - Adopt `resolved_fields` from the `ResolverReport` verbatim.
 - Resolve `ambiguous_fields` and `missing_fields` through `orchestrator_next_steps` before continuing.
 - Do not treat `RESOLVED` as filesystem verification.
 
-Subroutine-selection rules: see [skill-shape-contract.md#explicit-target-execution](../skill-shape-contract.md#explicit-target-execution) and [#mode-independent-dispatch](../skill-shape-contract.md#mode-independent-dispatch). The live resolver CLI still uses the legacy singular `--subroutine` flag until issue 03 migrates it.
+Subroutine-selection rules: see [skill-shape-contract.md#explicit-target-execution](../skill-shape-contract.md#explicit-target-execution) and [#mode-independent-dispatch](../skill-shape-contract.md#mode-independent-dispatch). Use repeatable `--subroutines` flags when the controller has selected exact ordered targets.
 
 See [input-resolution.md](./input-resolution.md) for mode-specific resolution and prerequisite suggestions. See [handoff-drafting.md](./handoff-drafting.md) for the resolver report contract.
 
@@ -100,12 +100,12 @@ The PreToolUse enforcement engine then handles the runtime wiring:
 - `library-injection` injects required library content into the Task prompt via `updatedInput`.
 - Library-bearing skills must declare `context_loading.mode`.
 - `legacy_full` skills require every `libraries.required[]` entry to declare `default_load: true`.
-- `conditional` skills use selected subroutine targets to choose `context_loading.targets.subroutines[partition/name]`; when no subroutines are present, the selected target is `targets.full`. The live hook migration from the legacy singular field to plural `handoff.subroutines` is owned by issue 03.
+- `conditional` skills use selected subroutine targets to choose `context_loading.targets.subroutines[partition/name]`; when no subroutines are present, the selected target is `targets.full`.
 - `libraries.force_load` is additive for a specific run after conditional target coverage succeeds.
 
 #### Compatibility
 
-Plural `--subroutines <partition/name>[,<partition/name>...]` is the contract target for future resolver inputs that populate plural `handoff.subroutines`. The live resolver still exposes the legacy singular `--subroutine` flag until issue 03 (`P-draft-03-runtime-validation`) migrates the resolver and hook stack. During that transition, do not use a plural resolver CLI flag unless the issue 03 implementation has landed; the handoff contract remains plural.
+`--subroutines <partition/name>` is repeatable; each flag appends one ordered target to `handoff.subroutines`.
 
 ### Override Options
 
