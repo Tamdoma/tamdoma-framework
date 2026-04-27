@@ -1043,6 +1043,290 @@ interface ServiceData {
 }
 ```
 
+## Overflow Rendering Pattern
+
+The detailed overflow and content area class declarations formerly lived in SKILL.md; they are now owned here and consumed by component/page assembly.
+
+When a section's content is too large to fit gracefully, the overflow goes into a **subsection** below. Subsections are distinct visual regions -- not merged blobs, not unrelated blocks.
+
+- **Every section can have a subsection.** This is expected, designed-for behavior -- not an edge case.
+- **Subsections use a transitional background.** One step away on the palette from the parent section (e.g., warm gold parent -> beige subsection, beige parent -> offwhite subsection). Never the same background as the parent.
+- **Parent decorative boundaries stay visible.** Do not hide bottom rules/bars when a subsection follows. The boundary marks where the section ends and the subsection begins.
+- **OverflowContent is the standard subsection component.** Its `variant` prop controls the subsection background. The variant must always differ from the parent section's background.
+- **Map-driven overflow styling:** When the component map includes a `contentArea.overflow` specification for a component, use those exact classes for the subsection wrapper, container, and content. The component skill owns the visual treatment; the dev skill owns the trigger decision (whether content actually overflows). When `contentArea.overflow` is absent, apply the existing transitional-background heuristic.
+- **Overflow threshold:** When `contentArea.maxParagraphs` is set, count paragraphs in the content source. If count exceeds `maxParagraphs`, apply overflow treatment. If not set, use visual judgment (existing behavior).
+- **Multi-strategy overflow resolution:** The `contentArea.overflowStrategies` array lists available strategies in priority order. The composition map may override with `section.overflowStrategy`. Resolution order:
+  1. If composition section has `overflowStrategy`: use that specific strategy
+  2. Else if component has `overflowStrategies`: use `overflowStrategies[0]` (default)
+  3. Else: use `"subsection"` (legacy default)
+  Available strategies: `"subsection"` (new visual block with `overflow` classes), `"accordion"` (collapsible `<details>` regions), `"readmore"` (truncate with JS toggle).
+- **VIOLATION:** A subsection sharing the same background as its parent with no visible boundary between them. This produces an undifferentiated blob.
+
+- **Overflow trigger precedence:**
+  1. `section.overflow === false` -> forced off (no overflow regardless of content length)
+  2. `section.overflow === true` -> forced on (always overflow regardless of content length)
+  3. `contentArea.maxParagraphs != null && paragraphCount > maxParagraphs` -> threshold exceeded
+  4. Otherwise -> no overflow
+
+- **Overflow Implementation Pattern:**
+
+  Before splitting, detect content shape:
+  - **Prose paragraphs**: Content is markdown text. Split by `\n\n+` boundaries (default path below).
+  - **Structured items**: Content is sourced from an array of objects with `title`/`heading` + `description`/`body` fields (e.g., FAQ items, feature lists, category entries). Split by item index, not paragraph boundaries. When `maxParagraphs` is set, interpret the threshold as max visible items (e.g., `maxParagraphs: 6` -> show first 6 items inline, overflow the rest).
+
+  For prose content: split source markdown at paragraph boundaries **before** rendering. Never split post-render HTML -- violates Prohibition 6. Partition arrays of content units (preserving all content), then render each partition through `md()`.
+
+  ```astro
+  ---
+  // 1. Read threshold + overflow config from component map
+  const maxParagraphs = componentMap[componentName]?.contentArea?.maxParagraphs;
+  const overflowConfig = componentMap[componentName]?.contentArea?.overflow;
+  const strategies = componentMap[componentName]?.contentArea?.overflowStrategies ?? ['subsection'];
+
+  // 2. Fallback classes when component map has no overflow config (transitional-background heuristic)
+  const wrapperCls = overflowConfig?.wrapperClasses ?? 'bg-gray-50 py-16';
+  const containerCls = overflowConfig?.containerClasses ?? 'max-w-6xl mx-auto px-6';
+  const contentCls = overflowConfig?.contentClasses ?? 'prose prose-lg max-w-3xl';
+
+  // 3. Read composition overrides (takes precedence per trigger matrix above)
+  const forceOverflow = section.overflow; // true | false | undefined
+  const strategyOverride = section.overflowStrategy; // string | undefined
+
+  // 4. Split source markdown at paragraph boundaries BEFORE rendering
+  const allParagraphs = rawMarkdown.split(/\n\n+/);
+
+  const shouldOverflow =
+    forceOverflow === true ||
+    (forceOverflow !== false &&
+      maxParagraphs != null &&
+      allParagraphs.length > maxParagraphs);
+
+  // 5. Partition content units (preserves ALL content -- no truncation)
+  //    When forced on (forceOverflow === true) and no threshold set,
+  //    split at midpoint so overflow subsection is guaranteed non-empty.
+  const splitIndex = shouldOverflow
+    ? (maxParagraphs ?? Math.ceil(allParagraphs.length / 2))
+    : allParagraphs.length;
+  const mainParagraphs = allParagraphs.slice(0, splitIndex);
+  const overflowParagraphs = allParagraphs.slice(splitIndex);
+
+  // 6. Resolve strategy: composition override > component default > "subsection"
+  const strategy = strategyOverride ?? strategies[0] ?? 'subsection';
+
+  // 7. Render each partition through md() separately
+  const mainHtml = md(mainParagraphs.join('\n\n'));
+  const overflowHtml = overflowParagraphs.length
+    ? md(overflowParagraphs.join('\n\n'))
+    : '';
+  ---
+
+  <!-- 8. Main section renders mainHtml + inline overflow strategies -->
+  <section class={section.background}>
+    <div class="max-w-3xl mx-auto px-6">
+      <Fragment set:html={mainHtml} />
+
+      {/* Inline strategies render within the parent section */}
+      {overflowHtml && strategy === 'accordion' && (
+        <details class="mt-8 border-t pt-4">
+          <summary class="cursor-pointer font-medium">Read more</summary>
+          <div class={contentCls}>
+            <Fragment set:html={overflowHtml} />
+          </div>
+        </details>
+      )}
+
+      {overflowHtml && strategy === 'readmore' && (
+        <div data-readmore class="mt-8">
+          <div
+            id="overflow-content"
+            class={`${contentCls} hidden`}
+            data-readmore-content
+            aria-hidden="true"
+          >
+            <Fragment set:html={overflowHtml} />
+          </div>
+          <button
+            type="button"
+            data-readmore-toggle
+            aria-expanded="false"
+            aria-controls="overflow-content"
+            class="text-primary font-medium underline"
+          >
+            Read more
+          </button>
+        </div>
+      )}
+    </div>
+  </section>
+
+  <!-- 9. Subsection strategy renders as a separate visual block below -->
+  {overflowHtml && strategy === 'subsection' && (
+    <section class={wrapperCls}>
+      <div class={containerCls}>
+        <div class={contentCls}>
+          <Fragment set:html={overflowHtml} />
+        </div>
+      </div>
+    </section>
+  )}
+  ```
+
+  Readmore JS contract: the toggle script must flip `aria-expanded` on the button, toggle `aria-hidden` and `hidden` on the content `div`, and update button text between "Read more" / "Show less".
+
+  **Structured content overflow:** When overflow content is structured items (e.g., FAQ items, feature entries -- arrays with `title` + `description` fields), do not flatten to prose paragraphs. Instead, split by item index and render each item preserving its structure:
+  - `"accordion"`: Each overflow item becomes a `<details>` element -- item title in `<summary>`, item description/body in the disclosure content. Use the component's typography classes for visual consistency.
+  - `"readmore"`: Show first N items inline. Remaining items are hidden behind a toggle. All items use the same item template (title + description markup).
+  - `"subsection"`: Render overflow items in a separate visual block using `contentArea.overflow` classes. Items keep their title/description structure -- do not merge into a prose block.
+
+  Notes:
+  - Split on source markdown paragraphs, then render. Never split post-render HTML -- violates Prohibition 6.
+  - Partitioning content-unit arrays with `.slice()` is allowed -- it preserves all content across partitions (no truncation). See Prohibition 6 clarification.
+  - `set:html` requires `md()` -- same sanitization invariant as Step 3b.
+  - Overflow wrapper class MUST differ from parent section background. The fallback classes (`bg-gray-50`, generic prose) are a safety net -- component map overflow config should always be preferred.
+  - When `section.overflow === true` but `maxParagraphs` is absent, content splits at the midpoint to guarantee a non-empty overflow subsection.
+  - Strategy branches: `"subsection"` renders a new visual block; `"accordion"` uses native `<details>`/`<summary>`; `"readmore"` uses a JS-toggled hidden region with `aria-expanded`/`aria-controls`/`aria-hidden` state management.
+
+
+#### Content Rendering Pattern: `md()` + `contentAreaClasses`
+
+Mode A (composition maps present) uses structured section-ID entries with `blocks[]` and typed props. Mode B (no composition maps) may store raw markdown in `rawSections`. In both modes, markdown-bearing values render via `md()` + `set:html` with `contentAreaClasses`; no intermediate rendering abstraction.
+
+**Required: Create `src/utils/inner-content-styles.ts`:**
+
+```typescript
+// src/utils/inner-content-styles.ts
+// Tailwind child selectors that counteract Preflight CSS reset on ALL elements md() can produce.
+// MUST be applied to every <div set:html={md(...)}> container.
+
+export const contentAreaClasses = [
+  // Paragraphs
+  '[&>p]:mb-4 [&>p:last-child]:mb-0',
+  // Headings
+  '[&>h3]:text-xl [&>h3]:font-semibold [&>h3]:mt-6 [&>h3]:mb-3 [&>h3]:text-text-primary',
+  '[&>h4]:text-lg [&>h4]:font-semibold [&>h4]:mt-4 [&>h4]:mb-2 [&>h4]:text-text-primary',
+  // Lists
+  '[&>ul]:list-disc [&>ul]:pl-6 [&>ul]:mb-4',
+  '[&>ol]:list-decimal [&>ol]:pl-6 [&>ol]:mb-4',
+  '[&_li]:mb-2',
+  // Blockquote
+  '[&>blockquote]:border-l-4 [&>blockquote]:border-primary/30 [&>blockquote]:pl-4 [&>blockquote]:italic [&>blockquote]:text-text-secondary [&>blockquote]:mb-4',
+  // Table
+  '[&>table]:w-full [&>table]:mb-4 [&_th]:border [&_th]:px-3 [&_th]:py-2 [&_th]:bg-surface-secondary [&_td]:border [&_td]:px-3 [&_td]:py-2',
+  // Horizontal rule
+  '[&>hr]:my-6 [&>hr]:border-border',
+  // Links
+  '[&_a]:underline [&_a]:text-primary hover:[&_a]:text-primary-hover',
+  // Strong
+  '[&_strong]:font-semibold',
+].join(' ');
+
+// Compact variant for FAQ answers and other tight contexts
+export const contentAreaClassesTight = [
+  '[&>p]:mb-3 [&>p:last-child]:mb-0',
+  '[&>h3]:text-lg [&>h3]:font-semibold [&>h3]:mt-4 [&>h3]:mb-2',
+  '[&>h4]:text-base [&>h4]:font-semibold [&>h4]:mt-3 [&>h4]:mb-1',
+  '[&>ul]:list-disc [&>ul]:pl-5 [&>ul]:mb-3',
+  '[&>ol]:list-decimal [&>ol]:pl-5 [&>ol]:mb-3',
+  '[&_li]:mb-1',
+  '[&>blockquote]:border-l-4 [&>blockquote]:border-primary/30 [&>blockquote]:pl-3 [&>blockquote]:italic [&>blockquote]:text-text-secondary [&>blockquote]:mb-3',
+  '[&>table]:w-full [&>table]:mb-3 [&_th]:border [&_th]:px-2 [&_th]:py-1 [&_td]:border [&_td]:px-2 [&_td]:py-1',
+  '[&>hr]:my-4 [&>hr]:border-border',
+  '[&_a]:underline [&_a]:text-primary hover:[&_a]:text-primary-hover',
+  '[&_strong]:font-semibold',
+].join(' ');
+```
+
+**Required: Add `mdInline()` to `src/utils/markdown.ts`:**
+
+```typescript
+import { marked } from 'marked';
+import sanitizeHtml from 'sanitize-html';
+
+/** Block-level markdown -> sanitized HTML. Produces <p>, <ul>, <h3>, etc. */
+export function md(input: string): string {
+  const raw = marked.parse(input, { async: false }) as string;
+  return sanitizeHtml(raw, {
+    allowedTags: sanitizeHtml.defaults.allowedTags.concat(['img']),
+    allowedAttributes: {
+      ...sanitizeHtml.defaults.allowedAttributes,
+      img: ['src', 'alt', 'width', 'height'],
+    },
+  });
+}
+
+/** Inline markdown -> sanitized HTML. No wrapping <p>. Use inside <li>, <span>, <td>. */
+export function mdInline(input: string): string {
+  const raw = marked.parseInline(input, { async: false }) as string;
+  return sanitizeHtml(raw, {
+    allowedTags: sanitizeHtml.defaults.allowedTags.concat(['img']),
+    allowedAttributes: {
+      ...sanitizeHtml.defaults.allowedAttributes,
+      img: ['src', 'alt', 'width', 'height'],
+    },
+  });
+}
+```
+
+**Hard rules:**
+1. Every `set:html` receiving a `Markdown`-typed value MUST wrap it in `md()`. No exceptions.
+2. Every `<div set:html={md(...)}>` MUST include either the component's `contentArea.proseClasses` from the map OR `contentAreaClasses` as fallback (Tailwind Preflight Antidote). When the component map entry has a `contentArea` field, use its `proseClasses` value. When absent, import and spread `contentAreaClasses`. Never hand-write child selectors inline.
+3. NEVER use `<p set:html={md(...)}>` -- `md()` produces `<p>` tags, creating invalid nested `<p><p>...</p></p>`. Always use `<div>`.
+4. Use `mdInline()` for inline contexts (`<li>`, `<span>`, `<td>`, inside existing `<p>`) where wrapping `<p>` tags are unwanted.
+
+**Usage -- rendering a section with map-specified prose classes:**
+```astro
+---
+import { md } from '../utils/markdown';
+
+const { service } = Astro.props;
+// proseClasses from component map's contentArea.proseClasses
+const proseClasses = "prose prose-lg max-w-3xl text-navy/80 prose-headings:text-navy prose-a:text-primary";
+---
+
+{service.rawSections['Service Intro'] && (
+  <section>
+    <h2>{service.serviceIntro.heading}</h2>
+    <div class={proseClasses}
+         set:html={md(service.rawSections['Service Intro'])} />
+  </section>
+)}
+```
+
+**Usage -- fallback when no `contentArea` in map:**
+```astro
+---
+import { contentAreaClasses } from '../utils/inner-content-styles';
+import { md } from '../utils/markdown';
+
+const { service } = Astro.props;
+---
+
+{service.rawSections['Service Intro'] && (
+  <section>
+    <h2>{service.serviceIntro.heading}</h2>
+    <div class={`max-w-3xl w-full ${contentAreaClasses}`}
+         set:html={md(service.rawSections['Service Intro'])} />
+  </section>
+)}
+```
+
+**Usage -- FAQ answers (compact spacing):**
+```astro
+---
+import { contentAreaClassesTight } from '../utils/inner-content-styles';
+import { md } from '../utils/markdown';
+---
+
+<div class={contentAreaClassesTight} set:html={md(faq.answer)} />
+```
+
+**Usage -- list items (inline markdown, no wrapping `<p>`):**
+```astro
+<ul class="list-disc pl-6">
+  {items.map(item => <li set:html={mdInline(item)} />)}
+</ul>
+```
+
 
 ---
 

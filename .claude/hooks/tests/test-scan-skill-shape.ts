@@ -318,12 +318,13 @@ test('T25 budgetless exempt row does not suspend oversized failure', () => {
   assert(toExitCode(report) === 1 && firstViolationKind(report, 'size'), 'Expected size violation without numeric line-budget');
 });
 
-test('T-LIVE function-level integration is clean and records exempt_via', () => {
+test('T-LIVE function-level integration is clean and records migrated skill shape', () => {
   const report = scanRepo();
   assert(toExitCode(report) === 0, `Expected live exit 0, got ${toExitCode(report)} with ${report.violations.length} violations and ${report.shape_findings.length} shape findings`);
   assert(report.skills.some((skill) => skill.exempt_via), 'Expected at least one exempt skill');
   const devBuild = report.skills.find((skill) => skill.skill === 'dev-build-astro');
-  assert(devBuild?.exempt_via === 'Migration Status: oversized (owner=05, line-budget=2136)', `Unexpected exempt_via: ${devBuild?.exempt_via}`);
+  assert(devBuild?.size === 'ok', `Unexpected size: ${devBuild?.size}`);
+  assert(devBuild?.exempt_via === null, `Unexpected exempt_via: ${devBuild?.exempt_via}`);
   console.log(`  [INFO] T-LIVE elapsed_ms=${report.elapsed_ms}`);
 });
 

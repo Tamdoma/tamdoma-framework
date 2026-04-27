@@ -113,8 +113,10 @@ For components with image variants:
 
 ### Step 5: Handle OverflowContent
 
+Read `libraries/content-separation-patterns.md#overflow-rendering-pattern` before wiring overflow. Components own strategy-specific markup (`subsection`, `accordion`, `readmore`) and must preserve the content area classes declared there.
+
 For components with `contentArea` overflow configuration, wire the overflow rendering based on the resolved strategy:
-1. `"subsection"` → overflow slot below the main section with `contentArea.overflow` classes (follow the Organic Subsection Principle from SKILL.md)
+1. `"subsection"` → overflow slot below the main section with `contentArea.overflow` classes (follow `libraries/content-separation-patterns.md#overflow-rendering-pattern`)
 2. `"accordion"` → `<details>`/`<summary>` container within the component for overflow items (CSS-only, no island)
 3. `"readmore"` → truncated container with show/hide toggle within the component
 4. Overflow content renders when content exceeds the component's `maxParagraphs` threshold or composition forces `overflow: true`
