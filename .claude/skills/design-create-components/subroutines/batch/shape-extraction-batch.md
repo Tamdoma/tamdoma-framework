@@ -47,7 +47,7 @@ Processes an assigned batch of pages for content-shape-extraction sequentially, 
 
 ## When to Use
 
-- Orchestrator dispatches with `subroutine: batch/shape-extraction-batch`
+- Orchestrator dispatches with `subroutines: ["batch/shape-extraction-batch"]`
 - Part of bounded parallel execution (see `orchestrator/parallel.md`)
 - Batch assignments exist at `batch_assignments_path`
 
@@ -170,7 +170,7 @@ FOR page_path IN page_paths:
 Instead of:
 ```javascript
 // DON'T DO THIS — spawns new agent
-Task({
+ExternalAgentExample({
   subagent_type: "general-purpose",
   prompt: "Execute prep/content-shape-extraction for homepage..."
 })

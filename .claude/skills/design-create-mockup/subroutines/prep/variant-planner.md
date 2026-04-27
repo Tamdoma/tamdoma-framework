@@ -226,10 +226,10 @@ The orchestrator must include `outputs.deliverable_path` in the prep handoff —
   "$schema": "handoff-v1",
   "id": "mockup-002-prep",
   "skill": "design-create-mockup",
-  "subroutine": "prep/variant-planner",
+  "subroutines": ["prep/variant-planner"],
   "mode": "blueprint",
   "inputs": {
-    "subroutine": "prep/variant-planner",
+    "subroutines": ["prep/variant-planner"],
     "pages": ["homepage"],
     "content_path": ".spec/workspaces/[workspace]/deliverables/writing/pages/[project]/",
     "output_path": ".spec/workspaces/[workspace]/deliverables/design/mockups/[project]/",

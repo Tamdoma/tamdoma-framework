@@ -128,6 +128,16 @@ Verify the component library follows layout variety rules:
 - At least one dark section per page
 - 3+ distinct layout types per page
 
+### Step 6: Tailwind Utility Gate (BLOCKING)
+
+Scan the generated `_component-library.html` for Tailwind utility class usage. Components must use Tailwind utility classes for styling -- not scoped CSS.
+
+1. Count Tailwind utility patterns in the library HTML (e.g., `class="..."` attributes containing utility-like tokens: `bg-`, `text-`, `p-`, `m-`, `flex`, `grid`, `gap-`, `font-`, `rounded-`, `border`, `shadow`, `hover:`, `md:`, `max-w-`, `min-h-`, `w-`, `h-`, `z-`, `transition`, `duration`, `opacity`, `translate`, `overflow`).
+2. If utility count is **zero**: `HALT: TAILWIND_GATE_FAILED -- component library contains no Tailwind utility classes. Components must express visual properties as Tailwind utilities, not scoped CSS.`
+3. If utility count is **low** (< 3 per component on average): WARN and flag for manual review.
+
+This gate prevents non-Tailwind component libraries from passing into the dev-build-astro pipeline where they would create dual-source-of-truth drift.
+
 ## Output
 
 | File | Description |
@@ -151,3 +161,4 @@ Verify the component library follows layout variety rules:
 - [ ] IA navigation-originated components documented in `_component-notes.md` with hierarchy depth and covered nav groups
 - [ ] Image-eligible components have both base and image variants with structurally different HTML (Independence Test — different grid/flex arrangement, different visual weight distribution; same layout with image swapped for gradient = FAIL)
 - [ ] Base variants look intentionally complete without imagery — no image-shaped wells or gradient placeholders
+- [ ] Tailwind Utility Gate passed

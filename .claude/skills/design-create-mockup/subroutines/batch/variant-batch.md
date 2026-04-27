@@ -53,7 +53,7 @@ Processes an assigned batch of mockup variants sequentially, executing the varia
 
 ## When to Use
 
-- Orchestrator dispatches with `subroutine: batch/variant-batch`
+- Orchestrator dispatches with `subroutines: ["batch/variant-batch"]`
 - Part of bounded parallel execution (see `orchestrator/parallel.md`)
 - Batch assignments exist at `batch_assignments_path`
 

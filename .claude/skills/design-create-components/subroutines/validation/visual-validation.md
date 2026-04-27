@@ -25,7 +25,7 @@ component-construction as the final validation step.
 ### Step 1: Launch Browser Automation
 
 Open the component library in a live Chrome tab through the shared connector:
-- Invoke subroutine: `connectors/browser-automation`
+- Invoke subroutine target `connectors/browser-automation`
   - `operation: list_tabs`
 - Confirm a debug Chrome is reachable, then invoke the same connector with:
   - `operation: open_tab`
@@ -44,7 +44,7 @@ preview server, where the user reviews in their own browser.
 
 **Component Library:**
 - Wait for animations to settle (CSS transitions, GSAP, or Motion.js)
-- Invoke subroutine: `connectors/browser-automation`
+- Invoke subroutine target `connectors/browser-automation`
   - `operation: screenshot`
   - `target: [targetId from Step 1]`
   - `file: [output_path]/components-full.png`
@@ -81,18 +81,9 @@ Produce a report summarizing:
 | `components-full.png` | Full-page component library screenshot |
 | Validation report | Summary of visual checks (included in execution log) |
 
-### Step 5: Tailwind Utility Gate (BLOCKING)
+### Step 5: Tailwind Utility Gate Evidence
 
-Scan the rendered `_component-library.html` for Tailwind utility class usage:
-
-1. Count elements with `class` attributes containing Tailwind utility patterns
-   (`bg-`, `text-`, `p-`, `m-`, `flex`, `grid`, `gap-`, `font-`, `rounded-`,
-   `border-`, `shadow-`, `hover:`, `md:`, `max-w-`, `w-`, `h-`,
-   `transition-`, `duration-`, `opacity-`).
-2. If utility count is **zero**:
-   `HALT: TAILWIND_GATE_FAILED - component library contains no Tailwind utility classes.`
-3. If utility count is **low** (< 3 per component on average): WARN and flag
-   for manual review.
+Confirm the blocking Tailwind Utility Gate owned by `subroutines/build/component-construction.md` passed before browser validation. Record the gate result in the validation report.
 
 ### Step 6: Typography Plugin Gate (BLOCKING)
 

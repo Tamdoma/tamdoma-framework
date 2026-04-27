@@ -24,7 +24,7 @@ variant HTML files have been generated.
 ### Step 1: Open Each Variant in Browser
 
 For each variant HTML file:
-- Invoke subroutine: `connectors/browser-automation`
+- Invoke subroutine target `connectors/browser-automation`
   - `operation: list_tabs`
 - Confirm Chrome is reachable with remote debugging enabled, then invoke:
   - `operation: open_tab`
@@ -42,7 +42,7 @@ For each variant HTML file:
 
 For each variant:
 - Wait for animations to settle (CSS transitions, GSAP, or Motion.js)
-- Invoke subroutine: `connectors/browser-automation`
+- Invoke subroutine target `connectors/browser-automation`
   - `operation: screenshot`
   - `target: [targetId for this variant]`
   - `file: [output_path]/variant-[N]-full.png`

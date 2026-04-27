@@ -25,7 +25,7 @@ usability rather than overall design fidelity.
 
 See `.claude/skills/_shared/subroutines/connectors/browser-automation.md`.
 
-1. Invoke subroutine: `connectors/browser-automation`
+1. Invoke subroutine target `connectors/browser-automation`
    - `operation: list_tabs`
 2. If it succeeds and reports at least one attachable tab, continue with
    **Browser Mode** in Step 2a.

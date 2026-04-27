@@ -26,7 +26,7 @@ The migration must preserve Direct Mode. The handoff carries `subroutines` as an
 4. `D-merge-03-runtime-validation` makes skill/subroutine targeting enforceable in blueprints, handoffs, and hooks.
 5. `D-merge-04-skill-size-scanner` adds line-count and shape verification with migration exceptions.
 6. `P-draft-05-dev-build-astro-migration` migrates the largest skill first as the proof case.
-7. `P-draft-06-design-skill-migrations` migrates `design-create-components` and `design-create-mockup`.
+7. `D-merge-06-design-skill-migrations` migrates `design-create-components` and `design-create-mockup`.
 8. `P-draft-07-test-meta-skill-migrations` migrates `test-audit-technical-seo` and `meta-create-skill`.
 9. `P-draft-08-remaining-skill-cleanup` removes remaining exceptions and normalizes smaller skills.
 
@@ -52,7 +52,7 @@ The migration must preserve Direct Mode. The handoff carries `subroutines` as an
 | 03 | [`D-merge-03-runtime-validation`](./D-merge-03-runtime-validation/implementation/plan.md) | Enforce targeting in controllers and hooks. | 01 | 05 | `D-merge` | C-fix repaired; exact-value target validation, whitespace regressions, singular residue cleanup, and `framework:verify` passed. |
 | 04 | [`D-merge-04-skill-size-scanner`](./D-merge-04-skill-size-scanner/implementation/plan.md) | Add scanner and migration exceptions. | 01 | 05, 08 | `D-merge` | Re-check clean after C-fix repairs; scanner fixtures pass 30/30, `hooks:typecheck` passes, `framework:verify` exits 0, and the issue is ready to merge. |
 | 05 | [`D-merge-05-dev-build-astro-migration`](./D-merge-05-dev-build-astro-migration/implementation/plan.md) | Migrate the proof-case skill. | 01, 02, 03, 04 | 06, 07, 08 | `D-merge` | Claude's T-LIVE tracker/test mismatch is fixed: the live integration test now expects migrated `dev-build-astro` to be `size=ok` with `exempt_via=null`; scanner, typecheck, and framework verification pass; ready to merge. |
-| 06 | [`P-draft-06-design-skill-migrations`](./P-draft-06-design-skill-migrations/planning/plan.md) | Migrate design skills. | 05 | 08 | `P-draft` | Planning remains open. |
+| 06 | [`D-merge-06-design-skill-migrations`](./D-merge-06-design-skill-migrations/implementation/plan.md) | Migrate design skills. | 05 | 08 | `D-merge` | Independent re-check (Claude Opus 4.7) verified all seven C-fix repair items at destination: whole-skill procedures restored verbatim, orchestrator-flow prose moved to `kit/orchestration.md`, relocation-table anchors detailed, components context-loading rationale recorded, Tailwind Utility Gate canonical owner = `subroutines/build/component-construction.md`. Scanner reports both skills COMPLIANT; `hooks:typecheck` and `framework:verify` exit 0. Ready to merge. |
 | 07 | [`P-draft-07-test-meta-skill-migrations`](./P-draft-07-test-meta-skill-migrations/planning/plan.md) | Migrate test and meta skills. | 05 | 08 | `P-draft` | Planning remains open. |
 | 08 | [`P-draft-08-remaining-skill-cleanup`](./P-draft-08-remaining-skill-cleanup/planning/plan.md) | Remove remaining exceptions. | 05, 06, 07 | none | `P-draft` | Planning remains open. |
 
@@ -63,8 +63,8 @@ The migration must preserve Direct Mode. The handoff carries `subroutines` as an
 | skill | owning subissue | status | line-budget | notes |
 |---|---|---|---|---|
 | `dev-build-astro` | 05 | `migrated` | - | live T-LIVE integration now verifies the completed migrated state without an exemption |
-| `design-create-components` | 06 | `oversized` | 769 | |
-| `design-create-mockup` | 06 | `oversized` | 667 | |
+| `design-create-components` | 06 | `migrated` | - | proof-case shape, plural manifest, whole-skill Direct Mode route, and scanner checks migrated by issue 06 |
+| `design-create-mockup` | 06 | `migrated` | - | proof-case shape, plural manifest, two whole-skill Direct Mode routes, and scanner checks migrated by issue 06 |
 | `test-audit-technical-seo` | 07 | `oversized` | 639 | |
 | `meta-create-skill` | 07 | `oversized` | 646 | |
 | `arch-design-landing-wireframe` | 08 | `oversized` | 533 | |
