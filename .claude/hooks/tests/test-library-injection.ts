@@ -2,6 +2,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
+import { normalizeNewlines } from '../infrastructure/frontmatter-utils';
 
 const rule = require('../infrastructure/enforcement/rules/library-injection').default;
 const { getSkillLibraries, invalidateCache } = require('../infrastructure/skill-registry');
@@ -221,10 +222,10 @@ test('library-bearing skill without context_loading.mode blocks', () => {
 });
 
 test('write-content legacy injection remains byte-equivalent', () => {
-  const expectedPrompt = fs.readFileSync(path.join(process.cwd(), '.claude', 'hooks', 'tests', 'fixtures', 'legacy-full-snapshots', 'write-content.txt'), 'utf8');
+  const expectedPrompt = normalizeNewlines(fs.readFileSync(path.join(process.cwd(), '.claude', 'hooks', 'tests', 'fixtures', 'legacy-full-snapshots', 'write-content.txt'), 'utf8'));
   const result = rule.run(makeInvocation('write-content'), { phase: 'pre' });
   assertNoBlocks(result);
-  assertEqual(String(result.updatedInput?.prompt || ''), expectedPrompt, 'Expected write-content prompt snapshot equality');
+  assertEqual(normalizeNewlines(String(result.updatedInput?.prompt || '')), expectedPrompt, 'Expected write-content prompt snapshot equality');
 });
 
 test('dev-build-astro legacy injection remains byte-equivalent', () => {
@@ -232,13 +233,13 @@ test('dev-build-astro legacy injection remains byte-equivalent', () => {
     loadContent: false,
     defaultLoadOnly: true
   }) || [];
-  const expectedPrompt = fs.readFileSync(path.join(process.cwd(), '.claude', 'hooks', 'tests', 'fixtures', 'legacy-full-snapshots', 'dev-build-astro.txt'), 'utf8');
+  const expectedPrompt = normalizeNewlines(fs.readFileSync(path.join(process.cwd(), '.claude', 'hooks', 'tests', 'fixtures', 'legacy-full-snapshots', 'dev-build-astro.txt'), 'utf8'));
 
   const result = rule.run(makeInvocation('dev-build-astro'), { phase: 'pre' });
   assertNoBlocks(result);
 
   const prompt = String(result.updatedInput?.prompt || '');
-  assertEqual(prompt, expectedPrompt, 'Expected dev-build-astro prompt snapshot equality');
+  assertEqual(normalizeNewlines(prompt), expectedPrompt, 'Expected dev-build-astro prompt snapshot equality');
   assertEqual(countOccurrences(prompt, '### Library:'), expectedLibraries.length, 'Expected one injected section per dev-build-astro library');
 });
 

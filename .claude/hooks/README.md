@@ -61,6 +61,10 @@ bun .claude/hooks/tests/test-hook-syntax.ts
 bun .claude/hooks/infrastructure/checksum-utils.ts verify
 ```
 
+## Skill Shape Scan
+
+`bun run skills:scan` runs the read-only skill shape scanner that backs `framework:verify`. The umbrella tracker at `issues/skill-shape-migration/README.md` is the single source of truth for temporary size exemptions; the scanner enforces no-growth past each `line-budget` and reports legacy static skill/subroutine shape findings without overlapping runtime hook validation. Shape findings become blocking regressions when a tracker row moves to `migrated`. Run `bun .claude/hooks/scripts/scan-skill-shape.ts --help` for canonical commands, exit codes, marker formats, stability contracts, and tracker exception-row rules.
+
 ---
 
 ## DOC1: JavaScript Comment Anti-Patterns

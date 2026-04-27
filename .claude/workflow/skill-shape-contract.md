@@ -128,6 +128,8 @@ This contract deliberately defers implementation work:
 - issues 05-08 own individual skill migrations
 - `handoff-schema.md` remains the handoff schema definition surface; this contract defines field-shape semantics
 
+The static verification surface for issue 04 is `.claude/hooks/scripts/scan-skill-shape.ts`, wired into `framework:verify` through `bun run skills:scan`. That scanner owns line-budget enforcement, temporary tracker exemptions, catalog presence, ID surjection, plural-field visibility, singular-field residue, and leaf-static checks. During the staged migration rollout, legacy shape findings are reported but non-blocking until the relevant tracker row moves to `migrated`; this contract defines the durable shape while the scanner enforces the mechanical migration guardrails.
+
 ## Citation Anchors
 
 These anchor IDs are frozen. Renaming one is a contract amendment and requires an addendum-log entry.
