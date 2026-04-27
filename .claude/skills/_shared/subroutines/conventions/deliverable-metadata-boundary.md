@@ -33,7 +33,7 @@ Skills consuming markdown deliverables **MUST**:
 ## Reference Implementation
 
 ```typescript
-// Canonical stripping function — see dev-build-astro/SKILL.md for production version
+// Canonical stripping function — see dev-build-astro/subroutines/phases/content-extraction.md for production version
 function stripWriterMetadata(markdownBody: string): string {
   // Primary: truncate at <!-- METADATA --> delimiter
   const delimiterIndex = markdownBody.indexOf('<!-- METADATA -->');

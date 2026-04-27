@@ -51,7 +51,7 @@ The migration must preserve Direct Mode. The handoff carries `subroutines` as an
 | 02 | [`D-merge-02-meta-skill-enforcement`](./D-merge-02-meta-skill-enforcement/implementation/plan.md) | Update generators and templates. | 01 | 05 | `D-merge` | Claude re-check (Opus 4.7) confirms Codex's fix; all five gates pass; ready to merge. |
 | 03 | [`D-merge-03-runtime-validation`](./D-merge-03-runtime-validation/implementation/plan.md) | Enforce targeting in controllers and hooks. | 01 | 05 | `D-merge` | C-fix repaired; exact-value target validation, whitespace regressions, singular residue cleanup, and `framework:verify` passed. |
 | 04 | [`D-merge-04-skill-size-scanner`](./D-merge-04-skill-size-scanner/implementation/plan.md) | Add scanner and migration exceptions. | 01 | 05, 08 | `D-merge` | Re-check clean after C-fix repairs; scanner fixtures pass 30/30, `hooks:typecheck` passes, `framework:verify` exits 0, and the issue is ready to merge. |
-| 05 | [`P-draft-05-dev-build-astro-migration`](./P-draft-05-dev-build-astro-migration/planning/plan.md) | Migrate the proof-case skill. | 01, 02, 03, 04 | 06, 07, 08 | `P-draft` | Planning remains open. |
+| 05 | [`D-merge-05-dev-build-astro-migration`](./D-merge-05-dev-build-astro-migration/implementation/plan.md) | Migrate the proof-case skill. | 01, 02, 03, 04 | 06, 07, 08 | `D-merge` | Claude's T-LIVE tracker/test mismatch is fixed: the live integration test now expects migrated `dev-build-astro` to be `size=ok` with `exempt_via=null`; scanner, typecheck, and framework verification pass; ready to merge. |
 | 06 | [`P-draft-06-design-skill-migrations`](./P-draft-06-design-skill-migrations/planning/plan.md) | Migrate design skills. | 05 | 08 | `P-draft` | Planning remains open. |
 | 07 | [`P-draft-07-test-meta-skill-migrations`](./P-draft-07-test-meta-skill-migrations/planning/plan.md) | Migrate test and meta skills. | 05 | 08 | `P-draft` | Planning remains open. |
 | 08 | [`P-draft-08-remaining-skill-cleanup`](./P-draft-08-remaining-skill-cleanup/planning/plan.md) | Remove remaining exceptions. | 05, 06, 07 | none | `P-draft` | Planning remains open. |
@@ -62,7 +62,7 @@ The migration must preserve Direct Mode. The handoff carries `subroutines` as an
 
 | skill | owning subissue | status | line-budget | notes |
 |---|---|---|---|---|
-| `dev-build-astro` | 05 | `oversized` | 2136 | |
+| `dev-build-astro` | 05 | `migrated` | - | live T-LIVE integration now verifies the completed migrated state without an exemption |
 | `design-create-components` | 06 | `oversized` | 769 | |
 | `design-create-mockup` | 06 | `oversized` | 667 | |
 | `test-audit-technical-seo` | 07 | `oversized` | 639 | |

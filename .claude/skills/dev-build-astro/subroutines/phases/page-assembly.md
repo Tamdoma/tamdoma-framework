@@ -105,6 +105,8 @@ Run this gate only when handoff-level `fidelity_sources` contains a `canonical` 
 
 ### Branch on pageType
 
+Read `libraries/content-separation-patterns.md#overflow-rendering-pattern` before applying overflow to page sections. Page assembly resolves the strategy and preserves source markdown boundaries before rendering.
+
 #### CUSTOM Pages
 
 For each CUSTOM page:
