@@ -168,7 +168,7 @@ Read this section when an issue changes pre-tool or post-tool enforcement, valid
 | `.claude/hooks/posttool/` | Post-tool hook rules that inspect results after tool execution. | `.claude/docs/validation.md` |
 | `.claude/hooks/userprompt/` | User-prompt hook controls and prompt-time handling. | `---` |
 | `.claude/hooks/validation/` | Validation rules for state transitions, specs, skill invocation, handoffs, and quality contracts. | `.claude/docs/validation.md` |
-| `.claude/hooks/scripts/` | Hook maintenance scripts for checksums and wireframe validation. | `---` |
+| `.claude/hooks/scripts/` | Hook maintenance scripts for checksums, wireframe validation, and skill-shape scanning (`scan-skill-shape.ts` gates `framework:verify`). | `.claude/workflow/skill-shape-contract.md` |
 | `.claude/hooks/types/` | Shared TypeScript contracts for hook code. | `---` |
 
 ## Root Artifacts
