@@ -71,9 +71,9 @@ inputs:
       type: enum
       values: [shopify, woocommerce, magento, bigcommerce, custom]
       default: custom
-    - key: subroutine
-      type: string
-      description: "Dispatcher target for partial execution"
+    - key: subroutines
+      type: array
+      description: "Optional ordered subroutine targets to execute exactly. Omit or pass [] for Direct Mode local planning."
 
 produces:
   - key: analytics_config_path
@@ -101,24 +101,41 @@ produces:
 
 ## Subroutines
 
-| Subroutine | Description |
-|------------|-------------|
-| `prep/load-handoff` | Parse and validate handoff JSON |
-| `prep/analyze-requirements` | Extract container, consent, SPA config |
-| `decisions/clarity-decision` | Interactive Clarity prompt |
-| `decisions/container-type` | Determine GTM vs GA4-direct |
-| `api/check-credentials` | Validate OAuth and integrations config |
-| `api/gsc-site-check` | Verify GSC site status (optional) |
-| `api/workspace-resolver` | Resolve GTM workspace dynamically |
-| `api/fetch-docs` | Fetch implementation docs via context7 |
-| `planning/generate-desired-state` | Build gtm-desired-state.json |
-| `planning/plan-summary` | Human-readable plan output |
-| `apply/execute-api-sequence` | Variables→Triggers→Tags→Conversions→Publish |
-| `output/security-hints` | Generate CSP hints |
-| `output/clarity-config` | Clarity-specific config |
-| `output/write-deliverables` | Write all output files |
+| id | purpose | use when | multi-fit | key inputs | key outputs |
+|---|---|---|---|---|---|
+| `api/check-credentials` | Validates that API credentials are configured and determines if API calls can be made. Checks both environm... | After analyzing requirements - Before any API calls | yes | mode, api_mode, oauth, integrations, gsc | -- |
+| `api/fetch-docs` | Retrieves relevant implementation documentation from external sources (via context7) to include in the impl... | After configuration is determined - Before writing implementation-guide.md | yes | container_type, tracking_spa_mode, consent_mode, fetched_docs, fetch_errors | -- |
+| `api/gsc-site-check` | Verifies that a site is verified in Google Search Console and retrieves existing sitemap information. This... | After credentials check confirms GSC is configured - In apply mode only (plan mode skips API calls) | yes | gsc_site_url, site_verified, verification_status, permission_level, sitemaps_count | -- |
+| `api/workspace-resolver` | Dynamically resolves the GTM workspace to use for creating triggers, tags, and variables. Never hardcodes `... | After container is created/identified - Before creating triggers, tags, or variables | yes | container_path, mode, api_mode, workspace_id, workspace_path | -- |
+| `apply/execute-api-sequence` | Executes the full API sequence to create GTM resources and publish the container. These operations are tigh... | Only when `mode=apply` AND `api_mode=enabled` - After desired state is generated | yes | desired_state, workspace_path, container_path, property_name, created_resources | -- |
+| `decisions/clarity-decision` | Determines if Microsoft Clarity (heatmaps + session recording) should be enabled. Only asks the user when C... | After `prep/analyze-requirements` completes - Before generating GTM configuration | yes | providers.clarity, container.type, clarity_enabled, clarity_source, requires_gtm_variable | -- |
+| `decisions/container-type` | Determines the analytics container type and generates the container configuration. GTM is always preferred... | After `prep/analyze-requirements` completes - Before generating analytics-config.yaml | yes | container.type, providers, container.public_env.container_id, container.public_env.measurement_id, containe... | -- |
+| `output/clarity-config` | Generates all Clarity-specific configuration elements when Microsoft Clarity is enabled. This includes conf... | Only when `clarity_enabled == true` - After Clarity decision is made | yes | clarity_enabled, clarity_source, config_yaml, gtm_tag, guide_section | -- |
+| `output/security-hints` | Generates CSP (Content Security Policy) hints based on the analytics providers being used. These hints tell... | After all provider decisions are made - Before writing analytics-config.yaml | yes | container.type, clarity_enabled, providers, csp_hints.script_src, csp_hints.connect_src | -- |
+| `output/write-deliverables` | Writes all output files to `deliverable_dir`. Assembles content from templates and previous subroutine resu... | After all processing is complete - After API execution (if apply mode) | yes | deliverable_dir, project_slug, mode, api_mode, config | -- |
+| `planning/generate-desired-state` | Generates the `gtm-desired-state.json` file containing all GTM resources that will be created. This file is... | After goals are processed via `_shared/mapping/goal-to-gtm` - After Clarity decision is made | yes | goals, measurement_id, clarity_enabled, mode, project_slug | -- |
+| `planning/plan-summary` | Generates a human-readable summary of what would be created in apply mode. This summary helps users underst... | When `mode=plan` - After desired state is generated | yes | desired_state, config, clarity_enabled, goals, summary | -- |
+| `prep/analyze-requirements` | Parses the `analytics_requirements` object and determines configuration decisions for the analytics setup.... | After `prep/load-handoff` completes successfully - Before making API calls or generating artifacts | yes | analytics_requirements, goals, container, providers, consent | Returns normalized configuration object: --- |
+| `prep/load-handoff` | Parses the handoff JSON file, validates its schema, and extracts all inputs and output paths. This is the B... | Always first step in skill execution - Dispatcher calls this before any other subroutine | yes | handoff_path, project_slug, client_name, website_url, timezone | Returns extracted handoff data for use by subsequent subroutines: --- |
 
-**Dispatcher:** When invoked with `subroutine: [partition]/[name]`, execute `subroutines/[partition]/[name].md` directly.
+> **BLOCKING PREREQUISITE:** Before dispatching or local-planning, complete startup and handoff validation. Skipping causes silent data loss because handoff inputs and output paths will not be loaded.
+
+## Dispatch and Local Planning
+
+See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
+See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
+
+When `handoff.subroutines` is non-empty, execute the listed targets in array order with no substitution. Run startup first, then read each `subroutines/<partition>/<name>.md` file and execute it inline. Do not reorder, skip, replace, or fall back to a whole-skill path.
+
+When `handoff.subroutines` is omitted or empty, local-plan from `handoff.objective` plus resolved inputs. Use the whole-skill default route when the objective asks for the full skill outcome, or choose the best-fit advertised subroutine or ordered subroutine set when the objective clearly names narrower work. Halt with `NEEDS_CLARIFICATION` only when no safe advertised route exists.
+
+Record local planning with this shape:
+
+```yaml
+execution_log_entry:
+  chosen_plan: ["<subroutine-id>", ...]
+  rationale: "<short string>"
+```
 
 ## Purpose
 
@@ -158,7 +175,7 @@ See `kit/templates/` for artifact formats. Output to `deliverable_dir/`:
 
 See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
 
-This skill runs Step 0 and any Step 0.x startup/context-loading steps before targeted dispatch. When `subroutine` is present, dispatch only the requested subroutine after startup and skip unrelated post-dispatch sequencing.
+This skill runs Step 0 and any Step 0.x startup/context-loading steps before targeted dispatch. When `handoff.subroutines` is present and non-empty, dispatch only the requested subroutines after startup and skip unrelated post-dispatch sequencing.
 
 ## Process
 

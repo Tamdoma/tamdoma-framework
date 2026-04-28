@@ -28,6 +28,7 @@ inputs:
       description: "Category for rule loading"
     - key: scope
       type: enum
+      values: [structure-only, full, principles-only]
       description: "Validation depth"
 outputs:
   - key: findings

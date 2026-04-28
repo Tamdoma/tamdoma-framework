@@ -52,9 +52,9 @@ inputs:
     - key: brand_voice
       type: string
       description: "Brand voice guidelines if available"
-    - key: subroutine
-      type: string
-      description: "Subroutine to execute (e.g., extraction/voc-phrases)"
+    - key: subroutines
+      type: array
+      description: "Optional ordered subroutine targets to execute exactly. Omit or pass [] for Direct Mode local planning."
 ---
 
 # write-draft-landing-copy
@@ -65,7 +65,7 @@ Write high-converting landing page copy for advertising campaigns using Joanna W
 
 ## Core Philosophy
 
-**"Copywriters don't write copy; they assemble it."** — Joanna Wiebe
+**"Copywriters don't write copy; they assemble it."** - Joanna Wiebe
 
 The most effective copy is "swiped" directly from customer language. Every line must have one job: move the reader closer to conversion.
 
@@ -102,7 +102,7 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 
 See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
 
-This skill runs Step 0 and any Step 0.x startup/context-loading steps before targeted dispatch. When `subroutine` is present, dispatch only the requested subroutine after startup and skip unrelated post-dispatch sequencing.
+This skill runs Step 0 and any Step 0.x startup/context-loading steps before targeted dispatch. When `handoff.subroutines` is present and non-empty, dispatch only the requested subroutines after startup and skip unrelated post-dispatch sequencing.
 
 ## Process
 
@@ -130,7 +130,7 @@ This skill runs Step 0 and any Step 0.x startup/context-loading steps before tar
 [ ] cta_goal is a single clear action
 ```
 
-If validation fails → HALT and request missing inputs.
+If validation fails -> HALT and request missing inputs.
 
 ### Step 2: VOC Research Assembly
 
@@ -193,9 +193,9 @@ Run each sweep as a separate pass:
 | 2. Voice | Does it sound like the brand? | Adjust tone markers |
 | 3. "So What?" | Every claim - so what? | Rewrite to show benefit |
 | 4. Prove It | Any claim without proof? | Add testimonial, data, or screenshot reference |
-| 5. Specificity | Any vague words? | Replace "fast" → "under 2 minutes" |
+| 5. Specificity | Any vague words? | Replace "fast" -> "under 2 minutes" |
 | 6. Emotion | Using sensory/emotional words? | Add feeling language |
-| 7. Zero Risk | Words implying work/risk? | "Sign up" → "Get access" |
+| 7. Zero Risk | Words implying work/risk? | "Sign up" -> "Get access" |
 
 ### Step 6: Button & Micro-Copy Check
 
@@ -253,20 +253,37 @@ The orchestrator reads the log file for details. Keep the return minimal.
 
 ## Subroutines
 
-| Identifier | Purpose | When to Use |
-|------------|---------|-------------|
-| `extraction/voc-phrases` | Extract Voice of Customer phrases | Step 2 |
-| `framework/rule-of-one` | Define the four Rule of One elements | Step 3 |
-| `sections/hero` | Write hero section copy | Step 4 (Hero) |
-| `sections/benefits` | Write benefits section copy | Step 4 (Benefits) |
-| `validation/seven-sweeps` | Apply 7 Sweeps editing process | Step 5 |
+| id | purpose | use when | multi-fit | key inputs | key outputs |
+|---|---|---|---|---|---|
+| `extraction/voc-phrases` | Extract Voice of Customer phrases from provided data or infer from context. | Invoke during Step 2 of write-draft-landing-copy. | yes | voc_data, offer_description, target_audience, primary_pain | Returns extracted or inferred VOC phrases. |
+| `framework/rule-of-one` | Define the four elements of the Rule of One before writing copy. | Invoke during Step 3 of write-draft-landing-copy. | yes | target_audience, offer_description, primary_pain, cta_goal | Returns Rule of One framework for the page. |
+| `prep/awareness-stage-classifier` | Classify the audience into one awareness stage, separate offer commitment from awareness, and recommend the... | Invoke first in Phase 2a of `write-draft-landing-copy`. This subroutine has no upstream dependency and prod... | yes | campaign_brief, audience_notes, conversion_goal, context_note, Unaware | Write `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/prep/awareness-and-of... |
+| `prep/section-sequence-planner` | Define the conversion-first section order the landing page should use so copy drafting and mockup work inhe... | Invoke during Phase 2a after `prep/awareness-stage-classifier` has set the copy mode. This subroutine docum... | yes | campaign_brief, awareness_mode, voc_synthesis, Short, Long | Write `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/prep/section-sequence... |
+| `prep/trust-signal-planner` | Map each available trust signal to the hesitation point and page section where it can do the most conversio... | Invoke during Phase 2a after `prep/section-sequence-planner` has produced the page order. This subroutine d... | yes | campaign_brief, audience_notes, section_sequence, testimonials, brand_assets | Write `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/prep/trust-signal-pla... |
+| `prep/voc-research-synthesis` | Turn raw VOC inputs into one research document that rankings, objections, sticky phrases, and strategic not... | Invoke during Phase 2a after `extraction/voc-phrases.md` has produced raw customer language or when equival... | yes | voc_phrases, testimonials, voc_research, campaign_brief, Pain Points | Write `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/prep/voc-synthesis.md... |
+| `sections/benefits` | Write benefits section focusing on transformations, not features. | Invoke during Step 4 of write-draft-landing-copy (Benefits Section). | yes | voc_phrases, rule_of_one, wireframe_spec, offer_description | Returns complete benefits section copy. |
+| `sections/hero` | Write hero section copy using VOC language and PAS formula. | Invoke during Step 4 of write-draft-landing-copy (Hero Section). | yes | voc_phrases, rule_of_one, wireframe_spec | Returns complete hero section copy. |
+| `validation/rule-of-one` | Validate the finished landing-page draft against one audience, one offer, one CTA action, and one controlli... | Invoke during Phase 2b after the main page draft and approved variants exist. Use `.claude/skills/write-dra... | yes | landing_page, landing_variants, conversion_goal | Write `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/validation/rule-of-on... |
+| `validation/seven-sweeps` | Apply 7 Sweeps editing process to all page copy. | Invoke during Step 5 of write-draft-landing-copy. | yes | page_copy, brand_voice | Returns edited copy with all sweeps applied. |
 
-### Dispatcher
+> **BLOCKING PREREQUISITE:** Before dispatching or local-planning, complete startup and handoff validation. Skipping causes silent data loss because handoff inputs and output paths will not be loaded.
 
-If `subroutine` parameter provided:
-1. Load `subroutines/[partition]/[name].md`
-2. Execute subroutine with provided inputs
-3. Return subroutine output
+## Dispatch and Local Planning
+
+See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
+See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
+
+When `handoff.subroutines` is non-empty, execute the listed targets in array order with no substitution. Run startup first, then read each `subroutines/<partition>/<name>.md` file and execute it inline. Do not reorder, skip, replace, or fall back to a whole-skill path.
+
+When `handoff.subroutines` is omitted or empty, local-plan from `handoff.objective` plus resolved inputs. Use the whole-skill default route when the objective asks for the full skill outcome, or choose the best-fit advertised subroutine or ordered subroutine set when the objective clearly names narrower work. Halt with `NEEDS_CLARIFICATION` only when no safe advertised route exists.
+
+Record local planning with this shape:
+
+```yaml
+execution_log_entry:
+  chosen_plan: ["<subroutine-id>", ...]
+  rationale: "<short string>"
+```
 
 ## Output
 
@@ -274,10 +291,10 @@ If `subroutine` parameter provided:
 
 ```
 [project]/
-├── landing-page.md      # Main landing page copy
-├── disclaimer.md        # Disclaimer page copy
-├── privacy-policy.md    # Privacy policy copy
-└── field-mapping.md     # Form field → GHL mapping
+|-- landing-page.md      # Main landing page copy
+|-- disclaimer.md        # Disclaimer page copy
+|-- privacy-policy.md    # Privacy policy copy
+`-- field-mapping.md     # Form field to GHL mapping
 ```
 
 **Execution log:** `/.spec/workspaces/[workspace]/logs/writing/landing-page-copy/[YYYY-MM-DD]-[project].md`

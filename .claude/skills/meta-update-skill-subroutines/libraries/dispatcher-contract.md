@@ -101,7 +101,7 @@ In SKILL.md, the subroutines section defines the dispatcher pattern:
 ```markdown
 ## Subroutines
 
-When invoked with `subroutine: [partition]/[name]`, load and execute:
+When invoked with `subroutines: [[partition]/[name]]`, load and execute:
 `subroutines/[partition]/[name].md`
 
 | ID | Description | Path |
@@ -113,7 +113,7 @@ When invoked with `subroutine: [partition]/[name]`, load and execute:
 
 The orchestrator invokes subroutines by:
 
-1. Receiving spawn with `subroutine: partition/name` parameter
+1. Receiving spawn with `subroutines: [partition/name]` parameter
 2. Loading the parent skill
 3. Constructing path: `[skill_path]/subroutines/[partition]/[name].md`
 4. Reading and executing the subroutine file
@@ -122,7 +122,8 @@ The orchestrator invokes subroutines by:
 
 ```yaml
 skill: meta-update-skill-subroutines
-subroutine: spec/validate-schema
+subroutines:
+  - spec/validate-schema
 inputs:
   spec_content: [yaml content]
 ```

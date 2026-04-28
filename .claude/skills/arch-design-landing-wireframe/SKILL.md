@@ -53,27 +53,32 @@ inputs:
     - key: form_requirements
       type: string
       description: "Lead capture fields if form is CTA"
-    - key: subroutine
-      type: string
-      description: "Subroutine to execute (e.g., conversion/path-mapping)"
+    - key: subroutines
+      type: array
+      description: "Optional ordered subroutine targets to execute exactly. Omit or pass [] for Direct Mode local planning."
 ---
-
 # Create Landing Page Wireframe
-
 ## Subroutines
-
-| Subroutine | Description |
-|------------|-------------|
-| `conversion/path-mapping` | Map visitor journey from ad click to conversion |
-| `layout/above-fold-strategy` | Define critical top 600-800 pixels for conversion |
-| `social/proof-placement` | Strategic social proof placement by conversion stage |
-| `ascii/wireframe-generation` | Build complete single-page ASCII wireframe |
-
+| id | purpose | use when | multi-fit | key inputs | key outputs |
+|---|---|---|---|---|---|
+| `ascii/wireframe-generation` | Build the complete single-page ASCII wireframe with compression strategy. | The conversion path, above-fold strategy, CTA hierarchy, and proof placement are ready to assemble. | yes | sections, cta_strategy, social_proof_map | ASCII wireframe with section annotations |
+| `conversion/path-mapping` | Map visitor journey from ad click to conversion. | The ad promise, landing expectation, primary conversion, secondary conversion, and exit intent need conversion-path documentation. | yes | offer, target_audience, primary_cta, campaign_context | conversion path documentation |
+| `layout/above-fold-strategy` | Define the critical top 600-800 pixels for conversion impact. | The hero needs message-match, CTA, trust-signal, and supporting-visual placement. | yes | offer, primary_cta, trust_signals | above-fold layout specification |
+| `social/proof-placement` | Place social proof by conversion stage. | Testimonials, stats, ratings, badges, or media proof need strategic page placement. | yes | available_proof, primary_cta | social proof placement map |
 > **BLOCKING PREREQUISITE:** Before dispatching, execute Step 0 and all Step 0.x steps in ## Process. Skipping causes silent data loss — handoff inputs and business assets will not be loaded.
+## Dispatch and Local Planning
+See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
+See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
+When `handoff.subroutines` is non-empty, execute the listed targets in array order with no substitution. Run startup first, then read each `subroutines/<partition>/<name>.md` file and execute it inline. Do not reorder, skip, replace, or fall back to a whole-skill path.
+When `handoff.subroutines` is omitted or empty, local-plan from `handoff.objective` plus resolved inputs. Use the whole-skill default route for a full landing page wireframe, or choose a narrower advertised subroutine when the objective clearly names one. Halt with `NEEDS_CLARIFICATION` only when no safe advertised route exists.
 
-**Subroutine Dispatcher:**
-When invoked with `subroutine: [partition]/[name]`, load and execute:
-`subroutines/[partition]/[name].md`
+Record local planning with this shape:
+
+```yaml
+execution_log_entry:
+  chosen_plan: ["<subroutine-id>", ...]
+  rationale: "<short string>"
+```
 
 ## Purpose
 
@@ -116,7 +121,7 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 
 See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
 
-This skill runs Step 0 and any Step 0.x startup/context-loading steps before targeted dispatch. When `subroutine` is present, dispatch only the requested subroutine after startup and skip unrelated post-dispatch sequencing.
+This skill runs Step 0 and any Step 0.x startup/context-loading steps before targeted dispatch. When `handoff.subroutines` is present and non-empty, dispatch only the requested subroutines after startup and skip unrelated post-dispatch sequencing.
 
 ## Process
 
@@ -295,47 +300,7 @@ Each section should counter an objection. Document which objection each section 
 
 Build complete single-page wireframe showing compression strategy.
 
-**Standard Landing Page Structure:**
-
-```
-┌─────────────────────────────────────────────────┐
-│  [Trust Badge]          [Phone: XXX-XXX-XXXX]  │ <- Sticky header option
-├─────────────────────────────────────────────────┤
-│              HERO - ABOVE FOLD                  │
-│  ┌──────────────────────┐  ┌─────────────────┐ │
-│  │  H1: Ad Promise      │  │                 │ │
-│  │  Value Proposition   │  │  Relevant       │ │
-│  │  ★★★★★ 4.9 (500+)   │  │  Image          │ │
-│  │  [PRIMARY CTA]       │  │                 │ │
-│  └──────────────────────┘  └─────────────────┘ │
-├─────────────────────────────────────────────────┤
-│           BENEFITS / WHY CHOOSE US              │
-│  ✓ Benefit 1    ✓ Benefit 2    ✓ Benefit 3    │
-├─────────────────────────────────────────────────┤
-│              HOW IT WORKS                       │
-│    1. Step     2. Step     3. Step             │
-├─────────────────────────────────────────────────┤
-│         SOCIAL PROOF / TESTIMONIALS             │
-│  "Quote" - Name     "Quote" - Name             │
-├─────────────────────────────────────────────────┤
-│         OFFER DETAILS / GUARANTEE               │
-│  [PRIMARY CTA] (repeated)                      │
-├─────────────────────────────────────────────────┤
-│              FAQ (3-5 questions)                │
-├─────────────────────────────────────────────────┤
-│         FINAL CTA SECTION                       │
-│  [PRIMARY CTA] (final push)                    │
-├─────────────────────────────────────────────────┤
-│  FOOTER: Privacy | Terms | Contact             │
-└─────────────────────────────────────────────────┘
-```
-
-**Key Differences from Regular Website:**
-- No main navigation menu
-- Single-page scroll (target: 3-5 screen heights max)
-- CTA repeated 3 times minimum
-- Every section drives toward one action
-- Footer minimal (legal links only)
+Use `subroutines/ascii/wireframe-generation.md` for the standard landing page ASCII structure, section annotation rules, and ASCII validation obligations.
 
 ### 8. Reference Conversion Patterns
 
@@ -455,8 +420,8 @@ Example only, not authoritative:
 
 ```
 wireframes/landing-pages/[campaign-name]/
-├── landing-page.md        # Single-page wireframe
-└── conversion-notes.md    # Strategy documentation
+|-- landing-page.md        # Single-page wireframe
+`-- conversion-notes.md    # Strategy documentation
 ```
 
 ### Format

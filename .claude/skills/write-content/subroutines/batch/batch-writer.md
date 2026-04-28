@@ -156,14 +156,7 @@ FOR unit_id IN unit_ids:
 
 **What "execute inline" means:**
 
-Instead of:
-```javascript
-// DON'T DO THIS - spawns new agent
-Task({
-  subagent_type: "general-purpose",
-  prompt: "Execute units/service-page for homepage..."
-})
-```
+Do not call the Task tool or spawn another agent for each unit. That defeats bounded parallelization and violates the leaf-executor contract.
 
 Do this:
 ```markdown

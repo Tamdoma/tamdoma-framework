@@ -160,7 +160,7 @@ timezone: {timezone}
 mode: {mode}
 ecommerce_platform: {ecommerce_platform}
 goals_count: {goals.length}
-subroutine: {subroutine}
+subroutines: {subroutines}
 --- END INPUTS ---
 
 --- ANALYTICS_REQUIREMENTS ---

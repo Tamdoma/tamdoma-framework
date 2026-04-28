@@ -69,9 +69,9 @@ inputs:
     - key: media_path
       type: path
       description: "Path to user-provided photos directory. When present, design system generates photo treatment tokens (overlay, filter, aspect ratio, object-fit defaults) alongside color and typography tokens."
-    - key: subroutine
-      type: string
-      description: "Subroutine to execute (e.g., tokens/color-system)"
+    - key: subroutines
+      type: array
+      description: "Optional ordered subroutine targets to execute exactly. Omit or pass [] for Direct Mode local planning."
   one_of:
     - mode: any_of
       keys: [brief_path, discovery_answers]
@@ -168,26 +168,36 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 
 ## Subroutines
 
-| Identifier | Purpose | When to Use |
-|------------|---------|-------------|
-| `tokens/color-system` | Build complete color palette with contrast | Step 3 |
-| `tokens/typography-scale` | Establish font families and size scale | Step 4 |
-| `finalize/brand-tokens` | Write the canonical `brand-tokens` deliverable directory with an explicit shared-output contract | Step 5 when the orchestrator wants subroutine-owned finalization |
+| id | purpose | use when | multi-fit | key inputs | key outputs |
+|---|---|---|---|---|---|
+| `finalize/brand-tokens` | Write the final design-system deliverables into the canonical brand-tokens directory so the orchestrator ca... | Invoke as the Step 5 finalize surface when the orchestrator wants an explicit subroutine-owned contract for... | yes | output_path, deliverable_dir | Returns the canonical deliverable directory written to disk. |
+| `tokens/color-system` | Define complete color palette with surfaces, typography, brand, and semantic colors. Verify WCAG AA contras... | Invoke during Step 3 of design-create-design-system. | yes | brand_colors, theme_mode | Returns complete color token structure for both tokens.yaml and design-system.md. |
+| `tokens/typography-scale` | Establish font families with Google Fonts enforcement. | Invoke during Step 4 of design-create-design-system. | yes | see subroutine file | Returns typography token structure with Google Fonts import URL. |
 
-### Dispatcher
+> **BLOCKING PREREQUISITE:** Before dispatching or local-planning, complete startup and handoff validation. Skipping causes silent data loss because handoff inputs and output paths will not be loaded.
 
-> **BLOCKING PREREQUISITE:** Before dispatching, execute Step 0 and all Step 0.x steps in ## Process. Skipping causes silent data loss — handoff inputs and business assets will not be loaded.
+## Dispatch and Local Planning
 
-If `subroutine` parameter provided:
-1. Load `subroutines/[partition]/[name].md`
-2. Execute subroutine with provided inputs
-3. Return subroutine output
+See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
+See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
+
+When `handoff.subroutines` is non-empty, execute the listed targets in array order with no substitution. Run startup first, then read each `subroutines/<partition>/<name>.md` file and execute it inline. Do not reorder, skip, replace, or fall back to a whole-skill path.
+
+When `handoff.subroutines` is omitted or empty, local-plan from `handoff.objective` plus resolved inputs. Use the whole-skill default route when the objective asks for the full skill outcome, or choose the best-fit advertised subroutine or ordered subroutine set when the objective clearly names narrower work. Halt with `NEEDS_CLARIFICATION` only when no safe advertised route exists.
+
+Record local planning with this shape:
+
+```yaml
+execution_log_entry:
+  chosen_plan: ["<subroutine-id>", ...]
+  rationale: "<short string>"
+```
 
 ## Subroutine Execution Contract
 
 See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
 
-This skill runs Step 0 and any Step 0.x startup/context-loading steps before targeted dispatch. When `subroutine` is present, dispatch only the requested subroutine after startup and skip unrelated post-dispatch sequencing.
+This skill runs Step 0 and any Step 0.x startup/context-loading steps before targeted dispatch. When `handoff.subroutines` is present and non-empty, dispatch only the requested subroutines after startup and skip unrelated post-dispatch sequencing.
 
 ## Process
 

@@ -15,6 +15,10 @@ const TARGET_DIRS = [
 ];
 
 const SUSPICIOUS_PATTERNS: RegExp[] = [
+  /\u00E2/,
+  /\u00C3/,
+  /\u00C2/,
+  /\uFFFD/,
   /Ã/,
   /Â/,
   /â€/,

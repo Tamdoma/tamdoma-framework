@@ -87,12 +87,9 @@ Return only identifiers that:
 Returns subroutine list for blueprint phase:
 
 **When subroutines found:**
-```yaml
-subroutines:
-  - detection/business-type
-  - mapping/plb-locations
-  - structure/url-design
-```
+| output field | ordered targets |
+|---|---|
+| `subroutines` | `detection/business-type`, `mapping/plb-locations`, `structure/url-design` |
 
 **When no subroutines (or all filtered):**
 No `subroutines` field is added to phase.
@@ -119,14 +116,9 @@ Never return an empty `subroutines` array. An empty result means the generated p
 ```
 
 **Output:**
-```yaml
-subroutines:
-  - detection/business-type
-  - mapping/plb-locations
-  - mapping/sab-service-areas
-  - structure/url-design
-  - output/site-tree-diagram
-```
+| output field | ordered targets |
+|---|---|
+| `subroutines` | `detection/business-type`, `mapping/plb-locations`, `mapping/sab-service-areas`, `structure/url-design`, `output/site-tree-diagram` |
 
 ### Example 2: Planning Scope Filter
 
@@ -145,11 +137,9 @@ subroutines:
 ```
 
 **Output (filtered to planning/* only):**
-```yaml
-subroutines:
-  - planning/meta-tag-generation
-  - planning/schema-recommendation
-```
+| output field | ordered targets |
+|---|---|
+| `subroutines` | `planning/meta-tag-generation`, `planning/schema-recommendation` |
 
 ### Example 3: Other Scope (All Subroutines)
 
@@ -158,13 +148,9 @@ subroutines:
 - `phase_scope`: `crawl-only`
 
 **Output (all subroutines, no filtering for non-partition scopes):**
-```yaml
-subroutines:
-  - planning/meta-tag-generation
-  - planning/schema-recommendation
-  - validation/crawling-analysis
-  - validation/security-audit
-```
+| output field | ordered targets |
+|---|---|
+| `subroutines` | `planning/meta-tag-generation`, `planning/schema-recommendation`, `validation/crawling-analysis`, `validation/security-audit` |
 
 ## Validation
 

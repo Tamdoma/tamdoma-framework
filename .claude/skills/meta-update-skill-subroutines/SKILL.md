@@ -15,9 +15,9 @@ inputs:
     - key: subroutine_spec
       type: string
       description: "Inline YAML spec content (mutually exclusive with subroutine_spec_path)"
-    - key: subroutine
-      type: string
-      description: "Optional dispatcher target (partition/name)"
+    - key: subroutines
+      type: array
+      description: "Optional ordered subroutine targets to execute exactly. Omit or pass [] for Direct Mode local planning."
     - key: context_targets
       type: object
       description: "Required when the target skill uses context_loading.mode: conditional; maps new subroutine targets to complete library load sets"
@@ -88,14 +88,31 @@ Deterministically add or update subroutines in existing skills. This skill enfor
 
 ## Subroutines
 
-When invoked with `subroutine: [partition]/[name]`, load and execute the corresponding subroutine file.
+| id | purpose | use when | multi-fit | key inputs | key outputs |
+|---|---|---|---|---|---|
+| `migration/legacy-structure` | Migrate old subroutine patterns (nested folder structures like `subroutines/forms/formspark/SUBROUTINE.md`)... |  | yes | target_skill_path, migration_policy, preserve, rename, delete |  |
+| `spec/validate-schema` | Validate a subroutine spec YAML against the required schema, enforcing hard gates for ID format, target pat... |  | yes | spec_content, analytics/ga4, forms/contact/formspark, analytics, /.claude/skills/dev-build-astro |  |
+| `updater/skill-table` | Update the target skill's SKILL.md file to add or update an entry in the Subroutines table. Enforces stable... |  | yes | target_skill_path, subroutine_id, purpose, use_when, multi_fit |  |
+| `writer/subroutine-file` | Generate a subroutine markdown file from a validated spec by selecting the appropriate template, substituti... |  | yes | validated_spec, target_skill_path, partition, name, feature |  |
 
-| ID | Description | Path |
-|----|-------------|------|
-| `spec/validate-schema` | Validate subroutine spec YAML against schema with hard gates | `subroutines/spec/validate-schema.md` |
-| `writer/subroutine-file` | Generate subroutine markdown file from validated spec | `subroutines/writer/subroutine-file.md` |
-| `updater/skill-table` | Update target SKILL.md with new subroutine entry | `subroutines/updater/skill-table.md` |
-| `migration/legacy-structure` | Migrate old subroutine patterns to flat structure | `subroutines/migration/legacy-structure.md` |
+> **BLOCKING PREREQUISITE:** Before dispatching or local-planning, complete startup and handoff validation. Skipping causes silent data loss because handoff inputs and output paths will not be loaded.
+
+## Dispatch and Local Planning
+
+See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
+See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
+
+When `handoff.subroutines` is non-empty, execute the listed targets in array order with no substitution. Run startup first, then read each `subroutines/<partition>/<name>.md` file and execute it inline. Do not reorder, skip, replace, or fall back to a whole-skill path.
+
+When `handoff.subroutines` is omitted or empty, local-plan from `handoff.objective` plus resolved inputs. Use the whole-skill default route when the objective asks for the full skill outcome, or choose the best-fit advertised subroutine or ordered subroutine set when the objective clearly names narrower work. Halt with `NEEDS_CLARIFICATION` only when no safe advertised route exists.
+
+Record local planning with this shape:
+
+```yaml
+execution_log_entry:
+  chosen_plan: ["<subroutine-id>", ...]
+  rationale: "<short string>"
+```
 
 ## Input Validation (BLOCKING)
 
@@ -171,7 +188,7 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 
 See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
 
-This skill runs Step 0 and any Step 0.x startup/context-loading steps before targeted dispatch. When `subroutine` is present, dispatch only the requested subroutine after startup and skip unrelated post-dispatch sequencing.
+This skill runs Step 0 and any Step 0.x startup/context-loading steps before targeted dispatch. When `handoff.subroutines` is present and non-empty, dispatch only the requested subroutines after startup and skip unrelated post-dispatch sequencing.
 
 ## Process
 

@@ -21,9 +21,9 @@ inputs:
     - key: previous_phase_handoff_path
       type: path
       description: "Previous phase handoff when verification needs upstream context"
-    - key: subroutine
-      type: string
-      description: "Dispatcher target (verify/name)"
+    - key: subroutines
+      type: array
+      description: "Optional ordered subroutine targets to execute exactly. Omit or pass [] for Direct Mode local planning."
 ---
 
 # Test Verify
@@ -36,7 +36,7 @@ Run one explicit verification subroutine against phase artifacts. This skill is 
 
 See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
 
-This skill runs Step 0 and any Step 0.x startup/context-loading steps before targeted dispatch. When `subroutine` is present, dispatch only the requested subroutine after startup and skip unrelated post-dispatch sequencing.
+This skill runs Step 0 and any Step 0.x startup/context-loading steps before targeted dispatch. When `handoff.subroutines` is present and non-empty, dispatch only the requested subroutines after startup and skip unrelated post-dispatch sequencing.
 
 ## Process
 
@@ -54,7 +54,7 @@ This skill runs Step 0 and any Step 0.x startup/context-loading steps before tar
 1. Read `phase_handoff_path`
 2. Read `previous_phase_handoff_path` when the selected subroutine requires upstream context
 3. Resolve the selected verification subroutine from `subroutines/verify/[name].md`
-4. If no subroutine is provided, HALT with `HALT: MISSING_INPUT: [subroutine]`
+4. If `handoff.subroutines` is omitted or empty, local-plan from the objective and resolved inputs before choosing an advertised verification route.
 
 ### Step 2: Execute the Selected Cross-Reference
 
@@ -90,17 +90,29 @@ FAIL
 
 ## Subroutines
 
-| Identifier | Purpose | When to Use |
-|------------|---------|-------------|
-| `verify/content-extraction-coverage` | Cross-reference source markdown sections against extracted data keys | After content extraction or structured data generation |
-| `verify/content-writing-coverage` | Cross-reference IA sections against written content sections | After content writing |
-| `verify/component-coverage` | Cross-reference composition component refs against component files on disk | After component build or composition mapping |
-| `verify/render-coverage` | Build the project and verify rendered HTML contains expected content strings | After rendered page assembly |
-| `verify/remediation-coverage` | Cross-reference approved execution-plan entries against on-disk file evidence and rendered build output | After targeted remediation application via `targeted/apply-change` |
+| id | purpose | use when | multi-fit | key inputs | key outputs |
+|---|---|---|---|---|---|
+| `verify/component-coverage` |  |  | yes | phase_handoff_path |  |
+| `verify/content-extraction-coverage` |  |  | yes | phase_handoff_path |  |
+| `verify/content-writing-coverage` |  |  | yes | phase_handoff_path, previous_phase_handoff_path |  |
+| `verify/remediation-coverage` |  |  | yes | phase_handoff_path, execution_plan_path, affected_files |  |
+| `verify/render-coverage` |  |  | yes | phase_handoff_path, previous_phase_handoff_path |  |
 
-### Dispatcher
+> **BLOCKING PREREQUISITE:** Before dispatching or local-planning, complete startup and handoff validation. Skipping causes silent data loss because handoff inputs and output paths will not be loaded.
 
-If `subroutine` is provided:
-1. Load `subroutines/[partition]/[name].md`
-2. Execute that verification contract
-3. Return `PASS` or `FAIL` with citations
+## Dispatch and Local Planning
+
+See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
+See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
+
+When `handoff.subroutines` is non-empty, execute the listed targets in array order with no substitution. Run startup first, then read each `subroutines/<partition>/<name>.md` file and execute it inline. Do not reorder, skip, replace, or fall back to a whole-skill path.
+
+When `handoff.subroutines` is omitted or empty, local-plan from `handoff.objective` plus resolved inputs. Use the whole-skill default route when the objective asks for the full skill outcome, or choose the best-fit advertised subroutine or ordered subroutine set when the objective clearly names narrower work. Halt with `NEEDS_CLARIFICATION` only when no safe advertised route exists.
+
+Record local planning with this shape:
+
+```yaml
+execution_log_entry:
+  chosen_plan: ["<subroutine-id>", ...]
+  rationale: "<short string>"
+```

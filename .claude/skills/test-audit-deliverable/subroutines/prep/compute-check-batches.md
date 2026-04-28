@@ -63,13 +63,13 @@ config:
 batches:
   - batch_id: 1
     check_category: universal
-    subroutine: checks/universal
+    subroutines: [checks/universal]
   - batch_id: 2
     check_category: quality-criteria
-    subroutine: checks/quality-criteria
+    subroutines: [checks/quality-criteria]
   - batch_id: 3
     check_category: category-rules
-    subroutine: checks/category-rules
+    subroutines: [checks/category-rules]
 ```
 
 ### Step 3: Load Shared Context for Batch Agents

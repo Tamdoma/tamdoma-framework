@@ -321,7 +321,8 @@ test('T25 budgetless exempt row does not suspend oversized failure', () => {
 test('T-LIVE function-level integration is clean and records migrated skill shape', () => {
   const report = scanRepo();
   assert(toExitCode(report) === 0, `Expected live exit 0, got ${toExitCode(report)} with ${report.violations.length} violations and ${report.shape_findings.length} shape findings`);
-  assert(report.skills.some((skill) => skill.exempt_via), 'Expected at least one exempt skill');
+  assert(report.skills.every((skill) => skill.exempt_via === null), 'Expected no live migration exemptions after issue 08 cleanup');
+  assert(report.shape_findings.length === 0, `Expected no live shape findings, got ${report.shape_findings.length}`);
   const devBuild = report.skills.find((skill) => skill.skill === 'dev-build-astro');
   assert(devBuild?.size === 'ok', `Unexpected size: ${devBuild?.size}`);
   assert(devBuild?.exempt_via === null, `Unexpected exempt_via: ${devBuild?.exempt_via}`);

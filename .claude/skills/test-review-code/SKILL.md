@@ -32,9 +32,9 @@ inputs:
       type: array
       items_type: string
       description: "Known issues to verify (optional)"
-    - key: subroutine
-      type: string
-      description: "Optional dispatcher target (partition/name)"
+    - key: subroutines
+      type: array
+      description: "Optional ordered subroutine targets to execute exactly. Omit or pass [] for Direct Mode local planning."
 kit:
   quickref: kit/quickref.md
 sources:
@@ -97,7 +97,7 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 
 See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
 
-This skill runs Step 0 and any Step 0.x startup/context-loading steps before targeted dispatch. When `subroutine` is present, dispatch only the requested subroutine after startup and skip unrelated post-dispatch sequencing.
+This skill runs Step 0 and any Step 0.x startup/context-loading steps before targeted dispatch. When `handoff.subroutines` is present and non-empty, dispatch only the requested subroutines after startup and skip unrelated post-dispatch sequencing.
 
 ## Process
 
@@ -205,20 +205,32 @@ The orchestrator reads the log file for details. Keep the return minimal.
 
 ## Subroutines
 
-| Identifier | Purpose | When to Use |
-|------------|---------|-------------|
-| `passes/overview` | Understand intent, catch fundamental issues | Phase 2 |
-| `passes/main-components` | Review significant files first | Phase 3 |
-| `passes/systematic-review` | Complete review of all remaining files | Phase 4 |
-| `reporting/classify-findings` | Assign severity and format findings | After all passes |
-| `reporting/validate-verdict` | Determine verdict from finding counts | Final step |
+| id | purpose | use when | multi-fit | key inputs | key outputs |
+|---|---|---|---|---|---|
+| `passes/main-components` | Review significant files first to catch design flaws early. | Invoke during Phase 3 of test-review-code. | yes | file_paths | Returns: - Main components list |
+| `passes/overview` | Execute the overview pass to understand intent and catch fundamental issues early. | Invoke during Phase 2 of test-review-code. | yes | file_paths, change_description | Returns: - Overview assessment |
+| `passes/systematic-review` | Complete systematic review of all remaining files using 10-category checklist. | Invoke during Phase 4 of test-review-code. | yes | file_paths, file_types | Returns findings per file with category and severity. |
+| `reporting/classify-findings` | Classify all findings by severity and apply feedback prefixes. | Invoke after all review passes complete in test-review-code. | yes | findings, Issue:, Suggestion:, Nit:, Question: | Returns classified findings grouped by severity. |
+| `reporting/validate-verdict` | Determine review verdict based on finding counts and severity rules. | Invoke after findings are classified in test-review-code. | yes | findings | Returns: - Verdict (block, fix-required, approve) |
 
-### Dispatcher
+> **BLOCKING PREREQUISITE:** Before dispatching or local-planning, complete startup and handoff validation. Skipping causes silent data loss because handoff inputs and output paths will not be loaded.
 
-If `subroutine` parameter provided:
-1. Load `subroutines/[partition]/[name].md`
-2. Execute subroutine with provided inputs
-3. Return subroutine output
+## Dispatch and Local Planning
+
+See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
+See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
+
+When `handoff.subroutines` is non-empty, execute the listed targets in array order with no substitution. Run startup first, then read each `subroutines/<partition>/<name>.md` file and execute it inline. Do not reorder, skip, replace, or fall back to a whole-skill path.
+
+When `handoff.subroutines` is omitted or empty, local-plan from `handoff.objective` plus resolved inputs. Use the whole-skill default route when the objective asks for the full skill outcome, or choose the best-fit advertised subroutine or ordered subroutine set when the objective clearly names narrower work. Halt with `NEEDS_CLARIFICATION` only when no safe advertised route exists.
+
+Record local planning with this shape:
+
+```yaml
+execution_log_entry:
+  chosen_plan: ["<subroutine-id>", ...]
+  rationale: "<short string>"
+```
 
 ## Review Categories (Google's Checklist)
 

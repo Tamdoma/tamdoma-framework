@@ -28,7 +28,7 @@ The migration must preserve Direct Mode. The handoff carries `subroutines` as an
 6. `P-draft-05-dev-build-astro-migration` migrates the largest skill first as the proof case.
 7. `D-merge-06-design-skill-migrations` migrates `design-create-components` and `design-create-mockup`.
 8. `D-merge-07-test-meta-skill-migrations` migrates `test-audit-technical-seo` and `meta-create-skill`.
-9. `P-draft-08-remaining-skill-cleanup` removes remaining exceptions and normalizes smaller skills.
+9. `D-merge-08-remaining-skill-cleanup` removes remaining exceptions and normalizes smaller skills.
 
 ## Global Guardrails
 
@@ -54,11 +54,11 @@ The migration must preserve Direct Mode. The handoff carries `subroutines` as an
 | 05 | [`D-merge-05-dev-build-astro-migration`](./D-merge-05-dev-build-astro-migration/implementation/plan.md) | Migrate the proof-case skill. | 01, 02, 03, 04 | 06, 07, 08 | `D-merge` | Claude's T-LIVE tracker/test mismatch is fixed: the live integration test now expects migrated `dev-build-astro` to be `size=ok` with `exempt_via=null`; scanner, typecheck, and framework verification pass; ready to merge. |
 | 06 | [`D-merge-06-design-skill-migrations`](./D-merge-06-design-skill-migrations/implementation/plan.md) | Migrate design skills. | 05 | 08 | `D-merge` | Independent re-check (Claude Opus 4.7) verified all seven C-fix repair items at destination: whole-skill procedures restored verbatim, orchestrator-flow prose moved to `kit/orchestration.md`, relocation-table anchors detailed, components context-loading rationale recorded, Tailwind Utility Gate canonical owner = `subroutines/build/component-construction.md`. Scanner reports both skills COMPLIANT; `hooks:typecheck` and `framework:verify` exit 0. Ready to merge. |
 | 07 | [`D-merge-07-test-meta-skill-migrations`](./D-merge-07-test-meta-skill-migrations/implementation/plan.md) | Migrate test and meta skills. | 05 | 08 | `D-merge` | Independent re-check (Claude Opus 4.7) confirms Codex's clean check: both target skills COMPLIANT without exemptions (SEO 272 lines, meta 140 lines), `default_load: true` libraries byte-identical, six-column catalogs lexicographically sorted, phase frontmatter mirrors design template, Inline Leaf Execution Contract present, SEO planning matrix carried verbatim, meta 13-step pipeline plus checklists relocated, residue/Task/Agent greps clean, trial folders absent, tracker byte-equivalent, all gates exit 0; ready to merge. |
-| 08 | [`P-draft-08-remaining-skill-cleanup`](./P-draft-08-remaining-skill-cleanup/planning/plan.md) | Remove remaining exceptions. | 05, 06, 07 | none | `P-draft` | Planning remains open. |
+| 08 | [`D-merge-08-remaining-skill-cleanup`](./D-merge-08-remaining-skill-cleanup/implementation/plan.md) | Remove remaining exceptions. | 05, 06, 07 | none | `D-merge` | Independent re-check (Claude Opus 4.7, 1M context) on Codex's C-fix repair confirms clean: broad mojibake grep over `.claude/skills` and `.claude/workflow` returns zero hits, `scan-mojibake.ts` passes, `skills:scan` reports `compliant=28 exempt=0 failures=0 shape_findings=0 regressions=0 orphans=0`, leaf-static literal-trigger counts in both repaired files are zero, configuration-level singular-residue greps clean in `.claude/skills/` and `.claude/workflow/`, landing-wireframe library no-edit budget empty, `hooks:typecheck` and `framework:verify` exit 0. Ready to merge. |
 
 ## Migration Status
 
-`line-budget` records the current line count for any row with status `oversized` or `in-migration`. The scanner enforces no-growth past this number. Use `-` for other statuses.
+`line-budget` records the current line count for any row with status `oversized` or `in-migration`. The scanner enforces no-growth past this number. Use `-` for other statuses. Shape-only deferrals also live here: use `intentionally-deferred` or `exempt` with a reason and follow-up handle when a shape finding is consciously left open.
 
 | skill | owning subissue | status | line-budget | notes |
 |---|---|---|---|---|
@@ -67,13 +67,14 @@ The migration must preserve Direct Mode. The handoff carries `subroutines` as an
 | `design-create-mockup` | 06 | `migrated` | - | proof-case shape, plural manifest, two whole-skill Direct Mode routes, and scanner checks migrated by issue 06 |
 | `test-audit-technical-seo` | 07 | `migrated` | - | partitioned shape, plural manifest, Direct Mode phase routes, and scanner checks migrated by issue 07 |
 | `meta-create-skill` | 07 | `migrated` | - | partitioned shape, plural manifest, default Direct Mode phase route, and scanner checks migrated by issue 07 |
-| `arch-design-landing-wireframe` | 08 | `oversized` | 533 | |
+| `arch-design-landing-wireframe` | 08 | `migrated` | - | partitioned, plural manifest, Direct Mode local-planning route, libraries preserved |
 
 Permissible migration statuses: `oversized`, `in-migration`, `migrated`, `intentionally-deferred`, `exempt`.
 
 ## Umbrella Close Criteria
 
 - Every subissue is at `D-merge` or has a recorded `intentionally-deferred` / `exempt` reason.
+- Every framework skill with scanner shape findings is terminal: COMPLIANT, `intentionally-deferred`, or `exempt` with reason and follow-up handle.
 - Every oversized skill is at terminal status: `migrated`, `intentionally-deferred`, or `exempt` with reason.
 - Direct Mode preservation is verified and recorded by the owning subissue: 03 or 05.
 

@@ -57,9 +57,9 @@ inputs:
     - key: mockup_path
       type: path
       description: "Path to approved HTML mockup for extracting visual prop decisions (CUSTOM pages only)"
-    - key: subroutine
-      type: string
-      description: "Subroutine to execute (e.g., build/page-composition)"
+    - key: subroutines
+      type: array
+      description: "Optional ordered subroutine targets to execute exactly. Omit or pass [] for Direct Mode local planning."
 
 produces:
   - key: composition_maps_path
@@ -72,24 +72,32 @@ produces:
 
 ## Subroutines
 
-| Subroutine | Description |
-|------------|-------------|
-| `prep/page-planner` | Classify pages, plan composition strategy per pageType, output `_batch-assignments.yaml` |
-| `batch/composition-batch` | Process a batch of pages for composition building (bounded parallelization) |
-| `build/page-composition` | Build composition JSON for a single CUSTOM page (called inline by batch) |
-| `build/template-composition` | Build template composition JSON for named template types |
-| `finalize/composition-validator` | Validate all compositions reference valid components and paths |
+| id | purpose | use when | multi-fit | key inputs | key outputs |
+|---|---|---|---|---|---|
+| `batch/composition-batch` | Processes an assigned batch of pages for composition building sequentially, executing the build logic inlin... | Orchestrator dispatches with `subroutines: [batch/composition-batch]` - Part of bounded parallel execution (se... | yes | batch_id, manifest_path, batch_assignments_path, component_library_path, content_path |  |
+| `build/page-composition` | Build a bespoke composition JSON for a CUSTOM page by reading its written content and mapping content secti... | Invoke during Step 4 of design-create-compositions (Round 2, parallel). One agent processes a batch of CUST... | yes | pages, content_path, component_map, design_tokens, media_path | One composition JSON file per CUSTOM page at `output_path/custom/[slug].json`. |
+| `build/template-composition` | Build template composition JSON for named template types (SERVICE, LOCATION, PRODUCT, etc.). Defines shared... | Invoke during Step 4 of design-create-compositions (Round 2, parallel alongside page-composition). | yes | template_types, content_path, component_map, design_tokens, output_path | One template composition JSON file per template type at `output_path/templates/[type].json`. |
+| `finalize/composition-validator` | Validate all composition files for correctness, completeness, and safety. Ensures every composition referen... | Invoke during Step 5 of design-create-compositions (Round 3, sequential). Runs after all build subroutines... | yes | output_path, component_map, ia_pages, composition_notes, vocabulary_manifest | Validation report written to `_composition-notes.md` at the output path: # Composition Validation Report |
+| `prep/page-planner` | Classify all pages from the IA by their pageType and plan the composition strategy. Determines which pages... | Invoke during Step 3 of design-create-compositions (Round 1, sequential). | yes | ia_path, content_path, component_map, plan, batch_assignments | plan: custom_pages: |
 
-**Execution pattern:** Prep → Batch (parallel) → Finalize
-- **Round 1 (sequential):** `prep/page-planner` — classifies pages and writes `_batch-assignments.yaml`
-- **Round 2 (parallel):** `batch/composition-batch` — `parallel_max` agents, each processing a batch of pages inline
-- **Round 3 (sequential):** `finalize/composition-validator`
+> **BLOCKING PREREQUISITE:** Before dispatching or local-planning, complete startup and handoff validation. Skipping causes silent data loss because handoff inputs and output paths will not be loaded.
 
-> **BLOCKING PREREQUISITE:** Before dispatching, execute Step 0 and Step 0.5 in ## Process. Skipping causes silent data loss.
+## Dispatch and Local Planning
 
-**Subroutine Dispatcher:**
-When invoked with `subroutine: [partition]/[name]`, load and execute:
-`subroutines/[partition]/[name].md`
+See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
+See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
+
+When `handoff.subroutines` is non-empty, execute the listed targets in array order with no substitution. Run startup first, then read each `subroutines/<partition>/<name>.md` file and execute it inline. Do not reorder, skip, replace, or fall back to a whole-skill path.
+
+When `handoff.subroutines` is omitted or empty, local-plan from `handoff.objective` plus resolved inputs. Use the whole-skill default route when the objective asks for the full skill outcome, or choose the best-fit advertised subroutine or ordered subroutine set when the objective clearly names narrower work. Halt with `NEEDS_CLARIFICATION` only when no safe advertised route exists.
+
+Record local planning with this shape:
+
+```yaml
+execution_log_entry:
+  chosen_plan: ["<subroutine-id>", ...]
+  rationale: "<short string>"
+```
 
 ## Purpose
 
@@ -114,9 +122,9 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 
 See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
 
-This skill runs Step 0 and any Step 0.x startup/context-loading steps before targeted dispatch. When `subroutine` is present, dispatch only the requested subroutine after startup and skip unrelated post-dispatch sequencing.
+This skill runs Step 0 and any Step 0.x startup/context-loading steps before targeted dispatch. When `handoff.subroutines` is present and non-empty, dispatch only the requested subroutines after startup and skip unrelated post-dispatch sequencing.
 
-If no `subroutine` is provided, `HALT: INVALID_HANDOFF: subroutine required`.
+If `handoff.subroutines` is omitted or empty, local-plan from the objective and resolved inputs before choosing an advertised composition route.
 
 ## Process
 
@@ -311,18 +319,18 @@ Log: [handoff.outputs.log_path]
 
 ```
 /.spec/workspaces/[workspace]/deliverables/design/compositions/[project]/
-├── custom/
-│   ├── home.json
-│   ├── about.json
-│   ├── pricing.json
-│   └── [page-slug].json
-├── templates/
-│   ├── service.json
-│   ├── location.json
-│   ├── solution.json
-│   └── [template-type].json
-├── _navigation-spec.json    # Navigation hierarchy (when IA navigation.md present)
-└── _composition-notes.md
+|-- custom/
+|   |-- home.json
+|   |-- about.json
+|   |-- pricing.json
+|   `-- [page-slug].json
+|-- templates/
+|   |-- service.json
+|   |-- location.json
+|   |-- solution.json
+|   `-- [template-type].json
+|-- _navigation-spec.json    # Navigation hierarchy (when IA navigation.md present)
+`-- _composition-notes.md
 ```
 
 ## Validation Checklist

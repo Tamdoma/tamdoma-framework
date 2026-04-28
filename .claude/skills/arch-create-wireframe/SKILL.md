@@ -78,9 +78,9 @@ inputs:
     - key: media_path
       type: path
       description: "Path to user-provided photos directory (informational only - wireframes no longer annotate photo slots)"
-    - key: subroutine
-      type: string
-      description: "Subroutine to execute (e.g., extraction/ia-deliverable)"
+    - key: subroutines
+      type: array
+      description: "Optional ordered subroutine targets to execute exactly. Omit or pass [] for Direct Mode local planning."
 
 produces:
   - key: wireframes_path
@@ -131,7 +131,6 @@ Section identifiers use the format defined in `/.claude/skills/_shared/constants
 
 > **BLOCKING PREREQUISITE:** Before dispatching, execute Step 0 and all Step 0.x steps in ## Process. Skipping causes silent data loss.
 
-**Subroutine Dispatcher:** When invoked with `subroutine: [partition]/[name]`, load and execute `subroutines/[partition]/[name].md`.
 
 Supported partitions: `extraction`, `research`, `definition`, `patterns`, `prep`, `batch`, `finalize`
 
@@ -144,13 +143,44 @@ Log: [handoff.outputs.log_path]
 
 Do NOT include content samples, explanations, summaries, or next steps.
 
+## Subroutines
+
+| id | purpose | use when | multi-fit | key inputs | key outputs |
+|---|---|---|---|---|---|
+| `batch/template-build-batch` | Processes definition and pattern-referencing steps for a batch of template types. Each template type receiv... |  | yes | batch_id, manifest_path, batch_assignments_path, output_path, section_research_path |  |
+| `definition/section-skeleton` | Define the section list (names and order) for each wireframe template type. | Invoke during Steps 4-5 of arch-create-wireframe. | yes | template_type, sections, section_research | Returns an ordered section list for the template type. |
+| `extraction/ia-deliverable` | Read and extract template types and sections from IA deliverable. | Invoke during Step 2 of arch-create-wireframe. | yes | ia_path, navigation_path | Returns: - Template type list with counts |
+| `finalize/wireframe-merge` | Aggregates per-template wireframe outputs from batch agents into the final wireframe deliverables. Writes `... |  | yes | manifest_path, output_path, section_research_path, wireframe_notes, log |  |
+| `patterns/section-referencing` | Reference standard section patterns from pattern library for consistency. | Invoke during Step 6 of arch-create-wireframe. | yes | sections | Returns: - Pattern assignments per section |
+| `prep/compute-template-batches` | Partitions template types into batches for parallel wireframe building. This runs AFTER `research/page-sect... |  | yes | output_path, template_types, section_research_path, batch_assignments, manifest |  |
+| `research/page-section-intelligence` | Research competitive landscape, integrate domain knowledge from `/.spec/shared/business/`, and apply expert... | Invoke during Step 2.5 of arch-create-wireframe, after IA extraction (Step 2) and before section definition... | yes | business_type, template_types, ia_sections, business_data_path, industry | Write `_section-research.yaml` to the wireframe output directory: research_status: complete / degraded / do... |
+
+> **BLOCKING PREREQUISITE:** Before dispatching or local-planning, complete startup and handoff validation. Skipping causes silent data loss because handoff inputs and output paths will not be loaded.
+
+## Dispatch and Local Planning
+
+See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
+See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
+
+When `handoff.subroutines` is non-empty, execute the listed targets in array order with no substitution. Run startup first, then read each `subroutines/<partition>/<name>.md` file and execute it inline. Do not reorder, skip, replace, or fall back to a whole-skill path.
+
+When `handoff.subroutines` is omitted or empty, local-plan from `handoff.objective` plus resolved inputs. Use the whole-skill default route when the objective asks for the full skill outcome, or choose the best-fit advertised subroutine or ordered subroutine set when the objective clearly names narrower work. Halt with `NEEDS_CLARIFICATION` only when no safe advertised route exists.
+
+Record local planning with this shape:
+
+```yaml
+execution_log_entry:
+  chosen_plan: ["<subroutine-id>", ...]
+  rationale: "<short string>"
+```
+
 ## Subroutine Execution Contract
 
 See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
 
-This skill runs Step 0 and any Step 0.x startup/context-loading steps before targeted dispatch. When `subroutine` is present, dispatch only the requested subroutine after startup and skip unrelated post-dispatch sequencing.
+This skill runs Step 0 and any Step 0.x startup/context-loading steps before targeted dispatch. When `handoff.subroutines` is present and non-empty, dispatch only the requested subroutines after startup and skip unrelated post-dispatch sequencing.
 
-If no `subroutine` is provided, `HALT: INVALID_HANDOFF: subroutine required`.
+If `handoff.subroutines` is omitted or empty, local-plan from the objective and resolved inputs before choosing an advertised wireframe route.
 
 ## Execution Procedure
 

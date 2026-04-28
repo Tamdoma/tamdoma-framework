@@ -47,12 +47,12 @@ inputs:
     - key: unit_spec_path
       type: path
       description: "Path to unit spec YAML (for unit execution mode)"
-    - key: subroutine
-      type: string
-      description: "Subroutine to execute (e.g., prep/extract-unit-specs)"
+    - key: subroutines
+      type: array
+      description: "Optional ordered subroutine targets to execute exactly. Omit or pass [] for Direct Mode local planning."
   variants:
     - when:
-        subroutine: "units/service-page"
+        subroutines: ["units/service-page"]
       required:
         - key: unit_spec_path
           type: path
@@ -64,7 +64,7 @@ inputs:
           type: string
           description: "Unit identifier matching manifest entry"
     - when:
-        subroutine: "units/location-page"
+        subroutines: ["units/location-page"]
       required:
         - key: unit_spec_path
           type: path
@@ -76,7 +76,7 @@ inputs:
           type: string
           description: "Unit identifier matching manifest entry"
     - when:
-        subroutine: "units/core-homepage"
+        subroutines: ["units/core-homepage"]
       required:
         - key: unit_spec_path
           type: path
@@ -88,7 +88,7 @@ inputs:
           type: string
           description: "Unit identifier matching manifest entry"
     - when:
-        subroutine: "units/core-about"
+        subroutines: ["units/core-about"]
       required:
         - key: unit_spec_path
           type: path
@@ -100,7 +100,7 @@ inputs:
           type: string
           description: "Unit identifier matching manifest entry"
     - when:
-        subroutine: "units/core-contact"
+        subroutines: ["units/core-contact"]
       required:
         - key: unit_spec_path
           type: path
@@ -112,7 +112,7 @@ inputs:
           type: string
           description: "Unit identifier matching manifest entry"
     - when:
-        subroutine: "units/legal-page"
+        subroutines: ["units/legal-page"]
       required:
         - key: unit_spec_path
           type: path
@@ -124,7 +124,7 @@ inputs:
           type: string
           description: "Unit identifier matching manifest entry"
     - when:
-        subroutine: "batch/batch-writer"
+        subroutines: ["batch/batch-writer"]
       required:
         - key: batch_id
           type: number
@@ -179,39 +179,52 @@ parallel_notes: |
 
 ## Subroutines
 
-| Subroutine | Description |
-|------------|-------------|
-| `prep/extract-unit-specs` | Parse IA to generate unit spec YAMLs + batch assignments |
-| `prep/init-manifest` | Initialize manifest.yaml at output path |
-| `batch/batch-writer` | Process batch of units sequentially (bounded parallelization) |
-| `units/service-page` | Write service page from unit spec (local) |
-| `units/location-page` | Write location page from unit spec (local) |
-| `units/core-homepage` | Write homepage from unit spec (all scopes) |
-| `units/core-about` | Write about page from unit spec (all scopes) |
-| `units/core-contact` | Write contact page from unit spec (all scopes) |
-| `units/legal-page` | Write legal page — privacy, terms (all scopes) |
-| `units/solution-page` | Write solution/product page (national) |
-| `units/industry-page` | Write industry vertical page (national) |
-| `units/resource-page` | Write resource/blog page — pillar or spoke (national) |
-| `units/case-study-page` | Write customer case study (national) |
-| `units/core-pricing` | Write pricing page (national) |
-| `units/product-page` | Write product page (e-commerce) |
-| `units/category-page` | Write category page (e-commerce) |
-| `units/buying-guide` | Write buying guide — "best X for Y" (e-commerce) |
-| `units/comparison-page` | Write product comparison (e-commerce) |
-| `units/commerce-functional` | Write functional page micro-copy (e-commerce) |
-| `research/page-section-intelligence` | Competitive + domain + expert content research briefs |
-| `research/competitor-analysis` | WebSearch + word count analysis |
-| `research/entity-extraction` | Geographical + topical entity vectors |
-| `seo/blueprint-application` | 12 SEO principles application |
-| `structure/paragraph-validation` | Token-proximity paragraph rules |
-| `conversion/cta-vectorization` | Entity-based CTA transformation |
+| id | purpose | use when | multi-fit | key inputs | key outputs |
+|---|---|---|---|---|---|
+| `batch/batch-writer` | Processes an assigned batch of units sequentially, executing each unit's subroutine inline without spawning... | Orchestrator dispatches with `subroutines: [batch/batch-writer]` - Part of bounded parallel execution (see `or... | yes | batch_id, manifest_path, batch_assignments_path, artifact_files, manifest | Artifact files for each completed unit - Updated manifest.yaml with unit statuses |
+| `conversion/cta-vectorization` | Transform generic CTAs into SEO-optimized, vectorized versions that include service and location keywords. | Invoke during Step 8 of write-content, for every CTA in the content. | yes | cta_text, service, location, business_name | Returns transformed CTA: original: "Contact us today" |
+| `prep/extract-unit-specs` | Transforms IA deliverable and business data into deterministic YAML unit spec files. Each spec defines one... | Prep phase of content writing execution - Before spawning parallel page writer Tasks | yes | ia_path, business_data_path, spec_output_path, output_path, meta_mapping_path | Unit spec files at `[spec_output_path]/[unit_id].yaml` - Internal links map at `[spec_output_path]/internal... |
+| `prep/init-manifest` | Creates the `manifest.yaml` file that tracks page completion status. Enables verification, progress trackin... | After `prep/extract-unit-specs` completes - Before spawning parallel page writer Tasks | yes | spec_path, output_path, project, batch_assignments_path, manifest | Manifest file at `[output_path]/manifest.yaml` - Output directories created |
+| `research/competitor-analysis` | Research target word counts by analyzing competitor content. Uses WebSearch to find organic results and cal... | Invoke during Step 4 of write-content, before writing content. | yes | pages_to_write, locations, services, keywords, competitor_urls | Returns word count targets per page type: word_count_targets: |
+| `research/entity-extraction` | Extract geographical and topical entity vectors from location and service data. Builds the semantic vocabul... | Invoke during Steps 5-6 of write-content, before writing content. | yes | locations, services, user_files_path | Returns entity vector maps: geographical_vectors: |
+| `research/page-section-intelligence` | Research competitive landscape, integrate domain knowledge from `/.spec/shared/business/`, and apply expert... | Invoke during Step 0.7 of write-content, after Business Data Discovery (Step 0.5) and before Input Validati... | yes | business_type, page_types, ia_pages, business_data_path, industry | Write `_content-research.yaml` to the content output directory: research_status: complete / degraded / doma... |
+| `seo/blueprint-application` | Apply the 12 SEO conversion principles from the blueprint during content writing. Ensures every section dem... | Invoke during Step 7 of write-content, while writing each section. | yes | section_content, business_name, geographical_vectors, topical_vectors | Returns: - Written content with principles applied |
+| `structure/paragraph-validation` | Enforce paragraph structure patterns for readability and token proximity. Validates sentence length, paragr... | Invoke during the Paragraph Validation Pass step (Step Na) of each unit writer subroutine, after content co... | yes | content, fix_mode | Returns validation report: validation_result: PASS / FAIL |
+| `units/buying-guide` | Writes a single buying guide page ("Best X for Y" or "How to choose X") based on a pre-generated unit spec.... | Orchestrator dispatches with `subroutines: [units/buying-guide]` - Unit spec has `unit_type: buying-guide` | yes | unit_spec_path, output_path, manifest_path, unit_id, route | Page file at `[output_path]/buying-guides/[unit_id].md` - Updated manifest entry |
+| `units/case-study-page` | Writes a single customer case study page based on a pre-generated unit spec. Follows the challenge-solution... | Orchestrator dispatches with `subroutines: [units/case-study-page]` - Unit spec has `unit_type: case-study-page` | yes | unit_spec_path, output_path, manifest_path, unit_id, route | Page file at `[output_path]/case-study-pages/[unit_id].md` - Updated manifest entry |
+| `units/category-page` | Writes a single product category page based on a pre-generated unit spec. Produces one markdown file with a... | Orchestrator dispatches with `subroutines: [units/category-page]` - Unit spec has `unit_type: category-page` | yes | unit_spec_path, output_path, manifest_path, unit_id, route | Page file at `[output_path]/category-pages/[unit_id].md` - Updated manifest entry |
+| `units/commerce-functional` | Writes micro-copy and supporting content for functional commerce pages based on a pre-generated unit spec.... | Orchestrator dispatches with `subroutines: [units/commerce-functional]` - Unit spec has `unit_type: commerce-f... | yes | unit_spec_path, output_path, manifest_path, unit_id, route | Page file at `[output_path]/commerce-functional/[unit_id].md` - Updated manifest entry |
+| `units/comparison-page` | Writes a single product comparison page based on a pre-generated unit spec. Produces one markdown file with... | Orchestrator dispatches with `subroutines: [units/comparison-page]` - Unit spec has `unit_type: comparison-page` | yes | unit_spec_path, output_path, manifest_path, unit_id, route | Page file at `[output_path]/comparison-pages/[unit_id].md` - Updated manifest entry |
+| `units/core-about` | Writes the about page with company story, team background, and trust-building content. --- |  | yes | unit_id, inputs.seo.title, inputs.seo.description, inputs.business.name, inputs.business.usps | `[output_path]/core-pages/about.md` - Updated manifest |
+| `units/core-contact` | Writes the contact page with contact methods, business hours, and service area information. --- |  | yes | unit_id, inputs.seo.title, inputs.seo.description, inputs.business.name, inputs.sections | `[output_path]/core-pages/contact.md` - Updated manifest |
+| `units/core-homepage` | Writes the homepage with brand-first messaging, service overview, and primary conversion paths. --- |  | yes | unit_id, inputs.seo.title, inputs.seo.description, inputs.business.name, inputs.business.usps | `[output_path]/core-pages/homepage.md` - Updated manifest |
+| `units/core-pricing` | Writes a pricing page with tier comparison, feature matrix, and conversion-focused content. Prioritizes cla... | Orchestrator dispatches with `subroutines: [units/core-pricing]` - Unit spec has `unit_type: core-pricing` | yes | unit_spec_path, output_path, manifest_path, unit_id, route | Page file at `[output_path]/core-pages/pricing.md` - Updated manifest entry |
+| `units/industry-page` | Writes a single industry vertical page based on a pre-generated unit spec. Targets "[solution] for [industr... | Orchestrator dispatches with `subroutines: [units/industry-page]` - Unit spec has `unit_type: industry-page` | yes | unit_spec_path, output_path, manifest_path, unit_id, route | Page file at `[output_path]/industry-pages/[unit_id].md` - Updated manifest entry |
+| `units/legal-page` | Writes legal pages with standard legal content customized for the business. --- |  | yes | unit_id, inputs.seo.title, inputs.business.name, inputs.business_address, inputs.contact_email | `[output_path]/legal-pages/[unit_id].md` - Updated manifest |
+| `units/location-page` | Writes a single location page based on a pre-generated unit spec. Emphasizes geographical entity vectors, l... | Orchestrator dispatches with `subroutines: [units/location-page]` - Unit spec has `unit_type: location-page` | yes | unit_spec_path, output_path, manifest_path, unit_id, route | Page file at `[output_path]/location-pages/[unit_id].md` - Updated manifest entry |
+| `units/product-page` | Writes a single product page based on a pre-generated unit spec. Produces one markdown file with compelling... | Orchestrator dispatches with `subroutines: [units/product-page]` - Unit spec has `unit_type: product-page` | yes | unit_spec_path, output_path, manifest_path, unit_id, route | Page file at `[output_path]/product-pages/[unit_id].md` - Updated manifest entry |
+| `units/resource-page` | Writes a single resource page (pillar or spoke article) based on a pre-generated unit spec. Produces one ma... | Orchestrator dispatches with `subroutines: [units/resource-page]` - Unit spec has `unit_type: resource-page` | yes | unit_spec_path, output_path, manifest_path, unit_id, route | Page file at `[output_path]/resource-pages/[unit_id].md` - Updated manifest entry |
+| `units/service-page` | Writes a single service page based on a pre-generated unit spec. Produces one markdown file with all requir... | Orchestrator dispatches with `subroutines: [units/service-page]` - Unit spec has `unit_type: service-page` | yes | unit_spec_path, output_path, manifest_path, unit_id, route | Page file at `[output_path]/service-pages/[unit_id].md` - Updated manifest entry |
+| `units/solution-page` | Writes a single solution/product page for a national brand based on a pre-generated unit spec. Produces one... | Orchestrator dispatches with `subroutines: [units/solution-page]` - Unit spec has `unit_type: solution-page` | yes | unit_spec_path, output_path, manifest_path, unit_id, route | Page file at `[output_path]/solution-pages/[unit_id].md` - Updated manifest entry |
 
-> **BLOCKING PREREQUISITE:** Before dispatching, execute Step 0 and all Step 0.x steps in ## Process. Skipping causes silent data loss — handoff inputs and business assets will not be loaded.
+> **BLOCKING PREREQUISITE:** Before dispatching or local-planning, complete startup and handoff validation. Skipping causes silent data loss because handoff inputs and output paths will not be loaded.
 
-**Subroutine Dispatcher:**
-When invoked with `subroutine: [partition]/[name]`, load and execute:
-`subroutines/[partition]/[name].md`
+## Dispatch and Local Planning
+
+See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
+See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
+
+When `handoff.subroutines` is non-empty, execute the listed targets in array order with no substitution. Run startup first, then read each `subroutines/<partition>/<name>.md` file and execute it inline. Do not reorder, skip, replace, or fall back to a whole-skill path.
+
+When `handoff.subroutines` is omitted or empty, local-plan from `handoff.objective` plus resolved inputs. Use the whole-skill default route when the objective asks for the full skill outcome, or choose the best-fit advertised subroutine or ordered subroutine set when the objective clearly names narrower work. Halt with `NEEDS_CLARIFICATION` only when no safe advertised route exists.
+
+Record local planning with this shape:
+
+```yaml
+execution_log_entry:
+  chosen_plan: ["<subroutine-id>", ...]
+  rationale: "<short string>"
+```
 
 ## Purpose
 
@@ -263,9 +276,9 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 
 See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
 
-This skill runs Step 0 and any Step 0.x startup/context-loading steps before targeted dispatch. When `subroutine` is present, dispatch only the requested subroutine after startup and skip unrelated post-dispatch sequencing.
+This skill runs Step 0 and any Step 0.x startup/context-loading steps before targeted dispatch. When `handoff.subroutines` is present and non-empty, dispatch only the requested subroutines after startup and skip unrelated post-dispatch sequencing.
 
-If no `subroutine` is provided, `HALT: INVALID_HANDOFF: subroutine required`.
+If `handoff.subroutines` is omitted or empty, local-plan from the objective and resolved inputs before choosing an advertised writing route.
 
 ## Process
 
@@ -363,20 +376,20 @@ The orchestrator reads the log file for details. Keep the return minimal.
 
 ```
 [output_path]/
-├── manifest.yaml              # Unit inventory (REQUIRED)
-├── service-pages/[slug].md    # Local
-├── location-pages/[slug].md   # Local
-├── solution-pages/[slug].md   # National
-├── industry-pages/[slug].md   # National
-├── resource-pages/[slug].md   # National
-├── case-study-pages/[slug].md # National
-├── product-pages/[slug].md    # E-commerce
-├── category-pages/[slug].md   # E-commerce
-├── guide-pages/[slug].md      # E-commerce
-├── comparison-pages/[slug].md # E-commerce
-├── functional-pages/[slug].md # E-commerce
-├── core-pages/[slug].md       # All scopes
-└── legal-pages/[slug].md      # All scopes
+|-- manifest.yaml              # Unit inventory (REQUIRED)
+|-- service-pages/[slug].md    # Local
+|-- location-pages/[slug].md   # Local
+|-- solution-pages/[slug].md   # National
+|-- industry-pages/[slug].md   # National
+|-- resource-pages/[slug].md   # National
+|-- case-study-pages/[slug].md # National
+|-- product-pages/[slug].md    # E-commerce
+|-- category-pages/[slug].md   # E-commerce
+|-- guide-pages/[slug].md      # E-commerce
+|-- comparison-pages/[slug].md # E-commerce
+|-- functional-pages/[slug].md # E-commerce
+|-- core-pages/[slug].md       # All scopes
+`-- legal-pages/[slug].md      # All scopes
 ```
 
 ### Manifest Format
@@ -427,4 +440,3 @@ See `kit/templates.md` for skeletons. Every page includes:
 - Manifest path for verification
 - Completed pages list
 - Any missing info or follow-up needed
-
