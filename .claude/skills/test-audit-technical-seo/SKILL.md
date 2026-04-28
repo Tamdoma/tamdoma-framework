@@ -45,9 +45,9 @@ inputs:
     - key: prior_audit_path
       type: path
       description: "Prior audit path for comparison (optional)"
-    - key: subroutine
-      type: string
-      description: "Optional dispatcher target (partition/name)"
+    - key: subroutines
+      type: array
+      description: "Optional ordered subroutine targets to execute exactly. Omit or pass [] for Direct Mode local planning."
   variants:
     - when:
         scope: setup
@@ -139,7 +139,6 @@ sources:
   - https://www.linkgraph.com/blog/technical-seo-checklist/
   - https://www.usiq.org/technical-seo-checklist-for-2025-a-complete-guide-for-better-rankings/
   - https://www.sangdigital.com/en/blog/seo/technical-seo-checklist/
-# PE2: Parallel Execution Flags
 parallelizable: true
 parallel_dimension: pages
 parallel_max: 5
@@ -162,478 +161,112 @@ argument-hint: "[handoff-json-path]"
 
 # Technical SEO
 
+## Purpose
+
+Operate across technical SEO planning, validation, and SEO Spider workflow support. The skill keeps Direct Mode usable by selecting the correct phase from `scope` when `handoff.subroutines` is omitted or empty.
+
+## Startup Contract
+
+Before dispatching or local-planning, read the handoff JSON from `$ARGUMENTS`, validate `$schema: handoff-v1`, resolve `handoff.inputs.*`, `handoff.outputs.*`, and required input paths, then run startup checks before any output is written. Write execution logs exactly to `handoff.outputs.log_path`.
+
 ## Subroutines
 
-| Subroutine | Description |
-|------------|-------------|
-| `planning/meta-tag-generation` | Generate title tags and meta descriptions from IA (local) |
-| `planning/schema-recommendation` | Recommend JSON-LD schema types per page type (local) |
-| `planning/national-meta-tag-generation` | Generate meta tags for national page types (no geo modifiers) |
-| `planning/national-schema-recommendation` | Recommend JSON-LD schema for national brands (Organization, Product, Article) |
-| `planning/ecommerce-meta-tag-generation` | Generate meta tags for e-commerce page types (product-focused, no geo) |
-| `planning/ecommerce-schema-recommendation` | Recommend JSON-LD schema for e-commerce (Product, Offer, ItemList) |
-| `planning/content-cluster-mapping` | Map pillar-spoke internal linking for content clusters (national) |
-| `validation/crawling-analysis` | Analyze robots.txt, sitemap, canonicals, indexation |
-| `validation/security-audit` | Check HTTPS, security headers, status codes, redirects |
-| `validation/spider-findings-ingest` | Normalize Screaming Frog crawl exports into factual per-URL findings |
-| `validation/spider-findings-triage` | Turn normalized spider findings into a remediation plan |
-| `validation/content-cluster-validation` | Verify pillar-spoke link integrity (national) |
-| `validation/ecommerce-seo-validation` | Validate product schema, canonical variants, pagination, faceted nav (e-commerce) |
-| `prep/compute-audit-batches` | Partition pages and template types into batches for parallel SEO planning |
-| `batch/meta-tag-batch` | Process a batch of pages for meta tag generation (per-page, no cross-page dedup) |
-| `batch/schema-batch` | Process a batch of template types for schema recommendation |
-| `finalize/audit-merge` | Aggregate batch outputs into meta-mapping.md, schema-recommendations.md; handles cross-page dedup |
+| id | purpose | use when | multi-fit | key inputs | key outputs |
+|---|---|---|---|---|---|
+| `batch/meta-tag-batch` | Process a batch of pages for title and meta description generation. | Batch metadata planning is explicitly targeted. | yes | batch_id, batch_assignments_path | batch metadata output |
+| `batch/schema-batch` | Process a batch of template types for schema recommendations. | Batch schema planning is explicitly targeted. | yes | batch_id, batch_assignments_path | batch schema output |
+| `finalize/audit-merge` | Aggregate batch outputs into final metadata and schema deliverables. | Parallel planning batches need consolidation. | yes | batch outputs | meta mapping, schema recommendations |
+| `phases/whole-skill-crawl` | Run remote SEO Spider crawl and verify crawl artifacts. | `scope=crawl` or crawl objective without explicit targets. | no | target_url | crawl artifacts, log |
+| `phases/whole-skill-planning` | Generate SEO planning deliverables from IA. | `scope=planning` or metadata/schema planning objective. | no | ia_path, business inputs | meta mapping, schema recommendations, log |
+| `phases/whole-skill-setup` | Run SEO Spider doctor-first setup and preflight readiness. | `scope=setup` or setup objective. | no | optional target_url | readiness log |
+| `phases/whole-skill-validation` | Run technical SEO validation and findings report generation. | validation/full/crawl-only/architecture-only/security-only objective. | no | target_url, pages, prior_meta_mapping | audit report, log |
+| `planning/content-cluster-mapping` | Map pillar-spoke internal linking for content clusters. | National planning requires content cluster structure. | yes | ia_path, page inventory | content cluster map |
+| `planning/ecommerce-meta-tag-generation` | Generate product-focused ecommerce title tags and meta descriptions. | Ecommerce scope or hybrid ecommerce addon planning. | yes | ia_path, products/categories | ecommerce metadata |
+| `planning/ecommerce-schema-recommendation` | Recommend Product, Offer, and ItemList JSON-LD. | Ecommerce scope or hybrid ecommerce addon planning. | yes | ia_path, products/categories | ecommerce schema recommendations |
+| `planning/meta-tag-generation` | Generate local title tags and meta descriptions from IA. | Local planning scope. | yes | ia_path, business_name | local metadata |
+| `planning/national-meta-tag-generation` | Generate national meta tags without geo modifiers. | National planning scope. | yes | ia_path, business_name | national metadata |
+| `planning/national-schema-recommendation` | Recommend Organization, Product, and Article schema for national brands. | National planning scope. | yes | ia_path, business_type | national schema recommendations |
+| `planning/schema-recommendation` | Recommend local JSON-LD schema types per page type. | Local planning scope. | yes | ia_path, business_schema_type | local schema recommendations |
+| `prep/compute-audit-batches` | Partition pages and template types into audit batches. | Unit execution needs batch assignments. | yes | pages, output paths | manifest, batch assignments |
+| `validation/content-cluster-validation` | Verify pillar-spoke link integrity. | National validation includes content clusters. | yes | target_url or project path | cluster findings |
+| `validation/crawling-analysis` | Analyze robots.txt, sitemap, canonicals, and indexation. | Crawlability and indexation validation is needed. | yes | target_url or project path | crawlability findings |
+| `validation/ecommerce-seo-validation` | Validate product schema, canonical variants, pagination, and faceted navigation. | Ecommerce validation is in scope. | yes | target_url or project path | ecommerce SEO findings |
+| `validation/security-audit` | Check HTTPS, security headers, status codes, and redirects. | Security or technical validation is in scope. | yes | target_url or project path | security findings |
+| `validation/spider-findings-ingest` | Normalize Screaming Frog crawl exports into factual per-URL findings. | Spider exports need ingestion before triage. | yes | crawl export files | normalized findings |
+| `validation/spider-findings-triage` | Turn normalized spider findings into a remediation plan. | Spider findings need prioritization. | yes | normalized findings | remediation plan |
 
-> **BLOCKING PREREQUISITE:** Before dispatching, execute Step 0 and all Step 0.x steps in ## Process. Skipping causes silent data loss — handoff inputs will not be loaded.
+## Dispatch and Local Planning
 
-**Subroutine Dispatcher:**
-When invoked with `subroutine: [partition]/[name]`, load and execute:
-`subroutines/[partition]/[name].md`
-
-Supported partitions: `planning`, `validation`, `prep`, `batch`, `finalize`
-
-## Overview
-
-Operates across planning, validation, and SEO Spider blueprint support:
-
-**Planning Mode:** Generates SEO artifacts from information architecture for new site development. Produces title tags, meta descriptions, and schema recommendations that developers implement during build.
-
-**Validation Mode:** Performs comprehensive technical SEO audit of built websites analyzing crawlability, indexation, site architecture, structured data, security, and on-page elements. Produces severity-classified findings with remediation recommendations.
-
-**Setup Mode:** Runs `seo-spider:doctor`, helps drive preflight, and blocks only when real user input or external action is still needed.
-
-**Crawl Mode:** Runs `seo-spider:pull --url <target>` and verifies the crawl artifacts land in the SEO workspace artifact root.
-
-## When This Skill Is Used
-
-Orchestrator spawns with this skill when:
-
-**Planning Mode (scope: planning):**
-1. IA phase is complete and approved
-2. Developer needs meta tags before building pages
-3. Schema recommendations needed for structured data
-
-**Validation Mode (scope: validation or full):**
-1. Post-development technical SEO validation needed
-2. User requests SEO audit or health check
-3. Periodic SEO maintenance review required
-4. Post-migration SEO verification needed
-
-**SEO Spider Blueprint Support (scope: setup or crawl):**
-1. `technical-seo-audit` blueprint preflight needs doctor-first setup behavior
-2. `technical-seo-audit` blueprint crawl phase needs remote crawl execution
-
-## Input
-
-What this skill needs to start:
-
-### Planning Mode
-- **Required:** `ia_path` - Path to IA deliverable (architecture.md)
-- **Required:** `scope: planning`
-- **Optional:** `business_name` - Business name for title formatting
-- **Optional:** `business_type` - PLB or SAB for schema selection
-
-### Validation Mode
-- **Required:** `target_url` - URL of website to audit OR path to local project
-- **Optional:** `scope` - validation, full, crawl-only, architecture-only, security-only (default: full)
-- **Optional:** `pages` - specific URLs to audit (if not provided, discovers via sitemap)
-- **Optional:** `prior_meta_mapping` - planning mode output for implementation verification
-- **Optional:** `prior_audit_path` - previous audit for comparison
-
-### Setup Mode
-- **Required:** `scope: setup`
-- **Optional:** `target_url` - URL to carry forward if already known during preflight
-
-### Crawl Mode
-- **Required:** `scope: crawl`
-- **Required:** `target_url` - URL to crawl through the SEO Spider integration
-
-**Validation Sub-Modes:**
-- **Live Site:** `target_url` is a URL - uses WebFetch for analysis
-- **Codebase:** `target_url` is a path - uses Glob/Grep/Read for static analysis
-
-### Handoff JSON (CC2.x Pattern)
-
-This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
-
-**BLOCKING: Read Handoff First**
-```
-1. Read handoff JSON from path: $ARGUMENTS
-2. Validate: schema must be "handoff-v1"
-3. Extract inputs from handoff.inputs.*
-4. Extract output paths from handoff.outputs.*
-5. HALT if $ARGUMENTS is empty or handoff is invalid
-```
-
-## Subroutine Execution Contract
-
+See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
 See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
 
-This skill runs Step 0 and any Step 0.x startup/context-loading steps before targeted dispatch. When `subroutine` is present, dispatch only the requested subroutine after startup and skip unrelated post-dispatch sequencing.
-
-If no `subroutine` is provided, `HALT: INVALID_HANDOFF: subroutine required`.
-
-## Process
-
-### Step 0: Load Handoff (BLOCKING)
-
-**CRITICAL: This step runs FIRST before any other work.**
-
-1. Read handoff JSON from `$ARGUMENTS`
-2. If `$ARGUMENTS` is empty: `HALT: MISSING_INPUT: [handoff_path]`
-3. Validate `$schema` is `handoff-v1`
-4. Extract `handoff.inputs.*` for all input paths
-5. Extract output paths:
-   - `handoff.outputs.log_path` (required)
-   - `handoff.outputs.deliverable_path` (single-file output) OR
-   - `handoff.outputs.deliverable_dir` (batch/multi-file output with `work.items`)
-6. If handoff is invalid or missing required fields: `HALT: INVALID_HANDOFF`
-
-### Input Validation (BLOCKING)
-
-Before proceeding, verify inputs based on mode:
-
-**Planning Mode (scope: planning)**
-- [ ] `ia_path`: [value or MISSING]
-- [ ] `scope`: planning
-
-**Validation Mode (any other scope)**
-- [ ] `target_url`: [value or MISSING]
-
-**Search for Missing Inputs:**
-1. Check `/.spec/workspaces/[workspace]/deliverables/architecture/` for IA files
-2. Check `/.spec/shared/business/**/*` for project URLs
-3. Check previous deliverables for site references
-
-**HALT if Still Missing:**
-1. DO NOT proceed with invented data
-2. Return immediately: "HALT: MISSING_INPUT: [missing inputs]"
-
-### 1. Mode Detection
-
-Determine mode based on `scope` parameter:
-- `scope: setup` -> Setup Mode (go to Setup Process)
-- `scope: crawl` -> Crawl Mode (go to Crawl Process)
-- `scope: planning` -> Planning Mode (go to Planning Process)
-- Any other scope -> Validation Mode (go to Validation Process)
-
----
-
-## Setup Process
-
-### S1. Run Doctor First
-
-Run `bun run seo-spider:doctor`.
-
-### S2. Drive Preflight Forward
-
-If doctor fails:
-1. Read the first failing step.
-2. Apply any straightforward fix you can perform directly in the repo or over SSH.
-3. Re-run doctor immediately.
-4. Repeat until doctor passes or you hit a real external blocker.
-
-Only prompt the user when you need something you cannot obtain or change yourself, such as:
-- VPS IP or hostname
-- Screaming Frog licence key
-- Provider dashboard or firewall actions outside the current shell
-
-### S3. Confirm the Target URL
-
-If `target_url` is missing, get it before the crawl phase begins.
-
-### S4. Stop Until Ready
-
-Do not proceed until doctor passes all required checks and the target URL is known.
-
----
-
-## Crawl Process
-
-### C1. Run the Remote Crawl
-
-Run `bun run seo-spider:pull --url <target>` for the provided `target_url`.
-
-### C2. Verify Crawl Outputs
-
-Confirm that:
-- `seo/<site-slug>/latest.json` exists
-- `seo/<site-slug>/crawls/<timestamp>/manifest.json` exists
-- raw export files exist under `seo/<site-slug>/crawls/<timestamp>/raw/`
-
-If the crawl fails, stop and report the concrete failure instead of pretending the crawl succeeded.
-
----
-
-## Planning Mode Process
-
-### P0. Determine Planning Scope
-
-Detect scope from handoff or input (`business_scope`, `business_type`):
-- `PLB` or `SAB` → **LOCAL** scope
-- `B2B` or `B2C` or `B2B2C` or `D2C` with no product catalog → **NATIONAL** scope
-- `D2C` or `marketplace` or `B2B Commerce` with product catalog → **ECOMMERCE** scope
-
-If `business_scope` is explicitly provided, use it directly.
-
-**Hybrid handling:** If `has_ecommerce` is `true` and scope is LOCAL or NATIONAL, additionally execute ecommerce subroutines after the primary scope subroutines. This produces ecommerce schema (Product, Offer) and meta tags for addon product/category pages alongside the primary scope's outputs.
-
-### P1. Read IA Deliverable
-
-Load the information architecture (scope-agnostic):
-1. Read `ia_path` (architecture.md)
-2. Extract page inventory with URLs and target keywords
-3. Identify template types per scope
-
-### P2-P4. Generate Meta Tags + Schema (scope-dispatched)
-
-| Scope | has_ecommerce | Meta Tags Subroutine | Schema Subroutine | Extra |
-|-------|--------------|---------------------|-------------------|-------|
-| LOCAL | false | `planning/meta-tag-generation` | `planning/schema-recommendation` | — |
-| LOCAL | true | `planning/meta-tag-generation` + `planning/ecommerce-meta-tag-generation` | `planning/schema-recommendation` + `planning/ecommerce-schema-recommendation` | — |
-| NATIONAL | false | `planning/national-meta-tag-generation` | `planning/national-schema-recommendation` | `planning/content-cluster-mapping` |
-| NATIONAL | true | `planning/national-meta-tag-generation` + `planning/ecommerce-meta-tag-generation` | `planning/national-schema-recommendation` + `planning/ecommerce-schema-recommendation` | `planning/content-cluster-mapping` |
-| ECOMMERCE | — | `planning/ecommerce-meta-tag-generation` | `planning/ecommerce-schema-recommendation` | — |
-
-Execute the subroutines for the detected scope. Each subroutine contains the full title format tables, meta description patterns, and schema type mappings.
-
-**LOCAL scope additional requirement:** `business_schema_type` must be provided (e.g., Electrician, Dentist) for JSON-LD schema generation.
-
-### P5. Generate Planning Deliverables
-
-Write to `/.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/`:
-- `meta-mapping.md` — Title and description for all pages
-- `schema-recommendations.md` — JSON-LD templates per page type
-- `content-cluster-map.md` — Pillar-spoke link map (national scope only)
-
-### P6. Write Execution Log
-
-Write log exactly to: `handoff.outputs.log_path`
-
-**Skip to Output section for deliverable format.**
-
----
-
-## Validation Mode Process
-
-### V1. Environment Detection
-
-Determine audit mode based on `target_url`:
-- If URL (starts with http/https): Live Site Mode
-- If path: Codebase Mode
-
-### V2. Crawling & Indexation Analysis
-
-See: `libraries/crawling-indexation-guide.md`
-
-Analyze robots.txt, XML sitemap, canonical tags, noindex directives.
-
-### V3. Site Architecture Analysis
-
-See: `libraries/site-architecture-guide.md`
-
-Evaluate URL structure, internal linking, orphan pages, site depth.
-
-### V4. Schema & Structured Data Validation
-
-See: `libraries/schema-structured-data-guide.md`
-
-Check JSON-LD presence, schema types, required fields, validation.
-
-### V5. International SEO Check
-
-See: `libraries/international-seo-guide.md`
-
-Verify hreflang tags, language targeting, regional content.
-
-### V6. Security & Technical Audit
-
-See: `libraries/security-technical-guide.md`
-
-Check HTTPS, security headers, HTTP status codes, redirect chains.
-
-### V7. Mobile Indexing Analysis
-
-See: `libraries/mobile-indexing-guide.md`
-
-Verify mobile-first readiness, viewport configuration.
-
-### V8. On-Page SEO Elements
-
-See: `libraries/on-page-elements-guide.md`
-
-Audit title tags, meta descriptions, H1 hierarchy. Generate meta mapping.
-
-### V9. Implementation Verification (if prior_meta_mapping provided)
-
-If `prior_meta_mapping` path is provided:
-1. Load the planning mode meta mapping
-2. Compare planned titles vs implemented titles
-3. Compare planned descriptions vs implemented descriptions
-4. Flag any discrepancies as findings
-5. Note schema implementation status
-
-### V10. Generate Findings Report
-
-See: `libraries/severity-classification.md`
-
-Categorize findings by severity, determine verdict, write report.
-
-### Final Step: Write Execution Log
-
-Write log exactly to: `handoff.outputs.log_path`
-
-Log must include:
-- **Summary**: Pages audited, verdict, finding counts by severity
-- **Deliverables Created**: Paths to audit report and meta mapping
-- **Decisions**: Scope choices, severity classifications
-- **Handoff Notes**: Priority items for development skills
-
-Return log path in Task output: `Log: /.spec/workspaces/[workspace]/logs/testing/technical-seo/[filename].md`
-
-### Return Format (CC2.x Uniform)
-
-**CRITICAL: Return ONLY this format:**
+When `handoff.subroutines` is non-empty, execute the listed targets in array order with no substitution. Run startup first, then read each `subroutines/<partition>/<name>.md` file and execute it inline. Do not reorder, skip, replace, or fall back to a whole-skill path.
+
+When `handoff.subroutines` is omitted or empty, local-plan from `handoff.objective`, `handoff.inputs.scope`, and resolved inputs:
+
+| resolved scope | chosen plan |
+|---|---|
+| `setup` | `phases/whole-skill-setup` |
+| `crawl` | `phases/whole-skill-crawl` |
+| `planning` | `phases/whole-skill-planning` |
+| `validation`, `full`, `crawl-only`, `architecture-only`, `security-only` | `phases/whole-skill-validation` |
+
+Halt with `NEEDS_CLARIFICATION` when no safe advertised route exists or required inputs remain missing. Record local planning with this shape:
+
+```yaml
+execution_log_entry:
+  chosen_plan: ["<subroutine-id>", ...]
+  rationale: "<short string>"
 ```
+
+## Universal Rules
+
+| rule | invariant | executable owner |
+|---|---|---|
+| Startup first | Handoff load, schema validation, input resolution, and log path resolution happen before targeted dispatch or local planning. | `SKILL.md`, all phases |
+| Direct Mode preserved | Omitted or empty `handoff.subroutines` routes by `scope` instead of requiring a caller to know subroutine IDs. | `SKILL.md`, `kit/orchestration.md` |
+| Planning scope integrity | LOCAL, NATIONAL, ECOMMERCE, and hybrid ecommerce dispatch rules remain authoritative. | `phases/whole-skill-planning` |
+| Validation coverage | Crawlability, indexation, architecture, structured data, international SEO, security, mobile, and on-page checks keep evidence and severity classification. | `phases/whole-skill-validation`, libraries |
+| SEO Spider proof | Setup runs doctor-first; crawl verifies latest, manifest, and raw export artifacts. | `phases/whole-skill-setup`, `phases/whole-skill-crawl` |
+| Log contract | Return only `DONE` and `Log: [handoff.outputs.log_path]`; details live in the execution log. | all phases |
+| Library authority | Default-loaded technical SEO libraries remain the source for audit procedures. | libraries |
+
+## Prohibited Operations
+
+| prohibition | rationale | enforcement owner |
+|---|---|---|
+| Inventing missing IA, target URL, business scope, or schema type | SEO output becomes false when source inputs are fabricated. | startup, phases |
+| Reordering explicit `handoff.subroutines` targets | The controller owns non-empty selected-target order. | dispatch contract |
+| Running sibling subroutines through separate workers | Subroutines are leaf procedures executed inline. | phase files |
+| Dropping ecommerce hybrid handling | Local or national projects with ecommerce addons need both primary and ecommerce outputs. | `phases/whole-skill-planning` |
+| Severity inflation or vague findings | Technical audits require specific evidence and useful priority. | `phases/whole-skill-validation`, `libraries/severity-classification.md` |
+| Pretending crawl success | Missing latest, manifest, or raw exports is a concrete failure. | `phases/whole-skill-crawl` |
+
+## Final Verification
+
+Before completing, verify the execution log exists, includes Summary, Deliverables, Decisions, and Handoff Notes, and return only:
+
+```text
 DONE
 Log: [handoff.outputs.log_path]
 ```
 
-Do NOT include:
-- Content samples or excerpts
-- Explanations or summaries
-- Next steps or chaining instructions
+The framework migration also requires `bun run skills:scan --json`, `bun run hooks:typecheck`, and `bun run framework:verify` from the framework repository.
 
-The orchestrator reads the log file for details. Keep the return minimal.
+## Sources
 
-## Output
-
-### Planning Mode Deliverables
-
-**Location:** `/.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/`
-
-| File | Purpose |
-|------|---------|
-| `meta-mapping.md` | Title tags and meta descriptions for all pages |
-| `schema-recommendations.md` | JSON-LD templates per page type |
-
-**Execution Log:** `/.spec/workspaces/[workspace]/logs/testing/technical-seo/[YYYY-MM-DD]-[project]-planning.md`
-
-### Validation Mode Deliverables
-
-**Location:** `/.spec/workspaces/[workspace]/deliverables/testing/seo-audits/`
-
-| File | Purpose |
-|------|---------|
-| `[YYYY-MM-DD]-[domain].md` | Audit report with findings |
-| `[YYYY-MM-DD]-[domain]-meta-mapping.md` | Current vs recommended meta tags |
-
-**Execution Log:** `/.spec/workspaces/[workspace]/logs/testing/technical-seo/[YYYY-MM-DD]-[domain].md`
-
-### Format
-
-- Planning mode meta mapping: `kit/planning-meta-mapping-template.md`
-- Validation mode: `kit/audit-report-template.md` and `kit/meta-mapping-template.md`
-
-## Validation Checklist
-
-Before completing, verify:
-
-### Execution Log (Both Modes)
-- [ ] Log exists at `/.spec/workspaces/[workspace]/logs/testing/technical-seo/`
-- [ ] Log includes Summary, Deliverables, Decisions, Handoff Notes
-- [ ] Task output includes `Log: [handoff.outputs.log_path]` for orchestrator
-
-### Planning Mode Checks
-- [ ] IA deliverable was successfully parsed
-- [ ] Every page from IA has title tag generated
-- [ ] Every page from IA has meta description generated
-- [ ] Title lengths are 50-60 characters
-- [ ] Description lengths are 150-160 characters
-- [ ] All titles are unique
-- [ ] All descriptions are unique
-- [ ] Schema types recommended per template type
-- [ ] No placeholder text remains
-- [ ] Every page schema is self-contained (organization entity present on-page)
-- [ ] No cross-page `@id` references in generated templates
-- [ ] Organization `@id` is consistently `[Home_URL]#organization` across all templates
-- [ ] `@graph` used for multi-entity pages
-
-### Validation Mode Checks
-- [ ] Audit mode correctly detected (live-site vs codebase)
-- [ ] All applicable dimensions assessed based on scope
-- [ ] Each dimension has specific findings (not just "looks good")
-- [ ] Evidence provided for every Critical/High finding
-- [ ] If prior_meta_mapping provided: implementation gaps identified
-
-### Report Quality (Validation Mode)
-- [ ] Executive summary accurately reflects findings
-- [ ] Severity classifications appropriate to impact
-- [ ] Recommendations are specific and actionable
-- [ ] Recommendations reference correct implementation skill
-- [ ] Meta mapping table populated for all audited pages
-- [ ] No placeholder text remains
-- [ ] Handoff Notes section completed
-
-### Findings Quality (Validation Mode)
-- [ ] Every Critical/High finding has file path or URL
-- [ ] Every finding has evidence quoted
-- [ ] Every finding has specific recommendation
-
-## Quality Criteria
-
-### Planning Mode
-
-**Good planning output:**
-- Title tags use primary keyword near beginning
-- Meta descriptions include call-to-action
-- Lengths are within optimal ranges (50-60 / 150-160)
-- Every page has unique title and description
-- Schema recommendations match business type
-- Format consistent across all pages
-
-**Bad planning output:**
-- Generic titles without keywords
-- Descriptions that just repeat title
-- Lengths too short or too long
-- Duplicate titles across pages
-- Missing schema recommendations
-- Inconsistent formatting
-
-### Validation Mode
-
-**Good technical SEO audit:**
-- Comprehensive coverage of all dimensions (or clearly scoped subset)
-- Specific evidence for every finding (code snippets, URLs, headers)
-- Severity appropriate to actual SEO impact
-- Recommendations reference the correct implementation skill
-- Meta mapping includes recommendations, not just current state
-- Distinguishes between critical blockers and nice-to-haves
-
-**Bad technical SEO audit:**
-- Vague findings ("robots.txt could be improved")
-- No evidence or file paths cited
-- Everything marked as critical (severity inflation)
-- Generic recommendations ("fix the issue")
-- Missing dimension coverage without explanation
-- Meta mapping only shows current state without recommendations
-
-## Handoff Requirements
-
-### Planning Mode → Development
-
-The developer needs:
-- Path to meta-mapping.md
-- Path to schema-recommendations.md
-- Business name for title formatting
-- Any location-specific notes
-
-### Validation Mode → Development/Publication
-
-The receiving agent/orchestrator needs:
-- Path to audit report
-- Path to meta mapping (current vs recommended)
-- Verdict (pass, needs-work, critical-issues)
-- Priority items requiring immediate attention
-- Which implementation skill to use (dev-build-astro)
-- If prior_meta_mapping was used: list of implementation gaps
+- `/.claude/workflow/skill-shape-contract.md#mode-independent-dispatch`
+- `/.claude/workflow/skill-shape-contract.md#omitted-target-local-planning`
+- `/.claude/workflow/skill-shape-contract.md#skill-md-allowed-content`
+- `/.claude/workflow/skill-shape-contract.md#plural-subroutines-field`
+- `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
+- `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
+- `kit/orchestration.md`
+- `libraries/severity-classification.md`
+- `libraries/crawling-indexation-guide.md`
+- `libraries/international-seo-guide.md`
+- `libraries/mobile-indexing-guide.md`
+- `libraries/on-page-elements-guide.md`
+- `libraries/schema-structured-data-guide.md`
+- `libraries/security-technical-guide.md`
+- `libraries/site-architecture-guide.md`

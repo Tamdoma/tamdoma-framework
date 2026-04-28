@@ -27,7 +27,7 @@ The migration must preserve Direct Mode. The handoff carries `subroutines` as an
 5. `D-merge-04-skill-size-scanner` adds line-count and shape verification with migration exceptions.
 6. `P-draft-05-dev-build-astro-migration` migrates the largest skill first as the proof case.
 7. `D-merge-06-design-skill-migrations` migrates `design-create-components` and `design-create-mockup`.
-8. `P-draft-07-test-meta-skill-migrations` migrates `test-audit-technical-seo` and `meta-create-skill`.
+8. `D-merge-07-test-meta-skill-migrations` migrates `test-audit-technical-seo` and `meta-create-skill`.
 9. `P-draft-08-remaining-skill-cleanup` removes remaining exceptions and normalizes smaller skills.
 
 ## Global Guardrails
@@ -53,7 +53,7 @@ The migration must preserve Direct Mode. The handoff carries `subroutines` as an
 | 04 | [`D-merge-04-skill-size-scanner`](./D-merge-04-skill-size-scanner/implementation/plan.md) | Add scanner and migration exceptions. | 01 | 05, 08 | `D-merge` | Re-check clean after C-fix repairs; scanner fixtures pass 30/30, `hooks:typecheck` passes, `framework:verify` exits 0, and the issue is ready to merge. |
 | 05 | [`D-merge-05-dev-build-astro-migration`](./D-merge-05-dev-build-astro-migration/implementation/plan.md) | Migrate the proof-case skill. | 01, 02, 03, 04 | 06, 07, 08 | `D-merge` | Claude's T-LIVE tracker/test mismatch is fixed: the live integration test now expects migrated `dev-build-astro` to be `size=ok` with `exempt_via=null`; scanner, typecheck, and framework verification pass; ready to merge. |
 | 06 | [`D-merge-06-design-skill-migrations`](./D-merge-06-design-skill-migrations/implementation/plan.md) | Migrate design skills. | 05 | 08 | `D-merge` | Independent re-check (Claude Opus 4.7) verified all seven C-fix repair items at destination: whole-skill procedures restored verbatim, orchestrator-flow prose moved to `kit/orchestration.md`, relocation-table anchors detailed, components context-loading rationale recorded, Tailwind Utility Gate canonical owner = `subroutines/build/component-construction.md`. Scanner reports both skills COMPLIANT; `hooks:typecheck` and `framework:verify` exit 0. Ready to merge. |
-| 07 | [`P-draft-07-test-meta-skill-migrations`](./P-draft-07-test-meta-skill-migrations/planning/plan.md) | Migrate test and meta skills. | 05 | 08 | `P-draft` | Planning remains open. |
+| 07 | [`D-merge-07-test-meta-skill-migrations`](./D-merge-07-test-meta-skill-migrations/implementation/plan.md) | Migrate test and meta skills. | 05 | 08 | `D-merge` | Independent re-check (Claude Opus 4.7) confirms Codex's clean check: both target skills COMPLIANT without exemptions (SEO 272 lines, meta 140 lines), `default_load: true` libraries byte-identical, six-column catalogs lexicographically sorted, phase frontmatter mirrors design template, Inline Leaf Execution Contract present, SEO planning matrix carried verbatim, meta 13-step pipeline plus checklists relocated, residue/Task/Agent greps clean, trial folders absent, tracker byte-equivalent, all gates exit 0; ready to merge. |
 | 08 | [`P-draft-08-remaining-skill-cleanup`](./P-draft-08-remaining-skill-cleanup/planning/plan.md) | Remove remaining exceptions. | 05, 06, 07 | none | `P-draft` | Planning remains open. |
 
 ## Migration Status
@@ -65,8 +65,8 @@ The migration must preserve Direct Mode. The handoff carries `subroutines` as an
 | `dev-build-astro` | 05 | `migrated` | - | live T-LIVE integration now verifies the completed migrated state without an exemption |
 | `design-create-components` | 06 | `migrated` | - | proof-case shape, plural manifest, whole-skill Direct Mode route, and scanner checks migrated by issue 06 |
 | `design-create-mockup` | 06 | `migrated` | - | proof-case shape, plural manifest, two whole-skill Direct Mode routes, and scanner checks migrated by issue 06 |
-| `test-audit-technical-seo` | 07 | `oversized` | 639 | |
-| `meta-create-skill` | 07 | `oversized` | 646 | |
+| `test-audit-technical-seo` | 07 | `migrated` | - | partitioned shape, plural manifest, Direct Mode phase routes, and scanner checks migrated by issue 07 |
+| `meta-create-skill` | 07 | `migrated` | - | partitioned shape, plural manifest, default Direct Mode phase route, and scanner checks migrated by issue 07 |
 | `arch-design-landing-wireframe` | 08 | `oversized` | 533 | |
 
 Permissible migration statuses: `oversized`, `in-migration`, `migrated`, `intentionally-deferred`, `exempt`.

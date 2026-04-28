@@ -1,0 +1,47 @@
+---
+name: phases/whole-skill-crawl
+parent_skill: test-audit-technical-seo
+version: "1.0.0"
+description: Execute remote SEO Spider crawl and verify crawl artifacts.
+inputs:
+  required:
+    - key: handoff
+      type: object
+      description: "Validated handoff-v1 object with scope=crawl and target_url."
+outputs:
+  - key: crawl_dir
+    type: path
+    description: "Timestamped crawl artifact directory."
+  - key: log_path
+    type: path
+    description: "Execution log written to handoff output path."
+---
+
+# Subroutine: phases/whole-skill-crawl
+
+## Purpose
+
+Run the remote SEO Spider crawl path after SKILL.md startup has loaded and validated the handoff.
+
+## Inline Leaf Execution Contract
+
+When this phase selects sibling leaf procedures, read each selected leaf subroutine inline and execute its procedure within this phase:
+
+- Read `subroutines/<partition>/<name>.md`.
+- Run the selected leaf steps in order.
+- Write outputs to the same `handoff.outputs.log_path`.
+- Do not spawn `Task` or `Agent` against sibling subroutines.
+## Crawl Process
+
+### C1. Run the Remote Crawl
+
+Run `bun run seo-spider:pull --url <target>` for the provided `target_url`.
+
+### C2. Verify Crawl Outputs
+
+Confirm that:
+- `seo/<site-slug>/latest.json` exists
+- `seo/<site-slug>/crawls/<timestamp>/manifest.json` exists
+- raw export files exist under `seo/<site-slug>/crawls/<timestamp>/raw/`
+
+If the crawl fails, stop and report the concrete failure instead of pretending the crawl succeeded.

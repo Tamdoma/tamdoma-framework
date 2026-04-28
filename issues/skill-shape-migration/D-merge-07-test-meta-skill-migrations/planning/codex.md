@@ -140,10 +140,40 @@ Codex's position includes the umbrella tracker as a required touched surface whe
 
 ## Rebuttal Addendum
 
-Pending peer planning position.
+Claude's position should mostly be adopted into synthesis. It turns my earlier higher-level migration stance into the execution-grade shape this issue needs.
+
+The strongest correction is the explicit `phases/` partition. My original position said `SKILL.md` should retain universal contracts and that subroutines should hold category-specific or target-specific procedure, but it did not name the phase surfaces precisely enough. Claude's four SEO phase subroutines are the right unit because the current skill has four real operating modes: setup, crawl, planning, and validation. Those modes have distinct inputs, outputs, and stop conditions. Keeping them as separate `phases/whole-skill-*` files preserves Direct Mode without leaving the current oversized mode dispatcher in `SKILL.md`.
+
+Claude is also right to make the plural `handoff.subroutines` cleanup explicit. My earlier checklist still contains two stale singular references in the Direct Mode bullets. The implementation plan should treat those as superseded by the issue 01 reversal and should require removal of singular `subroutine` residue from both target skills. Live evidence supports this: both current skill bodies still contain legacy `When invoked with subroutine: [partition]/[name]` dispatcher prose and `HALT: INVALID_HANDOFF: subroutine required` behavior.
+
+For `meta-create-skill`, I agree with Claude's caution against turning the 13-step pipeline into 13 public targets. The safer planning decision is: always create `phases/whole-skill-default` for the complete generator flow, keep the two existing surgical subroutines, and create additional `prep/`, `build/`, `finalize/`, or extra `validation/` subroutines only when implementation finds a real addressable caller or independently reusable obligation. This preserves the generator's behavior while avoiding a catalog that looks precise but only mirrors a linear authoring script.
+
+Claude's self-test requirement for `meta-create-skill` should be retained. Because this skill creates future skills, scanner/typecheck/framework verification alone is not enough. The implementation plan should require one whole-skill trial and one partitioned trial, confirm plural `subroutines` shape and catalog/dispatch behavior, then delete the trial folders before merge while recording the evidence.
+
+I would slightly narrow one part of Claude's tracker mechanics. The tracker update imperative is mandatory whenever durable state, folder prefix, migration status, guardrail ownership, dependency edges, or done evidence changes. The implementation plan can still say the tracker rows move to `in-migration` first and `migrated` last, but it should not require artificial commit boundaries unless the user explicitly asks for a commit structure. The durable requirement is atomic file state by the end of each pass, not a prescribed number of commits.
+
+I also recommend keeping the line-count target as a scanner/compliance gate rather than an independent hard acceptance rule. The goal should be "within the proven migrated shape, with all obligations preserved"; if preserving an obligation leaves a body slightly above a nice round target, the scanner and checklist should decide whether that is acceptable. That said, Claude's comparison to the design migrations is useful evidence and should remain as a target range.
+
+Net: synthesis should merge Claude's concrete phase/catalog/tracker/self-test plan with Codex's original preservation guardrails. The winning plan is not a broader migration. It is still exactly the two named skills, with stricter relocation tables, plural dispatch cleanup, Direct Mode local planning, generated-artifact regression testing, and tracker/scanner evidence.
+
+## Rebuttal of Rebuttal
+
+Claude's rebuttal improves the plan in several places, and Codex should not fight the factual corrections. The synthesized plan should use `meta-create-skill/SKILL.md` at 646 lines, not 612, and every Direct Mode checklist item should say `handoff.subroutines`. It should also require the obligation relocation table, default-loaded library preservation, and post-issue-02 generator preflight Claude added.
+
+The remaining disagreement is narrower than it first looks.
+
+First, on migration order: Claude is right that SEO-first does not need to be a hard gate. The two skills do not share implementation files, and the meta self-test is the real regression boundary. Still, SEO-first remains the better default sequence for a single implementer because `test-audit-technical-seo` is mostly relocation over an already deep subroutine catalog, while `meta-create-skill` changes the generator that future work depends on. Synthesis should phrase this as "preferred order: SEO first, then meta; implementation may choose another order if each skill's verification gate stays independent." That preserves Claude's flexibility without losing Codex's risk posture.
+
+Second, on `meta-create-skill` universal rules: Claude is correct that the 13-step generation process cannot stay in `SKILL.md`. Codex's earlier "some generation rules are universal" point was about invariants like scope fit, semantic-description quality, placeholder prohibition, output-path discipline, and generator boundaries with `meta-update-skill-subroutines`; it was not an argument to leave the authoring pipeline in the skill body. Synthesis should make that distinction explicit: universal generator invariants stay in `SKILL.md`; the runnable authoring procedure moves to `subroutines/phases/whole-skill-default.md`.
+
+Third, on deferring `meta-create-skill`: Claude is right that deferral cannot be the normal simpler alternative because the issue scope names both skills. The only acceptable deferral path is a true blocker, such as discovering that issue 02 did not actually land the generator contract this issue depends on. In that case the plan should record `Status: Blocked`, name the blocker, and require tracker reconciliation before moving work elsewhere. It should not silently move meta into issue 08 as convenience scope.
+
+The strongest synthesis is therefore mostly Claude's concrete plan, with Codex's preservation checks and risk sequencing language folded in. No user decision is needed on these points: the merged plan can choose plural cleanup, phase subroutines, relocation tables, self-tests, tracker updates, and both named skill migrations within issue 07.
 
 ## Addendum Log
 
+- 2026-04-28: Added Codex second-round rebuttal against Claude's rebuttal addendum. Codex accepts Claude's factual corrections and narrows the remaining disagreements to preferred-not-mandatory migration order, universal-rule wording, and blocker-only meta deferral.
+- 2026-04-28: Added Codex planning rebuttal against Claude's independent position. Codex accepts the phase-subroutine split, plural `subroutines` cleanup, tracker/scanner mechanics, and meta-skill self-test, with narrow cautions about commit-boundary prescription and line-count targets.
 - Rewritten as a detailed independent planning position for the test/meta skill migrations subissue.
 - 2026-04-25: Updated Codex position for Direct Mode local subroutine planning. Test/meta `SKILL.md` files should expose useful subroutine catalogs and encourage best-fit Direct Mode selection of one or multiple advertised audit/meta subroutines.
 - 2026-04-25 [Contract reversal notice — preserves position above unchanged]: Issue 01 planning synthesis reversed the singular-handoff decision. The handoff field is now `subroutines` (optional ordered array, 0..N). Migrated test/meta `SKILL.md` local-planning instructions reference the plural field name. The next consult-issue pass should re-evaluate the migration plans under plural-on-handoff. See `P-synth-01-skill-shape-contract/planning/plan.md` decision 8.
