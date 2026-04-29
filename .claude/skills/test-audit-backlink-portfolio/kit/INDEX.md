@@ -1,0 +1,12 @@
+# Kit Resolver Index
+
+This file is an index of per-kit resolvers. It does not duplicate per-entry resolver rows. Runtime consumers read the appropriate per-kit index directly.
+
+| kit | resolver | source_types |
+|---|---|---|
+| patent-reference | patent-reference/INDEX.md | patent |
+| data-studies | data-studies/INDEX.md | data_study |
+
+## Maintenance check
+
+Run `python .claude/skills/test-audit-backlink-portfolio/scripts/kit-smoke-check.py` after editing kit entries or resolver indexes.
