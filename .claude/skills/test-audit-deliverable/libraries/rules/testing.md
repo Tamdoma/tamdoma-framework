@@ -96,6 +96,30 @@ Rules are organized by target skill. Apply only rules matching the `target_skill
 
 ---
 
+## When `target_skill = test-audit-backlink-portfolio`
+
+### Required Deliverables Exist
+- **Rule:** Deliverables exist at expected paths per Output section
+- **Check:** Verify file paths
+- **Severity:** Critical
+
+### Execution Log Exists
+- **Rule:** Log exists at `/.spec/testing/logs/test-audit-backlink-portfolio/`
+- **Check:** Verify log file path
+- **Severity:** High
+
+### No Placeholder Text
+- **Rule:** No placeholder patterns in deliverables
+- **Check:** Scan for placeholder patterns
+- **Severity:** Critical
+
+### Handoff Notes Complete
+- **Rule:** Handoff Notes has Completed, Decisions, Open
+- **Check:** Verify all 3 items
+- **Severity:** Medium
+
+---
+
 ## Universal Testing Rules
 
 ### Execution Log Exists
