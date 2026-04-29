@@ -30,6 +30,7 @@ Read this section when an issue names a skill, changes skill behavior, or asks h
 | `.claude/skills/meta-create-blueprint/` | Generates multi-phase workflow blueprints and skill sufficiency analysis. | `.claude/docs/naming-convention.md` |
 | `.claude/skills/meta-create-skill/` | Builds new skills with folder structure, process steps, contracts, and quality criteria. | `.claude/docs/creating-components.md`; `.claude/docs/naming-convention.md` |
 | `.claude/skills/meta-update-skill-subroutines/` | Adds or updates partitioned skill subroutines and SKILL.md dispatch tables. | `---` |
+| `.claude/skills/test-audit-backlink-portfolio/` | Audit skill scaffold dispatching backlink portfolio audits across setup, pull, analysis, and review phases under the seo workspace. | `---` |
 | `.claude/skills/test-audit-deliverable/` | Validates deliverables against specifications, rule packs, and quality criteria. | `.claude/docs/naming-convention.md` |
 | `.claude/skills/test-audit-technical-seo/` | Plans and validates technical SEO outputs and crawl workflows. | `---` |
 | `.claude/skills/test-review-code/` | Performs systematic code review and severity-classified findings. | `.claude/docs/creating-components.md`; `.claude/docs/naming-convention.md` |
