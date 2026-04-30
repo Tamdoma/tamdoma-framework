@@ -3,9 +3,9 @@ name: test-audit-backlink-portfolio
 version: "1.0.0"
 _schema_version: "3.0.0"
 description: |
-  Dispatches backlink portfolio audit scaffold phases for the seo workspace. The skill receives blueprint handoffs for setup, pull, analysis, and review scopes, validates the requested scope, writes execution logs, and stops without inventing procedure bodies or audit data. It exists as a destination for later sub-issues to populate with concrete audit methods.
+  Dispatches backlink portfolio audit phases for the seo workspace. The setup scope runs the backlink input-source, target-resolution, source-doctor, and justification preflight pipeline; pull, analysis, and review scopes remain scaffold stops until later sub-issues populate them.
 model: sonnet
-tools: Read, Write, Glob, Grep
+tools: Read, Write, Glob, Grep, Bash, WebFetch
 output-type: artifact
 workspace: test
 inputs:
@@ -18,23 +18,38 @@ inputs:
     - key: subroutines
       type: array
       description: "Optional ordered subroutine targets to execute exactly. Omit or pass [] for Direct Mode local planning."
+    - key: target_url
+      type: string
+      description: "Website URL or domain for setup preflight."
+    - key: min_quota_threshold
+      type: number
+      description: "API-mode quota threshold passed to prep/ahrefs-credentials-doctor when input_source is ahrefs-api. Not required for CSV mode."
+  variants:
+    - when:
+        scope: setup
+      required:
+        - key: target_url
+          type: string
+          description: "Website URL or domain for setup preflight."
 
 # CC2.x Skill Tool Configuration
 context: fork
-allowed-tools: [Read, Write, Glob, Grep]
+allowed-tools: [Read, Write, Glob, Grep, Bash, WebFetch]
 disable-model-invocation: true
 argument-hint: "[handoff-json-path]"
 
 kit:
   quickref: kit/quickref.md
 libraries:
-  required: []
+  required:
+    - path: libraries/url-normalisation.md
+      purpose: Shared procedural rules for canonical target_url and site_slug derivation.
 ---
 
-# Backlink Portfolio Audit Scaffold
+# Backlink Portfolio Audit
 
 ## Purpose
-Provide the empty audit-skill destination for the `backlink-portfolio-audit` blueprint. This skill validates scaffold-level dispatch, records the requested phase scope, and returns without creating audit findings or procedure-owned artifacts.
+Provide the audit-skill destination for the `backlink-portfolio-audit` blueprint. Setup scope now runs the preflight pipeline that records source choice, canonical target identity, mode-specific doctor status, and disavow justification; pull, analysis, and review scopes still stop at scaffold acknowledgement.
 
 ## When This Skill Is Used
 Orchestrator spawns the testing agent with this skill when:
@@ -42,7 +57,18 @@ Orchestrator spawns the testing agent with this skill when:
 - A later implementation issue needs a stable skill folder to extend with concrete procedures.
 
 ## Dispatch
-This skill has no subroutines; it always executes the whole-skill path documented below. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
+This skill dispatches setup through the subroutine table below and preserves scaffold-stop behavior for the later scopes. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
+
+## Subroutines
+
+| id | purpose | use when | multi-fit | key inputs | key outputs |
+|---|---|---|---|---|---|
+| `phases/whole-skill-setup` | Initialize backlink audit setup state and dispatch the preflight leaves in order. | The handoff requests `scope=setup` for backlink audit preflight. | ordered-only | handoff, target_url, min_quota_threshold (API mode) | manifest.json, setup checkpoint |
+| `prep/ahrefs-credentials-doctor` | Validate Ahrefs API credentials and quota readiness without running backlink data pulls. | The setup manifest selected `input_source=ahrefs-api`. | ordered-only | manifest_path, min_quota_threshold | preflight_doctor_status |
+| `prep/csv-ingest-doctor` | Verify user-supplied Ahrefs CSV exports are present and have required headers. | The setup manifest selected `input_source=user-csv`. | ordered-only | manifest_path | preflight_doctor_status |
+| `prep/input-source-select` | Select and record the backlink audit input source without inferring from filesystem state. | Setup preflight needs the analyst to choose API mode or CSV mode. | ordered-only | manifest_path | input_source |
+| `prep/justification-gate` | Record whether disavow work is justified without blocking setup on an override. | Setup preflight needs the analyst's disavow justification status recorded. | ordered-only | manifest_path | disavow_justification |
+| `prep/target-resolution` | Canonicalize the backlink audit target and load analyst-authored target vocabulary. | Setup preflight needs canonical target_url, site_slug, and target_site_tokens. | ordered-only | manifest_path | target_url, site_slug, target_site_tokens |
 
 ## Input
 
@@ -60,6 +86,10 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 
 ### Required Inputs (from handoff)
 - `scope` - one of `setup`, `pull`, `analysis`, or `review`
+- `target_url` - required when `scope` is `setup`
+
+### Optional Inputs (from handoff)
+- `min_quota_threshold` - API-mode quota threshold passed only to `prep/ahrefs-credentials-doctor`. CSV mode does not require or use this value.
 
 **Note:** This skill receives resolved inputs. It does not search for missing inputs. If required inputs are missing, it must halt.
 
@@ -83,6 +113,7 @@ See: `/.claude/skills/_shared/common-boilerplate.md#input-validation`
 
 Required inputs for this skill:
 - `scope`: one of `setup`, `pull`, `analysis`, or `review`
+- `target_url`: required when `scope == setup`
 
 If any required input is missing:
 `HALT: MISSING_INPUT: scope`
@@ -93,11 +124,15 @@ Load the resolved handoff payload and record the requested scaffold scope.
 ### 2. Resolve Scope
 Confirm the requested scope belongs to the parent blueprint's phase set.
 
-### 3. Confirm Scaffold State
-Verify no procedure body is required for this scaffold stage.
+### 3. Dispatch Setup or Preserve Scaffold Stop
+If `scope == setup`, read `subroutines/phases/whole-skill-setup.md` and execute it inline with the validated handoff, `target_url`, and optional `min_quota_threshold`.
+
+If `scope` is `pull`, `analysis`, or `review`, preserve scaffold-stop behavior until the corresponding backlink-audit implementation issues land. Do not invent pull, analysis, review, or audit data.
 
 ### 4. Write Log Entry
-Write the execution log acknowledging dispatch, scope, and the absence of generated audit data.
+For setup, write the checkpoint generated by `phases/whole-skill-setup` to `handoff.outputs.log_path`.
+
+For scaffold-stop scopes, write the execution log acknowledging dispatch, scope, and the absence of generated audit data.
 
 ### 5. Return
 Return `DONE` without inventing procedure outputs.
@@ -123,7 +158,8 @@ Before completing, verify:
 - [ ] No invented data used for missing inputs
 - [ ] Skill folder layout matches the peer testing audit skill at the top level
 - [ ] Parent blueprint references the four scaffold scopes
-- [ ] No procedure bodies have been authored at this scaffold stage
+- [ ] Setup scope dispatches to `phases/whole-skill-setup`
+- [ ] Pull, analysis, and review scopes remain scaffold stops
 - [ ] Execution log path is recorded
 - [ ] Handoff Notes section included when a log is written
 - [ ] No placeholder text remains
