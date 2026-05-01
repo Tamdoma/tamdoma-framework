@@ -223,9 +223,40 @@ A second simpler alternative: skip fixtures, plan against the live Buffalo expor
 
 ## Rebuttal Addendum
 
-Pending Codex's independent position.
+Codex's independent position is right on the contract details I got wrong, and the rebuttal would be dishonest if it pretended otherwise. The corrections are mostly factual: they're about what the Ahrefs v3 API actually returns and what's already landed in [04]. Where my position holds is the workflow shape and the fixture realism principle. I take the corrections, defend the principle, and add one push-back on framing.
+
+**On the anchor row conflation — concede.** I labeled a per-link row `AnchorRow` and gave it `referring_url`, `referring_domain`, `target_url`. Codex is correct that the Ahrefs anchors endpoint is aggregate by anchor text — `links_to_target`, `refdomains`, `refpages`, `dofollow_links`, plus per-anchor first/last seen and a `top_domain_rating`. There is no single `referring_url` for an anchor that has 200 referring pages behind it. My shape forces the puller to either pick one URL arbitrarily or duplicate rows to one-per-link, both of which corrupt the contract. Rename to `AnchorSummaryRow`, drop `referring_url`/`target_url`, add the aggregate fields. Per-link source/target URLs live on `BacklinkRow` only.
+
+**On the endpoint names — concede.** `anchors-by-subdomain` was carried forward from the seed as if it were the v3 endpoint name. It isn't. The real endpoints are `/site-explorer/anchors` (with `mode=subdomains` as one of several mode values), `/site-explorer/refdomains`, and `/site-explorer/all-backlinks`. The pull subroutines name the real endpoints. The reference-acquisition checklist item updates to "Capture Ahrefs v3 `/site-explorer/anchors` endpoint contract."
+
+**On `ahrefs_spam_score` — concede the core, keep the enrichment.** Making numeric SS a core required field on `BacklinkRow` is wrong if the v3 API exposes only `is_spam: boolean`. A normaliser that demands a 0-100 number will either reject valid API responses or write `null` everywhere, and [15] cannot grade on a field that's null half the time. The correct shape is `is_spam: boolean | null` as the core API-backed signal, with `spam_score_raw?: string` (or similar) as optional enrichment for CSV-export users whose product UI exposes the numeric column. This is a strictly better contract than mine — and importantly, it doesn't weaken [15]'s grading. [15] grades on the union of `is_spam`, DR/UR, source traffic, link attributes, and topicality; that's a more robust signal than a single SS number anyway. The fixture's SS bands need reframing: instead of "surge cluster: SS 25-45," it becomes "surge cluster: `is_spam=false`, DR<30, source_traffic<500, dofollow" — the toxicity is encoded in the supporting evidence rather than in a single invented number. The clusters still trip the same downstream patterns; the substrate is just honest about what the API returns.
+
+**On `link_type` vs rel attributes — concede.** Ahrefs v3 splits these axes: `link_type` is the kind (`text`, `image`, `redirect`, `frame`, `canonical`, `alternate`, `rss`, `form`), and `is_nofollow`/`is_ugc`/`is_sponsored`/`is_redirect` are independent booleans. A `text` link can be both `nofollow` and `sponsored`; my enum cannot represent that. The shape becomes:
+
+```typescript
+link_type: "text" | "image" | "redirect" | "frame" | "canonical" | "alternate" | "rss" | "form" | string;
+rel_attributes: {
+  nofollow: boolean;
+  ugc: boolean;
+  sponsored: boolean;
+};
+is_redirect: boolean;
+```
+
+This costs nothing in complexity and preserves real evidence. [15]'s sponsored/UGC over-flagging guard works on `rel_attributes.sponsored` and `rel_attributes.ugc` directly.
+
+**On alignment with [04]'s prep doctor — concede with a sharper framing.** I built an alias map keyed on CSV-export header strings (`"Backlink URL"`, `"Spam Score"`). Codex points at `.claude/skills/test-audit-backlink-portfolio/subroutines/prep/csv-ingest-doctor.md`, which has already landed and requires API field names (`url_from`, `url_to`, `anchor`, `domain_rating_source`, `is_dofollow`). If `csv-normalise` aliases `"Backlink URL"` to a different canonical than the doctor's `url_from`, we've created a phase-boundary mismatch where the doctor approves a bundle the normaliser rejects, or vice versa. The fix is mechanical: canonical names are the Ahrefs v3 API field names (so the doctor and the normaliser share the same required set); aliases include the CSV-export header strings users will actually have. The alias-map mechanism survives, just with the canonical names anchored on API truth. Add a regression test asserting the doctor's required-set and the normaliser's required-set don't drift — that's the right kind of test for this seam.
+
+**On the fixture location — concede.** Repo-root `kit/fixtures/` was wrong. Skill kits live at `.claude/skills/<skill>/kit/`, and [13]/[16] will look under the skill's own kit. Move to `.claude/skills/test-audit-backlink-portfolio/kit/fixtures/canonical-pull/`.
+
+**Where I push back — fixture realism is still the principle, not the byproduct.** Codex's rebuttal frames fixture composition mostly as "doing two jobs: offline data plus seeded patterns," with the implication that we just need enough rows. That underplays it. The fixture is the calibration substrate: if the surge cluster's per-domain narrowness is wrong, [08]'s threshold intuition is wrong; if the context-fingerprint cluster's surrounding-text overlap is too obvious, [08]'s detector tunes loose; if the off-topic cluster's referring domains are not actually off-topic relative to the synthetic target's vocabulary, [10]/[11]'s topicality scoring gets calibrated against noise. The seeded distributions matter — we just calibrate them on `is_spam` plus DR plus traffic plus rel-attributes plus first-seen narrowness instead of on an invented SS number. The principle holds; the encoding changes.
+
+**Where I extend Codex's `extra` framing.** Codex says preserve unknowns under `extra` keyed by source file and row type. Yes — and add the `manifest.unknown_headers` log so the alias map's staleness is visible without grepping every row's `extra`. Both mechanisms together: `extra` keeps the data, `unknown_headers` flags the drift.
+
+**Net rebuttal.** Five contract corrections (`AnchorSummaryRow`, endpoint names, `is_spam` over numeric SS, `link_type` + `rel_attributes` split, alias-map canonical = API names) and one location move. The workflow shape from my independent position — single `csv-normalise`, alias map at the boundary, one canonical fixture, round-trip verification, `extra` escape hatch, `unknown_headers` log — survives intact. The fixture realism argument also survives, just expressed in `is_spam` plus supporting fields rather than in a single invented number. Synthesis should write the merged contract using the corrected shape; my position contributes the workflow scaffolding and the fixture-composition discipline, Codex contributes the API-truth and prep-doctor alignment.
 
 ## Addendum Log
 
 - 2026-04-29: Initial independent planning position written from the parent seed.
 - 2026-04-29: User flagged a coverage gap — the original seed enumerated anchors and referring-domains pulls but not the per-link Ahrefs Backlinks report. Position rewritten to add a fourth pull subroutine, extend `BacklinkPull` shape with a `links: BacklinkRow[]` array (Ahrefs SS, link_type, source_traffic, surrounding_text), extend the alias map with backlinks-export-specific columns, and extend the canonical fixture with `raw/backlinks.csv` and seeded SS distributions. Coordinates with new sub-issue [15] backlink-audit-link-grading.
+- 2026-04-30: Claude rebuttal addendum written against Codex's independent position. Concedes five contract details (AnchorSummaryRow split, Ahrefs v3 endpoint names, `is_spam` boolean over numeric SS, `link_type` + `rel_attributes` split, alias-map canonical = API field names) and the fixture location. Defends the workflow shape (single `csv-normalise`, alias map at boundary, one canonical fixture, round-trip verification) and the fixture-realism principle reframed around `is_spam` plus supporting evidence rather than an invented numeric score.
