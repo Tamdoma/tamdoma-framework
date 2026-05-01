@@ -1,0 +1,112 @@
+{
+  "run_id": "2026-04-29T12-00-00Z",
+  "site_slug": "fixture-pestpro.test",
+  "target_url": "https://fixture-pestpro.test/",
+  "pulled_at": "2026-04-29T12:00:00Z",
+  "input_source": "user-csv",
+  "quota_cost": null,
+  "target_site_tokens": {
+    "domain_tokens": [
+      "fixture-pestpro.test",
+      "pestpro.test",
+      "pest pro"
+    ],
+    "brand_tokens": [
+      "Fixture PestPro",
+      "Pest Pro",
+      "PestPro"
+    ],
+    "location_tokens": [
+      "Buffalo",
+      "NY",
+      "New York",
+      "Niagara Falls",
+      "Sanborn",
+      "Lockport",
+      "Depew"
+    ],
+    "service_tokens": [
+      "pest control",
+      "exterminator",
+      "extermination",
+      "bed bug",
+      "bee removal",
+      "ant",
+      "mice",
+      "mouse",
+      "rodent",
+      "wasp",
+      "mosquito",
+      "tick",
+      "flea",
+      "termite",
+      "roach",
+      "rat"
+    ],
+    "competitor_domain_tokens": [
+      "lockportexterminating.test"
+    ],
+    "body_scrape_sentinels": [
+      "allergen-reducing",
+      "fumigation services",
+      "property managers rely",
+      "monitoring that catches"
+    ],
+    "cluster_taxonomy": {
+      "Bed Bug": [
+        "bed bug"
+      ],
+      "Bee Removal": [
+        "bee removal",
+        "bee",
+        "bees"
+      ],
+      "Ant": [
+        "ant control",
+        "ant exterminator",
+        "ants",
+        "ant"
+      ],
+      "Mice / Rodents": [
+        "mice",
+        "mouse",
+        "rodent"
+      ],
+      "Wasp": [
+        "wasp"
+      ],
+      "Mosquito": [
+        "mosquito"
+      ],
+      "Tick": [
+        "tick"
+      ],
+      "Flea": [
+        "flea"
+      ],
+      "Termite": [
+        "termite"
+      ],
+      "Roach": [
+        "roach",
+        "cockroach"
+      ],
+      "Rat": [
+        "rat",
+        "rats"
+      ],
+      "Exterminator (general)": [
+        "exterminator",
+        "extermination"
+      ],
+      "Pest Control (general)": [
+        "pest control"
+      ]
+    }
+  },
+  "unknown_headers": {
+    "anchors": [],
+    "referring_domains": [],
+    "backlinks": []
+  }
+}

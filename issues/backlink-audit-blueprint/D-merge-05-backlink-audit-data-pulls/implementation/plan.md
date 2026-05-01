@@ -1,4 +1,4 @@
-# Implementation Plan — 05 backlink-audit-data-pulls
+﻿# Implementation Plan â€” 05 backlink-audit-data-pulls
 
 ## Inherited Intent Snapshot
 
@@ -11,10 +11,10 @@ Inherited from `../planning/plan.md` after planning synthesis was approved.
 **Why this implementation matters now.** Without [05], no later sub-issue can plan offline; everything either depends on a live Ahrefs run or stalls. The fixture is the calibration substrate that lets every downstream detector and grader be tuned and tested without spending API credit. Without the `phases/whole-skill-pull` orchestrator and the `scope=pull` flip, the blueprint's pull phase remains a scaffold-stop and the ingest pipeline is not actually reachable from Direct Mode.
 
 **Constraints and exclusions.**
-- API pulls write to `seo/<site-slug>/backlink-pulls/<run_id>/raw/` — same path the CSV mode reads from.
+- API pulls write to `seo/<site-slug>/backlink-pulls/<run_id>/raw/` â€” same path the CSV mode reads from.
 - `BacklinkPull` after `data/csv-normalise` is the only output contract; raw CSV reads are an internal detail.
 - `data/csv-normalise` returns `BacklinkPull` to the caller; it does **not** write the value to disk. The fixture's `expected-normalised.json` is a verifier oracle, not a runtime artifact, and downstream subroutines bind to the in-memory `BacklinkPull`, not to the JSON snapshot.
-- Fixtures are synthetic — no real Ahrefs data, no real customer data. Use `.test` TLD per RFC 2606 (matches the planning brief's `fixture-pestpro.test`).
+- Fixtures are synthetic â€” no real Ahrefs data, no real customer data. Use `.test` TLD per RFC 2606 (matches the planning brief's `fixture-pestpro.test`).
 - `data/csv-normalise`'s required-column block is a verbatim visible mirror of `prep/csv-ingest-doctor.md`'s required-column block; a parity verifier hard-fails on drift.
 - Do not invent fields the Ahrefs v3 API does not return as core required fields (no numeric Spam Score on `BacklinkRow` core).
 - Do not collapse Ahrefs's split between link kind (`link_type`) and rel attributes into a single enum.
@@ -55,8 +55,8 @@ Inherited from `../planning/plan.md` after planning synthesis was approved.
    - `raw/anchors.csv` (aggregate; exact per-cluster counts enumerated in `INDEX.md`).
    - `raw/referring-domains.csv` (one row per unique referring domain in `raw/backlinks.csv`).
    - `raw/backlinks.csv` (per-link; exact per-cluster counts enumerated in `INDEX.md`).
-   - `expected-normalised.json` — hand-written reference output for byte-for-byte round-trip assertion. Test oracle only; not a runtime artifact.
-   - `INDEX.md` — exact per-cluster row counts for both CSVs, plus a cluster-to-detector-pattern table mapping each cluster to which downstream pattern it trips ([06] anchor classes, [08] surge / context-fingerprint, [10]/[11] off-topic, [13] validators, [15] grader, [16] tier classifier).
+   - `expected-normalised.json` â€” hand-written reference output for byte-for-byte round-trip assertion. Test oracle only; not a runtime artifact.
+   - `INDEX.md` â€” exact per-cluster row counts for both CSVs, plus a cluster-to-detector-pattern table mapping each cluster to which downstream pattern it trips ([06] anchor classes, [08] surge / context-fingerprint, [10]/[11] off-topic, [13] validators, [15] grader, [16] tier classifier).
 
 5. **Subroutine registration** via `meta-update-skill-subroutines` for all five new subroutines (four `data/*` + one `phases/whole-skill-pull`).
 
@@ -84,11 +84,11 @@ Inherited from `../planning/plan.md` after planning synthesis was approved.
 **Out of scope.**
 
 - Live Ahrefs API runs. Quota is gated behind [14] and explicit user opt-in.
-- Implementation of [06] through [16] consumers — they bind to the contract shipped here.
+- Implementation of [06] through [16] consumers â€” they bind to the contract shipped here.
 - Updating `prep/csv-ingest-doctor.md` itself unless the parity check forces a coordinated change.
-- A separate known-bad / known-good test corpus — that's [13].
+- A separate known-bad / known-good test corpus â€” that's [13].
 - A separate in-memory contract for CSV uploads. CSV mode and API mode converge at `raw/*.csv` and produce the same `BacklinkPull`.
-- Competitor pulls — that's [07].
+- Competitor pulls â€” that's [07].
 
 ## Non-goals
 
@@ -212,19 +212,19 @@ Required sections:
 - YAML frontmatter (`name`, `parent_skill`, `version`, `subroutine_kind`, `description`, `inputs`, `outputs_written`, `outputs`).
 - `## Purpose`.
 - `## Required Inputs` (manifest_path, the three CSV paths resolved from the manifest's `raw_dir`).
-- `## Required CSV Columns` — verbatim visible mirror of `prep/csv-ingest-doctor.md`'s required-column block, per CSV.
-- `## Alias Map` — full `canonical_to_aliases` block from planning synthesis. Canonical names are Ahrefs v3 API field names.
-- `## Procedure` — eight numbered steps (validate inputs → read manifest → load CSVs → resolve aliases → HALT on missing canonical → parse rows → derive `link_id` and `rel_attributes` → return `BacklinkPull`).
-- `## Outputs` — must contain the explicit sentence: *"Returns `BacklinkPull` to the caller; does not write the value to disk. The fixture's `expected-normalised.json` is a test oracle, not a runtime artifact."*
-- `## Verification` (≥3 binary checks).
-- `## HALT Conditions` — `MISSING_INPUT`, `MISSING_ANCHORS_CSV`, `MISSING_REFERRING_DOMAINS_CSV`, `MISSING_BACKLINKS_CSV`, `HEADER_REQUIRED_COLUMN_MISSING` (with file + canonical column list).
+- `## Required CSV Columns` â€” verbatim visible mirror of `prep/csv-ingest-doctor.md`'s required-column block, per CSV.
+- `## Alias Map` â€” full `canonical_to_aliases` block from planning synthesis. Canonical names are Ahrefs v3 API field names.
+- `## Procedure` â€” eight numbered steps (validate inputs â†’ read manifest â†’ load CSVs â†’ resolve aliases â†’ HALT on missing canonical â†’ parse rows â†’ derive `link_id` and `rel_attributes` â†’ return `BacklinkPull`).
+- `## Outputs` â€” must contain the explicit sentence: *"Returns `BacklinkPull` to the caller; does not write the value to disk. The fixture's `expected-normalised.json` is a test oracle, not a runtime artifact."*
+- `## Verification` (â‰¥3 binary checks).
+- `## HALT Conditions` â€” `MISSING_INPUT`, `MISSING_ANCHORS_CSV`, `MISSING_REFERRING_DOMAINS_CSV`, `MISSING_BACKLINKS_CSV`, `HEADER_REQUIRED_COLUMN_MISSING` (with file + canonical column list).
 
 ### `data/ahrefs-*-pull.md` shape (three docs, same structure)
 
 - YAML frontmatter.
 - `## Purpose`.
 - `## Required Inputs` (manifest_path, AHREFS_API_KEY env).
-- `## Procedure` — eight numbered steps:
+- `## Procedure` â€” eight numbered steps:
   1. Validate `manifest_path`; HALT `MISSING_INPUT` otherwise.
   2. Read manifest; HALT `INPUT_SOURCE_MISMATCH` unless `input_source == "ahrefs-api"`.
   3. Read `AHREFS_API_KEY`; HALT `MISSING_API_KEY` if absent.
@@ -234,27 +234,27 @@ Required sections:
   7. Read response header `x-api-units-cost-total-actual`; add to `manifest.quota_cost` (initialise to 0 if null); record per-pull cost in `manifest.pulls[]`. When the header is absent, record `null` for the pull and set `manifest.pulls[<i>].cost_warning`. Do not HALT on absent header.
   8. Update manifest via temp + atomic rename.
 - `## Outputs` (file path written, manifest fields mutated).
-- `## Verification` (≥3 binary checks).
+- `## Verification` (â‰¥3 binary checks).
 - `## HALT Conditions`.
 
 Endpoints (pinned, no parenthetical alternatives):
-- `data/ahrefs-anchors-pull` → `/site-explorer/anchors` (with `mode` parameter).
-- `data/ahrefs-referring-domains-pull` → `/site-explorer/refdomains`.
-- `data/ahrefs-backlinks-pull` → `/site-explorer/all-backlinks`.
+- `data/ahrefs-anchors-pull` â†’ `/site-explorer/anchors` (with `mode` parameter).
+- `data/ahrefs-referring-domains-pull` â†’ `/site-explorer/refdomains`.
+- `data/ahrefs-backlinks-pull` â†’ `/site-explorer/all-backlinks`.
 
 ### `phases/whole-skill-pull.md` shape
 
 - YAML frontmatter.
 - `## Purpose`.
-- `## Required Inputs` — `manifest_path` from `handoff.inputs.manifest_path`. HALT `MISSING_INPUT: manifest_path` if absent. Do not glob for newest run.
+- `## Required Inputs` â€” `manifest_path` from `handoff.inputs.manifest_path`. HALT `MISSING_INPUT: manifest_path` if absent. Do not glob for newest run.
 - `## Procedure`:
   1. Resolve `manifest_path`. HALT on absent.
   2. Read `manifest.input_source`.
-  3. **API mode** (`input_source == "ahrefs-api"`): dispatch `data/ahrefs-anchors-pull` → `data/ahrefs-referring-domains-pull` → `data/ahrefs-backlinks-pull` → `data/csv-normalise`. Propagate any HALT from leaf subroutines.
+  3. **API mode** (`input_source == "ahrefs-api"`): dispatch `data/ahrefs-anchors-pull` â†’ `data/ahrefs-referring-domains-pull` â†’ `data/ahrefs-backlinks-pull` â†’ `data/csv-normalise`. Propagate any HALT from leaf subroutines.
   4. **CSV mode** (`input_source == "user-csv"`): dispatch `data/csv-normalise` only. ([04]'s `prep/csv-ingest-doctor` has already validated the bundle in setup.)
   5. Return the `BacklinkPull` produced by `data/csv-normalise` to the caller.
-- `## Outputs` — `BacklinkPull` returned to caller.
-- `## HALT Conditions` — `MISSING_INPUT: manifest_path`, plus propagation from leaves.
+- `## Outputs` â€” `BacklinkPull` returned to caller.
+- `## HALT Conditions` â€” `MISSING_INPUT: manifest_path`, plus propagation from leaves.
 
 ### `SKILL.md` dispatch update
 
@@ -277,9 +277,9 @@ In `test-audit-backlink-portfolio/SKILL.md`:
   - `unknown_headers: { anchors: [], referring_domains: [], backlinks: [] }`
 
 - `raw/backlinks.csv` (per-link; cluster definitions reframed around composite toxicity, no numeric SS bands):
-  - 80 branded baseline: `is_spam=false`, dofollow, varied DR, varied traffic 100–50000.
+  - 80 branded baseline: `is_spam=false`, dofollow, varied DR, varied traffic 100â€“50000.
   - 30 exact-match: `is_spam=false`, dofollow, varied DR, varied traffic.
-  - 25 naked URL: `is_spam=false`, dofollow, varied DR, varied traffic 50–10000.
+  - 25 naked URL: `is_spam=false`, dofollow, varied DR, varied traffic 50â€“10000.
   - 20 generic: `is_spam=false`, mixed nofollow.
   - 50 surge cluster: `is_spam=false`, mid-low DR (sub-30), tight `first_seen_link` window (2026-03-15 / 2026-03-22), low traffic, repetitive anchor strings, dofollow.
   - 30 context-fingerprint: `is_spam=false`, dofollow, low traffic, crafted `snippet_left`/`snippet_right` with rare-word overlap.
@@ -317,17 +317,17 @@ Severity-ordered:
 
 6. **Fixture leaking real customer data (MEDIUM).** A copy-paste from a real export could ship real domains. **Mitigation:** `.test` TLD leak guard in the verifier; fictitious referring-domain names; QA reviewer pass also greps for known real domains.
 
-7. **`expected-normalised.json` becoming a runtime artifact (LOW–MEDIUM).** Future maintainers might be tempted to load the JSON snapshot at runtime instead of running `data/csv-normalise`. **Mitigation:** the explicit `## Outputs` sentence in `data/csv-normalise.md` (*"does not write the value to disk … test oracle, not a runtime artifact"*); the snapshot lives only under `kit/fixtures/canonical-pull/` and has no `outputs_written` entry in any subroutine's frontmatter.
+7. **`expected-normalised.json` becoming a runtime artifact (LOWâ€“MEDIUM).** Future maintainers might be tempted to load the JSON snapshot at runtime instead of running `data/csv-normalise`. **Mitigation:** the explicit `## Outputs` sentence in `data/csv-normalise.md` (*"does not write the value to disk â€¦ test oracle, not a runtime artifact"*); the snapshot lives only under `kit/fixtures/canonical-pull/` and has no `outputs_written` entry in any subroutine's frontmatter.
 
-8. **Quota-cost header absent (LOW).** Ahrefs may omit `x-api-units-cost-total-actual` on rate-limit or error responses. **Mitigation:** record `null` for that pull's contribution and log to `manifest.pulls[].cost_warning`. Do not HALT — quota accumulation is a reporting feature, not a correctness gate. Verifier's quota-cost-absence test exercises this path.
+8. **Quota-cost header absent (LOW).** Ahrefs may omit `x-api-units-cost-total-actual` on rate-limit or error responses. **Mitigation:** record `null` for that pull's contribution and log to `manifest.pulls[].cost_warning`. Do not HALT â€” quota accumulation is a reporting feature, not a correctness gate. Verifier's quota-cost-absence test exercises this path.
 
-9. **`link_id` collision (LOW).** Two records sharing `(url_from, url_to, anchor)` is unlikely. **Mitigation:** `sha1(url_from + "|" + url_to + "|" + anchor)`; treat collisions as semantically identical for downstream analysis (same source page → same target page → same anchor text). Document this in `data/csv-normalise.md`'s contract.
+9. **`link_id` collision (LOW).** Two records sharing `(url_from, url_to, anchor)` is unlikely. **Mitigation:** `sha1(url_from + "|" + url_to + "|" + anchor)`; treat collisions as semantically identical for downstream analysis (same source page â†’ same target page â†’ same anchor text). Document this in `data/csv-normalise.md`'s contract.
 
 10. **Subroutine ordering coupling (LOW).** API mode requires the three pulls before `data/csv-normalise`. **Mitigation:** `phases/whole-skill-pull.md` enforces order; `data/csv-normalise` HALTs `MISSING_*_CSV` if a required CSV is absent.
 
 ## Ordered execution structure
 
-**Phase 1 — Reference acquisition.**
+**Phase 1 â€” Reference acquisition.**
 1. Re-read `.claude/skills/test-audit-backlink-portfolio/subroutines/prep/csv-ingest-doctor.md`. Capture required-set per CSV verbatim.
 2. Capture Ahrefs v3 endpoint schemas for `/site-explorer/anchors`, `/site-explorer/refdomains`, `/site-explorer/all-backlinks` (field names, types, mode parameters).
 3. Confirm aggregate-row enrichment fields (`dofollow_links`, `top_domain_rating`, `traffic_domain`, `is_spam` on aggregate rows, etc.) are returned by the corresponding endpoints. If any planned field is not returned, add an addendum and adjust the contract before Phase 2.
@@ -335,16 +335,16 @@ Severity-ordered:
 5. Read existing Buffalo anchor export at `.spec/workspaces/seo/deliverables/` for canonical column shape ground-truth.
 6. Re-read existing prep subroutines (`ahrefs-credentials-doctor`, `csv-ingest-doctor`, `input-source-select`, `target-resolution`, `justification-gate`) and `phases/whole-skill-setup.md` to capture frontmatter shape, manifest-mutation discipline (temp file + atomic rename), and HALT-naming conventions.
 
-**Phase 2 — Author leaf subroutine docs.**
+**Phase 2 â€” Author leaf subroutine docs.**
 7. Author `subroutines/data/ahrefs-anchors-pull.md`.
 8. Author `subroutines/data/ahrefs-referring-domains-pull.md`.
 9. Author `subroutines/data/ahrefs-backlinks-pull.md`.
 10. Author `subroutines/data/csv-normalise.md`. Include the required-column block as a verbatim visible mirror of `prep/csv-ingest-doctor.md`. Include the full `BacklinkPull` shape, the alias map, the rel-attribute parsing rule (`is_nofollow` preferred, `is_dofollow` derived, raw `is_dofollow` preserved in `extra`), the unknown-header handling, the `link_id` derivation, and the explicit `## Outputs` sentence pinning the runtime-vs-fixture distinction.
 
-**Phase 3 — Author orchestrator.**
+**Phase 3 â€” Author orchestrator.**
 11. Author `subroutines/phases/whole-skill-pull.md` mirroring `phases/whole-skill-setup.md`'s structure. Require `manifest_path` from handoff inputs; HALT on absent; do not glob.
 
-**Phase 4 — Author fixture set.**
+**Phase 4 â€” Author fixture set.**
 12. Write `kit/fixtures/canonical-pull/manifest.json` with `target_site_tokens` and `unknown_headers` initialised to empty arrays.
 13. Generate `raw/backlinks.csv` (270 per-link rows across the ten clusters above; toxicity encoded via composite signals, not numeric SS bands; sparse subset carries `spam_score_raw`).
 14. Derive `raw/anchors.csv` (aggregate, one row per unique anchor in `raw/backlinks.csv`).
@@ -352,57 +352,51 @@ Severity-ordered:
 16. Hand-write `expected-normalised.json` matching what `data/csv-normalise` will return for the fixture (canonicalised JSON form).
 17. Write `kit/fixtures/canonical-pull/INDEX.md` with exact per-cluster row counts, the aggregate row counts, the cluster-to-detector-pattern table, and the `.test` TLD note.
 
-**Phase 5 — `SKILL.md` dispatch update.**
+**Phase 5 â€” `SKILL.md` dispatch update.**
 18. Update `test-audit-backlink-portfolio/SKILL.md` `## Dispatch` so `scope=pull` reads `subroutines/phases/whole-skill-pull.md` inline.
 19. Confirm setup behavior unchanged; confirm `scope=analysis` and `scope=review` remain scaffold-stops.
 
-**Phase 6 — Registration.**
+**Phase 6 â€” Registration.**
 20. Author one `subroutine_spec.yaml` per new subroutine using `meta-update-skill-subroutines/kit/subroutine-spec-template.yaml`.
 21. Run `meta-update-skill-subroutines` five times (four `data/*` + `phases/whole-skill-pull`).
 22. Verify the SKILL.md subroutine table reflects the new entries lexicographically.
 
-**Phase 7 — Skill-local verifier.**
+**Phase 7 â€” Skill-local verifier.**
 23. Author `.claude/skills/test-audit-backlink-portfolio/scripts/verify-canonical-pull-fixture.py` with the eleven checks enumerated under "Skill-local verifier" in `## Implementation scope`.
 
-**Phase 8 — Verification.**
+**Phase 8 â€” Verification.**
 24. Run the skill-local verifier; confirm all eleven checks pass.
 25. Run `bun run skills:scan --json`; confirm registry validates after subroutine registration.
 26. Run `bun run hooks:typecheck`; confirm clean.
 27. Run `bun run framework:verify`; confirm clean (this is required because `SKILL.md` dispatch shape changed).
 
-**Phase 9 — QA reviewer pass.**
+**Phase 9 â€” QA reviewer pass.**
 28. Mandatory single QA reviewer-agent pass before sign-off (per `implement-issue` skill standard). Reviewer inspects subroutine YAML conformance, manifest-mutation discipline (temp + atomic rename), HALT condition completeness, dispatcher wiring, fixture composition, `INDEX.md` cluster counts, `.test` TLD leak guard, and round-trip assertion.
 
 ## Review Addendum
 
-- Last review date: 2026-04-30
-- Checked by agent: Claude (check-issue)
-- Checker LLM: Claude Opus 4.7 (1M context)
-- Addendum authored by: Claude
-- Issue state: C-ready-05-backlink-audit-data-pulls; check-issue advances to D-merge.
-- Summary: Independent check-issue review confirms Codex's QA work. All five subroutines, the orchestrator, the SKILL.md `scope=pull` flip, the fixture set, the `expected-normalised.json` oracle, and the skill-local verifier ship correctly. The skill-local verifier passes all nine assertions. `bun run hooks:typecheck` is clean. `bun run skills:scan --json` reports `test-audit-backlink-portfolio: COMPLIANT` with zero scanner findings for the skill itself. `bun run framework:verify` exits non-zero solely because of the pre-existing missing `issues/skill-shape-migration/README.md` tracker (residue of issue 08 cleanup); this failure exists in main without [05]'s changes and is not [05]'s responsibility. The `target_site_tokens` shape that Codex's QA pass corrected matches `prep/target-resolution.md`'s actual upstream output (structured block, not flat `string[]`) — the synthesis brief's `string[]` was a synthesis-time error, and Codex's structured form is the correct contract. No issue-owned work remains.
+- Last review date: 2026-05-01
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex
+- Addendum authored by: Codex
+- Issue state: D-merge-05-backlink-audit-data-pulls
+- Summary: Independent check-issue review found no issue-owned defects. The five subroutine docs, `scope=pull` dispatch, fixture set, normalisation oracle, structured `target_site_tokens`, and verifier all satisfy the implementation contract. The issue remains `D-merge`; full `framework:verify` is still blocked only by the unrelated missing `issues/skill-shape-migration/README.md` tracker.
 
 ### Fix Checklist
-- [x] Implementation contract is complete. (No new fixes required.)
-  - [x] Five subroutines registered (`data/ahrefs-anchors-pull`, `data/ahrefs-referring-domains-pull`, `data/ahrefs-backlinks-pull`, `data/csv-normalise`, `phases/whole-skill-pull`); all IDs are exactly two segments.
-  - [x] `SKILL.md` `scope=pull` flipped to dispatch `phases/whole-skill-pull` inline; setup behaviour preserved; analysis and review remain scaffold-stops.
-  - [x] `data/csv-normalise.md` `## Required CSV Columns` block matches `prep/csv-ingest-doctor.md` verbatim for all three CSVs; required-set parity is asserted by the verifier (`assert_required_parity`).
-  - [x] `data/csv-normalise.md` `## Outputs` contains the explicit *"does not write the value to disk … test oracle, not a runtime artifact"* sentence.
-  - [x] `BacklinkRow` has no typed `is_dofollow` field; raw column is preserved in `extra`; `rel_attributes.nofollow` is derived per the documented rule. Verifier `assert_contract_examples` enforces this.
-  - [x] Endpoint for per-link records is exactly `/site-explorer/all-backlinks` in `data/ahrefs-backlinks-pull.md`.
-  - [x] `phases/whole-skill-pull.md` HALTs `MISSING_INPUT: manifest_path` from `handoff.inputs.manifest_path`; no globbing.
-  - [x] Manifest mutations use temp file + atomic rename, matching existing prep subroutines.
-  - [x] Fixture under `.claude/skills/test-audit-backlink-portfolio/kit/fixtures/canonical-pull/`. 270 backlink rows in 10 clusters (80+30+25+20+50+30+15+10+5+5), 32 aggregate anchor rows, 270 referring-domain rows. `INDEX.md` enumerates exact counts; verifier asserts them.
-  - [x] All synthetic domains use `.test` TLD; verifier `assert_test_tld_only` passes.
-  - [x] `expected-normalised.json` round-trip passes byte-for-byte after canonicalisation; verifier `assert_round_trip` passes.
-  - [x] Quota-cost accumulation and absence simulation tests pass; verifier `assert_quota_simulation` passes.
-  - [x] Header alias resolution and missing-column rejection tests pass; verifier `assert_alias_resolution` and `assert_missing_column_rejection` pass.
-  - [x] `target_site_tokens` structured shape matches `prep/target-resolution.md`'s output (verified by reading the upstream subroutine on disk); verifier `assert_target_site_tokens_shape` enforces it.
-- [x] Repo gates verified.
-  - [x] `python .claude/skills/test-audit-backlink-portfolio/scripts/verify-canonical-pull-fixture.py` → `canonical pull fixture verification passed`.
-  - [x] `bun run hooks:typecheck` → exit 0.
-  - [x] `bun run skills:scan --json` → `test-audit-backlink-portfolio: COMPLIANT` with all five shape checks `ok`.
-  - [x] `bun run framework:verify` → exits non-zero, but the only failures are `T-LIVE` and `T-LIVE-CLI` traced to the missing `issues/skill-shape-migration/README.md` tracker (pre-existing in main; not [05]'s responsibility). Documented as not blocking.
+- [x] No issue-owned fixes required.
+  - [x] Five subroutine docs exist and are listed in `SKILL.md`: `data/ahrefs-anchors-pull`, `data/ahrefs-referring-domains-pull`, `data/ahrefs-backlinks-pull`, `data/csv-normalise`, and `phases/whole-skill-pull`.
+  - [x] `SKILL.md` dispatches `scope=pull` to `phases/whole-skill-pull`; setup behavior is unchanged; `analysis` and `review` remain scaffold stops.
+  - [x] `data/csv-normalise.md` mirrors `prep/csv-ingest-doctor.md` required headers and keeps `BacklinkPull` in-memory only.
+  - [x] `BacklinkRow` has no typed `is_dofollow`; raw `is_dofollow` stays in `extra` and `rel_attributes.nofollow` is derived.
+  - [x] `phases/whole-skill-pull.md` requires `handoff.inputs.manifest_path` and does not glob for a newest run.
+  - [x] The canonical fixture uses only `.test` domains and declares exact row counts in `INDEX.md`.
+  - [x] `manifest.target_site_tokens` is the structured block written by `prep/target-resolution.md`, not a flattened `string[]`.
+- [x] Review verification completed.
+  - [x] `python .claude/skills/test-audit-backlink-portfolio/scripts/verify-canonical-pull-fixture.py` passed.
+  - [x] `python .claude/skills/test-audit-backlink-portfolio/scripts/kit-smoke-check.py` passed.
+  - [x] `bun run hooks:typecheck` passed.
+  - [x] `bun run skills:scan --json` reported zero findings for `test-audit-backlink-portfolio`; command exit remains non-zero only because `issues/skill-shape-migration/README.md` is missing.
+  - [x] `bun run framework:verify` remains non-zero only through the same unrelated scanner/tracker failure.
 
 ## Regression checklist
 
@@ -417,7 +411,7 @@ Severity-ordered:
 - [x] All synthetic domains use `.test` TLD (verifier leak guard passes).
 - [x] `INDEX.md` enumerates exact per-cluster row counts; verifier asserts both per-link and aggregate counts.
 - [x] `expected-normalised.json` exists under `kit/fixtures/canonical-pull/`; round-trip verifier compares byte-for-byte after canonicalisation.
-- [x] `data/csv-normalise.md` `## Outputs` block contains the explicit *"does not write the value to disk … test oracle, not a runtime artifact"* sentence.
+- [x] `data/csv-normalise.md` `## Outputs` block contains the explicit *"does not write the value to disk â€¦ test oracle, not a runtime artifact"* sentence.
 - [x] Quota cost is read from `x-api-units-cost-total-actual`, not estimated. Accumulation and absence paths both verified.
 - [x] Endpoint for per-link records is `/site-explorer/all-backlinks` exactly (no parenthetical alternatives).
 - [x] `phases/whole-skill-pull` HALTs `MISSING_INPUT: manifest_path` when absent; does not glob for newest run.
@@ -457,3 +451,4 @@ Severity-ordered:
 - 2026-04-30: Codex repaired the QA blocker by preserving the structured `target_site_tokens` manifest block in `data/csv-normalise.md`, `kit/fixtures/canonical-pull/manifest.json`, and `expected-normalised.json`. The verifier now asserts the structured token shape and passes.
 - 2026-04-30: Codex second QA review pass. The repaired `target_site_tokens` block was checked against `prep/target-resolution.md`, [16]'s structured manifest example, the fixture manifest, the normalised oracle, and the verifier. No issue-owned findings remain. `bun run skills:scan --json` still exits 1 only because the unrelated `issues/skill-shape-migration/README.md` tracker is missing; `test-audit-backlink-portfolio` has zero scanner findings.
 - 2026-04-30: Independent check-issue review by Claude. Inspected SKILL.md diff, all four data subroutines, `phases/whole-skill-pull.md`, `data/csv-normalise.md` against `prep/csv-ingest-doctor.md` for required-set parity, `target_site_tokens` shape against `prep/target-resolution.md`'s upstream output, fixture row counts against `INDEX.md`, and the `expected-normalised.json` oracle. Ran the skill-local verifier (passed), `bun run hooks:typecheck` (exit 0), `bun run skills:scan --json` (`test-audit-backlink-portfolio: COMPLIANT`), and `bun run framework:verify` (failures traced to the pre-existing missing `issues/skill-shape-migration/README.md` tracker, not [05]'s changes). Confirmed `target_site_tokens` structured shape is correct against `prep/target-resolution.md`; the synthesis brief's `string[]` was a synthesis-time error which Codex correctly fixed during implementation QA. No issue-owned findings. Issue advances `C-ready -> D-merge` in both checkouts.
+- 2026-05-01: Independent check-issue review by Codex using GPT-5 Codex. Re-read the active `D-merge` implementation plan, inspected `SKILL.md`, all five new subroutines, the canonical fixture index and CSVs, `expected-normalised.json`, and `verify-canonical-pull-fixture.py`. Ran `verify-canonical-pull-fixture.py`, `kit-smoke-check.py`, `bun run hooks:typecheck`, `bun run skills:scan --json`, and `bun run framework:verify`. No issue-owned findings. `skills:scan` reports zero findings for `test-audit-backlink-portfolio`; `framework:verify` remains blocked only by the unrelated missing `issues/skill-shape-migration/README.md` tracker. Issue remains `D-merge`.
