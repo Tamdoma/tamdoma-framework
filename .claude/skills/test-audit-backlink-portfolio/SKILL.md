@@ -45,6 +45,8 @@ kit:
   quickref: kit/quickref.md
 libraries:
   required:
+    - path: libraries/free-text-stripping.md
+      purpose: Shared residual-text and strip-evidence rules for anchor classification consumers.
     - path: libraries/url-normalisation.md
       purpose: Shared procedural rules for canonical target_url and site_slug derivation.
 ---
@@ -66,6 +68,8 @@ This skill dispatches setup and pull through the subroutine table below and pres
 
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
+| `analysis/anchor-classification` | Classify canonical anchor summaries into the five audit buckets. | Downstream analysis needs branded, naked-url, exact-match, generic, and typed other-spam anchor rows. | ordered-only | BacklinkPull | ClassifiedAnchorSummaryRow[] |
+| `analysis/anchor-cluster-keywords` | Assign service-intent cluster IDs to exact-match anchors. | Classified anchors need manifest-first service cluster labels for downstream analysis and reporting. | ordered-only | ClassifiedAnchorSummaryRow[], BacklinkPull | ClusteredAnchorSummaryRow[] |
 | `data/ahrefs-anchors-pull` | Pull Ahrefs v3 aggregate anchor rows and write `raw/anchors.csv`. | Pull scope runs in API mode. | ordered-only | manifest_path, AHREFS_API_KEY | raw/anchors.csv, quota metadata |
 | `data/ahrefs-backlinks-pull` | Pull Ahrefs v3 per-link backlink rows and write `raw/backlinks.csv`. | Pull scope runs in API mode. | ordered-only | manifest_path, AHREFS_API_KEY | raw/backlinks.csv, quota metadata |
 | `data/ahrefs-referring-domains-pull` | Pull Ahrefs v3 aggregate referring-domain rows and write `raw/referring-domains.csv`. | Pull scope runs in API mode. | ordered-only | manifest_path, AHREFS_API_KEY | raw/referring-domains.csv, quota metadata |
