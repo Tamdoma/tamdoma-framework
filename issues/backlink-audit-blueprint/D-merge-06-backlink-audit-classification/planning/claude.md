@@ -210,10 +210,73 @@ A second simpler alternative: drop the confidence flag entirely. Rejected becaus
 
 ## Rebuttal Addendum
 
-Pending Codex's independent position.
+Codex's independent position is largely a tightening pass on contracts I left underspecified, plus one substantive correction on Spam semantics that I accept. I converge on Codex on the surface-area questions (paths, row type, manifest-driven cluster source), I converge on the typed Spam discriminator, and I push back narrowly on two points: the shape of the "documentation-first" simpler alternative, and how the spam heuristic gets staged relative to a future [16] spam-signals kit.
+
+**Accept — skill-relative paths.** Codex is right that my checklist named `subroutines/`, `libraries/`, and `kit/` as if they were repo-root, when the parent seed places them under `.claude/skills/test-audit-backlink-portfolio/`. The host skill scaffold already exists, the `BacklinkPull` contract already lives in `data/csv-normalise`, and the canonical fixture is under `.claude/skills/test-audit-backlink-portfolio/kit/fixtures/canonical-pull/`. The implementation contract should name the concrete destinations:
+
+- `.claude/skills/test-audit-backlink-portfolio/libraries/free-text-stripping.md`
+- `.claude/skills/test-audit-backlink-portfolio/subroutines/analysis/anchor-classification.md`
+- `.claude/skills/test-audit-backlink-portfolio/subroutines/analysis/anchor-cluster-keywords.md`
+- update `.claude/skills/test-audit-backlink-portfolio/SKILL.md` subroutine table.
+
+This was sloppy phrasing on my side. Synthesis should rewrite the path references on `plan.md`.
+
+**Accept — concrete row type.** Codex is right that the classifier should bind to `AnchorSummaryRow` (the actual `BacklinkPull.anchors` shape) rather than a generic `AnchorRow`. My output-shape block used `AnchorRow` as a placeholder; the real contract is `ClassifiedAnchorSummaryRow = AnchorSummaryRow & { bucket, bucket_confidence, bucket_evidence, cluster_id?, other_spam_kind? }`. This makes the contract typecheckable against a real shape with concrete fields (`anchor`, `links_to_target`, `refdomains`, `dofollow_links`, `top_domain_rating`, `is_spam`, `extra`, etc.) instead of an aspirational interface name.
+
+**Accept — typed Spam discriminator.** Codex's `other_spam_kind: "spam" | "other"` is a strict improvement over my draft, which leaned on prose ("Spam is always broken out separately") to enforce a downstream contract. Prose decays; types do not. The five-bucket taxonomy stays stable, and [12], [07], [10] all get a deterministic field to filter on without each renderer rediscovering its own Spam split. This is exactly the kind of duplicate logic the issue is meant to remove. Adopt it.
+
+**Accept — spam fallthrough is "other," not "spam."** I had a defensible-sounding fallback ("anything that falls through all five → Other/Spam (with low confidence flag)") that conflated two different states: "I have positive evidence this is spam" and "no rule matched and I don't know what this is." Codex is right that those must not collapse. The corrected default is:
+
+- explicit spam signal fired → `bucket: "other-spam"`, `other_spam_kind: "spam"`
+- nothing matched → `bucket: "other-spam"`, `other_spam_kind: "other"`, low confidence, evidence enumerates which rules tested negative
+
+This also lets [12]'s reporting honor the seed's "Spam always broken out" rule deterministically: it filters on `other_spam_kind === "spam"`, not on the fuzzy "other-spam" bucket. My original spam heuristic (foreign-language on English target, adult/gambling/pharma vocab, sub-15 DR + repeated identical anchor text, gibberish entropy) becomes the explicit-signal set; absence of any signal does not promote a row to spam.
+
+**Accept — manifest-driven cluster source.** Codex points out the existing fixture manifest already carries `cluster_taxonomy` under `target_site_tokens`. That is concrete evidence I missed. The cluster subroutine should read manifest taxonomy first, with pest-control defaults as a documented fallback fixture for the backlink skill. This satisfies the "extension-hook" intent better than my draft, because the manifest is already the place where [04]'s `target-resolution` writes target-specific vocabulary — so a plumbing audit changes manifest taxonomy and gets new clusters without touching framework code. My phrasing ("skill config or per-target manifest") was too permissive; precedence should be manifest first, default fallback second.
+
+**Accept — free-text library is bucket-agnostic.** I agree with Codex that the library should not know about bucket names or toxicity-tier names. My LIBRARY.md spec already keeps the algorithm scoped to URL/domain/brand stripping plus normalization passes — but the contract should explicitly state "library does not import or reference bucket taxonomy or tier taxonomy." This is the property that lets [16] consume the library without dragging in [06]'s reporting concepts. Synthesis should pin this constraint into the library's documented purpose.
+
+**Push back — simpler-alternative as documentation-only is the actual contract, not a fallback.** Codex frames "documentation-first, fixture-backed" as a simpler alternative. I think it is the actual deliverable shape for [06], not a fallback. The framework's subroutine convention (per `meta-update-skill-subroutines`) is markdown contracts that describe inputs, outputs, and rules — runtime implementation is downstream. So the deliverables for this sub-issue are:
+
+- two `SUBROUTINE.md` files plus one `LIBRARY.md`
+- updated `SKILL.md` subroutine table
+- registration via `meta-update-skill-subroutines`
+- shape verification against the canonical fixture (manual, not automated runtime)
+
+There is no TypeScript runtime to add here. [07], [08], [10], [12], and [16] consume these contracts; runtime materializes when those issues land. Synthesis should reframe my "Recommended Direction" so the deliverable is clearly a contract, not an implementation. This is closer to Codex's framing than my own — concede the framing.
+
+**Push back — spam heuristic must be functional on day 1, not deferred to [16].** Codex floats "or a documented spam kit rule once [16] lands its spam-signals kit" as a possible future signal source. I think that is too dependent on issue ordering. [06] needs to ship a working spam classification on its own canonical fixture; [16] is downstream and may extend the signal set later. The day-1 spam signals should be:
+
+- Ahrefs `AnchorSummaryRow.is_spam` flag (already in the row; cheapest signal)
+- foreign-language anchor on English-domain target
+- adult/gambling/pharma terms unrelated to vertical
+- sub-15 DR referring domain + ≥5 identical anchor count
+- gibberish entropy heuristic
+
+Future [16] spam-signals kit, if it exists, becomes an additional signal source via documented extension. [06] does not block on it. Synthesis should pin "spam signals are extensible" without making [06] depend on [16].
+
+**Push back — Buffalo script is a sanity check target, not a blocker.** Codex notes the Buffalo `anchor_analysis.py` script is not in this worktree. Fine — but I never proposed it as the implementation pattern; I proposed reading it for rule shape if available. The canonical fixture under `.claude/skills/test-audit-backlink-portfolio/kit/fixtures/canonical-pull/` is the executable contract. If the Buffalo export is reachable from another checkout, run a divergence sanity check; if not, skip. Synthesis should drop the Buffalo-script step from the critical path and demote it to optional context.
+
+**Convergent on classification order.** Codex's six-step order matches mine almost exactly:
+
+1. Naked URL (URL or bare domain matching `target_site_tokens.domain_tokens`)
+2. Branded (brand token match after URL/domain handling)
+3. Spam (explicit signals only)
+4. Generic (site-agnostic generic set)
+5. Exact Match (`target_site_tokens.service_tokens` or cluster taxonomy match)
+6. Fallthrough (`other-spam` + `other_spam_kind: "other"` + low confidence)
+
+The one substantive change is step 6's discriminator. Adopt the unified order.
+
+**Convergent on confidence-flag scope.** Codex agrees confidence is audit-only, never a downstream threshold. No fork.
+
+**Convergent on three-classification separation.** Codex's risk note ("[06] five-bucket distribution vs. [06] service-intent clusters vs. [16] four-tier toxicity") is correct and matches my position that the library is the bridge but the bucket classifier must not absorb [16]'s tiering. No fork — this is mutual reinforcement.
+
+**Net.** I accept Codex's six tightening points (skill-relative paths, `AnchorSummaryRow`, typed `other_spam_kind`, spam-fallthrough correction, manifest-first cluster source, bucket-agnostic library scope) without reservation. I push back narrowly on framing the documentation-only deliverable as a "simpler alternative" (it's the actual deliverable) and on letting [06] depend on a future [16] spam-signals kit (day-1 signal set must work standalone). The remaining contract is unified enough that synthesis should produce one decision plan without escalating real forks to the user.
 
 ## Addendum Log
 
 - 2026-04-29: Initial independent planning position written from the parent seed.
 - 2026-04-29: Cross-reference back-edit from new sub-issue [16] backlink-audit-toxicity-tiering. Adopt `libraries/free-text-stripping/` as a shared library inside [06]. The position above is consistent: `anchor-classification` already needs free-text stripping for branded-vs-exact-match disambiguation. Externalising the algorithm into a library (rather than embedding it inside the classifier) is the right shape because [16]'s tiering needs the same algorithm and regex drift between two implementations would be impossible to debug. The library encodes the methodology's regex order: URL → bare-domain → brand, then whitespace collapse and lowercase. Order matters — full URLs stripped before bare domains before brand variants, otherwise the brand regex would chew up half a URL. Inputs come from the per-target manifest's `target_site_tokens` block authored by [04]'s `target-resolution`.
 - 2026-04-29: Body propagated per QA audit. Position carries four numbered points (added library-externalisation as #4); Recommended Direction has a full `libraries/free-text-stripping/LIBRARY.md` contract block (algorithm order non-negotiable, inputs/outputs documented) and an updated Subroutine relationship section that names library consumption from both `anchor-classification` and [16]'s `analysis/toxicity-tiering`; Risks added library-drift-via-copy-paste and empty-tokens-reaches-classifier; Checklist gained a Free-text-stripping library workstream with order-assertion and empty-tokens tests, plus cross-reference to [16].
+- 2026-05-01: Wrote owned rebuttal addendum against Codex's independent position. Accepted six tightening points (skill-relative paths under `.claude/skills/test-audit-backlink-portfolio/`, `AnchorSummaryRow` as the concrete row type, typed `other_spam_kind: "spam" | "other"` discriminator, spam-fallthrough correction so unmatched rows default to `other_spam_kind: "other"` rather than spam, manifest-first cluster taxonomy precedence with pest-control defaults as fallback, library scope is bucket-agnostic). Pushed back narrowly on framing documentation-only deliverables as a "simpler alternative" — that is the actual deliverable shape per the framework's subroutine convention — and on staging the spam heuristic relative to a hypothetical future [16] spam-signals kit; day-1 signal set (Ahrefs `is_spam`, foreign-language mismatch, adult/gambling/pharma vocab, sub-15 DR + repeated anchors, gibberish entropy) must work standalone with extension hooks for future signal sources. Did not read Codex's `## Rebuttal Addendum`.

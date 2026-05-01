@@ -177,7 +177,7 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 
 | Field | Default | Description |
 |-------|---------|-------------|
-| `subroutine_kind` | `feature` | One of: `feature`, `prep`, `unit` |
+| `subroutine_kind` | `feature` | One of: `feature`, `prep`, `unit`, `data`, `analysis` |
 | `overwrite_policy` | `halt` | One of: `halt`, `version`, `overwrite` |
 | `log_path` | null | Explicit log path if subroutine creates separate log |
 | `kit_updates` | null | List of kit file updates |
@@ -315,7 +315,7 @@ SUBROUTINE CREATION COMPLETE
 ============================
 Target Skill: [target_skill_path]
 Subroutine ID: [partition]/[name]
-Kind: [feature|prep|unit]
+Kind: [feature|prep|unit|data|analysis]
 
 Files Written:
 ✓ [target_skill_path]/subroutines/[partition]/[name].md
@@ -409,7 +409,7 @@ target_skill_path: ./astro  # Not under /.claude/skills/
 ## Handoff Notes
 
 - **Created**: Subroutine `[partition]/[name]` in `[target_skill]`
-- **Kind**: [feature|prep|unit]
+- **Kind**: [feature|prep|unit|data|analysis]
 - **Overwrite Policy Applied**: [halt|version|overwrite]
 - **Manifest Update**: [updated variants|added minimal manifest|no manifest (documented)|no new inputs]
 - **Decisions**:

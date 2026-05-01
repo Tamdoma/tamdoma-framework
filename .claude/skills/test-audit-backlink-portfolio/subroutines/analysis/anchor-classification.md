@@ -1,0 +1,164 @@
+---
+name: "analysis/anchor-classification"
+parent_skill: test-audit-backlink-portfolio
+version: "1.0.0"
+subroutine_kind: "analysis"
+description: |
+  Classify canonical backlink anchor summaries into the five audit buckets and return in-memory classified rows.
+inputs:
+  required:
+    - key: "backlink_pull"
+      type: "object"
+      description: "Canonical in-memory BacklinkPull value from data/csv-normalise with target_site_tokens present."
+outputs_written: []
+outputs:
+  - key: "classified_anchors"
+    type: "array"
+    description: "AnchorSummaryRow values extended with bucket, evidence, confidence, and typed spam discriminator."
+---
+
+# Subroutine: analysis/anchor-classification
+
+## Purpose
+
+Classify `BacklinkPull.anchors` into the public five-bucket taxonomy:
+
+- `branded`
+- `naked-url`
+- `exact-match`
+- `generic`
+- `other-spam`
+
+The classifier consumes the shared `libraries/free-text-stripping.md` result as evidence. The canonical top-down evaluation order decides the bucket.
+
+## Required Inputs
+
+| Input | Type | Description |
+|-------|------|-------------|
+| `backlink_pull` | object | Canonical `BacklinkPull` from `data/csv-normalise` with `manifest.target_site_tokens` present. |
+
+## Bucket Rules
+
+| Bucket | Rule |
+|---|---|
+| `branded` | Anchor contains target-owned brand evidence from `brand_tokens`, including exact brand anchors and mixed brand-plus-service anchors. |
+| `naked-url` | Anchor is a target-owned URL or bare domain form after URL/domain normalization. |
+| `exact-match` | Anchor residual contains service-intent text from `service_tokens` after target-owned URL, domain, and brand signals are stripped. |
+| `generic` | Anchor is a generic navigation phrase such as `click here`, `read more`, `this article`, or `website`. |
+| `other-spam` | Anchor is explicitly spam-like or falls through every earlier bucket. |
+
+`other_spam_kind` is required when `bucket === "other-spam"` and absent otherwise:
+
+- `spam`: Explicit positive spam signal exists.
+- `other`: No explicit spam signal exists; the row fell through every earlier bucket.
+
+## Classification Order
+
+Evaluate each anchor in this exact order:
+
+1. Naked URL: target-owned URL or bare-domain forms resolve to `naked-url`.
+2. Branded: target-owned brand evidence resolves to `branded`.
+3. Generic: closed generic navigation phrases resolve to `generic`.
+4. Exact match: service-intent residual after free-text stripping resolves to `exact-match`.
+5. Explicit spam: positive spam evidence resolves to `other-spam` with `other_spam_kind: "spam"`.
+6. Fallthrough: any remaining anchor resolves to `other-spam` with `other_spam_kind: "other"`.
+
+The library residual is evidence, not a verdict. For example, `PestPro pest control` resolves to `branded` by top-down brand-token evidence even though stripping the brand leaves a non-empty service residual.
+
+## Spam Signal Set
+
+The day-1 spam signal set is standalone:
+
+- `AnchorSummaryRow.is_spam === true`
+- anchor text containing explicit link-scheme terms such as `buy backlinks`, `rank fast`, or `seo links`
+- anchor text containing off-topic toxic commercial terms such as `casino`, `crypto trading signals`, or `essay writing`
+- anchor text containing explicit spam directory terms such as `spam directory`
+
+Future toxicity-tiering work may extend signal interpretation by invoking the same free-text-stripping library, but this subroutine does not depend on future issue [16].
+
+## Output Shape
+
+```typescript
+interface ClassifiedAnchorSummaryRow extends AnchorSummaryRow {
+  bucket: "branded" | "naked-url" | "exact-match" | "generic" | "other-spam";
+  other_spam_kind?: "spam" | "other";
+  confidence: "high" | "medium" | "low";
+  evidence: string;
+  free_text_residual: string;
+  strip_evidence: Array<{
+    kind: "url" | "domain" | "brand";
+    token: string;
+    matched_text: string;
+  }>;
+}
+```
+
+`other_spam_kind` is present only when `bucket === "other-spam"`.
+
+## Library Invocation Contract
+
+For every anchor, call `libraries/free-text-stripping.md` with:
+
+- `anchor`
+- `backlink_pull.manifest.target_site_tokens.domain_tokens`
+- `backlink_pull.manifest.target_site_tokens.brand_tokens`
+
+Branded, Generic, and Exact Match rules may use `free_text_residual` and `strip_evidence` as evidence. Bucket selection still follows the canonical classification order above.
+
+## Confidence Emission
+
+Confidence is audit-only metadata:
+
+- `high`: direct URL/domain/brand/generic/service/spam match
+- `medium`: service residual match after one target-owned strip operation
+- `low`: fallthrough `other-spam` with `other_spam_kind: "other"`
+
+Confidence must not change bucket selection.
+
+## Evidence String Format
+
+Emit short deterministic evidence strings:
+
+```text
+bucket=<bucket>;rule=<rule-id>;matched=<token-or-phrase>;residual=<free_text_residual>
+```
+
+Use stable `rule-id` values:
+
+- `naked-url`
+- `brand-token`
+- `generic-phrase`
+- `service-token`
+- `spam-signal`
+- `fallthrough-other`
+
+Do not emit free-form prose.
+
+## Procedure
+
+1. Validate `backlink_pull`; otherwise HALT `MISSING_INPUT: backlink_pull`.
+2. Require `backlink_pull.manifest.target_site_tokens`; otherwise HALT `MISSING_TARGET_SITE_TOKENS`.
+3. For each `AnchorSummaryRow`, invoke `libraries/free-text-stripping.md`.
+4. Apply the classification order exactly once per row.
+5. Return `ClassifiedAnchorSummaryRow[]` to the caller.
+
+## Outputs
+
+Returns `classified_anchors` to the caller. Does not write the value to disk.
+
+## Verification
+
+After completion, verify:
+
+- [ ] All five public buckets are documented and emitted exactly as `branded`, `naked-url`, `exact-match`, `generic`, and `other-spam`.
+- [ ] `other_spam_kind` is required only for `other-spam` rows and uses only `spam` or `other`.
+- [ ] Free-text stripping order remains URL, bare-domain, brand, whitespace, lowercase.
+- [ ] `PestPro pest control` resolves to `branded`, not `exact-match`.
+- [ ] Fallthrough rows resolve to `other-spam` with `other_spam_kind: "other"`.
+- [ ] No disk artifact is written.
+
+## HALT Conditions
+
+- `HALT: MISSING_INPUT: backlink_pull` - Required input missing.
+- `HALT: MISSING_TARGET_SITE_TOKENS` - `backlink_pull.manifest.target_site_tokens` missing.
+

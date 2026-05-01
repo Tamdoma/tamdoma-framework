@@ -31,7 +31,7 @@ Optional fields have default values if not specified.
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `subroutine_kind` | string | `feature` | Type: `feature`, `prep`, or `unit` |
+| `subroutine_kind` | string | `feature` | Type: `feature`, `prep`, `unit`, `data`, or `analysis` |
 | `inputs_optional` | array | `[]` | List of optional input definitions (same format as `inputs_required`) |
 | `overwrite_policy` | string | `halt` | Policy: `halt`, `version`, or `overwrite` |
 | `log_path` | path/null | `null` | Explicit log path if separate log needed |
@@ -276,12 +276,16 @@ verification:
 | `feature` | Standalone functionality | On-demand, single execution |
 | `prep` | Pre-parallel setup | Once before unit execution |
 | `unit` | Parallel unit writer | Batch execution (1-5 parallel) |
+| `data` | Data ingest or normalization | Ordered pipeline execution |
+| `analysis` | Analysis contract or procedure | Ordered analysis execution |
 
 **Behavior by Kind**:
 
 - **feature**: Standard subroutine, no special handling
 - **prep**: Should update manifest, extract specs for units
 - **unit**: Should load unit spec, update manifest status
+- **data**: Should produce or normalize data contracts for later phases
+- **analysis**: Should consume normalized data and return analysis outputs
 
 ### context_targets
 

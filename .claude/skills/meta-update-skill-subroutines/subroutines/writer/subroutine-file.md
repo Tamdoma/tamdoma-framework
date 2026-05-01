@@ -33,7 +33,7 @@ Parse the validated spec to extract:
 subroutine_id: [partition]/[name]
 target_skill_name: [target_skill_name]
 purpose: [purpose]
-subroutine_kind: [feature|prep|unit]
+subroutine_kind: [feature|prep|unit|data|analysis]
 inputs_required: [array]
 inputs_optional: [array or empty]
 outputs_written: [array]
@@ -54,6 +54,8 @@ Based on `subroutine_kind`:
 | `feature` | `kit/feature-subroutine-template.md` | Standard standalone subroutine |
 | `prep` | Modified feature template | Add manifest update steps |
 | `unit` | Modified feature template | Add unit spec loading, manifest status |
+| `data` | Feature template | Data ingest or normalization contract |
+| `analysis` | Feature template | Analysis contract or procedure |
 
 Default to `feature` if kind not specified.
 

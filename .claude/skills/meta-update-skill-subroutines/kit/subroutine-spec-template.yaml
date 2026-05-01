@@ -25,10 +25,12 @@ target_category: "[prefix]"  # [REQUIRED] Must match prefix in skill name
 
 # TYPE
 # ----
-subroutine_kind: "feature"  # [feature|prep|unit] Default: feature
+subroutine_kind: "feature"  # [feature|prep|unit|data|analysis] Default: feature
 # - feature: Standalone functionality, runs on-demand
 # - prep: Pre-parallel setup, runs once before units
 # - unit: Parallel unit writer, runs in batches of 1-5
+# - data: Data ingest or normalization for ordered pipelines
+# - analysis: Analysis contract or procedure for ordered analysis
 
 # INPUTS
 # ------
