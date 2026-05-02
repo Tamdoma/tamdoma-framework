@@ -47,6 +47,8 @@ libraries:
   required:
     - path: libraries/free-text-stripping.md
       purpose: Shared residual-text and strip-evidence rules for anchor classification consumers.
+    - path: libraries/patent-finding-contract.md
+      purpose: Shared PatentFinding contract for the four analysis/patent-* detectors.
     - path: libraries/url-normalisation.md
       purpose: Shared procedural rules for canonical target_url and site_slug derivation.
 ---
@@ -73,6 +75,10 @@ This skill dispatches setup and pull through the subroutine table below and pres
 | `analysis/anchor-cluster-keywords` | Assign service-intent cluster IDs to exact-match anchors. | Classified anchors need manifest-first service cluster labels for downstream analysis and reporting. | ordered-only | ClassifiedAnchorSummaryRow[], BacklinkPull | ClusteredAnchorSummaryRow[] |
 | `analysis/competitor-benchmark` | Compare target and competitor backlink pulls into deterministic benchmark observations. | Downstream analysis needs structured competitor benchmark facts for [10], [12], or [13]. | ordered-only | BacklinkPull, ClusteredAnchorSummaryRow[], Record<string, BacklinkPull> | CompetitorBenchmark, analysis/competitor-benchmark.json |
 | `analysis/competitor-discovery` | Discover API-mode SERP competitors for top exact-match clusters. | API-mode pull has a normalised target pull and clustered exact-match anchors. | ordered-only | manifest_path, ClusteredAnchorSummaryRow[], AHREFS_API_KEY | DiscoveryArtifact, manifest.competitors[] |
+| `analysis/patent-branded-share` | Compute branded-share ratio and editorial-citation gap from classified anchors. | Downstream report needs branded-vs-non-branded portfolio distribution metrics. | ordered-only | BacklinkPull, ClassifiedAnchorSummaryRow[] | PatentFinding[] |
+| `analysis/patent-context-fingerprint` | Cluster backlinks by repeated rare-token surrounding context per US 8,577,893. | Downstream report needs context-fingerprint findings for [12] and [11]. | ordered-only | BacklinkPull, ClusteredAnchorSummaryRow[] | PatentFinding[] |
+| `analysis/patent-source-topicality` | Flag anchor-vs-source topic mismatches per US 7,603,345 + US 10,235,423. | Downstream report needs source-topicality findings; [11] disavow tail consumes as augmenter. | ordered-only | BacklinkPull, ClusteredAnchorSummaryRow[] | PatentFinding[] |
+| `analysis/patent-surge-detection` | Detect inbound link surge clusters per US 8,407,231 + US 8,577,893. | Downstream report needs temporal-surge findings for [12] and [10]. | ordered-only | BacklinkPull, ClusteredAnchorSummaryRow[] | PatentFinding[] |
 | `data/ahrefs-anchors-pull` | Pull Ahrefs v3 aggregate anchor rows and write `raw/anchors.csv`. | Pull scope runs in API mode. | ordered-only | manifest_path, AHREFS_API_KEY | raw/anchors.csv, quota metadata |
 | `data/ahrefs-backlinks-pull` | Pull Ahrefs v3 per-link backlink rows and write `raw/backlinks.csv`. | Pull scope runs in API mode. | ordered-only | manifest_path, AHREFS_API_KEY | raw/backlinks.csv, quota metadata |
 | `data/ahrefs-competitor-pull` | Pull Ahrefs raw CSVs for discovered competitors through the existing endpoint leaves. | API-mode discovery has populated `manifest.competitors[]`. | ordered-only | manifest_path, AHREFS_API_KEY | raw/competitors/<slug>/*.csv, quota metadata |
