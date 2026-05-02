@@ -1,0 +1,161 @@
+---
+name: "analysis/competitor-discovery"
+parent_skill: test-audit-backlink-portfolio
+version: "1.0.0"
+subroutine_kind: "analysis"
+description: |
+  Discover API-mode SERP competitors for the top exact-match anchor clusters and persist discovery metadata.
+inputs:
+  required:
+    - key: "manifest_path"
+      type: "path"
+      description: "Path to the per-run backlink audit manifest."
+    - key: "clustered_anchors"
+      type: "ClusteredAnchorSummaryRow[]"
+      description: "Exact-match clustered anchors produced by analysis/anchor-cluster-keywords."
+outputs_written:
+  - path: "[manifest_path]"
+    description: "Manifest updated with competitors, discovery metadata, exclusions, and notes."
+outputs:
+  - key: "discovery_artifact"
+    type: "DiscoveryArtifact"
+    description: "Structured competitor discovery result."
+---
+
+# Subroutine: analysis/competitor-discovery
+
+## Purpose
+
+Discover the top SERP competitors for the audit target's highest-refdomain exact-match clusters. This subroutine is API-mode-only and writes deterministic discovery metadata for later competitor pulling.
+
+## Required Inputs
+
+| Input | Type | Description |
+|-------|------|-------------|
+| `manifest_path` | path | Path to the per-run backlink audit manifest. |
+| `clustered_anchors` | `ClusteredAnchorSummaryRow[]` | Exact-match clustered anchors from [06]. |
+| `AHREFS_API_KEY` | env | Ahrefs API key used as a bearer token for the chosen SERP endpoint. |
+
+## Locked Types
+
+```typescript
+interface DiscoveredCompetitor {
+  competitor_slug: string;
+  host: string;
+  registrable_domain: string;
+  source_clusters: {
+    cluster_id: string;
+    queried_keyword: string;
+    serp_rank_at_discovery: number;
+  }[];
+}
+
+interface DiscoveryArtifact {
+  competitors: DiscoveredCompetitor[];
+  exclusions: SerpExclusionRecord[];
+  realised_count: number;
+  discovery_cap: number;
+}
+
+interface SerpExclusionRecord {
+  candidate_host: string;
+  registrable_domain: string;
+  source_cluster_id: string;
+  serp_rank_at_discovery: number;
+  matched_filter_rule: string;
+  filter_source: "default" | "override";
+}
+
+interface FilterOverrideRecord {
+  filter_id: string;
+  action: "disable" | "extend" | "remove_entry";
+  reason: string;
+  affected_patterns: string[];
+  override_source: "manifest";
+}
+```
+
+## Default Filters
+
+```yaml
+filter_self_and_subdomains: true
+filter_domains:
+  - wikipedia.org
+  - en.wikipedia.org
+  - "*.gov"
+  - "*.edu"
+filter_aggregators:
+  - yelp.com
+  - bbb.org
+  - yellowpages.com
+  - manta.com
+  - thumbtack.com
+```
+
+`manifest.filter_overrides[]` carries analyst-authored `FilterOverrideRecord` entries and is read once at run start. `DiscoveryArtifact.exclusions[]` carries `SerpExclusionRecord` entries for candidates dropped during discovery. Keep these records separate: overrides explain analyst configuration; exclusions explain actual SERP filtering.
+
+## Registrable Domain Heuristic
+
+Read `libraries/url-normalisation.md#competitor-slug-derivation` before discovery. Use the two-segment registrable-domain heuristic for both slug derivation and candidate dedupe. Equal slugs collapse into one `DiscoveredCompetitor` with merged `source_clusters[]`.
+
+*This is a PSL-free approximation. It treats the last two dot-segments as the registrable domain, which is correct for single-segment TLDs (`acme.com`, `acme.io`) but incorrect for multi-segment public suffixes (`acme.co.uk` collapses to `co.uk` under this heuristic). Use the per-competitor `registrable_domain` override input for multi-segment-TLD competitors.*
+
+When a multi-segment-TLD competitor is discovered without an override, append a manifest note and continue.
+
+## SERP Endpoint Contract
+
+Use the Ahrefs v3 keyword SERP endpoint:
+
+```text
+GET https://api.ahrefs.com/v3/keywords-explorer/serp-overview
+```
+
+Required request fields:
+
+- `keyword=<queried_keyword>`
+- `country=<manifest.discovery.country || manifest.target_site_tokens.location_tokens[0] || "us">`
+- `select=position,url,title`
+- `limit=3`
+
+Per-call quota cost is `per_endpoint_cost` from the API response header `x-api-units-cost-total-actual`; preflight uses the conservative planning value supplied by setup. Discovery makes at most five calls, one for each selected exact-match cluster.
+
+## Procedure
+
+1. Validate `manifest_path` and `clustered_anchors`; otherwise HALT `MISSING_INPUT: <key>`.
+2. Read the manifest and HALT `INPUT_SOURCE_MISMATCH: expected ahrefs-api` unless `manifest.input_source == "ahrefs-api"`.
+3. Read `manifest.filter_overrides[]`; default to `[]` when absent.
+4. Filter `clustered_anchors` to exact-match rows, group by `cluster_id`, sum `refdomains`, sort descending, tie-break by `cluster_id` ascending, and take the top five clusters.
+5. For each selected cluster, choose the highest-frequency anchor token as `queried_keyword`; tie-break lexicographically.
+6. Query `GET https://api.ahrefs.com/v3/keywords-explorer/serp-overview` for each keyword with `select=position,url,title` and `limit=3`; take the top three organic candidates per cluster. Pre-dedupe discovery cap is fixed at `5 * 3 = 15`.
+7. Normalise each candidate host through the slug derivation rule, then apply self/subdomain, domain, aggregator, and override filters. Record every dropped candidate in `exclusions[]`.
+8. Dedupe remaining candidates by `competitor_slug`; merge all `source_clusters[]` entries into the surviving competitor record in cluster order.
+9. Persist `manifest.competitors[]`, `manifest.discovery.realised_count: 0`, `manifest.discovery.discovery_cap: 15`, `manifest.discovery.exclusions[]`, and any multi-segment-TLD notes through temp-file plus atomic rename.
+10. Return `DiscoveryArtifact` with `competitors`, `exclusions`, `realised_count: 0`, and `discovery_cap: 15`.
+
+## Outputs
+
+| Output | Location | Description |
+|--------|----------|-------------|
+| discovery_artifact | return value | Structured discovery result. |
+| manifest.competitors[] | `[manifest_path]` | Discovered competitor list. |
+| manifest.discovery | `[manifest_path]` | Discovery cap, realised count, exclusions, and notes. |
+
+## Verification
+
+After completion, verify:
+
+- [ ] API mode only; CSV mode HALTs with `INPUT_SOURCE_MISMATCH`.
+- [ ] Refdomain ranking selects the expected top-five clusters in the fixture.
+- [ ] Self-filter drops the audit target every run.
+- [ ] Filter exclusions include `matched_filter_rule` and `filter_source`.
+- [ ] Dedupe collapses `news.acme.com` and `www.acme.com` into `acme-com` with merged `source_clusters[]`.
+- [ ] `manifest.filter_overrides[]` and `DiscoveryArtifact.exclusions[]` remain distinct audit record types.
+- [ ] No live Ahrefs calls are made by tests or examples.
+
+## HALT Conditions
+
+- `HALT: MISSING_INPUT: [manifest_path, clustered_anchors]` - Required input missing.
+- `HALT: INPUT_SOURCE_MISMATCH: expected ahrefs-api` - Manifest input source is not API mode.
+- `HALT: MISSING_API_KEY: AHREFS_API_KEY` - SERP endpoint requires Ahrefs credentials and the key is missing.
+- `HALT: SERP_API_ERROR: [status, response_body]` - SERP endpoint request failed.
+- `HALT: API_ERROR: [status, response_body]` - Ahrefs response is malformed or not parseable.

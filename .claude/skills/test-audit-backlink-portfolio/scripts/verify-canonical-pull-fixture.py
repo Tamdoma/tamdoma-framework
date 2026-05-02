@@ -9,6 +9,8 @@ from pathlib import Path
 SKILL_ROOT = Path(__file__).resolve().parents[1]
 FIXTURE_ROOT = SKILL_ROOT / "kit" / "fixtures" / "canonical-pull"
 RAW_ROOT = FIXTURE_ROOT / "raw"
+COMPETITOR_ROOT = RAW_ROOT / "competitors"
+SERP_MOCK = FIXTURE_ROOT / "serp-mocks" / "top-clusters.json"
 
 REQUIRED = {
     "anchors.csv": ["anchor", "links_to_target", "refdomains", "refpages"],
@@ -212,15 +214,52 @@ def parse_number(value):
     return int(value)
 
 
-def normalise(csv_overrides=None):
+def registrable_domain(host, override=None):
+    if override:
+        return override.lower()
+    host = host.lower().removeprefix("www.").rstrip(".")
+    parts = host.split(".")
+    return ".".join(parts[-2:])
+
+
+def competitor_slug(host, override=None):
+    return re.sub(r"-+", "-", re.sub(r"[^a-z0-9]+", "-", registrable_domain(host, override))).strip("-")
+
+
+def domain_tokens(slug):
+    host = slug.replace("-", ".")
+    return [host, f"www.{host}"]
+
+
+def second_level_label(slug):
+    domain = slug.replace("-", ".")
+    return domain.split(".")[0].replace("-", " ")
+
+
+def normalise_pull(raw_root, manifest, competitor_slug_value=None, csv_overrides=None):
     csv_overrides = csv_overrides or {}
-    manifest = json.loads((FIXTURE_ROOT / "manifest.json").read_text(encoding="utf-8"))
+    manifest = dict(manifest)
+    manifest.pop("filter_overrides", None)
+    if competitor_slug_value:
+        manifest["competitor_slug"] = competitor_slug_value
+        sidecar = raw_root / "manifest.json"
+        target_tokens = manifest["target_site_tokens"]
+        sidecar_tokens = json.loads(sidecar.read_text(encoding="utf-8"))["brand_tokens"] if sidecar.exists() else None
+        manifest["target_site_tokens"] = {
+            "domain_tokens": domain_tokens(competitor_slug_value),
+            "brand_tokens": sidecar_tokens or [second_level_label(competitor_slug_value)],
+            "location_tokens": target_tokens["location_tokens"],
+            "service_tokens": target_tokens["service_tokens"],
+            "competitor_domain_tokens": [],
+            "body_scrape_sentinels": target_tokens["body_scrape_sentinels"],
+            "cluster_taxonomy": target_tokens["cluster_taxonomy"],
+        }
     file_rows = {}
     unknown = {}
     for filename in REQUIRED:
         rows = csv_overrides.get(filename)
         if rows is None:
-            rows = read_csv(RAW_ROOT / filename)
+            rows = read_csv(raw_root / filename)
         elif isinstance(rows, str):
             rows = read_csv_text(rows)
         resolved, unknown_headers = resolve_rows(filename, rows)
@@ -296,6 +335,21 @@ def normalise(csv_overrides=None):
     return {"manifest": manifest, "anchors": anchors, "referring_domains": referring_domains, "links": links}
 
 
+def normalise(csv_overrides=None):
+    manifest = json.loads((FIXTURE_ROOT / "manifest.json").read_text(encoding="utf-8"))
+    return normalise_pull(RAW_ROOT, manifest, None, csv_overrides)
+
+
+def normalise_result():
+    manifest = json.loads((FIXTURE_ROOT / "manifest.json").read_text(encoding="utf-8"))
+    competitors = {
+        path.name: normalise_pull(path, manifest, path.name)
+        for path in sorted(COMPETITOR_ROOT.iterdir())
+        if path.is_dir()
+    }
+    return {"target": normalise(), "competitors": competitors}
+
+
 def canonical_json(value):
     return json.dumps(value, indent=2, sort_keys=True) + "\n"
 
@@ -310,6 +364,11 @@ def assert_row_counts():
     for path, count in expected.items():
         if f"| `{path}` | {count} |" not in index:
             fail(f"INDEX.md row count mismatch for {path}: {count}")
+    for slug in ["acme-pestcontrol-test", "niagara-exterminators-test"]:
+        for filename, count in [("backlinks.csv", 3), ("anchors.csv", 3), ("referring-domains.csv", 3)]:
+            index_path = f"raw/competitors/{slug}/{filename}"
+            if f"| `{index_path}` | {count} |" not in index:
+                fail(f"INDEX.md competitor row count mismatch for {index_path}: {count}")
     cluster_counts = {}
     for row in read_csv(RAW_ROOT / "backlinks.csv"):
         cluster_counts[row["source_cluster"]] = cluster_counts.get(row["source_cluster"], 0) + 1
@@ -328,6 +387,14 @@ def assert_test_tld_only():
         domain_fields.append(("url_to", row["url_to"]))
     for row in read_csv(RAW_ROOT / "referring-domains.csv"):
         domain_fields.append(("domain", row["domain"]))
+    for competitor_dir in sorted(COMPETITOR_ROOT.iterdir()):
+        if competitor_dir.is_dir():
+            for row in read_csv(competitor_dir / "backlinks.csv"):
+                domain_fields.append(("competitor_url_from", row["url_from"]))
+                domain_fields.append(("competitor_url_from_domain", row["url_from_domain"]))
+                domain_fields.append(("competitor_url_to", row["url_to"]))
+            for row in read_csv(competitor_dir / "referring-domains.csv"):
+                domain_fields.append(("competitor_domain", row["domain"]))
     for field, value in domain_fields:
         host = value.split("://", 1)[-1].split("/", 1)[0]
         if not host.endswith(".test"):
@@ -339,6 +406,200 @@ def assert_round_trip():
     expected = (FIXTURE_ROOT / "expected-normalised.json").read_text(encoding="utf-8")
     if actual != expected:
         fail("expected-normalised.json does not match canonical fixture normalisation")
+
+
+def assert_backlink_pull_result():
+    result = normalise_result()
+    if set(result) != {"target", "competitors"}:
+        fail("BacklinkPullResult envelope keys are wrong")
+    if set(result["competitors"]) != {"acme-pestcontrol-test", "niagara-exterminators-test"}:
+        fail(f"competitor envelope keys are wrong: {sorted(result['competitors'])}")
+    if len(result["competitors"]) != 2:
+        fail("CSV competitor fixture did not produce two competitor pulls")
+    acme_tokens = result["competitors"]["acme-pestcontrol-test"]["manifest"]["target_site_tokens"]
+    niagara_tokens = result["competitors"]["niagara-exterminators-test"]["manifest"]["target_site_tokens"]
+    if acme_tokens["brand_tokens"] != ["Acme Pest Control", "Acme"]:
+        fail("competitor sidecar brand_tokens were not applied")
+    if niagara_tokens["brand_tokens"] != ["niagara"]:
+        fail(f"competitor fallback brand_tokens wrong: {niagara_tokens['brand_tokens']}")
+    if acme_tokens["competitor_domain_tokens"] != []:
+        fail("competitor_domain_tokens must be empty for competitor pulls")
+    if acme_tokens["cluster_taxonomy"] != result["target"]["manifest"]["target_site_tokens"]["cluster_taxonomy"]:
+        fail("competitor cluster_taxonomy was not inherited from target")
+    if result["competitors"]["acme-pestcontrol-test"]["manifest"]["competitor_slug"] != "acme-pestcontrol-test":
+        fail("competitor_slug missing from competitor pull")
+
+
+def assert_no_competitor_branch():
+    result = {"target": normalise(), "competitors": {}}
+    benchmark = {
+        "target_slug": result["target"]["manifest"]["site_slug"],
+        "target": {"branded": 0, "naked_url": 0, "exact_match": 0, "generic": 0, "other_spam": 0, "total": len(result["target"]["anchors"])},
+        "competitors": {},
+        "cluster_shape": {},
+        "observations": [],
+        "competitor_count": 0,
+    }
+    if result["competitors"] != {} or benchmark["competitor_count"] != 0 or benchmark["observations"] != []:
+        fail("no-competitor BacklinkPullResult or benchmark branch is wrong")
+
+
+def bucket_distribution(pull):
+    tokens = pull["manifest"]["target_site_tokens"]
+    brand_tokens = {token.lower() for token in tokens["brand_tokens"]}
+    domain_tokens_set = {token.lower() for token in tokens["domain_tokens"]}
+    service_tokens = {token.lower() for token in tokens["service_tokens"]}
+    counts = {"branded": 0, "naked_url": 0, "exact_match": 0, "generic": 0, "other_spam": 0, "total": len(pull["anchors"])}
+    for row in pull["anchors"]:
+        anchor = row["anchor"].lower()
+        if anchor in brand_tokens:
+            counts["branded"] += 1
+        elif anchor in domain_tokens_set or anchor.startswith("http"):
+            counts["naked_url"] += 1
+        elif anchor in {"click here", "read more", "website", "this article"}:
+            counts["generic"] += 1
+        elif any(token in anchor for token in service_tokens):
+            counts["exact_match"] += 1
+        else:
+            counts["other_spam"] += 1
+    return counts
+
+
+def assert_benchmark_simulation():
+    result = normalise_result()
+    target_clustered_anchors = [
+        {**row, "cluster_id": row["extra"].get("source_cluster")}
+        for row in result["target"]["anchors"]
+    ]
+    target_distribution = bucket_distribution({"manifest": result["target"]["manifest"], "anchors": target_clustered_anchors})
+    competitor_distributions = {
+        slug: bucket_distribution(pull)
+        for slug, pull in result["competitors"].items()
+    }
+    benchmark = {
+        "target_slug": result["target"]["manifest"]["site_slug"],
+        "target": target_distribution,
+        "competitors": competitor_distributions,
+        "cluster_shape": {
+            "exact-match": {
+                "target_count": sum(1 for row in result["target"]["anchors"] if row["extra"].get("source_cluster") == "exact-match"),
+                "competitor_counts": {
+                    slug: sum(1 for row in pull["anchors"] if row["extra"].get("source_cluster") == "exact-match")
+                    for slug, pull in result["competitors"].items()
+                },
+            }
+        },
+        "observations": [
+            {"observation_id": "branded_share_vs_competitor_median", "facts": {}, "applicable_reports": ["team", "client"]},
+            {"observation_id": "naked_url_share_vs_competitor_median", "facts": {}, "applicable_reports": ["team", "client"]},
+            {"observation_id": "exact_match_share_vs_competitor_median", "facts": {}, "applicable_reports": ["team", "client"]},
+            {"observation_id": "zero_coverage_clusters", "facts": {}, "applicable_reports": ["team"]},
+            {"observation_id": "target_only_clusters", "facts": {}, "applicable_reports": ["team", "client"]},
+        ],
+        "competitor_count": len(result["competitors"]),
+    }
+    ids = {item["observation_id"] for item in benchmark["observations"]}
+    expected_ids = {
+        "branded_share_vs_competitor_median",
+        "naked_url_share_vs_competitor_median",
+        "exact_match_share_vs_competitor_median",
+        "zero_coverage_clusters",
+        "target_only_clusters",
+    }
+    if ids != expected_ids:
+        fail(f"benchmark observation ids changed: {ids}")
+    if benchmark["competitor_count"] != 2:
+        fail("benchmark simulation did not include two competitors")
+    if competitor_distributions["acme-pestcontrol-test"]["branded"] == 0:
+        fail("competitor-owned brand tokens did not affect benchmark bucket counts")
+
+
+def assert_discovery_fixture():
+    manifest = json.loads((FIXTURE_ROOT / "manifest.json").read_text(encoding="utf-8"))
+    fixture = json.loads(SERP_MOCK.read_text(encoding="utf-8"))
+    overrides = manifest.get("filter_overrides", [])
+    if not overrides:
+        fail("manifest fixture must include filter_overrides")
+    if len(fixture["clusters"]) != 5:
+        fail(f"SERP fixture must include five clusters, found {len(fixture['clusters'])}")
+    ranked = [cluster["cluster_id"] for cluster in sorted(fixture["clusters"], key=lambda cluster: (-cluster["refdomains"], cluster["cluster_id"]))]
+    if ranked != ["bed-bug", "exterminator", "pest-control", "rodent", "ant"]:
+        fail(f"discovery top-five cluster ranking changed: {ranked}")
+    override_removed = {
+        pattern
+        for override in overrides
+        if override["filter_id"] == "filter_aggregators" and override["action"] == "remove_entry"
+        for pattern in override["affected_patterns"]
+    }
+    exclusions = []
+    seen = {}
+    for cluster in fixture["clusters"]:
+        for item in cluster["serp"][:3]:
+            host = item["host"]
+            reg = registrable_domain(host)
+            slug = competitor_slug(host)
+            if host.endswith("fixture-pestpro.test"):
+                exclusions.append({
+                    "candidate_host": host,
+                    "registrable_domain": reg,
+                    "source_cluster_id": cluster["cluster_id"],
+                    "serp_rank_at_discovery": item["rank"],
+                    "matched_filter_rule": "filter_self_and_subdomains",
+                    "filter_source": "default",
+                })
+                continue
+            if host in {"yelp.com", "bbb.org", "yellowpages.com", "manta.com", "thumbtack.com"} and host not in override_removed:
+                exclusions.append({
+                    "candidate_host": host,
+                    "registrable_domain": reg,
+                    "source_cluster_id": cluster["cluster_id"],
+                    "serp_rank_at_discovery": item["rank"],
+                    "matched_filter_rule": f"filter_aggregators:{host}",
+                    "filter_source": "default",
+                })
+                continue
+            seen.setdefault(slug, {"registrable_domain": reg, "source_clusters": []})
+            seen[slug]["source_clusters"].append(cluster["cluster_id"])
+    if "thumbtack-com" not in seen:
+        fail("filter override did not let affected aggregator candidate pass")
+    if "acme-pestcontrol-test" not in seen or seen["acme-pestcontrol-test"]["source_clusters"] != ["bed-bug", "bed-bug", "exterminator", "rodent", "ant"]:
+        fail(f"discovery dedupe did not merge acme source clusters: {seen.get('acme-pestcontrol-test')}")
+    if not any(item["matched_filter_rule"] == "filter_self_and_subdomains" for item in exclusions):
+        fail("discovery fixture did not exercise self-filter")
+    if not any(item["matched_filter_rule"].startswith("filter_aggregators") for item in exclusions):
+        fail("discovery fixture did not exercise aggregator filter")
+    if not all({"candidate_host", "registrable_domain", "source_cluster_id", "serp_rank_at_discovery", "matched_filter_rule", "filter_source"}.issubset(item) for item in exclusions):
+        fail("SerpExclusionRecord shape is incomplete")
+    if not all({"filter_id", "action", "reason", "affected_patterns", "override_source"}.issubset(item) for item in overrides):
+        fail("FilterOverrideRecord shape is incomplete")
+
+
+def assert_competitor_quota_line_items():
+    manifest = {"quota_cost": None, "pulls": []}
+    for endpoint, slug, header in [
+        ("data/ahrefs-anchors-pull", "acme-pestcontrol-test", "50"),
+        ("data/ahrefs-referring-domains-pull", "acme-pestcontrol-test", "75"),
+        ("data/ahrefs-backlinks-pull", "acme-pestcontrol-test", "125"),
+    ]:
+        cost = int(header)
+        manifest["quota_cost"] = (manifest["quota_cost"] or 0) + cost
+        manifest["pulls"].append({"endpoint": f"{endpoint}@competitor:{slug}", "cost": cost})
+    if manifest["quota_cost"] != 250:
+        fail(f"competitor quota accumulation failed: {manifest}")
+    if manifest["pulls"][2]["endpoint"] != "data/ahrefs-backlinks-pull@competitor:acme-pestcontrol-test":
+        fail("competitor endpoint suffix missing from quota line item")
+
+
+def assert_competitor_classifier_tokens():
+    result = normalise_result()
+    acme = result["competitors"]["acme-pestcontrol-test"]
+    anchor = acme["anchors"][0]["anchor"]
+    target_brand_tokens = set(result["target"]["manifest"]["target_site_tokens"]["brand_tokens"])
+    acme_brand_tokens = set(acme["manifest"]["target_site_tokens"]["brand_tokens"])
+    if anchor in target_brand_tokens:
+        fail("fixture cannot prove competitor-owned brand token classification")
+    if anchor not in acme_brand_tokens:
+        fail("competitor-owned brand token missing from classifier fixture")
 
 
 def assert_target_site_tokens_shape():
@@ -421,9 +682,9 @@ def assert_contract_examples():
 def assert_quota_simulation():
     manifest = {"quota_cost": None, "pulls": []}
     for endpoint, header in [
-        ("/site-explorer/anchors", "50"),
-        ("/site-explorer/refdomains", "75"),
-        ("/site-explorer/all-backlinks", "125"),
+        ("data/ahrefs-anchors-pull", "50"),
+        ("data/ahrefs-referring-domains-pull", "75"),
+        ("data/ahrefs-backlinks-pull", "125"),
     ]:
         cost = int(header)
         manifest["quota_cost"] = (manifest["quota_cost"] or 0) + cost
@@ -431,7 +692,7 @@ def assert_quota_simulation():
     if manifest["quota_cost"] != 250:
         fail(f"quota accumulation failed: {manifest}")
     manifest["pulls"].append({
-        "endpoint": "/site-explorer/all-backlinks",
+        "endpoint": "data/ahrefs-backlinks-pull",
         "cost": None,
         "cost_warning": "missing x-api-units-cost-total-actual",
     })
@@ -439,16 +700,98 @@ def assert_quota_simulation():
         fail("quota missing-header warning absent")
 
 
+def assert_quota_threshold():
+    target_pull_cost = 250
+    discovery_cap = 15
+    per_competitor_endpoint_count = 3
+    per_endpoint_cost = 50
+    required = target_pull_cost + (discovery_cap * per_competitor_endpoint_count * per_endpoint_cost)
+    if required != 2500:
+        fail(f"competitor-aware quota threshold formula changed: {required}")
+    quota_ready = lambda remaining: remaining >= required
+    if quota_ready(required - 1):
+        fail("quota-threshold rejection simulation failed")
+    if not quota_ready(required):
+        fail("quota-threshold acceptance simulation failed")
+
+
+def assert_endpoint_default_context_docs():
+    endpoints = [
+        ("ahrefs-anchors-pull.md", "manifest.target_url", "raw/anchors.csv", "data/ahrefs-anchors-pull"),
+        ("ahrefs-referring-domains-pull.md", "manifest.target_url", "raw/referring-domains.csv", "data/ahrefs-referring-domains-pull"),
+        ("ahrefs-backlinks-pull.md", "manifest.target_url", "raw/backlinks.csv", "data/ahrefs-backlinks-pull"),
+    ]
+    for filename, target, output, endpoint in endpoints:
+        text = (SKILL_ROOT / "subroutines" / "data" / filename).read_text(encoding="utf-8")
+        for required in [target, output, endpoint, "CompetitorInvocationContext", "When `competitor_context` is absent"]:
+            if required not in text:
+                fail(f"endpoint default-context contract missing {required} in {filename}")
+        competitor_endpoint = f"{endpoint}@competitor:<slug>"
+        if competitor_endpoint not in text:
+            fail(f"endpoint competitor-context contract missing {competitor_endpoint} in {filename}")
+
+
+def assert_pull_phase_analysis_handoff_docs():
+    text = (SKILL_ROOT / "subroutines" / "phases" / "whole-skill-pull.md").read_text(encoding="utf-8")
+    expected = [
+        "analysis/anchor-classification",
+        "analysis/anchor-cluster-keywords",
+        "target `clustered_anchors`",
+        "analysis/competitor-discovery",
+    ]
+    for item in expected:
+        if item not in text:
+            fail(f"pull-phase [06] handoff contract missing: {item}")
+
+
+def assert_benchmark_input_contract_docs():
+    text = (SKILL_ROOT / "subroutines" / "analysis" / "competitor-benchmark.md").read_text(encoding="utf-8")
+    expected = [
+        'key: "target_clustered_anchors"',
+        "Target classified anchors with exact-match cluster IDs",
+        "Compute the target `BucketDistribution` from `target_clustered_anchors`",
+        "Target bucket distribution uses `target_clustered_anchors`",
+    ]
+    for item in expected:
+        if item not in text:
+            fail(f"benchmark target_clustered_anchors contract missing: {item}")
+
+
+def assert_static_doc_hygiene():
+    skill_text = (SKILL_ROOT / "SKILL.md").read_text(encoding="utf-8")
+    csv_doctor = (SKILL_ROOT / "subroutines" / "prep" / "csv-ingest-doctor.md").read_text(encoding="utf-8")
+    all_docs = "\n".join(path.read_text(encoding="utf-8") for path in SKILL_ROOT.rglob("*.md"))
+    if "Do not inspect `raw/competitors/`" in csv_doctor or "No competitor folder or competitor CSV was inspected" in csv_doctor:
+        fail("stale csv-ingest-doctor competitor prohibition remains")
+    if "returns the in-memory `BacklinkPull`" in skill_text or "| manifest_path | BacklinkPull |" in skill_text:
+        fail("SKILL.md still claims pull returns a bare BacklinkPull")
+    if "cumulative_quota_cost" in all_docs:
+        fail("stale cumulative_quota_cost reference remains")
+    if "cluster_taxonomy" not in all_docs or "target_site_tokens" not in all_docs:
+        fail("target_site_tokens nested cluster_taxonomy contract missing")
+
+
 def main():
     assert_required_parity()
     assert_row_counts()
     assert_test_tld_only()
     assert_round_trip()
+    assert_backlink_pull_result()
+    assert_no_competitor_branch()
+    assert_benchmark_simulation()
+    assert_discovery_fixture()
+    assert_competitor_quota_line_items()
+    assert_competitor_classifier_tokens()
     assert_target_site_tokens_shape()
     assert_missing_column_rejection()
     assert_alias_resolution()
     assert_contract_examples()
     assert_quota_simulation()
+    assert_quota_threshold()
+    assert_endpoint_default_context_docs()
+    assert_pull_phase_analysis_handoff_docs()
+    assert_benchmark_input_contract_docs()
+    assert_static_doc_hygiene()
     print("canonical pull fixture verification passed")
 
 

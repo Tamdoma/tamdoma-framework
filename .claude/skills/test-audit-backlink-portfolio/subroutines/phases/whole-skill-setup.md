@@ -22,7 +22,7 @@ inputs:
       description: "Analyst-supplied site slug override for multi-segment-TLD edge cases."
     - key: "min_quota_threshold"
       type: "number"
-      description: "API-mode quota threshold passed to prep/ahrefs-credentials-doctor when input_source is ahrefs-api."
+      description: "API-mode quota threshold passed to prep/ahrefs-credentials-doctor; must include the competitor discovery cap."
 outputs_written:
   - path: "seo/<site-slug>/backlink-pulls/<run_id>/"
     description: "Per-run backlink audit workspace directory."
@@ -50,6 +50,19 @@ Initialize backlink audit setup state and dispatch the preflight leaves in order
 | `handoff` | object | Validated handoff-v1 object with inputs.scope=setup and output paths. |
 | `target_url` | string | Website URL or domain for the backlink audit target. |
 
+## Quota Threshold
+
+For API mode, compute the threshold before calling `prep/ahrefs-credentials-doctor`:
+
+```text
+required_quota = target_pull_cost
+               + (discovery_cap * per_competitor_endpoint_count * per_endpoint_cost)
+where discovery_cap = 5 * 3 = 15 pre-dedupe
+      per_competitor_endpoint_count = 3
+```
+
+`prep/ahrefs-credentials-doctor` consumes this caller-supplied value only; it does not discover competitors or call data-pull endpoints.
+
 ## Procedure
 
 1. Validate inputs. Confirm `handoff` and `target_url` are present and `handoff.inputs.scope == setup`; otherwise HALT with the matching condition.
@@ -58,7 +71,7 @@ Initialize backlink audit setup state and dispatch the preflight leaves in order
 4. Initialize `manifest.json` with `run_id`, tentative `site_slug`, canonical `target_url`, `input_source: null`, `target_resolved_at: null`, `preflight_doctor_status: null`, `preflight_doctor_notes: null`, `toxicity_window_days: 90`, empty `target_site_tokens`, and `disavow_justification.status: unevaluated`.
 5. Read and execute `subroutines/prep/input-source-select.md` inline with `manifest_path` and any non-interactive source-choice input from the handoff.
 6. Read and execute `subroutines/prep/target-resolution.md` inline with `manifest_path`.
-7. Read `manifest.input_source`; when it is `ahrefs-api`, execute `subroutines/prep/ahrefs-credentials-doctor.md` inline with `manifest_path` and the caller-supplied `min_quota_threshold`; when it is `user-csv`, execute `subroutines/prep/csv-ingest-doctor.md` inline without `min_quota_threshold`; otherwise HALT `INVALID_INPUT_SOURCE`.
+7. Read `manifest.input_source`; when it is `ahrefs-api`, compute the competitor-aware `min_quota_threshold` from the formula above and execute `subroutines/prep/ahrefs-credentials-doctor.md` inline with `manifest_path` and that threshold; when it is `user-csv`, execute `subroutines/prep/csv-ingest-doctor.md` inline without `min_quota_threshold`; otherwise HALT `INVALID_INPUT_SOURCE`.
 8. Read and execute `subroutines/prep/justification-gate.md` inline with `manifest_path`.
 9. Propagate every leaf HALT except the non-halting `disavow_justification.status == unjustified-with-override` result from `prep/justification-gate`.
 10. Write a checkpoint entry to `handoff.outputs.log_path` with the manifest path, selected input source, resolved site slug, doctor status, and disavow justification status.
@@ -78,7 +91,7 @@ After completion, verify:
 - [ ] Manifest contains `run_id`, `site_slug`, `input_source`, `target_url`, `target_resolved_at`, `preflight_doctor_status`, `preflight_doctor_notes`, `toxicity_window_days`, `target_site_tokens`, and `disavow_justification`.
 - [ ] Leaves were dispatched in this order: `prep/input-source-select`, `prep/target-resolution`, source-specific doctor, `prep/justification-gate`.
 - [ ] API mode dispatches `prep/ahrefs-credentials-doctor`; CSV mode dispatches `prep/csv-ingest-doctor`.
-- [ ] API mode passes caller-supplied `min_quota_threshold` to `prep/ahrefs-credentials-doctor`; CSV mode does not require it.
+- [ ] API mode passes competitor-aware `min_quota_threshold = target_pull_cost + (15 * 3 * per_endpoint_cost)` to `prep/ahrefs-credentials-doctor`; CSV mode does not require it.
 - [ ] The checkpoint entry was written to `handoff.outputs.log_path`.
 - [ ] The orchestrator body contains only workspace initialization, manifest skeleton creation, ordered leaf dispatch, HALT propagation, and checkpoint logging.
 

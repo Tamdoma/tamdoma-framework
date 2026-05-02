@@ -10,9 +10,15 @@ inputs:
     - key: "manifest_path"
       type: "path"
       description: "Path to the per-run backlink audit manifest."
+  optional:
+    - key: "competitor_context"
+      type: "CompetitorInvocationContext"
+      description: "Bundled competitor pull override; omit for target pull behaviour."
 outputs_written:
   - path: "seo/<site-slug>/backlink-pulls/<run_id>/raw/referring-domains.csv"
     description: "Canonical Ahrefs v3 referring domains CSV."
+  - path: "seo/<site-slug>/backlink-pulls/<run_id>/raw/competitors/<slug>/referring-domains.csv"
+    description: "Canonical Ahrefs v3 referring domains CSV for a competitor when competitor_context is present."
   - path: "[manifest_path]"
     description: "Manifest updated with quota-cost pull metadata."
 outputs:
@@ -34,16 +40,31 @@ Pull aggregate referring-domain rows from Ahrefs v3 for the audit target and wri
 | `manifest_path` | path | Path to the per-run backlink audit manifest. |
 | `AHREFS_API_KEY` | env | Ahrefs API key used as a bearer token. |
 
+## Optional Inputs
+
+```typescript
+interface CompetitorInvocationContext {
+  target_override: string;
+  output_dir_override: string;
+  pull_scope: "target" | "competitor";
+}
+```
+
+When `competitor_context` is absent, use `manifest.target_url`, write `raw/referring-domains.csv`, and record the endpoint line item as `data/ahrefs-referring-domains-pull`. When it is present, require the full bundle, call Ahrefs with `target=competitor_context.target_override`, write `competitor_context.output_dir_override/referring-domains.csv`, and record the line item as `data/ahrefs-referring-domains-pull@competitor:<slug>`, where `<slug>` is the final directory name in `output_dir_override`.
+
 ## Procedure
 
 1. Validate `manifest_path`; otherwise HALT `MISSING_INPUT`.
 2. Read the manifest and HALT `INPUT_SOURCE_MISMATCH` unless `manifest.input_source == "ahrefs-api"`.
 3. Read `AHREFS_API_KEY`; HALT `MISSING_API_KEY` if absent.
-4. Resolve `raw_dir` as `seo/<site_slug>/backlink-pulls/<run_id>/raw/` from manifest fields; HALT `WORKSPACE_NOT_FOUND` if absent.
-5. Call `GET https://api.ahrefs.com/v3/site-explorer/refdomains` with `target=manifest.target_url`, `mode=subdomains`, `select=domain,domain_rating,links_to_target,first_seen,last_seen,traffic_domain,is_spam`, and `Accept: application/json`. On non-200, HALT `API_ERROR` with status and response body.
-6. Write `raw/referring-domains.csv` with canonical headers: `domain,domain_rating,links_to_target,first_seen,last_seen,traffic_domain,is_spam`. Use a temp file in `raw_dir` followed by atomic rename.
-7. Read response header `x-api-units-cost-total-actual`; add it to `manifest.quota_cost` after initializing null to `0`. When the header is absent, record this pull with `cost: null` and `cost_warning: missing x-api-units-cost-total-actual`; do not HALT.
-8. Update manifest through read-modify-write via a temp file in the same directory, then atomic rename over `manifest.json`.
+4. Resolve pull context:
+   - Default target context: `target = manifest.target_url`, `output_dir = seo/<site_slug>/backlink-pulls/<run_id>/raw/`, `endpoint = data/ahrefs-referring-domains-pull`.
+   - Competitor context: `target = competitor_context.target_override`, `output_dir = competitor_context.output_dir_override`, `endpoint = data/ahrefs-referring-domains-pull@competitor:<slug>`.
+5. HALT `WORKSPACE_NOT_FOUND` if `output_dir` is absent.
+6. Call `GET https://api.ahrefs.com/v3/site-explorer/refdomains` with `target=<resolved target>`, `mode=subdomains`, `select=domain,domain_rating,links_to_target,first_seen,last_seen,traffic_domain,is_spam`, and `Accept: application/json`. On non-200, HALT `API_ERROR` with status and response body.
+7. Write `referring-domains.csv` in the resolved `output_dir` with canonical headers: `domain,domain_rating,links_to_target,first_seen,last_seen,traffic_domain,is_spam`. Use a temp file in `output_dir` followed by atomic rename.
+8. Read response header `x-api-units-cost-total-actual`; add it to `manifest.quota_cost` after initializing null to `0`. When the header is absent, record this pull with `cost: null` and `cost_warning: missing x-api-units-cost-total-actual`; do not HALT. Append the resolved endpoint name to `manifest.pulls[]`.
+9. Update manifest through read-modify-write via a temp file in the same directory, then atomic rename over `manifest.json`.
 
 ## Outputs
 
@@ -56,9 +77,11 @@ Pull aggregate referring-domain rows from Ahrefs v3 for the audit target and wri
 After completion, verify:
 
 - [ ] `raw/referring-domains.csv` exists and includes every required [04] header: `domain`, `domain_rating`, `links_to_target`, `first_seen`, `last_seen`.
+- [ ] Default-absent `competitor_context` uses `manifest.target_url`, writes `raw/referring-domains.csv`, and records `data/ahrefs-referring-domains-pull`.
+- [ ] Present `competitor_context` uses the bundled target and output directory together and records `data/ahrefs-referring-domains-pull@competitor:<slug>`.
 - [ ] API errors include status code and response body in the HALT message.
 - [ ] Manifest mutation used temp-file write plus atomic rename.
-- [ ] `manifest.pulls[]` contains an entry for `/site-explorer/refdomains`.
+- [ ] `manifest.pulls[]` contains an entry for `data/ahrefs-referring-domains-pull`.
 - [ ] No live API call is made by tests; endpoint behavior is simulated offline.
 
 ## HALT Conditions

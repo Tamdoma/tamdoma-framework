@@ -108,5 +108,16 @@
     "anchors": [],
     "referring_domains": [],
     "backlinks": []
-  }
+  },
+  "filter_overrides": [
+    {
+      "filter_id": "filter_aggregators",
+      "action": "remove_entry",
+      "reason": "Local benchmark includes one aggregator-like directory for this test market.",
+      "affected_patterns": [
+        "thumbtack.com"
+      ],
+      "override_source": "manifest"
+    }
+  ]
 }

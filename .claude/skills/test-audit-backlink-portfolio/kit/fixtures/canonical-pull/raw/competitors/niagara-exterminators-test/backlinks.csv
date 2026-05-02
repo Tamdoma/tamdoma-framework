@@ -1,0 +1,4 @@
+url_from,url_from_domain,url_to,anchor,link_type,domain_rating_source,url_rating_source,first_seen_link,last_visited,is_dofollow,is_nofollow,is_ugc,is_sponsored,is_redirect,is_spam,traffic,last_seen,link_status,snippet_left,snippet_right,spam_score_raw
+https://directory-b.test/niagara,directory-b.test,https://niagara-exterminators.test/,Niagara Exterminators,text,40,35,2025-10-01T09:00:00Z,2026-04-22T09:00:00Z,true,false,false,false,false,false,110,2026-04-22T09:00:00Z,live,left,right,
+https://coupon-list.test/ants,coupon-list.test,https://niagara-exterminators.test/,ant control,text,35,28,2025-11-03T09:00:00Z,2026-04-22T09:00:00Z,true,false,false,false,false,false,70,2026-04-22T09:00:00Z,live,left,right,
+https://community-board.test/niagara,community-board.test,https://niagara-exterminators.test/,click here,text,22,18,2025-12-03T09:00:00Z,2026-04-22T09:00:00Z,false,true,false,false,false,false,50,2026-04-22T09:00:00Z,live,left,right,

@@ -1,0 +1,54 @@
+{
+  "clusters": [
+    {
+      "cluster_id": "bed-bug",
+      "queried_keyword": "bed bug treatment",
+      "refdomains": 30,
+      "serp": [
+        { "rank": 1, "host": "www.acme-pestcontrol.test", "title": "Acme Pest Control bed bug treatment" },
+        { "rank": 2, "host": "news.acme-pestcontrol.test", "title": "Acme pest experts" },
+        { "rank": 3, "host": "fixture-pestpro.test", "title": "Fixture PestPro" }
+      ]
+    },
+    {
+      "cluster_id": "exterminator",
+      "queried_keyword": "exterminator",
+      "refdomains": 26,
+      "serp": [
+        { "rank": 1, "host": "thumbtack.com", "title": "Thumbtack exterminator marketplace" },
+        { "rank": 2, "host": "www.acme-pestcontrol.test", "title": "Acme exterminator services" },
+        { "rank": 3, "host": "yelp.com", "title": "Yelp exterminators" }
+      ]
+    },
+    {
+      "cluster_id": "pest-control",
+      "queried_keyword": "pest control",
+      "refdomains": 24,
+      "serp": [
+        { "rank": 1, "host": "niagara-exterminators.test", "title": "Niagara pest control" },
+        { "rank": 2, "host": "bbb.org", "title": "BBB pest control companies" },
+        { "rank": 3, "host": "directory-a.test", "title": "Local pest control directory" }
+      ]
+    },
+    {
+      "cluster_id": "rodent",
+      "queried_keyword": "rodent control",
+      "refdomains": 20,
+      "serp": [
+        { "rank": 1, "host": "rodent-shield.test", "title": "Rodent Shield control" },
+        { "rank": 2, "host": "www.acme-pestcontrol.test", "title": "Acme rodent control" },
+        { "rank": 3, "host": "manta.com", "title": "Manta rodent control listings" }
+      ]
+    },
+    {
+      "cluster_id": "ant",
+      "queried_keyword": "ant control",
+      "refdomains": 18,
+      "serp": [
+        { "rank": 1, "host": "niagara-exterminators.test", "title": "Niagara Exterminators ant control" },
+        { "rank": 2, "host": "www.acme-pestcontrol.test", "title": "Acme Pest Control" },
+        { "rank": 3, "host": "bbb.org", "title": "BBB pest companies" }
+      ]
+    }
+  ]
+}

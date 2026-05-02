@@ -4,7 +4,7 @@ parent_skill: test-audit-backlink-portfolio
 version: "1.0.0"
 subroutine_kind: "data"
 description: |
-  Normalise raw Ahrefs CSVs from API mode or user CSV mode into the canonical in-memory BacklinkPull contract.
+  Normalise raw Ahrefs CSVs from API mode or user CSV mode into the canonical in-memory BacklinkPullResult contract.
 inputs:
   required:
     - key: "manifest_path"
@@ -12,16 +12,16 @@ inputs:
       description: "Path to the per-run backlink audit manifest."
 outputs_written: []
 outputs:
-  - key: "backlink_pull"
-    type: "object"
-    description: "Canonical in-memory BacklinkPull value."
+  - key: "backlink_pull_result"
+    type: "BacklinkPullResult"
+    description: "Canonical in-memory BacklinkPullResult value."
 ---
 
 # Subroutine: data/csv-normalise
 
 ## Purpose
 
-Read `raw/anchors.csv`, `raw/referring-domains.csv`, and `raw/backlinks.csv`, resolve known Ahrefs export aliases to canonical Ahrefs v3 field names, and return one canonical in-memory `BacklinkPull` value.
+Read `raw/anchors.csv`, `raw/referring-domains.csv`, and `raw/backlinks.csv`, resolve known Ahrefs export aliases to canonical Ahrefs v3 field names, and return one canonical in-memory `BacklinkPullResult` value. When `raw/competitors/` exists, each direct child folder is normalised into a competitor `BacklinkPull` with the same row contracts as the target.
 
 ## Required Inputs
 
@@ -42,6 +42,11 @@ Validate required-column presence only. Do not validate order, exact full-header
 ## BacklinkPull Contract
 
 ```typescript
+interface BacklinkPullResult {
+  target: BacklinkPull;
+  competitors: Record<string, BacklinkPull>;
+}
+
 interface BacklinkPull {
   manifest: {
     run_id: string;
@@ -137,6 +142,24 @@ interface BacklinkRow {
 }
 ```
 
+Target-only runs return `competitors: {}`. Callers branch on `Object.keys(competitors).length === 0`, not on a different return type.
+
+## Competitor target_site_tokens Rule
+
+For each competitor `BacklinkPull`, populate `manifest.target_site_tokens` field-by-field:
+
+| Field | Source for competitor `BacklinkPull` |
+|---|---|
+| `domain_tokens` | Derived from the competitor host using `libraries/url-normalisation.md`, including apex and `www.` variant. |
+| `brand_tokens` | API mode: registrable-domain second-level label plus first salient noun phrase from SERP title when enabled. CSV mode: optional `raw/competitors/<slug>/manifest.json.brand_tokens`, fallback to the registrable-domain second-level label. |
+| `location_tokens` | Inherit from audit target `target_site_tokens.location_tokens`. |
+| `service_tokens` | Inherit from audit target `target_site_tokens.service_tokens`. |
+| `competitor_domain_tokens` | Empty `[]`. |
+| `body_scrape_sentinels` | Inherit from audit target `target_site_tokens.body_scrape_sentinels`. |
+| `cluster_taxonomy` | Inherit from audit target `target_site_tokens.cluster_taxonomy`. |
+
+Never reuse the audit target's `brand_tokens` for a competitor.
+
 ## Alias Map
 
 ```yaml
@@ -182,11 +205,14 @@ canonical_to_aliases:
 5. HALT `HEADER_REQUIRED_COLUMN_MISSING` when any required canonical column is still absent after alias resolution. The HALT must include the filename and the missing canonical column names.
 6. Parse `AnchorSummaryRow[]`, `ReferringDomainRow[]`, and `BacklinkRow[]`, coercing numbers and boolean-or-null values exactly at this boundary.
 7. For each `BacklinkRow`, compute `link_id = sha1(url_from + "|" + url_to + "|" + anchor)`. Prefer explicit `is_nofollow` when present; otherwise derive `rel_attributes.nofollow = !is_dofollow`. Preserve raw `is_dofollow` in `extra`.
-8. Return the `BacklinkPull` value to the caller.
+8. Build the target `BacklinkPull`.
+9. If `raw/competitors/` exists, walk each direct child folder in stable slug order. For each slug, load its `anchors.csv`, `referring-domains.csv`, and `backlinks.csv` with the same alias-resolution, required-column validation, row parsing, `extra`, and `unknown_headers` rules as the target.
+10. For each competitor pull, set `manifest.competitor_slug = <slug>`, retain the shared run metadata from the target manifest, and populate competitor `target_site_tokens` using the field-by-field rule above.
+11. Return `BacklinkPullResult = { target: <target BacklinkPull>, competitors: Record<string, BacklinkPull> }`.
 
 ## Outputs
 
-Returns `BacklinkPull` to the caller; does not write the value to disk. The fixture's `expected-normalised.json` is a test oracle, not a runtime artifact.
+Returns `BacklinkPullResult` to the caller; does not write the value to disk. The fixture's `expected-normalised.json` remains a target-pull oracle, not a runtime artifact.
 
 ## Verification
 
@@ -198,6 +224,9 @@ After completion, verify:
 - [ ] Unknown headers are preserved in row `extra` and named in `manifest.unknown_headers`.
 - [ ] `is_spam` parses to `boolean | null`; `spam_score_raw` remains optional string enrichment.
 - [ ] `is_dofollow` is not exposed as a typed first-class `BacklinkRow` field.
+- [ ] Target-only runs return `{ target, competitors: {} }`.
+- [ ] CSV-mode competitor folders produce one `BacklinkPull` per direct child folder.
+- [ ] Competitor `target_site_tokens` uses competitor-owned `domain_tokens` and `brand_tokens`, inherited comparison fields, empty `competitor_domain_tokens`, and nested `cluster_taxonomy`.
 
 ## HALT Conditions
 
@@ -206,3 +235,7 @@ After completion, verify:
 - `HALT: MISSING_REFERRING_DOMAINS_CSV: [raw_dir]/referring-domains.csv` - Referring domains CSV missing.
 - `HALT: MISSING_BACKLINKS_CSV: [raw_dir]/backlinks.csv` - Backlinks CSV missing.
 - `HALT: HEADER_REQUIRED_COLUMN_MISSING: [file, columns]` - One or more required canonical columns missing.
+- `HALT: MISSING_COMPETITOR_ANCHORS_CSV: [slug]` - Competitor anchors CSV missing.
+- `HALT: MISSING_COMPETITOR_REFERRING_DOMAINS_CSV: [slug]` - Competitor referring domains CSV missing.
+- `HALT: MISSING_COMPETITOR_BACKLINKS_CSV: [slug]` - Competitor backlinks CSV missing.
+- `HALT: COMPETITOR_HEADER_REQUIRED_COLUMN_MISSING: [slug, file, columns]` - One or more required competitor columns missing.

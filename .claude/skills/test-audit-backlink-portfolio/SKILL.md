@@ -3,7 +3,7 @@ name: test-audit-backlink-portfolio
 version: "1.0.0"
 _schema_version: "3.0.0"
 description: |
-  Dispatches backlink portfolio audit phases for the seo workspace. The setup scope runs the backlink input-source, target-resolution, source-doctor, and justification preflight pipeline; the pull scope dispatches source-agnostic data ingest; analysis and review scopes remain scaffold stops until later sub-issues populate them.
+  Dispatches backlink portfolio audit phases for the seo workspace. The setup scope runs the backlink input-source, target-resolution, source-doctor, and justification preflight pipeline; the pull scope dispatches source-agnostic target and competitor data ingest; analysis and review scopes remain scaffold stops until later sub-issues populate them.
 model: sonnet
 tools: Read, Write, Glob, Grep, Bash, WebFetch
 output-type: artifact
@@ -23,7 +23,7 @@ inputs:
       description: "Website URL or domain for setup preflight."
     - key: min_quota_threshold
       type: number
-      description: "API-mode quota threshold passed to prep/ahrefs-credentials-doctor when input_source is ahrefs-api. Not required for CSV mode."
+      description: "API-mode quota threshold passed to prep/ahrefs-credentials-doctor when input_source is ahrefs-api; setup computes the competitor-aware threshold as target_pull_cost + (15 * 3 * per_endpoint_cost). Not required for CSV mode."
     - key: manifest_path
       type: path
       description: "Per-run backlink audit manifest produced by setup; required when scope is pull."
@@ -54,11 +54,12 @@ libraries:
 # Backlink Portfolio Audit
 
 ## Purpose
-Provide the audit-skill destination for the `backlink-portfolio-audit` blueprint. Setup scope runs the preflight pipeline that records source choice, canonical target identity, mode-specific doctor status, and disavow justification. Pull scope dispatches the source-agnostic ingest pipeline and returns the in-memory `BacklinkPull`. Analysis and review scopes still stop at scaffold acknowledgement.
+Provide the audit-skill destination for the `backlink-portfolio-audit` blueprint. Setup scope runs the preflight pipeline that records source choice, canonical target identity, mode-specific doctor status, and disavow justification. Pull scope dispatches the source-agnostic target and competitor ingest pipeline and returns the in-memory `BacklinkPullResult`. Analysis and review scopes still stop at scaffold acknowledgement.
 
 ## When This Skill Is Used
 Orchestrator spawns the testing agent with this skill when:
 - The `backlink-portfolio-audit` blueprint enters setup, pull, analysis, or review scope.
+- The pull phase needs target-only or competitor-aware backlink portfolio data for later analysis and reporting issues.
 - A later implementation issue needs a stable skill folder to extend with concrete procedures.
 
 ## Dispatch
@@ -70,13 +71,16 @@ This skill dispatches setup and pull through the subroutine table below and pres
 |---|---|---|---|---|---|
 | `analysis/anchor-classification` | Classify canonical anchor summaries into the five audit buckets. | Downstream analysis needs branded, naked-url, exact-match, generic, and typed other-spam anchor rows. | ordered-only | BacklinkPull | ClassifiedAnchorSummaryRow[] |
 | `analysis/anchor-cluster-keywords` | Assign service-intent cluster IDs to exact-match anchors. | Classified anchors need manifest-first service cluster labels for downstream analysis and reporting. | ordered-only | ClassifiedAnchorSummaryRow[], BacklinkPull | ClusteredAnchorSummaryRow[] |
+| `analysis/competitor-benchmark` | Compare target and competitor backlink pulls into deterministic benchmark observations. | Downstream analysis needs structured competitor benchmark facts for [10], [12], or [13]. | ordered-only | BacklinkPull, ClusteredAnchorSummaryRow[], Record<string, BacklinkPull> | CompetitorBenchmark, analysis/competitor-benchmark.json |
+| `analysis/competitor-discovery` | Discover API-mode SERP competitors for top exact-match clusters. | API-mode pull has a normalised target pull and clustered exact-match anchors. | ordered-only | manifest_path, ClusteredAnchorSummaryRow[], AHREFS_API_KEY | DiscoveryArtifact, manifest.competitors[] |
 | `data/ahrefs-anchors-pull` | Pull Ahrefs v3 aggregate anchor rows and write `raw/anchors.csv`. | Pull scope runs in API mode. | ordered-only | manifest_path, AHREFS_API_KEY | raw/anchors.csv, quota metadata |
 | `data/ahrefs-backlinks-pull` | Pull Ahrefs v3 per-link backlink rows and write `raw/backlinks.csv`. | Pull scope runs in API mode. | ordered-only | manifest_path, AHREFS_API_KEY | raw/backlinks.csv, quota metadata |
+| `data/ahrefs-competitor-pull` | Pull Ahrefs raw CSVs for discovered competitors through the existing endpoint leaves. | API-mode discovery has populated `manifest.competitors[]`. | ordered-only | manifest_path, AHREFS_API_KEY | raw/competitors/<slug>/*.csv, quota metadata |
 | `data/ahrefs-referring-domains-pull` | Pull Ahrefs v3 aggregate referring-domain rows and write `raw/referring-domains.csv`. | Pull scope runs in API mode. | ordered-only | manifest_path, AHREFS_API_KEY | raw/referring-domains.csv, quota metadata |
-| `data/csv-normalise` | Normalise raw Ahrefs CSVs into the canonical in-memory `BacklinkPull`. | Pull scope runs in API mode after pulls, or in CSV mode directly. | ordered-only | manifest_path | BacklinkPull |
-| `phases/whole-skill-pull` | Dispatch backlink audit pull leaves and return the normalised `BacklinkPull`. | The handoff requests `scope=pull` for backlink data ingest. | ordered-only | handoff, manifest_path | BacklinkPull |
+| `data/csv-normalise` | Normalise raw Ahrefs CSVs into the canonical in-memory `BacklinkPullResult`. | Pull scope runs in API mode after pulls, or in CSV mode directly with optional competitor folders. | ordered-only | manifest_path | BacklinkPullResult |
+| `phases/whole-skill-pull` | Dispatch backlink audit pull leaves and return the normalised `BacklinkPullResult`. | The handoff requests `scope=pull` for backlink data ingest. | ordered-only | handoff, manifest_path | BacklinkPullResult |
 | `phases/whole-skill-setup` | Initialize backlink audit setup state and dispatch the preflight leaves in order. | The handoff requests `scope=setup` for backlink audit preflight. | ordered-only | handoff, target_url, min_quota_threshold (API mode) | manifest.json, setup checkpoint |
-| `prep/ahrefs-credentials-doctor` | Validate Ahrefs API credentials and quota readiness without running backlink data pulls. | The setup manifest selected `input_source=ahrefs-api`. | ordered-only | manifest_path, min_quota_threshold | preflight_doctor_status |
+| `prep/ahrefs-credentials-doctor` | Validate Ahrefs API credentials and competitor-aware quota readiness without running backlink data pulls. | The setup manifest selected `input_source=ahrefs-api`. | ordered-only | manifest_path, min_quota_threshold | preflight_doctor_status |
 | `prep/csv-ingest-doctor` | Verify user-supplied Ahrefs CSV exports are present and have required headers. | The setup manifest selected `input_source=user-csv`. | ordered-only | manifest_path | preflight_doctor_status |
 | `prep/input-source-select` | Select and record the backlink audit input source without inferring from filesystem state. | Setup preflight needs the analyst to choose API mode or CSV mode. | ordered-only | manifest_path | input_source |
 | `prep/justification-gate` | Record whether disavow work is justified without blocking setup on an override. | Setup preflight needs the analyst's disavow justification status recorded. | ordered-only | manifest_path | disavow_justification |
@@ -102,7 +106,7 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 
 ### Optional Inputs (from handoff)
 - `handoff.subroutines` - optional ordered subroutine targets to execute exactly. Omit or pass `[]` for Direct Mode local planning.
-- `min_quota_threshold` - API-mode quota threshold passed only to `prep/ahrefs-credentials-doctor`. CSV mode does not require or use this value.
+- `min_quota_threshold` - API-mode quota threshold passed only to `prep/ahrefs-credentials-doctor`. Setup computes the competitor-aware threshold as `target_pull_cost + (15 * 3 * per_endpoint_cost)`. CSV mode does not require or use this value.
 - `manifest_path` - per-run backlink audit manifest; required when `scope == pull`.
 
 **Note:** This skill receives resolved inputs. It does not search for missing inputs. If required inputs are missing, it must halt.
@@ -149,7 +153,7 @@ If `scope` is `analysis` or `review`, preserve scaffold-stop behavior until the 
 ### 4. Write Log Entry
 For setup, write the checkpoint generated by `phases/whole-skill-setup` to `handoff.outputs.log_path`.
 
-For pull, write a checkpoint that records the manifest path, input source, raw CSV paths checked or written, and the returned `BacklinkPull` row counts.
+For pull, write a checkpoint that records the manifest path, input source, raw CSV paths checked or written, and the returned `BacklinkPullResult` target and competitor row counts.
 
 For scaffold-stop scopes, write the execution log acknowledging dispatch, scope, and the absence of generated audit data.
 

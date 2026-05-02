@@ -1,0 +1,4 @@
+domain,domain_rating,links_to_target,first_seen,last_seen,traffic_domain,is_spam
+directory-b.test,40,2,2025-10-01T09:00:00Z,2026-04-22T09:00:00Z,110,false
+coupon-list.test,35,1,2025-11-03T09:00:00Z,2026-04-22T09:00:00Z,70,false
+community-board.test,22,1,2025-12-03T09:00:00Z,2026-04-22T09:00:00Z,50,false
