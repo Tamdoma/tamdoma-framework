@@ -79,6 +79,7 @@ This skill dispatches setup and pull through the subroutine table below and pres
 | `analysis/patent-context-fingerprint` | Cluster backlinks by repeated rare-token surrounding context per US 8,577,893. | Downstream report needs context-fingerprint findings for [12] and [11]. | ordered-only | BacklinkPull, ClusteredAnchorSummaryRow[] | PatentFinding[] |
 | `analysis/patent-source-topicality` | Flag anchor-vs-source topic mismatches per US 7,603,345 + US 10,235,423. | Downstream report needs source-topicality findings; [11] disavow tail consumes as augmenter. | ordered-only | BacklinkPull, ClusteredAnchorSummaryRow[] | PatentFinding[] |
 | `analysis/patent-surge-detection` | Detect inbound link surge clusters per US 8,407,231 + US 8,577,893. | Downstream report needs temporal-surge findings for [12] and [10]. | ordered-only | BacklinkPull, ClusteredAnchorSummaryRow[] | PatentFinding[] |
+| `analysis/service-page-coverage` | Cross-reference exact-match service clusters against the target's service pages. | Downstream analysis needs structured coverage observations for [10] and [12]. | ordered-only | ClusteredAnchorSummaryRow[], BacklinkPull | CoverageFinding[] |
 | `data/ahrefs-anchors-pull` | Pull Ahrefs v3 aggregate anchor rows and write `raw/anchors.csv`. | Pull scope runs in API mode. | ordered-only | manifest_path, AHREFS_API_KEY | raw/anchors.csv, quota metadata |
 | `data/ahrefs-backlinks-pull` | Pull Ahrefs v3 per-link backlink rows and write `raw/backlinks.csv`. | Pull scope runs in API mode. | ordered-only | manifest_path, AHREFS_API_KEY | raw/backlinks.csv, quota metadata |
 | `data/ahrefs-competitor-pull` | Pull Ahrefs raw CSVs for discovered competitors through the existing endpoint leaves. | API-mode discovery has populated `manifest.competitors[]`. | ordered-only | manifest_path, AHREFS_API_KEY | raw/competitors/<slug>/*.csv, quota metadata |
@@ -91,6 +92,7 @@ This skill dispatches setup and pull through the subroutine table below and pres
 | `prep/input-source-select` | Select and record the backlink audit input source without inferring from filesystem state. | Setup preflight needs the analyst to choose API mode or CSV mode. | ordered-only | manifest_path | input_source |
 | `prep/justification-gate` | Record whether disavow work is justified without blocking setup on an override. | Setup preflight needs the analyst's disavow justification status recorded. | ordered-only | manifest_path | disavow_justification |
 | `prep/target-resolution` | Canonicalize the backlink audit target and load analyst-authored target vocabulary. | Setup preflight needs canonical target_url, site_slug, and target_site_tokens. | ordered-only | manifest_path | target_url, site_slug, target_site_tokens |
+| `validation/temporal-distribution-sanity` | Prove `patent-surge-detection` ran with required temporal metrics on first_seen input. | Analysis phase exit needs a structural assertion that the surge detector was not skipped or miswired. | ordered-only | PatentFinding[] | none (postcondition; HALT on failure) |
 
 ## Input
 

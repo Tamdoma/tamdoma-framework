@@ -37,12 +37,14 @@ interface PatentFinding {
     anchor_rows: ClusteredAnchorSummaryRow[];
     referring_domain_rows: ReferringDomainRow[];
     backlink_rows: BacklinkRow[];
-    metrics: Record<string, number | string>;
+    metrics: Record<string, number | string | number[]>;
   };
 }
 ```
 
 `competitor_slug` is present only when `scope === "competitor"`.
+
+The `number[]` value variant is used by `analysis/patent-surge-detection` to carry `daily_counts`. Other detectors continue to use `number | string` values only.
 
 ## Finding ID
 
@@ -51,6 +53,14 @@ Compute `finding_id` as:
 ```text
 sha1(detector_id + "|" + scope + "|" + (competitor_slug ?? "") + "|" + pattern_name + "|" + evidence_fingerprint)
 ```
+
+Trace finding exception: when `detector_id === "patent-surge-detection"` and `pattern_name === "no surge detected"`, compute `finding_id` as:
+
+```text
+sha1("patent-surge-detection|trace|" + window_start + "|" + window_end)
+```
+
+This exception keeps clean-baseline trace findings stable for identical windows while allowing separate windows to retain distinct identities.
 
 Compute `evidence_fingerprint` as:
 

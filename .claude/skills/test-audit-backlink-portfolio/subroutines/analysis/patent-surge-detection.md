@@ -46,7 +46,7 @@ This subroutine emits `PatentFinding[]` per the contract defined in `.claude/ski
 | Hook source | `us-8407231-link-appearance-rate-shift` and `us-8577893-context-count-distribution-shift`, both `[grounded]` |
 | Caveat source | Read bound kit entries' `## Caveats` sections at emission time when material. |
 | Primary evidence | `BacklinkPull.links[*].first_seen_link` when links are present; `BacklinkPull.referring_domains[*].first_seen` only when links are empty. |
-| Metrics | `window_days`, `median_lookback_days`, `surge_ratio`, `window_link_count`, `lookback_median_daily_count` |
+| Metrics | Required for every finding under this detector_id: `window_start` (ISO date string), `window_end` (ISO date string), `daily_counts` (`number[]`, length > 0), `input_row_count` (number), `first_seen_row_count` (number), plus the existing fields `window_days`, `median_lookback_days`, `surge_ratio`, `window_link_count`, `lookback_median_daily_count`. |
 
 Severity is based on `surge_ratio`:
 
@@ -64,11 +64,15 @@ Severity is based on `surge_ratio`:
 3. Build the primary time series from `BacklinkRow.first_seen_link` when `backlink_pull.links` is non-empty.
 4. Use `ReferringDomainRow.first_seen` only when `backlink_pull.links` is empty.
 5. Count links in a 14-day window and compare against the median daily count over the prior 90 days.
-6. Emit a finding when `surge_ratio >= 2.0` and the surge window has at least 10 links.
-7. Populate `evidence.backlink_rows` when link-level evidence is used; populate `evidence.referring_domain_rows` only for the declared domain-level input case.
-8. Populate `evidence.anchor_rows` with the clustered anchor rows that describe the surge pattern.
-9. Read caveat text from the bound kit entries' `## Caveats` sections at emission time; do not hardcode caveat strings in this subroutine.
-10. Sort findings by `(scope, competitor_slug || "", pattern_name, finding_id)` before returning.
+6. `temporal-metrics-population`: build `daily_counts` as the per-day count of `first_seen_link` values, or `first_seen` values for the domain-level fallback, within `[window_start, window_end]`. Set `input_row_count` to `backlink_pull.links.length`, or `backlink_pull.referring_domains.length` for the fallback. Set `first_seen_row_count` to the count of input rows whose first-seen value falls within `[window_start, window_end]`.
+7. `clean-baseline-trace-emit`: when `surge_ratio >= 2.0` and the surge window has at least 10 links, emit the existing real surge finding with the required temporal metrics object. Otherwise emit one trace finding with `severity: "info"`, `pattern_name: "no surge detected"`, empty `evidence.anchor_rows`, empty `evidence.referring_domain_rows`, empty `evidence.backlink_rows`, and the required temporal metrics object including the observed `surge_ratio`.
+8. Real-surge emit and trace emit are mutually exclusive: exactly one finding is emitted per window.
+9. The trace finding's `finding_id` uses the trace finding exception in `.claude/skills/test-audit-backlink-portfolio/libraries/patent-finding-contract.md`, derived from `window_start` and `window_end`.
+10. The trace occupies the same emitted findings stream position that a real surge finding would occupy.
+11. For real surge findings, populate `evidence.backlink_rows` when link-level evidence is used; populate `evidence.referring_domain_rows` only for the declared domain-level input case.
+12. For real surge findings, populate `evidence.anchor_rows` with the clustered anchor rows that describe the surge pattern.
+13. Read caveat text from the bound kit entries' `## Caveats` sections at emission time; do not hardcode caveat strings in this subroutine.
+14. Sort findings by `(scope, competitor_slug || "", pattern_name, finding_id)` before returning.
 
 ## Threshold Derivation
 
@@ -81,7 +85,7 @@ Locked thresholds:
 - `surge_ratio_threshold = 2.0`
 - `min_links_for_finding = 10`
 
-Expected [13] assertion: the detector fires on the seeded `surge` cluster with expected severity `critical` and does not fire on the clean editorial baseline.
+Expected [13] assertion: the detector fires a real surge finding on the seeded `surge` cluster with expected severity `critical`. On the clean editorial baseline, it emits one trace finding with `severity: "info"` and `pattern_name: "no surge detected"` instead of a real surge finding.
 
 ## Outputs
 
@@ -97,6 +101,12 @@ After completion, verify:
 - [ ] No vendor-quality or DR threshold is applied.
 - [ ] `source_cluster` is mentioned only as fixture/test-oracle calibration evidence.
 - [ ] No disk artifact is written.
+- [ ] Temporal metrics object (`window_start`, `window_end`, `daily_counts`, `input_row_count`, `first_seen_row_count`) is required on every emitted finding under this detector_id.
+- [ ] Clean-baseline trace finding is emitted when the surge emit condition is not met.
+- [ ] Trace finding has empty evidence row arrays and severity `info`.
+- [ ] Real-surge and trace emits are mutually exclusive (exactly one finding per window).
+- [ ] Trace `finding_id` uses the trace finding exception in `.claude/skills/test-audit-backlink-portfolio/libraries/patent-finding-contract.md`.
+- [ ] Trace occupies the same stream position a real surge finding would have.
 
 ## HALT Conditions
 
