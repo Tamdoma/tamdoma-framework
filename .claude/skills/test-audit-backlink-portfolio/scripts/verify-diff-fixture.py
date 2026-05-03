@@ -1,0 +1,252 @@
+import csv
+import json
+import math
+import sys
+from datetime import date
+from pathlib import Path
+
+SKILL_ROOT = Path(__file__).resolve().parents[1]
+FIXTURE_ROOT = SKILL_ROOT / "kit" / "fixtures" / "diff-vs-prior-run"
+EXPECTED_SCHEMA_VERSION = 1
+BUCKETS = ["branded", "naked_url", "exact_match", "generic", "other_spam"]
+CURRENT_REQUIRED = ["findings.json", "classification.csv", "cluster.csv", "competitor-benchmark.csv"]
+PRIOR_REQUIRED = [*CURRENT_REQUIRED, "diff.json"]
+
+
+def fail(message):
+    print(message)
+    sys.exit(1)
+
+
+def read_json(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def read_csv(path):
+    with path.open(newline="", encoding="utf-8") as handle:
+        return list(csv.DictReader(handle))
+
+
+def canonical_json(value):
+    return json.dumps(value, indent=2, sort_keys=True) + "\n"
+
+
+def bucket_distribution(path):
+    counts = {bucket: 0 for bucket in BUCKETS}
+    for row in read_csv(path):
+        counts[row["bucket"]] += int(row["count"])
+    counts["total"] = sum(counts[bucket] for bucket in BUCKETS)
+    return counts
+
+
+def bucket_delta(current, prior):
+    return {bucket: current[bucket] - prior[bucket] for bucket in BUCKETS}
+
+
+def cluster_counts(path):
+    return {row["cluster_signature"]: int(row["link_count"]) for row in read_csv(path)}
+
+
+def iso_week(value):
+    parsed = date.fromisoformat(value)
+    year, week, _ = parsed.isocalendar()
+    return f"{year}-W{week:02d}"
+
+
+def surge_signature(finding):
+    metrics = finding["evidence"]["metrics"]
+    if "surge_id" in metrics:
+        return metrics["surge_id"]
+    anchor_count_tier = int(math.floor(math.log2(int(metrics["window_link_count"]))))
+    return f"{iso_week(metrics['window_start'])}|{anchor_count_tier}"
+
+
+def surge_findings(findings):
+    return {
+        surge_signature(finding): finding
+        for finding in findings.get("patent_findings", [])
+        if finding["detector_id"] == "patent-surge-detection"
+    }
+
+
+def flagged_domains(findings):
+    domains = set()
+    for finding in findings.get("patent_findings", []):
+        if finding["detector_id"] == "patent-source-topicality":
+            domains.update(finding["evidence"]["metrics"]["flagged_referring_domains"])
+    return domains
+
+
+def coverage_states(findings):
+    return {
+        item["cluster_signature"]: item["coverage_status"]
+        for item in findings.get("service_page_coverage", [])
+    }
+
+
+def sorted_values(mapping, keys):
+    return [mapping[key] for key in sorted(keys)]
+
+
+def build_baseline(current):
+    current_buckets = bucket_distribution(current / "classification.csv")
+    zero_buckets = {bucket: 0 for bucket in BUCKETS}
+    zero_buckets["total"] = 0
+    findings = read_json(current / "findings.json")
+    return {
+        "baseline": True,
+        "brand_share": {
+            "current": findings["brand_share"],
+            "delta": findings["brand_share"],
+            "prior": 0,
+        },
+        "bucket_distribution": {
+            "target": {
+                "current": current_buckets,
+                "delta": bucket_delta(current_buckets, zero_buckets),
+                "prior": zero_buckets,
+            }
+        },
+        "cluster_shape": {
+            "added_clusters": [],
+            "per_cluster": {},
+            "removed_clusters": [],
+        },
+        "current_run_id": findings["run_id"],
+        "prior_run_id": None,
+        "service_page_coverage": {},
+        "surge_clusters": {
+            "new_surges": [],
+            "persisting_surges": [],
+            "resolved_surges": [],
+        },
+        "toxic_tail": {
+            "new_flagged_domains": [],
+            "no_longer_flagged": [],
+            "persistent": [],
+        },
+    }
+
+
+def verify_current(current):
+    missing = [artifact for artifact in CURRENT_REQUIRED if not (current / artifact).exists()]
+    if missing:
+        raise ValueError(f"current run incomplete; missing {missing[0]}")
+    findings = read_json(current / "findings.json")
+    if "run_id" not in findings:
+        raise ValueError("current findings.json missing run_id")
+    return findings
+
+
+def verify_prior(prior):
+    for artifact in PRIOR_REQUIRED:
+        if not (prior / artifact).exists():
+            raise ValueError(f"prior pack incomplete; missing {artifact}")
+    findings = read_json(prior / "findings.json")
+    schema_version = findings.get("schema_version", 0)
+    if schema_version != EXPECTED_SCHEMA_VERSION:
+        raise ValueError(f"prior findings.json schema_version={schema_version}, expected {EXPECTED_SCHEMA_VERSION}")
+    return findings
+
+
+def build_diff(current, prior):
+    current_findings = verify_current(current)
+    if not prior.exists():
+        return build_baseline(current)
+
+    prior_findings = verify_prior(prior)
+    current_buckets = bucket_distribution(current / "classification.csv")
+    prior_buckets = bucket_distribution(prior / "classification.csv")
+    current_clusters = cluster_counts(current / "cluster.csv")
+    prior_clusters = cluster_counts(prior / "cluster.csv")
+    all_clusters = sorted(set(current_clusters) | set(prior_clusters))
+    current_surges = surge_findings(current_findings)
+    prior_surges = surge_findings(prior_findings)
+    all_coverage = sorted(set(coverage_states(current_findings)) | set(coverage_states(prior_findings)))
+    current_toxic = flagged_domains(current_findings)
+    prior_toxic = flagged_domains(prior_findings)
+
+    return {
+        "baseline": False,
+        "brand_share": {
+            "current": current_findings["brand_share"],
+            "delta": current_findings["brand_share"] - prior_findings["brand_share"],
+            "prior": prior_findings["brand_share"],
+        },
+        "bucket_distribution": {
+            "target": {
+                "current": current_buckets,
+                "delta": bucket_delta(current_buckets, prior_buckets),
+                "prior": prior_buckets,
+            }
+        },
+        "cluster_shape": {
+            "added_clusters": sorted(set(current_clusters) - set(prior_clusters)),
+            "per_cluster": {
+                key: {
+                    "current_count": current_clusters.get(key, 0),
+                    "delta": current_clusters.get(key, 0) - prior_clusters.get(key, 0),
+                    "prior_count": prior_clusters.get(key, 0),
+                }
+                for key in all_clusters
+            },
+            "removed_clusters": sorted(set(prior_clusters) - set(current_clusters)),
+        },
+        "current_run_id": current_findings["run_id"],
+        "prior_run_id": prior_findings["run_id"],
+        "service_page_coverage": {
+            key: {
+                "changed": coverage_states(current_findings).get(key, "zero") != coverage_states(prior_findings).get(key, "zero"),
+                "current_state": coverage_states(current_findings).get(key, "zero"),
+                "prior_state": coverage_states(prior_findings).get(key, "zero"),
+            }
+            for key in all_coverage
+        },
+        "surge_clusters": {
+            "new_surges": sorted_values(current_surges, set(current_surges) - set(prior_surges)),
+            "persisting_surges": sorted_values(current_surges, set(current_surges) & set(prior_surges)),
+            "resolved_surges": sorted_values(prior_surges, set(prior_surges) - set(current_surges)),
+        },
+        "toxic_tail": {
+            "new_flagged_domains": sorted(current_toxic - prior_toxic),
+            "no_longer_flagged": sorted(prior_toxic - current_toxic),
+            "persistent": sorted(current_toxic & prior_toxic),
+        },
+    }
+
+
+def verify_case(case_dir):
+    current = case_dir / "current-run"
+    prior = case_dir / "prior-pack"
+    expected_diff = case_dir / "expected-diff.json"
+    expected_error = case_dir / "expected-error.txt"
+    try:
+        actual = build_diff(current, prior)
+    except ValueError as error:
+        if not expected_error.exists():
+            raise
+        expected = expected_error.read_text(encoding="utf-8").strip()
+        if str(error) != expected:
+            fail(f"{case_dir.name}: expected {expected!r}, got {str(error)!r}")
+        return
+
+    if expected_error.exists():
+        fail(f"{case_dir.name}: expected error but diff succeeded")
+    expected = expected_diff.read_bytes()
+    if canonical_json(actual).encode("utf-8") != expected:
+        fail(f"{case_dir.name}: expected-diff.json does not match generated diff")
+    if canonical_json(build_diff(current, prior)) != canonical_json(actual):
+        fail(f"{case_dir.name}: generated diff is not deterministic")
+
+
+def main():
+    cases = [path for path in sorted(FIXTURE_ROOT.iterdir()) if path.is_dir()]
+    if len(cases) != 8:
+        fail(f"expected eight diff fixture cases, found {len(cases)}")
+    for case_dir in cases:
+        verify_case(case_dir)
+    print("diff-vs-prior-run fixture verification passed")
+
+
+if __name__ == "__main__":
+    main()

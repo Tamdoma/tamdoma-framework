@@ -49,6 +49,8 @@ libraries:
       purpose: Shared residual-text and strip-evidence rules for anchor classification consumers.
     - path: libraries/patent-finding-contract.md
       purpose: Shared PatentFinding contract for the four analysis/patent-* detectors.
+    - path: libraries/run-diff-contract.md
+      purpose: Shared RunDiff contract for the diff-vs-prior-run producer and report renderers.
     - path: libraries/url-normalisation.md
       purpose: Shared procedural rules for canonical target_url and site_slug derivation.
 ---
@@ -75,6 +77,7 @@ This skill dispatches setup and pull through the subroutine table below and pres
 | `analysis/anchor-cluster-keywords` | Assign service-intent cluster IDs to exact-match anchors. | Classified anchors need manifest-first service cluster labels for downstream analysis and reporting. | ordered-only | ClassifiedAnchorSummaryRow[], BacklinkPull | ClusteredAnchorSummaryRow[] |
 | `analysis/competitor-benchmark` | Compare target and competitor backlink pulls into deterministic benchmark observations. | Downstream analysis needs structured competitor benchmark facts for [10], [12], or [13]. | ordered-only | BacklinkPull, ClusteredAnchorSummaryRow[], Record<string, BacklinkPull> | CompetitorBenchmark, analysis/competitor-benchmark.json |
 | `analysis/competitor-discovery` | Discover API-mode SERP competitors for top exact-match clusters. | API-mode pull has a normalised target pull and clustered exact-match anchors. | ordered-only | manifest_path, ClusteredAnchorSummaryRow[], AHREFS_API_KEY | DiscoveryArtifact, manifest.competitors[] |
+| `analysis/diff-vs-prior-run` | Produce a deterministic RunDiff against the prior canonical pack. | Downstream reports need baseline or run-over-run diff facts for [12]. | ordered-only | RunArtifacts, site_slug | RunDiff, analysis/diff.json |
 | `analysis/patent-branded-share` | Compute branded-share ratio and editorial-citation gap from classified anchors. | Downstream report needs branded-vs-non-branded portfolio distribution metrics. | ordered-only | BacklinkPull, ClassifiedAnchorSummaryRow[] | PatentFinding[] |
 | `analysis/patent-context-fingerprint` | Cluster backlinks by repeated rare-token surrounding context per US 8,577,893. | Downstream report needs context-fingerprint findings for [12] and [11]. | ordered-only | BacklinkPull, ClusteredAnchorSummaryRow[] | PatentFinding[] |
 | `analysis/patent-source-topicality` | Flag anchor-vs-source topic mismatches per US 7,603,345 + US 10,235,423. | Downstream report needs source-topicality findings; [11] disavow tail consumes as augmenter. | ordered-only | BacklinkPull, ClusteredAnchorSummaryRow[] | PatentFinding[] |
