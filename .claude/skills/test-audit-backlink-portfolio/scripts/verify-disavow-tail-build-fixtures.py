@@ -1,0 +1,100 @@
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1] / "kit" / "fixtures" / "disavow-tail-build"
+
+EXPECTED = {
+    "01-per-domain": "fixture.json",
+    "02-tld-aggressive": "fixture.json",
+    "03-cumulative-dedup": "fixture.json",
+    "04-prior-override": "fixture.json",
+    "05-failure-modes": "fixture.json",
+    "06-banner-limits": "fixture.json",
+    "07-empty-tail": "fixture.json",
+}
+
+REQUIRED_FAILURES = {
+    "rules-not-found",
+    "rules-yaml-malformed",
+    "prior-disavow-malformed",
+    "prior-disavow-not-found-and-not-baseline",
+    "prior-run-ambiguous",
+    "per-url-line-length-exceeded",
+}
+
+
+def fail(message: str) -> None:
+    print(message)
+    sys.exit(1)
+
+
+def load(case_id: str) -> dict:
+    path = ROOT / case_id / EXPECTED[case_id]
+    if not path.exists():
+        fail(f"missing fixture: {path}")
+    with path.open(encoding="utf-8") as handle:
+        data = json.load(handle)
+    if data.get("case_id") != case_id:
+        fail(f"case_id mismatch: {path}")
+    return data
+
+
+def main() -> None:
+    if not (ROOT / "INDEX.md").exists():
+        fail("missing disavow fixture index")
+
+    per_domain = load("01-per-domain")
+    if "domain:sponsored.test" not in per_domain["expected"]["disavow_txt_excludes"]:
+        fail("per-domain fixture does not prove sponsored/UGC exclusion")
+    if "domain:ugc.test" not in per_domain["expected"]["disavow_txt_excludes"]:
+        fail("per-domain fixture does not prove UGC exclusion")
+
+    tld = load("02-tld-aggressive")
+    if "domain:test-pbn" not in tld["expected"]["disavow_tld_aggressive_contains"]:
+        fail("TLD fixture does not prove pinned domain token")
+    if "domain:test-pbn" not in tld["expected"]["disavow_cumulative_excludes"]:
+        fail("TLD fixture does not prove cumulative isolation")
+    fallback = tld["expected"]["reviewer_only_fallback"]
+    if fallback["manifest"]["tld_syntax_status"] != "reviewer-only-fallback":
+        fail("TLD fixture does not prove reviewer-only fallback manifest status")
+    if "domain:test-pbn" not in fallback["disavow_tld_aggressive_excludes"]:
+        fail("TLD fixture does not prove reviewer-only fallback omits domain token")
+
+    cumulative = load("03-cumulative-dedup")
+    prior_source = cumulative["expected"]["prior_source"]
+    if ".spec/shared/deliverables" in prior_source or "backlink-pulls" not in prior_source:
+        fail("cumulative fixture prior source is not raw-run scoped")
+    if "domain:Bad-Example.com" not in cumulative["expected"]["cumulative_contains"]:
+        fail("cumulative fixture does not preserve first-seen rendered line")
+
+    prior_override = load("04-prior-override")
+    if prior_override["expected"]["line_form_validation"] != "pass":
+        fail("prior override fixture does not assert line-form validation")
+
+    failures = load("05-failure-modes")
+    observed = {case["expected_halt"] for case in failures["cases"]}
+    missing = REQUIRED_FAILURES - observed
+    if missing:
+        fail(f"missing failure fixtures: {', '.join(sorted(missing))}")
+
+    banner = load("06-banner-limits")
+    if not banner["expected"]["all_outputs_contain_banner"]:
+        fail("banner fixture does not cover all outputs")
+    if banner["expected"]["line_limit_halt"] != "cumulative-line-limit-exceeded":
+        fail("banner fixture does not cover cumulative line limit")
+    if banner["expected"]["byte_limit_halt"] != "cumulative-file-size-exceeded":
+        fail("banner fixture does not cover cumulative byte limit")
+
+    empty_tail = load("07-empty-tail")
+    if not empty_tail["expected"]["non_blocking"]:
+        fail("empty-tail fixture does not assert non-blocking behavior")
+    if set(empty_tail["expected"]["files"]) != {"disavow.txt", "disavow-tld-aggressive.txt", "disavow-cumulative.txt"}:
+        fail("empty-tail fixture does not cover all three outputs")
+    if set(empty_tail["expected"]["render_mode"].values()) != {"header-only"}:
+        fail("empty-tail fixture does not assert header-only rendering")
+
+    print("disavow-tail-build fixtures verified")
+
+
+main()

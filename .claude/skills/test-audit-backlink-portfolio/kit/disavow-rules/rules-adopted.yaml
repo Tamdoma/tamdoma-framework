@@ -1,0 +1,156 @@
+version: 1
+retrieved_at: "2026-05-03"
+runtime_contract: disavow-rules
+file_format_source:
+  source_id: gsc-disavow-help-2026-05-03
+  url: "https://support.google.com/webmasters/answer/2648487?hl=en"
+  source_type: primary
+  retrieval_date: "2026-05-03"
+gsc_limits:
+  max_lines_total: 100000
+  max_bytes_total: 2097152
+  max_url_chars: 2048
+  line_count_includes:
+    - blank
+    - comments
+    - headers
+    - banners
+  allowed_line_forms:
+    - blank
+    - comment
+    - domain
+    - url
+  domain_prefix: "domain:"
+  upload_replaces_existing_list: true
+conditional_rules:
+  per_url_on_isolated_page:
+    adopted: false
+    reason: "GSC documents URL line syntax, but no direct GSC criterion for the isolated-page inclusion rule was found."
+  tld_collapse:
+    adopted: true
+    tld_syntax_status: pinned-domain-abc
+    rendered_token_template: "domain:{tld_without_dot}"
+    reviewer_only: true
+rules:
+  - rule_id: tier-primary-toxic-tail
+    kind: inclusion
+    adopted: true
+    sources:
+      - source_id: local-patent-kit
+        source_type: local
+        paths:
+          - "kit/patent-reference/us-8577893.md"
+          - "kit/patent-reference/us-8407231.md"
+          - "kit/patent-reference/us-7603345.md"
+          - "kit/patent-reference/us-10235423.md"
+      - source_id: sibling-16-contract
+        source_type: local
+        path: "issues/backlink-audit-blueprint/P-draft-16-backlink-audit-toxicity-tiering/planning/plan.md"
+    applies_to:
+      input: "raw/toxic-links.csv"
+      tiers:
+        - "Tier 1"
+        - "Tier 2"
+        - "Tier 3"
+    entry_types:
+      - domain
+    conditions:
+      tier_3: unconditional
+      tier_1:
+        corroboration_required: true
+      tier_2:
+        corroboration_required: true
+      corroboration:
+        same_pattern_same_domain_minimum: 3
+        same_domain_link_grade_critical: true
+  - rule_id: link-grade-critical-disavow
+    kind: inclusion
+    adopted: true
+    sources:
+      - source_id: sibling-15-contract
+        source_type: local
+        path: "issues/backlink-audit-blueprint/P-draft-15-backlink-audit-link-grading/planning/plan.md"
+      - source_id: google-link-attrs-2026-05-03
+        source_type: primary
+        url: "https://developers.google.com/search/docs/crawling-indexing/qualify-outbound-links"
+      - source_id: ahrefs-no-predefined-metric-2025-10-31
+        source_type: vendor
+        url: "https://help.ahrefs.com/en/articles/2139339"
+    applies_to:
+      input: "LinkGradeFinding[]"
+      grade: critical
+    entry_types:
+      - domain
+    filters:
+      drop_link_types_before_candidates:
+        - sponsored
+        - ugc
+    provenance_field: "rule_hits[].citation_chain"
+  - rule_id: topicality-corroborated
+    kind: inclusion
+    adopted: true
+    sources:
+      - source_id: shipped-08-subroutine
+        source_type: local
+        path: ".claude/skills/test-audit-backlink-portfolio/subroutines/analysis/patent-source-topicality.md"
+      - source_id: shipped-patent-finding-contract
+        source_type: local
+        path: ".claude/skills/test-audit-backlink-portfolio/libraries/patent-finding-contract.md"
+    applies_to:
+      input: "PatentFinding[]"
+      detector_id: patent-source-topicality
+    entry_types:
+      - domain
+    conditions:
+      requires_same_root_domain_corroboration:
+        - tier-primary-toxic-tail
+        - link-grade-critical-disavow
+  - rule_id: tld-collapse-reviewer-only
+    kind: inclusion
+    adopted: true
+    sources:
+      - source_id: johnmu-tld-bsky-2026-03-06
+        source_type: primary-social
+        url: "https://bsky.app/profile/johnmu.com/post/3mgg2cwa7fc2k"
+      - source_id: seroundtable-tld-2026-03-11
+        source_type: third-party-report
+        url: "https://www.seroundtable.com/google-disavow-tld-41061.html"
+    applies_to:
+      input: "DisavowCandidate[]"
+      entry_type: tld
+    entry_types:
+      - tld
+    conditions:
+      toxic_candidate_minimum: 5
+      toxic_share_minimum: 0.95
+      output_file: "disavow-tld-aggressive.txt"
+      excluded_from:
+        - "disavow.txt"
+        - "disavow-cumulative.txt"
+  - rule_id: gsc-line-forms
+    kind: file-format
+    adopted: true
+    source_id: gsc-disavow-help-2026-05-03
+    line_forms:
+      - blank
+      - comment
+      - domain
+      - url
+  - rule_id: gsc-file-limits
+    kind: file-format
+    adopted: true
+    source_id: gsc-disavow-help-2026-05-03
+    limits:
+      max_lines_total: 100000
+      max_bytes_total: 2097152
+      max_url_chars: 2048
+  - rule_id: gsc-property-replacement
+    kind: file-format
+    adopted: true
+    source_id: gsc-disavow-help-2026-05-03
+    cumulative_required: true
+  - rule_id: gsc-caution-threshold
+    kind: file-format
+    adopted: true
+    source_id: gsc-disavow-help-2026-05-03
+    manifest_field: disavow_justification.status

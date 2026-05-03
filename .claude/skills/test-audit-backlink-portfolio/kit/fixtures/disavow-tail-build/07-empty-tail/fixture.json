@@ -1,0 +1,33 @@
+{
+  "case_id": "07-empty-tail",
+  "purpose": "Zero disavow candidates produce header-only output files and do not block the run.",
+  "inputs": {
+    "toxic_links_csv_rows": [],
+    "link_grade_findings": [],
+    "patent_findings": [],
+    "manifest": {
+      "disavow_justification": {
+        "status": "justified"
+      }
+    }
+  },
+  "expected": {
+    "non_blocking": true,
+    "files": [
+      "disavow.txt",
+      "disavow-tld-aggressive.txt",
+      "disavow-cumulative.txt"
+    ],
+    "render_mode": {
+      "disavow.txt": "header-only",
+      "disavow-tld-aggressive.txt": "header-only",
+      "disavow-cumulative.txt": "header-only"
+    },
+    "manifest": {
+      "per_domain_count": 0,
+      "url_count": 0,
+      "tld_aggressive_count": 0,
+      "cumulative_count": 0
+    }
+  }
+}

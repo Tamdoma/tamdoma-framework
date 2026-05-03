@@ -1,0 +1,41 @@
+{
+  "case_id": "03-cumulative-dedup",
+  "purpose": "Cumulative output reads prior raw-run disavow.txt, preserves first-seen rendered lines, and emits baseline on first run.",
+  "inputs": {
+    "site_slug": "example-test",
+    "current_run_root": "seo/example-test/backlink-pulls/2026-05-03T10-00-00Z",
+    "prior_runs": [
+      {
+        "path": "seo/example-test/backlink-pulls/2026-04-01T10-00-00Z/disavow.txt",
+        "contents": [
+          "# Prior submission",
+          "domain:Bad-Example.com",
+          "https://legacy.example/path"
+        ]
+      },
+      {
+        "path": "seo/example-test/backlink-pulls/not-a-date/disavow.txt",
+        "contents": [
+          "domain:ignored.test"
+        ]
+      }
+    ],
+    "new_candidates": [
+      "domain:bad-example.com",
+      "domain:new-toxic.test"
+    ]
+  },
+  "expected": {
+    "prior_source": "seo/example-test/backlink-pulls/2026-04-01T10-00-00Z/disavow.txt",
+    "cumulative_contains": [
+      "domain:Bad-Example.com",
+      "https://legacy.example/path",
+      "domain:new-toxic.test"
+    ],
+    "cumulative_excludes": [
+      "domain:bad-example.com",
+      "domain:ignored.test"
+    ],
+    "baseline_first_run_header": "baseline: no prior disavow file found"
+  }
+}

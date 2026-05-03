@@ -1,0 +1,24 @@
+{
+  "case_id": "04-prior-override",
+  "purpose": "Explicit prior_disavow input is validated and recorded instead of discovered.",
+  "inputs": {
+    "prior_disavow": "tmp/reviewer-prior-disavow.txt",
+    "prior_disavow_contents": [
+      "# Existing reviewer file",
+      "domain:legacy-toxic.test",
+      "https://legacy-toxic.test/path"
+    ],
+    "new_candidates": [
+      "domain:new-toxic.test"
+    ]
+  },
+  "expected": {
+    "line_form_validation": "pass",
+    "manifest_prior_disavow_source": "tmp/reviewer-prior-disavow.txt",
+    "cumulative_contains": [
+      "domain:legacy-toxic.test",
+      "https://legacy-toxic.test/path",
+      "domain:new-toxic.test"
+    ]
+  }
+}

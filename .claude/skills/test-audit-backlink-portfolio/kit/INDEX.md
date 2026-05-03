@@ -7,6 +7,7 @@ This file is an index of per-kit resolvers. It does not duplicate per-entry reso
 | patent-reference | patent-reference/INDEX.md | patent |
 | data-studies | data-studies/INDEX.md | data_study |
 | humanizer-contract | humanizer-contract/INDEX.md | humanizer_contract |
+| disavow-rules | disavow-rules/INDEX.md | disavow_rule |
 
 ## Maintenance check
 

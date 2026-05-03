@@ -3,7 +3,7 @@ name: test-audit-backlink-portfolio
 version: "1.0.0"
 _schema_version: "3.0.0"
 description: |
-  Dispatches backlink portfolio audit phases for the seo workspace. The setup scope runs the backlink input-source, target-resolution, source-doctor, and justification preflight pipeline; the pull scope dispatches source-agnostic target and competitor data ingest; analysis and review scopes remain scaffold stops until later sub-issues populate them.
+  Dispatches backlink portfolio audit phases for the seo workspace. The setup scope runs the backlink input-source, target-resolution, source-doctor, and justification preflight pipeline; the pull scope dispatches source-agnostic target and competitor data ingest; analysis exposes registered analysis subroutines for explicit handoff targets; review remains a scaffold stop until later sub-issues populate it.
 model: sonnet
 tools: Read, Write, Glob, Grep, Bash, WebFetch
 output-type: artifact
@@ -58,7 +58,7 @@ libraries:
 # Backlink Portfolio Audit
 
 ## Purpose
-Provide the audit-skill destination for the `backlink-portfolio-audit` blueprint. Setup scope runs the preflight pipeline that records source choice, canonical target identity, mode-specific doctor status, and disavow justification. Pull scope dispatches the source-agnostic target and competitor ingest pipeline and returns the in-memory `BacklinkPullResult`. Analysis and review scopes still stop at scaffold acknowledgement.
+Provide the audit-skill destination for the `backlink-portfolio-audit` blueprint. Setup scope runs the preflight pipeline that records source choice, canonical target identity, mode-specific doctor status, and disavow justification. Pull scope dispatches the source-agnostic target and competitor ingest pipeline and returns the in-memory `BacklinkPullResult`. Analysis scope can execute explicit registered subroutine targets; review scope still stops at scaffold acknowledgement.
 
 ## When This Skill Is Used
 Orchestrator spawns the testing agent with this skill when:
@@ -67,7 +67,7 @@ Orchestrator spawns the testing agent with this skill when:
 - A later implementation issue needs a stable skill folder to extend with concrete procedures.
 
 ## Dispatch
-This skill dispatches setup and pull through the subroutine table below and preserves scaffold-stop behavior for analysis and review. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
+This skill dispatches setup and pull through the subroutine table below, executes explicit analysis subroutine handoffs when supplied, and preserves scaffold-stop behavior for review. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
 
 ## Subroutines
 
@@ -78,6 +78,7 @@ This skill dispatches setup and pull through the subroutine table below and pres
 | `analysis/competitor-benchmark` | Compare target and competitor backlink pulls into deterministic benchmark observations. | Downstream analysis needs structured competitor benchmark facts for [10], [12], or [13]. | ordered-only | BacklinkPull, ClusteredAnchorSummaryRow[], Record<string, BacklinkPull> | CompetitorBenchmark, analysis/competitor-benchmark.json |
 | `analysis/competitor-discovery` | Discover API-mode SERP competitors for top exact-match clusters. | API-mode pull has a normalised target pull and clustered exact-match anchors. | ordered-only | manifest_path, ClusteredAnchorSummaryRow[], AHREFS_API_KEY | DiscoveryArtifact, manifest.competitors[] |
 | `analysis/diff-vs-prior-run` | Produce a deterministic RunDiff against the prior canonical pack. | Downstream reports need baseline or run-over-run diff facts for [12]. | ordered-only | RunArtifacts, site_slug | RunDiff, analysis/diff.json |
+| `analysis/disavow-tail-build` | Build per-run, TLD-review, and cumulative disavow artifacts from toxic-tail and augmenter findings. | Analysis has [16] toxic rows, [15] normalized link-grade findings, [08] source-topicality findings, and manifest justification state. | ordered-only | run_root, manifest_path, raw/toxic-links.csv, LinkGradeFinding[], PatentFinding[] | disavow.txt, disavow-tld-aggressive.txt, disavow-cumulative.txt, disavow_summary |
 | `analysis/patent-branded-share` | Compute branded-share ratio and editorial-citation gap from classified anchors. | Downstream report needs branded-vs-non-branded portfolio distribution metrics. | ordered-only | BacklinkPull, ClassifiedAnchorSummaryRow[] | PatentFinding[] |
 | `analysis/patent-context-fingerprint` | Cluster backlinks by repeated rare-token surrounding context per US 8,577,893. | Downstream report needs context-fingerprint findings for [12] and [11]. | ordered-only | BacklinkPull, ClusteredAnchorSummaryRow[] | PatentFinding[] |
 | `analysis/patent-source-topicality` | Flag anchor-vs-source topic mismatches per US 7,603,345 + US 10,235,423. | Downstream report needs source-topicality findings; [11] disavow tail consumes as augmenter. | ordered-only | BacklinkPull, ClusteredAnchorSummaryRow[] | PatentFinding[] |
@@ -154,12 +155,16 @@ Load the resolved handoff payload, record the requested scaffold scope, and insp
 ### 2. Resolve Scope
 Confirm the requested scope belongs to the parent blueprint's phase set.
 
-### 3. Dispatch Setup or Preserve Scaffold Stop
+### 3. Dispatch Setup, Explicit Targets, or Preserve Scaffold Stop
+If `handoff.subroutines` is non-empty, read each `subroutines/<partition>/<name>.md` target in the supplied order, execute only those targets inline, write the execution log for the explicit target set, and return `DONE`. Do not continue into the setup, pull, analysis scaffold-stop, or review scaffold-stop branches. Do not reorder, skip, replace, or infer sibling targets.
+
 If `scope == setup`, read `subroutines/phases/whole-skill-setup.md` and execute it inline with the validated handoff, `target_url`, and optional `min_quota_threshold`.
 
 If `scope == pull`, read `subroutines/phases/whole-skill-pull.md` and execute it inline with the validated handoff and `manifest_path`.
 
-If `scope` is `analysis` or `review`, preserve scaffold-stop behavior until the corresponding backlink-audit implementation issues land. Do not invent analysis, review, or audit data.
+If `scope == analysis` and `handoff.subroutines` is omitted or empty, preserve scaffold-stop behavior until [14] wires the full analysis phase. Do not invent analysis data.
+
+If `scope == review`, preserve scaffold-stop behavior until the corresponding backlink-audit implementation issue lands. Do not invent review data.
 
 ### 4. Write Log Entry
 For setup, write the checkpoint generated by `phases/whole-skill-setup` to `handoff.outputs.log_path`.
@@ -194,7 +199,8 @@ Before completing, verify:
 - [ ] Parent blueprint references the four scaffold scopes
 - [ ] Setup scope dispatches to `phases/whole-skill-setup`
 - [ ] Pull scope dispatches to `phases/whole-skill-pull`
-- [ ] Analysis and review scopes remain scaffold stops
+- [ ] Analysis scope executes explicit subroutine targets and otherwise remains a scaffold stop
+- [ ] Review scope remains a scaffold stop
 - [ ] Execution log path is recorded
 - [ ] Handoff Notes section included when a log is written
 - [ ] No placeholder text remains

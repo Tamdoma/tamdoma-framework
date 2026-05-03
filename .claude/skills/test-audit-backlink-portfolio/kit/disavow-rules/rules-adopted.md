@@ -1,0 +1,113 @@
+# Disavow Rules Adopted
+
+Retrieval date for web sources: 2026-05-03.
+
+## Inclusion rules
+
+### Rule: tier-primary-toxic-tail
+
+- Rule ID: `tier-primary-toxic-tail`
+- Adoption status: adopted
+- Applies to: PRIMARY [16] rows from `raw/toxic-links.csv`.
+- Candidate entries:
+  - Tier 3 rows emit without additional corroboration.
+  - Tier 1 and Tier 2 rows emit only when either at least three same-pattern rows share a root domain or a same-domain critical link-grade finding exists.
+- Entry type: `domain`, unless a future upstream row provides a URL-specific finding under an adopted URL rule.
+- Provenance:
+  - Local patent kit: `kit/patent-reference/us-8577893.md`, `us-8407231.md`, `us-7603345.md`, and `us-10235423.md`.
+  - Local [16] planning contract: `issues/backlink-audit-blueprint/P-draft-16-backlink-audit-toxicity-tiering/planning/plan.md`.
+- Rationale: [16] is the primary disavow source. It maps toxic-tail evidence to patent-bound tiers before [11] decides whether to write an upload line.
+
+### Rule: link-grade-critical-disavow
+
+- Rule ID: `link-grade-critical-disavow`
+- Adoption status: adopted
+- Applies to: AUGMENTER A normalized `LinkGradeFinding[]` where `grade == "critical"`.
+- Candidate entries:
+  - Critical findings are domain candidates by default.
+  - Multiple critical findings on the same root domain collapse to one domain candidate.
+- Mandatory pre-filter: sponsored and UGC findings are dropped before candidate construction.
+- Entry type: `domain`.
+- Provenance:
+  - [15] owns vendor-source provenance through `LinkGradeFinding.rule_hits[].citation_chain`.
+  - Google Search Central link-attributes documentation distinguishes paid placements and user-generated content from ordinary links.
+  - Ahrefs vendor documentation rejects a single predefined backlink toxicity metric and recommends judging lower-quality links through multiple report filters.
+- Rationale: [11] consumes [15]'s normalized finding shape. It does not encode vendor-native field names or re-research vendor signals.
+
+### Rule: topicality-corroborated
+
+- Rule ID: `topicality-corroborated`
+- Adoption status: adopted
+- Applies to: AUGMENTER B [08] `PatentFinding[]` where `detector_id == "patent-source-topicality"`.
+- Candidate entries:
+  - A source-topicality finding emits only when corroborated by a same-root-domain [16] toxic-tier candidate or same-root-domain [15] critical finding.
+- Entry type: `domain`.
+- Provenance:
+  - `.claude/skills/test-audit-backlink-portfolio/subroutines/analysis/patent-source-topicality.md`.
+  - `.claude/skills/test-audit-backlink-portfolio/libraries/patent-finding-contract.md`.
+  - Local patent kit entries `us-7603345` and `us-10235423`.
+- Rationale: source-topicality alone is an interpretive signal. Corroboration keeps the disavow file conservative.
+
+### Rule: tld-collapse-reviewer-only
+
+- Rule ID: `tld-collapse-reviewer-only`
+- Adoption status: adopted
+- Applies to: TLD candidates where a TLD has at least five toxic candidates and at least a 95 percent toxic share against the full backlink export.
+- Candidate entries:
+  - TLD candidates stay in the shared candidate pool as `entry_type: "tld"`.
+  - Only `disavow-tld-aggressive.txt` may render TLD candidates.
+  - `disavow.txt` and `disavow-cumulative.txt` must filter TLD candidates out.
+- Upload token:
+  - Pinned token: `domain:abc`.
+  - Runtime status: `tld_syntax_status: pinned-domain-abc`.
+- Provenance:
+  - John Mueller Bluesky post, 2026-03-06, gives `domain:abc` as the TLD-level token and warns that individual domains cannot be exempted.
+  - Search Engine Roundtable, 2026-03-11, reports that the method is undocumented and cautioned as a broad action.
+- Rationale: TLD collapse is useful only as a reviewer-only companion artifact because the action is broad and undocumented in the official GSC help page.
+
+## File-format rules
+
+The file-format rules below are sourced only from Google Search Console Help, Disavow links to your site, retrieved 2026-05-03.
+
+### Rule: gsc-line-forms
+
+- Rule ID: `gsc-line-forms`
+- Adoption status: adopted
+- Applies to: all rendered files.
+- Valid emitted lines:
+  - blank line
+  - comment line beginning with `#`
+  - bare URL line
+  - domain line beginning with `domain:`
+- Domain entries must strip protocol and path before render.
+- URL entries preserve URL form and must not exceed 2,048 characters.
+
+### Rule: gsc-file-limits
+
+- Rule ID: `gsc-file-limits`
+- Adoption status: adopted
+- Applies to: all rendered files.
+- The file must be `.txt`.
+- Encoding must be UTF-8 or 7-bit ASCII.
+- Maximum total size is 2 MB.
+- Maximum total line count is 100,000, counting blank lines and comment lines.
+- Headers, warnings, comments, and caveat banners count toward both limits.
+- Overflow blocks the run with a named failure mode. The formatter must not silently truncate.
+
+### Rule: gsc-property-replacement
+
+- Rule ID: `gsc-property-replacement`
+- Adoption status: adopted
+- Applies to: `disavow-cumulative.txt`.
+- Uploading a new property list replaces the existing property list.
+- Therefore the cumulative file must preserve the prior submitted lines and union in new entries.
+- Prior lines are deduped by normalized key, but the first-seen rendered line is preserved.
+
+### Rule: gsc-caution-threshold
+
+- Rule ID: `gsc-caution-threshold`
+- Adoption status: adopted
+- Applies to: all files and reviewer banners.
+- Disavow output must state when the run lacks a justified disavow status.
+- The subroutine reads `manifest.disavow_justification.status`; when it is not `justified`, every output file gets a top banner.
+- Banner text must remain present. If the banner pushes the file over a limit, the run blocks.
