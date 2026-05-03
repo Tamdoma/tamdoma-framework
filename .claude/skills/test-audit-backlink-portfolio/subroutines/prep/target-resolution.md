@@ -34,6 +34,10 @@ outputs:
 
 Canonicalize the backlink audit target and load analyst-authored target vocabulary.
 
+## Downstream Contract
+
+[10]'s diff-vs-prior-run subroutine consumes `site_slug` verbatim from this subroutine's resolved current run state; downstream diff code must not re-normalize it.
+
 ## Required Inputs
 
 | Input | Type | Description |

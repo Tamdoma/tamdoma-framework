@@ -322,4 +322,5 @@ The blueprint produces a per-link, patent-cited toxicity tiering on every audit.
 
 ## Addendum log
 
+- 2026-05-03: Cross-reference back-edit from [10] backlink-audit-diff-pass. Once this issue lands, [10]'s toxic-tail dimension uses `toxic-links-summary.json` as the fixed source and removes the temporary patent-source-topicality source; the switch is a follow-up cleanup, not a runtime file-existence branch.
 - 2026-04-29: Sub-issue created in response to user-flagged coverage gap. The methodology document (`issues/buffaloexterminators.com-toxic-link-methodology_2026-04-29.md`) is the authoritative reference for the 4-tier classification, the free-text stripping algorithm, the per-link CSV deliverable, and the patent groundings. Cross-references back-edits to [04], [06], [11], [12], [13], [14], [15] tracked in this plan and applied to those sub-issues in the same edit pass.

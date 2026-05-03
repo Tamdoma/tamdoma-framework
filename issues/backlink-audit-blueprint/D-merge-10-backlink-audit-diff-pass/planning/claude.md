@@ -135,8 +135,48 @@ A third simpler alternative: do the diff at render time, inside [12]. Rejected b
 
 ## Rebuttal Addendum
 
-Pending Codex's independent position.
+Codex's independent position lands six contract-tightening points. Five are correct and I concede; one I push back on; the rest of my position holds.
+
+**Concede 1 — `manifest.json` is the wrong source for `prior_run_id`.** My plan said `prior_run_id` comes from the prior pack's manifest. Codex is right that this conflicts with [14]'s explicit decision to keep `manifest.json` out of the promoted canonical pack. The fix is small and should land before I-draft: `findings.json` carries `run_id` as a top-level field, both runs read it from there, and `manifest.json` stays run-internal. Drop `manifest.json` from the required prior-pack artifact list. This also resolves the "manifest dependency risk" Codex flagged — the diff never opens a manifest.
+
+**Concede 2 — Path normalisation to shared deliverables only.** The parent seed has older `.spec/workspaces/...` wording in places, and my plan didn't say "and only shared deliverables, never workspaces" loudly enough. Codex is right that this needs to be stated once, verbatim, with a non-negotiable lock: `.spec/shared/deliverables/seo/backlink-portfolio-audit/<site-slug>/` is the only path the diff inspects. The diff never reads the workspace-local run folder, even if a recent run has not been promoted. Add this lock to the resolution rule and to the operational note.
+
+**Concede 3 — Schema shape: `added_clusters` and `removed_clusters` belong at the top level of `cluster_shape`, not nested per-cluster.** This is a straight bug in `plan.md`'s schema sketch. Per-cluster entries describe one cluster's current/prior/delta counts. The set of clusters that appeared or disappeared between runs is a single global pair of arrays, not a copy inside every cluster object. The corrected shape:
+
+```typescript
+cluster_shape: {
+  added_clusters: string[];
+  removed_clusters: string[];
+  per_cluster: {
+    [cluster_id: string]: {
+      current_count: number;
+      prior_count: number;
+      delta: number;
+    };
+  };
+}
+```
+
+**Concede 4 — Cluster identity needs a deterministic signature, not a human-readable id.** Codex is right that human-readable cluster ids can drift if clustering is regenerated, which would make the diff report false `added_clusters` and `removed_clusters`. The fix: cluster identity is `hash(normalized_label + sorted_member_anchor_set)`. Two runs that produce the same label over the same anchor set hash to the same id and match cleanly. Two runs where the same label covers different anchors are correctly reported as different clusters. The signature lives in `cluster.csv` or in `findings.json`'s cluster section — [14]'s promotion contract must include it. Document this in `SUBROUTINE.md` alongside the surge identity rule.
+
+**Concede 5 — Toxic-tail diffing should consume `toxic-links-summary.json` once [15]/[16] land.** My plan tied toxic-tail to source-topicality only. Codex is right that the blueprint's later cross-edits ([15] link grading, [16] toxicity tiering) consolidate toxic outputs into `toxic-links-summary.json` and `link-grades.json`, with the summary explicitly promoted for [10] to consume. Diffing source-topicality alone would under-cover the toxic system the blueprint now plans. Concrete adjustment with a sequencing caveat:
+
+- The [10] contract treats `toxic-links-summary.json` as the canonical toxic-tail source.
+- The diff schema's `toxic_tail` dimension keys on the summary's flagged-domain set (sets: new, no-longer-flagged, persistent).
+- If [15]/[16] are still in P-draft when [10] is implemented, [10]'s `SUBROUTINE.md` references `toxic-links-summary.json` as the eventual contract; the implementation falls back to source-topicality only as a documented temporary state with a TODO that is removed when [15]/[16] land.
+- Add `toxic-links-summary.json` and `link-grades.json` to the required-prior-artifact list, gated on the [15]/[16] sequencing.
+
+**Push back — Documentation location.** Codex prefers `kit/INDEX.md` if it already exists from [02], with `docs/diff-resolution.md` only if the note grows. I disagree on placement, agree on the one-canonical-note rule. `kit/INDEX.md` is the patent kit's index — its scope is patent and data-study lookups for analysts running an audit. The diff-resolution note is operational guidance about how a subroutine resolves prior state from the deliverables tree. Mixing audit-skill subroutine internals into the patent kit's index conflates two separate concerns and makes `kit/INDEX.md` accrete every cross-cutting note over time. Keep `docs/diff-resolution.md` as the canonical home; have `kit/INDEX.md` carry at most a one-line pointer (`See docs/diff-resolution.md for [10]'s prior-pack resolution`) if cross-discoverability matters. This honours Codex's "one canonical note" rule while keeping the patent kit's index scoped.
+
+**Hold — Surge identity matching specifics.** Codex asked for "a documented stable signature" without endorsing or rejecting the 50% temporal overlap + ±20% anchor-count rule. I keep that rule as the first cut, kept in a single config block in the subroutine for calibration after real-world use. Codex's general point — that the rule must be documented — is honoured by my plan; the specific thresholds are an empirical question that gets answered after the second or third real run.
+
+**Hold — Hard-fail on partial prior packs.** Codex agreed on this point in its risks ("Partial-pack ambiguity"). No conflict; reinforced.
+
+**Hold — Six diff dimensions.** Codex agreed on the dimension count and added a useful tightening: each dimension must name its source artifact and field. I incorporate Codex's source-field mapping verbatim into the `plan.md` rewrite under deliverables.
+
+**Net effect on `plan.md` for the synthesis pass.** Five concrete edits land before synthesis: drop `manifest.json` from the required list, move run-id ownership into `findings.json`, normalise the prior-pack path with a workspace-exclusion lock, restructure `cluster_shape` to lift global arrays out of per-cluster entries, and add deterministic cluster-id signatures plus the `toxic-links-summary.json` + `link-grades.json` required-artifact additions (with the [15]/[16] sequencing caveat). The documentation-location decision stays a small fork unless the user wants to overrule.
 
 ## Addendum Log
 
 - 2026-04-29: Initial independent planning position written from the parent seed.
+- 2026-05-03: Rebuttal addendum written against Codex's independent position. Concedes manifest dependency, path normalisation, schema shape (cluster arrays), deterministic cluster identity, and toxic-tail alignment with [15]/[16]. Pushes back on documentation-location preference. Holds on surge identity thresholds and partial-pack hard-fail.
