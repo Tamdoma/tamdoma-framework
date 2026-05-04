@@ -4,9 +4,9 @@ category: sentence-structure-density
 severity: density-capped
 binds_to_pass: 1
 threshold:
-  state: requires-calibration
-  per_thousand_words: TBD
-  per_paragraph: TBD
+  state: seeded
+  per_thousand_words: 10
+  per_paragraph: 2
 exceptions: []
 failure_output:
   blocks_phase: true
@@ -39,9 +39,15 @@ Authority: parent-seed lines 154-161 and `blader/humanizer` sections 8-12 and 29
 
 ## Threshold derivation
 
-state: requires-calibration
+state: seeded
 
-Source block: parent-seed lines 154-161 provide the detection list but not a numeric density cap. Issue [13] must calibrate the cap.
+Source block: parent-seed lines 154-161 provide the detection list but not a numeric density cap.
+
+Issue [13] calibration:
+
+- Clean fixture: `kit/fixtures/validation/anti-ai-smell/01-clean-both-reports/`; non-trip density recorded below threshold.
+- Failure proxy fixtures: `kit/fixtures/validation/anti-ai-smell/10-pass-2-elegant-variation/`, `11-pass-2-flat-rhythm/`, and `12-pass-2-trailing-ing/`; trip density recorded above threshold for formulaic structures when pass-1 detectors are run directly.
+- Selected cap: `per_thousand_words: 10`, `per_paragraph: 2`.
 
 ## Failure mode
 

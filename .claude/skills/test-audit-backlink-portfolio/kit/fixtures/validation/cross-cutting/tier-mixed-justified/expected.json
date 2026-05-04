@@ -1,0 +1,8 @@
+{
+    "sibling_surface_provenance":  "[11]/[16] justified mixed-tier surface does not leak caveat placeholder.",
+    "verdict":  "pass",
+    "validator":  "validation/source-citation-check",
+    "failures":  [
+
+                 ]
+}

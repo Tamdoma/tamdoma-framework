@@ -4,9 +4,9 @@ category: punctuation-density
 severity: density-capped
 binds_to_pass: 1
 threshold:
-  state: requires-calibration
-  per_thousand_words: TBD
-  per_paragraph: TBD
+  state: seeded
+  per_thousand_words: 12
+  per_paragraph: 2
 exceptions:
   - compound-date-range
 failure_output:
@@ -35,9 +35,15 @@ Authority: parent-seed lines 135 and 222.
 
 ## Threshold derivation
 
-state: requires-calibration
+state: seeded
 
-Source block: parent-seed line 135 establishes the density-cap requirement but does not specify numeric values. Issue [13] must calibrate `per_thousand_words` and `per_paragraph`.
+Source block: parent-seed line 135 establishes the density-cap requirement but does not specify numeric values.
+
+Issue [13] calibration:
+
+- Clean fixture: `kit/fixtures/validation/anti-ai-smell/01-clean-both-reports/`; non-trip density recorded below threshold.
+- Failure fixtures: `kit/fixtures/validation/anti-ai-smell/02-team-em-dash-density/` and `kit/fixtures/validation/anti-ai-smell/03-client-em-dash-density/`; trip density recorded above threshold.
+- Selected cap: `per_thousand_words: 12`, `per_paragraph: 2`.
 
 ## Failure mode
 

@@ -4,9 +4,9 @@ category: sourcing-discipline
 severity: density-capped
 binds_to_pass: 1
 threshold:
-  state: requires-calibration
-  per_thousand_words: TBD
-  per_paragraph: TBD
+  state: seeded
+  per_thousand_words: 6
+  per_paragraph: 1
 exceptions: []
 failure_output:
   blocks_phase: true
@@ -45,9 +45,15 @@ Resolution requirement:
 
 ## Threshold derivation
 
-state: requires-calibration
+state: seeded
 
-Source block: parent-seed line 171 requires source resolution but does not set a numeric density cap. Issue [13] must calibrate the cap or promote unresolved vague attribution to a different severity in its own implementation plan.
+Source block: parent-seed line 171 requires source resolution but does not set a numeric density cap.
+
+Issue [13] calibration:
+
+- Clean fixture: `kit/fixtures/validation/anti-ai-smell/01-clean-both-reports/`; non-trip density recorded below threshold.
+- Failure proxy fixture: `kit/fixtures/validation/source-citation-check/07-vague-attribution-no-resolution/`; trip density recorded above threshold when humanizer detection is run against the same report text.
+- Selected cap: `per_thousand_words: 6`, `per_paragraph: 1`.
 
 ## Failure mode
 

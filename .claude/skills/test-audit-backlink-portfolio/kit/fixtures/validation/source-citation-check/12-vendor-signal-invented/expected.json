@@ -1,0 +1,24 @@
+{
+  "verdict": "fail",
+  "validator": "validation/source-citation-check",
+  "failures": [
+    {
+      "target_report": "report-team.md",
+      "line": 11,
+      "case": "VENDOR_SIGNAL_UNSUPPORTED",
+      "matched_text": "88",
+      "detail": {
+        "coverage": "Team report rendered Spam Score value is not present in source link-grade finding."
+      }
+    },
+    {
+      "target_report": "report-client.md",
+      "line": 11,
+      "case": "VENDOR_SIGNAL_UNSUPPORTED",
+      "matched_text": "88",
+      "detail": {
+        "coverage": "Client report rendered Spam Score value is not present in source link-grade finding."
+      }
+    }
+  ]
+}

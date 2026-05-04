@@ -4,9 +4,9 @@ category: cautious-language-density
 severity: density-capped
 binds_to_pass: 1
 threshold:
-  state: requires-calibration
-  per_thousand_words: TBD
-  per_paragraph: TBD
+  state: seeded
+  per_thousand_words: 8
+  per_paragraph: 2
 exceptions: []
 failure_output:
   blocks_phase: true
@@ -37,9 +37,15 @@ Authority: parent-seed line 173 and `blader/humanizer` sections 23 and 24.
 
 ## Threshold derivation
 
-state: requires-calibration
+state: seeded
 
-Source block: parent-seed line 173 requires a density cap but does not provide the cap. Issue [13] must calibrate it.
+Source block: parent-seed line 173 requires a density cap but does not provide the cap.
+
+Issue [13] calibration:
+
+- Clean fixture: `kit/fixtures/validation/anti-ai-smell/01-clean-both-reports/`; non-trip density recorded below threshold.
+- Failure proxy fixture: `kit/fixtures/validation/anti-ai-smell/08-team-knowledge-cutoff/`; trip density recorded above threshold for model-uncertainty hedging when detector phrases are counted directly.
+- Selected cap: `per_thousand_words: 8`, `per_paragraph: 2`.
 
 ## Failure mode
 
