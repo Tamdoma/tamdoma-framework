@@ -15,4 +15,4 @@ The fixture portfolio has 42 referring domains and cites the Ahrefs anchor text 
 - [ahrefs-anchor-study-2020-04-03]
 - [us-7603345]
 - [disavow-justification-stance]
-The rendered Spam Score 17 matches source link-grade data.
+The rendered CSV enrichment value 17 matches source link-grade data.

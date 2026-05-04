@@ -1,0 +1,6 @@
+{
+  "sibling_surface_provenance": "[11] disavow output requires two detector families and withholds single-detector candidates.",
+  "verdict": "pass",
+  "validator": "validation/source-citation-check",
+  "failures": []
+}

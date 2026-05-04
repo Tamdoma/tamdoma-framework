@@ -55,15 +55,16 @@ rules:
     entry_types:
       - domain
     conditions:
-      tier_3: unconditional
-      tier_1:
-        corroboration_required: true
-      tier_2:
-        corroboration_required: true
-      corroboration:
-        same_pattern_same_domain_minimum: 3
-        same_domain_link_grade_critical: true
-  - rule_id: link-grade-critical-disavow
+      target_scope_only: true
+      tier_0_enters_pool: false
+      tier_1_enters_pool: true
+      tier_2_enters_pool: true
+      tier_3_enters_pool: true
+      renders_without_second_detector: false
+      corroborating_detector_families:
+        - ahrefs-spam-signals
+        - patent-source-topicality
+  - rule_id: link-grade-target-scope-consensus
     kind: inclusion
     adopted: true
     sources:
@@ -78,14 +79,27 @@ rules:
         url: "https://help.ahrefs.com/en/articles/2139339"
     applies_to:
       input: "LinkGradeFinding[]"
-      grade: critical
+      scope: target
+      grades:
+        - high
+        - critical
     entry_types:
       - domain
     filters:
-      drop_link_types_before_candidates:
-        - sponsored
-        - ugc
+      competitor_scope_enters_pool: false
     provenance_field: "rule_hits[].citation_chain"
+    conditions:
+      counts_as_detector_family: ahrefs-spam-signals
+      renders_without_second_detector: false
+      sponsored_ugc:
+        blanket_drop: false
+        if_is_spam_true:
+          normal_two_detector_gate: true
+        if_is_spam_not_true:
+          requires_one_of:
+            - toxicity-tiering:tier_2
+            - toxicity-tiering:tier_3
+            - patent-source-topicality
   - rule_id: topicality-corroborated
     kind: inclusion
     adopted: true
@@ -102,9 +116,37 @@ rules:
     entry_types:
       - domain
     conditions:
+      enters_pool: true
+      renders_without_second_detector: false
       requires_same_root_domain_corroboration:
         - tier-primary-toxic-tail
-        - link-grade-critical-disavow
+        - link-grade-target-scope-consensus
+  - rule_id: two-detector-consensus-gate
+    kind: inclusion
+    adopted: true
+    sources:
+      - source_id: sibling-15-contract
+        source_type: local
+        path: "issues/backlink-audit-blueprint/P-draft-15-backlink-audit-link-grading/planning/plan.md"
+      - source_id: disavow-rules-adopted
+        source_type: local
+        path: "kit/disavow-rules/rules-adopted.md"
+    applies_to:
+      input: "DisavowCandidate[]"
+      candidate_scope: target
+    entry_types:
+      - domain
+      - url
+    conditions:
+      minimum_distinct_detector_families: 2
+      detector_families:
+        - toxicity-tiering
+        - ahrefs-spam-signals
+        - patent-source-topicality
+      single_detector_candidates:
+        render_to_disavow_txt: false
+        retain_for_team_report: true
+      rendered_line_requires_provenance: true
   - rule_id: tld-collapse-reviewer-only
     kind: inclusion
     adopted: true

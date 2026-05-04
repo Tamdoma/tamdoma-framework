@@ -1,4 +1,4 @@
-﻿{
+{
     "case":  "CITATION_STRING_MISMATCH",
     "citation_key":  "string-mismatch-key",
     "kits_searched":  [
@@ -6,7 +6,7 @@
                           "data-studies",
                           "ahrefs-signal-reference",
                           "toxicity-rules",
-                          "spam-signals",
+                          "ahrefs-signal-reference",
                           "disavow-rules"
                       ],
     "source":  {

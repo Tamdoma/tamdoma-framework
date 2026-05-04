@@ -102,8 +102,10 @@ Render the client-facing markdown audit report. This subroutine composes already
    16. Sources
 8. Select findings from upstream `recommendation_seed`, coverage findings, disavow summary, and citation-bound rule provenance. Do not invent recommendations or paraphrase finding text beyond the client voice required for readability.
 9. Block unsupported prescription language: `should be at`, `industry standard of`, `target range`, `recommended distribution`, `ideal mix`, and unsupported numeric thresholds.
-10. If `disavow_summary.per_domain_count == 0`, render `No disavow candidates identified this run.` in Disavow Review and Recommended Actions.
-11. Write only `seo/<site-slug>/backlink-pulls/<run_id>/report-client.md` after all citation checks pass.
+10. In `Link Quality and Toxicity`, render a `Link quality reference frame` paragraph using counts only from `link_grade_summary`: total graded links, clean, low, medium, high, critical, and ungraded. Do not render percentages, Ahrefs spam-score wording, ideal ranges, or target ranges in this paragraph.
+11. Keep [15] link-quality counts separate from [16] toxic-tier counts and from [11] disavow upload counts.
+12. If `disavow_summary.per_domain_count == 0`, render `No disavow candidates identified this run.` in Disavow Review and Recommended Actions.
+13. Write only `seo/<site-slug>/backlink-pulls/<run_id>/report-client.md` after all citation checks pass.
 
 ## Outputs
 
@@ -116,6 +118,7 @@ Render the client-facing markdown audit report. This subroutine composes already
 - [ ] Fixture cases 01-03 render expected client markdown.
 - [ ] Fixture cases 04-08 hard-fail before write with the structured `RenderError` shape.
 - [ ] Exactly five `### Finding N` headings render in every successful report.
+- [ ] `Link quality reference frame` uses counts only and keeps [15] grades separate from [16] tiers and [11] disavow output.
 - [ ] Forbidden prescription language scan returns zero hits.
 - [ ] Empty toxicity renders `No disavow candidates identified this run.`.
 - [ ] The client section sequence matches the canonical sequence in this subroutine.

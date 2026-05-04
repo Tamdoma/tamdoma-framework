@@ -56,7 +56,7 @@ Resolve kits in this declaration order:
 |---|---|---|
 | `patent-reference` | `kit/patent-reference/INDEX.md` | live |
 | `data-studies` | `kit/data-studies/INDEX.md` | live |
-| `ahrefs-signal-reference` | `kit/ahrefs-signal-reference/INDEX.md` or fixture-local mock | fixture-local mock at implementation time |
+| `ahrefs-signal-reference` | `kit/ahrefs-signal-reference/INDEX.md` or fixture-local mock | live, fixture-local mock allowed for fixtures |
 | `toxicity-rules` | `kit/toxicity-rules/INDEX.md` or fixture-local mock | fixture-local mock at implementation time |
 | `spam-signals` | `kit/spam-signals/INDEX.md` or fixture-local mock | fixture-local mock at implementation time |
 | `disavow-rules` | `kit/disavow-rules/INDEX.md` | live |
@@ -138,9 +138,22 @@ Scope is narrow: rendered unsupported Ahrefs spam score claims fail. This valida
 
 1. Read normalized link-grade findings from `<run_root>/link-grades.json` when present; otherwise read `link_grade_findings` from fixture `input.json`.
 2. Join rendered link rows to `LinkGradeFinding.link.source_url`. Phase 1 found [15] is still a planning issue, so no live `link.normalized_url` contract exists yet.
-3. For rendered `SS`, `Spam Score`, or `spam_score_raw` values, confirm the same value exists on the joined finding or its source link row.
+3. For rendered `spam_score_raw` or explicitly labelled CSV-enrichment values, confirm the same value exists on the joined finding or its source link row.
 4. Fail only invented null-source values with `VENDOR_SIGNAL_UNSUPPORTED`.
 5. Do not flag `ungraded`, `null`, `n/a`, or explicitly unavailable values when the source finding records no vendor score.
+
+## Disavow-Safety Integrity
+
+Scope is narrow: prove the rendered and manifest-backed disavow surfaces do not turn a single detector into a Google upload line.
+
+1. Read `manifest.disavow_summary` from `<run_root>/manifest.json` when present; otherwise read `disavow_summary` from fixture `input.json`.
+2. Read rendered `disavow.txt` lines when present under `<run_root>/disavow.txt`; otherwise read fixture `disavow_outputs.disavow_txt`.
+3. Every rendered non-comment `domain:` or URL line must join to one `disavow_summary.rendered_candidates[]` record with the same normalized entry.
+4. Each rendered candidate must carry at least two distinct `detector_ids` drawn from `toxicity-tiering`, `ahrefs-spam-signals`, and `patent-source-topicality`.
+5. Each rendered candidate must carry provenance entries for the detector IDs it claims.
+6. No candidate in `rendered_candidates[]` or `single_detector_candidates[]` may include `source_scope: "competitor"`.
+7. A candidate listed under `single_detector_candidates[]` must not appear in rendered `disavow.txt`.
+8. For sponsored/UGC [15] candidates where matched signals do not include `is_spam === true`, a rendered line must include either [16] Tier 2/3 provenance or [08] patent-source-topicality provenance.
 
 ## Failure Record
 
@@ -160,7 +173,12 @@ interface SourceCitationCheckFailure {
     | "UNSUPPORTED_PERCENTAGE_TARGET"
     | "UNSUPPORTED_CLAIM"
     | "VENDOR_SIGNAL_UNSUPPORTED"
-    | "PLACEHOLDER_LEAK";
+    | "PLACEHOLDER_LEAK"
+    | "DISAVOW_SINGLE_DETECTOR"
+    | "DISAVOW_MISSING_PROVENANCE"
+    | "DISAVOW_COMPETITOR_SCOPE"
+    | "DISAVOW_WITHHELD_RENDERED"
+    | "DISAVOW_SPONSORED_UGC_UNSUPPORTED";
   matched_text: string;
   detail: Record<string, string>;
 }
@@ -174,9 +192,10 @@ Any failure blocks the phase.
 2. Load `libraries/citation-resolver-contract.md`.
 3. Load live kit indexes and fixture-local mock indexes for the current fixture when present.
 4. Validate `report-team.md` and `report-client.md` independently.
-5. Emit all failures found for both reports.
-6. HALT `VALIDATION_FAIL: source-citation-check` when any failure exists.
-7. Emit `VALIDATION_OK: source-citation-check` when both reports pass.
+5. Validate disavow-safety integrity when disavow fixture data exists.
+6. Emit all failures found for both reports and disavow outputs.
+7. HALT `VALIDATION_FAIL: source-citation-check` when any failure exists.
+8. Emit `VALIDATION_OK: source-citation-check` when both reports and disavow outputs pass.
 
 ## Outputs
 
@@ -188,7 +207,7 @@ Phase 1 audit, 2026-05-04:
 
 - Citation resolver diagnostics match the implementation brief exactly: `MISSING_KEY`, `DUPLICATE_KEY`, `INDEX_ROW_MISSING_FILE`, `CITATION_STRING_MISMATCH`, and `MISSING_CAVEAT_FIELD`.
 - `libraries/caveat-banner-contract.md` binds the disavow caveat key to `disavow-justification-stance` through `kit/disavow-rules/INDEX.md`.
-- Live kit roots at execution time are `patent-reference`, `data-studies`, `disavow-rules`, `humanizer-contract`, and `fixtures`. Live roots for `ahrefs-signal-reference`, `toxicity-rules`, and `spam-signals` are absent; fixture-local mocks are used.
+- Live kit roots at execution time are `patent-reference`, `data-studies`, `ahrefs-signal-reference`, `disavow-rules`, `humanizer-contract`, and `fixtures`. Live roots for `toxicity-rules` and `spam-signals` are absent; fixture-local mocks are used.
 - `meta-update-skill-subroutines` exists as a local Claude skill at `.claude/skills/meta-update-skill-subroutines/`, but there is no shell command on PATH. Registration for this implementation is the `SKILL.md` dispatch table edit.
 - The implementation brief named a nested `source-citation-check/SUBROUTINE.md` target, but the live dispatcher and `meta-update-skill-subroutines` contract require `subroutines/<partition>/<name>.md`. This subroutine is therefore written at `subroutines/validation/source-citation-check.md`.
 - [15] is still a planning issue in this worktree. It defines `LinkGradeFinding.link.source_url` and `link.target_url`, but no live `link.normalized_url` implementation. This validator pins `link.source_url` for fixture joins and documents that future [15] implementation may tighten this to its eventual normalized key.
@@ -206,6 +225,10 @@ Phase 1 audit, 2026-05-04:
 - [ ] Enforced claim classes require nearby resolver-backed support.
 - [ ] Placeholder leakage fails.
 - [ ] Vendor-signal failures stay limited to invented unsupported spam score values.
+- [ ] Target-scope-only disavow candidate pooling is enforced when fixture data is present.
+- [ ] Every rendered disavow line has multi-detector provenance.
+- [ ] Single-detector candidates are not written to `disavow.txt`.
+- [ ] Sponsored/UGC disavow candidates without `is_spam === true` require [16] Tier 2/3 or [08] topicality corroboration.
 - [ ] Fixture-local mocks are used for absent sibling kit namespaces.
 - [ ] No live sibling-owned kit directories are created.
 

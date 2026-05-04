@@ -100,8 +100,15 @@ Render the team-facing markdown audit report. This subroutine is a pure composit
    16. Sources
 7. Render full tables for analyst review. Escape markdown table cells by replacing `|` with `\|`, converting embedded newlines to `<br>`, and wrapping embedded backticks in code-safe text before table insertion.
 8. Keep [15] vocabulary separate from [16] vocabulary. [15] grades are `clean`, `low`, `medium`, `high`, `critical`, and `ungraded`; [16] tiers are `Tier 0`, `Tier 1`, `Tier 2`, and `Tier 3`.
-9. If `disavow_summary.per_domain_count == 0`, render `No disavow candidates identified this run.` in the Disavow Candidates section.
-10. Write only `seo/<site-slug>/backlink-pulls/<run_id>/report-team.md` after all citation checks pass.
+9. In section 12, render the [15] Per-link toxicity audit with:
+   - one grade-summary table from `link_grade_summary` counts;
+   - one per-link table preserving each finding's grade, source URL, target URL, detector ID, rule IDs, citation chain, and full `ahrefs_signals` snapshot;
+   - one sponsored/UGC subset table for findings whose `link_summary.link_type` is `sponsored` or `ugc`;
+   - one optional table labelled `User-supplied CSV enrichment (not Ahrefs API)` for sourced `spam_score_raw` values only;
+   - no rendered Ahrefs spam-score claim outside that explicit CSV-enrichment label.
+10. In section 14, render upload-line provenance from `disavow_summary.rendered_candidates`, including entry, detector IDs, rule IDs, and source IDs. Render a separate `Single-detector candidates` sub-table from `disavow_summary.single_detector_candidates`. For [15]-only rows, render the exact withheld note `No corroborating [16] or [08] signal - disavow withheld.`.
+11. If `disavow_summary.per_domain_count == 0`, render `No disavow candidates identified this run.` in the Disavow Candidates section.
+12. Write only `seo/<site-slug>/backlink-pulls/<run_id>/report-team.md` after all citation checks pass.
 
 ## Outputs
 
@@ -115,6 +122,9 @@ Render the team-facing markdown audit report. This subroutine is a pure composit
 - [ ] Fixture cases 04-08 hard-fail before write with the structured `RenderError` shape.
 - [ ] The Sources section deduplicates citation keys and groups them by kit namespace.
 - [ ] [15] grade vocabulary and [16] tier vocabulary both appear and are not merged.
+- [ ] The [15] team section renders full `ahrefs_signals` snapshots and labelled CSV-enrichment values only when source-backed.
+- [ ] Sponsored/UGC [15] findings render in their own review subset.
+- [ ] Rendered disavow candidates use `disavow_summary.rendered_candidates` provenance, while single-detector candidates render with withheld rationale and do not appear as upload lines.
 - [ ] Empty toxicity renders `No disavow candidates identified this run.`.
 - [ ] Markdown table escaping covers pipes, backticks, and embedded newlines.
 

@@ -1,6 +1,6 @@
 {
   "case_id": "01-per-domain",
-  "purpose": "Per-domain output uses primary toxic tiers, critical link-grade augmenters, and corroborated source-topicality findings.",
+  "purpose": "Per-domain output uses the two-detector consensus gate across target-scope [16], [15], and [08] findings.",
   "inputs": {
     "toxic_links_csv_rows": [
       {
@@ -8,6 +8,13 @@
         "Reason": "direct spam vendor blurb",
         "Referring domain": "spam-vendor.test",
         "Referring page URL": "https://spam-vendor.test/post",
+        "Target URL": "https://example.test/"
+      },
+      {
+        "Tier": "Tier 3",
+        "Reason": "direct spam vendor blurb",
+        "Referring domain": "solo-tier-three.test",
+        "Referring page URL": "https://solo-tier-three.test/post",
         "Target URL": "https://example.test/"
       },
       {
@@ -42,41 +49,99 @@
     "link_grade_findings": [
       {
         "detector_id": "ahrefs-spam-signals",
+        "scope": "target",
         "link_id": "critical-1",
         "grade": "critical",
         "link_summary": {
-          "source_url": "https://critical-grade.test/a",
+          "source_url": "https://spam-vendor.test/a",
           "link_type": "dofollow"
         },
         "rule_hits": [
           {
-            "rule_id": "critical-floor",
+            "rule_id": "critical-is-spam-corroborated",
             "citation_chain": [
-              "ahrefs-quality-metric-spec"
+              "ahrefs-is-spam-field",
+              "ahrefs-url-rating"
             ],
-            "matched_metrics": {
-              "vendor_quality_metric": 95
+            "matched_signals": {
+              "is_spam": true,
+              "url_rating_source": 4
             }
           }
         ]
       },
       {
         "detector_id": "ahrefs-spam-signals",
+        "scope": "target",
+        "link_id": "high-1",
+        "grade": "high",
+        "link_summary": {
+          "source_url": "https://three-hit.test/a",
+          "link_type": "dofollow"
+        },
+        "rule_hits": [
+          {
+            "rule_id": "high-is-spam-uncorroborated",
+            "citation_chain": [
+              "ahrefs-is-spam-field"
+            ],
+            "matched_signals": {
+              "is_spam": true
+            }
+          }
+        ]
+      },
+      {
+        "detector_id": "ahrefs-spam-signals",
+        "scope": "target",
         "link_id": "sponsored-critical",
         "grade": "critical",
         "link_summary": {
           "source_url": "https://sponsored.test/a",
           "link_type": "sponsored"
         },
-        "rule_hits": []
+        "rule_hits": [
+          {
+            "rule_id": "medium-weak-source-followed",
+            "citation_chain": [
+              "google-link-attributes"
+            ],
+            "matched_signals": {
+              "is_spam": false
+            }
+          }
+        ]
       },
       {
         "detector_id": "ahrefs-spam-signals",
-        "link_id": "ugc-critical",
+        "scope": "target",
+        "link_id": "ugc-corroborated",
+        "grade": "high",
+        "link_summary": {
+          "source_url": "https://ugc-corroborated.test/a",
+          "link_type": "ugc"
+        },
+        "rule_hits": [
+          {
+            "rule_id": "high-multi-weak-source-followed",
+            "citation_chain": [
+              "google-link-attributes",
+              "ahrefs-domain-rating"
+            ],
+            "matched_signals": {
+              "is_spam": false
+            }
+          }
+        ]
+      },
+      {
+        "detector_id": "ahrefs-spam-signals",
+        "scope": "competitor",
+        "link_id": "competitor-critical",
         "grade": "critical",
         "link_summary": {
-          "source_url": "https://ugc.test/a",
-          "link_type": "ugc"
+          "source_url": "https://competitor-only.test/a",
+          "link_type": "dofollow"
         },
         "rule_hits": []
       }
@@ -90,7 +155,7 @@
         "evidence": {
           "backlink_rows": [
             {
-              "source_url": "https://critical-grade.test/a"
+              "source_url": "https://ugc-corroborated.test/a"
             }
           ]
         }
@@ -114,20 +179,47 @@
     "disavow_txt_contains": [
       "domain:spam-vendor.test",
       "domain:three-hit.test",
-      "domain:critical-grade.test"
+      "domain:ugc-corroborated.test"
     ],
     "disavow_txt_excludes": [
+      "domain:solo-tier-three.test",
       "domain:single-tier-two.test",
       "domain:sponsored.test",
-      "domain:ugc.test",
+      "domain:uncorroborated.test",
+      "domain:competitor-only.test"
+    ],
+    "single_detector_candidates": [
+      "domain:solo-tier-three.test",
+      "domain:single-tier-two.test",
+      "domain:sponsored.test",
       "domain:uncorroborated.test"
     ],
+    "rendered_candidate_detector_ids": {
+      "domain:spam-vendor.test": [
+        "toxicity-tiering",
+        "ahrefs-spam-signals"
+      ],
+      "domain:three-hit.test": [
+        "toxicity-tiering",
+        "ahrefs-spam-signals"
+      ],
+      "domain:ugc-corroborated.test": [
+        "ahrefs-spam-signals",
+        "patent-source-topicality"
+      ]
+    },
     "source_breakdown": {
       "tier_3": 1,
       "tier_1": 1,
       "tier_2": 0,
+      "link_grade_high": 2,
       "link_grade_critical": 1,
-      "topicality_corroborated": 1
+      "topicality": 1
+    },
+    "detector_breakdown": {
+      "toxicity_tiering": 2,
+      "ahrefs_spam_signals": 3,
+      "patent_source_topicality": 1
     }
   }
 }

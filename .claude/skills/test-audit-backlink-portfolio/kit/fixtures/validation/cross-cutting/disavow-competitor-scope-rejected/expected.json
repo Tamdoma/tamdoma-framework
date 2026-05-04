@@ -1,0 +1,13 @@
+{
+  "sibling_surface_provenance": "[13] rejects competitor-scope disavow candidates anywhere in the candidate pool.",
+  "verdict": "fail",
+  "validator": "validation/source-citation-check",
+  "failures": [
+    {
+      "target_report": "disavow.txt",
+      "line": 1,
+      "case": "DISAVOW_COMPETITOR_SCOPE",
+      "matched_text": "domain:competitor-only.test"
+    }
+  ]
+}

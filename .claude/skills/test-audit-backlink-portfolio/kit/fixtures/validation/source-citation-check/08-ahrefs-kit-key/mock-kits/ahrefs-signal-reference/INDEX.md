@@ -2,4 +2,4 @@
 
 | citation_key | citation_string | file |
 |---|---|---|
-| ahrefs-signal-spam-score | Ahrefs, Spam Score field reference, fixture mock | ahrefs-signal-spam-score.md |
+| ahrefs-is-spam-field | Ahrefs, is_spam field reference, fixture mock | ahrefs-is-spam-field.md |

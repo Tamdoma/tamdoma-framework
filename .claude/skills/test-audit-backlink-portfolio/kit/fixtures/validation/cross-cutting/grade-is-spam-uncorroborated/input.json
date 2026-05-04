@@ -1,0 +1,32 @@
+{
+  "sibling_surface_provenance": "[15] high is_spam rendering carries Ahrefs citation and remains a single detector.",
+  "validator": "validation/source-citation-check",
+  "run_root": ".",
+  "link_grade_findings": [
+    {
+      "link": {
+        "target_url": "https://fixture-pestpro.test/",
+        "source_url": "https://high-spam-ref.test/a"
+      },
+      "grade": "high",
+      "rule_hits": [
+        {
+          "rule_id": "high-is-spam-uncorroborated",
+          "citation_chain": [
+            "ahrefs-is-spam-field"
+          ],
+          "matched_signals": {
+            "is_spam": true
+          }
+        }
+      ]
+    }
+  ],
+  "reports": {
+    "client": "report-client.md",
+    "team": "report-team.md"
+  },
+  "fixture_local_mock_kits": [
+    "ahrefs-signal-reference"
+  ]
+}

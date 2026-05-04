@@ -1,4 +1,4 @@
-﻿{
+{
     "case":  "INDEX_ROW_MISSING_FILE",
     "citation_key":  "missing-file-key",
     "kits_searched":  [
@@ -6,7 +6,7 @@
                           "data-studies",
                           "ahrefs-signal-reference",
                           "toxicity-rules",
-                          "spam-signals",
+                          "ahrefs-signal-reference",
                           "disavow-rules"
                       ],
     "source":  {

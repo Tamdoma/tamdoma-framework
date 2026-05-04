@@ -44,6 +44,11 @@ hooks = list(check_index("patent-reference", 0, 4, 3))
 list(check_index("data-studies", 0, 5, 4))
 if len(hooks) != len(set(hooks)): fail("duplicate hook_id")
 root = (ROOT / "INDEX.md").read_text(encoding="utf-8")
-if "| citation_key " in root or re.search(r"^\| us-|^\| ahrefs-", root, re.M):
+root_rows = [row[0] for row in rows(root)]
+root_citation_rows = [
+    key for key in root_rows
+    if key.startswith("us-") or (key.startswith("ahrefs-") and key != "ahrefs-signal-reference")
+]
+if "| citation_key " in root or root_citation_rows:
     fail("root index duplicates resolver rows")
 print("kit smoke check passed")

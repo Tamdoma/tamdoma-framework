@@ -23,6 +23,10 @@ outputs:
 
 Read `raw/anchors.csv`, `raw/referring-domains.csv`, and `raw/backlinks.csv`, resolve known Ahrefs export aliases to canonical Ahrefs v3 field names, and return one canonical in-memory `BacklinkPullResult` value. When `raw/competitors/` exists, each direct child folder is normalised into a competitor `BacklinkPull` with the same row contracts as the target.
 
+## Caveats
+
+`spam_score_raw` is CSV-only enrichment. It is not selected by `data/ahrefs-backlinks-pull`, is not an Ahrefs API-owned field in this framework, and no analysis subroutine consumes it. Preserve it only so a user-uploaded CSV can surface the literal value later under the explicit label "User-supplied CSV enrichment (not Ahrefs API)".
+
 ## Required Inputs
 
 | Input | Type | Description |
