@@ -4,7 +4,7 @@ These fixtures define the required regression cases for `analysis/disavow-tail-b
 
 | case | fixture | coverage |
 |---|---|---|
-| `01-per-domain` | `01-per-domain/fixture.json` | Tier 3 unconditional emit, Tier 1/2 corroboration, sponsored/UGC drop, topicality corroboration. |
+| `01-per-domain` | `01-per-domain/fixture.json` | Two-detector consensus gate, [15] high+critical pooling, sponsored/UGC stricter corroboration, competitor-scope exclusion, and single-detector withholding. |
 | `02-tld-aggressive` | `02-tld-aggressive/fixture.json` | TLD collapse threshold, reviewer-only file isolation, pinned `domain:abc` token, reviewer-only fallback banner. |
 | `03-cumulative-dedup` | `03-cumulative-dedup/fixture.json` | First-run baseline, prior raw-run discovery, dedup key vs rendered-line preservation. |
 | `04-prior-override` | `04-prior-override/fixture.json` | Explicit `prior_disavow` validation and manifest audit trail. |

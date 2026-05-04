@@ -45,10 +45,29 @@ def main() -> None:
         fail("missing disavow fixture index")
 
     per_domain = load("01-per-domain")
-    if "domain:sponsored.test" not in per_domain["expected"]["disavow_txt_excludes"]:
-        fail("per-domain fixture does not prove sponsored/UGC exclusion")
-    if "domain:ugc.test" not in per_domain["expected"]["disavow_txt_excludes"]:
-        fail("per-domain fixture does not prove UGC exclusion")
+    contains = set(per_domain["expected"]["disavow_txt_contains"])
+    excludes = set(per_domain["expected"]["disavow_txt_excludes"])
+    single_detector = set(per_domain["expected"]["single_detector_candidates"])
+    if "domain:solo-tier-three.test" not in excludes:
+        fail("per-domain fixture does not prove Tier 3 needs a second detector")
+    if "domain:three-hit.test" not in contains:
+        fail("per-domain fixture does not prove [15] high findings enter the consensus pool")
+    if "domain:ugc-corroborated.test" not in contains:
+        fail("per-domain fixture does not prove sponsored/UGC findings can render with stricter corroboration")
+    if "domain:sponsored.test" not in single_detector or "domain:sponsored.test" not in excludes:
+        fail("per-domain fixture does not prove sponsored/UGC withholding without stricter corroboration")
+    if "domain:competitor-only.test" not in excludes:
+        fail("per-domain fixture does not prove competitor-scope [15] exclusion")
+    if "domain:competitor-only.test" in single_detector:
+        fail("per-domain fixture allows competitor-scope [15] into the single-detector pool")
+    for entry, detector_ids in per_domain["expected"]["rendered_candidate_detector_ids"].items():
+        if len(set(detector_ids)) < 2:
+            fail(f"rendered fixture candidate lacks two detector families: {entry}")
+    if "domain:solo-tier-three.test" not in single_detector:
+        fail("per-domain fixture does not preserve single-detector candidates for review")
+    source_breakdown = per_domain["expected"]["source_breakdown"]
+    if "link_grade_high" not in source_breakdown or "topicality" not in source_breakdown:
+        fail("per-domain fixture still uses the old link-grade/topicality source breakdown contract")
 
     tld = load("02-tld-aggressive")
     if "domain:test-pbn" not in tld["expected"]["disavow_tld_aggressive_contains"]:

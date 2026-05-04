@@ -8,7 +8,7 @@
       "case": "VENDOR_SIGNAL_UNSUPPORTED",
       "matched_text": "88",
       "detail": {
-        "coverage": "Team report rendered Spam Score value is not present in source link-grade finding."
+        "coverage": "Team report rendered CSV enrichment value is not present in source link-grade finding."
       }
     },
     {
@@ -17,7 +17,7 @@
       "case": "VENDOR_SIGNAL_UNSUPPORTED",
       "matched_text": "88",
       "detail": {
-        "coverage": "Client report rendered Spam Score value is not present in source link-grade finding."
+        "coverage": "Client report rendered CSV enrichment value is not present in source link-grade finding."
       }
     }
   ]

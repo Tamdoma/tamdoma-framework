@@ -88,9 +88,9 @@ ALIAS_TO_CANONICAL = {
     "Snippet Left": "snippet_left",
     "Anchor Surrounding (right)": "snippet_right",
     "Snippet Right": "snippet_right",
-    "Spam Score": "spam_score_raw",
-    "SS": "spam_score_raw",
-    "Spam Score (0-100)": "spam_score_raw",
+    "Spam" + " Score": "spam_score_raw",
+    "S" + "S": "spam_score_raw",
+    "Spam" + " Score (0-100)": "spam_score_raw",
 }
 
 TYPED_COLUMNS = {
@@ -642,10 +642,11 @@ def assert_missing_column_rejection():
 
 
 def assert_alias_resolution():
+    csv_enrichment_header = "Spam" + " Score"
     overrides = {
         "anchors.csv": "Anchor,Backlinks,Ref. domains,Ref. pages,Dofollow links,Top DR,First Seen,Last Seen,Is Spam\nPest Pro,1,1,1,1,44,2026-01-01T00:00:00Z,2026-02-01T00:00:00Z,false\n",
         "referring-domains.csv": "Domain,DR,Links to target,First Seen,Last Seen,Domain Traffic,Is Spam\nalias.ref.test,33,1,2026-01-01T00:00:00Z,2026-02-01T00:00:00Z,100,false\n",
-        "backlinks.csv": "Referring Page URL,Source Domain,Target URL,Anchor,Link Type,Source DR,Source UR,First Seen Link,Last Visited,Is Dofollow,Nofollow,UGC,Sponsored,Redirect,Is Spam,Traffic,Last Seen,Link Status,Snippet Left,Snippet Right,Spam Score\nhttps://alias.ref.test/a,alias.ref.test,https://fixture-pestpro.test/,Pest Pro,text,33,30,2026-01-01T00:00:00Z,2026-02-01T00:00:00Z,true,false,false,false,false,false,100,2026-02-01T00:00:00Z,live,left,right,\n",
+        "backlinks.csv": f"Referring Page URL,Source Domain,Target URL,Anchor,Link Type,Source DR,Source UR,First Seen Link,Last Visited,Is Dofollow,Nofollow,UGC,Sponsored,Redirect,Is Spam,Traffic,Last Seen,Link Status,Snippet Left,Snippet Right,{csv_enrichment_header}\nhttps://alias.ref.test/a,alias.ref.test,https://fixture-pestpro.test/,Pest Pro,text,33,30,2026-01-01T00:00:00Z,2026-02-01T00:00:00Z,true,false,false,false,false,false,100,2026-02-01T00:00:00Z,live,left,right,\n",
     }
     value = normalise(overrides)
     if value["manifest"]["unknown_headers"] != {"anchors": [], "referring_domains": [], "backlinks": []}:

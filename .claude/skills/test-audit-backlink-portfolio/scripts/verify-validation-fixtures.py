@@ -21,6 +21,14 @@ REQUIRED_HALT_FIXTURES = {
     "12-pass-2-trailing-ing",
     "13-pass-2-low-severity-only",
 }
+REQUIRED_LINK_GRADE_FIXTURES = {
+    "grade-clean",
+    "grade-critical-corroborated",
+    "grade-is-spam-uncorroborated",
+    "grade-sponsored-not-overflagged",
+    "grade-ungraded",
+    "disavow-requires-two-signals",
+}
 
 
 def read_text(path: Path) -> str:
@@ -193,6 +201,52 @@ def source_failures(case_dir: Path) -> list[dict[str, Any]]:
     return failures
 
 
+def disavow_contract_failures(case_dir: Path) -> list[dict[str, Any]]:
+    data = read_json(case_dir / "input.json")
+    outputs = data.get("disavow_outputs", {})
+    summary = data.get("disavow_summary", {})
+    if not outputs and not summary:
+        return []
+
+    failures: list[dict[str, Any]] = []
+    rendered_candidates = {
+        candidate["entry"]: candidate
+        for candidate in summary.get("rendered_candidates", [])
+    }
+    candidate_pool = summary.get("rendered_candidates", []) + summary.get("single_detector_candidates", [])
+    withheld_entries = {
+        candidate["entry"]
+        for candidate in summary.get("single_detector_candidates", [])
+    }
+    rendered_lines = [
+        line
+        for line in outputs.get("disavow_txt", [])
+        if line and not line.startswith("#")
+    ]
+
+    for line_number, line in enumerate(rendered_lines, 1):
+        if line in withheld_entries:
+            add_failure(failures, "disavow.txt", line_number, "DISAVOW_WITHHELD_RENDERED", line)
+        candidate = rendered_candidates.get(line)
+        if candidate is None:
+            add_failure(failures, "disavow.txt", line_number, "DISAVOW_MISSING_PROVENANCE", line)
+            continue
+        detector_ids = set(candidate.get("detector_ids", []))
+        if len(detector_ids) < 2:
+            add_failure(failures, "disavow.txt", line_number, "DISAVOW_SINGLE_DETECTOR", line)
+        provenance = candidate.get("provenance", [])
+        provenance_detectors = {item.get("detector_id") for item in provenance}
+        if not detector_ids.issubset(provenance_detectors):
+            add_failure(failures, "disavow.txt", line_number, "DISAVOW_MISSING_PROVENANCE", line)
+
+    for candidate in candidate_pool:
+        provenance = candidate.get("provenance", [])
+        if any(item.get("source_scope") == "competitor" for item in provenance):
+            add_failure(failures, "disavow.txt", 1, "DISAVOW_COMPETITOR_SCOPE", candidate["entry"])
+
+    return failures
+
+
 def pass2_proof() -> dict[str, Any]:
     if not PASS2_STABILITY.exists():
         raise AssertionError(f"missing pass-2 stability artifact: {PASS2_STABILITY}")
@@ -278,6 +332,8 @@ def verify_case(case_dir: Path, proof: dict[str, Any]) -> list[str]:
     validator = expected["validator"]
     expected_verdict = expected["verdict"]
     actual = source_failures(case_dir) if validator == "validation/source-citation-check" else anti_failures(case_dir)
+    if validator == "validation/source-citation-check":
+        actual.extend(disavow_contract_failures(case_dir))
     actual_verdict = "fail" if actual else "pass"
 
     errors: list[str] = []
@@ -303,9 +359,48 @@ def verify_case(case_dir: Path, proof: dict[str, Any]) -> list[str]:
     return errors
 
 
+def verify_required_cross_cutting_fixtures() -> list[str]:
+    errors: list[str] = []
+    root_index = read_text(FIXTURE_ROOT / "INDEX.md")
+    existing = {
+        case_dir.name
+        for case_dir in (FIXTURE_ROOT / "cross-cutting").iterdir()
+        if case_dir.is_dir()
+    }
+    missing = REQUIRED_LINK_GRADE_FIXTURES - existing
+    if missing:
+        errors.append(f"missing required [15]/[11] cross-cutting fixtures: {sorted(missing)}")
+    for case in REQUIRED_LINK_GRADE_FIXTURES:
+        if f"| cross-cutting | {case} | pass |" not in root_index:
+            errors.append(f"validation INDEX.md missing required cross-cutting row: {case}")
+
+    disavow_case = FIXTURE_ROOT / "cross-cutting" / "disavow-requires-two-signals" / "input.json"
+    if disavow_case.exists():
+        data = read_json(disavow_case)
+        summary = data.get("disavow_summary", {})
+        rendered = summary.get("rendered_candidates", [])
+        if not rendered:
+            errors.append("disavow-requires-two-signals fixture lacks rendered candidates")
+        for candidate in rendered:
+            if len(set(candidate.get("detector_ids", []))) < 2:
+                errors.append("disavow-requires-two-signals fixture does not prove multi-detector provenance")
+        withheld = summary.get("single_detector_candidates", [])
+        withheld_entries = {candidate["entry"] for candidate in withheld}
+        rendered_lines = set(data.get("disavow_outputs", {}).get("disavow_txt", []))
+        if not withheld_entries:
+            errors.append("disavow-requires-two-signals fixture lacks single-detector candidates")
+        if withheld_entries.intersection(rendered_lines):
+            errors.append("disavow-requires-two-signals fixture renders a withheld single-detector candidate")
+    competitor_case = FIXTURE_ROOT / "cross-cutting" / "disavow-competitor-scope-rejected" / "input.json"
+    if not competitor_case.exists():
+        errors.append("missing disavow-competitor-scope-rejected fixture")
+    return errors
+
+
 def main() -> int:
     proof = pass2_proof()
     errors: list[str] = []
+    errors.extend(verify_required_cross_cutting_fixtures())
     for group in ["source-citation-check", "anti-ai-smell", "cross-cutting"]:
         for case_dir in sorted((FIXTURE_ROOT / group).iterdir()):
             if case_dir.is_dir():

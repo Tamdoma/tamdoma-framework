@@ -15,4 +15,4 @@ The fixture portfolio has 42 referring domains and cites the Ahrefs anchor text 
 - [ahrefs-anchor-study-2020-04-03]
 - [us-7603345]
 - [disavow-justification-stance]
-The spam score source definition resolves through [ahrefs-signal-spam-score].
+The Ahrefs is_spam source definition resolves through [ahrefs-is-spam-field].

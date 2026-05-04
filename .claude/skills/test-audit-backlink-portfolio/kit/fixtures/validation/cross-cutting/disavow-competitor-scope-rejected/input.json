@@ -1,0 +1,37 @@
+{
+  "sibling_surface_provenance": "[13] rejects competitor-scope disavow candidates anywhere in the candidate pool.",
+  "validator": "validation/source-citation-check",
+  "run_root": ".",
+  "link_grade_findings": [],
+  "disavow_outputs": {
+    "disavow_txt": []
+  },
+  "disavow_summary": {
+    "rendered_candidates": [],
+    "single_detector_candidates": [
+      {
+        "entry": "domain:competitor-only.test",
+        "detector_ids": [
+          "ahrefs-spam-signals"
+        ],
+        "provenance": [
+          {
+            "detector_id": "ahrefs-spam-signals",
+            "source_scope": "competitor",
+            "rule_ids": [
+              "high-is-spam-uncorroborated"
+            ],
+            "source_ids": [
+              "ahrefs-is-spam-field"
+            ]
+          }
+        ],
+        "withheld_reason": "single-detector"
+      }
+    ]
+  },
+  "reports": {
+    "client": "report-client.md",
+    "team": "report-team.md"
+  }
+}

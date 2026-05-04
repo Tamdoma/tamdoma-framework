@@ -79,6 +79,7 @@ This skill dispatches setup and pull through the subroutine table below, execute
 
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
+| `analysis/ahrefs-spam-signals` | Grade target and competitor backlinks against documented Ahrefs link-quality signals. | Downstream reporting and disavow consensus need per-link vendor-signal findings from [15]. | ordered-only | BacklinkPull, Record<string, BacklinkPull> | LinkGradeFinding[], LinkGradeSummary[], analysis/link-grades.json |
 | `analysis/anchor-classification` | Classify canonical anchor summaries into the five audit buckets. | Downstream analysis needs branded, naked-url, exact-match, generic, and typed other-spam anchor rows. | ordered-only | BacklinkPull | ClassifiedAnchorSummaryRow[] |
 | `analysis/anchor-cluster-keywords` | Assign service-intent cluster IDs to exact-match anchors. | Classified anchors need manifest-first service cluster labels for downstream analysis and reporting. | ordered-only | ClassifiedAnchorSummaryRow[], BacklinkPull | ClusteredAnchorSummaryRow[] |
 | `analysis/competitor-benchmark` | Compare target and competitor backlink pulls into deterministic benchmark observations. | Downstream analysis needs structured competitor benchmark facts for [10], [12], or [13]. | ordered-only | BacklinkPull, ClusteredAnchorSummaryRow[], Record<string, BacklinkPull> | CompetitorBenchmark, analysis/competitor-benchmark.json |

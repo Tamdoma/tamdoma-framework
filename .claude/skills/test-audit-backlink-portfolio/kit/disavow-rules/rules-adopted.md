@@ -8,25 +8,31 @@ Retrieval date for web sources: 2026-05-03.
 
 - Rule ID: `tier-primary-toxic-tail`
 - Adoption status: adopted
-- Applies to: PRIMARY [16] rows from `raw/toxic-links.csv`.
+- Applies to: detector [16] rows from `raw/toxic-links.csv`.
 - Candidate entries:
-  - Tier 3 rows emit without additional corroboration.
-  - Tier 1 and Tier 2 rows emit only when either at least three same-pattern rows share a root domain or a same-domain critical link-grade finding exists.
+  - Target-scope Tier 1, Tier 2, and Tier 3 rows enter the candidate pool.
+  - Tier 0 rows do not enter the candidate pool.
+  - No [16] row emits a disavow line by itself, including Tier 3.
+  - [16] candidates render only when a same-root [15] or [08] detector also supports the line.
 - Entry type: `domain`, unless a future upstream row provides a URL-specific finding under an adopted URL rule.
 - Provenance:
   - Local patent kit: `kit/patent-reference/us-8577893.md`, `us-8407231.md`, `us-7603345.md`, and `us-10235423.md`.
   - Local [16] planning contract: `issues/backlink-audit-blueprint/P-draft-16-backlink-audit-toxicity-tiering/planning/plan.md`.
-- Rationale: [16] is the primary disavow source. It maps toxic-tail evidence to patent-bound tiers before [11] decides whether to write an upload line.
+- Rationale: [16] maps toxic-tail evidence to patent-bound tiers before [11] decides whether the domain has enough independent detector agreement to write an upload line.
 
-### Rule: link-grade-critical-disavow
+### Rule: link-grade-target-scope-consensus
 
-- Rule ID: `link-grade-critical-disavow`
+- Rule ID: `link-grade-target-scope-consensus`
 - Adoption status: adopted
-- Applies to: AUGMENTER A normalized `LinkGradeFinding[]` where `grade == "critical"`.
+- Applies to: target-scope [15] normalized `LinkGradeFinding[]` where `grade == "high"` or `grade == "critical"`.
 - Candidate entries:
-  - Critical findings are domain candidates by default.
-  - Multiple critical findings on the same root domain collapse to one domain candidate.
-- Mandatory pre-filter: sponsored and UGC findings are dropped before candidate construction.
+  - High and critical findings are domain candidates by default.
+  - Multiple [15] findings on the same root domain collapse to one detector contribution.
+  - Competitor-scope [15] findings never enter the candidate pool.
+- Sponsored/UGC rule:
+  - Sponsored and UGC findings are not blanket-dropped.
+  - When `link_summary.link_type` is `sponsored` or `ugc` and matched [15] signals do not include `is_spam === true`, rendering requires a same-root [16] Tier 2/3 signal or a same-root [08] source-topicality signal.
+  - If that stricter corroboration is absent, keep the candidate in the single-detector review pool and do not write it to `disavow.txt`.
 - Entry type: `domain`.
 - Provenance:
   - [15] owns vendor-source provenance through `LinkGradeFinding.rule_hits[].citation_chain`.
@@ -38,15 +44,30 @@ Retrieval date for web sources: 2026-05-03.
 
 - Rule ID: `topicality-corroborated`
 - Adoption status: adopted
-- Applies to: AUGMENTER B [08] `PatentFinding[]` where `detector_id == "patent-source-topicality"`.
+- Applies to: detector [08] `PatentFinding[]` where `detector_id == "patent-source-topicality"`.
 - Candidate entries:
-  - A source-topicality finding emits only when corroborated by a same-root-domain [16] toxic-tier candidate or same-root-domain [15] critical finding.
+  - A source-topicality finding enters the candidate pool.
+  - It renders only when corroborated by a same-root-domain [16] toxic-tier candidate or same-root-domain [15] high/critical finding.
 - Entry type: `domain`.
 - Provenance:
   - `.claude/skills/test-audit-backlink-portfolio/subroutines/analysis/patent-source-topicality.md`.
   - `.claude/skills/test-audit-backlink-portfolio/libraries/patent-finding-contract.md`.
   - Local patent kit entries `us-7603345` and `us-10235423`.
 - Rationale: source-topicality alone is an interpretive signal. Corroboration keeps the disavow file conservative.
+
+### Rule: two-detector-consensus-gate
+
+- Rule ID: `two-detector-consensus-gate`
+- Adoption status: adopted
+- Applies to: the collapsed [16], [15], and [08] candidate pool.
+- Candidate entries:
+  - A candidate may render to `disavow.txt` and `disavow-cumulative.txt` only when it has at least two distinct detector families.
+  - Distinct detector families are [16] toxicity tiering, [15] Ahrefs spam signals, and [08] patent-source-topicality.
+  - [15] counts as one detector even when multiple high or critical link-grade findings share a root domain.
+  - Single-detector candidates are withheld from disavow files and retained for the team report.
+- Provenance:
+  - Every rendered line carries merged source IDs, rule IDs, and detector IDs from at least two detector families.
+- Rationale: the safe-default disavow policy prevents one detector from authorizing a Google upload line by itself.
 
 ### Rule: tld-collapse-reviewer-only
 

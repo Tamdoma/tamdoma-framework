@@ -1,5 +1,5 @@
 {
-    "sibling_surface_provenance":  "[15] ungraded null-SS rendering does not invent vendor metric values.",
+    "sibling_surface_provenance":  "[15] ungraded null vendor score rendering does not invent vendor metric values.",
     "validator":  "validation/source-citation-check",
     "run_root":  ".",
     "link_grade_findings":  [

@@ -2,4 +2,4 @@
 
 Validator: source-citation-check
 Expected: pass
-Coverage: Rendered Spam Score value is backed by source link-grade finding.
+Coverage: Rendered CSV enrichment value is backed by source link-grade finding.

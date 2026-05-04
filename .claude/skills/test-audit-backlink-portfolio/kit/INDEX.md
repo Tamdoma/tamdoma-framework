@@ -4,6 +4,7 @@ This file is an index of per-kit resolvers. It does not duplicate per-entry reso
 
 | kit | resolver | source_types |
 |---|---|---|
+| ahrefs-signal-reference | ahrefs-signal-reference/INDEX.md | vendor_documentation, search_documentation |
 | patent-reference | patent-reference/INDEX.md | patent |
 | data-studies | data-studies/INDEX.md | data_study |
 | humanizer-contract | humanizer-contract/INDEX.md | humanizer_contract |
