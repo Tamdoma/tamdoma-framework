@@ -4,9 +4,9 @@ category: tone-density
 severity: density-capped
 binds_to_pass: 1
 threshold:
-  state: requires-calibration
-  per_thousand_words: TBD
-  per_paragraph: TBD
+  state: seeded
+  per_thousand_words: 10
+  per_paragraph: 2
 exceptions: []
 failure_output:
   blocks_phase: true
@@ -38,9 +38,15 @@ Also flag generic significance claims such as `vital role`, `pivotal moment`, `u
 
 ## Threshold derivation
 
-state: requires-calibration
+state: seeded
 
-Source block: parent-seed lines 163-169 and external source sections provide detection vocabulary but no numeric threshold. Issue [13] must calibrate the cap.
+Source block: parent-seed lines 163-169 and external source sections provide detection vocabulary but no numeric threshold.
+
+Issue [13] calibration:
+
+- Clean fixture: `kit/fixtures/validation/anti-ai-smell/01-clean-both-reports/`; non-trip density recorded below threshold.
+- Failure fixture: `kit/fixtures/validation/anti-ai-smell/09-client-promotional-tone/`; trip density recorded above threshold.
+- Selected cap: `per_thousand_words: 10`, `per_paragraph: 2`.
 
 ## Failure mode
 

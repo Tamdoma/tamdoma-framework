@@ -4,9 +4,9 @@ category: vocabulary-density
 severity: density-capped
 binds_to_pass: 1
 threshold:
-  state: requires-calibration
-  per_thousand_words: TBD
-  per_paragraph: TBD
+  state: seeded
+  per_thousand_words: 18
+  per_paragraph: 3
 exceptions: []
 failure_output:
   blocks_phase: true
@@ -47,9 +47,15 @@ Era-clustered companion lists:
 
 ## Threshold derivation
 
-state: requires-calibration
+state: seeded
 
-Source block: parent-seed lines 137-152 require a per-thousand-words threshold but do not provide the numeric cap. Issue [13] must calibrate the cap.
+Source block: parent-seed lines 137-152 require a per-thousand-words threshold but do not provide the numeric cap.
+
+Issue [13] calibration:
+
+- Clean fixture: `kit/fixtures/validation/anti-ai-smell/01-clean-both-reports/`; non-trip density recorded below threshold.
+- Failure fixtures: `kit/fixtures/validation/anti-ai-smell/04-team-banned-words-density/` and `kit/fixtures/validation/anti-ai-smell/05-client-banned-words-density/`; trip density recorded above threshold.
+- Selected cap: `per_thousand_words: 18`, `per_paragraph: 3`.
 
 ## Failure mode
 

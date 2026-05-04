@@ -1,0 +1,15 @@
+{
+  "verdict": "fail",
+  "validator": "validation/source-citation-check",
+  "failures": [
+    {
+      "target_report": "report-client.md",
+      "line": 18,
+      "case": "MISSING_KEY",
+      "matched_text": "[us-missing-validator-key]",
+      "detail": {
+        "coverage": "Client report contains an unknown citation key."
+      }
+    }
+  ]
+}

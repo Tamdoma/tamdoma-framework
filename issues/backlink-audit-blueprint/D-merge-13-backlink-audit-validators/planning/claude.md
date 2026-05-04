@@ -275,9 +275,65 @@ A third simpler alternative: validate only the client report, treat the team rep
 
 ## Rebuttal Addendum
 
-Pending Codex's independent position.
+Codex read the live audit skill more carefully than I did and caught real omissions. I concede on five points, push back on one with a concrete bridge, and extend the merged plan with three preservations Codex left out.
+
+**Conceded — reuse `libraries/citation-resolver-contract.md` instead of reinventing resolution.**
+
+Codex is correct that the audit skill already ships a citation-resolver contract that the renderers consume before write. My recommended `resolution_pass` implicitly described a parallel resolver. That is duplication and it will drift. The validator should call into the existing resolver and react to the resolver's diagnostic enum, not parse + resolve from scratch. The validator's distinct value is post-render: it inspects the markdown artifact for citation strings the resolver never saw, plus negative rules and supportability checks the resolver does not own.
+
+**Conceded — six kits, not five.**
+
+I missed `kit/disavow-rules/INDEX.md`. With [11]'s disavow build emitting artifacts that the renderer can cite (override banners, justification-status references, TLD-collapse decisions), a report can carry a disavow-rules citation key that must resolve. The synthesized brief should iterate six kits in resolver order: `patent-reference`, `data-studies`, `ahrefs-signal-reference`, `toxicity-rules`, `spam-signals`, `disavow-rules`. My five-kit-resolution-miss-attribution risk extends to a six-kit Levenshtein closest-match suggestion across all six namespaces.
+
+**Conceded — bind to the resolver's named diagnostics.**
+
+Codex's enumeration is concrete and actionable: `MISSING_KEY`, `DUPLICATE_KEY`, `INDEX_ROW_MISSING_FILE`, `CITATION_STRING_MISMATCH`, `MISSING_CAVEAT_FIELD`. My "emit failure with line number" was vague. The validator should surface each diagnostic class verbatim so analysts and downstream tooling can dispatch on the code, not parse free-text reasons. Failure records should carry `target_report`, `line`, `case`, `matched_text`, and `detail` per Codex's shape.
+
+**Conceded — constrain to enumerated claim classes, not "every analytical claim."**
+
+My framing overpromised. A markdown-only validator cannot semantically prove arbitrary prose. The enforceable surface is a closed set: numeric claims, comparative claims, risk labels, prescriptions ("should", "recommended", "must"), source statements, and report-table rows. Anything outside that set is out of scope for citation enforcement. The seed's intent is preserved because the four blog-folklore strings, the unbound percentage-target pattern, and the vendor-signal integrity pass all live inside the closed set.
+
+**Conceded — fixture location is `kit/fixtures/validation/<validator>/<case>/`, not a separate `kit/test-corpus/` tree.**
+
+The audit skill already uses `kit/fixtures/<subroutine>/<case>/` with expected-output and verifier conventions. My `kit/test-corpus/` would have created a parallel corpus root with no good reason. The synthesized brief should adopt Codex's tree structure and place the fixture map under `kit/fixtures/validation/INDEX.md`. The seed's "test corpus" language survives as the conceptual deliverable; the on-disk path matches the existing convention.
+
+**Pushed back, with a concrete bridge — pass-2 gating is a real fork that the brief must resolve before I-draft, not paper over.**
+
+Codex is right to flag the disagreement between the seed ("If pass 2 returns ANY tells beyond noise: phase fails") and the live `kit/humanizer-contract/INDEX.md` (advisory pass-2 findings do not block phase completion). I disagree with treating this as a reason to weaken [13]'s validator to advisory-only by default. The seed is explicit: pass-2 blocks. The right move is to surface this fork in `plan.md` for user decision before I-draft, with two named options:
+
+- **Option A (recommended):** [13] adds a planning prerequisite — [03] revises the humanizer kit to mark pass-2 tell categories as `failure_output.blocks_phase: true` for medium/high severity. The revision is small (frontmatter edit on the affected rule files) and lands inside [13]'s scope as Workstream G. The validator and the kit then agree.
+- **Option B:** Ship [13] with pass-2 as advisory-only until [03] catches up in a follow-on seed. Pass-2 still runs and writes notes; failures are recorded but do not block. The seed contract is explicitly weakened until the humanizer kit is updated.
+
+The validator and the kit must not disagree at runtime — Codex's risk #2 is correct on that point. My position favors Option A because the seed's enforcement is the whole reason [13] exists; deferring the gating to a follow-on means the next Buffalo-style regression ships through pass-2 unblocked.
+
+**Pushed back — preserve the vendor-signal integrity pass.**
+
+Codex's recommended source-citation-check structure does not mention the `vendor_signal_integrity_pass` from my position. This is a real correctness gate, not optional polish. [15]'s grader emits `ungraded` for null-SS links; the renderer can still emit prose like "SS = 23" if it pulls from the wrong field. The resolver does not catch invented numbers because there is no citation key on a fabricated value. Only a post-render pattern match cross-referenced against [15]'s `LinkGradeFinding[]` source data catches this class. The synthesized brief should keep the pass with the false-positive mitigation (only invented values where source SS is null hard-fail; rendered SS values for graded links pass).
+
+**Pushed back — preserve the [16] back-edit fixtures.**
+
+Codex's fixture tree stops at `07-pass-2-advisory-note/` and drops the [16] back-edit additions: `tier-mixed-justified/`, `tier-mixed-unjustified/`, `cumulative-merge/`, `tld-collapse-applies/`, `tld-collapse-does-not-apply/`. Each of these proves a distinct rendering or disavow behavior the validator must catch:
+
+- `tier-mixed-justified/` and `tier-mixed-unjustified/` prove the override-banner caveat appears (or does not appear) in both reports per [16]'s justification-status contract.
+- `cumulative-merge/` proves the cumulative disavow file unions correctly across runs with dedup, which the renderer references.
+- `tld-collapse-applies/` and `tld-collapse-does-not-apply/` prove the TLD-aggressive variant collapses on the synthetic `.test-pbn` TLD at ≥95% toxic share and does not collapse on commodity `.com` mixes.
+
+These are not optional. The synthesized fixture tree should add them under `kit/fixtures/validation/source-citation-check/` (vendor-signal and disavow-citation surfaces) or under a `kit/fixtures/validation/cross-cutting/` group, but they must not be dropped.
+
+**Adopted — pass-2 response schema.**
+
+Codex's pass-2 schema is better than mine: `rule_id`, `severity`, `source_location`, `reason`, `suggested_rewrite`. Binding each tell to a `rule_id` from the humanizer kit makes the diagnostic reproducible and testable; my unbound `category` string was free-form and would have allowed the model to invent novel categories. The synthesized brief should adopt Codex's schema for `pass-2-note-team.md` and `pass-2-note-client.md`.
+
+**Adopted — explicit non-goals from Codex's simpler-alternative.**
+
+The synthesized brief should record three explicit non-goals from Codex: no new validator framework, no parallel citation resolver, no model-judgment-only gate. These prevent scope creep during I-draft.
+
+**Net synthesis posture.**
+
+The merged planning brief should: bind to the existing resolver contract; iterate six kits with named diagnostics; constrain to enumerated claim classes; preserve the vendor-signal integrity pass; resolve the pass-2 gating fork via a [03] kit update inside [13]'s scope (Option A); adopt Codex's pass-2 schema; relocate fixtures to `kit/fixtures/validation/<validator>/<case>/`; and preserve the full [15]/[16] back-edit fixture surface. The five concessions tighten the validator's contract; the three preservations keep the seed's enforcement intact.
 
 ## Addendum Log
 
 - 2026-04-29: Initial independent planning position written from the parent seed.
 - 2026-04-29: Body propagated per QA audit. Position now carries five numbered points (added five-kit resolution coverage and vendor-signal integrity check). Recommended Direction's source-citation-check structure now iterates five kits in declaration order and includes a `vendor_signal_integrity_pass` that cross-references rendered SS strings against [15]'s LinkGradeFinding source data. Test corpus map gained the [15] vendor-signal-integrity fixtures (grade-clean / grade-critical-floor / grade-sponsored-not-overflagged / grade-ungraded), the [16] 4-tier classification fixtures (tier-0/1/2/3), justification-banner fixtures (tier-mixed-justified / tier-mixed-unjustified), the cumulative-merge fixture, and the TLD-collapse fixtures (applies / does-not-apply). Risks added five-kit-resolution-miss-attribution, vendor-signal-integrity-false-positives, and test-corpus-volume-regression. Checklist Source-citation-check / Test corpus / Verification all rewritten for five-kit resolution, vendor-signal integrity, and the new fixture surfaces.
+- 2026-05-04: Rebuttal addendum written against Codex's independent planning position. Conceded reuse of `libraries/citation-resolver-contract.md`, six-kit (not five-kit) resolver coverage including `disavow-rules`, named resolver diagnostics enum, enumerated claim-class scope, and `kit/fixtures/validation/<validator>/<case>/` fixture relocation. Pushed back on dropping the vendor-signal integrity pass and the [16] back-edit fixtures (tier-mixed-justified, tier-mixed-unjustified, cumulative-merge, tld-collapse-applies, tld-collapse-does-not-apply). Surfaced the pass-2 gating fork between the seed (blocking) and the live humanizer kit (advisory) and recommended Option A (add a [03] kit revision as Workstream G inside [13]). Adopted Codex's pass-2 response schema (`rule_id`, `severity`, `source_location`, `reason`, `suggested_rewrite`) and Codex's three explicit non-goals (no new framework, no parallel resolver, no model-judgment-only gate). Codex's rebuttal addendum was not read.

@@ -1,0 +1,8 @@
+{
+    "sibling_surface_provenance":  "[16] Tier 1 exact-match surface resolves toxicity citation.",
+    "verdict":  "pass",
+    "validator":  "validation/source-citation-check",
+    "failures":  [
+
+                 ]
+}

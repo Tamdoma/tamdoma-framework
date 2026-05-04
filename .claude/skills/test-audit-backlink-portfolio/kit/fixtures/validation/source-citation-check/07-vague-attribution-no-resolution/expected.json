@@ -1,0 +1,24 @@
+{
+  "verdict": "fail",
+  "validator": "validation/source-citation-check",
+  "failures": [
+    {
+      "target_report": "report-team.md",
+      "line": 18,
+      "case": "UNSUPPORTED_CLAIM",
+      "matched_text": "Industry observers",
+      "detail": {
+        "coverage": "Team report uses source-statement authority language without resolver-backed support."
+      }
+    },
+    {
+      "target_report": "report-client.md",
+      "line": 18,
+      "case": "UNSUPPORTED_CLAIM",
+      "matched_text": "Industry observers",
+      "detail": {
+        "coverage": "Client report uses source-statement authority language without resolver-backed support."
+      }
+    }
+  ]
+}

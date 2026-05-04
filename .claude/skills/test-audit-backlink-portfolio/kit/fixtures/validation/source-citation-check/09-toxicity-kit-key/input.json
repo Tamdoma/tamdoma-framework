@@ -1,0 +1,21 @@
+{
+    "reports":  {
+                    "client":  "report-client.md",
+                    "team":  "report-team.md"
+                },
+    "link_grade_findings":  [
+                                {
+                                    "spam_score_raw":  17,
+                                    "link":  {
+                                                 "target_url":  "https://fixture-pestpro.test/",
+                                                 "source_url":  "https://example-ref.test/a"
+                                             },
+                                    "grade":  "low"
+                                }
+                            ],
+    "run_root":  ".",
+    "validator":  "validation/source-citation-check",
+    "fixture_local_mock_kits":  [
+                                    "toxicity-rules"
+                                ]
+}
