@@ -1,0 +1,19 @@
+﻿{
+    "case":  "CITATION_STRING_MISMATCH",
+    "citation_key":  "string-mismatch-key",
+    "kits_searched":  [
+                          "patent-reference",
+                          "data-studies",
+                          "ahrefs-signal-reference",
+                          "toxicity-rules",
+                          "spam-signals",
+                          "disavow-rules"
+                      ],
+    "source":  {
+                   "kind":  "finding",
+                   "id":  "string-mismatch",
+                   "source_subroutine":  "report/render-team-report"
+               },
+    "target_report":  "report-team.md",
+    "detail":  "file citation string differs from index row"
+}

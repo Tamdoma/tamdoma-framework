@@ -1,0 +1,48 @@
+﻿{
+    "case_id":  "04-citation-miss",
+    "target_report":  "report-client.md",
+    "manifest":  {
+                     "site_slug":  "buffaloexterminators.com",
+                     "run_id":  "2026-05-04T000000Z",
+                     "disavow_justification":  {
+                                                   "status":  "justified",
+                                                   "evidence":  "manual-action",
+                                                   "notes":  ""
+                                               },
+                     "disavow_summary":  {
+                                             "per_domain_count":  1,
+                                             "url_count":  0,
+                                             "tld_aggressive_count":  0,
+                                             "cumulative_count":  1
+                                         }
+                 },
+    "run_diff":  {
+                     "baseline":  false,
+                     "prior_run_id":  "2026-04-28T000000Z",
+                     "current_run_id":  "2026-05-04T000000Z"
+                 },
+    "link_grade_summary":  {
+                               "grade_counts":  {
+                                                    "clean":  1,
+                                                    "low":  1,
+                                                    "medium":  1,
+                                                    "high":  1,
+                                                    "critical":  1,
+                                                    "ungraded":  1
+                                                }
+                           },
+    "toxic_links_summary":  {
+                                "tier_counts":  {
+                                                    "Tier 0":  1,
+                                                    "Tier 1":  1,
+                                                    "Tier 2":  1,
+                                                    "Tier 3":  1
+                                                }
+                            },
+    "citations":  [
+                      "unknown-render-key"
+                  ],
+    "table_escape_probe":  {
+                               "anchor_text":  "pipe | backtick ` newline\nprobe"
+                           }
+}

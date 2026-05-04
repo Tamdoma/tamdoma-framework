@@ -1,0 +1,19 @@
+﻿{
+    "case":  "INDEX_ROW_MISSING_FILE",
+    "citation_key":  "missing-file-key",
+    "kits_searched":  [
+                          "patent-reference",
+                          "data-studies",
+                          "ahrefs-signal-reference",
+                          "toxicity-rules",
+                          "spam-signals",
+                          "disavow-rules"
+                      ],
+    "source":  {
+                   "kind":  "finding",
+                   "id":  "missing-file",
+                   "source_subroutine":  "report/render-team-report"
+               },
+    "target_report":  "report-team.md",
+    "detail":  "index points to missing file"
+}

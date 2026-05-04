@@ -1,0 +1,19 @@
+﻿{
+    "case":  "MISSING_KEY",
+    "citation_key":  "unknown-render-key",
+    "kits_searched":  [
+                          "patent-reference",
+                          "data-studies",
+                          "ahrefs-signal-reference",
+                          "toxicity-rules",
+                          "spam-signals",
+                          "disavow-rules"
+                      ],
+    "source":  {
+                   "kind":  "finding",
+                   "id":  "unknown",
+                   "source_subroutine":  "report/render-team-report"
+               },
+    "target_report":  "report-team.md",
+    "detail":  "unknown citation key"
+}
