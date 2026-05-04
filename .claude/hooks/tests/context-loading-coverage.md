@@ -24,6 +24,7 @@
 | meta-create-blueprint | legacy_full | 2 | 0 | - |
 | meta-create-skill | legacy_full | 2 | 0 | - |
 | meta-update-skill-subroutines | conditional | 2 | 5 | always: libraries/dispatcher-contract.md<br>full: libraries/subroutine-spec-schema.md<br>migration/legacy-structure: []<br>spec/validate-schema: libraries/subroutine-spec-schema.md<br>updater/skill-table: []<br>writer/subroutine-file: libraries/subroutine-spec-schema.md |
+| test-audit-backlink-portfolio | legacy_full | 4 | 0 | - |
 | test-audit-deliverable | legacy_full | 8 | 0 | - |
 | test-audit-technical-seo | legacy_full | 8 | 0 | - |
 | test-review-code | no_libraries | 0 | 0 | - |

@@ -104,8 +104,67 @@ If the team wants the smallest possible scanner, Path A pure is defensible. The 
 
 ## Rebuttal Addendum
 
-Pending peer independent position.
+Codex's independent position lands on the same Hybrid path: trackerless default, strict parser preserved for explicit `--tracker`, missing explicit path stays exit-2. There is no headline disagreement. The rebuttal is about three concrete refinements where Codex's framing is stronger than mine, plus one place where Codex's own document undersells its better answer.
+
+### 1. Concede: Codex's call-site-only change is cleaner than my `explicit: boolean` thread
+
+I proposed adding an `explicit: boolean` argument to `parseTrackerTable` so the parser itself decides whether absence is fatal. Codex's Simpler Alternative routes the decision purely at the call site:
+
+```ts
+const trackerRows = options.trackerPath
+  ? parseTrackerTable(options.trackerPath)
+  : { rows: [], errors: [] };
+```
+
+This is materially simpler. It leaves `parseTrackerTable` untouched, keeps a single parser entry point, and matches the call-graph reality — `scanRepo` already knows whether the operator supplied a path. Threading `explicit` through the parser is signature churn for no behavioral upside. **I withdraw the `explicit: boolean` proposal; the synthesis should adopt Codex's call-site-gated approach.**
+
+### 2. Adopt: migrated-row regression promotion is a preservation constraint I missed
+
+Codex explicitly calls out that when no tracker is configured, `migrated` rows can no longer promote static shape findings into regressions. I treated `tracker_orphans` as the only piece that "dies together" with the file, but the migrated-row regression path is a second behavioral channel that disappears under the trackerless default.
+
+This is acceptable today — zero `migrated` rows exist, zero shape findings exist — but it must be a tested preservation constraint when `--tracker` is supplied. I should have listed it. **Adopt into the merged checklist:**
+
+- Test that an explicit tracker with a `migrated` row still promotes a matching static shape finding into a regression.
+- Document this in the contract doc so the migrated-row semantics are not lost when the default goes away.
+
+### 3. Adopt: report shape stability as an explicit preservation constraint
+
+Codex names `ScanReport` top-level keys (`tracker_orphans`, `scanner_errors`) and `exempt_via` value shape as things that must not change. I implicitly relied on this but did not state it. Empty arrays and null values must be the trackerless-default representation, not key removal. **Adopt verbatim into the merged preservation constraints.**
+
+### 4. Refinement: Codex's "Simpler Alternative" and "Recommended Direction" collapse into one path
+
+Codex frames the call-site-only change as a Simpler Alternative for "if implementation risk needs to be minimized further." But Codex's Recommended Direction does not actually contradict the Simpler Alternative — it just describes the same end state plus the doc and test cleanups every Hybrid path requires. There is no separate "richer" hybrid in Codex's text that the Simpler Alternative is a fallback from.
+
+The synthesizer should fold these: the call-site-only behavior change **is** the recommended implementation shape, with the doc/test workstreams attached. There is no two-tier choice to defer to the user.
+
+### 5. Minor: Claude additions Codex did not include
+
+These remain valid and should survive synthesis:
+
+- **Addendum-log entry on `skill-shape-contract.md`** noting the source-of-truth shift. Codex updates the contract body but does not require an audit trail. The contract doc has frozen anchors and is treated as a durable contract; an explicit log line is cheap and matches how the file is already maintained.
+- **Discoverability mitigation for `--tracker`.** Codex covers it in `helpText()` but does not name it as a risk. With no default file, operators may not know the flag exists. The mitigation Codex already lists is sufficient; I am only flagging that the risk should appear explicitly so the implementation does not lose track of it.
+
+### 6. Where Codex is meaningfully better than me
+
+Beyond the three concessions above:
+
+- Codex's Risk section flags **fixture auto-creation** as the biggest test risk and ties it to a concrete split (`setupFixture` vs an explicit-tracker variant). I had the same idea but Codex's framing is sharper.
+- Codex's contract framing — "scanner is the durable enforcement surface, tracker is an optional temporary exception input" — is a cleaner way to describe the post-fix world than mine, and should land in the contract doc and `helpText()` near-verbatim.
+
+### 7. Net merged shape
+
+The merged plan should be:
+
+- **Behavior change:** call-site-only gating in `scanRepo`. `parseTrackerTable` signature unchanged. Empty rows + empty errors when `trackerPath` is absent.
+- **Explicit-path semantics preserved:** `tracker_missing`, `header_drift`, `unknown_status`, `line_budget_mismatch`, `row_width`, `parse`, `tracker_orphans`, `exempt_via`, and `migrated`-row regression promotion all stay live when `--tracker` is supplied.
+- **Report shape preserved:** `ScanReport` top-level keys stable; `exempt_via` value shape stable.
+- **Docs:** strip live `issues/skill-shape-migration/` references from `helpText()`, `scan-skill-shape.ts:1-19`, `.claude/workflow/skill-shape-contract.md` (lines 5 and 131), and `.claude/hooks/README.md`. Preserve every frozen citation anchor verbatim. Append one addendum-log line to the contract doc.
+- **Tests:** split `setupFixture` from `setupFixtureWithTracker`; add the three new tests both sides converged on; preserve all existing explicit-tracker tests including malformed-tracker, oversized-suspension, and `migrated`-row regression promotion.
+- **Verification:** `hooks:typecheck`, `hooks:verify`, `skills:scan` exit 0, `framework:verify` exit 0, no live `issues/skill-shape-migration` references in framework code, tests, or non-addendum docs.
+
+No real fork remains. Both consultants pick Hybrid; the merged path is Codex's call-site shape with Claude's audit-trail and discoverability discipline.
 
 ## Addendum Log
 
 - 2026-05-04: Initial independent planning position written from `planning/plan.md` and live repo context. Codex's independent position not yet read.
+- 2026-05-04: Rebuttal addendum written against Codex's independent position. Conceded the `explicit: boolean` parser-signature change in favor of Codex's call-site-only gating; adopted migrated-row regression preservation and `ScanReport` shape stability as explicit constraints; flagged that Codex's "Simpler Alternative" and "Recommended Direction" describe the same path and should be merged.

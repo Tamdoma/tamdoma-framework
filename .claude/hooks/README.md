@@ -63,7 +63,7 @@ bun .claude/hooks/infrastructure/checksum-utils.ts verify
 
 ## Skill Shape Scan
 
-`bun run skills:scan` runs the read-only skill shape scanner that backs `framework:verify`. The umbrella tracker at `issues/skill-shape-migration/README.md` is the single source of truth for temporary size exemptions; the scanner enforces no-growth past each `line-budget` and reports legacy static skill/subroutine shape findings without overlapping runtime hook validation. Shape findings become blocking regressions when a tracker row moves to `migrated`. Run `bun .claude/hooks/scripts/scan-skill-shape.ts --help` for canonical commands, exit codes, marker formats, stability contracts, and tracker exception-row rules.
+`bun run skills:scan` runs the read-only skill shape scanner that backs `framework:verify`. The scanner is the durable enforcement surface for skill shape. Optional temporary size exemptions are operator-supplied via `--tracker <path>`; with no tracker configured, the scanner enforces only the size threshold and emits report-only legacy shape findings. When a tracker is supplied, the scanner enforces no-growth past each `line-budget` and promotes shape findings to regressions for any row marked `migrated`. Run `bun .claude/hooks/scripts/scan-skill-shape.ts --help` for canonical commands, exit codes, marker formats, stability contracts, and tracker exception-row rules.
 
 ---
 

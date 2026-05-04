@@ -2,7 +2,7 @@
 
 ## Purpose and Scope
 
-This contract defines the durable shape for framework skills: what belongs in `SKILL.md`, what belongs in `subroutines/<partition>/<name>.md`, how selected subroutines are encoded in blueprint phases and handoff JSON, and how a spawned skill behaves when explicit subroutine targets are present or omitted. It does not migrate any skill, change hook/runtime validation, set scanner thresholds, or update generators/templates; those changes are owned by issues 02, 03, 04, and 05-08 in `issues/skill-shape-migration/`.
+This contract defines the durable shape for framework skills: what belongs in `SKILL.md`, what belongs in `subroutines/<partition>/<name>.md`, how selected subroutines are encoded in blueprint phases and handoff JSON, and how a spawned skill behaves when explicit subroutine targets are present or omitted. It does not migrate any skill, change hook/runtime validation, set scanner thresholds, or update generators/templates; line-budget enforcement and skill-shape verification live in `.claude/hooks/scripts/scan-skill-shape.ts`, and exemption rows, when needed, are operator-supplied via the scanner's `--tracker <path>` flag.
 
 <a id="skill-md-allowed-content"></a>
 ## SKILL.md Ownership
@@ -128,7 +128,7 @@ This contract deliberately defers implementation work:
 - issues 05-08 own individual skill migrations
 - `handoff-schema.md` remains the handoff schema definition surface; this contract defines field-shape semantics
 
-The static verification surface for issue 04 is `.claude/hooks/scripts/scan-skill-shape.ts`, wired into `framework:verify` through `bun run skills:scan`. That scanner owns line-budget enforcement, temporary tracker exemptions, catalog presence, ID surjection, plural-field visibility, singular-field residue, and leaf-static checks. During the staged migration rollout, legacy shape findings are reported but non-blocking until the relevant tracker row moves to `migrated`; this contract defines the durable shape while the scanner enforces the mechanical migration guardrails.
+The static verification surface is `.claude/hooks/scripts/scan-skill-shape.ts`, wired into `framework:verify` through `bun run skills:scan`. That scanner owns line-budget enforcement, optional operator-supplied tracker exemptions, catalog presence, ID surjection, plural-field visibility, singular-field residue, and leaf-static checks. Legacy shape findings are reported but non-blocking until the relevant tracker row moves to `migrated` under an explicit `--tracker` config; this contract defines the durable shape while the scanner enforces the mechanical migration guardrails.
 
 ## Citation Anchors
 

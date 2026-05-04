@@ -4,7 +4,7 @@
  *
  * Usage: bun .claude/hooks/scripts/scan-skill-shape.ts [--json] [--root <path>] [--tracker <path>] [--help]
  *
- * Inputs: framework skills under .claude/skills and the umbrella migration tracker.
+ * Inputs: framework skills under .claude/skills, with optional operator-supplied tracker rows via --tracker.
  * Outputs: a deterministic report of size findings, partition-shape findings, tracker orphans, and scanner errors.
  * Exit codes: 0 clean or report-only legacy shape findings; 1 size violations, migrated regressions, or tracker-row findings; 2 scanner contract errors.
  * Performance budget: emits elapsed_ms in JSON and warns on stderr above 1500 ms, but never fails on timing.
@@ -542,8 +542,10 @@ function formatExemptVia(row: TrackerRow | undefined): string | null {
 export function scanRepo(options: ScanOptions = {}): ScanReport {
   const start = Date.now();
   const root = path.resolve(options.root || defaultRoot());
-  const trackerPath = path.resolve(options.trackerPath || path.join(root, 'issues', 'skill-shape-migration', 'README.md'));
-  const { rows: trackerRows, errors: scanner_errors } = parseTrackerTable(trackerPath);
+  const trackerPath = options.trackerPath ? path.resolve(options.trackerPath) : undefined;
+  const { rows: trackerRows, errors: scanner_errors } = trackerPath
+    ? parseTrackerTable(trackerPath)
+    : { rows: [], errors: [] as ScannerError[] };
   const trackerBySkill = new Map(trackerRows.map((row) => [row.skill, row]));
   const skills = discoverSkills(root);
   const skillNames = new Set(skills.map((skill) => skill.skill));
@@ -576,15 +578,17 @@ export function scanRepo(options: ScanOptions = {}): ScanReport {
     });
   }
 
-  const tracker_orphans = trackerRows
-    .filter((row) => !skillNames.has(row.skill))
-    .map((row) => ({
-      skill: row.skill,
-      kind: 'size' as FindingKind,
-      message: `Tracker row does not resolve to a skill directory: ${row.skill}`,
-      path: normalizePathForReport(root, trackerPath),
-      line: null
-    }));
+  const tracker_orphans = trackerPath === undefined
+    ? []
+    : trackerRows
+      .filter((row) => !skillNames.has(row.skill))
+      .map((row) => ({
+        skill: row.skill,
+        kind: 'size' as FindingKind,
+        message: `Tracker row does not resolve to a skill directory: ${row.skill}`,
+        path: normalizePathForReport(root, trackerPath),
+        line: null
+      }));
 
   return {
     thresholds: { fail: HARD_THRESHOLD },
@@ -690,7 +694,7 @@ function helpText(): string {
     '  exempt_via: Migration Status: <status> (owner=<id>, line-budget=<N>)',
     `  scanner_errors[].kind: ${SCANNER_ERROR_KINDS.join(', ')}`,
     '',
-    'Tracker exception rows live in issues/skill-shape-migration/README.md under ## Migration Status.',
+    'No default config file is required; --tracker <path> is the operator-supplied exception input.',
     'Use status oversized or in-migration with an integer line-budget to suspend only the existing size overage.',
     '--root and --tracker are test/debug flags; normal operators should run bun run skills:scan.'
   ].join('\n');

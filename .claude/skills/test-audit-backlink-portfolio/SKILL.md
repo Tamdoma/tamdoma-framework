@@ -46,13 +46,19 @@ kit:
 libraries:
   required:
     - path: libraries/free-text-stripping.md
+      default_load: true
       purpose: Shared residual-text and strip-evidence rules for anchor classification consumers.
     - path: libraries/patent-finding-contract.md
+      default_load: true
       purpose: Shared PatentFinding contract for the four analysis/patent-* detectors.
     - path: libraries/run-diff-contract.md
+      default_load: true
       purpose: Shared RunDiff contract for the diff-vs-prior-run producer and report renderers.
     - path: libraries/url-normalisation.md
+      default_load: true
       purpose: Shared procedural rules for canonical target_url and site_slug derivation.
+context_loading:
+  mode: legacy_full
 ---
 
 # Backlink Portfolio Audit

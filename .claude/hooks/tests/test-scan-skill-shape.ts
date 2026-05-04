@@ -32,7 +32,7 @@ function assert(condition: boolean, message: string): void {
   if (!condition) throw new Error(message);
 }
 
-function setupFixture(tree: FixtureTree): { root: string; trackerPath: string } {
+function setupFixture(tree: FixtureTree): { root: string } {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'skill-shape-fixtures-'));
   cleanupPaths.push(root);
   for (const [relativePath, content] of Object.entries(tree)) {
@@ -40,11 +40,14 @@ function setupFixture(tree: FixtureTree): { root: string; trackerPath: string } 
     fs.mkdirSync(path.dirname(filePath), { recursive: true });
     fs.writeFileSync(filePath, content);
   }
+  return { root };
+}
+
+function setupFixtureWithTracker(tree: FixtureTree, rows: string[] = [], header?: string): { root: string; trackerPath: string } {
+  const { root } = setupFixture(tree);
   const trackerPath = path.join(root, 'issues', 'skill-shape-migration', 'README.md');
-  if (!fs.existsSync(trackerPath)) {
-    fs.mkdirSync(path.dirname(trackerPath), { recursive: true });
-    fs.writeFileSync(trackerPath, tracker([]));
-  }
+  fs.mkdirSync(path.dirname(trackerPath), { recursive: true });
+  fs.writeFileSync(trackerPath, tracker(rows, header));
   return { root, trackerPath };
 }
 
@@ -103,8 +106,13 @@ function partitionedTree(skillName = 'dev-fixture-skill'): FixtureTree {
 }
 
 function run(tree: FixtureTree): ReturnType<typeof scanRepo> {
-  const fixture = setupFixture(tree);
-  return scanRepo({ root: fixture.root, trackerPath: fixture.trackerPath });
+  const { root } = setupFixture(tree);
+  return scanRepo({ root });
+}
+
+function runWithTracker(tree: FixtureTree, rows: string[] = [], header?: string): ReturnType<typeof scanRepo> {
+  const { root, trackerPath } = setupFixtureWithTracker(tree, rows, header);
+  return scanRepo({ root, trackerPath });
 }
 
 function oversizedBody(lineCount: number): string {
@@ -131,16 +139,14 @@ test('T02 compliant partitioned skill exits 0', () => {
 test('T03 oversized tracker row at line-budget suspends size', () => {
   const tree = compliantTree();
   tree['.claude/skills/dev-fixture-skill/SKILL.md'] = skillMd('dev-fixture-skill', oversizedBody(520));
-  tree['issues/skill-shape-migration/README.md'] = tracker(['| `dev-fixture-skill` | 05 | `oversized` | 600 | |']);
-  const report = run(tree);
+  const report = runWithTracker(tree, ['| `dev-fixture-skill` | 05 | `oversized` | 600 | |']);
   assert(toExitCode(report) === 0, `Expected exit 0, got ${toExitCode(report)}`);
 });
 
 test('T04 oversized skill past line-budget fails', () => {
   const tree = compliantTree();
   tree['.claude/skills/dev-fixture-skill/SKILL.md'] = skillMd('dev-fixture-skill', oversizedBody(520));
-  tree['issues/skill-shape-migration/README.md'] = tracker(['| `dev-fixture-skill` | 05 | `oversized` | 500 | |']);
-  const report = run(tree);
+  const report = runWithTracker(tree, ['| `dev-fixture-skill` | 05 | `oversized` | 500 | |']);
   assert(toExitCode(report) === 1 && firstViolationKind(report, 'size'), 'Expected no-growth size violation');
 });
 
@@ -266,56 +272,67 @@ test('T17b nested _shared leaf Task call fails without catalog surjection', () =
   assert(!firstViolationKind(report, 'surjection'), 'Expected _shared file to stay out of catalog surjection');
 });
 
-test('T18 missing tracker exits 2', () => {
-  const fixture = setupFixture(compliantTree());
-  fs.unlinkSync(fixture.trackerPath);
-  const report = scanRepo({ root: fixture.root, trackerPath: fixture.trackerPath });
-  assert(toExitCode(report) === 2 && report.scanner_errors[0]?.kind === 'tracker_missing', 'Expected tracker_missing');
-});
-
 test('T19 tracker header drift exits 2', () => {
-  const report = run({ ...compliantTree(), 'issues/skill-shape-migration/README.md': tracker([], '| skill | owning subissue | state | line-budget | notes |') });
+  const report = runWithTracker(compliantTree(), [], '| skill | owning subissue | state | line-budget | notes |');
   assert(toExitCode(report) === 2 && report.scanner_errors[0]?.kind === 'header_drift', 'Expected header_drift');
 });
 
 test('T20 unknown status exits 2', () => {
-  const report = run({ ...compliantTree(), 'issues/skill-shape-migration/README.md': tracker(['| `dev-fixture-skill` | 05 | `weird` | - | |']) });
+  const report = runWithTracker(compliantTree(), ['| `dev-fixture-skill` | 05 | `weird` | - | |']);
   assert(toExitCode(report) === 2 && report.scanner_errors[0]?.kind === 'unknown_status', 'Expected unknown_status');
 });
 
 test('T21 missing oversized line-budget exits 2', () => {
-  const report = run({ ...compliantTree(), 'issues/skill-shape-migration/README.md': tracker(['| `dev-fixture-skill` | 05 | `oversized` | - | |']) });
+  const report = runWithTracker(compliantTree(), ['| `dev-fixture-skill` | 05 | `oversized` | - | |']);
   assert(toExitCode(report) === 2 && report.scanner_errors[0]?.kind === 'line_budget_mismatch', 'Expected line_budget_mismatch');
 });
 
 test('T22 tracker orphan exits 1', () => {
-  const report = run({ ...compliantTree(), 'issues/skill-shape-migration/README.md': tracker(['| `dev-missing-skill` | 05 | `migrated` | - | |']) });
+  const report = runWithTracker(compliantTree(), ['| `dev-missing-skill` | 05 | `migrated` | - | |']);
   assert(toExitCode(report) === 1 && report.tracker_orphans.length === 1, 'Expected tracker orphan');
 });
 
 test('T23 migrated row with violation is regression', () => {
   const tree = compliantTree();
   tree['.claude/skills/dev-fixture-skill/SKILL.md'] = skillMd('dev-fixture-skill', oversizedBody(520));
-  tree['issues/skill-shape-migration/README.md'] = tracker(['| `dev-fixture-skill` | 05 | `migrated` | - | |']);
-  const report = run(tree);
+  const report = runWithTracker(tree, ['| `dev-fixture-skill` | 05 | `migrated` | - | |']);
   assert(toExitCode(report) === 1 && report.regressions.length > 0, 'Expected migrated regression');
 });
 
 test('T24 oversized row does not suspend shape checks', () => {
-  const report = run({
+  const report = runWithTracker({
     '.claude/skills/dev-fixture-skill/SKILL.md': skillMd('dev-fixture-skill', `${oversizedBody(520)}\nhandoff.subroutines.`),
-    '.claude/skills/dev-fixture-skill/subroutines/prep/start.md': '# Start\n',
-    'issues/skill-shape-migration/README.md': tracker(['| `dev-fixture-skill` | 05 | `oversized` | 530 | |'])
-  });
+    '.claude/skills/dev-fixture-skill/subroutines/prep/start.md': '# Start\n'
+  }, ['| `dev-fixture-skill` | 05 | `oversized` | 530 | |']);
   assert(toExitCode(report) === 0 && firstViolationKind(report, 'catalog_presence'), 'Expected report-only shape finding for oversized row');
 });
 
 test('T25 budgetless exempt row does not suspend oversized failure', () => {
   const tree = compliantTree();
   tree['.claude/skills/dev-fixture-skill/SKILL.md'] = skillMd('dev-fixture-skill', oversizedBody(520));
-  tree['issues/skill-shape-migration/README.md'] = tracker(['| `dev-fixture-skill` | 05 | `exempt` | - | |']);
-  const report = run(tree);
+  const report = runWithTracker(tree, ['| `dev-fixture-skill` | 05 | `exempt` | - | |']);
   assert(toExitCode(report) === 1 && firstViolationKind(report, 'size'), 'Expected size violation without numeric line-budget');
+});
+
+test('T26 no tracker compliant tree exits 0', () => {
+  const report = run(compliantTree());
+  assert(toExitCode(report) === 0, `Expected exit 0, got ${toExitCode(report)}`);
+  assert(report.tracker_orphans.length === 0, 'Expected empty tracker_orphans');
+  assert(report.scanner_errors.length === 0, 'Expected empty scanner_errors');
+});
+
+test('T27 no tracker oversized skill exits 1', () => {
+  const tree = compliantTree();
+  tree['.claude/skills/dev-fixture-skill/SKILL.md'] = skillMd('dev-fixture-skill', oversizedBody(520));
+  const report = run(tree);
+  assert(toExitCode(report) === 1 && firstViolationKind(report, 'size'), 'Expected size violation without tracker');
+});
+
+test('T28 explicit --tracker missing file exits 2 with tracker_missing', () => {
+  const { root } = setupFixture(compliantTree());
+  const trackerPath = path.join(root, 'never-existed', 'tracker.md');
+  const report = scanRepo({ root, trackerPath });
+  assert(toExitCode(report) === 2 && report.scanner_errors[0]?.kind === 'tracker_missing', 'Expected tracker_missing');
 });
 
 test('T-LIVE function-level integration is clean and records migrated skill shape', () => {
