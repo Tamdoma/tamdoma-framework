@@ -1,0 +1,98 @@
+{
+  "_schema_version": "0.1.0",
+  "site_id": "fixture-review",
+  "site_type": "review_or_comparison",
+  "niche": "hvac",
+  "geography": {
+    "city": "Phoenix",
+    "region": "AZ",
+    "country": "US"
+  },
+  "seed": "0x02",
+  "pages": [
+    {
+      "url_path": "/",
+      "slug": "home",
+      "page_kind": "home",
+      "parent_url_path": null,
+      "display_title": "Phoenix HVAC Reviews",
+      "depth": 0
+    },
+    {
+      "url_path": "/best-ac-repair-companies",
+      "slug": "best-ac-repair-companies",
+      "page_kind": "topn_list",
+      "parent_url_path": "/",
+      "display_title": "Best AC Repair Companies",
+      "depth": 1
+    },
+    {
+      "url_path": "/best-heat-pump-installers",
+      "slug": "best-heat-pump-installers",
+      "page_kind": "topn_list",
+      "parent_url_path": "/",
+      "display_title": "Best Heat Pump Installers",
+      "depth": 1
+    },
+    {
+      "url_path": "/best-ac-repair-companies/copper-air",
+      "slug": "copper-air",
+      "page_kind": "provider_review",
+      "parent_url_path": "/best-ac-repair-companies",
+      "display_title": "Copper Air Review",
+      "depth": 2,
+      "provider_name": "Copper Air"
+    },
+    {
+      "url_path": "/best-ac-repair-companies/cactus-comfort",
+      "slug": "cactus-comfort",
+      "page_kind": "provider_review",
+      "parent_url_path": "/best-ac-repair-companies",
+      "display_title": "Cactus Comfort Review",
+      "depth": 2,
+      "provider_name": "Cactus Comfort"
+    },
+    {
+      "url_path": "/best-heat-pump-installers/summit-cooling",
+      "slug": "summit-cooling",
+      "page_kind": "provider_review",
+      "parent_url_path": "/best-heat-pump-installers",
+      "display_title": "Summit Cooling Review",
+      "depth": 2,
+      "provider_name": "Summit Cooling"
+    },
+    {
+      "url_path": "/best-heat-pump-installers/horizon-climate",
+      "slug": "horizon-climate",
+      "page_kind": "provider_review",
+      "parent_url_path": "/best-heat-pump-installers",
+      "display_title": "Horizon Climate Review",
+      "depth": 2,
+      "provider_name": "Horizon Climate"
+    },
+    {
+      "url_path": "/best-ac-repair-companies/copper-air-vs-cactus-comfort",
+      "slug": "copper-air-vs-cactus-comfort",
+      "page_kind": "comparison",
+      "parent_url_path": "/best-ac-repair-companies",
+      "display_title": "Copper Air vs Cactus Comfort",
+      "depth": 2
+    },
+    {
+      "url_path": "/best-heat-pump-installers/summit-cooling-vs-horizon-climate",
+      "slug": "summit-cooling-vs-horizon-climate",
+      "page_kind": "comparison",
+      "parent_url_path": "/best-heat-pump-installers",
+      "display_title": "Summit Cooling vs Horizon Climate",
+      "depth": 2
+    },
+    {
+      "url_path": "/about-story",
+      "slug": "about-story",
+      "page_kind": "about",
+      "parent_url_path": "/",
+      "display_title": "About Story",
+      "depth": 1
+    }
+  ]
+}

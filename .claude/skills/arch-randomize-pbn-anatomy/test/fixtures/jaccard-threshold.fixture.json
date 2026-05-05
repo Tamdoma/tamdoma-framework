@@ -1,0 +1,5 @@
+{
+  "threshold": 0.5,
+  "source": "fixture",
+  "reason": "dev-only mirror of the production URL-slug Jaccard threshold contract."
+}

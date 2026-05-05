@@ -1,0 +1,94 @@
+{
+  "_schema_version": "0.1.0",
+  "site_id": "fixture-info",
+  "site_type": "info_or_blog",
+  "niche": "hvac",
+  "geography": {
+    "city": "Phoenix",
+    "region": "AZ",
+    "country": "US"
+  },
+  "seed": "0x03",
+  "pages": [
+    {
+      "url_path": "/",
+      "slug": "home",
+      "page_kind": "home",
+      "parent_url_path": null,
+      "display_title": "HVAC Learning Center",
+      "depth": 0
+    },
+    {
+      "url_path": "/cooling-maintenance",
+      "slug": "cooling-maintenance",
+      "page_kind": "topic_hub",
+      "parent_url_path": "/",
+      "display_title": "Cooling Maintenance",
+      "depth": 1
+    },
+    {
+      "url_path": "/system-replacement",
+      "slug": "system-replacement",
+      "page_kind": "topic_hub",
+      "parent_url_path": "/",
+      "display_title": "System Replacement",
+      "depth": 1
+    },
+    {
+      "url_path": "/cooling-maintenance/filter-change-schedule",
+      "slug": "filter-change-schedule",
+      "page_kind": "article",
+      "parent_url_path": "/cooling-maintenance",
+      "display_title": "Filter Change Schedule",
+      "depth": 2
+    },
+    {
+      "url_path": "/cooling-maintenance/condenser-coil-cleaning",
+      "slug": "condenser-coil-cleaning",
+      "page_kind": "article",
+      "parent_url_path": "/cooling-maintenance",
+      "display_title": "Condenser Coil Cleaning",
+      "depth": 2
+    },
+    {
+      "url_path": "/cooling-maintenance/drain-line-clog-prevention",
+      "slug": "drain-line-clog-prevention",
+      "page_kind": "article",
+      "parent_url_path": "/cooling-maintenance",
+      "display_title": "Drain Line Clog Prevention",
+      "depth": 2
+    },
+    {
+      "url_path": "/system-replacement/seer2-ratings",
+      "slug": "seer2-ratings",
+      "page_kind": "article",
+      "parent_url_path": "/system-replacement",
+      "display_title": "SEER2 Ratings",
+      "depth": 2
+    },
+    {
+      "url_path": "/system-replacement/heat-pump-sizing",
+      "slug": "heat-pump-sizing",
+      "page_kind": "article",
+      "parent_url_path": "/system-replacement",
+      "display_title": "Heat Pump Sizing",
+      "depth": 2
+    },
+    {
+      "url_path": "/system-replacement/utility-rebates",
+      "slug": "utility-rebates",
+      "page_kind": "article",
+      "parent_url_path": "/system-replacement",
+      "display_title": "Utility Rebates",
+      "depth": 2
+    },
+    {
+      "url_path": "/about-story",
+      "slug": "about-story",
+      "page_kind": "about",
+      "parent_url_path": "/",
+      "display_title": "About Story",
+      "depth": 1
+    }
+  ]
+}

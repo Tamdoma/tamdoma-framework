@@ -1,0 +1,325 @@
+import { createHash } from 'crypto';
+import Ajv2020 from 'ajv/dist/2020';
+import * as fs from 'fs';
+import * as path from 'path';
+import { fileURLToPath } from 'url';
+
+type SiteType = 'fake_business' | 'review_or_comparison' | 'info_or_blog';
+type PageKind =
+  | 'home'
+  | 'service'
+  | 'service_city'
+  | 'about'
+  | 'contact'
+  | 'blog_post'
+  | 'topn_list'
+  | 'provider_review'
+  | 'comparison'
+  | 'article'
+  | 'topic_hub';
+type Route = 'default' | 'by_archetype';
+
+interface Geography {
+  city: string;
+  region: string;
+  country: string;
+}
+
+interface Persona {
+  id: string;
+  brand_archetype: string;
+}
+
+interface GenerateInput {
+  site_type: SiteType;
+  niche: string;
+  geography: Geography;
+  seed: string;
+  persona_path: string;
+}
+
+interface Handoff {
+  $schema: 'handoff-v1';
+  inputs: GenerateInput;
+  outputs: {
+    sitemap_path: string;
+  };
+}
+
+interface PageMixEntry {
+  page_kind: PageKind;
+  min: number;
+  max: number;
+  route: Route;
+}
+
+interface PageMixForType {
+  min_total_pages: number;
+  filler_kind: PageKind;
+  page_kinds: PageMixEntry[];
+}
+
+interface PageMixTables {
+  site_types: Record<SiteType, PageMixForType>;
+}
+
+interface ParentChildRules {
+  site_types: Record<SiteType, { parents: Partial<Record<PageKind, string>> }>;
+}
+
+interface SlugPool {
+  slugs: string[];
+}
+
+interface NeighborhoodPool {
+  neighborhoods: string[];
+}
+
+interface ProviderPool {
+  providers: string[];
+}
+
+interface SitemapPage {
+  url_path: string;
+  slug: string;
+  page_kind: PageKind;
+  parent_url_path: string | null;
+  display_title: string;
+  depth: number;
+  provider_name?: string;
+  city?: string;
+}
+
+interface Sitemap {
+  _schema_version: '0.1.0';
+  site_id: string;
+  site_type: SiteType;
+  niche: string;
+  geography: Geography;
+  seed: string;
+  pages: SitemapPage[];
+}
+
+export class SitemapGenerationError extends Error {
+  readonly code: string;
+  readonly details: Record<string, string | number>;
+
+  constructor(code: string, details: Record<string, string | number>) {
+    super(code);
+    this.code = code;
+    this.details = details;
+  }
+}
+
+const skillRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const reservedSlugs = new Set(['home', 'index', 'admin', 'wp-admin', 'api', 'sitemap', 'robots', 'feed', 'rss']);
+const ajv = new Ajv2020({ allErrors: true, strict: false });
+const sitemapSchema = readJson<Record<string, unknown>>(path.join(skillRoot, 'data', 'sitemap.schema.json'));
+const validateSitemapSchema = ajv.compile(sitemapSchema);
+const siteTypePageKinds: Record<SiteType, Set<PageKind>> = {
+  fake_business: new Set(['home', 'service', 'service_city', 'about', 'contact', 'blog_post']),
+  review_or_comparison: new Set(['home', 'topn_list', 'provider_review', 'comparison', 'about']),
+  info_or_blog: new Set(['home', 'article', 'topic_hub', 'about'])
+};
+
+function readJson<T>(filePath: string): T {
+  return JSON.parse(fs.readFileSync(filePath, 'utf8')) as T;
+}
+
+function slugify(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50);
+}
+
+function titleize(slug: string): string {
+  return slug.split('-').map((part) => `${part[0].toUpperCase()}${part.slice(1)}`).join(' ');
+}
+
+function geoKey(geography: Geography): string {
+  return `${slugify(geography.city)}-${geography.region.toLowerCase()}`;
+}
+
+function seedDigest(persona: Persona, input: GenerateInput): string {
+  const seedString = `${persona.id}|${input.niche}|${input.geography.city}|${input.geography.region}|${input.seed}`;
+  return createHash('sha256').update(seedString).digest('hex');
+}
+
+function makePrng(hexSeed: string): () => number {
+  let state = Number.parseInt(hexSeed.slice(0, 8), 16);
+  return () => {
+    state ^= state << 13;
+    state ^= state >>> 17;
+    state ^= state << 5;
+    return ((state >>> 0) % 1_000_000) / 1_000_000;
+  };
+}
+
+function drawInt(random: () => number, min: number, max: number): number {
+  return min + Math.floor(random() * (max - min + 1));
+}
+
+function drawWithoutReplacement<T>(random: () => number, pool: T[], count: number): T[] {
+  const remaining = [...pool];
+  return Array.from({ length: count }, () => {
+    const index = Math.floor(random() * remaining.length);
+    const [value] = remaining.splice(index, 1);
+    return value;
+  });
+}
+
+function poolPath(input: GenerateInput, pageKind: PageKind, route: Route, persona: Persona): string {
+  const routeKey = route === 'default' ? 'default' : persona.brand_archetype;
+  return path.join(skillRoot, 'data', 'slug-pools', input.niche, pageKind, `${routeKey}.json`);
+}
+
+function validateInput(input: GenerateInput): void {
+  if (!siteTypePageKinds[input.site_type]) {
+    throw new SitemapGenerationError('INVALID_SITE_TYPE', { site_type: input.site_type });
+  }
+  if (input.niche.length === 0 || input.seed.length === 0 || input.persona_path.length === 0) {
+    throw new SitemapGenerationError('INVALID_INPUT', { reason: 'empty required string' });
+  }
+  if (input.geography.city.length === 0 || input.geography.region.length === 0 || input.geography.country.length === 0) {
+    throw new SitemapGenerationError('INVALID_GEOGRAPHY', { reason: 'empty geography field' });
+  }
+}
+
+function loadPersona(personaPath: string): Persona {
+  const persona = readJson<Persona>(personaPath);
+  if (persona.id.length === 0 || persona.brand_archetype.length === 0) {
+    throw new SitemapGenerationError('INVALID_PERSONA', { persona_path: personaPath });
+  }
+  return persona;
+}
+
+function resolveCounts(random: () => number, mix: PageMixForType): Map<PageKind, number> {
+  const counts = new Map<PageKind, number>();
+  for (const entry of mix.page_kinds) counts.set(entry.page_kind, drawInt(random, entry.min, entry.max));
+  while ([...counts.values()].reduce((sum, count) => sum + count, 0) < mix.min_total_pages) {
+    counts.set(mix.filler_kind, (counts.get(mix.filler_kind) ?? 0) + 1);
+  }
+  return counts;
+}
+
+function assertPoolSize(poolSize: number, required: number, code: string, details: Record<string, string | number>): void {
+  if (poolSize < required) throw new SitemapGenerationError(code, { ...details, pool_size: poolSize, required });
+}
+
+function resolveParentUrl(pageKind: PageKind, pages: SitemapPage[], rules: ParentChildRules, siteType: SiteType, index: number): string | null {
+  if (pageKind === 'home') return null;
+  const parentRule = rules.site_types[siteType].parents[pageKind];
+  if (parentRule === '/') return '/';
+  const candidates = pages.filter((page) => page.page_kind === parentRule);
+  return candidates[index % candidates.length].url_path;
+}
+
+function makeUrlPath(parentUrlPath: string | null, slug: string): string {
+  if (parentUrlPath === null) return '/';
+  return parentUrlPath === '/' ? `/${slug}` : `${parentUrlPath}/${slug}`;
+}
+
+function buildPages(input: GenerateInput, persona: Persona, random: () => number, mix: PageMixForType, rules: ParentChildRules): SitemapPage[] {
+  const counts = resolveCounts(random, mix);
+  const geographyKey = geoKey(input.geography);
+  const neighborhoods = readJson<NeighborhoodPool>(path.join(skillRoot, 'data', 'neighborhoods', `${geographyKey}.json`)).neighborhoods;
+  const providers = readJson<ProviderPool>(path.join(skillRoot, 'data', 'provider-pools', `${geographyKey}.json`)).providers;
+  const pages: SitemapPage[] = [{ url_path: '/', slug: 'home', page_kind: 'home', parent_url_path: null, display_title: 'Home', depth: 0 }];
+
+  for (const entry of mix.page_kinds.filter((item) => item.page_kind !== 'home')) {
+    const count = counts.get(entry.page_kind) ?? 0;
+    const attemptedPath = poolPath(input, entry.page_kind, entry.route, persona);
+    if (!fs.existsSync(attemptedPath)) {
+      const routeKey = entry.route === 'default' ? 'default' : persona.brand_archetype;
+      throw new SitemapGenerationError('SLUG_POOL_MISSING', { niche: input.niche, page_kind: entry.page_kind, route_key: routeKey, attempted_path: attemptedPath });
+    }
+    const pool = readJson<SlugPool>(attemptedPath).slugs;
+    assertPoolSize(pool.length, count, 'SLUG_POOL_TOO_SMALL', { page_kind: entry.page_kind, attempted_path: attemptedPath });
+    const slugs = drawWithoutReplacement(random, pool, count);
+    const serviceCities = drawWithoutReplacement(random, neighborhoods, Math.min(neighborhoods.length, count));
+    const providerNames = drawWithoutReplacement(random, providers, Math.min(providers.length, count));
+    assertPoolSize(serviceCities.length, entry.page_kind === 'service_city' ? count : 0, 'NEIGHBORHOOD_POOL_TOO_SMALL', { geography_key: geographyKey });
+    assertPoolSize(providerNames.length, entry.page_kind === 'provider_review' ? count : 0, 'PROVIDER_POOL_TOO_SMALL', { geography_key: geographyKey });
+
+    for (let index = 0; index < count; index += 1) {
+      const rawSlug = entry.page_kind === 'service_city'
+        ? slugify(serviceCities[index])
+        : entry.page_kind === 'provider_review'
+          ? slugify(providerNames[index])
+          : slugs[index];
+      if (reservedSlugs.has(rawSlug)) throw new SitemapGenerationError('RESERVED_SLUG', { slug: rawSlug });
+      const parentUrlPath = resolveParentUrl(entry.page_kind, pages, rules, input.site_type, index);
+      const urlPath = makeUrlPath(parentUrlPath, rawSlug);
+      pages.push({
+        url_path: urlPath,
+        slug: rawSlug,
+        page_kind: entry.page_kind,
+        parent_url_path: parentUrlPath,
+        display_title: titleize(rawSlug),
+        depth: urlPath === '/' ? 0 : urlPath.split('/').length - 1,
+        ...(entry.page_kind === 'provider_review' ? { provider_name: providerNames[index] } : {}),
+        ...(entry.page_kind === 'service_city' ? { city: serviceCities[index] } : {})
+      });
+    }
+  }
+  return pages;
+}
+
+export function validateSitemap(sitemap: Sitemap): void {
+  if (!validateSitemapSchema(sitemap)) {
+    throw new SitemapGenerationError('SCHEMA_VALIDATION_FAILED', { reason: JSON.stringify(validateSitemapSchema.errors ?? []) });
+  }
+
+  const allowedKinds = siteTypePageKinds[sitemap.site_type];
+  const urlPaths = new Set<string>();
+  let homeCount = 0;
+  for (const page of sitemap.pages) {
+    if (!allowedKinds.has(page.page_kind)) throw new SitemapGenerationError('SCHEMA_VALIDATION_FAILED', { reason: 'cross-type page_kind', page_kind: page.page_kind });
+    if (urlPaths.has(page.url_path)) throw new SitemapGenerationError('SCHEMA_VALIDATION_FAILED', { reason: 'duplicate url_path', url_path: page.url_path });
+    urlPaths.add(page.url_path);
+    if (page.depth > 3) throw new SitemapGenerationError('SCHEMA_VALIDATION_FAILED', { reason: 'depth exceeds maximum', url_path: page.url_path });
+    if (page.page_kind === 'home') homeCount += 1;
+    if (page.page_kind === 'home' && page.parent_url_path !== null) throw new SitemapGenerationError('SCHEMA_VALIDATION_FAILED', { reason: 'home has parent' });
+    if (page.page_kind !== 'home' && page.parent_url_path === null) throw new SitemapGenerationError('SCHEMA_VALIDATION_FAILED', { reason: 'non-home missing parent' });
+    if (page.page_kind === 'provider_review' && page.provider_name === undefined) throw new SitemapGenerationError('SCHEMA_VALIDATION_FAILED', { reason: 'missing provider_name' });
+    if (page.page_kind !== 'provider_review' && page.provider_name !== undefined) throw new SitemapGenerationError('SCHEMA_VALIDATION_FAILED', { reason: 'unexpected provider_name' });
+    if (page.page_kind === 'service_city' && page.city === undefined) throw new SitemapGenerationError('SCHEMA_VALIDATION_FAILED', { reason: 'missing city' });
+    if (page.page_kind !== 'service_city' && page.city !== undefined) throw new SitemapGenerationError('SCHEMA_VALIDATION_FAILED', { reason: 'unexpected city' });
+  }
+  if (homeCount !== 1) throw new SitemapGenerationError('SCHEMA_VALIDATION_FAILED', { reason: 'home count', count: homeCount });
+  for (const page of sitemap.pages.filter((item) => item.parent_url_path !== null)) {
+    if (!urlPaths.has(page.parent_url_path as string)) throw new SitemapGenerationError('SCHEMA_VALIDATION_FAILED', { reason: 'orphan parent', url_path: page.url_path });
+    if (page.depth !== page.url_path.split('/').length - 1) throw new SitemapGenerationError('SCHEMA_VALIDATION_FAILED', { reason: 'depth mismatch', url_path: page.url_path });
+  }
+}
+
+export function readProductionJaccardThreshold(): number {
+  const thresholdPath = path.join(skillRoot, '..', 'test-audit-pbn-network', 'data', 'jaccard-threshold.json');
+  if (!fs.existsSync(thresholdPath)) throw new SitemapGenerationError('JACCARD_THRESHOLD_UNAVAILABLE', { attempted_path: thresholdPath });
+  return readJson<{ threshold: number }>(thresholdPath).threshold;
+}
+
+export function generateSitemap(input: GenerateInput): Sitemap {
+  validateInput(input);
+  const persona = loadPersona(input.persona_path);
+  const mixTables = readJson<PageMixTables>(path.join(skillRoot, 'data', 'page-mix-tables.json'));
+  const rules = readJson<ParentChildRules>(path.join(skillRoot, 'data', 'parent-child-rules.json'));
+  const digest = seedDigest(persona, input);
+  const random = makePrng(digest);
+  const sitemap: Sitemap = {
+    _schema_version: '0.1.0',
+    site_id: `${slugify(input.niche)}-${geoKey(input.geography)}-${slugify(persona.id)}`,
+    site_type: input.site_type,
+    niche: input.niche,
+    geography: input.geography,
+    seed: input.seed,
+    pages: buildPages(input, persona, random, mixTables.site_types[input.site_type], rules)
+  };
+  validateSitemap(sitemap);
+  return sitemap;
+}
+
+if (import.meta.main) {
+  const handoff = readJson<Handoff>(process.argv[2]);
+  const sitemap = generateSitemap(handoff.inputs);
+  fs.mkdirSync(path.dirname(handoff.outputs.sitemap_path), { recursive: true });
+  fs.writeFileSync(handoff.outputs.sitemap_path, `${JSON.stringify(sitemap, null, 2)}\n`, 'utf8');
+}

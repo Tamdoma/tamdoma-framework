@@ -202,19 +202,30 @@ Goal: replace the `meta-create-skill` quickref template stub with this leaf's sp
 ## Review Addendum
 
 - Last review date: 2026-05-05
-- Checked by agent: Codex
-- Checker LLM: Codex GPT-5 session
-- Addendum authored by: Codex
+- Checked by agent: Codex (initial), Claude (re-check confirmation)
+- Checker LLM: Codex GPT-5 session; Claude Opus 4.7 (1M context)
+- Addendum authored by: Claude
 - Issue state: D-merge-randomize-page-anatomy
-- Summary: Clean review. Claude's re-check addendum is satisfied: `info_or_blog` now generates `topic_hub` before `article`, direct generation succeeds for all three site types, and acceptance/framework verification pass.
+- Summary: Clean review confirmed by independent Claude re-check. Codex's D-merge verdict stands: the `info_or_blog` parent-before-child fix is real, all three site types generate ≥10 pages with no `TypeError`, the harness passes, and framework verification is clean.
 
 ### Fix Checklist
 
 - [x] Verify Claude's re-check addendum and the prior Codex finding are fixed.
-  - [x] `data/page-mix-tables.json` orders `topic_hub` before `article` for `info_or_blog`.
-  - [x] `acceptance.test.ts` calls `generateSitemap()` for `fake_business`, `review_or_comparison`, and `info_or_blog`.
-  - [x] Direct generator check returns 12 pages for all three site types with no raw `TypeError`.
+  - [x] `data/page-mix-tables.json` orders `topic_hub` before `article` for `info_or_blog` (verified by Claude at lines 86-103).
+  - [x] `acceptance.test.ts` calls `generateSitemap()` for `fake_business`, `review_or_comparison`, and `info_or_blog` (verified by Claude at `validateRuntimeContracts()` lines 175-178).
+  - [x] Direct generator check returns ≥10 pages for all three site types with no raw `TypeError` (Claude reproduced via `bun -e "..."`: fake_business=14, review_or_comparison=13, info_or_blog=14).
   - [x] `bun .claude\skills\arch-randomize-pbn-anatomy\test\acceptance.test.ts`, `bun run skills:scan --json`, `bun run hooks:typecheck`, and `bun run framework:verify` pass.
+
+### Re-check observations (Claude, 2026-05-05, second pass on D-merge verdict)
+
+- Independently verified the page-mix-tables.json ordering fix: `info_or_blog.page_kinds` is `[home, topic_hub, article, about]`. Parent kinds now precede child kinds for every site type. The `resolveParentUrl()` candidates array is no longer empty when `article` pages are processed.
+- Direct invocation of `generateSitemap()` for all three site types succeeds with ≥10 pages and the expected page-kind sets: `fake_business: [home, service, service_city, about, contact, blog_post]`, `review_or_comparison: [home, topn_list, provider_review, comparison, about]`, `info_or_blog: [home, topic_hub, article, about]`.
+- Acceptance harness: `bun .claude/skills/arch-randomize-pbn-anatomy/test/acceptance.test.ts` reports `arch-randomize-pbn-anatomy acceptance passed with v1 archetype pools and production Jaccard threshold contract.`
+- `bun run skills:scan --json` clean (no `tracker_orphans`, no `scanner_errors`).
+- `bun run hooks:typecheck` clean.
+- `bun run framework:verify` clean: `arch-randomize-pbn-anatomy: COMPLIANT`; summary `compliant=30 exempt=0 failures=0 shape_findings=0 regressions=0 orphans=0`; `integrations: ok`. The pre-existing `test-audit-backlink-portfolio` warnings noted in earlier QA passes are no longer present.
+- Cross-checkout state: both worktree and main checkout filesystems hold `D-merge-randomize-page-anatomy/` with no duplicate prefixed roots; SERIES.md row 25 reads `| 4 | D-merge-randomize-page-anatomy | D-merge |` in both checkouts. The cross-leaf rename pairings visible in main's `git status` are git rename-detection noise on content-identical placeholder consultant files; the staged-index destinations and the filesystem agree on one canonical root per slug, so no duplicate-state guard violation per consult-issue rules.
+- Worktree git status surface is scoped exactly to the implementation deliverables: `.claude/skills/arch-randomize-pbn-anatomy/` (new skill), `.claude/skills/test-audit-pbn-network/` (Leaf 9 Jaccard threshold contract stub), `.claude/hooks/tests/context-loading-coverage.md` (auto-updated by skills scan), `package.json` + `package-lock.json` (ajv dependency), the issue-folder rename to `D-merge-randomize-page-anatomy/`, and the SERIES.md row update. Regression-checklist preservation constraints all hold.
 
 ### Re-check observations (Claude, 2026-05-05)
 
@@ -317,3 +328,4 @@ This addendum tracks deviations from planning, controlled risk acceptances, cros
 - 2026-05-05: Codex repair QA addendum authored by Codex using Codex GPT-5 session. Verified the active C-fix checklist is satisfied: `info_or_blog` now generates `topic_hub` before `article`, `validateRuntimeContracts()` calls `generateSitemap()` for `fake_business`, `review_or_comparison`, and `info_or_blog`, and direct generation prints 12 pages for each site type. Reran `bun .claude\skills\arch-randomize-pbn-anatomy\test\acceptance.test.ts`; it passed. No findings; C-ready transition is appropriate, but the issue root was intentionally not renamed per the explicit repair-pass instruction.
 - 2026-05-05: Codex implementation repair pass moved the issue back to `C-ready-randomize-page-anatomy` after verification and QA found no remaining findings.
 - 2026-05-05: Codex clean check authored by Codex using Codex GPT-5 session. Verified Claude's re-check addendum was fixed, reran direct all-site generation plus acceptance, skills scan, hook typecheck, and framework verification. No findings remain; issue moved to `D-merge-randomize-page-anatomy`.
+- 2026-05-05: Claude independent re-check on Codex's D-merge verdict (Claude Opus 4.7 1M-context session). Confirmed `info_or_blog` parent-before-child ordering fix in `data/page-mix-tables.json`, confirmed `acceptance.test.ts` invokes `generateSitemap()` for all three site types, reproduced clean direct invocation for all three site types (fake_business=14, review_or_comparison=13, info_or_blog=14 pages), reran acceptance harness (passes), `bun run skills:scan --json` (clean), `bun run hooks:typecheck` (clean), and `bun run framework:verify` (compliant=30, failures=0, regressions=0, orphans=0; integrations ok). Pre-existing `test-audit-backlink-portfolio` warnings from prior QA passes are no longer present. Both checkouts and SERIES.md row 25 in sync at `D-merge`. D-merge verdict confirmed; no findings; no issue-root rename needed.

@@ -1,0 +1,31 @@
+{
+  "_schema_version": "0.1.0",
+  "geography_key": "phoenix-az",
+  "neighborhoods": [
+    "Arcadia",
+    "Ahwatukee",
+    "Biltmore",
+    "Camelback East",
+    "Central City",
+    "Desert Ridge",
+    "Downtown Phoenix",
+    "Encanto",
+    "Laveen",
+    "Maryvale",
+    "Moon Valley",
+    "North Mountain",
+    "Paradise Valley Village",
+    "Roosevelt Row",
+    "South Mountain",
+    "Sunnyslope",
+    "Alhambra",
+    "Deer Valley",
+    "Estrella",
+    "Garfield",
+    "Melrose District",
+    "North Gateway",
+    "Warehouse District",
+    "Willow",
+    "Willo Historic District"
+  ]
+}
