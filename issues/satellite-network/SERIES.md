@@ -80,6 +80,11 @@ Each leaf restates its own reuse decision in its planning brief. The orchestrato
 - Operator-tooling design system path (shared, framework-owned): `.claude/shared/design-systems/_operator/`.
 - Industry design-system pool (hand-curated for v1, source for picker): `.claude/shared/design-systems/<industry>/<ds-slug>/`.
 
+### Cross-skill runtime dependencies
+
+- Leaf 2 (`arch-define-entity`) -> Leaf 9 (`pbn-quality-audit`): Leaf 2 declares a dependency on Leaf 9's `pbn-network-config.schema.json` carrying `cross_site_semantic_similarity_threshold`, `embedding_provider`, and `embedding_model_id`. Leaf 2 ships an out-of-default-sweep dependency-check script at `.claude/skills/arch-define-entity/scripts/check-leaf-9-dependency.ts`; `framework:verify` does not depend on this script. When Leaf 9 lands, a follow-up edit at Leaf 2 converts the script into a real Tier-2 test under `test/`.
+- Leaf 2 (`arch-define-entity`) -> Leaf 10 (`content-weaver`): Leaf 2 owns and publishes `data/voice-pools/universal-bans.json` with shape `{_schema_version: "1.0.0", phrases: string[]}`. Leaf 10's prompt-assembly logic unions `persona.voice_seed.banned_transitions` with the phrases in this file. Leaf 2 guarantees no overlap between per-site bans and universal bans.
+
 ## Skill Creation Standard
 
 Every leaf in this series that produces a skill, a blueprint, or an extension to an existing skill MUST go through the framework's meta-skill channel. Direct hand-authoring of `SKILL.md`, `kit/quickref.md`, `subroutines/<partition>/<name>.md`, or `.claude/workspaces/<package>/blueprints/<name>.md` is prohibited. The leaf briefs in this series specify the **inputs to the meta-skill handoff**, not the file content of the generated artifacts.
