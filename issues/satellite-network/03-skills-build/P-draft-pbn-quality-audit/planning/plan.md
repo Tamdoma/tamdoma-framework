@@ -64,7 +64,7 @@ Out of scope:
 - `.claude/skills/test-audit-technical-seo/SKILL.md` — confirmed multi-mode skill (planning, validation, SEO Spider) with its own variant table; not a fit for adding network-wide audit modes.
 - `.claude/skills/test-audit-backlink-portfolio/SKILL.md` — confirmed unrelated (off-network signals).
 - Sibling Leaf 8 `planning/claude.md` — confirmed `07-build/anonymizer-report.json` (full manifest) + `07-build/anonymizer-summary.json` (slim digest) shapes for the structural-similarity input.
-- Sibling Leaf 6 `planning/claude.md` — confirmed image manifest at `06-images/manifest.json` is the canonical fully-populated source-of-truth for the EXIF check.
+- Sibling Leaf 6 `planning/plan.md` — confirmed image manifest at `06-images/image-manifest.json` is the canonical image-slot contract for the EXIF check. Completeness is verified by resolving every slot's declared raster drop path and checking the dropped file, not by reading a `state` field from the manifest.
 - Sibling Leaf 7 `planning/claude.md` — confirmed `chosen-ds.json` + `layout-plan.json` shape for variance-floor cross-checks.
 
 ## Creation Path
@@ -104,7 +104,7 @@ Per the Skill Creation Standard in `SERIES.md`, the implementation phase does NO
 - Lighthouse + ExifTool version-pinned (recorded in audit report; halt on drift).
 - Tokenizer + sentence-segmenter pinned (`node-html-parser` 6.x + `sentence-splitter` 4.x, per claude.md C3+C4).
 - Audit consumes Leaf 8's `anonymizer-summary.json` (slim) primarily, full manifest on forensics.
-- Audit consumes Leaf 6's image manifest as canonical EXIF source-of-truth.
+- Audit consumes Leaf 6's `06-images/image-manifest.json` as the canonical image-slot and EXIF source-of-truth.
 - Audit consumes Leaves 7, 5, 10's per-site artifacts.
 - Audit-skill version pinned per claude.md M1; halt with `AUDIT_SKILL_VERSION_DRIFT` on resume drift.
 - No existing-skill extensions: `test-audit-deliverable` and `test-audit-technical-seo` are left untouched.
@@ -115,7 +115,7 @@ Per the Skill Creation Standard, the implementation phase MUST in order: assert 
 
 ## Findings
 
-1. **The seed lists ten Quality-Gate checks; this skill must own all ten in one pass.** Splitting them across multiple sibling skills (one per check) was considered and rejected — the orchestrator needs one decision per site, and the per-site audit pass needs to consume related artifacts in lockstep (e.g., the EXIF check and the image-manifest completeness check both read `06-images/manifest.json`).
+1. **The seed lists ten Quality-Gate checks; this skill must own all ten in one pass.** Splitting them across multiple sibling skills (one per check) was considered and rejected — the orchestrator needs one decision per site, and the per-site audit pass needs to consume related artifacts in lockstep (e.g., the EXIF check and the image-manifest completeness check both read `06-images/image-manifest.json`).
 
 2. **The audit sits in two passes: per-site, then network-comparison.** Per-site checks can run concurrently across sites (parallel batch); network-comparison runs once after every per-site pass succeeds. The seed's halt-on-failure semantics mean a per-site failure halts the entire network *before* network-comparison runs — so the comparison pass only ever runs against fully-passing per-site sets.
 
@@ -173,7 +173,7 @@ Open forks for synthesis:
 - [ ] `subroutines/run/per-site-checks/04-cross-site-semantic-deferred/` — placeholder; per-site pass only emits this site's paragraph embeddings into `per-site-comparison-payload.json`. Actual pairwise comparison happens in network-comparison.
 - [ ] `subroutines/run/per-site-checks/05-dom-uniqueness-deferred/` — placeholder; per-site pass only emits this site's structural-hash digest into `per-site-comparison-payload.json`. Pairwise happens in network-comparison.
 - [ ] `subroutines/run/per-site-checks/06-generator-metadata-absent/` — read `07-build/anonymizer-summary.json` for the primary signal; cross-check with `grep -ri 'name="generator"' dist/`. Halt if either signal disagrees.
-- [ ] `subroutines/run/per-site-checks/07-image-slots-and-exif/` — read `06-images/manifest.json`, assert `state == "fully-populated"` for every slot, then run ExifTool against every populated raster + every raster ingested into `dist/`, assert no EXIF/XMP/IPTC blocks.
+- [ ] `subroutines/run/per-site-checks/07-image-slots-and-exif/` — read `06-images/image-manifest.json`, resolve every slot's declared raster drop path, assert a conforming raster exists for every slot, then run ExifTool against every populated raster + every raster ingested into `dist/`, assert no EXIF/XMP/IPTC blocks.
 - [ ] `subroutines/run/per-site-checks/08-lighthouse-sample/` — pick N pages by `sha256(site.id|"lighthouse"):pick` deterministic hash, drive Lighthouse via browser-core's Chrome connection, parse JSON, assert each category score `>= floor`.
 - [ ] `subroutines/run/per-site-checks/09-schema-validity/` — compose `test-audit-technical-seo`'s schema-validation subroutine for JSON-LD parse; cross-check `@id` and `name` against `01-persona/persona.json`; assert no schema-payload mismatches (e.g., `LocalBusiness` only on `fake_business` and per-provider review pages).
 - [ ] `subroutines/run/per-site-checks/10-sitemap-and-robots/` — read `dist/sitemap.xml` and `dist/robots.txt`, parse `<lastmod>` distribution, assert all entries fall within `[sitemap_lastmod_band_days_min, sitemap_lastmod_band_days_max]` from now.
@@ -230,7 +230,7 @@ Open forks for synthesis:
 - A site whose body text contains "delve" 3 times in a 1k-word page reliably fails check 03 (assuming default `banned_word_threshold_per_1k_words = 0.5`).
 - A site whose persona archetype is identical to a sibling site's, run through Leaf 2's persona generator with bypassed archetype-blacklist, reliably fails network-comparison check 01 (semantic similarity).
 - A site whose `dist/` was built without Leaf 8's anonymizer pass reliably fails network-comparison check 02 (DOM structural similarity).
-- A site whose `06-images/manifest.json` has any slot at `state != "fully-populated"` reliably fails check 07.
+- A site whose `06-images/image-manifest.json` declares any slot without a conforming dropped raster at the declared path reliably fails check 07.
 - A site whose Lighthouse performance score is below floor reliably fails check 08.
 - A site whose JSON-LD contains a `LocalBusiness` payload on a non-`fake_business` site reliably fails check 09.
 - A site whose `sitemap.xml` lastmod entries cluster within 1 day reliably fails check 10.
@@ -249,4 +249,4 @@ Open forks for synthesis:
 
 ## Addendum Log
 
-- (none yet)
+- 2026-05-05: Leaf 6 coordination applied. Replaced stale `06-images/manifest.json` references with producer-owned `06-images/image-manifest.json`; removed the nonexistent `state == "fully-populated"` dependency and clarified that Leaf 9 verifies completeness by resolving each manifest slot's declared raster drop path and checking the dropped file.

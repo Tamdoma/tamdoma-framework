@@ -16,6 +16,7 @@
 | arch-create-wireframe | legacy_full | 3 | 0 | - |
 | arch-design-landing-wireframe | legacy_full | 2 | 0 | - |
 | cast-broadcast-framework-update | legacy_full | 1 | 0 | - |
+| design-bootstrap-image-slots | no_libraries | 0 | 0 | - |
 | design-create-components | legacy_full | 4 | 0 | - |
 | design-create-compositions | no_libraries | 0 | 0 | - |
 | design-create-design-system | legacy_full | 2 | 0 | - |

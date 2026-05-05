@@ -1,0 +1,99 @@
+{
+  "_schema_version": "1.0.0",
+  "logo": {
+    "typography_weight": {
+      "cardinality": 4,
+      "values": [
+        500,
+        600,
+        700,
+        800
+      ]
+    },
+    "letterspacing": {
+      "cardinality": 3,
+      "values": [
+        "tight",
+        "normal",
+        "wide"
+      ]
+    },
+    "corner_radius": {
+      "cardinality": 4,
+      "values": [
+        0,
+        4,
+        10,
+        18
+      ]
+    },
+    "accent_geometry_orientation": {
+      "cardinality": 4,
+      "values": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ]
+    },
+    "monogram_icon_scale": {
+      "cardinality": 3,
+      "values": [
+        "compact",
+        "balanced",
+        "dominant"
+      ]
+    }
+  },
+  "background": {
+    "pattern_density": {
+      "cardinality": 5,
+      "values": [
+        "air",
+        "light",
+        "medium",
+        "dense",
+        "packed"
+      ]
+    },
+    "accent_angle": {
+      "cardinality": 8,
+      "values": [
+        0,
+        22.5,
+        45,
+        67.5,
+        90,
+        112.5,
+        135,
+        157.5
+      ]
+    },
+    "opacity_tier": {
+      "cardinality": 3,
+      "values": [
+        "subtle",
+        "present",
+        "strong"
+      ]
+    },
+    "accent_color_role": {
+      "cardinality": 3,
+      "values": [
+        "primary",
+        "secondary",
+        "accent"
+      ]
+    }
+  },
+  "composition_variants": [
+    "wordmark-stacked",
+    "wordmark-inline",
+    "roundel-with-monogram",
+    "roundel-icon-only"
+  ],
+  "temperaments": [
+    "formal",
+    "playful"
+  ]
+}
