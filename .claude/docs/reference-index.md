@@ -21,6 +21,7 @@ Read this section when an issue names a skill, changes skill behavior, or asks h
 | `.claude/skills/arch-create-ia/` | Designs website information architecture and URL hierarchies. | `.claude/docs/framework-overview.md`; `.claude/docs/semantic-routing.md` |
 | `.claude/skills/arch-create-wireframe/` | Creates simplified page wireframes as structural authority for content, design, and development. | `.claude/docs/creating-components.md`; `.claude/docs/naming-convention.md` |
 | `.claude/skills/arch-define-entity/` | Generates deterministic satellite-network site personas and voice seeds without model calls. | `---` |
+| `.claude/skills/arch-discover-page-schema/` | Produces deterministic page-kind-specific JSON-LD schema payload contracts for satellite-network pages. | `---` |
 | `.claude/skills/arch-design-landing-wireframe/` | Creates conversion-focused advertising landing page wireframes. | `.claude/docs/naming-convention.md` |
 | `.claude/skills/arch-randomize-pbn-anatomy/` | Generates deterministic satellite-network sitemaps with page-kind mixes, slug pools, and IA parent-child rules. | `---` |
 | `.claude/skills/cast-broadcast-framework-update/` | Posts framework update summaries to Discord. | `.claude/docs/naming-convention.md` |
