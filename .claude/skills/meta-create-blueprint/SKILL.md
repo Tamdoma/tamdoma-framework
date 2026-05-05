@@ -155,6 +155,38 @@ planning_root: <.spec/workspaces/package-name/>
 - Named-workspace blueprints must use `artifact_root: <workspace-package>/`
 - Global blueprints must use an explicit repo-root `artifact_root` such as `docs/` or `integrations/`
 
+### 2.2 Pure-Manifest Convention (Co-located Domain Artifacts)
+
+Blueprint manifests are **one markdown file, frontmatter + prose only**, 50-200 lines. The `.claude/workspaces/<package>/blueprints/` directory holds **only the manifest markdown files**, never sibling JSON, schemas, examples, templates, contracts, or any other domain artifact. This rule mirrors the existing pattern visible in every shipped blueprint (e.g., `.claude/workspaces/seo/blueprints/backlink-portfolio-audit.md`, `.claude/workspaces/seo/blueprints/technical-seo-audit.md`) and the `_template.md` shape.
+
+When a blueprint requires co-located domain artifacts (JSON Schemas, reference examples, directory templates, contracts, READMEs documenting conventions), they live in a **sibling umbrella folder** at:
+
+```text
+.claude/workspaces/<package>/<blueprint-name>/
+```
+
+This umbrella folder is a sibling to `.claude/workspaces/<package>/blueprints/`, **NOT nested inside it**. Concretely:
+
+```text
+GOOD:
+.claude/workspaces/seo/
+├── blueprints/
+│   └── satellite-network.md          # the pure manifest (one .md)
+└── satellite-network/                # sibling umbrella for domain artifacts
+    ├── schemas/
+    ├── examples/
+    ├── per-site-template/
+    └── README.md
+
+BAD (do not produce these shapes):
+.claude/workspaces/seo/blueprints/satellite-network/    # nested under blueprints/, collides with the .md path
+.claude/workspaces/seo/blueprints/satellite-network.md  # plus a sibling satellite-network/ inside blueprints/
+```
+
+The manifest body references co-located artifacts by their umbrella-folder path. The manifest body does **not** embed schemas, JSON, directory trees, or other domain content inline.
+
+Per-blueprint initialization (validate operator-supplied config, create runtime state directories, copy templates into runtime artifact roots, write initial ledger) is implemented as the **first phase of the blueprint manifest**, not as a separate `admin-*` bootstrap skill. The framework precedent is `backlink-preflight` as the first phase of `backlink-portfolio-audit`. Generating a sibling admin skill for per-blueprint init is redundant once the blueprint owns its own first phase.
+
 ### 3. Analyze Skill Sufficiency
 
 For each phase in the blueprint:
@@ -336,6 +368,9 @@ Run startup before dispatch. Non-empty `handoff.subroutines` arrays execute exac
 - [ ] Frontmatter: name, version, type="blueprint", phases array
 - [ ] All required sections present (Workflow Diagram through Skill Gap Analysis)
 - [ ] 50-200 lines, no placeholder text
+- [ ] No embedded JSON Schemas, reference examples, directory trees, or other domain artifacts in the manifest body (frontmatter + prose only)
+- [ ] No sibling files or directories created under `/.claude/workspaces/<package>/blueprints/` other than the manifest `.md` itself
+- [ ] If the blueprint references co-located domain artifacts (schemas, examples, templates, contracts, READMEs), they live under the sibling umbrella folder `/.claude/workspaces/<package>/<blueprint-name>/`, NOT under `/.claude/workspaces/<package>/blueprints/<blueprint-name>/`
 
 ### Content Quality
 - [ ] Phase numbers sequential, all reference skills/manual phases
@@ -374,12 +409,18 @@ Run startup before dispatch. Non-empty `handoff.subroutines` arrays execute exac
 - Specific phase purposes explaining WHY, not just WHAT
 - Complete skill gap analysis with actionable suggestions
 - Validation criteria that are binary (pass/fail)
+- One markdown file per blueprint, frontmatter + prose only, 50-200 lines
+- Co-located domain artifacts (schemas, examples, templates, contracts) live under the sibling umbrella folder `/.claude/workspaces/<package>/<blueprint-name>/`, referenced from the manifest body by path
+- Per-blueprint init is the first phase of the blueprint, not a separate `admin-*` bootstrap skill (precedent: `backlink-preflight` is the first phase of `backlink-portfolio-audit`)
 
 **Bad blueprints:**
 - Phases with vague purposes ("Do the work")
 - Missing skill gap analysis or generic suggestions
 - No handoff validation criteria
 - Placeholder text remaining
+- Embedded JSON Schemas, reference examples, directory trees, or other domain artifacts inline in the manifest body (manifests are frontmatter + prose only)
+- Sibling files or directories created under `/.claude/workspaces/<package>/blueprints/<blueprint-name>/` instead of the umbrella `/.claude/workspaces/<package>/<blueprint-name>/`
+- Generated `admin-*` bootstrap skills for per-blueprint init that duplicate what the blueprint's first phase already owns
 
 ## Handoff Requirements
 

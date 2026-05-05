@@ -14,7 +14,7 @@ Default: failure of any one leaf inside a parallel batch does not block its sibl
 
 | Leaf | Slug | State |
 |---|---|---|
-| 1 | `P-draft-foundation-workspace-and-config` | P-draft |
+| 1 | `D-merge-foundation-workspace-and-config` | D-merge |
 
 ### 02-skills-content (parallel)
 
@@ -73,9 +73,10 @@ Each leaf restates its own reuse decision in its planning brief. The orchestrato
 
 ## Conventions
 
-- Blueprint manifest path: `.claude/workspaces/seo/blueprints/satellite-network.md` (the `seo` workspace already exists with `backlink-portfolio-audit` and `technical-seo-audit`; this blueprint is added under it).
-- Per-network instance state path: `.spec/workspaces/seo/satellite-network/<network_id>/` (created by `admin-activate-workspace` plus this blueprint's foundation skill).
-- Per-network deliverables path: `.spec/workspaces/seo/deliverables/satellite-network/<network_id>/`.
+- Blueprint manifest path: `.claude/workspaces/seo/blueprints/satellite-network.md` (the `seo` workspace already exists with `backlink-portfolio-audit` and `technical-seo-audit`; this blueprint is added under it as one markdown file via `meta-create-blueprint` at Leaf 17, matching the framework's "blueprint = one markdown file, frontmatter + prose only" pattern).
+- Foundation contract umbrella path: `.claude/workspaces/seo/satellite-network/` (sibling to `.claude/workspaces/seo/blueprints/`, NOT nested inside it). Holds the schemas, examples, per-site template, and README that downstream leaves bind to. Authored by Leaf 1.
+- Per-network instance state path: `.spec/workspaces/seo/satellite-network/<network_id>/` (created by Leaf 17's blueprint phase 1 (`foundation-init`), which absorbs per-network init as an inline manual/system phase matching the existing `backlink-preflight` precedent — no separate bootstrap skill exists).
+- Per-network project-root artifact path: `seo/satellite-network/<network_id>/<site_id>/`.
 - Operator-tooling design system path (shared, framework-owned): `.claude/shared/design-systems/_operator/`.
 - Industry design-system pool (hand-curated for v1, source for picker): `.claude/shared/design-systems/<industry>/<ds-slug>/`.
 
@@ -111,7 +112,7 @@ Used when a leaf extends an existing skill rather than creating a new one. The h
 
 ### `meta-create-blueprint` handoff contract
 
-Used by the orchestrator integration leaf (Leaf 17) only. The handoff carries the full `phases` array, `handoffs`, `checkpoints`, and `prerequisites` known once every upstream leaf has reached `D-merge`. Foundation (Leaf 1) pre-stages the blueprint's frontmatter shape decisions and the loop primitive contract; the actual manifest is generated at Leaf 17.
+Used by the orchestrator integration leaf (Leaf 17) only. The handoff carries the full `phases` array, `handoffs`, `checkpoints`, and `prerequisites` known once every upstream leaf has reached `D-merge`. Foundation (Leaf 1) ships the contract artifacts under `.claude/workspaces/seo/satellite-network/` (schemas, examples, per-site template, README documenting slug rule, runtime roots, ledger state vocabulary, folder ownership table, operator-intent vocabulary). The blueprint manifest itself is one markdown file at `.claude/workspaces/seo/blueprints/satellite-network.md`, generated at Leaf 17. Per-network init (validate config, create runtime roots, copy template, write initial ledger) is absorbed into Leaf 17's phase 1 (`foundation-init`) as an inline manual/system phase, matching the existing `backlink-preflight` precedent — no separate bootstrap skill exists.
 
 ### Implementation phase contract for every leaf in this series
 
@@ -129,15 +130,20 @@ Each leaf's `implementation/plan.md` (synthesized from the planning brief at `I-
 
 These are NOT skills and do NOT go through any meta-skill. They are direct-authored at the relevant leaf's implementation phase:
 
-- `pbn-network-config.schema.json` and `ledger.schema.json` (Leaf 1)
-- Reference examples: `pbn-network-config.example.json`, `ledger.example.json` (Leaf 1)
-- Per-site directory template under the blueprint package (Leaf 1)
+- `.claude/workspaces/seo/satellite-network/schemas/pbn-network-config.schema.json` and `.claude/workspaces/seo/satellite-network/schemas/ledger.schema.json` (Leaf 1)
+- Reference examples: `.claude/workspaces/seo/satellite-network/examples/pbn-network-config.example.json` and `.claude/workspaces/seo/satellite-network/examples/ledger.example.json` (Leaf 1)
+- Per-site directory template at `.claude/workspaces/seo/satellite-network/per-site-template/` with `.gitkeep` markers (Leaf 1)
+- Foundation README at `.claude/workspaces/seo/satellite-network/README.md` documenting schemas, slug rule, runtime roots, ledger state vocabulary, folder ownership table, and operator-intent vocabulary (Leaf 1)
 - Schema files inside generated skill folders (`data/<name>.schema.json`) — these are direct-authored at the relevant leaf's implementation phase as enrichment edits to a meta-create-skill-generated skill folder.
 - Data files inside generated skill folders (`data/llm-tic-bans.json`, `data/idempotency-exclusions.json`, etc.) — same pattern.
+- Operator slash commands under `.claude/commands/pbn/*.md` (Leaf 17)
+- Operator runbook at `.claude/workspaces/seo/blueprints/satellite-network.runbook.md` (Leaf 17)
 - Operator-tooling design system files under `.claude/shared/design-systems/_operator/` (Leaf 14)
 - Industry design-system pool entries under `.claude/shared/design-systems/<industry>/` (out of series scope; the DS pool blueprint is a separate downstream seed).
 
 Every other artifact this series produces is meta-skill-generated.
+
+Note: Leaf 1 ships **no JSON contract files** for folder ownership or operator intents (those semantics live in the Leaf 1 README as prose plus stable identifiers downstream leaves reference) and **no bootstrap skill** (per-network init is absorbed into Leaf 17's phase 1, matching the existing `backlink-preflight` precedent).
 
 ## Status Legend
 

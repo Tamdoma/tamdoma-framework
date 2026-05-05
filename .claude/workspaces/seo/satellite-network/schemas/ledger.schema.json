@@ -1,0 +1,444 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/seo/satellite-network/ledger.schema.json",
+  "title": "Satellite Network Ledger",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "_schema_version",
+    "network_id",
+    "config_hash",
+    "current_state",
+    "created_at",
+    "updated_at",
+    "sites",
+    "phase_log",
+    "drip_history",
+    "teardown",
+    "indexing",
+    "operator_intents"
+  ],
+  "properties": {
+    "_schema_version": {
+      "const": "0.1.0"
+    },
+    "network_id": {
+      "type": "string",
+      "allOf": [
+        {
+          "pattern": "^[a-z0-9](?:[a-z0-9-]{1,62}[a-z0-9])$"
+        },
+        {
+          "pattern": "^.*-.*$"
+        },
+        {
+          "pattern": "^(?:[^-]|-(?!-))*$"
+        },
+        {
+          "pattern": "^.*-(?:\\d{4}-q[1-4]|\\d{4}-(?:0[1-9]|1[0-2]))$"
+        }
+      ]
+    },
+    "config_hash": {
+      "type": "string",
+      "minLength": 1
+    },
+    "current_state": {
+      "$ref": "#/$defs/network_state"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "sites": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/site_ledger"
+      }
+    },
+    "phase_log": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/phase_log_item"
+      }
+    },
+    "drip_history": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/drip_history_item"
+          }
+        }
+      ]
+    },
+    "teardown": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/teardown_state"
+        }
+      ]
+    },
+    "indexing": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/indexing_item"
+          }
+        }
+      ]
+    },
+    "operator_intents": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/operator_intent_record"
+          }
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "network_state": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "planning",
+        "building",
+        "audited",
+        "awaiting_approval",
+        "approved",
+        "deploying",
+        "live",
+        "halted",
+        "tearing_down",
+        "cooldown",
+        "archived",
+        "aborted"
+      ]
+    },
+    "site_state": {
+      "type": "string",
+      "enum": [
+        "planned",
+        "building",
+        "built",
+        "audited",
+        "awaiting_approval",
+        "approved",
+        "domain_ready",
+        "deploying",
+        "live",
+        "handed_off",
+        "halted",
+        "tearing_down",
+        "archived",
+        "aborted"
+      ]
+    },
+    "site_ledger": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "site_id",
+        "site_type",
+        "current_state",
+        "artifact_root",
+        "domain",
+        "last_updated_at"
+      ],
+      "properties": {
+        "site_id": {
+          "type": "string",
+          "pattern": "^site-[1-9][0-9]*$"
+        },
+        "site_type": {
+          "type": "string",
+          "enum": [
+            "fake_business",
+            "info_or_blog",
+            "review_or_comparison"
+          ]
+        },
+        "current_state": {
+          "$ref": "#/$defs/site_state"
+        },
+        "artifact_root": {
+          "type": "string",
+          "pattern": "^seo/satellite-network/[a-z0-9][a-z0-9-]*/site-[1-9][0-9]*$"
+        },
+        "domain": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/domain_state"
+            }
+          ]
+        },
+        "last_updated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "domain_state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "name",
+        "status"
+      ],
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "new",
+            "existing",
+            "deferred"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "planned",
+            "purchased",
+            "configured",
+            "deferred"
+          ]
+        }
+      }
+    },
+    "phase_log_item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "phase",
+        "site_id",
+        "started_at",
+        "completed_at",
+        "status",
+        "input_hash",
+        "output_hash",
+        "deliverables",
+        "error"
+      ],
+      "properties": {
+        "phase": {
+          "type": "string",
+          "minLength": 1
+        },
+        "site_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^site-[1-9][0-9]*$"
+        },
+        "started_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "completed_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "started",
+            "completed",
+            "failed",
+            "skipped"
+          ]
+        },
+        "input_hash": {
+          "type": "string"
+        },
+        "output_hash": {
+          "type": "string"
+        },
+        "deliverables": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "drip_history_item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "site_id",
+        "published_at",
+        "artifact_path",
+        "notes"
+      ],
+      "properties": {
+        "site_id": {
+          "type": "string",
+          "pattern": "^site-[1-9][0-9]*$"
+        },
+        "published_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "artifact_path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "teardown_state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requested_at",
+        "requested_by",
+        "status",
+        "notes"
+      ],
+      "properties": {
+        "requested_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "requested_by": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "requested",
+            "in_progress",
+            "completed"
+          ]
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "indexing_item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "site_id",
+        "provider",
+        "submitted_at",
+        "status"
+      ],
+      "properties": {
+        "site_id": {
+          "type": "string",
+          "pattern": "^site-[1-9][0-9]*$"
+        },
+        "provider": {
+          "type": "string",
+          "enum": [
+            "indexnow",
+            "google_search_console",
+            "manual"
+          ]
+        },
+        "submitted_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "queued",
+            "submitted",
+            "failed"
+          ]
+        }
+      }
+    },
+    "operator_intent_record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "intent_id",
+        "requested_at",
+        "requested_by",
+        "status",
+        "notes"
+      ],
+      "properties": {
+        "intent_id": {
+          "type": "string",
+          "enum": [
+            "init",
+            "status",
+            "resume",
+            "approve",
+            "reject_or_halt",
+            "mark_handoff",
+            "drip",
+            "teardown"
+          ]
+        },
+        "requested_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "requested_by": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "requested",
+            "completed",
+            "failed"
+          ]
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

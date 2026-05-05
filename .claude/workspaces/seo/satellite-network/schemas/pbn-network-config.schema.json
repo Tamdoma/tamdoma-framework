@@ -1,0 +1,505 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/seo/satellite-network/pbn-network-config.schema.json",
+  "title": "Satellite Network Configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "_schema_version",
+    "network_id",
+    "package",
+    "client",
+    "geography",
+    "strategy",
+    "infrastructure",
+    "content",
+    "images",
+    "indexing",
+    "deployment",
+    "sites",
+    "per_site_overrides"
+  ],
+  "properties": {
+    "_schema_version": {
+      "const": "0.1.0"
+    },
+    "network_id": {
+      "type": "string",
+      "allOf": [
+        {
+          "pattern": "^[a-z0-9](?:[a-z0-9-]{1,62}[a-z0-9])$"
+        },
+        {
+          "pattern": "^.*-.*$"
+        },
+        {
+          "pattern": "^(?:[^-]|-(?!-))*$"
+        },
+        {
+          "pattern": "^.*-(?:\\d{4}-q[1-4]|\\d{4}-(?:0[1-9]|1[0-2]))$"
+        }
+      ]
+    },
+    "package": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "size",
+        "tier"
+      ],
+      "properties": {
+        "size": {
+          "type": "integer",
+          "enum": [
+            5,
+            10,
+            15
+          ]
+        },
+        "tier": {
+          "type": "string",
+          "enum": [
+            "starter",
+            "standard",
+            "authority"
+          ]
+        }
+      }
+    },
+    "client": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "industry",
+        "source",
+        "primary_site",
+        "target_offer"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "industry": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "manual",
+            "crm",
+            "import"
+          ]
+        },
+        "primary_site": {
+          "type": "string",
+          "format": "uri"
+        },
+        "target_offer": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "geography": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "country",
+        "region",
+        "city",
+        "service_area"
+      ],
+      "properties": {
+        "country": {
+          "type": "string",
+          "minLength": 2
+        },
+        "region": {
+          "type": "string",
+          "minLength": 1
+        },
+        "city": {
+          "type": "string",
+          "minLength": 1
+        },
+        "service_area": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "strategy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "network_theme",
+        "site_type_distribution",
+        "authority_linking",
+        "approval_mode"
+      ],
+      "properties": {
+        "network_theme": {
+          "type": "string",
+          "minLength": 1
+        },
+        "site_type_distribution": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "fake_business",
+            "info_or_blog",
+            "review_or_comparison"
+          ],
+          "properties": {
+            "fake_business": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "info_or_blog": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "review_or_comparison": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "authority_linking": {
+          "type": "string",
+          "enum": [
+            "none",
+            "client_only",
+            "tiered"
+          ]
+        },
+        "approval_mode": {
+          "type": "string",
+          "enum": [
+            "site",
+            "network"
+          ]
+        }
+      }
+    },
+    "infrastructure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "registrar",
+        "hosting",
+        "rotation_strategy"
+      ],
+      "properties": {
+        "registrar": {
+          "type": "string",
+          "enum": [
+            "cloudflare",
+            "namecheap",
+            "manual"
+          ]
+        },
+        "hosting": {
+          "type": "string",
+          "enum": [
+            "cloudflare_pages",
+            "static_export",
+            "manual"
+          ]
+        },
+        "rotation_strategy": {
+          "type": "string",
+          "enum": [
+            "balanced",
+            "registrar_isolated",
+            "hosting_isolated"
+          ]
+        }
+      }
+    },
+    "content": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "language",
+        "tone",
+        "pages_per_site",
+        "rewrite_policy"
+      ],
+      "properties": {
+        "language": {
+          "type": "string",
+          "enum": [
+            "en"
+          ]
+        },
+        "tone": {
+          "type": "string",
+          "enum": [
+            "local_service",
+            "editorial",
+            "comparison"
+          ]
+        },
+        "pages_per_site": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "rewrite_policy": {
+          "type": "string",
+          "enum": [
+            "unique",
+            "substantially_unique"
+          ]
+        }
+      }
+    },
+    "images": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "strategy",
+        "folder_mode",
+        "alt_text_policy"
+      ],
+      "properties": {
+        "strategy": {
+          "type": "string",
+          "enum": [
+            "generated",
+            "stock_curated",
+            "client_provided",
+            "mixed"
+          ]
+        },
+        "folder_mode": {
+          "type": "string",
+          "enum": [
+            "per_page"
+          ]
+        },
+        "alt_text_policy": {
+          "type": "string",
+          "enum": [
+            "local_relevant",
+            "descriptive"
+          ]
+        }
+      }
+    },
+    "indexing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "submission_mode"
+      ],
+      "properties": {
+        "provider": {
+          "type": "string",
+          "enum": [
+            "indexnow",
+            "google_search_console",
+            "manual",
+            "none"
+          ]
+        },
+        "submission_mode": {
+          "type": "string",
+          "enum": [
+            "after_live",
+            "after_approval",
+            "manual"
+          ]
+        }
+      }
+    },
+    "deployment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "strategy",
+        "hosting_provider",
+        "domain_mode"
+      ],
+      "properties": {
+        "strategy": {
+          "type": "string",
+          "enum": [
+            "cloudflare_pages",
+            "manual_static",
+            "deferred"
+          ]
+        },
+        "hosting_provider": {
+          "type": "string",
+          "enum": [
+            "cloudflare_pages",
+            "manual"
+          ]
+        },
+        "domain_mode": {
+          "type": "string",
+          "enum": [
+            "new_domains",
+            "existing_domains",
+            "mixed"
+          ]
+        }
+      }
+    },
+    "sites": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/site"
+      }
+    },
+    "per_site_overrides": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/site_override"
+      }
+    }
+  },
+  "$defs": {
+    "site": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "site_id",
+        "site_type",
+        "working_title",
+        "persona_angle",
+        "target_city",
+        "target_keywords",
+        "domain"
+      ],
+      "properties": {
+        "site_id": {
+          "type": "string",
+          "pattern": "^site-[1-9][0-9]*$"
+        },
+        "site_type": {
+          "type": "string",
+          "enum": [
+            "fake_business",
+            "info_or_blog",
+            "review_or_comparison"
+          ]
+        },
+        "working_title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "persona_angle": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target_city": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target_keywords": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "domain": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mode",
+            "preferred_name"
+          ],
+          "properties": {
+            "mode": {
+              "type": "string",
+              "enum": [
+                "new",
+                "existing",
+                "deferred"
+              ]
+            },
+            "preferred_name": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "site_override": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "site_id",
+        "overrides"
+      ],
+      "properties": {
+        "site_id": {
+          "type": "string",
+          "pattern": "^site-[1-9][0-9]*$"
+        },
+        "overrides": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "site_type": {
+              "type": "string",
+              "enum": [
+                "fake_business",
+                "info_or_blog",
+                "review_or_comparison"
+              ]
+            },
+            "target_city": {
+              "type": "string",
+              "minLength": 1
+            },
+            "target_keywords": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "domain": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "mode",
+                "preferred_name"
+              ],
+              "properties": {
+                "mode": {
+                  "type": "string",
+                  "enum": [
+                    "new",
+                    "existing",
+                    "deferred"
+                  ]
+                },
+                "preferred_name": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
