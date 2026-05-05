@@ -11,6 +11,13 @@
     "client",
     "geography",
     "strategy",
+    "link_payload_config",
+    "anchor_distribution",
+    "cross_link_mode",
+    "body_link_target_unsatisfied_policy",
+    "dilutor_count_range",
+    "niche_stopwords_override",
+    "exact_match_anchor_pool",
     "infrastructure",
     "content",
     "images",
@@ -21,7 +28,7 @@
   ],
   "properties": {
     "_schema_version": {
-      "const": "0.1.0"
+      "const": "0.2.0"
     },
     "network_id": {
       "type": "string",
@@ -187,6 +194,127 @@
             "network"
           ]
         }
+      }
+    },
+    "link_payload_config": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "body_link_rate_per_site",
+        "body_link_excluded_kinds"
+      ],
+      "properties": {
+        "body_link_rate_per_site": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.4,
+          "description": "Share of total pages that should receive the single client link in body position; all remaining pages receive the single client link in footer position."
+        },
+        "body_link_excluded_kinds": {
+          "type": "array",
+          "default": [
+            "home",
+            "about",
+            "contact"
+          ],
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "anchor_distribution": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Network-level target shares for client-link anchor types. Values must sum to 1.0.",
+      "required": [
+        "branded",
+        "partial_match",
+        "naked",
+        "exact_match"
+      ],
+      "properties": {
+        "branded": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.6
+        },
+        "partial_match": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.25
+        },
+        "naked": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.1
+        },
+        "exact_match": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.05
+        }
+      }
+    },
+    "cross_link_mode": {
+      "type": "string",
+      "enum": [
+        "off",
+        "mesh",
+        "daisy_chain"
+      ],
+      "default": "off"
+    },
+    "body_link_target_unsatisfied_policy": {
+      "type": "string",
+      "enum": [
+        "halt",
+        "warn",
+        "operator_override"
+      ],
+      "default": "halt"
+    },
+    "dilutor_count_range": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Per-page authority dilutor count range. The runtime validates max >= min.",
+      "required": [
+        "min",
+        "max"
+      ],
+      "properties": {
+        "min": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 2
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 4
+        }
+      }
+    },
+    "niche_stopwords_override": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "exact_match_anchor_pool": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
       }
     },
     "infrastructure": {

@@ -1,0 +1,81 @@
+{
+  "schema_version": "0.1.0",
+  "site_id": "site-2",
+  "mode": "direct",
+  "generated_at": "2026-05-05T00:00:00.000Z",
+  "dilutor_count_range": {
+    "min": 2,
+    "max": 4
+  },
+  "pages": [
+    {
+      "slug": "home",
+      "dilutors": [
+        {
+          "url": "https://example.invalid/runtime-discovered/site-2/home/1",
+          "title": "Runtime authority 1",
+          "source": "fresh",
+          "verified_at": "2026-05-05T00:00:00.000Z"
+        },
+        {
+          "url": "https://example.invalid/runtime-discovered/site-2/home/2",
+          "title": "Runtime authority 2",
+          "source": "fresh",
+          "verified_at": "2026-05-05T00:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "maintenance-guide",
+      "dilutors": [
+        {
+          "url": "https://example.invalid/runtime-discovered/site-2/maintenance-guide/3",
+          "title": "Runtime authority 3",
+          "source": "fresh",
+          "verified_at": "2026-05-05T00:00:00.000Z"
+        },
+        {
+          "url": "https://example.invalid/runtime-discovered/site-2/maintenance-guide/4",
+          "title": "Runtime authority 4",
+          "source": "fresh",
+          "verified_at": "2026-05-05T00:00:00.000Z"
+        },
+        {
+          "url": "https://example.invalid/runtime-discovered/site-2/maintenance-guide/5",
+          "title": "Runtime authority 5",
+          "source": "fresh",
+          "verified_at": "2026-05-05T00:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "seasonal-checklist",
+      "dilutors": [
+        {
+          "url": "https://example.invalid/runtime-discovered/site-2/seasonal-checklist/6",
+          "title": "Runtime authority 6",
+          "source": "fresh",
+          "verified_at": "2026-05-05T00:00:00.000Z"
+        },
+        {
+          "url": "https://example.invalid/runtime-discovered/site-2/seasonal-checklist/7",
+          "title": "Runtime authority 7",
+          "source": "fresh",
+          "verified_at": "2026-05-05T00:00:00.000Z"
+        },
+        {
+          "url": "https://example.invalid/runtime-discovered/site-2/seasonal-checklist/8",
+          "title": "Runtime authority 8",
+          "source": "fresh",
+          "verified_at": "2026-05-05T00:00:00.000Z"
+        },
+        {
+          "url": "https://example.invalid/runtime-discovered/site-2/seasonal-checklist/9",
+          "title": "Runtime authority 9",
+          "source": "fresh",
+          "verified_at": "2026-05-05T00:00:00.000Z"
+        }
+      ]
+    }
+  ]
+}

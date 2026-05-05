@@ -1,0 +1,113 @@
+---
+name: write-network-link-plan
+version: "0.1.0"
+_schema_version: "0.1.0"
+description: Per-site link-payload planner for satellite-network blueprints. Sources verified non-niche local-authority dilutors, plans one client link per page in footer-xor-body position, allocates anchor types via deterministic deficit/quota with seeded shuffle, and emits 04-content/dilutors.json plus 04-content/link-plan.json for Production or Direct Mode.
+model: opus
+tools: Read, Write, Bash, WebSearch
+output-type: artifact
+workspace: writing
+context: fork
+allowed-tools: [Read, Write, Bash, WebSearch]
+disable-model-invocation: true
+argument-hint: "[handoff-json-path]"
+inputs:
+  required:
+    - key: sitemap_path
+      type: path
+      description: "Path to the per-site sitemap.json."
+    - key: persona_path
+      type: path
+      description: "Path to the per-site persona.json."
+    - key: geography
+      type: object
+      description: "Network geography with city, region, and country."
+    - key: niche
+      type: string
+      description: "Client niche used for non-competing authority filtering."
+    - key: client_url
+      type: string
+      description: "Canonical client URL to assign once per page."
+    - key: link_payload_config
+      type: object
+      description: "Body-link rate and body-link excluded page kinds."
+    - key: anchor_distribution
+      type: object
+      description: "Network target shares for branded, partial_match, naked, and exact_match anchors."
+    - key: exact_match_anchor_pool
+      type: array
+      description: "Exact-match phrase pool used when exact_match anchors are allocated."
+    - key: dilutor_count_range
+      type: object
+      description: "Per-page dilutor count range with min and max integers."
+    - key: seed
+      type: string
+      description: "Deterministic seed shared by page position, count, and anchor allocation."
+  required_in_production_mode:
+    - key: network_anchor_used_so_far
+      type: object
+      description: "Running network anchor counts supplied by the orchestrator."
+    - key: planned_network_client_link_total
+      type: number
+      description: "Exact total client links planned across the network."
+  optional:
+    - key: excluded_slugs
+      type: array
+      description: "Body-position slugs refused by content-weaver during re-invocation."
+outputs:
+  - key: dilutors_path
+    type: path
+    description: "Must end with 04-content/dilutors.json."
+  - key: link_plan_path
+    type: path
+    description: "Must end with 04-content/link-plan.json."
+kit:
+  quickref: kit/quickref.md
+  handoff-fieldmap: kit/handoff-fieldmap.md
+context_loading:
+  mode: legacy_full
+---
+
+# Write Network Link Plan
+
+## Subroutines
+
+| id | purpose | use when | multi-fit | key inputs | key outputs |
+|---|---|---|---|---|---|
+| `validation/preflight` | Verify browser-core availability before any WebSearch quota is consumed. | Every invocation. | ordered-only | browser-core adapter path | preflight status or `BROWSER_CORE_UNAVAILABLE` |
+| `discovery/source-dilutor-candidates` | Source site-level authority candidates and filter URL/title/H1 for niche conflicts. | Fresh candidate discovery is needed. | ordered-only | geography, niche, dilutor demand, query templates | filtered candidate list |
+| `connectors/browser-core-verify` | Invoke browser-core `navigate`, `eval`, and `network` for candidate verification. | Candidate URLs must be live-verified. | ordered-only | candidate URLs | verified URL/title records or typed failures |
+| `prep/select-eligible-pages` | Select footer-vs-body client-link positions with full re-derivation on excluded slugs. | Sitemap pages are loaded. | ordered-only | sitemap, body rate, excluded kinds, excluded slugs, seed | per-page position list |
+| `prep/anchor-allocator` | Allocate anchor types by deterministic deficit/quota. | Client-link slots are known. | ordered-only | anchor distribution, running counts, planned totals, mode, seed | per-link anchor types and summary |
+
+When `handoff.subroutines` is omitted or empty, use `handoff.objective` plus resolved `handoff.inputs.*` to run the whole per-site plan in this order: `validation/preflight`, `discovery/source-dilutor-candidates`, `connectors/browser-core-verify`, `prep/select-eligible-pages`, `prep/anchor-allocator`, then artifact assembly and schema validation. Halt with `NEEDS_CLARIFICATION` when the handoff does not identify the required site inputs or output paths.
+
+## Dispatch
+
+Read the handoff JSON from `$ARGUMENTS` before any other operation. Validate `$schema: handoff-v1`, resolve all input paths, resolve `dilutors_path` and `link_plan_path`, and record the chosen subroutine plan in the execution log. Non-empty `handoff.subroutines` arrays execute exactly in array order; omitted or empty arrays delegate to the whole-plan path above.
+
+## Mode Contract
+
+Production Mode is active only when `network_anchor_used_so_far` is present and non-empty. Production Mode requires `planned_network_client_link_total`; missing that field halts with `MISSING_REQUIRED_INPUT`. Partial production state halts with `INVALID_MODE_INVOCATION`.
+
+Direct Mode is active when no orchestrator state is supplied. Direct Mode may omit `planned_network_client_link_total`, allocates greedily against the current site's `total_pages`, and emits `mode: "direct"`. Direct Mode artifacts are not production-consumable.
+
+## Output Contract
+
+Write exactly two production artifacts for a successful invocation:
+
+- `04-content/dilutors.json`: every page receives a seeded count inside `dilutor_count_range`; every emitted dilutor has `url`, `title`, `source`, and `verified_at`.
+- `04-content/link-plan.json`: every page receives exactly one `client_link` with `position: "footer" | "body"` and a per-page `cross_links: []` array. Body-position pages include `body_link_planning`.
+
+Validate both artifacts against `dilutors.schema.json` and `link-plan.schema.json`, then write an execution log recording mode, runtime discovery counts, anchor summary, protocol path, and verification outcomes.
+
+## Structured Errors
+
+- `BROWSER_CORE_UNAVAILABLE`
+- `MISSING_REQUIRED_INPUT`
+- `INVALID_MODE_INVOCATION`
+- `INSUFFICIENT_AUTHORITIES`
+- `INSUFFICIENT_BODY_LINK_PAGES`
+- `BODY_LINK_TARGET_UNSATISFIED`
+- `DILUTOR_CANDIDATE_VERIFY_FAILED`
+- `PARTIAL_GENERATION_FAILURE`
