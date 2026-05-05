@@ -28,44 +28,34 @@ Legacy-reader search:
 ## 2026-05-05 Skill Delivery
 
 - Generated scaffold and direct-authored enrichment files are under `.claude/skills/write-network-link-plan/`.
-- Shipped geo set: `chicago-il-us`, derived from the foundation example config.
+- No shipped authority-URL geo set; authority URLs are discovered during blueprint execution.
 - Production Mode requires `planned_network_client_link_total`.
 - Direct Mode emits `mode: "direct"` and is non-production-consumable.
 - Editorial-justification protocol path: `.claude/workflow/protocols/editorial-justification.md`.
 - `cross_links` remains per-page and empty until Leaf 17 post-populates it.
 - Leaf 17 handoff: the future satellite-network blueprint manifest's per-site authority-link phase must reference `write-network-link-plan` by name and pass `planned_network_client_link_total` in Production Mode.
 
-## 2026-05-05 Authority Pool Curation Evidence
+## 2026-05-05 Runtime Authority Discovery Boundary
 
-Verification used browser-core against the operator's normal Chrome profile, not headless Chrome or a temporary browser profile. Per entry, the verification path was:
+The user clarified that authority links must not be hardcoded into the framework. The skill no longer ships `.claude/skills/write-network-link-plan/authority-pools/<geo>.json` files, and production authority URLs are found during blueprint execution through WebSearch, niche filtering, and browser-core verification.
 
-1. `browser-core.mjs navigate <target> <url>`
-2. `browser-core.mjs eval <target> '(async()=>{const r=await fetch(location.href); return JSON.stringify({status:r.status,ok:r.ok,url:r.url,title:document.title});})()'`
-3. `browser-core.mjs network <target>`
+Removed framework-bundled authority surfaces:
 
-`https://www.flychicago.com/` returned HTTP 403 in the normal-profile browser-core path and was replaced with `https://www.rtachicago.org/`, which passed the same checks. `https://www.transitchicago.com/` was retried in the normal Chrome profile and passed with HTTP 200.
+- `.claude/skills/write-network-link-plan/authority-pools/chicago-il-us.json`
+- `.claude/skills/write-network-link-plan/authority-pool.schema.json`
+- `.claude/skills/write-network-link-plan/test/fixture/websearch-results.json`
+- `authority_pool_override` from the skill input contract
+- `source: "pool"` from `dilutors.schema.json`
 
-| URL | Status | Network entries | Observed title | Final URL |
-|---|---:|---:|---|---|
-| `https://www.chicago.gov/` | 200 | 59 | City of Chicago | `https://www.chicago.gov/city/en.html` |
-| `https://www.chicagoparkdistrict.com/` | 200 | 53 | Home Page \| Chicago Park District | `https://www.chicagoparkdistrict.com/` |
-| `https://www.chipublib.org/` | 200 | 83 | Chicago Public Library | `https://www.chipublib.org/` |
-| `https://www.choosechicago.com/` | 200 | 93 | Chicago: Best Big City \| Things to Do, Restaurants, & Vacations | `https://www.choosechicago.com/` |
-| `https://www.chicagolandchamber.org/` | 200 | 64 | Chicago's Chamber of Commerce is the City's Most Influential Organization | `https://www.chicagolandchamber.org/` |
-| `https://www.transitchicago.com/` | 200 | 54 | Chicago Transit Authority - CTA Buses & Train Service - 1-888-YOUR-CTA - CTA | `https://www.transitchicago.com/` |
-| `https://www.rtachicago.org/` | 200 | 56 | Home \| Regional Transportation Authority | `https://www.rtachicago.org/` |
-| `https://www.cookcountyil.gov/` | 200 | 77 | Cook County Government, Illinois \| Cook County | `https://www.cookcountyil.gov/` |
-| `https://www.forestpreservefoundation.org/` | 200 | 67 | - Nature does the inviting. We just bring the guests. | `https://forestpreservefoundation.org/` |
-| `https://www.chicagohistory.org/` | 200 | 124 | Home - Chicago History Museum | `https://www.chicagohistory.org/` |
-| `https://www.artic.edu/` | 200 | 46 | Home \| The Art Institute of Chicago | `https://www.artic.edu/` |
-| `https://www.msichicago.org/` | 200 | 63 | Home Page \| Griffin Museum of Science and Industry | `https://www.griffinmsi.org/` |
-| `https://www.fieldmuseum.org/` | 200 | 33 | Explore the World at the Field - Field Museum | `https://www.fieldmuseum.org/` |
-| `https://www.sheddaquarium.org/` | 200 | 73 | Shedd Aquarium | `https://www.sheddaquarium.org/` |
-| `https://www.adlerplanetarium.org/` | 200 | 185 | Home - Adler Planetarium | `https://www.adlerplanetarium.org/` |
-| `https://www.luc.edu/` | 200 | 149 | Loyola University Chicago \| Loyola University Chicago | `https://www.luc.edu/` |
-| `https://www.uic.edu/` | 200 | 28 | University of Illinois Chicago | `https://www.uic.edu/` |
-| `https://www.depaul.edu/` | 200 | 115 | Home \| DePaul University - Chicago, IL | `https://www.depaul.edu/` |
-| `https://www.chicagobooth.edu/` | 200 | 97 | Chicago Booth \| The University of Chicago Booth School of Business | `https://www.chicagobooth.edu/` |
-| `https://www.nbcchicago.com/` | 200 | 52 | NBC 5 Chicago - Local news, weather, breaking news | `https://www.nbcchicago.com/` |
+If runtime discovery cannot satisfy `sum(dilutor_count[page.slug])`, the skill halts with `INSUFFICIENT_AUTHORITIES`; it does not read a checked-in URL list.
 
 Context-loading coverage registration was verified against `.claude/hooks/tests/scan-context-loading.ts`: the table classification is auto-derived from `libraries.required`. `write-network-link-plan` declares `context_loading.mode: legacy_full` but has no `libraries.required`, so the generated table entry `no_libraries` is intentional and no correction is needed.
+
+Runtime-authority verification after removing the bundled pool:
+
+- `bun .claude/skills/write-network-link-plan/test/fixture.ts`
+- `WRITE_NETWORK_LINK_PLAN_LIVE=1 bun .claude/skills/write-network-link-plan/test/live.ts`
+- `bun run skills:scan --json`
+- `bun run hooks:typecheck`
+- `git --no-pager diff --check` (line-ending warnings only)
+- `bun run framework:verify` (existing `test-audit-backlink-portfolio` contract warnings only)

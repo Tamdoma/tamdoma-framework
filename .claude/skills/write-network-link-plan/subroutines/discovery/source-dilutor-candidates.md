@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Build one site-level candidate pool before per-page allocation.
+Build one site-level candidate set before per-page allocation.
 
 ## Procedure
 
@@ -13,9 +13,9 @@ Build one site-level candidate pool before per-page allocation.
 5. Normalize candidates to `{url, title, h1, category, source: "fresh"}`.
 6. Apply the niche filter to URL, title, and H1. Do not inspect body text.
 7. Pass survivors to `connectors/browser-core-verify`.
-8. If verified fresh candidates are fewer than `dilutor_demand`, load the matching `authority-pools/<geo>.json` or `authority_pool_override`, then run the same niche filter and browser-core verification on pool entries.
-9. If fresh plus verified pool candidates are still fewer than `dilutor_demand`, halt with `INSUFFICIENT_AUTHORITIES` and include `{site_id, geography, page_count, dilutor_demand, fresh_count, pool_count}`.
+8. If verified fresh candidates are fewer than `dilutor_demand`, continue runtime discovery through the remaining query templates. Do not load framework-bundled authority links.
+9. If verified runtime-discovered candidates are still fewer than `dilutor_demand`, halt with `INSUFFICIENT_AUTHORITIES` and include `{site_id, geography, page_count, dilutor_demand, fresh_count}`.
 
 ## Output
 
-Return one verified authority pool. Pool entries are not trusted output until this subroutine and browser-core verification both pass during the current invocation.
+Return one verified runtime-discovered authority set. Every emitted entry must be found and verified during the current invocation.

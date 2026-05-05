@@ -54,9 +54,6 @@ inputs:
     - key: excluded_slugs
       type: array
       description: "Body-position slugs refused by content-weaver during re-invocation."
-    - key: authority_pool_override
-      type: path
-      description: "Operator-supplied authority pool file."
 outputs:
   - key: dilutors_path
     type: path
@@ -102,7 +99,7 @@ Write exactly two production artifacts for a successful invocation:
 - `04-content/dilutors.json`: every page receives a seeded count inside `dilutor_count_range`; every emitted dilutor has `url`, `title`, `source`, and `verified_at`.
 - `04-content/link-plan.json`: every page receives exactly one `client_link` with `position: "footer" | "body"` and a per-page `cross_links: []` array. Body-position pages include `body_link_planning`.
 
-Validate both artifacts against `dilutors.schema.json` and `link-plan.schema.json`, then write an execution log recording mode, geo pool, anchor summary, protocol path, and verification outcomes.
+Validate both artifacts against `dilutors.schema.json` and `link-plan.schema.json`, then write an execution log recording mode, runtime discovery counts, anchor summary, protocol path, and verification outcomes.
 
 ## Structured Errors
 

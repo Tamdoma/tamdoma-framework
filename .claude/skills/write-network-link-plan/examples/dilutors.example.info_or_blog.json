@@ -3,30 +3,78 @@
   "site_id": "site-2",
   "mode": "direct",
   "generated_at": "2026-05-05T00:00:00.000Z",
-  "dilutor_count_range": {"min": 2, "max": 4},
+  "dilutor_count_range": {
+    "min": 2,
+    "max": 4
+  },
   "pages": [
     {
       "slug": "home",
       "dilutors": [
-        {"url": "https://www.artic.edu/", "title": "The Art Institute of Chicago", "source": "pool", "verified_at": "2026-05-05T00:00:00.000Z"},
-        {"url": "https://www.msichicago.org/", "title": "Museum of Science and Industry Chicago", "source": "pool", "verified_at": "2026-05-05T00:00:00.000Z"}
+        {
+          "url": "https://example.invalid/runtime-discovered/site-2/home/1",
+          "title": "Runtime authority 1",
+          "source": "fresh",
+          "verified_at": "2026-05-05T00:00:00.000Z"
+        },
+        {
+          "url": "https://example.invalid/runtime-discovered/site-2/home/2",
+          "title": "Runtime authority 2",
+          "source": "fresh",
+          "verified_at": "2026-05-05T00:00:00.000Z"
+        }
       ]
     },
     {
       "slug": "maintenance-guide",
       "dilutors": [
-        {"url": "https://www.fieldmuseum.org/", "title": "Field Museum", "source": "pool", "verified_at": "2026-05-05T00:00:00.000Z"},
-        {"url": "https://www.sheddaquarium.org/", "title": "Shedd Aquarium", "source": "pool", "verified_at": "2026-05-05T00:00:00.000Z"},
-        {"url": "https://www.adlerplanetarium.org/", "title": "Adler Planetarium", "source": "pool", "verified_at": "2026-05-05T00:00:00.000Z"}
+        {
+          "url": "https://example.invalid/runtime-discovered/site-2/maintenance-guide/3",
+          "title": "Runtime authority 3",
+          "source": "fresh",
+          "verified_at": "2026-05-05T00:00:00.000Z"
+        },
+        {
+          "url": "https://example.invalid/runtime-discovered/site-2/maintenance-guide/4",
+          "title": "Runtime authority 4",
+          "source": "fresh",
+          "verified_at": "2026-05-05T00:00:00.000Z"
+        },
+        {
+          "url": "https://example.invalid/runtime-discovered/site-2/maintenance-guide/5",
+          "title": "Runtime authority 5",
+          "source": "fresh",
+          "verified_at": "2026-05-05T00:00:00.000Z"
+        }
       ]
     },
     {
       "slug": "seasonal-checklist",
       "dilutors": [
-        {"url": "https://www.luc.edu/", "title": "Loyola University Chicago", "source": "pool", "verified_at": "2026-05-05T00:00:00.000Z"},
-        {"url": "https://www.uic.edu/", "title": "University of Illinois Chicago", "source": "pool", "verified_at": "2026-05-05T00:00:00.000Z"},
-        {"url": "https://www.depaul.edu/", "title": "DePaul University", "source": "pool", "verified_at": "2026-05-05T00:00:00.000Z"},
-        {"url": "https://www.chicagobooth.edu/", "title": "Chicago Booth", "source": "pool", "verified_at": "2026-05-05T00:00:00.000Z"}
+        {
+          "url": "https://example.invalid/runtime-discovered/site-2/seasonal-checklist/6",
+          "title": "Runtime authority 6",
+          "source": "fresh",
+          "verified_at": "2026-05-05T00:00:00.000Z"
+        },
+        {
+          "url": "https://example.invalid/runtime-discovered/site-2/seasonal-checklist/7",
+          "title": "Runtime authority 7",
+          "source": "fresh",
+          "verified_at": "2026-05-05T00:00:00.000Z"
+        },
+        {
+          "url": "https://example.invalid/runtime-discovered/site-2/seasonal-checklist/8",
+          "title": "Runtime authority 8",
+          "source": "fresh",
+          "verified_at": "2026-05-05T00:00:00.000Z"
+        },
+        {
+          "url": "https://example.invalid/runtime-discovered/site-2/seasonal-checklist/9",
+          "title": "Runtime authority 9",
+          "source": "fresh",
+          "verified_at": "2026-05-05T00:00:00.000Z"
+        }
       ]
     }
   ]

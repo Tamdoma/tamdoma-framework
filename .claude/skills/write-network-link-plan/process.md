@@ -10,14 +10,13 @@
 6. Source site-level authority candidates from `dilutor-queries.json`.
 7. Apply the niche filter to URL, title, and H1.
 8. Verify every surviving fresh candidate with browser-core.
-9. If fresh candidates are undersized, load `authority-pools/<geo>.json` and pass those entries through the same filter and verification.
-10. Halt with `INSUFFICIENT_AUTHORITIES` if the combined pool cannot satisfy total demand.
-11. Allocate per-page dilutor sets from the verified site pool with duplicate avoidance until the pool would be exhausted.
-12. Select body-vs-footer pages by full derivation over `total_pages`, `body_link_excluded_kinds`, `excluded_slugs`, and `seed`.
-13. Allocate anchor types.
-14. Write `04-content/dilutors.json` and `04-content/link-plan.json`.
-15. Validate both artifacts against skill-local schemas.
-16. Write the execution log.
+9. Halt with `INSUFFICIENT_AUTHORITIES` if verified runtime-discovered candidates cannot satisfy total demand.
+10. Allocate per-page dilutor sets from the verified runtime-discovered authority set with duplicate avoidance until the set would be exhausted.
+11. Select body-vs-footer pages by full derivation over `total_pages`, `body_link_excluded_kinds`, `excluded_slugs`, and `seed`.
+12. Allocate anchor types.
+13. Write `04-content/dilutors.json` and `04-content/link-plan.json`.
+14. Validate both artifacts against skill-local schemas.
+15. Write the execution log.
 
 ## Determinism
 
@@ -36,7 +35,7 @@ Cross-links are deferred. This skill writes `cross_links: []` on every page reco
 - `BROWSER_CORE_UNAVAILABLE`: browser-core preflight failed before WebSearch.
 - `MISSING_REQUIRED_INPUT`: Production Mode lacks `planned_network_client_link_total`.
 - `INVALID_MODE_INVOCATION`: partial orchestrator state was supplied.
-- `INSUFFICIENT_AUTHORITIES`: fresh plus pool verified candidates are below demand.
+- `INSUFFICIENT_AUTHORITIES`: runtime-discovered verified candidates are below demand.
 - `INSUFFICIENT_BODY_LINK_PAGES`: configured body target exceeds eligible pages.
 - `BODY_LINK_TARGET_UNSATISFIED`: re-invocation budget exhausted.
 - `DILUTOR_CANDIDATE_VERIFY_FAILED`: one candidate failed live verification.

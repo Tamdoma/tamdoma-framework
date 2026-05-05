@@ -6,7 +6,7 @@ export function startFixtureServer(port: number) {
     fetch(request: Request): Response {
       const url = new URL(request.url);
       if (url.pathname === "/authority") {
-        return new Response("<html><head><title>Chicago Public Library</title></head><body><h1>Chicago Public Library</h1></body></html>", {
+        return new Response("<html><head><title>Example Municipal Portal</title></head><body><h1>Example Municipal Portal</h1></body></html>", {
           headers: {"content-type": "text/html"},
         });
       }

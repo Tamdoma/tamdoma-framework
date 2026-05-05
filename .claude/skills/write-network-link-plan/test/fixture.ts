@@ -121,7 +121,6 @@ function buildFixtureArtifacts(input: ModeInput) {
     used,
     distribution: {branded: 0.6, partial_match: 0.25, naked: 0.1, exact_match: 0.05},
   });
-  const pool = (readJson("authority-pools/chicago-il-us.json") as {entries: Array<{url: string; title: string}>}).entries;
   const dilutors = {
     schema_version: "0.1.0",
     site_id: "site-fixture",
@@ -130,10 +129,10 @@ function buildFixtureArtifacts(input: ModeInput) {
     dilutor_count_range: range,
     pages: pages.map((page, pageIndex) => ({
       slug: page.slug,
-      dilutors: pool.slice(pageIndex * range.max, pageIndex * range.max + dilutorCount(page.slug, "seed-artifact", range)).map((entry) => ({
-        url: entry.url,
-        title: entry.title,
-        source: "pool",
+      dilutors: Array.from({length: dilutorCount(page.slug, "seed-artifact", range)}, (_value, index) => ({
+        url: `https://example.invalid/runtime-discovered/${page.slug}/${pageIndex}-${index}`,
+        title: `Runtime authority ${page.slug} ${index + 1}`,
+        source: "fresh",
         verified_at: "2026-05-05T00:00:00.000Z",
       })),
     })),
@@ -237,10 +236,9 @@ assertTest("niche filter rejects URL alone", () => {
   assert.equal(stopWords.some((word) => url.includes(word)), true);
 });
 
-assertTest("schemas validate pool and reference examples", () => {
+assertTest("schemas validate reference examples", () => {
   const ajv = new Ajv2020({allErrors: true, strict: false, validateFormats: false});
   const files = [
-    ["authority-pool.schema.json", "authority-pools/chicago-il-us.json"],
     ["dilutors.schema.json", "examples/dilutors.example.fake_business.json"],
     ["dilutors.schema.json", "examples/dilutors.example.info_or_blog.json"],
     ["dilutors.schema.json", "examples/dilutors.example.review_or_comparison.json"],
@@ -287,7 +285,7 @@ await assertAsyncTest("local fixture HTTP server exposes authority and niche pag
   try {
     const authority = await fetch(`http://127.0.0.1:${server.port}/authority`);
     assert.equal(authority.status, 200);
-    assert.match(await authority.text(), /Chicago Public Library/);
+    assert.match(await authority.text(), /Example Municipal Portal/);
     const niche = await fetch(`http://127.0.0.1:${server.port}/hvac-repair`);
     assert.equal(niche.status, 200);
     assert.match(await niche.text(), /HVAC Repair/);

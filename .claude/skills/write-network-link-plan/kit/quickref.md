@@ -34,11 +34,9 @@ node ~/.claude/skills/browser-core/scripts/browser-core.mjs eval <target> 'docum
 node ~/.claude/skills/browser-core/scripts/browser-core.mjs network <target>
 ```
 
-## Pool Curation
+## Runtime Discovery
 
-Authority pools are candidate sources only. Every fresh and pool-sourced URL must pass the same niche filter and current-invocation browser-core verification before emission.
-
-The v0.1.0 curated geo set is `chicago-il-us`, derived from the foundation example config.
+Authority URLs are not bundled into the framework. Blueprint execution sources candidates from `dilutor-queries.json`, applies the niche filter, and verifies every emitted URL through browser-core during the current invocation. If runtime discovery cannot satisfy the configured demand, the skill halts with `INSUFFICIENT_AUTHORITIES`.
 
 ## Protocol
 

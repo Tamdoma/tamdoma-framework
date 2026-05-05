@@ -19,4 +19,4 @@ Reject a candidate when any stop word appears in the lowercase URL, title, or H1
 
 ## Error Behavior
 
-Filtering is candidate-local. Rejected candidates are excluded from the verified pool. The invocation halts only when fresh plus pool candidates cannot satisfy `sum(dilutor_count[slug])`.
+Filtering is candidate-local. Rejected candidates are excluded from the verified runtime-discovered authority set. The invocation halts only when verified runtime-discovered candidates cannot satisfy `sum(dilutor_count[slug])`.

@@ -16,4 +16,4 @@ Verify that each authority candidate is live and has a usable title.
 
 ## Output
 
-Return `{url, title, source, verified_at}` for verified candidates. Candidate-level failures are recorded but are not fatal unless the combined pool cannot satisfy site demand.
+Return `{url, title, source, verified_at}` for verified candidates. Candidate-level failures are recorded but are not fatal unless runtime-discovered verified candidates cannot satisfy site demand.
