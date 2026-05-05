@@ -1,0 +1,33 @@
+{
+  "version": "0.1.0",
+  "templates": [
+    {
+      "category": "city_government",
+      "query": "<geo.city> <geo.region> official city government"
+    },
+    {
+      "category": "chamber_of_commerce",
+      "query": "<geo.city> <geo.region> chamber of commerce"
+    },
+    {
+      "category": "public_library",
+      "query": "<geo.city> public library <geo.region>"
+    },
+    {
+      "category": "weather_service",
+      "query": "<geo.city> <geo.region> weather service"
+    },
+    {
+      "category": "university",
+      "query": "<geo.city> <geo.region> university"
+    },
+    {
+      "category": "parks_rec",
+      "query": "<geo.city> parks recreation <geo.region>"
+    },
+    {
+      "category": "local_news",
+      "query": "<geo.city> <geo.region> local news"
+    }
+  ]
+}

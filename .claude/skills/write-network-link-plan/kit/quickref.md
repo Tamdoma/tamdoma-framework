@@ -1,0 +1,55 @@
+---
+version: "0.1.0"
+skill: write-network-link-plan
+---
+
+# Write Network Link Plan Quick Reference
+
+## Invocation
+
+Use one handoff JSON path as `$ARGUMENTS`. The handoff supplies `sitemap_path`, `persona_path`, `geography`, `niche`, `client_url`, `link_payload_config`, `anchor_distribution`, `exact_match_anchor_pool`, `dilutor_count_range`, `seed`, output paths, and Production Mode state when applicable.
+
+## Mode Boundary
+
+| Mode | Trigger | Allocator | Output |
+|---|---|---|---|
+| Production | non-empty `network_anchor_used_so_far` plus `planned_network_client_link_total` | exact deficit/quota against network total | `mode: "production"` |
+| Direct | no orchestrator state | greedy local against current site | `mode: "direct"` |
+
+Production Mode without `planned_network_client_link_total` halts with `MISSING_REQUIRED_INPUT`. Partial orchestrator state halts with `INVALID_MODE_INVOCATION`.
+
+## Browser-Core Preflight
+
+Run before WebSearch:
+
+```bash
+node ~/.claude/skills/browser-core/scripts/browser-core.mjs --self-check
+```
+
+Candidate verification uses:
+
+```bash
+node ~/.claude/skills/browser-core/scripts/browser-core.mjs navigate <target> <url>
+node ~/.claude/skills/browser-core/scripts/browser-core.mjs eval <target> 'document.title'
+node ~/.claude/skills/browser-core/scripts/browser-core.mjs network <target>
+```
+
+## Pool Curation
+
+Authority pools are candidate sources only. Every fresh and pool-sourced URL must pass the same niche filter and current-invocation browser-core verification before emission.
+
+The v0.1.0 curated geo set is `chicago-il-us`, derived from the foundation example config.
+
+## Protocol
+
+Editorial-justification coordination lives at `.claude/workflow/protocols/editorial-justification.md`. The orchestrator re-invokes this skill with `excluded_slugs` after `BODY_LINK_REFUSED`; this skill fully re-derives body-vs-footer positions.
+
+## Quick Checks
+
+| Check | Pass condition |
+|---|---|
+| Client link cardinality | exactly one `client_link` per page |
+| Body count | `count(position == "body") == round(rate * total_pages)` |
+| Dilutor count | every page count is inside the invocation range |
+| Anchor summary | counts sum to `total_pages` |
+| Cross links | every page has `cross_links: []` until orchestrator post-populates |

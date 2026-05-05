@@ -31,3 +31,4 @@
 | test-verify | no_libraries | 0 | 0 | - |
 | write-content | legacy_full | 1 | 0 | - |
 | write-draft-landing-copy | legacy_full | 1 | 0 | - |
+| write-network-link-plan | no_libraries | 0 | 0 | - |

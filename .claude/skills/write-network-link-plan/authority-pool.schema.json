@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/write-network-link-plan/authority-pool.schema.json",
+  "title": "Authority Pool",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["geo", "curated_at", "entries"],
+  "properties": {
+    "geo": {"type": "string", "pattern": "^[a-z0-9-]+$"},
+    "curated_at": {"type": "string", "format": "date"},
+    "entries": {
+      "type": "array",
+      "minItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["url", "title", "category", "last_verified"],
+        "properties": {
+          "url": {"type": "string", "format": "uri"},
+          "title": {"type": "string", "minLength": 1},
+          "category": {"type": "string", "minLength": 1},
+          "last_verified": {"type": "string", "format": "date"}
+        }
+      }
+    }
+  }
+}

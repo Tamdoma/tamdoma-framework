@@ -1,0 +1,33 @@
+{
+  "schema_version": "0.1.0",
+  "site_id": "site-1",
+  "mode": "production",
+  "generated_at": "2026-05-05T00:00:00.000Z",
+  "dilutor_count_range": {"min": 2, "max": 4},
+  "pages": [
+    {
+      "slug": "home",
+      "dilutors": [
+        {"url": "https://www.chicago.gov/", "title": "City of Chicago", "source": "pool", "verified_at": "2026-05-05T00:00:00.000Z"},
+        {"url": "https://www.chipublib.org/", "title": "Chicago Public Library", "source": "pool", "verified_at": "2026-05-05T00:00:00.000Z"}
+      ]
+    },
+    {
+      "slug": "services",
+      "dilutors": [
+        {"url": "https://www.chicagoparkdistrict.com/", "title": "Chicago Park District", "source": "pool", "verified_at": "2026-05-05T00:00:00.000Z"},
+        {"url": "https://www.choosechicago.com/", "title": "Choose Chicago", "source": "pool", "verified_at": "2026-05-05T00:00:00.000Z"},
+        {"url": "https://www.chicagolandchamber.org/", "title": "Chicagoland Chamber of Commerce", "source": "pool", "verified_at": "2026-05-05T00:00:00.000Z"}
+      ]
+    },
+    {
+      "slug": "contact",
+      "dilutors": [
+        {"url": "https://www.transitchicago.com/", "title": "Chicago Transit Authority", "source": "pool", "verified_at": "2026-05-05T00:00:00.000Z"},
+        {"url": "https://www.flychicago.com/", "title": "Chicago Department of Aviation", "source": "pool", "verified_at": "2026-05-05T00:00:00.000Z"},
+        {"url": "https://www.cookcountyil.gov/", "title": "Cook County Government", "source": "pool", "verified_at": "2026-05-05T00:00:00.000Z"},
+        {"url": "https://www.chicagohistory.org/", "title": "Chicago History Museum", "source": "pool", "verified_at": "2026-05-05T00:00:00.000Z"}
+      ]
+    }
+  ]
+}
