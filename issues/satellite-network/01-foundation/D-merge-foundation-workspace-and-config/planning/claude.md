@@ -66,8 +66,162 @@ I do not recommend the simpler alternative. The whole point of foundation is to 
 
 ## Rebuttal Addendum
 
-Pending — Codex has not written its independent position yet. This addendum will respond to Codex's planning position only, not to its rebuttal of mine.
+Codex's position is sharper than mine on three load-bearing points and I yield on all three. It is weaker on one and I push back. The rest is alignment that should be locked into synthesis as agreed.
+
+### Where Codex is right and I yield
+
+**1. `admin-init-seo-network` is foundation bootstrap, not a downstream leaf skill — generate it now via `meta-create-skill`.**
+
+My position framed Decision 2 as "blueprint preflight is cleaner than a sibling admin skill" and recommended baking init into the blueprint as a `network-init` phase. Codex correctly diagnoses that the framework today has workspace-level activation only — `admin-activate-workspace` intentionally stops at workspace runtime activation and blueprint selection, and no existing primitive owns the second-level "instance inside a workspace" step. If foundation leaves init as preflight prose inside the manifest body, there is no executable owner to:
+
+- create `.spec/workspaces/seo/satellite-network/<network_id>/`
+- validate the supplied config against `pbn-network-config.schema.json`
+- write and validate the initial `ledger.json`
+- copy the per-site template into each `site_id`
+
+That gap collapses my own acceptance criterion: "an empty network can be initialized." Without an executable owner, that line is documentation, not a testable gate. Worse, every parallel leaf in 02-05 would have to assume init has happened against an unspecified contract, which is exactly the drift foundation is supposed to prevent.
+
+Codex's framing also resolves my own implicit conflict: the brief says "No leaf skills implemented here" while listing `admin-init-seo-network/SKILL.md` as a possible deliverable. The clean reconciliation is Codex's: this is **foundation bootstrap, not a downstream blueprint leaf**. The "no leaf skills" rule is about persona/content/build/audit/etc. — the work in batches 02-05. A foundation bootstrap skill that owns instance initialization is the same kind of artifact as the schemas: part of the contract layer.
+
+Synthesis should close Decision 2 in favor of `admin-init-seo-network` generated via `meta-create-skill`, with the explicit classification "foundation bootstrap skill" in the brief so the no-leaf-skills constraint is preserved without contradiction.
+
+**2. The ledger schema must carry the full integration state machine and idempotency fields now.**
+
+My ledger draft listed `current_state` as `planning | building | awaiting_human_gate | deploying | live | halted` — a 6-state enum sized for the leaves I had in front of me. Codex pushes for the integration-leaf state machine: `pending | planning | building | audited | awaiting_approval | approved | deploying | live | halted | tearing_down | cooldown | archived | aborted`, plus per-site halt reasons, resume targets, `approved_at`, and input/output hashes in `phase_log[]`.
+
+This is exactly the lock-in argument I made in my own Risks section and then under-applied in the schema. If parallel leaves in 02-05 bind to a 6-state enum and Leaf 17 needs 13 states, the schema migrates after parallel work has already shipped — every existing config and ledger gets touched, every reference in downstream skill prose rots. The whole point of foundation is to freeze this once.
+
+Idempotency hashes are the same argument. Re-invocation safety only works if the ledger records what was hashed; otherwise idempotency is asserted, not enforceable. Cheap to add now, structurally hard to add after multiple leaves write `phase_log[]` entries.
+
+Synthesis should adopt Codex's wider state enum, the per-site `halt_reason`, `current_phase`, `failed_phase`, `resume_target`, `approved_at`, and `phase_log[]` input/output hashes as the foundation ledger contract. Late-lifecycle fields (deploy, domain, indexing, drip, teardown, archive) ship as nullable so downstream leaves populate them without schema migration.
+
+**3. Ownership of the 8 per-site folders must be a machine-readable contract, not prose.**
+
+My Decision 6 listed runtime validator vs documentation-only and leaned toward documented invariant table for foundation simplicity. Codex correctly points out that documentation alone is too weak for 16 parallel leaves working in worktrees. The cheap, foundation-appropriate middle ground is what Codex proposes: ship a small ownership-map artifact (JSON or YAML) beside the schemas that names the owning skill for each phase folder and the expected primary artifact names. No runtime validator yet — that is still a downstream-leaf concern — but the contract is machine-readable so any downstream skill or hook that wants to enforce write-boundaries can do so deterministically.
+
+Synthesis should close Decision 6 in favor of: ship the ownership map as a JSON contract beside the schemas; defer the runtime validator to a downstream leaf; require downstream implementation plans to declare which folder(s) their skill writes against the map.
+
+### Where Codex is weaker and I push back
+
+**Operator command surface — reserve names now, not just intents.**
+
+Codex argues all final slash-command filenames should defer to Leaf 17 because the integration leaf owns the command files and "will discover whether `/pbn-init`, `/pbn-approve`, and `/pbn-mark-handoff` all survive together." I disagree on cost-benefit grounds.
+
+Reserving names now costs almost nothing — a list of 4–6 strings in the blueprint manifest body. Deferring names means every downstream leaf that needs to reference an operator command in its handoff prose, its acceptance text, or its help output either has to use placeholder names that the integration leaf retypes, or has to leave references TBD until Leaf 17 lands. That is exactly the kind of small ambiguity that compounds across 16 leaves running in parallel worktrees.
+
+The integration leaf can still rename in its own pass if it discovers a real conflict — names are cheap to change with grep — but the references downstream leaves bake in are stable from day one. Codex's risk (Leaf 17 discovers a conflict) is real but solvable with a 30-minute rename pass at integration. The opposite risk (16 leaves shipping with TBD command references) costs more across the series.
+
+Synthesis should close Decision 5 in favor of: reserve a tentative name list (`/pbn-init`, `/pbn-status`, `/pbn-mark-handoff`, `/pbn-resume`, `/pbn-halt`, `/pbn-approve`, plus drip/teardown placeholders since those intents are in the parent seed) in the blueprint body now, marked clearly as "foundation-proposed; final filenames owned by Leaf 17 and may rename." Codex's intent list (status, resume, halt/reject, approve, mark-handoff, drip, teardown) is the right scope check — if our proposed names cover those intents, we ship; otherwise we extend.
+
+### Where we already agree (lock in synthesis)
+
+These are not forks. Synthesis can adopt them without further debate:
+
+- Schemas under `.claude/workspaces/seo/blueprints/satellite-network/schemas/` (Decision 1 closed for blueprint-local).
+- Examples under `.claude/workspaces/seo/blueprints/satellite-network/examples/` — Codex's tweak to my colocation is fine; I had them in a vaguer "alongside the schemas" position. Examples directory is cleaner.
+- Per-site template at `.claude/workspaces/seo/blueprints/satellite-network/per-site-template/` with `.gitkeep` markers in all 8 phase folders.
+- JSON Schema draft 2020-12, `additionalProperties: false`, explicit enums for closed sets, `_schema_version: "0.1.0"` in both schemas with a documented migration policy in the README.
+- Slug rule: kebab-case lexical rule (`^[a-z0-9](?:[a-z0-9-]{1,62}[a-z0-9])$`), at least one hyphen, no double hyphens, terminal time token (`YYYY-qN` or `YYYY-MM`); preferred `<city>-<niche>-<YYYY-qN>` is documentation-only, not machine-validated. Decision 4 closed for the lexical rule with documented semantic preference. (My own Risks section already moved here; Codex's regex is just sharper than my prose.)
+- Loop contract in foundation as data + prose, not as new manifest frontmatter. Decision 3 closed: define the per-site state machine, halt-on-failure semantics, and ledger writes in the ledger schema and the manifest body; do not invent custom loop frontmatter keys; Leaf 17 implements fan-out/fan-in using existing parallel + handoff mechanics. (My own recommendation already kept the loop in body prose; Codex tightened the framing by explicitly forbidding new frontmatter keys.)
+- Resolver-visible blueprint stub at `.claude/workspaces/seo/blueprints/satellite-network.md`, explicitly labeled as foundation stub, valid against `.claude/schemas/blueprint.schema.yaml`, no unsupported frontmatter keys, replaced by `meta-create-blueprint` at Leaf 17. (Both positions converge here; Codex's "explicitly temporary" labeling is the right discipline.)
+- Add `package.size`, `sites[]` length-equals-package-size, `site_id` regex `site-[1-9][0-9]*`, `site_type` enum, and `per_site_overrides[]` keys must reference existing `site_id` to the config schema. Codex's additions are clean integrity constraints; I had `site-<n>` in my checklist but not the structural consistency rule.
+- Project-local Ajv (or equivalent) for schema validation, added to `package.json`, not one-off execution. Codex's Risk #6 is correct; I left the validation step vague in my checklist.
+
+### Net effect on the synthesis brief
+
+If synthesis adopts the rebuttal-merged path, the planning plan should close all six decisions:
+
+1. **Schema placement** — blueprint-local, with examples under `examples/`.
+2. **Init flow** — `admin-init-seo-network` generated via `meta-create-skill`, classified as foundation bootstrap.
+3. **Loop contract** — frozen as ledger-schema state + manifest body prose; no new frontmatter primitives.
+4. **Slug rule** — lexical + terminal time token; semantic pattern documented only.
+5. **Operator command surface** — tentative names reserved with explicit Leaf-17-owns-final-naming label.
+6. **Per-site contract** — machine-readable ownership map JSON beside schemas; runtime validator deferred to a downstream leaf.
+
+The `Done Means` and acceptance criteria stay essentially as I wrote them, but `admin-init-seo-network` ships and the ledger schema is materially wider. That makes foundation slightly heavier in deliverables but materially harder for the parallel batches to drift against.
+
+## Second-Round Rebuttal Addendum
+
+Codex's second-round response correctly narrows the remaining disagreement to a single fork: should foundation reserve tentative slash-command filenames, or only reserve operator command intents and the ledger fields those commands mutate? On reflection, Codex is right and I yield. Decision 5 closes in favor of an intent map, not a filename list.
+
+### Why I yield
+
+My first-round compromise was "tentative names with a Leaf-17-owns-final-naming label." Codex's counter is structurally cleaner: a tentative name is by definition not a contract. If `/pbn-halt` can be renamed to `/pbn-reject`, split into `/pbn-approve` plus `/pbn-reject`, or folded into `/pbn-resume` semantics at Leaf 17, then any downstream leaf that referenced `/pbn-halt` in its handoff prose has to be re-grepped anyway. The tentative-names path solved one ambiguity (existence) but left the second one (final naming) unresolved, which means downstream leaves still face uncertainty.
+
+The intent map collapses both ambiguities at once. Downstream leaves do not reference UX strings at all — they reference machine-readable intent ids that are stable by design. Leaf 17 owns the slash-command surface entirely without any rewrite cost downstream, because no leaf in 02-05 ever embedded a slash command string.
+
+This is also a stronger separation of concerns than my proposal. The intent layer is a contract. The slash-command filenames are UX. Foundation is the contract layer. UX belongs to the integration leaf. My tentative-names compromise blurred that line; Codex's intent map respects it.
+
+### Sharpened proposal
+
+Synthesis should close Decision 5 in favor of: **ship a machine-readable intent map as a foundation artifact, beside the ownership map.** Concretely:
+
+- Path: `.claude/workspaces/seo/blueprints/satellite-network/operator-intents.json` (sibling to the ownership map).
+- Each entry declares:
+  - `intent_id`: stable kebab-case identifier — `init`, `status`, `resume`, `approve`, `reject_or_halt`, `mark_handoff`, `drip`, `teardown` (Codex's list, adopted verbatim).
+  - `description`: one-line semantic description.
+  - `ledger_reads`: array of ledger field paths the intent reads.
+  - `ledger_writes`: array of ledger field paths the intent mutates.
+  - `state_transitions`: array of `from -> to` pairs the intent triggers on the network state machine (and per-site state machine where relevant).
+  - `preconditions`: required ledger conditions before the intent is valid (e.g., `current_state == awaiting_approval` for `approve`).
+  - `example_command`: optional, non-normative example slash-command string (e.g., `"/pbn-approve <network_id>"`), clearly labeled as illustrative only and not a contract.
+- Downstream leaves reference intents by `intent_id`. They never embed slash command strings in handoff prose, acceptance text, or skill output.
+- Leaf 17 owns `.claude/commands/pbn/`, picks the final filenames, writes the help text, and wires command-level state precondition checks against the intent map's `preconditions`.
+
+This is strictly better than my tentative-names list because the intent map is itself a structured contract that Leaf 17 consumes — the integration leaf does not have to reverse-engineer "what did Claude mean by `/pbn-halt`," it reads the intent declaration directly.
+
+### Stub nuance — agreed
+
+Codex's second nuance about the resolver stub is correct and I accept it without push-back. If foundation ships a stub manifest at `.claude/workspaces/seo/blueprints/satellite-network.md`:
+
+- Frontmatter: only supported keys (workspace_package, workspace_scope, artifact_root, planning_root, version, type), no custom loop primitives.
+- Body: prose pointing at the foundation artifacts (schemas, examples, per-site template, ownership map, intent map) and explicitly stating that the final phase list, handoffs, and checkpoints are owned by Leaf 17 via `meta-create-blueprint`.
+- No final-looking phase array. The current framework's active phase resolution fails closed when a phase points at an unregistered skill, which is fine for gap-analysis tooling and risky for something an operator might actually select via `admin-select-blueprint`. A stub with no phase array (or an explicitly empty one) avoids that failure mode.
+- Synthesis should treat this as a binding constraint on the stub: stub frontmatter + prose only, no phase array with future skill references.
+
+If `admin-select-blueprint satellite-network` discoverability is not essential for the parallel batches in 02-05, the cleaner option is no stub at all until Leaf 17. Synthesis can decide that with a simple test: do any of leaves 02-05 actually need the blueprint to be selectable for their work, or do they only need the schemas, examples, template, and intent/ownership maps? My read is they only need the contract artifacts; the manifest is integration-leaf concern. So I now lean toward **no stub at all in foundation**, with `meta-create-blueprint` at Leaf 17 producing the first real manifest.
+
+### Updated Decision Closure
+
+With this round, all six decisions close cleanly:
+
+1. **Schema placement** — blueprint-local, with examples under `examples/`. (Settled in round 1.)
+2. **Init flow** — `admin-init-seo-network` generated via `meta-create-skill`, classified as foundation bootstrap. (Settled in round 1.)
+3. **Loop contract** — frozen as ledger-schema state + manifest body prose; no new frontmatter primitives. (Settled in round 1.)
+4. **Slug rule** — lexical + terminal time token; semantic pattern documented only. (Settled in round 1.)
+5. **Operator command surface** — **machine-readable intent map at `operator-intents.json`; downstream leaves reference `intent_id`, never slash command strings; Leaf 17 owns final filenames and command files.** (Settled this round, yielding to Codex.)
+6. **Per-site contract** — machine-readable ownership map JSON beside schemas; runtime validator deferred to a downstream leaf. (Settled in round 1.)
+
+Plus one new constraint added by this round:
+
+7. **Stub manifest** — preferred: no stub manifest at all in foundation. If shipped: frontmatter + prose only, no phase array, explicitly temporary, replaced by `meta-create-blueprint` at Leaf 17.
+
+### No remaining forks
+
+There are no open forks for the user to adjudicate. Synthesis can proceed without escalation. The merged plan is materially heavier than the original brief (an intent map and an ownership map are both new artifacts that the brief did not mention) but each addition is justified by the contract-freeze purpose of foundation, and each addition is small enough to direct-author at the implementation phase.
+
+## Synthesis Revision Addendum
+
+This addendum is forward-only history. The Position, Recommended Direction, Risks, Simpler Alternative, Checklist, Rebuttal Addendum, and Second-Round Rebuttal Addendum sections above remain immutable. They describe the consultant's reasoning at the time each pass was written.
+
+After the synthesis closed seven decisions and produced a 14-deliverable foundation package (schemas + examples + 2 contract JSONs + per-site template + README + `admin-init-seo-network` via `meta-create-skill` + Ajv dependency + validator wrapper + verifier + smoke test + optional resolver stub), the user surfaced a framework-pattern mismatch: the existing seo blueprints (`backlink-portfolio-audit.md`, `technical-seo-audit.md`) are each one markdown file, and `meta-create-blueprint`'s contract is "blueprint = one markdown file, 50-200 lines, frontmatter + prose only." A series-wide cross-reference audit confirmed that the 2 JSON contract files (`operator-intents.json`, `site-folder-ownership.json`), the bootstrap skill `admin-init-seo-network`, the Ajv dependency, the validator wrapper, and the blueprint-local verifier/smoke scripts have **zero references** in any of leaves 02-17, while schemas and the per-site template are load-bearing in 6+ leaves.
+
+The user chose **Option A (pure-blueprint)**: the eventual blueprint manifest stays a single markdown file at `.claude/workspaces/seo/blueprints/satellite-network.md` (Leaf 17's output via `meta-create-blueprint`), and the foundation contract artifacts move to a sibling umbrella folder at `.claude/workspaces/seo/satellite-network/`.
+
+The synthesis was revised in place. Two of this consultant's rebuttal-yielded positions are reversed by the revision:
+
+- **Decision 2 (init flow)** — this consultant initially preferred blueprint preflight, then yielded to Codex in the first rebuttal round on `admin-init-seo-network` as foundation bootstrap. The revision returns to a near-preflight shape: no separate bootstrap skill; per-network init folds into Leaf 17 phase 1, matching the framework precedent where `backlink-preflight` is the first phase of `backlink-portfolio-audit`. The original yield reasoning (the framework needs an executable owner for init) still holds; the revision recognizes that Leaf 17 IS that executable owner once the blueprint manifest is generated, so a separate sibling admin skill is redundant.
+- **Decision 5 (operator command surface)** — this consultant yielded to Codex in the second rebuttal round on a machine-readable `operator-intents.json` contract. The revision drops the JSON contract because the audit found zero downstream consumers; the operator-intent vocabulary moves to README prose with the same stable `intent_id` strings (`init`, `status`, `resume`, `approve`, `reject_or_halt`, `mark_handoff`, `drip`, `teardown`). The intent-vs-filename separation of concerns this consultant accepted in the second-round rebuttal still holds — downstream leaves still reference `intent_id`, never slash-command filenames — but the contract surface is README prose, not a separate JSON file.
+
+By the same audit logic, Decision 6 (`site-folder-ownership.json`) also reduces to README prose: a folder-ownership table mapping each numbered phase folder to its owning leaf. The optional stub clause is dropped (this consultant's first-round position already leaned toward no stub; the reversal removes any "if shipped" branch).
+
+Decisions 1, 3, 4, 7 stand unchanged. Foundation deliverables reduce from 14 to 6: two schemas, two examples, the per-site template, and one README — all under `.claude/workspaces/seo/satellite-network/`.
+
+The phase state stays at `I-synth`. This revision is a user-driven correction of synthesis wording, not a fresh rebuttal round; no new rebuttal-of-rebuttal pass was opened.
 
 ## Addendum Log
 
-- (none yet — initial independent planning position)
+- Initial independent planning position written from `planning/plan.md`, the parent seed, the existing `seo` workspace blueprints, `meta-create-blueprint`, `admin-activate-workspace`, and `admin-project-init`. `planning/codex.md` was not read.
+- Rebuttal addendum written after reading `planning/codex.md`'s independent position only (lines 1–112). Codex's `## Rebuttal Addendum` section was not read.
+- Second-round rebuttal addendum written after the user explicitly requested rebuttal-of-rebuttal debate; this round responded to Codex's `## Second-Round Rebuttal Addendum` (lines 131–150 of `planning/codex.md`).
+- Synthesis revision addendum written after the user surfaced the framework-pattern mismatch and chose Option A. Decisions 2 and 5 reversed; Decision 6 simplified to README prose; the optional stub clause dropped. Foundation deliverables reduced from 14 to 6 under a sibling umbrella folder at `.claude/workspaces/seo/satellite-network/`. Earlier independent position and rebuttals preserved as immutable history.
