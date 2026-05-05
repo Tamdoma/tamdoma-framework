@@ -1,0 +1,5 @@
+{
+  "fake_business": ["home", "service", "service_city", "about", "contact", "blog_post"],
+  "review_or_comparison": ["home", "topn_list", "provider_review", "comparison", "about"],
+  "info_or_blog": ["home", "article", "topic_hub", "about"]
+}

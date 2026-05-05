@@ -1,0 +1,19 @@
+{
+  "documented_violation": "info_or_blog.article contains LocalBusiness anywhere in the payload.",
+  "expected_error": {
+    "error_code": "TYPE_PURITY_NEGATIVE",
+    "page_kind": "article",
+    "site_type": "info_or_blog"
+  },
+  "page": {
+    "page_kind": "article",
+    "template_id": "info-article",
+    "entities": ["Organization", "Article", "LocalBusiness", "WebPage"],
+    "payload": [
+      {"@type": "Organization", "@id": "https://info-site.test#publisher", "name": "Invalid Info Publisher"},
+      {"@type": "Article", "@id": "https://info-site.test/article/#article", "headline": "Invalid Article"},
+      {"@type": "LocalBusiness", "@id": "https://info-site.test/article/#leak", "name": "Forbidden Entity"},
+      {"@type": "WebPage", "@id": "https://info-site.test/article/#webpage", "url": "https://info-site.test/article/"}
+    ]
+  }
+}

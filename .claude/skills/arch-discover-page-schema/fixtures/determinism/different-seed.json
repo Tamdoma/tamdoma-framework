@@ -1,0 +1,20 @@
+{
+  "role": "static documentation",
+  "baseline": {
+    "persona_id": "persona-arc-valley",
+    "geography_canonical_string": "phoenix|az|us",
+    "seed_hex": "0x0001",
+    "streetAddress": "8426 Aster Ridge",
+    "telephone": "+1-602-431-8872",
+    "geo": {"latitude": "33.451120", "longitude": "-112.071330"}
+  },
+  "variation": {
+    "persona_id": "persona-arc-valley",
+    "geography_canonical_string": "phoenix|az|us",
+    "seed_hex": "0x0002",
+    "streetAddress": "4179 Boulder Crest",
+    "telephone": "+1-480-672-9034",
+    "geo": {"latitude": "33.438920", "longitude": "-112.092110"}
+  },
+  "manual_walkthrough": "Different seeds produce bounded variation while preserving the same city, region, country, and locality constraints."
+}

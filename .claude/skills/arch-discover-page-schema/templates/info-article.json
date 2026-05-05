@@ -1,0 +1,28 @@
+{
+  "template_id": "info-article",
+  "page_kind": "article",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "{{site.base_url}}#publisher",
+      "name": "{{persona.business_name}}",
+      "url": "{{site.base_url}}/"
+    },
+    {
+      "@type": "Article",
+      "@id": "{{site.base_url}}{{page.path}}#article",
+      "headline": "{{page.display_title}}",
+      "publisher": {"@id": "{{site.base_url}}#publisher"},
+      "author": {"@id": "{{site.base_url}}#publisher"},
+      "articleBody": {"$ref": "content-weaver:article_body"}
+    },
+    {
+      "@type": "WebPage",
+      "@id": "{{site.base_url}}{{page.path}}#webpage",
+      "url": "{{site.base_url}}{{page.path}}",
+      "name": "{{page.display_title}}",
+      "about": {"@id": "{{site.base_url}}{{page.path}}#article"},
+      "description": {"$ref": "content-weaver:page_description"}
+    }
+  ]
+}
