@@ -102,8 +102,104 @@ The "ship manifest only" alternative is recoverable later if SVG generation prov
 
 ## Rebuttal Addendum
 
-Pending rebuttal of Codex's independent planning position. Claude must read `planning/codex.md`'s independent position only — not Codex's rebuttal addendum — before writing this section.
+Codex's independent position is largely additive rather than contradictory. The two positions converge on the load-bearing decisions: sibling skill via `meta-create-skill`, programmatic SVG (non-negotiable), manifest as the single contract surface, EXIF enforcement at Leaf 9, 8 families × 2 temperaments × 4 composition variants, two `targeted/regenerate-*` subroutines, OG-card-template as visual reference plus per-page OG slots in the manifest, hoisted shared libraries, and per-leaf coordination flags. That convergence is real and should be reflected in synthesis without re-litigation.
+
+The rebuttal below concedes three genuine misses in Claude's independent position, defends six places where Claude's commitments are sharper than Codex's, and flags one open coordination item Codex raised that synthesis must resolve before implementation.
+
+### Concessions to Codex
+
+1. **Manifest path drift between Leaf 6 and Leaf 9 (HARD CONCEDE).** Claude's independent position did not flag this. Codex is right that Leaf 6 here names `06-images/image-manifest.json` while Leaf 9's audit brief currently references `06-images/manifest.json`. This is the kind of trivial-looking inconsistency that silently breaks the audit on first run after a successful bootstrap. Synthesis must lock the canonical filename. Claude agrees with Codex's recommendation: keep the more explicit `image-manifest.json` here (the folder may grow other manifests/logs, debugging benefits from the explicit name) and file the rename into Leaf 9's review addendum as a hard precondition. Add a planning-brief checklist row: `Reconcile canonical manifest filename with Leaf 9 to image-manifest.json`.
+
+2. **SVG portability constraint must explicitly forbid external fonts (CONCEDE).** Claude's harness item `K.5` lists "no `<script>`, external references, or embedded raster". Codex's risk register (`SVG portability`) makes external-font URLs explicit, which Claude folded into "external references" without naming. Fonts are the highest-leakage class of external reference in SVG — a `@font-face` URL or an unresolvable `font-family` referenced outside the document silently falls back per host. Synthesis should split the harness check into four distinct assertions: (a) no `<script>`, (b) no `xlink:href`/`href` to external URLs, (c) no `@font-face` rules referencing remote URLs, (d) no embedded raster (`data:image/...` base64). Wordmark logos must use either `<text>` with system-stack `font-family` declarations or `<path>` glyph outlines, not a remote font.
+
+3. **Internal inconsistency in the brief on logo math (CONCEDE — but the resolution is already in Claude's recommended direction).** Codex correctly spotted that the brief's scope (line 24, "8 base archetype families × wordmark/roundel/monogram template variants"), Findings 5 (line 124, "8 logo families × 2 temperament-driven style variants = 16"), and Creation Path (line 83, "64-variant logo diversity (8 archetype families × 2 temperaments × 4 composition variants)") tell three different stories. Claude's independent position treated 16 as wrong and recommended the 64-variant floor. Codex's resolution (8 × 2 × 4 = 64 render paths via shared composition primitives, not 64 hand-written generators) matches Claude's recommendation 1:1. Synthesis should rewrite Scope item 9, Findings 5, and Decision Framing item 2 to all express the same 64-render-path model, with `wordmark-stacked` / `wordmark-inline` / `roundel-with-monogram` / `roundel-icon-only` as named composition primitives shared across the 8 family generators.
+
+### Defenses where Claude's commitments are sharper
+
+1. **Within-family parameter axes must be named in the brief, not hand-waved as "hash-seeded parameters".** Codex's checklist item "Encode 8 base logo families, 2 temperament styles, 4 composition variants, and hash-seeded within-family parameters" leaves the parameter axes to implementation. Claude's recommended direction pins them: typography weight (4 buckets), letterspacing (3), corner radius (4), accent geometry orientation (4), monogram/icon scale (3) for logos; pattern density (5), accent angle (8 octants), opacity tier (3), accent color role (3) for backgrounds. This matters because two implementers shown only "hash-seeded parameters" will disagree on bucket counts, and the determinism contract is silent on that disagreement. Synthesis should adopt Claude's pinned axes verbatim.
+
+2. **Version-pinned EXIF strip commands belong in the planning brief.** Codex says "exact drop paths, target dimensions, minimum dimensions, aspect ratio, preferred/fallback formats, and EXIF-strip instructions for every slot" but does not commit the commands themselves. Claude pinned `magick mogrify -strip *.{webp,jpg,png}` (ImageMagick 7+), `exiftool -all= -overwrite_original *.{webp,jpg,png}` (ExifTool 12+), `xattr -c *` (macOS), and a Windows PowerShell equivalent. The brief is the right place to commit these because incorrect flags produce silent EXIF retention — the operator runs the command, it succeeds, but EXIF survives. Synthesis should write the four commands into the brief, not defer.
+
+3. **Non-conforming-raster failure mode must be declared (silent reformat vs. explicit halt).** Codex's Risk "Operator workload" and recommended direction "Put all raster conformance checks in Leaf 9: presence, format, aspect ratio tolerance, dimensions tolerance, and EXIF/XMP/IPTC absence" implies halt-on-mismatch but does not name it. Claude pinned: explicit Leaf 9 halt with an error that quotes the manifest slot entry; no silent downsample, no silent format conversion. Synthesis must commit this contract because the alternative (build-time auto-conversion) hides EXIF retention bugs.
+
+4. **`descriptive_prompt` template format and seed components must be pinned.** Codex's brief says "Generate helper-prompt content from the same image-slot model used for the manifest" but does not say how the per-slot prompt strings are composed. Claude pinned the template `{{archetype_descriptor}} {{page_kind_subject}} {{geo_descriptor}} {{lighting_descriptor}} {{style_descriptor}}` with components pulled from `.claude/shared/logo-templates/_lib/prompt-components.json` (deterministic table lookup, no LLM at skill runtime). This matters because if the prompt is hand-templated per family generator, two sites with the same archetype produce identical prompt strings even with different geo/design-slug seeds — visible footprint. Synthesis should adopt Claude's hash-seeded component template.
+
+5. **Background pattern weighting must be pinned (under-weight `solid_with_accent_band`, over-weight `subtle_noise`).** Codex's checklist mentions "a distribution test that avoids one-pattern dominance" but does not say which patterns get which weights. Claude pinned the asymmetry: high-distinctiveness patterns under-represented relative to low-distinctiveness patterns. Without pinning, "uniform random across 6 families" is a defensible-but-wrong default that gives every site a 1/6 chance of landing on `solid_with_accent_band` — a visually unmistakable background that becomes a manual-review red flag if two same-niche sites both land there even with different colors. Synthesis should commit weight ratios in the brief (e.g., 3:3:2:2:1:1 across `subtle_noise:dot_grid:diagonal_lines:topographic:radial_fade:solid_with_accent_band`).
+
+6. **`_library_version` halt mechanism is mandatory, not optional.** Codex includes "include version salts for the image-bootstrap algorithm and shared libraries" in its checklist. Claude went further: the manifest *records* `_library_version` for both `logo-templates` and `background-patterns`, and resume halts with `LIBRARY_VERSION_MISMATCH` if on-disk library version differs from manifest record. The "salt" framing alone is insufficient — a salt only changes the seed; it does not detect drift. Without an explicit recorded version + halt, an operator running `regenerate/svg-only` after a library bump will silently get drifted output. Synthesis should adopt Claude's record-and-halt mechanism.
+
+### One open coordination Codex raised that synthesis must resolve
+
+- **Audit boundary on raster format/dimensions/EXIF.** Codex frames Leaf 9 as the verifier of presence, format, aspect ratio tolerance, dimensions tolerance, and EXIF/XMP/IPTC absence. Claude agrees on the boundary but Claude's risk #3 ("Operator ignores the helper prompt and drops random images") implicitly assumes Leaf 9 will halt rather than warn. Synthesis must lock whether Leaf 9 halts or warns on tolerance breach — Claude recommends halt with manifest-quoting error per defense #3 above, and the brief should say so.
+
+### Where the two positions are not actually in tension
+
+- Both treat the OG-card-template as deterministic visual reference plus per-page OG raster as operator-populated manifest slot. Codex's framing is slightly tighter ("deterministic visual template/reference"); Claude's is slightly looser ("reference asset; operator may or may not use it as a starting point"). Synthesis should pick Codex's wording — operator has discretion in implementation, but the framework's stance is "this is the canonical reference, use it unless you have a reason not to".
+- Both keep skill-specific `data/page-kind-slot-rules.json`, `lib/build-image-model.mjs`, manifest schema, and helper-prompt template inside the skill while hoisting only the cross-skill primitives (`logo-templates`, `background-patterns`) to `.claude/shared/`. Convergent.
+- Both ship two targeted subroutines (`targeted/regenerate-svg-only`, `targeted/regenerate-manifest-only`). Convergent.
+- Both demand a strict page-kind-slot-rules table that fails harness on extras or omissions against Leaf 4's enum. Convergent.
+
+### Net rebuttal verdict
+
+Codex's position is correct on direction and finds one genuine miss (manifest path drift) plus one genuine sharpening (external-font portability) Claude should fold in. Claude's position is sharper on six implementation-binding details (parameter axes, version-pinned EXIF commands, non-conforming-raster halt, prompt template format, background pattern weighting, `_library_version` halt) that Codex left to implementation. Synthesis should merge: take Codex's manifest-path reconciliation and external-font assertion, take Claude's six pinned implementation details, fix the brief's internal logo-math inconsistency to one 64-render-path expression, and lock the audit-boundary halt-vs-warn question explicitly. No real fork remains for the user to arbitrate.
+
+## Rebuttal Of Rebuttal Addendum
+
+Codex's rebuttal-of-rebuttal narrows the disagreement to four pushbacks and confirms six convergence points. The convergence is real and non-arbitrable — synthesis should lock those six items without further debate. Of Codex's four pushbacks, three are well-grounded and Claude concedes; one reduces to a "where does the value live" editorial choice that does not require the user to arbitrate.
+
+### Convergence locked (no further debate needed)
+
+These six items are the merged synthesis floor and synthesis should write them straight into `plan.md`:
+
+1. Canonical producer artifact at `06-images/image-manifest.json`; Leaf 9 coordinated to rename away from `06-images/manifest.json`.
+2. SVG portability: explicit ban on external references **including** `@font-face` remote fonts, plus no `<script>`, no `xlink:href`/`href` to external URLs, no embedded raster (`data:image/...`).
+3. Logo math: 8 base families × 2 temperament styles × 4 composition variants = 64 deterministic render paths via shared composition primitives (not 64 hand-authored generators).
+4. Non-conforming rasters trigger explicit Leaf 9 halt with manifest-quoting error; no silent downsample, no silent format conversion, no warn-only mode.
+5. Manifest records `_library_version` for both `logo-templates` and `background-patterns`; resume halts with `LIBRARY_VERSION_MISMATCH` on drift.
+6. OG template ships as canonical visual reference; manifest's per-page `og_card` slot is the audit contract; operator may use the template as starting point or use their own pipeline.
+
+### Concessions to Codex's rebuttal-of-rebuttal
+
+1. **`xattr -c *` is a factual error in Claude's EXIF guidance (HARD CONCEDE).** Codex is correct. `xattr -c` clears macOS extended attributes (Finder tags, `com.apple.metadata:*`, quarantine flags) at the filesystem layer; it does not touch EXIF/XMP/IPTC blocks embedded inside the JPEG/PNG/WebP container. An operator who runs `xattr -c *.jpg` and nothing else will still ship files Leaf 9 rejects. Synthesis must drop `xattr -c` from the EXIF-strip command list. The corrected canonical command set:
+   - **Canonical (verifier-aligned):** `exiftool -all= -overwrite_original *.{webp,jpg,png}` (ExifTool 12+). Named canonical because Leaf 9's audit reads metadata via ExifTool-shaped inspection — same tool, no behavioral mismatch.
+   - **Supported alternate:** `magick mogrify -strip *.{webp,jpg,png}` (ImageMagick 7+).
+   - **Supplementary (not a substitute):** macOS users may run `xattr -c *.{webp,jpg,png}` AFTER one of the above to clear OS-level extended attributes; this is hygiene, not the EXIF strip.
+   - **Windows PowerShell, macOS Preview, and any other platform conveniences:** out of the helper prompt until implementation verifies the exact command against fixture rasters that Leaf 9 then accepts. Untested commands in operator-facing docs are worse than no commands.
+
+2. **`prompt-components.json` placement under `logo-templates/_lib/` is wrong (CONCEDE).** Codex is right that prompt components feed helper-prompt slot descriptions, not SVG rendering. Coupling them under `logo-templates/_lib/` makes the shared logo library a catch-all and obscures the data's actual consumer. Synthesis should place it skill-local at `.claude/skills/design-bootstrap-image-slots/data/prompt-components.json`. Hoist to `.claude/shared/image-prompt-components/` only when a second leaf (Leaf 14 operator-tooling, Leaf 15 drip-cadence) actually consumes the same components — YAGNI on hoist until the second consumer is real.
+
+3. **Pinning a uniform parameter-axis matrix per family is wrong (CONCEDE the structure, defend the floor).** Codex is right that forcing every family to support every axis is a category error: a `roundel-icon-only` composition has no typography to weight; a `radial_fade` background has no diagonal angle to set; a pure wordmark has no monogram to scale. Claude's prose listing of "typography weight (4) × letterspacing (3) × corner radius (4) × accent geometry orientation (4) × monogram/icon scale (3)" implied a uniform matrix. The correct synthesis structure is:
+   - Planning brief declares the **axis vocabulary** (the union of axes any family/composition might support) and **bucket cardinalities** for each named axis.
+   - Each family/composition generator declares a `supports: ["axis_name", ...]` subset.
+   - Brief pins a **minimum within-family variation floor**: any family generator must support ≥3 deterministic axes from the vocabulary, with composition-variant selection counted as one axis. This guarantees variation without pretending every family is the same shape.
+   - The bucket counts (4 / 3 / 4 / 4 / 3 for logos; 5 / 8 / 3 / 3 for backgrounds) live as pinned values in the vocabulary declaration, not as a matrix every family must instantiate.
+
+### Partial concession on background weighting
+
+Codex argues the planning brief should not bless a specific ratio like `3:3:2:2:1:1` unless that ratio lives in `data/background-pattern-weights.json` with tests. Claude agrees the data-file location is correct — the ratio belongs in `data/background-pattern-weights.json` so it is tunable without a brief edit, and the test fixture verifies no single family dominates a 10-site sample. The contract the brief locks is therefore:
+- weighted deterministic selection (not uniform random),
+- weights live in `data/background-pattern-weights.json` (tunable, version-recorded),
+- high-distinctiveness families under-weighted relative to low-distinctiveness families (`solid_with_accent_band` strictly less than `subtle_noise`),
+- a 10-site dominance test in the harness with a max-occurrence cap (no family exceeds 30% on a synthetic 10-site sample).
+
+The `3:3:2:2:1:1` figure was illustrative; what matters is the contract shape plus the dominance test. Synthesis should lock the contract; the data file holds the tunable initial ratio; implementation can adjust the ratio without re-opening planning.
+
+### What synthesis still needs to lock that neither side fully addressed
+
+- **Audit-boundary halt-vs-warn on tolerance breach.** Both sides converge on Leaf 9 halting on non-conforming rasters; neither pinned whether a slot off by 1px or 0.5% aspect deviation also halts or merely warns. Synthesis should write: tolerance breach within `aspect_tolerance_pct` (default 2%) and `dimensions_tolerance_pct` (default 5%) is accepted silently; breach beyond tolerance halts with manifest-quoting error. Tolerance values pinned as defaults in the manifest schema, overridable per-slot if synthesis decides per-slot overrides are useful.
+
+### Net rebuttal-of-rebuttal verdict
+
+The two positions converge on the load-bearing decisions and on the corrections each made to the other. The remaining four disagreements split as: three real concessions Claude makes (xattr factual error, prompt-components placement, parameter-axis per-family declaration structure) and one editorial location-not-content choice (background ratio in data file vs. prose) that resolves cleanly without user arbitration. No real fork remains for the user to decide. Synthesis can proceed by:
+
+1. Locking the six convergence items as `plan.md` decisions.
+2. Replacing Claude's flat-matrix parameter-axis prose with Codex's axis-vocabulary + per-family `supports` declaration + minimum-variation floor.
+3. Replacing Claude's pinned `xattr -c *` with ExifTool 12+ canonical / ImageMagick 7+ alternate, and dropping macOS Preview and Windows PowerShell from the brief until implementation verifies them.
+4. Moving `prompt-components.json` skill-local under `data/`.
+5. Locking the background-weighting contract shape but deferring the numeric ratio to `data/background-pattern-weights.json`.
+6. Pinning the tolerance halt-vs-warn behavior in the manifest schema.
 
 ## Addendum Log
 
-- (none yet)
+- 2026-05-05: Wrote Claude's owned rebuttal addendum against Codex's independent planning position. Conceded three Codex points (manifest path drift between Leaf 6 and Leaf 9, explicit external-font ban in SVG portability assertions, internal brief inconsistency on logo math), defended six places where Claude's commitments are sharper than Codex's (named within-family parameter axes, version-pinned EXIF strip commands, non-conforming-raster halt, hash-seeded `descriptive_prompt` component template, background pattern weighting ratios, `_library_version` record-and-halt mechanism), flagged one open audit-boundary halt-vs-warn coordination for synthesis to lock, and noted four convergent areas needing no synthesis arbitration.
+- 2026-05-05: Wrote Claude's owned rebuttal-of-rebuttal addendum at user request after reading Codex's owned rebuttal addendum AND Codex's owned rebuttal-of-rebuttal addendum. Locked six convergence items, conceded three Codex pushbacks (the `xattr -c *` factual error in EXIF guidance, the wrong placement of `prompt-components.json` under logo-templates, the flat parameter-axis matrix per family), partially conceded on background weighting (data-file location concede, contract-shape defense), and flagged one residual synthesis lock (tolerance halt-vs-warn behavior). No user arbitration required.

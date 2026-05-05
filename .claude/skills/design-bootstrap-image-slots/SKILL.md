@@ -1,0 +1,169 @@
+---
+name: design-bootstrap-image-slots
+version: "1.0.0"
+_schema_version: "3.0.0"
+description: |
+  Creates deterministic SVG logo, background, and OG-card reference assets for satellite-network sites. Builds a 06-images folder, image-manifest JSON, helper prompt, and per-page image slot folders from persona, anatomy, and design-token inputs without raster generation, image APIs, external fonts, or model-emitted SVG.
+model: opus
+tools: Read, Write, Glob, Bash
+output-type: artifact
+workspace: seo
+output_scope: workspace
+context: fork
+allowed-tools: [Read, Write, Glob, Bash]
+disable-model-invocation: true
+argument-hint: "[handoff-json-path]"
+kit:
+  quickref: kit/quickref.md
+  helper-prompt-template: kit/helper-prompt-template.md
+context_loading:
+  mode: legacy_full
+inputs:
+  required:
+    - key: persona_path
+      type: path
+      description: "Persona handoff JSON for the site."
+    - key: anatomy_path
+      type: path
+      description: "Leaf 4 site anatomy JSON with page slugs and kinds."
+    - key: chosen_design_system_path
+      type: path
+      description: "Leaf 7 chosen-ds JSON with locked design tokens."
+    - key: output_path
+      type: path
+      description: "Site root where 06-images will be written."
+  optional:
+    - key: subroutines
+      type: array
+      description: "Ordered dispatcher targets. Omit for the full image bootstrap path."
+---
+
+# Design Bootstrap Image Slots
+
+## Subroutines
+
+| id | purpose | use when | multi-fit | key inputs | key outputs |
+|---|---|---|---|---|---|
+| `targeted/regenerate-manifest-only` | Regenerate the image manifest, helper prompt, and page folder markers. | Site anatomy changed but design tokens and SVG references remain valid. | no | persona_path, anatomy_path, chosen_design_system_path, output_path | image-manifest.json, helper-prompt.md, page .gitkeep files |
+| `targeted/regenerate-svg-only` | Regenerate logo, background, and OG-card template SVG files. | Design tokens changed and manifest slot topology stays unchanged. | no | persona_path, anatomy_path, chosen_design_system_path, output_path | logo.svg, background.svg, og-card-template.svg |
+
+When `handoff.subroutines` is omitted or empty, use `handoff.objective` and resolved `handoff.inputs.*` to choose the whole-skill path or one advertised subroutine, or HALT with `NEEDS_CLARIFICATION`. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
+
+## Dispatch
+
+Run Step 0 and every startup validation before dispatch. Non-empty `handoff.subroutines` arrays execute exact targets in order, including the length-1 case `subroutines: ["targeted/regenerate-svg-only"]`; never use a singular target field. Omitted or empty targets delegate local planning to this `SKILL.md`.
+
+## Purpose
+
+This skill owns the `06-images/` bootstrap layer for satellite-network sites. It creates deterministic SVG reference assets and operator-facing raster instructions from upstream persona, anatomy, and design-token artifacts.
+
+The runtime must not ask a model to draw SVGs. All SVG output comes from deterministic shared rendering libraries and all manifest/helper-prompt text comes from one shared image model.
+
+## Input
+
+This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
+
+Required inputs:
+- `persona_path`: persona handoff JSON.
+- `anatomy_path`: Leaf 4 site anatomy JSON.
+- `chosen_design_system_path`: Leaf 7 chosen design-system JSON.
+- `output_path`: site root where `06-images/` will be written.
+
+## Process
+
+### Step 0: Load Handoff
+
+1. Read handoff JSON from `$ARGUMENTS`.
+2. Validate `$schema` is `handoff-v1`.
+3. Extract `handoff.inputs.*` and `handoff.outputs.*`.
+4. HALT with `HALT: INVALID_HANDOFF` when the handoff is missing or malformed.
+
+### Step 1: Validate Inputs
+
+Verify the four required input paths exist before any output is written:
+
+- [ ] `persona_path`
+- [ ] `anatomy_path`
+- [ ] `chosen_design_system_path`
+- [ ] `output_path`
+
+If any required path is missing, HALT with `HALT: MISSING_INPUT`.
+
+### Step 2: Check Coordination Versions
+
+Read `data/page-kind-slot-rules.json`, `.claude/shared/logo-templates/version.json`, and `.claude/shared/background-patterns/version.json`.
+
+HALT conditions:
+- `ANATOMY_SCHEMA_DRIFT` when the anatomy schema version differs from `_compatible_anatomy_schema_version`.
+- `LIBRARY_VERSION_MISMATCH` when a previous manifest records a different shared library version.
+- `DESIGN_TOKEN_SCHEMA_DRIFT` when the chosen design-system token shape differs from the Leaf 7 lock.
+
+### Step 3: Build Image Model
+
+Build one in-memory model from persona, anatomy, slot rules, chosen design-system tokens, background weights, prompt components, and axis vocabulary. The manifest and helper prompt must consume this same model.
+
+### Step 4: Emit SVG References
+
+Generate:
+- `06-images/logo.svg`
+- `06-images/background.svg`
+- `06-images/og-card-template.svg`
+
+The SVG emitters must use shared rendering libraries under `.claude/shared/` and must not include script, remote hrefs, remote fonts, or embedded raster data.
+
+### Step 5: Emit Manifest And Helper Prompt
+
+Generate:
+- `06-images/image-manifest.json`
+- `06-images/helper-prompt.md`
+- `06-images/pages/<slug>/.gitkeep`
+
+Every slot in the manifest must have a matching helper-prompt instruction and every helper-prompt drop path must exist in the manifest.
+
+### Step 6: Verify
+
+Run the skill-local harness and framework verification named in `kit/quickref.md`. HALT rather than writing success-shaped output if any check fails.
+
+## Output
+
+Writes into `handoff.inputs.output_path`:
+
+```text
+06-images/
+|-- logo.svg
+|-- background.svg
+|-- og-card-template.svg
+|-- image-manifest.json
+|-- helper-prompt.md
+\-- pages/
+    \-- <slug>/
+        \-- .gitkeep
+```
+
+## Validation Checklist
+
+Before completing:
+
+- [ ] Handoff was loaded and validated before dispatch.
+- [ ] Required input paths exist.
+- [ ] Shared library versions are recorded in the manifest.
+- [ ] SVG outputs are byte-deterministic for identical inputs.
+- [ ] SVG portability assertions pass.
+- [ ] Manifest validates against `schemas/image-manifest.schema.json`.
+- [ ] Manifest and helper prompt slot/path parity passes.
+- [ ] Page folders exist for every anatomy page slug.
+- [ ] Execution log records generated files and verification output.
+
+## Quality Criteria
+
+Good outputs:
+- Deterministic SVG files are plain, portable, and visually serviceable.
+- Manifest and helper prompt are generated from the same model.
+- Slot rules match the Leaf 4 anatomy enum exactly.
+- Shared library versions are explicit and checked.
+
+Bad outputs:
+- A model-generated SVG is copied into the output.
+- Helper prompt instructions drift from manifest paths.
+- EXIF instructions name unverified platform shortcuts.
+- Token or anatomy shape drift is ignored.

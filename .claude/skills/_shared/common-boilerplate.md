@@ -98,6 +98,8 @@ An empty `subroutines` array is treated identically to omission by the dispatch 
 Canonical: `/.claude/workflow/skill-shape-contract.md#blueprint-phase-target-encoding`
 Canonical: `/.claude/workflow/skill-shape-contract.md#plural-subroutines-field`
 
+.claude/shared/<library>/ holds cross-skill rendering primitives and code reused by multiple skills; .claude/skills/_shared/ holds skill-internal patterns, schemas, and subroutines reused across SKILL.md files.
+
 Partitioned skills advertise their local-planning surface in `SKILL.md` with a `## Subroutines` catalog.
 
 Required columns:
