@@ -14,7 +14,7 @@ Default: failure of any one leaf inside a parallel batch does not block its sibl
 
 | Leaf | Slug | State |
 |---|---|---|
-| 1 | `P-draft-foundation-workspace-and-config` | P-draft |
+| 1 | `D-merge-foundation-workspace-and-config` | D-merge |
 
 ### 02-skills-content (parallel)
 
