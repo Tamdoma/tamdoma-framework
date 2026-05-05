@@ -1,0 +1,153 @@
+# Satellite Network Series
+
+Parent seed: `issues/P-draft-seo-satellite-network-blueprint.md`
+
+This series implements the `satellite-network` blueprint inside the existing `seo` workspace package. Six batches, 17 leaf issues. Batch 01 runs first (sequential foundation). Batches 02-05 are parallel: each leaf inside a batch can be opened in its own worktree without colliding with its siblings. Batch 06 is the integration phase and runs last, after every upstream leaf reaches `D-merge-...`.
+
+## Halt And Failure Semantics
+
+Default: failure of any one leaf inside a parallel batch does not block its siblings inside the same batch from completing, but it does block the series from advancing to the next batch. The integration leaf in batch 06 will not start until every upstream leaf is in `D-merge-...` state.
+
+## Phase Index
+
+### 01-foundation (sequential)
+
+| Leaf | Slug | State |
+|---|---|---|
+| 1 | `P-draft-foundation-workspace-and-config` | P-draft |
+
+### 02-skills-content (parallel)
+
+| Leaf | Slug | State |
+|---|---|---|
+| 2 | `P-draft-persona-generator` | P-draft |
+| 3 | `P-draft-schema-discovery-by-site-type` | P-draft |
+| 4 | `P-draft-randomize-page-anatomy` | P-draft |
+| 5 | `P-draft-authority-link-weaver` | P-draft |
+| 6 | `P-draft-image-folder-bootstrap-and-helper-prompt` | P-draft |
+| 7 | `P-draft-design-system-picker-from-pool` | P-draft |
+
+### 03-skills-build (parallel)
+
+| Leaf | Slug | State |
+|---|---|---|
+| 8 | `P-draft-dom-anonymizer` | P-draft |
+| 9 | `P-draft-pbn-quality-audit` | P-draft |
+| 10 | `P-draft-content-weaver` | P-draft |
+
+### 04-skills-deploy (parallel)
+
+| Leaf | Slug | State |
+|---|---|---|
+| 11 | `P-draft-cf-pages-deployer` | P-draft |
+| 12 | `P-draft-cf-domain-purchaser` | P-draft |
+
+### 05-skills-status-and-maintenance (parallel)
+
+| Leaf | Slug | State |
+|---|---|---|
+| 13 | `P-draft-pbn-status-html-report` | P-draft |
+| 14 | `P-draft-operator-tooling-design-system-bootstrap` | P-draft |
+| 15 | `P-draft-drip-content-cadence` | P-draft |
+| 16 | `P-draft-network-tear-down` | P-draft |
+
+### 06-integration (sequential)
+
+| Leaf | Slug | State |
+|---|---|---|
+| 17 | `P-draft-satellite-network-blueprint-orchestrator` | P-draft |
+
+## Cross-Cutting Reuse vs Fork Decisions
+
+Reused across multiple leaves and intentionally left open in this series:
+
+- `arch-create-ia` — subroutine vs sibling (leaf 4)
+- `arch-design-landing-wireframe` — composed at orchestrator level only (leaf 17)
+- `write-content` family — subroutine vs sibling vs blueprint-level reuse (leaves 5, 10, 15)
+- `dev-build-astro` — subroutine vs sibling (leaves 8, 17)
+- `test-audit-deliverable` — subroutine vs sibling (leaf 9)
+- `test-audit-technical-seo` — subroutine vs sibling (leaves 3, 9)
+- `design-create-design-system` — composition only (leaves 6, 14)
+
+Each leaf restates its own reuse decision in its planning brief. The orchestrator leaf (17) is the only place the leaves meet at runtime.
+
+## Conventions
+
+- Blueprint manifest path: `.claude/workspaces/seo/blueprints/satellite-network.md` (the `seo` workspace already exists with `backlink-portfolio-audit` and `technical-seo-audit`; this blueprint is added under it).
+- Per-network instance state path: `.spec/workspaces/seo/satellite-network/<network_id>/` (created by `admin-activate-workspace` plus this blueprint's foundation skill).
+- Per-network deliverables path: `.spec/workspaces/seo/deliverables/satellite-network/<network_id>/`.
+- Operator-tooling design system path (shared, framework-owned): `.claude/shared/design-systems/_operator/`.
+- Industry design-system pool (hand-curated for v1, source for picker): `.claude/shared/design-systems/<industry>/<ds-slug>/`.
+
+## Skill Creation Standard
+
+Every leaf in this series that produces a skill, a blueprint, or an extension to an existing skill MUST go through the framework's meta-skill channel. Direct hand-authoring of `SKILL.md`, `kit/quickref.md`, `subroutines/<partition>/<name>.md`, or `.claude/workspaces/<package>/blueprints/<name>.md` is prohibited. The leaf briefs in this series specify the **inputs to the meta-skill handoff**, not the file content of the generated artifacts.
+
+### Channel selection
+
+| Artifact kind | Channel | Skill |
+|---|---|---|
+| New sibling skill (any prefix) | `meta-create-skill` invoked via Task subagent with handoff JSON | `.claude/skills/meta-create-skill/SKILL.md` |
+| Subroutine added to an existing skill | `meta-update-skill-subroutines` invoked via Task subagent with subroutine spec | `.claude/skills/meta-update-skill-subroutines/SKILL.md` |
+| Blueprint manifest | `meta-create-blueprint` invoked via Task subagent with handoff JSON | `.claude/skills/meta-create-blueprint/SKILL.md` |
+| JSON Schema, reference example, per-site directory template, README | direct-authored (no meta-skill applies) | n/a |
+
+### `meta-create-skill` handoff contract
+
+Each leaf's planning brief specifies the inputs to a single `meta-create-skill` handoff. Required fields:
+
+- **name**: `<prefix>-<noun>` matching `[a-z][a-z0-9-]*` (e.g., `test-audit-pbn-network`).
+- **description**: 40-80 word semantic description per `libraries/semantic-description-guide.md`. Specific, discoverable, disambiguated from neighbor skills.
+- **output-type**: `artifact` (every skill in this series produces deliverables; none produce log-only).
+- **process-steps**: ordered array of 5-10 actionable bullets distilled from the brief's Detailed Checklist sections.
+- **validation-checks**: ordered array of 3+ verification items distilled from the brief's Acceptance Criteria and Done Means.
+- **subroutines**: ordered array of `<partition>/<name>` targets when the skill is partitioned. Omit for whole-skill skills. Partition naming follows the recognized partitions in `.claude/workflow/skill-shape-contract.md` (`phases`, `prep`, `batch`, `finalize`, `targeted`, `analytics`, `validation`, `discovery`, `connectors`, `invoke`, `loading`, `logging`, `mapping`, `media`, `detection`, `conventions`). New partitions require a `_shared/subroutines/README.md` update at the implementation phase.
+
+The skill's frontmatter (`_schema_version: "3.0.0"`, `disable-model-invocation: true`, `context: fork`, `allowed-tools`, `workspace`, `model: opus` or `model: sonnet`, `tools`) is generated by `meta-create-skill` from `kit/skill-template.md` or `kit/partitioned-skill-template.md`. The brief specifies values where they deviate from the template default; everything else is template-driven.
+
+### `meta-update-skill-subroutines` handoff contract
+
+Used when a leaf extends an existing skill rather than creating a new one. The handoff carries a YAML subroutine spec validated against `libraries/subroutine-spec-schema.md`. The spec specifies subroutine id (exactly two kebab-case segments), purpose, inputs, outputs, and process; the meta-skill writes the subroutine file into the existing skill's folder and updates the SKILL.md `## Subroutines` table.
+
+### `meta-create-blueprint` handoff contract
+
+Used by the orchestrator integration leaf (Leaf 17) only. The handoff carries the full `phases` array, `handoffs`, `checkpoints`, and `prerequisites` known once every upstream leaf has reached `D-merge`. Foundation (Leaf 1) pre-stages the blueprint's frontmatter shape decisions and the loop primitive contract; the actual manifest is generated at Leaf 17.
+
+### Implementation phase contract for every leaf in this series
+
+Each leaf's `implementation/plan.md` (synthesized from the planning brief at `I-synth`) MUST include these execution steps in order:
+
+1. Compose the meta-skill handoff JSON from the planning brief's Creation Path section.
+2. Write the handoff to `.spec/orchestrator/handoffs/<id>.json`.
+3. Spawn a `Task` subagent invoking the appropriate meta-skill (`meta-create-skill` / `meta-update-skill-subroutines` / `meta-create-blueprint`) with that handoff path as `$ARGUMENTS`.
+4. Read the meta-skill's execution log; verify the generated artifacts exist on disk.
+5. Run framework verification: `bun run skills:scan --json`, `bun run hooks:typecheck`, `bun run framework:verify`.
+6. (Conditional) Apply targeted edits to the generated subroutine bodies and quickref where the meta-skill's template scaffolds need to be filled with this leaf's specific prose, schemas, or data files. Each direct edit is recorded in the implementation log with the rationale "post-generation enrichment of template-scaffolded file."
+7. Re-run framework verification after enrichment edits.
+
+### What direct-authored files this series ships
+
+These are NOT skills and do NOT go through any meta-skill. They are direct-authored at the relevant leaf's implementation phase:
+
+- `pbn-network-config.schema.json` and `ledger.schema.json` (Leaf 1)
+- Reference examples: `pbn-network-config.example.json`, `ledger.example.json` (Leaf 1)
+- Per-site directory template under the blueprint package (Leaf 1)
+- Schema files inside generated skill folders (`data/<name>.schema.json`) — these are direct-authored at the relevant leaf's implementation phase as enrichment edits to a meta-create-skill-generated skill folder.
+- Data files inside generated skill folders (`data/llm-tic-bans.json`, `data/idempotency-exclusions.json`, etc.) — same pattern.
+- Operator-tooling design system files under `.claude/shared/design-systems/_operator/` (Leaf 14)
+- Industry design-system pool entries under `.claude/shared/design-systems/<industry>/` (out of series scope; the DS pool blueprint is a separate downstream seed).
+
+Every other artifact this series produces is meta-skill-generated.
+
+## Status Legend
+
+- `P-draft` — planning consultant files still missing substantive position or rebuttal
+- `P-synth` — both planning positions plus rebuttals exist; planning synthesis is next
+- `I-draft` — implementation consultant files still missing substantive position or rebuttal
+- `I-synth` — both implementation positions plus rebuttals exist; implementation synthesis is next
+- `I-ready` — implementation plan complete; execution next
+- `C-ready` — implementation complete; checking next
+- `C-fix` — checking found fixes; repair plus re-check next
+- `D-merge` — checking complete; merge plus cleanup next
+
+This file is updated when leaf states change.
