@@ -391,8 +391,8 @@ If user declines authorization, the same shape lives inline in this skill's `pro
 - Checked by agent: Codex
 - Checker LLM: GPT-5 Codex session
 - Addendum authored by: Codex
-- Issue state: C-ready-authority-link-weaver
-- Summary: Verified the Phase-0a discrete commit exists at `c1ef488`; hardcoded authority links and pool fallback were removed; Phase 4/6/9 housekeeping and the context-loading coverage explanation are reconciled; fixture harness, live harness, schema validation, typecheck, skill scan, context-loading scan, diff-check, and framework verification pass. authority discovery is now runtime-only.
+- Issue state: D-merge-authority-link-weaver
+- Summary: Contract review found no remaining implementation findings. Authority discovery is runtime-only, no framework-bundled authority pools remain, and the focused harnesses plus full framework verification pass.
 
 ### Fix Checklist
 - [x] Land Phase 0a as a discrete commit ahead of the rest of the skill work.
@@ -462,3 +462,4 @@ If user declines authorization, the same shape lives inline in this skill's `pro
 - 2026-05-05: Codex resolved the mandatory QA finding under the then-current bundled-pool design, updated `implementation-log.md` and the Review Addendum checklist, then reran the fixture harness and schema validation.
 - 2026-05-05: Codex completed the C-fix repair pass. All Review Addendum checklist items are resolved, the mandatory QA reviewer finding is fixed and reverified, and the issue is ready to return to `C-ready-authority-link-weaver` for independent check-issue review.
 - 2026-05-05: User clarified that authority links must not be hardcoded into the framework and must be found during blueprint execution. Codex removed the bundled `authority-pools/chicago-il-us.json`, removed `authority-pool.schema.json`, removed `authority_pool_override`, deleted the unused fixture WebSearch result list, changed the dilutor schema to `source: "fresh"`, updated examples/fixtures to use reserved placeholder URLs only, and changed process/subroutine docs to halt with `INSUFFICIENT_AUTHORITIES` when runtime discovery cannot satisfy demand. Reverified fixture harness, live browser-core preflight harness, skill scan, hook typecheck, diff-check, and full framework verification.
+- 2026-05-05: Codex check-issue clean review. Checked by agent: Codex. Checker LLM: GPT-5 Codex session. Addendum authored by: Codex. Verified the implementation contract against the branch delta; confirmed no checked-in authority-pool directory/schema/override remains; confirmed emitted dilutors are constrained to `source: "fresh"` with reserved placeholder examples only; confirmed forbidden peer skill/workflow surfaces remain untouched; reran `bun .claude/skills/write-network-link-plan/test/fixture.ts`, `WRITE_NETWORK_LINK_PLAN_LIVE=1 bun .claude/skills/write-network-link-plan/test/live.ts`, `bun run skills:scan --json`, `bun run hooks:typecheck`, `git --no-pager diff --check`, and `bun run framework:verify` successfully. Issue advanced to `D-merge-authority-link-weaver`.
