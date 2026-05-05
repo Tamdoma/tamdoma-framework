@@ -1,0 +1,24 @@
+{
+  "role": "static documentation",
+  "input": {
+    "persona_id": "persona-arc-valley",
+    "geography_canonical_string": "phoenix|az|us",
+    "seed_hex": "0x0001"
+  },
+  "expected": {
+    "_fabrication_seed": "1111111111111111111111111111111111111111111111111111111111111111",
+    "address": {
+      "streetAddress": "8426 Aster Ridge",
+      "addressLocality": "Phoenix",
+      "addressRegion": "AZ",
+      "postalCode": "85004",
+      "addressCountry": "US"
+    },
+    "telephone": "+1-602-431-8872",
+    "geo": {
+      "latitude": "33.451120",
+      "longitude": "-112.071330"
+    }
+  },
+  "manual_walkthrough": "Two invocations with the same persona id, canonical geography, and seed produce byte-identical NAP and _fabrication_seed."
+}

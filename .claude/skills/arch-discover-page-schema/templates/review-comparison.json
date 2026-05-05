@@ -1,0 +1,25 @@
+{
+  "template_id": "review-comparison",
+  "page_kind": "comparison",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "{{site.base_url}}#publisher",
+      "name": "{{persona.business_name}}",
+      "url": "{{site.base_url}}/"
+    },
+    {
+      "@type": "WebPage",
+      "@id": "{{site.base_url}}{{page.path}}#webpage",
+      "url": "{{site.base_url}}{{page.path}}",
+      "name": "{{page.display_title}}",
+      "publisher": {"@id": "{{site.base_url}}#publisher"},
+      "description": {"$ref": "content-weaver:page_description"}
+    },
+    {
+      "@type": "ItemList",
+      "@id": "{{site.base_url}}{{page.path}}#comparison",
+      "itemListElement": {"$ref": "content-weaver:comparison_table"}
+    }
+  ]
+}

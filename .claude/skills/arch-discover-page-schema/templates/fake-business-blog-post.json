@@ -1,0 +1,28 @@
+{
+  "template_id": "fake-business-blog-post",
+  "page_kind": "blog_post",
+  "@graph": [
+    {
+      "@type": "LocalBusiness",
+      "@id": "{{site.base_url}}#organization",
+      "name": "{{persona.business_name}}",
+      "url": "{{site.base_url}}/"
+    },
+    {
+      "@type": "BlogPosting",
+      "@id": "{{site.base_url}}{{page.path}}#blogposting",
+      "headline": "{{page.display_title}}",
+      "publisher": {"@id": "{{site.base_url}}#organization"},
+      "author": {"@id": "{{site.base_url}}#organization"},
+      "articleBody": {"$ref": "content-weaver:blog_post_body"}
+    },
+    {
+      "@type": "WebPage",
+      "@id": "{{site.base_url}}{{page.path}}#webpage",
+      "url": "{{site.base_url}}{{page.path}}",
+      "name": "{{page.display_title}}",
+      "about": {"@id": "{{site.base_url}}{{page.path}}#blogposting"},
+      "description": {"$ref": "content-weaver:page_description"}
+    }
+  ]
+}

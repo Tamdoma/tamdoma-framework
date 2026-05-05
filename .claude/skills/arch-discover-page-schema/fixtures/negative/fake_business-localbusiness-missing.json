@@ -1,0 +1,17 @@
+{
+  "documented_violation": "fake_business.home uses Organization as the top entity instead of LocalBusiness.",
+  "expected_error": {
+    "error_code": "TYPE_PURITY_POSITIVE",
+    "page_kind": "home",
+    "site_type": "fake_business"
+  },
+  "page": {
+    "page_kind": "home",
+    "template_id": "fake-business-home",
+    "entities": ["Organization", "WebPage"],
+    "payload": [
+      {"@type": "Organization", "@id": "https://fake-business.test#organization", "name": "Invalid Example"},
+      {"@type": "WebPage", "@id": "https://fake-business.test/#webpage", "url": "https://fake-business.test/"}
+    ]
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "_schema_version": "0.1.0",
+  "_fabrication_seed": "3333333333333333333333333333333333333333333333333333333333333333",
+  "site_id": "site-3",
+  "site_type": "info_or_blog",
+  "pages": {
+    "home": {
+      "page_kind": "home",
+      "template_id": "info-home",
+      "entities": ["Organization", "WebPage", "ItemList"],
+      "payload": [
+        {"@type": "Organization", "@id": "https://info-site.test#publisher", "name": "Cooling Knowledge Base", "url": "https://info-site.test/", "description": {"$ref": "content-weaver:page_description"}},
+        {"@type": "WebPage", "@id": "https://info-site.test/#webpage", "url": "https://info-site.test/", "name": "Cooling Knowledge Base", "publisher": {"@id": "https://info-site.test#publisher"}, "description": {"$ref": "content-weaver:page_description"}},
+        {"@type": "ItemList", "@id": "https://info-site.test/#articles", "itemListElement": {"$ref": "content-weaver:topic_hub_articles"}}
+      ]
+    },
+    "how-heat-pumps-work": {
+      "page_kind": "article",
+      "template_id": "info-article",
+      "entities": ["Organization", "Article", "WebPage"],
+      "payload": [
+        {"@type": "Organization", "@id": "https://info-site.test#publisher", "name": "Cooling Knowledge Base", "url": "https://info-site.test/"},
+        {"@type": "Article", "@id": "https://info-site.test/how-heat-pumps-work/#article", "headline": "How Heat Pumps Work", "publisher": {"@id": "https://info-site.test#publisher"}, "author": {"@id": "https://info-site.test#publisher"}, "articleBody": {"$ref": "content-weaver:article_body"}},
+        {"@type": "WebPage", "@id": "https://info-site.test/how-heat-pumps-work/#webpage", "url": "https://info-site.test/how-heat-pumps-work/", "name": "How Heat Pumps Work", "about": {"@id": "https://info-site.test/how-heat-pumps-work/#article"}, "description": {"$ref": "content-weaver:page_description"}}
+      ]
+    },
+    "cooling-guides": {
+      "page_kind": "topic_hub",
+      "template_id": "info-topic-hub",
+      "entities": ["Organization", "CollectionPage", "ItemList"],
+      "payload": [
+        {"@type": "Organization", "@id": "https://info-site.test#publisher", "name": "Cooling Knowledge Base", "url": "https://info-site.test/"},
+        {"@type": "CollectionPage", "@id": "https://info-site.test/cooling-guides/#webpage", "url": "https://info-site.test/cooling-guides/", "name": "Cooling Guides", "publisher": {"@id": "https://info-site.test#publisher"}, "description": {"$ref": "content-weaver:page_description"}},
+        {"@type": "ItemList", "@id": "https://info-site.test/cooling-guides/#articles", "itemListElement": {"$ref": "content-weaver:topic_hub_articles"}}
+      ]
+    },
+    "about": {
+      "page_kind": "about",
+      "template_id": "info-about",
+      "entities": ["Organization", "AboutPage"],
+      "payload": [
+        {"@type": "Organization", "@id": "https://info-site.test#publisher", "name": "Cooling Knowledge Base", "url": "https://info-site.test/", "description": {"$ref": "content-weaver:about_body"}},
+        {"@type": "AboutPage", "@id": "https://info-site.test/about/#webpage", "url": "https://info-site.test/about/", "name": "About Cooling Knowledge Base", "about": {"@id": "https://info-site.test#publisher"}, "description": {"$ref": "content-weaver:about_body"}}
+      ]
+    }
+  }
+}

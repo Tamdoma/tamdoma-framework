@@ -1,0 +1,17 @@
+{
+  "documented_violation": "review_or_comparison.home uses LocalBusiness as the top entity.",
+  "expected_error": {
+    "error_code": "TYPE_PURITY_POSITIVE",
+    "page_kind": "home",
+    "site_type": "review_or_comparison"
+  },
+  "page": {
+    "page_kind": "home",
+    "template_id": "review-home",
+    "entities": ["LocalBusiness", "WebPage"],
+    "payload": [
+      {"@type": "LocalBusiness", "@id": "https://review-site.test#publisher", "name": "Invalid Review Publisher"},
+      {"@type": "WebPage", "@id": "https://review-site.test/#webpage", "url": "https://review-site.test/"}
+    ]
+  }
+}

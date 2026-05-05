@@ -1,0 +1,40 @@
+{
+  "template_id": "fake-business-home",
+  "page_kind": "home",
+  "@graph": [
+    {
+      "@type": "LocalBusiness",
+      "@id": "{{site.base_url}}#organization",
+      "name": "{{persona.business_name}}",
+      "url": "{{site.base_url}}/",
+      "address": {
+        "streetAddress": "{{nap.streetAddress}}",
+        "addressLocality": "{{geography.city}}",
+        "addressRegion": "{{geography.region}}",
+        "postalCode": "{{nap.postalCode}}",
+        "addressCountry": "{{geography.country}}"
+      },
+      "telephone": "{{nap.telephone}}",
+      "geo": {
+        "latitude": "{{nap.geo.latitude}}",
+        "longitude": "{{nap.geo.longitude}}"
+      },
+      "openingHours": "{{nap.openingHours}}",
+      "priceRange": "{{nap.priceRange}}",
+      "description": {"$ref": "content-weaver:page_description"}
+    },
+    {
+      "@type": "WebPage",
+      "@id": "{{site.base_url}}/#webpage",
+      "url": "{{site.base_url}}/",
+      "name": "{{persona.business_name}}",
+      "about": {"@id": "{{site.base_url}}#organization"},
+      "description": {"$ref": "content-weaver:page_description"}
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "{{site.base_url}}/#faq",
+      "mainEntity": {"$ref": "content-weaver:faq_pairs"}
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "template_id": "review-provider",
+  "page_kind": "provider_review",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "{{site.base_url}}#publisher",
+      "name": "{{persona.business_name}}",
+      "url": "{{site.base_url}}/"
+    },
+    {
+      "@type": "Review",
+      "@id": "{{site.base_url}}{{page.path}}#review",
+      "author": {"@id": "{{site.base_url}}{{page.path}}#reviewer"},
+      "itemReviewed": {
+        "@type": "LocalBusiness",
+        "name": "{{provider.name}}",
+        "url": "{{site.base_url}}{{page.path}}"
+      },
+      "reviewBody": {"$ref": "content-weaver:review_body"},
+      "reviewRating": {"$ref": "content-weaver:review_rating_value"},
+      "publisher": {"@id": "{{site.base_url}}#publisher"}
+    },
+    {
+      "@type": "Person",
+      "@id": "{{site.base_url}}{{page.path}}#reviewer",
+      "name": "{{seeded.review.author.name}}"
+    },
+    {
+      "@type": "WebPage",
+      "@id": "{{site.base_url}}{{page.path}}#webpage",
+      "url": "{{site.base_url}}{{page.path}}",
+      "name": "{{page.display_title}}",
+      "about": {"@id": "{{site.base_url}}{{page.path}}#review"},
+      "description": {"$ref": "content-weaver:page_description"}
+    }
+  ]
+}

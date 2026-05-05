@@ -1,0 +1,58 @@
+{
+  "_schema_version": "0.1.0",
+  "_fabrication_seed": "2222222222222222222222222222222222222222222222222222222222222222",
+  "site_id": "site-2",
+  "site_type": "review_or_comparison",
+  "pages": {
+    "home": {
+      "page_kind": "home",
+      "template_id": "review-home",
+      "entities": ["Organization", "WebPage", "ItemList"],
+      "payload": [
+        {"@type": "Organization", "@id": "https://review-site.test#publisher", "name": "Desert Cooling Reviews", "url": "https://review-site.test/", "description": {"$ref": "content-weaver:page_description"}},
+        {"@type": "WebPage", "@id": "https://review-site.test/#webpage", "url": "https://review-site.test/", "name": "Desert Cooling Reviews", "publisher": {"@id": "https://review-site.test#publisher"}, "description": {"$ref": "content-weaver:page_description"}},
+        {"@type": "ItemList", "@id": "https://review-site.test/#providers", "itemListElement": {"$ref": "content-weaver:topn_list_items"}}
+      ]
+    },
+    "best-hvac-companies": {
+      "page_kind": "topn_list",
+      "template_id": "review-topn-list",
+      "entities": ["Organization", "CollectionPage", "ItemList"],
+      "payload": [
+        {"@type": "Organization", "@id": "https://review-site.test#publisher", "name": "Desert Cooling Reviews", "url": "https://review-site.test/"},
+        {"@type": "CollectionPage", "@id": "https://review-site.test/best-hvac-companies/#webpage", "url": "https://review-site.test/best-hvac-companies/", "name": "Best HVAC Companies", "publisher": {"@id": "https://review-site.test#publisher"}, "description": {"$ref": "content-weaver:page_description"}},
+        {"@type": "ItemList", "@id": "https://review-site.test/best-hvac-companies/#itemlist", "itemListElement": {"$ref": "content-weaver:topn_list_items"}}
+      ]
+    },
+    "sunward-air-review": {
+      "page_kind": "provider_review",
+      "template_id": "review-provider",
+      "entities": ["Organization", "Review", "Person", "WebPage"],
+      "payload": [
+        {"@type": "Organization", "@id": "https://review-site.test#publisher", "name": "Desert Cooling Reviews", "url": "https://review-site.test/"},
+        {"@type": "Review", "@id": "https://review-site.test/sunward-air-review/#review", "author": {"@id": "https://review-site.test/sunward-air-review/#reviewer"}, "itemReviewed": {"@type": "LocalBusiness", "name": "Sunward Air", "url": "https://review-site.test/sunward-air-review/"}, "reviewBody": {"$ref": "content-weaver:review_body"}, "reviewRating": {"$ref": "content-weaver:review_rating_value"}, "publisher": {"@id": "https://review-site.test#publisher"}},
+        {"@type": "Person", "@id": "https://review-site.test/sunward-air-review/#reviewer", "name": "Jordan M."},
+        {"@type": "WebPage", "@id": "https://review-site.test/sunward-air-review/#webpage", "url": "https://review-site.test/sunward-air-review/", "name": "Sunward Air Review", "about": {"@id": "https://review-site.test/sunward-air-review/#review"}, "description": {"$ref": "content-weaver:page_description"}}
+      ]
+    },
+    "sunward-vs-valley-comfort": {
+      "page_kind": "comparison",
+      "template_id": "review-comparison",
+      "entities": ["Organization", "WebPage", "ItemList"],
+      "payload": [
+        {"@type": "Organization", "@id": "https://review-site.test#publisher", "name": "Desert Cooling Reviews", "url": "https://review-site.test/"},
+        {"@type": "WebPage", "@id": "https://review-site.test/sunward-vs-valley-comfort/#webpage", "url": "https://review-site.test/sunward-vs-valley-comfort/", "name": "Sunward vs Valley Comfort", "publisher": {"@id": "https://review-site.test#publisher"}, "description": {"$ref": "content-weaver:page_description"}},
+        {"@type": "ItemList", "@id": "https://review-site.test/sunward-vs-valley-comfort/#comparison", "itemListElement": {"$ref": "content-weaver:comparison_table"}}
+      ]
+    },
+    "about": {
+      "page_kind": "about",
+      "template_id": "review-about",
+      "entities": ["Organization", "AboutPage"],
+      "payload": [
+        {"@type": "Organization", "@id": "https://review-site.test#publisher", "name": "Desert Cooling Reviews", "url": "https://review-site.test/", "description": {"$ref": "content-weaver:about_body"}},
+        {"@type": "AboutPage", "@id": "https://review-site.test/about/#webpage", "url": "https://review-site.test/about/", "name": "About Desert Cooling Reviews", "about": {"@id": "https://review-site.test#publisher"}, "description": {"$ref": "content-weaver:about_body"}}
+      ]
+    }
+  }
+}

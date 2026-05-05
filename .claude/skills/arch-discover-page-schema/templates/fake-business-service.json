@@ -1,0 +1,36 @@
+{
+  "template_id": "fake-business-service",
+  "page_kind": "service",
+  "@graph": [
+    {
+      "@type": "LocalBusiness",
+      "@id": "{{site.base_url}}#organization",
+      "name": "{{persona.business_name}}",
+      "url": "{{site.base_url}}/",
+      "telephone": "{{nap.telephone}}",
+      "address": {
+        "streetAddress": "{{nap.streetAddress}}",
+        "addressLocality": "{{geography.city}}",
+        "addressRegion": "{{geography.region}}",
+        "postalCode": "{{nap.postalCode}}",
+        "addressCountry": "{{geography.country}}"
+      }
+    },
+    {
+      "@type": "Service",
+      "@id": "{{site.base_url}}{{page.path}}#service",
+      "name": "{{page.display_title}}",
+      "provider": {"@id": "{{site.base_url}}#organization"},
+      "areaServed": "{{geography.city}}, {{geography.region}}",
+      "description": {"$ref": "content-weaver:service_description"}
+    },
+    {
+      "@type": "WebPage",
+      "@id": "{{site.base_url}}{{page.path}}#webpage",
+      "url": "{{site.base_url}}{{page.path}}",
+      "name": "{{page.display_title}}",
+      "about": {"@id": "{{site.base_url}}{{page.path}}#service"},
+      "description": {"$ref": "content-weaver:service_description"}
+    }
+  ]
+}
