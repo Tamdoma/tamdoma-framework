@@ -1,0 +1,10 @@
+{
+  "_schema_version": "0.1.0",
+  "threshold": 0.5,
+  "metric": "url_slug_set_jaccard",
+  "owner_leaf": "pbn-quality-audit",
+  "consumed_by": [
+    "arch-randomize-pbn-anatomy"
+  ],
+  "calibration_status": "v1 contract floor; full Leaf 9 audit calibration remains separate"
+}

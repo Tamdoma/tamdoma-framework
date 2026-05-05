@@ -37,6 +37,7 @@
     "hooks:verify": "bun run hooks:typecheck && bun run hooks:selftest && bun run hooks:parity && bun run hooks:verify-libraries && bun run hooks:verify-mojibake"
   },
   "dependencies": {
+    "ajv": "^8.20.0",
     "dotenv": "^16.4.5",
     "js-yaml": "^4.1.1"
   },

@@ -22,7 +22,7 @@ Default: failure of any one leaf inside a parallel batch does not block its sibl
 |---|---|---|
 | 2 | `P-draft-persona-generator` | P-draft |
 | 3 | `P-draft-schema-discovery-by-site-type` | P-draft |
-| 4 | `P-draft-randomize-page-anatomy` | P-draft |
+| 4 | `D-merge-randomize-page-anatomy` | D-merge |
 | 5 | `P-draft-authority-link-weaver` | P-draft |
 | 6 | `P-draft-image-folder-bootstrap-and-helper-prompt` | P-draft |
 | 7 | `P-draft-design-system-picker-from-pool` | P-draft |
