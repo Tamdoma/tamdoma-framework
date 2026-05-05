@@ -24,6 +24,7 @@ Read this section when an issue names a skill, changes skill behavior, or asks h
 | `.claude/skills/cast-broadcast-framework-update/` | Posts framework update summaries to Discord. | `.claude/docs/naming-convention.md` |
 | `.claude/skills/design-create-components/` | Extracts reusable design component libraries from chosen mockups. | `---` |
 | `.claude/skills/design-create-compositions/` | Maps written content to design components for each page. | `---` |
+| `.claude/skills/design-bootstrap-image-slots/` | Bootstraps deterministic SVG image slots, manifests, helper prompts, and per-page image folders for satellite-network sites. | `.claude/shared/logo-templates/`; `.claude/shared/background-patterns/` |
 | `.claude/skills/design-create-design-system/` | Defines brand design tokens, color systems, and typography foundations. | `.claude/docs/naming-convention.md` |
 | `.claude/skills/design-create-mockup/` | Creates responsive homepage mockup variants and interactive prototypes. | `.claude/docs/input-manifests.md`; `.claude/docs/naming-convention.md` |
 | `.claude/skills/design-pick-from-pool/` | Picks deterministic design systems and page layout plans from curated satellite-network pools. | `.claude/shared/section-catalogs/` |
@@ -70,6 +71,8 @@ Read this section when an issue changes reused contracts, shared helper patterns
 | `.claude/skills/_shared/patterns/` | Shared TypeScript and markdown implementation patterns. | `---` |
 | `.claude/skills/_shared/schemas/` | Shared markdown schemas for skill inputs and manifests. | `.claude/docs/creating-components.md` |
 | `.claude/skills/_shared/subroutines/` | Reusable subroutines for validation, prep, connectors, loading, mapping, logging, and invoke (pack dispatch). | `.claude/docs/creating-components.md`; `.claude/docs/framework-overview.md`; `.claude/docs/troubleshooting.md` |
+| `.claude/shared/background-patterns/` | Shared deterministic SVG background-pattern generators for image-slot bootstrapping. | `.claude/skills/design-bootstrap-image-slots/` |
+| `.claude/shared/logo-templates/` | Shared deterministic SVG logo templates and composition primitives for image-slot bootstrapping. | `.claude/skills/design-bootstrap-image-slots/` |
 | `.claude/shared/section-catalogs/` | Shared industry section catalogs used by design-pool selection and layout planning. | `.claude/skills/design-pick-from-pool/` |
 | `.claude/browser-core/` | Dev home for the shared `browser-core` global skill: CDP-first browser control, internal managed-CDP render path, one unified adapter shared by Claude Code and Codex. | `.claude/docs/architecture.md`; `.claude/docs/getting-started.md` |
 | `.claude/browser-packs/` | Authored browser packs invokable by id on top of `browser-core`. Each pack ships a `pack.yaml` manifest plus a `pack.md` doc with purpose, inputs, outputs, non-goals, and the append-only `## Signoffs` section. | `.claude/docs/browser-packs.md`; `.claude/docs/browser-pack-authoring.md`; `.claude/docs/browser-pack-review.md` |
