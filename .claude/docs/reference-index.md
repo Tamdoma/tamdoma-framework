@@ -20,6 +20,7 @@ Read this section when an issue names a skill, changes skill behavior, or asks h
 | `.claude/skills/arch-create-analytics-config/` | Plans and creates website analytics configuration, GTM, GA4, dataLayer, consent, and tracking outputs. | `.claude/docs/analytics-tracking.md`; `.claude/docs/naming-convention.md` |
 | `.claude/skills/arch-create-ia/` | Designs website information architecture and URL hierarchies. | `.claude/docs/framework-overview.md`; `.claude/docs/semantic-routing.md` |
 | `.claude/skills/arch-create-wireframe/` | Creates simplified page wireframes as structural authority for content, design, and development. | `.claude/docs/creating-components.md`; `.claude/docs/naming-convention.md` |
+| `.claude/skills/arch-define-entity/` | Generates deterministic satellite-network site personas and voice seeds without model calls. | `---` |
 | `.claude/skills/arch-design-landing-wireframe/` | Creates conversion-focused advertising landing page wireframes. | `.claude/docs/naming-convention.md` |
 | `.claude/skills/cast-broadcast-framework-update/` | Posts framework update summaries to Discord. | `.claude/docs/naming-convention.md` |
 | `.claude/skills/design-create-components/` | Extracts reusable design component libraries from chosen mockups. | `---` |
