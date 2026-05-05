@@ -1,0 +1,18 @@
+[
+  "fake_business/home",
+  "fake_business/service",
+  "fake_business/service_city",
+  "fake_business/about",
+  "fake_business/contact",
+  "fake_business/blog_post",
+  "review_or_comparison/home",
+  "review_or_comparison/topn_list",
+  "review_or_comparison/provider_review",
+  "review_or_comparison/comparison",
+  "review_or_comparison/about",
+  "info_or_blog/home",
+  "info_or_blog/article",
+  "info_or_blog/topic_hub",
+  "info_or_blog/about"
+]
+
