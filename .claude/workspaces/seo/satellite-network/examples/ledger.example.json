@@ -12,7 +12,15 @@
       "current_state": "planned",
       "artifact_root": "seo/satellite-network/chicago-hvac-2026-q2/site-1",
       "domain": null,
-      "last_updated_at": "2026-04-01T09:00:00Z"
+      "last_updated_at": "2026-04-01T09:00:00Z",
+      "chosen_ds_slug": "furnace-practical-blue",
+      "network_structural_variance_hash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "per_page_structural_variance_hashes": [
+        {
+          "page_slug": "home",
+          "structural_variance_hash": "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789"
+        }
+      ]
     },
     {
       "site_id": "site-2",

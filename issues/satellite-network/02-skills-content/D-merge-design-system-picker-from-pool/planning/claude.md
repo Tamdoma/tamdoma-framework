@@ -110,8 +110,82 @@ The "skip layout plan" alternative is recoverable later by bolting on a separate
 
 ## Rebuttal Addendum
 
-Pending rebuttal of Codex's independent planning position. Claude must read `planning/codex.md`'s independent position only — not Codex's rebuttal addendum — before writing this section.
+Codex's independent position lands on the same architectural shape Claude reached and sharpens four contract edges. Three of those sharpenings are net-positive accepts; one is half-right and needs a counter-correction. Codex's checklist also drops three of Claude's hard pins that synthesis still needs.
+
+### Accept and amplify
+
+1. **Pool-exhaustion is two-layer, not single-layer (Codex correction #1).** Claude framed `block_at_network_planning` as the default *strategy* with `halt` and `reuse_with_variance` as alternatives. Codex correctly observes this is a category error: orchestrator preflight policy and per-site invariant defense are independent concerns. The right contract is layered:
+   - (a) Orchestrator runs `dry_run_pool_check` at network planning and refuses to enter the per-site loop when `pool.size - prior_picks < target_site_count`, unless the operator explicitly opted into `reuse_with_variance`.
+   - (b) The per-site picker runs an unconditional `available > 0` invariant check at pick time and halts with `POOL_EXHAUSTED` *regardless* of strategy — because between preflight and per-site execution, state can change (operator deletes a DS folder, ledger hand-edited, future parallelization race).
+
+   Strategy controls the operator-visible *policy*; the per-site halt is a defensive *invariant check* that always runs. Pin this distinction; do not let synthesis collapse them back into a single dial. This strengthens, not contradicts, Claude's `block_at_network_planning` default.
+
+2. **POOL.md must expose a machine-readable manifest, not be parsed as prose (Codex correction #2).** Claude's position implicitly assumed a structured POOL.md (proposed `pool-manifest-read.schema.json` and `POOL_MANIFEST_VERSION_MISMATCH`) but did not pin the exposure mechanism. Codex is right that a human-readable markdown table is too brittle for picker logic — small documentation edits could break selection. Pin in the brief: POOL.md must carry the machine-readable manifest in a YAML frontmatter block or a fenced code block whose body parses as JSON, with `_schema_version` at the top of the parsed object. The picker reads the structured block; surrounding markdown is operator commentary only. If the DS-pool blueprint cannot guarantee a machine-readable block inside POOL.md, the cross-leaf contract should require a sibling `POOL.json` instead. Either way, the picker rejects parse failure with `POOL_MANIFEST_PARSE_FAILED` rather than silently flipping to hand-curated mode (POOL.md presence is mode-locked).
+
+3. **Two hashes, not one (Codex correction #3).** Claude pinned per-DS hash (`ds_snapshot_hash`) for narrow drift detection. Codex correctly notes a second hash is also useful: `pool_manifest_hash` over the whole manifest at pick time, recorded in `chosen-ds.json` for selection forensics ("from which pool state was this site picked?"). The two serve different purposes — `ds_snapshot_hash` is the drift trigger that halts on resume; `pool_manifest_hash` is audit metadata that never triggers a halt. Both belong in `chosen-ds.json`. Accept as a clean add; this does not change the resume-halt semantics Claude pinned.
+
+4. **Formal theme-pack mode fails on incomplete component manifests (Codex correction #5).** Claude's brief allowed silent fall-through: theme-pack first, shared catalog second. Codex correctly tightens: when a theme-pack exists (formal mode), the picker must require every section referenced by the picked DS's layout-rules to resolve in that theme-pack's component manifests, and halt with `THEME_PACK_INCOMPLETE` otherwise. Shared-catalog fallback is reserved exclusively for hand-curated mode (no theme-pack at all). The bound to pin: the check is per-section-required-by-this-site's-layout-rules, not per-section-in-the-shared-catalog. A theme-pack need not ship every section the shared catalog declares; it must ship every section this site's layout plan references.
+
+### Half-right and needing a counter-correction
+
+5. **Field-naming convention (Codex Recommended Direction step 6).** Codex flags inconsistency between underscored (`_pool_snapshot_version`, `_ds_snapshot_hash`, `_picked_at`, `_reuse_generation`) and non-underscored (`chosen_ds_slug`, `industry`, `pool_path`) fields and proposes "non-underscored public, underscored diagnostic/internal." The split is correct in spirit but wrong on `_reuse_generation`. That field is *operator-policy state* and must be visible to Leaf 9's audit (which flags networks for manual review when same-DS reuse occurred), to dev-build-astro (which may apply additional bumps), and to operator forensics. It is not internal-diagnostic. The right convention:
+   - Internal-diagnostic, underscored: `_schema_version`, `_picked_at`.
+   - Public-contract, non-underscored: `chosen_ds_slug`, `industry`, `pool_path`, `pool_mode`, `pool_manifest_hash`, `ds_snapshot_hash`, `theme_pack_path`, `theme_pack_version`, `tokens`, `archetype_hint`, `dominant_color`, `reuse_generation`.
+
+   Drop the leading underscore from `reuse_generation`, `pool_snapshot_version` (renamed `pool_manifest_hash` per accept #3), and `ds_snapshot_hash`. Keep underscores only on `_schema_version` and `_picked_at`.
+
+### Codex commitments that drop Claude's required pins
+
+6. **Variant-density floors are absent from Codex's checklist.** Codex requires "Validate section catalogs and component manifests against strict schemas" but does not pin the floor. Claude pinned: ≥4 optional sections per page-kind in the shared catalog, ≥3 variants per Hero/ServiceGrid/ReviewCard/ContactBlock/Footer. Without this floor, Codex's strict-schema validation passes a catalog with 1 optional section per page-kind, three-axis variance collapses to single-axis, and Leaf 9's structural-variance audit cannot meet the seed's "variance within the same DS across distinct sites" criterion. Re-pin Claude's floor in the synthesis brief; it is a precondition for the variance contract Codex agrees to ship.
+
+7. **Layout-variance floor (≥40% pages differ) is absent from Codex's checklist.** Codex's risk #7 correctly identifies "layout variance scoring can drift away from the audit", but the proposed fix is only "Coordinate Leaf 9 audit vocabulary" — coordination, not commitment. Claude pinned a concrete floor: ≥40% of pages must differ in `section_sequence` between two same-DS sites, with retry budget 3 under `reuse_with_variance` and `LAYOUT_VARIANCE_FLOOR_NOT_MET` halt on exhaustion. Re-pin this number in synthesis. Coordination without a number defers the hard decision to two implementers who will not converge.
+
+8. **Layout-rules table for all 14 page-kinds committed in the planning brief.** Codex's checklist says "Validate page-kind layout rules against the Leaf 4 page-kind enum" — a test, not a brief commitment. Claude required the planning brief itself to commit `anchored_start` / `anchored_end` / `required_middle` / `optional_middle` (with `inclusion_probability` per optional) for all 14 Leaf 4 page-kinds *before* implementation. Without that, two implementers can produce two different rule sets that both pass the enum-coverage test, and Leaf 9's audit will catch only the second-order fallout. Re-pin Claude's full-table commitment.
+
+### Risks Codex flagged that warrant separate pins
+
+9. **POOL.md parse failure must halt loud, not silently flip mode (extends Codex risk #2).** POOL.md presence locks the discovery mode (Claude's original pin); a present-but-invalid POOL.md must halt with `POOL_MANIFEST_PARSE_FAILED`, not fall through to hand-curated discovery. Otherwise the brittleness Codex worries about manifests as silent mode-switching, which is worse than a hard halt.
+
+10. **Layout-variance score vocabulary contract with Leaf 9 (Codex risk #7).** Picker emits `structural_variance_hash` per page and `network_structural_variance_hash` per network. Leaf 9 consumes both. The synthesis brief should pin the *exact* digest algorithm (sha256 over a canonicalized JSON of `[{section_id, variant}]` arrays) so the two leaves cannot drift on encoding. Without this, a string-vs-array difference between picker and audit produces silent always-mismatch.
+
+### Net judgment
+
+Codex's position improves the brief in four places, drops three of Claude's hard commitments, and proposes one naming convention that is right in spirit but wrong on `reuse_generation`. Synthesis should:
+
+- Adopt the layered exhaustion model (preflight policy + per-site invariant check) verbatim.
+- Pin POOL.md's machine-readable block contract and the parse-failure halt.
+- Add `pool_manifest_hash` to `chosen-ds.json` alongside `ds_snapshot_hash`.
+- Tighten formal-mode theme-pack coverage to halt instead of silently falling back to shared catalog.
+- Apply Codex's underscore convention to `_schema_version` / `_picked_at` only; restore non-underscored `reuse_generation`, `pool_manifest_hash`, `ds_snapshot_hash`.
+- Re-pin Claude's variant-density floor, layout-variance floor (≥40%), and 14-page-kind layout-rules table commitment.
+- Promote `dry_run_pool_check` from advisory subroutine to required orchestrator preflight call.
+- Pin the digest algorithm for `structural_variance_hash` so picker and Leaf 9 cannot drift on encoding.
+
+One residual question for synthesis: whether the orchestrator's `block_at_network_planning` policy should refuse every short-pool network absolutely or conditionally on the operator not having opted into `reuse_with_variance`. Both Codex and Claude implicitly assumed the latter; pin it explicitly.
+
+## Second-Round Rebuttal Addendum
+
+User explicitly authorized a deeper-debate round. Codex's rebuttal accepts the four core corrections (layered exhaustion, per-DS drift, dry-run subroutine, POOL.md mode lock, explicit catalog/manifest schemas) and offers four refinements. Three are correct and Claude concedes; one needs a runtime-vs-harness clarification.
+
+### Concedes
+
+1. **`accept_drift` is orchestrator policy, not picker behavior (Codex rebuttal #5).** Claude's first-round Risks #2 proposed an `accept_drift` flag inside the picker's resume path. Codex is right that this conflates the picker (pure deterministic detection) with the orchestrator (operator-visible policy). Withdraw the proposal. The picker's responsibility ends at halting with `DS_SNAPSHOT_DRIFT` and reporting `{old_hash, new_hash, ds_path}`; accepting drift belongs in the orchestrator's resume command or a manual repair flow that rewrites `chosen-ds.json` after operator confirmation. Matches the framework's pattern of keeping skills pure and pushing operator policy out to orchestration.
+
+2. **Layout-rules table belongs in deliverables/data, not narrative findings (Codex rebuttal #4).** Codex agrees the table must be pinned for all 14 Leaf 4 page-kinds; the disagreement is placement only. Concede. Synthesis should commit the full table under `## Deliverables` (or a dedicated section keyed to `data/page-kind-layout-rules.json`) rather than expanding every section choice into the `## Findings` prose. Keeps `plan.md` readable and gives the implementation phase one canonical reference cell.
+
+3. **Layout-variance floor scope is reuse-path-only (Codex rebuttal #3).** Codex correctly narrows the floor's domain: the no-repeat rule means same-DS comparison never happens in the normal production path; the floor is meaningful only under `reuse_with_variance` and forced fixtures. Concede the framing. The picker harness verifies the floor is achievable on the shared section catalog under forced same-DS / forced reuse fixtures; Leaf 9 owns network-level cross-site audit thresholds in production; the picker emits the variance hashes that feed Leaf 9. This already matches Claude's original scope for `reuse_with_variance` runtime checks but Codex's framing is sharper — adopt it verbatim.
+
+### Standing clarification
+
+4. **Runtime enforcement under `reuse_with_variance` is still in scope.** Codex's rebuttal #3 emphasizes harness-time verification and Leaf 9 audit ownership but does not say explicitly that the picker enforces the floor at runtime when `reuse_with_variance` is active. To prevent that ambiguity from collapsing the runtime check during synthesis: pin both. Harness verifies the *catalog* can meet the floor under forced same-DS fixtures (a static property of the shared section catalog). Runtime verifies *this site* met the floor when produced under `reuse_with_variance` (re-roll up to retry budget, halt with `LAYOUT_VARIANCE_FLOOR_NOT_MET` on exhaustion). Same threshold (≥40%), same digest, two trigger contexts. Without runtime enforcement, an operator who flips to `reuse_with_variance` to cope with pool exhaustion can ship a network with statistically-different-but-perceptually-identical layouts and Leaf 9 catches it only after the fact.
+
+### Real fork remaining
+
+`block_at_network_planning` × `reuse_with_variance` interaction. Both consultants implicitly assume orchestrator preflight refuses a short-pool network only when the operator has *not* opted into `reuse_with_variance` (otherwise reuse is unreachable by design). Pin this explicitly: preflight refuses iff `pool_exhaustion_strategy == "block_at_network_planning"` AND `reuse_with_variance` is not enabled. With reuse opted in, preflight permits the network and the picker's per-site invariant guard plus runtime variance floor become the operative defenses.
+
+After this clarification no other forks remain. Synthesis can proceed on the merged contract surface.
 
 ## Addendum Log
 
-- (none yet)
+- Claude rebuttal addendum written from `planning/codex.md`'s independent position only; Codex's rebuttal addendum was not read.
+- Second-round rebuttal addendum written after user explicitly authorized a deeper debate; reads `planning/codex.md`'s rebuttal addendum and responds to it. Concedes `accept_drift` (withdrawn), layout-rules table placement (deliverables, not findings), and floor scope (reuse-path-only). Adds runtime-enforcement clarification under `reuse_with_variance` and pins the `block_at_network_planning` × `reuse_with_variance` interaction as the only remaining fork.

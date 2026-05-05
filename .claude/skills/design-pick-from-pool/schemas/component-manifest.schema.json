@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/design-pick-from-pool/component-manifest.schema.json",
+  "title": "Design Picker Theme-Pack Component Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["_schema_version", "section_id", "compatible_page_kinds", "variants"],
+  "properties": {
+    "_schema_version": { "const": "1.0.0" },
+    "section_id": { "type": "string", "minLength": 1 },
+    "compatible_page_kinds": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "variants": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "props_schema", "default"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "props_schema": { "type": "object" },
+          "default": { "type": "boolean" }
+        }
+      }
+    },
+    "description": { "type": "string" }
+  }
+}
+

@@ -355,6 +355,34 @@
         }
       }
     },
+    "pool_exhaustion_strategy": {
+      "type": "string",
+      "enum": [
+        "block_at_network_planning",
+        "halt",
+        "reuse_with_variance"
+      ],
+      "default": "block_at_network_planning"
+    },
+    "picker_seed": {
+      "type": "string",
+      "minLength": 1
+    },
+    "layout_variance_seed_offset": {
+      "type": "integer",
+      "default": 0
+    },
+    "layout_variance_floor_pct": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "default": 40
+    },
+    "layout_variance_retry_budget": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 3
+    },
     "sites": {
       "type": "array",
       "minItems": 1,

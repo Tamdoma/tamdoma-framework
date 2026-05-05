@@ -199,6 +199,40 @@
         "last_updated_at": {
           "type": "string",
           "format": "date-time"
+        },
+        "chosen_ds_slug": {
+          "type": "string",
+          "minLength": 1
+        },
+        "network_structural_variance_hash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64
+        },
+        "per_page_structural_variance_hashes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/per_page_structural_variance_hash"
+          }
+        }
+      }
+    },
+    "per_page_structural_variance_hash": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "page_slug",
+        "structural_variance_hash"
+      ],
+      "properties": {
+        "page_slug": {
+          "type": "string",
+          "minLength": 1
+        },
+        "structural_variance_hash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64
         }
       }
     },
