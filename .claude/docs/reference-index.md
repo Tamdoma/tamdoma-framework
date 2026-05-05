@@ -22,6 +22,7 @@ Read this section when an issue names a skill, changes skill behavior, or asks h
 | `.claude/skills/arch-create-wireframe/` | Creates simplified page wireframes as structural authority for content, design, and development. | `.claude/docs/creating-components.md`; `.claude/docs/naming-convention.md` |
 | `.claude/skills/arch-define-entity/` | Generates deterministic satellite-network site personas and voice seeds without model calls. | `---` |
 | `.claude/skills/arch-design-landing-wireframe/` | Creates conversion-focused advertising landing page wireframes. | `.claude/docs/naming-convention.md` |
+| `.claude/skills/arch-randomize-pbn-anatomy/` | Generates deterministic satellite-network sitemaps with page-kind mixes, slug pools, and IA parent-child rules. | `---` |
 | `.claude/skills/cast-broadcast-framework-update/` | Posts framework update summaries to Discord. | `.claude/docs/naming-convention.md` |
 | `.claude/skills/design-create-components/` | Extracts reusable design component libraries from chosen mockups. | `---` |
 | `.claude/skills/design-create-compositions/` | Maps written content to design components for each page. | `---` |
@@ -72,6 +73,7 @@ Read this section when an issue changes reused contracts, shared helper patterns
 | `.claude/skills/_shared/patterns/` | Shared TypeScript and markdown implementation patterns. | `---` |
 | `.claude/skills/_shared/schemas/` | Shared markdown schemas for skill inputs and manifests. | `.claude/docs/creating-components.md` |
 | `.claude/skills/_shared/subroutines/` | Reusable subroutines for validation, prep, connectors, loading, mapping, logging, and invoke (pack dispatch). | `.claude/docs/creating-components.md`; `.claude/docs/framework-overview.md`; `.claude/docs/troubleshooting.md` |
+| `.claude/skills/test-audit-pbn-network/data/jaccard-threshold.json` | URL-slug Jaccard threshold contract consumed by satellite-network page-anatomy generation. | `.claude/skills/arch-randomize-pbn-anatomy/` |
 | `.claude/shared/background-patterns/` | Shared deterministic SVG background-pattern generators for image-slot bootstrapping. | `.claude/skills/design-bootstrap-image-slots/` |
 | `.claude/shared/logo-templates/` | Shared deterministic SVG logo templates and composition primitives for image-slot bootstrapping. | `.claude/skills/design-bootstrap-image-slots/` |
 | `.claude/shared/section-catalogs/` | Shared industry section catalogs used by design-pool selection and layout planning. | `.claude/skills/design-pick-from-pool/` |
