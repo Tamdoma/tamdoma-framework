@@ -232,8 +232,8 @@ def verify_case(case_dir):
 
     if expected_error.exists():
         fail(f"{case_dir.name}: expected error but diff succeeded")
-    expected = expected_diff.read_bytes()
-    if canonical_json(actual).encode("utf-8") != expected:
+    expected = expected_diff.read_text(encoding="utf-8").replace("\r\n", "\n")
+    if canonical_json(actual) != expected:
         fail(f"{case_dir.name}: expected-diff.json does not match generated diff")
     if canonical_json(build_diff(current, prior)) != canonical_json(actual):
         fail(f"{case_dir.name}: generated diff is not deterministic")
