@@ -48,42 +48,42 @@ An empty object is not equivalent to omission. Defaults must not fire when the m
 Default cluster IDs use Title Case to match the canonical fixture convention:
 
 ```yaml
-Bed Bug:
-  - bed bug
-Bee Removal:
-  - bee removal
-  - bee
-  - bees
-Ant:
-  - ant control
-  - ant exterminator
-  - ants
-  - ant
-Mice / Rodents:
-  - mice
-  - mouse
-  - rodent
-Wasp:
-  - wasp
-Mosquito:
-  - mosquito
-Tick:
-  - tick
-Flea:
-  - flea
-Termite:
-  - termite
-Roach:
-  - roach
-  - cockroach
-Rat:
-  - rat
-  - rats
-Exterminator (general):
-  - exterminator
-  - extermination
-Pest Control (general):
-  - pest control
+Repair:
+  - repair
+Installation Service:
+  - installation service
+  - installation
+  - install service
+Inspection:
+  - inspection service
+  - inspection provider
+  - inspections
+  - inspection
+Maintenance:
+  - maintenance
+  - maintenance service
+  - recurring service
+Support:
+  - support
+Consulting:
+  - consulting
+Assessment:
+  - assessment
+Scheduling:
+  - scheduling
+Planning:
+  - planning
+Follow-up:
+  - follow-up
+  - follow-up service
+Urgent Service:
+  - urgent service
+  - urgent services
+Service Provider (general):
+  - service provider
+  - service work
+Core Service (general):
+  - core service
 ```
 
 ## Overlap Resolution
@@ -133,4 +133,3 @@ After completion, verify:
 
 - `HALT: MISSING_INPUT: classified_anchors` - Required input missing.
 - `HALT: MISSING_INPUT: backlink_pull` - Required input missing.
-

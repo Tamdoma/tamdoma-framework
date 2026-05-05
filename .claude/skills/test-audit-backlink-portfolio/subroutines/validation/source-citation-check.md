@@ -214,7 +214,7 @@ Phase 1 audit, 2026-05-04:
 - The renderer subroutines halt on resolver errors and do not define a successful unresolved-citation placeholder. The hard-reject list above covers likely placeholder leaks from renderer or manual back-edits.
 - Existing fixture convention is artifact-driven: `INDEX.md`, `input.json`, expected artifacts, and report markdown. No per-fixture verifier script convention was found.
 - No per-fixture sibling-surface metadata convention was found. Cross-cutting sibling provenance is centralized in `kit/fixtures/validation/INDEX.md`.
-- No local historical Buffalo run artifact was found; the Buffalo failure class is covered by `04-team-folklore-percentage/` and `05-client-folklore-percentage/`.
+- No local historical sample run artifact was found; the folklore-percentage failure class is covered by `04-team-folklore-percentage/` and `05-client-folklore-percentage/`.
 
 ## Verification
 

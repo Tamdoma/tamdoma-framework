@@ -9,7 +9,7 @@ This library returns residual text and strip evidence; it does not decide bucket
 Known consumers:
 
 - `subroutines/analysis/anchor-classification`
-- `[16]/subroutines/analysis/toxicity-tiering`
+- `subroutines/analysis/toxicity-tiering`
 
 ## Inputs
 

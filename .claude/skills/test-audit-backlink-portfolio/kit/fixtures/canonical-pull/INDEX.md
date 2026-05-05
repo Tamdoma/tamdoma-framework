@@ -9,13 +9,16 @@ Synthetic backlink pull fixture for `test-audit-backlink-portfolio`. All domains
 | `raw/backlinks.csv` | 270 | Per-link records across the detector clusters. |
 | `raw/anchors.csv` | 32 | Aggregate anchor rows derived from `raw/backlinks.csv`. |
 | `raw/referring-domains.csv` | 270 | One row per unique referring domain in `raw/backlinks.csv`. |
-| `raw/competitors/acme-pestcontrol-test/backlinks.csv` | 3 | Per-link competitor records for CSV-mode envelope verification. |
-| `raw/competitors/acme-pestcontrol-test/anchors.csv` | 3 | Aggregate competitor anchor rows with sidecar brand token override. |
-| `raw/competitors/acme-pestcontrol-test/referring-domains.csv` | 3 | Competitor referring-domain rows. |
-| `raw/competitors/acme-pestcontrol-test/manifest.json` | 1 | Competitor sidecar with `brand_tokens`. |
-| `raw/competitors/niagara-exterminators-test/backlinks.csv` | 3 | Per-link competitor records for fallback brand token verification. |
-| `raw/competitors/niagara-exterminators-test/anchors.csv` | 3 | Aggregate competitor anchor rows without sidecar override. |
-| `raw/competitors/niagara-exterminators-test/referring-domains.csv` | 3 | Competitor referring-domain rows. |
+| `raw/toxic-links.csv` | 9 | [16] expected toxic-link tiering output for the canonical fixture. |
+| `raw/toxic-links-summary.json` | 1 | [16] expected summary object for the canonical fixture. |
+| `toxicity-tiering-fixtures.json` | 1 | [16] regression cases for tier spread, off-window filtering, empty-window, token HALT ownership, vocabulary swap, and sponsored Tier 1. |
+| `raw/competitors/acme-services-test/backlinks.csv` | 3 | Per-link competitor records for CSV-mode envelope verification. |
+| `raw/competitors/acme-services-test/anchors.csv` | 3 | Aggregate competitor anchor rows with sidecar brand token override. |
+| `raw/competitors/acme-services-test/referring-domains.csv` | 3 | Competitor referring-domain rows. |
+| `raw/competitors/acme-services-test/manifest.json` | 1 | Competitor sidecar with `brand_tokens`. |
+| `raw/competitors/northside-services-test/backlinks.csv` | 3 | Per-link competitor records for fallback brand token verification. |
+| `raw/competitors/northside-services-test/anchors.csv` | 3 | Aggregate competitor anchor rows without sidecar override. |
+| `raw/competitors/northside-services-test/referring-domains.csv` | 3 | Competitor referring-domain rows. |
 | `serp-mocks/top-clusters.json` | 1 | Offline SERP discovery fixture with self-filter, aggregator filter, filter override, and slug dedupe cases. |
 | `manifest.json` | 1 | Synthetic run manifest for CSV mode. |
 | `expected-normalised.json` | 1 | Test oracle only; not a runtime artifact. |

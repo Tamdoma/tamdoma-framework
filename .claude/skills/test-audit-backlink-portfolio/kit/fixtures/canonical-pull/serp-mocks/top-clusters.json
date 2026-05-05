@@ -1,53 +1,53 @@
 {
   "clusters": [
     {
-      "cluster_id": "bed-bug",
-      "queried_keyword": "bed bug treatment",
+      "cluster_id": "repair",
+      "queried_keyword": "repair service",
       "refdomains": 30,
       "serp": [
-        { "rank": 1, "host": "www.acme-pestcontrol.test", "title": "Acme Pest Control bed bug treatment" },
-        { "rank": 2, "host": "news.acme-pestcontrol.test", "title": "Acme pest experts" },
-        { "rank": 3, "host": "fixture-pestpro.test", "title": "Fixture PestPro" }
+        { "rank": 1, "host": "www.acme-services.test", "title": "Acme Services repair service" },
+        { "rank": 2, "host": "news.acme-services.test", "title": "Acme service experts" },
+        { "rank": 3, "host": "fixture-serviceco.test", "title": "Fixture ServiceCo" }
       ]
     },
     {
-      "cluster_id": "exterminator",
-      "queried_keyword": "exterminator",
+      "cluster_id": "service provider",
+      "queried_keyword": "service provider",
       "refdomains": 26,
       "serp": [
-        { "rank": 1, "host": "thumbtack.com", "title": "Thumbtack exterminator marketplace" },
-        { "rank": 2, "host": "www.acme-pestcontrol.test", "title": "Acme exterminator services" },
-        { "rank": 3, "host": "yelp.com", "title": "Yelp exterminators" }
+        { "rank": 1, "host": "thumbtack.com", "title": "Thumbtack service provider marketplace" },
+        { "rank": 2, "host": "www.acme-services.test", "title": "Acme service provider services" },
+        { "rank": 3, "host": "yelp.com", "title": "Yelp service providers" }
       ]
     },
     {
-      "cluster_id": "pest-control",
-      "queried_keyword": "pest control",
+      "cluster_id": "core-service",
+      "queried_keyword": "core service",
       "refdomains": 24,
       "serp": [
-        { "rank": 1, "host": "niagara-exterminators.test", "title": "Niagara pest control" },
-        { "rank": 2, "host": "bbb.org", "title": "BBB pest control companies" },
-        { "rank": 3, "host": "directory-a.test", "title": "Local pest control directory" }
+        { "rank": 1, "host": "northside-services.test", "title": "Riverside core service" },
+        { "rank": 2, "host": "bbb.org", "title": "BBB core service companies" },
+        { "rank": 3, "host": "directory-a.test", "title": "Local core service directory" }
       ]
     },
     {
-      "cluster_id": "rodent",
-      "queried_keyword": "rodent control",
+      "cluster_id": "maintenance",
+      "queried_keyword": "maintenance service",
       "refdomains": 20,
       "serp": [
-        { "rank": 1, "host": "rodent-shield.test", "title": "Rodent Shield control" },
-        { "rank": 2, "host": "www.acme-pestcontrol.test", "title": "Acme rodent control" },
-        { "rank": 3, "host": "manta.com", "title": "Manta rodent control listings" }
+        { "rank": 1, "host": "maintenance-shield.test", "title": "Maintenance Shield service" },
+        { "rank": 2, "host": "www.acme-services.test", "title": "Acme maintenance service" },
+        { "rank": 3, "host": "manta.com", "title": "Manta maintenance service listings" }
       ]
     },
     {
-      "cluster_id": "ant",
-      "queried_keyword": "ant control",
+      "cluster_id": "inspection",
+      "queried_keyword": "inspection service",
       "refdomains": 18,
       "serp": [
-        { "rank": 1, "host": "niagara-exterminators.test", "title": "Niagara Exterminators ant control" },
-        { "rank": 2, "host": "www.acme-pestcontrol.test", "title": "Acme Pest Control" },
-        { "rank": 3, "host": "bbb.org", "title": "BBB pest companies" }
+        { "rank": 1, "host": "northside-services.test", "title": "Northside Services inspection service" },
+        { "rank": 2, "host": "www.acme-services.test", "title": "Acme Services" },
+        { "rank": 3, "host": "bbb.org", "title": "BBB service companies" }
       ]
     }
   ]

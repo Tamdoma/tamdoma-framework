@@ -7,4 +7,4 @@ The backlink audit identifies a small set of review items and cites concrete evi
 ## Recommendation
 
 Review the listed domains before upload. Keep disavow actions tied to documented risk evidence and analyst approval.
-PestPro is then called the company, the provider, the organization, and the brand in rotating sequence without a reason.
+ServiceCo is then called the company, the provider, the organization, and the brand in rotating sequence without a reason.

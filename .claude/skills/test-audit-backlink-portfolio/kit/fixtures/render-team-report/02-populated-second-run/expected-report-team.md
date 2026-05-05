@@ -2,7 +2,7 @@
 
 ## Audit Header
 
-Site: buffaloexterminators.com
+Site: fixture-service.test
 Run: 2026-05-04T000000Z
 Prior run: 2026-04-28T000000Z
 
@@ -34,7 +34,7 @@ Second run: bucket, cluster, brand-share, toxic-tail, and coverage changes rende
 
 | comparator | observation |
 |---|---|
-| local pest competitor set | Competitor context remains available for report interpretation. |
+| local service competitor set | Competitor context remains available for report interpretation. |
 
 ## Patent-bound Signals
 
@@ -46,7 +46,7 @@ Second run: bucket, cluster, brand-share, toxic-tail, and coverage changes rende
 
 | page | coverage note |
 |---|---|
-| /pest-control/ | Support opportunity retained from upstream coverage findings. |
+| /core-service/ | Support opportunity retained from upstream coverage findings. |
 
 ## Context Fingerprint Findings
 

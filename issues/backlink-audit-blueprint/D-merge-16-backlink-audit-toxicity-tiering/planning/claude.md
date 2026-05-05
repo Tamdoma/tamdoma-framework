@@ -1,6 +1,6 @@
 # Position
 
-This sub-issue closes the seam between "we classify anchors into five buckets" ([06]) and "we ship a defensible disavow file" ([11]). The 4-tier toxicity classification from the Buffalo methodology is what actually drives disavow decisions, and the original 15-issue series didn't have it as its own concern. The 5-bucket classification ([06]) is for the report's distribution table; the SS grading ([15]) is the vendor-signal tier; neither replaces the patent-grounded 4-tier classifier the methodology proves out.
+This sub-issue closes the seam between "we classify anchors into five buckets" ([06]) and "we ship a defensible disavow file" ([11]). The 4-tier toxicity classification from the portable methodology is what actually drives disavow decisions, and the original 15-issue series didn't have it as its own concern. The 5-bucket classification ([06]) is for the report's distribution table; the SS grading ([15]) is the vendor-signal tier; neither replaces the patent-grounded 4-tier classifier the methodology proves out.
 
 The methodology is unusually concrete: it ships the working Python (`toxicity_report.py`) and the disavow build (`disavow_build.py`) verbatim. That's the single biggest reason this sub-issue exists at all. We have a working artifact; the framework's job is to encode its decisions, not to invent new ones. The four tiers are patent-bound. The free-text stripping algorithm is precise (URL → bare-domain → brand, in that exact order). The site-agnostic constants are enumerated (vendor tokens, Telegram patterns, generic anchors). The site-specific config is enumerated (DOMAIN_TOKENS, BRAND_TOKENS, LOCATION_TOKENS, SERVICE_TOKENS, cluster taxonomy). Codifying this is a translation problem more than a design problem.
 
@@ -10,9 +10,9 @@ I take three positions:
 
 2. **Site config is per-target manifest, kit ships site-agnostic constants only.** The methodology's "Reusing for another site" section is explicit: DOMAIN_TOKENS, BRAND_TOKENS, LOCATION_TOKENS, SERVICE_TOKENS, and cluster taxonomy change per vertical. SPAM_VENDOR_TOKENS, TELEGRAM_PATTERNS, and GENERIC_ANCHORS do not. The split goes in the manifest schema, not the kit. The kit becomes a reusable artifact across every audit; the manifest is the analyst's per-target authoring surface.
 
-3. **The 90-day window is the framework default; manifest can override.** User has explicitly specified 90 (quarterly cadence). The methodology's 60-day default is a Buffalo-specific choice. Encoding 90 as the framework default (with a per-target override) keeps the contract honest: the framework picks one number based on the user's stated cadence, and individual targets can override when their cadence differs. Hardcoding 60 because the methodology says so would be cargo culting.
+3. **The 90-day window is the framework default; manifest can override.** User has explicitly specified 90 (quarterly cadence). The methodology's 60-day default is a project-specific choice. Encoding 90 as the framework default (with a per-target override) keeps the contract honest: the framework picks one number based on the user's stated cadence, and individual targets can override when their cadence differs. Hardcoding 60 because the methodology says so would be cargo culting.
 
-The trap on this sub-issue is tier-1-vs-tier-2 ambiguity. Both tier 1 (exact-match service keyword) and tier 2 (concatenation of domain/brand + keyword) trip when an anchor contains a service keyword. Free-text stripping is the disambiguator: if URL/domain/brand survives stripping, the anchor is "domain + service" or "brand + service" → tier 2; if the residual is purely service text, → tier 1. Without free-text stripping, the classifier collapses tier 1 into tier 2 (because almost every Buffalo PBN anchor literally contained "buffaloexterminators.com" or "buffalo exterminators"). That's the classification crash the methodology fixes by stripping URLs before bare domains before brand variants — order matters because the brand regex would chew up half a URL otherwise.
+The trap on this sub-issue is tier-1-vs-tier-2 ambiguity. Both tier 1 (exact-match service keyword) and tier 2 (concatenation of domain/brand + keyword) trip when an anchor contains a service keyword. Free-text stripping is the disambiguator: if URL/domain/brand survives stripping, the anchor is "domain + service" or "brand + service" → tier 2; if the residual is purely service text, → tier 1. Without free-text stripping, the classifier collapses tier 1 into tier 2 (because almost every seed-corpus anchor literally contained "fixture-service.test" or "sample service providers"). That's the classification crash the methodology fixes by stripping URLs before bare domains before brand variants — order matters because the brand regex would chew up half a URL otherwise.
 
 The trap-after-the-trap is reusing the same free-text stripping logic in [06]. Both classifiers need it. If [06] has its own implementation and [16] has its own, regex drift becomes a class of bugs nobody can debug because both implementations are subtly slightly different. The free-text stripping library belongs in [06] because [06] is the lower-level analysis pass; [16] consumes it. One implementation, one set of tests.
 
@@ -85,7 +85,7 @@ kit/spam-signals/
 ---
 kit_id: spam-vendor-tokens
 scope: site-agnostic
-provenance: harvested from buffaloexterminators.com 2026-04 audit
+provenance: harvested from fixture-service.test 2026-04 audit
 ---
 
 ## Token list
@@ -126,7 +126,7 @@ list (false negatives are catastrophic; false positives are recoverable via the
 analyst spot-check section in the team report).
 
 ## Token provenance
-Each token here was observed in the Buffalo PBN cluster. Future additions should
+Each token here was observed in the seed link corpus. Future additions should
 record provenance (which audit / which cluster) inline.
 ```
 
@@ -224,7 +224,7 @@ The cross-reference set is large but each edit is small:
 
 - **Free-text stripping library bug propagates.** If [06]'s library has a regex bug, both [06] and [16] fail. Mitigation: the library has its own test set in [06]; both consumers verify against the canonical fixture in their own subroutine tests; regression detected by either side surfaces the bug at the library level.
 
-- **Token list under-coverage.** The Buffalo audit harvested tokens from one PBN cluster. A different vertical's PBN networks use different vendor names. Mitigation: `kit/spam-signals/spam-vendor-tokens.md` carries an explicit "extension contract" telling future audits to add new vendor names. The kit grows over time; the framework's effective coverage grows with each audit completed.
+- **Token list under-coverage.** The sample audit harvested tokens from one PBN cluster. A different vertical's PBN networks use different vendor names. Mitigation: `kit/spam-signals/spam-vendor-tokens.md` carries an explicit "extension contract" telling future audits to add new vendor names. The kit grows over time; the framework's effective coverage grows with each audit completed.
 
 - **Manifest schema drift.** [04] is the schema owner. If [04]'s `target-resolution` is back-edited inconsistently with what [16] reads, runtime failure. Mitigation: the back-edit adds the schema fields at the same time [16] starts reading them; both are tracked in this plan's checklist.
 
@@ -301,7 +301,7 @@ A fourth simpler alternative: include the toxicity tiering in the per-link grade
 - [ ] Run `meta-update-skill-subroutines` to register `analysis/toxicity-tiering`.
 
 **Verification**
-- [ ] Run subroutine against `kit/fixtures/canonical-pull/` with synthetic per-target manifest declaring pestpro vocabulary.
+- [ ] Run subroutine against `kit/fixtures/canonical-pull/` with synthetic per-target manifest declaring serviceco vocabulary.
 - [ ] Tier distribution matches seeded fixture composition.
 - [ ] Tier 1 fires on exact-match keyword anchors.
 - [ ] Tier 2 fires on `domain + service` and `brand + service [+ location]`.
@@ -328,8 +328,44 @@ A fourth simpler alternative: include the toxicity tiering in the per-link grade
 
 ## Rebuttal Addendum
 
-Pending Codex's independent position. Codex must read the methodology document (`issues/buffaloexterminators.com-toxic-link-methodology_2026-04-29.md`) and the parent seed and form an independent position on tier definitions, kit composition, and integration with [11]. Codex's pass should also independently verify the free-text stripping algorithm's regex order against the methodology's Python implementation.
+This responds to Codex's independent planning position only — not to any later Codex rebuttal.
+
+Codex and I converge on the substance: [16] is a separate target-only row-level detector, four tiers stay verbatim, free-text stripping is consumed (not duplicated) from [06]'s library, evaluation order keeps Tier 3 first then Tier 2 before Tier 1, `target_site_tokens` and `toxicity_window_days` live in the per-target manifest, patent citations resolve through [02], and competitor-domain handling is target-link evidence rather than a competitor-pull dispatch. Where Codex pushes back, four points are correct on the evidence and one is worth refining rather than adopting wholesale.
+
+**Conceded — repo layout. Codex wins.** I planned a `subroutines/analysis/toxicity-tiering/SUBROUTINE.md` directory shape and parallel `kit/` paths at the repo root. The live framework actually places every analysis subroutine as a single markdown file under `.claude/skills/test-audit-backlink-portfolio/subroutines/analysis/<name>.md` with YAML frontmatter (verified against `disavow-tail-build.md`, `anchor-classification.md`, `ahrefs-spam-signals.md`, `patent-source-topicality.md`, etc.), and the kit lives under `.claude/skills/test-audit-backlink-portfolio/kit/` next to the existing `patent-reference/`, `disavow-rules/`, `fixtures/`, and `ahrefs-signal-reference/` directories. The synthesized plan must normalize to:
+
+- `.claude/skills/test-audit-backlink-portfolio/subroutines/analysis/toxicity-tiering.md`
+- `.claude/skills/test-audit-backlink-portfolio/kit/toxicity-rules/`
+- `.claude/skills/test-audit-backlink-portfolio/kit/spam-signals/`
+
+Anything else would silently break `meta-update-skill-subroutines` registration and discovery in the rest of the skill.
+
+**Conceded — disavow authority contradiction. Codex wins, with stronger evidence than Codex cited.** My plan's "Integration with [11]" section says "anchor-pattern toxicity (Tier 1/2/3) is sufficient on its own; SS-critical alone is sufficient; topicality alone requires corroboration," while the 2026-05-04 addendum log entry asserts the opposite ("Tier 1 alone never writes disavow.txt, Tier 2/3 alone never writes disavow.txt"). Codex caught the textual contradiction. The live `analysis/disavow-tail-build.md` frontmatter settles it: `toxic_links_csv`, `link_grade_findings`, and `patent_findings` are all listed as required inputs — the framework already implements two-detector consensus, and the older "sufficient on its own" prose in my main body is stale wording the [15] addendum already superseded. The synthesized plan must rewrite "Integration with [11]" so Tier 1/2/3 rows enter the candidate pool, [11] remains the renderer, and same-root corroboration from at least one other detector family ([15] high/critical or [08] target-scope topicality) is required before any row renders into `disavow.txt`. Sponsored/UGC stays under [11]'s stricter override (Tier 2/3 or [08]; Tier 1 alone insufficient).
+
+**Conceded — `toxic-links-summary.json` must be a deliverable, not addendum trivia.** I left it floating in the addendum log as a [10] consumer note while the deliverables block only defined `raw/toxic-links.csv` and `manifest.toxicity_summary`. Codex is right that this is a dangling cross-issue dependency. Add the artifact explicitly with a fixed schema so [10] can pin to a stable file rather than parsing a mutable manifest block:
+
+```json
+{
+  "generated_at": "2026-05-04T12:00:00Z",
+  "toxicity_window_days": 90,
+  "total_in_window": 412,
+  "by_tier": { "Tier 0": 287, "Tier 1": 64, "Tier 2": 48, "Tier 3": 13 },
+  "by_cluster": { "Repair": 18, "Core Service (general)": 22, "...": 0 },
+  "by_reason": { "exact-match keyword anchor": 64, "brand concatenated with service keyword": 31, "...": 0 }
+}
+```
+
+`manifest.toxicity_summary` carries the same payload so the manifest block stays the single in-process source of truth and the JSON is a frozen file artifact. Both are written in the same pass.
+
+**Conceded — off-window CSV behavior must be explicit. Picking the rule.** Codex correctly says my plan does not commit to whether off-window rows appear in `raw/toxic-links.csv` as Tier 0 or are excluded entirely. Choose excluded. The CSV is an analyst spot-check artifact and a [11] disavow-builder input; loading 100k off-window Tier 0 rows would defeat both purposes. The window filter applies before tier evaluation; off-window rows are not classified, do not appear in the CSV, and contribute zero to `by_tier`. `total_in_window` makes the truncation visible. The contract sentence to add: "The CSV contains in-window rows only; off-window rows are dropped at the window filter and never enter tier evaluation."
+
+**Refined, not adopted — missing methodology source.** Codex correctly notes that `issues/fixture-service.test-toxic-link-methodology_2026-04-29.md` and `.spec/workspaces/seo/logs/toxicity_report.py` are not present in this worktree (I verified — `Glob **/fixture-service*` and `**/toxicity_report*` both return zero matches). Codex's recommendation is "restore the source artifact or formally supersede." The right call is the second: the planning brief itself becomes the canonical specification of the four tiers, the evaluation order, the free-text stripping order, and the token lists. The plan already restates the regex order (URL → bare-domain → brand), the four tier definitions, the patent bindings, and the harvested vendor token list verbatim from the original methodology. We do not depend on re-reading the source to verify implementation parity; we depend on the plan to be self-contained. The synthesized plan should record this superseding decision in the addendum log so future maintainers know the source artifact is intentionally not in the repo.
+
+**Where Codex's framing is slightly off.** Codex's "documentation-first detector contract, not a new runtime implementation with broad plumbing" is already what my plan describes — the subroutine is a markdown contract that consumes [06]'s shared library, reads two kits, and writes one CSV plus one summary plus one manifest block. There is no new config machinery; `prep/target-resolution.md` already owns `target_site_tokens` and `toxicity_window_days` (Codex confirmed this). The framing implies my plan over-built; on the substance, both positions describe the same surface area.
+
+**Net change for synthesis.** The synthesized `plan.md` should: (1) normalize all subroutine and kit paths to the live `.claude/skills/test-audit-backlink-portfolio/...` layout; (2) rewrite "Integration with [11]" to the two-detector consensus rule and remove the "sufficient on its own" wording; (3) promote `raw/toxic-links-summary.json` to a deliverable with the schema above and align it with `manifest.toxicity_summary`; (4) commit the off-window-excluded rule in the evaluation order; (5) record in the addendum log that the planning brief supersedes the missing methodology source. The tier vocabulary, free-text stripping consumption, manifest schema split, 90-day default, and competitor-domain target-only scope all stand unchanged.
 
 ## Addendum Log
 
+- 2026-05-04: Rebuttal addendum written against Codex's independent planning position only. Conceded four points (repo layout normalization to `.claude/skills/test-audit-backlink-portfolio/...`, disavow authority two-detector consensus, `raw/toxic-links-summary.json` as a defined deliverable with schema, off-window rows excluded from CSV) and refined one (planning brief supersedes the missing legacy methodology source rather than blocking on restoration). Codex's rebuttal addendum was not read.
 - 2026-04-29: Sub-issue created in response to user-provided methodology document. Initial independent planning position drafted from the methodology, the parent seed, the [05] extension, and the [15] relationship.

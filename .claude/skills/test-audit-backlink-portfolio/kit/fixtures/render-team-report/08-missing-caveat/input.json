@@ -2,7 +2,7 @@
     "case_id":  "08-missing-caveat",
     "target_report":  "report-team.md",
     "manifest":  {
-                     "site_slug":  "buffaloexterminators.com",
+                     "site_slug":  "fixture-service.test",
                      "run_id":  "2026-05-04T000000Z",
                      "disavow_justification":  {
                                                    "status":  "justified",

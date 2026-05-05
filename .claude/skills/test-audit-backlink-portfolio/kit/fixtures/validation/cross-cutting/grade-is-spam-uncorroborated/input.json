@@ -5,7 +5,7 @@
   "link_grade_findings": [
     {
       "link": {
-        "target_url": "https://fixture-pestpro.test/",
+        "target_url": "https://fixture-serviceco.test/",
         "source_url": "https://high-spam-ref.test/a"
       },
       "grade": "high",

@@ -2,4 +2,4 @@
 
 Validator: source-citation-check
 Expected: fail
-Coverage: Team report contains Branded 35-55%, covering the Buffalo regression class.
+Coverage: Team report contains Branded 35-55%, covering the folklore-percentage regression class.

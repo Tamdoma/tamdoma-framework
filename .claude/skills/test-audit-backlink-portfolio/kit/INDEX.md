@@ -9,6 +9,8 @@ This file is an index of per-kit resolvers. It does not duplicate per-entry reso
 | data-studies | data-studies/INDEX.md | data_study |
 | humanizer-contract | humanizer-contract/INDEX.md | humanizer_contract |
 | disavow-rules | disavow-rules/INDEX.md | disavow_rule |
+| toxicity-rules | toxicity-rules/INDEX.md | toxicity_rule |
+| spam-signals | spam-signals/INDEX.md | spam_signal |
 
 ## Maintenance check
 

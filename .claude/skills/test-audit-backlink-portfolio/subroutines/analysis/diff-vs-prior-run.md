@@ -54,7 +54,7 @@ This subroutine returns `RunDiff` per `.claude/skills/test-audit-backlink-portfo
 3. If `prior_pack_path` does not exist, return `BaselineSentinel(current_run_id)`. Stop.
 4. Verify each required prior-pack artifact exists; for each missing artifact, HALT `prior pack incomplete; missing <artifact>`.
 5. For each prior artifact carrying `schema_version`, HALT `prior <artifact> schema_version=<v>, expected <expected_v>` on incompatibility.
-6. Read toxic-tail evidence from patent-source-topicality findings in `findings.json` for this commit.
+6. Read toxic-tail evidence from `raw/toxic-links-summary.json`.
 7. Compute each of the six dimensions per `.claude/skills/test-audit-backlink-portfolio/libraries/run-diff-contract.md`.
 8. Return `RunDiff`. Caller writes `diff.json` to `seo/<site-slug>/backlink-pulls/<run_id>/analysis/diff.json`.
 
@@ -66,11 +66,11 @@ See `.claude/skills/test-audit-backlink-portfolio/libraries/run-diff-contract.md
 
 - `cluster.csv` must carry `cluster_signature`. Owner: cluster artifact writer. If no writer exists today, file a sibling issue rather than patching a nearby subroutine.
 - `findings.json` must carry top-level `run_id` and `schema_version`. Owner: `findings.json` writer, located during the owning implementation pass.
-- `toxic-links-summary.json` and `link-grades.json` must be promoted by [14] once [15] and [16] land.
+- `toxic-links-summary.json` and `link-grades.json` must be promoted by [14] once [15] lands.
 
 ## Temporary Implementation State
 
-This commit reads toxic-tail domains from `analysis/patent-source-topicality` findings in `findings.json`. When [15] and [16] land, a follow-up [10] cleanup switches the source to `toxic-links-summary.json`; the source is not selected by file existence at runtime.
+This contract pins toxic-tail evidence to `raw/toxic-links-summary.json`; the source is not selected by file existence at runtime.
 
 ## Operational Note
 

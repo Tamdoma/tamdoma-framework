@@ -1,0 +1,125 @@
+{
+  "schema": "toxicity-tiering-fixtures-v1",
+  "generated_at": "2026-04-29T12:00:00Z",
+  "window_days": 90,
+  "cases": [
+    {
+      "case_id": "canonical-tier-spread",
+      "covers": [
+        "Tier 0",
+        "Tier 1",
+        "Tier 2",
+        "Tier 3",
+        "off-window",
+        "long-form-positive",
+        "long-form-branded-negative",
+        "sponsored-with-tier-1"
+      ],
+      "expected_csv": "raw/toxic-links.csv",
+      "expected_summary": "raw/toxic-links-summary.json",
+      "off_window_examples": [
+        {
+          "anchor": "old casino backlinks telegram",
+          "first_seen": "2025-10-01T09:00:00Z",
+          "expected": "excluded-before-tiering"
+        }
+      ],
+      "manifest_toxicity_summary": {
+        "generated_at": "2026-04-29T12:00:00Z",
+        "toxicity_window_days": 90,
+        "total_in_window": 9,
+        "by_tier": {
+          "Tier 0": 3,
+          "Tier 1": 2,
+          "Tier 2": 1,
+          "Tier 3": 3
+        },
+        "by_cluster": {
+          "Repair": 2,
+          "Core Service (general)": 1
+        },
+        "by_reason": {
+          "body-scrape-sentinel:monitoring that catches": 1,
+          "clean-residual": 3,
+          "competitor-domain-token:competitor-a.test": 1,
+          "programmatic-concatenation": 1,
+          "service-token:repair": 1,
+          "service-token:core service": 1,
+          "spam-signal:spam-signal-telegram-patterns": 1
+        }
+      }
+    },
+    {
+      "case_id": "long-form-body-sentinel",
+      "positive": {
+        "anchor": "Long commercial directory paragraph for property managers rely on monitoring that catches hidden issues before inspection",
+        "snippet": "property managers rely on monitoring that catches hidden issues",
+        "expected_tier": "Tier 3",
+        "expected_reason": "body-scrape-sentinel:monitoring that catches"
+      },
+      "negative": {
+        "anchor": "Fixture ServiceCo seasonal guide for property managers with monitoring that catches early signs before service calls",
+        "snippet": "monitoring that catches early signs",
+        "expected_tier": "Tier 0",
+        "expected_reason": "clean-residual"
+      }
+    },
+    {
+      "case_id": "empty-window",
+      "input_rows": [],
+      "expected_header_only": true,
+      "expected_summary": {
+        "generated_at": "2026-04-29T12:00:00Z",
+        "toxicity_window_days": 90,
+        "total_in_window": 0,
+        "by_tier": {
+          "Tier 0": 0,
+          "Tier 1": 0,
+          "Tier 2": 0,
+          "Tier 3": 0
+        },
+        "by_cluster": {},
+        "by_reason": {}
+      }
+    },
+    {
+      "case_id": "missing-required-tokens",
+      "empty_required_fields": [
+        "brand_tokens",
+        "service_tokens",
+        "body_scrape_sentinels"
+      ],
+      "expected_halt_owner": "prep/target-resolution",
+      "expected_halt": "EMPTY_TARGET_SITE_TOKENS"
+    },
+    {
+      "case_id": "vocabulary-swap-plumbing",
+      "tokens": {
+        "brand_tokens": [
+          "Fixture Plumbing"
+        ],
+        "service_tokens": [
+          "drain cleaning",
+          "water heater"
+        ],
+        "body_scrape_sentinels": [
+          "emergency leak response"
+        ],
+        "competitor_domain_tokens": [],
+        "cluster_taxonomy": {
+          "Drain Cleaning": [
+            "drain cleaning"
+          ]
+        }
+      },
+      "expected_optional_noop_fields": [
+        "competitor_domain_tokens"
+      ],
+      "expected_cluster_shift": {
+        "anchor": "sample drain cleaning cheap",
+        "cluster": "Drain Cleaning",
+        "tier": "Tier 2"
+      }
+    }
+  ]
+}

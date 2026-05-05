@@ -2,7 +2,7 @@
 
 ## Audit Header
 
-Site: buffaloexterminators.com
+Site: fixture-service.test
 Run: 2026-05-04T000000Z
 
 ## Executive Summary
@@ -33,7 +33,7 @@ Baseline run: no prior canonical pack was available for comparison.
 
 | comparator | observation |
 |---|---|
-| local pest competitor set | Baseline benchmark recorded without run-over-run deltas. |
+| local service competitor set | Baseline benchmark recorded without run-over-run deltas. |
 
 ## Patent-bound Signals
 
@@ -45,7 +45,7 @@ Baseline run: no prior canonical pack was available for comparison.
 
 | page | coverage note |
 |---|---|
-| /pest-control/ | No additional support gap identified in this fixture. |
+| /core-service/ | No additional support gap identified in this fixture. |
 
 ## Context Fingerprint Findings
 

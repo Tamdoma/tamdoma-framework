@@ -93,14 +93,14 @@ Render the team-facing markdown audit report. This subroutine is a pure composit
    9. Service-page Coverage
    10. Context Fingerprint Findings
    11. Link Surge Findings
-   12. Per-link toxicity audit (Ahrefs vendor signals)
-   13. Toxic-tier disavow review
+   12. Link quality audit (Ahrefs vendor signals)
+   13. Toxic-link audit (4-tier classification)
    14. Disavow Candidates
    15. Analyst Notes
    16. Sources
 7. Render full tables for analyst review. Escape markdown table cells by replacing `|` with `\|`, converting embedded newlines to `<br>`, and wrapping embedded backticks in code-safe text before table insertion.
 8. Keep [15] vocabulary separate from [16] vocabulary. [15] grades are `clean`, `low`, `medium`, `high`, `critical`, and `ungraded`; [16] tiers are `Tier 0`, `Tier 1`, `Tier 2`, and `Tier 3`.
-9. In section 12, render the [15] Per-link toxicity audit with:
+9. In section 12, render the [15] link quality audit with:
    - one grade-summary table from `link_grade_summary` counts;
    - one per-link table preserving each finding's grade, source URL, target URL, detector ID, rule IDs, citation chain, and full `ahrefs_signals` snapshot;
    - one sponsored/UGC subset table for findings whose `link_summary.link_type` is `sponsored` or `ugc`;

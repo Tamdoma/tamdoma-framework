@@ -78,7 +78,7 @@ After completion, verify:
 
 - [ ] The three existing endpoint subroutines are used through `CompetitorInvocationContext`.
 - [ ] Competitor raw files are written under `raw/competitors/<slug>/`.
-- [ ] `manifest.pulls[]` contains endpoint names like `data/ahrefs-backlinks-pull@competitor:acme-pestcontrol-com`.
+- [ ] `manifest.pulls[]` contains endpoint names like `data/ahrefs-backlinks-pull@competitor:acme-services-com`.
 - [ ] Per-competitor failures are recorded under `manifest.discovery.competitor_pull_failures[]` and do not halt the whole subroutine.
 - [ ] `manifest.discovery.realised_count` equals the number of competitors with all three files.
 - [ ] No live API calls are made by tests or examples.

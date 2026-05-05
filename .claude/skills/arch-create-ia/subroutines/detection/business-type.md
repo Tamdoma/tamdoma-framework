@@ -37,7 +37,7 @@ Business travels to customers:
 - Landscapers, lawn care, tree services
 - Roofers, painters, general contractors
 - Carpet cleaners, house cleaners, maids
-- Pest control, exterminators
+- Specialty field services
 - Locksmiths, garage door repair
 - Pool cleaning, pool maintenance
 - Moving companies, junk removal

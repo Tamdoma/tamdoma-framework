@@ -1,50 +1,50 @@
 {
   "run_id": "2026-04-29T12-00-00Z",
-  "site_slug": "fixture-pestpro.test",
-  "target_url": "https://fixture-pestpro.test/",
+  "site_slug": "fixture-serviceco.test",
+  "target_url": "https://fixture-serviceco.test/",
   "pulled_at": "2026-04-29T12:00:00Z",
   "input_source": "user-csv",
   "quota_cost": null,
   "target_site_tokens": {
     "domain_tokens": [
-      "fixture-pestpro.test",
-      "pestpro.test",
-      "pest pro"
+      "fixture-serviceco.test",
+      "serviceco.test",
+      "service pro"
     ],
     "brand_tokens": [
-      "Fixture PestPro",
-      "Pest Pro",
-      "PestPro"
+      "Fixture ServiceCo",
+      "ServiceCo",
+      "ServiceCo"
     ],
     "location_tokens": [
-      "Buffalo",
-      "NY",
-      "New York",
-      "Niagara Falls",
-      "Sanborn",
-      "Lockport",
-      "Depew"
+      "Metro",
+      "RG",
+      "Region",
+      "Riverside",
+      "Northfield",
+      "Eastgate",
+      "Westhaven"
     ],
     "service_tokens": [
-      "pest control",
-      "exterminator",
-      "extermination",
-      "bed bug",
-      "bee removal",
-      "ant",
-      "mice",
-      "mouse",
-      "rodent",
-      "wasp",
-      "mosquito",
-      "tick",
-      "flea",
-      "termite",
-      "roach",
-      "rat"
+      "core service",
+      "service provider",
+      "service work",
+      "repair",
+      "installation service",
+      "inspection",
+      "maintenance",
+      "maintenance",
+      "maintenance",
+      "support",
+      "consulting",
+      "assessment",
+      "scheduling",
+      "planning",
+      "follow-up",
+      "urgent service"
     ],
     "competitor_domain_tokens": [
-      "lockportexterminating.test"
+      "competitor-a.test"
     ],
     "body_scrape_sentinels": [
       "allergen-reducing",
@@ -53,54 +53,54 @@
       "monitoring that catches"
     ],
     "cluster_taxonomy": {
-      "Bed Bug": [
-        "bed bug"
+      "Repair": [
+        "repair"
       ],
-      "Bee Removal": [
-        "bee removal",
-        "bee",
-        "bees"
+      "Installation Service": [
+        "installation service",
+        "installation",
+        "install service"
       ],
-      "Ant": [
-        "ant control",
-        "ant exterminator",
-        "ants",
-        "ant"
+      "Inspection": [
+        "inspection service",
+        "inspection provider",
+        "inspections",
+        "inspection"
       ],
-      "Mice / Rodents": [
-        "mice",
-        "mouse",
-        "rodent"
+      "Maintenance": [
+        "maintenance",
+        "maintenance service",
+        "recurring service"
       ],
-      "Wasp": [
-        "wasp"
+      "Support": [
+        "support"
       ],
-      "Mosquito": [
-        "mosquito"
+      "Consulting": [
+        "consulting"
       ],
-      "Tick": [
-        "tick"
+      "Assessment": [
+        "assessment"
       ],
-      "Flea": [
-        "flea"
+      "Scheduling": [
+        "scheduling"
       ],
-      "Termite": [
-        "termite"
+      "Planning": [
+        "planning"
       ],
-      "Roach": [
-        "roach",
-        "cockroach"
+      "Follow-up": [
+        "follow-up",
+        "follow-up"
       ],
-      "Rat": [
-        "rat",
-        "rats"
+      "Urgent Service": [
+        "urgent service",
+        "urgent services"
       ],
-      "Exterminator (general)": [
-        "exterminator",
-        "extermination"
+      "Service Provider (general)": [
+        "service provider",
+        "service work"
       ],
-      "Pest Control (general)": [
-        "pest control"
+      "Core Service (general)": [
+        "core service"
       ]
     }
   },

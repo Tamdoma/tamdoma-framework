@@ -17,7 +17,7 @@ Retrieval date for web sources: 2026-05-03.
 - Entry type: `domain`, unless a future upstream row provides a URL-specific finding under an adopted URL rule.
 - Provenance:
   - Local patent kit: `kit/patent-reference/us-8577893.md`, `us-8407231.md`, `us-7603345.md`, and `us-10235423.md`.
-  - Local [16] planning contract: `issues/backlink-audit-blueprint/P-draft-16-backlink-audit-toxicity-tiering/planning/plan.md`.
+  - Local [16] tier contract: `kit/toxicity-rules/`.
 - Rationale: [16] maps toxic-tail evidence to patent-bound tiers before [11] decides whether the domain has enough independent detector agreement to write an upload line.
 
 ### Rule: link-grade-target-scope-consensus

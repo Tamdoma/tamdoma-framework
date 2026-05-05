@@ -364,7 +364,7 @@ def assert_row_counts():
     for path, count in expected.items():
         if f"| `{path}` | {count} |" not in index:
             fail(f"INDEX.md row count mismatch for {path}: {count}")
-    for slug in ["acme-pestcontrol-test", "niagara-exterminators-test"]:
+    for slug in ["acme-services-test", "northside-services-test"]:
         for filename, count in [("backlinks.csv", 3), ("anchors.csv", 3), ("referring-domains.csv", 3)]:
             index_path = f"raw/competitors/{slug}/{filename}"
             if f"| `{index_path}` | {count} |" not in index:
@@ -412,21 +412,21 @@ def assert_backlink_pull_result():
     result = normalise_result()
     if set(result) != {"target", "competitors"}:
         fail("BacklinkPullResult envelope keys are wrong")
-    if set(result["competitors"]) != {"acme-pestcontrol-test", "niagara-exterminators-test"}:
+    if set(result["competitors"]) != {"acme-services-test", "northside-services-test"}:
         fail(f"competitor envelope keys are wrong: {sorted(result['competitors'])}")
     if len(result["competitors"]) != 2:
         fail("CSV competitor fixture did not produce two competitor pulls")
-    acme_tokens = result["competitors"]["acme-pestcontrol-test"]["manifest"]["target_site_tokens"]
-    niagara_tokens = result["competitors"]["niagara-exterminators-test"]["manifest"]["target_site_tokens"]
-    if acme_tokens["brand_tokens"] != ["Acme Pest Control", "Acme"]:
+    acme_tokens = result["competitors"]["acme-services-test"]["manifest"]["target_site_tokens"]
+    northside_tokens = result["competitors"]["northside-services-test"]["manifest"]["target_site_tokens"]
+    if acme_tokens["brand_tokens"] != ["Acme Services", "Acme"]:
         fail("competitor sidecar brand_tokens were not applied")
-    if niagara_tokens["brand_tokens"] != ["niagara"]:
-        fail(f"competitor fallback brand_tokens wrong: {niagara_tokens['brand_tokens']}")
+    if northside_tokens["brand_tokens"] != ["northside"]:
+        fail(f"competitor fallback brand_tokens wrong: {northside_tokens['brand_tokens']}")
     if acme_tokens["competitor_domain_tokens"] != []:
         fail("competitor_domain_tokens must be empty for competitor pulls")
     if acme_tokens["cluster_taxonomy"] != result["target"]["manifest"]["target_site_tokens"]["cluster_taxonomy"]:
         fail("competitor cluster_taxonomy was not inherited from target")
-    if result["competitors"]["acme-pestcontrol-test"]["manifest"]["competitor_slug"] != "acme-pestcontrol-test":
+    if result["competitors"]["acme-services-test"]["manifest"]["competitor_slug"] != "acme-services-test":
         fail("competitor_slug missing from competitor pull")
 
 
@@ -510,7 +510,7 @@ def assert_benchmark_simulation():
         fail(f"benchmark observation ids changed: {ids}")
     if benchmark["competitor_count"] != 2:
         fail("benchmark simulation did not include two competitors")
-    if competitor_distributions["acme-pestcontrol-test"]["branded"] == 0:
+    if competitor_distributions["acme-services-test"]["branded"] == 0:
         fail("competitor-owned brand tokens did not affect benchmark bucket counts")
 
 
@@ -523,7 +523,7 @@ def assert_discovery_fixture():
     if len(fixture["clusters"]) != 5:
         fail(f"SERP fixture must include five clusters, found {len(fixture['clusters'])}")
     ranked = [cluster["cluster_id"] for cluster in sorted(fixture["clusters"], key=lambda cluster: (-cluster["refdomains"], cluster["cluster_id"]))]
-    if ranked != ["bed-bug", "exterminator", "pest-control", "rodent", "ant"]:
+    if ranked != ["repair", "service provider", "core-service", "maintenance", "inspection"]:
         fail(f"discovery top-five cluster ranking changed: {ranked}")
     override_removed = {
         pattern
@@ -538,7 +538,7 @@ def assert_discovery_fixture():
             host = item["host"]
             reg = registrable_domain(host)
             slug = competitor_slug(host)
-            if host.endswith("fixture-pestpro.test"):
+            if host.endswith("fixture-serviceco.test"):
                 exclusions.append({
                     "candidate_host": host,
                     "registrable_domain": reg,
@@ -562,8 +562,8 @@ def assert_discovery_fixture():
             seen[slug]["source_clusters"].append(cluster["cluster_id"])
     if "thumbtack-com" not in seen:
         fail("filter override did not let affected aggregator candidate pass")
-    if "acme-pestcontrol-test" not in seen or seen["acme-pestcontrol-test"]["source_clusters"] != ["bed-bug", "bed-bug", "exterminator", "rodent", "ant"]:
-        fail(f"discovery dedupe did not merge acme source clusters: {seen.get('acme-pestcontrol-test')}")
+    if "acme-services-test" not in seen or seen["acme-services-test"]["source_clusters"] != ["repair", "repair", "service provider", "maintenance", "inspection"]:
+        fail(f"discovery dedupe did not merge acme source clusters: {seen.get('acme-services-test')}")
     if not any(item["matched_filter_rule"] == "filter_self_and_subdomains" for item in exclusions):
         fail("discovery fixture did not exercise self-filter")
     if not any(item["matched_filter_rule"].startswith("filter_aggregators") for item in exclusions):
@@ -577,22 +577,22 @@ def assert_discovery_fixture():
 def assert_competitor_quota_line_items():
     manifest = {"quota_cost": None, "pulls": []}
     for endpoint, slug, header in [
-        ("data/ahrefs-anchors-pull", "acme-pestcontrol-test", "50"),
-        ("data/ahrefs-referring-domains-pull", "acme-pestcontrol-test", "75"),
-        ("data/ahrefs-backlinks-pull", "acme-pestcontrol-test", "125"),
+        ("data/ahrefs-anchors-pull", "acme-services-test", "50"),
+        ("data/ahrefs-referring-domains-pull", "acme-services-test", "75"),
+        ("data/ahrefs-backlinks-pull", "acme-services-test", "125"),
     ]:
         cost = int(header)
         manifest["quota_cost"] = (manifest["quota_cost"] or 0) + cost
         manifest["pulls"].append({"endpoint": f"{endpoint}@competitor:{slug}", "cost": cost})
     if manifest["quota_cost"] != 250:
         fail(f"competitor quota accumulation failed: {manifest}")
-    if manifest["pulls"][2]["endpoint"] != "data/ahrefs-backlinks-pull@competitor:acme-pestcontrol-test":
+    if manifest["pulls"][2]["endpoint"] != "data/ahrefs-backlinks-pull@competitor:acme-services-test":
         fail("competitor endpoint suffix missing from quota line item")
 
 
 def assert_competitor_classifier_tokens():
     result = normalise_result()
-    acme = result["competitors"]["acme-pestcontrol-test"]
+    acme = result["competitors"]["acme-services-test"]
     anchor = acme["anchors"][0]["anchor"]
     target_brand_tokens = set(result["target"]["manifest"]["target_site_tokens"]["brand_tokens"])
     acme_brand_tokens = set(acme["manifest"]["target_site_tokens"]["brand_tokens"])
@@ -644,9 +644,9 @@ def assert_missing_column_rejection():
 def assert_alias_resolution():
     csv_enrichment_header = "Spam" + " Score"
     overrides = {
-        "anchors.csv": "Anchor,Backlinks,Ref. domains,Ref. pages,Dofollow links,Top DR,First Seen,Last Seen,Is Spam\nPest Pro,1,1,1,1,44,2026-01-01T00:00:00Z,2026-02-01T00:00:00Z,false\n",
+        "anchors.csv": "Anchor,Backlinks,Ref. domains,Ref. pages,Dofollow links,Top DR,First Seen,Last Seen,Is Spam\nServiceCo,1,1,1,1,44,2026-01-01T00:00:00Z,2026-02-01T00:00:00Z,false\n",
         "referring-domains.csv": "Domain,DR,Links to target,First Seen,Last Seen,Domain Traffic,Is Spam\nalias.ref.test,33,1,2026-01-01T00:00:00Z,2026-02-01T00:00:00Z,100,false\n",
-        "backlinks.csv": f"Referring Page URL,Source Domain,Target URL,Anchor,Link Type,Source DR,Source UR,First Seen Link,Last Visited,Is Dofollow,Nofollow,UGC,Sponsored,Redirect,Is Spam,Traffic,Last Seen,Link Status,Snippet Left,Snippet Right,{csv_enrichment_header}\nhttps://alias.ref.test/a,alias.ref.test,https://fixture-pestpro.test/,Pest Pro,text,33,30,2026-01-01T00:00:00Z,2026-02-01T00:00:00Z,true,false,false,false,false,false,100,2026-02-01T00:00:00Z,live,left,right,\n",
+        "backlinks.csv": f"Referring Page URL,Source Domain,Target URL,Anchor,Link Type,Source DR,Source UR,First Seen Link,Last Visited,Is Dofollow,Nofollow,UGC,Sponsored,Redirect,Is Spam,Traffic,Last Seen,Link Status,Snippet Left,Snippet Right,{csv_enrichment_header}\nhttps://alias.ref.test/a,alias.ref.test,https://fixture-serviceco.test/,ServiceCo,text,33,30,2026-01-01T00:00:00Z,2026-02-01T00:00:00Z,true,false,false,false,false,false,100,2026-02-01T00:00:00Z,live,left,right,\n",
     }
     value = normalise(overrides)
     if value["manifest"]["unknown_headers"] != {"anchors": [], "referring_domains": [], "backlinks": []}:
@@ -673,7 +673,7 @@ def assert_contract_examples():
     overrides = {
         "anchors.csv": "anchor,links_to_target,refdomains,refpages,dofollow_links,top_domain_rating,first_seen,last_seen,is_spam\nsponsored nofollow test,1,1,1,0,12,2026-01-01T00:00:00Z,2026-02-01T00:00:00Z,false\n",
         "referring-domains.csv": "domain,domain_rating,links_to_target,first_seen,last_seen,traffic_domain,is_spam\nrel-combo.ref.test,12,1,2026-01-01T00:00:00Z,2026-02-01T00:00:00Z,100,false\n",
-        "backlinks.csv": "url_from,url_from_domain,url_to,anchor,link_type,domain_rating_source,url_rating_source,first_seen_link,last_visited,is_dofollow,is_nofollow,is_ugc,is_sponsored,is_redirect,is_spam,traffic,last_seen,link_status,snippet_left,snippet_right,spam_score_raw\nhttps://rel-combo.ref.test/a,rel-combo.ref.test,https://fixture-pestpro.test/,sponsored nofollow test,text,12,10,2026-01-01T00:00:00Z,2026-02-01T00:00:00Z,false,true,false,true,false,false,100,2026-02-01T00:00:00Z,live,left,right,\n",
+        "backlinks.csv": "url_from,url_from_domain,url_to,anchor,link_type,domain_rating_source,url_rating_source,first_seen_link,last_visited,is_dofollow,is_nofollow,is_ugc,is_sponsored,is_redirect,is_spam,traffic,last_seen,link_status,snippet_left,snippet_right,spam_score_raw\nhttps://rel-combo.ref.test/a,rel-combo.ref.test,https://fixture-serviceco.test/,sponsored nofollow test,text,12,10,2026-01-01T00:00:00Z,2026-02-01T00:00:00Z,false,true,false,true,false,false,100,2026-02-01T00:00:00Z,live,left,right,\n",
     }
     rel_combo = normalise(overrides)["links"][0]
     if rel_combo["link_type"] != "text" or rel_combo["rel_attributes"] != {"nofollow": True, "ugc": False, "sponsored": True}:

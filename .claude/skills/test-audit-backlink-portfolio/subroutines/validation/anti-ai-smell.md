@@ -210,7 +210,7 @@ Phase 1 audit, 2026-05-04:
 - The implementation brief named a nested `anti-ai-smell/SUBROUTINE.md` target, but the live dispatcher and `meta-update-skill-subroutines` contract require `subroutines/<partition>/<name>.md`. This subroutine is therefore written at `subroutines/validation/anti-ai-smell.md`.
 - Existing fixture convention is artifact-driven: `INDEX.md`, `input.json`, expected artifacts, and report markdown. No per-fixture verifier script convention was found.
 - No per-fixture sibling-surface metadata convention was found. Cross-cutting sibling provenance is centralized in `kit/fixtures/validation/INDEX.md`.
-- No local historical Buffalo run artifact was found; no dedicated Buffalo regression fixture is created.
+- No local historical sample run artifact was found; no dedicated Metro regression fixture is created.
 
 ## Verification
 

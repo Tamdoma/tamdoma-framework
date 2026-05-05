@@ -10,15 +10,15 @@ Failure fixture `expected.json` records assert literal `matched_text` spans and 
 
 Cross-cutting fixtures are validator-leak proofs, not sibling regression suites. They snapshot rendered surfaces from [11], [15], and [16] only far enough to prove the validators accept sourced sibling surfaces and reject leaks owned by [13]. Sibling-surface provenance is centralized in this index because no per-fixture metadata convention exists in the live tree.
 
-No dedicated Buffalo historical fixture is present because Phase 1 found no local Buffalo run artifacts. The Buffalo failure class is covered by source-citation-check/04-team-folklore-percentage/ and source-citation-check/05-client-folklore-percentage/.
+No dedicated historical project fixture is present because Phase 1 found no local sample run artifacts. The folklore-percentage failure class is covered by source-citation-check/04-team-folklore-percentage/ and source-citation-check/05-client-folklore-percentage/.
 
 | group | case | expected | coverage |
 |---|---|---|---|
 | source-citation-check | 01-clean-both-reports | pass | Clean team and client reports with live patent, data-study, and disavow citations. |
 | source-citation-check | 02-team-citation-miss | fail | Team report contains an unknown citation key. |
 | source-citation-check | 03-client-citation-miss | fail | Client report contains an unknown citation key. |
-| source-citation-check | 04-team-folklore-percentage | fail | Team report contains Branded 35-55%, covering the Buffalo regression class. |
-| source-citation-check | 05-client-folklore-percentage | fail | Client report contains Branded 35-55%, covering the Buffalo regression class. |
+| source-citation-check | 04-team-folklore-percentage | fail | Team report contains Branded 35-55%, covering the folklore-percentage regression class. |
+| source-citation-check | 05-client-folklore-percentage | fail | Client report contains Branded 35-55%, covering the folklore-percentage regression class. |
 | source-citation-check | 06-unsupported-target-range | fail | Report contains an unsupported target percentage benchmark. |
 | source-citation-check | 07-vague-attribution-no-resolution | fail | Report uses source-statement authority language without resolver-backed support. |
 | source-citation-check | 08-ahrefs-kit-key | pass | Fixture-local ahrefs-signal-reference mock key resolves. |

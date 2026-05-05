@@ -6,7 +6,7 @@
                                 {
                                     "spam_score_raw":  17,
                                     "link":  {
-                                                 "target_url":  "https://fixture-pestpro.test/",
+                                                 "target_url":  "https://fixture-serviceco.test/",
                                                  "source_url":  "https://example-ref.test/a"
                                              },
                                     "grade":  "low"

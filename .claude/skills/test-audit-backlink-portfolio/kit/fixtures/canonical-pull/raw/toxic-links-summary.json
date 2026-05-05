@@ -1,0 +1,24 @@
+{
+  "generated_at": "2026-04-29T12:00:00Z",
+  "toxicity_window_days": 90,
+  "total_in_window": 9,
+  "by_tier": {
+    "Tier 0": 3,
+    "Tier 1": 2,
+    "Tier 2": 1,
+    "Tier 3": 3
+  },
+  "by_cluster": {
+    "Repair": 2,
+    "Core Service (general)": 1
+  },
+  "by_reason": {
+    "body-scrape-sentinel:monitoring that catches": 1,
+    "clean-residual": 3,
+    "competitor-domain-token:competitor-a.test": 1,
+    "programmatic-concatenation": 1,
+    "service-token:repair": 1,
+    "service-token:core service": 1,
+    "spam-signal:spam-signal-telegram-patterns": 1
+  }
+}

@@ -105,8 +105,8 @@ The navigation deliverable must clearly indicate whether items are pages or grou
 **Non-clickable headers** (grouping only, no URL):
 ```
 Services (dropdown):
-  GENERAL PEST CONTROL (header - no link)
-    - Ant Control → /services/ant-control/
+  CORE SERVICES (header - no link)
+    - Repair → /services/repair/
 ```
 
 - Do NOT have URLs
@@ -117,8 +117,8 @@ Services (dropdown):
 **Clickable links** (actual pages with URLs):
 ```
 Services (dropdown):
-  General Pest Control → /services/general-pest-control/
-    - Ant Control → /services/ant-control/
+  Core Services → /services/core-services/
+    - Repair → /services/repair/
 ```
 
 - ARE counted in page totals

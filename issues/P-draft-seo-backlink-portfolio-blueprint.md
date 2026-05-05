@@ -14,7 +14,7 @@ The user wants the SEO workspace to expose a repeatable, blueprint-driven workfl
 3. Auto-discovers the top three SERP competitors for the top five keyword clusters identified on the target and pulls their anchor and referring-domain data the same way (API or, in CSV mode, by accepting user-supplied competitor CSVs).
 4. Classifies the anchors into a fixed five-bucket taxonomy and clusters them by service intent.
 5. Audits the resulting profile against Google's anti-spam patents and one large published-methodology data study (Ahrefs n = 384,614), refusing SEO-blog folklore as a primary source.
-6. Renders **two** markdown deliverables per run: a team-facing internal report (analyst voice, full tables, regex-grade detail) and a client-facing report (the shape demonstrated for Buffalo Exterminators). Both are validated against the citation kit and the human-voice contract; both block on violation.
+6. Renders **two** markdown deliverables per run: a team-facing internal report (analyst voice, full tables, regex-grade detail) and a client-facing report (the shape demonstrated for sample audit). Both are validated against the citation kit and the human-voice contract; both block on violation.
 7. Includes a run-over-run diff section in both reports, comparing the current canonical pack against the most recent prior canonical pack at the same path. On the first run for a target, both reports render an explicit "baseline run, no prior data" notice.
 8. Generates a `disavow.txt` ready for Google Search Console, written into the raw pull folder (`seo/<site-slug>/backlink-pulls/<timestamp>/`) and **not** promoted to the canonical pack. The list of referrers to disavow is grounded in research that the consult-issue phase performs at planning time, weighted toward Ahrefs official guidance, Google Search Central documentation, and the patent kit; other reputable sources are admissible only when they cite case studies or published datasets, not opinion.
 
@@ -22,7 +22,7 @@ The user also asked that the seed enumerate every subroutine and any new skill t
 
 ## Observed Symptom
 
-A real backlink-portfolio audit was just performed for `buffaloexterminators.com` inside the active `seo` workspace. The workflow ran entirely outside the blueprint catalog:
+A real backlink-portfolio audit was just performed for `fixture-service.test` inside the active `seo` workspace. The workflow ran entirely outside the blueprint catalog:
 
 - The Ahrefs anchor export was hand-placed in `.spec/workspaces/seo/deliverables/` rather than fetched through a blueprint phase.
 - Classification, keyword clustering, and percentage roll-ups were produced by an ad hoc Python script written under `.spec/workspaces/seo/logs/anchor_analysis.py`.
@@ -71,11 +71,11 @@ In scope for the framework work this seed will eventually produce:
 - A reusable Ahrefs API access subroutine pair (anchors and referring domains).
 - A reusable AI-smell validator subroutine.
 - A reusable primary-source-citation validator subroutine.
-- A render subroutine that produces the markdown deliverable shape demonstrated in `buffaloexterminators.com-backlink-portfolio-report_2026-04-28.md`.
+- A render subroutine that produces the markdown deliverable shape demonstrated in `fixture-service.test-backlink-portfolio-report_2026-04-28.md`.
 
 Out of scope for the framework work:
 
-- The Buffalo Exterminators consumer project itself. The fact that the workflow was first performed there is evidence only.
+- The sample audit consumer project itself. The fact that the workflow was first performed there is evidence only.
 - Live Ahrefs API spend during planning. Implementation must run against either fixture data or an explicitly approved live target.
 - Re-crawl / re-pull verification after remediation. That belongs in a follow-on run of the same blueprint, the way `technical-seo-audit` defers re-crawl to a later run.
 - Any percentage-target prescription in the deliverable. The output is pattern-risk findings, not "you should be at X% branded."
@@ -217,7 +217,7 @@ question is, what really matters, fundamentally
 **The two-pass audit.** The `validation/anti-ai-smell` subroutine must run twice and record both passes:
 
 1. First pass: mechanical rule check against the lists above. Output a per-rule diff and a fail/pass verdict.
-2. Second pass: a self-prompt on the rendered report asking *"What makes this still feel AI generated?"* The answer is recorded as a structured note alongside the deliverable. If the second pass returns any tells, the subroutine fails the phase.
+2. Second pass: a self-prompt on the rendered report asking *"What makes this still feel AI generated"* The answer is recorded as a structured note alongside the deliverable. If the second pass returns any tells, the subroutine fails the phase.
 
 **Standing exception for compound dates.** En-dashes inside compound dates like "March-April 2026" are allowed and should not count against the em dash budget.
 
@@ -227,7 +227,7 @@ The kit also stores the source bibliography, version-pinned, so the contract is 
 
 - `blader/humanizer` SKILL.md — MIT licensed: https://github.com/blader/humanizer/blob/main/SKILL.md
 - Wikipedia, *Signs of AI writing*: https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing
-- Sean Goedecke, *Why do AI models use so many em-dashes?*: https://www.seangoedecke.com/em-dashes/
+- Sean Goedecke, *Why do AI models use so many em-dashes*: https://www.seangoedecke.com/em-dashes/
 - Plagiarism Today, *Em Dashes, Hyphens and Spotting AI Writing* (2025-06-26): https://www.plagiarismtoday.com/2025/06/26/em-dashes-hyphens-and-spotting-ai-writing/
 - The Augmented Educator, *Ten Telltale Signs of AI-Generated Text*: https://www.theaugmentededucator.com/p/the-ten-telltale-signs-of-ai-generated
 - Tom's Guide, *How to spot AI writing - 5 telltale signs to look for*: https://www.tomsguide.com/ai/how-to-spot-ai-writing-5-telltale-signs-to-look-for
@@ -251,8 +251,8 @@ The kit also stores the source bibliography, version-pinned, so the contract is 
 
 `analysis/`
 
-- `analysis/anchor-classification` — applies the five-bucket taxonomy (Exact Match, Branded, Naked URL, Generic, Other/Spam) with the same rule set documented in the Buffalo Exterminators report. Spam is always broken out, never folded into the four legitimate buckets. Runs on the target and on every competitor.
-- `analysis/anchor-cluster-keywords` — clusters Exact Match anchors by service intent (pest control, exterminator, bed bug, bee removal, ant, mice/rodents, roach, wasp, tick, flea, mosquito, termite, plus per-domain extension hooks). Output drives competitor discovery.
+- `analysis/anchor-classification` — applies the five-bucket taxonomy (Exact Match, Branded, Naked URL, Generic, Other/Spam) with the same rule set documented in the sample audit report. Spam is always broken out, never folded into the four legitimate buckets. Runs on the target and on every competitor.
+- `analysis/anchor-cluster-keywords` — clusters Exact Match anchors by service intent (core service, service provider, repair, installation service, inspection, maintenance/maintenance, follow-up, support, assessment, scheduling, consulting, planning, plus per-domain extension hooks). Output drives competitor discovery.
 - `analysis/competitor-discovery` — API mode. Reads the top five clusters from the target's classification output, queries Ahrefs (or equivalent SERP endpoint) for the top three SERP competitors per cluster, deduplicates, and produces the competitor list consumed by `data/ahrefs-competitor-pull`. CSV mode skips this subroutine and reads competitor identities from whichever competitor folders the user dropped under `raw/competitors/`.
 - `analysis/patent-surge-detection` — implements the temporal-clustering check tied to US 8,577,893 and US 8,407,231 (sudden inbound count surge inside a narrow first-seen date window).
 - `analysis/patent-context-fingerprint` — implements the rare-word context collapse described in US 8,577,893; reports near-clone permutation clusters.
@@ -266,12 +266,12 @@ The kit also stores the source bibliography, version-pinned, so the contract is 
 `report/`
 
 - `report/render-team-report` — renders the team-facing markdown deliverable. Analyst voice, full tables (including the per-anchor classification table, the surge cluster, the context-fingerprint cluster, the topicality flags, the competitor benchmark table, the diff table, and the disavow candidate list with rationale per row).
-- `report/render-client-report` — renders the client-facing markdown deliverable in the section shape demonstrated for Buffalo Exterminators (Executive summary, Current anchor distribution, Reference frame, Findings 1 to 5, Competitor benchmark, Diff vs prior run, Recommended actions, What we are not promising, Sources, Companion files). Every claim emits with an inline citation key resolved by the patent reference kit.
+- `report/render-client-report` — renders the client-facing markdown deliverable in the section shape demonstrated for sample audit (Executive summary, Current anchor distribution, Reference frame, Findings 1 to 5, Competitor benchmark, Diff vs prior run, Recommended actions, What we are not promising, Sources, Companion files). Every claim emits with an inline citation key resolved by the patent reference kit.
 
 `validation/`
 
 - `validation/source-citation-check` — runs against both `report-team.md` and `report-client.md`. Fails the phase if any analytical claim cannot be resolved against `kit/patent-reference/` or `kit/data-studies/`. Specifically refuses the strings "Branded 35-55%", "Naked URL 15-25%", "Generic 5-15%", "Exact Match 5-15%", and any other percentage-target benchmark not bound to a kit entry.
-- `validation/anti-ai-smell` — runs against both reports, in two passes, against `kit/humanizer-contract/`. Pass one is the mechanical rule check; pass two is the self-prompted "what makes this still feel AI generated?" review. Fails the phase on either pass returning tells. Both reports must clear independently.
+- `validation/anti-ai-smell` — runs against both reports, in two passes, against `kit/humanizer-contract/`. Pass one is the mechanical rule check; pass two is the self-prompted "what makes this still feel AI generated" review. Fails the phase on either pass returning tells. Both reports must clear independently.
 - `validation/temporal-distribution-sanity` — sanity check that the analysis pass actually ran the patent-surge detector against first-seen dates, not against ref-domain counts only. Catches the failure mode where a mis-ordered subroutine produces a report that looks fine but skipped the surge check.
 
 `finalize/`
@@ -372,7 +372,7 @@ Each sub-issue is a normal `consult-issue` target and goes through its own P-dra
 **Goal.** Encode the five-bucket taxonomy and the service-intent clustering as framework subroutines.
 **Produces.**
 - `subroutines/analysis/anchor-classification` (Exact Match, Branded, Naked URL, Generic, Other/Spam, with Spam always broken out).
-- `subroutines/analysis/anchor-cluster-keywords` (pest control, exterminator, bed bug, bee removal, ant, mice/rodents, roach, wasp, tick, flea, mosquito, termite, plus per-domain extension hooks).
+- `subroutines/analysis/anchor-cluster-keywords` (core service, service provider, repair, installation service, inspection, maintenance/maintenance, follow-up, support, assessment, scheduling, consulting, planning, plus per-domain extension hooks).
 **Meta-skills used.** `meta-update-skill-subroutines`.
 **Dependencies.** [01], [05].
 
@@ -432,7 +432,7 @@ Each subroutine resolves its citation strings through `kit/patent-reference/`.
 **Goal.** Render both deliverables: the team-facing internal report and the client-facing report.
 **Produces.**
 - `subroutines/report/render-team-report` (analyst voice, full tables: per-anchor classification, surge cluster, context-fingerprint cluster, topicality flags, competitor benchmark, diff, disavow candidate list with rationale).
-- `subroutines/report/render-client-report` (sections: Executive summary, Current anchor distribution, Reference frame, Findings 1 to 5, Competitor benchmark, Diff vs prior run, Recommended actions, What we are not promising, Sources, Companion files; matches the Buffalo Exterminators shape).
+- `subroutines/report/render-client-report` (sections: Executive summary, Current anchor distribution, Reference frame, Findings 1 to 5, Competitor benchmark, Diff vs prior run, Recommended actions, What we are not promising, Sources, Companion files; matches the sample audit shape).
 - Both reports include a diff section. On first run for the target, both render the explicit "baseline run, no prior data" notice.
 - Inline citation keys that resolve through `kit/patent-reference/` and `kit/data-studies/`.
 **Meta-skills used.** `meta-update-skill-subroutines`.
@@ -479,7 +479,7 @@ The eventual implementation lands when all of the following hold:
 6. In API mode, the credential-and-quota dry run runs first. On success, the live pull proceeds immediately without a second user prompt.
 7. In CSV mode, the orchestrator verifies that the user has placed `raw/anchors.csv`, `raw/referring-domains.csv`, and any `raw/competitors/<competitor-slug>/...` files into `seo/<site-slug>/backlink-pulls/<timestamp>/` before the phase clears.
 8. The competitor pass auto-discovers the top three SERP competitors for the top five keyword clusters in API mode, and accepts user-supplied competitor folders in CSV mode.
-9. Running the blueprint end to end against the synthetic fixture set in [05] produces both `report-team.md` and `report-client.md`, plus `disavow.txt` in the raw folder. The client report's section shape matches `.spec/workspaces/seo/deliverables/buffaloexterminators.com-backlink-portfolio-report_2026-04-28.md`, including the patent citation table, the Ahrefs Spearman table, the five-finding analysis, and the new competitor benchmark and diff sections.
+9. Running the blueprint end to end against the synthetic fixture set in [05] produces both `report-team.md` and `report-client.md`, plus `disavow.txt` in the raw folder. The client report's section shape matches `.spec/workspaces/seo/deliverables/fixture-service.test-backlink-portfolio-report_2026-04-28.md`, including the patent citation table, the Ahrefs Spearman table, the five-finding analysis, and the new competitor benchmark and diff sections.
 10. On the first run for a target, both reports include the explicit "baseline run, no prior data" notice. On a second run for the same target, both reports include a populated diff section.
 11. `disavow.txt` is generated by `analysis/disavow-tail-build` into the raw folder at `seo/<site-slug>/backlink-pulls/<timestamp>/disavow.txt`. It is **not** promoted to the canonical pack or to shared deliverables.
 12. `validation/source-citation-check` passes on both rendered reports and fails on a deliberately injected blog-sourced percentage benchmark in either report.
@@ -498,7 +498,7 @@ The eventual implementation lands when all of the following hold:
 - The diff mechanism must use only existing framework constructs (workspace deliverables tree plus shared promotion conventions). It must not introduce a new "previous run" registry or a parallel state store.
 - The disavow file must never be promoted. It stays in the raw folder. Promotion logic that touches it must be treated as a blueprint regression.
 - The team-facing and client-facing reports must both clear both validators independently. Skipping the team report from validation on grounds that it is internal is a regression.
-- This seed does not authorise editing the Buffalo Exterminators consumer project further. The existing deliverables stay where they are; they are evidence only.
+- This seed does not authorise editing the sample audit consumer project further. The existing deliverables stay where they are; they are evidence only.
 - This seed does not propose changes to `technical-seo-audit`. The two blueprints coexist.
 - Kit refresh cadence is manual review every six months. This seed does not authorise an `admin-refresh-audit-kits` skill; if one is wanted later, it is a separate seed.
 

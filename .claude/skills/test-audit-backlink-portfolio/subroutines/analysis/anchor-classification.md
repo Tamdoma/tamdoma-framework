@@ -63,7 +63,7 @@ Evaluate each anchor in this exact order:
 5. Explicit spam: positive spam evidence resolves to `other-spam` with `other_spam_kind: "spam"`.
 6. Fallthrough: any remaining anchor resolves to `other-spam` with `other_spam_kind: "other"`.
 
-The library residual is evidence, not a verdict. For example, `PestPro pest control` resolves to `branded` by top-down brand-token evidence even though stripping the brand leaves a non-empty service residual.
+The library residual is evidence, not a verdict. For example, `ServiceCo core service` resolves to `branded` by top-down brand-token evidence even though stripping the brand leaves a non-empty service residual.
 
 ## Spam Signal Set
 
@@ -74,7 +74,7 @@ The day-1 spam signal set is standalone:
 - anchor text containing off-topic toxic commercial terms such as `casino`, `crypto trading signals`, or `essay writing`
 - anchor text containing explicit spam directory terms such as `spam directory`
 
-Future toxicity-tiering work may extend signal interpretation by invoking the same free-text-stripping library, but this subroutine does not depend on future issue [16].
+[16] toxicity tiering invokes the same free-text-stripping library for toxic-tail classification. This subroutine keeps the five anchor buckets independent from [16]'s Tier 0/1/2/3 output.
 
 ## Output Shape
 
@@ -153,7 +153,7 @@ After completion, verify:
 - [ ] All five public buckets are documented and emitted exactly as `branded`, `naked-url`, `exact-match`, `generic`, and `other-spam`.
 - [ ] `other_spam_kind` is required only for `other-spam` rows and uses only `spam` or `other`.
 - [ ] Free-text stripping order remains URL, bare-domain, brand, whitespace, lowercase.
-- [ ] `PestPro pest control` resolves to `branded`, not `exact-match`.
+- [ ] `ServiceCo core service` resolves to `branded`, not `exact-match`.
 - [ ] Fallthrough rows resolve to `other-spam` with `other_spam_kind: "other"`.
 - [ ] No disk artifact is written.
 
@@ -161,4 +161,3 @@ After completion, verify:
 
 - `HALT: MISSING_INPUT: backlink_pull` - Required input missing.
 - `HALT: MISSING_TARGET_SITE_TOKENS` - `backlink_pull.manifest.target_site_tokens` missing.
-

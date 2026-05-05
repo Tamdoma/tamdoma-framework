@@ -4,7 +4,7 @@ parent_skill: test-audit-backlink-portfolio
 version: "1.0.0"
 subroutine_kind: "report"
 description: |
-  Render the client-facing markdown report with the Buffalo-shaped section
+  Render the client-facing markdown report with the canonical section sequence
   sequence, exactly five qualitative Findings slots, the Diff vs Prior Run
   section, and the conditional disavow-justification caveat banner. All
   inline citations resolve at render time through the six-kit
@@ -103,7 +103,7 @@ Render the client-facing markdown audit report. This subroutine composes already
 8. Select findings from upstream `recommendation_seed`, coverage findings, disavow summary, and citation-bound rule provenance. Do not invent recommendations or paraphrase finding text beyond the client voice required for readability.
 9. Block unsupported prescription language: `should be at`, `industry standard of`, `target range`, `recommended distribution`, `ideal mix`, and unsupported numeric thresholds.
 10. In `Link Quality and Toxicity`, render a `Link quality reference frame` paragraph using counts only from `link_grade_summary`: total graded links, clean, low, medium, high, critical, and ungraded. Do not render percentages, Ahrefs spam-score wording, ideal ranges, or target ranges in this paragraph.
-11. Keep [15] link-quality counts separate from [16] toxic-tier counts and from [11] disavow upload counts.
+11. Keep [15] link-quality counts separate from [16] toxic-link 4-tier counts and from [11] disavow upload counts.
 12. If `disavow_summary.per_domain_count == 0`, render `No disavow candidates identified this run.` in Disavow Review and Recommended Actions.
 13. Write only `seo/<site-slug>/backlink-pulls/<run_id>/report-client.md` after all citation checks pass.
 
