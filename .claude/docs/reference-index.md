@@ -37,6 +37,7 @@ Read this section when an issue names a skill, changes skill behavior, or asks h
 | `.claude/skills/test-verify/` | Verifies phase outputs against upstream artifacts after transformations. | `.claude/docs/concepts.md`; `.claude/docs/phase-lifecycle.md`; `.claude/docs/system-diagrams.md`; `.claude/docs/validation.md` |
 | `.claude/skills/write-content/` | Writes website copy for local, national, and ecommerce scopes. | `---` |
 | `.claude/skills/write-draft-landing-copy/` | Writes conversion-focused landing page copy from VOC and copywriting methodology. | `.claude/docs/naming-convention.md` |
+| `.claude/skills/write-network-link-plan/` | Plans per-site satellite-network authority dilutors and client-link placement artifacts for Production or Direct Mode. | `.claude/workflow/protocols/editorial-justification.md` |
 | `.claude/skills/_template/` | Template folder for new skill structure and subroutine examples. | `.claude/docs/creating-components.md` |
 
 ## Principles
@@ -113,6 +114,7 @@ Read this section when an issue changes orchestration, lifecycle state, routing,
 | `.claude/workflow/orchestrator.md` | Main orchestrator contract and execution model. | `.claude/docs/architecture.md`; `.claude/docs/framework-overview.md`; `.claude/docs/semantic-routing.md` |
 | `.claude/workflow/patterns.md` | Shared workflow patterns. | `---` |
 | `.claude/workflow/phase-decomposition-rules.md` | Rules for decomposing work into phases. | `---` |
+| `.claude/workflow/protocols/editorial-justification.md` | Coordinates body-position link refusal, re-invocation, exhaustion, and audit policy handoff across satellite-network skills. | `.claude/skills/write-network-link-plan/` |
 | `.claude/workflow/skill-shape-contract.md` | Durable contract for `SKILL.md`, subroutines, blueprint `subroutines:`, and `handoff.subroutines` semantics. | `.claude/workflow/orchestrator.md`; `.claude/workflow/orchestrator/handoff-schema.md`; `.claude/workflow/orchestrator/invoke-contract.md` |
 | `.claude/workflow/skill-dependencies.yaml` | Skill dependency graph for routing and ordering. | `---` |
 | `.claude/workflow/spec.md` | Workflow specification contract. | `---` |
