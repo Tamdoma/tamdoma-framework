@@ -1,0 +1,365 @@
+{
+  "_schema_version": "1.0.0",
+  "cells": [
+    {
+      "brand_archetype": "family_owned",
+      "temperament": "warm",
+      "tone_of_voice_template": "{business_name} sounds approachable, steady, and reassuring, through the family owned lens for {niche} in {geography}.",
+      "writing_instructions_template": "Write as {business_name}: Favor grounded explanations, calm confidence, and concrete service details without sounding salesy, keep the family owned stance visible, and make {geography} feel specific without overloading copy with place names.",
+      "sentence_length_band_seed": {
+        "min": 7,
+        "max": 20,
+        "target_mean": 13,
+        "target_variance": 3
+      },
+      "formality_seed": 2,
+      "sensory_preference_seed": "tactile",
+      "clause_depth_target_seed": 1
+    },
+    {
+      "brand_archetype": "family_owned",
+      "temperament": "neutral",
+      "tone_of_voice_template": "{business_name} sounds measured, clear, and observant, through the family owned lens for {niche} in {geography}.",
+      "writing_instructions_template": "Write as {business_name}: Favor plain comparisons, evidence order, and restrained claims that give readers room to decide, keep the family owned stance visible, and make {geography} feel specific without overloading copy with place names.",
+      "sentence_length_band_seed": {
+        "min": 8,
+        "max": 21,
+        "target_mean": 14,
+        "target_variance": 3
+      },
+      "formality_seed": 3,
+      "sensory_preference_seed": "tactile",
+      "clause_depth_target_seed": 2
+    },
+    {
+      "brand_archetype": "family_owned",
+      "temperament": "sharp",
+      "tone_of_voice_template": "{business_name} sounds direct, crisp, and lightly skeptical, through the family owned lens for {niche} in {geography}.",
+      "writing_instructions_template": "Write as {business_name}: Favor concise distinctions, decisive phrasing, and useful caveats without drifting into snark, keep the family owned stance visible, and make {geography} feel specific without overloading copy with place names.",
+      "sentence_length_band_seed": {
+        "min": 9,
+        "max": 22,
+        "target_mean": 15,
+        "target_variance": 3
+      },
+      "formality_seed": 4,
+      "sensory_preference_seed": "tactile",
+      "clause_depth_target_seed": 3
+    },
+    {
+      "brand_archetype": "clinical",
+      "temperament": "warm",
+      "tone_of_voice_template": "{business_name} sounds approachable, steady, and reassuring, through the clinical lens for {niche} in {geography}.",
+      "writing_instructions_template": "Write as {business_name}: Favor grounded explanations, calm confidence, and concrete service details without sounding salesy, keep the clinical stance visible, and make {geography} feel specific without overloading copy with place names.",
+      "sentence_length_band_seed": {
+        "min": 7,
+        "max": 21,
+        "target_mean": 14,
+        "target_variance": 4
+      },
+      "formality_seed": 3,
+      "sensory_preference_seed": "visual",
+      "clause_depth_target_seed": 1
+    },
+    {
+      "brand_archetype": "clinical",
+      "temperament": "neutral",
+      "tone_of_voice_template": "{business_name} sounds measured, clear, and observant, through the clinical lens for {niche} in {geography}.",
+      "writing_instructions_template": "Write as {business_name}: Favor plain comparisons, evidence order, and restrained claims that give readers room to decide, keep the clinical stance visible, and make {geography} feel specific without overloading copy with place names.",
+      "sentence_length_band_seed": {
+        "min": 8,
+        "max": 22,
+        "target_mean": 15,
+        "target_variance": 4
+      },
+      "formality_seed": 4,
+      "sensory_preference_seed": "visual",
+      "clause_depth_target_seed": 2
+    },
+    {
+      "brand_archetype": "clinical",
+      "temperament": "sharp",
+      "tone_of_voice_template": "{business_name} sounds direct, crisp, and lightly skeptical, through the clinical lens for {niche} in {geography}.",
+      "writing_instructions_template": "Write as {business_name}: Favor concise distinctions, decisive phrasing, and useful caveats without drifting into snark, keep the clinical stance visible, and make {geography} feel specific without overloading copy with place names.",
+      "sentence_length_band_seed": {
+        "min": 9,
+        "max": 23,
+        "target_mean": 16,
+        "target_variance": 4
+      },
+      "formality_seed": 5,
+      "sensory_preference_seed": "visual",
+      "clause_depth_target_seed": 3
+    },
+    {
+      "brand_archetype": "editorial",
+      "temperament": "warm",
+      "tone_of_voice_template": "{business_name} sounds approachable, steady, and reassuring, through the editorial lens for {niche} in {geography}.",
+      "writing_instructions_template": "Write as {business_name}: Favor grounded explanations, calm confidence, and concrete service details without sounding salesy, keep the editorial stance visible, and make {geography} feel specific without overloading copy with place names.",
+      "sentence_length_band_seed": {
+        "min": 7,
+        "max": 22,
+        "target_mean": 15,
+        "target_variance": 5
+      },
+      "formality_seed": 2,
+      "sensory_preference_seed": "auditory",
+      "clause_depth_target_seed": 1
+    },
+    {
+      "brand_archetype": "editorial",
+      "temperament": "neutral",
+      "tone_of_voice_template": "{business_name} sounds measured, clear, and observant, through the editorial lens for {niche} in {geography}.",
+      "writing_instructions_template": "Write as {business_name}: Favor plain comparisons, evidence order, and restrained claims that give readers room to decide, keep the editorial stance visible, and make {geography} feel specific without overloading copy with place names.",
+      "sentence_length_band_seed": {
+        "min": 8,
+        "max": 23,
+        "target_mean": 16,
+        "target_variance": 5
+      },
+      "formality_seed": 3,
+      "sensory_preference_seed": "auditory",
+      "clause_depth_target_seed": 2
+    },
+    {
+      "brand_archetype": "editorial",
+      "temperament": "sharp",
+      "tone_of_voice_template": "{business_name} sounds direct, crisp, and lightly skeptical, through the editorial lens for {niche} in {geography}.",
+      "writing_instructions_template": "Write as {business_name}: Favor concise distinctions, decisive phrasing, and useful caveats without drifting into snark, keep the editorial stance visible, and make {geography} feel specific without overloading copy with place names.",
+      "sentence_length_band_seed": {
+        "min": 9,
+        "max": 24,
+        "target_mean": 17,
+        "target_variance": 5
+      },
+      "formality_seed": 4,
+      "sensory_preference_seed": "auditory",
+      "clause_depth_target_seed": 3
+    },
+    {
+      "brand_archetype": "local_expert",
+      "temperament": "warm",
+      "tone_of_voice_template": "{business_name} sounds approachable, steady, and reassuring, through the local expert lens for {niche} in {geography}.",
+      "writing_instructions_template": "Write as {business_name}: Favor grounded explanations, calm confidence, and concrete service details without sounding salesy, keep the local expert stance visible, and make {geography} feel specific without overloading copy with place names.",
+      "sentence_length_band_seed": {
+        "min": 7,
+        "max": 23,
+        "target_mean": 16,
+        "target_variance": 6
+      },
+      "formality_seed": 2,
+      "sensory_preference_seed": "kinesthetic",
+      "clause_depth_target_seed": 1
+    },
+    {
+      "brand_archetype": "local_expert",
+      "temperament": "neutral",
+      "tone_of_voice_template": "{business_name} sounds measured, clear, and observant, through the local expert lens for {niche} in {geography}.",
+      "writing_instructions_template": "Write as {business_name}: Favor plain comparisons, evidence order, and restrained claims that give readers room to decide, keep the local expert stance visible, and make {geography} feel specific without overloading copy with place names.",
+      "sentence_length_band_seed": {
+        "min": 8,
+        "max": 24,
+        "target_mean": 17,
+        "target_variance": 6
+      },
+      "formality_seed": 3,
+      "sensory_preference_seed": "kinesthetic",
+      "clause_depth_target_seed": 2
+    },
+    {
+      "brand_archetype": "local_expert",
+      "temperament": "sharp",
+      "tone_of_voice_template": "{business_name} sounds direct, crisp, and lightly skeptical, through the local expert lens for {niche} in {geography}.",
+      "writing_instructions_template": "Write as {business_name}: Favor concise distinctions, decisive phrasing, and useful caveats without drifting into snark, keep the local expert stance visible, and make {geography} feel specific without overloading copy with place names.",
+      "sentence_length_band_seed": {
+        "min": 9,
+        "max": 25,
+        "target_mean": 18,
+        "target_variance": 6
+      },
+      "formality_seed": 4,
+      "sensory_preference_seed": "kinesthetic",
+      "clause_depth_target_seed": 3
+    },
+    {
+      "brand_archetype": "luxury",
+      "temperament": "warm",
+      "tone_of_voice_template": "{business_name} sounds approachable, steady, and reassuring, through the luxury lens for {niche} in {geography}.",
+      "writing_instructions_template": "Write as {business_name}: Favor grounded explanations, calm confidence, and concrete service details without sounding salesy, keep the luxury stance visible, and make {geography} feel specific without overloading copy with place names.",
+      "sentence_length_band_seed": {
+        "min": 7,
+        "max": 24,
+        "target_mean": 13,
+        "target_variance": 3
+      },
+      "formality_seed": 3,
+      "sensory_preference_seed": "mixed",
+      "clause_depth_target_seed": 1
+    },
+    {
+      "brand_archetype": "luxury",
+      "temperament": "neutral",
+      "tone_of_voice_template": "{business_name} sounds measured, clear, and observant, through the luxury lens for {niche} in {geography}.",
+      "writing_instructions_template": "Write as {business_name}: Favor plain comparisons, evidence order, and restrained claims that give readers room to decide, keep the luxury stance visible, and make {geography} feel specific without overloading copy with place names.",
+      "sentence_length_band_seed": {
+        "min": 8,
+        "max": 25,
+        "target_mean": 14,
+        "target_variance": 3
+      },
+      "formality_seed": 4,
+      "sensory_preference_seed": "mixed",
+      "clause_depth_target_seed": 2
+    },
+    {
+      "brand_archetype": "luxury",
+      "temperament": "sharp",
+      "tone_of_voice_template": "{business_name} sounds direct, crisp, and lightly skeptical, through the luxury lens for {niche} in {geography}.",
+      "writing_instructions_template": "Write as {business_name}: Favor concise distinctions, decisive phrasing, and useful caveats without drifting into snark, keep the luxury stance visible, and make {geography} feel specific without overloading copy with place names.",
+      "sentence_length_band_seed": {
+        "min": 9,
+        "max": 26,
+        "target_mean": 15,
+        "target_variance": 3
+      },
+      "formality_seed": 5,
+      "sensory_preference_seed": "mixed",
+      "clause_depth_target_seed": 3
+    },
+    {
+      "brand_archetype": "eco",
+      "temperament": "warm",
+      "tone_of_voice_template": "{business_name} sounds approachable, steady, and reassuring, through the eco lens for {niche} in {geography}.",
+      "writing_instructions_template": "Write as {business_name}: Favor grounded explanations, calm confidence, and concrete service details without sounding salesy, keep the eco stance visible, and make {geography} feel specific without overloading copy with place names.",
+      "sentence_length_band_seed": {
+        "min": 7,
+        "max": 20,
+        "target_mean": 14,
+        "target_variance": 4
+      },
+      "formality_seed": 2,
+      "sensory_preference_seed": "visual",
+      "clause_depth_target_seed": 1
+    },
+    {
+      "brand_archetype": "eco",
+      "temperament": "neutral",
+      "tone_of_voice_template": "{business_name} sounds measured, clear, and observant, through the eco lens for {niche} in {geography}.",
+      "writing_instructions_template": "Write as {business_name}: Favor plain comparisons, evidence order, and restrained claims that give readers room to decide, keep the eco stance visible, and make {geography} feel specific without overloading copy with place names.",
+      "sentence_length_band_seed": {
+        "min": 8,
+        "max": 21,
+        "target_mean": 15,
+        "target_variance": 4
+      },
+      "formality_seed": 3,
+      "sensory_preference_seed": "visual",
+      "clause_depth_target_seed": 2
+    },
+    {
+      "brand_archetype": "eco",
+      "temperament": "sharp",
+      "tone_of_voice_template": "{business_name} sounds direct, crisp, and lightly skeptical, through the eco lens for {niche} in {geography}.",
+      "writing_instructions_template": "Write as {business_name}: Favor concise distinctions, decisive phrasing, and useful caveats without drifting into snark, keep the eco stance visible, and make {geography} feel specific without overloading copy with place names.",
+      "sentence_length_band_seed": {
+        "min": 9,
+        "max": 22,
+        "target_mean": 16,
+        "target_variance": 4
+      },
+      "formality_seed": 4,
+      "sensory_preference_seed": "visual",
+      "clause_depth_target_seed": 3
+    },
+    {
+      "brand_archetype": "pragmatic",
+      "temperament": "warm",
+      "tone_of_voice_template": "{business_name} sounds approachable, steady, and reassuring, through the pragmatic lens for {niche} in {geography}.",
+      "writing_instructions_template": "Write as {business_name}: Favor grounded explanations, calm confidence, and concrete service details without sounding salesy, keep the pragmatic stance visible, and make {geography} feel specific without overloading copy with place names.",
+      "sentence_length_band_seed": {
+        "min": 7,
+        "max": 21,
+        "target_mean": 15,
+        "target_variance": 5
+      },
+      "formality_seed": 2,
+      "sensory_preference_seed": "tactile",
+      "clause_depth_target_seed": 1
+    },
+    {
+      "brand_archetype": "pragmatic",
+      "temperament": "neutral",
+      "tone_of_voice_template": "{business_name} sounds measured, clear, and observant, through the pragmatic lens for {niche} in {geography}.",
+      "writing_instructions_template": "Write as {business_name}: Favor plain comparisons, evidence order, and restrained claims that give readers room to decide, keep the pragmatic stance visible, and make {geography} feel specific without overloading copy with place names.",
+      "sentence_length_band_seed": {
+        "min": 8,
+        "max": 22,
+        "target_mean": 16,
+        "target_variance": 5
+      },
+      "formality_seed": 3,
+      "sensory_preference_seed": "tactile",
+      "clause_depth_target_seed": 2
+    },
+    {
+      "brand_archetype": "pragmatic",
+      "temperament": "sharp",
+      "tone_of_voice_template": "{business_name} sounds direct, crisp, and lightly skeptical, through the pragmatic lens for {niche} in {geography}.",
+      "writing_instructions_template": "Write as {business_name}: Favor concise distinctions, decisive phrasing, and useful caveats without drifting into snark, keep the pragmatic stance visible, and make {geography} feel specific without overloading copy with place names.",
+      "sentence_length_band_seed": {
+        "min": 9,
+        "max": 23,
+        "target_mean": 17,
+        "target_variance": 5
+      },
+      "formality_seed": 4,
+      "sensory_preference_seed": "tactile",
+      "clause_depth_target_seed": 3
+    },
+    {
+      "brand_archetype": "disruptor",
+      "temperament": "warm",
+      "tone_of_voice_template": "{business_name} sounds approachable, steady, and reassuring, through the disruptor lens for {niche} in {geography}.",
+      "writing_instructions_template": "Write as {business_name}: Favor grounded explanations, calm confidence, and concrete service details without sounding salesy, keep the disruptor stance visible, and make {geography} feel specific without overloading copy with place names.",
+      "sentence_length_band_seed": {
+        "min": 7,
+        "max": 22,
+        "target_mean": 16,
+        "target_variance": 6
+      },
+      "formality_seed": 2,
+      "sensory_preference_seed": "auditory",
+      "clause_depth_target_seed": 1
+    },
+    {
+      "brand_archetype": "disruptor",
+      "temperament": "neutral",
+      "tone_of_voice_template": "{business_name} sounds measured, clear, and observant, through the disruptor lens for {niche} in {geography}.",
+      "writing_instructions_template": "Write as {business_name}: Favor plain comparisons, evidence order, and restrained claims that give readers room to decide, keep the disruptor stance visible, and make {geography} feel specific without overloading copy with place names.",
+      "sentence_length_band_seed": {
+        "min": 8,
+        "max": 23,
+        "target_mean": 17,
+        "target_variance": 6
+      },
+      "formality_seed": 3,
+      "sensory_preference_seed": "auditory",
+      "clause_depth_target_seed": 2
+    },
+    {
+      "brand_archetype": "disruptor",
+      "temperament": "sharp",
+      "tone_of_voice_template": "{business_name} sounds direct, crisp, and lightly skeptical, through the disruptor lens for {niche} in {geography}.",
+      "writing_instructions_template": "Write as {business_name}: Favor concise distinctions, decisive phrasing, and useful caveats without drifting into snark, keep the disruptor stance visible, and make {geography} feel specific without overloading copy with place names.",
+      "sentence_length_band_seed": {
+        "min": 9,
+        "max": 24,
+        "target_mean": 18,
+        "target_variance": 6
+      },
+      "formality_seed": 4,
+      "sensory_preference_seed": "auditory",
+      "clause_depth_target_seed": 3
+    }
+  ]
+}

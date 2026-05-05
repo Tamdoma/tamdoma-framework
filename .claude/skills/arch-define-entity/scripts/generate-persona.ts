@@ -1,0 +1,480 @@
+#!/usr/bin/env bun
+
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import Ajv2020 from 'ajv/dist/2020';
+
+declare const Bun: { argv: string[] };
+
+export const BRAND_ARCHETYPES = [
+  'family_owned',
+  'clinical',
+  'editorial',
+  'local_expert',
+  'luxury',
+  'eco',
+  'pragmatic',
+  'disruptor'
+] as const;
+
+export const TEMPERAMENTS = ['warm', 'neutral', 'sharp'] as const;
+export const SITE_TYPES = ['fake_business', 'review_or_comparison', 'info_or_blog'] as const;
+
+export type BrandArchetype = typeof BRAND_ARCHETYPES[number];
+export type Temperament = typeof TEMPERAMENTS[number];
+export type SiteType = typeof SITE_TYPES[number];
+
+export interface BlacklistCell {
+  brand_archetype: BrandArchetype;
+  temperament: Temperament;
+}
+
+interface ArchetypeOverride {
+  brand_archetype: BrandArchetype;
+  temperament?: Temperament;
+}
+
+interface HandoffInputs {
+  niche: string;
+  geography: string;
+  site_type: SiteType;
+  seed: string;
+  archetype_blacklist: BlacklistCell[];
+  archetype_override?: ArchetypeOverride;
+  business_name_override?: string;
+}
+
+interface HandoffOutputs {
+  persona_path: string;
+  log_path: string;
+}
+
+export interface PersonaHandoff {
+  $schema: 'handoff-v1';
+  inputs: HandoffInputs;
+  outputs: HandoffOutputs;
+}
+
+interface PartialHandoffInputs {
+  niche?: string;
+  geography?: string;
+  site_type?: string;
+  seed?: string;
+  archetype_blacklist?: Array<Partial<BlacklistCell> | null>;
+  archetype_override?: Partial<ArchetypeOverride> | null;
+  business_name_override?: string;
+}
+
+interface PartialHandoffOutputs {
+  persona_path?: string;
+  log_path?: string;
+}
+
+interface PartialPersonaHandoff {
+  $schema?: string;
+  inputs?: PartialHandoffInputs;
+  outputs?: PartialHandoffOutputs;
+}
+
+interface SentenceLengthBand {
+  min: number;
+  max: number;
+  target_mean: number;
+  target_variance: number;
+}
+
+interface VoiceSeed {
+  sentence_length_band: SentenceLengthBand;
+  formality: number;
+  signature_transitions: string[];
+  banned_transitions: string[];
+  sensory_preference: 'visual' | 'auditory' | 'tactile' | 'kinesthetic' | 'mixed';
+  clause_depth_target: number;
+}
+
+export interface Persona {
+  _schema_version: '1.0.0';
+  persona_id: string;
+  business_name: string;
+  brand_archetype: BrandArchetype;
+  temperament: Temperament;
+  tone_of_voice: string;
+  writing_instructions: string;
+  voice_seed: VoiceSeed;
+}
+
+interface ArchetypeCell extends BlacklistCell {
+  tone_of_voice_template: string;
+  writing_instructions_template: string;
+  sentence_length_band_seed: SentenceLengthBand;
+  formality_seed: number;
+  sensory_preference_seed: VoiceSeed['sensory_preference'];
+  clause_depth_target_seed: number;
+}
+
+interface ArchetypesData {
+  _schema_version: '1.0.0';
+  cells: ArchetypeCell[];
+}
+
+interface NamePool {
+  _schema_version: '1.0.0';
+  brand_archetype: BrandArchetype;
+  stems: string[];
+  descriptors: string[];
+  topics: string[];
+  geo_suffixes: string[];
+  type_suffixes: string[];
+  publication_suffixes: string[];
+}
+
+interface TransitionEntry {
+  phrase: string;
+  archetype_affinity: BrandArchetype[];
+}
+
+interface TransitionPool {
+  _schema_version: '1.0.0';
+  entries: TransitionEntry[];
+}
+
+interface UniversalBans {
+  _schema_version: '1.0.0';
+  phrases: string[];
+}
+
+interface PersonaLog {
+  skill: 'arch-define-entity';
+  status: 'DONE';
+  persona_path: string;
+  log_path: string;
+  persona_id: string;
+  brand_archetype: BrandArchetype;
+  temperament: Temperament;
+  deterministic_seed: string;
+}
+
+const BUSINESS_NAME_PATTERN = /^[A-Z][A-Za-z0-9 &',.\-]{2,63}$/;
+const scriptPath = fileURLToPath(import.meta.url);
+const skillDir = resolve(dirname(scriptPath), '..');
+
+function sha256(input: string): string {
+  return createHash('sha256').update(input).digest('hex');
+}
+
+function readJson<T>(path: string): T {
+  return JSON.parse(readFileSync(path, 'utf8')) as T;
+}
+
+function writeJson(path: string, value: object): void {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`, 'utf8');
+}
+
+function halt(code: string, message: string, context: object): never {
+  throw new Error(JSON.stringify({ code, message, context }));
+}
+
+function isBrandArchetype(value: string): value is BrandArchetype {
+  return (BRAND_ARCHETYPES as readonly string[]).includes(value);
+}
+
+function isTemperament(value: string): value is Temperament {
+  return (TEMPERAMENTS as readonly string[]).includes(value);
+}
+
+function isSiteType(value: string): value is SiteType {
+  return (SITE_TYPES as readonly string[]).includes(value);
+}
+
+function requireHandoffString(value: string | undefined, path: string): string {
+  if (typeof value !== 'string' || value.length === 0) {
+    halt('invalid_handoff', 'Handoff is missing a required string field.', { path, value });
+  }
+  return value;
+}
+
+function validateHandoff(handoff: PartialPersonaHandoff): PersonaHandoff {
+  if (handoff.$schema !== 'handoff-v1') {
+    halt('invalid_handoff', 'Handoff schema must be handoff-v1.', { schema: handoff.$schema });
+  }
+  if (!handoff.inputs) {
+    halt('invalid_handoff', 'Handoff is missing inputs.', {});
+  }
+  if (!handoff.outputs) {
+    halt('invalid_handoff', 'Handoff is missing outputs.', {});
+  }
+
+  const niche = requireHandoffString(handoff.inputs.niche, 'inputs.niche');
+  const geography = requireHandoffString(handoff.inputs.geography, 'inputs.geography');
+  const seed = requireHandoffString(handoff.inputs.seed, 'inputs.seed');
+  const siteType = requireHandoffString(handoff.inputs.site_type, 'inputs.site_type');
+  const personaPath = requireHandoffString(handoff.outputs.persona_path, 'outputs.persona_path');
+  const logPath = requireHandoffString(handoff.outputs.log_path, 'outputs.log_path');
+
+  if (!isSiteType(siteType)) {
+    halt('invalid_site_type', 'site_type is outside the v1 enum.', { site_type: siteType });
+  }
+  if (!Array.isArray(handoff.inputs.archetype_blacklist)) {
+    halt('invalid_handoff', 'Handoff is missing archetype_blacklist array.', { path: 'inputs.archetype_blacklist' });
+  }
+  const archetypeBlacklist = handoff.inputs.archetype_blacklist.map((cell, index): BlacklistCell => {
+    if (cell === null || !isBrandArchetype(String(cell.brand_archetype)) || !isTemperament(String(cell.temperament))) {
+      halt('invalid_blacklist_cell', 'Blacklist cells must use the v1 taxonomy.', { index, cell });
+    }
+    return {
+      brand_archetype: cell.brand_archetype,
+      temperament: cell.temperament
+    };
+  });
+
+  let archetypeOverride: ArchetypeOverride | undefined;
+  if (handoff.inputs.archetype_override !== undefined && handoff.inputs.archetype_override !== null) {
+    const override = handoff.inputs.archetype_override;
+    if (!isBrandArchetype(String(override.brand_archetype)) || (override.temperament !== undefined && !isTemperament(String(override.temperament)))) {
+      halt('invalid_archetype_override', 'Override must use the v1 taxonomy.', { override });
+    }
+    archetypeOverride = override.temperament === undefined
+      ? { brand_archetype: override.brand_archetype }
+      : { brand_archetype: override.brand_archetype, temperament: override.temperament };
+  }
+
+  let businessNameOverride: string | undefined;
+  if (handoff.inputs.business_name_override !== undefined) {
+    businessNameOverride = requireHandoffString(handoff.inputs.business_name_override, 'inputs.business_name_override');
+    if (!BUSINESS_NAME_PATTERN.test(businessNameOverride)) {
+      halt('invalid_business_name_override', 'business_name_override does not match the display-name contract.', {
+        business_name_override: businessNameOverride
+      });
+    }
+  }
+
+  return {
+    $schema: 'handoff-v1',
+    inputs: {
+      niche,
+      geography,
+      site_type: siteType,
+      seed,
+      archetype_blacklist: archetypeBlacklist,
+      ...(archetypeOverride === undefined ? {} : { archetype_override: archetypeOverride }),
+      ...(businessNameOverride === undefined ? {} : { business_name_override: businessNameOverride })
+    },
+    outputs: {
+      persona_path: personaPath,
+      log_path: logPath
+    }
+  };
+}
+
+export function generatePersona(handoffInput: PartialPersonaHandoff): PersonaLog {
+  const handoff = validateHandoff(handoffInput);
+  const canonical = canonicalBlacklist(handoff.inputs.archetype_blacklist);
+  const deterministicSeed = sha256([
+    handoff.inputs.niche,
+    handoff.inputs.geography,
+    handoff.inputs.site_type,
+    handoff.inputs.seed,
+    canonical
+  ].join('|'));
+  const archetypes = readJson<ArchetypesData>(join(skillDir, 'data', 'archetypes.json'));
+  const cell = selectCell(handoff.inputs, archetypes.cells, deterministicSeed);
+  const businessName = renderBusinessName(handoff.inputs, cell, deterministicSeed);
+  const persona: Persona = {
+    _schema_version: '1.0.0',
+    persona_id: sha256([
+      handoff.inputs.niche,
+      handoff.inputs.geography,
+      handoff.inputs.site_type,
+      handoff.inputs.seed,
+      cell.brand_archetype,
+      cell.temperament
+    ].join('|')).slice(0, 16),
+    business_name: businessName,
+    brand_archetype: cell.brand_archetype,
+    temperament: cell.temperament,
+    tone_of_voice: renderTemplate(cell.tone_of_voice_template, handoff.inputs, cell, businessName),
+    writing_instructions: renderTemplate(cell.writing_instructions_template, handoff.inputs, cell, businessName),
+    voice_seed: composeVoiceSeed(cell, deterministicSeed)
+  };
+  validatePersona(persona);
+  writeJson(handoff.outputs.persona_path, persona);
+  const log: PersonaLog = {
+    skill: 'arch-define-entity',
+    status: 'DONE',
+    persona_path: handoff.outputs.persona_path,
+    log_path: handoff.outputs.log_path,
+    persona_id: persona.persona_id,
+    brand_archetype: persona.brand_archetype,
+    temperament: persona.temperament,
+    deterministic_seed: deterministicSeed
+  };
+  writeJson(handoff.outputs.log_path, log);
+  return log;
+}
+
+export function runFromCli(handoffPath: string): void {
+  if (!existsSync(handoffPath)) {
+    halt('missing_handoff', 'Handoff path does not exist.', { handoffPath });
+  }
+  const log = generatePersona(readJson<PartialPersonaHandoff>(handoffPath));
+  console.log(`DONE\nLog: ${log.log_path}`);
+}
+
+function canonicalBlacklist(blacklist: BlacklistCell[]): string {
+  return blacklist
+    .map((cell) => `${cell.brand_archetype}:${cell.temperament}`)
+    .sort((left, right) => left.localeCompare(right))
+    .join(',');
+}
+
+function hashIndex(length: number, seed: string, label: string): number {
+  const hash = sha256(`${seed}|${label}`);
+  return Number(BigInt(`0x${hash.slice(0, 12)}`) % BigInt(length));
+}
+
+function pick<T>(items: readonly T[], seed: string, label: string): T {
+  return items[hashIndex(items.length, seed, label)];
+}
+
+function pickMany<T>(items: readonly T[], count: number, seed: string, label: string): T[] {
+  return [...new Set(items)]
+    .sort((left, right) => sha256(`${seed}|${label}|${String(left)}`).localeCompare(sha256(`${seed}|${label}|${String(right)}`)))
+    .slice(0, count);
+}
+
+function selectCell(inputs: HandoffInputs, cells: ArchetypeCell[], deterministicSeed: string): ArchetypeCell {
+  const override = inputs.archetype_override;
+  if (override?.temperament) {
+    return findCell(cells, override.brand_archetype, override.temperament);
+  }
+  if (override) {
+    const temperament = pick(TEMPERAMENTS, deterministicSeed, `override:${override.brand_archetype}`);
+    return findCell(cells, override.brand_archetype, temperament);
+  }
+
+  const blocked = new Set(inputs.archetype_blacklist.map((cell) => `${cell.brand_archetype}:${cell.temperament}`));
+  const eligible = cells.filter((cell) => !blocked.has(`${cell.brand_archetype}:${cell.temperament}`));
+  if (eligible.length === 0) {
+    halt('all_cells_blacklisted', 'Automatic selection has no remaining persona cells.', { blacklist_size: blocked.size });
+  }
+  return pick(eligible, deterministicSeed, 'persona-cell');
+}
+
+function findCell(cells: ArchetypeCell[], brand: BrandArchetype, temperament: Temperament): ArchetypeCell {
+  const cell = cells.find((candidate) => candidate.brand_archetype === brand && candidate.temperament === temperament);
+  if (!cell) {
+    halt('missing_archetype_cell', 'The voice prior matrix is missing a required cell.', { brand, temperament });
+  }
+  return cell;
+}
+
+function titleWords(value: string): string {
+  return value
+    .replace(/[^A-Za-z0-9 ]/g, ' ')
+    .split(/\s+/)
+    .filter((word) => word.length > 0)
+    .map((word) => `${word[0].toUpperCase()}${word.slice(1).toLowerCase()}`)
+    .join(' ');
+}
+
+function compactBusinessName(name: string): string {
+  const clean = name.replace(/[^A-Za-z0-9 &',.\-]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (clean.length <= 64) return clean;
+  return clean.split(' ').reduce((current, word) => {
+    const next = current.length === 0 ? word : `${current} ${word}`;
+    return next.length <= 64 ? next : current;
+  }, '');
+}
+
+function renderBusinessName(inputs: HandoffInputs, cell: ArchetypeCell, deterministicSeed: string): string {
+  if (inputs.business_name_override) return inputs.business_name_override;
+  const pool = readJson<NamePool>(join(skillDir, 'data', 'name-pools', `${cell.brand_archetype}.json`));
+  const templateByType: Record<SiteType, readonly string[]> = {
+    fake_business: ['{descriptor} {stem} {type_suffix}', '{geo} {stem} {type_suffix}', '{stem} & {descriptor} {type_suffix}'],
+    review_or_comparison: ['{descriptor} {topic} Review', '{geo} {topic} Guide', '{stem} {topic} Ratings'],
+    info_or_blog: ['{geo} {topic} Journal', '{descriptor} {topic} Notes', '{stem} {publication_suffix}']
+  };
+  const template = pick(templateByType[inputs.site_type], deterministicSeed, 'name-template');
+  const replacements: Record<string, string> = {
+    descriptor: pick(pool.descriptors, deterministicSeed, 'name-descriptor'),
+    stem: pick(pool.stems, deterministicSeed, 'name-stem'),
+    topic: pick(pool.topics, deterministicSeed, 'name-topic'),
+    geo: titleWords(inputs.geography),
+    type_suffix: pick(pool.type_suffixes, deterministicSeed, 'name-type-suffix'),
+    publication_suffix: pick(pool.publication_suffixes, deterministicSeed, 'name-publication-suffix')
+  };
+  const rendered = compactBusinessName(template.replace(/\{([a-z_]+)\}/g, (_match, key: string) => replacements[key]));
+  if (!BUSINESS_NAME_PATTERN.test(rendered)) {
+    halt('business_name_invalid', 'Generated business_name does not match the display-name contract.', { rendered });
+  }
+  return rendered;
+}
+
+function renderTemplate(template: string, inputs: HandoffInputs, cell: ArchetypeCell, businessName: string): string {
+  return template
+    .replaceAll('{business_name}', businessName)
+    .replaceAll('{niche}', inputs.niche)
+    .replaceAll('{geography}', inputs.geography)
+    .replaceAll('{brand_archetype}', cell.brand_archetype.replaceAll('_', ' '))
+    .replaceAll('{temperament}', cell.temperament);
+}
+
+function affinityMatches(entry: TransitionEntry, brand: BrandArchetype): boolean {
+  return entry.archetype_affinity.includes(brand);
+}
+
+function composeVoiceSeed(cell: ArchetypeCell, deterministicSeed: string): VoiceSeed {
+  const transitions = readJson<TransitionPool>(join(skillDir, 'data', 'voice-pools', 'transitions.json'));
+  const banned = readJson<TransitionPool>(join(skillDir, 'data', 'voice-pools', 'banned-transitions.json'));
+  const universal = readJson<UniversalBans>(join(skillDir, 'data', 'voice-pools', 'universal-bans.json'));
+  const signatureTransitions = pickMany(
+    transitions.entries.filter((entry) => affinityMatches(entry, cell.brand_archetype)).map((entry) => entry.phrase),
+    7,
+    deterministicSeed,
+    'signature-transitions'
+  );
+  const signatureSet = new Set(signatureTransitions);
+  const universalSet = new Set(universal.phrases);
+  const bannedTransitions = pickMany(
+    banned.entries
+      .filter((entry) => affinityMatches(entry, cell.brand_archetype))
+      .map((entry) => entry.phrase)
+      .filter((phrase) => !signatureSet.has(phrase) && !universalSet.has(phrase)),
+    7,
+    deterministicSeed,
+    'banned-transitions'
+  );
+  const overlap = bannedTransitions.filter((phrase) => signatureSet.has(phrase));
+  if (overlap.length > 0) {
+    halt('transition_intersection_nonempty', 'signature_transitions and banned_transitions must not overlap.', { overlap });
+  }
+  return {
+    sentence_length_band: cell.sentence_length_band_seed,
+    formality: cell.formality_seed,
+    signature_transitions: signatureTransitions,
+    banned_transitions: bannedTransitions,
+    sensory_preference: cell.sensory_preference_seed,
+    clause_depth_target: cell.clause_depth_target_seed
+  };
+}
+
+function validatePersona(persona: Persona): void {
+  const personaId = persona.persona_id;
+  const schema = readJson<object>(join(skillDir, 'data', 'persona.schema.json'));
+  const ajv = new Ajv2020({ allErrors: true, strict: false });
+  const validate = ajv.compile(schema);
+  if (!validate(persona as object)) {
+    halt('persona_schema_invalid', ajv.errorsText(validate.errors), { persona_id: personaId });
+  }
+}
+
+if (import.meta.main) {
+  const handoffPath = Bun.argv[2];
+  if (!handoffPath) {
+    halt('missing_handoff', 'Pass the handoff JSON path as the first argument.', {});
+  }
+  runFromCli(handoffPath);
+}

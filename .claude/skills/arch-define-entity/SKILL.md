@@ -1,0 +1,93 @@
+---
+name: arch-define-entity
+description: |
+  Generates one persona.json artifact for a satellite-network site, assigning a deterministic business name, brand archetype, temperament, tone of voice, writing instructions, and structured voice seed. Uses a Bun TypeScript core plus curated local JSON pools, with no LLM calls, so identical normalized inputs produce byte-identical output.
+version: "1.0.0"
+_schema_version: "3.0.0"
+model: opus
+tools: Read, Write, Bash
+output-type: artifact
+workspace: architecture
+context: fork
+allowed-tools: [Read, Write, Bash]
+disable-model-invocation: true
+argument-hint: "[handoff-json-path]"
+inputs:
+  required:
+    - key: niche
+      type: string
+      description: "Site niche or topical market."
+    - key: geography
+      type: string
+      description: "Target geography used for deterministic naming."
+    - key: site_type
+      type: enum
+      values: [fake_business, review_or_comparison, info_or_blog]
+      description: "Satellite site type."
+    - key: seed
+      type: string
+      description: "Stable site seed."
+    - key: archetype_blacklist
+      type: array
+      description: "Blocked persona cells as {brand_archetype, temperament} objects."
+  optional:
+    - key: archetype_override
+      type: object
+      description: "Optional full or partial archetype override. Operator override beats blacklist."
+    - key: business_name_override
+      type: string
+      description: "Optional deterministic display-name override."
+kit:
+  quickref: kit/quickref.md
+libraries:
+  required: []
+---
+
+# Define Satellite Persona
+
+## Purpose
+
+Build a strict `persona.json` artifact for one satellite-network site. The deterministic script owns hashing, selection, schema validation, output writing, and logging; this skill body only validates the handoff surface, invokes the script, verifies the artifact exists, and emits the uniform return.
+
+## Dispatch
+
+This skill has no subroutines. When `handoff.subroutines` is omitted or empty, execute the whole-skill path below. If `handoff.subroutines` is non-empty, halt with `NEEDS_CLARIFICATION` because this skill intentionally has no partitioned targets.
+
+## Process
+
+### Step 0: Load Handoff
+
+1. Read the handoff JSON from `$ARGUMENTS`.
+2. Validate `$schema` is `handoff-v1`.
+3. Extract `handoff.inputs.*` and `handoff.outputs.persona_path`.
+4. Extract `handoff.outputs.log_path`.
+5. Halt with `INVALID_HANDOFF` if any required field is missing.
+
+### Step 1: Invoke Deterministic Core
+
+Use Bash to run:
+
+```bash
+bun .claude/skills/arch-define-entity/scripts/generate-persona.ts "$ARGUMENTS"
+```
+
+The script performs deterministic composition, validates the result against `data/persona.schema.json`, writes `handoff.outputs.persona_path`, writes `handoff.outputs.log_path`, and prints the uniform return.
+
+### Step 2: Verify Output
+
+1. Verify `handoff.outputs.persona_path` exists.
+2. Verify `handoff.outputs.log_path` exists.
+3. Return exactly:
+
+```text
+DONE
+Log: [handoff.outputs.log_path]
+```
+
+## Validation Checklist
+
+- [ ] Handoff JSON was read before any other work.
+- [ ] Required inputs were present: `niche`, `geography`, `site_type`, `seed`, `archetype_blacklist`.
+- [ ] `persona.json` exists at `handoff.outputs.persona_path`.
+- [ ] The execution log exists at `handoff.outputs.log_path`.
+- [ ] No LLM calls were made by the skill pipeline.
