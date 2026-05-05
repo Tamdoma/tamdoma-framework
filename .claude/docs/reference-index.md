@@ -26,6 +26,7 @@ Read this section when an issue names a skill, changes skill behavior, or asks h
 | `.claude/skills/design-create-compositions/` | Maps written content to design components for each page. | `---` |
 | `.claude/skills/design-create-design-system/` | Defines brand design tokens, color systems, and typography foundations. | `.claude/docs/naming-convention.md` |
 | `.claude/skills/design-create-mockup/` | Creates responsive homepage mockup variants and interactive prototypes. | `.claude/docs/input-manifests.md`; `.claude/docs/naming-convention.md` |
+| `.claude/skills/design-pick-from-pool/` | Picks deterministic design systems and page layout plans from curated satellite-network pools. | `.claude/shared/section-catalogs/` |
 | `.claude/skills/dev-build-astro/` | Builds production Astro websites from mockups, content, and component plans. | `.claude/docs/naming-convention.md` |
 | `.claude/skills/meta-create-blueprint/` | Generates multi-phase workflow blueprints and skill sufficiency analysis. | `.claude/docs/naming-convention.md` |
 | `.claude/skills/meta-create-skill/` | Builds new skills with folder structure, process steps, contracts, and quality criteria. | `.claude/docs/creating-components.md`; `.claude/docs/naming-convention.md` |
@@ -69,6 +70,7 @@ Read this section when an issue changes reused contracts, shared helper patterns
 | `.claude/skills/_shared/patterns/` | Shared TypeScript and markdown implementation patterns. | `---` |
 | `.claude/skills/_shared/schemas/` | Shared markdown schemas for skill inputs and manifests. | `.claude/docs/creating-components.md` |
 | `.claude/skills/_shared/subroutines/` | Reusable subroutines for validation, prep, connectors, loading, mapping, logging, and invoke (pack dispatch). | `.claude/docs/creating-components.md`; `.claude/docs/framework-overview.md`; `.claude/docs/troubleshooting.md` |
+| `.claude/shared/section-catalogs/` | Shared industry section catalogs used by design-pool selection and layout planning. | `.claude/skills/design-pick-from-pool/` |
 | `.claude/browser-core/` | Dev home for the shared `browser-core` global skill: CDP-first browser control, internal managed-CDP render path, one unified adapter shared by Claude Code and Codex. | `.claude/docs/architecture.md`; `.claude/docs/getting-started.md` |
 | `.claude/browser-packs/` | Authored browser packs invokable by id on top of `browser-core`. Each pack ships a `pack.yaml` manifest plus a `pack.md` doc with purpose, inputs, outputs, non-goals, and the append-only `## Signoffs` section. | `.claude/docs/browser-packs.md`; `.claude/docs/browser-pack-authoring.md`; `.claude/docs/browser-pack-review.md` |
 
