@@ -1,5 +1,5 @@
 {
-  "_schema_version": "0.1.0",
+  "_schema_version": "0.2.0",
   "network_id": "chicago-hvac-2026-q2",
   "package": {
     "size": 5,
@@ -34,6 +34,32 @@
     "authority_linking": "client_only",
     "approval_mode": "network"
   },
+  "link_payload_config": {
+    "body_link_rate_per_site": 0.4,
+    "body_link_excluded_kinds": [
+      "home",
+      "about",
+      "contact"
+    ]
+  },
+  "anchor_distribution": {
+    "branded": 0.6,
+    "partial_match": 0.25,
+    "naked": 0.1,
+    "exact_match": 0.05
+  },
+  "cross_link_mode": "off",
+  "body_link_target_unsatisfied_policy": "halt",
+  "dilutor_count_range": {
+    "min": 2,
+    "max": 4
+  },
+  "niche_stopwords_override": [],
+  "exact_match_anchor_pool": [
+    "hvac repair chicago",
+    "furnace repair chicago",
+    "ac installation chicago"
+  ],
   "infrastructure": {
     "registrar": "cloudflare",
     "hosting": "cloudflare_pages",
