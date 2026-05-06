@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/write-pbn-content/page-frontmatter.schema.json",
+  "title": "PBN Content Page Front Matter",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "slug",
+    "kind",
+    "title",
+    "meta_description",
+    "schema_payload_path",
+    "layout_plan_path",
+    "_weaver_seed",
+    "_weaver_skill_version",
+    "_weave_run_id"
+  ],
+  "properties": {
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "kind": {
+      "enum": [
+        "home",
+        "service",
+        "service_city",
+        "about",
+        "contact",
+        "blog_post",
+        "topn_list",
+        "provider_review",
+        "comparison",
+        "article",
+        "topic_hub"
+      ]
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "meta_description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 180
+    },
+    "schema_payload_path": {
+      "type": "string",
+      "minLength": 1
+    },
+    "layout_plan_path": {
+      "type": "string",
+      "minLength": 1
+    },
+    "_weaver_seed": {
+      "type": "string",
+      "minLength": 1
+    },
+    "_weaver_skill_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "_weave_run_id": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "not": {
+    "required": [
+      "placed_links"
+    ]
+  }
+}

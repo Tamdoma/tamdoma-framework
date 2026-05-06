@@ -1,0 +1,68 @@
+{
+  "cf1d24eaad67ddc4477de3bf169b0c4328a0ee0f71be36a2b4efa582bf14a0e7": {
+    "text": "page_kind: home\n\n## fixture\nDeterministic replay body for home.",
+    "model_id": "replay",
+    "model_version_snapshot": "fixture",
+    "wall_clock_seconds": 0
+  },
+  "97292c73341e5b27a0b3d45d58bfe4dcdbebf14e6ab8cc2202eb954f89452cf6": {
+    "text": "page_kind: service\n\n## fixture\nDeterministic replay body for service.",
+    "model_id": "replay",
+    "model_version_snapshot": "fixture",
+    "wall_clock_seconds": 0
+  },
+  "30f149138bf5d62331fa85e861b97edfce245eab7745da3dd3ef8336d27f3fc8": {
+    "text": "page_kind: service_city\n\n## fixture\nDeterministic replay body for service_city.",
+    "model_id": "replay",
+    "model_version_snapshot": "fixture",
+    "wall_clock_seconds": 0
+  },
+  "c5af6c65e916ea5c0c8dfd14330f654a52abfddf84aabea50c1322632dd37a19": {
+    "text": "page_kind: about\n\n## fixture\nDeterministic replay body for about.",
+    "model_id": "replay",
+    "model_version_snapshot": "fixture",
+    "wall_clock_seconds": 0
+  },
+  "c4b912806b231d75d64e0763719ef3fcfa42b1bd197a7563a790a7334f7392cf": {
+    "text": "page_kind: contact\n\n## fixture\nDeterministic replay body for contact.",
+    "model_id": "replay",
+    "model_version_snapshot": "fixture",
+    "wall_clock_seconds": 0
+  },
+  "d0dbdb4704a9f80299f8e67c25e3b4b97f43c585df3d5cf0f79e984f6ea9ea8c": {
+    "text": "page_kind: blog_post\n\n## fixture\nDeterministic replay body for blog_post.",
+    "model_id": "replay",
+    "model_version_snapshot": "fixture",
+    "wall_clock_seconds": 0
+  },
+  "a274dcf29d2a6061d940ae7c635b057f10ea14c6e467718d51649ac2f4341ce1": {
+    "text": "page_kind: topn_list\n\n## fixture\nDeterministic replay body for topn_list.",
+    "model_id": "replay",
+    "model_version_snapshot": "fixture",
+    "wall_clock_seconds": 0
+  },
+  "5360c928eceacadef0cfd148c042beafd472fa1d55562b304800b2e7cc75f6ae": {
+    "text": "page_kind: provider_review\n\n## fixture\nDeterministic replay body for provider_review.",
+    "model_id": "replay",
+    "model_version_snapshot": "fixture",
+    "wall_clock_seconds": 0
+  },
+  "4d002eb4757506e81128fcbaee7e8ffd0cd8cb938c0e5f75b3b4955c87cb21b8": {
+    "text": "page_kind: comparison\n\n## fixture\nDeterministic replay body for comparison.",
+    "model_id": "replay",
+    "model_version_snapshot": "fixture",
+    "wall_clock_seconds": 0
+  },
+  "ceb29625ec2011bbc5eaecea40dea0f45afada68b9b3196331858ec39519e7f4": {
+    "text": "page_kind: article\n\n## fixture\nDeterministic replay body for article.",
+    "model_id": "replay",
+    "model_version_snapshot": "fixture",
+    "wall_clock_seconds": 0
+  },
+  "9f8c6d4a9c84862416d5aa861e37a93b6dcf81166a23cb1f82e792939c0882bb": {
+    "text": "page_kind: topic_hub\n\n## fixture\nDeterministic replay body for topic_hub.",
+    "model_id": "replay",
+    "model_version_snapshot": "fixture",
+    "wall_clock_seconds": 0
+  }
+}

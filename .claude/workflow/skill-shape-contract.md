@@ -33,7 +33,7 @@ Tamdoma follows Claude Code's overview-and-navigation `SKILL.md` shape and adds 
 
 Each `subroutines/<partition>/<name>.md` file owns one specific execution procedure for one specific work target.
 
-Subroutine IDs are normative: exactly two kebab-case segments, `<partition>/<name>`, matching the on-disk path `subroutines/<partition>/<name>.md`. The dispatcher load instruction depends on this shape.
+Subroutine IDs are normative: exactly two segments, `<partition>/<name>`, matching the on-disk path `subroutines/<partition>/<name>.md`. The partition segment is kebab-case. The name segment is kebab-case with underscores allowed only when the target name must preserve an upstream canonical enum token such as `page_kind`. The dispatcher load instruction depends on this shape.
 
 Recognized partitions are informative, not exhaustive: `phases`, `prep`, `batch`, `finalize`, `targeted`, `analytics`, `validation`, `discovery`, `connectors`, `invoke`, `loading`, `logging`, `mapping`, `media`, `detection`, and `conventions`. Adding a partition is a `_shared/subroutines/README.md` update, not a contract amendment.
 

@@ -48,7 +48,7 @@ interface FrontmatterShape {
 const repoRoot = process.cwd();
 const skillsRoot = path.join(repoRoot, '.claude', 'skills');
 const coveragePath = path.join(repoRoot, '.claude', 'hooks', 'tests', 'context-loading-coverage.md');
-const targetTokenPattern = /^[a-z][a-z0-9-]*\/[a-z][a-z0-9-]*$/;
+const targetTokenPattern = /^[a-z][a-z0-9-]*\/[a-z][a-z0-9_-]*$/;
 
 function normalizeRelative(filePath: string): string {
   return path.relative(repoRoot, filePath).replace(/\\/g, '/');

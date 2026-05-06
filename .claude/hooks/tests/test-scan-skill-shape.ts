@@ -182,6 +182,14 @@ test('T08 malformed catalog id fails', () => {
   assert(report.skills[0]?.shape_checks.catalog === 'fail', `Expected catalog shape check to fail, got ${report.skills[0]?.shape_checks.catalog}`);
 });
 
+test('T08b underscore target names are allowed for canonical enum tokens', () => {
+  const report = run({
+    '.claude/skills/dev-fixture-skill/SKILL.md': partitionedSkill('dev-fixture-skill', '| `targeted/page-kind-service_city` | Service city. |'),
+    '.claude/skills/dev-fixture-skill/subroutines/targeted/page-kind-service_city.md': '# Service City\n'
+  });
+  assert(toExitCode(report) === 0 && !firstViolationKind(report, 'id_shape'), 'Expected underscore target name to pass id-shape validation');
+});
+
 test('T09 on-disk subroutine missing from catalog fails', () => {
   const report = run({
     '.claude/skills/dev-fixture-skill/SKILL.md': partitionedSkill('dev-fixture-skill', '| `prep/other` | Other. |'),

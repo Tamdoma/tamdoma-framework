@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/seo/satellite-network/voice-seed.schema.json",
+  "title": "Satellite Network Voice Seed",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "_version",
+    "sentence_length_target_cv",
+    "vocabulary_register",
+    "sentence_starter_avoidance",
+    "idiom_preference"
+  ],
+  "properties": {
+    "_version": {
+      "const": "1.0.0"
+    },
+    "sentence_length_target_cv": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 2
+    },
+    "vocabulary_register": {
+      "enum": [
+        "plain",
+        "informal",
+        "formal",
+        "technical"
+      ]
+    },
+    "sentence_starter_avoidance": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "idiom_preference": {
+      "enum": [
+        "none",
+        "light",
+        "moderate"
+      ]
+    }
+  }
+}

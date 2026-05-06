@@ -1,0 +1,32 @@
+# Page Kind: service
+
+## LLM Template
+
+Use `persona_prompt_fragment` for voice and `banned_word_prompt_fragment` for forbidden wording. Read `page_kind_anatomy.service`, honor `target_word_count_band`, and write Markdown body only.
+
+Inputs to splice:
+
+- `persona_prompt_fragment`
+- `banned_word_prompt_fragment`
+- `page_kind_anatomy.service.required_sections`: `service-name`, `problem-statement`, `service-description`, `benefits-list`, `cta`
+- `page_kind_anatomy.service.optional_sections`: `faq`
+- `body_link_host`: `benefits-list`
+- `dilutor_placeholder_count`
+- `target_word_count_band`
+
+Output structure:
+
+1. `service-name`: H1 using the supplied service name.
+2. `problem-statement`: describe the buyer problem without fear language.
+3. `service-description`: explain the service using only supplied facts.
+4. `benefits-list`: include practical benefit bullets. Emit `[[BODY_LINK_HOST]]` in one benefit or follow-up recommendation paragraph only if the planned anchor is natural.
+5. Optional `faq`: two short Q&A items if the input supports them.
+6. `cta`: clear next step.
+
+Emit exactly `dilutor_placeholder_count` `[[DILUTOR_PLACEHOLDER_<N>]]` tokens in non-footer prose. Do not invent guarantees, licenses, awards, addresses, or prices.
+
+## Validation
+
+- Required sections exist.
+- `[[BODY_LINK_HOST]]` appears at most once and only near `benefits-list`.
+- No YAML front matter appears.

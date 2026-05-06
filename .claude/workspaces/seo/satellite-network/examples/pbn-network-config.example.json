@@ -54,6 +54,12 @@
     "min": 2,
     "max": 4
   },
+  "weaver_reroll_ceiling_per_run": 100,
+  "prose_generation_temperature": 0,
+  "dilutor_placeholder_token": "[[DILUTOR_PLACEHOLDER_<N>]]",
+  "body_link_anchor_probe_enabled": true,
+  "network_dilutor_ledger_path": ".spec/workspaces/seo/satellite-network/chicago-hvac-2026-q2/ledger.json",
+  "weaver_voice_seed_shape_version": "1.0.0",
   "niche_stopwords_override": [],
   "exact_match_anchor_pool": [
     "hvac repair chicago",

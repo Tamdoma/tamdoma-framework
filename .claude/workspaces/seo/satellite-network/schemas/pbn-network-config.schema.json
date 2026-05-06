@@ -16,6 +16,12 @@
     "cross_link_mode",
     "body_link_target_unsatisfied_policy",
     "dilutor_count_range",
+    "weaver_reroll_ceiling_per_run",
+    "prose_generation_temperature",
+    "dilutor_placeholder_token",
+    "body_link_anchor_probe_enabled",
+    "network_dilutor_ledger_path",
+    "weaver_voice_seed_shape_version",
     "niche_stopwords_override",
     "exact_match_anchor_pool",
     "infrastructure",
@@ -300,6 +306,35 @@
           "default": 4
         }
       }
+    },
+    "weaver_reroll_ceiling_per_run": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 100,
+      "description": "Maximum banned-word rerolls allowed during one per-site weave invocation."
+    },
+    "prose_generation_temperature": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0
+    },
+    "dilutor_placeholder_token": {
+      "type": "string",
+      "minLength": 1,
+      "default": "[[DILUTOR_PLACEHOLDER_<N>]]"
+    },
+    "body_link_anchor_probe_enabled": {
+      "type": "boolean",
+      "default": true
+    },
+    "network_dilutor_ledger_path": {
+      "type": "string",
+      "minLength": 1
+    },
+    "weaver_voice_seed_shape_version": {
+      "type": "string",
+      "const": "1.0.0"
     },
     "niche_stopwords_override": {
       "type": "array",

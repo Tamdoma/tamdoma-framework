@@ -374,7 +374,7 @@ function parseCatalogTable(skill: Skill, root: string): { rows: CatalogRow[]; fi
     const id = stripCellMarkup(cells[idIndex] || '');
     if (id === '') continue;
     rows.push({ id, line: index + 1 });
-    if (!/^[a-z0-9-]+\/[a-z0-9-]+$/.test(id)) {
+    if (!/^[a-z0-9-]+\/[a-z0-9_-]+$/.test(id)) {
       findings.push({
         skill: skill.skill,
         kind: 'id_shape',

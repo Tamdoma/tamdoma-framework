@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/write-pbn-content/refusals.schema.json",
+  "title": "PBN Content Refusals",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "_schema_version",
+    "iso_timestamp",
+    "refusals"
+  ],
+  "properties": {
+    "_schema_version": {
+      "const": "1.0.0"
+    },
+    "iso_timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "refusals": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/refusal"
+      }
+    }
+  },
+  "$defs": {
+    "refusal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "page_slug",
+        "planned_anchor",
+        "planned_position",
+        "planned_target_url",
+        "reason",
+        "candidate_section_excerpt",
+        "probe_response",
+        "weaver_recommended_action"
+      ],
+      "properties": {
+        "page_slug": {
+          "type": "string",
+          "minLength": 1
+        },
+        "planned_anchor": {
+          "type": "string",
+          "minLength": 1
+        },
+        "planned_position": {
+          "enum": [
+            "body",
+            "footer"
+          ]
+        },
+        "planned_target_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "reason": {
+          "enum": [
+            "no_natural_host",
+            "topic_mismatch",
+            "anchor_text_mismatch",
+            "planned_position_impossible",
+            "deterministic_probe_rejected"
+          ]
+        },
+        "candidate_section_excerpt": {
+          "type": "string"
+        },
+        "probe_response": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "weaver_recommended_action": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

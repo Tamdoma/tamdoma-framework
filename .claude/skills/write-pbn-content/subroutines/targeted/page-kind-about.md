@@ -1,0 +1,32 @@
+# Page Kind: about
+
+## LLM Template
+
+Use `persona_prompt_fragment`, `banned_word_prompt_fragment`, and `page_kind_anatomy.about`. Respect `target_word_count_band` and write Markdown body only.
+
+Inputs to splice:
+
+- `persona_prompt_fragment`
+- `banned_word_prompt_fragment`
+- `page_kind_anatomy.about.required_sections`: `founding-story`, `values`, `team-snippet`, `community-mention`, `cta`
+- `page_kind_anatomy.about.optional_sections`: `timeline`
+- `body_link_host`: `community-mention`
+- `dilutor_placeholder_count`
+- `target_word_count_band`
+
+Output structure:
+
+1. `founding-story`: grounded origin narrative from the persona, with no invented dates.
+2. `values`: concise value statements that match the voice seed.
+3. `team-snippet`: human but non-specific unless input provides names.
+4. `community-mention`: supplied geography/community context. Emit `[[BODY_LINK_HOST]]` in this section only when the anchor fits.
+5. Optional `timeline`: include only if source facts support it.
+6. `cta`: calm next step.
+
+Place exactly `dilutor_placeholder_count` `[[DILUTOR_PLACEHOLDER_<N>]]` tokens outside the footer.
+
+## Validation
+
+- Required about sections exist.
+- Sentinel count is 0 or 1.
+- No unverifiable credentials are claimed.
