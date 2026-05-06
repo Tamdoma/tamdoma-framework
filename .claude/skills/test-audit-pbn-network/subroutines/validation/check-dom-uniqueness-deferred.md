@@ -1,0 +1,32 @@
+---
+name: validation/check-dom-uniqueness-deferred
+parent_skill: test-audit-pbn-network
+version: "1.0.0"
+description: Emit per-site DOM structural payload data.
+---
+
+# Subroutine: validation/check-dom-uniqueness-deferred
+
+## Purpose
+
+Write deterministic DOM structural digests for later network pairwise comparison.
+
+## Inputs
+
+- `dist/**/*.html`
+- `07-build/anonymizer-summary.json`
+
+## Steps
+
+1. Run `scripts/check-dom-uniqueness-deferred.ts` with the handoff path.
+2. Hash tag names, class-list shape, and nesting depth.
+3. Emit structural digests into the per-site payload.
+
+## Outputs
+
+- `per-site-comparison-payload.json` structural entries.
+
+## Halt Conditions
+
+- `DOM_DIGEST_FAILED`
+- `MISSING_INPUTS`

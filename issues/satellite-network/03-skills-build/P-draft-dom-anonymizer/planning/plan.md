@@ -253,4 +253,4 @@ Per the Skill Creation Standard, the implementation phase MUST in order: assert 
 
 ## Addendum Log
 
-- (none yet)
+- 2026-05-06: Coordination from Leaf 9 (`test-audit-pbn-network`). The audit leaf is now the canonical owner for network-level DOM uniqueness gating through the flat root config field `dom_structural_similarity_threshold` in `.claude/workspaces/seo/satellite-network/schemas/pbn-network-config.schema.json` (`_schema_version: "0.3.0"`). This leaf should continue emitting its anonymizer report/summary and post-anonymization structural evidence, but it should not pin a competing inline cross-site threshold; the audit skill consumes the anonymizer evidence and applies the configured network threshold.

@@ -296,6 +296,7 @@ The leaf is implementation-done when all 13 acceptance criteria pass and the int
 
 ## Addendum Log
 
+- 2026-05-06: Coordination from Leaf 9 (`test-audit-pbn-network`). Phase 11 should gate deploy on the network-level `09-network/network-deploy-readiness.json`, not only the per-site `08-audit/deploy-readiness.json` files. The orchestrator should treat `overall_status: "pass"` as deploy-eligible after the human gate, `overall_status: "blocked"` / `"fail"` as a halt, and `halt_code: "INSUFFICIENT_SITES"` with `overall_status: "skipped"` as a small-network policy decision owned by this leaf. Failed-audit forensics, when present, use `08-audit.failed.event-<N>/` where `<N>` is the ledger `phase_log` event index.
 - Leaf 17/17 (final integration leaf) planning brief authored from the satellite-network seed (lines 394-398, 594-603, 605-613, 614-625) plus the SERIES.md Skill Creation Standard (especially the `meta-create-blueprint` channel + the implementation-phase 7-step contract).
 - Operator command surface lock: slash commands (`/pbn-*`), 10 commands documented. Natural-language intent parsing rejected per Decision Framing #1.
 - Phase ordering and parallelization locked: 15 build-sequence phases + 2 lifecycle phases. Phases 2/3/4 parallel; phases 5/6 parallel after persona+IA; phases 9/10 parallel; phase 13 sequential due to CF API rate limits; phase 14 parallel within `cf_account_concurrency_cap`.

@@ -1,10 +1,11 @@
 {
   "_schema_version": "0.1.0",
-  "threshold": 0.5,
+  "threshold": 0.6,
   "metric": "url_slug_set_jaccard",
   "owner_leaf": "pbn-quality-audit",
+  "canonical_config_field": "url_slug_jaccard_threshold",
   "consumed_by": [
     "arch-randomize-pbn-anatomy"
   ],
-  "calibration_status": "v1 contract floor; full Leaf 9 audit calibration remains separate"
+  "calibration_status": "compatibility mirror only; pbn-network-config.json is the runtime source of truth"
 }
