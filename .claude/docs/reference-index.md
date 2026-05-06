@@ -43,6 +43,7 @@ Read this section when an issue names a skill, changes skill behavior, or asks h
 | `.claude/skills/write-content/` | Writes website copy for local, national, and ecommerce scopes. | `---` |
 | `.claude/skills/write-draft-landing-copy/` | Writes conversion-focused landing page copy from VOC and copywriting methodology. | `.claude/docs/naming-convention.md` |
 | `.claude/skills/write-network-link-plan/` | Plans per-site satellite-network authority dilutors and client-link placement artifacts for Production or Direct Mode. | `.claude/workflow/protocols/editorial-justification.md` |
+| `.claude/skills/write-pbn-content/` | Per-site PBN content weaver: deterministic, replay-testable pipeline that consumes persona, sitemap, link-plan, dilutors, and design-system layout to emit per-page Markdown, weave manifest, refusals, and refusals-explained artifacts. Honors `body_link_target_unsatisfied_policy` (sentinel-or-refuse), per-axis drift halts, and `dry-run-feasibility` mode for orchestrator preflight. | `.claude/workflow/protocols/editorial-justification.md`; `.claude/workflow/skill-shape-contract.md` |
 | `.claude/skills/_template/` | Template folder for new skill structure and subroutine examples. | `.claude/docs/creating-components.md` |
 
 ## Principles
