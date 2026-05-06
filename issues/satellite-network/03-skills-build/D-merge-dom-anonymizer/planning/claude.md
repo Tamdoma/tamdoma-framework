@@ -113,8 +113,77 @@ The "strip generator only" alternative is recoverable later by bolting on the ot
 
 ## Rebuttal Addendum
 
-Pending rebuttal of Codex's independent planning position. Claude must read `planning/codex.md`'s independent position only — not Codex's rebuttal addendum — before writing this section.
+Read against Codex's independent position only (not Codex's pending rebuttal). Codex caught three real defects in this brief that Claude's independent position missed or under-specified, and Claude's position carries one refinement Codex did not pin sharply enough. Net: substantial agreement, with named concessions and one sharper handoff requirement.
+
+### Concessions (Codex is right)
+
+1. **Structural-hash contradiction is real and Claude missed it.** Codex correctly flagged that a value-free `structural_hash` (tag names + attribute keys + child counts, values excluded — as the brief defines it at line 141 and Finding 8 implies) cannot move under this pipeline. Class-name hashing rewrites attribute *values*; asset-path rewriting rewrites attribute *values*; generator-strip removes a few attribute *keys* but nothing else. Two identical-template sites end up with identical `structural_hash` after the full pipeline runs. Claude's checklist item "pre/post structural_hash recorded" implicitly promised the post-hash would be a usable cross-site signal. It will not be. Concession: split into two metrics.
+   - `dom_shape_hash`: value-free, identical across template-sharing sites by design. Used to assert anonymization did not break shape (pre = post within a single site).
+   - `class_token_snapshot`: the *pre-mangling* canonical class token set (sorted, JSON-stable). Recorded in the full manifest only. Leaf 9 reads this across sites to verify template-clustering risk is what they expected. Cross-site similarity comparison threshold (network config `structural_similarity_threshold`) gates on this snapshot, not on the value-free shape hash.
+   - The post-mangling token set is per-site-unique by construction (different seeds → different mangled names) and is not a useful similarity signal in either direction. The synthesis must say so explicitly to prevent Leaf 9 from comparing the wrong thing.
+
+2. **Two-hash idempotency model is sharper than Claude's single `input_dist_hash`.** Codex's `source_dist_hash` + `output_dist_hash` + `seed_fingerprint` + `config_fingerprint` + `_anonymizer_version` cleanly distinguishes pristine, already-anonymized, and drift states. Claude's single-hash gate confuses "ran the pipeline" with "input was untouched" and would either re-mangle an already-anonymized `dist/` (producing `__abc12345_a__def67890_q` runaway names — exactly what Claude's idempotency safety net was supposed to prevent) or refuse to run after a legitimate operator pre-process. Concession: adopt the two-hash state model.
+   - One refinement: Codex's "halt with a named drift error if neither hash matches" risks trapping operators who legitimately drop a `_robots-staging.txt` or similar non-build helper into `dist/` between build and anonymize. Claude's `data/idempotency-exclusions.json` (defaults `.DS_Store`, `.git*`, `_anonymizer_*`, operator-extensible) is the right escape hatch. Synthesis should keep both: two-hash state model PLUS exclusion list applied to both `source_dist_hash` and `output_dist_hash` computations. The exclusion list itself is recorded in the manifest so Leaf 9 can warn on operator-weakened exclusions.
+
+3. **Inner content-hash re-salt timing is sharper in Codex's framing.** Claude's recommended direction (item 3) re-salted `original-content-hash + site-seed` — meaning the salt input was the *pre-mutation* Astro hash. Codex correctly notes that CSS bytes change after class rewriting, so preserving any function of the original content hash is misleading (the hash no longer matches the bytes it allegedly fingerprints). Concession: re-compute the inner content-hash on the *post-mutation* bytes, salted with site-seed. Pipeline order tightens to: generator-strip → CSS class hash (mutates CSS bytes) → asset directory rename → inner content-hash recompute on new bytes → reference rewrite in HTML/CSS/JS. This honors the cache-invalidation contract honestly and removes the residual basename fingerprint Codex flagged.
+
+4. **Failure artifact separation prevents a real downstream footgun.** Claude's "manifest with `pipeline_status: failed`" produces a success-shaped artifact at the success-shaped path (`07-build/anonymizer-report.json`) that downstream Leaf 9 audit and Leaf 11 deployer might consume by path-existence check. Codex's `07-build/anonymizer-failure.json` at a distinct path makes the failure unambiguous and removes the path-existence ambiguity. Concession: failure writes `anonymizer-failure.json`; `anonymizer-report.json` and `anonymizer-summary.json` are written only after the verify subroutine passes. Leaf 9 and Leaf 11 contract on path-existence + schema-validate, not on a status field inside a success-shaped envelope.
+
+5. **Local parser dependencies, not "peer dependency".** Claude's recommendation 6 framed PostCSS as "operators must have installed" with quickref docs. For a framework-internal skill that ships in `.claude/skills/` and runs from `bun`, that posture leaks installation responsibility outside the framework. Codex is right: PostCSS, a CSS selector parser, an HTML parser, a JS parser, and AJV (already in repo) belong in `package.json` as project dependencies, version-pinned, installed at framework setup. Concession: implementation phase adds them to `package.json` rather than asserting their presence.
+
+### Refinement where Claude's framing is sharper
+
+- **JS rewriting boundary needs to be pinned by case, not by adjective.** Codex says "halt on ambiguous dynamic class construction" — directionally correct but the word "ambiguous" is a wishbone implementers will resolve differently. Claude's checklist item C step 5 already pinned the safe set: rewrite literal strings inside `classList.add/remove/toggle/contains`, `className = "literal"`, and `setAttribute("class", "literal")`. Anything else — template literals, variables, function call returns, conditional expressions, computed property access — halts with `JS_AMBIGUOUS_CLASS_CONSTRUCTION` plus the file path and AST node location. Synthesis should adopt Claude's specific case list rather than Codex's adjective.
+
+### One unresolved boundary worth flagging for synthesis
+
+- **What does Leaf 9's `structural_similarity_threshold` actually compare?** Both Claude's and Codex's positions agree Leaf 9 owns pairwise comparison, but neither pins the comparison input. Three candidates: (a) `dom_shape_hash` (will be near-identical for template-sharing sites, signals template-clustering risk — useful), (b) `class_token_snapshot` (pre-mangling, will overlap heavily within a network — also signals template clustering), or (c) post-mangling token set (per-site-unique by construction — no signal). Synthesis must pick (a) or (b) and say so. Recommended: (a) — `dom_shape_hash` is the cheaper compare and matches the seed's "DOM uniqueness" wording (line 384) more literally than class-token overlap does.
+
+### What does NOT change
+
+- Sibling-skill placement, four-pass pipeline (with inner re-salt), frequency-then-hash class enumeration, cross-site network filename ledger with atomic semantics, halt-on-failure with `dist.failed.<timestamp>/` preservation, slim summary at `07-build/anonymizer-summary.json` for Leaf 9 fast path, SVG class enumeration, inline-style policy (not mangled, not in shape hash), reversibility map default OFF, DOM permutation default OFF with allow-listed contexts, per-site PRNG with `:dom-anonymizer:v1` subkey, `verify/post-anonymization` check set, Leaf 1 network-config field commitments, subroutine inventory of three. None of these are contested between the positions.
+
+## Rebuttal-of-Rebuttal Addendum
+
+Written at user request for a deeper debate round. Codex's rebuttal accepts most of Claude's enrichment additions (inner re-salt, SVG handling, slim summary, idempotency hashing, allow-listed verifier, network filename ledger). Three of its nine push-back points need pressure; one is a fair concession from Claude; the rest are converged.
+
+### Push-back
+
+1. **Codex frames inner asset filename rewriting as "deterministic per-site rename, not content transformation" (point 1). That framing trades a real contract for a cheaper one and should be rejected.** Codex's wording — "rename files and references based on a pinned hash rule and leave asset bytes unchanged except where earlier class rewriting necessarily changes CSS bytes" — is ambiguous about whether the new filename's hash component is (a) a real fingerprint of the post-mutation bytes salted per site, or (b) any deterministic per-site tag (path-based, counter-based, original-hash-salted). The synthesis must lock in (a). Reasons:
+   - The filename-as-content-fingerprint contract is already operator-load-bearing. Astro emits `index.abc123.css` because `abc123` is `sha8(content)`. Operators, debuggers, CDN cache invalidation logic, and the `verify/post-anonymization` subroutine all assume this. Replacing the hash with an opaque tag that no longer fingerprints the bytes silently breaks every consumer that ever recomputes-and-compares.
+   - The cost difference is zero. Both approaches require one walk of the renamed directory. Approach (a) hashes bytes during the walk; approach (b) computes a deterministic tag during the walk. Same I/O, same loop. Approach (a) preserves a meaningful invariant for free.
+   - The verifier's "residual content-hashes matching unsalted Astro defaults" check (Claude's checklist item 8) is only meaningful if the post-rename hashes are real content fingerprints. Under approach (b) the verifier can only check "tag is per-site-distinct," which is a much weaker bar.
+   - Synthesis lock: `<basename>.<sha8(post-mutation-bytes + site-seed)>.<ext>`. Bytes-as-fingerprint contract preserved; per-site uniqueness preserved; verifier check stays meaningful.
+
+2. **Codex's claim that Claude "keeps the seed's pairwise structural-similarity requirement close to the anonymizer" (point 4) is an uncharitable read.** Claude's position keeps pairwise comparison in Leaf 9 explicitly and repeatedly: scope item 9 ("Cross-site pairwise similarity comparison belongs to Leaf 9's audit skill, not the anonymizer hot path"), recommendation Leaf-9-coordination, risks section, acceptance criterion 6 ("pairwise cross-site similarity comparison is performed by Leaf 9 audit, not by the anonymizer hot path"), checklist items 19, 20, 21. The 10-site harness test in checklist item 19 is a one-time *fixture-driven simulation* asserting per-site distinctness — not a runtime per-site hot-path operation, not an N×N matrix, and not network-size dependent because it runs against a fixed test fixture. Codex appears to have read that test as a runtime cross-site check; it is not. Synthesis should keep the harness simulation (it catches a real class of bugs — accidentally sharing salts across sites in the implementation) and keep pairwise comparison in Leaf 9. No actual disagreement here once the misread is cleared.
+
+3. **Codex's claim that "Claude's verifier still uses regex language in places" (point 7) is not a real disagreement.** Claude's position separates parsers (transformation engine) from regex (verification scans only). The verifier's residual-Tailwind-primitive sweep at recommendation 7 — `/^(bg|text|p[xytrbl]|m[xytrbl]|flex|grid|w-|h-|rounded|shadow|border)/` — is a regex precisely because verification is a presence/absence scan against a list of token-prefix patterns, not a structured rewrite. Verification regex is the right tool; transformation regex is not. Both positions agree on this; the disagreement is phantom. Synthesis should explicitly carry the parser-for-transform / regex-for-verify split into the brief so future implementers do not relitigate it.
+
+### Concession
+
+- **Atomic ledger framing should not be tied to sequential orchestrator scheduling.** Claude's risk #3 said the ledger ordering dependency "aligns with seed's halt-on-failure / sequential-per-site model (line 396); orchestrator already builds sites sequentially within the per-site phase chain." Codex correctly objects that this leans on a current orchestrator behavior that may change. Atomic read/append/write is the smallest contract that holds under both sequential and parallel per-site execution, and the synthesis should commit to it as a hard requirement of the anonymizer (not a downstream-orchestrator-choice optimization). Concession: drop the "aligns with sequential orchestrator" framing; keep the atomic-ledger requirement standalone.
+
+### Already-converged points (no further debate needed)
+
+- Inner asset filename re-salt happens AFTER content-mutating passes (Codex point 1, modulo the hash-vs-tag refinement above).
+- Frequency-then-hash class ordering with per-site-seed-only inputs (Codex point 2).
+- Failed-state writes a separate `anonymizer-failure.json`; success-only `anonymizer-report.json` plus `anonymizer-summary.json` (Codex point 5).
+- PostCSS and friends as project-managed pinned dependencies in `package.json` (Codex point 6).
+- Inline-style policy: not mangled, presence-only in shape hash (Codex point 8).
+- DOM permutation OFF by default, allow-listed, opt-in (Codex point 9).
+
+### Net for synthesis
+
+The two positions disagree on one substantive item (filename-as-fingerprint contract), one phantom item (verifier regex), and one misread (pairwise comparison ownership). One Claude framing genuinely deserves concession (atomic ledger). Synthesis can lock in:
+
+- inner content-hash re-salt = real `sha8(post-mutation-bytes + site-seed)`, not opaque tag;
+- pairwise comparison stays in Leaf 9, with Claude's 10-site harness simulation kept as per-site distinctness fixture;
+- parser-for-transform / regex-for-verify split written into the brief;
+- atomic ledger requirement framed as a hard contract independent of orchestrator scheduling.
+
+The remaining open boundary from Claude's first rebuttal — what input does Leaf 9's `structural_similarity_threshold` compare against — is unchanged by Codex's rebuttal and still needs synthesis to pick (a) `dom_shape_hash` or (b) `class_token_snapshot`. Recommendation stands at (a).
 
 ## Addendum Log
 
-- (none yet)
+- Rebuttal addendum written against Codex's independent planning position only (Codex's rebuttal not yet present at that time). Concedes structural-hash split, two-hash idempotency, post-mutation inner content-hash re-salt, failure artifact separation, and project-managed parser dependencies. Refines JS rewriting boundary to pinned case list. Flags Leaf 9's `structural_similarity_threshold` comparison input as the one unresolved boundary for synthesis to pin.
+- Rebuttal-of-rebuttal addendum written at user request for deeper debate. Pushes back on Codex's filename-as-opaque-tag framing (locks filename to real post-mutation byte hash), corrects misread of Claude's 10-site harness as a runtime cross-site comparison, and clears the verifier-regex phantom disagreement. Concedes atomic-ledger framing should not lean on sequential-orchestrator behavior.

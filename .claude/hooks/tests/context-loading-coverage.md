@@ -25,6 +25,7 @@
 | design-create-design-system | legacy_full | 2 | 0 | - |
 | design-create-mockup | legacy_full | 4 | 0 | - |
 | design-pick-from-pool | no_libraries | 0 | 0 | - |
+| dev-anonymize-dom | no_libraries | 0 | 0 | - |
 | dev-build-astro | legacy_full | 12 | 0 | - |
 | dry-run-pool-check | no_libraries | 0 | 0 | - |
 | meta-create-blueprint | legacy_full | 2 | 0 | - |

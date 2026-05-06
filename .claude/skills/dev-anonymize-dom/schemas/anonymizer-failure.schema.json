@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["_schema_version", "site_id", "failed_pass", "error_code", "error_context", "failed_dist_path", "status"],
+  "properties": {
+    "_schema_version": { "const": "1.0.0" },
+    "site_id": { "type": "string", "minLength": 1 },
+    "failed_pass": { "type": "string", "minLength": 1 },
+    "error_code": { "type": "string", "minLength": 1 },
+    "error_context": {
+      "type": "object",
+      "additionalProperties": {
+        "anyOf": [
+          { "type": "string" },
+          { "type": "number" },
+          { "type": "boolean" },
+          { "type": "array", "items": { "type": "string" } }
+        ]
+      }
+    },
+    "failed_dist_path": { "type": "string", "minLength": 1 },
+    "status": { "const": "failed" }
+  }
+}
