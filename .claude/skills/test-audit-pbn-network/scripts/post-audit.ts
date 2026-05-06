@@ -1,0 +1,9 @@
+#!/usr/bin/env bun
+
+// Purpose: validate emitted audit artifacts against schemas and confirm ledger deliverables after audit execution.
+// Halt codes: POST_AUDIT_VALIDATION_FAILED.
+// Fixtures: .claude/skills/test-audit-pbn-network/test/run-fixtures.ts post-audit corruption case.
+
+import { runCli } from './audit-core';
+
+runCli('post-audit');

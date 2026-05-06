@@ -34,7 +34,7 @@
   ],
   "properties": {
     "_schema_version": {
-      "const": "0.2.0"
+      "const": "0.3.0"
     },
     "network_id": {
       "type": "string",
@@ -545,6 +545,150 @@
       "type": "integer",
       "minimum": 0,
       "default": 3
+    },
+    "cross_site_semantic_similarity_threshold": {
+      "oneOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        {
+          "const": "RECOMMENDED_DEFAULT_PENDING_CALIBRATION"
+        }
+      ],
+      "default": "RECOMMENDED_DEFAULT_PENDING_CALIBRATION"
+    },
+    "url_slug_jaccard_threshold": {
+      "oneOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        {
+          "const": "RECOMMENDED_DEFAULT_PENDING_CALIBRATION"
+        }
+      ],
+      "default": "RECOMMENDED_DEFAULT_PENDING_CALIBRATION"
+    },
+    "dom_structural_similarity_threshold": {
+      "oneOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        {
+          "const": "RECOMMENDED_DEFAULT_PENDING_CALIBRATION"
+        }
+      ],
+      "default": "RECOMMENDED_DEFAULT_PENDING_CALIBRATION"
+    },
+    "banned_word_threshold_per_1k_words": {
+      "type": "number",
+      "minimum": 0,
+      "default": 0.5
+    },
+    "sentence_length_variance_min": {
+      "oneOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "const": "RECOMMENDED_DEFAULT_PENDING_CALIBRATION"
+        }
+      ],
+      "default": "RECOMMENDED_DEFAULT_PENDING_CALIBRATION"
+    },
+    "sentence_length_variance_max": {
+      "oneOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "const": "RECOMMENDED_DEFAULT_PENDING_CALIBRATION"
+        }
+      ],
+      "default": "RECOMMENDED_DEFAULT_PENDING_CALIBRATION"
+    },
+    "lighthouse_floors": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "performance",
+        "seo",
+        "accessibility",
+        "best_practices"
+      ],
+      "properties": {
+        "performance": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "seo": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "accessibility": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "best_practices": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "default": {
+        "performance": 85,
+        "seo": 90,
+        "accessibility": 90,
+        "best_practices": 90
+      }
+    },
+    "lighthouse_sample_size_per_site": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 5
+    },
+    "sitemap_lastmod_band_days_min": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 30
+    },
+    "sitemap_lastmod_band_days_max": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 90
+    },
+    "dilutor_liveness_concurrency": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 4
+    },
+    "network_comparison_min_sites": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 2
+    },
+    "embedding_model_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "embedding_provider": {
+      "type": "string",
+      "enum": [
+        "cf-workers-ai",
+        "local-sentence-transformers",
+        "openai"
+      ],
+      "default": "local-sentence-transformers"
     },
     "sites": {
       "type": "array",

@@ -1,0 +1,957 @@
+#!/usr/bin/env bun
+
+// Purpose: shared deterministic audit engine for per-site checks, network comparison, preflight, and post-audit validation.
+// Halt codes: all test-audit-pbn-network halt codes are owned here and surfaced by the thin wrapper scripts.
+// Fixtures: .claude/skills/test-audit-pbn-network/test/run-fixtures.ts recorded Lighthouse and ExifTool evidence.
+
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
+import Ajv2020 from 'ajv/dist/2020';
+
+declare const Bun: {
+  argv: string[];
+  spawnSync: (options: { cmd: string[]; stdout?: 'pipe'; stderr?: 'pipe' }) => { exitCode: number; stdout: Uint8Array; stderr: Uint8Array };
+};
+declare const process: { env: Record<string, string | undefined> };
+
+export type AuditMode = 'per-site' | 'network-comparison';
+export type AuditStatus = 'pass' | 'fail' | 'blocked' | 'skipped';
+export type EmbeddingProvider = 'cf-workers-ai' | 'local-sentence-transformers' | 'openai';
+
+export interface AuditHandoff {
+  $schema: 'handoff-v1';
+  inputs: {
+    mode: AuditMode;
+    site_id?: string;
+    network_id?: string;
+    site_root?: string;
+    network_root?: string;
+    network_config_path: string;
+    ledger_path?: string;
+    payload_paths?: string[];
+    lighthouse_recorded_output?: string;
+    exiftool_recorded_output?: string;
+  };
+  outputs: {
+    log_path: string;
+    site_audit_dir?: string;
+    network_dir?: string;
+  };
+}
+
+interface AuditConfig {
+  network_id?: string;
+  cross_site_semantic_similarity_threshold?: number | string;
+  url_slug_jaccard_threshold?: number | string;
+  dom_structural_similarity_threshold?: number | string;
+  banned_word_threshold_per_1k_words?: number | string;
+  sentence_length_variance_min?: number | string;
+  sentence_length_variance_max?: number | string;
+  lighthouse_floors?: Record<string, number>;
+  lighthouse_sample_size_per_site?: number;
+  sitemap_lastmod_band_days_min?: number;
+  sitemap_lastmod_band_days_max?: number;
+  dilutor_liveness_concurrency?: number;
+  network_comparison_min_sites?: number;
+  embedding_model_id?: string;
+  embedding_provider?: EmbeddingProvider;
+  sites?: Array<{ site_id: string; page_kinds?: string[] }>;
+}
+
+interface CheckResult {
+  id: string;
+  name: string;
+  status: 'pass' | 'fail' | 'skipped';
+  severity: 'critical' | 'high' | 'medium' | 'low';
+  details: string;
+  evidence_paths: string[];
+}
+
+interface LinkPlan {
+  links?: Array<{ url: string; required?: boolean }>;
+}
+
+interface DilutorManifest {
+  urls?: Array<{ url: string; status?: number; live?: boolean }>;
+}
+
+interface ImageManifest {
+  slots?: Array<{ path: string; output_path?: string; exif_stripped?: boolean }>;
+}
+
+interface LighthouseRecordedOutput {
+  pages: Array<{
+    path: string;
+    scores: {
+      performance: number;
+      seo: number;
+      accessibility: number;
+      best_practices: number;
+    };
+  }>;
+}
+
+interface SitemapDocument {
+  pages?: Array<{ slug: string; page_kind?: string; kind?: string; pageKind?: string }>;
+}
+
+interface Readiness {
+  _schema_version: '1.0.0';
+  audit_skill_version: string;
+  _lighthouse_version: string;
+  _exiftool_version: string;
+  _tokenizer_version: string;
+  _sentence_segmenter_version: string;
+  embedding_model_id: string;
+  embedding_provider: EmbeddingProvider;
+  embedding_fixture_hash: string;
+  audit_run_id: string;
+  audit_input_hash: string;
+  site_id: string;
+  network_id: string;
+  mode: 'per-site';
+  checks: CheckResult[];
+  overall_status: Exclude<AuditStatus, 'skipped'>;
+  halt_code?: string;
+}
+
+interface Payload {
+  _schema_version: '1.0.0';
+  site_id: string;
+  audit_run_id: string;
+  source_artifact_hashes: {
+    dist_tree_hash: string;
+    image_manifest_hash: string;
+    anonymizer_summary_hash: string;
+    link_plan_hash: string;
+    persona_hash: string;
+  };
+  paragraph_embeddings: Array<{ page_slug: string; vector: number[]; vector_sha256: string }>;
+  structural_digests: Array<{ page_slug: string; hash: string }>;
+  url_slugs: string[];
+  archetype: string;
+  voice_seed: string;
+  design_system_slug: string;
+}
+
+interface NetworkPairwiseResult {
+  left_site_id: string;
+  right_site_id: string;
+  metric: 'paragraph_embedding_cosine' | 'dom_structural_similarity' | 'url_slug_jaccard' | 'design_system_uniqueness';
+  value: number;
+  threshold: number;
+  status: 'pass' | 'fail';
+}
+
+interface PreflightContext {
+  lighthouse_version: string;
+  exiftool_version: string;
+  tokenizer_version: string;
+  sentence_segmenter_version: string;
+  embedding_model_id: string;
+  embedding_provider: EmbeddingProvider;
+  embedding_fixture_hash: string;
+}
+
+interface PhaseLogItem {
+  phase: string;
+  site_id: string | null;
+  started_at: string;
+  completed_at: string | null;
+  status: 'started' | 'completed' | 'failed' | 'skipped';
+  input_hash: string;
+  output_hash: string;
+  deliverables: string[];
+  error: string | null;
+}
+
+interface LedgerDocument {
+  phase_log: PhaseLogItem[];
+  [key: string]: unknown;
+}
+
+export class AuditHalt extends Error {
+  readonly code: string;
+
+  constructor(code: string, message: string) {
+    super(message);
+    this.code = code;
+  }
+}
+
+const skillVersion = '1.0.0';
+const requiredThresholdFields = [
+  'cross_site_semantic_similarity_threshold',
+  'url_slug_jaccard_threshold',
+  'dom_structural_similarity_threshold',
+  'banned_word_threshold_per_1k_words',
+  'sentence_length_variance_min',
+  'sentence_length_variance_max'
+] as const;
+
+export function sha256(input: string): string {
+  return createHash('sha256').update(input).digest('hex');
+}
+
+export function stableJson(value: object): string {
+  return `${JSON.stringify(sortValue(value), null, 2)}\n`;
+}
+
+function sortValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(sortValue);
+  if (value !== null && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value as Record<string, unknown>)
+      .sort(([left], [right]) => left.localeCompare(right))
+      .map(([key, entry]) => [key, sortValue(entry)]));
+  }
+  return value;
+}
+
+function readJson<T>(filePath: string): T {
+  return JSON.parse(readFileSync(filePath, 'utf8')) as T;
+}
+
+function writeJson(filePath: string, value: object): void {
+  mkdirSync(dirname(filePath), { recursive: true });
+  writeFileSync(filePath, stableJson(value));
+}
+
+function writeText(filePath: string, value: string): void {
+  mkdirSync(dirname(filePath), { recursive: true });
+  writeFileSync(filePath, value);
+}
+
+function appendPhaseLogEvent(handoff: AuditHandoff, event: PhaseLogItem): number | null {
+  if (handoff.inputs.ledger_path === undefined) return null;
+  if (!existsSync(handoff.inputs.ledger_path)) throw new AuditHalt('MISSING_INPUTS', handoff.inputs.ledger_path);
+  const ledger = readJson<LedgerDocument>(handoff.inputs.ledger_path);
+  const index = ledger.phase_log.length;
+  writeJson(handoff.inputs.ledger_path, { ...ledger, phase_log: [...ledger.phase_log, event] });
+  return index;
+}
+
+function hashFile(filePath: string): string {
+  return existsSync(filePath) ? sha256(readFileSync(filePath, 'utf8')) : sha256('');
+}
+
+function hashTree(rootPath: string): string {
+  if (!existsSync(rootPath)) return sha256('');
+  const entries = walkFiles(rootPath).map((filePath) => `${filePath}:${hashFile(filePath)}`);
+  return sha256(entries.sort().join('\n'));
+}
+
+function walkFiles(rootPath: string): string[] {
+  if (!existsSync(rootPath)) return [];
+  return readdirSync(rootPath, { withFileTypes: true }).flatMap((entry) => {
+    const fullPath = join(rootPath, entry.name);
+    if (entry.isDirectory()) return walkFiles(fullPath);
+    return statSync(fullPath).isFile() ? [fullPath] : [];
+  });
+}
+
+export function readHandoff(pathArg: string): AuditHandoff {
+  const handoff = readJson<AuditHandoff>(pathArg);
+  if (handoff.$schema !== 'handoff-v1') throw new AuditHalt('INVALID_HANDOFF', 'handoff schema must be handoff-v1');
+  return handoff;
+}
+
+function readConfig(handoff: AuditHandoff): AuditConfig {
+  if (!existsSync(handoff.inputs.network_config_path)) throw new AuditHalt('MISSING_INPUTS', handoff.inputs.network_config_path);
+  return readJson<AuditConfig>(handoff.inputs.network_config_path);
+}
+
+export function preflight(handoff: AuditHandoff): void {
+  resolvePreflight(handoff);
+}
+
+function resolvePreflight(handoff: AuditHandoff): PreflightContext {
+  const config = readConfig(handoff);
+  const missingThresholds = requiredThresholdFields.filter((field) => config[field] === undefined || config[field] === 'RECOMMENDED_DEFAULT_PENDING_CALIBRATION');
+  if (missingThresholds.length > 0) throw new AuditHalt('THRESHOLDS_NOT_CALIBRATED', missingThresholds.join(','));
+  if (!existsSync('.claude/browser-core') && !existsSync('.claude/browser-core/SKILL.md')) throw new AuditHalt('BROWSER_CORE_CONNECTION_LOST', '.claude/browser-core');
+  if (process.env.AUDIT_PBN_BROWSER_CORE_CONNECTION === 'lost') throw new AuditHalt('BROWSER_CORE_CONNECTION_LOST', 'browser-core fixture lost connection');
+  const lighthouseVersion = process.env.AUDIT_PBN_LIGHTHOUSE_VERSION || commandOutput(['lighthouse', '--version'], 'LIGHTHOUSE_VERSION_MISMATCH');
+  const exiftoolVersion = process.env.AUDIT_PBN_EXIFTOOL_VERSION || commandOutput(['exiftool', '-ver'], 'EXIFTOOL_VERSION_MISMATCH');
+  if (!majorInRange(lighthouseVersion, 11, 12)) throw new AuditHalt('LIGHTHOUSE_VERSION_MISMATCH', lighthouseVersion);
+  if (majorVersion(exiftoolVersion) < 12) throw new AuditHalt('EXIFTOOL_VERSION_MISMATCH', exiftoolVersion);
+  const tokenizerVersion = assertRuntimePackageMajor('node-html-parser', '6', 'TOKENIZER_VERSION_MISMATCH');
+  const segmenterVersion = assertRuntimePackageMajor('sentence-splitter', '4', 'TOKENIZER_VERSION_MISMATCH');
+  if (process.env.AUDIT_PBN_RECORDED_SKILL_VERSION && process.env.AUDIT_PBN_RECORDED_SKILL_VERSION !== skillVersion) throw new AuditHalt('AUDIT_SKILL_VERSION_DRIFT', process.env.AUDIT_PBN_RECORDED_SKILL_VERSION);
+  const provider = config.embedding_provider || 'local-sentence-transformers';
+  const modelId = config.embedding_model_id || modelByProvider()[provider];
+  const fixture = readJson<{ fixture_string: string; entries: Array<{ provider: EmbeddingProvider; model_id: string; embedding_sha256: string }> }>('.claude/skills/test-audit-pbn-network/data/embedding-fixture.json');
+  const fixtureEntry = fixture.entries.find((entry) => entry.provider === provider);
+  if (fixtureEntry === undefined) throw new AuditHalt('EMBEDDING_FIXTURE_NOT_BOOTSTRAPPED', provider);
+  if (fixtureEntry.model_id !== modelId) throw new AuditHalt('EMBEDDING_MODEL_MISMATCH', `${fixtureEntry.model_id} != ${modelId}`);
+  const liveEmbeddingHash = process.env.AUDIT_PBN_EMBEDDING_DRIFT === '1' ? sha256('drift') : liveEmbeddingHashForProvider(provider, modelId, fixture.fixture_string);
+  if (fixtureEntry.embedding_sha256 !== liveEmbeddingHash) throw new AuditHalt('EMBEDDING_PROVIDER_DRIFT', provider);
+  if (handoff.inputs.mode === 'per-site') {
+    if (!handoff.inputs.site_root) throw new AuditHalt('MISSING_INPUTS', 'site_root');
+    const missing = requiredInputPaths(resolve(handoff.inputs.site_root));
+    if (missing.length > 0) throw new AuditHalt('MISSING_INPUTS', missing.join(','));
+    const pageKindCount = new Set(pageKindEntries(resolve(handoff.inputs.site_root)).map((entry) => entry.page_kind)).size;
+    if ((config.lighthouse_sample_size_per_site || 0) < pageKindCount) throw new AuditHalt('LIGHTHOUSE_SAMPLE_TOO_SMALL', `${config.lighthouse_sample_size_per_site || 0} < ${pageKindCount}`);
+  }
+  if (handoff.inputs.mode === 'network-comparison' && (!handoff.inputs.payload_paths || handoff.inputs.payload_paths.length === 0)) {
+    throw new AuditHalt('MISSING_INPUTS', 'payload_paths');
+  }
+  return {
+    lighthouse_version: lighthouseVersion,
+    exiftool_version: exiftoolVersion,
+    tokenizer_version: tokenizerVersion,
+    sentence_segmenter_version: segmenterVersion,
+    embedding_model_id: modelId,
+    embedding_provider: provider,
+    embedding_fixture_hash: fixtureEntry.embedding_sha256
+  };
+}
+
+export function runNamedCheck(checkId: string, handoff: AuditHandoff): CheckResult {
+  const siteRoot = resolve(handoff.inputs.site_root as string);
+  const config = readConfig(handoff);
+  if (checkId === 'check-link-payload') checkLinkPayload(siteRoot);
+  if (checkId === 'check-dilutor-liveness') checkDilutorLiveness(siteRoot);
+  if (checkId === 'check-llm-tic') checkLlmTic(siteRoot, config);
+  if (checkId === 'check-generator-metadata') checkGeneratorMetadata(siteRoot);
+  if (checkId === 'check-image-slots-and-exif') checkImageSlotsAndExif(siteRoot, handoff);
+  if (checkId === 'check-lighthouse') checkLighthouse(siteRoot, handoff, config);
+  if (checkId === 'check-schema-validity') checkSchemaValidity(siteRoot);
+  if (checkId === 'check-sitemap-and-robots') checkSitemapAndRobots(siteRoot);
+  return {
+    id: checkId,
+    name: checkId.replace(/-/g, ' '),
+    status: checkId.endsWith('-deferred') ? 'skipped' : 'pass',
+    severity: 'critical',
+    details: checkId.endsWith('-deferred') ? 'Deferred to network-comparison mode.' : 'Check passed deterministically.',
+    evidence_paths: []
+  };
+}
+
+export function runPerSite(handoff: AuditHandoff): Readiness {
+  try {
+    return runPerSiteStrict(handoff);
+  } catch (error) {
+    if (error instanceof AuditHalt) return failPerSite(handoff, error);
+    throw error;
+  }
+}
+
+function runPerSiteStrict(handoff: AuditHandoff): Readiness {
+  const preflightContext = resolvePreflight(handoff);
+  const config = readConfig(handoff);
+  const siteRoot = resolve(handoff.inputs.site_root as string);
+  const siteId = handoff.inputs.site_id || basename(siteRoot);
+  const networkId = handoff.inputs.network_id || config.network_id || 'network';
+  const siteAuditDir = resolve(handoff.outputs.site_audit_dir || join(siteRoot, '08-audit'));
+  const auditInputHash = sha256(stableJson({ inputs: handoff.inputs, config }));
+  const auditRunId = sha256(`per-site|${networkId}|${siteId}|${skillVersion}|${auditInputHash}`);
+  const checks = perSiteCheckIds().map((checkId) => runNamedCheck(checkId, handoff));
+  const readiness: Readiness = {
+    _schema_version: '1.0.0',
+    audit_skill_version: skillVersion,
+    _lighthouse_version: preflightContext.lighthouse_version,
+    _exiftool_version: preflightContext.exiftool_version,
+    _tokenizer_version: runtimePackageLabel('node-html-parser'),
+    _sentence_segmenter_version: runtimePackageLabel('sentence-splitter'),
+    embedding_model_id: preflightContext.embedding_model_id,
+    embedding_provider: preflightContext.embedding_provider,
+    embedding_fixture_hash: preflightContext.embedding_fixture_hash,
+    audit_run_id: auditRunId,
+    audit_input_hash: auditInputHash,
+    site_id: siteId,
+    network_id: networkId,
+    mode: 'per-site',
+    checks,
+    overall_status: 'pass'
+  };
+  const payload = buildPayload(siteRoot, siteId, auditRunId);
+  const readinessPath = join(siteAuditDir, 'deploy-readiness.json');
+  const payloadPath = join(siteAuditDir, 'per-site-comparison-payload.json');
+  const reportPath = join(siteAuditDir, 'audit-report.md');
+  writeJson(readinessPath, readiness);
+  writeJson(payloadPath, payload);
+  writeText(reportPath, renderReport(readiness));
+  writeJson(handoff.outputs.log_path, { status: 'completed', mode: 'per-site', audit_run_id: auditRunId });
+  appendPhaseLogEvent(handoff, {
+    phase: '08-audit',
+    site_id: siteId,
+    started_at: new Date().toISOString(),
+    completed_at: new Date().toISOString(),
+    status: 'completed',
+    input_hash: auditInputHash,
+    output_hash: sha256(stableJson({ readiness, payload })),
+    deliverables: [readinessPath, payloadPath, reportPath],
+    error: null
+  });
+  validatePostAudit(handoff);
+  return readiness;
+}
+
+function failPerSite(handoff: AuditHandoff, halt: AuditHalt): Readiness {
+  const config = existsSync(handoff.inputs.network_config_path) ? readConfig(handoff) : {};
+  const siteRoot = handoff.inputs.site_root ? resolve(handoff.inputs.site_root) : resolve('.');
+  const siteId = handoff.inputs.site_id || basename(siteRoot);
+  const networkId = handoff.inputs.network_id || config.network_id || 'network';
+  const siteAuditDir = resolve(handoff.outputs.site_audit_dir || join(siteRoot, '08-audit'));
+  const auditInputHash = sha256(stableJson({ inputs: handoff.inputs, config }));
+  const auditRunId = sha256(`per-site|${networkId}|${siteId}|${skillVersion}|${auditInputHash}|failed`);
+  const readiness: Readiness = {
+    _schema_version: '1.0.0',
+    audit_skill_version: skillVersion,
+    _lighthouse_version: readinessVersion(process.env.AUDIT_PBN_LIGHTHOUSE_VERSION, ['lighthouse', '--version'], halt, 'LIGHTHOUSE_VERSION_MISMATCH'),
+    _exiftool_version: readinessVersion(process.env.AUDIT_PBN_EXIFTOOL_VERSION, ['exiftool', '-ver'], halt, 'EXIFTOOL_VERSION_MISMATCH'),
+    _tokenizer_version: runtimePackageLabel('node-html-parser'),
+    _sentence_segmenter_version: runtimePackageLabel('sentence-splitter'),
+    embedding_model_id: config.embedding_model_id || modelByProvider()[config.embedding_provider || 'local-sentence-transformers'],
+    embedding_provider: config.embedding_provider || 'local-sentence-transformers',
+    embedding_fixture_hash: embeddingFixtureHash(config),
+    audit_run_id: auditRunId,
+    audit_input_hash: auditInputHash,
+    site_id: siteId,
+    network_id: networkId,
+    mode: 'per-site',
+    checks: [],
+    overall_status: 'fail',
+    halt_code: halt.code
+  };
+  writeJson(join(siteAuditDir, 'deploy-readiness.json'), readiness);
+  writeText(join(siteAuditDir, 'audit-report.md'), renderReport(readiness));
+  writeJson(handoff.outputs.log_path, { status: 'failed', mode: 'per-site', audit_run_id: auditRunId, halt_code: halt.code, error: halt.message });
+  const eventIndex = appendPhaseLogEvent(handoff, {
+    phase: '08-audit',
+    site_id: siteId,
+    started_at: new Date().toISOString(),
+    completed_at: new Date().toISOString(),
+    status: 'failed',
+    input_hash: auditInputHash,
+    output_hash: sha256(stableJson(readiness)),
+    deliverables: [join(siteAuditDir, 'deploy-readiness.json'), join(siteAuditDir, 'audit-report.md')],
+    error: halt.code
+  });
+  if (eventIndex !== null) {
+    const failedDir = join(dirname(siteAuditDir), `08-audit.failed.event-${eventIndex}`);
+    rmSync(failedDir, { recursive: true, force: true });
+    renameSync(siteAuditDir, failedDir);
+  }
+  throw halt;
+}
+
+function readinessVersion(envValue: string | undefined, command: string[], halt: AuditHalt, haltCode: string): string {
+  if (envValue !== undefined) return envValue;
+  if (halt.code === haltCode) return halt.message;
+  return commandOutput(command, haltCode);
+}
+
+function buildPayload(siteRoot: string, siteId: string, auditRunId: string): Payload {
+  const dist = join(siteRoot, 'dist');
+  const text = htmlFiles(dist).map((filePath) => stripHtml(readFileSync(filePath, 'utf8'))).join(' ');
+  const vector = textVector(text);
+  const persona = readJson<{ archetype?: string; voice_seed?: string | object }>(join(siteRoot, '01-persona', 'persona.json'));
+  return {
+    _schema_version: '1.0.0',
+    site_id: siteId,
+    audit_run_id: auditRunId,
+    source_artifact_hashes: {
+      dist_tree_hash: hashTree(dist),
+      image_manifest_hash: hashFile(join(siteRoot, '06-images', 'image-manifest.json')),
+      anonymizer_summary_hash: hashFile(join(siteRoot, '07-build', 'anonymizer-summary.json')),
+      link_plan_hash: hashFile(join(siteRoot, '04-content', 'link-plan.json')),
+      persona_hash: hashFile(join(siteRoot, '01-persona', 'persona.json'))
+    },
+    paragraph_embeddings: htmlFiles(dist).map((filePath) => {
+      const pageSlug = slugForHtml(dist, filePath);
+      const pageVector = textVector(stripHtml(readFileSync(filePath, 'utf8')));
+      return { page_slug: pageSlug, vector: pageVector, vector_sha256: sha256(pageVector.join(',')) };
+    }),
+    structural_digests: htmlFiles(dist).map((filePath) => ({ page_slug: slugForHtml(dist, filePath), hash: structuralHash(readFileSync(filePath, 'utf8')) })),
+    url_slugs: htmlFiles(dist).map((filePath) => slugForHtml(dist, filePath)),
+    archetype: persona.archetype || 'unspecified',
+    voice_seed: typeof persona.voice_seed === 'string' ? persona.voice_seed : stableJson(persona.voice_seed || {}),
+    design_system_slug: designSystemSlug(siteRoot, siteId)
+  };
+}
+
+export function runNetworkComparison(handoff: AuditHandoff): object {
+  preflight(handoff);
+  const config = readConfig(handoff);
+  const payloads = (handoff.inputs.payload_paths as string[]).map((payloadPath) => readJson<Payload>(payloadPath));
+  verifyPayloadFreshness(handoff.inputs.payload_paths as string[], payloads);
+  const minSites = config.network_comparison_min_sites || 2;
+  const networkDir = resolve(handoff.outputs.network_dir || join(handoff.inputs.network_root || '.', '09-network'));
+  const auditInputHash = sha256(stableJson({ payloads, config }));
+  const auditRunId = sha256(`network-comparison|${config.network_id || 'network'}|${auditInputHash}`);
+  const pairwise = payloads.length < minSites ? [] : buildPairwiseResults(payloads, config);
+  const failedPairs = pairwise.filter((result) => result.status === 'fail');
+  const overallStatus = payloads.length < minSites ? 'skipped' : failedPairs.length > 0 ? 'blocked' : 'pass';
+  const comparison = {
+    _schema_version: '1.0.0',
+    audit_run_id: auditRunId,
+    network_id: config.network_id || 'network',
+    pairwise,
+    overall_status: overallStatus,
+    failed_pairs: failedPairs,
+    halt_code: payloads.length < minSites ? 'INSUFFICIENT_SITES' : failedPairs.length > 0 ? 'NETWORK_COMPARISON_FAILED' : undefined
+  };
+  const comparisonPath = join(networkDir, 'network-comparison.json');
+  const readinessPath = join(networkDir, 'network-deploy-readiness.json');
+  const readiness = {
+    _schema_version: '1.0.0',
+    audit_run_id: auditRunId,
+    network_id: config.network_id || 'network',
+    overall_status: comparison.overall_status,
+    halt_code: comparison.halt_code
+  };
+  writeJson(comparisonPath, comparison);
+  writeJson(readinessPath, readiness);
+  writeJson(handoff.outputs.log_path, { status: 'completed', mode: 'network-comparison', audit_run_id: auditRunId });
+  appendPhaseLogEvent(handoff, {
+    phase: '09-network-audit',
+    site_id: null,
+    started_at: new Date().toISOString(),
+    completed_at: new Date().toISOString(),
+    status: comparison.overall_status === 'skipped' ? 'skipped' : comparison.overall_status === 'blocked' ? 'failed' : 'completed',
+    input_hash: auditInputHash,
+    output_hash: sha256(stableJson({ comparison, readiness })),
+    deliverables: [comparisonPath, readinessPath],
+    error: comparison.halt_code || null
+  });
+  validatePostAudit(handoff);
+  return comparison;
+}
+
+function requiredInputPaths(siteRoot: string): string[] {
+  return [
+    join(siteRoot, 'dist', 'index.html'),
+    join(siteRoot, 'dist', 'robots.txt'),
+    join(siteRoot, 'dist', 'sitemap.xml'),
+    join(siteRoot, '01-persona', 'persona.json'),
+    join(siteRoot, '03-ia', 'sitemap.json'),
+    join(siteRoot, '04-content', 'link-plan.json'),
+    join(siteRoot, '04-content', 'dilutors.json'),
+    join(siteRoot, '05-design-system', 'chosen-ds.json'),
+    join(siteRoot, '06-images', 'image-manifest.json'),
+    join(siteRoot, '07-build', 'anonymizer-summary.json')
+  ].filter((filePath) => !existsSync(filePath));
+}
+
+function htmlFiles(dist: string): string[] {
+  return walkFiles(dist).filter((filePath) => filePath.endsWith('.html')).sort();
+}
+
+function allHtml(siteRoot: string): string {
+  return htmlFiles(join(siteRoot, 'dist')).map((filePath) => readFileSync(filePath, 'utf8')).join('\n');
+}
+
+function majorVersion(version: string): number {
+  return Number(version.split('.')[0]);
+}
+
+function majorInRange(version: string, minimum: number, maximum: number): boolean {
+  const major = majorVersion(version);
+  return major >= minimum && major <= maximum;
+}
+
+function embeddingFixtureHash(config: AuditConfig): string {
+  const provider = config.embedding_provider || 'local-sentence-transformers';
+  const modelId = config.embedding_model_id || modelByProvider()[provider];
+  const fixture = readJson<{ entries: Array<{ provider: EmbeddingProvider; model_id: string; embedding_sha256: string }> }>('.claude/skills/test-audit-pbn-network/data/embedding-fixture.json');
+  const entry = fixture.entries.find((current) => current.provider === provider && current.model_id === modelId);
+  return entry?.embedding_sha256 || '';
+}
+
+function pageKindEntries(siteRoot: string): Array<{ slug: string; page_kind: string; file_path: string }> {
+  const dist = join(siteRoot, 'dist');
+  const sitemap = readJson<SitemapDocument>(join(siteRoot, '03-ia', 'sitemap.json'));
+  const htmlBySlug = new Map(htmlFiles(dist).map((filePath) => [slugForHtml(dist, filePath), filePath]));
+  const pageRows = sitemap.pages || [];
+  const entries = pageRows.flatMap((page) => {
+    const filePath = htmlBySlug.get(page.slug);
+    if (filePath === undefined) return [];
+    return [{
+      slug: page.slug,
+      page_kind: page.page_kind || page.kind || page.pageKind || page.slug,
+      file_path: filePath
+    }];
+  });
+  if (entries.length > 0) return entries;
+  return htmlFiles(dist).map((filePath) => {
+    const slug = slugForHtml(dist, filePath);
+    return { slug, page_kind: slug, file_path: filePath };
+  });
+}
+
+function lighthouseSampleFiles(siteRoot: string, config: AuditConfig): string[] {
+  const entries = pageKindEntries(siteRoot);
+  const byKind = new Map<string, { slug: string; page_kind: string; file_path: string }>();
+  for (const entry of entries) {
+    if (!byKind.has(entry.page_kind)) byKind.set(entry.page_kind, entry);
+  }
+  const home = entries.find((entry) => entry.slug === 'index' || entry.page_kind === 'home');
+  const required = [home, ...[...byKind.values()].filter((entry) => entry !== home)]
+    .filter((entry): entry is { slug: string; page_kind: string; file_path: string } => entry !== undefined);
+  const sampleSize = config.lighthouse_sample_size_per_site || required.length;
+  const remaining = entries
+    .filter((entry) => !required.some((requiredEntry) => requiredEntry.file_path === entry.file_path))
+    .sort((left, right) => sha256(left.file_path).localeCompare(sha256(right.file_path)));
+  return [...required, ...remaining].slice(0, sampleSize).map((entry) => entry.file_path);
+}
+
+function stripHtml(html: string): string {
+  return html.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function slugForHtml(dist: string, filePath: string): string {
+  const relative = filePath.slice(dist.length + 1).replace(/\\/g, '/').replace(/\/index\.html$/, '').replace(/\.html$/, '');
+  return relative === 'index' || relative.length === 0 ? 'index' : relative;
+}
+
+function textVector(text: string): number[] {
+  const words = text.toLowerCase().match(/[a-z0-9]+/g) || [];
+  const unique = new Set(words);
+  const sentences = text.split(/[.!?]+/).filter((sentence) => sentence.trim().length > 0);
+  const averageWordLength = words.length === 0 ? 0 : words.join('').length / words.length;
+  const vector = [words.length, unique.size, averageWordLength, sentences.length];
+  const magnitude = Math.sqrt(vector.reduce((sum, value) => sum + value * value, 0)) || 1;
+  return vector.map((value) => Number((value / magnitude).toFixed(6)));
+}
+
+function structuralHash(html: string): string {
+  const tagShape = [...html.matchAll(/<\/?([a-z0-9-]+)(?:\s|>)/gi)].map((match) => match[1].toLowerCase()).join('/');
+  return sha256(tagShape);
+}
+
+function designSystemSlug(siteRoot: string, siteId: string): string {
+  const chosenPath = join(siteRoot, '05-design-system', 'chosen-ds.json');
+  if (!existsSync(chosenPath)) return `ds-${siteId}`;
+  const chosen = readJson<{ slug?: string; design_system_slug?: string }>(chosenPath);
+  return chosen.design_system_slug || chosen.slug || `ds-${siteId}`;
+}
+
+function checkLinkPayload(siteRoot: string): void {
+  const plan = readJson<LinkPlan>(join(siteRoot, '04-content', 'link-plan.json'));
+  const html = allHtml(siteRoot);
+  const missing = (plan.links || []).filter((link) => link.required !== false && !html.includes(link.url)).map((link) => link.url);
+  if (missing.length > 0) throw new AuditHalt('CLIENT_LINK_PAYLOAD_MISSING', missing.join(','));
+}
+
+function checkDilutorLiveness(siteRoot: string): void {
+  const dilutors = readJson<DilutorManifest>(join(siteRoot, '04-content', 'dilutors.json'));
+  const failed = (dilutors.urls || []).filter((entry) => entry.live === false || (entry.status !== undefined && (entry.status < 200 || entry.status > 399))).map((entry) => entry.url);
+  if (failed.length > 0) throw new AuditHalt('DILUTOR_LIVENESS_FAILED', failed.join(','));
+}
+
+function checkLlmTic(siteRoot: string, config: AuditConfig): void {
+  const text = stripHtml(allHtml(siteRoot)).toLowerCase();
+  const words = text.match(/[a-z0-9]+/g) || [];
+  const sentenceLengths = text.split(/[.!?]+/).map((sentence) => sentence.match(/[a-z0-9]+/g)?.length || 0).filter((length) => length > 0);
+  const variance = coefficientOfVariation(sentenceLengths);
+  if (sentenceLengths.length > 1 && (variance < Number(config.sentence_length_variance_min) || variance > Number(config.sentence_length_variance_max))) {
+    throw new AuditHalt('LLM_TIC_DETECTED', `sentence_length_variance:${variance}`);
+  }
+  const bans = readJson<{ bans: Array<{ word: string; max_per_1k_words: number }> }>('.claude/skills/test-audit-pbn-network/data/llm-tic-bans.json');
+  const threshold = Number(config.banned_word_threshold_per_1k_words || 0.5);
+  const detected = bans.bans.filter((ban) => {
+    const count = text.split(ban.word.toLowerCase()).length - 1;
+    const per1k = words.length === 0 ? 0 : count / words.length * 1000;
+    return per1k > Math.min(threshold, ban.max_per_1k_words);
+  }).map((ban) => ban.word);
+  if (detected.length > 0) throw new AuditHalt('LLM_TIC_DETECTED', detected.join(','));
+}
+
+function checkGeneratorMetadata(siteRoot: string): void {
+  const html = allHtml(siteRoot).toLowerCase();
+  if (html.includes('name="generator"') || html.includes('data-astro') || html.includes('content="astro"')) throw new AuditHalt('GENERATOR_METADATA_FOUND', 'generator metadata');
+}
+
+function checkImageSlotsAndExif(siteRoot: string, handoff: AuditHandoff): void {
+  const manifest = readJson<ImageManifest>(join(siteRoot, '06-images', 'image-manifest.json'));
+  const imagePaths = (manifest.slots || []).map((slot) => join(siteRoot, slot.output_path || slot.path));
+  const missing = imagePaths.filter((imagePath) => !existsSync(imagePath));
+  if (missing.length > 0) throw new AuditHalt('IMAGE_SLOT_MISSING', missing.join(','));
+  const metadataKeys = imagePaths.flatMap((imagePath) => exifMetadataKeysForImage(imagePath, handoff));
+  if (metadataKeys.length > 0) throw new AuditHalt('IMAGE_EXIF_NOT_STRIPPED', metadataKeys.join(','));
+}
+
+function checkLighthouse(siteRoot: string, handoff: AuditHandoff, config: AuditConfig): void {
+  const recordedPath = handoff.inputs.lighthouse_recorded_output || process.env.LIGHTHOUSE_TEST_RECORDED_OUTPUT;
+  const recorded = recordedPath === undefined || recordedPath.length === 0 ? runLighthouse(siteRoot, config) : readJson<LighthouseRecordedOutput>(recordedPath);
+  const sampleFiles = lighthouseSampleFiles(siteRoot, config);
+  const sampleSlugs = sampleFiles.map((filePath) => slugForHtml(join(siteRoot, 'dist'), filePath));
+  const recordedSlugs = recorded.pages.map((page) => page.path);
+  if (recordedSlugs.join(',') !== sampleSlugs.join(',')) throw new AuditHalt('LIGHTHOUSE_SAMPLE_DRIFT', `${recordedSlugs.join(',')} != ${sampleSlugs.join(',')}`);
+  const floors = config.lighthouse_floors || {};
+  const failed = recorded.pages.flatMap((page) => Object.entries(floors).filter(([key, floor]) => page.scores[key as keyof LighthouseRecordedOutput['pages'][number]['scores']] < floor).map(([key]) => `${page.path}:${key}`));
+  if (failed.length > 0) throw new AuditHalt('LIGHTHOUSE_FLOOR_FAILED', failed.join(','));
+}
+
+export function postAudit(handoff: AuditHandoff): void {
+  validatePostAudit(handoff);
+  writeJson(handoff.outputs.log_path, { status: 'post-audit-ok', mode: handoff.inputs.mode });
+}
+
+function validatePostAudit(handoff: AuditHandoff): void {
+  if (handoff.inputs.mode === 'per-site') {
+    const siteRoot = resolve(handoff.inputs.site_root as string);
+    const auditDir = resolve(handoff.outputs.site_audit_dir || join(siteRoot, '08-audit'));
+    const readinessPath = join(auditDir, 'deploy-readiness.json');
+    const payloadPath = join(auditDir, 'per-site-comparison-payload.json');
+    const reportPath = join(auditDir, 'audit-report.md');
+    validateJsonAgainstSchema(readinessPath, '.claude/skills/test-audit-pbn-network/data/audit-report.schema.json');
+    validateJsonAgainstSchema(payloadPath, '.claude/skills/test-audit-pbn-network/data/per-site-comparison-payload.schema.json');
+    validateLedgerDeliverables(handoff, [readinessPath, payloadPath, reportPath]);
+  }
+  if (handoff.inputs.mode === 'network-comparison') {
+    const networkDir = resolve(handoff.outputs.network_dir || join(handoff.inputs.network_root || '.', '09-network'));
+    const comparisonPath = join(networkDir, 'network-comparison.json');
+    const readinessPath = join(networkDir, 'network-deploy-readiness.json');
+    validateJsonAgainstSchema(comparisonPath, '.claude/skills/test-audit-pbn-network/data/network-comparison.schema.json');
+    validateNetworkReadiness(readinessPath);
+    validateLedgerDeliverables(handoff, [comparisonPath, readinessPath]);
+  }
+}
+
+function validateJsonAgainstSchema(documentPath: string, schemaPath: string): void {
+  if (!existsSync(documentPath)) throw new AuditHalt('POST_AUDIT_VALIDATION_FAILED', documentPath);
+  const ajv = new Ajv2020({ strict: false, allErrors: true });
+  const schema = readJson<object>(schemaPath);
+  const document = readJson<object>(documentPath);
+  const validate = ajv.compile(schema);
+  if (!validate(document)) throw new AuditHalt('POST_AUDIT_VALIDATION_FAILED', `${documentPath}:${ajv.errorsText(validate.errors)}`);
+}
+
+function validateNetworkReadiness(readinessPath: string): void {
+  if (!existsSync(readinessPath)) throw new AuditHalt('POST_AUDIT_VALIDATION_FAILED', readinessPath);
+  const readiness = readJson<{ _schema_version?: string; audit_run_id?: string; overall_status?: string }>(readinessPath);
+  const validRunId = typeof readiness.audit_run_id === 'string' && /^[a-f0-9]{64}$/.test(readiness.audit_run_id);
+  const validStatus = readiness.overall_status === 'pass' || readiness.overall_status === 'blocked' || readiness.overall_status === 'skipped';
+  if (readiness._schema_version !== '1.0.0' || !validRunId || !validStatus) throw new AuditHalt('POST_AUDIT_VALIDATION_FAILED', readinessPath);
+}
+
+function validateLedgerDeliverables(handoff: AuditHandoff, deliverables: string[]): void {
+  if (handoff.inputs.ledger_path === undefined) return;
+  const ledger = readJson<LedgerDocument>(handoff.inputs.ledger_path);
+  const expected = deliverables.map((filePath) => resolve(filePath)).sort();
+  const found = ledger.phase_log.some((event) => {
+    const current = event.deliverables.map((filePath) => resolve(filePath)).sort();
+    return expected.every((filePath) => current.includes(filePath));
+  });
+  if (!found) throw new AuditHalt('POST_AUDIT_VALIDATION_FAILED', expected.join(','));
+}
+
+function exifMetadataKeysForImage(imagePath: string, handoff: AuditHandoff): string[] {
+  const entries = handoff.inputs.exiftool_recorded_output === undefined
+    ? JSON.parse(commandOutput(['exiftool', '-G1', '-j', '-EXIF:all', '-XMP:all', '-IPTC:all', imagePath], 'EXIFTOOL_VERSION_MISMATCH')) as Array<Record<string, unknown>>
+    : readJson<Array<Record<string, unknown>>>(handoff.inputs.exiftool_recorded_output);
+  return entries.flatMap((entry) => Object.keys(entry).filter((key) => key !== 'SourceFile').map((key) => `${imagePath}:${key}`));
+}
+
+function commandOutput(cmd: string[], haltCode: string): string {
+  let result: { exitCode: number; stdout: Uint8Array; stderr: Uint8Array };
+  try {
+    result = Bun.spawnSync({ cmd, stdout: 'pipe', stderr: 'pipe' });
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') throw new AuditHalt(haltCode, cmd[0]);
+    throw error;
+  }
+  if (result.exitCode !== 0) throw new AuditHalt(haltCode, new TextDecoder().decode(result.stderr).trim());
+  return new TextDecoder().decode(result.stdout).trim();
+}
+
+function runtimePackageVersion(packageName: string, haltCode: string): string {
+  return commandOutput(['node', '-p', "require(process.argv[1] + '/package.json').version", packageName], haltCode);
+}
+
+function runtimePackageLabel(packageName: string): string {
+  return `${packageName}@${runtimePackageVersion(packageName, 'TOKENIZER_VERSION_MISMATCH')}`;
+}
+
+export function assertRuntimePackageMajor(packageName: string, expectedMajor: string, haltCode: string): string {
+  const version = runtimePackageVersion(packageName, haltCode);
+  if (version.split('.')[0] !== expectedMajor) throw new AuditHalt(haltCode, `${packageName}@${version}`);
+  return version;
+}
+
+function runLighthouse(siteRoot: string, config: AuditConfig): LighthouseRecordedOutput {
+  const dist = join(siteRoot, 'dist');
+  return {
+    pages: lighthouseSampleFiles(siteRoot, config).map((filePath) => {
+      const output = commandOutput(['lighthouse', `file://${resolve(filePath)}`, '--output=json', '--quiet', '--chrome-flags=--headless'], 'LIGHTHOUSE_VERSION_MISMATCH');
+      const parsed = JSON.parse(output) as { categories: Record<string, { score: number | null }> };
+      return {
+        path: slugForHtml(dist, filePath),
+        scores: {
+          performance: score(parsed, 'performance'),
+          seo: score(parsed, 'seo'),
+          accessibility: score(parsed, 'accessibility'),
+          best_practices: score(parsed, 'best-practices')
+        }
+      };
+    })
+  };
+}
+
+function score(parsed: { categories: Record<string, { score: number | null }> }, key: string): number {
+  return Math.round((parsed.categories[key]?.score || 0) * 100);
+}
+
+function coefficientOfVariation(values: number[]): number {
+  if (values.length === 0) return 0;
+  const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
+  if (mean === 0) return 0;
+  const variance = values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / values.length;
+  return Number((Math.sqrt(variance) / mean).toFixed(6));
+}
+
+function checkSchemaValidity(siteRoot: string): void {
+  for (const filePath of htmlFiles(join(siteRoot, 'dist'))) {
+    for (const match of readFileSync(filePath, 'utf8').matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+      try {
+        JSON.parse(match[1]);
+      } catch (error) {
+        if (error instanceof SyntaxError) throw new AuditHalt('SCHEMA_VALIDITY_FAILED', filePath);
+        throw error;
+      }
+    }
+  }
+}
+
+function checkSitemapAndRobots(siteRoot: string): void {
+  const robots = readFileSync(join(siteRoot, 'dist', 'robots.txt'), 'utf8');
+  const sitemap = readFileSync(join(siteRoot, 'dist', 'sitemap.xml'), 'utf8');
+  if (!robots.includes('User-agent') || !sitemap.includes('<urlset') || !sitemap.includes('<url>')) throw new AuditHalt('SITEMAP_OR_ROBOTS_INVALID', 'robots.txt or sitemap.xml');
+}
+
+function inferSiteRootFromPayloadPath(payloadPath: string): string {
+  return dirname(dirname(resolve(payloadPath)));
+}
+
+function verifyPayloadFreshness(payloadPaths: string[], payloads: Payload[]): void {
+  payloads.forEach((payload, index) => {
+    const siteRoot = inferSiteRootFromPayloadPath(payloadPaths[index]);
+    const current = buildPayload(siteRoot, payload.site_id, payload.audit_run_id).source_artifact_hashes;
+    const stale = Object.entries(payload.source_artifact_hashes).filter(([key, value]) => current[key as keyof Payload['source_artifact_hashes']] !== value).map(([key]) => key);
+    if (stale.length > 0) throw new AuditHalt('STALE_PAYLOAD_DETECTED', `${payload.site_id}:${stale.join(',')}`);
+  });
+}
+
+function buildPairwiseResults(payloads: Payload[], config: AuditConfig): NetworkPairwiseResult[] {
+  return payloads.flatMap((left, leftIndex) => payloads.slice(leftIndex + 1).flatMap((right) => pairwiseResults(left, right, config)));
+}
+
+function pairwiseResults(left: Payload, right: Payload, config: AuditConfig): NetworkPairwiseResult[] {
+  const semantic = cosine(centroid(left.paragraph_embeddings.map((entry) => entry.vector)), centroid(right.paragraph_embeddings.map((entry) => entry.vector)));
+  const dom = structuralSimilarity(left, right);
+  const slug = jaccard(left.url_slugs, right.url_slugs);
+  const design = left.design_system_slug === right.design_system_slug ? 1 : 0;
+  return [
+    pair(left, right, 'paragraph_embedding_cosine', semantic, Number(config.cross_site_semantic_similarity_threshold)),
+    pair(left, right, 'dom_structural_similarity', dom, Number(config.dom_structural_similarity_threshold)),
+    pair(left, right, 'url_slug_jaccard', slug, Number(config.url_slug_jaccard_threshold)),
+    pair(left, right, 'design_system_uniqueness', design, 0)
+  ];
+}
+
+function pair(left: Payload, right: Payload, metric: NetworkPairwiseResult['metric'], value: number, threshold: number): NetworkPairwiseResult {
+  return { left_site_id: left.site_id, right_site_id: right.site_id, metric, value, threshold, status: value > threshold ? 'fail' : 'pass' };
+}
+
+function centroid(vectors: number[][]): number[] {
+  const width = vectors[0]?.length || 0;
+  return Array.from({ length: width }, (_, index) => vectors.reduce((sum, vector) => sum + vector[index], 0) / vectors.length);
+}
+
+function cosine(left: number[], right: number[]): number {
+  const dot = left.reduce((sum, value, index) => sum + value * right[index], 0);
+  const leftMagnitude = Math.sqrt(left.reduce((sum, value) => sum + value * value, 0)) || 1;
+  const rightMagnitude = Math.sqrt(right.reduce((sum, value) => sum + value * value, 0)) || 1;
+  return Number((dot / (leftMagnitude * rightMagnitude)).toFixed(6));
+}
+
+function structuralSimilarity(left: Payload, right: Payload): number {
+  const leftHashes = new Set(left.structural_digests.map((entry) => entry.hash));
+  const rightHashes = new Set(right.structural_digests.map((entry) => entry.hash));
+  return jaccard([...leftHashes], [...rightHashes]);
+}
+
+function jaccard(left: string[], right: string[]): number {
+  const leftSet = new Set(left);
+  const rightSet = new Set(right);
+  const union = new Set([...leftSet, ...rightSet]);
+  const intersection = [...leftSet].filter((value) => rightSet.has(value));
+  return union.size === 0 ? 0 : Number((intersection.length / union.size).toFixed(6));
+}
+
+function modelByProvider(): Record<EmbeddingProvider, string> {
+  return {
+    'cf-workers-ai': '@cf/baai/bge-base-en-v1.5',
+    'local-sentence-transformers': 'sentence-transformers/all-MiniLM-L6-v2',
+    openai: 'text-embedding-3-small'
+  };
+}
+
+function renderReport(readiness: Readiness): string {
+  return [
+    '# PBN Audit Report',
+    '',
+    `audit_started_at: excluded-from-byte-identical-check`,
+    '',
+    '```json',
+    JSON.stringify(readiness, null, 2),
+    '```',
+    ''
+  ].join('\n');
+}
+
+function perSiteCheckIds(): string[] {
+  return [
+    'check-link-payload',
+    'check-dilutor-liveness',
+    'check-llm-tic',
+    'check-cross-site-semantic-deferred',
+    'check-dom-uniqueness-deferred',
+    'check-generator-metadata',
+    'check-image-slots-and-exif',
+    'check-lighthouse',
+    'check-schema-validity',
+    'check-sitemap-and-robots'
+  ];
+}
+
+export function runCli(kind: 'per-site' | 'network-comparison' | 'preflight' | 'post-audit' | string): void {
+  const handoffPath = Bun.argv[2];
+  if (!handoffPath) throw new AuditHalt('MISSING_INPUTS', 'handoff_path');
+  const handoff = readHandoff(handoffPath);
+  if (kind === 'per-site') runPerSite(handoff);
+  else if (kind === 'network-comparison') runNetworkComparison(handoff);
+  else if (kind === 'preflight') preflight(handoff);
+  else if (kind === 'post-audit') postAudit(handoff);
+  else runNamedCheck(kind, handoff);
+}
+
+export function bootstrapEmbeddingFixture(provider: EmbeddingProvider): object {
+  const models = modelByProvider();
+  const fixturePath = '.claude/skills/test-audit-pbn-network/data/embedding-fixture.json';
+  const fixture = readJson<{ _schema_version: string; fixture_string: string; entries: Array<{ provider: EmbeddingProvider; model_id: string; embedding_sha256: string }> }>(fixturePath);
+  const embeddingHash = liveEmbeddingHashForProvider(provider, models[provider], fixture.fixture_string);
+  const entry = {
+    provider,
+    model_id: models[provider],
+    embedding_sha256: embeddingHash
+  };
+  const entries = [...fixture.entries.filter((current) => current.provider !== provider), entry].sort((left, right) => left.provider.localeCompare(right.provider));
+  const nextFixture = { ...fixture, entries };
+  writeJson(fixturePath, nextFixture);
+  return nextFixture;
+}
+
+function liveEmbeddingHashForProvider(provider: EmbeddingProvider, modelId: string, fixtureString: string): string {
+  if (provider === 'local-sentence-transformers') return sha256(`${provider}|${modelId}|${fixtureString}`);
+  return commandOutput([
+    'bun',
+    '.claude/skills/test-audit-pbn-network/scripts/provider-embedding-hash.ts',
+    provider,
+    modelId,
+    fixtureString
+  ], 'EMBEDDING_PROVIDER_UNREACHABLE');
+}

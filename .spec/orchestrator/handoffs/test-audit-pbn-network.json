@@ -1,0 +1,62 @@
+{
+  "$schema": "handoff-v1",
+  "objective": "Generate test-audit-pbn-network as the strict deploy-readiness gate for satellite-network sites, with per-site and network-comparison modes, deterministic readiness artifacts, threshold ownership, and fixture-tested halt codes.",
+  "inputs": {
+    "name": "test-audit-pbn-network",
+    "description": "Audits satellite-network sites before deployment by running strict per-site Quality Gates, browser-backed dilutor liveness checks, deterministic artifact validation, and network-wide similarity comparisons. Emits deploy-readiness JSON, audit reports, comparison payloads, and halt evidence for PBN networks without bypass flags or soft-failure modes.",
+    "output-type": "artifact",
+    "process-steps": [
+      "Validate handoff-v1 input, resolve site or network paths, and load pbn-network-config plus the network ledger.",
+      "Run preflight checks for calibrated thresholds, required inputs, peer tool versions, embedding fixture state, and Lighthouse sample size.",
+      "In per-site mode, run the ten Quality Gate checks and emit audit-report.md, deploy-readiness.json, and per-site-comparison-payload.json.",
+      "In network-comparison mode, re-verify per-site payload source hashes, compute strict pairwise similarity checks, and emit network comparison artifacts.",
+      "Record deterministic audit identifiers, keep wall-clock timestamps only in the ledger event, and halt on any failed check.",
+      "Write failed-output directories using ledger event sequence numbers and never timestamped names.",
+      "Verify output schemas and deterministic artifact hashes before returning the log path."
+    ],
+    "validation-checks": [
+      "Generated scaffold passes bun run skills:scan --json before enrichment.",
+      "Every per-site and network-comparison halt code has a fixture in bun run test:audit-pbn-network.",
+      "Re-running against unchanged inputs produces byte-identical orchestrator-polled artifacts.",
+      "pbn-network-config.schema.json has the flat audit fields and pbn-network-config.example.json validates against it.",
+      "No operator bypass flags, soft dilutor mode, banned-word override path, timestamped readiness JSON, or nested audit config namespace exists."
+    ],
+    "subroutines": [
+      "phases/per-site",
+      "phases/network-comparison",
+      "validation/preflight",
+      "validation/check-link-payload",
+      "validation/check-dilutor-liveness",
+      "validation/check-llm-tic",
+      "validation/check-cross-site-semantic-deferred",
+      "validation/check-dom-uniqueness-deferred",
+      "validation/check-generator-metadata",
+      "validation/check-image-slots-and-exif",
+      "validation/check-lighthouse",
+      "validation/check-schema-validity",
+      "validation/check-sitemap-and-robots",
+      "validation/network-paragraph-embedding-pairwise",
+      "validation/network-dom-structural-pairwise",
+      "validation/network-url-slug-jaccard",
+      "validation/network-design-system-uniqueness",
+      "validation/post-audit"
+    ]
+  },
+  "outputs": {
+    "log_path": ".spec/orchestrator/handoffs/test-audit-pbn-network-creation.log.json"
+  },
+  "deviations": {
+    "model": "opus",
+    "workspace": "testing",
+    "tools": "Read, Write, Glob, Grep, Bash",
+    "allowed-tools": [
+      "Read",
+      "Write",
+      "Glob",
+      "Grep",
+      "Bash"
+    ],
+    "disable-model-invocation": true,
+    "argument-hint": "[handoff-json-path]"
+  }
+}

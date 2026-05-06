@@ -1,5 +1,5 @@
 {
-  "_schema_version": "0.2.0",
+  "_schema_version": "0.3.0",
   "network_id": "chicago-hvac-2026-q2",
   "package": {
     "size": 5,
@@ -96,6 +96,25 @@
   "layout_variance_seed_offset": 0,
   "layout_variance_floor_pct": 40,
   "layout_variance_retry_budget": 3,
+  "cross_site_semantic_similarity_threshold": 0.82,
+  "url_slug_jaccard_threshold": 0.6,
+  "dom_structural_similarity_threshold": 0.7,
+  "banned_word_threshold_per_1k_words": 0.5,
+  "sentence_length_variance_min": 0.35,
+  "sentence_length_variance_max": 0.85,
+  "lighthouse_floors": {
+    "performance": 85,
+    "seo": 90,
+    "accessibility": 90,
+    "best_practices": 90
+  },
+  "lighthouse_sample_size_per_site": 5,
+  "sitemap_lastmod_band_days_min": 30,
+  "sitemap_lastmod_band_days_max": 90,
+  "dilutor_liveness_concurrency": 4,
+  "network_comparison_min_sites": 2,
+  "embedding_model_id": "sentence-transformers/all-MiniLM-L6-v2",
+  "embedding_provider": "local-sentence-transformers",
   "sites": [
     {
       "site_id": "site-1",

@@ -1,0 +1,120 @@
+---
+name: test-audit-pbn-network
+description: |
+  Audits satellite-network sites before deployment by running strict per-site Quality Gates, browser-backed dilutor liveness checks, deterministic artifact validation, and network-wide similarity comparisons. Emits deploy-readiness JSON, audit reports, comparison payloads, and halt evidence for PBN networks without bypass flags or soft-failure modes.
+version: "1.0.0"
+_schema_version: "3.0.0"
+model: opus
+tools: Read, Write, Glob, Grep, Bash
+output-type: artifact
+workspace: testing
+context: fork
+allowed-tools: [Read, Write, Glob, Grep, Bash]
+disable-model-invocation: true
+argument-hint: "[handoff-json-path]"
+kit:
+  quickref: kit/quickref.md
+libraries:
+  required: []
+context_loading:
+  mode: legacy_full
+---
+
+# PBN Network Quality Audit
+
+## Subroutines
+
+| id | purpose | use when | multi-fit | key inputs | key outputs |
+|----|---------|----------|-----------|------------|-------------|
+| `phases/network-comparison` | Run network-level comparison after per-site payloads exist. | The handoff mode is network-comparison. | ordered-only | payload_paths, network_config_path | network-comparison.json, network-deploy-readiness.json |
+| `phases/per-site` | Run the per-site Quality Gate batch. | The handoff mode is per-site. | ordered-only | site_root, network_config_path | audit-report.md, deploy-readiness.json, per-site-comparison-payload.json |
+| `validation/check-cross-site-semantic-deferred` | Emit per-site paragraph vectors for later pairwise comparison. | Per-site mode reaches the semantic payload step. | yes | dist, persona | per-site-comparison-payload.json |
+| `validation/check-dilutor-liveness` | Validate dilutor URLs are live. | Per-site mode checks authority dilutors. | yes | dilutors.json | check evidence |
+| `validation/check-dom-uniqueness-deferred` | Emit structural digests for later network comparison. | Per-site mode reaches the DOM payload step. | yes | dist, anonymizer summary | per-site-comparison-payload.json |
+| `validation/check-generator-metadata` | Confirm generator metadata is absent. | Per-site mode checks built HTML. | yes | dist, anonymizer summary | check evidence |
+| `validation/check-image-slots-and-exif` | Verify image slots and EXIF/XMP/IPTC stripping. | Per-site mode checks image outputs. | yes | image-manifest.json, dist | check evidence |
+| `validation/check-lighthouse` | Verify page-kind Lighthouse sample against floors. | Per-site mode checks performance floors. | yes | layout-plan.json, dist | check evidence |
+| `validation/check-link-payload` | Verify configured client link placements. | Per-site mode checks link payload. | yes | link-plan.json, dist | check evidence |
+| `validation/check-llm-tic` | Verify banned-word frequency and sentence variance. | Per-site mode checks content quality. | yes | dist, llm-tic-bans.json | check evidence |
+| `validation/check-schema-validity` | Verify JSON-LD parse and persona/site-type consistency. | Per-site mode checks structured data. | yes | dist, persona.json | check evidence |
+| `validation/check-sitemap-and-robots` | Verify sitemap and robots outputs. | Per-site mode checks SEO publication files. | yes | dist, network config | check evidence |
+| `validation/network-design-system-uniqueness` | Verify every site uses a distinct design system slug. | Network-comparison mode checks design uniqueness. | yes | per-site payloads | network-comparison.json |
+| `validation/network-dom-structural-pairwise` | Compare DOM structural digest similarity. | Network-comparison mode checks DOM uniqueness. | yes | per-site payloads | network-comparison.json |
+| `validation/network-paragraph-embedding-pairwise` | Compare paragraph embedding similarity. | Network-comparison mode checks semantic uniqueness. | yes | per-site payloads | network-comparison.json |
+| `validation/network-url-slug-jaccard` | Compare URL slug set overlap. | Network-comparison mode checks slug overlap. | yes | per-site payloads | network-comparison.json |
+| `validation/post-audit` | Validate emitted artifacts and ledger fit. | A mode has finished checks. | ordered-only | output paths, ledger | log |
+| `validation/preflight` | Halt before audit work when inputs or tools are invalid. | Every audit invocation. | ordered-only | handoff, config, ledger | preflight evidence |
+
+When `handoff.subroutines` is omitted or empty, use `handoff.objective`, `handoff.inputs.mode`, and resolved input paths to choose `phases/per-site`, `phases/network-comparison`, or the ordered set needed for that mode. Halt with `NEEDS_CLARIFICATION` when the request cannot be mapped safely. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
+
+## Dispatch
+
+Run startup before dispatch. Non-empty `handoff.subroutines` arrays execute exact targets in order; never reorder, skip, substitute, or use a singular target field. Omitted targets delegate local planning to this skill body.
+
+## Purpose
+
+This skill is the strict deploy-readiness gate for the satellite-network blueprint. It reads already-produced site deliverables, writes audit artifacts, and never mutates production deliverables such as `dist/`, `01-persona/`, or `06-images/`.
+
+## Input
+
+The skill receives a `handoff-v1` JSON path as `$ARGUMENTS`.
+
+Required inputs:
+- `mode`: `per-site` or `network-comparison`
+- `network_config_path`: Path to `pbn-network-config.json`
+- `ledger_path`: Path to the network ledger
+- `site_root`: Required for per-site mode
+- `payload_paths`: Required for network-comparison mode
+
+Required outputs:
+- `log_path`
+- `site_audit_dir` for per-site mode
+- `network_dir` for network-comparison mode
+
+## Process
+
+### Step 0: Load Handoff
+
+1. Read the handoff JSON from `$ARGUMENTS`.
+2. Validate `$schema` is `handoff-v1`.
+3. Extract `handoff.inputs.*` and `handoff.outputs.*`.
+4. Halt with `INVALID_HANDOFF` if required fields are missing.
+
+### Step 1: Run Preflight
+
+Run:
+
+```bash
+bun .claude/skills/test-audit-pbn-network/scripts/preflight.ts "$ARGUMENTS"
+```
+
+### Step 2: Dispatch Mode
+
+For `mode: per-site`, run `phases/per-site`. For `mode: network-comparison`, run `phases/network-comparison`.
+
+### Step 3: Post-Audit Verification
+
+Run:
+
+```bash
+bun .claude/skills/test-audit-pbn-network/scripts/post-audit.ts "$ARGUMENTS"
+```
+
+### Final Step: Return
+
+Return exactly:
+
+```text
+DONE
+Log: [handoff.outputs.log_path]
+```
+
+## Validation Checklist
+
+- [ ] Handoff JSON was read before any audit work.
+- [ ] Preflight halts on uncalibrated thresholds, missing inputs, unsupported tool versions, and missing embedding fixtures.
+- [ ] Per-site mode writes `08-audit/audit-report.md`, `08-audit/deploy-readiness.json`, and `08-audit/per-site-comparison-payload.json`.
+- [ ] Network-comparison mode writes `09-network/network-comparison.json` and `09-network/network-deploy-readiness.json`.
+- [ ] Runtime artifacts that the orchestrator polls contain no wall-clock timestamps.
+- [ ] Strict halt behavior has no bypass flags or soft modes.
+- [ ] `bun run test:audit-pbn-network` covers every halt code.

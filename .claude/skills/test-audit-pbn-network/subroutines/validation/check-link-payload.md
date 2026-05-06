@@ -1,0 +1,33 @@
+---
+name: validation/check-link-payload
+parent_skill: test-audit-pbn-network
+version: "1.0.0"
+description: Validate configured client link placements.
+---
+
+# Subroutine: validation/check-link-payload
+
+## Purpose
+
+Confirm the built site contains the configured client-link placements.
+
+## Inputs
+
+- `04-content/link-plan.json`
+- `dist/**/*.html`
+- `pbn-network-config.json`
+
+## Steps
+
+1. Run `scripts/check-link-payload.ts` with the handoff path.
+2. Count expected body and footer client links.
+3. Halt when any configured placement is absent.
+
+## Outputs
+
+- Check evidence in `deploy-readiness.json`.
+
+## Halt Conditions
+
+- `CLIENT_LINK_PAYLOAD_MISSING`
+- `MISSING_INPUTS`

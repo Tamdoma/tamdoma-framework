@@ -32,7 +32,7 @@ Default: failure of any one leaf inside a parallel batch does not block its sibl
 | Leaf | Slug | State |
 |---|---|---|
 | 8 | `P-draft-dom-anonymizer` | P-draft |
-| 9 | `P-draft-pbn-quality-audit` | P-draft |
+| 9 | `D-merge-pbn-quality-audit` | D-merge |
 | 10 | `P-draft-content-weaver` | P-draft |
 
 ### 04-skills-deploy (parallel)

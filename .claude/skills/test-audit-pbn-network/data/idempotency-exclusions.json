@@ -1,0 +1,14 @@
+{
+  "_schema_version": "1.0.0",
+  "excluded_paths": [
+    "08-audit/audit-report.md#audit_started_at",
+    "ledger.phase_log[].started_at",
+    "ledger.phase_log[].completed_at"
+  ],
+  "forbidden_in_readiness_artifacts": [
+    "audit_started_at",
+    "started_at",
+    "completed_at",
+    "timestamp"
+  ]
+}

@@ -34,6 +34,7 @@
 | regenerate-layout-only | no_libraries | 0 | 0 | - |
 | test-audit-backlink-portfolio | legacy_full | 4 | 0 | - |
 | test-audit-deliverable | legacy_full | 8 | 0 | - |
+| test-audit-pbn-network | no_libraries | 0 | 0 | - |
 | test-audit-technical-seo | legacy_full | 8 | 0 | - |
 | test-review-code | no_libraries | 0 | 0 | - |
 | test-verify | no_libraries | 0 | 0 | - |
