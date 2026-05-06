@@ -1,0 +1,43 @@
+{
+  "_schema_version": "1.0.0",
+  "owner": "dev-anonymize-dom",
+  "consumer": "foundation-workspace-and-config",
+  "fields": [
+    {
+      "name": "structural_similarity_threshold",
+      "type": "number",
+      "default": 0.6,
+      "note": "Leaf 9 owns pairwise interpretation; anonymizer emits dom_shape_hash evidence only."
+    },
+    {
+      "name": "class_hash_length",
+      "type": "integer",
+      "default": 8
+    },
+    {
+      "name": "asset_dir_prefix_format",
+      "type": "string",
+      "default": "_a-<site-hash>"
+    },
+    {
+      "name": "reversibility_map_emit",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "name": "dom_permutation_enabled",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "name": "network_filename_ledger_path",
+      "type": "path",
+      "owner": "orchestrator"
+    },
+    {
+      "name": "idempotency_exclusion_extra",
+      "type": "array",
+      "default": []
+    }
+  ]
+}

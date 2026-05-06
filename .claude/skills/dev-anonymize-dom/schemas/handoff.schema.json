@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["$schema", "inputs"],
+  "properties": {
+    "$schema": { "const": "handoff-v1" },
+    "inputs": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["dist_path", "site_seed", "network_config_path"],
+      "properties": {
+        "dist_path": { "type": "string", "minLength": 1 },
+        "site_seed": { "type": "string", "minLength": 1 },
+        "network_config_path": { "type": "string", "minLength": 1 },
+        "site_id": { "type": "string", "minLength": 1 }
+      }
+    },
+    "outputs": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "log_path": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

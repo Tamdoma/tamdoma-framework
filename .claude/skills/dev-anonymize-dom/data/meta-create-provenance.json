@@ -1,0 +1,45 @@
+{
+  "_schema_version": "1.0.0",
+  "skill": "dev-anonymize-dom",
+  "source_handoff_path": ".spec/meta-handoffs/dev-anonymize-dom.handoff.json",
+  "source_log_path": ".spec/meta-handoffs/dev-anonymize-dom.log",
+  "source_paths_ignored_by_framework_gitignore": true,
+  "handoff": {
+    "$schema": "handoff-v1",
+    "skill": "meta-create-skill",
+    "objective": "Generate the framework-standard dev-anonymize-dom skill scaffold for a post-build DOM anonymizer.",
+    "inputs": {
+      "name": "dev-anonymize-dom",
+      "description": "Post-build sanitizer for satellite-network sites. Strips Astro generator fingerprints, hashes Tailwind class names per site, renames asset directories, and re-salts inner content hashes from post-mutation bytes. Emits audit-readable summaries, forensic reports, and distinct failure artifacts while preserving deterministic per-site output.",
+      "output-type": "artifact",
+      "subroutines": [
+        "validation/post-anonymization",
+        "phases/full-pipeline",
+        "targeted/css-classes-only-diagnostic"
+      ]
+    },
+    "outputs": {
+      "deliverable_dir": ".claude/skills/dev-anonymize-dom",
+      "log_path": ".spec/meta-handoffs/dev-anonymize-dom.log"
+    }
+  },
+  "execution_log_summary": {
+    "status": "succeeded",
+    "created_by": "meta-create-skill",
+    "framework_shape": {
+      "_schema_version": "3.0.0",
+      "context": "fork",
+      "disable_model_invocation": true,
+      "output_type": "artifact",
+      "allowed_tools": "generated"
+    },
+    "generated_deliverables": [
+      ".claude/skills/dev-anonymize-dom/SKILL.md",
+      ".claude/skills/dev-anonymize-dom/scripts/.gitkeep",
+      ".claude/skills/dev-anonymize-dom/kit/quickref.md",
+      ".claude/skills/dev-anonymize-dom/subroutines/validation/post-anonymization.md",
+      ".claude/skills/dev-anonymize-dom/subroutines/phases/full-pipeline.md",
+      ".claude/skills/dev-anonymize-dom/subroutines/targeted/css-classes-only-diagnostic.md"
+    ]
+  }
+}
