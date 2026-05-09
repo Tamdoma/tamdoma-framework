@@ -1,0 +1,4 @@
+{
+  "network_id": "fixture-fingerprint-fail",
+  "failed_sites": ["site-2"]
+}

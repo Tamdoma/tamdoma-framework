@@ -284,3 +284,4 @@ The leaf is implementation-done when all 15 acceptance criteria pass and the smo
 - Graceful-decay link removal locked as surgical edit (deployer-owned patch logic via `--mode=link-removal-only`), not a full content pass.
 - Domain retirement default locked as `let_expire`; `transfer_out_pending` emits operator instructions but does not call CF transfer API (out of v1 scope).
 - Archive immutability enforced by content-hash record before/after stage-2.
+- 2026-05-09: Coordination from Leaf 12 (`dev-cf-domain-purchase`). Tear-down should read `08-domain/purchase_log.json` to derive the Cloudflare Registrar workflow/domain record, the assigned hosting account, and zone ids. Default retirement remains `let_expire`; no refund or immediate cancellation promise should be inferred from purchase rollback messaging.

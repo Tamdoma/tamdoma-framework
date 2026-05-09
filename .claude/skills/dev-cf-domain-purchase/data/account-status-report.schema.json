@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/dev-cf-domain-purchase/account-status-report.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["_schema_version", "network_id", "generated_at", "accounts"],
+  "properties": {
+    "_schema_version": { "const": "1.0.0" },
+    "network_id": { "type": "string" },
+    "generated_at": { "type": "string", "format": "date-time" },
+    "accounts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["account_id", "label", "domains"],
+        "properties": {
+          "account_id": { "type": "string" },
+          "label": { "type": "string" },
+          "domains": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["domain", "label_source"],
+              "properties": {
+                "domain": { "type": "string" },
+                "ledger_site_id": { "type": ["string", "null"] },
+                "label_source": { "enum": ["ledger", "registrar_list", "homepage_outbound_links", "unlabeled"] },
+                "confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+                "ambiguous": { "type": "boolean" },
+                "redirect_chain": { "type": "array", "items": { "type": "string" } }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

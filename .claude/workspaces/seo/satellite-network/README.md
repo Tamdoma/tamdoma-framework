@@ -108,6 +108,7 @@ Leaf 17 phase 1 enforces invariants that are not cleanly expressible in JSON Sch
 | `05-design-system/` | 7, 14 | Site design-system choice and operator tooling design-system references. |
 | `06-images/pages/` | 6 | Image bootstrap folders, image prompts, page media inventory. |
 | `07-build/` | 8 | Static site source, anonymized DOM, build output references. |
+| `08-domain/` | 12 | Domain purchase logs, dry-run availability logs, and operator-supplied domain candidates. |
 | `08-audit/` | 9 | Quality audit reports, remediation notes, approval evidence. |
 
 Final owner-leaf numbers track `issues/satellite-network/SERIES.md`.
@@ -130,3 +131,7 @@ Downstream leaves reference these stable `intent_id` strings. They do not embed 
 ## Blueprint Generation
 
 Leaf 17 generates the runnable blueprint manifest at `.claude/workspaces/seo/blueprints/satellite-network.md` via `meta-create-blueprint`. It also absorbs per-network initialization as phase 1, matching the existing `backlink-preflight` precedent. This foundation issue does not ship a bootstrap skill, a stub manifest, slash commands, JSON contract files, a validator wrapper, a smoke test, or a blueprint-local verifier.
+
+## Coordination Notes
+
+Leaf 12 (`dev-cf-domain-purchase`) writes `08-domain/purchase_log.json` per site and `09-network/purchase-index.json` per network before Cloudflare Pages deployment. The purchaser requires future schema sync for the 31 domain-purchase config fields, keeps `cf_purchasing_account_id` and `cf_purchasing_account_token_env` out of v1, and uses the existing `domain_ready` site state before Leaf 11 deployment.

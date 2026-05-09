@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/dev-cf-domain-purchase/browser-core-automation.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "_schema_version",
+    "status",
+    "framework_entrypoint",
+    "proving_path",
+    "dry_run_home",
+    "project_recipe_home",
+    "canonical_operations",
+    "dashboard_actions",
+    "operator_oversight_actions",
+    "hard_boundaries"
+  ],
+  "properties": {
+    "_schema_version": { "const": "1.0.0" },
+    "status": {
+      "enum": [
+        "needs_browser_core_install",
+        "needs_operator_browser_session",
+        "ready_for_guided_dashboard_automation"
+      ]
+    },
+    "framework_entrypoint": { "const": "connectors/browser-automation" },
+    "proving_path": { "const": "dry_run_then_project_recipe_then_candidate_pack" },
+    "dry_run_home": { "type": "string", "minLength": 1 },
+    "project_recipe_home": { "type": "string", "minLength": 1 },
+    "canonical_operations": {
+      "type": "array",
+      "items": {
+        "enum": ["list_tabs", "open_tab", "navigate", "snapshot", "click", "type", "wait_for_selector", "screenshot"]
+      }
+    },
+    "dashboard_actions": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "registrar_enrolled",
+          "registrar_tos_accepted",
+          "payment_method_attached",
+          "whois_privacy_checked"
+        ]
+      }
+    },
+    "operator_oversight_actions": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "hard_boundaries": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  }
+}

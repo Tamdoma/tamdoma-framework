@@ -27,6 +27,7 @@
 | design-pick-from-pool | no_libraries | 0 | 0 | - |
 | dev-anonymize-dom | no_libraries | 0 | 0 | - |
 | dev-build-astro | legacy_full | 12 | 0 | - |
+| dev-cf-domain-purchase | no_libraries | 0 | 0 | - |
 | dry-run-pool-check | no_libraries | 0 | 0 | - |
 | meta-create-blueprint | legacy_full | 2 | 0 | - |
 | meta-create-skill | legacy_full | 2 | 0 | - |

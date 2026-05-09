@@ -355,3 +355,4 @@ Open forks for synthesis:
 ## Addendum Log
 
 - 2026-05-06: Coordination from Leaf 9 (`test-audit-pbn-network`). The status report should read per-site `08-audit/audit-report.md` excerpts, `08-audit/deploy-readiness.json`, and the network-level `09-network/network-deploy-readiness.json` / `09-network/network-comparison.json` artifacts. Render `overall_status`, failed check summaries, `halt_code`, and pairwise failure details where present. Treat `INSUFFICIENT_SITES` as a skipped network-comparison state surfaced to the operator, not as a missing audit artifact.
+- 2026-05-09: Coordination from Leaf 12 (`dev-cf-domain-purchase`). Status report consumes `09-network/purchase-index.json` plus each site's ledger `domain`, `08-domain/purchase_log.json.propagation_check`, and WHOIS/privacy status where available. Failed or deferred smoke-test sites should render as domain-purchase not-ready rather than deployed or live.

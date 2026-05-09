@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/dev-cf-domain-purchase/purchase-log.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "_schema_version",
+    "_purchase_run_id",
+    "network_id",
+    "site_id",
+    "domain",
+    "cf_assigned_hosting_account_id",
+    "slug_type",
+    "status",
+    "phase_log"
+  ],
+  "properties": {
+    "_schema_version": { "const": "1.0.0" },
+    "_purchase_run_id": { "type": "string", "minLength": 1 },
+    "network_id": { "type": "string", "minLength": 1 },
+    "site_id": { "type": "string", "minLength": 1 },
+    "domain": { "type": "string", "minLength": 4 },
+    "cf_assigned_hosting_account_id": { "type": "string", "minLength": 1 },
+    "cf_assigned_hosting_account_label": { "type": "string" },
+    "slug_generation_seed": { "type": "string" },
+    "slug_type": { "enum": ["exact", "partial", "branded", "operator-supplied"] },
+    "status": { "enum": ["planned", "approved", "registering", "registered", "zone_ready", "domain_ready", "failed"] },
+    "candidates_filtered_pre_approval": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["candidate", "reason"],
+        "properties": {
+          "candidate": { "type": "string" },
+          "reason": { "enum": ["format_invalid", "premium_manual_only", "unavailable", "price_cap_exceeded"] }
+        }
+      }
+    },
+    "approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["approved_at", "approved_by", "registration_cost", "currency"],
+      "properties": {
+        "approved_at": { "type": "string", "format": "date-time" },
+        "approved_by": { "type": "string" },
+        "registration_cost": { "type": "number", "minimum": 0 },
+        "currency": { "type": "string", "minLength": 3, "maxLength": 3 }
+      }
+    },
+    "registration_response": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["terminal_status", "attempts"],
+      "properties": {
+        "workflow_id": { "type": ["string", "null"] },
+        "terminal_status": { "enum": ["succeeded", "failed", "action_required", "blocked", "timeout"] },
+        "expires_at": { "type": ["string", "null"] },
+        "auto_renew_requested": { "type": "boolean" },
+        "auto_renew_returned": { "type": ["boolean", "null"] },
+        "attempts": { "type": "array", "items": { "type": "object" } }
+      }
+    },
+    "zone": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["branch", "id", "name_servers"],
+      "properties": {
+        "branch": { "enum": ["auto", "explicit"] },
+        "id": { "type": "string" },
+        "name_servers": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "propagation_check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["all_resolved", "attempts"],
+      "properties": {
+        "all_resolved": { "type": "boolean" },
+        "min_ttl_seconds": { "type": ["integer", "null"], "minimum": 0 },
+        "max_ttl_seconds": { "type": ["integer", "null"], "minimum": 0 },
+        "attempts": { "type": "array", "items": { "type": "object" } }
+      }
+    },
+    "preflight_notes": {
+      "type": "array",
+      "items": { "type": "object" }
+    },
+    "phase_log": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": ["phase", "status", "timestamp"],
+        "properties": {
+          "phase": { "type": "string" },
+          "status": { "enum": ["started", "completed", "failed"] },
+          "timestamp": { "type": "string", "format": "date-time" },
+          "halt_reason": { "type": "string" }
+        }
+      }
+    }
+  }
+}
