@@ -2,7 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { logoFamilies } from '../../../shared/logo-templates/index.mjs';
-import { pick } from '../lib/hash.mjs';
+import { pick } from '../libraries/hash.mjs';
 import { loadModel } from './load-model.mjs';
 
 const compositionVariants = ['wordmark-stacked', 'wordmark-inline', 'roundel-with-monogram', 'roundel-icon-only'];

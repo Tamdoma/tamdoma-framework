@@ -4,8 +4,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 
-import { leaf4PageKinds } from '../lib/build-image-model.mjs';
-import { weightedPick } from '../lib/hash.mjs';
+import { leaf4PageKinds } from '../libraries/build-image-model.mjs';
+import { weightedPick } from '../libraries/hash.mjs';
 import { generateBackgroundSvg } from '../scripts/generate-background.mjs';
 import { generateLogoSvg } from '../scripts/generate-logo.mjs';
 import { loadHandoff, loadModel } from '../scripts/load-model.mjs';

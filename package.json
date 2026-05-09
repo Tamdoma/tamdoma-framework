@@ -10,6 +10,7 @@
     "hooks:analytics-contracts": "bun .claude/hooks/tests/test-analytics-config-contracts.ts",
     "contracts:verify": "bun .claude/workflow/scripts/contracts-verify.ts",
     "skills:scan": "bun .claude/hooks/scripts/scan-skill-shape.ts",
+    "skills:generate-schemas": "bun .claude/skills/dev-cf-pages-deploy/scripts/libraries/generate-schemas.ts",
     "integrations:verify": "bun integrations/verify.ts",
     "browser-core:install": "node .claude/browser-core/scripts/install.mjs",
     "browser-core:uninstall": "node .claude/browser-core/scripts/uninstall.mjs",
@@ -42,6 +43,7 @@
     "@babel/parser": "^7.26.0",
     "@babel/traverse": "^7.26.0",
     "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
     "dotenv": "^16.4.5",
     "js-yaml": "^4.1.1",
     "node-html-parser": "^6.1.13",
@@ -54,6 +56,7 @@
     "bun": ">=1.3.4"
   },
   "devDependencies": {
+    "@types/bun": "^1.3.13",
     "@types/js-yaml": "^4.0.9",
     "@types/node": "^25.2.1",
     "ajv": "^8.20.0",

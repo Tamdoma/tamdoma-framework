@@ -384,6 +384,101 @@
             "registrar_isolated",
             "hosting_isolated"
           ]
+        },
+        "cf_hosting_pool": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "cf_hosting_label",
+              "account_id",
+              "account_id_env",
+              "api_token_env"
+            ],
+            "properties": {
+              "cf_hosting_label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "account_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "account_id_env": {
+                "type": "string",
+                "pattern": "^[A-Z_][A-Z0-9_]*$"
+              },
+              "api_token_env": {
+                "type": "string",
+                "pattern": "^[A-Z_][A-Z0-9_]*$"
+              }
+            }
+          }
+        },
+        "cf_deploy_rotation_strategy": {
+          "type": "string",
+          "enum": [
+            "round_robin",
+            "sticky"
+          ],
+          "default": "round_robin"
+        },
+        "cf_api_max_retries": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 5
+        },
+        "cf_api_initial_backoff_seconds": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 2
+        },
+        "cf_api_max_backoff_seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 60
+        },
+        "cf_pages_project_name_template": {
+          "type": "string",
+          "minLength": 1,
+          "default": "<network_id>-<site_id>"
+        },
+        "cf_pages_compatibility_date": {
+          "type": "string",
+          "format": "date",
+          "default": "2026-05-09"
+        },
+        "liveness_check_timeout_seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 30
+        },
+        "liveness_check_backoff_seconds": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 30
+        },
+        "liveness_check_required": {
+          "type": "boolean",
+          "default": true
+        },
+        "cf_deploy_max_concurrent_per_account": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 2
+        },
+        "cf_account_quota_warn_threshold_pct": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "default": 80
+        },
+        "cf_account_project_hard_limit": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 25
         }
       }
     },
@@ -831,6 +926,10 @@
                   "minLength": 1
                 }
               }
+            },
+            "cf_hosting_label": {
+              "type": "string",
+              "minLength": 1
             }
           }
         }

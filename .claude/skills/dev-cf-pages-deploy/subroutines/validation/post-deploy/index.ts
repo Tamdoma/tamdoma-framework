@@ -1,0 +1,178 @@
+import { createHash } from "crypto";
+import { mkdir, readFile, rm } from "fs/promises";
+import path from "path";
+import deployIndexSchema from "../../../data/deploy-index.schema.json";
+import { writeJsonAtomic } from "../../../scripts/libraries/atomic-write";
+import { DeploymentRun, DeployIndex, DeployLog } from "../../../scripts/libraries/contracts";
+import { DeployHalt, halt } from "../../../scripts/libraries/halt-codes";
+import { appendPhaseLog, findLedgerSite, transitionSite, updateLedgerAtomic, updateSite } from "../../../scripts/libraries/ledger";
+import { DEPLOY_INDEX_PATH } from "../../../scripts/libraries/paths";
+
+const sha256 = (value: string): string => createHash("sha256").update(value).digest("hex");
+
+const parseDeployIndex = (original: string, indexPath: string): DeployIndex => {
+  try {
+    return JSON.parse(original) as DeployIndex;
+  } catch {
+    halt("DEPLOY_INDEX_CORRUPTED", "deploy-index is not valid JSON", "validation/post-deploy", { index_path: indexPath });
+    throw new Error("unreachable");
+  }
+};
+
+const withIndexLock = async (indexPath: string, work: () => Promise<void>): Promise<void> => {
+  const lockPath = `${indexPath}.lock`;
+  await mkdir(path.dirname(indexPath), { recursive: true });
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    try {
+      await mkdir(lockPath, { recursive: false });
+      try {
+        await work();
+      } finally {
+        await rm(lockPath, { recursive: true, force: true });
+      }
+      return;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+      await Bun.sleep(50 * (attempt + 1));
+    }
+  }
+  halt("DEPLOY_INDEX_CORRUPTED", "deploy-index lock acquisition timed out", "validation/post-deploy", { lock_path: lockPath });
+};
+
+export const makeDeployLog = (
+  run: DeploymentRun,
+  deploymentId: string | null,
+  distHash: string,
+  livenessCheck: DeployLog["liveness_check"],
+): DeployLog => ({
+  _schema_version: "1.0.0",
+  _deploy_run_id: run.deployRunId,
+  _deployer_skill_version: "1.0.0",
+  _wrangler_version: run.wranglerVersion,
+  _deploy_log_parser_version: "1.0.0",
+  site_id: run.handoff.inputs.site_id,
+  network_id: run.config.network_id,
+  dry_run: run.dryRun,
+  cf_hosting_label: run.account.cf_hosting_label,
+  cf_account_id: run.account.resolved_account_id,
+  cf_account_id_env: run.account.account_id_env,
+  cf_api_token_env: run.account.api_token_env,
+  cf_pages_project_name: run.projectName,
+  _deployment_id: deploymentId,
+  cf_pages_preview_url: deploymentId ? `https://${deploymentId}.${run.projectName}.pages.dev/` : null,
+  domain: run.domain,
+  live_url: `https://${run.domain}/`,
+  _deployed_dist_tree_hash: distHash,
+  deploy_at_planned: run.handoff.inputs.deploy_at_planned ?? null,
+  deploy_at_actual: run.startedAt,
+  quota_check: run.quotaCheck,
+  liveness_check: livenessCheck,
+  wrangler_invocations: run.wrangler.invocations,
+  iso_timestamp: run.startedAt,
+});
+
+export const updateDeployIndex = async (run: DeploymentRun, deployLogPath: string, log: DeployLog): Promise<void> => {
+  const indexPath = path.join(run.handoff.inputs.network_root ?? path.dirname(run.handoff.inputs.ledger_path), DEPLOY_INDEX_PATH);
+  await withIndexLock(indexPath, async () => {
+    const original = await readFile(indexPath, "utf8").catch((error: NodeJS.ErrnoException) => {
+      if (error.code === "ENOENT") return "";
+      throw error;
+    });
+    const existing: DeployIndex = original === ""
+      ? {
+        _schema_version: "1.0.0" as const,
+        network_id: run.config.network_id,
+        updated_at: run.startedAt,
+        sites: [],
+      }
+      : parseDeployIndex(original, indexPath);
+    const version = sha256(original);
+    const siteEntry = {
+      site_id: run.handoff.inputs.site_id,
+      state: "live",
+      cf_hosting_label: log.cf_hosting_label,
+      cf_account_id: log.cf_account_id,
+      cf_pages_project_name: log.cf_pages_project_name,
+      live_url: log.live_url,
+      deploy_log_path: deployLogPath,
+    };
+    const index = {
+      ...existing,
+      updated_at: new Date().toISOString(),
+      sites: [...existing.sites.filter((site) => site.site_id !== siteEntry.site_id), siteEntry],
+    };
+    const current = await readFile(indexPath, "utf8").catch((error: NodeJS.ErrnoException) => {
+      if (error.code === "ENOENT") return "";
+      throw error;
+    });
+    if (sha256(current) !== version) halt("DEPLOY_INDEX_CORRUPTED", "deploy-index changed during update", "validation/post-deploy", { index_path: indexPath });
+    await writeJsonAtomic(indexPath, index, deployIndexSchema);
+  });
+};
+
+export const transitionToDeploying = async (run: DeploymentRun): Promise<void> => {
+  if (run.dryRun) return;
+  await updateLedgerAtomic(run.handoff.inputs.ledger_path, (ledger) =>
+    appendPhaseLog(
+      transitionSite(ledger, run.handoff.inputs.site_id, "deploying", run.startedAt),
+      {
+        phase: "09-deploy",
+        site_id: run.handoff.inputs.site_id,
+        started_at: run.startedAt,
+        completed_at: null,
+        status: "started",
+        deliverables: [],
+        error: null,
+      },
+      run.startedAt,
+    ),
+  );
+};
+
+export const transitionToLive = async (run: DeploymentRun, log: DeployLog, deployLogPath: string): Promise<void> => {
+  if (run.dryRun) return;
+  const now = new Date().toISOString();
+  await updateLedgerAtomic(run.handoff.inputs.ledger_path, (ledger) => {
+    const liveLedger = transitionSite(ledger, run.handoff.inputs.site_id, "live", now);
+    const patched = updateSite(liveLedger, run.handoff.inputs.site_id, {
+      cf_hosting_label: log.cf_hosting_label,
+      cf_account_id: log.cf_account_id,
+      cf_account_id_env: log.cf_account_id_env,
+      cf_api_token_env: log.cf_api_token_env,
+      cf_pages_project_name: log.cf_pages_project_name,
+      _deployed_dist_tree_hash: log._deployed_dist_tree_hash,
+      live_url: log.live_url,
+      deploy_log: deployLogPath,
+    }, now);
+    return appendPhaseLog(patched, {
+      phase: "09-deploy",
+      site_id: run.handoff.inputs.site_id,
+      started_at: run.startedAt,
+      completed_at: now,
+      status: "completed",
+      deliverables: [deployLogPath],
+      error: null,
+      output_hash: log._deployed_dist_tree_hash,
+    }, now);
+  });
+};
+
+export const recordDeployFailure = async (run: DeploymentRun, error: DeployHalt): Promise<void> => {
+  if (run.dryRun) return;
+  const now = new Date().toISOString();
+  await updateLedgerAtomic(run.handoff.inputs.ledger_path, (ledger) => {
+    const site = findLedgerSite(ledger, run.handoff.inputs.site_id);
+    const reset = error.code !== "LIVENESS_SKIPPED" && site.current_state === "deploying"
+      ? transitionSite(ledger, run.handoff.inputs.site_id, "built", now)
+      : ledger;
+    return appendPhaseLog(reset, {
+      phase: "09-deploy",
+      site_id: run.handoff.inputs.site_id,
+      started_at: run.startedAt,
+      completed_at: now,
+      status: "failed",
+      deliverables: [],
+      error: error.code,
+    }, now);
+  });
+};

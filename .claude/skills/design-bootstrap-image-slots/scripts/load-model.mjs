@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 
-import { assertAnatomyCompatible, assertLeaf4Coverage, buildImageModel, readJson } from '../lib/build-image-model.mjs';
+import { assertAnatomyCompatible, assertLeaf4Coverage, buildImageModel, readJson } from '../libraries/build-image-model.mjs';
 
 export async function loadModel(personaPath, anatomyPath, chosenDsPath, outputPath) {
   await assertRequiredInputsExist({ persona_path: personaPath, anatomy_path: anatomyPath, chosen_design_system_path: chosenDsPath, output_path: outputPath });

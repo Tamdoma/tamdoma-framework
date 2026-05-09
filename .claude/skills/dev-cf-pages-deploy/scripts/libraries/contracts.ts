@@ -1,0 +1,192 @@
+import { HaltCode } from "./halt-codes";
+
+export type CfHostingPoolEntry = {
+  cf_hosting_label: string;
+  account_id: string;
+  account_id_env: string;
+  api_token_env: string;
+};
+
+export type NetworkConfig = {
+  network_id: string;
+  infrastructure: {
+    cf_hosting_pool: CfHostingPoolEntry[];
+    cf_deploy_rotation_strategy?: "round_robin" | "sticky";
+    cf_api_max_retries?: number;
+    cf_api_initial_backoff_seconds?: number;
+    cf_api_max_backoff_seconds?: number;
+    cf_pages_project_name_template?: string;
+    cf_pages_compatibility_date?: string;
+    liveness_check_timeout_seconds?: number;
+    liveness_check_backoff_seconds?: number;
+    liveness_check_required?: boolean;
+    cf_deploy_max_concurrent_per_account?: number;
+    cf_account_quota_warn_threshold_pct?: number;
+    cf_account_project_hard_limit?: number;
+  };
+  deployment?: {
+    jitter_min_hours?: number;
+    jitter_max_hours?: number;
+  };
+  per_site_overrides?: Array<{
+    site_id: string;
+    overrides: {
+      cf_hosting_label?: string;
+    };
+  }>;
+};
+
+export type SiteLedger = {
+  site_id: string;
+  current_state: string;
+  artifact_root: string;
+  domain: null | {
+    mode: string;
+    name: string;
+    status: string;
+  };
+  last_updated_at: string;
+  cf_hosting_label?: string;
+  cf_account_id?: string;
+  cf_account_id_env?: string;
+  cf_api_token_env?: string;
+  cf_pages_project_name?: string;
+  _deployed_dist_tree_hash?: string;
+  live_url?: string;
+  deploy_log?: string;
+};
+
+export type Ledger = {
+  current_state: string;
+  updated_at: string;
+  sites: SiteLedger[];
+  phase_log: Array<Record<string, unknown>>;
+};
+
+export type Handoff = {
+  $schema: "handoff-v1";
+  objective?: string;
+  inputs: {
+    site_id: string;
+    site_root: string;
+    network_root?: string;
+    network_config_path: string;
+    ledger_path: string;
+    dry_run?: boolean;
+    skip_liveness_check?: boolean;
+    deploy_at_planned?: string;
+  };
+  outputs: {
+    log_path: string;
+  };
+  subroutines?: string[];
+};
+
+export type ResolvedCloudflareAccount = CfHostingPoolEntry & {
+  resolved_account_id: string;
+  resolved_api_token: string;
+};
+
+export type WranglerInvocation = {
+  args: string[];
+  exit_code: number;
+  stdout: string;
+  stderr: string;
+  env_vars_used: string[];
+  duration_seconds: number;
+  retry_index: number;
+};
+
+export type LivenessCheck =
+  | {
+    skipped: false;
+    attempts: number;
+    status_code: number;
+    url: string;
+    title: string;
+    duration_seconds: number;
+  }
+  | {
+    skipped: true;
+    reason: string;
+  };
+
+export type DeployLog = {
+  _schema_version: "1.0.0";
+  _deploy_run_id: string;
+  _deployer_skill_version: string;
+  _wrangler_version: string;
+  _deploy_log_parser_version: string;
+  site_id: string;
+  network_id: string;
+  dry_run: boolean;
+  cf_hosting_label: string;
+  cf_account_id: string;
+  cf_account_id_env: string;
+  cf_api_token_env: string;
+  cf_pages_project_name: string;
+  _deployment_id: string | null;
+  cf_pages_preview_url: string | null;
+  domain: string;
+  live_url: string;
+  _deployed_dist_tree_hash: string;
+  deploy_at_planned: string | null;
+  deploy_at_actual: string;
+  quota_check: {
+    project_count: number | null;
+    hard_limit: number | null;
+    warn_threshold_pct: number | null;
+    warning: string | null;
+  };
+  liveness_check: LivenessCheck;
+  wrangler_invocations: WranglerInvocation[];
+  iso_timestamp: string;
+};
+
+export type DeploymentRun = {
+  handoff: Handoff;
+  config: NetworkConfig;
+  account: ResolvedCloudflareAccount;
+  projectName: string;
+  domain: string;
+  distPath: string;
+  deployDir: string;
+  deployRunId: string;
+  startedAt: string;
+  dryRun: boolean;
+  skipLiveness: boolean;
+  wrangler: {
+    invocations: WranglerInvocation[];
+    json<T>(args: string[], phase: string, failureCode?: HaltCode): Promise<T>;
+    text(args: string[], phase: string, failureCode?: HaltCode, retry?: { retries: number; initialBackoffSeconds: number; maxBackoffSeconds: number }): Promise<string>;
+  };
+  wranglerVersion: string;
+  quotaCheck: DeployLog["quota_check"];
+};
+
+export type DeployError = {
+  _schema_version: "1.0.0";
+  error_code: HaltCode;
+  error_message: string;
+  wrangler_invocations: WranglerInvocation[];
+  _deploy_run_id: string;
+  iso_timestamp: string;
+  cf_hosting_label: string | null;
+  cf_account_id: string | null;
+  phase: string;
+};
+
+export type DeployIndex = {
+  _schema_version: "1.0.0";
+  network_id: string;
+  updated_at: string;
+  sites: Array<{
+    site_id: string;
+    state: string;
+    cf_hosting_label: string;
+    cf_account_id: string;
+    cf_pages_project_name: string;
+    live_url: string;
+    deploy_log_path: string;
+  }>;
+};

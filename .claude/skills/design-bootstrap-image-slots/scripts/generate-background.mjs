@@ -2,8 +2,8 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { backgroundPatterns } from '../../../shared/background-patterns/index.mjs';
-import { weightedPick } from '../lib/hash.mjs';
-import { readJson } from '../lib/build-image-model.mjs';
+import { weightedPick } from '../libraries/hash.mjs';
+import { readJson } from '../libraries/build-image-model.mjs';
 import { loadModel } from './load-model.mjs';
 
 export async function generateBackgroundSvg(model) {

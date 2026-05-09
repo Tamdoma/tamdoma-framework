@@ -214,6 +214,39 @@
           "items": {
             "$ref": "#/$defs/per_page_structural_variance_hash"
           }
+        },
+        "cf_hosting_label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cf_account_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cf_account_id_env": {
+          "type": "string",
+          "pattern": "^[A-Z_][A-Z0-9_]*$"
+        },
+        "cf_api_token_env": {
+          "type": "string",
+          "pattern": "^[A-Z_][A-Z0-9_]*$"
+        },
+        "cf_pages_project_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "_deployed_dist_tree_hash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64
+        },
+        "live_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "deploy_log": {
+          "type": "string",
+          "minLength": 1
         }
       }
     },

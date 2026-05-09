@@ -69,7 +69,33 @@
   "infrastructure": {
     "registrar": "cloudflare",
     "hosting": "cloudflare_pages",
-    "rotation_strategy": "balanced"
+    "rotation_strategy": "balanced",
+    "cf_hosting_pool": [
+      {
+        "cf_hosting_label": "cf-pages-a",
+        "account_id": "00000000000000000000000000000001",
+        "account_id_env": "CF_PAGES_A_ACCOUNT_ID",
+        "api_token_env": "CF_PAGES_A_API_TOKEN"
+      },
+      {
+        "cf_hosting_label": "cf-pages-b",
+        "account_id": "00000000000000000000000000000002",
+        "account_id_env": "CF_PAGES_B_ACCOUNT_ID",
+        "api_token_env": "CF_PAGES_B_API_TOKEN"
+      }
+    ],
+    "cf_deploy_rotation_strategy": "round_robin",
+    "cf_api_max_retries": 5,
+    "cf_api_initial_backoff_seconds": 2,
+    "cf_api_max_backoff_seconds": 60,
+    "cf_pages_project_name_template": "<network_id>-<site_id>",
+    "cf_pages_compatibility_date": "2026-05-09",
+    "liveness_check_timeout_seconds": 30,
+    "liveness_check_backoff_seconds": 30,
+    "liveness_check_required": true,
+    "cf_deploy_max_concurrent_per_account": 2,
+    "cf_account_quota_warn_threshold_pct": 80,
+    "cf_account_project_hard_limit": 25
   },
   "content": {
     "language": "en",
