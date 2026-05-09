@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/skills/dev-cf-pages-deploy/deploy-error.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "_schema_version",
+    "error_code",
+    "error_message",
+    "wrangler_invocations",
+    "_deploy_run_id",
+    "iso_timestamp",
+    "cf_hosting_label",
+    "cf_account_id",
+    "phase"
+  ],
+  "properties": {
+    "_schema_version": {
+      "const": "1.0.0"
+    },
+    "error_code": {
+      "type": "string",
+      "enum": [
+        "INVALID_HANDOFF",
+        "INVALID_CONFIG",
+        "INVALID_DEPLOY_LOG",
+        "EMPTY_HOSTING_POOL",
+        "INVALID_HOSTING_LABEL",
+        "STICKY_REQUIRES_LABEL",
+        "MISSING_ENV",
+        "WRANGLER_VERSION_MISMATCH",
+        "CF_ACCOUNT_FINGERPRINT_MISMATCH",
+        "POOL_ACCOUNT_DRIFT",
+        "STALE_BUILD_DETECTED",
+        "MISSING_HEADERS_NOINDEX_RULE",
+        "DOMAIN_NOT_READY",
+        "LEDGER_STATE_NOT_BUILT",
+        "LEDGER_ILLEGAL_TRANSITION",
+        "WRANGLER_PROJECT_FAILED",
+        "PROJECT_CREATE_FAILED",
+        "WRANGLER_DEPLOY_FAILED",
+        "CF_API_RATE_LIMIT_EXCEEDED",
+        "CF_ACCOUNT_PROJECT_LIMIT_PROJECTED",
+        "CF_ACCOUNT_QUOTA_EXHAUSTED",
+        "CF_CUSTOM_DOMAIN_FAILED",
+        "DEPLOYMENT_PROMOTION_FAILED",
+        "LIVENESS_HTTP_ERROR",
+        "LIVENESS_CHECK_FAILED",
+        "LIVENESS_SKIPPED",
+        "DEPLOY_INDEX_CORRUPTED"
+      ]
+    },
+    "error_message": {
+      "type": "string",
+      "minLength": 1
+    },
+    "wrangler_invocations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "args",
+          "exit_code",
+          "stdout",
+          "stderr",
+          "env_vars_used",
+          "duration_seconds",
+          "retry_index"
+        ],
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "exit_code": {
+            "type": "integer"
+          },
+          "stdout": {
+            "type": "string"
+          },
+          "stderr": {
+            "type": "string"
+          },
+          "env_vars_used": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "duration_seconds": {
+            "type": "number",
+            "minimum": 0
+          },
+          "retry_index": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "_deploy_run_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "iso_timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "cf_hosting_label": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "cf_account_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "phase": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

@@ -1,0 +1,23 @@
+import { mkdir, readFile, rename, writeFile } from "fs/promises";
+import path from "path";
+import { assertValidSchema } from "./json-schema";
+
+export const writeJsonAtomic = async <T>(filePath: string, value: T, schema: object): Promise<void> => {
+  assertValidSchema(schema, value, filePath);
+  await mkdir(path.dirname(filePath), { recursive: true });
+  const tempPath = `${filePath}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`;
+  await writeFile(tempPath, `${JSON.stringify(value, null, 2)}\n`);
+  const waits = [100, 500, 2000];
+  for (let attempt = 0; attempt <= waits.length; attempt += 1) {
+    try {
+      await rename(tempPath, filePath);
+      return;
+    } catch (error) {
+      if (attempt === waits.length) throw error;
+      await Bun.sleep(waits[attempt]);
+    }
+  }
+};
+
+export const readJsonFile = async <T>(filePath: string): Promise<T> =>
+  JSON.parse(await readFile(filePath, "utf8")) as T;

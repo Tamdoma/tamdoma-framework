@@ -1,4 +1,4 @@
-import { pick } from '../../../skills/design-bootstrap-image-slots/lib/hash.mjs';
+import { pick } from '../../../skills/design-bootstrap-image-slots/libraries/hash.mjs';
 import { letterSpacingValue, weightValue } from './text-rendering.mjs';
 
 export function logoModel(tokens, persona, hashSeed, familyId, temperament) {

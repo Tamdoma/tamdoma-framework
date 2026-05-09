@@ -1,0 +1,66 @@
+skill: dev-cf-pages-deploy
+
+# Cloudflare Pages Deploy Quickref
+
+Use this skill after build, anonymization, audit, approval, and domain purchase have completed. The normal per-site handoff passes `site_id`, `site_root`, `network_config_path`, `ledger_path`, and `outputs.log_path`.
+
+Required config lives under `infrastructure.*`: `cf_hosting_pool[]`, `cf_deploy_rotation_strategy`, retry/backoff fields, project name template, liveness timeout, per-account concurrency, and project quota hard limit. The existing `infrastructure.rotation_strategy` is not the deploy picker.
+
+Cloudflare auth is token-based. Each hosting pool entry names an account id env var and an API token env var. Do not rely on `wrangler login`; production code passes an explicit env object containing only `PATH`, `CLOUDFLARE_API_TOKEN`, and `CLOUDFLARE_ACCOUNT_ID`.
+
+Success path:
+
+```text
+built -> deploying -> live
+```
+
+`handed_off` is downstream operator intent. `--skip-liveness-check` halts with `LIVENESS_SKIPPED`, preserves `09-deploy/`, and leaves the site in `deploying` so the next non-skip invocation can finish liveness and post-deploy.
+
+Dry run writes a fully shaped deploy log with `dry_run: true`, skips Wrangler/REST mutations, and does not advance the ledger.
+
+Evidence:
+
+- `09-deploy/deploy_log.json`
+- `09-deploy/deploy_error.json`
+- `09-network/deploy-index.json`
+- ledger site fields: `cf_hosting_label`, `cf_account_id`, env var names, `cf_pages_project_name`, `_deployed_dist_tree_hash`, `live_url`, `deploy_log`
+
+Halt codes:
+
+- `INVALID_HANDOFF`
+- `INVALID_CONFIG`
+- `INVALID_DEPLOY_LOG`
+- `EMPTY_HOSTING_POOL`
+- `INVALID_HOSTING_LABEL`
+- `STICKY_REQUIRES_LABEL`
+- `MISSING_ENV`
+- `WRANGLER_VERSION_MISMATCH`
+- `CF_ACCOUNT_FINGERPRINT_MISMATCH`
+- `POOL_ACCOUNT_DRIFT`
+- `STALE_BUILD_DETECTED`
+- `MISSING_HEADERS_NOINDEX_RULE`
+- `DOMAIN_NOT_READY`
+- `LEDGER_STATE_NOT_BUILT`
+- `LEDGER_ILLEGAL_TRANSITION`
+- `WRANGLER_PROJECT_FAILED`
+- `PROJECT_CREATE_FAILED`
+- `WRANGLER_DEPLOY_FAILED`
+- `CF_API_RATE_LIMIT_EXCEEDED`
+- `CF_ACCOUNT_PROJECT_LIMIT_PROJECTED`
+- `CF_ACCOUNT_QUOTA_EXHAUSTED`
+- `CF_CUSTOM_DOMAIN_FAILED`
+- `DEPLOYMENT_PROMOTION_FAILED`
+- `LIVENESS_HTTP_ERROR`
+- `LIVENESS_CHECK_FAILED`
+- `LIVENESS_SKIPPED`
+- `DEPLOY_INDEX_CORRUPTED`
+
+Verification:
+
+```bash
+bun test .claude/skills/dev-cf-pages-deploy/test
+bun run skills:scan --json
+bun run hooks:typecheck
+bun run hooks:verify
+bun run framework:verify
+```
