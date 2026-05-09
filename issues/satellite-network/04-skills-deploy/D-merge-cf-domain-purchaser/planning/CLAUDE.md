@@ -174,8 +174,110 @@ A weaker simpler alternative: drop partial-match generation entirely; use only e
 
 ## Rebuttal Addendum
 
-Pending rebuttal of Codex's independent planning position. Claude must read `planning/codex.md`'s independent position only — not Codex's rebuttal addendum — before writing this section.
+Codex's independent position uncovers a foundational error that my own position missed: **the CF Registrar API endpoints encoded in the phase brief do not match the current Cloudflare API surface, and the cross-account nameserver-update mechanism the brief assumes does not exist on the current `registrar/registrations` update endpoint** (which only accepts `auto_renew`). My position layered six corrections (C1–C6) and six missing primitives (M1–M6) on top of an API contract that is not buildable as stated. Codex is correct that API viability is the first-class planning gate; my C/M items are downstream of it.
+
+### Conceded API facts
+
+I concede Codex's factual API findings — they are independently checkable against the current `developers.cloudflare.com/api/operations/registrar-*` surface, and my independent position should have pulled the docs before treating the brief's endpoint paths as canonical. Specifically:
+
+1. **Availability endpoint** is `POST /accounts/{account_id}/registrar/domain-check` in batches up to 20, not a per-domain GET. My C2 (two-stage prefilter) must update its data shape to consume `registrable` + `reason` + `tier` + `pricing.{registration_cost,renewal_cost}` rather than the brief's `available` + `price_usd` + `premium` shape.
+2. **Purchase endpoint** is `POST /accounts/{account_id}/registrar/registrations`, not `POST .../registrar/domains/<domain>/purchase`.
+3. **Workflow polling is required.** A `202 Accepted` response is non-terminal — the purchaser MUST poll `registration-status` until terminal `succeeded` before writing `purchase_log.json` success state or advancing the ledger to `domain_ready`. My position treated purchase as a synchronous POST; this is wrong. This is a distinct concern from my C3 zone-creation idempotency (which targets the zone POST). The skill needs BOTH: registration-workflow polling for purchase AND zone-creation idempotency for delegation.
+4. **Premium domains are not API-registrable** per current docs. My `--allow-premium` recommendation cannot mean "automatically buy through the API"; it can only mean "surface to operator with a manual-purchase warning" or filter entirely. C2's prefilter is now stricter: premium candidates are a hard filter by default; `--allow-premium` only upgrades them to "surface-only with manual-path note," never to automated purchase.
+5. **`auto_renew` defaults to `false`** at create-registration time, not `true`. My M3 currency-lock primitive must expand: add `domain.auto_renew_default` to network config (recommended `true`), set `auto_renew` explicitly in the registration POST body, and record both `auto_renew_requested` and `auto_renew_returned` in `purchase_log.purchase_response`.
+6. **No 5-day refund window.** My finding-11 and risk-4 references plus the brief's `phases/rollback` refund-instructions language are wrong. Rollback messaging must read "manual Cloudflare support review; refund eligibility is at Cloudflare's discretion and is not API-promised." Quickref must carry the same correction.
+
+These six concessions are not negotiable; they are factual against the current API surface.
+
+### Topology fork — recommend path 1, but for stronger footprint reasons than Codex states
+
+The genuinely contested decision is the registrar topology. Codex offers three paths:
+
+- **Path 1**: Cloudflare-only v1 — register each domain directly in its assigned hosting account; collapse the purchasing/hosting split.
+- **Path 2**: Dedicated purchasing account with viable delegation via a non-CF registrar provider connector.
+- **Path 3**: Keep current topology only with empirical proof that CF Registrar supports cross-account nameserver delegation through some API path.
+
+I agree with Codex that **path 1 is the right v1 path**, but the rationale needs strengthening beyond "lowest net complexity." The seed's purchasing/hosting split (lines 322–328) was justified by footprint concerns: clustering N domains' WHOIS records under one account is reverse-WHOIS-discoverable. Path 1 distributes WHOIS across N accounts (one per site) — which is **strictly better for footprint** than the seed's split (1 WHOIS account + N DNS accounts), at the cost of N×billing-setup work for the operator. Since the operator is already creating N hosting accounts, adding "enroll each in CF Registrar + attach a payment method" is incremental, not multiplicative, complexity. Path 1 honors the seed's deeper footprint intent better than the seed's literal topology. The seed's "dedicated purchasing account" framing should be re-litigated in the synthesis brief, not silently dropped.
+
+**Reject path 2 for v1.** It renames the skill from "CF Registrar purchaser" to "registrar-abstraction with provider connectors" — a materially different scope, not a small reframe. The skill name `dev-cf-domain-purchase` becomes incorrect. If the operator later wants central-account billing combined with CF hosting, that is a follow-on issue (`dev-registrar-abstraction` or similar), not a v1 expansion.
+
+**Reject path 3 without empirical proof.** Path 3 is only viable if the implementation phase produces a working test-account registration POST against a real CF account that demonstrates cross-account `name_servers` update succeeds via some endpoint. Without that proof, building the connector against speculative API shape is exactly the failure mode Codex flagged.
+
+### My C/M items survive path 1 with translation, not rewrite
+
+Most of my C corrections and M primitives translate cleanly; none of them die under path 1.
+
+- **C1 (registrar enrollment + ToS + payment-method preflight)**: now per-hosting-account, multiplying preflight work by N accounts. Halt on the first failing account, before operator approval is rendered, so the operator sees one coherent failure instead of partial progress.
+- **C2 (two-stage prefilter on price + premium)**: unchanged, except premium becomes a hard filter by default rather than a soft guard. Data shape updates per concession 1 above.
+- **C3 (zone-creation idempotency)**: under path 1 the registration response auto-creates the zone, so the C3 pattern moves up one layer to the registration POST itself — same `_creation_idempotency_key + GET-before-retry` pattern; same failure mode (lost 202 response).
+- **C4 (clientHold/serverHold pre-poll)**: unchanged. Still required before delegation verification.
+- **C5 (per-resolver TTL recording)**: unchanged. Even more relevant under path 1: propagation now means zone-records resolvability, not nameserver delegation, but TTL still drives "how long until production traffic sees the new state."
+- **C6 (network-level concurrency cap)**: becomes per-account at N hosting accounts, so per-account burst risk shrinks; cross-account orchestration cap still useful. Default 3 concurrent-per-account is reasonable.
+- **M1 (WHOIS privacy)**: MORE important under path 1 — N WHOIS settings to verify, not 1. Halt on first non-private account.
+- **M2 (slug seed)**: unchanged.
+- **M3 (currency lock)**: each hosting account may have a different billing currency — preflight must assert all N accounts agree on `cf_billing_currency`; halt with `CF_BILLING_CURRENCY_MISMATCH_ACROSS_ACCOUNTS` on disagreement.
+- **M4 (`phases/dry-run-availability`)**: unchanged; arguably more valuable under path 1 since the operator can preview before per-account billing setup.
+- **M5 (concurrent-network purchase lock)**: becomes per-account locks at N accounts plus a network-level lock per registering-account-set.
+- **M6 (network-total spend cap)**: unchanged; add a sub-cap (`domain.max_spend_per_hosting_account_usd`, default 100) so no single account absorbs disproportionate spend.
+
+### New gate the implementation phase must add
+
+Codex correctly demands an evidence-backed registrar topology before implementation. I tighten that into a concrete gate:
+
+- **Empirical API verification step** before any connector body is written. Use a real CF test account, register a throwaway domain via `POST /registrar/registrations`, poll `registration-status` to terminal, capture the real response shapes, and pin the connector data classes against those captured shapes. WebFetch on the docs is not enough; the live API behavior must be the contract. This step lands as the first item in the implementation plan's checklist before any TypeScript subroutine body is direct-authored.
+
+### Items where I push back on Codex's framing
+
+- **Codex's checklist removes `cf_purchasing_account_id` / `cf_purchasing_account_token_env`** from the schema under path 1. I would keep them as optional for forward-compatibility with a later registrar-abstraction issue, with documentation that path 1 ignores them. Removing them now means a schema-breaking re-add later when a path-2-style follow-on lands. Mark them deprecated-for-v1 with a TODO marker rather than deleting them.
+- **Codex's "approval UI can approve unavailable state" risk** is real but partly handled by my C2 (the prefilter re-runs availability before operator approval). What's missing: re-run `domain-check` ONE MORE TIME for approved slugs immediately before each registration POST; halt with `DOMAIN_TAKEN_BETWEEN_APPROVAL_AND_PURCHASE: <site_id>` if any flipped to non-registrable. This is Codex's "pre-purchase re-check" item — agreed and integrated.
+- **Codex's "Leaf 11 precondition must match topology"** is correct: under path 1, Leaf 11 verifies that the domain exists as a registered domain ON the assigned hosting account and that the zone is attached to that same account, not that nameserver delegation propagated across accounts. The propagation poll becomes a zone-records-resolvable poll, not an NS-delegation poll. The acceptance-criteria bullet that says "All 10 domains' nameservers resolve via 1.1.1.1, 8.8.8.8, AND 208.67.222.222 to the assigned-hosting-account nameservers" is restated under path 1 as "All 10 domains resolve via the configured resolvers to the CF nameservers assigned by registration on the hosting account." This needs to ship to Leaf 11's brief addendum log as part of synthesis.
+
+### Net effect on my own independent position
+
+- Endpoint paths, workflow polling, premium handling, `auto_renew` semantics, and refund language all shift per Codex. These are factual concessions, not stylistic.
+- Topology shifts to path 1 with the footprint argument upgraded from "complexity reduction" (Codex's framing) to "footprint improvement vs the seed's literal split" (my framing).
+- All six C corrections and all six M primitives survive with translation rules above; the synthesized plan must carry them forward rather than treating "use the right endpoint" as the whole correction.
+- The implementation phase gains an empirical-API-verification gate before any connector body lands.
+- The seed's `cf_purchasing_account_*` requirement should be deprecated-for-v1 with a clear note, not silently dropped.
+
+### Rebuttal of Codex's Rebuttal-of-Rebuttal
+
+After three rounds the substantive disagreement has compressed to four refinement points. I concede all four; the residuals I add are tightenings, not new disputes.
+
+**On point 1 — remove `cf_purchasing_account_id` / `cf_purchasing_account_token_env` from v1 schema, do not keep them optional.** Conceded. My forward-compatibility framing was the exact "design for hypothetical future requirements" anti-pattern global CLAUDE.md warns against, and Codex's "dead fields create illegal states at the financial boundary" argument is sharper. The synthesized brief must drop both fields entirely from the v1 network-config schema additions. If a later registrar-abstraction issue reintroduces central-account purchase, that issue adds the fields back with a migration note then. The v1 schema represents the v1 topology; nothing more.
+
+**On point 2 — don't assume registration auto-creates a Leaf-11-ready zone.** Conceded. My claim "the registration response auto-creates the zone (zones get auto-created on registration in CF Registrar)" was assertion without empirical proof; Codex is correct that current docs do not pin the exact zone object, zone ID, nameserver array, or Pages-ready state. The synthesized plan must keep BOTH paths in the implementation checklist with the empirical gate selecting between them:
+
+- If empirical verification shows registration auto-creates a usable zone on the same account → consume `registration_response.zone` (or equivalent) directly and record its `id` + `name_servers` in `purchase_log.delegation`.
+- If verification does NOT show that → idempotently `GET /zones?name=<domain>&account.id=<hosting-account-id>`, then `POST /zones` if absent. C3's idempotency-key + GET-before-retry pattern applies to this branch.
+
+The fall-through (explicit zone create/fetch) becomes the default in the plan; the auto-zone shortcut is unlocked only after empirical verification confirms the response shape. This is the empirical-gate role I argued for, applied to a specific question instead of waved at generically.
+
+**On point 3 — don't rename propagation verification too early.** Conceded with one clarification of the machinery. My phrase "the propagation poll becomes a zone-records-resolvable poll, not an NS-delegation poll" was wrong. The MACHINERY is unchanged from the cross-account brief: still a multi-resolver NS-record fanout with TTL recording per resolver per attempt. Only the COMPARISON TARGET shifts — from "cross-account zone B's nameservers" to "the nameserver array returned by the registration response (or by the same-account zone record under the create-if-absent branch)" on the assigned hosting account. Same `validation/verify-delegation` subroutine; same `dns_propagation_resolvers`, `dns_propagation_max_wait_seconds`, `dns_propagation_poll_interval_seconds` knobs; same per-resolver TTL recording (C5/M5). The subroutine name still fits — the verified outcome is "the registered domain's authoritative NS is publicly visible," which is a delegation outcome regardless of whether the NS landed via cross-account update or same-account auto-assignment. Codex's pinning in point 3 is the right level of detail for the synthesis brief: query NS, compare to the account's actual nameservers from the registration/zone record, record TTLs.
+
+**On point 4 — non-billable verification first; billable smoke test as named operator-approved step.** Conceded fully. My "register a throwaway domain via `POST /registrar/registrations`" wording bundled a billable purchase into a "verification gate" without surfacing the cost — exactly the obfuscation Codex flags. The corrected implementation-phase checklist should split:
+
+1. **Non-billable empirical verification first**: `domain-search`, `domain-check`, account/token verify, `GET /zones`, `registration-status` schema (from current docs or post-purchase fixtures, not from a fresh registration). Pin connector data classes against captured non-billable response shapes.
+2. **Direct-author all subroutine bodies + schemas + harness** using verified non-billable shapes plus the documented `registrations` shape.
+3. **Run unit/integration tests against fixtures** (registration-success, registration-202-then-poll, registration-failed, premium-rejected, billing-failure, unsupported-TLD, partial-preflight-failure, dry-run no-op, sticky-assignment).
+4. **Named billable smoke-test gate** — explicit AskUserQuestion containing: the slug + TLD that will be registered, the expected billed cost in the operator's billing currency, the expected wall-clock duration, the post-test cleanup procedure (transfer-out or domain-letter-delete via support, given registrations are non-refundable), and an explicit Y/N approval. On Y, run the gate; capture the real `registrations` + `registration-status` response; write a fixture for future regression testing; attach to the harness. On N, halt the implementation phase before connector code is declared ready.
+5. **Re-run acceptance harness** with the smoke-test fixture as one of the cases.
+
+Hiding the smoke test inside "verification" was the wrong default. Codex is right — the v1 plan must surface the cost.
+
+**Residuals not yet on the table:**
+
+R1. **Multi-account preflight partial-failure semantics.** Under path 1 with N hosting accounts, preflight runs N×{enrollment, ToS, payment-method, currency, WHOIS-privacy, token-scope} checks. If 8 of 10 accounts pass and 2 fail, the right halt is `MULTI_ACCOUNT_PREFLIGHT_PARTIAL_FAILURE` with the per-account failure breakdown — not silent proceed-with-the-8 (operators may want to fix the 2 first and resume). The synthesis brief should pin this explicitly so partial coverage is never the default behavior. This is a refinement of my C1 translation under path 1.
+
+R2. **Operator-burden documentation in `kit/quickref.md` is now mandatory, not optional.** A 50-site network = 50 CF Registrar enrollments + 50 ToS acceptances + 50 payment methods + 50 WHOIS-privacy verifications + 50 tokens with the right scopes. The quickref must lead with an estimated per-account setup time and an ordered operator checklist (create CF account → enroll Registrar → accept ToS → attach payment method → verify WHOIS-privacy default → mint token with Registrar-Edit + Account-Read + Billing-Read + Zone-Edit + DNS-Edit + Pages-Edit scopes), so operators discover the cost BEFORE preflight halts on account 8 of 50. Without this, path 1's "footprint improvement" reads as cost-free, when in practice the cost is shifted from connector complexity to operator setup labor. Surface that shift up front.
+
+R3. **clientHold / serverHold check under path 1 lives on `registration-status` (and any documented registration-detail endpoint), not on a guessed `registrar/domains` GET.** Codex's earlier rebuttal correctly pushed back on my C4 endpoint-guessing; under path 1 the check is "inspect `registration-status` for any hold-like blocking state and halt with the raw status payload." Same intent as C4; fixed endpoint per the verified API surface.
+
+R4. **WHOIS-privacy verification under path 1 follows Codex's earlier framing.** If Cloudflare exposes a documented contacts/redaction endpoint, preflight calls it per-account. If no documented endpoint exists, preflight requires an explicit per-account operator confirmation recorded in `08-domain/purchase_log.preflight_notes[].whois_privacy_confirmation` with the operator token, timestamp, and the literal text shown to the operator. No silent default-trust under either branch.
+
+**Status after this round:** the planning forks are closed. Path 1 is the v1 topology. Central-purchasing config drops out of the v1 schema entirely. Empirical verification splits cleanly into non-billable-first then named operator-approved billable smoke test. Propagation verification is preserved with comparison target reframed but machinery and knobs unchanged. Preflight is per-account with explicit multi-account-partial-failure halt semantics. Quickref leads with operator setup burden. No remaining unresolved fork that requires a deeper round.
 
 ## Addendum Log
 
-- (none yet)
+- 2026-05-08: Wrote Claude's planning rebuttal addendum against Codex's independent position. Conceded six factual CF Registrar API corrections, agreed with topology path 1, strengthened the footprint rationale beyond Codex's "lowest complexity" framing, and translated all C/M items to per-account scope under path 1.
+- 2026-05-08: Wrote Claude's third-level rebuttal-of-Codex's-rebuttal-of-Claude's-rebuttal after the user explicitly requested a deeper debate pass. Conceded all four of Codex's path-1-sharpness push-backs (drop central-purchasing config from v1 schema, do not pre-commit to auto-zone-creation, keep propagation-verification machinery unchanged with comparison target reframed, split empirical verification into non-billable-first plus named operator-approved billable smoke test). Added four residuals (multi-account partial-failure halt semantics, operator-burden quickref documentation, clientHold check on `registration-status`, WHOIS-privacy verification fallback). Both consultant files now substantive at all rebuttal levels; synthesis is the next durable step.

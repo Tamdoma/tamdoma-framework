@@ -251,3 +251,4 @@ Open forks for synthesis:
 ## Addendum Log
 
 - (none yet)
+- 2026-05-09: Coordination from Leaf 12 (`dev-cf-domain-purchase`). Deployer's `DOMAIN_NOT_READY` precondition should read `08-domain/purchase_log.json` and require `propagation_check.all_resolved == true` plus `cf_assigned_hosting_account_id` matching the deployer's resolved hosting account for the site. The deployer should treat same-account stickiness as a hard contract and should not infer readiness from the ledger `domain` string alone.

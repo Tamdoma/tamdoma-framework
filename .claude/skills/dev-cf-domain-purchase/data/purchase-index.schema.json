@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/dev-cf-domain-purchase/purchase-index.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["_schema_version", "network_id", "updated_at", "sites"],
+  "properties": {
+    "_schema_version": { "const": "1.0.0" },
+    "network_id": { "type": "string" },
+    "updated_at": { "type": "string", "format": "date-time" },
+    "sites": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["site_id", "status", "purchase_log_path"],
+        "properties": {
+          "site_id": { "type": "string" },
+          "domain": { "type": ["string", "null"] },
+          "status": { "enum": ["pending", "domain_ready", "failed"] },
+          "cf_assigned_hosting_account_id": { "type": ["string", "null"] },
+          "purchase_log_path": { "type": "string" },
+          "propagation_check": { "type": ["object", "null"] },
+          "whois_privacy_status": { "type": ["string", "null"] }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "_schema_version": "1.0.0",
+  "domains": [
+    "google-analytics.com",
+    "googletagmanager.com",
+    "gstatic.com",
+    "googleapis.com",
+    "cloudflare.com",
+    "cdnjs.cloudflare.com",
+    "facebook.com",
+    "instagram.com",
+    "linkedin.com",
+    "twitter.com",
+    "x.com",
+    "youtube.com",
+    "fonts.googleapis.com",
+    "fonts.gstatic.com"
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "success": true,
+  "result": [
+    {
+      "id": "zone-fixture-1",
+      "name": "example-fixture.com",
+      "status": "active",
+      "name_servers": ["a.ns.cloudflare.com", "b.ns.cloudflare.com"],
+      "created_on": "2026-05-09T00:00:00Z",
+      "modified_on": "2026-05-09T00:00:00Z"
+    }
+  ],
+  "result_info": {
+    "page": 1,
+    "per_page": 50,
+    "count": 1,
+    "total_count": 1
+  }
+}
