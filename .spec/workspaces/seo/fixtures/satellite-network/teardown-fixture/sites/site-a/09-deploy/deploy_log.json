@@ -1,0 +1,7 @@
+{
+  "_fixture_source_schema": ".claude/skills/dev-cf-pages-deploy/data/deploy-log.schema.json target 1.0.0",
+  "site_id": "site-a",
+  "status": "live",
+  "live_url": "https://site-a.example.test/"
+}
+

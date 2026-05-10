@@ -1,0 +1,6 @@
+{
+  "_fixture_source_schema": ".spec/workspaces/seo/satellite-network/ledger.schema.json target 0.4.0",
+  "network_id": "teardown-fixture",
+  "tear_down_state": "none"
+}
+

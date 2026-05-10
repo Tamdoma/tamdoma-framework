@@ -1,0 +1,8 @@
+{
+  "tear_down_cooldown_days": 30,
+  "retirement_mode_default": "let_expire",
+  "archive_layout_version": 1,
+  "link_removal_build_mode": "surgical_edit",
+  "abort_window_days": 30
+}
+
