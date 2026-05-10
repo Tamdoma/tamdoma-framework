@@ -1,0 +1,265 @@
+#!/usr/bin/env bun
+
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import Ajv2020 from 'ajv/dist/2020';
+import { haltCodes, ArtifactJsonParseError, ArtifactValidationError, MissingRequiredFieldError, StatusHalt } from './lib/halt-codes';
+import { skillDataPath } from './lib/paths';
+import { readHandoff, readJson, resolvePaths, stateModelVersion, type NetworkLifecycleState, type NetworkState, type PartialRenderSite, type RiskEntry, type SiteLifecycleState, type SiteState, type StatusHandoff } from './lib/state-types';
+
+interface NetworkConfig {
+  client: { industry: string };
+  geography: { city: string; region: string };
+  package: { size: number; tier: string };
+  cross_link_mode: string;
+}
+
+interface Ledger {
+  network_id: string;
+  current_state: NetworkLifecycleState;
+  sites: Array<{
+    site_id: string;
+    site_type: string;
+    current_state: SiteLifecycleState;
+    artifact_root: string;
+    domain: null | { name: string; status: string };
+    live_url?: string;
+    deploy_log?: string;
+  }>;
+  phase_log: Array<{ site_id: string | null; error: string | null; phase: string; status: string }>;
+}
+
+interface PersonaArtifact {
+  business_name: string;
+  tone?: string;
+  biography?: string;
+}
+
+interface DeployArtifact {
+  deployment_id?: string;
+  live_url?: string;
+  cf_account_label?: string;
+}
+
+interface AuditArtifact {
+  overall_status?: string;
+  halt_code?: string;
+}
+
+interface DripArtifact {
+  next_topics?: string[];
+  next_article_due_at?: string;
+  suggestions?: Array<{ topic?: string }>;
+}
+
+interface RiskDefaults {
+  _rules_version: string;
+  rules: RiskEntry[];
+}
+
+const personaSchema = {
+  type: 'object',
+  required: ['business_name'],
+  additionalProperties: true,
+  properties: {
+    business_name: { type: 'string', minLength: 1 },
+    tone: { type: 'string' },
+    biography: { type: 'string' }
+  }
+};
+
+const deploySchema = {
+  type: 'object',
+  additionalProperties: true,
+  properties: {
+    deployment_id: { type: 'string' },
+    live_url: { type: 'string' },
+    cf_account_label: { type: 'string' }
+  }
+};
+
+const auditSchema = {
+  type: 'object',
+  additionalProperties: true,
+  properties: {
+    overall_status: { type: 'string' },
+    halt_code: { type: 'string' }
+  }
+};
+
+const dripSchema = {
+  type: 'object',
+  additionalProperties: true,
+  properties: {
+    next_topics: { type: 'array', items: { type: 'string' } },
+    next_article_due_at: { type: 'string' },
+    suggestions: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: true,
+        properties: {
+          topic: { type: 'string' }
+        }
+      }
+    }
+  }
+};
+
+export function gatherNetworkState(handoff: StatusHandoff): NetworkState {
+  const paths = resolvePaths(handoff);
+  const config = readJson<NetworkConfig>(paths.networkConfigPath);
+  const ledger = readJson<Ledger>(paths.ledgerPath);
+  const partials: PartialRenderSite[] = [];
+  const generatedAt = handoff.inputs.frozen_time_iso || new Date().toISOString();
+  const sites = ledger.sites.map((site): SiteState => {
+    try {
+      return gatherSite(site, ledger, partials);
+    } catch (error) {
+      if (error instanceof ArtifactJsonParseError || error instanceof ArtifactValidationError || error instanceof MissingRequiredFieldError) {
+        partials.push({
+          site_id: site.site_id,
+          error_class: error.code,
+          error_message: error.message,
+          source_artifact: site.artifact_root,
+          layer: 'gather'
+        });
+        return fallbackSite(site, error.message);
+      }
+      throw error;
+    }
+  });
+  const state: NetworkState = {
+    _state_model_version: stateModelVersion,
+    network_id: ledger.network_id,
+    network_state: ledger.current_state,
+    generated_at: generatedAt,
+    config: {
+      industry: config.client.industry,
+      city: config.geography.city,
+      region: config.geography.region,
+      package_size: config.package.size,
+      package_tier: config.package.tier,
+      cross_link_mode: config.cross_link_mode
+    },
+    sites,
+    risks: readRiskDefaults(),
+    partial_render: { sites: partials }
+  };
+  validateState(state);
+  return state;
+}
+
+function gatherSite(site: Ledger['sites'][number], ledger: Ledger, partials: PartialRenderSite[]): SiteState {
+  const personaPath = join(site.artifact_root, '01-persona', 'persona.json');
+  const persona = readArtifact<PersonaArtifact>(personaPath, personaSchema);
+  const deploy = readOptionalArtifact<DeployArtifact>(join(site.artifact_root, '09-deploy', 'deploy_log.json'), deploySchema, site, partials);
+  const audit = readOptionalArtifact<AuditArtifact>(join(site.artifact_root, '08-audit', 'deploy-readiness.json'), auditSchema, site, partials);
+  const drip = readOptionalArtifact<DripArtifact>(join(site.artifact_root, '09-maintenance', 'drip-suggestions.json'), dripSchema, site, partials);
+  const halt = ledger.phase_log.find((entry) => entry.site_id === site.site_id && entry.status === 'failed')?.error || null;
+  return {
+    site_id: site.site_id,
+    site_type: site.site_type,
+    current_state: site.current_state,
+    domain_name: site.domain?.name || null,
+    live_url: deploy?.live_url || site.live_url || null,
+    artifact_root: site.artifact_root,
+    business_name: persona.business_name,
+    tone: persona.tone || 'not recorded',
+    biography: persona.biography || 'not recorded',
+    deploy_summary: deploy === null ? 'not yet deployed' : `${deploy.deployment_id || 'deployment'} on ${deploy.cf_account_label || 'account'}`,
+    audit_status: audit?.overall_status || 'audit pending',
+    drip_summary: dripSummary(drip),
+    next_recommended_action: nextAction(site.current_state, halt, audit?.overall_status || null),
+    halt_reason: halt,
+    warnings: partials.filter((entry) => entry.site_id === site.site_id).map((entry) => entry.error_message)
+  };
+}
+
+function fallbackSite(site: Ledger['sites'][number], message: string): SiteState {
+  return {
+    site_id: site.site_id,
+    site_type: site.site_type,
+    current_state: site.current_state,
+    domain_name: site.domain?.name || null,
+    live_url: null,
+    artifact_root: site.artifact_root,
+    business_name: 'partial render',
+    tone: 'partial render',
+    biography: 'partial render',
+    deploy_summary: 'partial render',
+    audit_status: 'partial render',
+    drip_summary: 'partial render',
+    next_recommended_action: 'Inspect malformed source artifact',
+    halt_reason: message,
+    warnings: [message]
+  };
+}
+
+function readArtifact<T>(path: string, schema: object): T {
+  if (!existsSync(path)) throw new MissingRequiredFieldError('ARTIFACT_MISSING', path);
+  try {
+    const artifact = JSON.parse(readFileSync(path, 'utf8')) as T;
+    validateArtifact(path, artifact as object, schema);
+    return artifact;
+  } catch (error) {
+    if (error instanceof SyntaxError) throw new ArtifactJsonParseError('ARTIFACT_JSON_PARSE_FAILED', `${path}:${error.message}`);
+    throw error;
+  }
+}
+
+function readOptionalArtifact<T>(path: string, schema: object, site: Ledger['sites'][number], partials: PartialRenderSite[]): T | null {
+  if (!existsSync(path)) return null;
+  try {
+    return readArtifact<T>(path, schema);
+  } catch (error) {
+    if (error instanceof ArtifactJsonParseError || error instanceof ArtifactValidationError || error instanceof MissingRequiredFieldError) {
+      partials.push({
+        site_id: site.site_id,
+        error_class: error.code,
+        error_message: error.message,
+        source_artifact: path,
+        layer: 'gather'
+      });
+      return null;
+    }
+    throw error;
+  }
+}
+
+function validateArtifact(path: string, artifact: object, schema: object): void {
+  const ajv = new Ajv2020({ strict: false, allErrors: true });
+  const validate = ajv.compile(schema);
+  if (!validate(artifact)) throw new ArtifactValidationError('ARTIFACT_VALIDATION_FAILED', `${path}:${ajv.errorsText(validate.errors)}`);
+}
+
+function dripSummary(drip: DripArtifact | null): string {
+  if (drip === null) return 'drip pending';
+  const topics = drip.next_topics || drip.suggestions?.map((entry) => entry.topic || '').filter((topic) => topic.length > 0) || [];
+  return topics.slice(0, 3).join(', ') || 'drip scheduled';
+}
+
+function nextAction(state: string, haltReason: string | null, auditStatus: string | null): string {
+  if (haltReason !== null || state === 'halted' || state === 'aborted') return 'Resolve halt reason';
+  if (auditStatus === 'fail' || auditStatus === 'blocked') return 'Review audit failure';
+  if (state === 'domain_ready') return 'Deploy site';
+  if (state === 'handed_off' || state === 'live') return 'Monitor maintenance cadence';
+  return 'Continue build sequence';
+}
+
+function readRiskDefaults(): RiskEntry[] {
+  const defaults = readJson<RiskDefaults>(skillDataPath('risk-register-defaults.json'));
+  if (defaults._rules_version !== '1.0.0') throw new StatusHalt(haltCodes.rulesVersionDrift, defaults._rules_version);
+  return defaults.rules;
+}
+
+function validateState(state: NetworkState): void {
+  const schema = readJson<object>(skillDataPath('network-state.schema.json'));
+  const ajv = new Ajv2020({ strict: false, allErrors: true });
+  const validate = ajv.compile(schema);
+  if (!validate(state)) throw new StatusHalt(haltCodes.networkStateModelVersionDrift, ajv.errorsText(validate.errors));
+}
+
+if (import.meta.main) {
+  console.log(JSON.stringify(gatherNetworkState(readHandoff(Bun.argv[2] || '')), null, 2));
+}

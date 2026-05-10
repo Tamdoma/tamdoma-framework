@@ -287,3 +287,4 @@ The leaf is implementation-done when all 15 acceptance criteria pass and the int
 - Skill name remains provisional (`write-pbn-drip-cadence`) pending consultant input on `write-` vs `arch-` prefix and on whether to split into a calendar engine plus a content suggestion engine.
 - Determinism is locked as byte-for-byte; the canonical-form serializer is on the implementation checklist.
 - Frozen-clock argument is mandatory; the engine never reads `Date.now()` at runtime.
+- 2026-05-09: Coordination from Leaf 13 (`cast-pbn-status-report`). Confirm the per-site `drip-suggestions.json` output path and JSON schema that Leaf 13 should consume for the maintenance-suggestions block. Register drip-related risk rules in Leaf 13's `data/risk-register-defaults.json` at Leaf 15 implementation time; filed, awaiting acknowledgment at leaf implementation time.
