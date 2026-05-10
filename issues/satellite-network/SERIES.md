@@ -48,7 +48,7 @@ Default: failure of any one leaf inside a parallel batch does not block its sibl
 |---|---|---|
 | 13 | `P-draft-pbn-status-html-report` | P-draft |
 | 14 | `P-draft-operator-tooling-design-system-bootstrap` | P-draft |
-| 15 | `P-draft-drip-content-cadence` | P-draft |
+| 15 | `D-merge-drip-content-cadence` | D-merge |
 | 16 | `P-draft-network-tear-down` | P-draft |
 
 ### 06-integration (sequential)
