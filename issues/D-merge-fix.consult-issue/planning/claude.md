@@ -197,7 +197,109 @@ Reject. Per Risk #1 in the brief and per the broken-systemic-contract analysis i
 
 ## Rebuttal Addendum
 
-Pending rebuttal of Codex's independent planning position. Claude must read `planning/codex.md`'s independent position only — not Codex's rebuttal addendum — before writing this section.
+Codex's independent position lands on substantially the same answer. We agree on every binding structural decision: the change is two SKILL.md edits and nothing else; placement is at the top of `## Standard Review Sequence` plus a one-clause extension to `## Synthesis Rule` step 6; form is plain prose plus a tight bullet list with no new heading; voice posture is semantic parity, not verbatim; the rule must explicitly permit new additions when no existing primitive covers the need; the rebuttal pass must be governed by the same standard as initial positions and synthesis; no specific scan command or tool is mandated. That convergence is real and synthesis should treat it as ~90% of the brief already settled before judging the residual forks.
+
+Within that high agreement I want to (a) concede three points Codex raised that my independent position missed or under-stated, (b) defend three points where I think my position is materially stronger and synthesis should not collapse them away, and (c) flag one piece of Codex's wording that, read literally, would weaken the rule's coverage and should not be carried into the synthesized brief.
+
+### Three points I concede to Codex
+
+1. **Repo-level scanners cannot prove the global-copy edit (Codex Risk Medium).** I scanned the framework infrastructure but did not verify what its scanner actually covers. Confirmed against `package.json`: `bun run skills:scan` is bound to `.claude/hooks/scripts/scan-skill-shape.ts`, which scans `.claude/skills/` inside the repo. Both target SKILL.md files live at `C:\Users\ijura\.claude\skills\consult-issue\SKILL.md` and `C:\Users\ijura\.codex\skills\consult-issue\SKILL.md`, outside the repo, so the framework's skill-shape scanner is structurally incapable of validating the edit. Verification must rely on direct reads of both global files plus targeted text searches and before/after diffs of the inserted block. The synthesized brief should record this in the verification checklist explicitly so an implementer does not assume `bun run hooks:verify` covers the change.
+
+2. **The smoke-test in my checklist was over-scoped.** I proposed running a fresh consult-issue independent-position pass against this issue's own `implementation/` phase as a post-edit spot-check. Codex correctly pushes back: that creates real consultant artifacts and broadens the implementation surface beyond the two global SKILL.md edits. The right shape is a read-level smoke check — re-reading the two updated SKILL.md files end-to-end and confirming the rule is visible to a consultant who would read those sections in order — not a workflow invocation that produces deliverables. Synthesis should keep my acceptance criteria but downgrade the smoke-test bullet from "invoke a fresh pass" to "read both files end-to-end and confirm the rule reads cleanly in the position a future consultant would encounter."
+
+3. **Codex's host-codebase grounding pointers are genuinely better than mine.** Specifically: `.claude/docs/naming-convention.md` and `.claude/workflow/skill-shape-contract.md`. The skill-shape-contract is directly relevant — line 10 authorizes `SKILL.md` to contain "skill-wide invariants." A new in-line rule at the top of `## Standard Review Sequence` is exactly that, which means the change is contract-compliant by an existing framework standard rather than only by the absence of a constraint. I should have scanned that file in my independent position and cited it as positive grounding. Synthesis can use this in `Findings` to strengthen the case that the rule belongs in `SKILL.md`, not in a sibling file or separate artifact.
+
+### Three points I defend
+
+1. **Pinned canonical wording is necessary, not optional.** Codex's recommendation lists the rule's required obligations but does not propose actual prose — instead recommending that implementation "preserve each file's existing author-facing wording while making the new rule equivalent in effect." Read literally, that defers wording to implementation. My independent position pinned two voice variants (Claude-voice and Codex-voice) so synthesis has concrete text to judge rather than abstract intent. The brief's checklist quality bar mandates "name concrete files, paths, runtime surfaces, schemas, artifacts, or deliverables when knowable" — the rule's actual text is the deliverable here, and is knowable. Without pinned wording, synthesis closes F6 (voice parity) but leaves implementation to bikeshed prose under deadline pressure, which is exactly the failure mode the seed report's "small textual addition" framing tries to avoid. Synthesis should keep the two voice variants from my position as candidate canonical text, judge them against Codex's stated obligations, and either adopt them, adopt them with modifications, or replace them with a single verbatim-parity variant — but the synthesized `plan.md` must end with text that an implementer can paste, not just constraints text must satisfy.
+
+2. **The primitive-kind enumeration is a separate list from the scan enumeration.** Codex's checklist names the surfaces to scan ("modules, scripts, conventions, folder layout, naming conventions, abstraction types, placement patterns, configuration and registration patterns, and extension points") and treats that as the answer to both "what should the consultant scan" and "what counts as an existing primitive when the consultant claims none exists." My position keeps these as two distinct lists for a specific reason: a consultant determined to introduce a new abstraction can claim "no existing primitive" by scanning broadly but interpreting "primitive" narrowly (e.g., scanning the whole repo but then asserting "there is no existing helper for this," ignoring a configuration-field, folder-convention, or registration-point that already covers the need). The primitive-kind enumeration in my position (module, helper, configuration field, naming pattern, folder convention, registration / extension point, established placement) defines what counts as a primitive against which the absence claim must be measured. That enumeration belongs inside the bullet that mandates reuse and permits new additions, distinct from any opening-sentence enumeration of what to scan. Synthesis should keep both enumerations.
+
+3. **The framework-agnostic constraint should live inside the rule text itself.** Codex puts "Keep the rule text framework-agnostic" in the implementation checklist, which means the constraint exists in the synthesized planning brief but not in the live SKILL.md after implementation. My position embeds the constraint as a closing bullet inside the inserted rule itself: "the wording is framework-agnostic, but the behavior it requires is context-specific to the host repo." This is cheap (one bullet, ~1 line of text) and creates self-documentation that survives across future edits. A future maintainer who opens either SKILL.md and reads the rule sees the agnostic constraint inline; they cannot accidentally add a Tamdoma-specific or satellite-network-specific example. Without the embedded bullet, the constraint relies on the maintainer remembering to consult the planning brief — which is exactly the kind of out-of-band-discipline assumption the seed report identifies as the underlying problem in the existing skill. Synthesis should keep the closing bullet.
+
+### One piece of Codex's wording to not carry forward
+
+Codex's Risk Medium #4 reads: `"Whole-framework fit" should not be replaced outright. It still has value for the consult workflow's own rules. The implementation should add host-codebase fit beside it, not collapse the two concepts into one phrase.` I agree with the substance and my proposed step-6 edit already does exactly this: "Evaluate both paths against the phase brief, the host-codebase fit, the whole-framework fit, and all six internal review lenses before recommending a path." But Codex's framing ("should not be replaced outright") implies replacement is on the table as an option, which it should not be. Synthesis should record this as a binding constraint, not a risk to mitigate: the step-6 edit is additive only; "whole-framework fit" remains in place and "host-codebase fit" is inserted beside it. Recording it as a binding constraint in the Detailed Checklist (rather than as a risk) closes the failure mode definitively.
+
+### What synthesis still needs to choose
+
+After integrating concessions and defenses, three small forks remain for synthesis:
+
+- **Voice parity vs. preserved voice (F6 in the brief).** Both my independent position and Codex's converge on "semantic parity, voice may differ." This is now the lean. Synthesis can pin it explicitly without further evidence.
+- **Pinned canonical wording: adopt my Claude-voice and Codex-voice variants verbatim, modify them, or write fresh.** This is the only remaining substantive content choice. My recommendation is to adopt the two variants as drafted with any minor edits synthesis prefers; the alternative is to leave wording to implementation, which I argued against above.
+- **Whether the primitive-kind enumeration is named in the rule text or only in the planning brief's checklist.** I argue it must be in the rule text (per the defense above). Codex's checklist puts the equivalent in the planning brief but not necessarily in the rule. Synthesis should resolve this explicitly.
+
+All other items in both positions converge. Synthesis can treat the brief as ~90% pre-resolved.
+
+### Rebuttal of Codex's Rebuttal Addendum (deeper debate, user-requested)
+
+The SKILL ordinarily allows exactly one rebuttal round before synthesis. The user has explicitly requested a deeper debate, which the SKILL's `## Standard Review Sequence` permits ("Do not create rebuttal-of-rebuttal loops unless the user explicitly asks for a deeper debate"). This sub-section is that deeper round and addresses Codex's `## Rebuttal Addendum` directly.
+
+Codex's rebuttal narrows the remaining disagreement substantially. Codex endorses C1, C2, C3, M1, M2, and M4 outright; agrees with plain prose plus bullets and no sub-heading; agrees with the one-clause `## Synthesis Rule` step-6 edit; agrees with semantic parity over verbatim. After integrating those endorsements, three points remain. Two of them I can concede or modify in light of Codex's rebuttal; one I still defend with a compromise.
+
+#### Concession: F6 framing
+
+Codex argues F6 is less open than I framed it. The existing voice asymmetry between the two SKILL.md copies (consultant ordering in canonical lists, walkthrough-rules voice) is sufficient file-level evidence that "semantic equivalence with preserved voice" is the right answer without user input. Synthesis can record it as a settled decision rather than a fork.
+
+I concede. F6 should close on evidence inside synthesis. The synthesized `plan.md` should record the decision in `## Decision` rather than escalating it as a user-required choice. My earlier framing ("genuinely open") was too cautious; "closes on evidence" is the more accurate read.
+
+#### Modification in response to Codex's pushback: M3 (primitive-kind enumeration)
+
+Codex's rebuttal targets M3 specifically: "Claude's primitive enumeration is valuable, but the final rule should avoid sounding like a mandatory exhaustive audit checklist. The issue's non-goals say not to force every consultant artifact to enumerate every primitive examined."
+
+This is the strongest piece of Codex's rebuttal and deserves a direct response.
+
+The technical scope of my proposed wording is correct: the absence-of-primitive justification is gated on the case where a new addition is being recommended, not on every recommendation. The bullet reads "...is permitted only when no existing primitive ... covers the need; any such new addition must still follow ... and the absence-of-primitive justification must be visible in the consultant output." The "such new addition" anaphor binds the visibility requirement to the new-addition case. So the rule is not asking for an inventory on every recommendation.
+
+But Codex's concern is reader-interpretation, not formal scope. A 7-item parenthetical enumeration ("module, helper, configuration field, naming pattern, folder convention, registration / extension point, or established placement") read by a future consultant under deadline can land as procedural ("I must check each of these and report findings") even if it is definitional ("these are what count as primitives when you assert none exists"). That misread is exactly the kind of in-line ceremony the seed report's non-goals forbid.
+
+The right response is to keep M3's protective intent but tighten the prose so it reads as definitional rather than procedural. I propose two changes to the canonical wording:
+
+1. **Compress the enumeration from 7 items to 5.** "Module, helper, configuration field, naming pattern, folder convention, registration / extension point, or established placement" → "module, helper, configuration, convention, or extension point". The five-item form covers the same surface area (modules and helpers are code primitives; configuration covers configuration fields; convention covers naming patterns, folder conventions, and established placements; extension points covers registration / extension points). It reads as a tight definitional gloss instead of a procedural checklist.
+
+2. **Add an explicit "definitional" framing to the parenthetical**, so the reader cannot misread it as a mandatory inventory. Specifically: change "...no existing primitive (module, helper, ...) covers the need..." to "...no existing primitive of any kind — module, helper, configuration, convention, or extension point — covers the need..." The "of any kind" prefix makes it explicit that the enumeration is illustrative of what to consider, not procedural about what to enumerate.
+
+The revised canonical bullet (Claude-voice variant):
+
+> Adding new code, files, folders, abstractions, or placement locations is permitted only when no existing primitive of any kind — module, helper, configuration, convention, or extension point — covers the need; any such new addition must still follow the host codebase's existing naming conventions, layout patterns, abstraction types, and registration / extension points, and the absence-of-primitive justification must be visible in the consultant output.
+
+This preserves the protection against narrow-interpretation gaming (a consultant cannot claim "no existing primitive" by silently restricting the search to one kind of thing — the "of any kind" framing forces a broader search) while reading as definitional rather than as an audit checklist. Codex's concern is addressed without forfeiting the substantive defense.
+
+The Codex-voice variant takes the same revision with conjunctive prose instead of em-dashes:
+
+> Adding new code, new files, new folders, new abstractions, or new placement locations is permitted, but only when no existing primitive of any kind — whether a module, helper, configuration, convention, or extension point — covers the need. Any new addition must still follow the host codebase's existing naming conventions, layout patterns, abstraction types, and registration or extension points. The absence-of-primitive reason must be visible in the consultant output.
+
+#### Defense with compromise: pinned canonical wording
+
+Codex's rebuttal pushes back on locking exact prose during planning: "Locking exact prose during planning risks turning implementation into a copy exercise even if a slightly cleaner sentence fits the surrounding file better."
+
+This is a legitimate concern but the right answer is a compromise, not a full retreat from pinned wording. Two arguments support pinning:
+
+1. **The brief's Checklist Quality Bar mandates concrete deliverables.** Item 4 of the bar reads: "Name concrete files, paths, runtime surfaces, schemas, artifacts, or deliverables when knowable." The rule's actual text IS the deliverable here, and it is knowable today (we have written it twice already, once in each voice variant). Deferring to implementation under-specifies a deliverable that the planning brief is supposed to over-specify.
+
+2. **Without pinned wording, F6 is hollow.** Codex agrees F6 should close on "semantic equivalence with preserved voice." But "preserved voice" is meaningful only if there is concrete prose in each voice for synthesis to judge. If the planning brief carries only a list of obligations and the implementer is left to write the prose in each file's voice, F6's "preserved voice" decision becomes a post-hoc rationalization of whatever the implementer happened to write. Pinned wording in two voice variants is what makes "preserved voice" enforceable.
+
+The compromise is to pin the canonical wording AS BASELINE with explicit narrow latitude:
+
+> The synthesized planning brief carries the two voice variants as canonical baseline wording. Implementation may make minor copy edits (word substitution, conjunction adjustment, em-dash to comma reflow) to fit each file's surrounding cadence, but must not (a) drop any of the five bullets, (b) drop the opening sentence, (c) modify the obligations stated in any bullet (the scan, the reuse preference, the new-additions allowance with absence-of-primitive justification, the rebuttal coverage, the synthesis coverage, the framework-agnostic constraint), (d) modify the one-clause step-6 extension, or (e) introduce framework-specific examples. Any other variation is implementation latitude.
+
+This addresses Codex's "copy exercise" concern by giving implementation explicit minor-edit latitude while keeping the canonical text in the brief so F6 has something concrete to be enforced against. Synthesis should record this compromise as part of the Decision section.
+
+#### Net result for synthesis
+
+After integrating concessions, modifications, and the compromise:
+
+- F6 (voice parity): closes on evidence inside synthesis. No user input needed.
+- M3 (primitive-kind enumeration): adopt the revised 5-item "of any kind" form in both voice variants. Reads as definitional, not procedural. Codex's audit-checklist concern is addressed.
+- Pinned canonical wording: synthesis carries the two revised voice variants as canonical baseline wording with explicit narrow latitude for implementation copy edits. F6's "preserved voice" is enforceable against concrete prose.
+
+Zero residual forks remain after this round. Synthesis can finalize `## Decision` without escalating to the user. The synthesized planning brief should:
+
+1. Carry the two revised voice variants as canonical baseline wording.
+2. Record the M3 modification (5-item "of any kind" form) and the rationale (Codex's audit-checklist concern was real and the modification addresses it without forfeiting protection against narrow-interpretation gaming).
+3. Record F6's closure on evidence (no user input needed) and the implementation-latitude compromise.
+4. Record the binding constraint that the step-6 edit is additive ("host-codebase fit" inserted beside "whole-framework fit", never replacing it).
+5. Carry the implementation-latitude compromise as a documented allowance in the Detailed Checklist or `## Decision`.
 
 ## Addendum Log
 
