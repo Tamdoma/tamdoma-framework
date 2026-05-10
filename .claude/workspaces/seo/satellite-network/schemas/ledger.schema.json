@@ -20,7 +20,7 @@
   ],
   "properties": {
     "_schema_version": {
-      "const": "0.1.0"
+      "const": "0.2.0"
     },
     "network_id": {
       "type": "string",
@@ -164,6 +164,8 @@
         "current_state",
         "artifact_root",
         "domain",
+        "drip_state",
+        "drip_last_run_ts",
         "last_updated_at"
       ],
       "properties": {
@@ -195,6 +197,16 @@
               "$ref": "#/$defs/domain_state"
             }
           ]
+        },
+        "drip_state": {
+          "$ref": "#/$defs/drip_state"
+        },
+        "drip_last_run_ts": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
         },
         "last_updated_at": {
           "type": "string",
@@ -249,6 +261,15 @@
           "minLength": 1
         }
       }
+    },
+    "drip_state": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "active",
+        "paused",
+        "archived"
+      ]
     },
     "per_page_structural_variance_hash": {
       "type": "object",

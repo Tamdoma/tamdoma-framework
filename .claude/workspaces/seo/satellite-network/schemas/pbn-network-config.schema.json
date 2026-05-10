@@ -21,6 +21,7 @@
     "dilutor_placeholder_token",
     "body_link_anchor_probe_enabled",
     "network_dilutor_ledger_path",
+    "drip_cadence",
     "weaver_voice_seed_shape_version",
     "niche_stopwords_override",
     "exact_match_anchor_pool",
@@ -34,7 +35,7 @@
   ],
   "properties": {
     "_schema_version": {
-      "const": "0.3.0"
+      "const": "0.4.0"
     },
     "network_id": {
       "type": "string",
@@ -331,6 +332,81 @@
     "network_dilutor_ledger_path": {
       "type": "string",
       "minLength": 1
+    },
+    "drip_cadence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "quarter_length_days",
+        "new_article_count_per_quarter",
+        "refresh_cap_per_page_days",
+        "internal_link_count_per_quarter",
+        "internal_link_recency_window_days",
+        "outbound_authority_count_per_quarter",
+        "dilutor_refresh_quarter_days",
+        "page_inventory_freshness_threshold_days",
+        "approved_authority_pool_path",
+        "approved_dilutor_pool_path",
+        "banned_outbound_domains_path",
+        "site_domain_list_path",
+        "page_inventory_path_pattern"
+      ],
+      "properties": {
+        "quarter_length_days": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 90
+        },
+        "new_article_count_per_quarter": {
+          "$ref": "#/$defs/count_range"
+        },
+        "refresh_cap_per_page_days": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 30
+        },
+        "internal_link_count_per_quarter": {
+          "$ref": "#/$defs/count_range"
+        },
+        "internal_link_recency_window_days": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 180
+        },
+        "outbound_authority_count_per_quarter": {
+          "$ref": "#/$defs/count_range"
+        },
+        "dilutor_refresh_quarter_days": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 90
+        },
+        "page_inventory_freshness_threshold_days": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 30
+        },
+        "approved_authority_pool_path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "approved_dilutor_pool_path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "banned_outbound_domains_path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "site_domain_list_path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "page_inventory_path_pattern": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
     },
     "weaver_voice_seed_shape_version": {
       "type": "string",
@@ -868,6 +944,22 @@
           }
         }
       }
+    },
+    "count_range": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "prefixItems": [
+        {
+          "type": "integer",
+          "minimum": 0
+        },
+        {
+          "type": "integer",
+          "minimum": 0
+        }
+      ],
+      "items": false
     },
     "site_override": {
       "type": "object",

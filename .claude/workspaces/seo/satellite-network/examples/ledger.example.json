@@ -1,5 +1,5 @@
 {
-  "_schema_version": "0.1.0",
+  "_schema_version": "0.2.0",
   "network_id": "chicago-hvac-2026-q2",
   "config_hash": "sha256:example-config-hash",
   "current_state": "pending",
@@ -12,6 +12,8 @@
       "current_state": "planned",
       "artifact_root": "seo/satellite-network/chicago-hvac-2026-q2/site-1",
       "domain": null,
+      "drip_state": "pending",
+      "drip_last_run_ts": null,
       "last_updated_at": "2026-04-01T09:00:00Z",
       "chosen_ds_slug": "furnace-practical-blue",
       "network_structural_variance_hash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
@@ -28,6 +30,8 @@
       "current_state": "planned",
       "artifact_root": "seo/satellite-network/chicago-hvac-2026-q2/site-2",
       "domain": null,
+      "drip_state": "pending",
+      "drip_last_run_ts": null,
       "last_updated_at": "2026-04-01T09:00:00Z"
     },
     {
@@ -36,6 +40,8 @@
       "current_state": "planned",
       "artifact_root": "seo/satellite-network/chicago-hvac-2026-q2/site-3",
       "domain": null,
+      "drip_state": "pending",
+      "drip_last_run_ts": null,
       "last_updated_at": "2026-04-01T09:00:00Z"
     },
     {
@@ -44,6 +50,8 @@
       "current_state": "planned",
       "artifact_root": "seo/satellite-network/chicago-hvac-2026-q2/site-4",
       "domain": null,
+      "drip_state": "pending",
+      "drip_last_run_ts": null,
       "last_updated_at": "2026-04-01T09:00:00Z"
     },
     {
@@ -52,6 +60,8 @@
       "current_state": "planned",
       "artifact_root": "seo/satellite-network/chicago-hvac-2026-q2/site-5",
       "domain": null,
+      "drip_state": "pending",
+      "drip_last_run_ts": null,
       "last_updated_at": "2026-04-01T09:00:00Z"
     }
   ],

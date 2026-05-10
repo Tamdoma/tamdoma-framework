@@ -10,6 +10,8 @@ The foundation ships these artifacts:
 |---|---|
 | `schemas/pbn-network-config.schema.json` | Draft 2020-12 schema for operator-supplied network config. |
 | `schemas/ledger.schema.json` | Draft 2020-12 schema for the per-network ledger. |
+| `schemas/page-inventory.schema.json` | Draft 2020-12 schema for per-site page inventories consumed by drip cadence. |
+| `schemas/site-domains.schema.json` | Draft 2020-12 schema for the per-network site-domain list used to exclude sibling satellite sites. |
 | `examples/pbn-network-config.example.json` | Valid 5-site Chicago HVAC 2026-Q2 network config. |
 | `examples/ledger.example.json` | Initial post-init ledger for the example config. |
 | `per-site-template/` | Read-only source template copied into each runtime site artifact folder by Leaf 17. |
@@ -38,7 +40,14 @@ Invalid examples:
 
 ## Schema Version
 
-All foundation schemas and examples use `_schema_version: "0.1.0"`. Downstream leaves must treat the schema version as a migration boundary: changes that reshape field names, enums, path semantics, or required fields require an explicit version bump and a migration note in the owning issue.
+Foundation schema versions are migration boundaries. Current versions:
+
+- `schemas/pbn-network-config.schema.json`: `_schema_version: "0.4.0"`
+- `schemas/ledger.schema.json`: `_schema_version: "0.2.0"`
+- `schemas/page-inventory.schema.json`: `_schema_version: "1.0.0"`
+- `schemas/site-domains.schema.json`: `_schema_version: "1.0.0"`
+
+Downstream leaves must treat each schema version as a migration boundary: changes that reshape field names, enums, path semantics, or required fields require an explicit version bump and a migration note in the owning issue.
 
 ## Runtime Roots
 
@@ -111,6 +120,7 @@ Leaf 17 phase 1 enforces invariants that are not cleanly expressible in JSON Sch
 | `08-domain/` | 12 | Domain purchase logs, dry-run availability logs, and operator-supplied domain candidates. |
 | `08-audit/` | 9 | Quality audit reports, remediation notes, approval evidence. |
 | `09-deploy/` | 11 | Cloudflare Pages deploy logs, deploy errors, custom-domain attachment evidence; failed runs quarantined to `09-deploy.failed.<ISO>/`. |
+| `09-maintenance/` | 15, 16 | Drip cadence page inventories, `drip-suggestions.json`, and maintenance-state evidence; tear-down archives this folder with the rest of the per-site footprint. |
 
 Final owner-leaf numbers track `issues/satellite-network/SERIES.md`.
 
@@ -128,6 +138,17 @@ Downstream leaves reference these stable `intent_id` strings. They do not embed 
 | `mark_handoff` | Mark live sites as handed off to the operator or client. | live site states, deploy records | site states, operator_intents | `{from: "live", to: "handed_off", scope: "site"}` | Target sites are live. |
 | `drip` | Add scheduled follow-up content to live sites. | live site states, drip_history | drip_history, phase_log | none | Target sites are live or handed off. |
 | `teardown` | Start network removal, cooldown, and archive flow. | current_state, live site records | teardown, current_state, site states | `{from: "*", to: "tearing_down", scope: "network"}` and `{from: "*", to: "tearing_down", scope: "site"}` | Operator confirms destructive intent. |
+
+## Drip Cadence Contract
+
+Leaf 15 reads `drip_cadence` from the network config. The block declares cadence caps, approved-pool paths, the banned-domain path, the per-network site-domain list path, and the per-site page-inventory path pattern. Page inventories validate against `schemas/page-inventory.schema.json`, include `last_synced_at`, and are written under each site's `09-maintenance/` folder. The sibling-domain exclusion list validates against `schemas/site-domains.schema.json`.
+
+Every ledger site carries:
+
+- `drip_state`: `pending | active | paused | archived`
+- `drip_last_run_ts`: ISO timestamp or `null`
+
+The drip cadence engine is read-only against the ledger. Its wrapper is the only path that applies `drip_state` or `drip_last_run_ts` updates, and only after explicit operator apply.
 
 ## Blueprint Generation
 

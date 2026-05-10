@@ -48,7 +48,7 @@ Default: failure of any one leaf inside a parallel batch does not block its sibl
 |---|---|---|
 | 13 | `P-draft-pbn-status-html-report` | P-draft |
 | 14 | `P-draft-operator-tooling-design-system-bootstrap` | P-draft |
-| 15 | `P-draft-drip-content-cadence` | P-draft |
+| 15 | `D-merge-drip-content-cadence` | D-merge |
 | 16 | `P-draft-network-tear-down` | P-draft |
 
 ### 06-integration (sequential)
@@ -84,6 +84,9 @@ Each leaf restates its own reuse decision in its planning brief. The orchestrato
 
 - Leaf 2 (`arch-define-entity`) -> Leaf 9 (`pbn-quality-audit`): Leaf 2 declares a dependency on Leaf 9's `pbn-network-config.schema.json` carrying `cross_site_semantic_similarity_threshold`, `embedding_provider`, and `embedding_model_id`. Leaf 2 ships an out-of-default-sweep dependency-check script at `.claude/skills/arch-define-entity/scripts/check-leaf-9-dependency.ts`; `framework:verify` does not depend on this script. When Leaf 9 lands, a follow-up edit at Leaf 2 converts the script into a real Tier-2 test under `test/`.
 - Leaf 2 (`arch-define-entity`) -> Leaf 10 (`content-weaver`): Leaf 2 owns and publishes `data/voice-pools/universal-bans.json` with shape `{_schema_version: "1.0.0", phrases: string[]}`. Leaf 10's prompt-assembly logic unions `persona.voice_seed.banned_transitions` with the phrases in this file. Leaf 2 guarantees no overlap between per-site bans and universal bans.
+- Leaf 15 (`write-pbn-drip-cadence`) -> Leaf 1 (`foundation-workspace-and-config`): Leaf 15 is blocked before Slice 3 until the foundation contract exposes `09-maintenance/` in the per-site folder template, a `drip_cadence` config block, per-site ledger fields `drip_state` and `drip_last_run_ts`, a per-site page-inventory artifact contract with `last_synced_at`, an approved-authority-pool location convention, and a per-network site-domain list shape for sibling-domain exclusion. Leaf 15 consumes Leaf 1's declared schema version when available and does not introduce a parallel schema-version regime.
+- Leaf 15 (`write-pbn-drip-cadence`) -> Leaf 5 (`authority-link-weaver`): Leaf 15 needs Leaf 5's dilutor live-verification path to be callable from outside the `write-content` family so drip dilutor-refresh candidates can remain `verified: false` until an operator or downstream skill verifies them.
+- Leaf 15 (`write-pbn-drip-cadence`) -> Leaf 9 (`pbn-quality-audit`): Leaf 15 asks a future Leaf 9 v2 to audit `09-maintenance/drip-suggestions.json` for topic-cluster/tic over-concentration and cross-site semantic similarity after suggestion generation.
 
 ## Skill Creation Standard
 
