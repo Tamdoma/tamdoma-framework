@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/tear-down-report.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "_schema_version",
+    "network_id",
+    "stage",
+    "status",
+    "archive_path",
+    "snapshot_manifest_path",
+    "started_at",
+    "completed_at",
+    "expected_ranking_impact_window_days",
+    "sites",
+    "domains",
+    "cf_pages_projects",
+    "warnings"
+  ],
+  "properties": {
+    "_schema_version": { "const": "1.0.0" },
+    "network_id": { "type": "string", "minLength": 1 },
+    "stage": { "enum": ["stage_1", "stage_2", "abort", "cancel_pending"] },
+    "status": { "enum": ["cooldown", "archived", "aborted", "stage_2_failed"] },
+    "archive_path": { "type": "string", "minLength": 1 },
+    "snapshot_manifest_path": { "type": "string", "minLength": 1 },
+    "started_at": { "type": "string", "format": "date-time" },
+    "completed_at": { "type": "string", "format": "date-time" },
+    "stage_2_ready_at": { "type": ["string", "null"], "format": "date-time" },
+    "expected_ranking_impact_window_days": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "source"],
+      "properties": {
+        "value": { "type": "integer", "minimum": 1 },
+        "source": { "enum": ["research_default", "operator_override"] }
+      }
+    },
+    "sites": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["site_id", "link_removed", "link_removed_at", "deploy_log_path"],
+        "properties": {
+          "site_id": { "type": "string" },
+          "link_removed": { "type": "boolean" },
+          "link_removed_at": { "type": ["string", "null"], "format": "date-time" },
+          "deploy_log_path": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "domains": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["site_id", "domain", "purchase_id", "retirement_mode", "auto_renew_status", "warning"],
+        "properties": {
+          "site_id": { "type": "string" },
+          "domain": { "type": "string" },
+          "purchase_id": { "type": "string" },
+          "retirement_mode": { "enum": ["let_expire", "retain", "transfer_out_pending"] },
+          "auto_renew_status": { "enum": ["on", "off", "unknown"] },
+          "warning": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "cf_pages_projects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["site_id", "project_name", "operations"],
+        "properties": {
+          "site_id": { "type": "string" },
+          "project_name": { "type": "string" },
+          "operations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["operation", "status", "manual_followup", "operator_acceptance"],
+              "properties": {
+                "operation": { "enum": ["unbind_custom_domain", "suspend_deploy_hooks", "rename_project"] },
+                "status": { "enum": ["succeeded", "failed", "not_supported_by_api"] },
+                "manual_followup": {
+                  "type": ["object", "null"],
+                  "additionalProperties": false,
+                  "required": ["required", "instructions", "residual_risk"],
+                  "properties": {
+                    "required": { "type": "boolean" },
+                    "instructions": { "type": "string" },
+                    "residual_risk": { "type": "string" }
+                  }
+                },
+                "operator_acceptance": {
+                  "type": ["object", "null"],
+                  "additionalProperties": false,
+                  "required": ["accepted", "accepted_at", "accepted_by"],
+                  "properties": {
+                    "accepted": { "type": "boolean" },
+                    "accepted_at": { "type": ["string", "null"], "format": "date-time" },
+                    "accepted_by": { "type": ["string", "null"] }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "warnings": { "type": "array", "items": { "type": "string" } }
+  }
+}
+

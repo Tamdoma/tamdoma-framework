@@ -1,0 +1,15 @@
+{
+  "_schema_version": "1.0.0",
+  "operations": [
+    "unbind_custom_domain",
+    "suspend_deploy_hooks",
+    "rename_project"
+  ],
+  "status_enum": [
+    "succeeded",
+    "failed",
+    "not_supported_by_api"
+  ],
+  "rename_pattern": "_archived_<timestamp>__<original_name>"
+}
+

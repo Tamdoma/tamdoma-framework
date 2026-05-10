@@ -1,0 +1,25 @@
+{
+  "_fixture_source_schema": ".spec/workspaces/seo/satellite-network/pbn-network-config.schema.json target 0.4.0",
+  "network_id": "teardown-fixture",
+  "sites": [
+    {
+      "site_id": "site-a",
+      "status": "live",
+      "domain": "site-a.example.test",
+      "cf_pages_project": "teardown-fixture-site-a"
+    },
+    {
+      "site_id": "site-b",
+      "status": "halted",
+      "domain": "site-b.example.test",
+      "cf_pages_project": "teardown-fixture-site-b"
+    },
+    {
+      "site_id": "site-c",
+      "status": "paused",
+      "domain": "site-c.example.test",
+      "cf_pages_project": "teardown-fixture-site-c"
+    }
+  ]
+}
+

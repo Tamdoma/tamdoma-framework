@@ -352,6 +352,32 @@ Open forks for synthesis:
 - Cross-leaf flags filed: Leaf 14 (confirm bootstrap-skill name + invocation contract); Leaf 15 (confirm drip-suggestions output path + JSON schema); Leaf 17 (orchestrator may invoke status-report after ledger state changes; document in Leaf 17's brief).
 - Implementation log records each direct edit with rationale "post-generation enrichment of template-scaffolded file."
 
+## Review Addendum
+
+### Coordination ask from admin-pbn-network-teardown on 2026-05-09
+
+Tear-down needs the status report to render network retirement state and residual-risk signals once Leaf 16 writes them to the ledger and tear-down report.
+
+```diff
++ Read network-level ledger.tear_down_state:
++   none | stage_1_running | cooldown | stage_2_running | stage_2_failed | archived | aborted
++ Read ledger.tear_down_archive_path and stage_2_ready_at when present.
++ Render a tear-down status band in STATUS.html:
++   cooldown: link removed, cooldown active, show stage_2_ready_at
++   stage_2_failed: show retry-required risk and archive/report path
++   archived: show archive path and terminal retirement status
++   aborted: show abort status and whether links were restored when evidence exists
++ Register risk rules:
++   tear_down_stage_2_failed
++   tear_down_cooldown_elapsed_not_archived
++   tear_down_archive_missing
++   tear_down_snapshot_hash_mismatch
+```
+
+Verification check: a fixture ledger in each tear-down state renders the correct status band and risk-register row, and `archived` status links to the local archive/report path without mutating ledger state.
+
+Requester commitment: `admin-pbn-network-teardown` Tier 2 smoke will assert the status-report contract shape is present before D-merge, or record an operator-accepted fixture substitution rationale.
+
 ## Addendum Log
 
 - 2026-05-06: Coordination from Leaf 9 (`test-audit-pbn-network`). The status report should read per-site `08-audit/audit-report.md` excerpts, `08-audit/deploy-readiness.json`, and the network-level `09-network/network-deploy-readiness.json` / `09-network/network-comparison.json` artifacts. Render `overall_status`, failed check summaries, `halt_code`, and pairwise failure details where present. Treat `INSUFFICIENT_SITES` as a skipped network-comparison state surfaced to the operator, not as a missing audit artifact.

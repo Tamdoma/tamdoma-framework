@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/tear-down-log.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["_schema_version", "network_id", "stage", "event", "status", "timestamp", "context"],
+  "properties": {
+    "_schema_version": { "const": "1.0.0" },
+    "network_id": { "type": "string", "minLength": 1 },
+    "stage": { "enum": ["stage_1", "stage_2", "abort", "cancel_pending"] },
+    "event": { "type": "string", "minLength": 1 },
+    "status": { "enum": ["started", "completed", "failed", "refused"] },
+    "timestamp": { "type": "string", "format": "date-time" },
+    "context": { "type": "object" }
+  }
+}
+

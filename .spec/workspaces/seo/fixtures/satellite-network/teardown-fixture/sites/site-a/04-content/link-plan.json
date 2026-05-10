@@ -1,0 +1,9 @@
+{
+  "_fixture_source_schema": ".claude/skills/write-network-link-plan/data/link-plan.schema.json target 0.2.0",
+  "schema_version": "0.2.0",
+  "client_payload_signature": "CLIENT-LINK-SIGNATURE",
+  "link_bearing_urls": [
+    "https://site-a.example.test/"
+  ]
+}
+

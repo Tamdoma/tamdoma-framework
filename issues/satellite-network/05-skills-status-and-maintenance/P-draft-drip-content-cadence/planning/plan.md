@@ -280,6 +280,25 @@ This planning phase is done when:
 
 The leaf is implementation-done when all 15 acceptance criteria pass and the integration test on Leaf 13 confirms downstream consumption.
 
+## Review Addendum
+
+### Coordination ask from admin-pbn-network-teardown on 2026-05-09
+
+Tear-down needs the drip cadence engine to refuse new maintenance suggestions for networks that are being retired or already archived.
+
+```diff
++ Before emitting any drip suggestion, read network ledger.tear_down_state.
++ Refuse with a structured halt when tear_down_state is:
++   stage_1_running | cooldown | stage_2_running | stage_2_failed | archived
++ Emit an explicitly empty plan only for aborted networks after operator recovery is documented.
++ Include the halt code DRIP_REFUSED_NETWORK_TEARING_DOWN.
++ Do not write drip-suggestions.json, drip-schedule.json, or drip-cadence.log.jsonl on refusal.
+```
+
+Verification check: fixture ledgers in `cooldown`, `stage_2_failed`, and `archived` states produce `DRIP_REFUSED_NETWORK_TEARING_DOWN` and leave maintenance artifacts unchanged.
+
+Requester commitment: `admin-pbn-network-teardown` Tier 2 smoke will assert the drip refusal contract shape is present before D-merge, or record an operator-accepted fixture substitution rationale.
+
 ## Addendum Log
 
 - Leaf 15/17 planning brief authored from the satellite-network seed (lines 353-363 + 570-579) with framework Skill Creation Standard built in from the start: `meta-create-skill` route, Creation Path section, recognized-partition subroutine tree, implementation-phase 7-step contract.
