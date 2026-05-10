@@ -44,6 +44,7 @@ Subroutines are techniques loaded inside a skill. They pass their own gates: sin
 - `admin-fetchmerge` — Fetch and merge latest framework updates
 - `admin-apply-framework-update` — Reconcile project state with upstream framework changes
 - `admin-pre-update-check` — Check for uncommitted changes before updating
+- `admin-pbn-network-teardown` — Two-stage operator-triggered tear-down for satellite networks with a cooldown window (Stage 1 snapshot + graceful-decay link removal, Stage 2 domain retirement + CF Pages archival)
 
 **arch/** — information architecture
 - `arch-create-ia` — Design URL hierarchy, page taxonomy, navigation (does NOT write content)
