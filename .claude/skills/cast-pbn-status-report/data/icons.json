@@ -1,0 +1,7 @@
+{
+  "check": "<symbol id=\"icon-check\" viewBox=\"0 0 16 16\"><path fill=\"currentColor\" d=\"M6.2 11.4 2.6 7.8l1.2-1.2 2.4 2.4 6-6 1.2 1.2z\"/></symbol>",
+  "warn": "<symbol id=\"icon-warn\" viewBox=\"0 0 16 16\"><path fill=\"currentColor\" d=\"M8 1.5 15 14H1L8 1.5Zm0 4.2-.7 4.1h1.4L8 5.7Zm0 5.5a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8Z\"/></symbol>",
+  "info": "<symbol id=\"icon-info\" viewBox=\"0 0 16 16\"><path fill=\"currentColor\" d=\"M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm.8 10.2H7.2V7h1.6v4.7ZM8 5.9a.9.9 0 1 1 0-1.8.9.9 0 0 1 0 1.8Z\"/></symbol>",
+  "cross": "<symbol id=\"icon-cross\" viewBox=\"0 0 16 16\"><path fill=\"currentColor\" d=\"m4.2 3 3.8 3.8L11.8 3 13 4.2 9.2 8 13 11.8 11.8 13 8 9.2 4.2 13 3 11.8 6.8 8 3 4.2z\"/></symbol>",
+  "expand-hint": "<symbol id=\"icon-expand-hint\" viewBox=\"0 0 16 16\"><path fill=\"currentColor\" d=\"M4 6h8L8 10z\"/></symbol>"
+}

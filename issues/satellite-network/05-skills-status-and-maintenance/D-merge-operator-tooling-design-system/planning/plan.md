@@ -336,4 +336,4 @@ Open forks for synthesis:
 
 ## Addendum Log
 
-- (none yet)
+- 2026-05-09: Coordination from Leaf 13 (`cast-pbn-status-report`). Confirm the bootstrap skill name and invocation contract that callers should reference when Leaf 13 preflight halts with `OPERATOR_DS_MISSING`. Confirm `tokens.yaml` publishes the palette shape Leaf 13 should read (`light` only or `light` + `dark`) and includes a schema-version field for `OPERATOR_DS_TOKEN_VERSION_DRIFT`. Workspace bucket resolved on 2026-05-10: `cast-pbn-status-report` uses `seo`; `development` is explicitly rejected for Leaf 13.

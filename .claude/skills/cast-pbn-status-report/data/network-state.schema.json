@@ -1,0 +1,155 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/seo/satellite-network/status-report-state.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["_state_model_version", "network_id", "network_state", "generated_at", "config", "sites", "risks", "partial_render"],
+  "properties": {
+    "_state_model_version": { "const": "1.0.0" },
+    "network_id": { "type": "string" },
+    "network_state": {
+      "enum": [
+        "pending",
+        "planning",
+        "building",
+        "audited",
+        "awaiting_approval",
+        "approved",
+        "deploying",
+        "live",
+        "halted",
+        "tearing_down",
+        "cooldown",
+        "archived",
+        "aborted"
+      ]
+    },
+    "generated_at": { "type": "string" },
+    "config": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["industry", "city", "region", "package_size", "package_tier", "cross_link_mode"],
+      "properties": {
+        "industry": { "type": "string" },
+        "city": { "type": "string" },
+        "region": { "type": "string" },
+        "package_size": { "type": "number" },
+        "package_tier": { "type": "string" },
+        "cross_link_mode": { "type": "string" }
+      }
+    },
+    "sites": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "site_id",
+          "site_type",
+          "current_state",
+          "domain_name",
+          "live_url",
+          "artifact_root",
+          "business_name",
+          "tone",
+          "biography",
+          "deploy_summary",
+          "audit_status",
+          "drip_summary",
+          "next_recommended_action",
+          "halt_reason",
+          "warnings"
+        ],
+        "properties": {
+          "site_id": { "type": "string", "pattern": "^site-[1-9][0-9]*$" },
+          "site_type": { "type": "string" },
+          "current_state": {
+            "enum": [
+              "planned",
+              "building",
+              "built",
+              "audited",
+              "awaiting_approval",
+              "approved",
+              "domain_ready",
+              "deploying",
+              "live",
+              "handed_off",
+              "halted",
+              "tearing_down",
+              "archived",
+              "aborted"
+            ]
+          },
+          "domain_name": { "type": ["string", "null"] },
+          "live_url": { "type": ["string", "null"] },
+          "artifact_root": { "type": "string" },
+          "business_name": { "type": "string" },
+          "tone": { "type": "string" },
+          "biography": { "type": "string" },
+          "deploy_summary": { "type": "string" },
+          "audit_status": { "type": "string" },
+          "drip_summary": { "type": "string" },
+          "next_recommended_action": { "type": "string" },
+          "halt_reason": { "type": ["string", "null"] },
+          "warnings": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "risks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["class", "severity", "label", "evidence"],
+        "properties": {
+          "class": { "type": "string" },
+          "severity": { "enum": ["mitigated", "accepted", "attention"] },
+          "label": { "type": "string" },
+          "evidence": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["summary", "source_links"],
+            "properties": {
+              "summary": { "type": "string" },
+              "source_links": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["label", "anchor"],
+                  "properties": {
+                    "label": { "type": "string" },
+                    "anchor": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "partial_render": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sites"],
+      "properties": {
+        "sites": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["site_id", "error_class", "error_message", "source_artifact", "layer"],
+            "properties": {
+              "site_id": { "type": "string", "pattern": "^site-[1-9][0-9]*$" },
+              "error_class": { "type": "string" },
+              "error_message": { "type": "string" },
+              "source_artifact": { "type": "string" },
+              "layer": { "enum": ["gather", "render"] }
+            }
+          }
+        }
+      }
+    }
+  }
+}

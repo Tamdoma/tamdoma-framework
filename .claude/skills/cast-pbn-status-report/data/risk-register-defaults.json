@@ -1,0 +1,54 @@
+{
+  "_rules_version": "1.0.0",
+  "_comment": "partial_render_active is emitted at render time when state.partial_render.sites is non-empty.",
+  "rules": [
+    {
+      "class": "nameserver_pair_clustering",
+      "severity": "mitigated",
+      "label": "Nameserver pair clustering",
+      "evidence": { "summary": "Hosting rotation is reviewed from network infrastructure.", "source_links": [{ "label": "site table", "anchor": "section-site-table" }] }
+    },
+    {
+      "class": "whois_clustering",
+      "severity": "accepted",
+      "label": "WHOIS clustering",
+      "evidence": { "summary": "Single purchasing account is accepted for v1 operations.", "source_links": [{ "label": "risk register", "anchor": "section-risk-register" }] }
+    },
+    {
+      "class": "same_day_purchase_clustering",
+      "severity": "accepted",
+      "label": "Same-day purchase clustering",
+      "evidence": { "summary": "Purchase spread is surfaced from purchase artifacts when present.", "source_links": [{ "label": "site cards", "anchor": "section-per-site-cards" }] }
+    },
+    {
+      "class": "same_day_deploy_clustering",
+      "severity": "accepted",
+      "label": "Same-day deploy clustering",
+      "evidence": { "summary": "Deploy spread is surfaced from deploy artifacts when present.", "source_links": [{ "label": "site cards", "anchor": "section-per-site-cards" }] }
+    },
+    {
+      "class": "cross_link_overuse",
+      "severity": "mitigated",
+      "label": "Cross-link overuse",
+      "evidence": { "summary": "Cross-link mode is read from network config.", "source_links": [{ "label": "network header", "anchor": "section-network-header" }] }
+    },
+    {
+      "class": "llm_voice_clustering",
+      "severity": "mitigated",
+      "label": "LLM voice clustering",
+      "evidence": { "summary": "Voice drift is monitored through drip maintenance state.", "source_links": [{ "label": "maintenance", "anchor": "section-maintenance" }] }
+    },
+    {
+      "class": "audit_failures_pending",
+      "severity": "attention",
+      "label": "Audit failures pending",
+      "evidence": { "summary": "Audit failures require operator review before handoff.", "source_links": [{ "label": "site cards", "anchor": "section-per-site-cards" }] }
+    },
+    {
+      "class": "tear_down_cooldown_overdue",
+      "severity": "attention",
+      "label": "Tear-down cooldown overdue",
+      "evidence": { "summary": "Tear-down cooldown is surfaced from ledger teardown state.", "source_links": [{ "label": "network header", "anchor": "section-network-header" }] }
+    }
+  ]
+}

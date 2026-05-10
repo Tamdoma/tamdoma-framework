@@ -169,8 +169,150 @@ A targeted simpler alternative WORTH considering: drop `phases/dry-run` mode; pr
 
 ## Rebuttal Addendum
 
-Pending rebuttal of Codex's independent planning position. Claude must read `planning/codex.md`'s independent position only — not Codex's rebuttal addendum — before writing this section.
+Codex's independent position is largely complementary to mine. The two positions converge on the structural shape (sibling skill via `meta-create-skill`; direct string-composition; `<details>`-based collapsibles; atomic write; DS-bootstrap delegation; dry-run mode; HTML-escape helper; fixture harness) and on closing D2 the same way (no-JS for v1). Codex catches three concrete defects in the brief that I missed and reframes one decision more crisply; I concede those. Where Codex stops short is on operator-workflow primitives that the orchestrator brief (`06-integration/.../planning/plan.md` lines 31, 109, 246) requires this skill to support — the ones in C1, C3, C5, M2, M3, M5 — so my position remains the substantive superset. Detailed below.
+
+### Concessions: defects Codex caught that the brief should adopt
+
+**Codex's first point (canonical output path) is correct and binding for synthesis.** The brief is internally inconsistent: User Intent line 5 emits `seo/satellite-network/<network_id>/STATUS.html` (project-root deliverable tree), but every input artifact in Workstream B (network-config, ledger, per-site purchase/deploy/audit/drip artifacts) lives under `.spec/workspaces/seo/satellite-network/<network_id>/` per Leaf 1 / 11 / 12. The two paths cannot both be canonical. Synthesis must lock one. I read this as a real fork that neither of our independent positions resolved cleanly — Codex picks `.spec/workspaces/...`; I think the project-root deliverable tree is more defensible because (a) STATUS.html is operator-facing output, not framework state, and (b) Leaf 16 archive flow already operates on the project-root deliverable tree per the seed. But Codex is correct that an unlocked path will collide with Leaf 16 and Leaf 17 invocation. Synthesis should pick one; flag this as an explicit user-or-judge fork rather than my pre-commit to project-root.
+
+**Codex's second point (the "12 entries" / 13 subroutines count bug at plan.md line 80) is correct.** Trivial fix; Creation Path lists 13 elsewhere (lines 146-159). Lock the count to 13 in synthesis.
+
+**Codex's fourth point (state-name vocabulary drift) is correct and I missed it.** The ledger schema (`.claude/workspaces/seo/satellite-network/schemas/ledger.schema.json` lines 132-136, 148-155) defines per-site `current_state` as `domain_ready`, `handed_off`, `halted`, `tearing_down`, `archived`, `aborted` plus network-level `building` / `halted` / `tearing_down` / `cooldown` / `archived` / `aborted`. The brief uses `handoff` (User Intent line 5; Site Table line 32 "state=`handoff`/live"; fixture line 313 "3 sites in `handoff` state") plus invented states `deploying`, `live`, `pending`, `building`. This is an actual schema-mismatch bug, not a stylistic point. The renderer would either silently fail to match real ledger state values or coerce them — both produce wrong reports. Synthesis must (a) replace `handoff` with `handed_off` everywhere in the brief, (b) drop invented network states and bind the network header's "current network state" field to the ledger schema's network-level enum, (c) require the state-machine mapping table Codex calls for in his checklist. This is also why my C4 (network-state schema versioning) is necessary but not sufficient — versioning protects against future drift, but the present brief already has drift versus the foundation schema.
+
+**Codex's risk-register reframing ("versioned local rules contract" vs my "fallback") is the better framing for the same mechanism.** I called the local rules file a fallback that gets replaced when a canonical artifact lands. Codex argues that "silent substitution" between local defaults, derived signals, and a future upstream artifact makes failure modes success-shaped — the operator cannot tell which source the risk register actually used. He's right. The fix is small but important: the rules file is the v1 canonical input contract (with `_rules_version`); switching to a future upstream artifact is a deliberate coordinated change of input contract, not a runtime fallback. Adopt Codex's framing. My D1 closure stands in mechanism but should be re-stated in his words.
+
+**Codex's binding-to-foundation-schemas point on the network-state model is right and complements my C4.** I asked for `_state_model_version` on the rendered model to detect drift. Codex asks for the rendered model to derive its vocabulary from the foundation schemas (`pbn-network-config.schema.json`, `ledger.schema.json`) rather than invent parallel names. Both are correct and both are needed: derive vocabulary from the foundation schemas (Codex), and version the derived view-model so future schema bumps are coordinated (mine). Synthesis adopts both.
+
+### Where my position remains the substantive superset
+
+Codex's independent position does not address several primitives that the orchestrator brief explicitly requires this skill to support. None of his five tightening points cover these:
+
+**C1 (content-hash change-detect) is required, not optional.** The orchestrator brief (`06-integration/.../planning/plan.md` line 31) commits to triggering `cast-pbn-status-report` on every per-site `current_state` change, every per-site failure, every human-gate decision, every drip-cadence run, every tear-down stage transition, with an assumed 5-second debounce window (line 246). A 50-site network in a build burst could fire 200+ regen invocations in minutes. Without content-hash short-circuit, the renderer overwrites STATUS.html on every invocation regardless of input change, which (a) burns wall-clock the orchestrator brief explicitly worries about ("rapid-succession invocation"), (b) produces noisy Git history if the deliverables tree is committed, and (c) makes Leaf 17's "always-fresh report" cheaper to honor by treating the renderer as write-when-changed. Codex's position omits this entirely. Adopt C1 in synthesis.
+
+**C3 (per-site partial-render error boundary) is required by the operator's primary use case.** The brief explicitly says missing per-site artifacts must NOT halt the report (Workstream B line 47, Acceptance Criteria line 339) — but only frames "missing" as "not yet generated." It does not address malformed-but-present artifacts. A corrupted persona JSON for one site (LLM-driven generator per Leaf 2; non-zero failure rate) currently throws inside `mapping/render-per-site-card/`'s loop and aborts the entire 50-site report. The operator loses status visibility on 49 healthy sites because of one malformed file. Codex's position does not address this; his "graceful absence" item (his checklist line 4) covers the not-yet-generated case but not the malformed case. The per-site error boundary is a 5-line addition; the alternative is silent loss of the operator's primary observability surface during the exact failure modes the report exists to surface. Adopt C3.
+
+**C5 (escape-helper coverage assertion test) is required to enforce the security contract Codex himself asks for.** Codex's checklist line 7 says: "Add a shared HTML-escape helper and require every renderer to use it for operator-controlled strings." That requirement has no enforcement mechanism in his position — the renderer ships, a future leaf adds a new operator-controlled field (e.g., Leaf 16 archive metadata), forgets to escape it, and the contract is silently broken with no test catching it. Codex states the rule; C5 is the only mechanism that actually enforces it. The XSS-probe fixture test mechanically catches every unescaped interpolation. Adopt both Codex's helper requirement and my C5 test.
+
+**M2 (two-color-scheme via prefers-color-scheme) is cheap and operator-respecting.** Codex's Simpler Alternative skips dark-mode unless the DS tokens make it trivial. Per Leaf 14's brief, `tokens.yaml` is intended to support both palettes; if it does, the renderer-side cost is ~5 lines of CSS in `finalize/assemble-html/`. The operator's OS-level preference is honored automatically; the report does not impose a single palette. Mark M2 conditional on Leaf 14 confirmation rather than dropping it; if Leaf 14 ships only one palette, M2 collapses to the single-palette code path with `_color_scheme: ["light"]` recorded.
+
+**M3 (URL-hash collapsed-state navigation) is the only no-JS solution to large-network UX.** Codex's position explicitly accepts "browser find" as the navigation model for 50-site networks. Browser find lands the cursor at the first text match but does not open the relevant `<details>` card; the operator still has to click. M3 lets the site-table row link to `#site-<id>-card` and that card opens automatically via `:target` CSS — zero JS, native browser behavior, persistent across reloads. This is a strict UX win at the same cost as the no-JS path Codex defaults to. The simpler-alternative variant Codex implies (drop `<details>` entirely) was already rejected in my Simpler Alternative section as poor at scale. Adopt M3.
+
+**M5 (risk-register evidence link-back) is required to make the risk register actionable.** Codex's position treats the risk register as a versioned rules contract producing entries with `evidence` strings. Without anchored link-backs, the operator sees "audit_failures_pending: 3 sites" but has no in-document path to which 3 sites or which audit failures — they have to scroll the table or use Ctrl+F. The Leaf 17 orchestrator brief explicitly relies on the risk register to surface `tear_down_cooldown_overdue` in `06-integration/.../planning/claude.md` line 37. An operator clicking that risk entry should land on the relevant per-site card section (`#site-<id>-card-tear-down-block`). Self-contained anchored navigation; no JS; no external links. Adopt M5.
+
+### Where Codex's tightening is consonant but should not narrow my own additions
+
+Codex's "Recommended Direction" bullet 5 ("Treat the local risk-register rules file as the v1 canonical rules input, with explicit coordination notes for any future upstream risk artifact") is correct and supersedes my D1 framing on naming, but does NOT subsume the cross-leaf risk-rule registration coordination my Risk #6 calls for. Each leaf that mitigates / accepts / surfaces a risk class still needs to register its rule entry in `cast-pbn-status-report/data/risk-register-defaults.json` at its own implementation phase, otherwise the rules file rots as the series evolves. Synthesis keeps both: Codex's "v1 canonical contract" framing AND my per-leaf rule-registration coordination ask.
+
+Codex's M3-equivalent in my schema-binding concession (deriving the network-state model vocabulary from the foundation schemas) is necessary upstream of every rendering decision: until the model binds to `current_state` enums correctly, every per-site renderer is rendering against a phantom state machine. Synthesis sequences this as the first direct-author edit, before any renderer body.
+
+### Closed forks where Codex and I agree
+
+- **D2 (no-JS for v1):** both close to no-JS. Codex would not even keep the `enable_filter_js` opt-in; I argued for it as a future escape valve. Synthesis can choose between "no-JS only, period" (Codex) and "no-JS default with explicit opt-in flag" (mine). Either is defensible; Codex's is stricter and matches the brief's "no client-side JavaScript" constraint more literally. Lean Codex.
+- **D5 (no `--watch`):** both close to no-watch.
+- **D6 (`STATUS.html` filename):** both close to seed-spec.
+- **D9 (live DS read):** both close to live read.
+- **D10 (full-on-expand per-site cards):** both close to full content under `<details>`.
+- **D11 (HTML doctype/lang/charset):** both close to standard.
+
+### Open forks for synthesis
+
+1. **Output path** (per Codex's first point + my concession): `.spec/workspaces/seo/satellite-network/<network_id>/STATUS.html` (Codex) vs `seo/satellite-network/<network_id>/STATUS.html` (brief / project-root deliverable tree). Synthesis must pick.
+2. **`enable_filter_js` opt-in:** drop entirely (Codex strict-no-JS) vs keep as default-false config (my C2). Lean Codex on simplicity grounds; my opt-in is hedge against a future operator request.
+3. **Frozen-time API** (M1) vs none: Codex's checklist mentions "frozen time or normalized timestamp stripping" — synthesis should pick `frozen_time_iso` parameter (deterministic) over post-render stripping (fragile).
+4. **Two-color-scheme conditional on Leaf 14 token shape:** synthesis includes M2 contingent on Leaf 14 coordination outcome; if Leaf 14 ships only light palette, the contingency collapses.
+
+### Bottom line for synthesis
+
+Adopt Codex's defect catches in full (output-path lock, count bug, state-name vocabulary, risk-register-as-versioned-contract framing, schema binding to foundation contracts). Adopt my operational primitives in full (C1 content-hash, C3 partial-render boundary, C5 escape-coverage test, M3 URL-hash navigation, M5 evidence link-back, M2 conditional on Leaf 14, M1 frozen-time API). The two positions are complementary, not competing — Codex is stricter on the v1 surface and on schema discipline; I am more demanding on operator-workflow primitives the orchestrator brief explicitly relies on. Both are needed.
+
+## Rebuttal Addendum — Round 2
+
+User-requested deeper debate. Codex's rebuttal addendum (in `planning/codex.md`) accepts seven of my additions outright (handoff boundary, no-JS default, frozen-time API, `_state_model_version`, hostile-input escape-helper test, post-render security checks, risk-register evidence anchors, DS token-version halt) and pushes back in five places. Two of those pushbacks are right and I concede; one contains a technical error I caused and now correct; two stand and I defend on first-principles grounds with a smaller surface than my round-1 wording.
+
+### R2-A. Concede: drop the `network_config.status_report.enable_filter_js` flag
+
+Codex is right. The brief at line 98 explicitly forbids new network-config additions: "NO additions to network config (status report is read-only consumer; no new config fields needed)." My C2 wording ("Add `network_config.status_report.enable_filter_js`") violates the brief's own constraint, which I missed. The right v1 lock is: no inline JS, no config flag, no opt-in. If a future operator wants table filtering, that becomes a separate issue that updates the config schema deliberately and adds the validation branch + acceptance matrix in one coordinated change.
+
+C2's operative content collapses to: no JS in v1; `validation/post-render/` forbids `<script>` tags unconditionally; the `enable_filter_js` config field does not exist.
+
+### R2-B. Concede technical correction: M3's URL-hash → `<details>` open mechanism does not actually work
+
+Codex's narrowing on M3 is a real technical correction, not just a tightening. I claimed `:target` CSS could force a closed `<details>` open via the URL hash. That's wrong. The `details` `open` state is a content attribute on the element, not a CSS state; `:target` matches the element with the matching id but cannot toggle the `open` attribute. The CSS-only workarounds (display rules on adjacent siblings, content-visibility tricks) either fight the user-agent shadow DOM, break in Safari vs Chrome, or hide the element from screen readers even while showing it visually. None of those are acceptable for an operator report.
+
+The honest replacement, still no-JS, is two narrower mechanisms:
+
+1. **Stable per-card anchors with `<details open>` for attention states.** `mapping/render-per-site-card/` emits `<details open id="site-<id>-card">` when the site is in an attention state (`halted`, `aborted`, drip overdue, audit failure surfaced) and `<details id="site-<id>-card">` otherwise. The operator opens the report and the problematic cards are already expanded; healthy cards stay collapsed. Deterministic, no JS, no `:target` trickery.
+2. **Stable section anchors for navigation.** Site-table rows link to `#site-<id>-card`; risk-register evidence links to `#site-<id>-card-<block>`. The browser scrolls to the anchor; if the card was rendered with `open`, it's already expanded; if it wasn't, the operator clicks once. This is exactly Codex's "stable anchors + may choose `open` defaults for attention states" position.
+3. **Drop the persistent-across-reload claim.** `<details>` state is not preserved on reload; that genuinely needs JS or browser localStorage. Defer until a future JS-allowed iteration.
+
+So: M5's risk-evidence-anchor link-back stands (it does not depend on the `:target` mechanism — anchors scroll fine); M3's `:target`-forces-open mechanism is replaced by `open`-on-attention-state plus stable anchors. The UX outcome is similar for the most-common operator action (jumping to a problematic card) at a smaller and more honest surface.
+
+### R2-C. Defend with refined wording: partial-render error boundary belongs in v1, with stronger banner semantics
+
+Codex's argument: malformed artifacts indicate upstream contract violation; rendering a "success-shaped partial report" risks the operator treating the whole report as trustworthy and burying the real failure. Better to halt with structured error and defer partial output to a future banner-equipped degraded mode.
+
+I concede the safety concern. I do not concede the v1-deferral, for two operational reasons.
+
+**First, the orchestrator brief makes this v1 essential, not optional.** `06-integration/.../planning/plan.md` line 31 commits to triggering `cast-pbn-status-report` on every per-site failure, every state change, every drip run, every tear-down stage transition. If the renderer halts on a single malformed per-site artifact, then the operator loses the read surface for the other 49 healthy sites at the exact moment one site is failing — i.e., when monitoring matters most. The status report's value is "single pane of glass" (User Intent line 7); a halted renderer turns that pane into a black screen during incidents.
+
+**Second, my C3 was already not success-shaped.** The fallback card explicitly renders `<details><summary>⚠ <site_id> — render error</summary><pre>render error: <message></pre></details>` plus a top-of-document comment listing the affected sites. A reasonable operator reading "⚠ site_a — render error: persona JSON parse failure at line 42" cannot mistake that for a successful render of site_a. Codex's objection lands only if fallback cards look like normal cards; they don't.
+
+**The right synthesis is to adopt C3 with the banner discipline Codex demands.** The renderer adds:
+- A `<aside role="alert">` at the top of the document when any site fails to render: "⚠ N sites failed to render — see ⚠ cards below for details."
+- A `partial_render` count in the network-header block visible to the operator (not just in a comment).
+- A first-class risk-register entry `partial_render_active` (severity: attention) linking to the affected cards via M5's anchor mechanism — so the partial-render state surfaces in the same risk-register the operator already monitors.
+- The original error message inside each failure card, not a generic "see logs" placeholder.
+
+This is exactly Codex's "explicit degraded-mode feature with strong banner semantics and tests" — but in v1, not deferred, because the orchestrator's per-failure trigger contract makes deferral operationally unacceptable.
+
+If synthesis still prefers Codex's halt-on-malformed framing, the orchestrator brief needs a coordinated amendment: the trigger contract needs a "skip-status-report-on-malformed" branch, and the operator needs a different observability surface for the other 49 sites during incidents. That's a larger change than C3 with banners. Lean partial-render-with-banners.
+
+### R2-D. Defend with refined wording: content-hash short-circuit belongs in v1, with telemetry preserved
+
+Codex's argument: the user intent says "emits/refreshes" + `_generated_at`; skipping the write means `_generated_at` and mtime no longer reflect the operator's latest refresh attempt; that changes operator semantics; better to defer write-suppression to a future optimization.
+
+I concede the telemetry concern. I do not concede the v1-deferral. Codex's framing misses an option that satisfies both halves.
+
+**The semantic Codex defends is "when did the operator last attempt to refresh." The semantic I optimize for is "when did the network state actually change."** Both are valid. Both can be exposed.
+
+**The synthesis-friendly mechanism:** `finalize/assemble-html/` always writes the top-of-file comment header with `_last_refresh_attempt_at: <iso>`, but only rewrites the `<body>` (and only updates `_generated_at`) when the content hash differs. The header rewrite is a single fixed-length region; it can be patched in place via a tiny atomic write that doesn't disturb the rest of the file. Two timestamps, two semantics:
+
+- `_generated_at` — "when did the displayed network state actually change" (what an operator wants when reading the report)
+- `_last_refresh_attempt_at` — "when did the operator or orchestrator last attempt a refresh" (what an operator wants when debugging "is the orchestrator running")
+
+The content-hash decision determines whether the body is rewritten. Both timestamps update on changed content; only `_last_refresh_attempt_at` updates on unchanged content. mtime tracks the more recent of the two writes (which Codex's preferred semantic also wants).
+
+**Why v1, not deferred:** the orchestrator brief commits to per-state-transition triggers + a 5-second debounce window (line 246). A 50-site network in an audit pass + deploy pass + drip pass over a few hours can fire 100+ regen invocations. Without short-circuit, every invocation rewrites STATUS.html, which:
+- Burns wall-clock the orchestrator brief explicitly worries about ("rapid-succession invocation").
+- If the deliverables tree is committed (Leaf 16 archive flow), produces 100+ no-op commits per active build session, drowning real changes.
+- Fights the atomic-write-on-Windows retry loop (Risk #4): every rename competes with the operator's open browser handle.
+
+Deferring the short-circuit means accepting all three costs in v1. The two-timestamp scheme adds ~10 lines and resolves Codex's telemetry concern without paying those costs. Adopt with the telemetry refinement.
+
+If synthesis still prefers strict-deferral, two consequences must be accepted upfront: (1) the orchestrator brief's trigger contract gains an explicit "rate-limit on STATUS.html regen" branch, (2) Leaf 16 archive flow gets a `git commit --amend` or coalescing pass to clean the no-op commits before archive. Both are larger v1 surfaces than the two-timestamp scheme. Lean two-timestamp.
+
+### R2-E. Concede: M2 dark-mode is conditional on Leaf 14 token shape, no compatibility layer
+
+Codex narrows M2 to "fine only if Leaf 14's token contract already exposes both palettes; Leaf 13 should not create a dual-palette compatibility layer beyond reading the published DS schema." My round-1 wording already accepted this ("Mark M2 conditional on Leaf 14 confirmation"); Codex's narrowing aligns and is the cleaner statement. Adopt verbatim.
+
+### Round-2 net position
+
+Forks closed in round 2:
+
+- **`enable_filter_js` flag:** drop entirely. No-JS, no opt-in, no config field. (Codex wins.)
+- **M3 mechanism:** `:target`-forces-`<details>`-open replaced with `<details open>`-on-attention-state plus stable anchors. (Codex wins on the technical correction; the operational outcome is preserved through a different mechanism.)
+- **M2 dark-mode:** conditional on Leaf 14 token shape; no compatibility layer in Leaf 13. (Both positions converged.)
+
+Forks still open after round 2:
+
+- **Partial-render error boundary:** my C3 + Codex's banner-discipline (the synthesis I propose above) vs Codex's halt-on-malformed. The orchestrator brief makes the case for v1 inclusion; if synthesis sides with Codex's halt-on-malformed, the orchestrator brief needs a coordinated amendment. Synthesis judges which surface change is smaller.
+- **Content-hash short-circuit:** my C1 with two-timestamp telemetry refinement vs Codex's deferral. The orchestrator's rapid-succession trigger commitment makes v1 inclusion operationally cheaper; deferral exports a maintenance burden to Leaf 17 and Leaf 16.
+- **Output path** (still unresolved from round 1): `.spec/workspaces/...` (Codex) vs project-root deliverable tree (my read of the brief's intent). Synthesis must lock one.
+
+Closed forks (both rounds combined): D2 (no-JS, no opt-in), D5, D6, D9, D10, D11, output-path-needs-locking, count-bug, state-name vocabulary, risk-register-as-versioned-contract, schema-binding-to-foundation-schemas, frozen-time API in v1, `_state_model_version`, escape-coverage XSS-probe test, post-render forbidden-element/attribute checks, risk-register evidence anchors, DS token-version halt, M2 conditional on Leaf 14, M3 mechanism replaced.
+
+Three live forks for the synthesis judge: partial-render v1 vs deferred, content-hash v1 vs deferred, output path. Everything else is convergent.
 
 ## Addendum Log
 
-- (none yet)
+- 2026-05-09: Round-2 rebuttal addendum written in response to user request for deeper debate. Read Codex's `## Rebuttal Addendum` only (not earlier versions of the round). Conceded `enable_filter_js` flag (Codex's "no config additions" reading is correct), conceded M3 mechanism (`:target` cannot force `<details>` open; replaced with `<details open>`-on-attention-state + stable anchors), conceded M2 narrowing (already aligned). Defended C3 with banner-discipline refinement and C1 with two-timestamp telemetry refinement, both grounded in the orchestrator brief's per-transition trigger contract.
