@@ -77,6 +77,7 @@ Subroutines are techniques loaded inside a skill. They pass their own gates: sin
 
 **cast/** — team communications
 - `cast-broadcast-framework-update` — Post framework updates to Discord
+- `cast-pbn-status-report` — Render a no-JS HTML status report for a satellite network at `seo/satellite-network/<network_id>/STATUS.html`
 
 ## Init Lifecycle
 
