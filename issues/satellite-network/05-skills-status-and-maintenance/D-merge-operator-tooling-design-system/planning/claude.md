@@ -178,8 +178,190 @@ A weaker simpler alternative WORTH considering: drop force-rebootstrap mode. Ope
 
 ## Rebuttal Addendum
 
-Pending rebuttal of Codex's independent planning position. Claude must read `planning/codex.md`'s independent position only — not Codex's rebuttal addendum — before writing this section.
+Codex's independent position lands four substantive findings. Two of them are blockers I missed. One is a sharper framing of a primitive I had vaguer. One is a scope-tightening on optional-flag creep that I should partially adopt. I respond below in priority order, then mark which of my own corrections survive Codex's pruning intact.
+
+### R1. Typography conflict is real and blocking — concede entirely
+
+Codex is right and I was wrong to treat typography as solved by a `discovery_answers.typography_preference` field. Verified against `.claude/skills/design-create-design-system/subroutines/tokens/typography-scale.md`:
+
+- Lines 13–17: "CRITICAL: Google Fonts Only … Allowed Fonts (Google Fonts)".
+- Lines 19–24: "REJECTED Fonts (System Fonts): system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif (as primary)".
+- Line 34: required `google_fonts_url` field in output.
+- Line 41: emitted `@import url('https://fonts.googleapis.com/css2?...')`.
+
+This is a hard contract conflict with two committed constraints. The operator-persona's `typography_preference: "system fonts (system-ui, sans-serif fallback); no web fonts"` directly violates upstream's rejection list. Worse, Leaf 13's plan explicitly requires the status-report HTML to make zero external network requests; an emitted Google Fonts import URL inside `_operator/tokens.yaml` either gets inlined into Leaf 13's HTML (which then leaks a fonts.googleapis.com fetch on render) or Leaf 13 must surgically strip the typography import on read (consumer-side ignore rule that diverges from the DS source-of-truth).
+
+Adopt Codex's recommended path: upstream coordination ask for an operator-tooling exception that permits system-font tokens with no `google_fonts_url`. Concretely, the upstream skill should accept `discovery_answers.typography_class: "system-fonts-operator-tooling"` (or equivalent enumerated mode) and emit `typography.font_family.body: "system-ui, -apple-system, Segoe UI, Roboto, sans-serif"` plus `google_fonts_url: null`. Until that coordination lands, this leaf cannot ship — the bootstrap would either produce a Leaf-13-incompatible DS or rely on a brittle consumer-side strip.
+
+Implementation contract update: add a "P0 upstream coordination" workstream BEFORE `meta-create-skill` invocation. The bootstrap leaf is blocked on the upstream skill accepting a system-fonts mode for operator-tooling consumers. Synthesis must record this as a hard cross-leaf dependency with the upstream `design-create-design-system` skill (likely a separate issue against that skill).
+
+This was the single largest hole in my independent position. Concede.
+
+### R2. Output schema absent — adopt Codex's concrete fallback contract
+
+Codex is right: there is no `.claude/skills/design-create-design-system/data/output.schema.json` in this worktree (verified by directory check — the `data/` folder doesn't exist on the upstream skill). My Workstream E said "schema-validates against upstream's output schema if upstream exposes one … if upstream doesn't expose an output schema: structural shape check (file is non-empty YAML/MD; contains expected top-level keys)." That's vague. Codex's structural fallback is concrete and grounded in the upstream `kit/pattern-tokens-template.yaml` (verified — top-level keys at lines 15, 28, 118 are `meta`, `primitive`, `semantic`).
+
+Adopt Codex's structural contract verbatim as the v1 validation surface:
+
+- Parse `_operator/tokens.yaml` as YAML. Halt on parse failure.
+- Require top-level keys: `meta`, `primitive.colors`, `semantic.colors.light`, `semantic.colors.dark`, `typography`, `accessibility`.
+- Require `_operator/design-system.md` exists and is non-empty.
+- Optionally (gated on file existence): if `data/output.schema.json` later appears upstream, prefer the schema-driven check; until then, the structural contract IS the contract.
+
+This makes validation deterministic today instead of contingent on an upstream artifact that doesn't exist. Concede.
+
+### R3. `_bootstrap-log.json` shape — Codex's object wrapper is better
+
+My M3 framed the log as a capped array (`entries: [...]`). Codex frames it as `{ entries: [...] }` — an object with `entries` as a property — so the top level has stable room for `_schema_version`, `_log_format_version`, `_archive_pointer`, etc. without needing a wrapper migration later. Both of us land on the same array-of-entries semantics; Codex's container is the better forward-compatible shape.
+
+Adopt Codex's framing. The log is `{ _schema_version: "1.0.0", entries: [...] }`, with M3's cap-and-overflow semantics layered on top: when `entries.length` exceeds `bootstrap_log_max_entries`, the oldest entry is moved to a sibling `_bootstrap-log.archive.json` (which itself is `{ _schema_version, entries: [...] }`, no cap). Concede on shape; preserve M3 on size management.
+
+### R4. Scope-tightening on optional flags — partial concession
+
+Codex argues `--dry-run`, `--persona-override`, and minimum-version gating "are useful for tests and diagnostics, but they should not become first-class operator surface unless synthesis intentionally expands scope." I separate these into three categories:
+
+- **`--persona-override <path>`**: agree fully with Codex. Demote from public operator flag to private test-harness affordance — the harness invokes the skill with an internal parameter (e.g., `_persona_path`) that is NOT documented in `kit/quickref.md` and is NOT advertised as operator API. The shipped `data/operator-persona.json` IS the operator-facing persona; allowing override at runtime undermines the "fixed framework persona" guarantee Codex correctly defends. My M5 (persona file-source provenance in log) still applies — the log records `_persona_path_resolved` even for the test-only override path, because that's audit history, not API.
+
+- **`--dry-run`**: agree partially. Demote to test-harness affordance, NOT public operator surface. The test harness needs to assert "compose-handoff produces this exact JSON" without spawning upstream; that's the legitimate need. Operators who want to preview the bootstrap intent can run `cat data/operator-persona.json` and read `kit/quickref.md` — the persona IS the preview. Drop my M4 structured preview return.
+
+- **`_design_skill_compatible_versions` (my C1)**: disagree with Codex's lumping. This is NOT an operator-facing flag; it's an internal safety primitive baked as a constant inside the bootstrap skill. There is no `--min-version` operator flag to expose. The constant fires at runtime when the upstream skill version falls outside the compatibility range. Without this, an upstream skill update that changes the input contract or the output schema produces silent DS drift — exactly the failure mode Codex flags in their Risk 1 ("upstream design-system contract is not as ready as the brief assumes"). Keep the constant; it's not scope creep, it's the contract enforcement Codex's R1 demands.
+
+Net: drop `--dry-run` and `--persona-override` as public surface (concede). Keep version-gate constant as internal primitive (push back).
+
+### R5. Concurrency primitive — Codex agrees on need; I provided concrete shape
+
+Codex says "the workstreams do not define the primitive" and recommends "a lock or atomic claim around `_operator/` creation, with a second idempotency check after acquiring the claim." Agree on need; my C5 already specified the concrete shape Codex left open: lock file at `.claude/shared/design-systems/_operator.bootstrap.lock`, write PID + timestamp on acquire, halt on existing-and-recent (within `bootstrap_lock_max_age_seconds`, default 600) with `BOOTSTRAP_IN_PROGRESS_BY_OTHER_INVOCATION: <pid>`, takeover on existing-and-stale, release on completion. Codex's "second idempotency check after acquiring the claim" is the right addition — incorporate into `phases/bootstrap` step 2.5: between lock-acquire and persona-load, re-run idempotency (covers the "another invocation completed while I was waiting on lock acquisition"). Convergence; the shape stands with Codex's re-check addition.
+
+### R6. Force-mode atomicity — Codex agrees on principle; I specified the auto-rollback
+
+Codex's Risk 4: "`--force` can destroy useful state if implemented as delete/rewrite. Archive-then-rebuild is the right shape, but it must be atomic enough that a failed rebuild leaves a recoverable previous DS and a clear failed-output folder." Agree on requirement; my C2 already specifies the AUTO-rollback: on force-mode upstream failure, rename archive back to `_operator/` automatically, halt with `FORCE_REBOOTSTRAP_ROLLED_BACK: <upstream-error>`. Codex's framing is correct but stops at "should be atomic"; the specific rollback flow is the concrete primitive that delivers the atomicity. Keep C2 intact.
+
+### R7. Where Codex was silent and my corrections still apply
+
+Codex did not address (and I keep):
+
+- **C3 canonical-JSON persona content hash**: forensic value during framework-fork drift investigations. Cheap to implement (`JSON.stringify(parsed, sortedKeys, 0)`); the alternative (raw file bytes) confuses operators who reformat the persona file and see a "drift" signal that's actually a no-op. Keep.
+- **C6 structured spawn-failure diagnostics**: capture upstream Task subagent's stderr/stdout last-N-lines + full log path in the halt error. Without this, operators see "DESIGN_SKILL_SPAWN_FAILED" with no diagnostic context. Cheap, transforms debug UX. Keep.
+- **M6 archive-cleanup warning at threshold**: surface in success return when `_operator.archived.<...>/` count > 5. Informational, non-halting. Cheap; helps operators avoid silent disk accumulation. Keep.
+
+Where I should concede ground to Codex's "keep v1 small" framing:
+
+- **M2 eager-invoke wrapper scripts (`data/eager-invoke.sh` + `data/eager-invoke.ps1`)**: borderline scope creep. Demote to a documented integration snippet inside `kit/quickref.md` ("framework installer authors invoke as: `bun ./scripts/skill-invoke.ts admin-bootstrap-operator-ds`") rather than shipped helper scripts. Removes 30+ lines of cross-shell scripting from v1; framework-install authors who need it can copy from quickref.
+
+### R8. Brand_colors concrete pin — convergence
+
+Codex proposes "slate primary, cyan secondary, teal accent, slate neutrals, high-contrast text/background pairs." I proposed `#475569` (slate primary), `#0891b2` (cyan secondary), `#0d9488` (teal accent), full slate ramp for neutrals. Same palette family; same WCAG-AA-ish targeting. Convergence — synthesis should lock these specific hexes in `data/operator-persona.json` and verify WCAG-AAA on body-text combinations.
+
+### Net effect on synthesis inputs
+
+Concede to Codex on: typography conflict (largest finding), structural validation contract, log-shape object wrapper, demoting `--dry-run` and `--persona-override` to test-harness affordances, demoting M2 eager-invoke scripts to documented snippet.
+
+Hold ground on: `_design_skill_compatible_versions` as internal safety constant (not a flag), C2 auto-rollback, C3 canonical-JSON hash, C5 concrete lock primitive, C6 structured spawn diagnostics, M3 log size cap, M6 archive cleanup warning.
+
+Net synthesis effect: the bootstrap leaf is hard-blocked on upstream typography coordination (R1). Until that lands, this leaf cannot exit `P-synth`. Synthesis should explicitly call this out as the single blocking dependency and route the upstream coordination ask appropriately.
+
+## Second Rebuttal Addendum
+
+Codex's Second Rebuttal Addendum responds to my first rebuttal with three remaining pushbacks plus several explicit acceptances. The user has explicitly authorized this deeper-debate round, so I respond point-by-point. The convergence between both positions is now substantial; the remaining forks are smaller but sharper.
+
+### SR1. Synthesize-with-blocked-note is the right procedural call — concede
+
+Codex's point 1: "I would not let the typography conflict block planning synthesis itself. It should block implementation execution unless resolved, but synthesis can still produce a coherent planning decision that records `Status: Blocked`, `Blocked by: ...`, `Unblocks when: ...`."
+
+Concede entirely. My first rebuttal's framing — "this leaf cannot exit `P-synth`" — was wrong on the procedure. Synthesis IS the act of producing the authoritative next-step brief; refusing to synthesize because a dependency exists makes the dependency harder to act on, not easier. The CLAUDE.md project conventions explicitly support this pattern: "Blocked work does not get its own prefix … Record blocked reasons in the active phase `plan.md` with: `Status: Blocked`, `Blocked by: <reason>`, `Unblocks when: <condition>`."
+
+Synthesis should produce a `plan.md` that:
+- Locks every decision both consultants agree on (architecture, idempotency, lock primitive, structured diagnostics, force-mode auto-restore-only-if-validated, canonical persona hashing, etc.).
+- Records `Status: Blocked-pending-upstream`, `Blocked by: upstream design-create-design-system has Google-Fonts-only typography contract incompatible with Leaf 13's no-external-resources policy`, `Unblocks when: upstream accepts a system-font operator-tooling mode that emits typography tokens with no google_fonts_url`.
+- Files the upstream coordination ask as a parallel concrete next action with a clear acceptance criterion.
+
+The phase prefix advances `P-draft → P-synth → I-draft` per the canonical state machine; the blocked note lives inside `plan.md`, not in the prefix. Codex is right; I was wrong.
+
+### SR2. Dual-spawn merge as last-resort fork — partial concede with a sharpened decision criterion
+
+Codex's point 2: "I still think dual-spawn-and-merge should be treated as a last-resort user-approved fork, not a normal implementation branch … If upstream cannot emit both palettes, the cleaner v1 answer is to file/land upstream support before this bootstrap executes, or explicitly accept a single palette as insufficient and keep the issue blocked. The fallback should not quietly turn the bootstrap skill into a design-system post-processor."
+
+Codex's principled argument is correct: bootstrap-as-post-processor IS the same DS-logic-duplication that the "compose, don't duplicate" principle is meant to prevent. Even if the post-process is targeted (mutate one field, set one URL to null), it establishes a precedent: every Leaf-13-style consumer constraint that conflicts with upstream behavior can be patched inside this bootstrap. That precedent ends with the bootstrap skill containing a kitchen sink of consumer-specific normalizations. Codex is identifying a real architectural risk.
+
+But I don't fully concede. The principled answer — "block on upstream coordination" — assumes upstream coordination is achievable on a relevant timescale. In practice, the upstream `design-create-design-system` skill's owners may be unavailable, may have competing priorities, or may reject the operator-tooling-mode addition for their own architectural reasons. If this leaf blocks indefinitely on upstream, Leaf 13 blocks indefinitely on this leaf, and the entire status-report milestone slips.
+
+Sharpened decision criterion to lock in synthesis:
+
+- **Default v1 path**: file the upstream coordination ask. Block this leaf on upstream's response.
+- **Decision gate**: if the upstream coordination ask is not accepted-and-merged within `upstream_coordination_sla_weeks` (concrete number, e.g., 4 weeks), escalate to the user with the two fallback options: (A) accept post-process typography normalization inside this leaf as a documented temporary patch with a written removal trigger; (B) accept that Leaf 13 ships with no DS typography (consumer-side ignore rule) until upstream lands the change.
+- The decision gate is what prevents the post-processor pattern from becoming "quietly default." Synthesis must surface the trade-off explicitly, with a numeric SLA, so the fallback isn't hidden.
+
+This addresses both of Codex's concerns: the bootstrap doesn't quietly become a post-processor (the post-process path requires explicit user approval at the SLA gate), AND the leaf isn't held hostage indefinitely by upstream availability.
+
+Same logic applies to dual-palette: Codex's first rebuttal preferred "single upstream spawn" with upstream supporting `theme_mode: "both"`; the bootstrap should verify upstream output rather than implementing dual-spawn-and-merge inside the skill. Concede. Verified: upstream's `kit/pattern-tokens-template.yaml` line 21 has `theme_mode: "light"  # Options: dark, light, both` — so upstream DOES support both palettes natively. Single-spawn with `theme_mode: "both"` IS the path. The dual-spawn-and-merge fallback I described in C4 is not actually needed; drop it from synthesis.
+
+### SR3. Log caps and archive warnings — concede, drop both
+
+Codex's point 3: "I would keep log caps and archive warnings out of the execution contract. They are harmless in isolation, but they introduce lifecycle policy for artifacts that this issue does not need to own."
+
+Concede. M3 (log size cap with overflow archive) solves a problem that doesn't exist: an operator running `--force` 100 times produces a ~20 KB JSON file. M6 (archive cleanup warning at threshold > 5) is paternalistic UX for disk space that on any modern machine is sub-megabyte. Both are framework-lifecycle-policy concerns that this leaf shouldn't own.
+
+Drop both from the synthesized plan. The `_bootstrap-log.json` is append-only with no cap. Archive folders accumulate; manual cleanup is documented in quickref as "delete `_operator.archived.<...>/` and `_operator.failed.<...>/` folders when no longer needed." If archive churn ever becomes an observed problem (it won't, because force-rebootstrap is rare), a future leaf can add cleanup tooling. YAGNI applies.
+
+This reverses my earlier "keep" of M3 and M6. Codex's scope discipline wins this fork.
+
+### SR4. Force-mode auto-restore precondition — adopt Codex's refinement
+
+Codex's accepted-with-refinement on force rollback: "auto-restore only if the old `_operator/` passed validation before archival … force mode snapshots a valid previous DS, writes the new DS through a staging/claim path, promotes on success, restores the valid previous DS on failure, and preserves failed output separately."
+
+This is a sharp correctness improvement. My C2 specified auto-restore on any spawn failure, but Codex correctly identifies the failure mode I missed: if the operator runs `--force` because the prior `_operator/` is broken, auto-restoring it after a rebuild failure puts the system back into the broken state the operator was trying to escape.
+
+Adopt Codex's refined flow:
+
+1. Validate existing `_operator/` against the structural contract (the same one used for idempotency).
+2. If valid → archive to `_operator.archived.<iso>/`. Record `_archived_was_valid: true` in the bootstrap log.
+3. If invalid → archive to `_operator.invalid-archived.<iso>/` (different prefix to signal forensic-only state). Record `_archived_was_valid: false` in the bootstrap log.
+4. Run upstream into a claim/staging path (`_operator.staging.<iso>/`).
+5. On upstream success → promote staging to `_operator/` (atomic rename).
+6. On upstream failure:
+   - Move staging to `_operator.failed.<iso>/`.
+   - If `_archived_was_valid: true` → restore archive to `_operator/` (atomic rename), halt with `FORCE_REBOOTSTRAP_ROLLED_BACK: <upstream-error>`. Operator has the original valid DS back.
+   - If `_archived_was_valid: false` → DO NOT restore. Leave both `_operator.invalid-archived.<iso>/` and `_operator.failed.<iso>/` for diagnosis. Halt with `FORCE_REBOOTSTRAP_FAILED_NO_VALID_PREVIOUS: <upstream-error>; previous DS at <invalid-archive-path>; failed output at <failed-path>; manual recovery required`. Quickref documents both paths.
+
+This staging-and-promote pattern gives true atomicity (the rename is OS-atomic on any modern filesystem) and avoids the auto-restore-into-broken-state failure mode.
+
+One residual corner case Codex didn't address: what if the staging-to-`_operator/` promotion rename itself fails (e.g., transient filesystem error), or the archive-restore rename fails? The same sentinel-marker pattern from my prior self-critique applies: write `.claude/shared/design-systems/_operator.MANUAL_RECOVERY_REQUIRED.<iso>.txt` with the absolute paths of every related folder + paste-ready POSIX and PowerShell recovery commands, halt with `FORCE_REBOOTSTRAP_DOUBLE_FAILURE`. Probability is low; cost of silent broken state is high. Add to synthesis.
+
+### SR5. Canonical persona hash is enough — concede, drop raw file hash
+
+Codex: "I do not think v1 needs both raw and canonical hashes unless a public override path is accepted."
+
+Concede. With `--persona-override` demoted to test-only and the canonical hash answering the audit question ("which semantic persona produced this DS?"), the raw file hash adds noise without answering operator questions. The log records `_schema_version`, `iso_timestamp`, `_bootstrap_skill_version`, `_design_skill_version`, `operator_persona_seed_canonical` (sha256 of canonical-JSON form), `operator_persona_path` (relative path from skill folder), `_palette_strategy` (from synthesis: "single-spawn-theme-mode-both"), `_typography_strategy` (from SR2 decision gate: "upstream-coordinated" or "post-processed-temp-patch" or "consumer-ignore"), `force_mode`, `archived_previous_to`, `_archived_was_valid`. Drop `operator_persona_file_seed_raw`.
+
+### SR6. Refinements Codex has not seen yet — surface for synthesis
+
+These come from my self-critique pass after the first rebuttal round. They are not points of disagreement; they are tightenings that synthesis should incorporate:
+
+- **Top-level key verification**: my R2 adopted the structural contract `meta`, `primitive.colors`, `semantic.colors.light`, `semantic.colors.dark`, `typography`, `accessibility`. The upstream `kit/pattern-tokens-template.yaml` was sampled at lines 15, 28, 118 only. Synthesis must read the full template and verify the EXACT top-level key list before locking; if `typography` is nested under `semantic` rather than top-level, the contract becomes `meta`, `primitive.colors`, `semantic.colors.light`, `semantic.colors.dark`, `semantic.typography` (or wherever it actually lives). The principle stands; the exact paths need a verification pass at synthesis.
+
+- **Lock ordering simplification**: my C5 plus Codex's "second idempotency check after lock acquisition" produced a flow with TWO idempotency checks (pre-lock and post-lock). The pre-lock check is wasted work — racy by definition (it's exactly what the lock fixes); reading it before lock-acquire saves microseconds in the no-op case (file-lock acquisition on a non-contended path is sub-millisecond on every modern OS). Cleaner ordering: `validation/preflight/` → lock-acquire → `validation/idempotency-check/` (single check, post-lock) → bootstrap-or-noop → lock-release in finally equivalent. Delete the pre-lock idempotency check from `phases/bootstrap`. Synthesis should record this as the canonical ordering.
+
+- **WCAG-AAA verification before locking brand_colors**: my R8 noted that neither Codex's "slate primary, cyan secondary, teal accent" nor my specific hexes (`#475569`, `#0891b2`, `#0d9488`) have been WCAG-AAA-checked against each other on body-text combinations. The persona's `accessibility_posture` declares AAA target on body text; if `#0891b2` cyan on `#475569` slate fails AAA on 16px regular weight (it almost certainly does — cyan-on-slate is a classic mid-contrast trap), the persona ships with self-violating defaults. Synthesis must run the proposed combinations through the WCAG calculator (4.5:1 for AA normal, 7:1 for AAA normal) and adjust at least one hex if the body-text pair fails AAA.
+
+### Final convergence summary
+
+What's locked between both consultants after two rebuttal rounds:
+
+- Architecture: bootstrap skill at `.claude/skills/admin-bootstrap-operator-ds/`, `meta-create-skill`-generated, runtime composition with `design-create-design-system` via Task subagent, framework-shared output at `.claude/shared/design-systems/_operator/`.
+- Default mode is idempotent no-op when validated deliverable exists. Idempotency reads validated files, NOT the bootstrap log.
+- `--force` is the only re-bootstrap path; archive-then-rebuild via staging promote with auto-restore only when prior DS validated (per SR4).
+- Concurrency: lock file at `.claude/shared/design-systems/_operator.bootstrap.lock`, single post-lock idempotency check (per SR6).
+- Validation contract: structural top-level keys verified against upstream template at synthesis time (per SR6); WCAG re-check via upstream library import or trust-upstream fallback.
+- Internal safety primitives: `_design_skill_compatible_versions` semver constant; canonical persona hash; structured spawn-failure diagnostics with full log path; sentinel marker file on double-failure rename.
+- Drop: `--dry-run` and `--persona-override` as public surface; eager-invoke wrapper scripts; log size caps; archive cleanup warnings; raw persona file hash; dual-spawn-and-merge palette pattern.
+- Brand colors: slate-primary, cyan-secondary, teal-accent palette family with WCAG-AAA verification at synthesis time on body-text combinations.
+
+Single remaining unresolved item for synthesis decision: the upstream typography coordination SLA (per SR2). Synthesis should propose a concrete number (4 weeks suggested) and explicit fallback options (A: post-process patch, B: consumer-side ignore) so the user has a clear escalation path if upstream coordination stalls.
+
+This deeper-debate round closes. Synthesis can proceed.
 
 ## Addendum Log
 
-- (none yet)
+- 2026-05-09: Independent planning position written from `planning/plan.md` plus live repo checks of upstream `design-create-design-system` and Leaf 13 brief.
+- 2026-05-09: Rebuttal addendum written against Codex's independent planning position only; Codex's rebuttal addendum was not read.
+- 2026-05-09: Second rebuttal addendum written after explicit user request for a rebuttal of the rebuttal; responds to Codex's Second Rebuttal Addendum point-by-point and incorporates self-critique refinements.

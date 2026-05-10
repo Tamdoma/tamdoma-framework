@@ -1,339 +1,503 @@
 # Planning — Operator-Tooling Design-System Bootstrap
 
+## Status
+
+- **Status**: Blocked-pending-upstream (synthesis-ready and framework-aligned; planning is locked, implementation execution is gated on resolution of one cross-skill dependency).
+- **Blocked by**: Upstream `design-create-design-system` mandates Google Fonts and explicitly rejects system-font primary families (verified at `.claude/skills/design-create-design-system/subroutines/tokens/typography-scale.md` lines 13–24, line 34 required `google_fonts_url`, line 41 emitted `@import url('https://fonts.googleapis.com/css2?...')`). The operator-persona requires system-font tokens with no `google_fonts_url`, and Leaf 13's status report requires zero external network requests on render.
+- **Unblocks when**: One of:
+  - **(A) Upstream coordinated path (preferred)**: upstream accepts a system-font operator-tooling mode such that handoff field `discovery_answers.typography_class: "system-fonts-operator-tooling"` (or equivalent) emits `typography.font_family.body: "system-ui, -apple-system, Segoe UI, Roboto, sans-serif"` plus `typography.google_fonts_url: null`. Locked-in v1 path.
+  - **(B) SLA-gate fallback**: if path A is not accepted-and-merged within `upstream_coordination_sla_weeks` (default 4 weeks), the user is escalated with two explicit fallback options: (B.1) accept a temporary post-process typography normalization step inside this skill that mutates `tokens.yaml` after upstream returns, with a written removal trigger when path A lands; or (B.2) accept that Leaf 13 ignores DS typography import fields and uses only color/accessibility tokens until path A lands.
+
 ## User Intent Snapshot
 
-- **Requested change**: Stand up the one-shot bootstrap skill that, on first invocation only, produces the framework-shared operator-tooling design system at `.claude/shared/design-systems/_operator/` by composing the existing `design-create-design-system` skill with a fixed Tamdoma operator persona (neutral, utility-grade, brand-aligned with the framework). On every subsequent invocation, the skill detects the deliverable's existence and short-circuits as a clean no-op. The deliverable shape is the canonical `design-create-design-system` output: `design-system.md` + `tokens.yaml` (plus whatever else the upstream skill emits). This DS is consumed by Leaf 13's status report and any other future operator-facing render surface.
-- **Outcome sought**: A deterministic two-mode skill that (a) idempotency-checks `.claude/shared/design-systems/_operator/{design-system.md,tokens.yaml}` and short-circuits if both exist + validate against the upstream design-system schema, (b) on first run, loads the framework-shipped operator-persona JSON (`data/operator-persona.json`), composes a `design-create-design-system` handoff JSON from it, spawns a Task subagent invoking the upstream skill with that handoff path, (c) verifies the upstream skill produced the expected output shape at the expected output path, (d) writes a per-bootstrap audit log at `.claude/shared/design-systems/_operator/_bootstrap-log.json` capturing the operator-persona seed used + the upstream skill version + the bootstrap timestamp, (e) emits zero ledger or per-network state changes (this is a framework-shared deliverable, not a per-network artifact).
-- **Why this matters now**: Leaf 13 (status report) is hard-blocked by the operator-tooling DS — without it, the status HTML has no visual identity tokens to inline as CSS variables. The seed (line 351) explicitly mandates "if that deliverable does not exist, the bootstrap skill in batch 05 creates it on first status-report invocation." Beyond Leaf 13, ANY future operator-facing render surface (per-network archive view, tear-down report, drip-content suggestion preview, framework health dashboard) reuses this same DS. Bootstrapping it once + sharing across surfaces is what lets the framework present a coherent operator-tooling visual identity instead of one-off styling per skill.
-- **Constraints and exclusions**: The bootstrap skill does NOT compose `design-create-design-system` more than once — re-bootstrap is explicitly out of scope for v1 (per seed open decision; closed below). It does NOT modify the operator-persona JSON; the persona is shipped as a fixed framework asset. It does NOT prompt the operator for any input (this is a "fixed Tamdoma operator persona," not "operator's own brand"). It does NOT consume per-network state (no network_id parameter; the deliverable is shared across ALL networks AND across non-network framework features). It does NOT write to any per-network deliverables path; output is the framework-shared path under `.claude/shared/design-systems/_operator/`. It does NOT trigger Leaf 13 (the bootstrap is a dependency that Leaf 13 invokes; bootstrap stays passive).
-- **Complexity posture**: Prefer the lowest net complexity change that satisfies the issue. Reuse, reshape, or remove existing code when safe instead of layering parallel paths.
-- **Decision trigger**: Locked when (a) first invocation on a clean machine produces both `.claude/shared/design-systems/_operator/design-system.md` and `tokens.yaml` validating against the upstream design-system schema; (b) second invocation completes in under 2 seconds with zero new file writes (idempotent no-op verified); (c) Leaf 13's `prep/bootstrap-operator-ds/` successfully invokes this skill via Task subagent and gets a usable DS back; (d) the produced `tokens.yaml` includes both `light` and `dark` palettes per Leaf 13's M2 coordination ask.
+- **Requested change**: Stand up the one-shot bootstrap skill that, on first invocation only, produces the framework-shared operator-tooling design system at `.claude/shared/design-systems/_operator/` by composing the existing `design-create-design-system` skill with a fixed Tamdoma operator persona. Subsequent invocations short-circuit as a clean no-op. The deliverable shape is the canonical `design-create-design-system` output: `design-system.md` + `tokens.yaml`. Consumed by Leaf 13's status report and any future operator-facing render surface.
+- **Outcome sought**: A deterministic single-mode skill that (a) acquires a concurrency lock, (b) idempotency-checks the deliverable against a structural contract and short-circuits if valid, (c) on first run, loads the framework-shipped operator-persona JSON, composes a `design-create-design-system` handoff JSON, spawns a Task subagent invoking the upstream skill writing directly into `_operator/`; on upstream or post-bootstrap-validation failure renames the partial output to `_operator.failed.<iso>/` (mirrors the framework's existing failure-quarantine pattern from `dev-cf-domain-purchase` and `dev-anonymize-dom`), (d) on `--force`, archives existing `_operator/` first (with auto-restore on rebuild failure gated on prior validity), then runs the same direct-write pipeline, (e) writes a per-bootstrap audit log entry to `.claude/shared/design-systems/_operator-bootstrap-log.json` (sibling to the deliverable, NOT inside it) capturing canonical persona seed + upstream skill version + bootstrap timestamp + chosen typography/palette strategy, (f) emits zero ledger or per-network state changes.
+- **Why this matters now**: Leaf 13 is hard-blocked by the operator-tooling DS — without it, the status HTML has no visual identity tokens to inline as CSS variables. Beyond Leaf 13, ANY future operator-facing render surface reuses this same DS.
+- **Constraints and exclusions**: Bootstrap does NOT compose `design-create-design-system` more than once except via explicit `--force`. Does NOT modify the operator-persona JSON. Does NOT prompt the operator. Does NOT consume per-network state. Does NOT trigger Leaf 13 regeneration. The default no-op path performs ZERO writes including no audit-log append.
+- **Complexity posture**: Prefer the lowest net complexity change that satisfies the issue. Reuse existing framework primitives (file-level atomic write, `*.failed.<iso>/` quarantine convention, `phase_log` audit-log shape, `canonicalJson` hashing helper, halt-with-rename + lockfile-release pattern) instead of inventing parallel ones.
+- **Decision trigger**: Locked when (a) first invocation on a clean machine produces both `_operator/design-system.md` and `tokens.yaml` validating against the v1 structural contract; (b) second invocation completes in under 2 seconds with zero new file writes; (c) Leaf 13's `prep/bootstrap-operator-ds/` successfully invokes this skill and gets a usable DS back; (d) the produced `tokens.yaml` includes both `semantic.colors.light` and `semantic.colors.dark` per Leaf 13 M2; (e) typography satisfies Leaf 13's no-external-resources policy via the unblock path actually chosen.
 
 ## Scope
 
-This issue produces a new sibling skill at `.claude/skills/admin-bootstrap-operator-ds/`, lightweight one-shot bootstrap skill, `disable-model-invocation: true`, `workspace: development`, partitioned across `phases` (`bootstrap`, `force-rebootstrap`), `prep` (`load-operator-persona`, `compose-handoff`), `connectors` (`spawn-design-skill`), `validation` (`preflight`, `idempotency-check`, `post-bootstrap`), `finalize` (`write-bootstrap-log`).
+This issue produces a new sibling skill at `.claude/skills/admin-bootstrap-operator-ds/`, lightweight one-shot bootstrap, `disable-model-invocation: true`, `workspace: development`, `model: sonnet`, partitioned across `phases` (`bootstrap`), `prep` (`load-operator-persona`, `compose-handoff`), `connectors` (`spawn-design-skill`), `validation` (`preflight`, `idempotency-check`, `post-bootstrap`), `finalize` (`write-bootstrap-log`).
 
 In scope:
 
-- New skill `.claude/skills/admin-bootstrap-operator-ds/` with two top-level entry modes:
-  - `phases/bootstrap` — default mode: idempotency-check → if exists, no-op; if absent, full bootstrap pipeline.
-  - `phases/force-rebootstrap` — operator-only escape hatch (gated by explicit `--force` flag at invocation): archives existing `_operator/` to `_operator.archived.<iso-timestamp>/` then re-runs the bootstrap pipeline. Used when the framework's operator-persona is updated and operators need to refresh.
-- Idempotency check: `validation/idempotency-check/` asserts both `_operator/design-system.md` and `_operator/tokens.yaml` exist, are non-empty, and validate against the upstream `design-create-design-system` schema (read schema from `.claude/skills/design-create-design-system/data/output.schema.json` if present; otherwise structural shape check). On all-pass: short-circuit return `{ bootstrapped: false, reason: "deliverable already exists" }`. On any-fail: proceed to bootstrap.
-- Operator-persona loading: `prep/load-operator-persona/` reads `data/operator-persona.json` (framework-shipped, version-controlled fixed asset). Asserts the file exists + parseable + matches the persona schema (a small schema this skill ships at `data/operator-persona.schema.json`). Halt with `OPERATOR_PERSONA_MALFORMED` on schema failure.
-- Handoff composition: `prep/compose-handoff/` translates the operator-persona JSON into a `design-create-design-system` handoff JSON. Required upstream fields per the upstream SKILL.md inputs spec: `output_path` (= `.claude/shared/design-systems/_operator/`), `business_name` (= `"Tamdoma Operator Tooling"` from persona), `business_type` (= `"framework operator interface"` from persona), `brand_colors` (= `persona.brand_colors`), `logo` (= `"text logo"` flag — operator-tooling has no separate logo asset), plus `discovery_answers` (carries the persona's tone, accessibility posture, color preferences as a structured object).
-- Upstream skill invocation: `connectors/spawn-design-skill/` writes the composed handoff to `.spec/orchestrator/handoffs/admin-bootstrap-operator-ds.<iso-timestamp>.json`, then spawns a Task subagent invoking `design-create-design-system` with that handoff path as `$ARGUMENTS`. Captures the spawned task's exit status + log; halts with `DESIGN_SKILL_SPAWN_FAILED` on non-zero exit.
-- Post-bootstrap verification: `validation/post-bootstrap/` re-runs the idempotency check (now expecting pass); asserts `_operator/design-system.md` + `tokens.yaml` exist + validate; asserts the output declares both `light` and `dark` palette objects (per Leaf 13 M2 coordination); asserts WCAG-AA contrast on the operator-tooling color combinations (delegating to the upstream skill's WCAG library if exposed). Halts with `BOOTSTRAP_OUTPUT_INVALID: <reason>` on any-fail; the failed output is renamed to `_operator.failed.<iso-timestamp>/` so the next bootstrap attempt starts clean.
-- Bootstrap audit log: `finalize/write-bootstrap-log/` writes `_operator/_bootstrap-log.json` with required fields: `_schema_version`, `iso_timestamp`, `_bootstrap_skill_version`, `_design_skill_version` (read from upstream skill's SKILL.md `version`), `operator_persona_seed` (sha256 of the persona JSON content used), `operator_persona_path`, `handoff_path`, `force_mode: boolean`, `archived_previous_to: string | null` (path of archive folder if `force-rebootstrap` ran). On `force-rebootstrap`, append a new entry to the log array (existing log is preserved, not overwritten).
-- Operator-persona JSON shape: shipped as `data/operator-persona.json` with required fields:
-  - `business_name: "Tamdoma Operator Tooling"`
-  - `business_type: "framework operator interface"`
-  - `brand_colors: { primary, secondary, accent, neutral_background, neutral_text }` — operator-tooling palette, neutral-utility-grade, framework-aligned.
-  - `tone: "neutral, utility-grade, calm, information-dense"`
-  - `accessibility_posture: "WCAG-AA minimum on all foreground/background pairs; AAA target on body text"`
-  - `palette_modes: ["light", "dark"]` — both required per Leaf 13 M2.
-  - `typography_preference: "system fonts (system-ui, sans-serif fallback); no web fonts"` — aligns with Leaf 13's no-external-resource posture.
-  - `density_preference: "compact"` — operator surfaces show dense data tables.
-  - `iconography_style: "minimal line icons, single-color, currentColor stroke/fill"`
-  - `_persona_version: "1.0.0"` — schema/content version for forward-compat tracking.
-- Output path: `.claude/shared/design-systems/_operator/` (framework-shared, NOT per-network). Sibling to any future industry design-system pool entries (`.claude/shared/design-systems/<industry>/<ds-slug>/`).
-- Preflight: `validation/preflight/` checks: `data/operator-persona.json` exists in this skill's folder; upstream `design-create-design-system` skill exists at `.claude/skills/design-create-design-system/`; output parent directory `.claude/shared/design-systems/` exists or is creatable; the `_operator/` folder, if present, is writable.
+- New skill `.claude/skills/admin-bootstrap-operator-ds/` with a single entry mode `phases/bootstrap`. The `--force` invocation flag triggers archive-then-rebuild within the same phase mode (no separate `phases/force-rebootstrap` sibling).
+
+- **Skill-local libraries module** at `libraries/admin-bootstrap-operator-ds-core.ts` mirroring the framework's per-skill duplication-not-sharing convention (verified: `dev-cf-domain-purchase/libraries/domain-purchase-core.ts` is the canonical reference). Exports: halt-code constants, `haltWithRename(targetDir, lockPath, code, message, context): never` (renames `targetDir` to `${targetDir}.failed.${safeIsoTimestamp()}` then releases lock then throws), `safeIsoTimestamp()` (= `new Date().toISOString().replace(/[:]/g, "-")` — colons-only-replaced, matching `dev-anonymize-dom` and `dev-cf-pages-deploy`; NOT the colons-and-dots variant from `dev-cf-domain-purchase`), `acquireLock(lockPath, maxAgeSeconds)`, `releaseLock(lockPath)`. The skill imports `canonicalJson` from `.claude/skills/design-pick-from-pool/scripts/canonical-json.mjs` for content hashing rather than introducing a third helper.
+
+- **Concurrency primitive**: lock file at `.claude/shared/design-systems/_operator.bootstrap.lock` written by `validation/preflight/`, containing PID + safe-ISO timestamp. Halt with `BOOTSTRAP_IN_PROGRESS_BY_OTHER_INVOCATION: <pid>` on existing-and-recent (within `bootstrap_lock_max_age_seconds`, default 600). On existing-and-stale: warn + take over. Release on completion (success or failure). Implements the lockfile-release half of the framework's halt-with-rename + lockfile-release primitive (per `dev-cf-domain-purchase/libraries/domain-purchase-core.ts:haltWithRename`).
+
+- **Single post-lock idempotency check** (`validation/idempotency-check/`): parse `_operator/tokens.yaml` as YAML; require structural contract (top-level keys: `meta`, `primitive.colors`, `semantic.colors.light`, `semantic.colors.dark`, plus `typography` and `accessibility` at upstream-template-confirmed paths — verify exact paths against the full `kit/pattern-tokens-template.yaml` at implementation time). Require `_operator/design-system.md` non-empty. On all-pass and not `--force`: short-circuit return `{ bootstrapped: false, reason: "deliverable already exists" }` and exit clean (zero writes, no log append). On any-fail: proceed. No pre-lock idempotency check.
+
+- **Operator-persona loading** (`prep/load-operator-persona/`): read `data/operator-persona.json`; validate against `data/operator-persona.schema.json` (`_persona_schema_version: "1.0.0"`; persona's `_persona_version` must be compatible). Halt with `OPERATOR_PERSONA_MALFORMED` or `OPERATOR_PERSONA_VERSION_DRIFT`. Accept private internal `_persona_path` parameter for the test harness only (NOT documented in `kit/quickref.md`, NOT a public CLI flag).
+
+- **Handoff composition** (`prep/compose-handoff/`): translate persona into `design-create-design-system` handoff JSON. Required upstream fields: `output_path: ".claude/shared/design-systems/_operator/"` (direct write — no staging directory), `business_name`, `business_type`, `brand_colors`, `logo: "text logo"`, plus `discovery_answers` carrying `tone`, `accessibility_posture`, `density_preference`, `iconography_style`, `theme_mode: "both"` (single-spawn dual-palette via upstream's native support — verified at upstream `kit/pattern-tokens-template.yaml:21`), and `typography_class: "system-fonts-operator-tooling"` (assumes path A is landed; otherwise SLA-gate fallback applies).
+
+- **Upstream skill invocation** (`connectors/spawn-design-skill/`): write composed handoff to `.spec/orchestrator/handoffs/admin-bootstrap-operator-ds.<iso-timestamp>.json`; spawn Task subagent invoking `design-create-design-system` writing directly to `_operator/`. Capture full structured response, stderr/stdout last 100 lines, exit status. On non-zero exit OR error keywords: invoke `haltWithRename(_operator/, lockPath, "DESIGN_SKILL_SPAWN_FAILED", "<exit-code> | <last-error-line> | full log at <path>")` which renames the partial `_operator/` to `_operator.failed.<iso>/`, releases the lock, then throws. Verify upstream version against `_design_skill_compatible_versions: ["3.0.0", "3.0.x"]` at preflight; halt `DESIGN_SKILL_VERSION_INCOMPATIBLE` if outside.
+
+- **Default-mode flow** (no `--force`):
+  1. `validation/preflight/` (lock-acquire + version-compat + writability).
+  2. `validation/idempotency-check/`. On valid: short-circuit no-op return; release lock; exit clean.
+  3. `prep/load-operator-persona/` → `prep/compose-handoff/` (output_path = `_operator/` directly).
+  4. `connectors/spawn-design-skill/` (writes into `_operator/` directly). On failure: `haltWithRename` quarantines partial output to `_operator.failed.<iso>/`.
+  5. `validation/post-bootstrap/` (validate `_operator/` against structural contract; assert dual-palette presence; re-check WCAG-AA via upstream's `libraries/wcag-contrast.md` if importable, else trust upstream and skip re-check). On failure: `haltWithRename` quarantines `_operator/` to `_operator.failed.<iso>/`.
+  6. `finalize/write-bootstrap-log/` (single entry append).
+  7. Lock release.
+
+- **Force-mode flow** (when `--force` is set):
+  1. `validation/preflight/`.
+  2. (No idempotency-driven short-circuit; force always proceeds.)
+  3. **Validate-existing-then-archive**:
+     - If `_operator/` exists and validates: rename to `_operator.archived.<iso>/`. Record `_archived_was_valid: true`.
+     - If `_operator/` exists but does not validate: rename to `_operator.invalid-archived.<iso>/`. Record `_archived_was_valid: false`.
+     - If `_operator/` does not exist: skip. Record `_archived_was_valid: null`.
+  4. `prep/load-operator-persona/` → `prep/compose-handoff/` → `connectors/spawn-design-skill/` (writes directly into `_operator/`).
+  5. **On upstream success + post-bootstrap validation success**: write log entry; release lock; return success including `archived_previous_to: <archive-path>` and `rollback_command: { posix, powershell }`.
+  6. **On upstream failure or post-bootstrap validation failure**: `haltWithRename` quarantines partial `_operator/` to `_operator.failed.<iso>/`.
+     - If `_archived_was_valid: true`: atomic-rename `_operator.archived.<iso>/` → `_operator/` (auto-restore); halt `FORCE_REBOOTSTRAP_ROLLED_BACK: <upstream-error>`.
+     - If `_archived_was_valid: false`: do NOT auto-restore. Leave `_operator.invalid-archived.<iso>/` and `_operator.failed.<iso>/` for diagnosis. Halt `FORCE_REBOOTSTRAP_FAILED_NO_VALID_PREVIOUS: <upstream-error>; previous DS at <invalid-archive-path>; failed output at <failed-path>; manual recovery required`.
+     - If `_archived_was_valid: null`: leave failed-output. Halt `DESIGN_SKILL_SPAWN_FAILED` (no auto-restore needed; nothing to restore).
+  7. Lock release in finally-equivalent (success and all halt paths).
+
+- **Bootstrap audit log** (`finalize/write-bootstrap-log/`): append to `.claude/shared/design-systems/_operator-bootstrap-log.json` (sibling to deliverable, NOT inside it; mirrors framework convention from `dev-cf-domain-purchase/data/purchase-log.schema.json` which keeps the log adjacent to but separate from the deliverable). Shape follows the framework's audit-log convention (verified in `purchase-log.schema.json`, `deploy-log.schema.json`): top-level flat fields summarizing the run, plus an embedded `phase_log` array of bootstrap events:
+
+  ```
+  {
+    "_schema_version": "1.0.0",
+    "_log_owner": "admin-bootstrap-operator-ds",
+    "_bootstrap_skill_version": "<from this skill's SKILL.md>",
+    "_design_skill_compatible_versions": ["3.0.0", "3.0.x"],
+    "phase_log": [
+      {
+        "phase": "bootstrap",
+        "status": "completed" | "failed" | "skipped-noop",
+        "timestamp": "<safe-iso>",
+        "_design_skill_version": "<upstream version at run>",
+        "operator_persona_seed_canonical": "<sha256 of canonicalJson form>",
+        "operator_persona_path": "data/operator-persona.json",
+        "_palette_strategy": "single-spawn-theme-mode-both",
+        "_typography_strategy": "upstream-coordinated" | "post-processed-temp-patch" | "consumer-ignore",
+        "force_mode": false | true,
+        "archived_previous_to": null | "<archive-path>",
+        "_archived_was_valid": null | true | false,
+        "handoff_path": "<handoff json path>",
+        "halt_reason": null | "<halt code + context>"
+      }
+    ]
+  }
+  ```
+
+  Append-only with no size cap. Default no-op path does NOT append a `phase_log` entry. Idempotency NEVER consults the log; idempotency reads validated files only. Atomic write via `writeAtomic`-style tmp-rename (mirror `dev-cf-domain-purchase/libraries/domain-purchase-core.ts:writeAtomic`).
+
+- **Operator-persona JSON shape** (`data/operator-persona.json`):
+  - `business_name: "Tamdoma Operator Tooling"`, `business_type: "framework operator interface"`.
+  - `brand_colors: { primary, secondary, accent, neutral_background, neutral_text }` — concrete hexes pinned after WCAG-AAA verification on body-text combinations. Starting palette: `primary: "#475569"` (slate-600), `secondary: "#0891b2"` (cyan-600), `accent: "#0d9488"` (teal-600), `neutral_background: "#f8fafc"` (slate-50), `neutral_text: "#0f172a"` (slate-900). Run each foreground/background pair through the WCAG calculator (4.5:1 AA normal; 7:1 AAA normal); adjust if body-text pair fails AAA at 16px regular. Commit verified set.
+  - `tone: "neutral, utility-grade, calm, information-dense"`.
+  - `accessibility_posture: "WCAG-AA minimum on all foreground/background pairs; AAA target on body text"`.
+  - `palette_modes: ["light", "dark"]` (carried as `theme_mode: "both"`).
+  - `typography_preference: "system fonts (system-ui, sans-serif fallback); no web fonts"` (carried as `typography_class: "system-fonts-operator-tooling"`).
+  - `density_preference: "compact"`, `iconography_style: "minimal line icons, single-color, currentColor stroke/fill"`.
+  - `_persona_version: "1.0.0"`.
+
+- **Internal safety constants** (baked into skill, NOT operator-facing flags): `_design_skill_compatible_versions: ["3.0.0", "3.0.x"]`, `_persona_schema_version: "1.0.0"`, `bootstrap_lock_max_age_seconds: 600`, `upstream_coordination_sla_weeks: 4`.
+
+- **Halt codes** (SCREAMING_SNAKE_CASE per framework convention; verified against `dev-anonymize-dom/libraries/halt.ts`, `dev-cf-pages-deploy/scripts/libraries/halt-codes.ts`, `dev-cf-domain-purchase/libraries/domain-purchase-core.ts`): `OPERATOR_PERSONA_MALFORMED`, `OPERATOR_PERSONA_VERSION_DRIFT`, `DESIGN_SKILL_VERSION_INCOMPATIBLE`, `DESIGN_SKILL_SPAWN_FAILED`, `BOOTSTRAP_OUTPUT_INVALID`, `BOOTSTRAP_IN_PROGRESS_BY_OTHER_INVOCATION`, `OPERATOR_DS_PATH_NOT_WRITABLE`, `FORCE_REBOOTSTRAP_ROLLED_BACK`, `FORCE_REBOOTSTRAP_FAILED_NO_VALID_PREVIOUS`. All defined as exported constants in `libraries/admin-bootstrap-operator-ds-core.ts`.
+
+- **Output path**: `.claude/shared/design-systems/_operator/` (framework-shared deliverable). Audit log at sibling path `.claude/shared/design-systems/_operator-bootstrap-log.json` (NOT inside `_operator/`).
+
+- **Preflight** (`validation/preflight/`): lock acquisition; persona file existence; upstream skill existence + version compatibility; output parent directory writable.
 
 Out of scope:
 
-- Operator-supplied custom persona override. Per the seed open decision (closed below): rejected for v1; the operator-tooling DS is a framework-controlled visual identity, not a per-operator brand expression. If operators want a different DS for their own networks (per-network branding), that's the per-network industry-DS pool concern, not this skill.
-- Multi-tenant operator-tooling DS (different DS per operator role). Out of scope; one shared DS per framework install.
-- Hot-reload / file-watch on operator-persona.json changes. Out of scope; operator-persona is a versioned framework asset, changes happen via framework update + `force-rebootstrap`.
-- Direct hand-authoring of `design-system.md` + `tokens.yaml`. Rejected per Skill Creation Standard: the entire point of this skill is composition with the upstream `design-create-design-system` skill. Hand-authoring would duplicate the upstream skill's logic + drift.
-- Owning the upstream `design-create-design-system` schema. Owned by the upstream skill. This skill READS the schema for validation only.
-- Tokenized DS variants (e.g., "operator-tooling-compact" vs "operator-tooling-cozy"). Out of scope; one variant via the fixed persona's `density_preference: "compact"`.
-- DS preview UI. Out of scope; operator inspects the produced DS by reading the files directly OR by viewing Leaf 13's status report (which is the canonical DS-consumer).
-- Framework-version-pinned DS (e.g., one DS per framework major). Out of scope; DS evolves with the operator-persona.json content; `_persona_version` tracks forward-compat but doesn't fork the deliverable path.
-- Per-skill DS copies (e.g., bundling the DS into Leaf 13's skill folder). Rejected: shared path is the entire point. Leaf 13 reads from `.claude/shared/design-systems/_operator/` directly.
+- Operator-supplied custom persona override at runtime. Per-operator branding belongs in a separate per-operator DS layer.
+- Public `--persona-override <path>` flag. Demoted to private `_persona_path` test-harness affordance.
+- Public `--dry-run` flag. Demoted to private test-harness affordance.
+- Multi-tenant operator-tooling DS. One shared DS per framework install.
+- Hot-reload / file-watch on operator-persona.json changes.
+- Direct hand-authoring of `design-system.md` + `tokens.yaml`.
+- Owning the upstream `design-create-design-system` schema.
+- Tokenized DS variants beyond `density_preference: "compact"`.
+- DS preview UI.
+- Per-skill DS copies. Leaf 13 reads from the framework-shared path.
+- Dual-spawn-and-merge palette pattern. Verified upstream supports `theme_mode: "both"` natively.
+- Eager-invoke shipped helper scripts. Documented as quickref integration snippet only.
+- `_bootstrap-log.json` size cap with overflow archive. Append-only, no cap.
+- Archive-cleanup warning at threshold. Operators clean archive folders manually.
+- Raw persona file-byte hash. Only canonical-JSON-form hash recorded (via reused `canonicalJson` helper from `design-pick-from-pool`).
+- Separate `phases/force-rebootstrap` entry mode. Force is a flag.
+- Pre-lock idempotency check. Single post-lock check.
+- Hidden post-process mutation of upstream output as default. The post-process patch (fallback B.1) is gated behind the SLA escalation and requires explicit user approval.
+- **NEW (framework-alignment drops)**:
+  - **Directory-level staging path** (`_operator.staging.<iso>/` + atomic-rename promote). Net-new pattern in the framework; no existing skill uses it. Replaced with direct write to `_operator/` plus on-failure rename to `_operator.failed.<iso>/` (mirrors `dev-cf-domain-purchase`'s `haltWithRename` pattern).
+  - **Sentinel marker file** (`_operator.MANUAL_RECOVERY_REQUIRED.<iso>.txt`). Net-new pattern; no framework precedent. Removed because dropping the staging-promote layer eliminates the rename-double-failure corner case the marker was protecting against. Force-mode auto-restore rename failure surfaces as the same `FORCE_REBOOTSTRAP_FAILED_NO_VALID_PREVIOUS` halt with archive folders left for forensic inspection.
+  - **`{ _schema_version, entries: [...] }` log envelope**. Net-new shape. Replaced with the framework's existing `{ _schema_version, ...flat_fields, phase_log: [...] }` convention from `purchase-log.schema.json` and `deploy-log.schema.json`.
+  - **Net-new canonical-JSON helper**. Replaced with import of existing `canonicalJson` from `.claude/skills/design-pick-from-pool/scripts/canonical-json.mjs` (the framework's no-whitespace, code-unit-key-sorted variant — exactly what's needed for stable hashing).
+  - **`finalize/promote-staging` subroutine**. Removed because direct-write replaces the staging path. Subroutine count drops from 9 to 8.
 
 ## Non-Goals
 
-- Re-implementing design-system generation logic. Rejected: the upstream `design-create-design-system` skill is the canonical implementation; this skill composes it.
-- Coupling to per-network state (network_id parameter, per-network output path). Rejected: framework-shared deliverable; per-network coupling would multiply the deliverable count + add a stale-DS-per-network lifecycle problem.
-- Triggering Leaf 13 status-report regeneration after bootstrap. Rejected: Leaf 13 owns its own regeneration triggering. This skill stays passive (produces the DS deliverable; doesn't notify consumers).
-- Storing operator-persona.json as YAML or TOML. JSON keeps consistency with framework's data-file convention.
-- Including a `--list-personas` mode for choosing among multiple shipped personas. Rejected: one fixed persona per seed.
-- Deleting `_operator/` on bootstrap failure. Rejected: rename-to-archive (`_operator.failed.<iso-timestamp>/`) preserves forensic state for diagnosis. The next bootstrap attempt starts clean because the idempotency check looks at `_operator/`, not the archive folder.
-- Synchronous polling for upstream skill completion in a single subprocess. Task subagent returns when the upstream skill completes; bootstrap proceeds after that return.
-- Owning the Bootstrap Order across the framework. The bootstrap can be invoked by Leaf 13's `prep/bootstrap-operator-ds/` (lazy) OR by an operator manually (proactive) OR by the framework install procedure (eager). All three invocation paths converge on the same idempotency check.
+- Re-implementing design-system generation logic.
+- Coupling to per-network state.
+- Triggering Leaf 13 status-report regeneration after bootstrap.
+- Storing operator-persona.json as YAML or TOML.
+- Including a `--list-personas` mode.
+- Deleting `_operator/` on failure. Rename-to-archive preserves forensic state.
+- Synchronous polling for upstream skill completion in a single subprocess.
+- Owning the Bootstrap Order across the framework.
+- Bypassing or post-processing the upstream skill's output as a hidden default.
+- Inventing parallel framework primitives where existing primitives already cover the need.
 
 ## Deliverables
 
-1. New skill folder `.claude/skills/admin-bootstrap-operator-ds/` (generated by `meta-create-skill` — see Creation Path below).
-2. Partitioned subroutines (9 entries):
-   - `phases/bootstrap` — entry mode (default).
-   - `phases/force-rebootstrap` — entry mode (operator-only escape).
-   - `prep/load-operator-persona` — read + validate `data/operator-persona.json`.
-   - `prep/compose-handoff` — translate persona to upstream skill handoff JSON.
-   - `connectors/spawn-design-skill` — Task spawn invoking `design-create-design-system` with handoff path.
-   - `validation/preflight` — preconditions check.
-   - `validation/idempotency-check` — pre-bootstrap "do we even need to run?" check + post-bootstrap "did it land correctly?" check (called twice).
-   - `validation/post-bootstrap` — output integrity + WCAG check + dual-palette check.
-   - `finalize/write-bootstrap-log` — append entry to `_operator/_bootstrap-log.json`.
-3. Framework-shipped fixed asset `data/operator-persona.json` — the canonical Tamdoma operator persona used for composition. Versioned, hand-authored, never operator-modified.
-4. New schema file `data/operator-persona.schema.json` defining the operator-persona shape (used by `prep/load-operator-persona/` to validate the shipped asset and any hypothetical replacement).
-5. New schema file `data/bootstrap-log.schema.json` defining `_bootstrap-log.json` shape.
-6. Operator quickref at `kit/quickref.md` covering: bootstrap invocation (`/admin-bootstrap-operator-ds`); when bootstrap fires (Leaf 13 lazy invocation, manual operator invocation, framework install eager invocation); the no-op case (idempotency); the `--force` mode + when to use it (after framework operator-persona update); the failure modes + their archive folders; how to inspect the produced DS; the security boundary (no operator input is read; persona is framework-shipped).
-7. NO additions to network config (framework-shared deliverable; not per-network).
-8. NO new ledger states (this skill writes to a framework-shared path, not a per-network path).
+1. New skill folder `.claude/skills/admin-bootstrap-operator-ds/` (generated by `meta-create-skill`).
+2. Partitioned subroutines (8 entries):
+   - `phases/bootstrap`
+   - `prep/load-operator-persona`
+   - `prep/compose-handoff`
+   - `connectors/spawn-design-skill`
+   - `validation/preflight`
+   - `validation/idempotency-check`
+   - `validation/post-bootstrap`
+   - `finalize/write-bootstrap-log`
+3. Skill-local libraries module `libraries/admin-bootstrap-operator-ds-core.ts` (mirrors `dev-cf-domain-purchase/libraries/domain-purchase-core.ts` shape): halt codes, `haltWithRename`, `safeIsoTimestamp`, `acquireLock`, `releaseLock`, `writeAtomic`. Imports `canonicalJson` from `design-pick-from-pool`.
+4. Framework-shipped fixed asset `data/operator-persona.json` with WCAG-AAA-verified hexes.
+5. Schema file `data/operator-persona.schema.json` (JSON Schema draft 2020-12, strict, `_persona_schema_version: "1.0.0"`).
+6. Schema file `data/bootstrap-log.schema.json` defining `{ _schema_version, _log_owner, _bootstrap_skill_version, _design_skill_compatible_versions, phase_log: [...] }`.
+7. Operator quickref at `kit/quickref.md` covering: invocation paths (manual, lazy via Leaf 13, eager via documented snippet); when bootstrap fires; the no-op idempotency case + how to detect via log mtime; the `--force` mode + when to use; failure modes + archive-folder breadcrumbs (`_operator.archived.<iso>/`, `_operator.invalid-archived.<iso>/`, `_operator.failed.<iso>/`); manual rollback commands (POSIX + PowerShell); how to inspect the produced DS; the security boundary; expected wall-clock; persona version bump procedure; the lock primitive + manual lock-deletion procedure; framework-installer integration snippet; SLA-gated typography fallback paths.
+8. NO additions to network config.
+9. NO new ledger states.
 
 ## Inputs Reviewed
 
-- Seed `issues/P-draft-seo-satellite-network-blueprint.md` lines 339–351 (Status Report → operator-tooling DS dependency), 559–568 (Leaf 14 spec).
-- Sibling Leaf 13 (`pbn-status-html-report`) plan.md — confirmed Leaf 13's `prep/bootstrap-operator-ds/` is the primary lazy invoker; its expected upstream invocation contract: spawn Task subagent invoking this skill, expect either no-op-success or full-bootstrap-success, halt on bootstrap failure with `OPERATOR_DS_BOOTSTRAP_FAILED`.
-- Sibling Leaf 13 claude.md — confirmed M2 (`tokens.yaml` should support `light` + `dark` palettes) is a hard requirement on this skill's output. This influences the operator-persona's `palette_modes` field.
-- Sibling Leaf 13 claude.md Risk 1 — confirmed `tokens.yaml` schema version field for drift detection is needed. The upstream `design-create-design-system` skill's output should already include schema versioning; this skill verifies it.
-- Existing skill `.claude/skills/design-create-design-system/SKILL.md` — confirmed the upstream skill's input contract: requires `output_path`, `business_name`, `business_type`, `brand_colors`, `logo` plus optional `discovery_answers` (which can carry tone/accessibility/typography preferences as structured data); supports `Task` invocation pattern via `argument-hint: "[handoff-json-path]"`; produces `design-system.md` + `tokens.yaml` + Tailwind palette tokens; has built-in WCAG validation library (`libraries/wcag-contrast.md`).
-- Existing skill `design-create-design-system` libraries: `tailwind-colors.md` (color palette reference), `wcag-contrast.md` (accessibility validation). Confirmed the upstream skill enforces WCAG-AA by default; the bootstrap skill's `validation/post-bootstrap/` step trusts upstream WCAG enforcement and re-checks only as defense-in-depth.
-- Glob `.claude/shared/design-systems/**/*` — confirmed no existing `_operator/` deliverable. Bootstrap is required on first run.
-- Glob `.claude/skills/{admin-bootstrap*,admin-init-operator-ds*,cast-bootstrap-operator-ds*}/SKILL.md` — confirmed no existing bootstrap skill. Net-new.
-- Framework conventions in `SERIES.md` line 79 — confirmed operator-tooling DS path is `.claude/shared/design-systems/_operator/`. Locked.
-- Framework conventions in `SERIES.md` line 80 — confirmed industry DS pool path is `.claude/shared/design-systems/<industry>/<ds-slug>/` (separate concern, out of this skill's scope).
+- Seed `issues/P-draft-seo-satellite-network-blueprint.md` lines 339–351, 559–568.
+- Sibling Leaf 13 `plan.md` and `claude.md` (M2 dual-palette + Risk 1 schema-version-field-for-drift-detection + no-external-resources policy).
+- Existing skill `.claude/skills/design-create-design-system/SKILL.md` (upstream input contract).
+- Upstream `subroutines/tokens/typography-scale.md` lines 13–24, 34, 41 (Google-Fonts-only mandate).
+- Upstream `kit/pattern-tokens-template.yaml` lines 15, 21, 28, 87–144 (top-level keys, `theme_mode: "both"`, `semantic.colors.{light,dark}`).
+- Glob `.claude/shared/design-systems/**/*` and `.claude/skills/{admin-bootstrap*}/SKILL.md` (no existing artifacts; net-new).
+- Framework conventions in `SERIES.md` lines 79–80.
+- Planning consultant addendums (`planning/claude.md` and `planning/codex.md`) — both independent positions plus owned rebuttal addendums plus owned second-rebuttal addendums.
+- **Framework infrastructure audit (added at I-draft alignment pass)**: `dev-cf-domain-purchase/libraries/domain-purchase-core.ts` (halt-with-rename + lockfile-release pattern); `dev-anonymize-dom/libraries/atomic-ledger.ts` (atomic write + lock); `dev-cf-pages-deploy/scripts/libraries/halt-codes.ts` (halt-code naming convention); `purchase-log.schema.json` and `deploy-log.schema.json` (audit-log shape convention); `design-pick-from-pool/scripts/canonical-json.mjs` (canonical-JSON helper to reuse); `.claude/skills/_shared/subroutines/` (confirms shared subroutines are prose-only, not TypeScript primitives — so per-skill `libraries/*-core.ts` duplication is the framework's actual pattern).
 
 ## Creation Path
 
-Per the Skill Creation Standard in `SERIES.md`, the implementation phase does NOT hand-author `admin-bootstrap-operator-ds/SKILL.md`, its kit, or its quickref. The skill is generated by `meta-create-skill` invoked through a Task subagent. The 9 partitioned subroutines, the operator-persona JSON + its schema, and the quickref body are post-generation enrichment edits. The deliverable that this skill produces (`_operator/` DS) is composed via the existing `design-create-design-system` skill at runtime via Task spawn — the bootstrap skill itself does NOT use any meta-skill to produce its output (that's a runtime composition, not a creation-time meta-skill invocation).
+Per the Skill Creation Standard in `SERIES.md`, the implementation phase does NOT hand-author `admin-bootstrap-operator-ds/SKILL.md`, its kit, or its quickref. The skill is generated by `meta-create-skill` invoked through a Task subagent.
 
 ### `meta-create-skill` handoff fields
 
 - **name**: `admin-bootstrap-operator-ds`
-- **description** (40-80 words): "On first invocation, bootstraps the framework-shared operator-tooling design system at `.claude/shared/design-systems/_operator/` by composing the existing `design-create-design-system` skill via Task subagent with a fixed Tamdoma operator persona shipped as `data/operator-persona.json`. Idempotent: subsequent invocations short-circuit when the deliverable exists. Outputs `design-system.md` plus `tokens.yaml` with both `light` and `dark` palettes. Operator escape hatch `--force` archives existing deliverable then rebuilds. Bootstrap audit log captures persona seed + upstream skill version + timestamps."
+- **description** (40–80 words): "On first invocation, bootstraps the framework-shared operator-tooling design system at `.claude/shared/design-systems/_operator/` by composing the existing `design-create-design-system` skill via Task subagent with a fixed Tamdoma operator persona shipped as `data/operator-persona.json`. Idempotent: subsequent invocations short-circuit when the deliverable exists. Outputs `design-system.md` plus `tokens.yaml` with both `semantic.colors.light` and `semantic.colors.dark` palettes via single-spawn `theme_mode: \"both\"`. Operator escape hatch `--force` archives existing deliverable then rebuilds; on rebuild failure auto-restores prior valid DS via the framework's halt-with-rename + lockfile-release primitive."
 - **output-type**: `artifact`
-- **process-steps** (distilled from Detailed Checklist):
-  1. Mode dispatch (`bootstrap` default or `force-rebootstrap` operator-only).
-  2. Preflight: `data/operator-persona.json` exists; upstream `design-create-design-system` skill exists; output parent dir exists/creatable; existing `_operator/` (if any) is writable.
-  3. Idempotency check (pre): both `_operator/design-system.md` and `tokens.yaml` exist + non-empty + schema-valid. On all-pass and not `force-rebootstrap` mode: return `{ bootstrapped: false, reason: "deliverable already exists" }` and exit clean.
-  4. (Force mode only): rename existing `_operator/` to `_operator.archived.<iso-timestamp>/`.
-  5. Load operator-persona JSON; validate against `data/operator-persona.schema.json`; halt `OPERATOR_PERSONA_MALFORMED` on failure.
-  6. Compose `design-create-design-system` handoff JSON from persona fields.
-  7. Write handoff JSON to `.spec/orchestrator/handoffs/admin-bootstrap-operator-ds.<iso-timestamp>.json`.
-  8. Spawn Task subagent invoking `design-create-design-system` with handoff path; capture exit status + log; halt `DESIGN_SKILL_SPAWN_FAILED` on non-zero.
-  9. Post-bootstrap: re-run idempotency check (expect pass); assert dual-palette presence; assert WCAG-AA on color combinations.
-  10. Write `_operator/_bootstrap-log.json` entry with persona seed + upstream skill version + handoff path + force flag.
-  11. Return `{ bootstrapped: true, output_path: "<...>", design_skill_version: "<...>", persona_seed: "<...>" }`.
-- **validation-checks** (distilled from Acceptance Criteria):
-  1. First invocation on a clean machine produces `_operator/design-system.md` + `tokens.yaml` validating against the upstream design-system schema.
-  2. Second invocation in default mode completes in under 2 seconds with zero new file writes (idempotent no-op verified by mtime check).
-  3. `--force` mode archives existing `_operator/` to `_operator.archived.<iso-timestamp>/` then re-runs full bootstrap; new deliverable validates.
-  4. Output `tokens.yaml` declares both `light` and `dark` palette objects (per Leaf 13 M2).
-  5. Output color combinations pass WCAG-AA on all foreground/background pairs (delegating to upstream skill's WCAG library).
-  6. Malformed `data/operator-persona.json` (intentionally corrupted fixture) halts with `OPERATOR_PERSONA_MALFORMED`.
-  7. Upstream `design-create-design-system` skill failure (intentionally invalid handoff fixture) halts with `DESIGN_SKILL_SPAWN_FAILED` and renames partial output to `_operator.failed.<iso-timestamp>/`.
-  8. `_bootstrap-log.json` entry records persona seed (sha256 of persona JSON content), upstream skill version, handoff path, force flag, archive path (if applicable), iso timestamp.
-  9. Leaf 13's `prep/bootstrap-operator-ds/` invokes this skill via Task subagent and gets a usable DS back on first run; second-run no-op completes in under 2 seconds.
-- **subroutines** (ordered, partitioned per `.claude/workflow/skill-shape-contract.md` recognized partitions):
+- **process-steps**:
+  1. Acquire bootstrap lock (preflight). On existing-recent: halt. On stale: takeover.
+  2. Verify upstream version against `_design_skill_compatible_versions`; halt on mismatch.
+  3. Single post-lock idempotency check (default mode only).
+  4. If valid AND not `--force`: short-circuit no-op return (zero writes, no log append).
+  5. If `--force`: validate-existing-then-archive (preserves `_archived_was_valid`).
+  6. Load operator-persona; validate against schema and version range.
+  7. Compose handoff (output_path = `_operator/` directly).
+  8. Spawn upstream Task subagent into `_operator/`.
+  9. On upstream success: validate `_operator/`; append `phase_log` entry to sibling log file.
+  10. On upstream failure: `haltWithRename` quarantines `_operator/` to `_operator.failed.<iso>/`; conditional auto-restore in force mode.
+  11. Release lock in finally-equivalent.
+- **subroutines** (8):
   1. `phases/bootstrap`
-  2. `phases/force-rebootstrap`
-  3. `prep/load-operator-persona`
-  4. `prep/compose-handoff`
-  5. `connectors/spawn-design-skill`
-  6. `validation/preflight`
-  7. `validation/idempotency-check`
-  8. `validation/post-bootstrap`
-  9. `finalize/write-bootstrap-log`
+  2. `prep/load-operator-persona`
+  3. `prep/compose-handoff`
+  4. `connectors/spawn-design-skill`
+  5. `validation/preflight`
+  6. `validation/idempotency-check`
+  7. `validation/post-bootstrap`
+  8. `finalize/write-bootstrap-log`
 
-The skill's frontmatter (`_schema_version: "3.0.0"`, `disable-model-invocation: true`, `context: fork`, `allowed-tools: Read, Write, Glob, Grep, Bash, Task`, `workspace: development`, `model: sonnet` (lightweight orchestration task — opus not needed; the actual design generation runs in the upstream skill which is `model: opus`), partitioned-skill template applies) is generated by `meta-create-skill` from `kit/partitioned-skill-template.md`. The brief specifies values where they deviate from template default (notably `model: sonnet` and the `Task` tool allowance for `connectors/spawn-design-skill`); everything else is template-driven.
+The skill's frontmatter (`_schema_version: "3.0.0"`, `disable-model-invocation: true`, `context: fork`, `allowed-tools: Read, Write, Glob, Grep, Bash, Task`, `workspace: development`, `model: sonnet`, partitioned-skill template) is generated by `meta-create-skill`.
 
-### Direct-authored enrichment files (post-generation edits)
+### Direct-authored enrichment files
 
-- 9 TypeScript module bodies under each subroutine folder (one script per subroutine).
-- `data/operator-persona.json` — framework-shipped fixed Tamdoma operator persona. Required content per Scope's persona shape. This is the canonical content; future framework updates may bump `_persona_version` and require operators to run `--force`.
-- `data/operator-persona.schema.json` — JSON Schema, draft 2020-12, strict; validates the persona JSON shape. Required fields per Scope.
-- `data/bootstrap-log.schema.json` — JSON Schema for `_bootstrap-log.json`; required fields: `entries: [{ _schema_version, iso_timestamp, _bootstrap_skill_version, _design_skill_version, operator_persona_seed, operator_persona_path, handoff_path, force_mode, archived_previous_to: string | null }]`.
-- Acceptance harness under `test/`: clean-machine first-invoke fixture (no `_operator/` exists), second-invoke fixture (post-bootstrap state), force-mode fixture (existing valid `_operator/` archived + rebuilt), malformed-persona fixture, upstream-skill-failure fixture (mock the upstream Task spawn to return non-zero), Leaf-13-invocation fixture (status report's bootstrap call sequence).
-- `kit/quickref.md` template-stub filled with: bootstrap invocation walkthrough; when bootstrap fires (lazy via Leaf 13, manual, framework-install eager); the no-op idempotency case; the `--force` mode + when to use; failure modes + archive folders + recovery; how to inspect the produced DS (open `design-system.md` + `tokens.yaml`); the security boundary (no operator input is read; the persona is framework-shipped); expected wall-clock (~5-15 seconds first run, ~1 second no-op subsequent runs); persona version bump procedure (when framework ships a new operator persona, operator runs `--force`).
+- `libraries/admin-bootstrap-operator-ds-core.ts` (skill-local, mirrors framework convention).
+- 8 TypeScript module bodies under each subroutine folder.
+- `data/operator-persona.json` with WCAG-AAA-verified hexes.
+- `data/operator-persona.schema.json`.
+- `data/bootstrap-log.schema.json`.
+- Acceptance harness under `test/`: clean-machine first-invoke; second-invoke no-op; force-mode-with-valid-prior + upstream success; force-mode-with-invalid-prior + upstream success; force-mode-with-valid-prior + upstream failure (auto-restore); force-mode-with-invalid-prior + upstream failure (NO auto-restore); concurrent-invocation (lock); malformed-persona; persona-version-drift; upstream-spawn-failure (with structured diagnostics); upstream-version-incompatible; Leaf-13-invocation; private `_persona_path` test parameter.
+- `kit/quickref.md` body.
 
 ### Cross-skill considerations
 
-- **Upstream `design-create-design-system`**: hard runtime dependency. The bootstrap skill spawns a Task invoking this skill; the upstream skill must be present + functional. If the upstream skill's input contract changes (new required fields, renamed fields), the bootstrap's `prep/compose-handoff/` must be updated. Coordinate by reading the upstream SKILL.md's `inputs.required` list at implementation time and aligning the handoff composition accordingly.
-- **Leaf 13 (status report)**: lazy invoker. Leaf 13's `prep/bootstrap-operator-ds/` calls this skill on first status-report run. Coordination: Leaf 13's brief currently uses placeholder name `admin-bootstrap-operator-ds`; this brief locks that name. If the name changes during synthesis, update Leaf 13's brief.
-- **Framework install procedure (out of series scope)**: eager invoker. Framework installation MAY run this skill once at install time so the DS is pre-bootstrapped before any operator workflow needs it. Out of this leaf's scope; documented as an integration point in quickref.
-- **Future operator-facing skills**: any future skill that renders an operator-facing surface should use this same DS via the framework-shared path. Documented in quickref.
-- **Industry DS pool (out of series scope)**: a separate downstream concern that uses `.claude/shared/design-systems/<industry>/<ds-slug>/`. The industry-DS-pool blueprint is a separate seed (referenced in SERIES.md line 138). This skill does NOT touch the industry pool; the two DS systems coexist under the shared design-systems folder.
-- **Leaf 1 (foundation)**: NO new network-config additions. NO new ledger states. The bootstrap operates in a framework-shared scope, not per-network.
-- **Leaf 17 (orchestrator)**: orchestrator may invoke this skill at framework-install or at start-of-blueprint setup. No coordination changes; orchestrator-side invocation pattern documented in Leaf 17.
+- **Upstream `design-create-design-system`**: hard runtime dependency. Two coordination items:
+  - (Blocking) System-font operator-tooling mode that emits typography tokens with no `google_fonts_url`.
+  - (Verification) Confirm `theme_mode: "both"` honors both palettes in actual `tokens.yaml` output.
+- **Upstream `design-pick-from-pool`**: this skill IMPORTS its `scripts/canonical-json.mjs` for content hashing. No cross-skill coordination needed; it's a stable utility import. If `design-pick-from-pool` ever moves the helper, this skill's import must be updated.
+- **Leaf 13 (status report)**: lazy invoker. Locks skill name `admin-bootstrap-operator-ds`. Consumes structured return `{ bootstrapped, output_path, design_skill_version, persona_seed, archived_previous_to?, rollback_command? }`.
+- **Framework install procedure**: documented as quickref integration snippet only.
+- **Future operator-facing skills**: read from `.claude/shared/design-systems/_operator/`.
+- **Industry DS pool**: orthogonal.
+- **Leaf 1 (foundation)**: NO new network-config additions. NO new ledger states.
+- **Leaf 17 (orchestrator)**: orchestrator may pre-invoke at framework-install.
 
 ### Implementation phase contract
 
-Per the Skill Creation Standard, the implementation phase MUST in order:
-
-1. Read upstream `design-create-design-system/SKILL.md` and confirm its `inputs.required` list. Update this brief's Creation Path handoff fields if upstream input contract has drifted since this brief was written.
-2. Compose the meta-create-skill handoff JSON for THIS skill from the Creation Path section above.
-3. Write the handoff to `.spec/orchestrator/handoffs/admin-bootstrap-operator-ds.json`.
-4. Spawn a Task subagent invoking `meta-create-skill` with that handoff path as `$ARGUMENTS`. Partitioned-skill template applies given the 9-entry `subroutines` array.
-5. Read the meta-skill's execution log; verify `admin-bootstrap-operator-ds/SKILL.md` and the 9 subroutine folders + `scripts/.gitkeep` + `kit/quickref.md` template-stub were generated.
-6. Run framework verification: `bun run skills:scan --json`, `bun run hooks:typecheck`, `bun run framework:verify`.
-7. Direct-author the JSON Schemas FIRST: `data/operator-persona.schema.json`, `data/bootstrap-log.schema.json` — schemas pin the contract.
-8. Direct-author the persona content: `data/operator-persona.json` per the Scope-defined shape. Coordinate the brand_colors with framework branding (consult any existing Tamdoma framework brand reference; if none exists, propose neutral utility-grade defaults: muted grays for backgrounds, accent for interactive elements, AAA-contrast text).
-9. Direct-author the 9 per-subroutine TypeScript bodies — order: `validation/preflight` first, then `validation/idempotency-check`, then `prep/load-operator-persona`, `prep/compose-handoff`, `connectors/spawn-design-skill`, `validation/post-bootstrap`, `finalize/write-bootstrap-log`, then the two `phases/*` orchestration entries.
-10. Direct-author the acceptance harness under `test/`.
-11. Fill the `kit/quickref.md` stub.
-12. Coordinate Leaf 13 brief addendum: confirm the locked skill name `admin-bootstrap-operator-ds` matches what Leaf 13's `prep/bootstrap-operator-ds/` invokes.
-13. Re-run framework verification after enrichment edits.
-14. Each direct edit recorded in the implementation log with rationale "post-generation enrichment of template-scaffolded file" (subroutine bodies, kit) OR "framework-shipped fixed asset" (operator-persona.json) OR "schema definition for direct-authored data file" (schemas).
+1. **Resolve typography blocker first**. File the upstream coordination ask. Land it within `upstream_coordination_sla_weeks: 4` (path A) OR escalate to user for choice between (B.1) and (B.2).
+2. Read upstream `design-create-design-system/SKILL.md` and confirm `inputs.required` plus the EXACT top-level key paths in `kit/pattern-tokens-template.yaml`.
+3. Compose meta-create-skill handoff JSON; write to `.spec/orchestrator/handoffs/admin-bootstrap-operator-ds.json`.
+4. Spawn Task subagent invoking `meta-create-skill`.
+5. Verify generated structure (8 subroutines).
+6. Run framework verification (`bun run skills:scan --json`, `bun run hooks:typecheck`, `bun run framework:verify`).
+7. WCAG-AAA-verify the brand_colors palette on body-text combinations. Adjust hexes if AAA fails. Commit verified set.
+8. Direct-author `libraries/admin-bootstrap-operator-ds-core.ts` (halt codes + helpers); confirm import of `canonicalJson` from `design-pick-from-pool` resolves.
+9. Direct-author JSON Schemas (`operator-persona.schema.json`, `bootstrap-log.schema.json`).
+10. Direct-author the persona content `data/operator-persona.json`.
+11. Direct-author the 8 per-subroutine TypeScript bodies (order: `validation/preflight` → `validation/idempotency-check` → `prep/load-operator-persona` → `prep/compose-handoff` → `connectors/spawn-design-skill` → `validation/post-bootstrap` → `finalize/write-bootstrap-log` → `phases/bootstrap`).
+12. Direct-author the acceptance harness.
+13. Fill `kit/quickref.md`.
+14. Coordinate Leaf 13 brief addendum: confirm locked skill name and structured-return shape.
+15. Re-run framework verification.
+16. Each direct edit recorded in implementation log.
 
 ## Findings
 
-1. **Composing the upstream skill is the right primitive, not direct hand-authoring.** The upstream `design-create-design-system` already does the entire job — color palette generation, Tailwind tokens, WCAG validation, typography selection. Hand-authoring `design-system.md` + `tokens.yaml` would duplicate the upstream skill's logic, drift from upstream improvements (new accessibility checks, palette extensions), and violate the framework's "compose, don't duplicate" principle. The bootstrap skill's job is to invoke upstream with the right inputs and verify the right outputs.
+1. **Composition over duplication is non-negotiable** — applies both to DS generation (compose upstream `design-create-design-system`) AND to framework primitives (reuse existing `canonicalJson`, `phase_log` log shape, `haltWithRename` pattern, `*.failed.<iso>/` quarantine convention; do NOT invent parallel ones).
 
-2. **Idempotency is the entire skill's contract.** Per the seed (line 567), "invoking the skill twice produces no second deliverable." The pre-bootstrap idempotency check is the load-bearing primitive. Without it, every Leaf 13 status-report invocation would re-bootstrap (slow + churn-inducing). The check is cheap (two file existence + parse + schema-validate calls); the no-op path completes in well under 2 seconds.
+2. **Idempotency is the entire skill's contract.** Default no-op path performs ZERO writes including no log append. Idempotency NEVER consults the log; idempotency reads validated files only.
 
-3. **`force-rebootstrap` is the only safe re-bootstrap path.** Per the seed open decision (closed below): re-bootstrap should be possible (when the framework ships a new operator persona), but it should require explicit operator opt-in via `--force`. Silent re-bootstrap on persona-version-bump would surprise operators with style changes mid-workflow. The archive-then-rebuild pattern preserves forensic state and gives operators a rollback path (rename `_operator.archived.<...>/` back to `_operator/` if the new DS doesn't suit them).
+3. **Single post-lock idempotency is cleaner than pre-lock + post-lock.**
 
-4. **The persona is fixed, not configurable.** Per the seed open decision (closed below): operator-supplied custom persona is rejected for v1. Reasons: (a) the operator-tooling DS is the framework's visual identity, not the operator's brand; allowing customization invites visual drift across framework installs and breaks the "operator recognizes any Tamdoma framework's operator surface" intent; (b) per-operator branding belongs in a separate per-operator DS layer (out of series scope); (c) keeping the persona fixed makes the bootstrap deterministic — no "who configured this and how?" investigation when something looks wrong.
+4. **`--force` is the only safe re-bootstrap path, and only with prior-validation gating.** Auto-restoring an INVALID prior `_operator/` after a failed rebuild would put the system back into the broken state the operator was trying to escape.
 
-5. **`data/operator-persona.json` lives alongside the skill.** Per the seed open decision (closed below): the persona JSON ships in the skill's `data/` folder. Alternatives (framework-root, separate framework-asset folder) were considered but rejected — the persona is owned by THIS skill (the skill knows the schema, the skill loads + validates it); colocation is the obvious place.
+5. **The persona is fixed, not configurable.**
 
-6. **Lazy invocation is the primary path; eager invocation is a nice-to-have.** Leaf 13's lazy invocation (status report's `prep/bootstrap-operator-ds/`) is the v1-shipped primary path. Framework-install-time eager invocation is a future integration point that doesn't require any change to this skill (the same idempotency guarantees apply). Documented in quickref but not implemented as a separate trigger.
+6. **Lazy invocation is the primary path; eager invocation is documented but not shipped.** Lifecycle policy belongs to the framework, not this leaf.
 
-7. **The bootstrap log is for forensic + audit purposes, not for runtime decisions.** `_bootstrap-log.json` records WHO bootstrapped WHEN with WHICH persona seed + upstream skill version. The runtime idempotency check uses file existence + schema validation, NOT the log. The log answers "why does my DS look like this?" (operator can inspect the recorded persona seed against the current `data/operator-persona.json` to detect drift).
+7. **The bootstrap log is forensic and audit, never runtime truth.** Stored at sibling path (NOT inside `_operator/`) to keep the deliverable folder pure.
 
-8. **Single-spawn pattern over multi-spawn pattern.** The bootstrap spawns ONE Task invoking the upstream skill. Alternatives (multi-spawn for separate color/typography/icon generation) were rejected — the upstream skill produces a coordinated DS in one pass; splitting it would lose the upstream's integrity guarantees + multiply spawn overhead.
+8. **Single-spawn `theme_mode: "both"` is the dual-palette path.** Verified at upstream `kit/pattern-tokens-template.yaml:21`.
 
-9. **The skill is operator-facing-but-rare-invocation.** `disable-model-invocation: true` because the model shouldn't auto-trigger DS bootstrap (it's a side-effecting framework-install operation). Operator invokes via `/admin-bootstrap-operator-ds` directly OR Leaf 13 invokes via Task subagent. Both paths bypass model-invocation gating.
+9. **`disable-model-invocation: true`** because the model shouldn't auto-trigger DS bootstrap.
 
-10. **`model: sonnet` (not opus).** The bootstrap is a lightweight orchestration task: read JSON, compose handoff, spawn Task, validate output. The actual reasoning about DS design happens in the upstream `design-create-design-system` skill (which IS `model: opus`). Sonnet is sufficient and cheaper for the orchestration layer.
+10. **`model: sonnet`** for lightweight orchestration; the actual reasoning lives in upstream (`model: opus`).
 
-11. **Dual-palette requirement (`light` + `dark`) couples to Leaf 13's M2.** Leaf 13's renderer wants both palettes so the operator's OS-level dark-mode preference is respected. The operator-persona's `palette_modes: ["light", "dark"]` field signals this to the upstream skill; the upstream skill must honor it. If the upstream skill doesn't currently support multi-palette output, this surfaces as a coordination ask: either (a) upstream gains multi-palette support, OR (b) bootstrap spawns the upstream skill TWICE (once per palette mode) and merges the outputs. Recommend (a) — coordinate with upstream skill's owners to add multi-palette support; fall back to (b) if upstream is unwilling.
+11. **Concurrency lock primitive at `.claude/shared/design-systems/_operator.bootstrap.lock`** mirrors the lockfile-release half of the framework's existing `haltWithRename` + lockfile-release primitive.
 
-12. **WCAG-AA is the floor, AAA is the target.** The operator-persona declares `accessibility_posture: "WCAG-AA minimum on all foreground/background pairs; AAA target on body text"`. The upstream skill's `wcag-contrast.md` library should enforce this; the bootstrap's `validation/post-bootstrap/` step re-checks as defense-in-depth. WCAG-AAA on body text matters because operators read dense status reports for extended sessions.
+12. **WCAG-AA is the floor, AAA is the target.** Brand_colors must be WCAG-AAA-verified on body-text combinations BEFORE locking the persona JSON.
 
-## Decision Framing
+13. **Internal safety constants are not operator surface.** Baked-in constants enforced at preflight or load time.
 
-Sibling skill at `.claude/skills/admin-bootstrap-operator-ds/` is the chosen direction. Composes upstream `design-create-design-system` via Task subagent. Idempotent default mode + explicit `--force` rebootstrap mode. Fixed framework-shipped operator persona at `data/operator-persona.json`. Output to framework-shared `.claude/shared/design-systems/_operator/`. Bootstrap audit log at `_operator/_bootstrap-log.json`.
+14. **Structured spawn-failure diagnostics transform debug UX.** `DESIGN_SKILL_SPAWN_FAILED: <exit-code> | <last-error-line> | full log at <path>`.
 
-Open forks for synthesis:
+15. **Direct-write-then-rename-on-failure aligns with framework precedent** (`dev-cf-domain-purchase` writes directly to its target dir, renames to `.failed.<iso>/` on halt). Drops the directory-level staging-promote layer that would have been net-new in the framework. Drops the sentinel-marker corner case. Reduces total complexity.
 
-1. **Operator-tooling brand_colors content.** The operator-persona's `brand_colors` field needs concrete values. Real fork; recommend muted utility-grade defaults: primary = neutral cool gray (e.g., `#475569`), secondary = warmer accent (e.g., `#0891b2`), accent = action-state (e.g., `#0d9488`), neutrals = full slate ramp. Synthesis may consult any existing Tamdoma brand reference.
-2. **`_persona_version` bump procedure when framework ships a new persona.** Real fork; lean toward documenting in quickref + framework changelog rather than automating.
-3. **Whether `force-rebootstrap` requires operator confirmation prompt (AskUserQuestion).** Adds operator-touch friction. Recommend NO confirmation prompt — the `--force` flag IS the explicit confirmation.
-4. **Archive-folder retention policy.** `_operator.archived.<iso-timestamp>/` and `_operator.failed.<iso-timestamp>/` accumulate over time. Real fork; recommend manual cleanup (operator deletes when no longer needed); auto-cleanup is risky (may delete unrelated archives).
-5. **Whether to expose a `--dry-run` mode that composes the handoff but doesn't spawn the upstream skill.** Useful for previewing the handoff content. Recommend yes; minimal additional code.
-6. **Whether to validate the upstream skill's version against a minimum.** A future upstream skill update may produce incompatible output (new schema, new fields). Recommend declaring `_design_skill_min_version` in the bootstrap skill's metadata; halt with `DESIGN_SKILL_VERSION_TOO_OLD` if upstream is below minimum.
-7. **Whether to support a `--persona-override <path>` flag for testing.** Allows acceptance harness + operator debugging without modifying the shipped `data/operator-persona.json`. Recommend yes; documented as test/debug only.
-8. **Output `_bootstrap-log.json` format: array of entries OR single latest entry.** Array preserves history (useful for force-rebootstrap analysis); single entry is simpler. Recommend array; small file size, useful history.
-9. **Whether to surface bootstrap success / failure via a return-value side channel for Leaf 13.** Leaf 13's `prep/bootstrap-operator-ds/` needs to know whether bootstrap succeeded. Task subagent return value carries the structured response object. Recommend the structured `{ bootstrapped: bool, output_path, design_skill_version, persona_seed }` return.
-10. **Whether to lock the operator-persona's `business_name` to `"Tamdoma Operator Tooling"` in the schema, OR allow it to be a string.** Locking matches "fixed framework persona" intent; allowing flexibility supports future test/dev personas. Recommend allowing flexibility (string field) but defaulting to the locked value in the shipped persona — this is the right balance.
+16. **Skill-local libraries module is the framework's actual pattern.** `.claude/skills/_shared/subroutines/` contains only prose subroutines, not TypeScript primitives. Each skill duplicates its own halt codes / atomic write / lock helpers in `libraries/<skill>-core.ts`. This skill follows that duplication pattern rather than introducing a shared TypeScript library.
+
+17. **Halt-code naming follows framework SCREAMING_SNAKE_CASE convention** (verified across 4 skills); my proposed codes `OPERATOR_PERSONA_MALFORMED`, `DESIGN_SKILL_SPAWN_FAILED`, etc. are consistent.
+
+18. **`_schema_version` is a quoted semver string, not a number** (framework convention verified across multiple schemas). All schema versions in this skill use `"1.0.0"` form.
+
+## Judge Synthesis
+
+Both consultant positions converged after one independent round and two rebuttal rounds. After approval, an additional framework-alignment audit found four net-new patterns in the synthesized plan that the framework already has primitives for (audit-log shape, log location, staging directory, sentinel marker) plus one helper duplication concern (canonical-JSON). The plan is now updated to reuse existing framework primitives in every case.
+
+One real fork remained at the end of the deeper-debate round: how to handle the typography conflict. **Synthesis chose Merged**: path A (upstream coordination) as locked v1 default per Codex's principled framing; SLA gate per Claude's escalation framing. This avoids both the post-processor pattern and the indefinite-block failure mode.
+
+Synthesis is complete; planning is approval-ready and framework-aligned.
+
+## Decision
+
+Locked planning decisions:
+
+- **Architecture**: sibling skill at `.claude/skills/admin-bootstrap-operator-ds/`, generated by `meta-create-skill`, runtime composition with `design-create-design-system` via Task subagent, output to `.claude/shared/design-systems/_operator/`, framework-shared.
+- **Subroutines**: 8.
+- **Concurrency**: lock at `.claude/shared/design-systems/_operator.bootstrap.lock`, single post-lock idempotency check, `bootstrap_lock_max_age_seconds: 600`.
+- **Idempotency**: structural contract on `tokens.yaml` (top-level keys verified at implementation time against upstream template); non-empty `design-system.md`. Default no-op path performs zero writes. Idempotency never consults the log.
+- **Failure handling**: direct-write to `_operator/`; on upstream or post-bootstrap-validation failure, `haltWithRename` quarantines partial output to `_operator.failed.<iso>/`. Mirrors framework precedent.
+- **Force mode**: validate-existing-then-archive (three branches valid/invalid/absent), direct-write rebuild, conditional auto-restore (only when `_archived_was_valid: true`).
+- **Audit log**: `{ _schema_version: "1.0.0", _log_owner, _bootstrap_skill_version, _design_skill_compatible_versions, phase_log: [...] }` at sibling path `.claude/shared/design-systems/_operator-bootstrap-log.json`. Append-only, no cap. Not consulted at runtime. Matches framework `purchase-log.schema.json` / `deploy-log.schema.json` convention.
+- **Brand colors**: starting palette slate-600 / cyan-600 / teal-600 / slate-50 / slate-900; WCAG-AAA-verify body-text combinations before locking persona JSON.
+- **Internal safety constants**: `_design_skill_compatible_versions: ["3.0.0", "3.0.x"]`, `_persona_schema_version: "1.0.0"`, `bootstrap_lock_max_age_seconds: 600`, `upstream_coordination_sla_weeks: 4`.
+- **Operator surface**: default `bootstrap` mode plus `--force` flag only.
+- **Reused framework primitives**: `haltWithRename` pattern (skill-local duplication, not centralized — matches framework convention), `*.failed.<iso>/` quarantine naming, `phase_log` audit-log shape, `canonicalJson` from `design-pick-from-pool` (not a third helper), SCREAMING_SNAKE_CASE halt codes, quoted semver `_schema_version` strings.
+
+Locked unblock-path decision:
+
+- **Path A (default)**: file upstream coordination ask for system-font operator-tooling mode; this leaf advances to `I-draft` once that lands.
+- **Path B (SLA-gated escalation)**: at `upstream_coordination_sla_weeks: 4` breach, escalate to user with two named fallback options. User chooses; the chosen strategy is recorded in every `phase_log` entry's `_typography_strategy` field.
 
 ## Detailed Checklist
 
-### Workstream A — Skill scaffolding (via meta-create-skill)
+### Workstream A — Pre-implementation upstream coordination (BLOCKING)
 
-- [ ] Compose meta-create-skill handoff JSON per Creation Path; write to `.spec/orchestrator/handoffs/admin-bootstrap-operator-ds.json`.
-- [ ] Spawn Task subagent invoking `meta-create-skill` with the handoff path.
-- [ ] Verify generated `admin-bootstrap-operator-ds/SKILL.md` declares `disable-model-invocation: true`, `workspace: development`, `model: sonnet`, `allowed-tools: Read, Write, Glob, Grep, Bash, Task`, partitioned-skill template applied with 9 subroutines.
-- [ ] Verify `scripts/.gitkeep`, `kit/quickref.md` template-stub, and 9 subroutine folders exist.
-- [ ] Run `bun run skills:scan --json` → assert no errors against the new skill.
+- [ ] File upstream coordination ask against `.claude/skills/design-create-design-system/` for a system-font operator-tooling mode.
+- [ ] Track the coordination ask against the `upstream_coordination_sla_weeks: 4` SLA.
+- [ ] On SLA breach: escalate to user with the two named fallback options. Record user's choice in `## Addendum Log` and update `## Status`.
 
-### Workstream B — Operator persona
+### Workstream B — Skill scaffolding (via meta-create-skill)
 
-- [ ] Author `data/operator-persona.json` with the canonical Tamdoma operator persona content per Scope; `_persona_version: "1.0.0"`.
-- [ ] Author `data/operator-persona.schema.json` defining all required + optional fields; strict mode (no additional properties).
-- [ ] Author small inline test fixtures: valid persona, malformed persona (missing required field), persona with `palette_modes: ["light"]` only (single-palette regression).
-- [ ] `prep/load-operator-persona/` reads the JSON, validates against schema, returns the parsed persona object. Halt `OPERATOR_PERSONA_MALFORMED` on schema failure with the schema-validation error path.
-- [ ] `prep/load-operator-persona/` accepts an optional `--persona-override <path>` parameter for testing/debug.
+- [ ] Compose meta-create-skill handoff JSON; write to `.spec/orchestrator/handoffs/admin-bootstrap-operator-ds.json`.
+- [ ] Spawn Task subagent invoking `meta-create-skill`.
+- [ ] Verify generated `SKILL.md` declares correct frontmatter and 8 subroutines.
+- [ ] Verify `scripts/.gitkeep`, `kit/quickref.md` template-stub, `libraries/.gitkeep` (or equivalent), and 8 subroutine folders exist.
+- [ ] Run `bun run skills:scan --json` → assert no errors.
 
-### Workstream C — Handoff composition
+### Workstream C — Skill-local libraries module
 
-- [ ] `prep/compose-handoff/` reads upstream `design-create-design-system/SKILL.md` `inputs.required` list at compose time (or pins to the version-known list with version-drift detection).
-- [ ] Maps persona fields to upstream handoff fields:
-  - `output_path` ← `.claude/shared/design-systems/_operator/`
-  - `business_name` ← `persona.business_name`
-  - `business_type` ← `persona.business_type`
-  - `brand_colors` ← `persona.brand_colors`
-  - `logo` ← `"text logo"` (operator-tooling has no separate logo asset)
-  - `discovery_answers` ← `{ tone: persona.tone, accessibility_posture: persona.accessibility_posture, palette_modes: persona.palette_modes, typography_preference: persona.typography_preference, density_preference: persona.density_preference, iconography_style: persona.iconography_style }`
-- [ ] Writes composed handoff to `.spec/orchestrator/handoffs/admin-bootstrap-operator-ds.<iso-timestamp>.json`. Records the timestamp in the bootstrap log.
-- [ ] Halt `UPSTREAM_INPUT_CONTRACT_DRIFT` if upstream's required-inputs list contains fields the persona can't satisfy.
+- [ ] Author `libraries/admin-bootstrap-operator-ds-core.ts` mirroring `dev-cf-domain-purchase/libraries/domain-purchase-core.ts` shape.
+- [ ] Define halt-code constants (SCREAMING_SNAKE_CASE per framework convention).
+- [ ] Define `safeIsoTimestamp()` returning `new Date().toISOString().replace(/[:]/g, "-")` (colons-only-replaced; matches `dev-anonymize-dom` and `dev-cf-pages-deploy`).
+- [ ] Define `haltWithRename(targetDir, lockPath, code, message, context): never`.
+- [ ] Define `acquireLock(lockPath, maxAgeSeconds)`, `releaseLock(lockPath)`.
+- [ ] Define `writeAtomic(path, content)` mirroring `dev-cf-domain-purchase/libraries/domain-purchase-core.ts:writeAtomic`.
+- [ ] Import `canonicalJson` from `.claude/skills/design-pick-from-pool/scripts/canonical-json.mjs`. Verify import resolves at typecheck time.
+- [ ] `bun run hooks:typecheck` → assert no errors.
 
-### Workstream D — Upstream spawn
+### Workstream D — Operator persona
 
-- [ ] `connectors/spawn-design-skill/` declares Task subagent invocation: `Agent({ description: "Bootstrap operator-tooling DS", subagent_type: "general-purpose", prompt: "Invoke design-create-design-system with handoff at <handoff-path>; output to <output-path>; report exit status." })`. Pin the exact subagent type at implementation time.
-- [ ] Captures the spawned task's return value + log; halt `DESIGN_SKILL_SPAWN_FAILED` on non-zero or on error keywords in the log.
-- [ ] On spawn failure: rename any partial output at `_operator/` to `_operator.failed.<iso-timestamp>/` so the next bootstrap starts clean.
+- [ ] Author `data/operator-persona.json` with the canonical content. WCAG-AAA-verify body-text combinations BEFORE committing the hex set.
+- [ ] Author `data/operator-persona.schema.json` (strict mode, `_persona_schema_version: "1.0.0"`).
+- [ ] Author test fixtures: valid persona, malformed persona, persona with `_persona_version` outside compatible range.
+- [ ] `prep/load-operator-persona/` reads the JSON, validates against schema and version range, returns the parsed object.
+- [ ] `prep/load-operator-persona/` accepts private `_persona_path` parameter for test harness only.
 
-### Workstream E — Idempotency + validation
+### Workstream E — Handoff composition
 
-- [ ] `validation/idempotency-check/` checks both `_operator/design-system.md` and `_operator/tokens.yaml` exist + non-empty + parseable + schema-valid.
-- [ ] Schema-validates against upstream's output schema if upstream exposes one (read from `.claude/skills/design-create-design-system/data/output.schema.json` if present).
-- [ ] If upstream doesn't expose an output schema: structural shape check (file is non-empty YAML/MD; contains expected top-level keys).
+- [ ] `prep/compose-handoff/` reads upstream `design-create-design-system/SKILL.md` `inputs.required` at compose time; halts `UPSTREAM_INPUT_CONTRACT_DRIFT` on mismatch.
+- [ ] Maps persona fields:
+  - `output_path` ← `.claude/shared/design-systems/_operator/` (DIRECTLY, no staging path).
+  - `business_name`, `business_type`, `brand_colors` ← persona.
+  - `logo: "text logo"`.
+  - `discovery_answers` ← `{ tone, accessibility_posture, density_preference, iconography_style, theme_mode: "both", typography_class: "system-fonts-operator-tooling" }`.
+- [ ] Writes composed handoff to `.spec/orchestrator/handoffs/admin-bootstrap-operator-ds.<safe-iso>.json`. Records timestamp in bootstrap log entry.
+
+### Workstream F — Upstream spawn
+
+- [ ] `connectors/spawn-design-skill/` spawns Task subagent invoking `design-create-design-system` with handoff path.
+- [ ] Captures full structured response, stderr/stdout last 100 lines, exit status.
+- [ ] On non-zero exit OR error keywords: invoke `haltWithRename(_operator/, lockPath, "DESIGN_SKILL_SPAWN_FAILED", "<exit-code> | <last-error-line> | full log at <path>")`.
+- [ ] `haltWithRename` quarantines `_operator/` to `_operator.failed.<safe-iso>/`, releases lock, throws.
+
+### Workstream G — Idempotency + validation
+
+- [ ] `validation/idempotency-check/` parses `_operator/tokens.yaml` as YAML.
+- [ ] Asserts top-level keys per the v1 structural contract.
+- [ ] Asserts `_operator/design-system.md` exists and is non-empty.
 - [ ] Returns `{ valid: bool, missing: [...], invalid: [...] }`.
-- [ ] Used by both pre-bootstrap (short-circuit) and post-bootstrap (assert success) checks.
-- [ ] `validation/post-bootstrap/` calls `idempotency-check` (now expecting valid: true) AND asserts dual-palette presence in `tokens.yaml` (parse YAML; assert top-level keys for both `light` and `dark`) AND re-runs WCAG-AA check on color combinations using the upstream skill's `libraries/wcag-contrast.md` patterns.
+- [ ] Used at exactly ONE point: post-lock in default mode. Force mode does not call it for short-circuit purposes (only for `_archived_was_valid` determination on existing `_operator/`).
+- [ ] `validation/post-bootstrap/` calls `idempotency-check` against `_operator/`; asserts dual-palette presence; re-runs WCAG-AA via upstream's `libraries/wcag-contrast.md` if importable, else trusts upstream and skips re-check (documented).
+- [ ] On post-bootstrap validation failure: `haltWithRename(_operator/, lockPath, "BOOTSTRAP_OUTPUT_INVALID", "<reason>")`.
 
-### Workstream F — Bootstrap audit log
+### Workstream H — Concurrency lock
 
-- [ ] `finalize/write-bootstrap-log/` reads existing `_operator/_bootstrap-log.json` if present, parses, gets the `entries: [...]` array.
-- [ ] Appends new entry with `_schema_version`, `iso_timestamp`, `_bootstrap_skill_version` (from this skill's SKILL.md `version`), `_design_skill_version` (from upstream's SKILL.md `version`), `operator_persona_seed` (sha256 of the persona JSON content used), `operator_persona_path` (from `--persona-override` if provided, else `data/operator-persona.json`), `handoff_path` (the composed handoff JSON path), `force_mode: bool`, `archived_previous_to: string | null`.
-- [ ] Atomic-write the updated log via Bun's `fs.renameSync` pattern (mirror Leaf 11 + Leaf 13 atomic-write).
+- [ ] `validation/preflight/` calls `acquireLock(.claude/shared/design-systems/_operator.bootstrap.lock, 600)` from libraries module.
+- [ ] On existing-and-recent: halt `BOOTSTRAP_IN_PROGRESS_BY_OTHER_INVOCATION: <pid>`.
+- [ ] On existing-and-stale: warn + take over.
+- [ ] Lock release via `releaseLock` wired to phases/bootstrap finally-equivalent (success, halt, exception paths all release).
+- [ ] Quickref documents manual lock-deletion procedure.
 
-### Workstream G — Phase orchestration
+### Workstream I — Force mode
 
-- [ ] `phases/bootstrap/` (default mode):
-  1. Call `validation/preflight/`.
-  2. Call `validation/idempotency-check/`. If valid: return `{ bootstrapped: false, reason: "deliverable already exists" }`.
-  3. Call `prep/load-operator-persona/`.
-  4. Call `prep/compose-handoff/`.
-  5. Call `connectors/spawn-design-skill/`.
-  6. Call `validation/post-bootstrap/`.
-  7. Call `finalize/write-bootstrap-log/` with `force_mode: false`, `archived_previous_to: null`.
-  8. Return `{ bootstrapped: true, output_path, design_skill_version, persona_seed }`.
-- [ ] `phases/force-rebootstrap/` (operator-only):
-  1. Call `validation/preflight/`.
-  2. If existing `_operator/` present: rename to `_operator.archived.<iso-timestamp>/`; capture archive path.
-  3. Continue with `prep/load-operator-persona/` → `prep/compose-handoff/` → `connectors/spawn-design-skill/` → `validation/post-bootstrap/`.
-  4. Call `finalize/write-bootstrap-log/` with `force_mode: true`, `archived_previous_to: <archive-path>`.
-  5. Return `{ bootstrapped: true, output_path, design_skill_version, persona_seed, archived_previous_to }`.
+- [ ] Force-mode validate-existing-then-archive (three branches: valid → `.archived.`; invalid → `.invalid-archived.`; absent → skip). All renames use `safeIsoTimestamp`.
+- [ ] On force-mode upstream success + post-bootstrap success: append `phase_log` entry with `force_mode: true` and `_archived_was_valid`; success return.
+- [ ] On force-mode upstream failure with `_archived_was_valid: true`: atomic rename archive → `_operator/`; halt `FORCE_REBOOTSTRAP_ROLLED_BACK`.
+- [ ] On force-mode upstream failure with `_archived_was_valid: false`: NO auto-restore; halt `FORCE_REBOOTSTRAP_FAILED_NO_VALID_PREVIOUS` (archive folders left for diagnosis).
+- [ ] On force-mode upstream failure with `_archived_was_valid: null`: leave failed-output; halt `DESIGN_SKILL_SPAWN_FAILED`.
+- [ ] Success return surfaces `archived_previous_to: <path>` and `rollback_command: { posix, powershell }`.
 
-### Workstream H — Acceptance harness
+### Workstream J — Bootstrap audit log
 
-- [ ] Fixture: clean machine (no `_operator/` exists). Invoke skill in default mode; assert acceptance criteria 1, 4, 5, 8.
-- [ ] Fixture: post-bootstrap state. Invoke skill in default mode; assert acceptance criterion 2 (no-op under 2 seconds).
-- [ ] Fixture: post-bootstrap state. Invoke skill in `--force` mode; assert acceptance criterion 3 (archive + rebuild).
-- [ ] Fixture: malformed `data/operator-persona.json`. Invoke skill; assert acceptance criterion 6 (`OPERATOR_PERSONA_MALFORMED` halt).
-- [ ] Fixture: mock upstream skill returning non-zero. Invoke skill; assert acceptance criterion 7 (`DESIGN_SKILL_SPAWN_FAILED` halt + archive of partial output).
-- [ ] Fixture: simulate Leaf 13's `prep/bootstrap-operator-ds/` calling sequence. Assert acceptance criterion 9.
-- [ ] Fixture: invoke `--dry-run` mode. Assert handoff JSON is composed but no Task spawn occurs.
-- [ ] Fixture: invoke `--persona-override <test-fixture>` mode. Assert override is honored + recorded in bootstrap log.
+- [ ] `finalize/write-bootstrap-log/` reads existing `.claude/shared/design-systems/_operator-bootstrap-log.json` if present.
+- [ ] Top-level shape: `{ _schema_version: "1.0.0", _log_owner: "admin-bootstrap-operator-ds", _bootstrap_skill_version, _design_skill_compatible_versions, phase_log: [...] }`.
+- [ ] Append `phase_log` entry with required fields per Scope spec (canonical persona seed via reused `canonicalJson` helper).
+- [ ] Atomic write via `writeAtomic` (tmp file + rename).
+- [ ] Default no-op path does NOT append a `phase_log` entry.
 
-### Workstream I — Documentation
+### Workstream K — Phase orchestration
 
-- [ ] `kit/quickref.md` covering: bootstrap invocation paths (manual `/admin-bootstrap-operator-ds`, lazy via Leaf 13, eager via framework install); when bootstrap fires (first-run only by default); the no-op idempotency case + how to detect ("look at `_bootstrap-log.json` to see when it last ran"); the `--force` mode + when to use (after framework operator-persona update); failure modes + archive folders + recovery procedure (rename archive back if needed); how to inspect the produced DS (open the two files); the security boundary (no operator input is read at runtime; the persona is framework-shipped + version-controlled); expected wall-clock (~5-15 sec first run, ~1 sec no-op subsequent runs); persona version bump procedure.
-- [ ] Document the framework-install integration point: how a framework installer can pre-invoke this skill so DS exists before any operator workflow needs it.
-- [ ] Document the relationship to industry DS pool (`.claude/shared/design-systems/<industry>/<ds-slug>/`): orthogonal concern; this skill does NOT touch the industry pool.
+- [ ] `phases/bootstrap/`:
+  1. `validation/preflight/` (lock + version-compat).
+  2. If not `--force`: `validation/idempotency-check/`. If valid: short-circuit; release lock; exit clean.
+  3. If `--force`: validate-existing-then-archive; record `_archived_was_valid`.
+  4. `prep/load-operator-persona/`.
+  5. `prep/compose-handoff/`.
+  6. `connectors/spawn-design-skill/` (writes directly into `_operator/`).
+  7. `validation/post-bootstrap/`.
+  8. `finalize/write-bootstrap-log/`.
+  9. Lock release.
+  10. Return structured object: `{ bootstrapped, output_path, design_skill_version, persona_seed, archived_previous_to?, rollback_command? }`.
+
+### Workstream L — Acceptance harness
+
+- [ ] Fixture: clean machine. Assert criteria 1, 8, 9, 10.
+- [ ] Fixture: post-bootstrap state, default mode. Assert criterion 2 (no-op, zero writes including no log append) + criterion 3 (return shape).
+- [ ] Fixture: post-bootstrap state, valid prior, `--force` + upstream success. Assert criterion 4.
+- [ ] Fixture: post-bootstrap state, INVALID prior, `--force` + upstream success. Assert criterion 5.
+- [ ] Fixture: post-bootstrap state, valid prior, `--force` + upstream failure. Assert criterion 6 (auto-restore).
+- [ ] Fixture: post-bootstrap state, INVALID prior, `--force` + upstream failure. Assert criterion 7 (NO auto-restore).
+- [ ] Fixture: malformed persona. Assert criterion 11.
+- [ ] Fixture: persona with incompatible `_persona_version`. Assert criterion 12.
+- [ ] Fixture: upstream version below compatible range. Assert criterion 13.
+- [ ] Fixture: mock upstream returning non-zero. Assert criterion 14.
+- [ ] Fixture: concurrent invocation with existing-recent lock. Assert criterion 16.
+- [ ] Fixture: concurrent invocation with existing-stale lock. Assert criterion 17.
+- [ ] Fixture: simulate Leaf 13's invocation sequence. Assert criterion 18.
+- [ ] Fixture: invoke with private `_persona_path` test parameter. Assert criterion 19.
+
+### Workstream M — Documentation
+
+- [ ] `kit/quickref.md` covers all items in Deliverables item 7.
+- [ ] Document the framework-install integration as a snippet, not a shipped script.
+- [ ] Document the relationship to industry DS pool (orthogonal).
 
 ## Acceptance Criteria
 
-- First invocation on a clean machine (no `_operator/` exists) produces `_operator/design-system.md` + `tokens.yaml` validating against the upstream `design-create-design-system` schema.
-- Second invocation in default mode completes in under 2 seconds with zero new file writes (mtime check on `_operator/design-system.md` + `tokens.yaml` confirms unchanged).
-- Second invocation returns `{ bootstrapped: false, reason: "deliverable already exists" }`.
-- `--force` mode renames existing `_operator/` to `_operator.archived.<iso-timestamp>/` then runs full bootstrap; new deliverable validates.
-- Output `tokens.yaml` declares both `light` and `dark` palette objects (parseable YAML; both top-level keys present).
-- Output color combinations pass WCAG-AA on all foreground/background pairs (delegating to upstream skill's WCAG library; re-checked in post-bootstrap).
-- Body-text color combinations pass WCAG-AAA (per persona's accessibility posture).
-- Malformed `data/operator-persona.json` (intentionally corrupted fixture missing a required field) halts with `OPERATOR_PERSONA_MALFORMED` and surfaces the schema-validation error path.
-- Upstream `design-create-design-system` skill failure (intentionally invalid handoff fixture or mock returning non-zero) halts with `DESIGN_SKILL_SPAWN_FAILED` and renames any partial output at `_operator/` to `_operator.failed.<iso-timestamp>/`.
-- `_bootstrap-log.json` entry records `_schema_version`, `iso_timestamp`, `_bootstrap_skill_version`, `_design_skill_version`, `operator_persona_seed` (sha256), `operator_persona_path`, `handoff_path`, `force_mode`, `archived_previous_to`.
-- Leaf 13's `prep/bootstrap-operator-ds/` invokes this skill via Task subagent and gets a usable DS back on first run; second-run no-op completes in under 2 seconds and returns `{ bootstrapped: false }`.
-- `--dry-run` mode composes the handoff JSON, writes it to the handoff path, but does NOT spawn the upstream skill (no Task spawn observed; no output produced at `_operator/`).
-- `--persona-override <test-fixture>` mode loads the override JSON instead of the shipped persona; bootstrap log records the override path; produced DS reflects the override's content.
-- Upstream skill version below `_design_skill_min_version` halts with `DESIGN_SKILL_VERSION_TOO_OLD`.
-- Concurrent bootstrap invocations (rare but possible — operator + Leaf 13 both invoke at once) do not corrupt `_operator/` (the loser of the race sees the post-bootstrap idempotency check pass and short-circuits).
+1. First invocation on a clean machine produces `_operator/design-system.md` + `tokens.yaml` validating against the v1 structural contract.
+2. Second invocation in default mode completes in under 2 seconds with zero new file writes (mtime check on `_operator/design-system.md`, `tokens.yaml`, AND sibling `_operator-bootstrap-log.json` confirms unchanged).
+3. Second invocation returns `{ bootstrapped: false, reason: "deliverable already exists" }`.
+4. `--force` mode with valid prior: archives existing to `_operator.archived.<safe-iso>/`, runs upstream directly into `_operator/`, new deliverable validates.
+5. `--force` mode with INVALID prior: archives to `_operator.invalid-archived.<safe-iso>/`, then proceeds; on upstream success, new DS validates.
+6. `--force` mode with valid prior + upstream failure: `haltWithRename` quarantines partial `_operator/` to `_operator.failed.<safe-iso>/`; auto-restore renames archive → `_operator/`; halts `FORCE_REBOOTSTRAP_ROLLED_BACK`.
+7. `--force` mode with INVALID prior + upstream failure: `haltWithRename` quarantines partial output; does NOT auto-restore; halts `FORCE_REBOOTSTRAP_FAILED_NO_VALID_PREVIOUS`; both folders remain for diagnosis.
+8. Output `tokens.yaml` declares both `semantic.colors.light` and `semantic.colors.dark` (via single-spawn `theme_mode: "both"`).
+9. Output color combinations pass WCAG-AA on all foreground/background pairs.
+10. Body-text color combinations pass WCAG-AAA per persona's accessibility posture.
+11. Malformed `data/operator-persona.json` halts with `OPERATOR_PERSONA_MALFORMED`.
+12. Persona with incompatible `_persona_version` halts with `OPERATOR_PERSONA_VERSION_DRIFT`.
+13. Upstream skill version outside `_design_skill_compatible_versions` halts with `DESIGN_SKILL_VERSION_INCOMPATIBLE`.
+14. Upstream skill failure halts via `haltWithRename` with `DESIGN_SKILL_SPAWN_FAILED: <exit-code> | <last-error-line> | full log at <path>` and renames `_operator/` to `_operator.failed.<safe-iso>/`.
+15. Post-bootstrap validation failure halts via `haltWithRename` with `BOOTSTRAP_OUTPUT_INVALID: <reason>`.
+16. Concurrent bootstrap invocations: the second invocation halts on existing-recent lock with `BOOTSTRAP_IN_PROGRESS_BY_OTHER_INVOCATION`. After the first completes, a third invocation sees the post-bootstrap state and short-circuits as no-op.
+17. Stale lock (older than `bootstrap_lock_max_age_seconds: 600`) is taken over with a warning, not halted on.
+18. Leaf 13's `prep/bootstrap-operator-ds/` invokes this skill via Task subagent and consumes the structured return on first run; second-run no-op completes in under 2 seconds.
+19. Private `_persona_path` test-harness parameter is honored when used in tests + recorded in `phase_log` entry; no public CLI flag is exposed.
+20. Default no-op path performs ZERO writes including no log append.
+21. Bootstrap audit log is at sibling path `.claude/shared/design-systems/_operator-bootstrap-log.json` (NOT inside `_operator/`); shape `{ _schema_version: "1.0.0", _log_owner, _bootstrap_skill_version, _design_skill_compatible_versions, phase_log: [...] }`; each `phase_log` entry records canonical persona seed (via reused `canonicalJson` helper), `_palette_strategy`, `_typography_strategy`, `_archived_was_valid`.
+22. Halt codes are SCREAMING_SNAKE_CASE per framework convention; verified by inspection of `libraries/admin-bootstrap-operator-ds-core.ts` exports against existing skill halt-code modules.
 
 ## Done Means
 
-- New skill folder + `SKILL.md` (meta-skill-generated) + 9 subroutines (template-scaffolded, bodies enriched) + 3 schema/data files (`operator-persona.schema.json`, `bootstrap-log.schema.json`, `operator-persona.json`) + kit committed.
-- NO additions to network config (framework-shared deliverable; not per-network).
+- New skill folder + `SKILL.md` (meta-skill-generated) + 8 subroutines (template-scaffolded, bodies enriched) + `libraries/admin-bootstrap-operator-ds-core.ts` + 3 schema/data files + kit committed.
+- Typography unblock path resolved (path A locked-and-merged in upstream, OR user-approved fallback B.1 or B.2 recorded in `## Addendum Log` and reflected in `_typography_strategy` log field).
+- Brand_colors palette WCAG-AAA-verified on body-text combinations and committed to `data/operator-persona.json`.
+- NO additions to network config (framework-shared deliverable).
 - NO new ledger states.
-- Operator quickref documents invocation paths + no-op semantics + `--force` + failure modes + recovery + security boundary + persona version bump procedure.
-- All 15 acceptance bullets pass via fixture invocations in CI.
-- Cross-leaf flags filed: Leaf 13 (confirm locked skill name `admin-bootstrap-operator-ds`); upstream `design-create-design-system` (confirm dual-palette support OR fall back to dual-spawn pattern); Leaf 17 (orchestrator may pre-invoke at framework-install for eager bootstrap).
-- Implementation log records each direct edit with appropriate rationale.
+- Operator quickref documents all invocation paths + no-op semantics + `--force` direct-write + failure modes (using framework `haltWithRename` quarantine vocabulary) + recovery + security boundary + persona version bump procedure + lock primitive + framework-installer integration snippet + SLA-gated fallback paths.
+- All 22 acceptance criteria pass via fixture invocations in CI.
+- Cross-leaf coordination filed: Leaf 13 (locked skill name + structured-return shape); upstream `design-create-design-system` (typography mode + `theme_mode: "both"` runtime verification); Leaf 17 (orchestrator may pre-invoke at framework-install).
+- Implementation log records each direct edit with rationale.
+- Framework-alignment audit summary preserved in `## Addendum Log`: every reused primitive named with concrete file path; every dropped net-new pattern named with rationale.
 
 ## Addendum Log
 
-- 2026-05-09: Coordination from Leaf 13 (`cast-pbn-status-report`). Confirm the bootstrap skill name and invocation contract that callers should reference when Leaf 13 preflight halts with `OPERATOR_DS_MISSING`. Confirm `tokens.yaml` publishes the palette shape Leaf 13 should read (`light` only or `light` + `dark`) and includes a schema-version field for `OPERATOR_DS_TOKEN_VERSION_DRIFT`. Workspace bucket resolved on 2026-05-10: `cast-pbn-status-report` uses `seo`; `development` is explicitly rejected for Leaf 13.
+- 2026-05-09: Independent planning positions written by both consultants.
+- 2026-05-09: First rebuttal addendums written by both consultants.
+- 2026-05-09: Second rebuttal addendums written by both consultants after explicit user-authorized deeper-debate round.
+- 2026-05-09: Synthesis pass merged both positions plus all four addendums into `plan.md`. Single remaining real fork (typography path) resolved Merged: path A (upstream coordination) as locked default, with SLA-gated user escalation to fallback B.1 or B.2.
+- 2026-05-09: Issue prefix `P-synth -> I-draft` after user approval.
+- 2026-05-09: **Framework-alignment audit pass at I-draft.** User flagged concern about plan introducing patterns that would mess up framework complexity and mental model. Audit identified four net-new patterns + one helper duplication concern; all corrected:
+  - **Audit log shape**: `{ entries: [...] }` envelope dropped; replaced with framework's existing `{ _schema_version, ...flat_fields, phase_log: [...] }` convention from `purchase-log.schema.json` and `deploy-log.schema.json`.
+  - **Audit log location**: moved from `_operator/_bootstrap-log.json` to sibling path `.claude/shared/design-systems/_operator-bootstrap-log.json` so the deliverable folder contains only DS contract files.
+  - **Directory-level staging-promote**: dropped (`_operator.staging.<iso>/` + atomic-rename promote was net-new in framework). Replaced with direct-write to `_operator/` plus on-failure `haltWithRename` quarantine to `_operator.failed.<iso>/` (mirrors `dev-cf-domain-purchase/libraries/domain-purchase-core.ts:haltWithRename` pattern).
+  - **Sentinel marker file** (`_operator.MANUAL_RECOVERY_REQUIRED.<iso>.txt`): dropped. No framework precedent. Removed because dropping the staging layer eliminates the rename-double-failure corner case the marker was protecting.
+  - **Canonical-JSON helper**: reuse `canonicalJson` from `.claude/skills/design-pick-from-pool/scripts/canonical-json.mjs` instead of introducing a third helper variant. Hash records only the canonical form (raw file hash already dropped at SR5).
+  - **Subroutine count**: 9 → 8 (removed `finalize/promote-staging`).
+  - **Skill-local libraries module**: `libraries/admin-bootstrap-operator-ds-core.ts` mirrors the framework's per-skill duplication-not-sharing pattern (verified `.claude/skills/_shared/subroutines/` contains only prose subroutines, not TypeScript primitives).
+  - Halt codes, schema version strings, ISO timestamp format, quarantine folder naming, lock-file primitive: all already aligned with framework convention; no changes needed.

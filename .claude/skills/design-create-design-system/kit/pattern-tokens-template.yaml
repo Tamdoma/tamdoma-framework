@@ -110,7 +110,7 @@ primitive:
       heading: ""  # REQUIRED: Google Font (e.g., "Playfair Display", "Manrope")
       body: ""  # REQUIRED: Google Font (e.g., "Lato", "Source Sans Pro")
       mono: ""  # e.g., "JetBrains Mono"
-    google_fonts_url: ""  # REQUIRED: Full Google Fonts import URL
+    google_fonts_url: ""  # REQUIRED: Full Google Fonts import URL; null only for typography_class: "system-fonts-operator-tooling"
 
 # =============================================================================
 # SEMANTIC TOKENS - Contextual meaning, references primitives

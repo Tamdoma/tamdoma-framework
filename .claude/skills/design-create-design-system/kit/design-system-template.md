@@ -87,15 +87,17 @@ theme-mode: [dark|light|both]
 
 | Role | Family | Source | Weights |
 |------|--------|--------|---------|
-| Headings | [FONT_HEADING] | Google Fonts | [WEIGHTS] |
-| Body | [FONT_BODY] | Google Fonts | [WEIGHTS] |
-| Mono | [FONT_MONO] | Google Fonts | [WEIGHTS] |
+| Headings | [FONT_HEADING] | [FONT_SOURCE] | [WEIGHTS] |
+| Body | [FONT_BODY] | [FONT_SOURCE] | [WEIGHTS] |
+| Mono | [FONT_MONO] | [FONT_SOURCE] | [WEIGHTS] |
 
-### 3.2 Google Fonts Import
+### 3.2 Font Import
 
 ```css
-@import url('[GOOGLE_FONTS_URL]');
+[FONT_IMPORT_OR_OMIT]
 ```
+
+Use `@import url('[GOOGLE_FONTS_URL]');` for Google Font modes. For `typography_class: "system-fonts-operator-tooling"`, omit the import and set `google_fonts_url: null`.
 
 ---
 

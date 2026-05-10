@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/admin-bootstrap-operator-ds/upstream-mock-manifest.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "exit_status",
+    "stderr_lines",
+    "stdout_lines",
+    "output_files"
+  ],
+  "properties": {
+    "exit_status": {
+      "type": "integer"
+    },
+    "stderr_lines": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "stdout_lines": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "output_files": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    }
+  }
+}

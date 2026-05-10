@@ -380,18 +380,20 @@ This sequence is dependency-correct (replaces the alphabetical ordering of plann
 ## Review Addendum
 
 - Last review date: 2026-05-10
-- Checked by agent: Codex
-- Checker LLM: GPT-5 Codex
-- Addendum authored by: Codex
+- Checked by agent: Claude (independent re-verify of Codex's clean re-check)
+- Checker LLM: Claude Opus 4.7 (1M context)
+- Addendum authored by: Claude
 - Issue state: D-merge-operator-tooling-design-system
-- Summary: Clean re-check. The merged Codex and Claude addendum findings are repaired across the top-level skill, phase/preflight subroutines, and TypeScript harness; verification is green.
+- Summary: Clean. Independent re-verify confirms Codex's repair: production markdown surfaces (`SKILL.md` Step 1, `subroutines/validation/preflight.md`, `subroutines/phases/bootstrap.md`) consistently defer the explicit output-parent writability probe until after the default no-op short-circuit and before any `_operator/` mutation. All 35 admin-bootstrap tests pass; typecheck clean; `skills:scan --json` clean; `framework:verify` clean. No findings.
 
 ### Fix Checklist
 
 - [x] No further fixes required.
-  - [x] Production markdown defers explicit output-parent writability until after default no-op idempotency.
-  - [x] Focused admin-bootstrap tests pass.
-  - [x] `skills:scan --json` and `framework:verify` pass.
+  - [x] `SKILL.md` Step 1 Bootstrap Boundary orders preflight → idempotency-check → writability probe → force archive → spawn → post-bootstrap → write-log → release.
+  - [x] `subroutines/validation/preflight.md` contains version + lock acquisition only; explicit output-parent writability text removed; HALT condition retained for `OPERATOR_DS_PATH_NOT_WRITABLE` (raised by `phases/bootstrap`).
+  - [x] `subroutines/phases/bootstrap.md` runs idempotency-check at step 2 and writability check at step 4, after the no-op short-circuit at step 3.
+  - [x] `bun test` 35 pass / 0 fail / 117 expects.
+  - [x] `bun run hooks:typecheck`, `bun run skills:scan --json`, and `bun run framework:verify` all clean.
 ## Regression Checklist
 
 - [x] No additions to network config files.
@@ -476,3 +478,4 @@ This sequence is dependency-correct (replaces the alphabetical ordering of plann
 - 2026-05-10: Codex mandatory QA review (Checker LLM: GPT-5 Codex; Addendum authored by: Codex) verified the named subroutine repair is on disk: `validation/preflight.md` now contains version-check + lock acquisition only, `phases/bootstrap.md` runs idempotency before the explicit writability probe, no extra writable-output-parent subroutine was added, `runBootstrap` still returns no-op before `assertOutputParentWritable`, and the focused no-op test snapshots `readdirSync(root)`. Focused admin-bootstrap tests passed (35 pass, 0 fail, 117 expects) and `skills:scan --json` was clean. One remaining production-instruction mismatch was found outside the stated repair surfaces: top-level `admin-bootstrap-operator-ds/SKILL.md` still describes `validation/preflight` as validating output-parent readiness and its bootstrap boundary omits the post-no-op writability step. Issue stays at `C-fix` with that item open.
 - 2026-05-10: Codex repair follow-up (Checker LLM: GPT-5 Codex; Addendum authored by: Codex) fixed the mandatory QA finding by updating top-level `admin-bootstrap-operator-ds/SKILL.md` to match the repaired subroutine order: version/lock preflight first, default idempotency no-op before any explicit writability probe, and output-parent writability only before `_operator/` mutation. Focused admin-bootstrap tests passed (35 pass, 0 fail, 117 expects), `hooks:typecheck` clean, `skills:scan --json` clean, and `framework:verify` passed with only unrelated existing `test-audit-backlink-portfolio` contract warnings.
 - 2026-05-10: Codex advanced the fully repaired issue root to `C-ready-operator-tooling-design-system` after duplicate-root checks passed in the active worktree, main checkout, and git index.
+- 2026-05-10: Claude check-issue independent re-verify (Checker LLM: Claude Opus 4.7 (1M context); Addendum authored by: Claude) ran after Codex advanced to `D-merge`. Verified: live filesystem state in worktree + main checkout + git index all show single `D-merge-operator-tooling-design-system/` root (Duplicate-State Guard satisfied). Verified Codex's SKILL.md fix on disk: Step 1 Bootstrap Boundary at `SKILL.md:71-77` orders preflight → idempotency-check → writability → force archive → spawn → post-bootstrap → write-log → release; the `validation/preflight` row at `SKILL.md:44` describes lock+version only (no output-parent readiness claim). Re-verified `subroutines/validation/preflight.md` contains lock+version only with the explicit deferral note at line 21, and `subroutines/phases/bootstrap.md` runs idempotency at step 2 with writability at step 4. Re-ran focused tests (35 pass, 0 fail, 117 expects), `bun run hooks:typecheck` clean, `bun run skills:scan --json` reports `admin-bootstrap-operator-ds` in compliant skills with `scanner_errors: []`, `bun run framework:verify` reports `compliant=41 exempt=0 failures=0 shape_findings=0 regressions=0 orphans=0` and `integrations: ok`. No findings; issue stays at `D-merge`.

@@ -4,6 +4,7 @@
 |---|---:|---:|---:|---|
 | admin-activate-workspace | no_libraries | 0 | 0 | - |
 | admin-apply-framework-update | no_libraries | 0 | 0 | - |
+| admin-bootstrap-operator-ds | no_libraries | 0 | 0 | - |
 | admin-fetchmerge | no_libraries | 0 | 0 | - |
 | admin-pbn-network-teardown | no_libraries | 0 | 0 | - |
 | admin-pre-update-check | no_libraries | 0 | 0 | - |
