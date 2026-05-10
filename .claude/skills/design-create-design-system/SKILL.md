@@ -255,8 +255,12 @@ Complete palette: brand colors (primary, secondary, accent with full 50-950 scal
 - Secondary font: Must be a Google Font
 - Include Google Fonts import URL in output
 
+**Only exception:** if `discovery_answers.typography_class` is exactly `"system-fonts-operator-tooling"`, use system font stacks for operator UI and set `google_fonts_url: null`. Do not emit a Google Fonts import URL for that exception.
+
 **REJECTED fonts (system fonts):**
 - system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif (as primary)
+
+This rejection still applies to every non-operator-tooling mode.
 
 Font families (heading, body, mono), Google Fonts import URL.
 
@@ -365,10 +369,10 @@ Before completing, verify:
 - [ ] `business_type` included in tokens.yaml metadata (for mockup skill industry research)
 
 ### Typography Font Validation
-- [ ] Primary font is a Google Font (NOT system-ui, -apple-system, BlinkMacSystemFont)
-- [ ] Secondary font is a Google Font
-- [ ] Google Fonts import URL included in design-system.md
-- [ ] NO rejected system fonts used as primary fonts
+- [ ] Primary font is a Google Font unless `typography_class: "system-fonts-operator-tooling"`
+- [ ] Secondary font is a Google Font unless `typography_class: "system-fonts-operator-tooling"`
+- [ ] Google Fonts import URL included in design-system.md unless `typography_class: "system-fonts-operator-tooling"`
+- [ ] NO rejected system fonts used as primary fonts outside the operator-tooling exception
 - [ ] Font families documented in both design-system.md and tokens.yaml
 
 ### Photo Treatment (when `media_path` provided)
@@ -395,4 +399,4 @@ Before completing, verify:
 - Colors defined without contrast checking
 - Missing focus states or reduced-motion support
 - Over-specified (spacing, shadows, component specs belong in mockup variants)
-- Using rejected system fonts as primary
+- Using rejected system fonts as primary outside the operator-tooling exception
