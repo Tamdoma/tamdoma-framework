@@ -6,7 +6,17 @@
 | admin-apply-framework-update | no_libraries | 0 | 0 | - |
 | admin-bootstrap-operator-ds | no_libraries | 0 | 0 | - |
 | admin-fetchmerge | no_libraries | 0 | 0 | - |
+| admin-pbn-approve | no_libraries | 0 | 0 | - |
+| admin-pbn-drip | no_libraries | 0 | 0 | - |
+| admin-pbn-help | no_libraries | 0 | 0 | - |
+| admin-pbn-mark-handoff | no_libraries | 0 | 0 | - |
 | admin-pbn-network-teardown | no_libraries | 0 | 0 | - |
+| admin-pbn-reject | no_libraries | 0 | 0 | - |
+| admin-pbn-resume | no_libraries | 0 | 0 | - |
+| admin-pbn-status | no_libraries | 0 | 0 | - |
+| admin-pbn-teardown | no_libraries | 0 | 0 | - |
+| admin-pbn-teardown-abort | no_libraries | 0 | 0 | - |
+| admin-pbn-teardown-stage2 | no_libraries | 0 | 0 | - |
 | admin-pre-update-check | no_libraries | 0 | 0 | - |
 | admin-project-init | no_libraries | 0 | 0 | - |
 | admin-project-status | no_libraries | 0 | 0 | - |

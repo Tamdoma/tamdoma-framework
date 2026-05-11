@@ -1,0 +1,130 @@
+#!/usr/bin/env bun
+
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { dirname, join } from 'node:path';
+import { stableJsonForHash } from '../infrastructure/hash-canonical';
+import { forceResetSite } from '../../skills/admin-pbn-resume/scripts/force-reset';
+
+const networkId = 'pbn-resume-force-reset-fixture';
+const networkRoot = join('.spec', 'workspaces', 'seo', 'deliverables', 'seo', 'satellite-network', networkId);
+
+interface FixtureLedger {
+  network_id: string;
+  current_state: string;
+  sites: Array<{ site_id: string; current_state: string; handed_off?: boolean }>;
+  phase_log: Array<{ event_type?: string; deliverables: string[] }>;
+}
+
+function writeJson(path: string, value: object): void {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, stableJsonForHash(value as never), 'utf8');
+}
+
+function writeAudit(siteId: string): void {
+  writeJson(join(networkRoot, siteId, '08-audit', 'deploy-readiness.json'), {
+    overall_status: 'fail'
+  });
+}
+
+function writeFixture(): void {
+  rmSync(networkRoot, { recursive: true, force: true });
+  writeJson(join(networkRoot, 'ledger.json'), {
+    network_id: networkId,
+    current_state: 'building',
+    sites: [
+      { site_id: 'site-1', current_state: 'halted' },
+      { site_id: 'site-2', current_state: 'halted' },
+      { site_id: 'site-live', current_state: 'live' },
+      { site_id: 'site-handoff', current_state: 'handed_off', handed_off: true }
+    ],
+    phase_log: []
+  });
+  writeAudit('site-1');
+  writeAudit('site-2');
+  writeAudit('site-live');
+  writeAudit('site-handoff');
+}
+
+function readLedger(): FixtureLedger {
+  return JSON.parse(readFileSync(join(networkRoot, 'ledger.json'), 'utf8')) as FixtureLedger;
+}
+
+function assert(condition: boolean, message: string): void {
+  if (!condition) throw new Error(message);
+}
+
+function runForceResetCli(siteId: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const child = spawn('bun', [
+      '.claude/skills/admin-pbn-resume/scripts/force-reset.ts',
+      networkId,
+      siteId,
+      'per-site-audit'
+    ], { stdio: ['ignore', 'pipe', 'pipe'] });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (chunk: Buffer) => {
+      stdout += chunk.toString('utf8');
+    });
+    child.stderr.on('data', (chunk: Buffer) => {
+      stderr += chunk.toString('utf8');
+    });
+    child.on('error', reject);
+    child.on('close', (code) => {
+      if (code === 0) resolve(stdout.trim());
+      else reject(new Error(`force-reset CLI exited ${code}: ${stderr}`));
+    });
+  });
+}
+
+async function expectReject(name: string, action: () => Promise<void>, expected: string): Promise<void> {
+  try {
+    await action();
+    throw new Error(`${name}: expected rejection`);
+  } catch (error) {
+    const message = (error as Error).message;
+    if (!message.includes(expected)) throw new Error(`${name}: expected ${expected}, got ${message}`);
+  }
+}
+
+console.log('\nPBN Resume Force Reset Tests\n');
+
+writeFixture();
+const archivePath = await forceResetSite(networkId, 'site-1', 'per-site-audit', '2026-05-11T00:00:00.000Z');
+assert(archivePath.endsWith('08-audit.failed.event-1'), 'single-site reset should use event index 1');
+assert(existsSync(archivePath), 'single-site reset should archive audit evidence');
+let ledger = readLedger();
+assert(ledger.phase_log.length === 1, 'single-site reset should append one phase_log event');
+assert(ledger.phase_log[0].event_type === 'force_reset', 'single-site reset should record force_reset event_type');
+
+writeFixture();
+const [leftArchive, rightArchive] = await Promise.all([
+  forceResetSite(networkId, 'site-1', 'per-site-audit', '2026-05-11T00:00:00.000Z'),
+  forceResetSite(networkId, 'site-2', 'per-site-audit', '2026-05-11T00:00:01.000Z')
+]);
+assert(leftArchive.endsWith('08-audit.failed.event-1'), 'first simultaneous reset should use event index 1');
+assert(rightArchive.endsWith('08-audit.failed.event-2'), 'second simultaneous reset should use event index 2');
+assert(existsSync(leftArchive) && existsSync(rightArchive), 'simultaneous reset archives should both exist');
+ledger = readLedger();
+assert(ledger.phase_log.length === 2, 'simultaneous resets should append two events');
+assert(ledger.phase_log.every((entry) => entry.event_type === 'force_reset'), 'simultaneous resets should both record force_reset');
+
+writeFixture();
+const cliArchives = await Promise.all([
+  runForceResetCli('site-1'),
+  runForceResetCli('site-2')
+]);
+assert(cliArchives.some((archive) => archive.endsWith('08-audit.failed.event-1')), 'one CLI reset should use event index 1');
+assert(cliArchives.some((archive) => archive.endsWith('08-audit.failed.event-2')), 'one CLI reset should use event index 2');
+ledger = readLedger();
+assert(ledger.phase_log.length === 2, 'separate CLI resets should append two events');
+assert(ledger.phase_log.every((entry) => entry.event_type === 'force_reset'), 'separate CLI resets should both record force_reset');
+
+writeFixture();
+await expectReject('live-state refusal', () => forceResetSite(networkId, 'site-live', 'per-site-audit').then(() => undefined), 'PBN_FORCE_RESET_REFUSED');
+await expectReject('handed-off refusal', () => forceResetSite(networkId, 'site-handoff', 'per-site-audit').then(() => undefined), 'PBN_FORCE_RESET_REFUSED');
+await expectReject('unknown phase refusal', () => forceResetSite(networkId, 'site-1', 'invented-phase').then(() => undefined), 'PBN_FORCE_RESET_PHASE_UNKNOWN');
+
+rmSync(networkRoot, { recursive: true, force: true });
+console.log('pbn-resume-force-reset: ok');

@@ -1,0 +1,4 @@
+{
+  "seed": "ia-fixture",
+  "pages": ["home", "services", "about", "contact", "blog"]
+}

@@ -1,0 +1,4 @@
+{
+  "seed": "persona-fixture",
+  "sites": ["site-1", "site-2", "site-3", "site-4", "site-5"]
+}

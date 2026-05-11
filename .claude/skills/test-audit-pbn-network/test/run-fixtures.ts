@@ -168,7 +168,8 @@ function networkHandoff(payloads: string[], suffix: string): AuditHandoff {
       mode: 'network-comparison',
       network_config_path: configPath,
       ledger_path: ledgerPath,
-      payload_paths: payloads
+      payload_paths: payloads,
+      frozen_time_iso: '2026-05-10T00:00:00.000Z'
     },
     outputs: {
       network_dir: join(tempRoot, `network-${suffix}`),

@@ -1,0 +1,106 @@
+#!/usr/bin/env bun
+
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { stableJsonForHash } from '../infrastructure/hash-canonical';
+import { appendPhaseLog } from '../../workspaces/seo/satellite-network/scripts/pbn-ledger';
+import { SatelliteNetworkOrchestratorWrapper } from '../../workspaces/seo/satellite-network/scripts/orchestrator-wrapper';
+
+const networkId = 'orchestrator-wrapper-fixture';
+const networkRoot = join('.spec', 'workspaces', 'seo', 'deliverables', 'seo', 'satellite-network', networkId);
+
+function writeJson(path: string, value: object): void {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, stableJsonForHash(value as never), 'utf8');
+}
+
+function writeFixture(): void {
+  rmSync(networkRoot, { recursive: true, force: true });
+  writeJson(join(networkRoot, 'pbn-network-config.json'), {
+    network_id: networkId,
+    network_concurrency_cap: 3,
+    strategy: {
+      audit_evidence_ttl_days: 30
+    }
+  });
+  writeJson(join(networkRoot, '00-network', 'persona-seeds.json'), {
+    sites: ['site-1']
+  });
+  writeJson(join(networkRoot, 'ledger.json'), {
+    network_id: networkId,
+    current_state: 'building',
+    sites: [{ site_id: 'site-1', current_state: 'building' }],
+    phase_log: []
+  });
+}
+
+function readLedger(): { phase_log: Array<{ status: string; input_hash: string; event_type?: string }> } {
+  return JSON.parse(readFileSync(join(networkRoot, 'ledger.json'), 'utf8')) as { phase_log: Array<{ status: string; input_hash: string; event_type?: string }> };
+}
+
+function assert(condition: boolean, message: string): void {
+  if (!condition) throw new Error(message);
+}
+
+console.log('\nSatellite Network Orchestrator Wrapper Tests\n');
+
+writeFixture();
+const runnerCalls: string[] = [];
+const wrapper = new SatelliteNetworkOrchestratorWrapper(async (id) => {
+  runnerCalls.push(id);
+});
+
+const firstDecision = await wrapper.decideAndRecordPhaseRun(
+  networkId,
+  'site-1',
+  'per-site-persona',
+  networkRoot,
+  '2026-05-11T00:00:00.000Z'
+);
+assert(firstDecision.shouldRun, 'first run should execute when no completed input hash exists');
+assert(readLedger().phase_log.length === 0, 'first run should not write a skipped event');
+
+await appendPhaseLog(networkId, {
+  phase: 'per-site-persona',
+  site_id: 'site-1',
+  started_at: '2026-05-11T00:00:00.000Z',
+  completed_at: '2026-05-11T00:00:01.000Z',
+  status: 'completed',
+  input_hash: firstDecision.inputHash,
+  output_hash: 'out',
+  deliverables: [],
+  error: null
+});
+
+const secondDecision = await wrapper.decideAndRecordPhaseRun(
+  networkId,
+  'site-1',
+  'per-site-persona',
+  networkRoot,
+  '2026-05-11T00:00:02.000Z'
+);
+const ledger = readLedger();
+assert(!secondDecision.shouldRun, 'unchanged completed phase should skip');
+const lastPhaseLogEntry = ledger.phase_log[ledger.phase_log.length - 1];
+assert(lastPhaseLogEntry.status === 'skipped', 'skipped phase should be recorded in phase_log');
+assert(lastPhaseLogEntry.input_hash === firstDecision.inputHash, 'skipped phase should preserve aggregate input hash');
+
+wrapper.recordLedgerTransition(100);
+wrapper.recordLedgerTransition(400);
+wrapper.recordLedgerTransition(800);
+const beforeStable = await wrapper.flushStatusReportIfDue(networkId, 2799);
+const atStable = await wrapper.flushStatusReportIfDue(networkId, 2800);
+const afterFlush = await wrapper.flushStatusReportIfDue(networkId, 5000);
+assert(!beforeStable, 'status report should not flush before stable window');
+assert(atStable, 'status report should flush at stable window');
+assert(!afterFlush, 'status report should not flush twice for one burst');
+assert(runnerCalls.length === 1 && runnerCalls[0] === networkId, 'one burst should produce one status-report invocation');
+
+wrapper.recordLedgerTransition(100);
+const hardCap = await wrapper.flushStatusReportIfDue(networkId, 30100);
+assert(hardCap, 'status report should flush at hard cap');
+assert(runnerCalls.length === 2, 'hard cap should produce the second status-report invocation');
+
+assert(existsSync(join(networkRoot, 'ledger.json')), 'fixture ledger should remain available through assertions');
+rmSync(networkRoot, { recursive: true, force: true });
+console.log('satellite-network-orchestrator-wrapper: ok');

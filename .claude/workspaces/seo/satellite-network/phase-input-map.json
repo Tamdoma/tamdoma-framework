@@ -1,0 +1,54 @@
+{
+  "per-site-persona": [
+    "pbn-network-config.json",
+    "00-network/persona-seeds.json"
+  ],
+  "per-site-ia": [
+    "01-persona/persona.json"
+  ],
+  "per-site-design-system": [
+    "01-persona/persona.json",
+    "03-ia/site-tree.json"
+  ],
+  "per-site-schema-discovery": [
+    "03-ia/site-tree.json",
+    "01-persona/persona.json"
+  ],
+  "per-site-authority-links": [
+    "pbn-network-config.json",
+    "03-ia/site-tree.json"
+  ],
+  "per-site-image-bootstrap": [
+    "03-ia/site-tree.json",
+    "05-design-system/tokens.yaml"
+  ],
+  "per-site-content-weave": [
+    "02-schema/schema.json",
+    "04-content/dilutors.json",
+    "04-content/link-plan.json"
+  ],
+  "per-site-build": [
+    "04-content/pages",
+    "05-design-system/tokens.yaml",
+    "06-images"
+  ],
+  "per-site-audit": [
+    "07-build/dist",
+    "09-network/link-plan.json"
+  ],
+  "network-preapproval-status": [
+    "08-audit/deploy-readiness.json"
+  ],
+  "per-site-domain-purchase": [
+    "pbn-network-config.json",
+    "ledger.json"
+  ],
+  "per-site-deploy": [
+    "07-build/dist",
+    "08-domain/domain-purchase.json"
+  ],
+  "network-status-and-drip": [
+    "ledger.json",
+    "09-network/network-deploy-readiness.json"
+  ]
+}
