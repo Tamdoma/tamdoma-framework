@@ -39,6 +39,7 @@ This is a domain-ownership test. Artifact types and file paths can be supporting
 | Orchestrator creates a new skill directly | Spawn `meta-create-skill` |
 | Orchestrator performs Astro code changes directly | Spawn `dev-build-astro` via `targeted/apply-change` |
 | Orchestrator ignores a blueprint phase skill | Follow the active blueprint phase |
+| Orchestrator inline-executes a rejected `disable-model-invocation: true` skill | Resolve a handoff with `.claude/hooks/infrastructure/handoff-resolver.ts`, write it, and delegate through `Task` |
 
 ## Related Runbooks
 

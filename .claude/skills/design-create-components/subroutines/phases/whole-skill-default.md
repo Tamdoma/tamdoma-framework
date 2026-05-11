@@ -183,9 +183,20 @@ Execute `analysis/shape-merge` subroutine:
 
 **When both `composition_maps_path/_navigation-spec.json` and `ia_path` are absent:** Skip this step entirely. Projects without IA navigation annotations are unaffected.
 
+### Step 4f: E-commerce Page Type Requirements
+
+Build `ecommerce_page_types` from `handoff.inputs.pages[].pageType` before gap analysis.
+
+- If every page entry lacks `pageType`, pass `ecommerce_page_types: []`.
+- Normalize canonical uppercase `PRODUCT`, `CATEGORY`, `COLLECTION`, and `FUNCTIONAL` tokens to lowercase.
+- Ignore all other page type tokens.
+- Preserve each matched page's `url` on the normalized record.
+
+Do not infer e-commerce page types from URL slugs, page titles, or broad allowlists.
+
 ### Step 5: Gap Analysis and Image Eligibility
 
-Cross-reference section inventory against all pages in `pages` array:
+Cross-reference section inventory, `ia_navigation_requirements`, and `ecommerce_page_types` against all pages in `pages` array:
 - Identify which sections are needed for each page type
 - Determine shared components (header, footer, CTA) vs page-specific
 - Categorize each component using the 10-category taxonomy

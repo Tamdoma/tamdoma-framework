@@ -1,0 +1,38 @@
+{
+  "$schema": "handoff-v1",
+  "skill": "design-create-components",
+  "objective": "Verify non-commerce page metadata does not create e-commerce component coverage.",
+  "inputs": {
+    "chosen_variant_path": "variant.html",
+    "content_path": "content",
+    "pages": [
+      {
+        "title": "Home",
+        "url": "/",
+        "pageType": "CUSTOM",
+        "contentPath": "content/homepage.md"
+      },
+      {
+        "title": "About",
+        "url": "/about/",
+        "pageType": "SECONDARY",
+        "contentPath": "content/about.md"
+      },
+      {
+        "title": "Repairs",
+        "url": "/services/repairs/",
+        "pageType": "SERVICE",
+        "contentPath": "content/contact.md"
+      },
+      {
+        "title": "Contact",
+        "url": "/contact/",
+        "pageType": "CONTACT",
+        "contentPath": "content/contact.md"
+      }
+    ]
+  },
+  "outputs": {
+    "output_path": "out"
+  }
+}

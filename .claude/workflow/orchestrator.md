@@ -8,6 +8,8 @@ The live runtime contract is: the orchestrator decides what should happen, write
 
 `Task` is the canonical framework skill envelope. The `context: fork` setting belongs to the Task subagent's forked execution context, and the PreToolUse hook uses `updatedInput.prompt` on that Task call to inject required libraries and principles deterministically. Native `Skill` tool invocation does not currently provide parity for that injection and authority path, so registered framework skills must continue to spawn through `Task`; see [invoke-contract.md](./orchestrator/invoke-contract.md).
 
+Skills with `disable-model-invocation: true` MUST NOT be executed inline after a native `Skill` rejection. Resolve them through `.claude/hooks/infrastructure/handoff-resolver.ts`, write the resolved handoff, and delegate execution through a `Task`.
+
 ```text
 User intent
   -> Orchestrator

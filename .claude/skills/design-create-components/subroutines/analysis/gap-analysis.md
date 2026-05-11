@@ -18,8 +18,31 @@ Round 2 of the design-create-components process. Runs after section-extraction a
 | `design_system_path` | string | No | Path to design system tokens for category inference |
 | `composition_maps_path` | string | No | Path to composition maps directory. When present, `_navigation-spec.json` is read for navigation hierarchy coverage checks |
 | `ia_navigation_requirements` | array | No | Navigation component types required by IA (from Step 4e). Each entry specifies a nav pattern type (`dropdown`, `mega-menu`, `mobile-drawer`) and its source annotation |
+| `ecommerce_page_types` | array | No | E-commerce page type records derived from IA page metadata. Each entry specifies a normalized token (`product`, `category`, `collection`, `functional`) and source URL |
 
 ## Process
+
+### Step 0: Inject Required E-commerce Shapes
+
+If `ecommerce_page_types` is empty, continue to Step 1 unchanged.
+
+If `ecommerce_page_types` contains any records, load `kit/contracts.md` and evaluate the E-commerce Coverage Contract table:
+
+- Match rows by `Page-type Trigger` against normalized `ecommerce_page_types[].token`.
+- For `FUNCTIONAL` rows with a `Required URL Pattern`, require at least one matching `ecommerce_page_types[].url`.
+- For `Any ...` rows, require at least one listed token.
+
+For each satisfied contract row whose `Required Shape Type` is absent from the working inventory, append a working inventory entry:
+
+```yaml
+type: <Required Shape Type>
+status: needs-creation
+source: content
+variant_match: null
+notes: "required by ecommerce coverage contract row [N]"
+```
+
+Rows satisfied by multiple pages are still injected once per `Required Shape Type`.
 
 ### Step 1: Map Sections to Pages
 
@@ -83,6 +106,18 @@ When `ia_navigation_requirements` is provided (from Step 4e) or `composition_map
 
 3. When `ia_navigation_requirements` is absent and `composition_maps_path/_navigation-spec.json` does not exist: skip this step
 
+### Step 3.6: E-commerce Coverage Check
+
+If `ecommerce_page_types` is empty, skip this validation.
+
+If `ecommerce_page_types` contains any records:
+
+- Re-evaluate the E-commerce Coverage Contract rows from `kit/contracts.md`.
+- Confirm every satisfied row's `Required Component ID` appears in the gap table.
+- If any required component ID is missing, HALT with:
+
+`HALT: ECOMMERCE_COVERAGE_FAILED: [comma-separated comp_ids missing from gap table]`
+
 ### Step 4: Prioritize
 
 Output a prioritized gap table ordered by:
@@ -121,6 +156,10 @@ Gap analysis table with columns:
 - [ ] `source: content` entry count >= input semantic shape count from `content_only_sections` — if fewer entries appear, shapes were collapsed or dropped
 - [ ] Navigation hierarchy coverage: when `ia_navigation_requirements` is provided (from Step 4e) OR `_navigation-spec.json` exists in `composition_maps_path` and specifies `type: "dropdown"` or `type: "mega-menu"` items, at least one `navigation` category component has `notes` documenting support for the required hierarchy depth (dropdown groups, mega-menu categories). If the variant header only supports flat links, it must be marked `needs-adaptation` with `source: ia`.
 - [ ] **HALT: NAV_COVERAGE_FAILED** — If either `ia_navigation_requirements` or `_navigation-spec.json` specifies dropdown/mega-menu items AND no `navigation` category component is marked for adaptation or creation to support the required hierarchy depth: HALT with `HALT: NAV_COVERAGE_FAILED: [list of unsupported nav types]`. This prevents downstream builds from producing flat-nav headers when the IA requires hierarchical navigation.
+
+- [ ] E-commerce inventory injection: when `ecommerce_page_types` is non-empty, every required shape type from `kit/contracts.md` E-commerce Coverage Contract appears in `_section-inventory.yaml`.
+- [ ] E-commerce page type coverage: when `ecommerce_page_types` contains `product`, `category`, `collection`, or `functional` records, every satisfied E-commerce Coverage Contract row from `kit/contracts.md` has a gap-table entry with the required component ID.
+- [ ] **HALT: ECOMMERCE_COVERAGE_FAILED** -- If `ecommerce_page_types` requires e-commerce coverage AND any required component ID is absent from the gap table: HALT with `HALT: ECOMMERCE_COVERAGE_FAILED: [comma-separated comp_ids missing from gap table]`.
 
 ## Reference
 

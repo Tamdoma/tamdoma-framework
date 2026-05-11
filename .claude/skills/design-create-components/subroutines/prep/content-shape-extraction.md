@@ -117,6 +117,8 @@ Classify each identified content unit for recognizable content shapes:
 >
 > **Prefer existing names:** When content matches an existing type in the reference table, always use that type name. Only create new type names when the content's semantic purpose is genuinely distinct from all listed types. Near-synonyms (e.g., `feature-card` vs `feature-item`) defeat cross-page deduplication — shape-merge deduplicates by exact string match only.
 
+> **E-commerce page types:** When page metadata indicates an e-commerce template token (`PRODUCT`, `CATEGORY`, `COLLECTION`, or `FUNCTIONAL` per `arch-create-ia` IA emission), prefer the e-commerce shape names from `kit/contracts.md` E-commerce Coverage Contract over generic structural names -- `pdp-layout` over `split-content`, `product-specs` over `comparison-table`, `category-grid` over `card-grid`, `cart-summary` over `tabular-data`, `checkout-steps` over `numbered-steps`.
+
 ### Step 4: Extract Representative Samples
 
 For each shape found, capture one representative sample:

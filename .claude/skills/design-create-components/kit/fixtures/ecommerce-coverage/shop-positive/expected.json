@@ -1,0 +1,52 @@
+{
+  "ecommerce_page_types": [
+    {
+      "token": "product",
+      "url": "/products/alpine-trail-mug/"
+    },
+    {
+      "token": "category",
+      "url": "/shop/camp-kitchen/"
+    },
+    {
+      "token": "collection",
+      "url": "/collections/spring-field-kit/"
+    },
+    {
+      "token": "functional",
+      "url": "/cart/"
+    },
+    {
+      "token": "functional",
+      "url": "/checkout/"
+    }
+  ],
+  "required_shape_types": [
+    "pdp-layout",
+    "product-specs",
+    "subscribe-save",
+    "cross-sell",
+    "category-grid",
+    "category-sidebar",
+    "breadcrumb-trail",
+    "cart-summary",
+    "cart-line-item",
+    "checkout-steps",
+    "trust-signal-bar",
+    "service-cross-link"
+  ],
+  "required_component_ids": [
+    "comp-section-pdp-layout",
+    "comp-section-product-specs",
+    "comp-block-subscribe-save",
+    "comp-section-cross-sell",
+    "comp-section-category-grid",
+    "comp-block-category-sidebar",
+    "comp-block-breadcrumb-trail",
+    "comp-section-cart-summary",
+    "comp-block-cart-line-item",
+    "comp-section-checkout-steps",
+    "comp-block-trust-signal-bar",
+    "comp-block-service-cross-link"
+  ]
+}

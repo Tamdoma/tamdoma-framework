@@ -71,6 +71,38 @@ When `_navigation-spec.json` (from `composition_maps_path`) or `ia_path/navigati
 
 **Standalone principle:** Navigation dropdown/mega-menu components are shown as standalone `comp-*` entries, not embedded inside `comp-header`. This makes each independently referenceable by developer skills.
 
+### E-commerce Coverage Contract
+
+When the IA page metadata includes e-commerce `pageType` tokens, the component library MUST include every required component below even if the chosen variant is homepage-only or the variant lacks a visible shop section.
+
+Classifier rules:
+
+- Read only `handoff.inputs.pages[i].pageType`.
+- Treat canonical IA tokens as uppercase: `PRODUCT`, `CATEGORY`, `COLLECTION`, and `FUNCTIONAL`.
+- Normalize matched tokens to lowercase for downstream `ecommerce_page_types` records.
+- Do not infer e-commerce coverage from URL slugs, page titles, or broader allowlists.
+- Ignore entries without a canonical token.
+
+<!-- verifier-contract: column-order Page-type Trigger | Required URL Pattern | Required Shape Type | Required Component ID | Taxonomy Category -->
+| Page-type Trigger | Required URL Pattern | Required Shape Type | Required Component ID | Taxonomy Category |
+| --- | --- | --- | --- | --- |
+| PRODUCT | --- | pdp-layout | comp-section-pdp-layout | layout |
+| PRODUCT | --- | product-specs | comp-section-product-specs | data-display |
+| PRODUCT | --- | subscribe-save | comp-block-subscribe-save | content-blocks |
+| PRODUCT | --- | cross-sell | comp-section-cross-sell | cards |
+| CATEGORY | --- | category-grid | comp-section-category-grid | layout |
+| CATEGORY | --- | category-sidebar | comp-block-category-sidebar | navigation |
+| CATEGORY | --- | breadcrumb-trail | comp-block-breadcrumb-trail | navigation |
+| COLLECTION | --- | category-grid | comp-section-category-grid | layout |
+| COLLECTION | --- | breadcrumb-trail | comp-block-breadcrumb-trail | navigation |
+| FUNCTIONAL | ^/cart/?$ | cart-summary | comp-section-cart-summary | data-display |
+| FUNCTIONAL | ^/cart/?$ | cart-line-item | comp-block-cart-line-item | cards |
+| FUNCTIONAL | ^/checkout(/\|$) | checkout-steps | comp-section-checkout-steps | layout |
+| Any PRODUCT\|CATEGORY\|COLLECTION\|FUNCTIONAL | --- | trust-signal-bar | comp-block-trust-signal-bar | feedback |
+| Any PRODUCT\|CATEGORY\|COLLECTION | --- | service-cross-link | comp-block-service-cross-link | navigation |
+
+**HALT condition:** `HALT: ECOMMERCE_COVERAGE_FAILED: [comma-separated comp_ids missing from gap table]` -- when the IA page metadata requires e-commerce coverage but the gap table omits one or more required component IDs.
+
 ## Component Spec Format
 
 Each component in `_component-library.html` must have:
