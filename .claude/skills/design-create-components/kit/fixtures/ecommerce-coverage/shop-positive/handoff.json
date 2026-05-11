@@ -1,0 +1,56 @@
+{
+  "$schema": "handoff-v1",
+  "skill": "design-create-components",
+  "objective": "Verify e-commerce component coverage from IA pageType metadata with a homepage-only variant.",
+  "inputs": {
+    "chosen_variant_path": "variant.html",
+    "content_path": "content",
+    "pages": [
+      {
+        "title": "Home",
+        "url": "/",
+        "pageType": "CUSTOM",
+        "contentPath": "content/homepage.md"
+      },
+      {
+        "title": "Alpine Trail Mug",
+        "url": "/products/alpine-trail-mug/",
+        "pageType": "PRODUCT",
+        "contentPath": "content/product.md"
+      },
+      {
+        "title": "Camp Kitchen",
+        "url": "/shop/camp-kitchen/",
+        "pageType": "CATEGORY",
+        "contentPath": "content/category.md"
+      },
+      {
+        "title": "Spring Field Kit",
+        "url": "/collections/spring-field-kit/",
+        "pageType": "COLLECTION",
+        "contentPath": "content/collection.md"
+      },
+      {
+        "title": "Cart",
+        "url": "/cart/",
+        "pageType": "FUNCTIONAL",
+        "contentPath": "content/cart.md"
+      },
+      {
+        "title": "Checkout",
+        "url": "/checkout/",
+        "pageType": "FUNCTIONAL",
+        "contentPath": "content/checkout.md"
+      },
+      {
+        "title": "About",
+        "url": "/about/",
+        "pageType": "SECONDARY",
+        "contentPath": "content/about.md"
+      }
+    ]
+  },
+  "outputs": {
+    "output_path": "out"
+  }
+}
