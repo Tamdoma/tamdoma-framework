@@ -2,7 +2,7 @@
   "_schema_version": "0.1.0",
   "threshold": 0.6,
   "metric": "url_slug_set_jaccard",
-  "owner_leaf": "pbn-quality-audit",
+  "owner_leaf": "test-audit-pbn-network",
   "canonical_config_field": "url_slug_jaccard_threshold",
   "consumed_by": [
     "arch-randomize-pbn-anatomy"

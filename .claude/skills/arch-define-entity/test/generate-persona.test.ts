@@ -7,6 +7,8 @@ import {
   BRAND_ARCHETYPES,
   TEMPERAMENTS,
   generatePersona,
+  legacyBrandArchetypes,
+  siteTypeEligibility,
   type BlacklistCell,
   type Persona,
   type PersonaHandoff,
@@ -15,7 +17,40 @@ import {
 
 const skillDir = '.claude/skills/arch-define-entity';
 const tempDir = '.temp/arch-define-entity/tests';
-const siteTypes: SiteType[] = ['fake_business', 'review_or_comparison', 'info_or_blog'];
+const siteTypes: SiteType[] = ['fake_business', 'review_or_comparison', 'info_or_blog', 'local_qa'];
+const legacySiteTypes: SiteType[] = ['fake_business', 'review_or_comparison', 'info_or_blog'];
+const legacyRegressionExpected: Record<string, { brand_archetype: string; temperament: string; persona_id: string }> = {
+  'fake_business:0': { brand_archetype: 'pragmatic', temperament: 'neutral', persona_id: 'c64dbdac3e2629cb' },
+  'fake_business:1': { brand_archetype: 'luxury', temperament: 'warm', persona_id: 'b4a9bb2c3e2cb972' },
+  'fake_business:2': { brand_archetype: 'pragmatic', temperament: 'sharp', persona_id: '9afc8c358c186b44' },
+  'fake_business:3': { brand_archetype: 'editorial', temperament: 'neutral', persona_id: 'c8575a805fe4c526' },
+  'fake_business:4': { brand_archetype: 'disruptor', temperament: 'neutral', persona_id: '167ea220ba47ba51' },
+  'fake_business:5': { brand_archetype: 'local_expert', temperament: 'neutral', persona_id: 'cef37a57a89eb962' },
+  'fake_business:6': { brand_archetype: 'luxury', temperament: 'sharp', persona_id: '13526ed41302bf1b' },
+  'fake_business:7': { brand_archetype: 'pragmatic', temperament: 'neutral', persona_id: '15387346f845fb2e' },
+  'fake_business:8': { brand_archetype: 'luxury', temperament: 'warm', persona_id: '47f3c1895fcc48e3' },
+  'fake_business:9': { brand_archetype: 'luxury', temperament: 'warm', persona_id: '2aa72f173e50fede' },
+  'review_or_comparison:0': { brand_archetype: 'family_owned', temperament: 'neutral', persona_id: '9da69ac9fbef034e' },
+  'review_or_comparison:1': { brand_archetype: 'disruptor', temperament: 'neutral', persona_id: '2ca528191dd67531' },
+  'review_or_comparison:2': { brand_archetype: 'local_expert', temperament: 'warm', persona_id: '3edbe22fa2c501fa' },
+  'review_or_comparison:3': { brand_archetype: 'family_owned', temperament: 'sharp', persona_id: '8c2830df704c625e' },
+  'review_or_comparison:4': { brand_archetype: 'luxury', temperament: 'sharp', persona_id: 'ce397d0f7bc9b423' },
+  'review_or_comparison:5': { brand_archetype: 'local_expert', temperament: 'sharp', persona_id: 'f0361643a29e9ea9' },
+  'review_or_comparison:6': { brand_archetype: 'pragmatic', temperament: 'warm', persona_id: '87e7d463b2791302' },
+  'review_or_comparison:7': { brand_archetype: 'family_owned', temperament: 'sharp', persona_id: '3828d6855c06453a' },
+  'review_or_comparison:8': { brand_archetype: 'family_owned', temperament: 'warm', persona_id: '13841672714ed36f' },
+  'review_or_comparison:9': { brand_archetype: 'local_expert', temperament: 'neutral', persona_id: '9a36086f776e6ea3' },
+  'info_or_blog:0': { brand_archetype: 'family_owned', temperament: 'warm', persona_id: '750c550cd54ab626' },
+  'info_or_blog:1': { brand_archetype: 'luxury', temperament: 'sharp', persona_id: '05e190f395e0eb93' },
+  'info_or_blog:2': { brand_archetype: 'clinical', temperament: 'sharp', persona_id: '63c1e79f7053d3e9' },
+  'info_or_blog:3': { brand_archetype: 'editorial', temperament: 'sharp', persona_id: 'fa99dc92c0ce8826' },
+  'info_or_blog:4': { brand_archetype: 'local_expert', temperament: 'neutral', persona_id: 'b0cf7b66ce19cb63' },
+  'info_or_blog:5': { brand_archetype: 'pragmatic', temperament: 'neutral', persona_id: '4d31fee1c07fb41a' },
+  'info_or_blog:6': { brand_archetype: 'local_expert', temperament: 'sharp', persona_id: '8de82800d555545a' },
+  'info_or_blog:7': { brand_archetype: 'pragmatic', temperament: 'neutral', persona_id: 'ca197eee9cddf20b' },
+  'info_or_blog:8': { brand_archetype: 'eco', temperament: 'neutral', persona_id: 'ac11b28068c2de9a' },
+  'info_or_blog:9': { brand_archetype: 'local_expert', temperament: 'warm', persona_id: '0805babdd343d137' }
+};
 
 interface RunResult {
   persona: Persona;
@@ -102,6 +137,34 @@ describe('arch-define-entity deterministic core', () => {
       '"voice_seed"'
     ].map((key) => first.raw.indexOf(key));
     expect(keyPositions).toEqual([...keyPositions].sort((left, right) => left - right));
+  });
+
+  test('legacy_site_type_regression_matrix_30', () => {
+    const legacyBrands = new Set(['family_owned', 'clinical', 'editorial', 'local_expert', 'luxury', 'eco', 'disruptor', 'pragmatic']);
+    for (const site_type of legacySiteTypes) {
+      for (let index = 0; index < 10; index += 1) {
+        const first = runPersona(`legacy-${site_type}-${index}-first`, {
+          site_type,
+          seed: `legacy-fixture-${index}`
+        });
+        const second = runPersona(`legacy-${site_type}-${index}-second`, {
+          site_type,
+          seed: `legacy-fixture-${index}`
+        });
+        const expected = legacyRegressionExpected[`${site_type}:${index}`];
+        expect(second.raw).toBe(first.raw);
+        expect(first.persona.brand_archetype).toBe(expected.brand_archetype);
+        expect(first.persona.temperament).toBe(expected.temperament);
+        expect(first.persona.persona_id).toBe(expected.persona_id);
+        expect(legacyBrands.has(first.persona.brand_archetype)).toBe(true);
+      }
+    }
+  });
+
+  test('legacy_site_type_eligibility_preserves_existing_archetype_set', () => {
+    for (const site_type of legacySiteTypes) {
+      expect(siteTypeEligibility[site_type]).toEqual(legacyBrandArchetypes);
+    }
   });
 
   test('cell_level_blacklist', () => {

@@ -31,6 +31,8 @@ Foundation schema post-edit verification:
 - `_schema_version`: `0.2.0`
 - `link_payload_config.body_link_rate_per_site`: present
 - `link_payload_config.body_link_excluded_kinds`: present
+- `link_payload_config.qa_client_cta_density`: present for `local_qa`
+- `sitemap.site_type`: source of per-site type; optional handoff `site_type` mirrors it; `local_qa` activates exact-count QA CTA planning
 - `anchor_distribution.branded|partial_match|naked|exact_match`: present
 - `cross_link_mode`: present
 - `body_link_target_unsatisfied_policy`: present

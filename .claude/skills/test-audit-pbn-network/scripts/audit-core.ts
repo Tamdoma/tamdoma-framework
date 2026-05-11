@@ -8,6 +8,8 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import Ajv2020 from 'ajv/dist/2020';
+import { normalizeOrigin } from '../../../workspaces/seo/satellite-network/lib/origin';
+import { auditRuleFor } from './audit-rules';
 
 declare const Bun: {
   argv: string[];
@@ -42,6 +44,14 @@ export interface AuditHandoff {
 
 interface AuditConfig {
   network_id?: string;
+  client?: {
+    primary_site?: string;
+    expert_name?: string;
+    expert_title?: string;
+  };
+  link_payload_config?: {
+    qa_client_cta_density?: number;
+  };
   cross_site_semantic_similarity_threshold?: number | string;
   url_slug_jaccard_threshold?: number | string;
   dom_structural_similarity_threshold?: number | string;
@@ -56,7 +66,7 @@ interface AuditConfig {
   network_comparison_min_sites?: number;
   embedding_model_id?: string;
   embedding_provider?: EmbeddingProvider;
-  sites?: Array<{ site_id: string; page_kinds?: string[] }>;
+  sites?: Array<{ site_id: string; site_type?: string; page_kinds?: string[] }>;
 }
 
 interface CheckResult {
@@ -70,6 +80,15 @@ interface CheckResult {
 
 interface LinkPlan {
   links?: Array<{ url: string; required?: boolean }>;
+  pages?: Array<{
+    slug: string;
+    page_kind: string;
+    qa_client_cta?: boolean;
+    client_link?: {
+      url: string;
+      position: string;
+    };
+  }>;
 }
 
 interface DilutorManifest {
@@ -78,6 +97,19 @@ interface DilutorManifest {
 
 interface ImageManifest {
   slots?: Array<{ path: string; output_path?: string; exif_stripped?: boolean }>;
+}
+
+interface WeaveManifest {
+  placed_dilutor_urls?: Array<{ site_id: string; page_slug: string; url: string }>;
+  pages?: Array<{
+    slug: string;
+    kind: string;
+    links: Array<{
+      kind: 'client' | 'dilutor';
+      target_url?: string;
+      position?: string;
+    }>;
+  }>;
 }
 
 interface LighthouseRecordedOutput {
@@ -316,7 +348,7 @@ export function runNamedCheck(checkId: string, handoff: AuditHandoff): CheckResu
   if (checkId === 'check-generator-metadata') checkGeneratorMetadata(siteRoot);
   if (checkId === 'check-image-slots-and-exif') checkImageSlotsAndExif(siteRoot, handoff);
   if (checkId === 'check-lighthouse') checkLighthouse(siteRoot, handoff, config);
-  if (checkId === 'check-schema-validity') checkSchemaValidity(siteRoot);
+  if (checkId === 'check-schema-validity') checkSchemaValidity(siteRoot, config);
   if (checkId === 'check-sitemap-and-robots') checkSitemapAndRobots(siteRoot);
   return {
     id: checkId,
@@ -477,6 +509,7 @@ export function runNetworkComparison(handoff: AuditHandoff): object {
   const config = readConfig(handoff);
   const payloads = (handoff.inputs.payload_paths as string[]).map((payloadPath) => readJson<Payload>(payloadPath));
   verifyPayloadFreshness(handoff.inputs.payload_paths as string[], payloads);
+  networkQAChecks(handoff.inputs.payload_paths as string[], payloads, config);
   const minSites = config.network_comparison_min_sites || 2;
   const networkDir = resolve(handoff.outputs.network_dir || join(handoff.inputs.network_root || '.', '09-network'));
   const auditInputHash = sha256(stableJson({ payloads, config }));
@@ -803,14 +836,85 @@ function coefficientOfVariation(values: number[]): number {
   return Number((Math.sqrt(variance) / mean).toFixed(6));
 }
 
-function checkSchemaValidity(siteRoot: string): void {
+function checkSchemaValidity(siteRoot: string, config: AuditConfig): void {
+  const siteId = basename(siteRoot);
+  const siteType = config.sites?.find((site) => site.site_id === siteId)?.site_type;
+  const sitemap = readJson<SitemapDocument>(join(siteRoot, '03-ia', 'sitemap.json'));
+  const pageKindBySlug = pageKindMap(sitemap);
+  const clientOrigin = config.client?.primary_site === undefined ? undefined : normalizeOrigin(config.client.primary_site);
   for (const filePath of htmlFiles(join(siteRoot, 'dist'))) {
+    const pageKind = pageKindBySlug[slugForHtml(join(siteRoot, 'dist'), filePath)];
     for (const match of readFileSync(filePath, 'utf8').matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+      let payload: unknown;
       try {
-        JSON.parse(match[1]);
+        payload = JSON.parse(match[1]);
       } catch (error) {
-        if (error instanceof SyntaxError) throw new AuditHalt('SCHEMA_VALIDITY_FAILED', filePath);
+        if (error instanceof SyntaxError) throw new AuditHalt('JSON_LD_PARSE_FAILED', filePath);
         throw error;
+      }
+      if (siteType === 'local_qa' && pageKind !== undefined) {
+        checkLocalQaSchema(payload, pageKind, filePath, clientOrigin);
+      }
+    }
+  }
+}
+
+function pageKindMap(sitemap: SitemapDocument): Record<string, string> {
+  return Object.fromEntries((sitemap.pages || []).flatMap((page) => {
+    const pageKind = page.page_kind || page.kind || page.pageKind;
+    if (pageKind === undefined) return [];
+    return [[page.slug === 'home' ? 'index' : page.slug, pageKind]];
+  }));
+}
+
+function checkLocalQaSchema(payload: unknown, pageKind: string, filePath: string, clientOrigin: string | undefined): void {
+  const rule = auditRuleFor('local_qa', pageKind);
+  if (rule === undefined) return;
+  const nodes = schemaNodes(payload);
+  const types = nodes.flatMap((node) => schemaTypes(node['@type']));
+  const forbidden = types.find((type) => rule.forbidden_entities.includes(type));
+  if (forbidden !== undefined) throw new AuditHalt('ENTITY_PLACEMENT_VIOLATION', `${filePath}:${forbidden}`);
+  const topTypes = schemaTypes(nodes[0]?.['@type']);
+  if (!topTypes.some((type) => rule.allowed_top_entities.includes(type))) {
+    throw new AuditHalt('ENTITY_PLACEMENT_VIOLATION', `${filePath}:${topTypes.join(',')}`);
+  }
+  if (pageKind === 'question_detail' && !types.includes('Question')) throw new AuditHalt('MIN_FIELD_VIOLATION', `${filePath}:Question`);
+  if (pageKind === 'question_detail' && !types.includes('Answer')) throw new AuditHalt('MIN_FIELD_VIOLATION', `${filePath}:Answer`);
+  if (clientOrigin !== undefined) assertAnswerAuthorOrigin(nodes, clientOrigin, filePath);
+}
+
+function schemaNodes(payload: unknown): Array<Record<string, unknown>> {
+  if (Array.isArray(payload)) return payload.flatMap(schemaNodes);
+  if (!isRecord(payload)) return [];
+  if (Array.isArray(payload['@graph'])) return payload['@graph'].flatMap(schemaNodes);
+  const current = isSchemaNode(payload) ? [payload] : [];
+  return [...current, ...Object.values(payload).flatMap(schemaNodes)];
+}
+
+function isSchemaNode(value: unknown): value is Record<string, unknown> {
+  return isRecord(value) && value['@type'] !== undefined;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function schemaTypes(value: unknown): string[] {
+  if (typeof value === 'string') return [value];
+  if (Array.isArray(value)) return value.filter((item): item is string => typeof item === 'string');
+  return [];
+}
+
+function assertAnswerAuthorOrigin(nodes: Array<Record<string, unknown>>, clientOrigin: string, filePath: string): void {
+  for (const node of nodes) {
+    if (!schemaTypes(node['@type']).includes('QAPage')) continue;
+    const mainEntity = isRecord(node.mainEntity) ? node.mainEntity : undefined;
+    const acceptedAnswer = isRecord(mainEntity?.acceptedAnswer) ? mainEntity.acceptedAnswer : undefined;
+    const author = isRecord(acceptedAnswer?.author) ? acceptedAnswer.author : undefined;
+    for (const field of ['sameAs', 'url']) {
+      const value = author?.[field];
+      if (typeof value === 'string' && normalizeOrigin(value) !== clientOrigin) {
+        throw new AuditHalt('CLIENT_ORIGIN_VIOLATION', `${filePath}:${field}:${value}`);
       }
     }
   }
@@ -837,6 +941,95 @@ function verifyPayloadFreshness(payloadPaths: string[], payloads: Payload[]): vo
 
 function buildPairwiseResults(payloads: Payload[], config: AuditConfig): NetworkPairwiseResult[] {
   return payloads.flatMap((left, leftIndex) => payloads.slice(leftIndex + 1).flatMap((right) => pairwiseResults(left, right, config)));
+}
+
+function networkQAChecks(payloadPaths: string[], payloads: Payload[], config: AuditConfig): void {
+  const siteTypeById = Object.fromEntries((config.sites || []).map((site) => [site.site_id, site.site_type]));
+  const localQaPayloads = payloads
+    .map((payload, index) => ({ payload, siteRoot: inferSiteRootFromPayloadPath(payloadPaths[index]) }))
+    .filter((entry) => siteTypeById[entry.payload.site_id] === 'local_qa');
+  if (localQaPayloads.length === 0) return;
+
+  const expectedAuthorType = config.client?.expert_name === undefined ? 'Organization' : 'Person';
+  const authorTypes = localQaPayloads.flatMap((entry) => answerAuthorTypes(entry.siteRoot));
+  const wrongAuthorType = authorTypes.find((authorType) => authorType !== expectedAuthorType);
+  if (wrongAuthorType !== undefined) throw new AuditHalt('ANSWER_AUTHOR_SHAPE_INCONSISTENT', `${wrongAuthorType} != ${expectedAuthorType}`);
+
+  for (const entry of localQaPayloads) {
+    checkQaLinkPlan(entry.siteRoot, entry.payload.site_id, config);
+    checkDilutorProvenance(entry.siteRoot, entry.payload.site_id, config);
+  }
+}
+
+function answerAuthorTypes(siteRoot: string): string[] {
+  const dist = join(siteRoot, 'dist');
+  const sitemap = readJson<SitemapDocument>(join(siteRoot, '03-ia', 'sitemap.json'));
+  const pageKindBySlug = pageKindMap(sitemap);
+  return htmlFiles(dist).flatMap((filePath) => {
+    if (pageKindBySlug[slugForHtml(dist, filePath)] !== 'question_detail') return [];
+    return jsonLdPayloads(filePath).flatMap((payload) => schemaNodes(payload).flatMap((node) => {
+      if (!schemaTypes(node['@type']).includes('QAPage')) return [];
+      const mainEntity = isRecord(node.mainEntity) ? node.mainEntity : undefined;
+      const acceptedAnswer = isRecord(mainEntity?.acceptedAnswer) ? mainEntity.acceptedAnswer : undefined;
+      const author = isRecord(acceptedAnswer?.author) ? acceptedAnswer.author : undefined;
+      return schemaTypes(author?.['@type']);
+    }));
+  });
+}
+
+function jsonLdPayloads(filePath: string): unknown[] {
+  return [...readFileSync(filePath, 'utf8').matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)].map((match) => {
+    try {
+      return JSON.parse(match[1]) as unknown;
+    } catch (error) {
+      if (error instanceof SyntaxError) throw new AuditHalt('JSON_LD_PARSE_FAILED', filePath);
+      throw error;
+    }
+  });
+}
+
+function checkQaLinkPlan(siteRoot: string, siteId: string, config: AuditConfig): void {
+  const planPath = join(siteRoot, '04-content', 'link-plan.json');
+  const plan = readJson<LinkPlan>(planPath);
+  const pages = plan.pages || [];
+  const questionPages = pages.filter((page) => page.page_kind === 'question_detail');
+  const density = config.link_payload_config?.qa_client_cta_density;
+  if (density === undefined) throw new AuditHalt('QA_CTA_DENSITY_OUT_OF_BAND', `${siteId}:missing qa_client_cta_density`);
+  const expected = Math.round(density * questionPages.length);
+  const marked = questionPages.filter((page) => page.qa_client_cta === true).length;
+  const bodyCtas = questionPages.filter((page) => page.client_link?.position === 'body').length;
+  const falseMarkedBody = questionPages.find((page) => page.client_link?.position === 'body' && page.qa_client_cta !== true);
+  if (falseMarkedBody !== undefined) throw new AuditHalt('QA_BODY_LINK_PLAN_VIOLATION', `${siteId}:${falseMarkedBody.slug}`);
+  if (marked !== expected || bodyCtas !== expected) {
+    throw new AuditHalt('QA_CTA_DENSITY_OUT_OF_BAND', `${siteId}:marked ${marked}, body ${bodyCtas}, expected ${expected}`);
+  }
+  const positionViolation = pages.find((page) => {
+    const position = page.client_link?.position;
+    const rule = auditRuleFor('local_qa', page.page_kind);
+    return position !== undefined && rule !== undefined && !rule.allowed_client_positions.includes(position as 'footer' | 'body');
+  });
+  if (positionViolation !== undefined) throw new AuditHalt('QA_BODY_LINK_PLAN_VIOLATION', `${siteId}:${positionViolation.slug}`);
+}
+
+function checkDilutorProvenance(siteRoot: string, siteId: string, config: AuditConfig): void {
+  const manifestPath = join(siteRoot, '04-content', 'weave-manifest.json');
+  if (!existsSync(manifestPath)) throw new AuditHalt('DILUTOR_LEDGER_MISSING', manifestPath);
+  const manifest = readJson<WeaveManifest>(manifestPath);
+  const placed = new Set((manifest.placed_dilutor_urls || []).map((entry) => `${entry.site_id}|${entry.page_slug}|${entry.url}`));
+  const clientOrigin = config.client?.primary_site === undefined ? undefined : normalizeOrigin(config.client.primary_site);
+  for (const page of manifest.pages || []) {
+    for (const link of page.links) {
+      if (link.kind === 'dilutor') {
+        const targetUrl = link.target_url;
+        if (targetUrl === undefined || !placed.has(`${siteId}|${page.slug}|${targetUrl}`)) {
+          throw new AuditHalt('DILUTOR_LEDGER_MISSING', `${siteId}:${page.slug}:${targetUrl || 'missing-target-url'}`);
+        }
+      }
+      if (link.kind === 'client' && clientOrigin !== undefined && link.target_url !== undefined && normalizeOrigin(link.target_url) !== clientOrigin) {
+        throw new AuditHalt('CLIENT_ORIGIN_VIOLATION', `${siteId}:${page.slug}:${link.target_url}`);
+      }
+    }
+  }
 }
 
 function pairwiseResults(left: Payload, right: Payload, config: AuditConfig): NetworkPairwiseResult[] {

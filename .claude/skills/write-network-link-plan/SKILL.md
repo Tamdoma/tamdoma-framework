@@ -15,7 +15,7 @@ inputs:
   required:
     - key: sitemap_path
       type: path
-      description: "Path to the per-site sitemap.json."
+      description: "Path to the per-site sitemap.json; the sitemap's site_type drives local_qa CTA planning."
     - key: persona_path
       type: path
       description: "Path to the per-site persona.json."
@@ -30,7 +30,7 @@ inputs:
       description: "Canonical client URL to assign once per page."
     - key: link_payload_config
       type: object
-      description: "Body-link rate and body-link excluded page kinds."
+      description: "Body-link rate, body-link excluded page kinds, and qa_client_cta_density when site_type is local_qa."
     - key: anchor_distribution
       type: object
       description: "Network target shares for branded, partial_match, naked, and exact_match anchors."
@@ -54,6 +54,9 @@ inputs:
     - key: excluded_slugs
       type: array
       description: "Body-position slugs refused by content-weaver during re-invocation."
+    - key: site_type
+      type: string
+      description: "Optional handoff mirror of sitemap.site_type; when provided, it must match the sitemap value."
 outputs:
   - key: dilutors_path
     type: path
@@ -77,7 +80,7 @@ context_loading:
 | `validation/preflight` | Verify browser-core availability before any WebSearch quota is consumed. | Every invocation. | ordered-only | browser-core adapter path | preflight status or `BROWSER_CORE_UNAVAILABLE` |
 | `discovery/source-dilutor-candidates` | Source site-level authority candidates and filter URL/title/H1 for niche conflicts. | Fresh candidate discovery is needed. | ordered-only | geography, niche, dilutor demand, query templates | filtered candidate list |
 | `connectors/browser-core-verify` | Invoke browser-core `navigate`, `eval`, and `network` for candidate verification. | Candidate URLs must be live-verified. | ordered-only | candidate URLs | verified URL/title records or typed failures |
-| `prep/select-eligible-pages` | Select footer-vs-body client-link positions with full re-derivation on excluded slugs. | Sitemap pages are loaded. | ordered-only | sitemap, body rate, excluded kinds, excluded slugs, seed | per-page position list |
+| `prep/select-eligible-pages` | Select footer-vs-body client-link positions with full re-derivation on excluded slugs. | Sitemap pages are loaded. | ordered-only | sitemap, site_type, body rate, excluded kinds, excluded slugs, qa_client_cta_density for local_qa, seed | per-page position list with `qa_client_cta` on local_qa pages |
 | `prep/anchor-allocator` | Allocate anchor types by deterministic deficit/quota. | Client-link slots are known. | ordered-only | anchor distribution, running counts, planned totals, mode, seed | per-link anchor types and summary |
 
 When `handoff.subroutines` is omitted or empty, use `handoff.objective` plus resolved `handoff.inputs.*` to run the whole per-site plan in this order: `validation/preflight`, `discovery/source-dilutor-candidates`, `connectors/browser-core-verify`, `prep/select-eligible-pages`, `prep/anchor-allocator`, then artifact assembly and schema validation. Halt with `NEEDS_CLARIFICATION` when the handoff does not identify the required site inputs or output paths.
@@ -97,7 +100,7 @@ Direct Mode is active when no orchestrator state is supplied. Direct Mode may om
 Write exactly two production artifacts for a successful invocation:
 
 - `04-content/dilutors.json`: every page receives a seeded count inside `dilutor_count_range`; every emitted dilutor has `url`, `title`, `source`, and `verified_at`.
-- `04-content/link-plan.json`: every page receives exactly one `client_link` with `position: "footer" | "body"` and a per-page `cross_links: []` array. Body-position pages include `body_link_planning`.
+- `04-content/link-plan.json`: every page receives exactly one `client_link` with `position: "footer" | "body"` and a per-page `cross_links: []` array. Body-position pages include `body_link_planning`. For `local_qa`, every page receives `qa_client_cta`; exactly `round(link_payload_config.qa_client_cta_density * question_detail_count)` `question_detail` pages have `qa_client_cta: true` and body position, all other local QA pages are footer-only, and `topic_cluster`/`geo_cluster` are always footer-only.
 
 Validate both artifacts against `dilutors.schema.json` and `link-plan.schema.json`, then write an execution log recording mode, runtime discovery counts, anchor summary, protocol path, and verification outcomes.
 

@@ -24,6 +24,14 @@
         "article": "topic_hub",
         "about": "/"
       }
+    },
+    "local_qa": {
+      "parents": {
+        "topic_cluster": "/",
+        "geo_cluster": "/",
+        "about": "/",
+        "question_detail": "topic_cluster"
+      }
     }
   }
 }

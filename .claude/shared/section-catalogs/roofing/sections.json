@@ -1749,6 +1749,167 @@
         }
       ],
       "description": "roofing VerdictBlock section variants"
+    },
+    "QABody": {
+      "compatible_page_kinds": [
+        "*"
+      ],
+      "variants": [
+        {
+          "id": "standard",
+          "declared_in": "shared",
+          "default": true
+        },
+        {
+          "id": "split",
+          "declared_in": "shared",
+          "default": false
+        },
+        {
+          "id": "editorial",
+          "declared_in": "shared",
+          "default": false
+        }
+      ],
+      "description": "roofing QABody section variants"
+    },
+    "AnswerCard": {
+      "compatible_page_kinds": [
+        "*"
+      ],
+      "variants": [
+        {
+          "id": "standard",
+          "declared_in": "shared",
+          "default": true
+        },
+        {
+          "id": "split",
+          "declared_in": "shared",
+          "default": false
+        },
+        {
+          "id": "editorial",
+          "declared_in": "shared",
+          "default": false
+        }
+      ],
+      "description": "roofing AnswerCard section variants"
+    },
+    "RelatedQuestions": {
+      "compatible_page_kinds": [
+        "*"
+      ],
+      "variants": [
+        {
+          "id": "standard",
+          "declared_in": "shared",
+          "default": true
+        },
+        {
+          "id": "split",
+          "declared_in": "shared",
+          "default": false
+        },
+        {
+          "id": "editorial",
+          "declared_in": "shared",
+          "default": false
+        }
+      ],
+      "description": "roofing RelatedQuestions section variants"
+    },
+    "ExpertCard": {
+      "compatible_page_kinds": [
+        "*"
+      ],
+      "variants": [
+        {
+          "id": "standard",
+          "declared_in": "shared",
+          "default": true
+        },
+        {
+          "id": "split",
+          "declared_in": "shared",
+          "default": false
+        },
+        {
+          "id": "editorial",
+          "declared_in": "shared",
+          "default": false
+        }
+      ],
+      "description": "roofing ExpertCard section variants"
+    },
+    "TopicQuestionList": {
+      "compatible_page_kinds": [
+        "*"
+      ],
+      "variants": [
+        {
+          "id": "standard",
+          "declared_in": "shared",
+          "default": true
+        },
+        {
+          "id": "split",
+          "declared_in": "shared",
+          "default": false
+        },
+        {
+          "id": "editorial",
+          "declared_in": "shared",
+          "default": false
+        }
+      ],
+      "description": "roofing TopicQuestionList section variants"
+    },
+    "GeoQuestionList": {
+      "compatible_page_kinds": [
+        "*"
+      ],
+      "variants": [
+        {
+          "id": "standard",
+          "declared_in": "shared",
+          "default": true
+        },
+        {
+          "id": "split",
+          "declared_in": "shared",
+          "default": false
+        },
+        {
+          "id": "editorial",
+          "declared_in": "shared",
+          "default": false
+        }
+      ],
+      "description": "roofing GeoQuestionList section variants"
+    },
+    "ExpertBio": {
+      "compatible_page_kinds": [
+        "*"
+      ],
+      "variants": [
+        {
+          "id": "standard",
+          "declared_in": "shared",
+          "default": true
+        },
+        {
+          "id": "split",
+          "declared_in": "shared",
+          "default": false
+        },
+        {
+          "id": "editorial",
+          "declared_in": "shared",
+          "default": false
+        }
+      ],
+      "description": "roofing ExpertBio section variants"
     }
   }
 }

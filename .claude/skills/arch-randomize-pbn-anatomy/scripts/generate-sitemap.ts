@@ -4,7 +4,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { fileURLToPath } from 'url';
 
-type SiteType = 'fake_business' | 'review_or_comparison' | 'info_or_blog';
+type SiteType = 'fake_business' | 'review_or_comparison' | 'info_or_blog' | 'local_qa';
 type PageKind =
   | 'home'
   | 'service'
@@ -16,7 +16,10 @@ type PageKind =
   | 'provider_review'
   | 'comparison'
   | 'article'
-  | 'topic_hub';
+  | 'topic_hub'
+  | 'question_detail'
+  | 'topic_cluster'
+  | 'geo_cluster';
 type Route = 'default' | 'by_archetype';
 
 interface Geography {
@@ -79,6 +82,18 @@ interface ProviderPool {
   providers: string[];
 }
 
+interface QuestionPool {
+  questions: string[];
+}
+
+interface TopicClusterPool {
+  topics: string[];
+}
+
+interface GeoScopePool {
+  scopes: string[];
+}
+
 interface SitemapPage {
   url_path: string;
   slug: string;
@@ -88,6 +103,9 @@ interface SitemapPage {
   depth: number;
   provider_name?: string;
   city?: string;
+  question_text?: string;
+  topic_slug?: string;
+  geo_scope?: string;
 }
 
 interface Sitemap {
@@ -119,7 +137,8 @@ const validateSitemapSchema = ajv.compile(sitemapSchema);
 const siteTypePageKinds: Record<SiteType, Set<PageKind>> = {
   fake_business: new Set(['home', 'service', 'service_city', 'about', 'contact', 'blog_post']),
   review_or_comparison: new Set(['home', 'topn_list', 'provider_review', 'comparison', 'about']),
-  info_or_blog: new Set(['home', 'article', 'topic_hub', 'about'])
+  info_or_blog: new Set(['home', 'article', 'topic_hub', 'about']),
+  local_qa: new Set(['home', 'question_detail', 'topic_cluster', 'geo_cluster', 'about'])
 };
 
 function readJson<T>(filePath: string): T {
@@ -222,6 +241,15 @@ function buildPages(input: GenerateInput, persona: Persona, random: () => number
   const geographyKey = geoKey(input.geography);
   const neighborhoods = readJson<NeighborhoodPool>(path.join(skillRoot, 'data', 'neighborhoods', `${geographyKey}.json`)).neighborhoods;
   const providers = readJson<ProviderPool>(path.join(skillRoot, 'data', 'provider-pools', `${geographyKey}.json`)).providers;
+  const qaQuestions = input.site_type === 'local_qa'
+    ? readJson<QuestionPool>(path.join(skillRoot, 'data', 'qa-questions', input.niche, 'default.json')).questions
+    : [];
+  const qaTopics = input.site_type === 'local_qa'
+    ? readJson<TopicClusterPool>(path.join(skillRoot, 'data', 'qa-topics', input.niche, 'default.json')).topics
+    : [];
+  const qaGeoScopes = input.site_type === 'local_qa'
+    ? readJson<GeoScopePool>(path.join(skillRoot, 'data', 'qa-geo-scopes', `${geographyKey}.json`)).scopes
+    : [];
   const pages: SitemapPage[] = [{ url_path: '/', slug: 'home', page_kind: 'home', parent_url_path: null, display_title: 'Home', depth: 0 }];
 
   for (const entry of mix.page_kinds.filter((item) => item.page_kind !== 'home')) {
@@ -236,15 +264,25 @@ function buildPages(input: GenerateInput, persona: Persona, random: () => number
     const slugs = drawWithoutReplacement(random, pool, count);
     const serviceCities = drawWithoutReplacement(random, neighborhoods, Math.min(neighborhoods.length, count));
     const providerNames = drawWithoutReplacement(random, providers, Math.min(providers.length, count));
+    const questionTexts = drawWithoutReplacement(random, qaQuestions, Math.min(qaQuestions.length, count));
+    const topicNames = drawWithoutReplacement(random, qaTopics, Math.min(qaTopics.length, count));
+    const geoScopes = drawWithoutReplacement(random, qaGeoScopes, Math.min(qaGeoScopes.length, count));
     assertPoolSize(serviceCities.length, entry.page_kind === 'service_city' ? count : 0, 'NEIGHBORHOOD_POOL_TOO_SMALL', { geography_key: geographyKey });
     assertPoolSize(providerNames.length, entry.page_kind === 'provider_review' ? count : 0, 'PROVIDER_POOL_TOO_SMALL', { geography_key: geographyKey });
+    assertPoolSize(questionTexts.length, entry.page_kind === 'question_detail' ? count : 0, 'QA_QUESTION_POOL_TOO_SMALL', { niche: input.niche });
+    assertPoolSize(topicNames.length, entry.page_kind === 'topic_cluster' ? count : 0, 'QA_TOPIC_POOL_TOO_SMALL', { niche: input.niche });
+    assertPoolSize(geoScopes.length, entry.page_kind === 'geo_cluster' ? count : 0, 'QA_GEO_SCOPE_POOL_TOO_SMALL', { geography_key: geographyKey });
 
     for (let index = 0; index < count; index += 1) {
       const rawSlug = entry.page_kind === 'service_city'
         ? slugify(serviceCities[index])
         : entry.page_kind === 'provider_review'
           ? slugify(providerNames[index])
-          : slugs[index];
+          : entry.page_kind === 'topic_cluster'
+            ? slugify(topicNames[index])
+            : entry.page_kind === 'geo_cluster'
+              ? slugify(geoScopes[index])
+              : slugs[index];
       if (reservedSlugs.has(rawSlug)) throw new SitemapGenerationError('RESERVED_SLUG', { slug: rawSlug });
       const parentUrlPath = resolveParentUrl(entry.page_kind, pages, rules, input.site_type, index);
       const urlPath = makeUrlPath(parentUrlPath, rawSlug);
@@ -256,7 +294,10 @@ function buildPages(input: GenerateInput, persona: Persona, random: () => number
         display_title: titleize(rawSlug),
         depth: urlPath === '/' ? 0 : urlPath.split('/').length - 1,
         ...(entry.page_kind === 'provider_review' ? { provider_name: providerNames[index] } : {}),
-        ...(entry.page_kind === 'service_city' ? { city: serviceCities[index] } : {})
+        ...(entry.page_kind === 'service_city' ? { city: serviceCities[index] } : {}),
+        ...(entry.page_kind === 'question_detail' ? { question_text: questionTexts[index] } : {}),
+        ...(entry.page_kind === 'topic_cluster' ? { topic_slug: slugify(topicNames[index]) } : {}),
+        ...(entry.page_kind === 'geo_cluster' ? { geo_scope: geoScopes[index] } : {})
       });
     }
   }
@@ -283,6 +324,12 @@ export function validateSitemap(sitemap: Sitemap): void {
     if (page.page_kind !== 'provider_review' && page.provider_name !== undefined) throw new SitemapGenerationError('SCHEMA_VALIDATION_FAILED', { reason: 'unexpected provider_name' });
     if (page.page_kind === 'service_city' && page.city === undefined) throw new SitemapGenerationError('SCHEMA_VALIDATION_FAILED', { reason: 'missing city' });
     if (page.page_kind !== 'service_city' && page.city !== undefined) throw new SitemapGenerationError('SCHEMA_VALIDATION_FAILED', { reason: 'unexpected city' });
+    if (page.page_kind === 'question_detail' && page.question_text === undefined) throw new SitemapGenerationError('SCHEMA_VALIDATION_FAILED', { reason: 'missing question_text' });
+    if (page.page_kind !== 'question_detail' && page.question_text !== undefined) throw new SitemapGenerationError('SCHEMA_VALIDATION_FAILED', { reason: 'unexpected question_text' });
+    if (page.page_kind === 'topic_cluster' && page.topic_slug === undefined) throw new SitemapGenerationError('SCHEMA_VALIDATION_FAILED', { reason: 'missing topic_slug' });
+    if (page.page_kind !== 'topic_cluster' && page.topic_slug !== undefined) throw new SitemapGenerationError('SCHEMA_VALIDATION_FAILED', { reason: 'unexpected topic_slug' });
+    if (page.page_kind === 'geo_cluster' && page.geo_scope === undefined) throw new SitemapGenerationError('SCHEMA_VALIDATION_FAILED', { reason: 'missing geo_scope' });
+    if (page.page_kind !== 'geo_cluster' && page.geo_scope !== undefined) throw new SitemapGenerationError('SCHEMA_VALIDATION_FAILED', { reason: 'unexpected geo_scope' });
   }
   if (homeCount !== 1) throw new SitemapGenerationError('SCHEMA_VALIDATION_FAILED', { reason: 'home count', count: homeCount });
   for (const page of sitemap.pages.filter((item) => item.parent_url_path !== null)) {

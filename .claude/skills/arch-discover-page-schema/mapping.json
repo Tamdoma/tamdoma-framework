@@ -1,85 +1,195 @@
 {
-  "site_types": ["fake_business", "review_or_comparison", "info_or_blog"],
+  "site_types": [
+    "fake_business",
+    "review_or_comparison",
+    "info_or_blog",
+    "local_qa"
+  ],
   "cells": {
     "fake_business": {
       "home": {
         "template_id": "fake-business-home",
         "top_entity": "LocalBusiness",
-        "entities": ["LocalBusiness", "WebPage", "FAQPage"]
+        "entities": [
+          "LocalBusiness",
+          "WebPage",
+          "FAQPage"
+        ]
       },
       "service": {
         "template_id": "fake-business-service",
         "top_entity": "LocalBusiness",
-        "entities": ["LocalBusiness", "Service", "WebPage"]
+        "entities": [
+          "LocalBusiness",
+          "Service",
+          "WebPage"
+        ]
       },
       "service_city": {
         "template_id": "fake-business-service-city",
         "top_entity": "LocalBusiness",
-        "entities": ["LocalBusiness", "Service", "WebPage"]
+        "entities": [
+          "LocalBusiness",
+          "Service",
+          "WebPage"
+        ]
       },
       "about": {
         "template_id": "fake-business-about",
         "top_entity": "LocalBusiness",
-        "entities": ["LocalBusiness", "AboutPage"]
+        "entities": [
+          "LocalBusiness",
+          "AboutPage"
+        ]
       },
       "contact": {
         "template_id": "fake-business-contact",
         "top_entity": "LocalBusiness",
-        "entities": ["LocalBusiness", "ContactPage"]
+        "entities": [
+          "LocalBusiness",
+          "ContactPage"
+        ]
       },
       "blog_post": {
         "template_id": "fake-business-blog-post",
         "top_entity": "LocalBusiness",
-        "entities": ["LocalBusiness", "BlogPosting", "WebPage"]
+        "entities": [
+          "LocalBusiness",
+          "BlogPosting",
+          "WebPage"
+        ]
       }
     },
     "review_or_comparison": {
       "home": {
         "template_id": "review-home",
         "top_entity": "Organization",
-        "entities": ["Organization", "WebPage", "ItemList"]
+        "entities": [
+          "Organization",
+          "WebPage",
+          "ItemList"
+        ]
       },
       "topn_list": {
         "template_id": "review-topn-list",
         "top_entity": "Organization",
-        "entities": ["Organization", "CollectionPage", "ItemList"]
+        "entities": [
+          "Organization",
+          "CollectionPage",
+          "ItemList"
+        ]
       },
       "provider_review": {
         "template_id": "review-provider",
         "top_entity": "Organization",
-        "entities": ["Organization", "Review", "Person", "WebPage"]
+        "entities": [
+          "Organization",
+          "Review",
+          "Person",
+          "WebPage"
+        ]
       },
       "comparison": {
         "template_id": "review-comparison",
         "top_entity": "Organization",
-        "entities": ["Organization", "WebPage", "ItemList"]
+        "entities": [
+          "Organization",
+          "WebPage",
+          "ItemList"
+        ]
       },
       "about": {
         "template_id": "review-about",
         "top_entity": "Organization",
-        "entities": ["Organization", "AboutPage"]
+        "entities": [
+          "Organization",
+          "AboutPage"
+        ]
       }
     },
     "info_or_blog": {
       "home": {
         "template_id": "info-home",
         "top_entity": "Organization",
-        "entities": ["Organization", "WebPage", "ItemList"]
+        "entities": [
+          "Organization",
+          "WebPage",
+          "ItemList"
+        ]
       },
       "article": {
         "template_id": "info-article",
         "top_entity": "Organization",
-        "entities": ["Organization", "Article", "WebPage"]
+        "entities": [
+          "Organization",
+          "Article",
+          "WebPage"
+        ]
       },
       "topic_hub": {
         "template_id": "info-topic-hub",
         "top_entity": "Organization",
-        "entities": ["Organization", "CollectionPage", "ItemList"]
+        "entities": [
+          "Organization",
+          "CollectionPage",
+          "ItemList"
+        ]
       },
       "about": {
         "template_id": "info-about",
         "top_entity": "Organization",
-        "entities": ["Organization", "AboutPage"]
+        "entities": [
+          "Organization",
+          "AboutPage"
+        ]
+      }
+    },
+    "local_qa": {
+      "home": {
+        "template_id": "local-qa-home",
+        "top_entity": "Organization",
+        "entities": [
+          "Organization",
+          "WebPage",
+          "ItemList"
+        ]
+      },
+      "question_detail": {
+        "template_id": "local-qa-question-detail",
+        "top_entity": "QAPage",
+        "entities": [
+          "Organization",
+          "QAPage",
+          "Question",
+          "Answer"
+        ]
+      },
+      "topic_cluster": {
+        "template_id": "local-qa-topic-cluster",
+        "top_entity": "CollectionPage",
+        "entities": [
+          "Organization",
+          "CollectionPage",
+          "ItemList"
+        ]
+      },
+      "geo_cluster": {
+        "template_id": "local-qa-geo-cluster",
+        "top_entity": "CollectionPage",
+        "entities": [
+          "Organization",
+          "CollectionPage",
+          "ItemList"
+        ]
+      },
+      "about": {
+        "template_id": "local-qa-about",
+        "top_entity": "Organization",
+        "entities": [
+          "Organization",
+          "AboutPage",
+          "Person"
+        ]
       }
     }
   },
@@ -102,6 +212,43 @@
         "type": "LocalBusiness",
         "scope": "any_depth",
         "exceptions": []
+      }
+    ],
+    "local_qa": [
+      {
+        "type": "LocalBusiness",
+        "scope": "any_depth",
+        "exceptions": []
+      },
+      {
+        "type": "Review",
+        "scope": "any_depth",
+        "exceptions": []
+      },
+      {
+        "type": "AggregateRating",
+        "scope": "any_depth",
+        "exceptions": []
+      },
+      {
+        "type": "Question",
+        "scope": "outside_qapage",
+        "exceptions": [
+          {
+            "page_kind": "question_detail",
+            "path": "payload[*].mainEntity"
+          }
+        ]
+      },
+      {
+        "type": "Answer",
+        "scope": "outside_question",
+        "exceptions": [
+          {
+            "page_kind": "question_detail",
+            "path": "payload[*].mainEntity.acceptedAnswer"
+          }
+        ]
       }
     ]
   }

@@ -178,7 +178,8 @@
           "enum": [
             "fake_business",
             "info_or_blog",
-            "review_or_comparison"
+            "review_or_comparison",
+            "local_qa"
           ]
         },
         "current_state": {

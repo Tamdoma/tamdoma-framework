@@ -1,0 +1,34 @@
+{
+  "template_id": "local-qa-about",
+  "page_kind": "about",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "{{site.base_url}}#publisher",
+      "name": "{{persona.business_name}}",
+      "url": "{{site.base_url}}/",
+      "description": {
+        "$ref": "content-weaver:about_body"
+      }
+    },
+    {
+      "@type": "{{answer_author.type}}",
+      "@id": "{{site.base_url}}#answer-author",
+      "name": "{{answer_author.name}}",
+      "url": "{{client.primary_site}}",
+      "sameAs": "{{client.primary_site}}"
+    },
+    {
+      "@type": "AboutPage",
+      "@id": "{{site.base_url}}{{page.path}}#webpage",
+      "url": "{{site.base_url}}{{page.path}}",
+      "name": "{{page.display_title}}",
+      "about": {
+        "@id": "{{site.base_url}}#publisher"
+      },
+      "description": {
+        "$ref": "content-weaver:expert_bio"
+      }
+    }
+  ]
+}

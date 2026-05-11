@@ -26,7 +26,10 @@
         "provider_review",
         "comparison",
         "article",
-        "topic_hub"
+        "topic_hub",
+        "question_detail",
+        "topic_cluster",
+        "geo_cluster"
       ],
       "properties": {
         "home": {
@@ -60,6 +63,15 @@
           "$ref": "#/$defs/page_kind_anatomy"
         },
         "topic_hub": {
+          "$ref": "#/$defs/page_kind_anatomy"
+        },
+        "question_detail": {
+          "$ref": "#/$defs/page_kind_anatomy"
+        },
+        "topic_cluster": {
+          "$ref": "#/$defs/page_kind_anatomy"
+        },
+        "geo_cluster": {
           "$ref": "#/$defs/page_kind_anatomy"
         }
       }

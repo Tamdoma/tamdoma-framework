@@ -29,7 +29,8 @@
     "site_type_distribution": {
       "fake_business": 2,
       "info_or_blog": 2,
-      "review_or_comparison": 1
+      "review_or_comparison": 1,
+      "local_qa": 0
     },
     "authority_linking": "client_only",
     "approval_mode": "network"

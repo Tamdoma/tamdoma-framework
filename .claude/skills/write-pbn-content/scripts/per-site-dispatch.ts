@@ -43,7 +43,13 @@ export async function runPerSiteDispatch(handoffPath: string): Promise<void> {
   const pagesDir = path.join(handoff.output_dir, "pages");
   fs.mkdirSync(pagesDir, { recursive: true });
   const refusals: Refusal[] = [];
-  const manifestPages: Array<{ slug: string; kind: string; links: Array<{ kind: string }> }> = [];
+  const manifestPages: Array<{
+    slug: string;
+    kind: string;
+    links: Array<{ kind: "client" | "dilutor"; anchor_text: string; anchor_type: string; target_url: string; position: "footer" | "body" | "dilutor" }>;
+  }> = [];
+  const placedDilutorUrls: Array<{ site_id: string; page_slug: string; url: string; iso_timestamp: string }> = [];
+  const isoTimestamp = new Date().toISOString();
 
   for (const page of handoff.pages) {
     const generation = await generateReplay(handoff.generation_requests_by_slug[page.slug]);
@@ -67,13 +73,35 @@ export async function runPerSiteDispatch(handoffPath: string): Promise<void> {
     manifestPages.push({
       slug: page.slug,
       kind: page.page_kind,
-      links: linked.refusal === null ? [{ kind: "client" }] : []
+      links: [
+        ...(linked.refusal === null ? [{
+          kind: "client" as const,
+          anchor_text: page.client_link.anchor_text,
+          anchor_type: page.client_link.anchor_type,
+          target_url: page.client_link.url,
+          position: page.client_link.position
+        }] : []),
+        ...handoff.dilutors_by_slug[page.slug].map((dilutor) => ({
+          kind: "dilutor" as const,
+          anchor_text: dilutor.title,
+          anchor_type: "dilutor",
+          target_url: dilutor.url,
+          position: "dilutor" as const
+        }))
+      ]
     });
+    placedDilutorUrls.push(...handoff.dilutors_by_slug[page.slug].map((dilutor) => ({
+      site_id: handoff.site_id,
+      page_slug: page.slug,
+      url: dilutor.url,
+      iso_timestamp: isoTimestamp
+    })));
   }
 
   fs.writeFileSync(path.join(handoff.output_dir, "weave-manifest.json"), `${JSON.stringify({
     _schema_version: "1.0.0",
     site_id: handoff.site_id,
+    placed_dilutor_urls: placedDilutorUrls,
     pages: manifestPages
   }, null, 2)}\n`);
   fs.writeFileSync(path.join(handoff.output_dir, "refusals.json"), `${JSON.stringify({

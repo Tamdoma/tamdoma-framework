@@ -1248,6 +1248,198 @@
       "archetype_affinity": [
         "disruptor"
       ]
+    },
+    {
+      "phrase": "from an expert answer angle, the useful next step is",
+      "archetype_affinity": [
+        "master_practitioner"
+      ]
+    },
+    {
+      "phrase": "when the symptom matters, the practical test is",
+      "archetype_affinity": [
+        "master_practitioner"
+      ]
+    },
+    {
+      "phrase": "for a homeowner reading this, the safest distinction is",
+      "archetype_affinity": [
+        "master_practitioner"
+      ]
+    },
+    {
+      "phrase": "in field terms, the answer turns on",
+      "archetype_affinity": [
+        "master_practitioner"
+      ]
+    },
+    {
+      "phrase": "before choosing a fix, the evidence to check is",
+      "archetype_affinity": [
+        "master_practitioner"
+      ]
+    },
+    {
+      "phrase": "the short version for this question is",
+      "archetype_affinity": [
+        "master_practitioner"
+      ]
+    },
+    {
+      "phrase": "when the details conflict, start with",
+      "archetype_affinity": [
+        "master_practitioner"
+      ]
+    },
+    {
+      "phrase": "after the first check, the better question is",
+      "archetype_affinity": [
+        "master_practitioner"
+      ]
+    },
+    {
+      "phrase": "from an expert answer angle, the useful next step is",
+      "archetype_affinity": [
+        "patient_teacher"
+      ]
+    },
+    {
+      "phrase": "when the symptom matters, the practical test is",
+      "archetype_affinity": [
+        "patient_teacher"
+      ]
+    },
+    {
+      "phrase": "for a homeowner reading this, the safest distinction is",
+      "archetype_affinity": [
+        "patient_teacher"
+      ]
+    },
+    {
+      "phrase": "in field terms, the answer turns on",
+      "archetype_affinity": [
+        "patient_teacher"
+      ]
+    },
+    {
+      "phrase": "before choosing a fix, the evidence to check is",
+      "archetype_affinity": [
+        "patient_teacher"
+      ]
+    },
+    {
+      "phrase": "the short version for this question is",
+      "archetype_affinity": [
+        "patient_teacher"
+      ]
+    },
+    {
+      "phrase": "when the details conflict, start with",
+      "archetype_affinity": [
+        "patient_teacher"
+      ]
+    },
+    {
+      "phrase": "after the first check, the better question is",
+      "archetype_affinity": [
+        "patient_teacher"
+      ]
+    },
+    {
+      "phrase": "from an expert answer angle, the useful next step is",
+      "archetype_affinity": [
+        "field_veteran"
+      ]
+    },
+    {
+      "phrase": "when the symptom matters, the practical test is",
+      "archetype_affinity": [
+        "field_veteran"
+      ]
+    },
+    {
+      "phrase": "for a homeowner reading this, the safest distinction is",
+      "archetype_affinity": [
+        "field_veteran"
+      ]
+    },
+    {
+      "phrase": "in field terms, the answer turns on",
+      "archetype_affinity": [
+        "field_veteran"
+      ]
+    },
+    {
+      "phrase": "before choosing a fix, the evidence to check is",
+      "archetype_affinity": [
+        "field_veteran"
+      ]
+    },
+    {
+      "phrase": "the short version for this question is",
+      "archetype_affinity": [
+        "field_veteran"
+      ]
+    },
+    {
+      "phrase": "when the details conflict, start with",
+      "archetype_affinity": [
+        "field_veteran"
+      ]
+    },
+    {
+      "phrase": "after the first check, the better question is",
+      "archetype_affinity": [
+        "field_veteran"
+      ]
+    },
+    {
+      "phrase": "from an expert answer angle, the useful next step is",
+      "archetype_affinity": [
+        "methodical_diagnostician"
+      ]
+    },
+    {
+      "phrase": "when the symptom matters, the practical test is",
+      "archetype_affinity": [
+        "methodical_diagnostician"
+      ]
+    },
+    {
+      "phrase": "for a homeowner reading this, the safest distinction is",
+      "archetype_affinity": [
+        "methodical_diagnostician"
+      ]
+    },
+    {
+      "phrase": "in field terms, the answer turns on",
+      "archetype_affinity": [
+        "methodical_diagnostician"
+      ]
+    },
+    {
+      "phrase": "before choosing a fix, the evidence to check is",
+      "archetype_affinity": [
+        "methodical_diagnostician"
+      ]
+    },
+    {
+      "phrase": "the short version for this question is",
+      "archetype_affinity": [
+        "methodical_diagnostician"
+      ]
+    },
+    {
+      "phrase": "when the details conflict, start with",
+      "archetype_affinity": [
+        "methodical_diagnostician"
+      ]
+    },
+    {
+      "phrase": "after the first check, the better question is",
+      "archetype_affinity": [
+        "methodical_diagnostician"
+      ]
     }
   ]
 }

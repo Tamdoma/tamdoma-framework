@@ -59,7 +59,7 @@ The dependency check is not part of default verification until Leaf 9 publishes 
 
 ## Downstream Consumers
 
-`arch-create-ia`, `image-folder-bootstrap-and-helper-prompt`, `content-weaver`, `pbn-quality-audit`, and `drip-content-cadence` consume this persona contract downstream.
+`arch-create-ia`, `image-folder-bootstrap-and-helper-prompt`, `content-weaver`, `test-audit-pbn-network`, and `drip-content-cadence` consume this persona contract downstream.
 
 ## Reproducible Fixtures
 

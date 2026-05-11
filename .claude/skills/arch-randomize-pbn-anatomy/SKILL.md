@@ -3,7 +3,7 @@ name: arch-randomize-pbn-anatomy
 version: "1.0.0"
 _schema_version: "3.0.0"
 description: |
-  Generates per-site 03-ia/sitemap.json artifacts for satellite-network sites using deterministic page counts, page-kind mixes, slug pools, and parent-child rules. Produces fake_business, review_or_comparison, and info_or_blog sitemaps for PBN networks. Uses persona.brand_archetype routing, curated HVAC and Phoenix-AZ pools, and url_path identity so downstream schema, content, image, and link phases share one stable IA contract.
+  Generates per-site 03-ia/sitemap.json artifacts for satellite-network sites using deterministic page counts, page-kind mixes, slug pools, and parent-child rules. Produces fake_business, review_or_comparison, info_or_blog, and local_qa sitemaps for PBN networks. Uses persona.brand_archetype routing, curated HVAC and Phoenix-AZ pools, and url_path identity so downstream schema, content, image, and link phases share one stable IA contract.
 model: opus
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact
@@ -16,7 +16,7 @@ inputs:
   required:
     - key: site_type
       type: enum
-      values: [fake_business, review_or_comparison, info_or_blog]
+      values: [fake_business, review_or_comparison, info_or_blog, local_qa]
       description: "Satellite site type to generate."
     - key: niche
       type: string
@@ -65,7 +65,7 @@ Required inputs are site_type, niche, geography, seed, and persona_path. Optiona
 
 ### Step 1: Validate Input Contract
 
-1. Confirm site_type is one of fake_business, review_or_comparison, or info_or_blog.
+1. Confirm site_type is one of fake_business, review_or_comparison, info_or_blog, or local_qa.
 2. Confirm niche resolves to a data folder under data/slug-pools/.
 3. Confirm geography carries city, region, and country.
 4. Read persona_path and confirm persona.id plus persona.brand_archetype are present.
@@ -98,10 +98,10 @@ Write one JSON sitemap to handoff.outputs.sitemap_path. The sitemap uses url_pat
 
 - [ ] Handoff was read before any data files.
 - [ ] All five required inputs were present.
-- [ ] Every sitemap has at least 10 pages.
+- [ ] Every legacy sitemap has at least 10 pages; local_qa sitemaps have 26-51 pages with at least 20 question_detail pages.
 - [ ] Every url_path is unique inside the sitemap.
 - [ ] Every non-home parent_url_path resolves to another page.
-- [ ] provider_review pages include provider_name and service_city pages include city.
+- [ ] provider_review pages include provider_name, service_city pages include city, question_detail pages include question_text, topic_cluster pages include topic_slug, and geo_cluster pages include geo_scope.
 - [ ] Missing archetype pools halt with SLUG_POOL_MISSING instead of falling back to default.
 - [ ] Production Jaccard threshold lookup reads the Leaf 9 contract and halts with JACCARD_THRESHOLD_UNAVAILABLE if that contract is absent.
 

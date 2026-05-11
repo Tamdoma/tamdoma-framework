@@ -64,5 +64,23 @@
     "model_id": "replay",
     "model_version_snapshot": "fixture",
     "wall_clock_seconds": 0
+  },
+  "4995f61eefc0f7b9da083e8be553e005951e7d442d3af1cd8a7bdb2e7cb0b251": {
+    "text": "page_kind: question_detail\n\n## fixture\nDeterministic replay body for question_detail.",
+    "model_id": "replay",
+    "model_version_snapshot": "fixture",
+    "wall_clock_seconds": 0
+  },
+  "d607352b8ef05302229cbbd4ad4b7436e6591a1cfebb9749c5d35eac6010e086": {
+    "text": "page_kind: topic_cluster\n\n## fixture\nDeterministic replay body for topic_cluster.",
+    "model_id": "replay",
+    "model_version_snapshot": "fixture",
+    "wall_clock_seconds": 0
+  },
+  "7a8e83573ff071193cee5b57edae49930a018f46d286f7a544d7c525fd5f624c": {
+    "text": "page_kind: geo_cluster\n\n## fixture\nDeterministic replay body for geo_cluster.",
+    "model_id": "replay",
+    "model_version_snapshot": "fixture",
+    "wall_clock_seconds": 0
   }
 }

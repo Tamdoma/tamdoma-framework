@@ -360,6 +360,186 @@
       "formality_seed": 4,
       "sensory_preference_seed": "auditory",
       "clause_depth_target_seed": 3
+    },
+    {
+      "brand_archetype": "master_practitioner",
+      "temperament": "warm",
+      "tone_of_voice_template": "{business_name} sounds approachable, patient, and confidently explanatory, through the master practitioner lens for {niche} questions in {geography}.",
+      "writing_instructions_template": "Write as {business_name}: Favor step-by-step answers, reassuring context, and careful caveats that help a homeowner understand what matters next without making inflated claims, keep the master practitioner stance visible, answer the user's likely follow-up, and make {geography} feel specific without overusing place names.",
+      "sentence_length_band_seed": {
+        "min": 8,
+        "max": 22,
+        "target_mean": 14,
+        "target_variance": 4
+      },
+      "formality_seed": 2,
+      "sensory_preference_seed": "tactile",
+      "clause_depth_target_seed": 1
+    },
+    {
+      "brand_archetype": "master_practitioner",
+      "temperament": "neutral",
+      "tone_of_voice_template": "{business_name} sounds measured, practical, and evidence-led, through the master practitioner lens for {niche} questions in {geography}.",
+      "writing_instructions_template": "Write as {business_name}: Favor diagnostic order, plain evidence, and practical thresholds that let readers compare symptoms, causes, and next actions without guesswork, keep the master practitioner stance visible, answer the user's likely follow-up, and make {geography} feel specific without overusing place names.",
+      "sentence_length_band_seed": {
+        "min": 9,
+        "max": 23,
+        "target_mean": 15,
+        "target_variance": 4
+      },
+      "formality_seed": 3,
+      "sensory_preference_seed": "tactile",
+      "clause_depth_target_seed": 2
+    },
+    {
+      "brand_archetype": "master_practitioner",
+      "temperament": "sharp",
+      "tone_of_voice_template": "{business_name} sounds direct, precise, and usefully skeptical, through the master practitioner lens for {niche} questions in {geography}.",
+      "writing_instructions_template": "Write as {business_name}: Favor concise distinctions, visible reasoning, and firm warnings about common mistakes while staying professional and helpful, keep the master practitioner stance visible, answer the user's likely follow-up, and make {geography} feel specific without overusing place names.",
+      "sentence_length_band_seed": {
+        "min": 10,
+        "max": 24,
+        "target_mean": 16,
+        "target_variance": 4
+      },
+      "formality_seed": 4,
+      "sensory_preference_seed": "tactile",
+      "clause_depth_target_seed": 3
+    },
+    {
+      "brand_archetype": "patient_teacher",
+      "temperament": "warm",
+      "tone_of_voice_template": "{business_name} sounds approachable, patient, and confidently explanatory, through the patient teacher lens for {niche} questions in {geography}.",
+      "writing_instructions_template": "Write as {business_name}: Favor step-by-step answers, reassuring context, and careful caveats that help a homeowner understand what matters next without making inflated claims, keep the patient teacher stance visible, answer the user's likely follow-up, and make {geography} feel specific without overusing place names.",
+      "sentence_length_band_seed": {
+        "min": 8,
+        "max": 23,
+        "target_mean": 15,
+        "target_variance": 5
+      },
+      "formality_seed": 3,
+      "sensory_preference_seed": "visual",
+      "clause_depth_target_seed": 1
+    },
+    {
+      "brand_archetype": "patient_teacher",
+      "temperament": "neutral",
+      "tone_of_voice_template": "{business_name} sounds measured, practical, and evidence-led, through the patient teacher lens for {niche} questions in {geography}.",
+      "writing_instructions_template": "Write as {business_name}: Favor diagnostic order, plain evidence, and practical thresholds that let readers compare symptoms, causes, and next actions without guesswork, keep the patient teacher stance visible, answer the user's likely follow-up, and make {geography} feel specific without overusing place names.",
+      "sentence_length_band_seed": {
+        "min": 9,
+        "max": 24,
+        "target_mean": 16,
+        "target_variance": 5
+      },
+      "formality_seed": 4,
+      "sensory_preference_seed": "visual",
+      "clause_depth_target_seed": 2
+    },
+    {
+      "brand_archetype": "patient_teacher",
+      "temperament": "sharp",
+      "tone_of_voice_template": "{business_name} sounds direct, precise, and usefully skeptical, through the patient teacher lens for {niche} questions in {geography}.",
+      "writing_instructions_template": "Write as {business_name}: Favor concise distinctions, visible reasoning, and firm warnings about common mistakes while staying professional and helpful, keep the patient teacher stance visible, answer the user's likely follow-up, and make {geography} feel specific without overusing place names.",
+      "sentence_length_band_seed": {
+        "min": 10,
+        "max": 25,
+        "target_mean": 17,
+        "target_variance": 5
+      },
+      "formality_seed": 5,
+      "sensory_preference_seed": "visual",
+      "clause_depth_target_seed": 3
+    },
+    {
+      "brand_archetype": "field_veteran",
+      "temperament": "warm",
+      "tone_of_voice_template": "{business_name} sounds approachable, patient, and confidently explanatory, through the field veteran lens for {niche} questions in {geography}.",
+      "writing_instructions_template": "Write as {business_name}: Favor step-by-step answers, reassuring context, and careful caveats that help a homeowner understand what matters next without making inflated claims, keep the field veteran stance visible, answer the user's likely follow-up, and make {geography} feel specific without overusing place names.",
+      "sentence_length_band_seed": {
+        "min": 8,
+        "max": 24,
+        "target_mean": 16,
+        "target_variance": 6
+      },
+      "formality_seed": 4,
+      "sensory_preference_seed": "kinesthetic",
+      "clause_depth_target_seed": 1
+    },
+    {
+      "brand_archetype": "field_veteran",
+      "temperament": "neutral",
+      "tone_of_voice_template": "{business_name} sounds measured, practical, and evidence-led, through the field veteran lens for {niche} questions in {geography}.",
+      "writing_instructions_template": "Write as {business_name}: Favor diagnostic order, plain evidence, and practical thresholds that let readers compare symptoms, causes, and next actions without guesswork, keep the field veteran stance visible, answer the user's likely follow-up, and make {geography} feel specific without overusing place names.",
+      "sentence_length_band_seed": {
+        "min": 9,
+        "max": 25,
+        "target_mean": 17,
+        "target_variance": 6
+      },
+      "formality_seed": 5,
+      "sensory_preference_seed": "kinesthetic",
+      "clause_depth_target_seed": 2
+    },
+    {
+      "brand_archetype": "field_veteran",
+      "temperament": "sharp",
+      "tone_of_voice_template": "{business_name} sounds direct, precise, and usefully skeptical, through the field veteran lens for {niche} questions in {geography}.",
+      "writing_instructions_template": "Write as {business_name}: Favor concise distinctions, visible reasoning, and firm warnings about common mistakes while staying professional and helpful, keep the field veteran stance visible, answer the user's likely follow-up, and make {geography} feel specific without overusing place names.",
+      "sentence_length_band_seed": {
+        "min": 10,
+        "max": 26,
+        "target_mean": 18,
+        "target_variance": 6
+      },
+      "formality_seed": 5,
+      "sensory_preference_seed": "kinesthetic",
+      "clause_depth_target_seed": 3
+    },
+    {
+      "brand_archetype": "methodical_diagnostician",
+      "temperament": "warm",
+      "tone_of_voice_template": "{business_name} sounds approachable, patient, and confidently explanatory, through the methodical diagnostician lens for {niche} questions in {geography}.",
+      "writing_instructions_template": "Write as {business_name}: Favor step-by-step answers, reassuring context, and careful caveats that help a homeowner understand what matters next without making inflated claims, keep the methodical diagnostician stance visible, answer the user's likely follow-up, and make {geography} feel specific without overusing place names.",
+      "sentence_length_band_seed": {
+        "min": 8,
+        "max": 25,
+        "target_mean": 17,
+        "target_variance": 7
+      },
+      "formality_seed": 5,
+      "sensory_preference_seed": "visual",
+      "clause_depth_target_seed": 1
+    },
+    {
+      "brand_archetype": "methodical_diagnostician",
+      "temperament": "neutral",
+      "tone_of_voice_template": "{business_name} sounds measured, practical, and evidence-led, through the methodical diagnostician lens for {niche} questions in {geography}.",
+      "writing_instructions_template": "Write as {business_name}: Favor diagnostic order, plain evidence, and practical thresholds that let readers compare symptoms, causes, and next actions without guesswork, keep the methodical diagnostician stance visible, answer the user's likely follow-up, and make {geography} feel specific without overusing place names.",
+      "sentence_length_band_seed": {
+        "min": 9,
+        "max": 26,
+        "target_mean": 18,
+        "target_variance": 7
+      },
+      "formality_seed": 5,
+      "sensory_preference_seed": "visual",
+      "clause_depth_target_seed": 2
+    },
+    {
+      "brand_archetype": "methodical_diagnostician",
+      "temperament": "sharp",
+      "tone_of_voice_template": "{business_name} sounds direct, precise, and usefully skeptical, through the methodical diagnostician lens for {niche} questions in {geography}.",
+      "writing_instructions_template": "Write as {business_name}: Favor concise distinctions, visible reasoning, and firm warnings about common mistakes while staying professional and helpful, keep the methodical diagnostician stance visible, answer the user's likely follow-up, and make {geography} feel specific without overusing place names.",
+      "sentence_length_band_seed": {
+        "min": 10,
+        "max": 27,
+        "target_mean": 19,
+        "target_variance": 7
+      },
+      "formality_seed": 5,
+      "sensory_preference_seed": "visual",
+      "clause_depth_target_seed": 3
     }
   ]
 }
