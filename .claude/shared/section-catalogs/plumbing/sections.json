@@ -1749,6 +1749,167 @@
         }
       ],
       "description": "plumbing VerdictBlock section variants"
+    },
+    "QABody": {
+      "compatible_page_kinds": [
+        "*"
+      ],
+      "variants": [
+        {
+          "id": "standard",
+          "declared_in": "shared",
+          "default": true
+        },
+        {
+          "id": "split",
+          "declared_in": "shared",
+          "default": false
+        },
+        {
+          "id": "editorial",
+          "declared_in": "shared",
+          "default": false
+        }
+      ],
+      "description": "plumbing QABody section variants"
+    },
+    "AnswerCard": {
+      "compatible_page_kinds": [
+        "*"
+      ],
+      "variants": [
+        {
+          "id": "standard",
+          "declared_in": "shared",
+          "default": true
+        },
+        {
+          "id": "split",
+          "declared_in": "shared",
+          "default": false
+        },
+        {
+          "id": "editorial",
+          "declared_in": "shared",
+          "default": false
+        }
+      ],
+      "description": "plumbing AnswerCard section variants"
+    },
+    "RelatedQuestions": {
+      "compatible_page_kinds": [
+        "*"
+      ],
+      "variants": [
+        {
+          "id": "standard",
+          "declared_in": "shared",
+          "default": true
+        },
+        {
+          "id": "split",
+          "declared_in": "shared",
+          "default": false
+        },
+        {
+          "id": "editorial",
+          "declared_in": "shared",
+          "default": false
+        }
+      ],
+      "description": "plumbing RelatedQuestions section variants"
+    },
+    "ExpertCard": {
+      "compatible_page_kinds": [
+        "*"
+      ],
+      "variants": [
+        {
+          "id": "standard",
+          "declared_in": "shared",
+          "default": true
+        },
+        {
+          "id": "split",
+          "declared_in": "shared",
+          "default": false
+        },
+        {
+          "id": "editorial",
+          "declared_in": "shared",
+          "default": false
+        }
+      ],
+      "description": "plumbing ExpertCard section variants"
+    },
+    "TopicQuestionList": {
+      "compatible_page_kinds": [
+        "*"
+      ],
+      "variants": [
+        {
+          "id": "standard",
+          "declared_in": "shared",
+          "default": true
+        },
+        {
+          "id": "split",
+          "declared_in": "shared",
+          "default": false
+        },
+        {
+          "id": "editorial",
+          "declared_in": "shared",
+          "default": false
+        }
+      ],
+      "description": "plumbing TopicQuestionList section variants"
+    },
+    "GeoQuestionList": {
+      "compatible_page_kinds": [
+        "*"
+      ],
+      "variants": [
+        {
+          "id": "standard",
+          "declared_in": "shared",
+          "default": true
+        },
+        {
+          "id": "split",
+          "declared_in": "shared",
+          "default": false
+        },
+        {
+          "id": "editorial",
+          "declared_in": "shared",
+          "default": false
+        }
+      ],
+      "description": "plumbing GeoQuestionList section variants"
+    },
+    "ExpertBio": {
+      "compatible_page_kinds": [
+        "*"
+      ],
+      "variants": [
+        {
+          "id": "standard",
+          "declared_in": "shared",
+          "default": true
+        },
+        {
+          "id": "split",
+          "declared_in": "shared",
+          "default": false
+        },
+        {
+          "id": "editorial",
+          "declared_in": "shared",
+          "default": false
+        }
+      ],
+      "description": "plumbing ExpertBio section variants"
     }
   }
 }

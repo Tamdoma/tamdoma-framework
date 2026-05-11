@@ -1,0 +1,31 @@
+{
+  "template_id": "local-qa-home",
+  "page_kind": "home",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "{{site.base_url}}#publisher",
+      "name": "{{persona.business_name}}",
+      "url": "{{site.base_url}}/"
+    },
+    {
+      "@type": "WebPage",
+      "@id": "{{site.base_url}}/#webpage",
+      "url": "{{site.base_url}}/",
+      "name": "{{page.display_title}}",
+      "publisher": {
+        "@id": "{{site.base_url}}#publisher"
+      },
+      "description": {
+        "$ref": "content-weaver:page_description"
+      }
+    },
+    {
+      "@type": "ItemList",
+      "@id": "{{site.base_url}}/#questions",
+      "itemListElement": {
+        "$ref": "content-weaver:topic_question_list"
+      }
+    }
+  ]
+}

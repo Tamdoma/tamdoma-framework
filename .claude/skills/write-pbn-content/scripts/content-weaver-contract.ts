@@ -16,7 +16,10 @@ export const CANONICAL_PAGE_KINDS = [
   "provider_review",
   "comparison",
   "article",
-  "topic_hub"
+  "topic_hub",
+  "question_detail",
+  "topic_cluster",
+  "geo_cluster"
 ] as const;
 
 export type CanonicalPageKind = typeof CANONICAL_PAGE_KINDS[number];
@@ -40,6 +43,7 @@ export type LinkPlanPage = {
     anchor_text: string;
     position: "footer" | "body";
   };
+  qa_client_cta?: boolean;
   cross_links: JsonValue[];
 };
 
@@ -135,6 +139,13 @@ export function assertNoCrossLinks(pages: LinkPlanPage[]): void {
 }
 
 export function injectClientLink(body: string, page: LinkPlanPage): { body: string; refusal: Refusal | null } {
+  if ((page.page_kind === "topic_cluster" || page.page_kind === "geo_cluster") && page.client_link.position === "body") {
+    throw new Error(`QA_BODY_LINK_PLAN_VIOLATION: ${page.slug}`);
+  }
+  if (page.page_kind === "question_detail" && page.client_link.position === "body" && page.qa_client_cta !== true) {
+    throw new Error(`QA_BODY_LINK_PLAN_VIOLATION: ${page.slug}`);
+  }
+
   if (page.client_link.position === "footer") {
     return {
       body: `${body.trimEnd()}\n\n<footer>[${page.client_link.anchor_text}](${page.client_link.url})</footer>\n`,

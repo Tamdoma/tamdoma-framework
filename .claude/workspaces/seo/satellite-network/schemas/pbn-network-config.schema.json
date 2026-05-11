@@ -114,6 +114,14 @@
         "target_offer": {
           "type": "string",
           "minLength": 1
+        },
+        "expert_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expert_title": {
+          "type": "string",
+          "minLength": 1
         }
       }
     },
@@ -169,7 +177,8 @@
           "required": [
             "fake_business",
             "info_or_blog",
-            "review_or_comparison"
+            "review_or_comparison",
+            "local_qa"
           ],
           "properties": {
             "fake_business": {
@@ -181,6 +190,10 @@
               "minimum": 0
             },
             "review_or_comparison": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "local_qa": {
               "type": "integer",
               "minimum": 0
             }
@@ -234,6 +247,12 @@
             "type": "string",
             "minLength": 1
           }
+        },
+        "qa_client_cta_density": {
+          "type": "number",
+          "minimum": 0.2,
+          "maximum": 0.4,
+          "description": "Share of local_qa question_detail pages that should receive the client CTA. Required when strategy.site_type_distribution.local_qa is at least 1."
         }
       }
     },
@@ -908,7 +927,8 @@
           "enum": [
             "fake_business",
             "info_or_blog",
-            "review_or_comparison"
+            "review_or_comparison",
+            "local_qa"
           ]
         },
         "working_title": {
@@ -992,7 +1012,8 @@
               "enum": [
                 "fake_business",
                 "info_or_blog",
-                "review_or_comparison"
+                "review_or_comparison",
+                "local_qa"
               ]
             },
             "target_city": {
@@ -1037,5 +1058,748 @@
         }
       }
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "strategy": {
+            "properties": {
+              "site_type_distribution": {
+                "properties": {
+                  "local_qa": {
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "local_qa"
+                ]
+              }
+            },
+            "required": [
+              "site_type_distribution"
+            ]
+          }
+        },
+        "required": [
+          "strategy"
+        ]
+      },
+      "then": {
+        "properties": {
+          "link_payload_config": {
+            "required": [
+              "body_link_rate_per_site",
+              "body_link_excluded_kinds",
+              "qa_client_cta_density"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "strategy": {
+            "properties": {
+              "site_type_distribution": {
+                "properties": {
+                  "local_qa": {
+                    "const": 0
+                  }
+                },
+                "required": [
+                  "local_qa"
+                ]
+              }
+            },
+            "required": [
+              "site_type_distribution"
+            ]
+          }
+        },
+        "required": [
+          "strategy"
+        ]
+      },
+      "then": {
+        "properties": {
+          "sites": {
+            "contains": {
+              "properties": {
+                "site_type": {
+                  "const": "local_qa"
+                }
+              },
+              "required": [
+                "site_type"
+              ]
+            },
+            "minContains": 0,
+            "maxContains": 0
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "strategy": {
+            "properties": {
+              "site_type_distribution": {
+                "properties": {
+                  "local_qa": {
+                    "const": 1
+                  }
+                },
+                "required": [
+                  "local_qa"
+                ]
+              }
+            },
+            "required": [
+              "site_type_distribution"
+            ]
+          }
+        },
+        "required": [
+          "strategy"
+        ]
+      },
+      "then": {
+        "properties": {
+          "sites": {
+            "contains": {
+              "properties": {
+                "site_type": {
+                  "const": "local_qa"
+                }
+              },
+              "required": [
+                "site_type"
+              ]
+            },
+            "minContains": 0,
+            "maxContains": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "strategy": {
+            "properties": {
+              "site_type_distribution": {
+                "properties": {
+                  "local_qa": {
+                    "const": 2
+                  }
+                },
+                "required": [
+                  "local_qa"
+                ]
+              }
+            },
+            "required": [
+              "site_type_distribution"
+            ]
+          }
+        },
+        "required": [
+          "strategy"
+        ]
+      },
+      "then": {
+        "properties": {
+          "sites": {
+            "contains": {
+              "properties": {
+                "site_type": {
+                  "const": "local_qa"
+                }
+              },
+              "required": [
+                "site_type"
+              ]
+            },
+            "minContains": 0,
+            "maxContains": 2
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "strategy": {
+            "properties": {
+              "site_type_distribution": {
+                "properties": {
+                  "local_qa": {
+                    "const": 3
+                  }
+                },
+                "required": [
+                  "local_qa"
+                ]
+              }
+            },
+            "required": [
+              "site_type_distribution"
+            ]
+          }
+        },
+        "required": [
+          "strategy"
+        ]
+      },
+      "then": {
+        "properties": {
+          "sites": {
+            "contains": {
+              "properties": {
+                "site_type": {
+                  "const": "local_qa"
+                }
+              },
+              "required": [
+                "site_type"
+              ]
+            },
+            "minContains": 0,
+            "maxContains": 3
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "strategy": {
+            "properties": {
+              "site_type_distribution": {
+                "properties": {
+                  "local_qa": {
+                    "const": 4
+                  }
+                },
+                "required": [
+                  "local_qa"
+                ]
+              }
+            },
+            "required": [
+              "site_type_distribution"
+            ]
+          }
+        },
+        "required": [
+          "strategy"
+        ]
+      },
+      "then": {
+        "properties": {
+          "sites": {
+            "contains": {
+              "properties": {
+                "site_type": {
+                  "const": "local_qa"
+                }
+              },
+              "required": [
+                "site_type"
+              ]
+            },
+            "minContains": 0,
+            "maxContains": 4
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "strategy": {
+            "properties": {
+              "site_type_distribution": {
+                "properties": {
+                  "local_qa": {
+                    "const": 5
+                  }
+                },
+                "required": [
+                  "local_qa"
+                ]
+              }
+            },
+            "required": [
+              "site_type_distribution"
+            ]
+          }
+        },
+        "required": [
+          "strategy"
+        ]
+      },
+      "then": {
+        "properties": {
+          "sites": {
+            "contains": {
+              "properties": {
+                "site_type": {
+                  "const": "local_qa"
+                }
+              },
+              "required": [
+                "site_type"
+              ]
+            },
+            "minContains": 0,
+            "maxContains": 5
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "strategy": {
+            "properties": {
+              "site_type_distribution": {
+                "properties": {
+                  "local_qa": {
+                    "const": 6
+                  }
+                },
+                "required": [
+                  "local_qa"
+                ]
+              }
+            },
+            "required": [
+              "site_type_distribution"
+            ]
+          }
+        },
+        "required": [
+          "strategy"
+        ]
+      },
+      "then": {
+        "properties": {
+          "sites": {
+            "contains": {
+              "properties": {
+                "site_type": {
+                  "const": "local_qa"
+                }
+              },
+              "required": [
+                "site_type"
+              ]
+            },
+            "minContains": 0,
+            "maxContains": 6
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "strategy": {
+            "properties": {
+              "site_type_distribution": {
+                "properties": {
+                  "local_qa": {
+                    "const": 7
+                  }
+                },
+                "required": [
+                  "local_qa"
+                ]
+              }
+            },
+            "required": [
+              "site_type_distribution"
+            ]
+          }
+        },
+        "required": [
+          "strategy"
+        ]
+      },
+      "then": {
+        "properties": {
+          "sites": {
+            "contains": {
+              "properties": {
+                "site_type": {
+                  "const": "local_qa"
+                }
+              },
+              "required": [
+                "site_type"
+              ]
+            },
+            "minContains": 0,
+            "maxContains": 7
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "strategy": {
+            "properties": {
+              "site_type_distribution": {
+                "properties": {
+                  "local_qa": {
+                    "const": 8
+                  }
+                },
+                "required": [
+                  "local_qa"
+                ]
+              }
+            },
+            "required": [
+              "site_type_distribution"
+            ]
+          }
+        },
+        "required": [
+          "strategy"
+        ]
+      },
+      "then": {
+        "properties": {
+          "sites": {
+            "contains": {
+              "properties": {
+                "site_type": {
+                  "const": "local_qa"
+                }
+              },
+              "required": [
+                "site_type"
+              ]
+            },
+            "minContains": 0,
+            "maxContains": 8
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "strategy": {
+            "properties": {
+              "site_type_distribution": {
+                "properties": {
+                  "local_qa": {
+                    "const": 9
+                  }
+                },
+                "required": [
+                  "local_qa"
+                ]
+              }
+            },
+            "required": [
+              "site_type_distribution"
+            ]
+          }
+        },
+        "required": [
+          "strategy"
+        ]
+      },
+      "then": {
+        "properties": {
+          "sites": {
+            "contains": {
+              "properties": {
+                "site_type": {
+                  "const": "local_qa"
+                }
+              },
+              "required": [
+                "site_type"
+              ]
+            },
+            "minContains": 0,
+            "maxContains": 9
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "strategy": {
+            "properties": {
+              "site_type_distribution": {
+                "properties": {
+                  "local_qa": {
+                    "const": 10
+                  }
+                },
+                "required": [
+                  "local_qa"
+                ]
+              }
+            },
+            "required": [
+              "site_type_distribution"
+            ]
+          }
+        },
+        "required": [
+          "strategy"
+        ]
+      },
+      "then": {
+        "properties": {
+          "sites": {
+            "contains": {
+              "properties": {
+                "site_type": {
+                  "const": "local_qa"
+                }
+              },
+              "required": [
+                "site_type"
+              ]
+            },
+            "minContains": 0,
+            "maxContains": 10
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "strategy": {
+            "properties": {
+              "site_type_distribution": {
+                "properties": {
+                  "local_qa": {
+                    "const": 11
+                  }
+                },
+                "required": [
+                  "local_qa"
+                ]
+              }
+            },
+            "required": [
+              "site_type_distribution"
+            ]
+          }
+        },
+        "required": [
+          "strategy"
+        ]
+      },
+      "then": {
+        "properties": {
+          "sites": {
+            "contains": {
+              "properties": {
+                "site_type": {
+                  "const": "local_qa"
+                }
+              },
+              "required": [
+                "site_type"
+              ]
+            },
+            "minContains": 0,
+            "maxContains": 11
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "strategy": {
+            "properties": {
+              "site_type_distribution": {
+                "properties": {
+                  "local_qa": {
+                    "const": 12
+                  }
+                },
+                "required": [
+                  "local_qa"
+                ]
+              }
+            },
+            "required": [
+              "site_type_distribution"
+            ]
+          }
+        },
+        "required": [
+          "strategy"
+        ]
+      },
+      "then": {
+        "properties": {
+          "sites": {
+            "contains": {
+              "properties": {
+                "site_type": {
+                  "const": "local_qa"
+                }
+              },
+              "required": [
+                "site_type"
+              ]
+            },
+            "minContains": 0,
+            "maxContains": 12
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "strategy": {
+            "properties": {
+              "site_type_distribution": {
+                "properties": {
+                  "local_qa": {
+                    "const": 13
+                  }
+                },
+                "required": [
+                  "local_qa"
+                ]
+              }
+            },
+            "required": [
+              "site_type_distribution"
+            ]
+          }
+        },
+        "required": [
+          "strategy"
+        ]
+      },
+      "then": {
+        "properties": {
+          "sites": {
+            "contains": {
+              "properties": {
+                "site_type": {
+                  "const": "local_qa"
+                }
+              },
+              "required": [
+                "site_type"
+              ]
+            },
+            "minContains": 0,
+            "maxContains": 13
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "strategy": {
+            "properties": {
+              "site_type_distribution": {
+                "properties": {
+                  "local_qa": {
+                    "const": 14
+                  }
+                },
+                "required": [
+                  "local_qa"
+                ]
+              }
+            },
+            "required": [
+              "site_type_distribution"
+            ]
+          }
+        },
+        "required": [
+          "strategy"
+        ]
+      },
+      "then": {
+        "properties": {
+          "sites": {
+            "contains": {
+              "properties": {
+                "site_type": {
+                  "const": "local_qa"
+                }
+              },
+              "required": [
+                "site_type"
+              ]
+            },
+            "minContains": 0,
+            "maxContains": 14
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "strategy": {
+            "properties": {
+              "site_type_distribution": {
+                "properties": {
+                  "local_qa": {
+                    "const": 15
+                  }
+                },
+                "required": [
+                  "local_qa"
+                ]
+              }
+            },
+            "required": [
+              "site_type_distribution"
+            ]
+          }
+        },
+        "required": [
+          "strategy"
+        ]
+      },
+      "then": {
+        "properties": {
+          "sites": {
+            "contains": {
+              "properties": {
+                "site_type": {
+                  "const": "local_qa"
+                }
+              },
+              "required": [
+                "site_type"
+              ]
+            },
+            "minContains": 0,
+            "maxContains": 15
+          }
+        }
+      }
+    }
+  ]
 }

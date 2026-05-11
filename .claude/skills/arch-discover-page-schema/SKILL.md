@@ -16,7 +16,7 @@ inputs:
   required:
     - key: site_type
       type: enum
-      values: [fake_business, review_or_comparison, info_or_blog]
+      values: [fake_business, review_or_comparison, info_or_blog, local_qa]
       description: "Satellite site type controlling allowed Schema.org entity shapes"
     - key: sitemap_path
       type: path
@@ -34,6 +34,9 @@ inputs:
       type: string
       description: "Canonical site base URL used for JSON-LD url and @id values"
   optional:
+    - key: client
+      type: object
+      description: "Client object required for local_qa, including name and primary_site, with optional expert_name and expert_title"
     - key: nap_override
       type: object
       description: "Explicit fake-business NAP values to use instead of deterministic fabrication"
@@ -62,20 +65,21 @@ This skill has no subroutines. Always execute the whole-skill path described her
 
 Read the handoff JSON from `$ARGUMENTS` before any other work. Validate `$schema: handoff-v1`, then resolve only `handoff.inputs.*` and `handoff.outputs.*`.
 
-Required inputs are `site_type`, `sitemap_path`, `persona_path`, `geography`, `seed`, and `site_base_url`. Optional input is `nap_override`. Do not search for missing inputs or infer values from unrelated files.
+Required inputs are `site_type`, `sitemap_path`, `persona_path`, `geography`, `seed`, and `site_base_url`. Optional inputs are `client` and `nap_override`; `client` is required when `site_type` is `local_qa`. Do not search for missing inputs or infer values from unrelated files.
 
 ## Process
 
 1. Load and validate the handoff, then read `sitemap_path` and `persona_path`.
-2. Confirm `site_type` is one of `fake_business`, `review_or_comparison`, or `info_or_blog`.
+2. Confirm `site_type` is one of `fake_business`, `review_or_comparison`, `info_or_blog`, or `local_qa`.
 3. Build the deterministic fabrication seed from persona, geography, and seed inputs.
 4. For `fake_business`, resolve one NAP source: use `nap_override` when provided; otherwise fabricate deterministic NAP values from the geography and seed.
-5. For each sitemap page, resolve the page kind to the site-type mapping and select the matching schema template.
-6. Substitute producer-bound tokens from persona, geography, site, NAP, seed, and provider data; preserve all content-weaver `$ref` markers.
-7. Enforce positive type-purity: each page payload top entity must match the mapping for its `(site_type, page_kind)`.
-8. Enforce negative type-purity: forbidden entities for the site type must not appear outside documented exceptions.
-9. Assemble the site-level schema document and write `02-schema/schema.json`.
-10. Write the execution log requested by the handoff.
+5. For `local_qa`, resolve `answer_author` once from `client`: use `{type: "Person", name: client.expert_name}` when `client.expert_name` exists, otherwise `{type: "Organization", name: client.name}`. Use `client.primary_site` for every client-owned `url` and `sameAs`.
+6. For each sitemap page, resolve the page kind to the site-type mapping and select the matching schema template.
+7. Substitute producer-bound tokens from persona, geography, site, NAP, seed, provider, client, and derived `answer_author` data; preserve all content-weaver `$ref` markers.
+8. Enforce positive type-purity: each page payload top entity must match the mapping for its `(site_type, page_kind)`.
+9. Enforce negative type-purity: forbidden entities for the site type must not appear outside documented exceptions.
+10. Assemble the site-level schema document and write `02-schema/schema.json`.
+11. Write the execution log requested by the handoff.
 
 ## Output
 

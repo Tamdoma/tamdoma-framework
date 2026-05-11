@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import {
   AuditHalt,
@@ -12,7 +12,9 @@ import {
   stableJson,
   type AuditHandoff
 } from '../scripts/audit-core';
+import { AUDIT_RULES } from '../scripts/audit-rules';
 import { assertByteIdentical } from './asserters/byte-identical';
+import { normalizeOrigin } from '../../../workspaces/seo/satellite-network/lib/origin';
 
 declare const process: { env: Record<string, string | undefined>; exit: (code?: number) => never };
 declare const Bun: {
@@ -54,6 +56,15 @@ interface SiteOptions {
   bodyText?: string;
 }
 
+interface EnumInventory {
+  expected_site_types: string[];
+  surfaces: Array<{
+    path: string;
+    location: string;
+    current_enum_or_keys: string[];
+  }>;
+}
+
 function writeJson(path: string, value: object): void {
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, stableJson(value));
@@ -62,6 +73,101 @@ function writeJson(path: string, value: object): void {
 function writeText(path: string, value: string): void {
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, value);
+}
+
+function readJsonFile<T>(path: string): T {
+  return JSON.parse(readFileSync(path, 'utf8')) as T;
+}
+
+function pointerValue(document: object, pointer: string): unknown {
+  return pointer.split('/').slice(1).reduce((current: unknown, segment) => {
+    const key = segment.replace(/~1/g, '/').replace(/~0/g, '~');
+    return (current as Record<string, unknown>)[key];
+  }, document);
+}
+
+function enumValuesForSurface(surface: EnumInventory['surfaces'][number]): string[] {
+  if (surface.location.startsWith('/')) {
+    const value = pointerValue(readJsonFile<object>(surface.path), surface.location);
+    return Array.isArray(value) ? value as string[] : Object.keys(value as Record<string, unknown>);
+  }
+  const source = readFileSync(surface.path, 'utf8');
+  return surface.current_enum_or_keys.filter((siteType) => source.includes(siteType));
+}
+
+function validateCrossLeafEnumInventory(): CaseResult {
+  const inventory = readJsonFile<EnumInventory>('.claude/skills/test-audit-pbn-network/test/fixtures/cross-leaf-enum-inventory.json');
+  const manifestPaths = Array.from(new Set(inventory.surfaces.map((surface) => surface.path))).sort();
+  const discoveredPaths = discoveredClosedSetSurfacePaths().sort();
+  if (JSON.stringify(manifestPaths) !== JSON.stringify(discoveredPaths)) return { name: 'cross-leaf enum inventory discovery coverage', status: 'fail' };
+  for (const surface of inventory.surfaces) {
+    const actual = enumValuesForSurface(surface).slice().sort();
+    const expected = inventory.expected_site_types.slice().sort();
+    if (JSON.stringify(actual) !== JSON.stringify(expected)) return { name: `cross-leaf enum inventory ${surface.path}:${surface.location}`, status: 'fail' };
+  }
+  return { name: 'cross-leaf enum inventory', status: 'pass' };
+}
+
+function discoveredClosedSetSurfacePaths(): string[] {
+  const roots = ['.claude/skills', '.claude/workspaces/seo/satellite-network'];
+  return Array.from(new Set(roots.flatMap((root) => walkFiles(root))
+    .map((path) => path.replace(/\\/g, '/'))
+    .filter((path) => isClosedSetSurface(path, readFileSync(path, 'utf8')))));
+}
+
+function walkFiles(root: string): string[] {
+  return readdirSync(root, { withFileTypes: true }).flatMap((entry) => {
+    const fullPath = join(root, entry.name);
+    if (entry.isDirectory()) return walkFiles(fullPath);
+    return statSync(fullPath).isFile() ? [fullPath] : [];
+  });
+}
+
+function isClosedSetSurface(path: string, source: string): boolean {
+  if (path.includes('/test/') || path.includes('/examples/') || path.includes('/fixtures/')) return false;
+  return ['fake_business', 'review_or_comparison', 'info_or_blog', 'local_qa'].every((siteType) => source.includes(siteType));
+}
+
+function validateSyntheticEnumDiscovery(): CaseResult {
+  const syntheticPath = '.claude/skills/_enum-inventory-synthetic/unfamiliar.surface.txt';
+  writeText(syntheticPath, 'fake_business review_or_comparison info_or_blog local_qa');
+  try {
+    const result = validateCrossLeafEnumInventory();
+    return { name: 'cross-leaf enum inventory synthetic discovery', status: result.status === 'fail' ? 'pass' : 'fail' };
+  } finally {
+    rmSync('.claude/skills/_enum-inventory-synthetic', { recursive: true, force: true });
+  }
+}
+
+function validateAuditRuleCoverage(): CaseResult {
+  const expectedPairs = [
+    'fake_business/home',
+    'fake_business/service',
+    'fake_business/service_city',
+    'fake_business/about',
+    'fake_business/contact',
+    'fake_business/blog_post',
+    'review_or_comparison/home',
+    'review_or_comparison/topn_list',
+    'review_or_comparison/provider_review',
+    'review_or_comparison/comparison',
+    'review_or_comparison/about',
+    'info_or_blog/home',
+    'info_or_blog/article',
+    'info_or_blog/topic_hub',
+    'info_or_blog/about',
+    'local_qa/home',
+    'local_qa/question_detail',
+    'local_qa/topic_cluster',
+    'local_qa/geo_cluster',
+    'local_qa/about'
+  ];
+  const actualPairs = AUDIT_RULES.map((rule) => `${rule.site_type}/${rule.page_kind}`).sort();
+  if (JSON.stringify(actualPairs) !== JSON.stringify(expectedPairs.sort())) return { name: 'audit rule coverage', status: 'fail' };
+  const localQaClusterRules = AUDIT_RULES.filter((rule) => rule.site_type === 'local_qa' && (rule.page_kind === 'topic_cluster' || rule.page_kind === 'geo_cluster'));
+  const footerOnly = localQaClusterRules.every((rule) => JSON.stringify(rule.allowed_client_positions) === JSON.stringify(['footer']));
+  const allRulesHavePositions = AUDIT_RULES.every((rule) => rule.allowed_client_positions.length > 0);
+  return { name: 'audit rule coverage', status: footerOnly && allRulesHavePositions ? 'pass' : 'fail' };
 }
 
 function reset(): void {
@@ -140,6 +246,85 @@ function makeSite(siteId: string, options: SiteOptions = {}): string {
   }
   writeJson(join(siteRoot, '07-build', 'anonymizer-summary.json'), { generator_metadata_found: false });
   return siteRoot;
+}
+
+function makeLocalQaSite(siteId: string, authorType: 'Person' | 'Organization' = 'Person', qaCtas: boolean[] = [true, false, false], manifestDilutorUrl = 'https://dilutor.example/', topicQuestion = false, authorUrl = 'https://client.example/', missingAnswer = false, falseMarkedBody = false): string {
+  const siteRoot = makeSite(siteId, {
+    pages: 6,
+    pageKinds: ['home', 'question_detail', 'question_detail', 'question_detail', 'topic_cluster', 'geo_cluster'],
+    bodyText: `Local QA answer text for ${siteId}.`
+  });
+  const authorName = authorType === 'Person' ? 'Alex Morgan' : 'Client Example';
+  const pages = [
+    { slug: 'index', page_kind: 'home', schema: '{"@context":"https://schema.org","@type":"Organization","name":"QA Publisher"}' },
+    { slug: 'page-2', page_kind: 'question_detail', schema: qaSchema(authorType, authorName, 'Why does the unit short cycle?', authorUrl, !missingAnswer) },
+    { slug: 'page-3', page_kind: 'question_detail', schema: qaSchema(authorType, authorName, 'When should filters be changed?', authorUrl, true) },
+    { slug: 'page-4', page_kind: 'question_detail', schema: qaSchema(authorType, authorName, 'How loud should startup be?', authorUrl, true) },
+    { slug: 'page-5', page_kind: 'topic_cluster', schema: topicQuestion ? '{"@context":"https://schema.org","@graph":[{"@type":"CollectionPage","name":"Airflow basics"},{"@type":"Question","name":"Out of place question","acceptedAnswer":{"@type":"Answer","text":"Out of place answer"}}]}' : '{"@context":"https://schema.org","@type":"CollectionPage","name":"Airflow basics"}' },
+    { slug: 'page-6', page_kind: 'geo_cluster', schema: '{"@context":"https://schema.org","@type":"CollectionPage","name":"Phoenix service area"}' }
+  ];
+  for (const page of pages) {
+    const pagePath = page.slug === 'index' ? join(siteRoot, 'dist', 'index.html') : join(siteRoot, 'dist', page.slug, 'index.html');
+    writeText(pagePath, `<html><head><script type="application/ld+json">${page.schema}</script></head><body><main><p>Local QA answer text for ${siteId}.</p><a href="https://client.example/">Client</a><img src="/logo.jpg"></main></body></html>`);
+  }
+  if (!realLighthouseMode) {
+    writeJson(join(siteRoot, 'lighthouse-recorded.json'), {
+      pages: ['index', 'page-2', 'page-5', 'page-6', 'page-4', 'page-3'].map((path) => ({
+        path,
+        scores: { performance: 100, seo: 100, accessibility: 100, best_practices: 100 }
+      }))
+    });
+  }
+  writeJson(join(siteRoot, '04-content', 'link-plan.json'), {
+    links: [{ url: 'https://client.example/', required: true }],
+    pages: pages.map((page, index) => ({
+      slug: page.slug,
+      page_kind: page.page_kind,
+      qa_client_cta: page.page_kind === 'question_detail' ? qaCtas[index - 1] : false,
+      client_link: {
+        url: 'https://client.example/',
+        position: page.page_kind === 'question_detail' && (qaCtas[index - 1] || (falseMarkedBody && page.slug === 'page-3')) ? 'body' : 'footer'
+      }
+    }))
+  });
+  writeJson(join(siteRoot, '04-content', 'weave-manifest.json'), {
+    _schema_version: '1.0.0',
+    site_id: siteId,
+    placed_dilutor_urls: [{ site_id: siteId, page_slug: 'page-2', url: manifestDilutorUrl }],
+    pages: [{
+      slug: 'page-2',
+      kind: 'question_detail',
+      links: [
+        { kind: 'client', target_url: 'https://client.example/', position: 'body' },
+        { kind: 'dilutor', target_url: 'https://dilutor.example/', position: 'dilutor' }
+      ]
+    }]
+  });
+  return siteRoot;
+}
+
+function qaSchema(authorType: 'Person' | 'Organization', authorName: string, question: string, authorUrl: string, includeAnswer: boolean): string {
+  return JSON.stringify({
+    '@context': 'https://schema.org',
+    '@graph': [{
+      '@type': 'QAPage',
+      mainEntity: {
+        '@type': 'Question',
+        name: question,
+        ...(includeAnswer ? { acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'Use a measured diagnostic sequence before replacing parts.',
+          author: {
+            '@type': authorType,
+            name: authorName,
+            url: authorUrl,
+            sameAs: authorUrl
+          },
+          url: authorUrl
+        } } : {})
+      }
+    }]
+  });
 }
 
 function perSiteHandoff(siteId: string, siteRoot: string, lighthouseRecordedOutput?: string): AuditHandoff {
@@ -222,6 +407,29 @@ function runPassingNetwork(): { site1: string; site2: string; payload1: string; 
   return { site1, site2, payload1, payload2 };
 }
 
+function runLocalQaNetwork(options: { authorType?: 'Person' | 'Organization'; qaCtas?: boolean[]; manifestDilutorUrl?: string; topicQuestion?: boolean; authorUrl?: string; missingAnswer?: boolean; falseMarkedBody?: boolean } = {}): void {
+  reset();
+  writeBaseConfig({
+    client: {
+      primary_site: 'https://client.example/',
+      expert_name: 'Alex Morgan',
+      expert_title: 'Senior HVAC diagnostician'
+    },
+    link_payload_config: {
+      qa_client_cta_density: 0.4
+    },
+    sites: [{ site_id: 'site-1', site_type: 'local_qa' }, { site_id: 'site-2', site_type: 'fake_business' }]
+  });
+  const site1 = makeLocalQaSite('site-1', options.authorType || 'Person', options.qaCtas || [true, false, false], options.manifestDilutorUrl || 'https://dilutor.example/', options.topicQuestion === true, options.authorUrl || 'https://client.example/', options.missingAnswer === true, options.falseMarkedBody === true);
+  const site2 = makeSite('site-2', { bodyText: 'Separate comparison fixture text.' });
+  runPerSite(perSiteHandoff('site-1', site1));
+  runPerSite(perSiteHandoff('site-2', site2));
+  runNetworkComparison(networkHandoff([
+    join(site1, '08-audit', 'per-site-comparison-payload.json'),
+    join(site2, '08-audit', 'per-site-comparison-payload.json')
+  ], 'local-qa'));
+}
+
 function deterministicCase(): CaseResult {
   const first = runPassingNetwork();
   const snapshotPaths = [
@@ -254,7 +462,16 @@ function lighthouseRecorded(scores: object, pages: string[]): string {
 }
 
 function run(): CaseResult[] {
-  const results: CaseResult[] = [deterministicCase()];
+  const results: CaseResult[] = [validateCrossLeafEnumInventory(), validateSyntheticEnumDiscovery(), validateAuditRuleCoverage(), deterministicCase()];
+
+  results.push({
+    name: 'origin normalization helper strips path and preserves ports',
+    status: normalizeOrigin('https://client.example/path?x=1') === 'https://client.example'
+      && normalizeOrigin('https://client.example:8443/path?x=1') === 'https://client.example:8443'
+      && normalizeOrigin('https://blog.client.example/') !== normalizeOrigin('https://client.example/')
+      ? 'pass'
+      : 'fail'
+  });
 
   results.push(expectHalt('STALE_PAYLOAD_DETECTED', 'STALE_PAYLOAD_DETECTED', () => {
     const fixture = runPassingNetwork();
@@ -456,9 +673,45 @@ function run(): CaseResult[] {
     runPerSite(perSiteHandoff('site-1', makeSite('site-1', { generatorMetadata: true })));
   }));
 
-  results.push(expectHalt('SCHEMA_VALIDITY_FAILED', 'SCHEMA_VALIDITY_FAILED', () => {
+  results.push(expectHalt('JSON_LD_PARSE_FAILED', 'JSON_LD_PARSE_FAILED', () => {
     reset();
     runPerSite(perSiteHandoff('site-1', makeSite('site-1', { invalidSchema: true })));
+  }));
+
+  results.push({
+    name: 'local QA network checks pass',
+    status: (() => {
+      runLocalQaNetwork();
+      return 'pass';
+    })()
+  });
+
+  results.push(expectHalt('QA_CTA_DENSITY_OUT_OF_BAND', 'QA_CTA_DENSITY_OUT_OF_BAND', () => {
+    runLocalQaNetwork({ qaCtas: [true, true, false] });
+  }));
+
+  results.push(expectHalt('QA_BODY_LINK_PLAN_VIOLATION', 'QA_BODY_LINK_PLAN_VIOLATION', () => {
+    runLocalQaNetwork({ falseMarkedBody: true });
+  }));
+
+  results.push(expectHalt('ANSWER_AUTHOR_SHAPE_INCONSISTENT', 'ANSWER_AUTHOR_SHAPE_INCONSISTENT', () => {
+    runLocalQaNetwork({ authorType: 'Organization' });
+  }));
+
+  results.push(expectHalt('local QA Question/Answer placement rule', 'ENTITY_PLACEMENT_VIOLATION', () => {
+    runLocalQaNetwork({ topicQuestion: true });
+  }));
+
+  results.push(expectHalt('local QA missing Answer min field', 'MIN_FIELD_VIOLATION', () => {
+    runLocalQaNetwork({ missingAnswer: true });
+  }));
+
+  results.push(expectHalt('CLIENT_ORIGIN_VIOLATION', 'CLIENT_ORIGIN_VIOLATION', () => {
+    runLocalQaNetwork({ authorUrl: 'https://blog.client.example/' });
+  }));
+
+  results.push(expectHalt('DILUTOR_LEDGER_MISSING', 'DILUTOR_LEDGER_MISSING', () => {
+    runLocalQaNetwork({ manifestDilutorUrl: 'https://other-dilutor.example/' });
   }));
 
   results.push(expectHalt('SITEMAP_OR_ROBOTS_INVALID', 'SITEMAP_OR_ROBOTS_INVALID', () => {

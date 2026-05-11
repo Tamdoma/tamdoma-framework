@@ -6,7 +6,7 @@ import { generateSitemap, readProductionJaccardThreshold, SitemapGenerationError
 interface SitemapLike {
   _schema_version: '0.1.0';
   site_id: string;
-  site_type: 'fake_business' | 'review_or_comparison' | 'info_or_blog';
+  site_type: 'fake_business' | 'review_or_comparison' | 'info_or_blog' | 'local_qa';
   niche: string;
   geography: {
     city: string;
@@ -23,6 +23,9 @@ interface SitemapLike {
     depth: number;
     provider_name?: string;
     city?: string;
+    question_text?: string;
+    topic_slug?: string;
+    geo_scope?: string;
   }>;
 }
 
@@ -43,7 +46,7 @@ interface ThresholdFixture {
   threshold: number;
 }
 
-type SiteType = 'fake_business' | 'review_or_comparison' | 'info_or_blog';
+type SiteType = 'fake_business' | 'review_or_comparison' | 'info_or_blog' | 'local_qa';
 
 const skillRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -161,7 +164,7 @@ function assertPoolSmellFailure(values: string[], bans: BanFile, expected: strin
 }
 
 function validateRuntimeContracts(): void {
-  const siteTypes: SiteType[] = ['fake_business', 'review_or_comparison', 'info_or_blog'];
+  const siteTypes: SiteType[] = ['fake_business', 'review_or_comparison', 'info_or_blog', 'local_qa'];
   const input = {
     site_type: 'fake_business' as const,
     niche: 'hvac',

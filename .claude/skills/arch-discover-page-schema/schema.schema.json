@@ -4,7 +4,13 @@
   "title": "arch-discover-page-schema output",
   "type": "object",
   "additionalProperties": false,
-  "required": ["_schema_version", "_fabrication_seed", "site_id", "site_type", "pages"],
+  "required": [
+    "_schema_version",
+    "_fabrication_seed",
+    "site_id",
+    "site_type",
+    "pages"
+  ],
   "properties": {
     "_schema_version": {
       "const": "0.1.0"
@@ -19,7 +25,12 @@
     },
     "site_type": {
       "type": "string",
-      "enum": ["fake_business", "review_or_comparison", "info_or_blog"]
+      "enum": [
+        "fake_business",
+        "review_or_comparison",
+        "info_or_blog",
+        "local_qa"
+      ]
     },
     "pages": {
       "type": "object",
@@ -46,13 +57,18 @@
         "ContactPage",
         "Service",
         "Person",
-        "FAQPage"
+        "FAQPage",
+        "QAPage",
+        "Question",
+        "Answer"
       ]
     },
     "contentWeaverRef": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["$ref"],
+      "required": [
+        "$ref"
+      ],
       "properties": {
         "$ref": {
           "type": "string",
@@ -71,7 +87,12 @@
             "content-weaver:comparison_table",
             "content-weaver:topic_hub_articles",
             "content-weaver:review_body",
-            "content-weaver:review_rating_value"
+            "content-weaver:review_rating_value",
+            "content-weaver:answer_body",
+            "content-weaver:question_text",
+            "content-weaver:topic_question_list",
+            "content-weaver:geo_question_list",
+            "content-weaver:expert_bio"
           ]
         }
       }
@@ -79,7 +100,13 @@
     "schemaValue": {
       "anyOf": [
         {
-          "type": ["string", "number", "integer", "boolean", "null"]
+          "type": [
+            "string",
+            "number",
+            "integer",
+            "boolean",
+            "null"
+          ]
         },
         {
           "$ref": "#/$defs/contentWeaverRef"
@@ -93,7 +120,9 @@
         {
           "type": "object",
           "not": {
-            "required": ["$ref"]
+            "required": [
+              "$ref"
+            ]
           },
           "additionalProperties": {
             "$ref": "#/$defs/schemaValue"
@@ -103,7 +132,9 @@
     },
     "schemaNode": {
       "type": "object",
-      "required": ["@type"],
+      "required": [
+        "@type"
+      ],
       "properties": {
         "@type": {
           "$ref": "#/$defs/knownSchemaType"
@@ -120,7 +151,12 @@
     "page": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["page_kind", "template_id", "entities", "payload"],
+      "required": [
+        "page_kind",
+        "template_id",
+        "entities",
+        "payload"
+      ],
       "properties": {
         "page_kind": {
           "type": "string",
@@ -135,7 +171,10 @@
             "provider_review",
             "comparison",
             "article",
-            "topic_hub"
+            "topic_hub",
+            "question_detail",
+            "topic_cluster",
+            "geo_cluster"
           ]
         },
         "template_id": {

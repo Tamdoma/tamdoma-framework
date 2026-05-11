@@ -52,4 +52,4 @@ Read `slots.md` for the closed `content-weaver` vocabulary. The enum in `schema.
 
 ## Leaf-9 Audit Contract
 
-`pbn-quality-audit` consumes `schema.schema.json`, `mapping.json`, `slots.md`, and the rendered `02-schema/schema.json`. It rechecks JSON parse cleanliness, curated `@type` membership, same-page `@id` resolution, type-purity, slot membership, and `_fabrication_seed` determinism.
+`test-audit-pbn-network` consumes `schema.schema.json`, `mapping.json`, `slots.md`, and the rendered `02-schema/schema.json`. It rechecks JSON parse cleanliness, curated `@type` membership, same-page `@id` resolution, type-purity, slot membership, and `_fabrication_seed` determinism.

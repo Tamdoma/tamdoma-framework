@@ -22,7 +22,7 @@ inputs:
       description: "Target geography used for deterministic naming."
     - key: site_type
       type: enum
-      values: [fake_business, review_or_comparison, info_or_blog]
+      values: [fake_business, review_or_comparison, info_or_blog, local_qa]
       description: "Satellite site type."
     - key: seed
       type: string

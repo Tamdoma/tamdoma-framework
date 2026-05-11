@@ -1749,6 +1749,167 @@
         }
       ],
       "description": "hvac VerdictBlock section variants"
+    },
+    "QABody": {
+      "compatible_page_kinds": [
+        "*"
+      ],
+      "variants": [
+        {
+          "id": "standard",
+          "declared_in": "shared",
+          "default": true
+        },
+        {
+          "id": "split",
+          "declared_in": "shared",
+          "default": false
+        },
+        {
+          "id": "editorial",
+          "declared_in": "shared",
+          "default": false
+        }
+      ],
+      "description": "hvac QABody section variants"
+    },
+    "AnswerCard": {
+      "compatible_page_kinds": [
+        "*"
+      ],
+      "variants": [
+        {
+          "id": "standard",
+          "declared_in": "shared",
+          "default": true
+        },
+        {
+          "id": "split",
+          "declared_in": "shared",
+          "default": false
+        },
+        {
+          "id": "editorial",
+          "declared_in": "shared",
+          "default": false
+        }
+      ],
+      "description": "hvac AnswerCard section variants"
+    },
+    "RelatedQuestions": {
+      "compatible_page_kinds": [
+        "*"
+      ],
+      "variants": [
+        {
+          "id": "standard",
+          "declared_in": "shared",
+          "default": true
+        },
+        {
+          "id": "split",
+          "declared_in": "shared",
+          "default": false
+        },
+        {
+          "id": "editorial",
+          "declared_in": "shared",
+          "default": false
+        }
+      ],
+      "description": "hvac RelatedQuestions section variants"
+    },
+    "ExpertCard": {
+      "compatible_page_kinds": [
+        "*"
+      ],
+      "variants": [
+        {
+          "id": "standard",
+          "declared_in": "shared",
+          "default": true
+        },
+        {
+          "id": "split",
+          "declared_in": "shared",
+          "default": false
+        },
+        {
+          "id": "editorial",
+          "declared_in": "shared",
+          "default": false
+        }
+      ],
+      "description": "hvac ExpertCard section variants"
+    },
+    "TopicQuestionList": {
+      "compatible_page_kinds": [
+        "*"
+      ],
+      "variants": [
+        {
+          "id": "standard",
+          "declared_in": "shared",
+          "default": true
+        },
+        {
+          "id": "split",
+          "declared_in": "shared",
+          "default": false
+        },
+        {
+          "id": "editorial",
+          "declared_in": "shared",
+          "default": false
+        }
+      ],
+      "description": "hvac TopicQuestionList section variants"
+    },
+    "GeoQuestionList": {
+      "compatible_page_kinds": [
+        "*"
+      ],
+      "variants": [
+        {
+          "id": "standard",
+          "declared_in": "shared",
+          "default": true
+        },
+        {
+          "id": "split",
+          "declared_in": "shared",
+          "default": false
+        },
+        {
+          "id": "editorial",
+          "declared_in": "shared",
+          "default": false
+        }
+      ],
+      "description": "hvac GeoQuestionList section variants"
+    },
+    "ExpertBio": {
+      "compatible_page_kinds": [
+        "*"
+      ],
+      "variants": [
+        {
+          "id": "standard",
+          "declared_in": "shared",
+          "default": true
+        },
+        {
+          "id": "split",
+          "declared_in": "shared",
+          "default": false
+        },
+        {
+          "id": "editorial",
+          "declared_in": "shared",
+          "default": false
+        }
+      ],
+      "description": "hvac ExpertBio section variants"
     }
   }
 }

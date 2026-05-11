@@ -1,0 +1,190 @@
+{
+  "_schema_version": "0.1.0",
+  "_fabrication_seed": "4444444444444444444444444444444444444444444444444444444444444444",
+  "site_id": "site-4",
+  "site_type": "local_qa",
+  "pages": {
+    "home": {
+      "page_kind": "home",
+      "template_id": "local-qa-home",
+      "entities": [
+        "Organization",
+        "WebPage",
+        "ItemList"
+      ],
+      "payload": [
+        {
+          "@type": "Organization",
+          "@id": "{{site.base_url}}#publisher",
+          "name": "{{persona.business_name}}",
+          "url": "{{site.base_url}}/"
+        },
+        {
+          "@type": "WebPage",
+          "@id": "{{site.base_url}}/#webpage",
+          "url": "{{site.base_url}}/",
+          "name": "{{page.display_title}}",
+          "publisher": {
+            "@id": "{{site.base_url}}#publisher"
+          },
+          "description": {
+            "$ref": "content-weaver:page_description"
+          }
+        },
+        {
+          "@type": "ItemList",
+          "@id": "{{site.base_url}}/#questions",
+          "itemListElement": {
+            "$ref": "content-weaver:topic_question_list"
+          }
+        }
+      ]
+    },
+    "why-short-cycling": {
+      "page_kind": "question_detail",
+      "template_id": "local-qa-question-detail",
+      "entities": [
+        "Organization",
+        "QAPage",
+        "Question",
+        "Answer"
+      ],
+      "payload": [
+        {
+          "@type": "QAPage",
+          "@id": "{{site.base_url}}{{page.path}}#qapage",
+          "mainEntity": {
+            "@type": "Question",
+            "name": "{{page.question_text}}",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": {
+                "$ref": "content-weaver:answer_body"
+              },
+              "author": {
+                "@type": "Person",
+                "name": "{{client.expert_name}}",
+                "url": "{{client.primary_site}}",
+                "sameAs": "{{client.primary_site}}"
+              },
+              "url": "{{client.primary_site}}"
+            }
+          }
+        },
+        {
+          "@type": "Organization",
+          "@id": "{{site.base_url}}#publisher",
+          "name": "{{persona.business_name}}",
+          "url": "{{site.base_url}}/"
+        }
+      ]
+    },
+    "airflow-basics": {
+      "page_kind": "topic_cluster",
+      "template_id": "local-qa-topic-cluster",
+      "entities": [
+        "Organization",
+        "CollectionPage",
+        "ItemList"
+      ],
+      "payload": [
+        {
+          "@type": "Organization",
+          "@id": "{{site.base_url}}#publisher",
+          "name": "{{persona.business_name}}",
+          "url": "{{site.base_url}}/"
+        },
+        {
+          "@type": "CollectionPage",
+          "@id": "{{site.base_url}}{{page.path}}#webpage",
+          "url": "{{site.base_url}}{{page.path}}",
+          "name": "{{page.display_title}}",
+          "about": "{{page.topic_slug}}",
+          "description": {
+            "$ref": "content-weaver:page_description"
+          }
+        },
+        {
+          "@type": "ItemList",
+          "@id": "{{site.base_url}}{{page.path}}#questions",
+          "itemListElement": {
+            "$ref": "content-weaver:topic_question_list"
+          }
+        }
+      ]
+    },
+    "phoenix-service-area": {
+      "page_kind": "geo_cluster",
+      "template_id": "local-qa-geo-cluster",
+      "entities": [
+        "Organization",
+        "CollectionPage",
+        "ItemList"
+      ],
+      "payload": [
+        {
+          "@type": "Organization",
+          "@id": "{{site.base_url}}#publisher",
+          "name": "{{persona.business_name}}",
+          "url": "{{site.base_url}}/"
+        },
+        {
+          "@type": "CollectionPage",
+          "@id": "{{site.base_url}}{{page.path}}#webpage",
+          "url": "{{site.base_url}}{{page.path}}",
+          "name": "{{page.display_title}}",
+          "spatialCoverage": "{{page.geo_scope}}",
+          "description": {
+            "$ref": "content-weaver:page_description"
+          }
+        },
+        {
+          "@type": "ItemList",
+          "@id": "{{site.base_url}}{{page.path}}#questions",
+          "itemListElement": {
+            "$ref": "content-weaver:geo_question_list"
+          }
+        }
+      ]
+    },
+    "about": {
+      "page_kind": "about",
+      "template_id": "local-qa-about",
+      "entities": [
+        "Organization",
+        "AboutPage",
+        "Person"
+      ],
+      "payload": [
+        {
+          "@type": "Organization",
+          "@id": "{{site.base_url}}#publisher",
+          "name": "{{persona.business_name}}",
+          "url": "{{site.base_url}}/",
+          "description": {
+            "$ref": "content-weaver:about_body"
+          }
+        },
+        {
+          "@type": "Person",
+          "@id": "{{site.base_url}}#answer-author",
+          "name": "{{client.expert_name}}",
+          "url": "{{client.primary_site}}",
+          "sameAs": "{{client.primary_site}}"
+        },
+        {
+          "@type": "AboutPage",
+          "@id": "{{site.base_url}}{{page.path}}#webpage",
+          "url": "{{site.base_url}}{{page.path}}",
+          "name": "{{page.display_title}}",
+          "about": {
+            "@id": "{{site.base_url}}#publisher"
+          },
+          "description": {
+            "$ref": "content-weaver:expert_bio"
+          }
+        }
+      ]
+    }
+  }
+}

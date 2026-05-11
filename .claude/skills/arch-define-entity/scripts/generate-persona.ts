@@ -16,11 +16,15 @@ export const BRAND_ARCHETYPES = [
   'luxury',
   'eco',
   'pragmatic',
-  'disruptor'
+  'disruptor',
+  'master_practitioner',
+  'patient_teacher',
+  'field_veteran',
+  'methodical_diagnostician'
 ] as const;
 
 export const TEMPERAMENTS = ['warm', 'neutral', 'sharp'] as const;
-export const SITE_TYPES = ['fake_business', 'review_or_comparison', 'info_or_blog'] as const;
+export const SITE_TYPES = ['fake_business', 'review_or_comparison', 'info_or_blog', 'local_qa'] as const;
 
 export type BrandArchetype = typeof BRAND_ARCHETYPES[number];
 export type Temperament = typeof TEMPERAMENTS[number];
@@ -159,6 +163,28 @@ interface PersonaLog {
 const BUSINESS_NAME_PATTERN = /^[A-Z][A-Za-z0-9 &',.\-]{2,63}$/;
 const scriptPath = fileURLToPath(import.meta.url);
 const skillDir = resolve(dirname(scriptPath), '..');
+export const legacyBrandArchetypes: readonly BrandArchetype[] = [
+  'family_owned',
+  'clinical',
+  'editorial',
+  'local_expert',
+  'luxury',
+  'eco',
+  'pragmatic',
+  'disruptor'
+];
+const qaBrandArchetypes: readonly BrandArchetype[] = [
+  'master_practitioner',
+  'patient_teacher',
+  'field_veteran',
+  'methodical_diagnostician'
+];
+export const siteTypeEligibility: Record<SiteType, readonly BrandArchetype[]> = {
+  fake_business: legacyBrandArchetypes,
+  review_or_comparison: legacyBrandArchetypes,
+  info_or_blog: legacyBrandArchetypes,
+  local_qa: qaBrandArchetypes
+};
 
 function sha256(input: string): string {
   return createHash('sha256').update(input).digest('hex');
@@ -356,7 +382,8 @@ function selectCell(inputs: HandoffInputs, cells: ArchetypeCell[], deterministic
   }
 
   const blocked = new Set(inputs.archetype_blacklist.map((cell) => `${cell.brand_archetype}:${cell.temperament}`));
-  const eligible = cells.filter((cell) => !blocked.has(`${cell.brand_archetype}:${cell.temperament}`));
+  const eligibleBrands = siteTypeEligibility[inputs.site_type];
+  const eligible = cells.filter((cell) => eligibleBrands.includes(cell.brand_archetype) && !blocked.has(`${cell.brand_archetype}:${cell.temperament}`));
   if (eligible.length === 0) {
     halt('all_cells_blacklisted', 'Automatic selection has no remaining persona cells.', { blacklist_size: blocked.size });
   }
@@ -395,7 +422,8 @@ function renderBusinessName(inputs: HandoffInputs, cell: ArchetypeCell, determin
   const templateByType: Record<SiteType, readonly string[]> = {
     fake_business: ['{descriptor} {stem} {type_suffix}', '{geo} {stem} {type_suffix}', '{stem} & {descriptor} {type_suffix}'],
     review_or_comparison: ['{descriptor} {topic} Review', '{geo} {topic} Guide', '{stem} {topic} Ratings'],
-    info_or_blog: ['{geo} {topic} Journal', '{descriptor} {topic} Notes', '{stem} {publication_suffix}']
+    info_or_blog: ['{geo} {topic} Journal', '{descriptor} {topic} Notes', '{stem} {publication_suffix}'],
+    local_qa: ['{geo} {topic} Answers', '{descriptor} {topic} Desk', '{stem} {publication_suffix}']
   };
   const template = pick(templateByType[inputs.site_type], deterministicSeed, 'name-template');
   const replacements: Record<string, string> = {

@@ -75,6 +75,9 @@ context_loading:
 | `targeted/page-kind-comparison` | Generate comparison body Markdown with verdict host support. | page_kind is `comparison`. | yes | page, persona fragment, anatomy | body Markdown with sentinels |
 | `targeted/page-kind-article` | Generate long-form article body Markdown. | page_kind is `article`. | yes | page, persona fragment, anatomy | body Markdown with sentinels |
 | `targeted/page-kind-topic_hub` | Generate topic hub body Markdown with subtopic-list host support. | page_kind is `topic_hub`. | yes | page, persona fragment, anatomy | body Markdown with sentinels |
+| `targeted/page-kind-question_detail` | Generate local QA question detail body Markdown. | page_kind is `question_detail`. | yes | page, persona fragment, anatomy | body Markdown with sentinels |
+| `targeted/page-kind-topic_cluster` | Generate local QA topic cluster body Markdown. | page_kind is `topic_cluster`. | yes | page, persona fragment, anatomy | body Markdown without body sentinel |
+| `targeted/page-kind-geo_cluster` | Generate local QA geography cluster body Markdown. | page_kind is `geo_cluster`. | yes | page, persona fragment, anatomy | body Markdown without body sentinel |
 | `phases/per-site` | Run the full weave for one site. | Production weave is requested. | ordered-only | all handoff inputs | pages, manifest, refusals |
 | `phases/dry-run-feasibility` | Run feasibility checks without prose generation. | Orchestrator preflight is requested. | ordered-only | inputs, anatomy, ledger | dry-run report |
 | `prep/persona-prompt-fragment` | Convert persona fields and voice_seed to stable system-prompt text. | Before any page generation. | ordered-only | persona.json | persona prompt fragment |

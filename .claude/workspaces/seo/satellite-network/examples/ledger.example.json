@@ -56,7 +56,7 @@
     },
     {
       "site_id": "site-5",
-      "site_type": "info_or_blog",
+      "site_type": "local_qa",
       "current_state": "planned",
       "artifact_root": "seo/satellite-network/chicago-hvac-2026-q2/site-5",
       "domain": null,

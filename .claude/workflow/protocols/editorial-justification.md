@@ -2,7 +2,7 @@
 
 ## Scope
 
-This protocol coordinates `write-network-link-plan`, `content-weaver`, the satellite-network orchestrator, and `pbn-quality-audit` for body-position client links.
+This protocol coordinates `write-network-link-plan`, `content-weaver`, the satellite-network orchestrator, and `test-audit-pbn-network` for body-position client links.
 
 ## Body Link Planning Record
 
@@ -51,7 +51,7 @@ When the budget is exhausted before the configured body-position count is met, `
 }
 ```
 
-The orchestrator surfaces this to `pbn-quality-audit`.
+The orchestrator surfaces this to `test-audit-pbn-network`.
 
 ## Audit Policy
 

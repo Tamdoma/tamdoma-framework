@@ -51,10 +51,10 @@ async function assertAsyncTest(name: string, fn: () => Promise<void>): Promise<v
   console.log(`ok - ${name}`);
 }
 
-assertTest("skill scaffold exposes 21 catalogued subroutines", () => {
+assertTest("skill scaffold exposes 24 catalogued subroutines", () => {
   const skill = fs.readFileSync(path.join(skillDir, "SKILL.md"), "utf8");
   const catalogued = [...skill.matchAll(/\| `([^`]+)` \|/g)].map((match) => match[1]);
-  assert.equal(catalogued.length, 21);
+  assert.equal(catalogued.length, 24);
   for (const id of catalogued) {
     const [partition, name] = id.split("/");
     assert.equal(fs.existsSync(path.join(skillDir, "subroutines", partition, `${name}.md`)), true, id);
@@ -69,14 +69,27 @@ assertTest("shared schemas and pbn config example validate", () => {
       ".claude/workspaces/seo/satellite-network/examples/pbn-network-config.example.json"
     ],
     [
+      ".claude/workspaces/seo/satellite-network/schemas/pbn-network-config.schema.json",
+      ".claude/workspaces/seo/satellite-network/examples/pbn-network-config.local-qa.example.json"
+    ],
+    [
       ".claude/workspaces/seo/satellite-network/schemas/page-kind-anatomies.schema.json",
       ".claude/skills/write-pbn-content/test/fixtures/page-kind-anatomies.example.json"
     ]
   ];
+  const validators = new Map();
+  const validatorFor = (schemaPath: string) => {
+    if (!validators.has(schemaPath)) validators.set(schemaPath, ajv.compile(readJson(schemaPath)));
+    return validators.get(schemaPath);
+  };
   for (const [schemaPath, dataPath] of pairs) {
-    const validate = ajv.compile(readJson(schemaPath));
+    const validate = validatorFor(schemaPath);
     assert.equal(validate(readJson(dataPath)), true, `${dataPath}: ${JSON.stringify(validate.errors)}`);
   }
+  const pbnSchemaValidate = validatorFor(".claude/workspaces/seo/satellite-network/schemas/pbn-network-config.schema.json");
+  const invalidDistribution = readJson(".claude/workspaces/seo/satellite-network/examples/pbn-network-config.local-qa.example.json");
+  invalidDistribution.strategy.site_type_distribution.local_qa = 0;
+  assert.equal(pbnSchemaValidate(invalidDistribution), false, "local_qa distribution must be at least the local_qa sites[] count");
 });
 
 assertTest("canonical page kinds stay lockstep with sitemap enum and contact has no host", () => {
@@ -89,7 +102,7 @@ assertTest("canonical page kinds stay lockstep with sitemap enum and contact has
   assert.throws(() => assertCanonicalPageKind("service-city"), /PAGE_KIND_ALIAS_REJECTED/);
 });
 
-assertTest("all 11 page-kind subroutines preserve canonical fixture expectations", () => {
+assertTest("all canonical page-kind subroutines preserve canonical fixture expectations", () => {
   const anatomy = readJson(".claude/skills/write-pbn-content/test/fixtures/page-kind-anatomies.example.json");
   for (const kind of CANONICAL_PAGE_KINDS) {
     const subroutine = fs.readFileSync(path.join(skillDir, "subroutines", "targeted", `page-kind-${kind}.md`), "utf8");
@@ -169,6 +182,34 @@ assertTest("client links use sentinel-or-refuse contract", () => {
   const refused = injectClientLink("Helpful paragraph without host.", page);
   assert.equal(refused.refusal.reason, "no_natural_host");
   assert.throws(() => injectClientLink(`${BODY_LINK_SENTINEL} and ${BODY_LINK_SENTINEL}`, page), /MULTIPLE_BODY_LINK_HOSTS_EMITTED/);
+});
+
+assertTest("local_qa cluster body links halt as link-plan regressions", () => {
+  assert.throws(() => injectClientLink("Topic cluster body.", {
+    slug: "airflow-basics",
+    page_kind: "topic_cluster",
+    client_link: { url: "https://client.example", anchor_type: "branded", anchor_text: "Client", position: "body" },
+    cross_links: []
+  }), /QA_BODY_LINK_PLAN_VIOLATION/);
+});
+
+assertTest("local_qa question body links require qa_client_cta marker", () => {
+  assert.throws(() => injectClientLink(`Answer body ${BODY_LINK_SENTINEL}.`, {
+    slug: "why-short-cycling",
+    page_kind: "question_detail",
+    qa_client_cta: false,
+    client_link: { url: "https://client.example", anchor_type: "branded", anchor_text: "Client", position: "body" },
+    cross_links: []
+  }), /QA_BODY_LINK_PLAN_VIOLATION/);
+  const placed = injectClientLink(`Answer body ${BODY_LINK_SENTINEL}.`, {
+    slug: "why-short-cycling",
+    page_kind: "question_detail",
+    qa_client_cta: true,
+    client_link: { url: "https://client.example", anchor_type: "branded", anchor_text: "Client", position: "body" },
+    cross_links: []
+  });
+  assert.equal(placed.refusal, null);
+  assert.match(placed.body, /\[Client\]\(https:\/\/client\.example\)/);
 });
 
 assertTest("10-page happy path places every planned body link with no refusals", () => {

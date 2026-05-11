@@ -13,6 +13,10 @@
   "info_or_blog/home",
   "info_or_blog/article",
   "info_or_blog/topic_hub",
-  "info_or_blog/about"
+  "info_or_blog/about",
+  "local_qa/home",
+  "local_qa/question_detail",
+  "local_qa/topic_cluster",
+  "local_qa/geo_cluster",
+  "local_qa/about"
 ]
-

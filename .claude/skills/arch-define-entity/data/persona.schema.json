@@ -38,7 +38,11 @@
         "luxury",
         "eco",
         "pragmatic",
-        "disruptor"
+        "disruptor",
+        "master_practitioner",
+        "patient_teacher",
+        "field_veteran",
+        "methodical_diagnostician"
       ]
     },
     "temperament": {

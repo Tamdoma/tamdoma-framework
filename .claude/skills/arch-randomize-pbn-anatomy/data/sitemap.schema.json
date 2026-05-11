@@ -25,7 +25,8 @@
       "enum": [
         "fake_business",
         "review_or_comparison",
-        "info_or_blog"
+        "info_or_blog",
+        "local_qa"
       ]
     },
     "niche": {
@@ -94,7 +95,10 @@
               "provider_review",
               "comparison",
               "article",
-              "topic_hub"
+              "topic_hub",
+              "question_detail",
+              "topic_cluster",
+              "geo_cluster"
             ]
           },
           "parent_url_path": {
@@ -122,6 +126,18 @@
             "minLength": 1
           },
           "city": {
+            "type": "string",
+            "minLength": 1
+          },
+          "question_text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "topic_slug": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "geo_scope": {
             "type": "string",
             "minLength": 1
           }
@@ -205,6 +221,78 @@
                 },
                 "required": [
                   "parent_url_path"
+                ]
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "page_kind": {
+                  "const": "question_detail"
+                }
+              },
+              "required": [
+                "page_kind"
+              ]
+            },
+            "then": {
+              "required": [
+                "question_text"
+              ]
+            },
+            "else": {
+              "not": {
+                "required": [
+                  "question_text"
+                ]
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "page_kind": {
+                  "const": "topic_cluster"
+                }
+              },
+              "required": [
+                "page_kind"
+              ]
+            },
+            "then": {
+              "required": [
+                "topic_slug"
+              ]
+            },
+            "else": {
+              "not": {
+                "required": [
+                  "topic_slug"
+                ]
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "page_kind": {
+                  "const": "geo_cluster"
+                }
+              },
+              "required": [
+                "page_kind"
+              ]
+            },
+            "then": {
+              "required": [
+                "geo_scope"
+              ]
+            },
+            "else": {
+              "not": {
+                "required": [
+                  "geo_scope"
                 ]
               }
             }
@@ -298,6 +386,37 @@
                     "home",
                     "article",
                     "topic_hub",
+                    "about"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "site_type": {
+            "const": "local_qa"
+          }
+        },
+        "required": [
+          "site_type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "pages": {
+            "items": {
+              "properties": {
+                "page_kind": {
+                  "enum": [
+                    "home",
+                    "question_detail",
+                    "topic_cluster",
+                    "geo_cluster",
                     "about"
                   ]
                 }
