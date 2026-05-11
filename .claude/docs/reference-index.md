@@ -93,6 +93,7 @@ Read this section when an issue changes reused contracts, shared helper patterns
 | `.claude/skills/_shared/patterns/` | Shared TypeScript and markdown implementation patterns. | `---` |
 | `.claude/skills/_shared/schemas/` | Shared markdown schemas for skill inputs and manifests. | `.claude/docs/creating-components.md` |
 | `.claude/skills/_shared/subroutines/` | Reusable subroutines for validation, prep, connectors, loading, mapping, logging, and invoke (pack dispatch). | `.claude/docs/creating-components.md`; `.claude/docs/framework-overview.md`; `.claude/docs/troubleshooting.md` |
+| `.claude/skills/_shared/constants/plugin-class-catalogue.json` | Plugin-class catalogue. Cross-skill contract consumed by `dev-build-astro` (install + registration; Check 15 hardening) and `test-verify` (CSS output coverage). | `.claude/skills/dev-build-astro/`; `.claude/skills/test-verify/` |
 | `.claude/skills/test-audit-pbn-network/data/jaccard-threshold.json` | URL-slug Jaccard compatibility mirror; runtime threshold source is `pbn-network-config.json`. | `.claude/skills/arch-randomize-pbn-anatomy/` |
 | `.claude/shared/background-patterns/` | Shared deterministic SVG background-pattern generators for image-slot bootstrapping. | `.claude/skills/design-bootstrap-image-slots/` |
 | `.claude/shared/logo-templates/` | Shared deterministic SVG logo templates and composition primitives for image-slot bootstrapping. | `.claude/skills/design-bootstrap-image-slots/` |
