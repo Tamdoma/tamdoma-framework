@@ -256,7 +256,7 @@ async function main(): Promise<void> {
   try {
     const { toolName, toolInput, toolOutput } = hookData;
 
-    if (toolName !== 'Task') {
+    if (toolName !== 'Task' && toolName !== 'Agent') {
       drainAndExitAllow();
     }
 

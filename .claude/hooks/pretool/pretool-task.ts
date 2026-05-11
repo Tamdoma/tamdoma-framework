@@ -18,7 +18,7 @@ async function main(): Promise<void> {
     const { toolName, toolInput } = hookData;
 
     // Only validate Task tool
-    if (toolName !== 'Task') {
+    if (toolName !== 'Task' && toolName !== 'Agent') {
       exitAllow();
     }
 

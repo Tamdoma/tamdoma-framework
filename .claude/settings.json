@@ -81,6 +81,16 @@
         ]
       },
       {
+        "matcher": "Agent",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bun .claude/hooks/pretool/pretool-task.ts",
+            "timeout": 8
+          }
+        ]
+      },
+      {
         "matcher": "Skill",
         "hooks": [
           {
@@ -114,6 +124,16 @@
     "PostToolUse": [
       {
         "matcher": "Task",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bun .claude/hooks/posttool/posttool-task.ts",
+            "timeout": 8
+          }
+        ]
+      },
+      {
+        "matcher": "Agent",
         "hooks": [
           {
             "type": "command",

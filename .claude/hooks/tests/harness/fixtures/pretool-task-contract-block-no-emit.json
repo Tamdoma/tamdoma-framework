@@ -34,6 +34,39 @@
         "stderr_contains": "handoff-invalid",
         "stdout_matches": "^(?![\\s\\S]*hookSpecificOutput)[\\s\\S]*$"
       }
+    },
+    {
+      "name": "agent_invalid_handoff_blocks_without_updated_input",
+      "input": {
+        "tool_name": "Agent",
+        "tool_input": {
+          "prompt": "Handoff ($ARGUMENTS): /.spec/orchestrator/handoffs/invalid-contract-agent.json",
+          "subagent_type": "general-purpose",
+          "description": "Run invalid handoff"
+        }
+      },
+      "setup": {
+        "repo_files": {
+          "/.spec/orchestrator/handoffs/invalid-contract-agent.json": {
+            "$schema": "handoff-v1",
+            "id": "fixture-invalid-contract-agent",
+            "skill": "test-review-code",
+            "mode": "direct",
+            "inputs": {},
+            "outputs": {
+              "deliverable_path": "/.spec/testing/deliverables/review.md"
+            },
+            "user_confirmation": {
+              "proceed": true
+            }
+          }
+        }
+      },
+      "expected": {
+        "exitCode": 1,
+        "stderr_contains": "handoff-invalid",
+        "stdout_matches": "^(?![\\s\\S]*hookSpecificOutput)[\\s\\S]*$"
+      }
     }
   ]
 }

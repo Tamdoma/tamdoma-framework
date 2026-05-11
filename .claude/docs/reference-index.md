@@ -201,6 +201,7 @@ Read this section when an issue changes pre-tool or post-tool enforcement, valid
 | `.claude/hooks/userprompt/` | User-prompt hook controls and prompt-time handling. | `---` |
 | `.claude/hooks/validation/` | Validation rules for state transitions, specs, skill invocation, handoffs, and quality contracts. | `.claude/docs/validation.md` |
 | `.claude/hooks/scripts/` | Hook maintenance scripts for checksums, wireframe validation, and skill-shape scanning (`scan-skill-shape.ts` gates `framework:verify`). | `.claude/workflow/skill-shape-contract.md` |
+| `.claude/hooks/tests/test-normalize-agent-canonicalization.ts` | Regression test that keeps external `Agent` delegations canonicalized onto the framework `Task` enforcement lane. | `.claude/docs/validation.md`; `.claude/workflow/skill-shape-contract.md`; `.claude/workflow/orchestrator/invoke-contract.md` |
 | `.claude/hooks/types/` | Shared TypeScript contracts for hook code. | `---` |
 
 ## Root Artifacts
