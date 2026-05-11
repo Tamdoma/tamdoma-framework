@@ -216,11 +216,12 @@ blocked: false
 # State
 `);
 
+    const logPath = ensureRepoPath('/.spec/architecture/logs/arch-create-wireframe/2026-01-05-wireframes.md');
     const taskOutput = {
       tool_name: 'Task',
       tool_output: `skill: arch-create-wireframe
 status: success
-Log: /.spec/architecture/logs/arch-create-wireframe/2026-01-05-wireframes.md`
+Log: ${logPath}`
     };
 
     runHook('.claude/hooks/posttool/posttool-task.ts', taskOutput);
@@ -230,6 +231,40 @@ Log: /.spec/architecture/logs/arch-create-wireframe/2026-01-05-wireframes.md`
     if (!hasCheckpointGate) {
       throw new Error('checkpoint phase completion should leave checkpoint_gate active');
     }
+  });
+
+  test('PostTool records pending log and checkpoint gate for Agent checkpoint phase', () => {
+    writeStateMd(`---
+mode: blueprint
+blueprint: website/local-business-website
+phase: wireframing
+current_phase_index: 3
+active_skill: arch-create-wireframe
+blocked: false
+---
+
+# State
+`);
+
+    const logPath = ensureRepoPath('/.spec/architecture/logs/arch-create-wireframe/2026-01-05-agent-wireframes.md');
+
+    runHook('.claude/hooks/posttool/posttool-task.ts', {
+      tool_name: 'Agent',
+      tool_input: {
+        prompt: 'Handoff ($ARGUMENTS): /.spec/orchestrator/handoffs/checkpoint-gate-test.json'
+      },
+      tool_output: `skill: arch-create-wireframe
+status: success
+Log: ${logPath}`
+    });
+
+    const state = readHookState();
+    assertNotNull(state.checkpoint_gate, 'checkpoint_gate should be set for Agent checkpoint phase');
+    assertEqual(state.checkpoint_gate.phase, 'wireframing', 'Agent checkpoint phase should be wireframing');
+    assertNotNull(state.pending_log_reads, 'pending_log_reads should be set for Agent completion');
+    assertNotNull(state.pending_log_reads[logPath], 'Agent log path should be pending');
+    assertEqual(state.pending_log_reads[logPath].path, logPath, 'Agent pending log path');
+    assertEqual(state.pending_log_reads[logPath].tool_calls_since, 0, 'Agent pending log tool count');
   });
 
   test('PreTool blocks spawn of later phase when gate active', () => {
@@ -340,12 +375,13 @@ blocked: false
 # State
 `);
 
+    const logPath = ensureRepoPath('/.spec/testing/logs/test-audit-technical-seo/2026-01-05-seo-validation.md');
     runHook('.claude/hooks/posttool/posttool-task.ts', {
       tool_name: 'Task',
       tool_output: `skill: test-audit-technical-seo
 scope: validation
 status: success
-Log: /.spec/testing/logs/test-audit-technical-seo/2026-01-05-seo-validation.md`
+Log: ${logPath}`
     });
 
     const state = readHookState();

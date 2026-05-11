@@ -43,6 +43,86 @@
         "stdout_contains": "\"permissionDecision\":\"allow\"",
         "stdout_matches": "hookSpecificOutput[\\s\\S]*updatedInput[\\s\\S]*BEGIN INJECTED LIBRARIES"
       }
+    },
+    {
+      "name": "agent_handoff_emits_injected_prompt",
+      "input": {
+        "tool_name": "Agent",
+        "tool_input": {
+          "prompt": "Handoff ($ARGUMENTS): /.spec/orchestrator/handoffs/write-content-contract-agent.json\nIMPORTANT: Execute Step 0 first.",
+          "subagent_type": "general-purpose",
+          "description": "Run analytics config"
+        }
+      },
+      "setup": {
+        "repo_files": {
+          "/.spec/orchestrator/handoffs/write-content-contract-agent.json": {
+            "$schema": "handoff-v1",
+            "id": "fixture-write-content-contract-agent",
+            "skill": "arch-create-analytics-config",
+            "mode": "direct",
+            "objective": "Fixture handoff for Agent contract tests",
+            "inputs": {
+              "project_slug": "fixture-project",
+              "business_data_path": ".spec/shared/business/"
+            },
+            "outputs": {
+              "log_path": "/.spec/testing/logs/arch-create-analytics-config.md",
+              "deliverable_dir": "/.spec/testing/deliverables/arch-create-analytics-config/"
+            },
+            "user_confirmation": {
+              "proceed": true
+            }
+          }
+        },
+        "spawn_override": {
+          "type": "NO PROCEED",
+          "createdAt": 9999999999999
+        }
+      },
+      "expected": {
+        "exitCode": 0,
+        "stdout_contains": "\"permissionDecision\":\"allow\"",
+        "stdout_matches": "hookSpecificOutput[\\s\\S]*updatedInput[\\s\\S]*BEGIN INJECTED LIBRARIES"
+      }
+    },
+    {
+      "name": "agent_handoff_requires_spawn_confirmation",
+      "input": {
+        "tool_name": "Agent",
+        "tool_input": {
+          "prompt": "Handoff ($ARGUMENTS): /.spec/orchestrator/handoffs/spawn-gate-contract-agent.json\nIMPORTANT: Execute Step 0 first.",
+          "subagent_type": "general-purpose",
+          "description": "Run analytics config"
+        }
+      },
+      "setup": {
+        "repo_files": {
+          "/.spec/orchestrator/handoffs/spawn-gate-contract-agent.json": {
+            "$schema": "handoff-v1",
+            "id": "fixture-spawn-gate-contract-agent",
+            "skill": "arch-create-analytics-config",
+            "mode": "direct",
+            "objective": "Fixture handoff for Agent spawn gate tests",
+            "inputs": {
+              "project_slug": "fixture-project",
+              "business_data_path": ".spec/shared/business/"
+            },
+            "outputs": {
+              "log_path": "/.spec/testing/logs/arch-create-analytics-config.md",
+              "deliverable_dir": "/.spec/testing/deliverables/arch-create-analytics-config/"
+            },
+            "user_confirmation": {
+              "proceed": true
+            }
+          }
+        }
+      },
+      "expected": {
+        "exitCode": 1,
+        "stderr_contains": "spawn-confirmation-required",
+        "stdout_matches": "^(?![\\s\\S]*hookSpecificOutput)[\\s\\S]*$"
+      }
     }
   ]
 }

@@ -114,8 +114,9 @@ function detectSkillNameFromText(text: string | null): string | null {
  * Normalize a tool invocation to canonical shape
  */
 function normalizeInvocation(toolName: string, toolInput: Record<string, unknown>): NormalizedInvocation {
+  const canonicalToolName = toolName === 'Agent' ? 'Task' : toolName;
   const invocation: NormalizedInvocation = {
-    tool: toolName,
+    tool: canonicalToolName,
     skillName: null,
     skillNameFromText: null,
     subagentType: null,
@@ -129,7 +130,7 @@ function normalizeInvocation(toolName: string, toolInput: Record<string, unknown
     raw: toolInput
   };
 
-  switch (toolName) {
+  switch (canonicalToolName) {
     case 'Task': {
       invocation.taskPrompt = (toolInput.prompt || toolInput.description || '') as string;
       invocation.subagentType = (toolInput.subagent_type || '') as string;
