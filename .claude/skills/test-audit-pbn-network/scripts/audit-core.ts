@@ -32,6 +32,7 @@ export interface AuditHandoff {
     payload_paths?: string[];
     lighthouse_recorded_output?: string;
     exiftool_recorded_output?: string;
+    frozen_time_iso?: string;
   };
   outputs: {
     log_path: string;
@@ -220,6 +221,10 @@ function writeJson(filePath: string, value: object): void {
 function writeText(filePath: string, value: string): void {
   mkdirSync(dirname(filePath), { recursive: true });
   writeFileSync(filePath, value);
+}
+
+function nowIso(handoff: AuditHandoff): string {
+  return handoff.inputs.frozen_time_iso ?? new Date().toISOString();
 }
 
 function appendPhaseLogEvent(handoff: AuditHandoff, event: PhaseLogItem): number | null {
@@ -500,6 +505,7 @@ export function runNetworkComparison(handoff: AuditHandoff): object {
     audit_run_id: auditRunId,
     network_id: config.network_id || 'network',
     overall_status: comparison.overall_status,
+    network_audit_completed_at: nowIso(handoff),
     halt_code: comparison.halt_code
   };
   writeJson(comparisonPath, comparison);
@@ -722,10 +728,11 @@ function validateJsonAgainstSchema(documentPath: string, schemaPath: string): vo
 
 function validateNetworkReadiness(readinessPath: string): void {
   if (!existsSync(readinessPath)) throw new AuditHalt('POST_AUDIT_VALIDATION_FAILED', readinessPath);
-  const readiness = readJson<{ _schema_version?: string; audit_run_id?: string; overall_status?: string }>(readinessPath);
+  const readiness = readJson<{ _schema_version?: string; audit_run_id?: string; overall_status?: string; network_audit_completed_at?: string }>(readinessPath);
   const validRunId = typeof readiness.audit_run_id === 'string' && /^[a-f0-9]{64}$/.test(readiness.audit_run_id);
   const validStatus = readiness.overall_status === 'pass' || readiness.overall_status === 'blocked' || readiness.overall_status === 'skipped';
-  if (readiness._schema_version !== '1.0.0' || !validRunId || !validStatus) throw new AuditHalt('POST_AUDIT_VALIDATION_FAILED', readinessPath);
+  const validCompletedAt = typeof readiness.network_audit_completed_at === 'string' && !Number.isNaN(Date.parse(readiness.network_audit_completed_at));
+  if (readiness._schema_version !== '1.0.0' || !validRunId || !validStatus || !validCompletedAt) throw new AuditHalt('POST_AUDIT_VALIDATION_FAILED', readinessPath);
 }
 
 function validateLedgerDeliverables(handoff: AuditHandoff, deliverables: string[]): void {

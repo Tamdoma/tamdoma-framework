@@ -4,11 +4,29 @@ import { escapeHtml } from './lib/escape';
 import { gatherNetworkState } from './gather-network-state';
 import { readHandoff, type NetworkState } from './lib/state-types';
 
+const operatorCommands = [
+  '/pbn-status',
+  '/pbn-resume',
+  '/pbn-approve',
+  '/pbn-reject',
+  '/pbn-drip',
+  '/pbn-teardown',
+  '/pbn-teardown-stage2',
+  '/pbn-teardown-abort',
+  '/pbn-mark-handoff',
+  '/pbn-help'
+];
+
 export function renderNetworkHeader(state: NetworkState): string {
   return [
     '<section id="section-network-header">',
     '<h1>Satellite Network Status</h1>',
     `<p><strong>${escapeHtml(state.network_id)}</strong> is ${escapeHtml(state.network_state)}.</p>`,
+    '<nav aria-label="Operator commands">',
+    operatorCommands.map((command) => command === '/pbn-help'
+      ? `<a href="/pbn-help">${command}</a>`
+      : `<span>${command}</span>`).join(''),
+    '</nav>',
     '<dl>',
     `<dt>Industry</dt><dd>${escapeHtml(state.config.industry)}</dd>`,
     `<dt>Geography</dt><dd>${escapeHtml(state.config.city)}, ${escapeHtml(state.config.region)}</dd>`,

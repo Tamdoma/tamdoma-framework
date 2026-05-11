@@ -1,0 +1,4 @@
+{
+  "seed": "ds-fixture",
+  "variants": ["classic", "modern", "editorial", "compact", "bold"]
+}

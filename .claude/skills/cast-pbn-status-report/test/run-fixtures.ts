@@ -108,7 +108,7 @@ function writeDs(version: string): void {
 
 function writeConfig(siteCount: number): void {
   writeJson(join(networkRoot, 'network-config.json'), {
-    _schema_version: '0.3.0',
+    _schema_version: '0.4.0',
     network_id: networkId,
     package: { size: siteCount <= 5 ? 5 : siteCount <= 10 ? 10 : 15, tier: 'standard' },
     client: { name: 'Fixture Client', industry: 'roofing', source: 'manual', primary_site: 'https://client.example/', target_offer: 'roof repair' },
@@ -124,6 +124,21 @@ function writeConfig(siteCount: number): void {
     dilutor_placeholder_token: '[[DILUTOR_PLACEHOLDER_<N>]]',
     body_link_anchor_probe_enabled: true,
     network_dilutor_ledger_path: 'dilutors.json',
+    drip_cadence: {
+      quarter_length_days: 90,
+      new_article_count_per_quarter: [1, 2],
+      refresh_cap_per_page_days: 30,
+      internal_link_count_per_quarter: [1, 2],
+      internal_link_recency_window_days: 180,
+      outbound_authority_count_per_quarter: [1, 2],
+      dilutor_refresh_quarter_days: 90,
+      page_inventory_freshness_threshold_days: 30,
+      approved_authority_pool_path: 'approved-authority-pool.json',
+      approved_dilutor_pool_path: 'approved-dilutor-pool.json',
+      banned_outbound_domains_path: 'banned-outbound-domains.json',
+      site_domain_list_path: 'site-domains.json',
+      page_inventory_path_pattern: '<site_id>/page-inventory.json'
+    },
     weaver_voice_seed_shape_version: '1.0.0',
     niche_stopwords_override: [],
     exact_match_anchor_pool: ['roof repair'],
@@ -139,7 +154,7 @@ function writeConfig(siteCount: number): void {
 
 function writeLedger(siteCount: number): void {
   writeJson(join(networkRoot, 'ledger.json'), {
-    _schema_version: '0.1.0',
+      _schema_version: '0.2.0',
     network_id: networkId,
     config_hash: 'hash',
     current_state: 'building',
@@ -154,6 +169,8 @@ function writeLedger(siteCount: number): void {
         current_state: state,
         artifact_root: join(artifactRoot, siteId).replace(/\\/g, '/'),
         domain: { mode: 'new', name: `${siteId}.example`, status: 'configured' },
+        drip_state: 'pending',
+        drip_last_run_ts: null,
         last_updated_at: '2026-05-10T00:00:00.000Z',
         live_url: `https://${siteId}.example/`
       };

@@ -200,6 +200,11 @@
             "site",
             "network"
           ]
+        },
+        "audit_evidence_ttl_days": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 30
         }
       }
     },
@@ -867,6 +872,11 @@
       "items": {
         "$ref": "#/$defs/site"
       }
+    },
+    "network_concurrency_cap": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 4
     },
     "per_site_overrides": {
       "type": "array",
