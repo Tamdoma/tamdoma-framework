@@ -208,12 +208,13 @@ Write execution logs exactly to the handoff output paths. Logs must include the 
 | `phases/media-asset-integration` | Consume a media manifest JSON and map user-provided photos to service, | The local plan needs the phases/media-asset-integration phase. | yes | media_manifest_path, media_manifest_mode, component_library_path, media_path | see subroutine outputs |
 | `phases/mockup-analysis` | Perform lossless translation from mockup HTML to Astro component map. | The local plan needs the phases/mockup-analysis phase. | yes | mockup_path, component_map, section_count | see subroutine outputs |
 | `phases/page-assembly` | Assemble pages from composition maps by reading composition JSON and generating | The local plan needs the phases/page-assembly phase. | yes | composition_maps_path, pages, component_map, data_files_path | see subroutine outputs |
+| `phases/plugin-dependency-setup` | Install and register catalogued Tailwind plugins required by component-map class prefixes before page assembly. | The local plan needs plugin-dependent utility classes resolved before page assembly. | yes | output_path, project_name, component_map, matched_template_classes | affected_files |
 | `phases/team-data-integration` | Consume structured team data JSON and map providers to location page data files. This is Phase 4E of dev-build-astro, executed after media asset integration (Phase 4D). | The local plan needs the phases/team-data-integration phase. | yes | - | see subroutine outputs |
 | `phases/verification-gates` | Enforce architecture compliance through mandatory checkpoint gates. Includes mockup fidelity checks, pre-page assembly verification, and post-execution validation. | The local plan needs the phases/verification-gates phase. | yes | - | see subroutine outputs |
 | `phases/whole-skill-default` | Execute the full dev-build-astro phase sequence when omitted-target local planning selects the whole-skill/default path. Bundles orphan phases inline and preserves the original monolithic process without sibling dispatch. | Full Astro build or omitted-target whole-skill/default path. | yes | output_path, project_name, mockup_path, design_system_path | see subroutine outputs |
 | `prep/compute-batch-assignments` | Generates _batch-assignments.yaml for the page assembly phase. | Preparation is needed before bounded batch work. | yes | output_path, composition_maps_path, batch_assignments_path | see subroutine outputs |
 | `prep/compute-content-batch-assignments` | Partitions page routes into batches for parallel content extraction. | Preparation is needed before bounded batch work. | yes | output_path, component_map, composition_maps_path, writer_content_path | see subroutine outputs |
-| `targeted/apply-change` | Focused modification to an existing Astro project without running the full build pipeline. | Focused existing-project change without the full build DAG. | no | output_path, project_name, affected_files | see subroutine outputs |
+| `targeted/apply-change` | Focused modification to an existing Astro project without running the full build pipeline. | Focused existing-project change without the full build DAG. | no | output_path, project_name, affected_files | affected_files, matched_template_classes |
 
 ## Dispatch and Local Planning
 
@@ -243,10 +244,18 @@ rationale: "objective is one-shot CSS class swap; matches targeted fast-path"
 chosen_plan: ["phases/mockup-analysis", "phases/component-library-analysis", "phases/component-build"]
 rationale: "objective requires fresh component derivation from a new mockup; analysis-then-library-then-build covers it"
 
+# Case 2b - targeted class change with plugin dependency setup
+chosen_plan: ["targeted/apply-change", "phases/plugin-dependency-setup"]
+rationale: "objective changes catalogue-matched component-map or template classes; targeted change records matched_template_classes, then plugin setup installs/registers dependencies"
+
 # Case 3 - whole-skill default (empty plan)
 chosen_plan: []
 rationale: "objective is a full Astro build from scratch; whole-skill/default DAG is the right fit"
 ```
+
+When local planning selects `targeted/apply-change` for an objective that adds or modifies `contentArea.proseClasses` or literal catalogue-matched `.astro`/`.svelte` class strings, choose the ordered set `["targeted/apply-change", "phases/plugin-dependency-setup"]`. `targeted/apply-change` remains a leaf executor: it records `matched_template_classes` in its execution log, and the parent skill passes those tokens into `phases/plugin-dependency-setup` before collecting the combined affected-file result.
+
+For explicit handoffs, the controller-owned `handoff.subroutines` array must include `phases/plugin-dependency-setup` after `targeted/apply-change` when the objective or inputs identify catalogue-matched class changes. If the selected explicit targets omit that required follow-up, halt before subroutine execution with `NEEDS_CLARIFICATION` rather than substituting or appending targets.
 
 ## Universal Rules
 
@@ -256,6 +265,7 @@ rationale: "objective is a full Astro build from scratch; whole-skill/default DA
 | Content separation | Text, links, images, and structured values live in per-route data files, never inline page/component prose. | `phases/content-extraction`, `libraries/content-separation-patterns.md` |
 | Data granularity | Dynamic families use one file per slug and do not create centralized bundles or bulk re-export indexes. | `phases/content-extraction`, `phases/verification-gates` |
 | Render coverage | Every render-eligible data field is consumed or explicitly classified as metadata/conditional. | `phases/page-assembly`, `phases/verification-gates` |
+| Plugin-class dependency resolution | Plugin-dependent utility classes declared in the component map have their plugin installed and registered before page assembly. | `phases/plugin-dependency-setup`, `phases/verification-gates` |
 | Svelte-only islands | Interactive islands use Svelte; static UI stays Astro. | `phases/whole-skill-default`, `libraries/islands-patterns.md` |
 | Mockup fidelity | Preserve canonical markup, order, classes, component-library mapping, and composition authority. | `phases/mockup-analysis`, `phases/component-library-analysis`, `phases/component-build`, `phases/verification-gates` |
 | Section padding ownership | Section containers own vertical rhythm; child blocks do not add competing section spacing. | `phases/component-build`, `phases/page-assembly` |

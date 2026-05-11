@@ -17,6 +17,9 @@ outputs:
   - key: affected_files
     type: array
     description: "List of modified file paths relative to the project root"
+  - key: matched_template_classes
+    type: array
+    description: "Literal .astro/.svelte class tokens matching the plugin catalogue"
 ---
 
 # Subroutine: targeted/apply-change
@@ -52,6 +55,14 @@ Inspect the Astro project under `output_path` to find the relevant files, curren
 ### Step 5: Apply the Targeted Change
 
 Make only the focused change requested by `objective`, following the same component-first, data-separation, Svelte-islands, and project-style standards enforced by the parent skill.
+
+### Step 5B: Record Plugin Dependency Setup Signal When Classes Change
+
+If the targeted change adds or modifies a value under `contentArea.proseClasses` in the component map, or introduces a literal class string matching any catalogue prefix in a `.astro` or `.svelte` template, record `plugin_dependency_setup_needed: true` in the execution log Handoff Notes.
+
+When the trigger is literal template classes, record those matched class tokens as `matched_template_classes` so the parent skill can pass them to `phases/plugin-dependency-setup` even when the component map is unchanged.
+
+Do not dispatch a sibling subroutine from this subroutine. The parent skill owns any ordered local plan that runs `targeted/apply-change` followed by `phases/plugin-dependency-setup`, and the parent combines both subroutines' `affected_files`.
 
 ### Step 6: Collect the Modified File List
 

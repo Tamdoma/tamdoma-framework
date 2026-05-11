@@ -1,0 +1,20 @@
+{
+  "@tailwindcss/typography": {
+    "class_prefixes": [
+      "prose",
+      "prose-sm",
+      "prose-base",
+      "prose-lg",
+      "prose-xl",
+      "prose-2xl",
+      "prose-slate",
+      "prose-gray",
+      "prose-zinc",
+      "prose-neutral",
+      "prose-stone"
+    ],
+    "dependency_kind": "devDependencies",
+    "v4_registration": "@plugin \"@tailwindcss/typography\";",
+    "v3_plugins_entry": "require('@tailwindcss/typography')"
+  }
+}

@@ -73,6 +73,9 @@ Documentation only; execute the process below inline.
   |
   +--> 5.2 Component build
   |
+  v
+5.2.5 Plugin dependency setup (single-writer)
+  |
   v (barrier)
 5.3 Page assembly
   |
@@ -740,6 +743,19 @@ bun .claude/skills/dev-build-astro/scripts/verify-mockup-fidelity.js . --mockup-
   - Verify element hierarchy matches
   - Flag divergences for correction
 - Authority split: component library definition takes precedence for component internals; `composition_maps_path` is authoritative for page-level composition context
+
+### Phase 7C: Plugin Dependency Setup (BLOCKING, DAG node 5.2.5)
+
+Run this phase after component build and before the pre-page-assembly checkpoint when the component map declares plugin-dependent class prefixes.
+
+1. Read `/.claude/skills/_shared/constants/plugin-class-catalogue.json`.
+2. Compare `component_map.*.contentArea.proseClasses` against catalogue `class_prefixes` using the word-boundary prefix matcher.
+3. If no catalogue entries match, continue with no changes.
+4. If catalogue entries match, install missing packages using the project's lockfile-selected package manager.
+5. Register matched plugins in `src/styles/app.css` for Tailwind v4 or `tailwind.config.{mjs,js,ts}` for Tailwind v3.
+6. Return affected files so targeted and verification flows include dependency, lockfile, CSS, and config changes.
+
+**Blocking rule:** Page assembly must not start while a catalogue-matched plugin is missing from `package.json` or is not registered in CSS/config.
 
 #### Content Rendering Pattern: `md()` + `contentAreaClasses`
 
@@ -1409,6 +1425,7 @@ The orchestrator reads the log file for details. Keep the return minimal.
 | `content_collections` | src/content/config.ts (if enabled) |
 | `components` | All components from mockup created (>= 80% of mockup sections) |
 | **`component_fidelity`** | **Phase 7B fidelity check passes (markup/class/content match mockup)** |
+| **`plugin_dependency_setup`** | **All catalogued plugins installed and registered (BLOCKING)** |
 | `layouts` | BaseLayout.astro with ViewTransitions |
 | `islands` | Svelte components (if interactive needed) |
 | **`checkpoint_gate`** | **verify-astro-architecture.js PASSES (BLOCKING)** |

@@ -17,7 +17,7 @@
  * 12. All set:html={md()} containers include contentAreaClasses or map-specified prose classes
  * 13. No bare prose interpolation ({body}, {text}, {description}, etc.)
  * 14. Required runtime scripts (dev, build, preview) present in package.json
- * 15. @tailwindcss/typography installed when component map specifies proseClasses with "prose"
+ * 15. Catalogued plugins installed AND registered when map specifies matching class prefixes
  * 22. Global CSS in BaseLayout.astro must be imported via frontmatter, not a <style> tag
  *
  * WARNING by default (BLOCKING with --strict):
@@ -855,14 +855,28 @@ function checkRuntimeScripts(projectPath) {
 }
 
 /**
- * Check 15: Typography plugin installed when map specifies proseClasses (BLOCKING)
+ * Check 15: Catalogued plugins installed AND registered when map specifies matching class prefixes (BLOCKING)
  */
 function checkTypographyPluginSetup(projectPath, componentLibraryPath, mockupPath) {
-  // Discover _component-map.json to see if any component uses proseClasses with "prose"
+  // The catalogue is a framework asset, so resolve it from this script instead of the consumer project.
+  const cataloguePath = path.resolve(__dirname, '..', '..', '_shared', 'constants', 'plugin-class-catalogue.json');
+  let catalogue;
+  try {
+    catalogue = JSON.parse(fs.readFileSync(cataloguePath, 'utf-8'));
+  } catch (_) {
+    return { ok: false, message: 'plugin-class-catalogue.json missing' };
+  }
+
+  const classMatchesPrefix = (className, prefix) => className === prefix || className.startsWith(`${prefix}-`);
+  const normalizeClassList = (value) => Array.isArray(value)
+    ? value.flatMap(item => String(item).split(/\s+/)).filter(Boolean)
+    : String(value).split(/\s+/).filter(Boolean);
+  const pluginTriggers = new Map();
+
+  // Discover _component-map.json to see if any component uses catalogued proseClasses.
   const candidatePaths = [componentLibraryPath, mockupPath].filter(Boolean).map(p => {
     try { return fs.statSync(p).isFile() ? path.dirname(p) : p; } catch (_) { return p; }
   });
-  let needsPlugin = false;
   for (const base of candidatePaths) {
     const mapPath = path.join(base, '_component-map.json');
     if (fs.existsSync(mapPath)) {
@@ -870,9 +884,17 @@ function checkTypographyPluginSetup(projectPath, componentLibraryPath, mockupPat
         const mapData = JSON.parse(fs.readFileSync(mapPath, 'utf-8'));
         const components = mapData.components || {};
         for (const entry of Object.values(components)) {
-          if (entry.contentArea && entry.contentArea.proseClasses && /\bprose\b/.test(entry.contentArea.proseClasses)) {
-            needsPlugin = true;
-            break;
+          if (entry.contentArea && entry.contentArea.proseClasses) {
+            const classes = normalizeClassList(entry.contentArea.proseClasses);
+            for (const [pluginName, plugin] of Object.entries(catalogue)) {
+              const matchingClasses = classes.filter(className =>
+                plugin.class_prefixes.some(prefix => classMatchesPrefix(className, prefix))
+              );
+              if (matchingClasses.length > 0) {
+                if (!pluginTriggers.has(pluginName)) pluginTriggers.set(pluginName, new Set());
+                for (const className of matchingClasses) pluginTriggers.get(pluginName).add(className);
+              }
+            }
           }
         }
         break;
@@ -880,23 +902,22 @@ function checkTypographyPluginSetup(projectPath, componentLibraryPath, mockupPat
     }
   }
 
-  if (!needsPlugin) {
-    return { ok: true, message: 'No map-driven prose classes found — typography plugin check skipped' };
+  if (pluginTriggers.size === 0) {
+    return { ok: true, message: 'No map-driven catalogue classes found - plugin dependency check skipped' };
   }
 
-  // Check package.json for @tailwindcss/typography
+  // Check package.json for needed catalogue plugins.
   const pkgPath = path.join(projectPath, 'package.json');
-  let inPackageJson = false;
+  let allDeps = {};
   if (fs.existsSync(pkgPath)) {
     try {
       const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf-8'));
-      const allDeps = { ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) };
-      inPackageJson = '@tailwindcss/typography' in allDeps;
+      allDeps = { ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) };
     } catch (_) { /* unreadable */ }
   }
 
-  // Check CSS/config files for plugin registration
-  let inConfig = false;
+  // Check CSS/config files for plugin registration.
+  const cssContents = [];
   const cssDir = path.join(projectPath, 'src', 'styles');
   const configCandidates = [
     path.join(projectPath, 'tailwind.config.mjs'),
@@ -906,25 +927,34 @@ function checkTypographyPluginSetup(projectPath, componentLibraryPath, mockupPat
   if (fs.existsSync(cssDir)) {
     const cssFiles = walkFiles(cssDir, '.css');
     for (const f of cssFiles) {
-      const content = fs.readFileSync(f, 'utf-8');
-      if (content.includes('@tailwindcss/typography')) { inConfig = true; break; }
+      cssContents.push(fs.readFileSync(f, 'utf-8'));
     }
   }
-  if (!inConfig) {
-    for (const cfgPath of configCandidates) {
-      if (fs.existsSync(cfgPath)) {
-        const content = fs.readFileSync(cfgPath, 'utf-8');
-        if (content.includes('@tailwindcss/typography')) { inConfig = true; break; }
-      }
+  const configContents = [];
+  for (const cfgPath of configCandidates) {
+    if (fs.existsSync(cfgPath)) {
+      configContents.push(fs.readFileSync(cfgPath, 'utf-8'));
     }
   }
 
-  const found = inPackageJson || inConfig;
+  const failures = [];
+  for (const pluginName of pluginTriggers.keys()) {
+    const plugin = catalogue[pluginName];
+    const missingInPackage = !(pluginName in allDeps);
+    const inCss = cssContents.some(content => content.includes(plugin.v4_registration));
+    const inConfig = configContents.some(content => content.includes(plugin.v3_plugins_entry));
+    const missingInConfig = !(inCss || inConfig);
+    if (missingInPackage || missingInConfig) {
+      failures.push({ pkg: pluginName, missingInPackage, missingInConfig });
+    }
+  }
+
+  const found = failures.length === 0;
   return {
     ok: found,
     message: found
-      ? 'Typography plugin installed/registered for map-driven prose classes'
-      : 'Component map specifies proseClasses with "prose" but @tailwindcss/typography is not installed in package.json or registered in CSS/config'
+      ? `Catalogued plugin dependencies installed and registered for map-driven classes: ${Array.from(pluginTriggers.keys()).join(', ')}`
+      : 'HALT: MISSING_PLUGIN_DEPENDENCY:' + failures.map(f => f.pkg + (f.missingInPackage && f.missingInConfig ? ' (missing from package.json AND not registered in CSS/config)' : f.missingInPackage ? ' (missing from package.json)' : ' (not registered in CSS/config)')).join('; ')
   };
 }
 
@@ -2036,8 +2066,8 @@ function main() {
   }
   console.log('');
 
-  // Check 15: Typography plugin (BLOCKING)
-  console.log('--- Check 15: Typography Plugin Setup ---');
+  // Check 15: Plugin dependency setup (BLOCKING)
+  console.log('--- Check 15: Plugin Dependency Setup ---');
   const typographyCheck = checkTypographyPluginSetup(projectPath, componentLibraryPath, mockupPath);
   if (!typographyCheck.ok) {
     console.log(`[FAIL] ${typographyCheck.message}`);
@@ -2164,7 +2194,7 @@ function main() {
     if (!classesCheck.ok) console.log('   - md() containers missing required prose classes');
     if (!proseCheck.ok) console.log('   - Bare prose interpolation ({body}, {description}, etc.)');
     if (!runtimeScriptsCheck.ok) console.log(`   - ${runtimeScriptsCheck.message}`);
-    if (!typographyCheck.ok) console.log('   - Typography plugin not installed for map-driven prose classes');
+    if (!typographyCheck.ok) console.log('   - Catalogued plugin dependencies missing or unregistered for map-driven classes');
     if (!compositionCheck.ok) console.log('   - Composition map parity violations (section order/coverage mismatch)');
     if (!overflowCheck.ok) console.log('   - Overflow compliance violations (missing partitioning, strategy markup, or sanitization)');
     if (!customFileCheck.ok) console.log('   - CUSTOM page file strategy violations (CUSTOM pages served by dynamic routes instead of dedicated files)');

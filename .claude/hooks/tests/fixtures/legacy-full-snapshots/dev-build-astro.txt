@@ -4171,9 +4171,9 @@ Tailwind v4 preflight resets styles that affect rendered HTML/markdown content:
 ```
 
 **Tailwind Typography plugin (`@tailwindcss/typography`):**
-Add `prose` class to any container that renders markdown HTML. This restores all element styles automatically. **When the component map specifies `contentArea.proseClasses`, this plugin is required** — install it (`npm install @tailwindcss/typography`) and register it via `@plugin "@tailwindcss/typography"` in your CSS (v4) or in the `plugins` array of `tailwind.config.mjs` (v3).
+This rule is enforced at three layers: `phases/plugin-dependency-setup` (install + registration during build), Check 15 in `scripts/verify-astro-architecture.js` (post-state architecture gate; package presence AND CSS/config registration), and `test-verify`'s `verify/css-output-coverage` subroutine (compiled-CSS rule-set coverage).
 
-**Rule:** Every `<div set:html={md(...)}>` MUST either have scoped `:global()` style overrides for list/heading/link elements, OR use the `prose` class from `@tailwindcss/typography`. When the component map includes `contentArea.proseClasses`, the typography plugin MUST be installed and registered — the architecture verifier checks that map-specified prose classes appear on content containers, but those classes produce no styling without the plugin.
+Add `prose` class to any container that renders markdown HTML. This restores all element styles automatically. When the component map specifies `contentArea.proseClasses`, this plugin is required: install it (`npm install @tailwindcss/typography`) and register it via `@plugin "@tailwindcss/typography"` in your CSS (v4) or in the `plugins` array of `tailwind.config.mjs` (v3).
 
 
 ---
