@@ -15,14 +15,14 @@ Hyperframes (https://github.com/heygen-com/hyperframes) is HeyGen's open-source 
 - The `design-` family produces design tokens, mockups, and components, but stops short of motion / video.
 - The `dev-` family builds Astro sites but does not produce sites that embed framework-rendered video.
 - There is no narration / TTS / voice-clone primitive of any kind in the framework. ElevenLabs (and Hyperframes' Kokoro TTS) are completely absent.
-- There is no `integrations/` entry for a video-rendering external tool, even though the bridge pattern is already established by `integrations/lens/`.
+- There is no `integrations/` entry for a video-rendering external tool. The framework currently has two integrations (`integrations/lens/` and `integrations/seo-spider/`), both registry-backed and agent-callable via an `index.ts` module validated by `integrations/_internal/registry.ts`; neither covers the "external CLI tool that skills shell out to" pattern Hyperframes represents.
 - There is no universal pattern for "keep an external integration up-to-date as the upstream repo releases new versions." `admin-fetchmerge` and `admin-apply-framework-update` cover framework-to-project updates, not integration-to-framework updates.
 
 ## Expected Behavior
 
 A new `marketing` workspace at `.claude/workspaces/marketing/`, alongside `website/` and `satellite-network/`, that ships a blueprint named `marketing-pitch-video` (working title) which:
 
-1. Setup phase: picks one pitch genre from a fixed enum — `sales-pitch` → `/proposal/`, `report-walkthrough` → `/audit/`, `hybrid` → `/roadmap/`, `case-study` → `/results/`. The genre choice deterministically derives the URL slug on the client's site.
+1. Setup phase: picks one pitch genre from a fixed enum: `audit` (report-walkthrough flavour), `proposal` (sales-pitch flavour), `roadmap` (hybrid), `results` (case-study). The genre value is also the URL slug — `/audit/`, `/proposal/`, `/roadmap/`, `/results/`.
 2. Setup phase: picks one of two output modes per project: **subfolder mode** (the project already has a `website/` workspace; report lands under `/<slug>/` of that site, reusing its Astro project + design system) or **subdomain mode** (no main website yet; scaffold a standalone Astro site deployed to `reports.<client-domain>` via `dev-cf-pages-deploy`).
 3. Setup phase: discovers source artifacts the pitch will consume — uses `AskUserQuestion` to surface existing deliverables across all workspaces (e.g., `technical-seo-audit/`, `backlink-portfolio-audit/`, `arch-create-ia/` outputs, mockup gallery) and lets the operator curate which artifacts feed which sections.
 4. Setup phase: confirms voice config — resolves ElevenLabs key (per-client first, framework default fallback) and per-client `voice_id`. Halts setup if neither resolves and no Kokoro fallback voice is configured.
@@ -55,7 +55,7 @@ The deeper missing primitive is **external-tool integration as a first-class fra
 
 ## Broken Systemic Contract
 
-The framework guarantees that workflows ship as composable primitives with declared inputs, declared outputs, and replayable execution. It does not yet guarantee an **integration-bridge primitive**: a documented contract for what `integrations/<tool>/` looks like (config schema, setup doc, secret-env declarations, update entry-point), what depends on the framework's `package.json`, and what the universal update flow looks like. `integrations/lens/` exists but is a one-off shape with no standardized peers. This seed proposes adding that primitive class, with Hyperframes as the second instance (forcing the abstraction to actually generalize) and a universal `admin-update-integration` skill as the maintenance surface.
+The framework guarantees that workflows ship as composable primitives with declared inputs, declared outputs, and replayable execution. It does not yet guarantee an **integration-bridge primitive**: a documented contract for what `integrations/<tool>/` looks like (config schema, setup doc, secret-env declarations, update entry-point), what depends on the framework's `package.json`, and what the universal update flow looks like. `integrations/lens/` and `integrations/seo-spider/` exist as the framework's two registry-backed agent-callable integrations, but neither addresses the "external CLI tool the framework shells out to" pattern. This seed proposes adding that second integration kind, with Hyperframes as the first instance, and a universal `admin-update-integration` skill as the maintenance surface.
 
 ## Scope Of The Framework Problem
 
@@ -118,14 +118,14 @@ The actual `hyperframes` npm package is a regular dependency in repo-root `packa
 
 ## Pitch URL Convention
 
-| Genre              | URL slug      |
-| ------------------ | ------------- |
-| Sales pitch        | `/proposal/`  |
-| Report walkthrough | `/audit/`     |
-| Hybrid             | `/roadmap/`   |
-| Case study         | `/results/`   |
+| Genre value | Flavour            | URL slug      |
+| ----------- | ------------------ | ------------- |
+| `audit`     | Report walkthrough | `/audit/`     |
+| `proposal`  | Sales pitch        | `/proposal/`  |
+| `roadmap`   | Hybrid             | `/roadmap/`   |
+| `results`   | Case study         | `/results/`   |
 
-The slug is derived deterministically from the genre. Re-runs of the same genre for the same client overwrite the same URL.
+The genre value IS the URL slug — no second naming system. Re-runs of the same genre for the same client overwrite the same URL.
 
 **Subfolder mode** (preferred when the project already has a `website/` workspace): the URL lives at `https://<client-domain>/<slug>/` on the existing site.
 
@@ -140,9 +140,12 @@ Whole `/proposal/`, `/audit/`, `/roadmap/`, `/results/` subtrees (or the entire 
 ```yaml
 voice_id: <ElevenLabs voice ID for the client's cloned voice>
 voice_name: <human-readable label>
-sample_uploaded_at: <ISO timestamp when the operator created the clone in the ElevenLabs UI>
+sample_uploaded_at: <ISO timestamp when the voice clone was created>
+clone_path: <ui | api>          # how the clone was created (open decision; both ElevenLabs paths are valid)
 api_key_env: <optional; env var name if this client brings their own API key>
 ```
+
+ElevenLabs supports both UI-driven Instant Voice Cloning and programmatic clone creation via `POST /v1/voices/add`. Whether the framework's setup flow uses one, the other, or both is an open decision (see Cross-Cutting Open Decisions).
 
 **Resolution order at narration time:**
 
@@ -156,6 +159,17 @@ api_key_env: <optional; env var name if this client brings their own API key>
 2. Else → fallback to a documented Kokoro bundled voice ID configured at `integrations/hyperframes/config.yaml` (`default_fallback_voice: kokoro://am_michael` or similar).
 
 The fallback explicitly does NOT clone the operator's voice. Kokoro has no voice-cloning capability; the seed documents this limitation prominently in `SETUP.md` and in the voice config schema's `description:` field so future operators do not waste time providing audio samples for Kokoro.
+
+## Browser Policy Exception (Puppeteer)
+
+Hyperframes' rendering engine (`@hyperframes/engine`) drives a headless Chrome via Puppeteer. The framework's default browser policy at `.claude/docs/browser-default.md` classifies inline Puppeteer / Playwright outside `browser-core/` as a Tier-3 forbidden pattern enforced by `default-browser-policy.test.ts`. The framework owner has authorized a documented exception for Hyperframes per `browser-default.md:49-60`.
+
+- **Surface:** `@hyperframes/engine` and any operator-invoked `npx hyperframes render` / `npx hyperframes preview` shellout originating from the marketing pitch-page workflow.
+- **Reason:** Hyperframes is a third-party rendering engine whose Puppeteer driver is internal to its own implementation; routing it through `browser-core` would require either forking Hyperframes or re-implementing its frame-capture pipeline.
+- **Return path:** if Hyperframes upstream adds a CDP-driver mode that an external controller can attach to, migrate the framework's invocation to drive Hyperframes via `browser-core` and retire this exception.
+- **Review date:** annual review of this exception, anchored to Hyperframes' release cadence.
+
+The exact block-form encoding (where in the repo the exception is recorded, how `framework:verify` recognizes it) is open for planning.
 
 ## Clip Catalog & Composition Contract
 
@@ -217,7 +231,7 @@ Day-1 acceptance verifies both `--hyperframes` (this seed) and `--lens` (existin
 
 ## Recommended Direction (Series Breakdown)
 
-Implement as a parallel-batched issue series under `issues/marketing-hyperframes/` per the structure documented in `issue-series-structure.md`. Six batches, 9 leaf issues.
+Implement as a parallel-batched issue series under `issues/marketing-hyperframes/` per the structure documented in `issue-series-structure.md`. Six batches, 9 leaf issues. The series folder slug `marketing-hyperframes/` is the seed's working proposal — the strict-derivation rule at `issue-series-structure.md:36` would yield `hyperframes-pitch-integration/`; reconciling the two is an open decision below.
 
 ### `01-foundation/` — sequential, runs first
 
@@ -234,7 +248,7 @@ Implement as a parallel-batched issue series under `issues/marketing-hyperframes
 
 - Purpose: stand up `integrations/hyperframes/` with `config.yaml`, `SETUP.md`, `secret-env.md`, `CHANGELOG.md`; pin the `hyperframes` npm dependency in root `package.json`; document operator prereqs (Node 22, FFmpeg, headless Chrome).
 - Outputs: the integration folder, root `package.json` diff, documented setup flow.
-- Reuse status: mirrors `integrations/lens/` shape but formalizes the bridge contract for future integrations.
+- Reuse status: net-new integration shape. `integrations/lens/` and `integrations/seo-spider/` are registry-backed agent-callable integrations (`index.ts` + `commands/` + `_internal/registry.ts` validation); this seed proposes a complementary "operator-prereq external-tool shellout" shape. Whether to unify the two shapes or keep them distinct is an open decision below.
 - Open decisions: whether to bundle Hyperframes' Claude Code plugin manifest (seed says no, but reaffirm during planning); pinned version baseline.
 - Acceptance: `bun install` succeeds; `npx hyperframes --version` reports the pinned version on a clean checkout following `SETUP.md`.
 - Dependencies: none (can land in parallel with workspace foundation).
@@ -323,7 +337,7 @@ Implement as a parallel-batched issue series under `issues/marketing-hyperframes
 
 #### `P-draft-marketing-pitch-blueprint-orchestrator.md`
 
-- Purpose: wire every leaf skill / subroutine into the `marketing-pitch-video` blueprint manifest. Implement setup-phase genre / slug / mode / brand / source-artifact / voice / checkpoint discovery via `AskUserQuestion`. Implement outline → composition → narration → render → assembly → deploy flow with the four configurable checkpoints. End-to-end run on Tamdoma's own first pitch (genre `audit`, subfolder mode against a stub Tamdoma `website/` workspace).
+- Purpose: wire every leaf skill / subroutine into the `marketing-pitch-video` blueprint manifest. Implement setup-phase genre / slug / mode / brand / source-artifact / voice / checkpoint discovery via `AskUserQuestion`. Implement outline → composition → narration → render → assembly → deploy flow with the four configurable checkpoints. End-to-end run on Tamdoma's own first pitch (genre `audit`); mode is open — subfolder mode requires a Tamdoma `website/` workspace which does not exist today, so subdomain mode is the realistic first dogfood.
 - Outputs: complete blueprint manifest, runnable orchestrator, dogfooded reference run.
 - Reuse status: composes the existing orchestrator runtime, every leaf subroutine, `dev-build-astro`, `dev-cf-pages-deploy`.
 - Open decisions: operator command surface (`/marketing-pitch` vs natural-language); whether to surface a `--dry-run` mode that stops short of render to validate the outline only; the exact handoff schema to `dev-cf-pages-deploy`.
@@ -337,6 +351,23 @@ Implement as a parallel-batched issue series under `issues/marketing-hyperframes
 - Whether `<hyperframes-player>` web component or native `<video>` is the embed default. Player supports advanced features (chapter markers, scrub, captions sync); native `<video>` is simpler and works without the Hyperframes runtime.
 - Whether per-clip narration is generated up front in one batch or just-in-time per clip during render. Batch is cheaper (one ElevenLabs round-trip per clip); JIT enables clip-by-clip operator review.
 - Whether the integration bridge config schema should be standardized across all `integrations/<name>/config.yaml` files now, or evolve organically. The `admin-update-integration` skill arguably forces standardization; consider lifting a `.claude/schemas/integration-bridge.schema.yaml`.
+- **Runtime reconciliation:** the framework declares `"engines": { "bun": ">=1.3.4" }` in repo-root `package.json`; Hyperframes declares Node `>=22`. How operators are expected to run both runtimes — Node alongside Bun, Bun's Node-compat layer, or some other strategy — is open.
+- **Blueprint and workspace naming vs naming-convention.md:** the workspace name `marketing` is not constrained (workspaces aren't skills), but `naming-convention.md:21-31` defines a closed prefix set (`admin | arch | cast | design | dev | improve | meta | test | write`); `marketing` is not in it. The blueprint name `marketing-pitch-video` reads as a video deliverable but the actual output is an Astro page that embeds short clips — page-not-video framing is currently weakly encoded.
+- **Workspace folder structure:** the existing workspace `seo/` uses a `manifest.yaml` at workspace root plus flat `blueprints/*.md` files; the seed's `## Marketing Workspace Layout` proposes nested per-blueprint folders with a `schemas/` subfolder. Whether to conform to the existing flat pattern or introduce a new shape is open. The seed currently omits the workspace-root `manifest.yaml` that `seo/` ships.
+- **Skill granularity:** the seed proposes a single `dev-build-client-report` skill owning outline drafting, narration scripting, clip composition authoring, design-token-to-Tailwind bridging, local Hyperframes render orchestration, and Astro page assembly. The satellite-network precedent at `seo/blueprints/satellite-network.md` distributes equivalent work across `arch-`, `design-`, `write-`, `dev-`, `test-`, `cast-` skills. Whether to split the mega-skill across categories is open.
+- **Subroutine path conformance:** subroutine paths in this seed mix one-segment shorthand (`subroutines/resolve-narration-engine.md`, `subroutines/author-narration-scripts.md`, `subroutines/design-tokens-to-tailwind-css.md`, `subroutines/discover-pitch-sources.md`) with two-segment forms (`subroutines/clip/hook-intro.md`, `subroutines/render/local-hyperframes.md`). `skill-shape-contract.md:36-38` requires exactly two-segment `<partition>/<name>` IDs. Partition choice per subroutine (which of the existing partitions vs. introducing new ones like `composition/` or `clip/`) is open.
+- **`dev-cf-pages-deploy` reuse vs fork:** the assembler leaf claims "composes `dev-cf-pages-deploy`; no fork", but `D:\Code\Tamdoma\tamdoma-framework\.claude\skills\dev-cf-pages-deploy\SKILL.md:14-27` declares the skill's required inputs are scoped to satellite-network (`site_root: seo/satellite-network/<network_id>/<site_id>`, `network_config_path`, `ledger_path`). Whether to extend `dev-cf-pages-deploy` with a new mode, author a sibling deploy skill, or shell out to Wrangler directly is open.
+- **ElevenLabs voice-clone setup path:** ElevenLabs supports both UI-driven Instant Voice Cloning and programmatic clone creation via `POST /v1/voices/add`. The seed's voice config carries a `clone_path` field but the v1 default (UI vs API) is open. Legal-consent capture during clone setup is a related concern.
+- **ElevenLabs billable-boundary gate:** ElevenLabs synthesis is per-character paid. The seed does not require a Y/N billable boundary before the first synthesis call. Whether to mirror the `dev-cf-domain-purchase` billable-boundary pattern (operator confirms estimated character count + cost before any paid call fires) is open.
+- **Re-run idempotency and atomicity:** the seed states "re-run overwrites the same URL" and "halt on per-clip render failure" without reconciling them. If render halts on clip 7 of 10, the deployed URL state is undefined. Atomic-write staging (write to staging path, atomic-promote on success), resume-from-clip-N semantics, and concurrency lockfile location are all open.
+- **`robots.txt` safe-mutation in subfolder mode:** subfolder mode requires read-modify-writing the end-client's existing `robots.txt`. Conflict detection (existing `Allow:` rules that contradict the new `Disallow:`), safe-merge semantics, and operator review of the proposed mutation are all open.
+- **White-label co-brand visibility:** in subfolder mode the page lives on the end-client's own domain; Tamdoma "secondary brand" tokens visible there may be undesirable for white-label clients. Whether to gate co-brand visibility per mode (e.g., `primary_only` in subfolder, `dual_brand` in subdomain) and how the operator toggles it is open.
+- **`admin-update-integration` framing:** the seed includes this as a leaf in `05-meta-skills/`, but it is by definition framework-wide and would also benefit `integrations/lens/` and `integrations/seo-spider/`. The day-1 acceptance ("works for both `--hyperframes` and `--lens`") requires lens's `config.yaml` to gain a version pin (`integrations/lens/config.yaml` does not currently pin one) and may require similar retrofit on seo-spider. Whether to split this into its own root-level seed and treat lens / seo-spider retrofits as explicit prerequisites is open.
+- **Series folder slug:** the seed proposes `issues/marketing-hyperframes/`. The strict-derivation rule at `issue-series-structure.md:36` (series slug = seed slug minus the `P-draft-...` prefix) would yield `hyperframes-pitch-integration/`. Picking one is open.
+- **`01-foundation/` batch label:** the batch is labeled "sequential, runs first" but contains two issues whose stated dependencies are independent (`P-draft-marketing-workspace-foundation.md` and `P-draft-hyperframes-integration-bridge.md`). Per `issue-series-structure.md:43-49`, this would make them a parallel batch, not a sequential one — the label may be wrong, or the issues may need an explicit order.
+- **`02-skills-narration/` parallelization claim:** the batch is labeled parallel, but `P-draft-pitch-narration-script-authoring.md` consumes the voice resolver output. Per `issue-series-structure.md:43-49` ("they do not depend on each other's outputs at runtime"), this may be sequential rather than parallel.
+- **`04-skills-render-assemble/` parallelization claim:** the batch is labeled parallel, but `P-draft-pitch-astro-assembler.md` consumes the renderer's MP4 outputs at runtime. Same `issue-series-structure.md:43-49` concern — these may need to be sequential or in two batches.
+- **Halt-on-failure semantics within batches:** `issue-series-structure.md:69-71` documents a default (failure inside a batch does not block parallel siblings; advancement to the next phase requires all complete) but allows per-series override. The seed has not specified.
 
 ## Acceptance Criteria
 
