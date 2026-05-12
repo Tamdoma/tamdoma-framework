@@ -434,6 +434,78 @@ test('CLI rejects removed singular selected-target flag', () => {
   assertContains(result.stderr, 'Use repeatable --subroutines for selected targets', 'CLI should explain the plural-only flag');
 });
 
+test('CLI carries satellite blueprint phase inputs into deploy handoff', () => {
+  const result = spawnSync('bun', [
+    '.claude/hooks/infrastructure/handoff-resolver.ts',
+    'draft',
+    'dev-cf-pages-deploy',
+    '--mode',
+    'blueprint',
+    '--blueprint',
+    'satellite-network',
+    '--phase',
+    'per-site-deploy'
+  ], {
+    cwd: resolveInRepo(),
+    encoding: 'utf8'
+  });
+
+  assertEqual(result.status, 0, `CLI should pass: ${result.stderr}`);
+  const report = JSON.parse(result.stdout) as ResolverReport;
+  assertEqual(report.draft_handoff.inputs?.deploy_mode, 'satellite', 'Should carry satellite deploy_mode');
+  assertTrue(report.resolved_fields.some(field => field.key === 'deploy_mode' && field.source === 'blueprint_phase'), 'Should report blueprint phase source');
+});
+
+test('CLI carries pitch blueprint phase inputs into deploy handoff', () => {
+  const result = spawnSync('bun', [
+    '.claude/hooks/infrastructure/handoff-resolver.ts',
+    'draft',
+    'dev-cf-pages-deploy',
+    '--mode',
+    'blueprint',
+    '--blueprint',
+    'client-pitch-presentation',
+    '--phase',
+    'deploy'
+  ], {
+    cwd: resolveInRepo(),
+    encoding: 'utf8'
+  });
+
+  assertEqual(result.status, 0, `CLI should pass: ${result.stderr}`);
+  const report = JSON.parse(result.stdout) as ResolverReport;
+  assertEqual(report.draft_handoff.inputs?.deploy_mode, 'pitch', 'Should carry pitch deploy_mode');
+  assertTrue(report.resolved_fields.some(field => field.key === 'deploy_mode' && field.source === 'blueprint_phase'), 'Should report blueprint phase source');
+});
+
+test('CLI overlay overrides blueprint phase inputs for required keys', () => {
+  const overlayPath = path.join(TEST_DIR, 'phase-input-overlay.json');
+  fs.writeFileSync(overlayPath, JSON.stringify({ inputs: { deploy_mode: 'satellite' } }), 'utf8');
+  const result = spawnSync('bun', [
+    '.claude/hooks/infrastructure/handoff-resolver.ts',
+    'draft',
+    'dev-cf-pages-deploy',
+    '--mode',
+    'blueprint',
+    '--blueprint',
+    'client-pitch-presentation',
+    '--phase',
+    'deploy',
+    '--overlay',
+    overlayPath
+  ], {
+    cwd: resolveInRepo(),
+    encoding: 'utf8'
+  });
+
+  assertEqual(result.status, 0, `CLI should pass: ${result.stderr}`);
+  const report = JSON.parse(result.stdout) as ResolverReport;
+  assertEqual(report.draft_handoff.inputs?.deploy_mode, 'satellite', 'Overlay should override phase deploy_mode');
+  assertTrue(report.resolved_fields.some(field => field.key === 'deploy_mode' && field.source === 'user_overlay'), 'Should report user overlay source');
+  assertTrue(report.missing_fields.some(field => field.key === 'site_id'), 'Satellite variant should be active after overlay');
+  assertTrue(!report.missing_fields.some(field => field.key === 'pitch_id'), 'Pitch variant should not be active after overlay');
+});
+
 cleanup();
 
 console.log('');

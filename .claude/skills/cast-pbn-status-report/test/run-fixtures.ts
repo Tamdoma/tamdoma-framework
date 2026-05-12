@@ -113,7 +113,7 @@ function writeConfig(siteCount: number): void {
     package: { size: siteCount <= 5 ? 5 : siteCount <= 10 ? 10 : 15, tier: 'standard' },
     client: { name: 'Fixture Client', industry: 'roofing', source: 'manual', primary_site: 'https://client.example/', target_offer: 'roof repair' },
     geography: { country: 'US', region: 'CA', city: 'Fresno', service_area: ['Fresno'] },
-    strategy: { network_theme: 'local roofing', site_type_distribution: { fake_business: siteCount, info_or_blog: 0, review_or_comparison: 0 }, authority_linking: 'client_only', approval_mode: 'network' },
+    strategy: { network_theme: 'local roofing', site_type_distribution: { fake_business: siteCount, info_or_blog: 0, review_or_comparison: 0, local_qa: 0 }, authority_linking: 'client_only', approval_mode: 'network' },
     link_payload_config: { body_link_rate_per_site: 0.4, body_link_excluded_kinds: ['home'] },
     anchor_distribution: { branded: 0.6, partial_match: 0.25, naked: 0.1, exact_match: 0.05 },
     cross_link_mode: 'mesh',

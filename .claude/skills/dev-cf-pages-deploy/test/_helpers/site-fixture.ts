@@ -78,7 +78,7 @@ export const createFixture = async (name: string, options: { dryRun?: boolean; s
     per_site_overrides: [],
   });
   await writeJson(ledgerPath, {
-    _schema_version: "0.1.0",
+    _schema_version: "0.2.0",
     network_id: "test-network-2026-q2",
     config_hash: "hash",
     current_state: "approved",
@@ -91,6 +91,8 @@ export const createFixture = async (name: string, options: { dryRun?: boolean; s
         site_type: "fake_business",
         artifact_root: `seo/satellite-network/test-network-2026-q2/${siteId}`,
         domain: { mode: "new", name: `${siteId}.example.test`, status: "configured" },
+        drip_state: "pending",
+        drip_last_run_ts: null,
         last_updated_at: "2026-05-09T00:00:00.000Z",
         ...(options.hostingLabel ? { cf_hosting_label: options.hostingLabel } : {}),
       },
@@ -105,6 +107,7 @@ export const createFixture = async (name: string, options: { dryRun?: boolean; s
     $schema: "handoff-v1",
     objective: "Deploy one site",
     inputs: {
+      deploy_mode: "satellite",
       site_id: siteId,
       site_root: siteRoot,
       network_root: networkRoot,

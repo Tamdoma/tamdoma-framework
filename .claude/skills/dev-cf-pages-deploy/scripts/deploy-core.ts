@@ -3,7 +3,8 @@ import path from "path";
 import deployErrorSchema from "../data/deploy-error.schema.json";
 import deployLogSchema from "../data/deploy-log.schema.json";
 import { readJsonFile, writeJsonAtomic } from "./libraries/atomic-write";
-import { DeploymentRun, DeployError, DeployLog, Handoff, NetworkConfig, WranglerInvocation } from "./libraries/contracts";
+import { DeploymentRun, DeployError, DeployLog, Handoff, NetworkConfig, PitchDeployLog, PitchDeploymentRun, PitchHandoff, ResolvedCloudflareAccount, SatelliteHandoff, WranglerInvocation } from "./libraries/contracts";
+import { createCfRestClient } from "./libraries/cf-rest";
 import { resolveAccount } from "./libraries/env-resolver";
 import { DeployHalt, halt } from "./libraries/halt-codes";
 import { readLedger } from "./libraries/ledger";
@@ -30,13 +31,68 @@ const emptyQuotaCheck = (): DeployLog["quota_check"] => ({
 const requiredWranglerVersion = async (): Promise<string> =>
   (await readFile(new URL("../data/wrangler-version.txt", import.meta.url), "utf8")).trim();
 
-const parseHandoff = async (handoffPath: string): Promise<Handoff> => {
+const readRequiredText = async (filePath: string, label: string): Promise<string> => {
+  try {
+    return await readFile(filePath, "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      halt("INVALID_HANDOFF", `missing ${label}: ${filePath}`, "validation/pitch-preflight", { path: filePath });
+    }
+    throw error;
+  }
+};
+
+const pitchNetworkConfig = (pitchId: string): NetworkConfig => ({
+  network_id: `pitch-${pitchId}`,
+  infrastructure: {
+    cf_hosting_pool: [],
+  },
+});
+
+const normalizePitchTargetPath = (handoff: PitchHandoff): string => {
+  if (handoff.inputs.pitch_deploy_mode === "subdomain") return "/";
+  const rawPath = handoff.inputs.target_path ?? halt("INVALID_HANDOFF", "subfolder pitch deploy requires target_path", "phases/per-pitch");
+  if (!rawPath.startsWith("/") || rawPath.includes("://") || rawPath.includes("?") || rawPath.includes("#")) {
+    halt("INVALID_HANDOFF", "subfolder pitch target_path must be an absolute URL path without query or fragment", "phases/per-pitch", { target_path: rawPath });
+  }
+  const normalized = rawPath.endsWith("/") ? rawPath : `${rawPath}/`;
+  if (normalized === "/") halt("INVALID_HANDOFF", "subfolder pitch target_path must not be root", "phases/per-pitch", { target_path: rawPath });
+  if (normalized.split("/").filter(Boolean).some((segment) => segment === "." || segment === "..")) {
+    halt("INVALID_HANDOFF", "subfolder pitch target_path must not contain dot segments", "phases/per-pitch", { target_path: rawPath });
+  }
+  return normalized;
+};
+
+const pitchLiveUrl = (domain: string, targetPath: string): string => `https://${domain}${targetPath}`;
+
+const parseHandoff = async (handoffPath: string): Promise<SatelliteHandoff> => {
   const handoff = await readJsonFile<Handoff>(handoffPath);
   if (handoff.$schema !== "handoff-v1") halt("INVALID_HANDOFF", "expected handoff-v1", "phases/per-site");
+  if (handoff.inputs.deploy_mode !== "satellite") halt("INVALID_HANDOFF", "expected deploy_mode satellite", "phases/per-site");
   if (!handoff.inputs.site_id || !handoff.inputs.site_root || !handoff.inputs.network_config_path || !handoff.inputs.ledger_path) {
     halt("INVALID_HANDOFF", "missing required inputs", "phases/per-site");
   }
   if (!handoff.outputs.log_path) halt("INVALID_HANDOFF", "missing outputs.log_path", "phases/per-site");
+  return handoff;
+};
+
+const parsePitchHandoff = async (handoffPath: string): Promise<PitchHandoff> => {
+  const handoff = await readJsonFile<Handoff>(handoffPath);
+  if (handoff.$schema !== "handoff-v1") halt("INVALID_HANDOFF", "expected handoff-v1", "phases/per-pitch");
+  if (handoff.inputs.deploy_mode !== "pitch") halt("INVALID_HANDOFF", "expected deploy_mode pitch", "phases/per-pitch");
+  if (
+    !handoff.inputs.pitch_id ||
+    !handoff.inputs.pitch_root ||
+    !handoff.inputs.pitch_deploy_mode ||
+    !handoff.inputs.target_project_name ||
+    !handoff.inputs.hosting_account_label ||
+    !handoff.inputs.cf_account_id_env ||
+    !handoff.inputs.cf_api_token_env ||
+    !handoff.inputs.target_host
+  ) {
+    halt("INVALID_HANDOFF", "missing required pitch inputs", "phases/per-pitch");
+  }
+  if (!handoff.outputs.log_path) halt("INVALID_HANDOFF", "missing outputs.log_path", "phases/per-pitch");
   return handoff;
 };
 
@@ -81,6 +137,162 @@ const prepareRun = async (handoffPath: string): Promise<DeploymentRun> => {
   };
 };
 
+const resolvePitchAccount = (handoff: PitchHandoff): ResolvedCloudflareAccount =>
+  resolveAccount({
+    cf_hosting_label: handoff.inputs.hosting_account_label,
+    account_id: handoff.inputs.cf_account_id_env,
+    account_id_env: handoff.inputs.cf_account_id_env,
+    api_token_env: handoff.inputs.cf_api_token_env,
+  });
+
+const verifyPitchArtifact = async (pitchRoot: string, targetPath: string): Promise<void> => {
+  const targetSegments = targetPath === "/" ? [] : targetPath.split("/").filter(Boolean);
+  const indexHtml = await readRequiredText(path.join(pitchRoot, ...targetSegments, "index.html"), "pitch index.html");
+  const lowerHtml = indexHtml.toLowerCase();
+  if (!lowerHtml.includes('name="robots"') || !lowerHtml.includes("noindex") || !lowerHtml.includes("nofollow")) {
+    halt("INVALID_HANDOFF", "pitch index.html must include noindex,nofollow robots metadata", "validation/pitch-preflight");
+  }
+  const headers = await readRequiredText(path.join(pitchRoot, "_headers"), "pitch _headers");
+  if (!headers.toLowerCase().includes("x-robots-tag: noindex, nofollow")) {
+    halt("INVALID_HANDOFF", "pitch _headers must include X-Robots-Tag: noindex, nofollow", "validation/pitch-preflight");
+  }
+};
+
+const preparePitchRun = async (handoffPath: string): Promise<PitchDeploymentRun> => {
+  const handoff = await parsePitchHandoff(handoffPath);
+  const targetPath = normalizePitchTargetPath(handoff);
+  await verifyPitchArtifact(handoff.inputs.pitch_root, targetPath);
+  const account = resolvePitchAccount(handoff);
+  const config = pitchNetworkConfig(handoff.inputs.pitch_id);
+  return {
+    handoff,
+    config,
+    account,
+    projectName: handoff.inputs.target_project_name,
+    domain: handoff.inputs.target_host,
+    targetPath,
+    distPath: handoff.inputs.pitch_root,
+    deployRunId: `pitch-deploy-${Date.now()}-${process.pid}`,
+    startedAt: new Date().toISOString(),
+    wrangler: createWranglerRunner(account, false),
+    wranglerVersion: await requiredWranglerVersion(),
+  };
+};
+
+type ProjectRecord = {
+  name?: string;
+};
+
+type DeploymentRecord = {
+  id?: string;
+};
+
+const ensurePitchProject = async (run: PitchDeploymentRun): Promise<void> => {
+  const projects = await run.wrangler.json<ProjectRecord[] | { result?: ProjectRecord[] }>(["pages", "project", "list", "--json"], "connectors/wrangler-project");
+  const projectList = Array.isArray(projects) ? projects : projects.result ?? [];
+  if (projectList.some((project) => project.name === run.projectName)) return;
+  await run.wrangler.text(["pages", "project", "create", run.projectName, "--production-branch", "main"], "connectors/wrangler-project", "PROJECT_CREATE_FAILED");
+};
+
+const deployPitchPages = async (run: PitchDeploymentRun): Promise<string> => {
+  const output = await run.wrangler.text([
+    "pages",
+    "deploy",
+    run.distPath,
+    "--project-name",
+    run.projectName,
+    "--branch",
+    "main",
+    "--commit-dirty=true",
+  ], "connectors/wrangler-deploy", "WRANGLER_DEPLOY_FAILED", {
+    retries: run.config.infrastructure.cf_api_max_retries ?? 5,
+    initialBackoffSeconds: run.config.infrastructure.cf_api_initial_backoff_seconds ?? 2,
+    maxBackoffSeconds: run.config.infrastructure.cf_api_max_backoff_seconds ?? 60,
+  });
+  const match = output.match(/deployment(?:\s+id)?:\s*([a-zA-Z0-9_-]+)/i);
+  return match?.[1] ?? halt("DEPLOYMENT_PROMOTION_FAILED", "wrangler deploy output did not include a deployment id", "connectors/wrangler-deploy");
+};
+
+const verifyPitchProductionDeployment = async (run: PitchDeploymentRun, deploymentId: string): Promise<void> => {
+  const deployments = await run.wrangler.json<DeploymentRecord[] | { result?: DeploymentRecord[] }>([
+    "pages",
+    "deployment",
+    "list",
+    "--project-name",
+    run.projectName,
+    "--environment=production",
+    "--json",
+  ], "connectors/wrangler-deploy", "DEPLOYMENT_PROMOTION_FAILED");
+  const records = Array.isArray(deployments) ? deployments : deployments.result ?? [];
+  if (!records.some((deployment) => deployment.id === deploymentId)) {
+    halt("DEPLOYMENT_PROMOTION_FAILED", "fresh deployment id was not found in production deployment list", "connectors/wrangler-deploy", { deployment_id: deploymentId });
+  }
+};
+
+const pollPitchDomainActive = async (run: PitchDeploymentRun): Promise<void> => {
+  const client = createCfRestClient(run.account, run.config, false);
+  await client.attachDomain(run.projectName, run.domain);
+  const deadline = Date.now() + (run.config.infrastructure.liveness_check_timeout_seconds ?? 30) * 5 * 1000;
+  do {
+    const status = await client.domainStatus(run.projectName, run.domain);
+    if (status === "active") return;
+    await Bun.sleep(15000);
+  } while (Date.now() < deadline);
+  halt("CF_CUSTOM_DOMAIN_FAILED", "custom domain did not become active", "connectors/cf-custom-domain", { domain: run.domain });
+};
+
+const titleFromHtml = (html: string): string | null => {
+  const match = html.match(/<title[^>]*>([^<]+)<\/title>/i);
+  return match?.[1]?.trim() || null;
+};
+
+const checkPitchLiveness = async (run: PitchDeploymentRun): Promise<DeployLog["liveness_check"]> => {
+  const url = pitchLiveUrl(run.domain, run.targetPath);
+  const attempts = 5;
+  const timeoutSeconds = run.config.infrastructure.liveness_check_timeout_seconds ?? 30;
+  const backoffSeconds = run.config.infrastructure.liveness_check_backoff_seconds ?? 30;
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    const started = performance.now();
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(timeoutSeconds * 1000) });
+      const duration = Math.max(0, (performance.now() - started) / 1000);
+      const contentType = response.headers.get("content-type") ?? "";
+      if (response.status !== 200) halt("LIVENESS_HTTP_ERROR", `expected HTTP 200 from ${url}, got ${response.status}`, "validation/liveness", { status_code: response.status });
+      if (!contentType.toLowerCase().includes("text/html")) halt("LIVENESS_HTTP_ERROR", `expected text/html from ${url}`, "validation/liveness", { status_code: response.status });
+      const title = titleFromHtml(await response.text());
+      if (title === null) halt("LIVENESS_HTTP_ERROR", `missing non-empty title from ${url}`, "validation/liveness", { status_code: response.status });
+      return { skipped: false, attempts: attempt, status_code: response.status, url, title, duration_seconds: duration };
+    } catch (error) {
+      if (error instanceof Error && error.message.startsWith("LIVENESS_HTTP_ERROR")) throw error;
+      if (attempt < attempts) await Bun.sleep(backoffSeconds * 1000);
+    }
+  }
+  halt("LIVENESS_CHECK_FAILED", `failed to fetch ${url}`, "validation/liveness", { url });
+  throw new Error("unreachable");
+};
+
+const makePitchDeployLog = (run: PitchDeploymentRun, deploymentId: string, livenessCheck: DeployLog["liveness_check"]): PitchDeployLog => ({
+  _schema_version: "1.0.0",
+  _deploy_run_id: run.deployRunId,
+  _deployer_skill_version: "1.0.0",
+  _wrangler_version: run.wranglerVersion,
+  pitch_id: run.handoff.inputs.pitch_id,
+  pitch_deploy_mode: run.handoff.inputs.pitch_deploy_mode,
+  cf_hosting_label: run.account.cf_hosting_label,
+  cf_account_id: run.account.resolved_account_id,
+  cf_account_id_env: run.account.account_id_env,
+  cf_api_token_env: run.account.api_token_env,
+  cf_pages_project_name: run.projectName,
+  _deployment_id: deploymentId,
+  target_host: run.domain,
+  target_path: run.targetPath,
+  live_url: pitchLiveUrl(run.domain, run.targetPath),
+  deploy_at_actual: new Date().toISOString(),
+  liveness_check: livenessCheck,
+  wrangler_invocations: run.wrangler.invocations,
+  iso_timestamp: new Date().toISOString(),
+});
+
 const writeFailure = async (
   run: DeploymentRun,
   error: DeployHalt,
@@ -102,7 +314,7 @@ const writeFailure = async (
 
 const writeEarlyFailure = async (handoffPath: string, error: DeployHalt): Promise<void> => {
   const handoff = await readJsonFile<Handoff>(handoffPath);
-  if (!handoff.inputs?.site_root) return;
+  if (handoff.inputs.deploy_mode !== "satellite" || !handoff.inputs.site_root) return;
   const payload: DeployError = {
     _schema_version: "1.0.0",
     error_code: error.code,
@@ -177,4 +389,20 @@ export const runPerSiteDeploy = async (handoffPath: string): Promise<DeployLog> 
     }
     throw error;
   }
+};
+
+export const runPerPitchDeploy = async (handoffPath: string): Promise<PitchDeployLog> => {
+  const run = await preparePitchRun(handoffPath);
+  await ensurePitchProject(run);
+  const deploymentId = await deployPitchPages(run);
+  await verifyPitchProductionDeployment(run, deploymentId);
+  await pollPitchDomainActive(run);
+  const livenessCheck = await checkPitchLiveness(run);
+  const log = makePitchDeployLog(run, deploymentId, livenessCheck);
+  const deployLogPath = path.join(run.handoff.inputs.pitch_root, "deploy", "pitch-deploy-log.json");
+  await mkdir(path.dirname(deployLogPath), { recursive: true });
+  await writeFile(deployLogPath, `${JSON.stringify(log, null, 2)}\n`);
+  await mkdir(path.dirname(run.handoff.outputs.log_path), { recursive: true });
+  await writeFile(run.handoff.outputs.log_path, `DONE\nLog: ${deployLogPath}\n`);
+  return log;
 };

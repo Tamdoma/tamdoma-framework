@@ -213,6 +213,13 @@ When `handoff.subroutines` is omitted or empty, local-plan from `handoff.objecti
 
 Halt with `NEEDS_CLARIFICATION` when no safe advertised route exists or required inputs remain missing. Record local planning with this shape:
 
+SEO Spider setup and crawl commands:
+
+```bash
+bun run seo-spider:doctor
+bun run seo-spider:pull --url <target>
+```
+
 ```yaml
 execution_log_entry:
   chosen_plan: ["<subroutine-id>", ...]

@@ -1,0 +1,5 @@
+name: pitch
+scope: named
+default_artifact_root: pitch/
+default_planning_root: .spec/workspaces/pitch/
+description: Client-facing pitch presentation workflows.

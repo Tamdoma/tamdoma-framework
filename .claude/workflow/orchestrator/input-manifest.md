@@ -13,6 +13,8 @@ The input manifest is an **optional** YAML block in skill frontmatter that decla
 2. **Hook enforcement** - `validate-handoff-schema.ts` rejects handoffs missing required inputs
 3. **Path security** - Inputs with `type: path` are validated against traversal attacks
 
+Blueprint phases may also declare an `inputs:` mapping. During blueprint-mode handoff drafting, those phase inputs are copied into `handoff.inputs` before manifest variants are evaluated. Existing handoff inputs and user overlays remain more specific than blueprint phase inputs.
+
 ## Schema
 
 ```yaml

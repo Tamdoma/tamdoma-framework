@@ -390,6 +390,16 @@ The framework can bridge to external apps through an integrations layer at `inte
 
 ---
 
+## Pitch Workspace
+
+The `pitch` workspace owns client-facing pitch presentation workflows. Its first blueprint, `client-pitch-presentation`, sequences setup, outline, dedicated pitch copy, narration synthesis, Hyperframes composition and render, assembly, post-approval publish, and deployment.
+
+## Integration Kinds
+
+Integrations declare a required `kind`: `http-runner` for app-side agent APIs, or `cli-shellout` for pinned local commands such as Hyperframes.
+
+---
+
 ## Skill Discovery
 
 Skills are found through **direct invocation** (you name the command or skill) and a **catalog-only registry** that reads each skill's `SKILL.md` `description:` field. There is no semantic search layer. For details, see [Semantic Routing](semantic-routing.md).

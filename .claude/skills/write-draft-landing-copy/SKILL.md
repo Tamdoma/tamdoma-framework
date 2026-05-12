@@ -19,7 +19,7 @@ kit:
   quickref: kit/quickref.md
 libraries:
   required:
-    - path: libraries/joanna-wiebe-methodology.md
+    - path: ../_shared/libraries/copywriting/joanna-wiebe-methodology.md
       default_load: true
       purpose: Complete Copyhackers conversion copywriting methodology
 # Input Manifest
@@ -393,4 +393,4 @@ Complete: "This is the one that [specific differentiation]"
 
 ## References
 
-- `libraries/joanna-wiebe-methodology.md` - Complete methodology guide
+- `../_shared/libraries/copywriting/joanna-wiebe-methodology.md` - Complete methodology guide

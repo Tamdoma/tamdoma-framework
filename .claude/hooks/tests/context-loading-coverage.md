@@ -42,6 +42,7 @@
 | dev-build-astro | legacy_full | 12 | 0 | - |
 | dev-cf-domain-purchase | no_libraries | 0 | 0 | - |
 | dev-cf-pages-deploy | no_libraries | 0 | 0 | - |
+| dev-create-pitch | no_libraries | 0 | 0 | - |
 | dry-run-pool-check | no_libraries | 0 | 0 | - |
 | meta-create-blueprint | legacy_full | 2 | 0 | - |
 | meta-create-skill | legacy_full | 2 | 0 | - |
@@ -55,6 +56,7 @@
 | test-verify | no_libraries | 0 | 0 | - |
 | write-content | legacy_full | 1 | 0 | - |
 | write-draft-landing-copy | legacy_full | 1 | 0 | - |
+| write-draft-pitch-copy | legacy_full | 1 | 0 | - |
 | write-network-link-plan | no_libraries | 0 | 0 | - |
 | write-pbn-content | no_libraries | 0 | 0 | - |
 | write-pbn-drip-cadence | no_libraries | 0 | 0 | - |

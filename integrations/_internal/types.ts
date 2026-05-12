@@ -15,13 +15,34 @@ export interface IntegrationAgentApiConfig {
   required_scopes: string[];
 }
 
-export interface IntegrationConfig {
+export type IntegrationKind = 'http-runner' | 'cli-shellout';
+
+export interface BaseIntegrationConfig {
   integration: string;
+  kind: IntegrationKind;
   status: IntegrationStatus;
+}
+
+export interface HttpRunnerIntegrationConfig extends BaseIntegrationConfig {
+  kind: 'http-runner';
   profiles: Record<string, IntegrationProfileConfig>;
   agent_api: IntegrationAgentApiConfig;
   app: Record<string, unknown>;
 }
+
+export interface CliShelloutConfig {
+  package: string;
+  binary: string;
+  pinned_version: string;
+  setup_doc: 'SETUP.md';
+}
+
+export interface CliShelloutIntegrationConfig extends BaseIntegrationConfig {
+  kind: 'cli-shellout';
+  cli: CliShelloutConfig;
+}
+
+export type IntegrationConfig = HttpRunnerIntegrationConfig | CliShelloutIntegrationConfig;
 
 export interface ResolvedProfile {
   name: string;
@@ -48,7 +69,7 @@ export interface IntegrationContext {
   missingCredentialEnv: string | null;
   agentToken?: string;
   grantedScopes?: string[];
-  config: IntegrationConfig;
+  config: HttpRunnerIntegrationConfig;
 }
 
 export interface ExchangePayloadBuilderInput {
@@ -57,14 +78,14 @@ export interface ExchangePayloadBuilderInput {
   appConfig: Record<string, unknown>;
   profile: string;
   envValues: Record<string, string>;
-  config: IntegrationConfig;
+  config: HttpRunnerIntegrationConfig;
 }
 
 export interface ResolveArtifactIdInput {
   appConfig: Record<string, unknown>;
   profile: string;
   envValues: Record<string, string>;
-  config: IntegrationConfig;
+  config: HttpRunnerIntegrationConfig;
 }
 
 export type IntegrationCommandResult = Record<string, unknown>;

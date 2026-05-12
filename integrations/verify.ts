@@ -28,6 +28,8 @@ async function main(): Promise<void> {
   const repoRoot = process.cwd();
   ensureExists(repoRoot, 'integrations/docs/README.md');
   ensureExists(repoRoot, 'integrations/docs/app-api-contract.md');
+  ensureExists(repoRoot, 'integrations/docs/http-runner.md');
+  ensureExists(repoRoot, 'integrations/docs/cli-shellout.md');
   ensureExists(repoRoot, 'integrations/docs/add-integration.md');
 
   if (fs.existsSync(path.join(repoRoot, 'integrations', 'README.md'))) {
@@ -36,7 +38,14 @@ async function main(): Promise<void> {
 
   const registry = await loadRegistry(repoRoot);
   for (const [integration, module] of Object.entries(registry)) {
-    loadIntegrationConfig(repoRoot, integration);
+    const config = loadIntegrationConfig(repoRoot, integration);
+    if (config.kind === 'cli-shellout') {
+      for (const file of ['README.md', 'SETUP.md', 'config.yaml', 'secret-env.md']) {
+        ensureExists(repoRoot, `integrations/${integration}/${file}`);
+      }
+      continue;
+    }
+
     for (const command of ['doctor', 'project', 'pull', 'resolve']) {
       if (!module.commands[command]) {
         throw new Error(`Integration "${integration}" is missing command "${command}"`);

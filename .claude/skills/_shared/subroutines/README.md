@@ -34,6 +34,10 @@ When invoking `validation/blocking-input`:
 | `connectors/gsc-api` | Authenticated GSC API calls (OAuth 2.0) | Analytics config skills |
 | `invoke/browser-pack` | Invoke a browser pack by id — resolves from the pack registry at `.claude/browser-packs/`, validates caller inputs, expands the flat ops list into `connectors/browser-automation` calls | Any skill that needs a reusable browser workflow |
 
+## Composition Partition
+
+`composition/` hosts artifact-composition procedures such as pitch clip planning. Skill-specific composition subroutines stay under their owning skill until another consumer needs the same procedure.
+
 ## Invocation Partition
 
 `invoke/` hosts zero-runtime dispatcher subroutines that resolve a higher-level artifact (by id) and drive it through an existing connector. These subroutines do not own execution state, daemons, or engines — they are adapters from an id-addressable recipe to a connector call sequence.

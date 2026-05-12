@@ -11,7 +11,7 @@ import { assertTransition, transitionSite, updateLedgerAtomic, updateSite } from
 import { renderProjectName } from "../scripts/libraries/project-name";
 import { validateWithSchema } from "../scripts/libraries/json-schema";
 import { parseWranglerVersion } from "../scripts/libraries/wrangler-runner";
-import { runPerSiteDeploy, updateDeployIndex } from "../scripts/deploy-core";
+import { runPerPitchDeploy, runPerSiteDeploy, updateDeployIndex } from "../scripts/deploy-core";
 import { createCfRestClient } from "../scripts/libraries/cf-rest";
 import { createFixture } from "./_helpers/site-fixture";
 
@@ -67,6 +67,82 @@ test("successful deploy redacts token output and advances ledger live", async ()
   expect(ledger.sites[0].live_url).toBe("https://site-1.example.test/");
   expect(ledger.phase_log.some((entry) => entry.status === "completed")).toBe(true);
   expect(existsSync(path.join(fixture.networkRoot, "09-network", "deploy-index.json"))).toBe(true);
+});
+
+test("pitch deploy writes evidence without satellite ledger mutation", async () => {
+  const fixture = await createFixture("pitch-success");
+  const pitchRoot = path.join(fixture.root, "pitch", "audit");
+  const handoffPath = path.join(fixture.root, "pitch-handoff.json");
+  await mkdir(pitchRoot, { recursive: true });
+  await writeFile(path.join(pitchRoot, "index.html"), '<!doctype html><html><head><meta name="robots" content="noindex,nofollow"><title>Pitch</title></head><body></body></html>');
+  await writeFile(path.join(pitchRoot, "_headers"), "/*\n  X-Robots-Tag: noindex, nofollow\n");
+  await writeFile(handoffPath, `${JSON.stringify({
+    $schema: "handoff-v1",
+    inputs: {
+      deploy_mode: "pitch",
+      pitch_id: "audit",
+      pitch_root: pitchRoot,
+      pitch_deploy_mode: "subdomain",
+      target_project_name: "tamdoma-audit-pitch",
+      hosting_account_label: "pool-a",
+      cf_account_id_env: "CF_TEST_ACCOUNT_ID",
+      cf_api_token_env: "CF_TEST_API_TOKEN",
+      target_host: "reports.example.test",
+    },
+    outputs: {
+      log_path: path.join(pitchRoot, "deploy", "done.log"),
+    },
+  }, null, 2)}\n`);
+  process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
+  const log = await runPerPitchDeploy(handoffPath);
+  const ledger = JSON.parse(await readFile(fixture.ledgerPath, "utf8")) as { sites: Array<{ current_state: string }> };
+  expect(log.pitch_id).toBe("audit");
+  expect(log.cf_pages_project_name).toBe("tamdoma-audit-pitch");
+  expect(log.live_url).toBe("https://reports.example.test/");
+  expect(log.wrangler_invocations.some((invocation) => invocation.args[0] === "pages" && invocation.args[1] === "deploy")).toBe(true);
+  expect(existsSync(path.join(pitchRoot, "deploy", "pitch-deploy-log.json"))).toBe(true);
+  expect(ledger.sites[0].current_state).toBe("built");
+});
+
+test("pitch subfolder deploy verifies liveness at target path", async () => {
+  const fixture = await createFixture("pitch-subfolder-success");
+  const pitchRoot = path.join(fixture.root, "pitch", "subfolder");
+  const handoffPath = path.join(fixture.root, "pitch-subfolder-handoff.json");
+  await mkdir(path.join(pitchRoot, "audit"), { recursive: true });
+  await writeFile(path.join(pitchRoot, "audit", "index.html"), '<!doctype html><html><head><meta name="robots" content="noindex,nofollow"><title>Pitch</title></head><body></body></html>');
+  await writeFile(path.join(pitchRoot, "_headers"), "/audit/*\n  X-Robots-Tag: noindex, nofollow\n");
+  await writeFile(handoffPath, `${JSON.stringify({
+    $schema: "handoff-v1",
+    inputs: {
+      deploy_mode: "pitch",
+      pitch_id: "audit",
+      pitch_root: pitchRoot,
+      pitch_deploy_mode: "subfolder",
+      target_project_name: "client-site",
+      hosting_account_label: "pool-a",
+      cf_account_id_env: "CF_TEST_ACCOUNT_ID",
+      cf_api_token_env: "CF_TEST_API_TOKEN",
+      target_host: "client.example.test",
+      target_path: "/audit",
+    },
+    outputs: {
+      log_path: path.join(pitchRoot, "deploy", "done.log"),
+    },
+  }, null, 2)}\n`);
+  const livenessUrls: string[] = [];
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.includes("api.cloudflare.com")) {
+      return new Response(JSON.stringify({ success: true, result: { status: "active" } }), { status: 200 });
+    }
+    livenessUrls.push(url);
+    return new Response("<!doctype html><title>ok</title>", { status: 200, headers: { "content-type": "text/html" } });
+  }) as unknown as typeof fetch;
+  process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
+  const log = await runPerPitchDeploy(handoffPath);
+  expect(log.target_path).toBe("/audit/");
+  expect(log.live_url).toBe("https://client.example.test/audit/");
+  expect(livenessUrls).toContain("https://client.example.test/audit/");
 });
 
 test("skip liveness preserves deploy directory and leaves ledger deploying", async () => {
@@ -186,31 +262,20 @@ test("schema halt enum matches runtime halt codes", async () => {
   for (const code of HALT_CODES) expect(quickref).toContain(code);
 });
 
-test("meta-create-skill handoff preserves locked implementation fields", async () => {
-  const handoff = JSON.parse(await readFile(".spec/orchestrator/handoffs/cf-pages-deployer.json", "utf8")) as {
-    inputs: {
-      description: string;
-      "process-steps": string;
-      "validation-checks": string;
-      subroutines: string[];
-      pre_spawn_diff_evidence: Record<string, string>;
-    };
-  };
-  expect(handoff.inputs.description).toBe("Deploys each satellite-network site's `dist/` folder to a Cloudflare Pages project on a hosting account from the configured pool. Sticky-after-first-deploy account assignment, jittered `deploy_at` honoring (orchestrator-scheduled), `wrangler whoami` account-fingerprint preflight, project-count quota check, build-artifact freshness check against Leaf 8's anonymizer-summary, `_headers` noindex preflight, explicit non-interactive Wrangler project list/create/deploy, production-deployment verification, custom-domain attachment via Cloudflare REST API, HTTP liveness verification via Bun fetch. Network deploy-index for orchestrator polling. Halt-on-failure preserves forensic state.");
-  expect(handoff.inputs["process-steps"]).toContain("mode dispatch (`per-site` only)");
-  expect(handoff.inputs["process-steps"]).toContain("transition ledger `built -> deploying`");
-  expect(handoff.inputs["validation-checks"]).toContain("10 sites in one network deploy across N>=2 distinct CF accounts");
-  expect(handoff.inputs.subroutines).toEqual([
-    "phases/per-site",
-    "prep/pick-hosting-account",
-    "validation/preflight",
-    "connectors/wrangler-project",
-    "connectors/wrangler-deploy",
-    "connectors/cf-custom-domain",
-    "validation/liveness",
-    "validation/post-deploy",
-  ]);
-  expect(handoff.inputs.pre_spawn_diff_evidence.description).toBe("verbatim");
+test("skill contract preserves deploy-mode implementation fields", async () => {
+  const skill = await readFile(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../SKILL.md"), "utf8");
+  expect(skill).toContain("Deploys satellite-network sites and pitch presentation artifacts to Cloudflare Pages");
+  expect(skill).toContain("key: deploy_mode");
+  expect(skill).toContain("values: [satellite, pitch]");
+  expect(skill).toContain("deploy_mode: satellite");
+  expect(skill).toContain("deploy_mode: pitch");
+  expect(skill).toContain("`phases/per-site`");
+  expect(skill).toContain("`phases/per-pitch`");
+  expect(skill).toContain("`prep/pick-hosting-account`");
+  expect(skill).toContain("`prep/pick-pitch-hosting-account`");
+  expect(skill).toContain("`validation/preflight`");
+  expect(skill).toContain("`validation/pitch-preflight`");
+  expect(skill).toContain("roll `deploying` back to `built`");
 });
 
 test("wrangler version parser handles real prefixed output", () => {

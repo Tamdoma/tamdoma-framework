@@ -55,6 +55,10 @@ fields:
         type: string
         required: false
         description: "Name of another phase to run concurrently. Both phases form a cohort (slot) and must complete before the next sequential phase starts. See workflow/phase-decomposition-rules.md."
+      inputs:
+        type: object
+        required: false
+        description: "Optional handoff.inputs mapping for this phase. Copied into generated blueprint-mode handoffs before manifest variants are evaluated."
       subroutines:
         type: array
         required: false

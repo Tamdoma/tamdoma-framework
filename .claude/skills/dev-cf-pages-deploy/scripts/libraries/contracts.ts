@@ -63,10 +63,18 @@ export type Ledger = {
   phase_log: Array<Record<string, unknown>>;
 };
 
-export type Handoff = {
+export type BaseHandoff = {
   $schema: "handoff-v1";
   objective?: string;
+  outputs: {
+    log_path: string;
+  };
+  subroutines?: string[];
+};
+
+export type SatelliteHandoff = BaseHandoff & {
   inputs: {
+    deploy_mode: "satellite";
     site_id: string;
     site_root: string;
     network_root?: string;
@@ -76,11 +84,25 @@ export type Handoff = {
     skip_liveness_check?: boolean;
     deploy_at_planned?: string;
   };
-  outputs: {
-    log_path: string;
-  };
-  subroutines?: string[];
 };
+
+export type PitchHandoff = BaseHandoff & {
+  inputs: {
+    deploy_mode: "pitch";
+    pitch_id: string;
+    pitch_root: string;
+    pitch_deploy_mode: "subfolder" | "subdomain";
+    target_project_name: string;
+    hosting_account_label: string;
+    cf_account_id_env: string;
+    cf_api_token_env: string;
+    target_host: string;
+    target_path?: string;
+    pitch_ledger_path?: string;
+  };
+};
+
+export type Handoff = SatelliteHandoff | PitchHandoff;
 
 export type ResolvedCloudflareAccount = CfHostingPoolEntry & {
   resolved_account_id: string;
@@ -143,8 +165,48 @@ export type DeployLog = {
   iso_timestamp: string;
 };
 
+export type PitchDeployLog = {
+  _schema_version: "1.0.0";
+  _deploy_run_id: string;
+  _deployer_skill_version: string;
+  _wrangler_version: string;
+  pitch_id: string;
+  pitch_deploy_mode: "subfolder" | "subdomain";
+  cf_hosting_label: string;
+  cf_account_id: string;
+  cf_account_id_env: string;
+  cf_api_token_env: string;
+  cf_pages_project_name: string;
+  _deployment_id: string | null;
+  target_host: string;
+  target_path: string;
+  live_url: string;
+  deploy_at_actual: string;
+  liveness_check: LivenessCheck;
+  wrangler_invocations: WranglerInvocation[];
+  iso_timestamp: string;
+};
+
+export type PitchDeploymentRun = {
+  handoff: PitchHandoff;
+  config: NetworkConfig;
+  account: ResolvedCloudflareAccount;
+  projectName: string;
+  domain: string;
+  targetPath: string;
+  distPath: string;
+  deployRunId: string;
+  startedAt: string;
+  wrangler: {
+    invocations: WranglerInvocation[];
+    json<T>(args: string[], phase: string, failureCode?: HaltCode): Promise<T>;
+    text(args: string[], phase: string, failureCode?: HaltCode, retry?: { retries: number; initialBackoffSeconds: number; maxBackoffSeconds: number }): Promise<string>;
+  };
+  wranglerVersion: string;
+};
+
 export type DeploymentRun = {
-  handoff: Handoff;
+  handoff: SatelliteHandoff;
   config: NetworkConfig;
   account: ResolvedCloudflareAccount;
   projectName: string;

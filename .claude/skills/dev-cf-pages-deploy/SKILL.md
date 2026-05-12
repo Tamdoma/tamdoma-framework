@@ -3,7 +3,7 @@ name: dev-cf-pages-deploy
 version: "1.0.0"
 _schema_version: "3.0.0"
 description: |
-  Deploys each satellite-network site's dist folder to Cloudflare Pages on a configured hosting account pool. It keeps sticky account assignment, validates build and domain readiness, uses non-interactive Wrangler plus narrow Cloudflare REST calls, writes deploy logs and deploy indexes, verifies liveness, and advances ledgers from built through deploying to live.
+  Deploys satellite-network sites and pitch presentation artifacts to Cloudflare Pages on configured hosting accounts. It keeps sticky account assignment for satellite mode, validates build and domain readiness, uses non-interactive Wrangler plus narrow Cloudflare REST calls, writes deploy evidence, verifies liveness, and preserves deploy-mode-specific handoff contracts.
 model: opus
 output-type: artifact
 workspace: development
@@ -13,19 +13,61 @@ disable-model-invocation: true
 argument-hint: "[handoff-json-path]"
 inputs:
   required:
-    - key: site_id
-      type: string
-      description: "Per-site ledger id, for example site-1."
-    - key: site_root
-      type: path
-      description: "Root for seo/satellite-network/<network_id>/<site_id>."
-    - key: network_config_path
-      type: path
-      description: "Satellite network configuration JSON."
-    - key: ledger_path
-      type: path
-      description: "Network ledger JSON."
+    - key: deploy_mode
+      type: enum
+      values: [satellite, pitch]
+      description: "Deployment lane to execute. Required; no default."
+  variants:
+    - when:
+        deploy_mode: satellite
+      required:
+        - key: site_id
+          type: string
+          description: "Per-site ledger id, for example site-1."
+        - key: site_root
+          type: path
+          description: "Root for seo/satellite-network/<network_id>/<site_id>."
+        - key: network_config_path
+          type: path
+          description: "Satellite network configuration JSON."
+        - key: ledger_path
+          type: path
+          description: "Network ledger JSON."
+    - when:
+        deploy_mode: pitch
+      required:
+        - key: pitch_id
+          type: string
+          description: "Stable pitch id."
+        - key: pitch_root
+          type: path
+          description: "Root folder containing the assembled pitch artifact."
+        - key: pitch_deploy_mode
+          type: enum
+          values: [subfolder, subdomain]
+          description: "Pitch hosting shape selected during setup."
+        - key: target_project_name
+          type: string
+          description: "Cloudflare Pages project name for the pitch deploy."
+        - key: hosting_account_label
+          type: string
+          description: "Operator-facing hosting account label selected for the pitch deploy."
+        - key: cf_account_id_env
+          type: string
+          description: "Environment variable containing the Cloudflare account id."
+        - key: cf_api_token_env
+          type: string
+          description: "Environment variable containing the Cloudflare API token."
+        - key: target_host
+          type: string
+          description: "Domain or subdomain host that will serve the pitch."
   optional:
+    - key: target_path
+      type: path
+      description: "Required when pitch_deploy_mode is subfolder; absolute URL path such as /audit/."
+    - key: pitch_ledger_path
+      type: path
+      description: "Optional pitch deployment ledger path."
     - key: network_root
       type: path
       description: "Network root used for 09-network/deploy-index.json."
@@ -48,22 +90,25 @@ libraries:
 
 ## Purpose
 
-Deploy one satellite-network site to Cloudflare Pages without browser OAuth or GitHub integration. The deployer treats `07-build/dist/` as immutable input, checks Leaf 12 domain readiness, picks a Cloudflare account from `infrastructure.cf_hosting_pool[]`, deploys through Wrangler, attaches the custom domain with the Cloudflare REST API, verifies liveness, and writes deploy evidence.
+Deploy either one satellite-network site or one assembled pitch presentation to Cloudflare Pages without browser OAuth or GitHub integration. `deploy_mode` is required. Satellite mode treats `07-build/dist/` as immutable input, checks Leaf 12 domain readiness, picks a Cloudflare account from `infrastructure.cf_hosting_pool[]`, deploys through Wrangler, attaches the custom domain with the Cloudflare REST API, verifies liveness, and writes deploy evidence. Pitch mode consumes a pitch handoff with `pitch_id` and `pitch_root`.
 
 ## Subroutines
 
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
 | `phases/per-site` | Run the full per-site deploy pipeline. | A built and approved site is ready to publish. | ordered-only | handoff path | deploy_log, ledger live state |
+| `phases/per-pitch` | Run the full pitch deploy pipeline. | An assembled pitch page is ready to publish. | ordered-only | handoff path | pitch deploy evidence |
 | `prep/pick-hosting-account` | Select or validate sticky Cloudflare hosting assignment. | Account selection needs isolated review. | yes | config, ledger site | account label/account id |
+| `prep/pick-pitch-hosting-account` | Select the Cloudflare hosting account for a pitch artifact. | Pitch mode needs account resolution before deploy. | yes | pitch handoff | account label/account id |
 | `validation/preflight` | Validate env, Wrangler account, build freshness, headers, domain, quota, and ledger state. | Before any external mutation. | yes | site_root, config, ledger | preflight evidence or typed halt |
+| `validation/pitch-preflight` | Validate pitch artifact readiness, noindex headers, and hosting inputs. | Before pitch deploy mutation. | yes | pitch_root | preflight evidence or typed halt |
 | `connectors/wrangler-project` | List and create the Pages project when absent. | Project existence is not yet guaranteed. | yes | project name, account env | Pages project |
 | `connectors/wrangler-deploy` | Upload `dist/` and verify the production deployment id. | Project exists and build is ready. | yes | dist path, project name | deployment id |
 | `connectors/cf-custom-domain` | Attach and poll the custom domain through Cloudflare REST. | Pages deployment exists. | yes | project name, domain | active custom domain |
 | `validation/liveness` | Fetch the custom domain with bounded retries. | Domain is attached and should be reachable. | yes | live URL | liveness result |
 | `validation/post-deploy` | Write deploy logs, deploy index, and final ledger fields. | Deploy and liveness succeeded. | yes | deploy result | deploy artifacts |
 
-When `handoff.subroutines` is omitted or empty, use `handoff.objective` and resolved inputs to choose `phases/per-site` for normal Direct Mode deploys. Halt with `NEEDS_CLARIFICATION` when the objective cannot be mapped safely. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
+When `handoff.subroutines` is omitted or empty, use `handoff.objective` and resolved `deploy_mode` to choose `phases/per-site` or `phases/per-pitch`. Halt with `NEEDS_CLARIFICATION` when the objective cannot be mapped safely. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
 
 ## Dispatch
 
@@ -73,19 +118,29 @@ Run startup before dispatch. Non-empty `handoff.subroutines` arrays execute exac
 
 1. Read handoff JSON from `$ARGUMENTS`.
 2. Require `$schema: handoff-v1`.
-3. Resolve `handoff.inputs.site_id`, `site_root`, `network_config_path`, `ledger_path`, optional `network_root`, `dry_run`, and `skip_liveness_check`.
-4. Resolve `handoff.outputs.log_path`.
-5. Halt with `INVALID_HANDOFF` before mutation if any required field is missing.
+3. Resolve required `handoff.inputs.deploy_mode`.
+4. For `deploy_mode: satellite`, resolve `site_id`, `site_root`, `network_config_path`, `ledger_path`, optional `network_root`, `dry_run`, and `skip_liveness_check`.
+5. For `deploy_mode: pitch`, resolve `pitch_id`, `pitch_root`, `pitch_deploy_mode`, `target_project_name`, `hosting_account_label`, `cf_account_id_env`, `cf_api_token_env`, `target_host`, optional `target_path`, and optional `pitch_ledger_path`.
+6. Resolve `handoff.outputs.log_path`.
+7. Halt with `INVALID_HANDOFF` before mutation if any required field is missing.
 
 ## Process
 
-For `phases/per-site` or the omitted-target whole deploy path, run:
+For satellite `phases/per-site` or the omitted-target satellite deploy path, run:
 
 ```bash
 bun .claude/skills/dev-cf-pages-deploy/scripts/run-per-site.ts "$ARGUMENTS"
 ```
 
 Targeted subroutine invocations use the matching `subroutines/<partition>/<name>.md` procedure for inspection or step-level repair, but production deployment stays owned by `scripts/deploy-core.ts` so all Wrangler calls, REST calls, atomic writes, halt codes, and redaction pass through one implementation.
+
+For pitch `phases/per-pitch`, run:
+
+```bash
+bun .claude/skills/dev-cf-pages-deploy/scripts/run-per-pitch.ts "$ARGUMENTS"
+```
+
+The pitch lane shares the Cloudflare deployment primitives and writes pitch deploy evidence without routing through satellite ledger transitions.
 
 ## Invariants
 

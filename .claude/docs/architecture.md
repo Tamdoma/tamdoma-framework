@@ -116,6 +116,15 @@ External integrations live under `integrations/` at the repo root. The `loadRegi
 
 This means adding a new integration requires only creating a directory with `config.yaml` and the required module exports — no manual registration.
 
+### Integration Kinds
+
+Each integration root declares a mandatory `kind` in `config.yaml`.
+
+- `http-runner` integrations expose an app-side agent API, `index.ts`, and runner commands.
+- `cli-shellout` integrations expose a pinned local CLI contract and do not require `index.ts` or command files.
+
+The current contracts are documented under `integrations/docs/http-runner.md` and `integrations/docs/cli-shellout.md`.
+
 ## Skill Discovery
 
 Discovery uses **direct invocation** and a **catalog-only registry** (`skill-registry.ts`). The registry scans the `/.claude/skills/` filesystem, reads `SKILL.md` YAML frontmatter, and exposes skill contracts. It does not perform semantic matching or suggestion scoring. See [Semantic Routing](semantic-routing.md) for the full model.

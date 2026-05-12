@@ -1,9 +1,18 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import * as yaml from 'js-yaml';
-import type { IntegrationConfig, IntegrationProfileConfig, IntegrationStatus } from './types';
+import type {
+  CliShelloutConfig,
+  CliShelloutIntegrationConfig,
+  HttpRunnerIntegrationConfig,
+  IntegrationConfig,
+  IntegrationKind,
+  IntegrationProfileConfig,
+  IntegrationStatus
+} from './types';
 
 const VALID_STATUSES = new Set<IntegrationStatus>(['active', 'planned', 'disabled']);
+const VALID_KINDS = new Set<IntegrationKind>(['http-runner', 'cli-shellout']);
 
 function ensureObject(value: unknown, field: string): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
@@ -40,18 +49,27 @@ function validateProfile(profileName: string, raw: unknown, field: string): Inte
   };
 }
 
-export function getIntegrationConfigPath(repoRoot: string, integration: string): string {
-  return path.join(repoRoot, 'integrations', integration, 'config.yaml');
-}
-
-export function validateIntegrationConfig(raw: unknown, sourceLabel = 'config.yaml'): IntegrationConfig {
-  const config = ensureObject(raw, sourceLabel);
+function validateBaseConfig(config: Record<string, unknown>): {
+  integration: string;
+  kind: IntegrationKind;
+  status: IntegrationStatus;
+} {
   const integration = ensureString(config.integration, 'integration');
+  const kind = ensureString(config.kind, 'kind') as IntegrationKind;
+  if (!VALID_KINDS.has(kind)) {
+    throw new Error(`Invalid config field "kind": expected one of http-runner, cli-shellout`);
+  }
   const status = ensureString(config.status, 'status') as IntegrationStatus;
   if (!VALID_STATUSES.has(status)) {
     throw new Error(`Invalid config field "status": expected one of active, planned, disabled`);
   }
+  return { integration, kind, status };
+}
 
+function validateHttpRunnerConfig(
+  config: Record<string, unknown>,
+  base: { integration: string; kind: 'http-runner'; status: IntegrationStatus }
+): HttpRunnerIntegrationConfig {
   const rawProfiles = ensureObject(config.profiles, 'profiles');
   const profileEntries = Object.entries(rawProfiles);
   if (profileEntries.length === 0) {
@@ -70,8 +88,7 @@ export function validateIntegrationConfig(raw: unknown, sourceLabel = 'config.ya
   const app = ensureObject(config.app ?? {}, 'app');
 
   return {
-    integration,
-    status,
+    ...base,
     profiles,
     agent_api: {
       base_path: ensureString(agentApi.base_path, 'agent_api.base_path'),
@@ -79,6 +96,41 @@ export function validateIntegrationConfig(raw: unknown, sourceLabel = 'config.ya
     },
     app
   };
+}
+
+function validateCliShelloutConfig(
+  config: Record<string, unknown>,
+  base: { integration: string; kind: 'cli-shellout'; status: IntegrationStatus }
+): CliShelloutIntegrationConfig {
+  const cli = ensureObject(config.cli, 'cli');
+  const setupDoc = ensureString(cli.setup_doc, 'cli.setup_doc');
+  if (setupDoc !== 'SETUP.md') {
+    throw new Error(`Invalid config field "cli.setup_doc": expected SETUP.md`);
+  }
+  const validatedCli: CliShelloutConfig = {
+    package: ensureString(cli.package, 'cli.package'),
+    binary: ensureString(cli.binary, 'cli.binary'),
+    pinned_version: ensureString(cli.pinned_version, 'cli.pinned_version'),
+    setup_doc: 'SETUP.md'
+  };
+
+  return {
+    ...base,
+    cli: validatedCli
+  };
+}
+
+export function getIntegrationConfigPath(repoRoot: string, integration: string): string {
+  return path.join(repoRoot, 'integrations', integration, 'config.yaml');
+}
+
+export function validateIntegrationConfig(raw: unknown, sourceLabel = 'config.yaml'): IntegrationConfig {
+  const config = ensureObject(raw, sourceLabel);
+  const base = validateBaseConfig(config);
+  if (base.kind === 'http-runner') {
+    return validateHttpRunnerConfig(config, base);
+  }
+  return validateCliShelloutConfig(config, base);
 }
 
 export function loadIntegrationConfig(repoRoot: string, integration: string): IntegrationConfig {

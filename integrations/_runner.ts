@@ -5,9 +5,9 @@ import path from 'node:path';
 import process from 'node:process';
 import { loadIntegrationConfig } from './_internal/config';
 import { describeError } from './_internal/errors';
-import { resolveIntegrationProfile } from './_internal/profile';
+import { resolveIntegrationProfile } from './_internal/http-runner/profile';
 import { loadRegistry } from './_internal/registry';
-import { exchangeAgentSession } from './_internal/session';
+import { exchangeAgentSession } from './_internal/http-runner/session';
 import type { IntegrationCommandResult } from './_internal/types';
 
 export function parseCliArgs(argv: string[]): {
@@ -84,16 +84,19 @@ export async function runIntegrationCli(
   if (!module) {
     throw new Error(`Unknown integration "${integration}"`);
   }
-  if (!module.commands[command]) {
-    throw new Error(`Unknown command "${command}" for integration "${integration}"`);
-  }
-  const isDegraded = module.degradedCommands?.includes(command) ?? false;
-  const isArtifactScoped = module.artifactScopedCommands?.includes(command) ?? false;
 
   const config = loadIntegrationConfig(repoRoot, integration);
   if (config.status === 'disabled') {
     throw new Error(`Integration "${integration}" is disabled`);
   }
+  if (config.kind !== 'http-runner') {
+    throw new Error(`Integration "${integration}" does not expose runner commands`);
+  }
+  if (!module.commands[command]) {
+    throw new Error(`Unknown command "${command}" for integration "${integration}"`);
+  }
+  const isDegraded = module.degradedCommands?.includes(command) ?? false;
+  const isArtifactScoped = module.artifactScopedCommands?.includes(command) ?? false;
 
   const resolvedProfile = resolveIntegrationProfile({
     repoRoot,

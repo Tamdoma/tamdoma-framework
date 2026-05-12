@@ -1,4 +1,5 @@
 integration: lens
+kind: http-runner
 status: active
 
 profiles:

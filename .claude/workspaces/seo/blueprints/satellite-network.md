@@ -70,6 +70,8 @@ phases:
     skill: dev-cf-pages-deploy
     checkpoint: false
     parallelizable: true
+    inputs:
+      deploy_mode: satellite
   - name: network-status-and-drip
     skill: cast-pbn-status-report
     checkpoint: false

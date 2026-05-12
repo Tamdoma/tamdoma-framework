@@ -7,6 +7,8 @@ import { getSkillInputs } from './skill-registry';
 import { loadSubroutineInputs } from './subroutine-registry';
 import { repoRoot, resolveInRepo } from './paths';
 import { validateOutputPathPolicy, validatePathSecurity } from './path-security';
+import { parseBlueprintPhases } from './phase-actor';
+import { listAvailableBlueprints } from './blueprint-resolution';
 import type {
   HandoffObject,
   InputManifest,
@@ -42,6 +44,7 @@ export interface ResolverInput {
   project?: string;
   scope?: string;
   subroutines?: string[];
+  phaseInputs?: Record<string, unknown>;
   manifest?: InputManifest | null;
   dependencyRegistry?: DependencyRegistry;
   userOverlay?: UserOverlay;
@@ -306,12 +309,14 @@ export function draft(input: ResolverInput): ResolverReport {
   const fileExists = input.fileExists || defaultFileExists;
   const overlay = input.userOverlay;
   const existing = input.existingHandoff || {};
+  const phaseInputs = input.phaseInputs || {};
+  const phaseInputKeys = new Set(Object.keys(phaseInputs));
   const dependencies = input.dependencyRegistry?.input_producers || {};
   const draftHandoff: HandoffObject = {
     $schema: 'handoff-v1',
     mode: input.mode,
     skill: input.skillName,
-    inputs: { ...(existing.inputs || {}) },
+    inputs: { ...phaseInputs, ...(existing.inputs || {}) },
     outputs: existing.outputs ? { ...existing.outputs } : undefined
   };
 
@@ -338,7 +343,9 @@ export function draft(input: ResolverInput): ResolverReport {
   const verificationActions: VerificationAction[] = [];
   const nextSteps: OrchestratorNextStep[] = [];
   const manifest = input.manifest || null;
-  const requiredEntries = activeRequiredEntries(manifest, draftHandoff);
+  const requiredEntries = activeRequiredEntries(manifest, overlay?.inputs
+    ? { ...draftHandoff, inputs: { ...(draftHandoff.inputs || {}), ...overlay.inputs } }
+    : draftHandoff);
   const manifestEntriesByKey = new Map(allManifestEntries(manifest).map(entry => [entry.key, entry]));
   const handledInputKeys = new Set<string>();
   const excludedKeys = deltaExcludedKeys(draftHandoff.delta);
@@ -358,16 +365,17 @@ export function draft(input: ResolverInput): ResolverReport {
       continue;
     }
 
-    const existingValue = draftHandoff.inputs?.[entry.key];
-    if (hasValue(existingValue)) {
-      resolvedFields.push(makeField(entry.key, 'RESOLVED', 'existing_handoff', verificationRequired, { value: existingValue }));
-      if (verificationRequired && typeof existingValue === 'string') {
-        addVerification(verificationActions, entry.key, existingValue, 'existing handoff path-backed input must be verified before spawn');
+    const overlaidValue = overlayInputValue(overlay, entry.key);
+    const existingInputValue = existing.inputs?.[entry.key];
+    const draftValue = draftHandoff.inputs?.[entry.key];
+    if (hasValue(existingInputValue)) {
+      resolvedFields.push(makeField(entry.key, 'RESOLVED', 'existing_handoff', verificationRequired, { value: existingInputValue }));
+      if (verificationRequired && typeof existingInputValue === 'string') {
+        addVerification(verificationActions, entry.key, existingInputValue, 'existing handoff path-backed input must be verified before spawn');
       }
       continue;
     }
 
-    const overlaidValue = overlayInputValue(overlay, entry.key);
     if (hasValue(overlaidValue)) {
       const pathError = overlayPathError(entry, overlaidValue);
       if (pathError) {
@@ -384,6 +392,15 @@ export function draft(input: ResolverInput): ResolverReport {
       resolvedFields.push(makeField(entry.key, 'RESOLVED', 'user_overlay', verificationRequired, { value: overlaidValue }));
       if (verificationRequired && typeof overlaidValue === 'string') {
         addVerification(verificationActions, entry.key, overlaidValue, 'user overlay path-backed input must be verified before spawn');
+      }
+      continue;
+    }
+
+    if (hasValue(draftValue)) {
+      const source: ResolverSource = phaseInputKeys.has(entry.key) ? 'blueprint_phase' : 'existing_handoff';
+      resolvedFields.push(makeField(entry.key, 'RESOLVED', source, verificationRequired, { value: draftValue }));
+      if (verificationRequired && typeof draftValue === 'string') {
+        addVerification(verificationActions, entry.key, draftValue, 'existing handoff path-backed input must be verified before spawn');
       }
       continue;
     }
@@ -489,6 +506,19 @@ function readJsonFile<T>(filePath: string): T {
   return JSON.parse(fs.readFileSync(filePath, 'utf8')) as T;
 }
 
+function loadBlueprintPhaseInputs(blueprint: string | undefined, phaseName: string | undefined): Record<string, unknown> | undefined {
+  if (!blueprint || !phaseName) return undefined;
+  const phases = parseBlueprintPhases(blueprint) || parseBlueprintPhases(resolveUniqueBlueprintName(blueprint)) || [];
+  const phase = phases.find(candidate => candidate.name === phaseName);
+  return phase?.inputs;
+}
+
+function resolveUniqueBlueprintName(blueprint: string): string {
+  if (blueprint.includes('/')) return blueprint;
+  const matches = listAvailableBlueprints().filter(candidate => candidate.name === blueprint);
+  return matches.length === 1 ? matches[0].qualified_name : blueprint;
+}
+
 function parseCliArgs(args: string[]): ResolverInput {
   if (args[0] !== 'draft' || !args[1]) {
     throw new Error('Usage: handoff-resolver.ts draft <skill-name> --mode <blueprint|direct> [--overlay <json-file>] [--existing-handoff <json-file>]');
@@ -528,16 +558,19 @@ function parseCliArgs(args: string[]): ResolverInput {
   const subroutines = Array.isArray(values.subroutines) ? values.subroutines : typeof values.subroutines === 'string' ? [values.subroutines] : undefined;
   const selectedSubroutines = subroutines || [];
   const skillManifest = selectedSubroutines.length > 0 ? loadSubroutineInputs(skillName, selectedSubroutines[0]) || getSkillInputs(skillName) : getSkillInputs(skillName);
+  const blueprint = typeof values.blueprint === 'string' ? values.blueprint : undefined;
+  const phase = typeof values.phase === 'string' ? values.phase : undefined;
 
   return {
     skillName,
     mode,
-    blueprint: typeof values.blueprint === 'string' ? values.blueprint : undefined,
-    phase: typeof values.phase === 'string' ? values.phase : undefined,
+    blueprint,
+    phase,
     scope: typeof values.scope === 'string' ? values.scope : undefined,
     workspace: typeof values.workspace === 'string' ? values.workspace : undefined,
     project: typeof values.project === 'string' ? values.project : undefined,
     subroutines,
+    phaseInputs: mode === 'blueprint' ? loadBlueprintPhaseInputs(blueprint, phase) : undefined,
     manifest: skillManifest,
     dependencyRegistry: loadSkillDependencies(),
     userOverlay: overlayPath ? validateUserOverlayShape(readJsonFile<unknown>(overlayPath)) : undefined,

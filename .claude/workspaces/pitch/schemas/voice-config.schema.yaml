@@ -1,0 +1,17 @@
+type: object
+required:
+  - client_slug
+  - clone_path
+properties:
+  client_slug:
+    type: string
+  clone_path:
+    type: string
+    enum: [ui, api]
+  voice_id:
+    type: string
+  api_key_env:
+    type: string
+  fallback_voice:
+    type: string
+additionalProperties: false

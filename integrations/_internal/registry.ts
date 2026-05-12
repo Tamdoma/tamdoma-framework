@@ -3,6 +3,7 @@ import { access, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { IntegrationModule } from './types';
+import { loadIntegrationConfig } from './config';
 
 function isIntegrationDir(entry: Dirent): boolean {
   return entry.isDirectory() && !entry.name.startsWith('_') && entry.name !== 'docs' && entry.name !== 'tests';
@@ -81,6 +82,25 @@ export async function loadRegistry(repoRoot: string): Promise<Record<string, Int
     }
 
     try {
+      const config = loadIntegrationConfig(repoRoot, slug);
+      if (config.integration !== slug) {
+        throw new Error(`${slug}: config.integration must match directory name`);
+      }
+      if (config.kind === 'cli-shellout') {
+        const existingDir = discoveredSlugs.get(config.integration);
+        if (existingDir) {
+          throw new Error(`${slug}: duplicate integration slug "${config.integration}" also declared by "${existingDir}"`);
+        }
+        discoveredSlugs.set(config.integration, slug);
+        registry[config.integration] = {
+          integration: config.integration,
+          commands: {},
+          writeCommands: [],
+          buildExchangePayload: () => ({})
+        };
+        continue;
+      }
+
       const indexPath = path.join(integrationsRoot, slug, 'index.ts');
       const importedModule = (await import(pathToFileURL(indexPath).href)) as { default?: unknown };
       if (importedModule.default === undefined) {

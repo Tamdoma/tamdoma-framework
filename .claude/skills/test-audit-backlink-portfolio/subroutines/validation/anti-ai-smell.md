@@ -42,7 +42,7 @@ Hard-fail the analysis phase when rendered reports contain kit-defined hard-fail
 
 ## Pass 1 Contract
 
-Load `kit/humanizer-contract/INDEX.md` and every rule where `binds_to_pass == 1`.
+Load `.claude/skills/_shared/libraries/humanizer-contract/INDEX.md` and every rule where `binds_to_pass == 1`.
 
 Pass 1 severity tracks the kit verbatim:
 
@@ -155,7 +155,7 @@ interface Pass2Verdict {
 
 Pass 1 is the mechanical kit gate. It loads kit rules where `binds_to_pass == 1` and honors kit severities exactly.
 
-Pass 2 is the validator's independent self-prompt gate. It may block on medium/high verdicts, but that does not change `kit/humanizer-contract/INDEX.md`, does not promote kit advisory rules, and does not rewrite rule severity. Future changes to kit severity or pass binding belong in [03], not here.
+Pass 2 is the validator's independent self-prompt gate. It may block on medium/high verdicts, but that does not change `.claude/skills/_shared/libraries/humanizer-contract/INDEX.md`, does not promote kit advisory rules, and does not rewrite rule severity. Future changes to kit severity or pass binding belong in [03], not here.
 
 ## Failure Record
 
@@ -180,7 +180,7 @@ Any failure blocks the phase.
 ## Procedure
 
 1. Validate `report_team_path`, `report_client_path`, and `run_root`; otherwise HALT `MISSING_INPUT: <key>`.
-2. Load `kit/humanizer-contract/INDEX.md`.
+2. Load `.claude/skills/_shared/libraries/humanizer-contract/INDEX.md`.
 3. Load all pass-1 rule files and validate their shape.
 4. Run pass 1 against both reports independently.
 5. Run pass 2 against both reports independently only when structured output enforcement is available; otherwise HALT with the explicit pass-2 runtime message.

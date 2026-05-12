@@ -1,5 +1,5 @@
-import { describeHttpError } from './errors';
-import type { ExchangePayloadBuilderInput, IntegrationConfig } from './types';
+import { describeHttpError } from '../errors';
+import type { ExchangePayloadBuilderInput, HttpRunnerIntegrationConfig } from '../types';
 
 interface ExchangeSessionOptions {
   baseUrl: string;
@@ -9,7 +9,7 @@ interface ExchangeSessionOptions {
   appConfig: Record<string, unknown>;
   profile: string;
   envValues: Record<string, string>;
-  config: IntegrationConfig;
+  config: HttpRunnerIntegrationConfig;
   buildExchangePayload: (input: ExchangePayloadBuilderInput) => Record<string, unknown>;
 }
 

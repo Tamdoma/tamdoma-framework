@@ -2,7 +2,7 @@
 version: "1.0.0"
 skill: write-draft-landing-copy
 bindings:
-  - path: libraries/joanna-wiebe-methodology.md
+  - path: ../_shared/libraries/copywriting/joanna-wiebe-methodology.md
 ---
 
 # write-draft-landing-copy Quick Reference

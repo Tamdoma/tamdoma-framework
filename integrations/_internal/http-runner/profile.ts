@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import * as dotenv from 'dotenv';
-import type { IntegrationConfig, ResolvedProfile } from './types';
+import type { IntegrationConfig, ResolvedProfile } from '../types';
 
 interface ResolveProfileOptions {
   repoRoot: string;
@@ -35,6 +35,9 @@ export function resolveIntegrationProfile({
   ambientEnv = process.env,
   allowMissingCredentials = false
 }: ResolveProfileOptions): ResolvedProfile {
+  if (config.kind !== 'http-runner') {
+    throw new Error(`Integration "${config.integration}" does not expose runner profiles`);
+  }
   const requestedProfile = typeof args.profile === 'string'
     ? args.profile.trim()
     : typeof ambientEnv.TAMDOMA_PROFILE === 'string' && ambientEnv.TAMDOMA_PROFILE.trim()

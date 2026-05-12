@@ -1,4 +1,5 @@
 integration: seo-spider
+kind: http-runner
 status: active
 
 profiles:

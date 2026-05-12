@@ -61,6 +61,13 @@ matching pack must record all four fields in the owning issue or blueprint:
 Documented exceptions stay visible in verification output so bypasses cannot
 quietly become a second standard.
 
+#### Hyperframes Internal Browser Driver
+
+- surface: Hyperframes engine shellouts from `dev-create-pitch`, specifically `npx hyperframes render` and `npx hyperframes preview`.
+- reason: Hyperframes is a third-party rendering engine whose browser driver is internal to its CLI implementation.
+- return path: if Hyperframes upstream adds a CDP attachment mode, migrate pitch rendering through `browser-core` and retire this exception.
+- review date: annual, aligned to the Hyperframes release cadence.
+
 ## Verifier Overview
 
 `bun run framework:verify` enforces the default path in two ways:

@@ -259,6 +259,13 @@ function validateFrontmatter(
               errors.push(`${field}[${i}].${itemField}: must be true or false, got "${itemValue}"`);
             }
           }
+
+          // Check object on item fields
+          if (itemRules.type === 'object' && itemValue !== undefined && itemValue !== null) {
+            if (typeof itemValue !== 'object' || Array.isArray(itemValue)) {
+              errors.push(`${field}[${i}].${itemField}: must be an object`);
+            }
+          }
         }
       }
 

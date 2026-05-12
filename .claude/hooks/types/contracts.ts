@@ -90,6 +90,7 @@ export type ResolverStatus = 'RESOLVED' | 'AMBIGUOUS' | 'MISSING';
 
 export type ResolverSource =
   | 'existing_handoff'
+  | 'blueprint_phase'
   | 'user_overlay'
   | 'skill_manifest'
   | 'skill_dependencies'

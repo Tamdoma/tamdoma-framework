@@ -503,6 +503,49 @@ phases:
     const result = validateYamlFrontmatter(TEMP_FILE, content);
     assertEqual(result.allowed, true, 'All required fields present should pass');
   });
+
+  test('15. Phase inputs mapping passes validation', () => {
+    const content = `---
+name: test-phase-inputs
+version: 1.0.0
+type: blueprint
+_schema_version: "1.0.0"
+phases:
+  - name: deploy
+    skill: dev-cf-pages-deploy
+    checkpoint: false
+    inputs:
+      deploy_mode: satellite
+---
+
+# Test
+`;
+    writeTempBlueprint(content);
+    const result = validateYamlFrontmatter(TEMP_FILE, content);
+    assertEqual(result.allowed, true, 'Phase inputs mapping should pass');
+  });
+
+  test('16. Phase inputs scalar is blocked', () => {
+    const content = `---
+name: test-invalid-phase-inputs
+version: 1.0.0
+type: blueprint
+_schema_version: "1.0.0"
+phases:
+  - name: deploy
+    skill: dev-cf-pages-deploy
+    checkpoint: false
+    inputs: satellite
+---
+
+# Test
+`;
+    writeTempBlueprint(content);
+    const result = validateYamlFrontmatter(TEMP_FILE, content);
+    assertEqual(result.allowed, false, 'Scalar phase inputs should be blocked');
+    assertContains(result.message, 'inputs', 'Error should mention inputs');
+    assertContains(result.message, 'object', 'Error should mention object');
+  });
 } finally {
   cleanupTemp();
   restoreRootState();

@@ -33,6 +33,7 @@ export interface ParsedPhase {
   scope: string | null;
   parallelizable: boolean;   // true when blueprint phase has parallelizable: true
   parallel_with: string | null;  // name of another phase to run concurrently (cohort)
+  inputs?: Record<string, unknown>; // optional handoff inputs for this phase
   subroutines?: string[];    // optional callable subroutines for this phase
   browser_packs?: string[];  // optional browser pack ids the phase may invoke
 }
@@ -132,6 +133,9 @@ export function parseBlueprintPhases(blueprintName: string): ParsedPhase[] | nul
     const browserPacks = Array.isArray(phase.browser_packs)
       ? phase.browser_packs.filter((value): value is string => typeof value === 'string')
       : [];
+    const inputs = phase.inputs && typeof phase.inputs === 'object' && !Array.isArray(phase.inputs)
+      ? phase.inputs as Record<string, unknown>
+      : {};
 
     phases.push({
       name: phase.name,
@@ -143,6 +147,7 @@ export function parseBlueprintPhases(blueprintName: string): ParsedPhase[] | nul
       scope: typeof phase.scope === 'string' ? phase.scope : null,
       parallelizable: phase.parallelizable === true,
       parallel_with: typeof phase['parallel-with'] === 'string' ? phase['parallel-with'] : null,
+      inputs: Object.keys(inputs).length > 0 ? inputs : undefined,
       subroutines: subroutines.length > 0 ? subroutines : undefined,
       browser_packs: browserPacks.length > 0 ? browserPacks : undefined
     });

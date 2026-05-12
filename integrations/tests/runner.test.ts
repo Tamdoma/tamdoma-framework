@@ -4,7 +4,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 import { validateIntegrationConfig } from '../_internal/config';
 import { loadRegistry } from '../_internal/registry';
-import { resolveIntegrationProfile } from '../_internal/profile';
+import { resolveIntegrationProfile } from '../_internal/http-runner/profile';
 import lens from '../lens/index';
 import { assertWriteGuard, resolveArtifactDir, runIntegrationCli } from '../_runner';
 
@@ -50,6 +50,7 @@ function createIntegrationRepo({
   fs.writeFileSync(
     path.join(integrationDir, 'config.yaml'),
     `integration: demo
+kind: http-runner
 status: active
 
 profiles:
@@ -111,10 +112,28 @@ describe('integration config validation', () => {
     ).toThrow('integration');
   });
 
+  test('rejects missing kind field', () => {
+    expect(() =>
+      validateIntegrationConfig({
+        integration: 'lens',
+        status: 'active',
+        profiles: {
+          local: {
+            base_url: 'http://127.0.0.1:8787',
+            credentials: { api_key_env: 'LENS_PROJECT_API_KEY_LOCAL' }
+          }
+        },
+        agent_api: { base_path: '/agent', required_scopes: ['annotations.read'] },
+        app: {}
+      })
+    ).toThrow('kind');
+  });
+
   test('names invalid status field', () => {
     expect(() =>
       validateIntegrationConfig({
         integration: 'lens',
+        kind: 'http-runner',
         status: 'broken',
         profiles: {
           local: {
@@ -132,6 +151,7 @@ describe('integration config validation', () => {
     expect(() =>
       validateIntegrationConfig({
         integration: 'lens',
+        kind: 'http-runner',
         status: 'active',
         agent_api: { base_path: '/agent', required_scopes: ['annotations.read'] },
         app: {}
@@ -143,6 +163,7 @@ describe('integration config validation', () => {
     expect(() =>
       validateIntegrationConfig({
         integration: 'lens',
+        kind: 'http-runner',
         status: 'active',
         profiles: {
           local: {
@@ -160,6 +181,7 @@ describe('profile resolution', () => {
   test('prefers CLI profile over env profile over default local', () => {
     const config = validateIntegrationConfig({
       integration: 'lens',
+      kind: 'http-runner',
       status: 'active',
       profiles: {
         local: {
@@ -217,6 +239,7 @@ describe('runner guardrails', () => {
         appConfig: { project_id_env: { local: 'LENS_PROJECT_ID_LOCAL' } },
         config: validateIntegrationConfig({
           integration: 'lens',
+          kind: 'http-runner',
           status: 'active',
           profiles: {
             local: {

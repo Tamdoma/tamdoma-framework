@@ -9,7 +9,7 @@ test("concurrent ledger writes keep valid JSON on Windows", async () => {
   const ledgerPath = path.join(root, "ledger.json");
   await mkdir(root, { recursive: true });
   const base = {
-    _schema_version: "0.1.0",
+    _schema_version: "0.2.0",
     network_id: "test-network-2026-q2",
     config_hash: "hash",
     current_state: "approved",
@@ -22,6 +22,8 @@ test("concurrent ledger writes keep valid JSON on Windows", async () => {
         current_state: "built",
         artifact_root: "seo/satellite-network/test-network-2026-q2/site-1",
         domain: null,
+        drip_state: "pending",
+        drip_last_run_ts: null,
         last_updated_at: "2026-05-09T00:00:00.000Z",
       },
     ],

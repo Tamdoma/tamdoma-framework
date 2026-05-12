@@ -1,0 +1,12 @@
+integration: hyperframes
+kind: cli-shellout
+status: active
+
+cli:
+  package: hyperframes
+  binary: hyperframes
+  pinned_version: "0.6.0"
+  setup_doc: SETUP.md
+
+default_fallback_voice: kokoro://am_michael
+render_env_mode: local

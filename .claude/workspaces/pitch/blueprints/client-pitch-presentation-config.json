@@ -1,0 +1,17 @@
+{
+  "checkpoints": {
+    "outline": true,
+    "per_clip_composition": true,
+    "rendered_clips": true,
+    "full_assembly": true
+  },
+  "render_concurrency": 1,
+  "mode_defaults": {
+    "subfolder": {
+      "co_brand_visibility": "primary_only"
+    },
+    "subdomain": {
+      "co_brand_visibility": "dual_brand"
+    }
+  }
+}

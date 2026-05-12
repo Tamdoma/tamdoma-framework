@@ -1,4 +1,4 @@
-import { exchangeAgentSession } from '../../_internal/session';
+import { exchangeAgentSession } from '../../_internal/http-runner/session';
 import type { IntegrationCommand } from '../../_internal/types';
 import { buildLensExchangePayload, lensRequestJson } from '../shared';
 

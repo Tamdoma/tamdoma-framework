@@ -11,7 +11,7 @@ from typing import Any
 SKILL_ROOT = Path(__file__).resolve().parents[1]
 FIXTURE_ROOT = SKILL_ROOT / "kit" / "fixtures" / "validation"
 SOURCE_SUBROUTINE = SKILL_ROOT / "subroutines" / "validation" / "source-citation-check.md"
-HUMANIZER_RULE_ROOT = SKILL_ROOT / "kit" / "humanizer-contract" / "rules"
+HUMANIZER_RULE_ROOT = SKILL_ROOT.parent / "_shared" / "libraries" / "humanizer-contract" / "rules"
 PASS2_STABILITY = FIXTURE_ROOT / "anti-ai-smell" / "pass-2-stability.json"
 PASS2_HALT_MESSAGE = "HALT: VALIDATION_BLOCKED: anti-ai-smell: pass-2 runtime cannot enforce structured output"
 REQUIRED_HALT_FIXTURES = {
