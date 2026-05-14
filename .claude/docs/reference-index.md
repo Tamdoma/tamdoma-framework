@@ -155,6 +155,7 @@ Read this section when an issue changes orchestration, lifecycle state, routing,
 | `.claude/workflow/state-machine.json` | Lifecycle state machine definitions. | `.claude/docs/troubleshooting.md` |
 | `.claude/workflow/orchestrator/` | Detailed orchestrator modules for startup, routing, delegation, handoff, batching, and verification. | `.claude/docs/architecture.md`; `.claude/docs/batched-delivery.md`; `.claude/docs/troubleshooting.md` |
 | `.claude/workflow/templates/` | Runtime templates for handoff, state, logs, and batch manifests. | `.claude/docs/creating-components.md` |
+| `.claude/workflow/templates/workspace-state-template.md` | Workspace runtime state seed template copied by `ensure-spec-exists.ts` when an active workspace lacks `orchestrator/state.md`; kept outside `.spec-template/` so root `.spec/` bootstraps do not leak workspace runtime files. | `.claude/docs/architecture.md`; `.claude/workflow/orchestrator/state-and-modes.md` |
 | `.claude/workflow/scripts/` | Workflow verification and generation scripts. | `---` |
 | `.claude/workflow/guides/` | Migration and workflow maintenance guides. | `---` |
 | `.claude/workspaces/pitch/` | Pitch workspace package with the `client-pitch-presentation` blueprint, default config, and pitch schemas. | `.claude/docs/framework-overview.md`; `.claude/workflow/skill-shape-contract.md` |
@@ -183,7 +184,8 @@ Read this section when an issue changes YAML/JSON contracts, validation expectat
 | `.claude/schemas/browser-run-manifest.schema.yaml` | Dry-run browser manifest schema — captures workspace, phase, ops, and timestamps for runs. | `.claude/docs/browser-project-overlays.md` |
 | `.claude/schemas/config.schema.yaml` | Framework configuration schema. | `---` |
 | `.claude/schemas/skill.schema.yaml` | Skill definition schema. | `---` |
-| `.claude/schemas/state.schema.yaml` | Runtime state schema. | `---` |
+| `.claude/schemas/state-root.schema.yaml` | Root activation sentinel schema for `/.spec/orchestrator/state.md`; does not define `mode:`. | `.claude/workflow/orchestrator/state-and-modes.md` |
+| `.claude/schemas/state-workspace.schema.yaml` | Workspace runtime state schema for `/.spec/workspaces/<name>/orchestrator/state.md`; keeps derived workspace `mode:` for hook runtime checks. | `.claude/workflow/orchestrator/state-and-modes.md` |
 
 ## Agents
 
@@ -206,6 +208,7 @@ Read this section when an issue changes pre-tool or post-tool enforcement, valid
 | `.claude/hooks/posttool/` | Post-tool hook rules that inspect results after tool execution. | `.claude/docs/validation.md` |
 | `.claude/hooks/userprompt/` | User-prompt hook controls and prompt-time handling. | `---` |
 | `.claude/hooks/validation/` | Validation rules for state transitions, specs, skill invocation, handoffs, and quality contracts. | `.claude/docs/validation.md` |
+| `.claude/hooks/validation/validate-mode-source.ts` | Validates the `mode` source-of-truth contract: config is authoritative, root sentinel must not carry `mode:`, workspace runtime `mode:` must mirror config. | `.claude/docs/validation.md`; `.claude/workflow/orchestrator/state-and-modes.md` |
 | `.claude/hooks/scripts/` | Hook maintenance scripts for checksums, wireframe validation, and skill-shape scanning (`scan-skill-shape.ts` gates `framework:verify`). | `.claude/workflow/skill-shape-contract.md` |
 | `.claude/hooks/tests/test-normalize-agent-canonicalization.ts` | Regression test that keeps external `Agent` delegations canonicalized onto the framework `Task` enforcement lane. | `.claude/docs/validation.md`; `.claude/workflow/skill-shape-contract.md`; `.claude/workflow/orchestrator/invoke-contract.md` |
 | `.claude/hooks/types/` | Shared TypeScript contracts for hook code. | `---` |

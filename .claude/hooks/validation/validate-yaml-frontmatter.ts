@@ -49,7 +49,6 @@ try {
 
 // Schema mapping: which files use which schema
 const SCHEMA_MAP: Record<string, string> = {
-  'state.md': 'state.schema.yaml',
   'config.md': 'config.schema.yaml',
   'SKILL.md': 'skill.schema.yaml',
   'agent.md': 'agent.schema.yaml'
@@ -88,6 +87,17 @@ interface YamlFrontmatterResult {
  */
 function getSchemaForPath(filePath: string): string | null {
   const filename = path.basename(filePath);
+  const normalizedPath = filePath.replace(/\\/g, '/');
+
+  if (filename === 'state.md') {
+    if (/(^|\/)\.spec\/workspaces\/[^/]+\/orchestrator\/state\.md$/.test(normalizedPath)) {
+      return 'state-workspace.schema.yaml';
+    }
+
+    if (/(^|\/)\.spec\/orchestrator\/state\.md$/.test(normalizedPath)) {
+      return 'state-root.schema.yaml';
+    }
+  }
 
   // Check filename-based mapping first
   if (SCHEMA_MAP[filename]) {

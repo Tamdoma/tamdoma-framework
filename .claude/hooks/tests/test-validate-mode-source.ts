@@ -1,0 +1,173 @@
+#!/usr/bin/env bun
+
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+
+let passed = 0;
+let failed = 0;
+
+function test(name: string, fn: () => void): void {
+  try {
+    resetRepo();
+    fn();
+    passed++;
+    console.log(`  \u2713 ${name}`);
+  } catch (error) {
+    failed++;
+    console.log(`  \u2717 ${name}`);
+    console.log(`    Error: ${(error as Error).message}`);
+  }
+}
+
+function assertEqual(actual: unknown, expected: unknown, message: string): void {
+  if (actual !== expected) {
+    throw new Error(`${message}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+  }
+}
+
+function assertTrue(actual: unknown, message: string): void {
+  if (!actual) {
+    throw new Error(`${message}: expected truthy value`);
+  }
+}
+
+const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
+const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'validate-mode-source-'));
+process.env.CLAUDE_PROJECT_DIR = tempRoot;
+
+const pathsModule = require(path.join(__dirname, '..', 'infrastructure', 'paths.ts')) as {
+  resetWorkspaceCache: () => void;
+};
+const modeSourceModule = require(path.join(__dirname, '..', 'validation', 'validate-mode-source.ts')) as {
+  MODE_DRIFT_LEGACY_ROOT_SENTINEL_FIELD: string;
+  MODE_DRIFT_WORKSPACE_VS_CONFIG: string;
+  validateModeSource: () => { allowed: boolean; code: string | null; message: string };
+};
+const yamlFrontmatterModule = require(path.join(__dirname, '..', 'validation', 'validate-yaml-frontmatter.ts')) as {
+  validateYamlFrontmatter: (filePath: string, content: string) => { allowed: boolean; message: string };
+};
+
+function writeFile(filePath: string, content: string): void {
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, content, 'utf8');
+}
+
+function writeState(relativePath: string, frontmatter: string): void {
+  writeFile(path.join(tempRoot, relativePath), `---\n${frontmatter}\n---\n\n# State\n`);
+}
+
+function writeConfig(mode: 'direct' | 'blueprint'): void {
+  writeFile(path.join(tempRoot, '.spec', 'config.md'), `---\nmode: ${mode}\nstarted: null\n---\n\n# Config\n`);
+}
+
+function resetRepo(): void {
+  fs.rmSync(path.join(tempRoot, '.spec'), { recursive: true, force: true });
+  pathsModule.resetWorkspaceCache();
+}
+
+console.log('\nMode Source Validator Tests');
+console.log('='.repeat(50));
+
+try {
+  test('allows clean fresh direct-mode root without active workspace', () => {
+    writeConfig('direct');
+    writeState('.spec/orchestrator/state.md', `last_updated: null
+workspace: null`);
+
+    const result = modeSourceModule.validateModeSource();
+    assertTrue(result.allowed, result.message);
+  });
+
+  test('blocks legacy root sentinel mode field', () => {
+    writeConfig('direct');
+    writeState('.spec/orchestrator/state.md', `mode: direct
+last_updated: null
+workspace: null`);
+
+    const result = modeSourceModule.validateModeSource();
+    assertEqual(result.allowed, false, 'legacy root mode should block');
+    assertEqual(result.code, modeSourceModule.MODE_DRIFT_LEGACY_ROOT_SENTINEL_FIELD, 'stable legacy code');
+    assertTrue(result.message.includes('mode: direct'), 'message should include offending value');
+  });
+
+  test('allows workspace mode matching authoritative config', () => {
+    writeConfig('blueprint');
+    writeState('.spec/orchestrator/state.md', `last_updated: null
+workspace: website`);
+    writeState('.spec/workspaces/website/orchestrator/state.md', `mode: blueprint
+phase: drafting
+active_agent: null
+blocked: false
+last_updated: null`);
+
+    const result = modeSourceModule.validateModeSource();
+    assertTrue(result.allowed, result.message);
+  });
+
+  test('blocks workspace runtime mode drifting from config', () => {
+    writeConfig('blueprint');
+    writeState('.spec/orchestrator/state.md', `last_updated: null
+workspace: website`);
+    writeState('.spec/workspaces/website/orchestrator/state.md', `mode: direct
+phase: drafting
+active_agent: null
+blocked: false
+last_updated: null`);
+
+    const result = modeSourceModule.validateModeSource();
+    assertEqual(result.allowed, false, 'workspace/config mismatch should block');
+    assertEqual(result.code, modeSourceModule.MODE_DRIFT_WORKSPACE_VS_CONFIG, 'stable mismatch code');
+  });
+
+  test('allows active workspace before runtime state exists', () => {
+    writeConfig('direct');
+    writeState('.spec/orchestrator/state.md', `last_updated: null
+workspace: website`);
+
+    const result = modeSourceModule.validateModeSource();
+    assertTrue(result.allowed, result.message);
+  });
+
+  test('routes root state.md to the root schema before basename lookup', () => {
+    const result = yamlFrontmatterModule.validateYamlFrontmatter(
+      path.join(tempRoot, '.spec', 'orchestrator', 'state.md'),
+      `---
+_schema_version: "1.0.0"
+_created_with: "tamdoma-framework/1.0.0"
+last_updated: null
+workspace: null
+---
+
+# Root State
+`
+    );
+
+    assertTrue(result.allowed, result.message);
+  });
+
+  test('workspace state template validates against the workspace schema', () => {
+    const template = fs.readFileSync(path.join(__dirname, '..', '..', 'workflow', 'templates', 'workspace-state-template.md'), 'utf8');
+    const result = yamlFrontmatterModule.validateYamlFrontmatter(
+      path.join(tempRoot, '.spec', 'workspaces', 'website', 'orchestrator', 'state.md'),
+      template
+    );
+
+    assertTrue(result.allowed, result.message);
+  });
+} finally {
+  if (originalProjectDir === undefined) {
+    delete process.env.CLAUDE_PROJECT_DIR;
+  } else {
+    process.env.CLAUDE_PROJECT_DIR = originalProjectDir;
+  }
+
+  fs.rmSync(tempRoot, { recursive: true, force: true });
+}
+
+console.log('\n' + '='.repeat(50));
+console.log(`Mode Source Validator Tests: ${passed} passed, ${failed} failed`);
+
+if (failed > 0) {
+  process.exit(1);
+}

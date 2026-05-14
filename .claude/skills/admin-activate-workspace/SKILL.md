@@ -25,6 +25,17 @@ user-invocable: true
 
 Create or reuse workspace runtime state for a resolved workspace package without running the blueprint. This skill is the activation gate between blueprint selection and phase execution.
 
+## Ownership
+
+Owns:
+- Workspace runtime directories under `/.spec/workspaces/<name>/`
+- `workspace:` in `/.spec/orchestrator/state.md`
+
+Does not write:
+- `mode:` to `/.spec/orchestrator/state.md`
+- `mode:` to `/.spec/config.md`
+- Blueprint execution state beyond workspace activation scaffolding
+
 ## Compatibility
 
 `/admin-activate-workspace` is the canonical command name.

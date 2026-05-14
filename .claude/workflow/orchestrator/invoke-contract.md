@@ -191,7 +191,7 @@ Phase resets still archive deliverables before spawn via [state-and-modes.md](./
 
 ### Step 8: Advance State
 
-When verification passes, update `/.spec/orchestrator/state.md`, write or update the next handoff metadata in Blueprint mode, and decide the next action.
+When verification passes, update the workspace-aware execution state at `specPath('orchestrator', 'state.md')`, write or update the next handoff metadata in Blueprint mode, and decide the next action. Use `/.spec/orchestrator/state.md` only for root activation fields such as `workspace:`.
 
 ## Enforcement Summary
 

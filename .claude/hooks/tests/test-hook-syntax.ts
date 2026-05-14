@@ -32,6 +32,7 @@ const CRITICAL_HOOKS: string[] = [
   'validation/validate-placeholders.ts',
   'validation/validate-batch.ts',
   'validation/validate-yaml-frontmatter.ts',
+  'validation/validate-mode-source.ts',
   'validation/validate-spec-path.ts',
   'validation/validate-state-transition.ts',
   'validation/validate-phase-sequence.ts',

@@ -132,13 +132,26 @@ writeFile(path.join(tempRoot, '.claude', 'workflow', '.spec-template', 'config.m
 writeFile(
   path.join(tempRoot, '.claude', 'workflow', '.spec-template', 'orchestrator', 'state.md'),
   `---
-mode: direct
 workspace: null
 phase: null
 last_updated: null
 ---
 
 # Template State
+`
+);
+writeFile(
+  path.join(tempRoot, '.claude', 'workflow', 'templates', 'workspace-state-template.md'),
+  `---
+mode: direct
+workspace: null
+phase: null
+active_agent: null
+blocked: false
+last_updated: null
+---
+
+# Workspace Template State
 `
 );
 writeWorkspaceManifest('website', 'named', 'website/', '.spec/workspaces/website/');
@@ -198,7 +211,6 @@ try {
     assertTrue(fs.existsSync(path.join(tempRoot, '.spec', 'config.md')), 'Root config created');
 
     writeRootState(`---
-mode: direct
 workspace: website
 phase: null
 last_updated: null
@@ -217,7 +229,6 @@ last_updated: null
 
   test('blueprint resolver prefers workspace package, falls back to global package, and keeps _template global-only', () => {
     writeRootState(`---
-mode: direct
 workspace: website
 phase: null
 last_updated: null
@@ -287,7 +298,6 @@ phases:
 
   test('package-qualified resolution returns placement metadata even without an active workspace', () => {
     writeRootState(`---
-mode: direct
 workspace: null
 phase: null
 last_updated: null
@@ -314,7 +324,6 @@ last_updated: null
 
   test('resolution rejects invalid placement metadata for named and global packages', () => {
     writeRootState(`---
-mode: direct
 workspace: website
 phase: null
 last_updated: null
@@ -353,7 +362,6 @@ phases:
 
   test('listAvailableBlueprints flags duplicate visible names and surfaces qualified names', () => {
     writeRootState(`---
-mode: direct
 workspace: website
 phase: null
 last_updated: null
@@ -379,7 +387,6 @@ last_updated: null
 
   test('no active workspace resolves only global package blueprints for bare lookup', () => {
     writeRootState(`---
-mode: direct
 workspace: null
 phase: null
 last_updated: null
@@ -403,7 +410,6 @@ last_updated: null
     writeWorkspaceBlueprint('workspace-demo');
     writeSkill();
     writeRootState(`---
-mode: direct
 workspace: website
 phase: null
 last_updated: null
@@ -438,7 +444,6 @@ last_updated: null
   test('hook-state persistence and phase advancement stay workspace-local', () => {
     writeWorkspaceBlueprint('workspace-demo');
     writeRootState(`---
-mode: direct
 workspace: website
 phase: root-sentinel
 last_updated: null
@@ -473,7 +478,6 @@ last_updated: null
 
   test('handoff schema accepts workspace-scoped .spec outputs and global business data paths', () => {
     writeRootState(`---
-mode: direct
 workspace: website
 phase: null
 last_updated: null
@@ -505,7 +509,6 @@ last_updated: null
 
   test('manifest enforcement accepts workspace-scoped batch assignment paths', () => {
     writeRootState(`---
-mode: direct
 workspace: website
 phase: null
 last_updated: null

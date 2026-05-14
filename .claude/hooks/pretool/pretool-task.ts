@@ -9,6 +9,7 @@
  */
 
 import { readHookStdinJson, writeHookSpecificOutput, exitAllow, exitBlock } from '../infrastructure/hook-logger';
+import { ensureSpecExists } from '../infrastructure/ensure-spec-exists';
 
 async function main(): Promise<void> {
   const hookData: any = await readHookStdinJson();
@@ -21,6 +22,8 @@ async function main(): Promise<void> {
     if (toolName !== 'Task' && toolName !== 'Agent') {
       exitAllow();
     }
+
+    ensureSpecExists();
 
     const { normalizeInvocation, runEnforcement, isAllowedSkillSubagentType } = require('../infrastructure/enforcement');
 

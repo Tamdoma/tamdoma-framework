@@ -78,6 +78,60 @@ function ensureActiveWorkspaceArtifactRoot(): boolean {
   return !existed;
 }
 
+interface LegacyRootModeMigration {
+  migrated: boolean;
+  mode: string | null;
+}
+
+const MODE_DRIFT_LEGACY_ROOT_SENTINEL_FIELD = 'MODE_DRIFT_LEGACY_ROOT_SENTINEL_FIELD';
+
+function legacyRootModeMigrationAlreadyLogged(): boolean {
+  const correctionsPath = rootSpecPath('learnings', 'corrections.md');
+  if (!fs.existsSync(correctionsPath)) {
+    return false;
+  }
+
+  const content = fs.readFileSync(correctionsPath, 'utf8');
+  return new RegExp(`(^|\\n)${MODE_DRIFT_LEGACY_ROOT_SENTINEL_FIELD} \\|`).test(content);
+}
+
+function appendCorrectionLog(mode: string): void {
+  const correctionsPath = rootSpecPath('learnings', 'corrections.md');
+  ensureDirExists(path.dirname(correctionsPath));
+  const line = `${MODE_DRIFT_LEGACY_ROOT_SENTINEL_FIELD} | ${new Date().toISOString()} | stripped mode: ${mode || 'null'} | path: .spec/orchestrator/state.md\n`;
+  fs.appendFileSync(correctionsPath, line, 'utf8');
+}
+
+function migrateLegacyRootMode(): LegacyRootModeMigration {
+  const statePath = rootSpecPath('orchestrator', 'state.md');
+  if (!fs.existsSync(statePath)) {
+    return { migrated: false, mode: null };
+  }
+
+  const content = fs.readFileSync(statePath, 'utf8');
+  const frontmatterMatch = content.match(/^(---\r?\n)([\s\S]*?)(\r?\n---)/);
+  if (!frontmatterMatch) {
+    return { migrated: false, mode: null };
+  }
+
+  const modeMatch = frontmatterMatch[2].match(/^mode:\s*([^\r\n]*)\r?\n?/m);
+  if (!modeMatch) {
+    return { migrated: false, mode: null };
+  }
+
+  const mode = modeMatch[1].trim().replace(/^["']|["']$/g, '');
+  if (legacyRootModeMigrationAlreadyLogged()) {
+    return { migrated: false, mode };
+  }
+
+  const migratedFrontmatter = frontmatterMatch[2].replace(/^mode:\s*[^\r\n]*\r?\n?/m, '');
+  const migratedContent = `${frontmatterMatch[1]}${migratedFrontmatter}${content.slice(frontmatterMatch[1].length + frontmatterMatch[2].length)}`;
+  fs.writeFileSync(statePath, migratedContent, 'utf8');
+  appendCorrectionLog(mode);
+  console.log('[hook] Migrated legacy root state: stripped mode:');
+  return { migrated: true, mode };
+}
+
 /**
  * Ensure .spec/ exists before any operation.
  * Policy:
@@ -102,7 +156,7 @@ export function ensureSpecExists(): { created: boolean; warning?: string } {
   if (isWorkspaceScoped()) {
     const workspaceSpecRoot = workspaceSpecDir();
     const workspaceStatePath = specPath('orchestrator', 'state.md');
-    const templateStatePath = path.join(templatePath, 'orchestrator', 'state.md');
+    const templateStatePath = resolveInClaude('workflow', 'templates', 'workspace-state-template.md');
 
     ensureDirExists(path.join(workspaceSpecRoot, 'orchestrator', 'handoffs'));
     ensureDirExists(path.join(workspaceSpecRoot, 'deliverables'));
@@ -121,5 +175,11 @@ export function ensureSpecExists(): { created: boolean; warning?: string } {
     }
   }
 
+  if (process.env.TAMDOMA_TEST_DISABLE_MODE_SOURCE_MIGRATION !== '1') {
+    migrateLegacyRootMode();
+  }
+
   return { created };
 }
+
+export { migrateLegacyRootMode };

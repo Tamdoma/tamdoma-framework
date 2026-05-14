@@ -26,7 +26,7 @@ Before any work begins, three commands set up the project:
      (root state)           (workspace state)             (playbook)
 ```
 
-1. **Project init** creates the root control-plane state (`.spec/orchestrator/state.md`).
+1. **Project init** creates the root control-plane state (`.spec/orchestrator/state.md`) and authoritative mode config (`.spec/config.md`).
 2. **Activate workspace** creates or reuses workspace runtime state under `.spec/workspaces/<name>/`.
 3. **Select blueprint** picks the playbook that drives the phase sequence.
 

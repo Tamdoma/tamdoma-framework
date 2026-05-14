@@ -84,7 +84,7 @@ Subroutines are techniques loaded inside a skill. They pass their own gates: sin
 
 Three commands set up a project before work begins:
 
-1. `/admin-project-init` — Creates root control-plane state at `.spec/orchestrator/state.md`
+1. `/admin-project-init` — Creates root control-plane state at `.spec/orchestrator/state.md` and authoritative mode config at `.spec/config.md`
 2. `/admin-activate-workspace` — Creates or reuses workspace runtime state under `.spec/workspaces/<name>/`
 3. `/admin-select-blueprint` — Picks the blueprint (playbook) that drives the phase sequence
 

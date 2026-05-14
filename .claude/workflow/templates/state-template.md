@@ -9,18 +9,29 @@
 - **Active Skill:** [skill name or None]
 - **Blocked:** [Yes/No]
 
-## YAML Frontmatter (for hooks)
+## Root Activation YAML Frontmatter
+
+```yaml
+---
+workspace: null
+last_updated: null
+---
+```
+
+## Workspace Runtime YAML Frontmatter (for hooks)
 
 ```yaml
 ---
 mode: blueprint
-workspace: null
+workspace: website
 blueprint: local-business-website
 workflow_state: ready  # not_started|initializing|ready|phase_active|phase_review|blocked|failed|completed
 phase: information-architecture  # blueprint phase name
 current_phase_index: 0
 active_skill: null
+active_agent: null
 blocked: false
+last_updated: null
 revision: null
 ---
 ```
