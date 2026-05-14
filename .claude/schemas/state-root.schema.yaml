@@ -1,0 +1,29 @@
+name: state-schema
+version: "1.0.0"
+description: Validates root activation sentinel state.md frontmatter
+
+required_fields:
+  - _schema_version
+  - _created_with
+  - last_updated
+  - workspace
+
+fields:
+  _schema_version:
+    type: string
+    min_length: 1
+
+  _created_with:
+    type: string
+    min_length: 1
+
+  last_updated:
+    type: datetime
+    format: "ISO8601"
+    nullable: true
+
+  workspace:
+    type: string
+    nullable: true
+    pattern: "^[a-zA-Z0-9._-]+$|^null$"
+    description: "Active workspace name, resolves to `/.spec/workspaces/<name>/` for runtime state"

@@ -22,7 +22,7 @@ Canonical setup for a new blueprint-governed project is:
 
 After that staged setup succeeds:
 
-1. Read `/.spec/config.md` and confirm `mode: blueprint`.
+1. Read `/.spec/config.md` - the authoritative source of truth for mode - and confirm `mode: blueprint`.
 2. Read the root activation sentinel at `/.spec/orchestrator/state.md`.
 3. Read the workspace-aware execution state at `specPath('orchestrator', 'state.md')` to recover `blueprint`, `phase`, and `current_phase_index`.
 4. Read `/.spec/learnings/corrections.md`.

@@ -54,6 +54,10 @@ function assertOrderedSubset(haystack: string[], expected: string[], msg: string
 
 const STATE_PATH = path.join(process.cwd(), '.spec', 'orchestrator', '.hook-state.json');
 const STATE_BACKUP = STATE_PATH + '.pipeline-order-backup';
+const ROOT_STATE_PATH = path.join(process.cwd(), '.spec', 'orchestrator', 'state.md');
+const ROOT_STATE_BACKUP = ROOT_STATE_PATH + '.pipeline-order-backup';
+const CONFIG_PATH = path.join(process.cwd(), '.spec', 'config.md');
+const CONFIG_BACKUP = CONFIG_PATH + '.pipeline-order-backup';
 const TEST_ROOT = path.join(process.cwd(), '.spec', '_test-rule-pipeline');
 const TEST_SKILL_NAME = 'test-rule-pipeline-skill';
 const TEST_SKILL_ROOT = path.join(process.cwd(), '.claude', 'skills', TEST_SKILL_NAME);
@@ -63,21 +67,55 @@ function backupState(): void {
     fs.mkdirSync(path.dirname(STATE_BACKUP), { recursive: true });
     fs.copyFileSync(STATE_PATH, STATE_BACKUP);
   }
+  if (fs.existsSync(ROOT_STATE_PATH)) {
+    fs.mkdirSync(path.dirname(ROOT_STATE_BACKUP), { recursive: true });
+    fs.copyFileSync(ROOT_STATE_PATH, ROOT_STATE_BACKUP);
+  }
+  if (fs.existsSync(CONFIG_PATH)) {
+    fs.mkdirSync(path.dirname(CONFIG_BACKUP), { recursive: true });
+    fs.copyFileSync(CONFIG_PATH, CONFIG_BACKUP);
+  }
 }
 
 function restoreState(): void {
   if (fs.existsSync(STATE_BACKUP)) {
     fs.copyFileSync(STATE_BACKUP, STATE_PATH);
     fs.unlinkSync(STATE_BACKUP);
-    return;
+  } else if (fs.existsSync(STATE_PATH)) {
+    fs.unlinkSync(STATE_PATH);
   }
 
-  if (fs.existsSync(STATE_PATH)) {
-    fs.unlinkSync(STATE_PATH);
+  if (fs.existsSync(ROOT_STATE_BACKUP)) {
+    fs.copyFileSync(ROOT_STATE_BACKUP, ROOT_STATE_PATH);
+    fs.unlinkSync(ROOT_STATE_BACKUP);
+  } else if (fs.existsSync(ROOT_STATE_PATH)) {
+    fs.unlinkSync(ROOT_STATE_PATH);
+  }
+
+  if (fs.existsSync(CONFIG_BACKUP)) {
+    fs.copyFileSync(CONFIG_BACKUP, CONFIG_PATH);
+    fs.unlinkSync(CONFIG_BACKUP);
+  } else if (fs.existsSync(CONFIG_PATH)) {
+    fs.unlinkSync(CONFIG_PATH);
   }
 }
 
 function setupFiles(): Record<string, string> {
+  fs.mkdirSync(path.dirname(ROOT_STATE_PATH), { recursive: true });
+  fs.writeFileSync(CONFIG_PATH, `---
+mode: direct
+started: null
+---
+
+# Config
+`, 'utf8');
+  fs.writeFileSync(ROOT_STATE_PATH, `---
+last_updated: null
+workspace: null
+---
+
+# Root State
+`, 'utf8');
   fs.mkdirSync(TEST_ROOT, { recursive: true });
 
   const outputDir = path.join(TEST_ROOT, 'output');

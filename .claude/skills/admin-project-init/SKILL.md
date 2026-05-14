@@ -9,6 +9,17 @@ user-invocable: true
 
 Initialize a new Tamdoma project. Defaults to Direct mode.
 
+## Ownership
+
+Owns:
+- `/.spec/config.md` from `.claude/workflow/.spec-template/config.md`
+- `/.spec/orchestrator/state.md` from `.claude/workflow/.spec-template/orchestrator/state.md`
+- `/.spec/learnings/corrections.md` from `.claude/workflow/.spec-template/learnings/corrections.md`
+
+Does not write:
+- `mode:` to `/.spec/orchestrator/state.md`
+- Workspace runtime state under `/.spec/workspaces/<name>/`
+
 ## Terminal State
 
 After a successful non-error run, all four signals are true:

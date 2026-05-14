@@ -2,8 +2,16 @@
 
 ## Modes
 
-- **Blueprint mode:** state.md determines the active phase and the next valid skill
+- **Blueprint mode:** `/.spec/config.md` determines the mode, and workspace runtime `state.md` determines the active phase and the next valid skill
 - **Direct mode:** the user or agent invokes a skill explicitly
+
+## Source Of Truth
+
+`/.spec/config.md` is the authoritative source for `mode`.
+
+`/.spec/orchestrator/state.md` is the root activation sentinel. It records root-scoped activation fields such as `workspace:` and must not carry `mode:`.
+
+`/.spec/workspaces/<name>/orchestrator/state.md` is workspace runtime state. It keeps a derived `mode:` cache so hooks can evaluate Blueprint execution through `specPath('orchestrator', 'state.md')` without reading the root sentinel as a mode source.
 
 ## Phase Completion State
 

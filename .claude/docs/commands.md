@@ -9,7 +9,7 @@ Type these in Claude Code to trigger framework actions.
 | `/admin-project-init` | Creates the root `.spec/` control-plane state | First-time setup |
 | `/admin-activate-workspace` | Creates or reuses workspace runtime state from the resolved package | Before blueprint execution or workspace switching |
 | `/admin-select-blueprint` | Selects a blueprint inside the active workspace and records blueprint-governed state | After workspace activation for guided workflows |
-| `/admin-project-status` | Shows current project state from `state.md`, including mode, phase, active agent, blockers, and next action | Check where you are |
+| `/admin-project-status` | Shows current project state from `config.md` and workspace-aware `state.md`, including mode, phase, active agent, blockers, and next action | Check where you are |
 | `/admin-pre-update-check` | Checks for at-risk framework edits before updating | Before pull or fetchmerge |
 | `/admin-review-handoff` | Validates that a handoff is ready for the next phase | Between phases |
 | `/admin-schema-sync` | Synchronizes schema definitions | After schema updates |

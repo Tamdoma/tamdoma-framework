@@ -9,6 +9,18 @@ user-invocable: true
 
 Select a blueprint inside the active workspace. This command does not activate workspaces and does not run the blueprint. It only records blueprint-governed project state.
 
+## Ownership
+
+Owns:
+- `mode: blueprint` in `/.spec/config.md`
+- Blueprint execution state at `specPath('orchestrator', 'state.md')`, including workspace runtime `mode: blueprint`
+- `/.spec/schema.md` derived from the selected blueprint
+
+Does not write:
+- `mode:` to `/.spec/orchestrator/state.md`
+- `workspace:` to `/.spec/orchestrator/state.md`
+- Workspace activation scaffolding
+
 ## Path Resolution
 
 This command assumes you're running Claude Code from inside the `tamdoma-framework` folder.

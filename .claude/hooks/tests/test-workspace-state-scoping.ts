@@ -112,6 +112,7 @@ function resetRepo(): void {
 
   fs.mkdirSync(path.join(tempRoot, '.claude', 'workflow', '.spec-template', 'orchestrator'), { recursive: true });
   fs.mkdirSync(path.join(tempRoot, '.claude', 'workflow', '.spec-template', 'learnings', 'patches'), { recursive: true });
+  fs.mkdirSync(path.join(tempRoot, '.claude', 'workflow', 'templates'), { recursive: true });
   fs.mkdirSync(path.join(tempRoot, '.claude', 'workspaces'), { recursive: true });
   fs.mkdirSync(path.join(tempRoot, '.claude', 'workspaces', 'global', 'blueprints'), { recursive: true });
   fs.mkdirSync(path.join(tempRoot, '.claude', 'workspaces', 'website', 'blueprints'), { recursive: true });
@@ -124,12 +125,22 @@ mode: direct
 # Config
 `, 'utf8');
   fs.writeFileSync(path.join(tempRoot, '.claude', 'workflow', '.spec-template', 'orchestrator', 'state.md'), `---
-mode: direct
 last_updated: null
 workspace:
 ---
 
 # Project State
+`, 'utf8');
+  fs.writeFileSync(path.join(tempRoot, '.claude', 'workflow', 'templates', 'workspace-state-template.md'), `---
+mode: direct
+workspace: null
+phase: null
+active_agent: null
+blocked: false
+last_updated: null
+---
+
+# Workspace State
 `, 'utf8');
   fs.writeFileSync(path.join(tempRoot, '.claude', 'workflow', '.spec-template', 'learnings', 'corrections.md'), '# Corrections\n', 'utf8');
   fs.writeFileSync(path.join(tempRoot, '.claude', 'workspaces', 'website', 'manifest.yaml'), `name: website
@@ -218,8 +229,7 @@ try {
     assertFalse(fs.existsSync(workspaceStatePath()), 'workspace state should not exist before activation');
     assertFalse(fs.existsSync(path.join(tempRoot, 'website')), 'workspace artifact root should not exist before activation');
 
-    writeRootState(`mode: direct
-last_updated: null
+    writeRootState(`last_updated: null
 workspace: website`);
     const workspaceSeed = ensureSpecExists();
     assertTrue(workspaceSeed.created || rootOnly.created, 'scaffolding should report created work');
@@ -228,13 +238,13 @@ workspace: website`);
     assertTrue(fs.existsSync(path.join(tempRoot, '.spec', 'workspaces', 'website', 'deliverables')), 'workspace deliverables dir should exist');
     assertTrue(fs.existsSync(path.join(tempRoot, '.spec', 'workspaces', 'website', 'logs')), 'workspace logs dir should exist');
     assertTrue(fs.existsSync(path.join(tempRoot, 'website')), 'workspace artifact root should be created on activation');
+    assertFalse(fs.existsSync(path.join(tempRoot, '.spec', 'templates', 'workspace-state-template.md')), 'workspace template should not leak into root .spec');
     assertFalse(fs.existsSync(path.join(tempRoot, 'website', '.spec')), 'legacy workspace-local .spec should stay absent');
   });
 
   test('hook-state persists under the active workspace .spec directory', () => {
     ensureSpecExists();
-    writeRootState(`mode: direct
-last_updated: null
+    writeRootState(`last_updated: null
 workspace: website`);
     ensureSpecExists();
 
@@ -252,8 +262,7 @@ workspace: website`);
 
   test('advancePhase updates workspace execution state without mutating the root sentinel', () => {
     ensureSpecExists();
-    writeRootState(`mode: direct
-last_updated: null
+    writeRootState(`last_updated: null
 workspace: website`);
     writeWorkspaceState(`mode: blueprint
 blueprint: mini-workspace
@@ -274,8 +283,7 @@ blocked: false`);
 
 test('phase actor reads workspace-package blueprints while root state stays direct', () => {
     ensureSpecExists();
-    writeRootState(`mode: direct
-last_updated: null
+    writeRootState(`last_updated: null
 workspace: website`);
     writeWorkspaceState(`mode: blueprint
 blueprint: mini-workspace
@@ -291,8 +299,7 @@ blocked: false`);
 
   test('phase-sequence validator reads workspace-package blueprint instead of the root sentinel', () => {
     ensureSpecExists();
-    writeRootState(`mode: direct
-last_updated: null
+    writeRootState(`last_updated: null
 workspace: website`);
     writeWorkspaceState(`mode: blueprint
 blueprint: mini-workspace
@@ -308,8 +315,7 @@ blocked: false`);
 
   test('handoff schema accepts active-workspace output paths and global business_data_path', () => {
     ensureSpecExists();
-    writeRootState(`mode: direct
-last_updated: null
+    writeRootState(`last_updated: null
 workspace: website`);
     fs.mkdirSync(path.join(tempRoot, '.spec', 'shared', 'business'), { recursive: true });
 
@@ -334,8 +340,7 @@ workspace: website`);
 
   test('handoff schema rejects workspace-prefixed business_data_path', () => {
     ensureSpecExists();
-    writeRootState(`mode: direct
-last_updated: null
+    writeRootState(`last_updated: null
 workspace: website`);
 
     const result = validateHandoffSchema({
@@ -360,8 +365,7 @@ workspace: website`);
 
   test('manifest enforcement accepts workspace-scoped manifest paths', () => {
     ensureSpecExists();
-    writeRootState(`mode: direct
-last_updated: null
+    writeRootState(`last_updated: null
 workspace: website`);
 
     const manifestPath = path.join(tempRoot, '.spec', 'workspaces', 'website', 'deliverables', 'writing', 'pages', 'project', 'manifest.yaml');
@@ -388,11 +392,7 @@ workspace: website`);
 
   test('workspace runtime paths pass spec-path validation and browser automation paths are task-owned', () => {
     ensureSpecExists();
-    writeRootState(`mode: blueprint
-blueprint: mini-workspace
-phase: approval
-current_phase_index: 1
-workspace: website
+    writeRootState(`workspace: website
 blocked: false
 last_updated: null`);
     writeWorkspaceState(`mode: blueprint
@@ -442,8 +442,7 @@ blocked: false`);
 
   test('spec-path validation blocks traversal-like segments in deliverable paths', () => {
     ensureSpecExists();
-    writeRootState(`mode: direct
-last_updated: null
+    writeRootState(`last_updated: null
 workspace: website`);
 
     const workspaceTraversal = validateSpecPath('.spec/workspaces/website/deliverables/writing/pages/project/../../orchestrator/state.md');
@@ -461,8 +460,7 @@ workspace: website`);
 
   test('posttool-task writes pending log state and phase advancement under workspace scope', () => {
     ensureSpecExists();
-    writeRootState(`mode: direct
-last_updated: null
+    writeRootState(`last_updated: null
 workspace: website`);
     writeWorkspaceState(`mode: blueprint
 blueprint: mini-workspace

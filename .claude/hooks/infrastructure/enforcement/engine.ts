@@ -35,6 +35,7 @@ const RULE_PRIORITIES: Record<string, number> = {
   'library-injection': 22,
   'manifest-enforcement': 23,
   'context-embed': 24,
+  'mode-drift': 25,
 
   // Execution rules (30-39)
   'parallel-execution': 30,
