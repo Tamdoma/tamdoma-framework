@@ -214,7 +214,7 @@ Write execution logs exactly to the handoff output paths. Logs must include the 
 | `phases/whole-skill-default` | Execute the full dev-build-astro phase sequence when omitted-target local planning selects the whole-skill/default path. Bundles orphan phases inline and preserves the original monolithic process without sibling dispatch. | Full Astro build or omitted-target whole-skill/default path. | yes | output_path, project_name, mockup_path, design_system_path | see subroutine outputs |
 | `prep/compute-batch-assignments` | Generates _batch-assignments.yaml for the page assembly phase. | Preparation is needed before bounded batch work. | yes | output_path, composition_maps_path, batch_assignments_path | see subroutine outputs |
 | `prep/compute-content-batch-assignments` | Partitions page routes into batches for parallel content extraction. | Preparation is needed before bounded batch work. | yes | output_path, component_map, composition_maps_path, writer_content_path | see subroutine outputs |
-| `targeted/apply-change` | Focused modification to an existing Astro project without running the full build pipeline. | Focused existing-project change without the full build DAG. | no | output_path, project_name, affected_files | affected_files, matched_template_classes |
+| `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for existing Astro project edits. | Focused existing-project change without the full build DAG. | no | output_path, project_name | affected_files, matched_template_classes |
 
 ## Dispatch and Local Planning
 

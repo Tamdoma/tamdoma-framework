@@ -4,6 +4,8 @@
 
 [1-2 sentence description of what this subroutine does. Be specific about the transformation or action performed.]
 
+If this subroutine is the parent skill's focused-change surface, use `targeted/apply-change` and make it a thin wrapper over `/.claude/skills/_shared/subroutines/targeted/apply-change.md` instead of duplicating the shared process.
+
 ## Required Inputs
 
 | Input | Type | Description |

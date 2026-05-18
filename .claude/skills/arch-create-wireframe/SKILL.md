@@ -154,6 +154,7 @@ Do NOT include content samples, explanations, summaries, or next steps.
 | `patterns/section-referencing` | Reference standard section patterns from pattern library for consistency. | Invoke during Step 6 of arch-create-wireframe. | yes | sections | Returns: - Pattern assignments per section |
 | `prep/compute-template-batches` | Partitions template types into batches for parallel wireframe building. This runs AFTER `research/page-sect... |  | yes | output_path, template_types, section_research_path, batch_assignments, manifest |  |
 | `research/page-section-intelligence` | Research competitive landscape, integrate domain knowledge from `/.spec/shared/business/`, and apply expert... | Invoke during Step 2.5 of arch-create-wireframe, after IA extraction (Step 2) and before section definition... | yes | business_type, template_types, ia_sections, business_data_path, industry | Write `_section-research.yaml` to the wireframe output directory: research_status: complete / degraded / do... |
+| `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for existing wireframe artifact edits. | A bounded section-list change is requested without rerunning research, batching, or merge. | yes | wireframes_path | affected_files |
 
 > **BLOCKING PREREQUISITE:** Before dispatching or local-planning, complete startup and handoff validation. Skipping causes silent data loss because handoff inputs and output paths will not be loaded.
 

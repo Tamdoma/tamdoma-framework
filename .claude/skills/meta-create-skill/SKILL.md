@@ -100,6 +100,7 @@ execution_log_entry:
 | Semantic descriptions | Skill descriptions remain 40-80 words, specific, discoverable, and disambiguated from neighbors. | `semantic/description-generation`, `libraries/semantic-description-guide.md` |
 | Placeholder gate | Generated files contain no placeholder text before success. | `validation/placeholder-scanning` |
 | Required scaffolding | Every generated skill includes `scripts/.gitkeep` and `kit/quickref.md`. | `phases/whole-skill-default` |
+| Focused-change default | Generated artifact-producing `arch-`, `design-`, `dev-`, and `write-` skills include `targeted/apply-change` as a default subroutine wrapper over `/.claude/skills/_shared/subroutines/targeted/apply-change.md`; other prefixes may include it when the generated skill can participate in mini-blueprint walks. | `phases/whole-skill-default`, templates |
 
 ## Prohibited Operations
 
@@ -107,6 +108,7 @@ execution_log_entry:
 |---|---|---|
 | Inventing missing skill inputs | Generated skills must reflect real requested work. | startup, `phases/whole-skill-default` |
 | Adding subroutines just to be safe | Whole-skill output remains valid and simpler when there are no branches or repeated units. | `phases/whole-skill-default` |
+| Omitting targeted apply-change from artifact-producing categories | Mini-blueprint walks require a bounded edit surface for produced artifacts. | `phases/whole-skill-default`, templates |
 | Recreating singular selected-target fields | The framework contract uses plural ordered arrays. | templates, final placeholder/residue scan |
 | Leaving placeholders or TODO markers | Generated skills must be ready to use. | `validation/placeholder-scanning` |
 | Duplicating template prose across generated branches | Branch-specific procedure belongs in subroutines. | `kit/partitioned-skill-template.md` |

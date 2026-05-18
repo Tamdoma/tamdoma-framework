@@ -33,6 +33,7 @@ Thumbs.db
 !.claude/skills/_template/subroutines/_example.md
 !.claude/skills/_template/subroutines/_example-prep.md
 !.claude/skills/_template/subroutines/_example-batch.md
+!.claude/skills/_template/subroutines/_example-targeted-apply-change.md
 
 # Browser core dev-home local artifacts (shipped form lives in ~/.claude/skills/ + ~/.codex/skills/)
 .claude/browser-core/node_modules/

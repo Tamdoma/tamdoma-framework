@@ -121,6 +121,7 @@ produces:
 | `mapping/solution-hierarchy` | Build solution hierarchy for national brand IA, mapping solutions or products to personas, URLs, and cross-... | Invoke after detection/business-model confirms `scope = NATIONAL` and business model is identified. This ma... | yes | solutions, target_personas, business_model | Returns: - Solution hierarchy (3-7 core solutions with optional sub-solutions) |
 | `output/site-tree-diagram` | Build complete ASCII site tree diagram for IA deliverable. Supports all scopes. | Invoke during Common Steps (Step 4) of any IA process scope. | yes | pages, scope, business_type | Returns complete ASCII tree diagram string. |
 | `structure/url-design` | Design URL hierarchy following SEO best practices and depth limits for all scopes. | Invoke during Common Steps (Step 3) of the IA process for any scope. | yes | pages, scope, business_type, max_depth, /locations/summit-nj/ | Returns: - Complete URL list |
+| `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for existing IA artifact edits. | A bounded structural IA change is requested without rerunning discovery and mapping. | yes | ia_path | affected_files |
 
 > **BLOCKING PREREQUISITE:** Before dispatching or local-planning, complete startup and handoff validation. Skipping causes silent data loss because handoff inputs and output paths will not be loaded.
 

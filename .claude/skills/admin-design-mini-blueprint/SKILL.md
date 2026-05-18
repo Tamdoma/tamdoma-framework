@@ -1,0 +1,134 @@
+---
+name: admin-design-mini-blueprint
+version: "1.0.0"
+_schema_version: "3.0.0"
+description: |
+  Designs a transient mini-blueprint for one approved execution walk. It returns a log with a `## Phase Plan` YAML block that the orchestrator can approve, parse, and execute once. It is not a permanent workspace blueprint, does not create a new skill folder, and does not add runtime modes, schema fields, or persistent plan artifacts.
+model: sonnet
+tools: Read, Write, Glob, Grep
+output-type: log
+workspace: admin
+context: fork
+allowed-tools: [Read, Write, Glob, Grep]
+disable-model-invocation: true
+user-invocable: true
+inputs:
+  required:
+    - key: operator_prompt
+      type: string
+      description: "Operator request to decompose into a one-execution phase plan"
+kit:
+  quickref: kit/quickref.md
+---
+
+# admin-design-mini-blueprint
+
+## Purpose
+
+Create a one-execution phase plan for complex Direct Mode work that is too large for one skill call but not durable enough to become a permanent blueprint.
+
+The planner emits a log containing `## Phase Plan`. It does not write handoff JSON. The orchestrator parses the log, presents the plan, gates on `PROCEED`, writes per-phase `handoff-v1` files, spawns each Task, verifies each phase, and records Recent-Actions rows.
+
+## Process
+
+### Step 0: Load Handoff (BLOCKING)
+
+1. Read handoff JSON from `$ARGUMENTS`.
+2. If `$ARGUMENTS` is empty: `HALT: MISSING_INPUT: [handoff_path]`.
+3. Validate `$schema` is `handoff-v1`.
+4. Extract `handoff.inputs.operator_prompt` and `handoff.outputs.log_path`.
+5. If the handoff is invalid or missing required fields: `HALT: INVALID_HANDOFF`.
+
+### Step 1: Classify the Request
+
+Decide whether the operator request is a good mini-blueprint candidate:
+
+- Use this skill for one-time multi-phase work with clear ordering, verification, and checkpoint needs.
+- Prefer a permanent blueprint when the plan should be reused across projects.
+- Prefer a direct skill spawn when one skill can complete the work safely.
+- Prefer `meta-create-skill` when the requested output is a new framework skill folder.
+
+### Step 2: Choose Phase Owners
+
+Map each phase to the narrowest framework skill that owns the artifact class. For code-touching or built-site phases, prefer `dev-build-astro` plus `targeted/apply-change` when the objective is a bounded edit to an existing Astro project.
+
+When no matching `verify/*-coverage` subroutine exists for a risky artifact, map the verification phase to `test-audit-deliverable` instead of inventing a new verification subroutine.
+
+### Step 3: Apply QA Pattern Rules
+
+Plan verification as explicit phases:
+
+- Put a verify phase after every risky artifact-producing phase.
+- Use deterministic verification before checkpoint phases.
+- Use `checkpoint: true` only where the operator must review before the next phase.
+- Include a final audit checkpoint for multi-phase artifact changes.
+
+### Step 4: Apply Parallelization Heuristics
+
+Use `parallel-with` only when phases have no write conflicts and their outputs are not prerequisites for each other. Use `work.items[]` only as a scheduling hint for itemized work. Follow `/.claude/workflow/orchestrator/parallel.md`; the orchestrator expands these hints into handoffs.
+
+### Step 5: Emit the Log
+
+Write one log to `handoff.outputs.log_path`. The log sections are:
+
+- `## Summary`
+- `## Phase Plan`
+- `## Verification Notes`
+- `## Handoff Notes`
+
+The `## Phase Plan` section must contain exactly one fenced `yaml` block and no prose between the heading and the fence.
+
+## Phase Plan Shape
+
+```yaml
+phases:
+  - name: bounded-artifact-change
+    skill: dev-build-astro
+    objective: "Apply one bounded change to the existing Astro project."
+    subroutines:
+      - targeted/apply-change
+    inputs:
+      output_path: "/.spec/workspaces/website/deliverables/development/site"
+      project_name: "example"
+    outputs:
+      deliverable_dir: "/.spec/workspaces/website/deliverables/development/site"
+    checkpoint: false
+  - name: verify-change
+    skill: test-verify
+    objective: "Verify the completed development change."
+    subroutines:
+      - verify/render-coverage
+    inputs:
+      phase_handoff_path: "<filled-by-orchestrator>"
+    checkpoint: false
+  - name: final-audit
+    skill: test-audit-deliverable
+    objective: "Audit the modified deliverables before operator approval."
+    inputs:
+      target_skill: dev-build-astro
+      deliverable_paths:
+        - "<filled-by-orchestrator>"
+    checkpoint: true
+```
+
+Allowed phase keys:
+
+| Key | Required | Notes |
+|---|---|---|
+| `name` | yes | Unique kebab-case phase name. |
+| `skill` | yes | Existing framework skill. |
+| `objective` | yes | Actionable phase objective. |
+| `subroutines` | no | Empty or omitted delegates local planning; non-empty targets exact subroutines. |
+| `inputs` | no | Planner-known inputs only; orchestrator resolves paths before spawn. |
+| `outputs` | no | Planner-known output intent; orchestrator writes concrete handoff paths. |
+| `work.items` | no | Scheduling hint only. |
+| `parallel-with` | no | Scheduling hint only. |
+| `checkpoint` | yes | `true` pauses on `checkpoint_gate`; `false` auto-advances after verification. |
+
+## Malformed Plan Handling
+
+If the plan cannot be expressed as one parseable `## Phase Plan` YAML block, return `HALT: PLAN_PARSE_FAILED` with the exact reason. Recovery is either a re-spawn of this planner or an operator-edited inline YAML paste followed by `PROCEED`.
+
+## Output Convention
+
+For v1, `outputs.deliverable_path` and `outputs.log_path` both resolve to the same planner log path. The planner's deliverable is the log itself.
