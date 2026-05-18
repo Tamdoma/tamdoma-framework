@@ -179,3 +179,4 @@ Status: complete
 - For batch execution, orchestrator spawns multiple Tasks
 - If unit spec is invalid, update manifest to `failed` and return error
 - Always update manifest before returning (even on failure)
+- Artifact-producing parent skills also include `targeted/apply-change` as a sibling wrapper over `/.claude/skills/_shared/subroutines/targeted/apply-change.md`; unit subroutines remain unit-only and do not dispatch to that wrapper.

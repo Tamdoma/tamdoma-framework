@@ -117,6 +117,7 @@ produces:
 | `planning/plan-summary` | Generates a human-readable summary of what would be created in apply mode. This summary helps users underst... | When `mode=plan` - After desired state is generated | yes | desired_state, config, clarity_enabled, goals, summary | -- |
 | `prep/analyze-requirements` | Parses the `analytics_requirements` object and determines configuration decisions for the analytics setup.... | After `prep/load-handoff` completes successfully - Before making API calls or generating artifacts | yes | analytics_requirements, goals, container, providers, consent | Returns normalized configuration object: --- |
 | `prep/load-handoff` | Parses the handoff JSON file, validates its schema, and extracts all inputs and output paths. This is the B... | Always first step in skill execution - Dispatcher calls this before any other subroutine | yes | handoff_path, project_slug, client_name, website_url, timezone | Returns extracted handoff data for use by subsequent subroutines: --- |
+| `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for existing analytics artifact edits. | A bounded analytics config, desired-state, tracking guide, implementation guide, or outputs artifact change is requested. | yes | project_slug | affected_files |
 
 > **BLOCKING PREREQUISITE:** Before dispatching or local-planning, complete startup and handoff validation. Skipping causes silent data loss because handoff inputs and output paths will not be loaded.
 

@@ -68,6 +68,7 @@ Read the relevant runbook when these situations appear:
 | Situation | Runbook | Key Protocol |
 |-----------|---------|--------------|
 | Session start or resume | [startup.md](./orchestrator/startup.md) | Mode detection, state resume, project overview gathering |
+| Returned log contains `## Phase Plan` block | [mini-blueprint-plan.md](./orchestrator/mini-blueprint-plan.md) | Parse, approve, walk, verify, checkpoint, and resume one-execution mini-blueprint plans |
 | Before spawning any skill | [invoke-contract.md](./orchestrator/invoke-contract.md) | Canonical invoke procedure, skip-gate rules, overrides, versioning |
 | User asks for complex work | [delegation.md](./orchestrator/delegation.md) | Skill delegation and domain-boundary decision tree |
 | Routing specialist work to the correct skill | [domain-routing.md](./orchestrator/domain-routing.md) | Domain-to-owner lookup for Direct mode |

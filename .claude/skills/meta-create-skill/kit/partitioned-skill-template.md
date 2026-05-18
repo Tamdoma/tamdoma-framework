@@ -91,6 +91,7 @@ parallel_notes: |
 | `finalize/[name]` | Perform cross-unit work such as dedupe, consistency, or link validation. | All units must be reviewed together before completion. | ordered-only | output_path, manifest_path | final manifest, cross-unit report |
 | `prep/compute-batch-assignments` | Partition units into bounded batches. | Unit specs exist and the orchestrator needs batch work assignments. | ordered-only | manifest_path | _batch-assignments.yaml |
 | `prep/extract-unit-specs` | Parse input into deterministic unit specs. | Shared source material must be split into unit specs before writing. | ordered-only | source inputs | unit spec files |
+| `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for existing artifact edits. | A bounded artifact change is requested without rerunning the full skill pipeline. | yes | [artifact_path] | affected_files |
 | `units/[unit-type]` | Write one specific unit type. | A unit spec selects this unit writer. | yes | unit_spec_path, output_path, manifest_path | unit artifact, manifest update |
 
 When `handoff.subroutines` is omitted or empty, use `handoff.objective` and resolved `handoff.inputs.*` to choose the best advertised subroutine, run an ordered set, run the whole-skill/default path when that fits better, or HALT with `NEEDS_CLARIFICATION`. Whole-skill is legitimate when the request is broad setup, diagnosis, or non-unit orchestration rather than a specific target. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`

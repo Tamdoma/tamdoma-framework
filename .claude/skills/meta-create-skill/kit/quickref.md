@@ -28,6 +28,7 @@ Create a new skill folder at:
 6. **Scripts folder exists:** always create `scripts/` even if empty (`scripts/.gitkeep`).
 7. **References use flat paths:** example paths use `/.claude/skills/[prefix]-[name]/...` (not nested `/.claude/skills/[category]/...`).
 8. **Metadata boundary:** If skill produces markdown deliverables, output template MUST include `<!-- METADATA -->` delimiter before internal metadata sections (per `_shared/subroutines/conventions/deliverable-metadata-boundary.md`).
+9. **Focused-change slot:** Artifact-producing `arch-`, `design-`, `dev-`, and `write-` skills include `targeted/apply-change` as a thin wrapper over `_shared/subroutines/targeted/apply-change.md`.
 
 ## When to Load Full Libraries
 

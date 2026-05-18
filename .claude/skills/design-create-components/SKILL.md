@@ -124,6 +124,7 @@ Before dispatching or local-planning, read the handoff JSON from `$ARGUMENTS`, v
 | `phases/whole-skill-default` | Executes the full component extraction sequence for omitted-target Direct Mode. | Full design component library extraction or omitted-target whole-skill default path. | yes | output_path, chosen_variant_path, design_system_path, content_path | component library, map, notes, execution log |
 | `prep/compute-batch-assignments` | Partitions pages into content-shape extraction batches. | Preparation is needed before batch extraction. | yes | output_path, pages, content_path | `_batch-assignments.yaml`, manifest |
 | `prep/content-shape-extraction` | Extracts semantic content shapes from writer pages. | Page content needs component shape analysis. | yes | content_path, pages | content shape inventory |
+| `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for existing component-library artifact edits. | A bounded component library, component map, or component notes change is requested. | yes | component_library_path | affected_files |
 | `validation/visual-validation` | Validates `_component-library.html` in a browser and checks Tailwind gates. | Component library visual QA is required. | yes | component_library_path | validation notes |
 
 ## Dispatch and Local Planning

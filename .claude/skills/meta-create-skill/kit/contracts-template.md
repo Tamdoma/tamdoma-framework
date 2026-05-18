@@ -8,6 +8,7 @@ Hard rules and schemas for `[prefix]-[skill-name]`. All unit writers MUST follow
 
 - Dispatch contract: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
 - Subroutines catalog: `/.claude/skills/_shared/common-boilerplate.md#subroutines-catalog`
+- Targeted apply-change skeleton: `/.claude/skills/_shared/subroutines/targeted/apply-change.md`
 
 ---
 

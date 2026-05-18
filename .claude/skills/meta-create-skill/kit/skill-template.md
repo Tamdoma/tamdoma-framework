@@ -75,6 +75,16 @@ Orchestrator spawns [agent] with this skill when:
 - [Trigger condition 1]
 - [Trigger condition 2]
 
+## Targeted Apply-Change Slot
+
+Artifact-producing `arch-`, `design-`, `dev-`, and `write-` skills should include `subroutines/targeted/apply-change.md` as a thin wrapper over `/.claude/skills/_shared/subroutines/targeted/apply-change.md`. Other categories may include it when the skill can safely participate in mini-blueprint walks.
+
+When this slot is emitted, add the matching `## Subroutines` catalog row:
+
+| id | purpose | use when | multi-fit | key inputs | key outputs |
+|---|---|---|---|---|---|
+| `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for existing artifact edits. | A bounded artifact change is requested without rerunning the full skill pipeline. | yes | [artifact_path] | affected_files |
+
 ## Dispatch
 
 This skill has no subroutines; it always executes the whole-skill path documented below. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`

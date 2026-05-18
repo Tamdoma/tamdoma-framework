@@ -41,6 +41,7 @@ default       → [fallback-type]
 - Common gotchas to avoid
 - Dispatch contract anchor: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
 - Subroutines catalog anchor: `/.claude/skills/_shared/common-boilerplate.md#subroutines-catalog`
+- Focused-change slot: artifact-producing skills should include `targeted/apply-change` as a thin wrapper over `/.claude/skills/_shared/subroutines/targeted/apply-change.md`.
 
 **NOT for:** Duplicating library content, serving as "lite mode" alternative, being a source of truth for methodology.
 
