@@ -53,22 +53,42 @@ phases:
   - name: design-system
     skill: design-create-design-system
     checkpoint: true
+  - name: design-system-impeccable-audit
+    skill: test-audit-design-impeccable
+    checkpoint: false
+    subroutines:
+      - validation/anti-ai-design-smell
   - name: mockups
     skill: design-create-mockup
     checkpoint: true
     subroutines:
       - prep/variant-planner
+  - name: mockups-impeccable-audit
+    skill: test-audit-design-impeccable
+    checkpoint: false
+    subroutines:
+      - validation/anti-ai-design-smell
   - name: design-components
     skill: design-create-components
     checkpoint: true
     subroutines:
       - prep/compute-batch-assignments
+  - name: design-components-impeccable-audit
+    skill: test-audit-design-impeccable
+    checkpoint: false
+    subroutines:
+      - validation/anti-ai-design-smell
   - name: composition-maps
     skill: design-create-compositions
     checkpoint: false
     parallelizable: true
     subroutines:
       - prep/page-planner
+  - name: composition-maps-impeccable-audit
+    skill: test-audit-design-impeccable
+    checkpoint: false
+    subroutines:
+      - validation/anti-ai-design-smell
   - name: analytics-config
     skill: arch-create-analytics-config
     checkpoint: false
@@ -134,7 +154,7 @@ End-to-end workflow for creating a website for a local business with physical lo
 ## Metadata
 - **Name:** local-business-website
 - **Version:** 5.0.0
-- **Complexity:** 22 phases (3 phase groups with explicit verification sub-phases, 2 parallel cohorts)
+- **Complexity:** 26 phases (3 phase groups with explicit verification sub-phases, 2 parallel cohorts)
 - **Business Types:** PLB (Physical Location Business), SAB (Service Area Business)
 
 ## Workflow Diagram
@@ -317,19 +337,23 @@ End-to-end workflow for creating a website for a local business with physical lo
 | 6 | `content-writing-execution` | write-content | execution | Yes |
 | 7 | `content-writing-verify` | test-verify | verification | No |
 | 8 | `design-system` | design-create-design-system | skill | Yes |
-| 9 | `mockups` | design-create-mockup | skill | Yes |
-| 10 | `design-components` | design-create-components | skill | Yes |
-| 11 | `composition-maps` | design-create-compositions | skill | No |
-| 12 | `analytics-config` | arch-create-analytics-config | plan | No |
-| 13 | `development-data-extraction` | dev-build-astro | data-extraction | No |
-| 14 | `development-component-build` | dev-build-astro | component-build | No |
-| 15 | `development-foundation-verify` | test-verify | verification | No |
-| 16 | `development-page-assembly` | dev-build-astro | page-assembly | Yes |
-| 17 | `development-render-verify` | test-verify | verification | No |
-| 18 | `seo-validation` | test-audit-technical-seo | validation | Yes |
-| 19 | `deployment` | manual | user | Yes |
-| 20 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | No |
-| 21 | `analytics-apply-execute` | arch-create-analytics-config | execute | Yes |
+| 9 | `design-system-impeccable-audit` | test-audit-design-impeccable | verification | No |
+| 10 | `mockups` | design-create-mockup | skill | Yes |
+| 11 | `mockups-impeccable-audit` | test-audit-design-impeccable | verification | No |
+| 12 | `design-components` | design-create-components | skill | Yes |
+| 13 | `design-components-impeccable-audit` | test-audit-design-impeccable | verification | No |
+| 14 | `composition-maps` | design-create-compositions | skill | No |
+| 15 | `composition-maps-impeccable-audit` | test-audit-design-impeccable | verification | No |
+| 16 | `analytics-config` | arch-create-analytics-config | plan | No |
+| 17 | `development-data-extraction` | dev-build-astro | data-extraction | No |
+| 18 | `development-component-build` | dev-build-astro | component-build | No |
+| 19 | `development-foundation-verify` | test-verify | verification | No |
+| 20 | `development-page-assembly` | dev-build-astro | page-assembly | Yes |
+| 21 | `development-render-verify` | test-verify | verification | No |
+| 22 | `seo-validation` | test-audit-technical-seo | validation | Yes |
+| 23 | `deployment` | manual | user | Yes |
+| 24 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | No |
+| 25 | `analytics-apply-execute` | arch-create-analytics-config | execute | Yes |
 
 ## Architecture
 
@@ -353,7 +377,7 @@ Orchestrator spawns itself with skills. No sub-agents.
 
 ## Verification Strategy
 
-Insert explicit `test-verify` phases after lossy or fidelity-sensitive outputs. In this blueprint they follow content writing, Astro foundation assembly inputs, and rendered page assembly so failures surface before later checkpoints.
+Insert explicit verification phases after lossy or fidelity-sensitive outputs. In this blueprint they follow content writing, every design phase through `test-audit-design-impeccable`, Astro foundation assembly inputs, and rendered page assembly so failures surface before later checkpoints.
 
 All skill phases still receive deterministic deliverable verification in the hooks. Manual/system phases such as project-init, info-gathering, and deployment do not add adjacent `test-verify` phases because they do not produce skill deliverables.
 
@@ -772,9 +796,13 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 | 3a | write-content (prep) | artifact | Content plan + batch assignments |
 | 3b | write-content (execution) | artifact | /.spec/workspaces/[workspace]/deliverables/writing/ |
 | 4a | design-create-design-system | artifact | /.spec/workspaces/[workspace]/deliverables/design/ |
+| 4a-audit | test-audit-design-impeccable | artifact | /.spec/workspaces/[workspace]/deliverables/testing/impeccable/ |
 | 4b | design-create-mockup | artifact | /.spec/workspaces/[workspace]/deliverables/design/mockups/ |
+| 4b-audit | test-audit-design-impeccable | artifact | /.spec/workspaces/[workspace]/deliverables/testing/impeccable/ |
 | 4c | design-create-components | artifact | /.spec/workspaces/[workspace]/deliverables/design/components/ |
+| 4c-audit | test-audit-design-impeccable | artifact | /.spec/workspaces/[workspace]/deliverables/testing/impeccable/ |
 | 4d | design-create-compositions | artifact | /.spec/workspaces/[workspace]/deliverables/design/compositions/ |
+| 4d-audit | test-audit-design-impeccable | artifact | /.spec/workspaces/[workspace]/deliverables/testing/impeccable/ |
 | 4e | arch-create-analytics-config (plan) | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/ |
 | 5a | dev-build-astro (data-extraction) | log | Collection schemas + JSON data |
 | 5b | dev-build-astro (component-build) | log | Astro components |

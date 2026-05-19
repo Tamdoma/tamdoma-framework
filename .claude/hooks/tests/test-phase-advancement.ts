@@ -246,7 +246,7 @@ blocked: false`);
     writeWorkspaceStateMd(`mode: blueprint
 blueprint: local-business-website
 phase: analytics-apply-execute
-current_phase_index: 21
+current_phase_index: 25
 active_skill: arch-create-analytics-config
 blocked: false`);
 
@@ -256,7 +256,7 @@ blocked: false`);
     assertEqual(result.to, 'completed', 'to phase');
 
     const fm = readFrontmatter();
-    assertEqual(getIntField(fm, 'current_phase_index'), 22, 'current_phase_index');
+    assertEqual(getIntField(fm, 'current_phase_index'), 26, 'current_phase_index');
     assertEqual(getStringField(fm, 'phase'), 'completed', 'phase');
   });
 

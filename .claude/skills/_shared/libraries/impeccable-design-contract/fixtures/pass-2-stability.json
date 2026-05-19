@@ -1,0 +1,20 @@
+{
+  "validator": "anti-ai-design-smell",
+  "expected_halt": "VALIDATION_BLOCKED: anti-ai-design-smell: pass-2 runtime cannot enforce structured output",
+  "cases": [
+    { "case": "01-pass-clean", "pass_2": "blocked" },
+    { "case": "02-hard-fail-gradient-text", "pass_2": "blocked" },
+    { "case": "03-requires-calibration-nested-cards", "pass_2": "blocked" },
+    { "case": "04-non-applicable-svg-slot", "pass_2": "non_applicable" },
+    { "case": "05-waived-finding", "pass_2": "blocked" },
+    { "case": "06-pass-2-halt", "pass_2": "blocked" },
+    { "case": "07-hard-fail-side-tab", "pass_2": "blocked" },
+    { "case": "08-hard-fail-ai-color-palette", "pass_2": "blocked" },
+    { "case": "09-hard-fail-overused-font", "pass_2": "blocked" },
+    { "case": "10-hard-fail-pure-black-white", "pass_2": "blocked" },
+    { "case": "11-hard-fail-gray-on-color", "pass_2": "blocked" },
+    { "case": "12-requires-calibration-monotonous-spacing", "pass_2": "blocked" },
+    { "case": "13-requires-calibration-everything-centered", "pass_2": "blocked" },
+    { "case": "14-requires-calibration-icon-tile-stack", "pass_2": "blocked" }
+  ]
+}

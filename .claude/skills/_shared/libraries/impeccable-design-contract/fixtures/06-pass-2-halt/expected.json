@@ -1,0 +1,5 @@
+{
+  "blocking": false,
+  "rule_ids": [],
+  "pass_2_halt": "VALIDATION_BLOCKED: anti-ai-design-smell: pass-2 runtime cannot enforce structured output"
+}

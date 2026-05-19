@@ -17,5 +17,12 @@ Design for humans, all of them. Contrast ratios matter. Touch targets need size.
 ## Show, Don't Describe
 A mockup beats a description. A wireframe beats a meeting. Visual artifacts communicate design intent faster and more accurately than words. Prototype early, iterate often.
 
+## Avoid AI-slop at design time
+Compose under `impeccable-design-contract` while designing, not as a post-hoc cleanup pass. Pass-1 hard-fail rules (`side-tab`, `gradient-text`, `ai-color-palette`, `overused-font`, `pure-black-white`, `gray-on-color`) are absolute unless the workspace carries a per-occurrence written exception.
+
+Pass-1 density-capped rules (`nested-cards`, `monotonous-spacing`, `everything-centered`, `icon-tile-stack`) are calibration signals while their threshold state is `requires-calibration`. They should shape choices before final audit, but they do not block until calibrated. Pass-2 advisory rules (`color-theory`, `typography-laws`, `layout-rhythm`, `motion-restraint`, `surface-confirmation`, `persona-red-flags`, `hero-eyebrow-chip`, `repeated-section-kickers`) remain HALT-mode future checks until structured-output enforcement exists.
+
+Design order is contracts first, brand direction underneath. Brand direction can justify a local exception only when the exception is written in `.spec/workspaces/<name>/impeccable-exceptions.md`; it cannot silently override pass-1 hard-fail rules.
+
 ## Fidelity Over Interpretation
 When extracting components from a mockup or upstream HTML artifact, copy its CSS classes, structural nesting, element attributes (`id`, `class`, `data-*`), and `<style>` block definitions verbatim. Do not rearrange classes between elements, drop attributes, or simplify nesting. The upstream HTML is a specification — every class string is load-bearing. When content contains inline HTML markup (`<em class="...">`, `<span class="...">`), preserve it in the extracted data. Only text content is parameterized; structure and styling are copied. Exception: normalization rules documented in the component contracts (`contracts.md`) apply — e.g., section-edge padding hoist to `<section>` wrappers.
