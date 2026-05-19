@@ -1,0 +1,18 @@
+rule_id: hedging
+family: humanizer
+category: cautious-language-density
+severity: density-capped
+binds_to_pass: 1
+contract_source: .claude/skills/_shared/libraries/humanizer-contract/rules/hedging.md
+threshold:
+  state: seeded
+  per_thousand_words: 8
+  per_paragraph: 2
+patterns:
+  - it is important to note that
+  - generally speaking
+  - to some extent
+  - from a broader perspective
+  - could potentially possibly
+  - potentially
+  - broadly speaking

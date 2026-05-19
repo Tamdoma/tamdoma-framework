@@ -41,7 +41,7 @@ phases:
     scope: prep
   - name: content-writing-execution
     skill: write-content
-    checkpoint: true
+    checkpoint: false
     scope: execution
     parallelizable: true
   - name: content-writing-verify
@@ -50,6 +50,12 @@ phases:
     scope: writing
     subroutines:
       - verify/content-writing-coverage
+  - name: content-quality-check
+    skill: test-content-quality
+    checkpoint: true
+    scope: writing
+    subroutines:
+      - validation/run-content-quality
   - name: design-system
     skill: design-create-design-system
     checkpoint: true
@@ -316,6 +322,15 @@ End-to-end workflow for creating an e-commerce website: online stores, product c
 └─────────────────────────────────────────────────────────────────┘
 ```
 
+Content quality insertion:
+
+```text
+content-writing-execution (no checkpoint)
+  -> content-writing-verify (deterministic coverage)
+  -> content-quality-check (test-content-quality, checkpoint)
+  -> design-system
+```
+
 ### Phase Index
 
 | # | YAML Name | Skill | Sub-Phase Type | Verification | Checkpoint |
@@ -326,12 +341,14 @@ End-to-end workflow for creating an e-commerce website: online stores, product c
 | 2b | wireframing | arch-create-wireframe | — | deliverable + checkpoint | Yes |
 | 2c | seo-planning | test-audit-technical-seo (planning) | — | deliverable + checkpoint | No |
 | 4 | content-writing-prep | write-content (prep) | single dispatch | deliverable | No |
-| 4b | content-writing-execution | write-content (execution) | lifecycle | deliverable + checkpoint | Yes |
-| 4c | design-system | design-create-design-system | — | deliverable + checkpoint | Yes |
-| 4d | mockups | design-create-mockup | — | deliverable + checkpoint | Yes |
-| 4e | design-components | design-create-components | — | deliverable + checkpoint | Yes |
-| 4f | composition-maps | design-create-compositions | — | deliverable + checkpoint | No |
-| 4g | analytics-config | arch-create-analytics-config (plan) | — | deliverable + checkpoint | No |
+| 4b | content-writing-execution | write-content (execution) | lifecycle | deliverable + verification | No |
+| 4b-v | content-writing-verify | test-verify | verification | deliverable verification | No |
+| 4c | content-quality-check | test-content-quality | verification | deliverable + checkpoint | Yes |
+| 4d | design-system | design-create-design-system | — | deliverable + checkpoint | Yes |
+| 4e | mockups | design-create-mockup | — | deliverable + checkpoint | Yes |
+| 4f | design-components | design-create-components | — | deliverable + checkpoint | Yes |
+| 4g | composition-maps | design-create-compositions | — | deliverable + checkpoint | No |
+| 4h | analytics-config | arch-create-analytics-config (plan) | — | deliverable + checkpoint | No |
 | 5a | development-data-extraction | dev-build-astro (data-extraction) | lifecycle | deliverable | No |
 | 5b | development-component-build | dev-build-astro (component-build) | single dispatch | deliverable | No |
 | 5c | development-page-assembly | dev-build-astro (page-assembly) | lifecycle | deliverable + checkpoint | Yes |
@@ -508,7 +525,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - **Skill:** write-content
 - **Scope:** ECOMMERCE
 - **Type:** artifact
-- **Checkpoint:** Yes
+- **Checkpoint:** No
 - **Purpose:** Write copy for all pages — product pages, category pages, buying guides, comparisons, commerce functional, core pages
 
 **Input:**
@@ -538,7 +555,22 @@ All skill phases still receive deterministic deliverable verification in the hoo
 
 ---
 
-### Phase 4a: Design System
+### Phase 4c: Content Quality Check
+- **Skill:** test-content-quality
+- **Type:** log
+- **Checkpoint:** Yes
+- **Purpose:** Validate written markdown against humanizer and paragraph-structure rules before design starts
+
+**Input:**
+- `/.spec/workspaces/[workspace]/deliverables/writing/pages/[project]/`
+
+**Output:**
+- `/.spec/workspaces/[workspace]/deliverables/testing/content-quality/[project]/report.md`
+- `/.spec/workspaces/[workspace]/deliverables/testing/content-quality/[project]/report.json`
+
+---
+
+### Phase 4d: Design System
 - **Skill:** design-create-design-system
 - **Type:** artifact
 - **Checkpoint:** Yes
@@ -554,7 +586,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 
 ---
 
-### Phase 4b: Mockups
+### Phase 4e: Mockups
 - **Skill:** design-create-mockup
 - **Type:** artifact
 - **Checkpoint:** Yes
@@ -576,14 +608,14 @@ All skill phases still receive deterministic deliverable verification in the hoo
 
 ---
 
-### Phase 4c: Design Components
+### Phase 4f: Design Components
 - **Skill:** design-create-components
 - **Type:** artifact
 - **Checkpoint:** Yes
 - **Purpose:** Extract reusable component library from client-chosen variant
 
 **Input:**
-- Chosen variant HTML (client picks from Phase 4b)
+- Chosen variant HTML (client picks from Phase 4e)
 - Design system tokens
 - Content object
 - Page list from IA
@@ -595,7 +627,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 
 ---
 
-### Phase 4d: Composition Maps
+### Phase 4g: Composition Maps
 - **Skill:** design-create-compositions
 - **Type:** artifact
 - **Checkpoint:** No
@@ -603,7 +635,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - **Purpose:** Generate per-page composition JSON that maps written content to design components
 
 **Input:**
-- Component library from Phase 4c (`_component-library.html`, `_component-map.json`)
+- Component library from Phase 4f (`_component-library.html`, `_component-map.json`)
 - Written content from Phase 4
 - IA deliverable (page list, template types)
 - Design system tokens
@@ -620,7 +652,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 
 ---
 
-### Phase 4e: Analytics Configuration
+### Phase 4h: Analytics Configuration
 - **Skill:** arch-create-analytics-config
 - **Scope:** plan
 - **Type:** artifact
@@ -656,15 +688,15 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - **Purpose:** Build actual website from component library + composition maps
 
 **Input:**
-- Component library from Phase 4c (authoritative for individual component internals)
-- Composition maps from Phase 4d — authoritative for section order, backgrounds, decorations per page
+- Component library from Phase 4f (authoritative for individual component internals)
+- Composition maps from Phase 4g — authoritative for section order, backgrounds, decorations per page
 - Design system tokens
 - Written content
 - Media assets
 - SEO meta mapping from Phase 2b
 - Schema recommendations from Phase 2b
-- Analytics config from Phase 4e
-- Composition maps from Phase 4d
+- Analytics config from Phase 4h
+- Composition maps from Phase 4g
 
 **Sub-phases (DAG):**
 ```
@@ -768,15 +800,15 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - `project_slug` from project context
 - `website_url` (live URL provided by user in Phase 6)
 - `mode: apply` (must be set explicitly in handoff `inputs.mode` — `scope: apply` is for phase disambiguation only)
-- `analytics_config_path` from Phase 4e (re-uses existing desired state)
-- `deliverable_dir` from Phase 4e (writes `outputs.json` alongside existing files)
+- `analytics_config_path` from Phase 4h (re-uses existing desired state)
+- `deliverable_dir` from Phase 4h (writes `outputs.json` alongside existing files)
 
 **Output:**
 - `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/outputs.json` (real resource IDs)
 - Updated `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/api-log.md`
 
 **What the skill does in apply mode:**
-- Re-runs planning (same desired state from Phase 4e)
+- Re-runs planning (same desired state from Phase 4h)
 - Creates GTM container and GA4 property via API
 - Creates variables, triggers, and tags in GTM workspace
 - Marks conversion events in GA4 (including enhanced e-commerce conversions)
@@ -798,14 +830,15 @@ All skill phases still receive deterministic deliverable verification in the hoo
 | 1 | (manual) | system | User-populated files |
 | 2 | arch-create-ia | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/ia/ |
 | 2b | test-audit-technical-seo (planning) | artifact | /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/ |
-| 4 | write-content | artifact | /.spec/workspaces/[workspace]/deliverables/writing/pages/ |
-| 4a | design-create-design-system | artifact | /.spec/workspaces/[workspace]/deliverables/design/ |
-| 4b | design-create-mockup | artifact | /.spec/workspaces/[workspace]/deliverables/design/mockups/ |
-| 4c | design-create-components | artifact | /.spec/workspaces/[workspace]/deliverables/design/components/ |
-| 4d | design-create-compositions | artifact | /.spec/workspaces/[workspace]/deliverables/design/compositions/ |
-| 4e | arch-create-analytics-config (plan) | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/ |
-| 5 | dev-build-astro | log | Project folder |
-| 5a | test-audit-technical-seo (validation) | artifact | /.spec/workspaces/[workspace]/deliverables/testing/seo-audits/ |
+| 4 | write-content (prep) | artifact | Content plan + batch assignments |
+| 4b | write-content (execution) | artifact | /.spec/workspaces/[workspace]/deliverables/writing/pages/ |
+| 4b-v | test-verify | log | /.spec/workspaces/[workspace]/logs/ |
+| 4c | test-content-quality | log | /.spec/workspaces/[workspace]/logs/ |
+| 4d | design-create-design-system | artifact | /.spec/workspaces/[workspace]/deliverables/design/ |
+| 4e | design-create-mockup | artifact | /.spec/workspaces/[workspace]/deliverables/design/mockups/ |
+| 4f | design-create-components | artifact | /.spec/workspaces/[workspace]/deliverables/design/components/ |
+| 4g | design-create-compositions | artifact | /.spec/workspaces/[workspace]/deliverables/design/compositions/ |
+| 4h | arch-create-analytics-config (plan) | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/ |
 | 6  | (manual)                              | user     | Live URL |
 | 6a | arch-create-analytics-config (apply)  | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/ |
 
@@ -874,12 +907,10 @@ All skill phases still receive deterministic deliverable verification in the hoo
 
 **Failure action:** retry
 
-### Phase 4 → Phase 4a (Design System)
+### Phase 4b-v → Phase 4c (Content Quality Check)
 **Context to pass:**
 - All page content files
-- Brand assets location
-- Business model/industry
-- E-commerce visual requirements (product grid density, trust signals)
+- Content-writing verification output
 
 **Validation criteria:**
 - Content exists for every page in IA
@@ -887,7 +918,21 @@ All skill phases still receive deterministic deliverable verification in the hoo
 
 **Failure action:** retry
 
-### Phase 4a → Phase 4b (Mockups)
+### Phase 4c → Phase 4d (Design System)
+**Context to pass:**
+- All page content files
+- Content-quality report
+- Brand assets location
+- Business model/industry
+- E-commerce visual requirements (product grid density, trust signals)
+
+**Validation criteria:**
+- Content-quality report exists
+- Content-quality verdict is pass or accepted at checkpoint
+
+**Failure action:** retry
+
+### Phase 4d → Phase 4e (Mockups)
 **Context to pass:**
 - Design system tokens
 - Written content location
@@ -899,7 +944,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 
 **Failure action:** retry
 
-### Phase 4b → Phase 4c (Design Components)
+### Phase 4e → Phase 4f (Design Components)
 **Context to pass:**
 - Chosen variant HTML path (client-selected from variant set)
 - Design system tokens
@@ -913,7 +958,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 
 **Failure action:** retry
 
-### Phase 4c → Phase 4d (Composition Maps)
+### Phase 4f → Phase 4g (Composition Maps)
 **Context to pass:**
 - Component library (`_component-library.html`, `_component-map.json`)
 - Written content from Phase 4
@@ -928,7 +973,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 
 **Failure action:** retry
 
-### Phase 4d → Phase 4e (Analytics Configuration)
+### Phase 4g → Phase 4h (Analytics Configuration)
 **Context to pass:**
 - Business goals from `/.spec/shared/business/goals/conversion.md` and `/.spec/shared/business/goals/metrics.md`
 - Page inventory from IA (routes, template types)
@@ -940,10 +985,10 @@ All skill phases still receive deterministic deliverable verification in the hoo
 
 **Failure action:** retry
 
-### Phase 4e → Phase 5 (Development)
+### Phase 4h → Phase 5 (Development)
 **Context to pass:**
 - Component library HTML and map
-- Composition maps from Phase 4d
+- Composition maps from Phase 4g
 - Design system tokens
 - Content files
 - Asset manifest
@@ -1000,7 +1045,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - User confirmed website is live at production URL
 - OAuth credentials exist: `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REFRESH_TOKEN` env vars are set
 - Integrations file exists: `/.spec/shared/business/integrations/google-analytics.yaml` with `gtm.parent_account_id` and `ga4.parent_account_id`
-- `analytics-config.yaml` exists from Phase 4e
+- `analytics-config.yaml` exists from Phase 4h
 
 **Failure action:** block (credentials not configured = cannot apply; instruct user to configure OAuth credentials and re-run Phase 6a)
 
@@ -1008,15 +1053,15 @@ All skill phases still receive deterministic deliverable verification in the hoo
 
 1. **After Phase 1 (Info Gathering):** Confirm all business and product info provided
 2. **After Phase 2 (IA):** Approve site structure — catalog taxonomy, commerce pages, buying guides, navigation
-3. **After Phase 4 (Content):** Review all page copy before design begins
-4. **After Phase 4a (Design System):** Approve colors, typography, visual direction
-5. **After Phase 4b (Mockups):** Pick preferred variant from 7-10 options
-6. **After Phase 4c (Design Components):** Approve component library before development
+3. **After Phase 4c (Content Quality Check):** Review content-quality report before design begins
+4. **After Phase 4d (Design System):** Approve colors, typography, visual direction
+5. **After Phase 4e (Mockups):** Pick preferred variant from 7-10 options
+6. **After Phase 4f (Design Components):** Approve component library before development
 7. **After Phase 5a (SEO Validation):** Review audit findings, ready for deployment
 8. **After Phase 6 (Deployment):** Confirm website is live and accessible at production URL
 9. **After Phase 6a (Analytics Apply):** Review created GTM/GA4 resources and verify tag firing
 
-**Note:** Phase 2b (SEO Planning), Phase 4d (Composition Maps), and Phase 4e (Analytics Config) have no user checkpoints — these are technical artifacts that do not require user approval.
+**Note:** Phase 2b (SEO Planning), Phase 4b (Content Writing Execution), Phase 4b-v (Content Writing Verify), Phase 4g (Composition Maps), and Phase 4h (Analytics Config) have no user checkpoints — these are technical artifacts that do not require user approval.
 
 ## Constraints
 

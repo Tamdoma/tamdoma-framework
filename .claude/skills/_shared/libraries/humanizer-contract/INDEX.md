@@ -43,7 +43,7 @@ rules:
     binds_to_pass: 1
     file: rules/em-dash.md
     threshold:
-      state: requires-calibration
+      state: seeded
     failure_output:
       blocks_phase: true
   - rule_id: banned-words
@@ -52,7 +52,7 @@ rules:
     binds_to_pass: 1
     file: rules/banned-words.md
     threshold:
-      state: requires-calibration
+      state: seeded
     failure_output:
       blocks_phase: true
   - rule_id: formulaic-sentences
@@ -61,7 +61,7 @@ rules:
     binds_to_pass: 1
     file: rules/formulaic-sentences.md
     threshold:
-      state: requires-calibration
+      state: seeded
     failure_output:
       blocks_phase: true
   - rule_id: promotional-tone
@@ -70,7 +70,7 @@ rules:
     binds_to_pass: 1
     file: rules/promotional-tone.md
     threshold:
-      state: requires-calibration
+      state: seeded
     failure_output:
       blocks_phase: true
   - rule_id: vague-attribution
@@ -79,7 +79,7 @@ rules:
     binds_to_pass: 1
     file: rules/vague-attribution.md
     threshold:
-      state: requires-calibration
+      state: seeded
     failure_output:
       blocks_phase: true
   - rule_id: hedging
@@ -88,7 +88,7 @@ rules:
     binds_to_pass: 1
     file: rules/hedging.md
     threshold:
-      state: requires-calibration
+      state: seeded
     failure_output:
       blocks_phase: true
   - rule_id: formatting-tells
@@ -97,7 +97,7 @@ rules:
     binds_to_pass: 1
     file: rules/formatting-tells.md
     threshold:
-      state: requires-calibration
+      state: seeded
     failure_output:
       blocks_phase: true
   - rule_id: filler-substitutions

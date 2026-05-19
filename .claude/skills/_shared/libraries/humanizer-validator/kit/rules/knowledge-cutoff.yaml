@@ -1,0 +1,14 @@
+rule_id: knowledge-cutoff
+family: humanizer
+category: chatbot-leakage
+severity: hard-fail
+binds_to_pass: 1
+contract_source: .claude/skills/_shared/libraries/humanizer-contract/rules/knowledge-cutoff.md
+threshold:
+  state: not_applicable
+patterns:
+  - as of 202
+  - based on available information
+  - while specific details are limited
+  - to the best of my knowledge
+  - up to my last training update
