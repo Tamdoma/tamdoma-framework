@@ -45,6 +45,7 @@
 | dev-cf-pages-deploy | no_libraries | 0 | 0 | - |
 | dev-create-pitch | no_libraries | 0 | 0 | - |
 | dry-run-pool-check | no_libraries | 0 | 0 | - |
+| humanizer-validator | no_libraries | 0 | 0 | - |
 | meta-create-blueprint | legacy_full | 2 | 0 | - |
 | meta-create-skill | legacy_full | 2 | 0 | - |
 | meta-update-skill-subroutines | conditional | 2 | 5 | always: libraries/dispatcher-contract.md<br>full: libraries/subroutine-spec-schema.md<br>migration/legacy-structure: []<br>spec/validate-schema: libraries/subroutine-spec-schema.md<br>updater/skill-table: []<br>writer/subroutine-file: libraries/subroutine-spec-schema.md |
@@ -53,6 +54,7 @@
 | test-audit-deliverable | legacy_full | 8 | 0 | - |
 | test-audit-pbn-network | no_libraries | 0 | 0 | - |
 | test-audit-technical-seo | legacy_full | 8 | 0 | - |
+| test-content-quality | legacy_full | 1 | 0 | - |
 | test-review-code | no_libraries | 0 | 0 | - |
 | test-verify | no_libraries | 0 | 0 | - |
 | write-content | legacy_full | 3 | 0 | - |

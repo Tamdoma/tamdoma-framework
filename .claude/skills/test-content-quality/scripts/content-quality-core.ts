@@ -1,0 +1,166 @@
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join, relative } from 'node:path';
+import { validateMarkdownFile } from '../../_shared/libraries/humanizer-validator/scripts/lib/validator-core';
+import { ValidatorHalt, type ValidationReport, type Violation } from '../../_shared/libraries/humanizer-validator/scripts/lib/types';
+
+export interface ContentQualityHandoff {
+  $schema: 'handoff-v1';
+  inputs: {
+    content_root?: string;
+    output_path?: string;
+  };
+  outputs: {
+    log_path: string;
+    report_dir?: string;
+    deliverable_dir?: string;
+    content_root?: string;
+  };
+}
+
+export interface ContentQualityRun {
+  status: 'pass' | 'fail';
+  content_root: string;
+  generated_at: string;
+  report_json_path: string;
+  report_md_path: string;
+  file_reports: ValidationReport[];
+  violations: Violation[];
+}
+
+export type QuarantineRunDirectoryResult =
+  | { status: 'quarantined'; path: string }
+  | { status: 'skipped' };
+
+export function readHandoff(path: string): ContentQualityHandoff {
+  if (!path) throw new ValidatorHalt('MISSING_INPUT', 'Missing handoff path');
+  const handoff = JSON.parse(readFileSync(path, 'utf8')) as ContentQualityHandoff;
+  if (handoff.$schema !== 'handoff-v1') throw new ValidatorHalt('INVALID_HANDOFF', 'Expected $schema: handoff-v1');
+  if (!handoff.outputs?.log_path) throw new ValidatorHalt('INVALID_HANDOFF', 'Missing outputs.log_path');
+  resolveContentRoot(handoff);
+  return handoff;
+}
+
+export function resolveContentRoot(handoff: ContentQualityHandoff): string {
+  const root = handoff.inputs.content_root ?? handoff.inputs.output_path ?? handoff.outputs.deliverable_dir ?? handoff.outputs.content_root;
+  if (!root) throw new ValidatorHalt('INVALID_HANDOFF', 'Missing content root');
+  if (!existsSync(root) || !statSync(root).isDirectory()) throw new ValidatorHalt('MISSING_INPUT', `Content root not found: ${root}`);
+  return root;
+}
+
+export function runContentQuality(handoff: ContentQualityHandoff): ContentQualityRun {
+  const contentRoot = resolveContentRoot(handoff);
+  const reportDir = resolveReportDir(handoff, contentRoot);
+  mkdirSync(reportDir, { recursive: true });
+  mkdirSync(dirname(handoff.outputs.log_path), { recursive: true });
+  const markdownFiles = walkMarkdown(contentRoot);
+  const fileReports = markdownFiles.map((file) => validateMarkdownFile(file));
+  const violations = fileReports.flatMap((report) => report.violations);
+  const status: 'pass' | 'fail' = violations.length === 0 ? 'pass' : 'fail';
+  const reportJsonPath = join(reportDir, 'report.json');
+  const reportMdPath = join(reportDir, 'report.md');
+  const run = { status, content_root: contentRoot, generated_at: new Date().toISOString(), report_json_path: reportJsonPath, report_md_path: reportMdPath, file_reports: fileReports, violations };
+  writeFileSync(reportJsonPath, `${JSON.stringify(run, null, 2)}\n`);
+  writeFileSync(reportMdPath, renderMarkdownReport(run));
+  writeFileSync(handoff.outputs.log_path, `${JSON.stringify({ status, report_json_path: reportJsonPath, report_md_path: reportMdPath, violation_count: violations.length }, null, 2)}\n`);
+  return run;
+}
+
+export function resolveReportDir(handoff: ContentQualityHandoff, contentRoot = resolveContentRoot(handoff)): string {
+  if (handoff.outputs.report_dir) return handoff.outputs.report_dir;
+  const normalized = contentRoot.replace(/\\/g, '/');
+  const match = /^(.*?\.spec\/workspaces\/[^/]+)\/deliverables\/writing\/pages\/([^/]+)(?:\/.*)?$/.exec(normalized);
+  if (!match) throw new ValidatorHalt('INVALID_HANDOFF', `Content root must be under .spec/workspaces/<workspace>/deliverables/writing/pages/<project>: ${contentRoot}`);
+  const workspaceRoot = match[1].split('/');
+  return join(...workspaceRoot, 'deliverables', 'testing', 'content-quality', match[2]);
+}
+
+export function quarantineRunDirectory(handoff: ContentQualityHandoff): QuarantineRunDirectoryResult {
+  const contentRoot = resolveContentRoot(handoff);
+  const runDir = resolveQuarantineRunDir(handoff, contentRoot);
+  if (runDir.status === 'skipped') return runDir;
+  mkdirSync(dirname(runDir.path), { recursive: true });
+  if (!existsSync(runDir.path)) mkdirSync(runDir.path, { recursive: true });
+  const target = join(dirname(runDir.path), `08-content-quality.failed.${safeIso(new Date())}`);
+  renameSync(runDir.path, target);
+  return { status: 'quarantined', path: target };
+}
+
+type QuarantineRunDir =
+  | { status: 'available'; path: string }
+  | { status: 'skipped' };
+
+function resolveQuarantineRunDir(handoff: ContentQualityHandoff, contentRoot: string): QuarantineRunDir {
+  if (handoff.outputs.report_dir) return { status: 'available', path: handoff.outputs.report_dir };
+  const normalized = contentRoot.replace(/\\/g, '/');
+  const match = /^(.*?\.spec\/workspaces\/[^/]+)\/deliverables\/writing\/pages\/([^/]+)(?:\/.*)?$/.exec(normalized);
+  return match
+    ? { status: 'available', path: join(...match[1].split('/'), 'deliverables', 'testing', 'content-quality', match[2]) }
+    : { status: 'skipped' };
+}
+
+function walkMarkdown(root: string): string[] {
+  return readdirSync(root, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(root, entry.name);
+    if (entry.isDirectory()) return walkMarkdown(path);
+    return entry.isFile() && entry.name.endsWith('.md') ? [path] : [];
+  }).sort();
+}
+
+function renderMarkdownReport(run: ContentQualityRun): string {
+  const violationsByRule = countByRule(run.violations);
+  const skippedCount = run.file_reports.reduce((count, report) => count + report.skipped.length, 0);
+  const scope = reportScope(run.content_root);
+  const lines = [
+    '# Content Quality Report',
+    '',
+    `${scope} - ${run.generated_at}`,
+    '',
+    '## Summary',
+    '',
+    `- Status: ${run.status}`,
+    `- Total files: ${run.file_reports.length}`,
+    `- Files with violations: ${run.file_reports.filter((report) => report.violations.length > 0).length}`,
+    `- Total violations: ${run.violations.length}`,
+    `- Total skipped paragraphs: ${skippedCount}`,
+    '- Violations by rule:'
+  ];
+  if (violationsByRule.length === 0) lines.push('  - none');
+  for (const [rule, count] of violationsByRule) lines.push(`  - ${rule}: ${count}`);
+  lines.push('', '## Files', '');
+  for (const report of run.file_reports) {
+    lines.push(`### ${relative(run.content_root, report.file)}`, '');
+    if (report.violations.length === 0) {
+      lines.push('PASS', '');
+    } else {
+      for (const violation of report.violations) {
+        lines.push(`- line ${violation.line} | "${violation.paragraph_excerpt}" | rule: ${violation.rule} (${violation.evidence})`);
+      }
+      lines.push('');
+    }
+    lines.push(`#### Skipped paragraphs (${report.skipped.length})`);
+    if (report.skipped.length === 0) {
+      lines.push('none', '');
+    } else {
+      for (const skip of report.skipped) lines.push(`- line ${skip.line}: ${skip.reason}`);
+      lines.push('');
+    }
+  }
+  lines.push('---', '', 'Methodology: deterministic validation through humanizer-validator and humanizer-contract pass-1 rules plus paragraph-structure rules.', '');
+  return `${lines.join('\n')}\n`;
+}
+
+function countByRule(violations: Violation[]): Array<[string, number]> {
+  const counts = new Map<string, number>();
+  for (const violation of violations) counts.set(violation.rule, (counts.get(violation.rule) ?? 0) + 1);
+  return Array.from(counts.entries()).sort(([left], [right]) => left.localeCompare(right));
+}
+
+function reportScope(contentRoot: string): string {
+  const normalized = contentRoot.replace(/\\/g, '/');
+  const match = /\.spec\/workspaces\/([^/]+)\/deliverables\/writing\/pages\/([^/]+)/.exec(normalized);
+  return match ? `${match[1]}/${match[2]}` : basename(contentRoot);
+}
+
+function safeIso(date: Date): string {
+  return date.toISOString().replace(/:/g, '-');
+}

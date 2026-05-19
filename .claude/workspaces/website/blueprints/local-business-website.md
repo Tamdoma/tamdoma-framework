@@ -41,7 +41,7 @@ phases:
     scope: prep
   - name: content-writing-execution
     skill: write-content
-    checkpoint: true
+    checkpoint: false
     scope: execution
     parallelizable: true
   - name: content-writing-verify
@@ -50,6 +50,12 @@ phases:
     scope: writing
     subroutines:
       - verify/content-writing-coverage
+  - name: content-quality-check
+    skill: test-content-quality
+    checkpoint: true
+    scope: writing
+    subroutines:
+      - validation/run-content-quality
   - name: design-system
     skill: design-create-design-system
     checkpoint: true
@@ -304,6 +310,15 @@ End-to-end workflow for creating a website for a local business with physical lo
 └─────────────────────────────────────────────────────────────────┘
 ```
 
+Content quality insertion:
+
+```text
+content-writing-execution (no checkpoint)
+  -> content-writing-verify (deterministic coverage)
+  -> content-quality-check (test-content-quality, checkpoint)
+  -> design-system
+```
+
 ### Phase Index
 
 | # | YAML Name | Skill | Type | Checkpoint |
@@ -314,22 +329,23 @@ End-to-end workflow for creating a website for a local business with physical lo
 | 3 | `wireframing` | arch-create-wireframe | skill | Yes |
 | 4 | `seo-planning` | test-audit-technical-seo | planning | No |
 | 5 | `content-writing-prep` | write-content | prep | No |
-| 6 | `content-writing-execution` | write-content | execution | Yes |
+| 6 | `content-writing-execution` | write-content | execution | No |
 | 7 | `content-writing-verify` | test-verify | verification | No |
-| 8 | `design-system` | design-create-design-system | skill | Yes |
-| 9 | `mockups` | design-create-mockup | skill | Yes |
-| 10 | `design-components` | design-create-components | skill | Yes |
-| 11 | `composition-maps` | design-create-compositions | skill | No |
-| 12 | `analytics-config` | arch-create-analytics-config | plan | No |
-| 13 | `development-data-extraction` | dev-build-astro | data-extraction | No |
-| 14 | `development-component-build` | dev-build-astro | component-build | No |
-| 15 | `development-foundation-verify` | test-verify | verification | No |
-| 16 | `development-page-assembly` | dev-build-astro | page-assembly | Yes |
-| 17 | `development-render-verify` | test-verify | verification | No |
-| 18 | `seo-validation` | test-audit-technical-seo | validation | Yes |
-| 19 | `deployment` | manual | user | Yes |
-| 20 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | No |
-| 21 | `analytics-apply-execute` | arch-create-analytics-config | execute | Yes |
+| 8 | `content-quality-check` | test-content-quality | verification | Yes |
+| 9 | `design-system` | design-create-design-system | skill | Yes |
+| 10 | `mockups` | design-create-mockup | skill | Yes |
+| 11 | `design-components` | design-create-components | skill | Yes |
+| 12 | `composition-maps` | design-create-compositions | skill | No |
+| 13 | `analytics-config` | arch-create-analytics-config | plan | No |
+| 14 | `development-data-extraction` | dev-build-astro | data-extraction | No |
+| 15 | `development-component-build` | dev-build-astro | component-build | No |
+| 16 | `development-foundation-verify` | test-verify | verification | No |
+| 17 | `development-page-assembly` | dev-build-astro | page-assembly | Yes |
+| 18 | `development-render-verify` | test-verify | verification | No |
+| 19 | `seo-validation` | test-audit-technical-seo | validation | Yes |
+| 20 | `deployment` | manual | user | Yes |
+| 21 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | No |
+| 22 | `analytics-apply-execute` | arch-create-analytics-config | execute | Yes |
 
 ## Architecture
 
@@ -497,13 +513,30 @@ Phase group with prep/execution lifecycle. See SPLIT-01 in phase-decomposition-r
 #### Phase 3b: Execution
 - **YAML:** `content-writing-execution`
 - **Scope:** `execution`
-- **Verification:** Deliverable verification plus checkpoint review
-- **Checkpoint:** Yes
+- **Verification:** Deliverable verification plus content-writing coverage verification
+- **Checkpoint:** No
 - **Parallelizable:** Yes
 - **Purpose:** Write copy for all pages per batch assignments from prep
 
 **Output:**
 - `/.spec/workspaces/[workspace]/deliverables/writing/pages/[project]/[page-name].md`
+
+---
+
+#### Phase 3c: Content Quality Check
+- **YAML:** `content-quality-check`
+- **Skill:** test-content-quality
+- **Scope:** writing
+- **Verification:** Humanizer and paragraph-structure validation
+- **Checkpoint:** Yes
+- **Purpose:** Block design until content-quality violations are resolved or accepted at checkpoint
+
+**Input:**
+- `/.spec/workspaces/[workspace]/deliverables/writing/pages/[project]/`
+
+**Output:**
+- `/.spec/workspaces/[workspace]/deliverables/testing/content-quality/[project]/report.md`
+- `/.spec/workspaces/[workspace]/deliverables/testing/content-quality/[project]/report.json`
 
 ---
 
@@ -771,6 +804,7 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 | 2c | test-audit-technical-seo (planning) | artifact | /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/ |
 | 3a | write-content (prep) | artifact | Content plan + batch assignments |
 | 3b | write-content (execution) | artifact | /.spec/workspaces/[workspace]/deliverables/writing/ |
+| 3c | test-content-quality | log | /.spec/workspaces/[workspace]/logs/ |
 | 4a | design-create-design-system | artifact | /.spec/workspaces/[workspace]/deliverables/design/ |
 | 4b | design-create-mockup | artifact | /.spec/workspaces/[workspace]/deliverables/design/mockups/ |
 | 4c | design-create-components | artifact | /.spec/workspaces/[workspace]/deliverables/design/components/ |
@@ -1001,7 +1035,7 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 1. **After Phase 1 (Info Gathering):** Confirm all business info provided
 2. **After Phase 2 (IA):** Approve site structure before wireframing begins
 3. **After Phase 2b (Wireframing):** Approve section lists per template type
-4. **After Phase 3b (Content Writing Execution):** Review all page copy before design begins
+4. **After Phase 3c (Content Quality Check):** Review content-quality report before design begins
 5. **After Phase 4a (Design System):** Approve colors, typography, visual direction
 6. **After Phase 4b (Mockups):** Pick preferred variant from 7-10 options
 7. **After Phase 4c (Design Components):** Approve component library before composition maps
@@ -1010,7 +1044,7 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 10. **After Phase 6 (Deployment):** Confirm website is live and accessible at production URL
 11. **After Phase 6b (Analytics Apply Execute):** Review created GTM/GA4 resources and verify tag firing
 
-**Note:** Phase 2c (SEO Planning), Phase 3a (Content Writing Prep), Phase 4d (Composition Maps), Phase 4e (Analytics Configuration), Phase 5a/5b (Development Data Extraction/Component Build), and Phase 6a (Analytics Apply Preflight) have no user checkpoints - these are intermediate sub-phases or technical artifacts for downstream phases.
+**Note:** Phase 2c (SEO Planning), Phase 3a (Content Writing Prep), Phase 3b (Content Writing Execution), Phase 4d (Composition Maps), Phase 4e (Analytics Configuration), Phase 5a/5b (Development Data Extraction/Component Build), and Phase 6a (Analytics Apply Preflight) have no user checkpoints - these are intermediate sub-phases or technical artifacts for downstream phases.
 
 ## Constraints
 

@@ -198,7 +198,7 @@ test('1. SPLIT-01: dev-build-astro split into 3 development sub-phases', () => {
   );
 });
 
-test('2. SPLIT-01: write-content split into 2 content-writing sub-phases', () => {
+test('2. SPLIT-01: write-content split plus content-quality gate', () => {
   assertTrue(
     hasPhase(lbwPhases!, 'content-writing-prep'),
     'content-writing-prep sub-phase should exist'
@@ -206,6 +206,10 @@ test('2. SPLIT-01: write-content split into 2 content-writing sub-phases', () =>
   assertTrue(
     hasPhase(lbwPhases!, 'content-writing-execution'),
     'content-writing-execution sub-phase should exist'
+  );
+  assertTrue(
+    hasPhase(lbwPhases!, 'content-quality-check'),
+    'content-quality-check phase should exist'
   );
 
   assertEqual(
@@ -217,6 +221,11 @@ test('2. SPLIT-01: write-content split into 2 content-writing sub-phases', () =>
     findPhase(lbwPhases!, 'content-writing-execution')!.skill,
     'write-content',
     'content-writing-execution skill'
+  );
+  assertEqual(
+    findPhase(lbwPhases!, 'content-quality-check')!.skill,
+    'test-content-quality',
+    'content-quality-check skill'
   );
 });
 
@@ -303,7 +312,7 @@ test('5. content-writing and development groups keep their split execution phase
   );
 });
 
-test('6. final execution phases remain checkpoint-bearing work phases', () => {
+test('6. final execution and content-quality phases keep intended checkpoints', () => {
   assertEqual(
     findPhase(lbwPhases!, 'development-page-assembly')!.checkpoint,
     true,
@@ -311,8 +320,13 @@ test('6. final execution phases remain checkpoint-bearing work phases', () => {
   );
   assertEqual(
     findPhase(lbwPhases!, 'content-writing-execution')!.checkpoint,
-    true,
+    false,
     'content-writing-execution checkpoint'
+  );
+  assertEqual(
+    findPhase(lbwPhases!, 'content-quality-check')!.checkpoint,
+    true,
+    'content-quality-check checkpoint'
   );
   assertEqual(
     findPhase(lbwPhases!, 'analytics-apply-execute')!.checkpoint,

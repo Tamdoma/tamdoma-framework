@@ -42,7 +42,7 @@ phases:
     scope: prep
   - name: content-writing-execution
     skill: write-content
-    checkpoint: true
+    checkpoint: false
     scope: execution
     parallelizable: true
   - name: content-writing-verify
@@ -51,6 +51,12 @@ phases:
     scope: writing
     subroutines:
       - verify/content-writing-coverage
+  - name: content-quality-check
+    skill: test-content-quality
+    checkpoint: true
+    scope: writing
+    subroutines:
+      - validation/run-content-quality
   - name: design-system
     skill: design-create-design-system
     checkpoint: true
@@ -315,6 +321,15 @@ End-to-end workflow for creating a website for a national brand: SaaS, e-commerc
 └─────────────────────────────────────────────────────────────────┘
 ```
 
+Content quality insertion:
+
+```text
+content-writing-execution (no checkpoint)
+  -> content-writing-verify (deterministic coverage)
+  -> content-quality-check (test-content-quality, checkpoint)
+  -> design-system
+```
+
 **Phase Index**
 
 | # | YAML Name | Skill | Type | Checkpoint |
@@ -325,22 +340,23 @@ End-to-end workflow for creating a website for a national brand: SaaS, e-commerc
 | 3 | `wireframing` | arch-create-wireframe | skill | Yes |
 | 4 | `seo-planning` | test-audit-technical-seo | planning | No |
 | 5 | `content-writing-prep` | write-content | prep | No |
-| 6 | `content-writing-execution` | write-content | execution | Yes |
+| 6 | `content-writing-execution` | write-content | execution | No |
 | 7 | `content-writing-verify` | test-verify | verification | No |
-| 8 | `design-system` | design-create-design-system | skill | Yes |
-| 9 | `mockups` | design-create-mockup | skill | Yes |
-| 10 | `design-components` | design-create-components | skill | Yes |
-| 11 | `composition-maps` | design-create-compositions | skill | No |
-| 12 | `analytics-config` | arch-create-analytics-config | plan | No |
-| 13 | `development-data-extraction` | dev-build-astro | data-extraction | No |
-| 14 | `development-component-build` | dev-build-astro | component-build | No |
-| 15 | `development-foundation-verify` | test-verify | verification | No |
-| 16 | `development-page-assembly` | dev-build-astro | page-assembly | Yes |
-| 17 | `development-render-verify` | test-verify | verification | No |
-| 18 | `seo-validation` | test-audit-technical-seo | validation | Yes |
-| 19 | `deployment` | manual | user | Yes |
-| 20 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | No |
-| 21 | `analytics-apply-execute` | arch-create-analytics-config | execute | Yes |
+| 8 | `content-quality-check` | test-content-quality | verification | Yes |
+| 9 | `design-system` | design-create-design-system | skill | Yes |
+| 10 | `mockups` | design-create-mockup | skill | Yes |
+| 11 | `design-components` | design-create-components | skill | Yes |
+| 12 | `composition-maps` | design-create-compositions | skill | No |
+| 13 | `analytics-config` | arch-create-analytics-config | plan | No |
+| 14 | `development-data-extraction` | dev-build-astro | data-extraction | No |
+| 15 | `development-component-build` | dev-build-astro | component-build | No |
+| 16 | `development-foundation-verify` | test-verify | verification | No |
+| 17 | `development-page-assembly` | dev-build-astro | page-assembly | Yes |
+| 18 | `development-render-verify` | test-verify | verification | No |
+| 19 | `seo-validation` | test-audit-technical-seo | validation | Yes |
+| 20 | `deployment` | manual | user | Yes |
+| 21 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | No |
+| 22 | `analytics-apply-execute` | arch-create-analytics-config | execute | Yes |
 
 ## Architecture
 
@@ -525,7 +541,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - **Skill:** write-content
 - **Scope:** execution
 - **Type:** artifact
-- **Checkpoint:** Yes
+- **Checkpoint:** No
 - **Purpose:** Write copy for all pages — solution pages, industry pages, resources, case studies, core pages
 
 **Input:**
@@ -542,6 +558,22 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - Case study pages (customer stories with metrics)
 - Pricing page (tier comparison, feature matrix)
 - Core pages (homepage, about, contact)
+
+---
+
+### Phase 3c: Content Quality Check
+- **Skill:** test-content-quality
+- **Scope:** writing
+- **Type:** log
+- **Checkpoint:** Yes
+- **Purpose:** Validate written markdown against humanizer and paragraph-structure rules before design starts
+
+**Input:**
+- `/.spec/workspaces/[workspace]/deliverables/writing/pages/[project]/`
+
+**Output:**
+- `/.spec/workspaces/[workspace]/deliverables/testing/content-quality/[project]/report.md`
+- `/.spec/workspaces/[workspace]/deliverables/testing/content-quality/[project]/report.json`
 
 ---
 
@@ -828,6 +860,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 | 2c | test-audit-technical-seo (planning) | artifact | /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/ |
 | 3a | write-content (prep) | artifact | Unit specs, batch assignments, manifest |
 | 3b | write-content (execution) | artifact | /.spec/workspaces/[workspace]/deliverables/writing/pages/ |
+| 3c | test-content-quality | log | /.spec/workspaces/[workspace]/logs/ |
 | 4a | design-create-design-system | artifact | /.spec/workspaces/[workspace]/deliverables/design/ |
 | 4b | design-create-mockup | artifact | /.spec/workspaces/[workspace]/deliverables/design/mockups/ |
 | 4c | design-create-components | artifact | /.spec/workspaces/[workspace]/deliverables/design/components/ |
@@ -1086,7 +1119,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 1. **After Phase 1 (Info Gathering):** Confirm all business info provided
 2. **After Phase 2 (IA):** Approve site structure — solution hierarchy, industry verticals, content hub, navigation
 3. **After Phase 2b (Wireframing):** Approve section structure per template type
-4. **After Phase 3b (Content Writing — Execution):** Review all page copy before design begins
+4. **After Phase 3c (Content Quality Check):** Review content-quality report before design begins
 5. **After Phase 4a (Design System):** Approve colors, typography, visual direction
 6. **After Phase 4b (Mockups):** Pick preferred variant from 7-10 options
 7. **After Phase 4c (Design Components):** Approve component library before development

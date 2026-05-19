@@ -434,6 +434,14 @@ See `kit/templates.md` for skeletons. Every page includes:
 
 > **Parser contract:** Everything after `<!-- METADATA -->` is writer-internal metadata. Downstream consumers truncate at this delimiter per the [deliverable metadata boundary convention](../_shared/subroutines/conventions/deliverable-metadata-boundary.md). Content after it MUST NOT appear in rendered pages.
 
+## Validation Contract
+
+Written page markdown is deterministically checked by the `content-quality-check` blueprint phase after `content-writing-verify` and before design work begins. That phase runs `test-content-quality`, which uses `.claude/skills/_shared/libraries/humanizer-validator/` to validate only body content between YAML frontmatter and `<!-- METADATA -->`.
+
+The validator checks pass-1 humanizer-contract rules and paragraph-structure rules. It emits grouped reports and never rewrites copy. Fixes route through `.claude/skills/_shared/subroutines/targeted/apply-change.md` or a bounded `write-content/targeted/apply-change` invocation.
+
+To accept one known exception, place `<!-- pv-skip: <reason> -->` on the standalone line immediately before the paragraph. Empty reasons after trim halt with `EMPTY_SKIP_REASON`. Bulk acceptance is only an operator checkpoint decision; `write-content` and `test-content-quality` do not accept an `accept_all_and_advance` handoff input.
+
 ## Validation Checklist
 
 ### Execution
