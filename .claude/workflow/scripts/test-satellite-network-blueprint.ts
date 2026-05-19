@@ -49,9 +49,11 @@ const expectedPhases: BlueprintPhase[] = [
   { name: 'per-site-persona', skill: 'arch-define-entity', checkpoint: false, parallelizable: true, 'parallel-with': 'per-site-ia' },
   { name: 'per-site-ia', skill: 'arch-create-ia', checkpoint: false, parallelizable: true },
   { name: 'per-site-design-system', skill: 'design-create-design-system', checkpoint: false, parallelizable: true, 'parallel-with': 'per-site-persona' },
+  { name: 'per-site-design-system-impeccable-audit', skill: 'test-audit-design-impeccable', checkpoint: false },
   { name: 'per-site-schema-discovery', skill: 'arch-discover-page-schema', checkpoint: false, parallelizable: true, 'parallel-with': 'per-site-authority-links' },
   { name: 'per-site-authority-links', skill: 'write-network-link-plan', checkpoint: false, parallelizable: true },
   { name: 'per-site-image-bootstrap', skill: 'design-bootstrap-image-slots', checkpoint: false },
+  { name: 'per-site-image-bootstrap-impeccable-audit', skill: 'test-audit-design-impeccable', checkpoint: false },
   { name: 'per-site-content-weave', skill: 'write-pbn-content', checkpoint: false },
   { name: 'per-site-build', skill: 'dev-build-astro', checkpoint: false, scope: 'satellite-network', parallelizable: true, 'parallel-with': 'per-site-dom-anonymize' },
   { name: 'per-site-dom-anonymize', skill: 'dev-anonymize-dom', checkpoint: false, parallelizable: true },
@@ -297,7 +299,7 @@ async function validateCheckpointBehavior(): Promise<boolean> {
   setCheckpointGate({
     blueprint: 'satellite-network',
     phase: 'network-human-gate',
-    phaseIndex: 12,
+    phaseIndex: 14,
     skill: 'manual'
   });
   await approvePbnGate(networkId, '2026-05-11T00:00:00.000Z');
@@ -305,7 +307,7 @@ async function validateCheckpointBehavior(): Promise<boolean> {
   setCheckpointGate({
     blueprint: 'satellite-network',
     phase: 'network-human-gate',
-    phaseIndex: 12,
+    phaseIndex: 14,
     skill: 'manual'
   });
   await rejectPbnGate(networkId, ['site-1'], 'operator rejected');
@@ -408,7 +410,7 @@ async function validateFixtureBehavior(): Promise<Result[]> {
       setCheckpointGate({
         blueprint: 'satellite-network',
         phase: 'network-human-gate',
-        phaseIndex: 12,
+        phaseIndex: 14,
         skill: 'manual'
       });
       await approvePbnGate(networkId, '2026-05-11T00:00:00.000Z');
@@ -427,12 +429,12 @@ async function validateFixtureBehavior(): Promise<Result[]> {
   }
   const phaseWalkLedger = readJson<{ phase_log: Array<{ phase: string }> }>(join(networkRoot, 'ledger.json'));
   const walkedPhases = new Set(phaseWalkLedger.phase_log.map((entry) => entry.phase));
-  results.push(assertResult('sixteen-phase-walk', expectedPhases.every((phase) => walkedPhases.has(phase.name)) && getCheckpointGate() === null, `walked=${walkedPhases.size}`));
+  results.push(assertResult('eighteen-phase-walk', expectedPhases.every((phase) => walkedPhases.has(phase.name)) && getCheckpointGate() === null, `walked=${walkedPhases.size}`));
 
   setCheckpointGate({
     blueprint: 'satellite-network',
     phase: 'network-human-gate',
-    phaseIndex: 12,
+    phaseIndex: 14,
     skill: 'manual'
   });
   await rejectPbnGate(networkId, ['site-4'], 'operator rejected site');
@@ -444,7 +446,7 @@ async function validateFixtureBehavior(): Promise<Result[]> {
   setCheckpointGate({
     blueprint: 'satellite-network',
     phase: 'network-human-gate',
-    phaseIndex: 12,
+    phaseIndex: 14,
     skill: 'manual'
   });
   await rejectPbnGate(networkId, ['site-1', 'site-5'], 'operator halted multiple sites');

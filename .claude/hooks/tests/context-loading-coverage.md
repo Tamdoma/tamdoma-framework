@@ -2,6 +2,7 @@
 
 | Skill | Classification | Libraries | Targets | Coverage |
 |---|---:|---:|---:|---|
+| .claude/skills/_shared/libraries/impeccable-design-contract | no_libraries | 0 | 0 | - |
 | admin-activate-workspace | no_libraries | 0 | 0 | - |
 | admin-apply-framework-update | no_libraries | 0 | 0 | - |
 | admin-bootstrap-operator-ds | no_libraries | 0 | 0 | - |
@@ -52,6 +53,7 @@
 | regenerate-layout-only | no_libraries | 0 | 0 | - |
 | test-audit-backlink-portfolio | legacy_full | 4 | 0 | - |
 | test-audit-deliverable | legacy_full | 8 | 0 | - |
+| test-audit-design-impeccable | legacy_full | 1 | 0 | - |
 | test-audit-pbn-network | no_libraries | 0 | 0 | - |
 | test-audit-technical-seo | legacy_full | 8 | 0 | - |
 | test-content-quality | legacy_full | 1 | 0 | - |

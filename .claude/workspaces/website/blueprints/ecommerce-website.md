@@ -59,22 +59,42 @@ phases:
   - name: design-system
     skill: design-create-design-system
     checkpoint: true
+  - name: design-system-impeccable-audit
+    skill: test-audit-design-impeccable
+    checkpoint: false
+    subroutines:
+      - validation/anti-ai-design-smell
   - name: mockups
     skill: design-create-mockup
     checkpoint: true
     subroutines:
       - prep/variant-planner
+  - name: mockups-impeccable-audit
+    skill: test-audit-design-impeccable
+    checkpoint: false
+    subroutines:
+      - validation/anti-ai-design-smell
   - name: design-components
     skill: design-create-components
     checkpoint: true
     subroutines:
       - prep/compute-batch-assignments
+  - name: design-components-impeccable-audit
+    skill: test-audit-design-impeccable
+    checkpoint: false
+    subroutines:
+      - validation/anti-ai-design-smell
   - name: composition-maps
     skill: design-create-compositions
     checkpoint: false
     parallelizable: true
     subroutines:
       - prep/page-planner
+  - name: composition-maps-impeccable-audit
+    skill: test-audit-design-impeccable
+    checkpoint: false
+    subroutines:
+      - validation/anti-ai-design-smell
   - name: analytics-config
     skill: arch-create-analytics-config
     checkpoint: false
@@ -141,7 +161,7 @@ End-to-end workflow for creating an e-commerce website: online stores, product c
 ## Metadata
 - **Name:** ecommerce-website
 - **Version:** 2.0.0
-- **Complexity:** 22 phases (sequential with parallel sub-phases and explicit verification phases)
+- **Complexity:** 27 phases (sequential with parallel sub-phases and explicit verification phases)
 - **E-commerce Models:** B2C, DTC, Marketplace, B2B Commerce
 
 ## Workflow Diagram
@@ -345,9 +365,13 @@ content-writing-execution (no checkpoint)
 | 4b-v | content-writing-verify | test-verify | verification | deliverable verification | No |
 | 4c | content-quality-check | test-content-quality | verification | deliverable + checkpoint | Yes |
 | 4d | design-system | design-create-design-system | — | deliverable + checkpoint | Yes |
+| 4d-audit | design-system-impeccable-audit | test-audit-design-impeccable | — | deliverable | No |
 | 4e | mockups | design-create-mockup | — | deliverable + checkpoint | Yes |
+| 4e-audit | mockups-impeccable-audit | test-audit-design-impeccable | — | deliverable | No |
 | 4f | design-components | design-create-components | — | deliverable + checkpoint | Yes |
+| 4f-audit | design-components-impeccable-audit | test-audit-design-impeccable | — | deliverable | No |
 | 4g | composition-maps | design-create-compositions | — | deliverable + checkpoint | No |
+| 4g-audit | composition-maps-impeccable-audit | test-audit-design-impeccable | — | deliverable | No |
 | 4h | analytics-config | arch-create-analytics-config (plan) | — | deliverable + checkpoint | No |
 | 5a | development-data-extraction | dev-build-astro (data-extraction) | lifecycle | deliverable | No |
 | 5b | development-component-build | dev-build-astro (component-build) | single dispatch | deliverable | No |
@@ -379,7 +403,7 @@ Orchestrator spawns itself with skills. No sub-agents.
 
 ## Verification Strategy
 
-Insert explicit `test-verify` phases after lossy or fidelity-sensitive outputs. In this blueprint they follow content writing, Astro foundation assembly inputs, and rendered page assembly so failures surface before later checkpoints.
+Insert explicit verification phases after lossy or fidelity-sensitive outputs. In this blueprint they follow content writing, every design phase through `test-audit-design-impeccable`, Astro foundation assembly inputs, and rendered page assembly so failures surface before later checkpoints.
 
 All skill phases still receive deterministic deliverable verification in the hooks. Manual/system phases such as project-init, info-gathering, and deployment do not add adjacent `test-verify` phases because they do not produce skill deliverables.
 
@@ -835,10 +859,16 @@ All skill phases still receive deterministic deliverable verification in the hoo
 | 4b-v | test-verify | log | /.spec/workspaces/[workspace]/logs/ |
 | 4c | test-content-quality | log | /.spec/workspaces/[workspace]/logs/ |
 | 4d | design-create-design-system | artifact | /.spec/workspaces/[workspace]/deliverables/design/ |
+| 4d-audit | test-audit-design-impeccable | artifact | /.spec/workspaces/[workspace]/deliverables/testing/impeccable/ |
 | 4e | design-create-mockup | artifact | /.spec/workspaces/[workspace]/deliverables/design/mockups/ |
+| 4e-audit | test-audit-design-impeccable | artifact | /.spec/workspaces/[workspace]/deliverables/testing/impeccable/ |
 | 4f | design-create-components | artifact | /.spec/workspaces/[workspace]/deliverables/design/components/ |
+| 4f-audit | test-audit-design-impeccable | artifact | /.spec/workspaces/[workspace]/deliverables/testing/impeccable/ |
 | 4g | design-create-compositions | artifact | /.spec/workspaces/[workspace]/deliverables/design/compositions/ |
+| 4g-audit | test-audit-design-impeccable | artifact | /.spec/workspaces/[workspace]/deliverables/testing/impeccable/ |
 | 4h | arch-create-analytics-config (plan) | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/ |
+| 5 | dev-build-astro | log | Project folder |
+| 5a | test-audit-technical-seo (validation) | artifact | /.spec/workspaces/[workspace]/deliverables/testing/seo-audits/ |
 | 6  | (manual)                              | user     | Live URL |
 | 6a | arch-create-analytics-config (apply)  | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/ |
 

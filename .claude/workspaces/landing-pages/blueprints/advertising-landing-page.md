@@ -42,6 +42,11 @@ phases:
   - name: design-system
     skill: design-create-design-system
     checkpoint: true
+  - name: design-system-impeccable-audit
+    skill: test-audit-design-impeccable
+    checkpoint: false
+    subroutines:
+      - validation/anti-ai-design-smell
   - name: mockups
     skill: design-create-mockup
     checkpoint: true
@@ -49,16 +54,31 @@ phases:
       - prep/variant-planner
       - validation/above-the-fold
       - validation/mobile-first
+  - name: mockups-impeccable-audit
+    skill: test-audit-design-impeccable
+    checkpoint: false
+    subroutines:
+      - validation/anti-ai-design-smell
   - name: design-components
     skill: design-create-components
     checkpoint: true
     subroutines:
       - prep/compute-batch-assignments
+  - name: design-components-impeccable-audit
+    skill: test-audit-design-impeccable
+    checkpoint: false
+    subroutines:
+      - validation/anti-ai-design-smell
   - name: composition-maps
     skill: design-create-compositions
     checkpoint: false
     subroutines:
       - prep/page-planner
+  - name: composition-maps-impeccable-audit
+    skill: test-audit-design-impeccable
+    checkpoint: false
+    subroutines:
+      - validation/anti-ai-design-smell
   - name: analytics-config
     skill: arch-create-analytics-config
     checkpoint: false
@@ -126,7 +146,7 @@ End-to-end workflow for building an ad-driven landing page package: one conversi
 ## Metadata
 - **Name:** advertising-landing-page
 - **Version:** 2.0.0
-- **Complexity:** 19 executable phases across 4 grouped cohorts plus explicit verification phases
+- **Complexity:** 23 executable phases across 4 grouped cohorts plus explicit verification phases
 - **Characteristics:** one scroll conversion page, static delivery, form-provider integration, Joanna Wiebe-informed copy system, A/B-ready route variants, post-deploy analytics activation
 
 ## Workflow Diagram
@@ -216,10 +236,10 @@ ORCHESTRATOR
 
 ## Verification Strategy
 
-Every skill phase receives deterministic deliverable verification before the orchestrator advances. This blueprint also inserts explicit `test-verify` phases after copy execution, after the split Astro foundation work, and after rendered page assembly so coverage failures surface before later checkpoints.
+Every skill phase receives deterministic deliverable verification before the orchestrator advances. This blueprint also inserts explicit `test-verify` phases after copy execution, after the split Astro foundation work, and after rendered page assembly so coverage failures surface before later checkpoints. Each design phase is followed by a `test-audit-design-impeccable` phase so anti-AI design findings block before the next design handoff.
 
-- **Explicit verification phases:** `copy-verify`, `development-foundation-verify`, `development-render-verify`
-- **Hook-only verification:** prep, design, analytics planning, analytics preflight, and execution phases without an adjacent `test-verify`
+- **Explicit verification phases:** `copy-verify`, `design-system-impeccable-audit`, `mockups-impeccable-audit`, `design-components-impeccable-audit`, `composition-maps-impeccable-audit`, `development-foundation-verify`, `development-render-verify`
+- **Hook-only verification:** prep, analytics planning, analytics preflight, and execution phases without an adjacent `test-verify`
 - **Excluded from adjacent verification phases:** `project-init`, `info-gathering`, `pre-deploy-validation`, `deployment`
 
 ## Phases
@@ -234,19 +254,23 @@ Every skill phase receives deterministic deliverable verification before the orc
 | 3 | `copy-execution` | write-draft-landing-copy | execution | Yes | No |
 | 4 | `copy-verify` | test-verify | verification | No | No |
 | 5 | `design-system` | design-create-design-system | skill | Yes | No |
-| 6 | `mockups` | design-create-mockup | skill | Yes | No |
-| 7 | `design-components` | design-create-components | skill | Yes | No |
-| 8 | `composition-maps` | design-create-compositions | skill | No | No |
-| 9 | `analytics-config` | arch-create-analytics-config | plan | No | No |
-| 10 | `development-data-extraction` | dev-build-astro | data-extraction | No | Yes |
-| 11 | `development-component-build` | dev-build-astro | component-build | No | Yes |
-| 12 | `development-foundation-verify` | test-verify | verification | No | No |
-| 13 | `development-page-assembly` | dev-build-astro | page-assembly | Yes | No |
-| 14 | `development-render-verify` | test-verify | verification | No | No |
-| 15 | `pre-deploy-validation` | internal | system | Yes | No |
-| 16 | `deployment` | manual | user | Yes | No |
-| 17 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | No | No |
-| 18 | `analytics-apply-execute` | arch-create-analytics-config | execute | Yes | No |
+| 6 | `design-system-impeccable-audit` | test-audit-design-impeccable | verification | No | No |
+| 7 | `mockups` | design-create-mockup | skill | Yes | No |
+| 8 | `mockups-impeccable-audit` | test-audit-design-impeccable | verification | No | No |
+| 9 | `design-components` | design-create-components | skill | Yes | No |
+| 10 | `design-components-impeccable-audit` | test-audit-design-impeccable | verification | No | No |
+| 11 | `composition-maps` | design-create-compositions | skill | No | No |
+| 12 | `composition-maps-impeccable-audit` | test-audit-design-impeccable | verification | No | No |
+| 13 | `analytics-config` | arch-create-analytics-config | plan | No | No |
+| 14 | `development-data-extraction` | dev-build-astro | data-extraction | No | Yes |
+| 15 | `development-component-build` | dev-build-astro | component-build | No | Yes |
+| 16 | `development-foundation-verify` | test-verify | verification | No | No |
+| 17 | `development-page-assembly` | dev-build-astro | page-assembly | Yes | No |
+| 18 | `development-render-verify` | test-verify | verification | No | No |
+| 19 | `pre-deploy-validation` | internal | system | Yes | No |
+| 20 | `deployment` | manual | user | Yes | No |
+| 21 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | No | No |
+| 22 | `analytics-apply-execute` | arch-create-analytics-config | execute | Yes | No |
 
 ### Phase 0: Project Init
 - **Skill:** Manual
@@ -701,9 +725,13 @@ These two phases are a continuous post-build handoff. Preflight validates the li
 | 2a | write-draft-landing-copy (`prep`) | artifact | copy prep packet |
 | 2b | write-draft-landing-copy (`execution`) | artifact | landing copy package |
 | 3a | design-create-design-system | artifact | `/.spec/workspaces/[workspace]/deliverables/design/systems/` |
+| 3a-audit | test-audit-design-impeccable | artifact | `/.spec/workspaces/[workspace]/deliverables/testing/impeccable/` |
 | 3b | design-create-mockup | artifact | `/.spec/workspaces/[workspace]/deliverables/design/mockups/` |
+| 3b-audit | test-audit-design-impeccable | artifact | `/.spec/workspaces/[workspace]/deliverables/testing/impeccable/` |
 | 3c | design-create-components | artifact | `/.spec/workspaces/[workspace]/deliverables/design/components/` |
+| 3c-audit | test-audit-design-impeccable | artifact | `/.spec/workspaces/[workspace]/deliverables/testing/impeccable/` |
 | 3d | design-create-compositions | artifact | `/.spec/workspaces/[workspace]/deliverables/design/compositions/` |
+| 3d-audit | test-audit-design-impeccable | artifact | `/.spec/workspaces/[workspace]/deliverables/testing/impeccable/` |
 | 3e | arch-create-analytics-config (`plan`) | artifact | `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/` |
 | 4a | dev-build-astro (`data-extraction`) | log | structured data files + execution log |
 | 4b | dev-build-astro (`component-build`) | log | Astro components + execution log |

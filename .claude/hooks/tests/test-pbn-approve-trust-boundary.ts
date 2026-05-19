@@ -59,7 +59,7 @@ workspace: seo
 mode: blueprint
 blueprint: satellite-network
 phase: network-human-gate
-current_phase_index: 12
+current_phase_index: 14
 active_skill:
 ---
 
@@ -68,7 +68,7 @@ active_skill:
   require('../infrastructure/paths').resetWorkspaceCache();
 }
 
-function invocationForPhase14(): Record<string, unknown> {
+function invocationForDomainPurchase(): Record<string, unknown> {
   return {
     tool: 'Task',
     skillName: 'dev-cf-domain-purchase',
@@ -133,27 +133,27 @@ function assert(condition: boolean, message: string): void {
 console.log('\nPBN Approve Trust Boundary Tests\n');
 backup();
 
-await test('approve clears gate and advances to phase 14', async () => {
+await test('approve clears gate and advances to domain purchase', async () => {
   setCheckpointGate({
     blueprint: 'satellite-network',
     phase: 'network-human-gate',
-    phaseIndex: 12,
+    phaseIndex: 14,
     skill: 'manual'
   });
   await approvePbnGate(networkId, '2026-05-11T00:00:00.000Z');
   assert(getCheckpointGate() === null, 'checkpoint gate should be cleared');
   const stateMd = readFileSync(stateMdPath, 'utf8');
-  assert(stateMd.includes('phase: per-site-domain-purchase'), 'state should advance to phase 14');
+  assert(stateMd.includes('phase: per-site-domain-purchase'), 'state should advance to domain purchase');
 });
 
-await test('pending gate blocks phase 14 spawn', () => {
+await test('pending gate blocks domain purchase spawn', () => {
   setCheckpointGate({
     blueprint: 'satellite-network',
     phase: 'network-human-gate',
-    phaseIndex: 12,
+    phaseIndex: 14,
     skill: 'manual'
   });
-  const result = checkpointGateRule.run(invocationForPhase14() as never, { phase: 'pre' } as never);
+  const result = checkpointGateRule.run(invocationForDomainPurchase() as never, { phase: 'pre' } as never);
   assert(result.blocks.some((block) => block.code === 'checkpoint-gate'), 'expected checkpoint-gate block');
 });
 
@@ -161,12 +161,12 @@ await test('reject all leaves stopped gate active', async () => {
   setCheckpointGate({
     blueprint: 'satellite-network',
     phase: 'network-human-gate',
-    phaseIndex: 12,
+    phaseIndex: 14,
     skill: 'manual'
   });
   await rejectPbnGate(networkId, [], 'operator rejected network');
   assert(readHookState(true).checkpoint_gate?.status === 'stopped', 'gate should be stopped');
-  const result = checkpointGateRule.run(invocationForPhase14() as never, { phase: 'pre' } as never);
+  const result = checkpointGateRule.run(invocationForDomainPurchase() as never, { phase: 'pre' } as never);
   assert(result.blocks.some((block) => block.code === 'checkpoint-stopped'), 'expected checkpoint-stopped block');
 });
 

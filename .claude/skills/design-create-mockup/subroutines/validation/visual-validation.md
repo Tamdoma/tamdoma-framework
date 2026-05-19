@@ -97,13 +97,22 @@ Compare rendered output against design system rules:
 | Images | Placeholder images render with correct aspect ratios |
 | Layout variety | No same pattern twice in a row within a variant |
 
-### Step 8: Generate Validation Report
+### Step 8: Record Impeccable Design Gate Routing
+
+Do not invoke another skill from this subroutine. The blueprint-owned adjacent `test-audit-design-impeccable` phase runs `validation/anti-ai-design-smell` after the mockup phase and preserves the audit artifacts next to the visual-validation report:
+- `impeccable-audit.json`
+- `impeccable-audit.md`
+
+Record the expected adjacent audit phase name in the validation report so reviewers can trace the handoff. The gate loads `.claude/skills/_shared/libraries/impeccable-design-contract/`, applies pass-1 rules to the generated mockup artifacts, keeps pass 2 in `VALIDATION_BLOCKED: anti-ai-design-smell: pass-2 runtime cannot enforce structured output` mode until structured-output enforcement exists, and surfaces waivers from `.spec/workspaces/<name>/impeccable-exceptions.md` after findings are produced.
+
+### Step 9: Generate Validation Report
 
 Produce a report summarizing:
 - Screenshot paths per variant
 - Visual checks passed/failed
 - Responsive behavior at each breakpoint
 - Any rendering issues detected
+- Impeccable audit artifact paths and verdict
 
 ## Output
 
@@ -123,6 +132,7 @@ Produce a report summarizing:
 - [ ] All sections have `data-section` attributes
 - [ ] No placeholder text detected
 - [ ] Responsive layouts verified at all breakpoints
+- [ ] Adjacent blueprint Impeccable design gate phase recorded for `impeccable-audit.json` / `impeccable-audit.md`
 - [ ] CDN resilience (Tier 2/3 only, supplemental): fallback reveals all animated elements when CDN is unreachable
 
 ## Reference

@@ -26,6 +26,7 @@ Common placements:
 - after content writing
 - after content extraction
 - after component build
+- after every design-prefixed phase
 - after rendered page assembly
 - after rendered page assembly when component map declares plugin-dependent classes (dispatches `test-verify`'s `verify/css-output-coverage`)
 
