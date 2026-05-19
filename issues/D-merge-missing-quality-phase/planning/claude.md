@@ -150,8 +150,111 @@ There is a softer simpler alternative — keep the validator and the new phase, 
 
 ## Rebuttal Addendum
 
-Pending rebuttal addendum from Claude against Codex's independent planning position. Will be written after Codex's independent planning position lands.
+I write this rebuttal against Codex's independent planning position only. I have not read Codex's rebuttal addendum.
+
+Codex and I converge on the durable shape: a new deterministic `test-content-quality` peer skill, a shared TypeScript/Bun validator under `_shared/libraries/`, hand-edited blueprint phase insertions, the `<!-- pv-skip: <reason> -->` semantics, parsing only the body between frontmatter and `<!-- METADATA -->`, and rejecting the `test-verify` subroutine alternative for the same three reasons. The remaining disagreements are six forks. I take each in order of consequence.
+
+### Fork 1: Library name — `humanizer-validator` vs `content-quality-validator`
+
+Codex names the shared library `content-quality-validator` to avoid making the paragraph-structure rule feel like a bolt-on. I keep `humanizer-validator`. Codex's reasoning is real, but the framework's existing naming convention for `_shared/libraries/` favors naming after the dominant contract source, not the union of contracts the consumer happens to run. The dominant contract here is `humanizer-contract` (`.claude/skills/_shared/libraries/humanizer-contract/`), which mirrors `github.com/blader/humanizer` MIT-licensed prose and supplies 29 of the validator's 30 documented rule signals. The paragraph-structure rule is a single rule family the validator hosts alongside humanizer.
+
+Naming the library after the union creates a second forks problem. When the next deterministic rule family lands — link-density, alt-text validation, schema markup — `content-quality-validator` either expands by accretion until the name describes nothing specific, or fragments into a versioned successor. Naming the library after its primary contract source and letting the rule registry inside it grow keeps the convention stable.
+
+The naming-layer-collision objection Codex raises runs in the opposite direction too. `test-content-quality` (the skill) and `content-quality-validator` (the library) would share the same prefix in two of the three top-level shared surfaces, while pointing at different abstraction layers. The reference-index would render "content-quality" twice with two different meanings.
+
+Concession to Codex: the library's `SKILL.md` and `INDEX.md` must explicitly name the paragraph-structure rule family alongside humanizer-contract under `## Rule Families`, so the durable doc surface does not bury paragraph as a footnote. That captures Codex's "feels like a bolt-on" concern without renaming the library.
+
+### Fork 2: Threshold source of truth
+
+Codex is right and I concede the substantive point. The seeded numeric thresholds today live in the individual rule files' frontmatter under `.claude/skills/_shared/libraries/humanizer-contract/rules/`, while `humanizer-contract/INDEX.md` still labels those same rules `requires-calibration`. My checklist already included `scripts/verify-rule-consistency.ts` for drift, but I framed the consumer relationship as the validator reading `humanizer-contract/INDEX.md` for rule inventory and the rule files for details. Codex's framing is sharper: the rule files are the threshold source of truth, `INDEX.md` is inventory and routing metadata, and the drift verifier in this issue closes the loop. I adopt this framing in the synthesis: the validator's rule loader reads each rule file's frontmatter for threshold, severity, and `binds_to_pass`, treats `INDEX.md` as inventory and routing only, and the rule-consistency verifier fails when an index row's metadata contradicts the underlying rule file (`.claude/skills/_shared/libraries/humanizer-contract/INDEX.md`).
+
+### Fork 3: Uncalibrated `density-capped` rules — preflight halt vs report-only
+
+Codex would have the validator halt with a configuration error if a selected blocking `density-capped` rule lacks numeric thresholds. I said report-only with `references_caveat: true` until calibration lands in [13]. These positions are less in conflict than they first appear, and the merged path is clean.
+
+For rules selected as blocking — listed in `binds_to_pass: 1` with `severity: density-capped` and a calibrated threshold — Codex's halt-on-missing-threshold is correct. A density-capped blocking rule that has no threshold is a configuration error, not a runtime finding; the validator should refuse to start, not silently degrade to report-only. I concede this fully.
+
+For rules the contract itself labels `references_caveat` and that the framework explicitly chose to defer until calibration, my report-only behavior is correct. The contract's own `## Cumulative-signals caveat` warns that thresholds are density-based "rather than binary," and turning the contract into a "brittle banlist" is the failure mode the contract warns against. These rules emit as `advisory[]` entries; they never block; they never halt the validator.
+
+The merged rule: blocking selection requires a calibrated threshold or the validator refuses to start; uncalibrated rules can only enter the pipeline as advisory. There is no third state where an uncalibrated rule both blocks and silently degrades (`.claude/docs/validation.md`).
+
+### Fork 4: Pass-2 advisory rules in the production gate
+
+Codex excludes pass-2 advisory rules (`filler-substitutions`, `voice-and-rhythm`) from the first production gate entirely. I include them as report-only `advisory[]` findings — never blocking, but visible in the operator report.
+
+Codex's argument is conservative: ship the smallest blocking surface and grow from there. Mine is signal-preservation: the contract paid to define those rules, and dropping them entirely from the validator's first cut throws away signal the operator could use to make better calls at the checkpoint. The risk Codex flags — "operators learn to ignore advisory findings" — is real, and I addressed it in Risk 2 with per-rule density aggregation at the top of each file section (`em-dash: 47 hits across 12 paragraphs`) plus collapsed line-level detail in the markdown report. That mitigates fatigue without losing signal.
+
+The deeper question: does the validator's first production gate need to be the validator's permanent rule set? No. The validator is built to grow, the rule registry is the extension point, and advisory inclusion in v1 is reversible. Excluding the advisory rules in v1 and adding them in v1.1 wastes one issue cycle to relitigate a decision the contract already made. I keep Claude's position: pass-2 advisory rules emit as `advisory[]` from v1, with per-rule aggregation to manage operator attention.
+
+### Fork 5: Checkpoint duplication
+
+Codex flags a concrete defect in my checklist. Existing website blueprints mark `content-writing-execution` as `checkpoint: true`, while `content-writing-verify` is `checkpoint: false`. My recommended direction makes the new `content-quality-check` phase `checkpoint: true`, which creates two checkpoints back-to-back if `content-writing-execution: checkpoint: true` stays. Codex is right that the planning brief must explicitly resolve this before blueprint edits land.
+
+The intent in the seed is clear: the new quality checkpoint is where the operator sees the deterministic verdict on humanizer-contract and paragraph-structure violations. That is the only review moment that produces actionable per-violation decisions. The current `content-writing-execution: checkpoint: true` predates this issue and exists because nothing else gated content quality; it is the only operator stop between writing and the next downstream phase.
+
+The cleanest fix: flip `content-writing-execution: checkpoint: false` and let `content-quality-check: checkpoint: true` own the operator review moment for the writer phase trio (execution → verify → quality-check). The operator's eyes land where the deterministic report lives, not before. The `content-writing-verify` IA-coverage check remains `checkpoint: false`. This is a one-line YAML flip per blueprint, and it preserves the one-review intent the existing blueprint design encoded (`.claude/docs/phase-lifecycle.md`).
+
+I add this to the recommended direction in the synthesis: blueprint edits in this issue flip `content-writing-execution: checkpoint: false` in the same commit that inserts the new `content-quality-check: checkpoint: true` phase. The acceptance criteria gains an explicit check: "operator dry-run encounters exactly one checkpoint between `content-writing-execution` and `design-system`, and it is the new `content-quality-check` phase."
+
+### Fork 6: Blueprint scope — `write-content` only vs all writing skills
+
+Codex limits blueprint edits to the three live website blueprints that dispatch `write-content` (`local-business-website.md`, `national-brand-website.md`, `ecommerce-website.md`) and explicitly excludes `write-draft-landing-copy` and `write-draft-pitch-copy` blueprints. My recommended direction said treat any writing skill the same way.
+
+The seed report's language is literal: "every blueprint with a `write-content` phase." Codex's narrow read matches the seed. My broader read pre-empts the same failure in pitch and landing flows but expands scope beyond what the user authorized. I concede the scope point: the implementation in this issue covers only the three `write-content` blueprints. In the same change, the implementation adds the new "Writing Quality Check" pattern entry to `.claude/workflow/patterns.md` so the next person adding a pitch or landing blueprint inherits the convention without inventing it. A separate follow-up issue can extend the pattern to `write-draft-landing-copy` and `write-draft-pitch-copy` once the user authorizes that expansion. This keeps Codex's scope discipline and preserves the durable convention.
+
+### Net effect on Claude's recommended direction
+
+I update the recommended direction for the synthesis to reflect:
+
+1. Library named `humanizer-validator` (Claude's position holds). `SKILL.md` and `INDEX.md` explicitly name the paragraph-structure rule family under `## Rule Families` (Codex concession captured).
+2. Rule files are the threshold source of truth; `INDEX.md` is inventory and routing; the drift verifier closes the loop (Codex's framing adopted).
+3. Validator refuses to start when a blocking-selected `density-capped` rule lacks a calibrated threshold (Codex's halt-on-config-error adopted). Uncalibrated rules enter the pipeline as advisory only (Claude's position holds).
+4. Pass-2 advisory rules emit as `advisory[]` from v1 with per-rule density aggregation to manage operator attention (Claude's position holds).
+5. Blueprint edits flip `content-writing-execution: checkpoint: false` in the same commit that inserts `content-quality-check: checkpoint: true` (Codex's risk addressed, Claude's recommendation extended).
+6. Blueprint scope limited to the three `write-content` blueprints (Codex's scope discipline adopted). Pattern doc covers durable convention for future writing-skill blueprints (Claude's pattern doc preserved).
+
+None of the six resolutions changes the issue's durable shape. The validator, the new peer skill, the new phase, the `write-content/SKILL.md` validation contract binding, the reference-index entries, and the pattern doc all remain. The synthesis can move forward without escalation (`.claude/workflow/skill-shape-contract.md`).
+
+### Round 2: Response to Codex's Rebuttal
+
+The user authorized this second round explicitly. I write against Codex's rebuttal addendum.
+
+Codex's rebuttal narrowed the surface meaningfully and pushed harder on points where I had given only partial concessions in Round 1. Most of the new pushback is well reasoned. I concede four of the seven new points, hold two with refinement, and treat one as already-agreed where Codex is restating.
+
+**Concession 1 — Pass-2 advisory rules out of v1.** Codex is right that the seed report itself excludes "patterns that require semantic judgment" from the deterministic check, and `voice-and-rhythm` is explicitly a heuristic in the contract. Surfacing those rules in v1 — even as `advisory[]` — risks operator habituation to a noisy bottom shelf right next to the blocking surface. My per-rule density-aggregation mitigation in Round 1 reduces noise but does not change the underlying signal type. Defer pass-2 advisory rendering to a follow-up issue once the blocking surface is stable. v1 ships without advisory rules; the rule registry shape leaves room for advisory entries so no second registry redesign is needed when the follow-up lands (`.claude/docs/validation.md`).
+
+**Concession 2 — No machine-readable frontmatter additions to `humanizer-contract/rules/*.md`.** Codex's reading of the seed constraint is the literal one: the rule files are the rule definitions, and frontmatter additions count as changes to those definitions. The validator-side adapter approach is cleaner and stays inside the seed's "don't change humanizer-contract or paragraph-validation rule definitions" constraint. The validator owns `kit/rules/<rule-id>.yaml` adapter files that cite the corresponding `humanizer-contract/rules/<rule-id>.md` file. The drift verifier confirms every validator adapter points at a known rule id in `humanizer-contract/INDEX.md` and fails when adapters and the contract diverge. Round 1's recommended direction is updated to remove the "frontmatter additions where missing" path; the adapter is the only writable surface in this issue.
+
+**Concession 3 — Drop safe-skip reason heuristics from v1.** Codex is right on scope discipline. The user's constraint was specifically that empty reasons fail. Adding minimum-length thresholds and pattern matching for "lazy" reasons is a second policy layer on a marker designed to be simple and auditable. Risk 3's mitigation collapses to: validator fails empty reasons after trim, per the user's hard requirement. If abuse emerges in operation, a follow-up hardening issue with fixtures can add length or placeholder advisory then.
+
+**Concession 4 — `accept_all_and_advance` belongs at the checkpoint, not in the skill handoff.** I treated this as confirmed in Round 1's Fork H, but Codex is right that the framework principle is sharper than my Round 1 treatment. The validator produces a deterministic PASS/FAIL based on the rule set; the operator's bulk-accept happens at the checkpoint approval surface, with the override and rationale recorded in checkpoint state and the orchestrator log. The skill handoff schema does not need an `accept_all_and_advance` input at all. The implementation drops this from the skill input contract; the operator's override authority lives only at the checkpoint, exactly as `.claude/docs/phase-lifecycle.md` defines it.
+
+**Hold 1 — Library name remains `humanizer-validator`.** Codex's restated argument is that the gate is not humanizer-only and a `content-quality-validator` name matches the report the operator sees. Two reasons I still hold the name.
+
+First, the framework convention for `_shared/libraries/` is to name libraries after their primary contract source, not after the union of contracts the consumer runs. The dominant contract is `humanizer-contract`, which supplies 29 of the validator's 30 documented rule signals. The paragraph-structure rule is one rule family in the registry. Renaming the library to reflect the union sets a precedent that future shared libraries must be named by aggregate consumer purpose, which expands what every future library encodes in its name.
+
+Second, the reference-index would render "content-quality" twice in the same lookup table with two different abstraction layers (skill `test-content-quality` and library `content-quality-validator`). Codex calls this a "clean wrapper/library pairing." I call it a lookup collision the operator has to resolve. The wrapper/library pairing already exists in the framework without this collision: `test-verify` consumes various verifier libraries with distinct names, and nothing pairs name-for-name.
+
+Refinement to address Codex's "report-mismatch" concern: the library's `SKILL.md` and `INDEX.md` open with the heading "Humanizer + Paragraph Structure Validator" as the durable doc surface. The operator's report header says "Content Quality Report" (the skill's surface), and the report cites the library by its actual name in the methodology footer. The mismatch Codex worries about resolves at the surface where the operator looks (skill-level report), not at the library name.
+
+**Hold 2 — Skill subroutine count stays at two, per skill-shape contract.** Codex's "thin wrapper… one `validation/run-content-quality` subroutine" understates the skill-shape contract's requirements. The contract requires a whole-skill/default route when `handoff.subroutines` is omitted from the dispatch (`.claude/workflow/skill-shape-contract.md`). Round 1 specified two subroutines: `subroutines/validation/run-content-quality.md` (the selected-subroutine route) and `subroutines/phases/whole-skill-default.md` (the local-planning route). That is the minimum the skill-shape contract permits, not an expansion. The "thin wrapper" framing is consistent with the implementation, but the count is two, not one. No fork; just precision.
+
+**Already-agreed (Codex restates, no new pressure):** Threshold source of truth (rule frontmatter is authority, `INDEX.md` is inventory, drift verifier closes the loop); halt-on-config-error for blocking-selected uncalibrated rules; blueprint scope limited to the three `write-content` website blueprints; TypeScript/Bun runtime; deterministic, read-only validator; fixes route through `_shared/subroutines/targeted/apply-change.md`.
+
+**Net effect on the recommended direction after Round 2:**
+
+1. Library named `humanizer-validator`; durable doc heading reads "Humanizer + Paragraph Structure Validator" (Round 2 refinement).
+2. Validator's rule modules live as adapters under `kit/rules/<rule-id>.yaml` that cite the contract file; no edits to `humanizer-contract/rules/*.md` (Codex Round 2 concession adopted).
+3. Pass-2 advisory rules deferred to a follow-up issue; v1 ships blocking surface only (Codex Round 2 concession adopted).
+4. Safe-skip heuristics dropped; empty reasons fail per user requirement; no minimum-length or placeholder-like advisory (Codex Round 2 concession adopted).
+5. `accept_all_and_advance` removed from skill handoff input shape; operator override happens at the checkpoint, recorded in checkpoint state and orchestrator log (Codex Round 2 concession adopted).
+6. Skill structure: `SKILL.md` plus two subroutines (`validation/run-content-quality.md` and `phases/whole-skill-default.md`), the skill-shape contract minimum (Round 2 precision).
+7. All Round 1 resolutions hold (Forks 2, 3, 5, 6, and the unchanged-from-Round-1 elements of Fork 1).
+
+The synthesis surface narrows substantially. The remaining real fork is Fork 1 (library name); every other Round 1 fork has either resolved or collapsed to a one-line shape question.
 
 ## Addendum Log
 
 - Independent planning position written from the imported portable seed report at `issues/P-draft-missing-quality-phase.md` (since deleted, content preserved in `planning/plan.md`) plus framework grounding through `.claude/docs/reference-index.md`, `.claude/workflow/skill-shape-contract.md`, `.claude/workflow/orchestrator/mini-blueprint-plan.md`, `.claude/skills/write-content/SKILL.md`, `.claude/skills/write-content/subroutines/structure/paragraph-validation.md`, `.claude/skills/_shared/libraries/humanizer-contract/{INDEX,SKILL}.md`, `.claude/skills/test-verify/SKILL.md`, `.claude/skills/test-verify/subroutines/verify/content-writing-coverage.md`, and `.claude/workspaces/website/blueprints/local-business-website.md`. Forks A–F taken with explicit positions; forks G–I confirmed.
+- Rebuttal addendum written against Codex's independent planning position only; Codex's rebuttal addendum was not read. Six forks addressed in order of consequence: library name, threshold source of truth, uncalibrated `density-capped` handling, pass-2 advisory inclusion, checkpoint duplication, blueprint scope. Two forks conceded to Codex (threshold source of truth, blueprint scope), two refined as merged (`density-capped` handling, checkpoint duplication), two held (library name, pass-2 advisory). Framework anchors cited inline: `.claude/skills/_shared/libraries/humanizer-contract/`, `.claude/docs/validation.md`, `.claude/docs/phase-lifecycle.md`, `.claude/workflow/skill-shape-contract.md`.
+- Round 2 rebuttal written against Codex's rebuttal addendum at the user's explicit request for a deeper debate. Four concessions to Codex (pass-2 advisory deferred to follow-up, no frontmatter edits to humanizer-contract rule files, drop safe-skip reason heuristics, drop `accept_all_and_advance` from skill handoff), two holds with refinement (library name `humanizer-validator` with stronger durable doc heading; skill-shape minimum two subroutines), one already-agreed restatement (threshold source of truth, blueprint scope, halt-on-config-error). Remaining real fork narrows to library naming. Framework anchors cited inline: `.claude/docs/validation.md`, `.claude/docs/phase-lifecycle.md`, `.claude/workflow/skill-shape-contract.md`.
