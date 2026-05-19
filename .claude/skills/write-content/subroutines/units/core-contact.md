@@ -71,6 +71,8 @@ If `inputs.voice` is null, use professional neutral tone.
 
 ### Step 2: Write Hero Section
 
+From the bound `humanizer-contract/INDEX.md` and `libraries/humanizer-seo-reconciliation.md`: compose under humanizer pass-1 rules at draft time; see the reconciliation file for SEO/humanizer conflict carve-outs.
+
 Contact-focused hook with primary phone/CTA.
 
 ### Step 3: Write Contact Methods Section
@@ -88,6 +90,8 @@ Service area details with location links.
 ### Step 5a: Paragraph Validation Pass
 
 Apply `structure/paragraph-validation` with `fix_mode: true` to all content written above.
+
+Also apply `humanizer-contract` pass-1 mechanical checks to the content above. Pass-1 hard-fail rules (chatbot-artifacts, knowledge-cutoff) require zero matches; pass-1 density-capped rules are cumulative-signal — restructure when a section visibly clusters AI-tells. See `libraries/humanizer-seo-reconciliation.md` where a humanizer rule could conflict with an SEO blueprint requirement.
 
 **This is a restructuring pass, not a self-check.** Re-read each section's paragraphs and actively split or redistribute content that violates paragraph rules. Do not skip restructuring because the content "reads well enough."
 

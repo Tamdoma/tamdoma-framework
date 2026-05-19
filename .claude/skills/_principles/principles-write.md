@@ -16,3 +16,10 @@ Readers scan before they read. Use headings, bullets, and short paragraphs to ma
 
 ## Voice Creates Connection
 Consistent voice builds brand recognition. Define the voice (formal/casual, expert/approachable, warm/direct) and maintain it. Voice is the personality readers remember.
+
+## Avoid AI-tells at draft time
+Compose under `humanizer-contract` while drafting, not as a post-hoc cleanup pass. Pass-1 hard-fail rules (`chatbot-artifacts`, `knowledge-cutoff`) are absolute: no other input can override them.
+
+Pass-1 density-capped rules (`em-dash`, `banned-words`, `formulaic-sentences`, `promotional-tone`, `vague-attribution`, `hedging`, `formatting-tells`) are cumulative-signal constraints. Pass-2 advisory rules (`filler-substitutions`, `voice-and-rhythm`) should inform sentence-by-sentence choices before the final review.
+
+Composition order is contracts first, brand voice underneath. Brand voice can influence local choices inside density-capped rules, such as which adjective to keep, which sentence break to use, or which hyphen to drop, but it cannot override pass-1 hard-fail rules or exempt a section from cumulative-signals thresholds.

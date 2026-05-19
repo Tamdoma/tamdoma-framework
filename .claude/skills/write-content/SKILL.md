@@ -144,6 +144,10 @@ libraries:
   required:
     - path: libraries/seo-conversion-blueprint.md
       default_load: true
+    - path: ../_shared/libraries/humanizer-contract/INDEX.md
+      default_load: true
+    - path: libraries/humanizer-seo-reconciliation.md
+      default_load: true
 context_loading:
   mode: legacy_full
 unit_execution:
@@ -320,7 +324,10 @@ Verify required inputs exist. HALT if missing: "HALT: MISSING_INPUT: [list]"
 
 ### 2. Load Kit Context
 
-Load `kit/quickref.md` (default context). Required libraries are injected at spawn time.
+Load `kit/quickref.md` (default context). Required write-time libraries are injected at spawn time:
+- `libraries/seo-conversion-blueprint.md`
+- `../_shared/libraries/humanizer-contract/INDEX.md`
+- `libraries/humanizer-seo-reconciliation.md`
 
 ### 3. Dispatch Based on Subroutine
 
@@ -332,7 +339,11 @@ Load `kit/quickref.md` (default context). Required libraries are injected at spa
 - Route to `units/[unit-type]` based on `unit_spec_path`
 - Each unit subroutine writes one page and updates manifest
 
-### 4. Apply SEO Blueprint
+### 4. Apply Draft-Time Writing Contracts
+
+Compose under the SEO blueprint and humanizer contract at draft time. Use `libraries/humanizer-seo-reconciliation.md` for the narrow SEO/humanizer conflict carve-outs.
+
+#### 4a: Apply SEO Blueprint
 
 All content applies 12 principles from `libraries/seo-conversion-blueprint.md`:
 1. Context Injection & Simulated Specificity
@@ -347,6 +358,21 @@ All content applies 12 principles from `libraries/seo-conversion-blueprint.md`:
 10. Conversion Pattern Integration
 11. Technical Hygiene
 12. Paragraph Structure & Readability
+
+#### 4b: Apply Humanizer Contract
+
+All content applies pass-1 and pass-2 rule IDs from `../_shared/libraries/humanizer-contract/INDEX.md`:
+1. `chatbot-artifacts`
+2. `knowledge-cutoff`
+3. `em-dash`
+4. `banned-words`
+5. `formulaic-sentences`
+6. `promotional-tone`
+7. `vague-attribution`
+8. `hedging`
+9. `formatting-tells`
+10. `filler-substitutions`
+11. `voice-and-rhythm`
 
 Evidence table required in every page output.
 
@@ -426,15 +452,17 @@ See `kit/templates.md` for skeletons. Every page includes:
 
 ### Content Quality
 - [ ] SEO evidence table has all 12 principles
+- [ ] Humanizer pass-1 hard-fail rules (`chatbot-artifacts`, `knowledge-cutoff`) have zero matches
+- [ ] Humanizer pass-1 density-capped rules (`em-dash`, `banned-words`, `formulaic-sentences`, `promotional-tone`, `vague-attribution`, `hedging`, `formatting-tells`) comply with cumulative-signal thresholds
 - [ ] Paragraph structure per `kit/contracts.md`
 - [ ] CTAs vectorized with service + location
 - [ ] No placeholder text remains
 
 ## Quality Criteria
 
-**Strong content:** Location in first 100 words, vectorized CTAs, brand re-anchoring every 3 sentences, evidence table complete.
+**Strong content:** Location in first 100 words, vectorized CTAs, brand re-anchoring every 3 sentences, humanizer compliant, evidence table complete.
 
-**Weak content:** Generic CTAs, pronoun drift, missing geographical vectors, citation nuggets on every H2.
+**Weak content:** Generic CTAs, pronoun drift, missing geographical vectors, AI-tell clusters, citation nuggets on every H2.
 
 ## Handoff Requirements
 
