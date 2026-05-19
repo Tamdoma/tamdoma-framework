@@ -25,13 +25,20 @@ Readers scan before they read. Use headings, bullets, and short paragraphs to ma
 ## Voice Creates Connection
 Consistent voice builds brand recognition. Define the voice (formal/casual, expert/approachable, warm/direct) and maintain it. Voice is the personality readers remember.
 
+## Avoid AI-tells at draft time
+Compose under `humanizer-contract` while drafting, not as a post-hoc cleanup pass. Pass-1 hard-fail rules (`chatbot-artifacts`, `knowledge-cutoff`) are absolute: no other input can override them.
+
+Pass-1 density-capped rules (`em-dash`, `banned-words`, `formulaic-sentences`, `promotional-tone`, `vague-attribution`, `hedging`, `formatting-tells`) are cumulative-signal constraints. Pass-2 advisory rules (`filler-substitutions`, `voice-and-rhythm`) should inform sentence-by-sentence choices before the final review.
+
+Composition order is contracts first, brand voice underneath. Brand voice can influence local choices inside density-capped rules, such as which adjective to keep, which sentence break to use, or which hyphen to drop, but it cannot override pass-1 hard-fail rules or exempt a section from cumulative-signals thresholds.
+
 
 ---
 
 ## Required Libraries
 
 The files below are already loaded in this fork.
-- 1 libraries from default_load
+- 3 libraries from default_load
 
 ### Library: seo-conversion-blueprint.md
 
@@ -600,6 +607,209 @@ Before finalizing ANY paragraph, verify:
 | CTA | + `Service Keyword` + `Brand Name` |
 | Fragments | + `Industry Term` OR follow with dense sentence |
 | **Scientific Term** | **+ ", which means [Simple Definition]"** |
+
+
+---
+
+### Library: INDEX.md
+
+# Humanizer Contract Index
+
+## Rules
+
+| rule_id | category | severity | pass | file |
+|---|---|---|---|---|
+| chatbot-artifacts | chatbot-leakage | hard-fail | 1 | rules/chatbot-artifacts.md |
+| knowledge-cutoff | chatbot-leakage | hard-fail | 1 | rules/knowledge-cutoff.md |
+| em-dash | punctuation-density | density-capped | 1 | rules/em-dash.md |
+| banned-words | vocabulary-density | density-capped | 1 | rules/banned-words.md |
+| formulaic-sentences | sentence-structure-density | density-capped | 1 | rules/formulaic-sentences.md |
+| promotional-tone | tone-density | density-capped | 1 | rules/promotional-tone.md |
+| vague-attribution | sourcing-discipline | density-capped | 1 | rules/vague-attribution.md |
+| hedging | cautious-language-density | density-capped | 1 | rules/hedging.md |
+| formatting-tells | formatting-density | density-capped | 1 | rules/formatting-tells.md |
+| filler-substitutions | rewrite-suggestion | advisory | 2 | rules/filler-substitutions.md |
+| voice-and-rhythm | voice-heuristic | advisory | 2 | heuristics/voice-and-rhythm.md |
+
+```yaml
+resolver: humanizer_contract
+rules:
+  - rule_id: chatbot-artifacts
+    category: chatbot-leakage
+    severity: hard-fail
+    binds_to_pass: 1
+    file: rules/chatbot-artifacts.md
+    threshold:
+      state: not_applicable
+    failure_output:
+      blocks_phase: true
+  - rule_id: knowledge-cutoff
+    category: chatbot-leakage
+    severity: hard-fail
+    binds_to_pass: 1
+    file: rules/knowledge-cutoff.md
+    threshold:
+      state: not_applicable
+    failure_output:
+      blocks_phase: true
+  - rule_id: em-dash
+    category: punctuation-density
+    severity: density-capped
+    binds_to_pass: 1
+    file: rules/em-dash.md
+    threshold:
+      state: requires-calibration
+    failure_output:
+      blocks_phase: true
+  - rule_id: banned-words
+    category: vocabulary-density
+    severity: density-capped
+    binds_to_pass: 1
+    file: rules/banned-words.md
+    threshold:
+      state: requires-calibration
+    failure_output:
+      blocks_phase: true
+  - rule_id: formulaic-sentences
+    category: sentence-structure-density
+    severity: density-capped
+    binds_to_pass: 1
+    file: rules/formulaic-sentences.md
+    threshold:
+      state: requires-calibration
+    failure_output:
+      blocks_phase: true
+  - rule_id: promotional-tone
+    category: tone-density
+    severity: density-capped
+    binds_to_pass: 1
+    file: rules/promotional-tone.md
+    threshold:
+      state: requires-calibration
+    failure_output:
+      blocks_phase: true
+  - rule_id: vague-attribution
+    category: sourcing-discipline
+    severity: density-capped
+    binds_to_pass: 1
+    file: rules/vague-attribution.md
+    threshold:
+      state: requires-calibration
+    failure_output:
+      blocks_phase: true
+  - rule_id: hedging
+    category: cautious-language-density
+    severity: density-capped
+    binds_to_pass: 1
+    file: rules/hedging.md
+    threshold:
+      state: requires-calibration
+    failure_output:
+      blocks_phase: true
+  - rule_id: formatting-tells
+    category: formatting-density
+    severity: density-capped
+    binds_to_pass: 1
+    file: rules/formatting-tells.md
+    threshold:
+      state: requires-calibration
+    failure_output:
+      blocks_phase: true
+  - rule_id: filler-substitutions
+    category: rewrite-suggestion
+    severity: advisory
+    binds_to_pass: 2
+    file: rules/filler-substitutions.md
+    threshold:
+      state: not_applicable
+    failure_output:
+      blocks_phase: false
+  - rule_id: voice-and-rhythm
+    category: voice-heuristic
+    severity: advisory
+    binds_to_pass: 2
+    file: heuristics/voice-and-rhythm.md
+    threshold:
+      state: not_applicable
+    failure_output:
+      blocks_phase: false
+```
+
+## Severity contract
+
+`hard-fail` rules block pass 1 on any match. They use `threshold.state: not_applicable` and do not carry numeric threshold fields.
+
+`density-capped` rules block pass 1 only when the calibrated threshold is exceeded. They carry `threshold.state` from `seeded`, `external-source`, or `requires-calibration`; rules awaiting [13] calibration keep `TBD` numeric fields in frontmatter and must set `failure_output.references_caveat: true`.
+
+`advisory` rules bind to pass 2, never block phase completion, and may emit suggested rewrites.
+
+## Pass contract
+
+Pass 1 performs deterministic mechanical checks against hard-fail and density-capped rules.
+
+Pass 2 asks what still feels AI generated after pass 1. Advisory hits are recorded as structured evidence and rewrite suggestions, but advisory-only hits do not gate the deliverable.
+
+## Cumulative-signals caveat
+No single rule in this contract is dispositive on its own. Em dashes alone are not proof of AI. Banned vocabulary alone is not proof. The contract works on cumulative signals, which is why thresholds are density-based rather than binary. The kit must store this caveat verbatim so future maintainers do not turn a probabilistic checklist into a brittle banlist.
+
+
+---
+
+### Library: humanizer-seo-reconciliation.md
+
+# Humanizer and SEO Reconciliation
+
+This library binds `humanizer-contract@2.5.1` and `seo-conversion-blueprint@6.0` for `write-content` draft-time composition. It exists for the narrow places where a humanizer rule can appear to conflict with an SEO conversion requirement.
+
+## Cumulative-signals caveat
+
+> No single rule in this contract is dispositive on its own. Em dashes alone are not proof of AI. Banned vocabulary alone is not proof. The contract works on cumulative signals, which is why thresholds are density-based rather than binary. The kit must store this caveat verbatim so future maintainers do not turn a probabilistic checklist into a brittle banlist.
+
+## Default resolution rule
+
+SEO wins where a keyword-required anchor phrase contains a humanizer-flagged token. Humanizer wins everywhere else. This default applies across every carve-out below unless a carve-out states a narrower rule.
+
+## Carve-outs
+
+### Rule-of-three vs semantic clustering
+
+Conflict definition: Humanizer rule 10 flags formulaic rule-of-three phrasing when repeated triads make the copy feel generated. SEO blueprint principle 2 requires semantic clustering, so a section may need multiple related entities close together.
+
+Resolution rule: Keep the semantic cluster, but do not force it into a repeated three-item cadence. Use the number of entities the page actually needs, vary sentence shape, and break the cluster across sentences when density starts to sound patterned.
+
+### Significance inflation vs entity anchoring
+
+Conflict definition: Humanizer rules 1 and 7 flag inflated importance language and promotional overstatement. SEO blueprint principle 5 requires entity anchoring, which can tempt the writer to overclaim why every entity matters.
+
+Resolution rule: Anchor entities with concrete facts, use cases, locations, products, or audience needs instead of importance language. SEO wins only when a required entity phrase must appear; humanizer wins against inflated claims around that entity.
+
+### Signposting vs conversion-funnel CTAs
+
+Conflict definition: Humanizer rule 28 flags mechanical signposting and obvious transition labels. SEO blueprint principle 10 requires conversion-funnel CTAs and clear movement from informational value to action.
+
+Resolution rule: Keep the CTA path, but make the transition specific to the reader's next decision. Avoid stock signposts such as "in conclusion" or "next, let's explore"; use the page's actual context to move into the action.
+
+### Copula avoidance vs SPO integrity
+
+Conflict definition: Humanizer rule 8 discourages repetitive copula-heavy sentences that flatten rhythm. SEO blueprint principle 3 requires subject-predicate-object integrity so the brand, service, and outcome stay semantically clear.
+
+Resolution rule: Preserve clear subject-predicate-object meaning first. Where repeated "is/are" structures accumulate, revise the verb or sentence order without breaking the subject, action, and object relationship.
+
+### Hyphenated word-pair overuse vs keyword-anchor compounds
+
+Conflict definition: Humanizer rule 26 flags overuse of hyphenated word pairs because they can become a generated-style tic. SEO requirements sometimes need exact keyword-anchor compounds that include hyphens or fixed modifier pairs.
+
+Resolution rule: SEO wins where an exact keyword-required anchor phrase contains a humanizer-flagged token. Humanizer wins everywhere else: drop ornamental hyphen pairs, use plain modifiers, or rewrite the sentence around the required phrase.
+
+### Em-dash density vs authorial emphasis
+
+Conflict definition: Humanizer rule 14 flags em-dash density as a cumulative signal. SEO blueprint prose allows authorial emphasis when it improves information gain or conversion clarity.
+
+Resolution rule: Keep emphasis only when it changes meaning or reader momentum. Replace repeated em-dash emphasis with sentence breaks, colons, parentheses, or simpler clause order once a section starts to cluster the pattern.
+
+## Composition order
+
+Apply both contracts before brand voice. Pass-1 hard-fail rules from `humanizer-contract` cannot be overridden by SEO requirements or brand voice. Pass-1 density-capped rules are cumulative-signal constraints: brand voice can influence the specific rewrite choice, but it cannot exempt a section from density thresholds. See `_principles/principles-write.md` `## Avoid AI-tells at draft time` for the matching skill-wide writing principle.
 
 
 <!-- END INJECTED LIBRARIES -->

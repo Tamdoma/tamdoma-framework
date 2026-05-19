@@ -188,6 +188,7 @@ batch_summary:
   completed: 8
   failed: 2
   skipped: 0  # Already processed by previous attempt
+  humanizer_contract_version: "2.5.1"
   failed_units:
     - unit_id: services-hvac
       reason: "Missing inputs.seo.title"
@@ -210,6 +211,7 @@ Write detailed batch summary to `handoff.outputs.log_path`:
 - Completed: 8
 - Failed: 2
 - Skipped: 0
+- Humanizer contract version: 2.5.1
 
 ## Failed Units
 | Unit ID | Reason |
@@ -282,6 +284,7 @@ If a batch is interrupted mid-execution:
 - [ ] Each unit has manifest status update
 - [ ] Failed units have reason recorded
 - [ ] Batch status reflects actual results
+- [ ] Batch summary records humanizer-contract version observed
 - [ ] No Task spawns within batch execution
 
 ## Notes

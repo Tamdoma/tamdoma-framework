@@ -110,7 +110,7 @@ test('force_load libraries are merged, deduped, and tagged', () => {
   assertNoBlocks(result);
 
   const prompt = String(result.updatedInput?.prompt || '');
-  assertContains(prompt, '- 1 libraries from default_load', 'Expected deduped default-load count');
+  assertContains(prompt, '- 3 libraries from default_load', 'Expected deduped default-load count');
   assertContains(prompt, '- 1 libraries from force_load', 'Expected force-load count');
   assertEqual(countOccurrences(prompt, '### Library: seo-conversion-blueprint.md'), 1, 'Expected default library only once');
   assertContains(prompt, '### Library: quickref.md (force_load)', 'Expected tagged force-load library');

@@ -59,7 +59,7 @@ Read this section when an issue names a skill, changes skill behavior, or asks h
 | `.claude/skills/test-audit-technical-seo/` | Plans and validates technical SEO outputs and crawl workflows. | `---` |
 | `.claude/skills/test-review-code/` | Performs systematic code review and severity-classified findings. | `.claude/docs/creating-components.md`; `.claude/docs/naming-convention.md` |
 | `.claude/skills/test-verify/` | Verifies phase outputs against upstream artifacts after transformations. | `.claude/docs/concepts.md`; `.claude/docs/phase-lifecycle.md`; `.claude/docs/system-diagrams.md`; `.claude/docs/validation.md` |
-| `.claude/skills/write-content/` | Writes website copy for local, national, and ecommerce scopes. | `.claude/skills/_shared/subroutines/targeted/apply-change.md` |
+| `.claude/skills/write-content/` | Writes website copy for local, national, and ecommerce scopes. | `.claude/skills/_shared/subroutines/targeted/apply-change.md`; `.claude/skills/_shared/libraries/humanizer-contract/INDEX.md`; `libraries/humanizer-seo-reconciliation.md` |
 | `.claude/skills/write-draft-landing-copy/` | Writes conversion-focused landing page copy from VOC and copywriting methodology. | `.claude/docs/naming-convention.md`; `.claude/skills/_shared/subroutines/targeted/apply-change.md` |
 | `.claude/skills/write-draft-pitch-copy/` | Drafts client pitch presentation section copy and TTS-friendly narration scripts from approved pitch outline, source evidence, and the shared Copyhackers methodology library. | `.claude/docs/naming-convention.md`; `.claude/workflow/skill-shape-contract.md` |
 | `.claude/skills/write-network-link-plan/` | Plans per-site satellite-network authority dilutors and client-link placement artifacts for Production or Direct Mode. | `.claude/workflow/protocols/editorial-justification.md` |
@@ -80,7 +80,7 @@ Read this section when an issue changes category-level standards, quality gates,
 | `.claude/skills/_principles/principles-improve.md` | Improvement and refinement standards. | `---` |
 | `.claude/skills/_principles/principles-meta.md` | Meta-skill creation and maintenance standards. | `---` |
 | `.claude/skills/_principles/principles-test.md` | Testing, audit, and verification standards. | `---` |
-| `.claude/skills/_principles/principles-write.md` | Writing and content quality standards. | `---` |
+| `.claude/skills/_principles/principles-write.md` | Writing and content quality standards. | `.claude/skills/_shared/libraries/humanizer-contract/` |
 
 ## Shared
 
