@@ -1176,6 +1176,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 | `national-brand-analytics-preflight-execute-handoff` | analytics-apply-preflight | analytics-apply-execute | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-026 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `national-brand-data-foundation-barrier` | development-data-extraction | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-NBW-027 | .claude/workflow/orchestrator/verification.md |
 | `national-brand-component-foundation-barrier` | development-component-build | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-NBW-028 | .claude/workflow/orchestrator/verification.md |
+| `design-system-motion` | design-system | development-page-assembly | .claude/skills/design-create-design-system/kit/pattern-tokens-template.yaml | .claude/skills/dev-build-astro/libraries/motion-mount-guide.md | skill-gate-script | skill-gate-script | verify-astro-architecture | DSM-NBW-001 | .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js |
 
 ### Advisory
 

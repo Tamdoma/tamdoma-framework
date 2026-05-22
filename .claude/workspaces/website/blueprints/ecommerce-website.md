@@ -1113,6 +1113,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 | `ecommerce-analytics-preflight-execute-handoff` | analytics-apply-preflight | analytics-apply-execute | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-026 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `ecommerce-data-foundation-barrier` | development-data-extraction | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-ECOM-027 | .claude/workflow/orchestrator/verification.md |
 | `ecommerce-component-foundation-barrier` | development-component-build | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-ECOM-028 | .claude/workflow/orchestrator/verification.md |
+| `design-system-motion` | design-system | development-page-assembly | .claude/skills/design-create-design-system/kit/pattern-tokens-template.yaml | .claude/skills/dev-build-astro/libraries/motion-mount-guide.md | skill-gate-script | skill-gate-script | verify-astro-architecture | DSM-ECOM-001 | .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js |
 
 ### Advisory
 

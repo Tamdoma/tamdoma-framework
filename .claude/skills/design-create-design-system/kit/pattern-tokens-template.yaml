@@ -176,6 +176,23 @@ accessibility:
     duration: "0.01ms"
     transform: "none"
 
+
+# =============================================================================
+# MOTION PRIMITIVES
+# =============================================================================
+motion:
+  duration_scale:
+    fast: "150ms"
+    base: "300ms"
+    slow: "600ms"
+  easing:
+    ease-out: "cubic-bezier(0.22, 1, 0.36, 1)"
+    ease-in-out: "cubic-bezier(0.4, 0, 0.2, 1)"
+    spring: "cubic-bezier(0.34, 1.56, 0.64, 1)"
+  reveal_distance: "30px"
+  stagger_step: "100ms"
+  enabled_by_default: true
+
 # =============================================================================
 # PHOTO TREATMENT (Optional — only when media_path provided)
 # =============================================================================

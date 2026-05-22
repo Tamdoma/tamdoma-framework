@@ -1,6 +1,8 @@
 # Motion.js Animation Patterns
 
-Common animation patterns for local business website mockups using Motion One library.
+Common animation patterns for framework website mockups using Motion One library.
+
+Use the canonical `data-animate` vocabulary from `_shared/libraries/motion-vocabulary/README.md`. Do not produce `data-reveal` attributes.
 
 ## Setup
 
@@ -123,13 +125,13 @@ document.querySelectorAll('[data-animate="slide-right"]').forEach(el => {
 });
 ```
 
-### Scale Up
+### Scale In
 
 **Use for:** Stats, numbers, important callouts
-**Effect:** Element scales up from smaller size
+**Effect:** Element scales in from smaller size
 
 ```javascript
-document.querySelectorAll('[data-animate="scale-up"]').forEach(el => {
+document.querySelectorAll('[data-animate="scale-in"]').forEach(el => {
   el.style.opacity = '0';
   el.style.transform = 'scale(0.8)';
 

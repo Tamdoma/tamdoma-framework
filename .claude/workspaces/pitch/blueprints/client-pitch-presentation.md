@@ -65,6 +65,7 @@ Build and deploy a client-facing pitch page with approved outline, dedicated pit
 | `pitch-render-assemble-handoff` | render | assemble | - | - | handoff-schema | hook | validate-handoff-schema | PCC-PITCH-006 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `pitch-assemble-publish-handoff` | assemble | publish | - | - | handoff-schema | hook | validate-handoff-schema | PCC-PITCH-007 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `pitch-publish-deploy-handoff` | publish | deploy | - | - | handoff-schema | hook | validate-handoff-schema | PCC-PITCH-008 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `design-system-motion` | assemble | publish | .claude/skills/dev-create-pitch/kit/pattern-motion-styles.css | .claude/skills/dev-create-pitch/subroutines/finalize/assemble-pitch-page.md | skill-gate-script | skill-gate-script | verify-pitch-motion-mount | DSM-PITCH-001 | .claude/skills/dev-create-pitch/scripts/verify-pitch-motion-mount.js |
 
 ### Advisory
 

@@ -33,6 +33,7 @@ Each variant HTML file follows this structure:
   </script>
 
   <!-- Animation Library (choose ONE per tier -- see animation-strategy.md) -->
+  <!-- Framework reveal vocabulary: use data-animate plus optional data-delay per _shared/libraries/motion-vocabulary/README.md -->
   <!-- Tier 1: No JS needed -- Tailwind transitions + CSS keyframes + IntersectionObserver -->
   <!-- Tier 2/3: Include CDN Resilience Contract (fallback definition + onerror + guard) per animation-strategy.md -->
   <!-- Tier 2: <script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js" crossorigin="anonymous" onerror="revealAllAnimatedElements()"></script> -->

@@ -207,6 +207,8 @@ const ogImageUrl = new URL(ogImage, Astro.site).href;
       See: libraries/view-transitions-guide.md#inline-script-compliance
     -->
     <script>
+      import { initMotion, teardownMotion } from '../scripts/motion-observer.js';
+
       /**
        * Main initialization function.
        * Runs on initial load AND after every View Transitions navigation.
@@ -214,15 +216,12 @@ const ogImageUrl = new URL(ogImage, Astro.site).href;
       function init() {
         // Re-query DOM nodes here (not cached globally)
         // Initialize dropdowns, modals, carousels, etc.
+        initMotion();
       }
 
       // Safe for both View Transitions enabled and disabled
       document.addEventListener('astro:page-load', init);
-
-      // Optional: Cleanup observers before page swap
-      // document.addEventListener('astro:before-swap', () => {
-      //   // Disconnect IntersectionObservers, clear intervals, etc.
-      // });
+      document.addEventListener('astro:before-swap', teardownMotion);
     </script>
   </body>
 </html>

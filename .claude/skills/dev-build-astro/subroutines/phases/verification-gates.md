@@ -128,6 +128,7 @@ bun .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js <project
    - No inline HTML in pages
    - No bulk re-export index files
    - `BaseLayout.astro` imports `../styles/app.css` in frontmatter and does not load `../styles/` from a `<style>` tag
+   - Motion observer is mounted at layout level, `motion.css` is imported once through `app.css`, reduced-motion CSS is present, and component files do not create duplicate reveal observers
 
 2. **Data Granularity:**
    - No dist JSON > 200KB
@@ -233,6 +234,7 @@ Font Loading Checks:
 - [ ] No @import url() external font stylesheet in source CSS: [PASS/FAIL] (automated: check 20)
 - [ ] Font delivery evidence in built output (@font-face or <link> stylesheet): [PASS/FAIL] (automated: check 21)
 - [ ] BaseLayout frontmatter imports ../styles/app.css and no <style>@import loads ../styles/: [PASS/FAIL] (automated: check 22)
+- [ ] Motion mount contract: [PASS/FAIL] (automated: check 23)
 - [ ] Font preload <link> tags present in built HTML <head> for 1-2 critical weights: [PASS/FAIL]
 - [ ] font-display: swap present in @font-face declarations (if Fontsource path): [PASS/FAIL]
 - [ ] If <link> fallback path: external origin documented, CSP relaxation noted: [PASS/FAIL]
