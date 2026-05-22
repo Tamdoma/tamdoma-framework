@@ -207,6 +207,19 @@ For each CUSTOM page, read the written content and produce a composition JSON:
       "content_source": "about-story",
       "background": "bg-brand-50",
       "decorations": ["accent-line-left"]
+    },
+    {
+      "order": 3,
+      "component": "comp-county-city-directory",
+      "variant": "base",
+      "rationale": "The section renders the IA-owned city inventory without writer duplication",
+      "dataSource": {
+        "kind": "canonical",
+        "source": "navigation-spec-v1",
+        "projection": "county-grouped-cities"
+      },
+      "background": "bg-white",
+      "decorations": []
     }
   ]
 }
@@ -353,7 +366,7 @@ Log: [handoff.outputs.log_path]
 - [ ] All paths are repo-relative (start with `/.spec/` or `/public/`)
 
 ### Content Mapping
-- [ ] Every section has a `content_source` or `content_mapping` referencing the written content
+- [ ] Every section has exactly one content authority: `content_source`, `content_mapping`, or canonical `dataSource`
 - [ ] No content gaps (sections without content assignment)
 
 ## Quality Criteria

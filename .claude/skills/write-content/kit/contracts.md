@@ -93,6 +93,8 @@ status: pending | in_progress | complete | failed
 reason: string | null        # Failure reason if status=failed
 ```
 
+Canonical entity inventories that already live in IA navigation must not be duplicated as structured writer inputs. Prep refuses those fields with `CANONICAL_SOURCE_VIOLATION`; use composition `dataSource` and `.claude/docs/canonical-data-sources.md` instead.
+
 #### For `unit_type: service-page | location-page` (Local)
 
 ```yaml

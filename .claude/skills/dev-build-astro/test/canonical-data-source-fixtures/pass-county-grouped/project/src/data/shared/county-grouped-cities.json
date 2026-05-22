@@ -1,0 +1,8 @@
+[
+  {
+    "county": "Orange County",
+    "cities": [
+      { "label": "Irvine", "href": "/locations/irvine/" }
+    ]
+  }
+]

@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "sections": {
+    "hero": {
+      "canonicalDataKey": "hero",
+      "pages": ["homepage"],
+      "source": "wireframe"
+    },
+    "county-grouped-cities": {
+      "canonicalDataKey": "county-grouped-cities",
+      "pages": ["homepage"],
+      "source": "canonical",
+      "projection": "county-grouped-cities"
+    }
+  }
+}

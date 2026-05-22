@@ -1,0 +1,12 @@
+{
+  "fixtureOnlyProjection": "flat-link-list",
+  "localProjectionRegistry": ["county-grouped-cities", "flat-link-list"],
+  "input": {
+    "links": [
+      { "label": "Irvine", "href": "/locations/irvine/" }
+    ]
+  },
+  "output": [
+    { "label": "Irvine", "href": "/locations/irvine/" }
+  ]
+}

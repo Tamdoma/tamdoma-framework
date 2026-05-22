@@ -485,6 +485,7 @@ Skills are found through **direct invocation** (you name the command or skill) a
 | **Orchestrator**| The manager that runs phases in order              | The project manager            |
 | **Hooks**       | Automated checks that enforce quality rules        | The compliance department      |
 | **Default browser path** | Agent-driven browser work defaults to [`connectors/browser-automation`](browser-default.md), with packs only for deduplicated recipes | The standard browser lane |
+| **Canonical Data Source** | A framework-owned inventory rendered through composition `dataSource`, derived from `_navigation-spec.json` instead of writer copy | The shared parts bin |
 | **Shared Deliverables** | Brand assets used across all projects      | Brand headquarters             |
 | **Workspace Deliverables** | Files produced for one specific project | The project folder             |
 | `.claude/`      | The framework engine (skills, blueprints, hooks)   | The factory                    |

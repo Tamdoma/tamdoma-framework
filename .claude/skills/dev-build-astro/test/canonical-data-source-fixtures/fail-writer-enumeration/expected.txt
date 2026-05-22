@@ -1,0 +1,1 @@
+Expected write-content prep HALT: CANONICAL_SOURCE_VIOLATION for structured unit-spec inputs that duplicate IA-owned canonical entity sets.

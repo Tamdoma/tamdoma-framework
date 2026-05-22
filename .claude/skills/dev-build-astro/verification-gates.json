@@ -8,7 +8,7 @@
       "blocking": true,
       "script": "scripts/verify-composition-coverage.js",
       "args": ["--project-path", "${project_path}", "--composition-maps-path", "${composition_maps_path}"],
-      "description": "Sole authority for render coverage: verifies composition JSONs have matching data files, section references resolve, TypeScript composition bindings are valid, and all render-eligible data keys are accounted for (zero orphan keys in strict mode). Skill documentation also requires enriched composition fields (`props`, `images`) to survive the content-extraction merge step when present, but script-level enforcement for those enriched fields is a follow-up and is not claimed here. Emits machine-readable render-coverage report for downstream consumption.",
+      "description": "Sole authority for render coverage: verifies composition JSONs have matching data files, section references resolve, canonical dataSource projections have generated shared datasets with no declared projection orphans, TypeScript composition bindings are valid, and all render-eligible data keys are accounted for (zero orphan keys in strict mode). Skill documentation also requires enriched composition fields (`props`, `images`) to survive the content-extraction merge step when present, but script-level enforcement for those enriched fields is a follow-up and is not claimed here. Emits machine-readable render-coverage report for downstream consumption.",
       "timeout_ms": 15000
     },
     {

@@ -1,0 +1,21 @@
+{
+  "expectedFailure": "CANONICAL_SOURCE_VIOLATION",
+  "canonicalEntitySets": {
+    "cities": ["Irvine", "Anaheim"]
+  },
+  "unitSpec": {
+    "inputs": {
+      "seo": {
+        "title": "Office Cleaning in Orange County"
+      },
+      "voice": null,
+      "internal_links": [],
+      "target_word_count": 900,
+      "usps": ["Local scheduling"],
+      "location_details": {
+        "services": ["Office cleaning"]
+      },
+      "citiesInCountyWithOfficeCleaning": ["Irvine", "Anaheim"]
+    }
+  }
+}
