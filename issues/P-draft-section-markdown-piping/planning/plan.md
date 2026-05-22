@@ -12,6 +12,8 @@
   - The fix must be blueprint-agnostic: it applies to `local-business-website`, `national-brand-website`, `ecommerce-website`, `advertising-landing-page`, `satellite-network`, and `client-pitch-presentation`, plus any future blueprint that emits Astro from writer-authored markdown.
 - **Decision trigger**: Both consultant files contain a substantive independent planning position and a substantive rebuttal addendum.
 
+- **Phase Contracts refresh.** Refreshed against the merged `D-merge-phase-contract-coverage` Phase Contracts surface. Until the runtime owner lands, `.claude/workspaces/website/blueprints/local-business-website.md`; `.claude/workspaces/website/blueprints/national-brand-website.md`; `.claude/workspaces/website/blueprints/ecommerce-website.md`; `.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md`; `.claude/workspaces/seo/blueprints/satellite-network.md`; `.claude/workspaces/pitch/blueprints/client-pitch-presentation.md` carries an advisory row for `development-render-verify` / build validation with `reason_blocking_not_owned: owner created by issue P-draft-section-markdown-piping. Promotion criterion: Runtime owner lands when markdown-typed fields pipe through the renderer and the built-HTML markdown-leak gate is wired into the build verification lane.`. On promotion, the sibling implementer updates that row to blocking with `enforced_by: skill-gate-script`, `blocks_at_kind: skill-gate-script`, and evidence `.claude/skills/dev-build-astro/scripts/verify-markdown-leak.js`. If the row is missing or malformed, `contracts:verify` can fire: unknown-enforced-by, unknown-blocks-at-kind, enforced-by-mismatch, evidence-not-on-disk, evidence-predicate-fail, sibling-advisory-missing-issue-slug, sibling-advisory-missing-promotion-criterion. Meta-skill upkeep gate: meta-update-skill-subroutines.
+
 ## Scope
 
 - `dev-build-astro/subroutines/phases/component-build.md`: defaults for prose-shaped props, naming-agnostic detection of markdown-typed fields, and the `md()` / `mdInline()` selection rule for inline-vs-block contexts.
@@ -23,6 +25,8 @@
 - `dev-create-pitch/` (pitch Astro assembly): mirror the same markdown-piping contract and verification gate on the pitch render surfaces, since `client-pitch-presentation` does not use `dev-build-astro`.
 - `_principles/principles-dev.md`: codify the markdown-piping contract as a category-level standard so future skill authors do not regress it.
 - `.claude/docs/reference-index.md`: record the writer-to-component markdown-piping contract pointer in the appropriate row so it surfaces during merge-time documentation maintenance.
+
+- Phase Contracts refresh: `.claude/workspaces/website/blueprints/local-business-website.md`; `.claude/workspaces/website/blueprints/national-brand-website.md`; `.claude/workspaces/website/blueprints/ecommerce-website.md`; `.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md`; `.claude/workspaces/seo/blueprints/satellite-network.md`; `.claude/workspaces/pitch/blueprints/client-pitch-presentation.md` owns the advisory Phase Contracts row for `development-render-verify` / build validation; promotion waits on `owner created by issue P-draft-section-markdown-piping` with `Promotion criterion: Runtime owner lands when markdown-typed fields pipe through the renderer and the built-HTML markdown-leak gate is wired into the build verification lane.`
 
 ## Non-goals
 
@@ -84,6 +88,8 @@ A grep across `.claude/skills/_principles/principles-dev.md` and `principles-wri
 
 `content-separation-patterns.md` lines 604–605 prohibit `<p set:html={md(...)}>` because `md()` itself produces `<p>` tags. Inline contexts (`<li>`, `<span>`, `<td>`, inside existing `<p>`) must use `mdInline()`. The fix cannot be a single global default; it must distinguish inline vs block by call site. The generator must decide which helper to use based on the surrounding tag, and the verification gate must enforce both that block contexts use `md()` and that inline contexts use `mdInline()` without producing nested `<p>`.
 
+- **Merged Phase Contracts surface.** Refreshed against the merged `D-merge-phase-contract-coverage` Phase Contracts surface. Until the runtime owner lands, `.claude/workspaces/website/blueprints/local-business-website.md`; `.claude/workspaces/website/blueprints/national-brand-website.md`; `.claude/workspaces/website/blueprints/ecommerce-website.md`; `.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md`; `.claude/workspaces/seo/blueprints/satellite-network.md`; `.claude/workspaces/pitch/blueprints/client-pitch-presentation.md` carries an advisory row for `development-render-verify` / build validation with `reason_blocking_not_owned: owner created by issue P-draft-section-markdown-piping. Promotion criterion: Runtime owner lands when markdown-typed fields pipe through the renderer and the built-HTML markdown-leak gate is wired into the build verification lane.`. On promotion, the sibling implementer updates that row to blocking with `enforced_by: skill-gate-script`, `blocks_at_kind: skill-gate-script`, and evidence `.claude/skills/dev-build-astro/scripts/verify-markdown-leak.js`. If the row is missing or malformed, `contracts:verify` can fire: unknown-enforced-by, unknown-blocks-at-kind, enforced-by-mismatch, evidence-not-on-disk, evidence-predicate-fail, sibling-advisory-missing-issue-slug, sibling-advisory-missing-promotion-criterion. Meta-skill upkeep gate: meta-update-skill-subroutines.
+
 ## Decision Framing
 
 The merged plan is being judged on six questions:
@@ -94,6 +100,8 @@ The merged plan is being judged on six questions:
 4. **Single helper vs split helper**: Should `md()` always be used and the gate guard against nesting, or should the generator route block vs inline contexts to `md()` vs `mdInline()` automatically?
 5. **Per-skill vs shared library**: Should each Astro-emitting skill ship its own copy of the contract and gate, or should they share a single library under `.claude/skills/_shared/`?
 6. **Blueprint coverage**: Should the verification gate be wired only into `dev-build-astro` and `dev-create-pitch`, or should the verification-gates contract be enforced via a hook lane regardless of which skill produced the output?
+
+- **Phase Contracts row shape.** The `enforced_by` / `blocks_at_kind` choice is constrained by `.claude/workflow/scripts/contracts-verify.ts` `CROSS_CHECK_MATRIX`; this issue uses `enforced_by: skill-gate-script`, `blocks_at_kind: skill-gate-script`, evidence `.claude/skills/dev-build-astro/scripts/verify-markdown-leak.js`, and meta-skill upkeep gate meta-update-skill-subroutines.
 
 ## Detailed Checklist
 
@@ -153,11 +161,15 @@ The merged plan is being judged on six questions:
 - `.claude/docs/reference-index.md` rows for `dev-build-astro`, `design-create-components`, and `dev-create-pitch` reference the new contract surfaces.
 - `bun run skills:scan --json`, `bun run hooks:typecheck`, and `bun run framework:verify` pass cleanly after the changes.
 
+- Phase Contracts refresh acceptance: `contracts:verify` passes with the advisory row in place now, then with a blocking row after promotion using `enforced_by: skill-gate-script`, `blocks_at_kind: skill-gate-script`, evidence `.claude/skills/dev-build-astro/scripts/verify-markdown-leak.js`, and meta-skill upkeep gate meta-update-skill-subroutines.
+
 ## Done Means
 
 - All acceptance criteria pass.
 - A re-run of the original failure scenario (writer-authored `**bold**` in any prose surface) produces zero stray `**` in rendered HTML across every Astro-emitting blueprint.
 - Skill authors creating a new Astro-emitting blueprint inherit the contract from `_principles/principles-dev.md` and the reference index without needing to read the entire `dev-build-astro` skill.
+
+- Phase Contracts refresh done means: the relevant planning and Claude consultant surfaces name `.claude/workspaces/website/blueprints/local-business-website.md`; `.claude/workspaces/website/blueprints/national-brand-website.md`; `.claude/workspaces/website/blueprints/ecommerce-website.md`; `.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md`; `.claude/workspaces/seo/blueprints/satellite-network.md`; `.claude/workspaces/pitch/blueprints/client-pitch-presentation.md`, `development-render-verify` / build validation, `enforced_by: skill-gate-script`, `blocks_at_kind: skill-gate-script`, evidence `.claude/skills/dev-build-astro/scripts/verify-markdown-leak.js`, and meta-skill upkeep gate meta-update-skill-subroutines.
 
 ## Framework Anchors
 
@@ -220,3 +232,6 @@ The merged plan is being judged on six questions:
 
 - (entry) Imported from `issues/P-draft-section-markdown-piping.md` (portable seed report). Source artifact preserved at that path for traceability.
 - (entry) Initial planning brief authored from the seed report. Scope explicitly broadened beyond `local-business-website` to all Astro-emitting blueprints (`national-brand-website`, `ecommerce-website`, `advertising-landing-page`, `satellite-network`, `client-pitch-presentation`).
+
+- 2026-05-22: Refreshed by `I-ready-refresh-sibling-plans` against the merged `D-merge-phase-contract-coverage` Phase Contracts surface. Updated intent, scope, findings, decision framing, acceptance criteria, done means, and Claude planning position; Claude rebuttal reset for a fresh peer pass.
+
