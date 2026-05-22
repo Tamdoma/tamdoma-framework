@@ -19,6 +19,8 @@
 
 **Decision trigger:** Both consultants agree on (a) the shape vocabulary (how many shapes, named how, with which fields), (b) the canonical surface that hosts the shape contract (shared module path, schema language), (c) the four wiring points (writer emission, extractor projection, composition declaration, component prop interface) and how each binds to the contract, (d) the build-time verifier scope (which step fails the build, with what HALT code), and (e) the migration posture for already-shipped consumer projects with shape mismatches today. Then planning synthesis can proceed.
 
+- **Phase Contracts refresh.** Refreshed against the merged `D-merge-phase-contract-coverage` Phase Contracts surface. Until the runtime owner lands, `.claude/workspaces/global/blueprints/_template.md` plus every writer-to-component blueprint carries an advisory row for writer-to-component build verification with `reason_blocking_not_owned: owner created by issue P-draft-section-shape-alignment. Promotion criterion: Runtime owner lands when the section-shape scanner is wired into `framework:verify` and every writer-to-component blueprint inherits the shared shape contract.`. On promotion, the sibling implementer updates that row to blocking with `enforced_by: framework-verify`, `blocks_at_kind: framework-verify-script`, and evidence `.claude/hooks/scripts/scan-section-shape-alignment.ts`. If the row is missing or malformed, `contracts:verify` can fire: unknown-enforced-by, unknown-blocks-at-kind, enforced-by-mismatch, evidence-not-on-disk, evidence-predicate-fail, sibling-advisory-missing-issue-slug, sibling-advisory-missing-promotion-criterion. Meta-skill upkeep gate: meta-create-blueprint; meta-update-skill-subroutines.
+
 ## Scope
 
 - Define a typed shape vocabulary (TypeScript discriminated union or Zod-style schema set) covering every recurring section-content role across the framework's blueprints — `paragraphs`, `bullets`, `cards`, `faq`, `stats`, `process-steps`, `gallery`, `cta`, `related-links`, `child-listing`, `body-prose`, etc. — anchored in the existing `Canonical Role Vocabulary` in `design-create-compositions/kit/contracts.md`.
@@ -32,6 +34,8 @@
 - Where a section legitimately accepts multiple shapes (e.g., narrative jobsites may render as paragraphs OR bullets), require the component to declare a typed discriminated union on its prop interface. The composition layer routes one resolved shape to the matching component branch. No silent suppression on the unsupported branch.
 - Update every blueprint under `.claude/workspaces/*/blueprints/` that wires a writer→component path to consume the shared schema. Coverage: `website` (local-business, national-brand, ecommerce), `landing-pages`, `seo` satellite-network, `pitch`.
 - Add a migration note describing how a consumer with an existing shape mismatch retires its hand-authored adapter and adopts the canonical contract.
+
+- Phase Contracts refresh: `.claude/workspaces/global/blueprints/_template.md` plus every writer-to-component blueprint owns the advisory Phase Contracts row for writer-to-component build verification; promotion waits on `owner created by issue P-draft-section-shape-alignment` with `Promotion criterion: Runtime owner lands when the section-shape scanner is wired into `framework:verify` and every writer-to-component blueprint inherits the shared shape contract.`
 
 ## Non-Goals
 
@@ -103,6 +107,8 @@
 
 12. **PBN/satellite-network writer (`write-pbn-content`) has a different content flow.** Its per-page output is markdown but the consumer is `dev-build-astro` running with a different mockup analysis path. Confirm whether `phases/content-extraction.md` is shared with the PBN path or whether the PBN path has its own extractor. If shared, the contract automatically covers PBN. If not, the PBN extractor must also conform — and the sweep must explicitly check.
 
+- **Merged Phase Contracts surface.** Refreshed against the merged `D-merge-phase-contract-coverage` Phase Contracts surface. Until the runtime owner lands, `.claude/workspaces/global/blueprints/_template.md` plus every writer-to-component blueprint carries an advisory row for writer-to-component build verification with `reason_blocking_not_owned: owner created by issue P-draft-section-shape-alignment. Promotion criterion: Runtime owner lands when the section-shape scanner is wired into `framework:verify` and every writer-to-component blueprint inherits the shared shape contract.`. On promotion, the sibling implementer updates that row to blocking with `enforced_by: framework-verify`, `blocks_at_kind: framework-verify-script`, and evidence `.claude/hooks/scripts/scan-section-shape-alignment.ts`. If the row is missing or malformed, `contracts:verify` can fire: unknown-enforced-by, unknown-blocks-at-kind, enforced-by-mismatch, evidence-not-on-disk, evidence-predicate-fail, sibling-advisory-missing-issue-slug, sibling-advisory-missing-promotion-criterion. Meta-skill upkeep gate: meta-create-blueprint; meta-update-skill-subroutines.
+
 ## Decision Framing
 
 Five real forks to resolve in synthesis:
@@ -135,6 +141,8 @@ Five real forks to resolve in synthesis:
    Option B: Phased: new projects start with HALT; existing projects get WARN until a flag is flipped per project; framework ships a one-shot diagnostic script that lists every mismatch.
    Option C: Verifier ships behind a feature flag, default off; opt-in per project; off-by-default for one release cycle; then default on.
    Recommend **B**: phased with diagnostic. A risks breaking every active consumer build. C delays the fix the seed explicitly asked for. B closes the gap for new builds, surfaces the existing breakage immediately via the diagnostic, and gives active projects a clear, time-bounded migration path.
+
+- **Phase Contracts row shape.** The `enforced_by` / `blocks_at_kind` choice is constrained by `.claude/workflow/scripts/contracts-verify.ts` `CROSS_CHECK_MATRIX`; this issue uses `enforced_by: framework-verify`, `blocks_at_kind: framework-verify-script`, evidence `.claude/hooks/scripts/scan-section-shape-alignment.ts`, and meta-skill upkeep gate meta-create-blueprint; meta-update-skill-subroutines.
 
 ## Workstreams
 
@@ -303,9 +311,13 @@ Five real forks to resolve in synthesis:
 - Discriminated-union components (multi-shape consumers) declare their shape array, the composition picks one, and the build verifier confirms the chosen shape is in the accepted set.
 - Existing consumers with shape mismatches get a clear, time-bounded migration via the diagnostic report mode.
 
+- Phase Contracts refresh acceptance: `contracts:verify` passes with the advisory row in place now, then with a blocking row after promotion using `enforced_by: framework-verify`, `blocks_at_kind: framework-verify-script`, evidence `.claude/hooks/scripts/scan-section-shape-alignment.ts`, and meta-skill upkeep gate meta-create-blueprint; meta-update-skill-subroutines.
+
 ## Done Means
 
 The merge ships the shared shape vocabulary module, the composition-side and component-side binding contracts, the writer-side `expected_shape` flow, the extractor-side projection-and-HALT, the build-time verifier, the discriminated-union pattern, the blueprint sweep, and the reference-index + llm-context + migration documentation — and the fixture dry-runs above pass.
+
+- Phase Contracts refresh done means: the relevant planning and Claude consultant surfaces name `.claude/workspaces/global/blueprints/_template.md` plus every writer-to-component blueprint, writer-to-component build verification, `enforced_by: framework-verify`, `blocks_at_kind: framework-verify-script`, evidence `.claude/hooks/scripts/scan-section-shape-alignment.ts`, and meta-skill upkeep gate meta-create-blueprint; meta-update-skill-subroutines.
 
 ## Framework Anchors
 
@@ -365,3 +377,6 @@ None observed during the planning grounding pass. The existing `Canonical Role V
 ## Addendum Log
 
 - 2026-05-20: Initial planning brief seeded from `issues/P-draft-section-shape-alignment.md`. Slug used as imported (`section-shape-alignment`, 3 words). User intent expanded explicitly: fix in the entire framework all blueprints, not just local-business website. Five real forks identified for synthesis: shape vocabulary surface (Workstream 1), component-side `consumes_shape` location (Workstream 3), verifier failure surface (Workstream 6), discriminated-union pattern (Workstream 7), migration posture (Workstream 6 + 9).
+
+- 2026-05-22: Refreshed by `I-ready-refresh-sibling-plans` against the merged `D-merge-phase-contract-coverage` Phase Contracts surface. Updated intent, scope, findings, decision framing, acceptance criteria, done means, and Claude planning position; Claude rebuttal reset for a fresh peer pass.
+
