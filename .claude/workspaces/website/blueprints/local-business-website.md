@@ -1096,6 +1096,7 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 | `local-business-canonical-source-split-example` | development-component-build | development-page-assembly | - | - | test-verify | verification-phase | development-page-assembly | PCC-LBW-902 | .claude/skills/test-verify/subroutines/verify/component-coverage.md |
 | `local-business-rendered-output-omission-example` | development-page-assembly | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | PCC-LBW-903 | .claude/skills/test-verify/subroutines/verify/render-coverage.md |
 | `local-business-canonical-data-source-coverage` | composition-maps | development-data-extraction | - | - | skill-gate-script | skill-gate-script | development-data-extraction | PCC-LBW-906 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
+| `design-system-motion` | design-system | development-page-assembly | .claude/skills/design-create-design-system/kit/pattern-tokens-template.yaml | .claude/skills/dev-build-astro/libraries/motion-mount-guide.md | skill-gate-script | skill-gate-script | verify-astro-architecture | DSM-LBW-001 | .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js |
 
 Upkeep owner for the canonical data-source coverage row: `meta-update-skill-subroutines`.
 

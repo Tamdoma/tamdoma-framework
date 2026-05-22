@@ -659,11 +659,13 @@ Configure Tailwind CSS v4:
 1. Install: `npm install tailwindcss @tailwindcss/vite`
 2. Create `src/styles/app.css` with:
    - `@import "tailwindcss"`
+   - `@import "./motion.css" layer(components)` exactly once, copied from `kit/pattern-motion-styles.css`
    - `@layer base { html { scrollbar-gutter: stable; } }` to prevent layout shifts when scrollbars appear/disappear
    - All global element selectors MUST be inside `@layer base { }` -- see `../../libraries/tailwind-integration.md` Section CSS Cascade Layer Discipline
 3. Configure design tokens via `@theme { }` in CSS (Tailwind v4 CSS-first config)
 4. Add `@tailwindcss/vite` plugin to `astro.config.mjs`
 5. Install and configure font loading from design system tokens
+6. Copy `kit/pattern-motion-observer.js` to `src/scripts/motion-observer.js` and mount it from `src/layouts/BaseLayout.astro` with `astro:page-load` init and `astro:before-swap` teardown.
 
    **Load:** `font-setup.md`
 

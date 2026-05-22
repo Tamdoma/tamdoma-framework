@@ -4,6 +4,8 @@
 
 **Rule: Start at the lowest tier that meets your needs. Only ONE JavaScript animation library per page.**
 
+The canonical reveal vocabulary is `_shared/libraries/motion-vocabulary/README.md`. Use `data-animate` plus optional `data-delay` for framework-owned reveal effects in every tier.
+
 | Tier | Library | CDN Size | Use When |
 |------|---------|----------|----------|
 | **1 (Default)** | Tailwind CSS | 0 KB (included) | Hover states, fades, transforms, keyframes, IntersectionObserver + class toggle |

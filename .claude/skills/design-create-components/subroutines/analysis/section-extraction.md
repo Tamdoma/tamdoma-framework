@@ -25,6 +25,7 @@ Parse the variant HTML file to extract:
 - Section ordering and hierarchy
 - HTML structure patterns (layout, nesting, class usage)
 - The aesthetic decisions embedded in the variant (spacing, shadows, animations)
+- Framework motion attributes (`data-animate`, `data-delay`) so the build phase can preserve reveal behavior
 
 ### Step 2: Extract Section Inventory
 
@@ -37,6 +38,7 @@ For each section found, create a section record:
 | `source_page` | Which page(s) this section appears on |
 | `position` | Order index within the page |
 | `html_pattern` | Summary of the HTML structure (tag hierarchy, key classes) |
+| `motion_attributes` | `data-animate` and `data-delay` values found in this section |
 | `content_requirements` | What content this section needs (text, images, data, etc.) |
 | `inner_blocks` | Array of sub-block structures within this section (from repeating content unit elements in variant HTML). Each block has `heading`, `html_pattern`, and `content_type`. Sections with multiple content units produce multiple inner blocks. |
 | `background` | Background class for this section (from variant HTML parent/adjacent elements) |

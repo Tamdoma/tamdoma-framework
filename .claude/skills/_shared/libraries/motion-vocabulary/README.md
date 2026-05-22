@@ -1,0 +1,46 @@
+# Motion Vocabulary Contract
+
+This contract is the framework source of truth for reveal-motion vocabulary. It defines names and boundaries only; runtime CSS and browser JavaScript live in the consuming build skills.
+
+## Attribute Namespace
+
+Use `data-animate` for framework-owned reveal effects.
+
+Allowed values:
+
+| Value | Meaning |
+|---|---|
+| `fade-up` | Fade in while moving up by `motion.reveal_distance` |
+| `fade-in` | Fade in without translation |
+| `slide-left` | Fade in while moving from right to left |
+| `slide-right` | Fade in while moving from left to right |
+| `scale-in` | Fade in while scaling from a smaller state |
+
+Use `data-delay` for stagger offsets. The value is a CSS time such as `100ms` or a seconds value such as `0.1`. When absent, the runtime uses the `motion.stagger_step` token.
+
+## Constraints
+
+- Do not introduce `data-reveal` or `data-reveal-stagger`.
+- Do not use scroll-jacking, scroll pinning, or parallax as the default reveal behavior.
+- Do not force every element to animate; authors opt in with `data-animate`.
+- Do not duplicate IntersectionObserver setup in component files when the build path mounts the shared observer.
+- Respect `prefers-reduced-motion: reduce` from the shared runtime and the design-system accessibility tokens.
+
+## Ownership Boundary
+
+Framework-owned:
+
+- The `data-animate` namespace.
+- The allowed effect values.
+- The `data-delay` stagger convention.
+- The `motion:` primitive token names: `duration_scale`, `easing`, `reveal_distance`, `stagger_step`, `enabled_by_default`.
+- The reduced-motion short-circuit.
+
+Mockup-owned:
+
+- Which elements opt into motion.
+- Per-section choreography and sequencing.
+- Escalation to GSAP or Motion.js under the tiered animation strategy.
+- Visual decisions such as spacing, shadows, border radius, blur, and layout.
+
+Runtime implementations must live under the consuming skill kits, currently `dev-build-astro/kit/` and `dev-create-pitch/kit/`.

@@ -45,7 +45,7 @@ For each component in the gap table (priority order):
 1. **Create wrapper:** `<div id="comp-section-{root}" class="comp-wrapper">` (or `comp-block-{root}` for blocks, `comp-{root}` for standalone)
 2. **Apply taxonomy category** as section grouping in HTML
 3. **Build semantic HTML** preserving the variant's aesthetic choices
-   - **Section padding normalization:** Utilities representing section edge rhythm (`py-*`, `pt-*`, `pb-*`, `px-*`, `pl-*`, `pr-*`) must live on the `<section>` wrapper element. Preserve all other hierarchy/attributes/class strings verbatim. If the variant places edge padding on a child element, hoist it to the `<section>`. Child elements carry only internal spacing (gaps between siblings, content width).
+   - **Section padding normalization:** Utilities representing section edge rhythm (`py-*`, `pt-*`, `pb-*`, `px-*`, `pl-*`, `pr-*`) must live on the `<section>` wrapper element. Preserve all other hierarchy/attributes/class strings verbatim, including `data-animate` and `data-delay`. If the variant places edge padding on a child element, hoist it to the `<section>`. Child elements carry only internal spacing (gaps between siblings, content width).
    - **Dual-variant construction (image-eligible components):** When a component is `imageEligible: true`, build both base (e.g., `comp-section-{root}`) and image (e.g., `comp-section-{root}-image`) as structurally different layouts per the Independence Test defined in SKILL.md Step 5.5. The base variant must be a self-contained design using typography, color, patterns, or spatial composition — no image-shaped wells or gradient placeholders. The image variant must have the photograph as structurally integral. Decide and document the base variant's visual weight strategy in `_component-notes.md` BEFORE writing its HTML.
 4. **Apply Tailwind classes** using design system tokens
 5. **Add interaction states** (hover, focus, transitions) — Tailwind-first (Tier 1). Escalate to GSAP (Tier 2) for scroll pinning/timelines or Motion.js (Tier 3) for spring/stagger. Only ONE JS library per page.
@@ -62,6 +62,7 @@ These components have no variant HTML to extract from. The content shape provide
 4. **Build semantic HTML** by synthesizing content shape + variant aesthetic:
    - Use the content shape's layout intent (grid arrangement, content hierarchy, block ordering)
    - Apply the variant's aesthetic language (typography choices, color palette, spacing rhythm, animation tier, shadow approach, border radius)
+   - Preserve framework motion attributes (`data-animate`, `data-delay`) and consume the shared motion observer rather than inlining a component-level observer.
    - Apply design system tokens for systematic consistency
    - Follow the same `comp-*` class naming and `data-section` attribute conventions as variant-extracted components
    - Apply section padding normalization (same rule as variant-extracted components)

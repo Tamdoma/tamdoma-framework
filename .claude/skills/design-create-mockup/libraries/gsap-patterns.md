@@ -2,6 +2,8 @@
 
 Common animation patterns for website mockups using GSAP (GreenSock Animation Platform).
 
+Use `data-animate` as the only framework attribute namespace for reveal effects. The canonical vocabulary lives at `_shared/libraries/motion-vocabulary/README.md`; do not produce `data-reveal` attributes.
+
 ## Setup
 
 GSAP is loaded via CDN:
@@ -127,13 +129,13 @@ gsap.utils.toArray('[data-animate="slide-right"]').forEach(el => {
 });
 ```
 
-### Scale Up
+### Scale In
 
 **Use for:** Stats, numbers, important callouts
-**Effect:** Element scales up from smaller size
+**Effect:** Element scales in from smaller size
 
 ```javascript
-gsap.utils.toArray('[data-animate="scale-up"]').forEach(el => {
+gsap.utils.toArray('[data-animate="scale-in"]').forEach(el => {
   gsap.from(el, {
     scale: 0.8,
     opacity: 0,

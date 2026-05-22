@@ -286,13 +286,13 @@ When `media_path` is absent or empty, skip this step entirely. Photo treatment t
 
 Write both files using templates:
 - `design-system.md`: Brand identity + colors + typography + accessibility documentation
-- `tokens.yaml`: Slim token file (meta, colors, typography, accessibility)
+- `tokens.yaml`: Slim token file (meta, colors, typography, accessibility, motion)
 
 Ensure consistency between markdown spec and YAML tokens.
 
 This skill declares shared output scope (`output_scope: shared`). Design tokens auto-promote to shared scope after QA. The `finalize/brand-tokens` subroutine remains available for explicit orchestrator dispatch as the strongest shared-contract path.
 
-**Not in tokens (creative decisions for mockup skill):** spacing, shadows, border radius, z-index, blur, animations, font size scale, component specs. These are intentionally omitted — the mockup skill makes these creative decisions per-variant using the Design DNA library.
+**Not in tokens (creative decisions for mockup skill):** spacing, shadows, border radius, z-index, blur, animation choreography, scroll effects, font size scale, component specs. These are intentionally omitted — the mockup skill makes these creative decisions per-variant using the Design DNA library. Motion primitives and accessibility defaults are the bounded exception: duration scale, easing names, reveal distance, stagger step, and reduced-motion values belong in `tokens.yaml` and `design-system.md`.
 
 ### Final Step: Write Execution Log
 

@@ -132,6 +132,22 @@ Use `@import url('[GOOGLE_FONTS_URL]');` for Google Font modes. For `typography_
 }
 ```
 
+### 4.5 Motion
+
+| Token | Value | Usage |
+|-------|-------|-------|
+| `motion.duration_scale.fast` | [FAST_DURATION] | Micro-interactions and hover transitions |
+| `motion.duration_scale.base` | [BASE_DURATION] | Standard reveal transitions |
+| `motion.duration_scale.slow` | [SLOW_DURATION] | Emphasis reveals and large elements |
+| `motion.easing.ease-out` | [EASE_OUT] | Default entrance easing |
+| `motion.easing.ease-in-out` | [EASE_IN_OUT] | Symmetric state changes |
+| `motion.easing.spring` | [SPRING] | Playful but bounded emphasis |
+| `motion.reveal_distance` | [REVEAL_DISTANCE] | Default translate distance for reveal effects |
+| `motion.stagger_step` | [STAGGER_STEP] | Default increment for `data-delay` |
+| `motion.enabled_by_default` | [TRUE_FALSE] | Whether the shared reveal observer should activate |
+
+Use the framework vocabulary `data-animate` plus optional `data-delay` for revealable elements. Choreography, scroll effects, and tier escalation remain mockup-owned.
+
 ---
 
 ## Handoff Notes
