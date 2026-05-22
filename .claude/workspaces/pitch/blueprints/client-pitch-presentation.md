@@ -50,3 +50,28 @@ phases:
 Build and deploy a client-facing pitch page with approved outline, dedicated pitch copy, narrated Hyperframes clips, staged assembly, and Cloudflare Pages deployment.
 
 `write-draft-pitch-copy` and `dev-cf-pages-deploy` run as their own blueprint phases. `dev-create-pitch` subroutines must not spawn sibling skills.
+
+## Phase Contracts
+
+### Blocking
+
+| id | produced_by | consumed_by | source_artifact | consumer_artifact | enforced_by | blocks_at_kind | blocks_at_target | failure_code | evidence |
+|---|---|---|---|---|---|---|---|---|---|
+| `pitch-setup-outline-config` | setup | outline | .claude/workspaces/pitch/blueprints/client-pitch-presentation-config.json | .claude/workspaces/pitch/schemas/pitch-outline.schema.json | handoff-schema | hook | validate-handoff-schema | PCC-PITCH-001 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `pitch-outline-copy-handoff` | outline | pitch-copy | .claude/workspaces/pitch/schemas/pitch-outline.schema.json | .claude/workspaces/pitch/blueprints/client-pitch-presentation-config.json | handoff-schema | hook | validate-handoff-schema | PCC-PITCH-002 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `pitch-copy-narration-handoff` | pitch-copy | narration-synthesis | - | - | handoff-schema | hook | validate-handoff-schema | PCC-PITCH-003 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `pitch-narration-composition-schema` | narration-synthesis | composition | .claude/workspaces/pitch/schemas/voice-config.schema.yaml | .claude/workspaces/pitch/schemas/clip-composition.schema.json | handoff-schema | hook | validate-handoff-schema | PCC-PITCH-004 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `pitch-composition-render-schema` | composition | render | .claude/workspaces/pitch/schemas/clip-composition.schema.json | .claude/workspaces/pitch/blueprints/client-pitch-presentation-config.json | handoff-schema | hook | validate-handoff-schema | PCC-PITCH-005 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `pitch-render-assemble-handoff` | render | assemble | - | - | handoff-schema | hook | validate-handoff-schema | PCC-PITCH-006 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `pitch-assemble-publish-handoff` | assemble | publish | - | - | handoff-schema | hook | validate-handoff-schema | PCC-PITCH-007 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `pitch-publish-deploy-handoff` | publish | deploy | - | - | handoff-schema | hook | validate-handoff-schema | PCC-PITCH-008 | .claude/hooks/validation/validate-handoff-schema.ts |
+
+### Advisory
+
+| id | produced_by | consumed_by | reason_blocking_not_owned |
+|---|---|---|---|
+
+### No Blocking Cross-Phase Contract
+
+| phase | reason_no_blocking_contract |
+|---|---|

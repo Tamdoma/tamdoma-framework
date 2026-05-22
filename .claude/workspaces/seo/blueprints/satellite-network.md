@@ -121,3 +121,45 @@ The operator runbook lives at `.claude/workspaces/seo/satellite-network/runbook.
 ## Verification
 
 The fixture runner at `.claude/workflow/scripts/test-satellite-network-blueprint.ts` validates manifest frontmatter, command discoverability, coordination registry shape, checkpoint integration, and wrapper placement.
+
+## Phase Contracts
+
+### Blocking
+
+| id | produced_by | consumed_by | source_artifact | consumer_artifact | enforced_by | blocks_at_kind | blocks_at_target | failure_code | evidence |
+|---|---|---|---|---|---|---|---|---|---|
+| `satellite-foundation-persona-runtime-map` | foundation-init | per-site-persona | .claude/workspaces/seo/satellite-network/runbook.md | .claude/workspaces/seo/satellite-network/phase-input-map.json | handoff-schema | hook | validate-handoff-schema | PCC-SAT-001 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `satellite-persona-ia-voice-schema` | per-site-persona | per-site-ia | .claude/workspaces/seo/satellite-network/schemas/voice-seed.schema.json | .claude/workspaces/seo/satellite-network/schemas/page-inventory.schema.json | handoff-schema | hook | validate-handoff-schema | PCC-SAT-002 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `satellite-ia-design-runtime-schema` | per-site-ia | per-site-design-system | .claude/workspaces/seo/satellite-network/schemas/page-inventory.schema.json | .claude/workspaces/seo/satellite-network/schemas/pbn-network-config.schema.json | handoff-schema | hook | validate-handoff-schema | PCC-SAT-003 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `satellite-design-audit-handoff` | per-site-design-system | per-site-design-system-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT-004 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `satellite-design-audit-schema-discovery-handoff` | per-site-design-system-impeccable-audit | per-site-schema-discovery | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT-005 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `satellite-schema-links-runtime-schema` | per-site-schema-discovery | per-site-authority-links | .claude/workspaces/seo/satellite-network/schemas/page-kind-anatomies.schema.json | .claude/workspaces/seo/satellite-network/schemas/page-inventory.schema.json | handoff-schema | hook | validate-handoff-schema | PCC-SAT-006 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `satellite-links-image-bootstrap-handoff` | per-site-authority-links | per-site-image-bootstrap | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT-007 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `satellite-image-bootstrap-audit-handoff` | per-site-image-bootstrap | per-site-image-bootstrap-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT-008 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `satellite-image-audit-content-handoff` | per-site-image-bootstrap-impeccable-audit | per-site-content-weave | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT-009 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `satellite-content-build-runtime-script` | per-site-content-weave | per-site-build | .claude/workspaces/seo/satellite-network/phase-input-map.json | .claude/workspaces/seo/satellite-network/scripts/orchestrator-wrapper.ts | handoff-schema | hook | validate-handoff-schema | PCC-SAT-010 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `satellite-build-anonymize-runtime-script` | per-site-build | per-site-dom-anonymize | .claude/workspaces/seo/satellite-network/scripts/orchestrator-wrapper.ts | .claude/workspaces/seo/satellite-network/scripts/pbn-ledger.ts | handoff-schema | hook | validate-handoff-schema | PCC-SAT-011 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `satellite-anonymize-audit-runtime-schema` | per-site-dom-anonymize | per-site-audit | .claude/workspaces/seo/satellite-network/schemas/ledger.schema.json | .claude/workspaces/seo/satellite-network/schemas/site-domains.schema.json | handoff-schema | hook | validate-handoff-schema | PCC-SAT-012 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `satellite-audit-status-ledger` | per-site-audit | network-preapproval-status | .claude/workspaces/seo/satellite-network/schemas/ledger.schema.json | .claude/workspaces/seo/satellite-network/scripts/pbn-ledger.ts | handoff-schema | hook | validate-handoff-schema | PCC-SAT-013 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `satellite-status-human-gate-handoff` | network-preapproval-status | network-human-gate | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT-014 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `satellite-gate-domain-handoff` | network-human-gate | per-site-domain-purchase | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT-015 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `satellite-domain-deploy-runtime-schema` | per-site-domain-purchase | per-site-deploy | .claude/workspaces/seo/satellite-network/schemas/site-domains.schema.json | .claude/workspaces/seo/satellite-network/schemas/ledger.schema.json | handoff-schema | hook | validate-handoff-schema | PCC-SAT-016 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `satellite-deploy-status-handoff` | per-site-deploy | network-status-and-drip | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT-017 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `satellite-persona-design-audit-barrier` | per-site-persona | per-site-design-system-impeccable-audit | - | - | deterministic-deliverable-verification | phase | per-site-design-system-impeccable-audit | PCC-SAT-018 | .claude/workflow/orchestrator/verification.md |
+| `satellite-ia-design-audit-barrier` | per-site-ia | per-site-design-system-impeccable-audit | - | - | deterministic-deliverable-verification | phase | per-site-design-system-impeccable-audit | PCC-SAT-019 | .claude/workflow/orchestrator/verification.md |
+| `satellite-design-system-design-audit-barrier` | per-site-design-system | per-site-design-system-impeccable-audit | - | - | deterministic-deliverable-verification | phase | per-site-design-system-impeccable-audit | PCC-SAT-020 | .claude/workflow/orchestrator/verification.md |
+| `satellite-schema-image-bootstrap-barrier` | per-site-schema-discovery | per-site-image-bootstrap | - | - | deterministic-deliverable-verification | phase | per-site-image-bootstrap | PCC-SAT-021 | .claude/workflow/orchestrator/verification.md |
+| `satellite-links-image-bootstrap-barrier` | per-site-authority-links | per-site-image-bootstrap | - | - | deterministic-deliverable-verification | phase | per-site-image-bootstrap | PCC-SAT-022 | .claude/workflow/orchestrator/verification.md |
+| `satellite-build-audit-barrier` | per-site-build | per-site-audit | - | - | deterministic-deliverable-verification | phase | per-site-audit | PCC-SAT-023 | .claude/workflow/orchestrator/verification.md |
+| `satellite-anonymize-audit-barrier` | per-site-dom-anonymize | per-site-audit | - | - | deterministic-deliverable-verification | phase | per-site-audit | PCC-SAT-024 | .claude/workflow/orchestrator/verification.md |
+| `satellite-audit-deploy-gate` | per-site-audit | per-site-deploy | .claude/workspaces/seo/satellite-network/schemas/ledger.schema.json | .claude/workspaces/seo/satellite-network/scripts/pbn-ledger.ts | deterministic-deliverable-verification | phase | per-site-deploy | PCC-SAT-025 | .claude/workflow/orchestrator/verification.md |
+
+### Advisory
+
+| id | produced_by | consumed_by | reason_blocking_not_owned |
+|---|---|---|---|
+
+### No Blocking Cross-Phase Contract
+
+| phase | reason_no_blocking_contract |
+|---|---|

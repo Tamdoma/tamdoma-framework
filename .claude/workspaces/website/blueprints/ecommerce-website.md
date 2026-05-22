@@ -1079,6 +1079,51 @@ All skill phases still receive deterministic deliverable verification in the hoo
 
 **Failure action:** block (credentials not configured = cannot apply; instruct user to configure OAuth credentials and re-run Phase 6a)
 
+## Phase Contracts
+
+### Blocking
+
+| id | produced_by | consumed_by | source_artifact | consumer_artifact | enforced_by | blocks_at_kind | blocks_at_target | failure_code | evidence |
+|---|---|---|---|---|---|---|---|---|---|
+| `ecommerce-project-info-handoff` | project-init | info-gathering | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-001 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-info-ia-handoff` | info-gathering | information-architecture | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-002 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-ia-wireframe-handoff` | information-architecture | wireframing | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-003 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-wireframe-seo-handoff` | wireframing | seo-planning | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-004 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-seo-content-prep-handoff` | seo-planning | content-writing-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-005 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-content-prep-execution-handoff` | content-writing-prep | content-writing-execution | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-006 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-content-execution-verify-handoff` | content-writing-execution | content-writing-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-007 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-content-verify-quality-handoff` | content-writing-verify | content-quality-check | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-008 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-quality-design-system-handoff` | content-quality-check | design-system | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-009 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-design-system-audit-handoff` | design-system | design-system-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-010 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-design-audit-mockups-handoff` | design-system-impeccable-audit | mockups | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-011 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-mockups-audit-handoff` | mockups | mockups-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-012 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-mockup-audit-components-handoff` | mockups-impeccable-audit | design-components | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-013 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-components-audit-handoff` | design-components | design-components-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-014 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-component-audit-composition-handoff` | design-components-impeccable-audit | composition-maps | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-015 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-composition-audit-handoff` | composition-maps | composition-maps-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-016 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-composition-audit-analytics-handoff` | composition-maps-impeccable-audit | analytics-config | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-017 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-analytics-data-handoff` | analytics-config | development-data-extraction | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-018 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-data-component-handoff` | development-data-extraction | development-component-build | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-019 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-component-foundation-handoff` | development-component-build | development-foundation-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-020 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-foundation-page-handoff` | development-foundation-verify | development-page-assembly | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-021 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-page-render-handoff` | development-page-assembly | development-render-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-022 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-render-seo-validation-handoff` | development-render-verify | seo-validation | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-023 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-seo-deployment-handoff` | seo-validation | deployment | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-024 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-deployment-analytics-preflight-handoff` | deployment | analytics-apply-preflight | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-025 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-analytics-preflight-execute-handoff` | analytics-apply-preflight | analytics-apply-execute | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-026 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-data-foundation-barrier` | development-data-extraction | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-ECOM-027 | .claude/workflow/orchestrator/verification.md |
+| `ecommerce-component-foundation-barrier` | development-component-build | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-ECOM-028 | .claude/workflow/orchestrator/verification.md |
+
+### Advisory
+
+| id | produced_by | consumed_by | reason_blocking_not_owned |
+|---|---|---|---|
+
+### No Blocking Cross-Phase Contract
+
+| phase | reason_no_blocking_contract |
+|---|---|
+
 ## User Checkpoints
 
 1. **After Phase 1 (Info Gathering):** Confirm all business and product info provided

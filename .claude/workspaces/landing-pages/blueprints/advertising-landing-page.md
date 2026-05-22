@@ -979,6 +979,47 @@ These two phases are a continuous post-build handoff. Preflight validates the li
 | `validation/form-integration` | 5 | Formalizes a contract already implied by existing validation. |
 | `validation/build-check` | 5 | Formalizes build and route verification already expected in this workflow. |
 
+## Phase Contracts
+
+### Blocking
+
+| id | produced_by | consumed_by | source_artifact | consumer_artifact | enforced_by | blocks_at_kind | blocks_at_target | failure_code | evidence |
+|---|---|---|---|---|---|---|---|---|---|
+| `landing-project-info-handoff` | project-init | info-gathering | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-001 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `landing-info-copy-prep-handoff` | info-gathering | copy-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-002 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `landing-copy-prep-execution-handoff` | copy-prep | copy-execution | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-003 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `landing-copy-execution-verify-handoff` | copy-execution | copy-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-004 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `landing-copy-verify-design-system-handoff` | copy-verify | design-system | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-005 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `landing-design-system-audit-handoff` | design-system | design-system-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-006 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `landing-design-audit-mockups-handoff` | design-system-impeccable-audit | mockups | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-007 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `landing-mockups-audit-handoff` | mockups | mockups-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-008 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `landing-mockup-audit-components-handoff` | mockups-impeccable-audit | design-components | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-009 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `landing-components-audit-handoff` | design-components | design-components-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-010 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `landing-component-audit-composition-handoff` | design-components-impeccable-audit | composition-maps | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-011 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `landing-composition-audit-handoff` | composition-maps | composition-maps-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-012 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `landing-composition-audit-analytics-handoff` | composition-maps-impeccable-audit | analytics-config | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-013 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `landing-analytics-data-handoff` | analytics-config | development-data-extraction | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-014 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `landing-data-component-handoff` | development-data-extraction | development-component-build | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-015 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `landing-component-foundation-handoff` | development-component-build | development-foundation-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-016 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `landing-foundation-page-handoff` | development-foundation-verify | development-page-assembly | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-017 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `landing-page-render-handoff` | development-page-assembly | development-render-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-018 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `landing-render-predeploy-handoff` | development-render-verify | pre-deploy-validation | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-019 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `landing-predeploy-deployment-handoff` | pre-deploy-validation | deployment | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-020 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `landing-deployment-analytics-preflight-handoff` | deployment | analytics-apply-preflight | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-021 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `landing-analytics-preflight-execute-handoff` | analytics-apply-preflight | analytics-apply-execute | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-022 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `landing-data-foundation-barrier` | development-data-extraction | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-LAND-023 | .claude/workflow/orchestrator/verification.md |
+| `landing-component-foundation-barrier` | development-component-build | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-LAND-024 | .claude/workflow/orchestrator/verification.md |
+
+### Advisory
+
+| id | produced_by | consumed_by | reason_blocking_not_owned |
+|---|---|---|---|
+
+### No Blocking Cross-Phase Contract
+
+| phase | reason_no_blocking_contract |
+|---|---|
+
 ## User Checkpoints
 
 1. **After Phase 1:** Confirm campaign inputs, ad pixels, and form access are complete.
