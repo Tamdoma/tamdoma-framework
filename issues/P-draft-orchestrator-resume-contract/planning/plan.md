@@ -27,6 +27,8 @@ A consumer project reached a deliberate operator-initiated compaction late in a 
 
 The planning phase is complete when both consultants have written substantive independent positions plus substantive rebuttal addendums against five named forks: skill shape (one-shot vs continuous), schema shape (sibling file vs sub-block of `state.md` vs both), hook enforcement severity (soft warn vs hard block vs both), relationship between the pre-built next handoff and the resume-readiness artifact (reference vs embed vs both), and the resume-side read-order contract documented in `startup.md`. The synthesis judges those five forks, finalizes the skill name and the schema name against the framework vocabulary, and ships an implementation-grade checklist.
 
+- **Phase Contracts refresh.** Refreshed against the merged `D-merge-phase-contract-coverage` Phase Contracts surface. Until the runtime owner lands, `.claude/workspaces/global/blueprints/_template.md` carries an advisory row for resumed phase startup / compact boundary with `reason_blocking_not_owned: owner created by issue P-draft-orchestrator-resume-contract. Promotion criterion: Runtime owner lands when resume-state persistence and compact-boundary validation are wired into the orchestrator hook path.`. On promotion, the sibling implementer updates that row to blocking with `enforced_by: hook`, `blocks_at_kind: hook`, and evidence `.claude/hooks/validation/validate-orchestrator-work.ts`. If the row is missing or malformed, `contracts:verify` can fire: unknown-enforced-by, unknown-blocks-at-kind, enforced-by-mismatch, evidence-predicate-fail, sibling-advisory-missing-issue-slug, sibling-advisory-missing-promotion-criterion. Meta-skill upkeep gate: meta-create-blueprint; meta-update-skill-subroutines.
+
 ## Scope
 
 This is a framework-owned change. In scope:
@@ -38,6 +40,8 @@ This is a framework-owned change. In scope:
 5. Vocabulary updates in `.claude/docs/concepts.md` and `.claude/docs/llm-context.md` distinguishing the new artifact class from handoffs, checkpoints, corrections, and the Approval Log.
 6. Runbook updates under `.claude/workflow/orchestrator/` documenting when the orchestrator should invoke the new skill and what the agent's documented read order is on resume.
 7. A worked round-trip example in a blueprint demonstrating: long run reaches mid-stream state, orchestrator invokes the new skill, conversation compacts, fresh agent picks up the workspace from summary-only context, reads the artifact, dispatches the next phase.
+
+- Phase Contracts refresh: `.claude/workspaces/global/blueprints/_template.md` owns the advisory Phase Contracts row for resumed phase startup / compact boundary; promotion waits on `owner created by issue P-draft-orchestrator-resume-contract` with `Promotion criterion: Runtime owner lands when resume-state persistence and compact-boundary validation are wired into the orchestrator hook path.`
 
 ## Non-Goals
 
@@ -98,6 +102,8 @@ This is a framework-owned change. In scope:
 
 **Doc/code tension.** `framework-overview.md` frames the handoff as carrying everything one phase needs to deliver to the next, machine-enforced. The actual session-boundary case is orchestrator-discipline-enforced. `startup.md` documents a session-start read order that is not optimized for "this is a long blueprint resuming after compaction; read the parked-state artifact first." `concepts.md` does not name the artifact class, which prevents documentation, hooks, schemas, and skills from referring to it consistently. `handoff-schema.md` documents `handoff-v1` and its enforcement hooks but does not declare a "pre-built awaiting next-session dispatch" state, nor does any hook enforce that idiom.
 
+- **Merged Phase Contracts surface.** Refreshed against the merged `D-merge-phase-contract-coverage` Phase Contracts surface. Until the runtime owner lands, `.claude/workspaces/global/blueprints/_template.md` carries an advisory row for resumed phase startup / compact boundary with `reason_blocking_not_owned: owner created by issue P-draft-orchestrator-resume-contract. Promotion criterion: Runtime owner lands when resume-state persistence and compact-boundary validation are wired into the orchestrator hook path.`. On promotion, the sibling implementer updates that row to blocking with `enforced_by: hook`, `blocks_at_kind: hook`, and evidence `.claude/hooks/validation/validate-orchestrator-work.ts`. If the row is missing or malformed, `contracts:verify` can fire: unknown-enforced-by, unknown-blocks-at-kind, enforced-by-mismatch, evidence-predicate-fail, sibling-advisory-missing-issue-slug, sibling-advisory-missing-promotion-criterion. Meta-skill upkeep gate: meta-create-blueprint; meta-update-skill-subroutines.
+
 ## Decision Framing
 
 Five real forks need consultant judgment before the synthesis is implementation-grade:
@@ -111,6 +117,8 @@ Five real forks need consultant judgment before the synthesis is implementation-
 **Fork 4 — Pre-built handoff relationship.** Is the next-phase pre-built handoff referenced by path from the resume-readiness artifact, embedded into it as a sub-object, or both with embedding as the resume-side fallback? Reference-by-path canonizes the de-facto witness practice and keeps `handoff-v1` authoritative; embedding makes the artifact self-contained but duplicates schema surface.
 
 **Fork 5 — Resume-side contract.** What does the framework guarantee a future agent on resume? Is there a documented expectation that the agent's first action on resume is to read the resume-readiness artifact, before the conversation summary or `state.md`? Does `startup.md` insert a new step keyed on a `workflow_state: awaiting_operator_resume` value? Does the orchestrator summarize the parked state to the operator before continuing?
+
+- **Phase Contracts row shape.** The `enforced_by` / `blocks_at_kind` choice is constrained by `.claude/workflow/scripts/contracts-verify.ts` `CROSS_CHECK_MATRIX`; this issue uses `enforced_by: hook`, `blocks_at_kind: hook`, evidence `.claude/hooks/validation/validate-orchestrator-work.ts`, and meta-skill upkeep gate meta-create-blueprint; meta-update-skill-subroutines.
 
 ## Detailed Checklist
 
@@ -170,12 +178,16 @@ Five real forks need consultant judgment before the synthesis is implementation-
 7. The orchestrator runbook documents the on-resume read order so a future agent's first action — when `workflow_state` signals an awaiting-resume posture — is to consult the resume-readiness artifact before the conversation summary.
 8. The reference index has been updated to surface the new skill, the new schema, and any new runbook file under the appropriate sections.
 
+- Phase Contracts refresh acceptance: `contracts:verify` passes with the advisory row in place now, then with a blocking row after promotion using `enforced_by: hook`, `blocks_at_kind: hook`, evidence `.claude/hooks/validation/validate-orchestrator-work.ts`, and meta-skill upkeep gate meta-create-blueprint; meta-update-skill-subroutines.
+
 ## Done Means
 
 - All five forks in `## Decision Framing` are resolved through the consult workflow's exactly-one-rebuttal round and the synthesis judges them against host-codebase fit and the six review lenses.
 - Implementation plan workstreams in `## Detailed Checklist` are realized in code with the rename-on-merge and reference-index audit honored.
 - Acceptance criteria pass via the worked example and the new acceptance harness.
 - The framework's docs, schemas, hooks, runbook, and skill catalog refer to the new artifact class by one finalized name, with no orphaned references to the working names `admin-park-run` or `park-state-v1`.
+
+- Phase Contracts refresh done means: the relevant planning and Claude consultant surfaces name `.claude/workspaces/global/blueprints/_template.md`, resumed phase startup / compact boundary, `enforced_by: hook`, `blocks_at_kind: hook`, evidence `.claude/hooks/validation/validate-orchestrator-work.ts`, and meta-skill upkeep gate meta-create-blueprint; meta-update-skill-subroutines.
 
 ## Framework Anchors
 
@@ -227,3 +239,6 @@ Five real forks need consultant judgment before the synthesis is implementation-
 ## Addendum Log
 
 - 2026-05-20 — Imported from seed report `issues/P-draft-orchestrator-resume-contract.md`; phase brief seeded from the report's User Intent Snapshot, Observed Symptom, Expected Behavior, Violated Framework Intent, Broken Systemic Contract, Recommended Direction, Acceptance Criteria, Constraints And Exclusions, Sanitized Evidence Summary, Framework Context Anchors, and Doc/Code Tensions sections.
+
+- 2026-05-22: Refreshed by `I-ready-refresh-sibling-plans` against the merged `D-merge-phase-contract-coverage` Phase Contracts surface. Updated intent, scope, findings, decision framing, acceptance criteria, done means, and Claude planning position; Claude rebuttal reset for a fresh peer pass.
+
