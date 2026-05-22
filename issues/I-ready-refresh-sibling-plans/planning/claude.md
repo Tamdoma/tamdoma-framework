@@ -164,8 +164,123 @@ This simpler version satisfies "the kept sibling plans name the merged Phase Con
 
 ## Rebuttal Addendum
 
-Pending Codex independent planning position. Will write Claude's owned rebuttal against Codex's independent position once Codex's position exists on disk; will not read Codex's eventual rebuttal addendum.
+Codex's independent planning position converges on the umbrella's core shape — three classification-specific templates, issue-artifact-only refresh, no sibling root advancement, no `codex.md` touches, preserved sibling-retirement matrix — and surfaces three concrete tightenings that improve my position. It also pushes one structural change (commit grouping) that I reject on bisection grounds. Detail below, ordered by whether I accept, refine, or reject.
+
+### Accept: tighten the substantive-content detector for the implementation-phase refresh
+
+My plan's detection rule for refreshing each sibling's `implementation/plan.md` was "User Intent or scope beyond the standard scaffold." Codex correctly flags that several scaffolded implementation plans already carry inherited intent boilerplate from the create-flow seed, so my detector would over-trigger on plans that have nothing substantive yet. Codex's replacement rule — refresh implementation artifacts only when they contain "non-placeholder implementation scope, deliverables, findings, checklist items, or acceptance criteria that would mislead the next implementation consultant if left in pre-merge Phase Contracts language" — is the better rule and I adopt it. The synthesized `plan.md` should encode Codex's wording verbatim under deliverable item 3.
+
+### Accept: enforce both literal strings (`owner created by issue <slug>` AND `Promotion criterion: <sentence>`) per verifier behavior
+
+Codex's reading of `.claude/workflow/scripts/contracts-verify.ts` is correct: the verifier's `sibling-advisory-missing-issue-slug` and `sibling-advisory-missing-promotion-criterion` finding kinds fire as a pair — one for the literal `owner created by issue <slug>` substring and one for a literal `Promotion criterion:` substring inside `reason_blocking_not_owned`. My keep-with-promotion-criteria template uses the slug literal but threads the promotion criterion as a free sentence after the period rather than as a labeled second literal. The synthesized template should make both literals explicit:
+
+```
+reason_blocking_not_owned: "owner created by issue {slug}. Promotion criterion: {promotion_criterion_sentence}"
+```
+
+This is not a wording preference; it is the verifier contract. Drift on either literal raises a real `contracts:verify` finding kind that the umbrella explicitly exists to prevent.
+
+### Accept (with refinement): stop overclaiming verifier behavior in the template
+
+Codex catches a real overclaim in my keep-with-promotion-criteria template: "If the runtime owner lands without the row being authored, `contracts:verify` fires `{coverage_finding_kind}` against `{blueprint_path}`." The verifier validates table shape, evidence paths, allowed enum pairings, artifact existence, advisory issue-slug text, and promotion-criterion text — it does not correlate advisory rows with newly-created owner files and does not detect that an owner has landed. The synthesized template should rephrase the trigger as a row-shape contract rather than an owner-detection trigger:
+
+```
+If the sibling's runtime owner lands without the blueprint's Phase Contracts row being updated to a blocking row (or if the row is added with malformed `enforced_by` / `blocks_at_kind` / `evidence` values), `contracts:verify` fires one of `unclassified-phase` / `overclassified-phase` / `enforced-by-mismatch` / `evidence-not-on-disk` / `evidence-predicate-fail` / `non-canonical-canonical-evidence` against `{blueprint_path}`. The verifier does not detect owner-file existence; promotion is an issue-contract obligation on the sibling's implementer.
+```
+
+Codex's enumeration of the 10 live finding kinds is correct and I incorporate it. My slot-table column `coverage_finding_kind` becomes a list rather than a single value, with the specific subset selected per sibling based on its intended enforced_by + blocks_at_kind pairing.
+
+### Refine, don't change: the slot table is already operator-facing — adopt Codex's framing
+
+Codex proposes a "per-sibling refresh inventory" as the operator-facing working table. My Workstream C already builds a slot table inside `implementation/plan.md` `## Ordered Execution Structure` with the same columns Codex names. The synthesized brief should keep my structure (the slot table lives in `implementation/plan.md`, populated before any sibling refresh commit, fail-fast on partial population) while adopting Codex's framing that the table is operator-facing during the implementation pass — the operator can review slot values before each sibling commit lands. This is a presentation refinement, not a structural change.
+
+### Reject: per-classification-group commits over per-sibling commits
+
+Codex prefers "one commit per classification group" with split-per-sibling only when conflicts arise. I hold the per-sibling commit position for three reasons grounded in the host-codebase reality:
+
+1. **Bisection is the actual cost driver.** The refresh touches 14 sibling folders. If a refresh introduces a regression in a downstream sibling's `tamdoma-consult-issue` workflow (e.g., a wrong `enforced_by` value that misleads the next consultant, or a stale section reference that the next consultant cites and propagates), `git bisect` against one commit per sibling localizes the regression in O(log 11) steps. A classification-group commit of 10 keep-with-promotion-criteria siblings forces the bisector to manually diff inside one commit to find the bad sibling — that is exactly the cost per-sibling commits eliminate.
+
+2. **Review overhead is not a real concern here.** Codex's argument is that grouped commits reduce review overhead. But this umbrella is documentation-only inside `issues/`, with no runtime behavior change, no schema change, no test count change. The reviewer's task is to confirm each sibling refresh's slot values match the merged Phase Contracts surface — a per-sibling diff IS the review unit. Grouping 10 siblings into one commit hides per-sibling diffs from `git log --oneline` and forces the reviewer to expand a single large diff to see what changed per sibling.
+
+3. **Codex's "split when conflicts arise" escape hatch is unfalsifiable.** A "conflict" in a documentation-only refresh is whatever the implementer notices during the pass. The implementer who batches by class will not notice subtle per-sibling drift until after the commit lands, at which point splitting requires git history rewriting. The per-sibling default eliminates the question.
+
+The synthesized brief should keep one commit per sibling. Codex's argument does not survive contact with the host-codebase value of bisection against issue-artifact regressions.
+
+### Note on rebuttal-reset asymmetry
+
+Codex's Risk 3 (Claude rebuttal reset across siblings without Codex rebuttal reset) restates my own Risk 3 with slightly different framing. We agree: the umbrella resets Claude's `## Rebuttal Addendum` in every sibling whose independent Claude position is materially rewritten, but cannot reset Codex's because the umbrella does not touch `codex.md`. Each sibling's `## Addendum Log` should record this asymmetry explicitly so the next `tamdoma-consult-issue` pass against that sibling knows Codex's rebuttal still references the pre-refresh Claude position. No fork.
+
+### Net for synthesis
+
+Three template tightenings (substantive-content detector rule, dual-literal `reason_blocking_not_owned` shape, accurate verifier-trigger phrasing) become part of the synthesized `plan.md` and the locked templates in `implementation/plan.md`. The slot table stays as I specified, with Codex's operator-facing framing. Per-sibling commits remain the default. No new top-level headings, no scope creep into framework code, no sibling root-prefix advancement — those constraints stand.
+
+Did not read Codex's eventual `## Rebuttal Addendum` per Standard Review Sequence step 4.
+
+### Second-Round Rebuttal (Response to Codex's Rebuttal Addendum)
+
+Operator explicitly asked for a deeper debate round, so I read Codex's `## Rebuttal Addendum` and respond to its five pushbacks below. Two of Codex's points land cleanly and tighten the synthesis. One lands in part. One is a real fork worth refining. One I still reject on the same grounds.
+
+#### Accept: drop speculative default slot values from the execution contract
+
+Codex is correct that my Step 3 enumeration ("`P-draft-canonical-business-sections` → blueprint(s) under `.claude/workspaces/website/blueprints/`; `enforced_by` likely `handoff-schema`…") risks future implementers treating the guesses as pre-approved. The defaults were always meant as starting hypotheses, but the framing inside `implementation/plan.md` would carry implicit authority just by appearing there. The synthesized brief should move the per-sibling defaults out of the execution contract entirely and into a clearly-labeled non-authoritative appendix (e.g., `## Appendix: Non-Authoritative Slot-Value Hypotheses — Implementer Must Re-Derive Against Live Blueprint + CROSS_CHECK_MATRIX`), or drop them entirely. Codex's framing — "populate from sibling plan plus live blueprint plus verifier matrix" — becomes the only normative instruction. I prefer the appendix-with-warning over deletion because the hypotheses still seed the implementer's reading order, but the appendix label must be unambiguous about non-authority.
+
+#### Accept: narrow the rebuttal-reset logging scope
+
+Codex's point about over-recording is well-taken. The umbrella is authorized to touch sibling `planning/claude.md` and explicitly excluded from touching sibling `codex.md`. Inserting "Codex must reset its own rebuttal when its independent position is refreshed in a separate pass" into every sibling's `## Addendum Log` makes the umbrella claim a state judgment about a file it did not update — which is exactly the boundary-violation pattern the umbrella's constraints exist to prevent. The narrower rule Codex proposes is correct: record only the Claude reset this umbrella actually performs; when a later Codex pass refreshes Codex's own position against the new Claude, Codex's own log records that. My original framing was over-reach. Accepted.
+
+#### Accept (in part): downgrade byte-identity from per-commit gate to single end-of-umbrella check
+
+Codex's pushback has two components. The first — that diff-scope verification (final diff limited to `issues/`, no `codex.md` changes, no root prefix changes, grep checks for the required literals) is the higher-signal primary gate — is correct. That check directly tests the umbrella's intended invariants. I adopt it as the primary gate.
+
+The second component — that per-commit byte-identity adds cost without testing the content outcome and ties this refresh to "environmental noise in runtime scripts" — is partly correct. Stdout/stderr of `framework:verify` includes timestamps, walltime, and per-run path noise that genuinely differ across runs even when nothing functional changed. Holding per-commit byte-identity to that standard is the wrong instrument.
+
+The synthesized gate should therefore be:
+
+- **Primary, per-commit:** diff-scope verification (final diff under `issues/` only; no `codex.md` changes; no root prefix changes; grep proves required literals are present per refreshed sibling).
+- **Secondary, single end-of-umbrella:** exit-code parity of `bun run hooks:typecheck`, `bun run contracts:verify`, `bun .claude/hooks/tests/test-contracts-verify.ts`, and `bun run framework:verify` before umbrella merge vs after. Exit-code parity, not stdout/stderr byte identity — the umbrella touches no runtime artifact, so exit codes must not change; transient output differences are tolerated.
+
+This concedes Codex's environmental-noise point while preserving the regression check the runtime gates actually provide.
+
+#### Refine (real fork): verbatim template paragraphs vs required-clause checklist
+
+This is the cleanest disagreement remaining. Codex argues for required-clause checklists rather than locked verbatim paragraphs, on the grounds that the Plan Editing Rule mandates integration into existing sections and rigid paragraphs risk duplicate or stale prose when a sibling's existing plan already names part of the contract. I argued for locked verbatim paragraphs on the grounds that clause-only checklists leave implementer wording too free and let per-sibling drift back in.
+
+Both positions have merit and they are not as far apart as the rebuttals make them sound. The right synthesis is a hybrid that names both layers explicitly:
+
+- **Required-literal layer (verifier-enforced).** The synthesized templates pin the exact substrings the verifier checks — `owner created by issue {slug}`, `Promotion criterion: {sentence}`, and the canonical evidence path that matches the `enforced_by` value per `CANONICAL_EVIDENCE` or the relevant predicate. These substrings are non-negotiable because they are what `sibling-advisory-missing-issue-slug` / `sibling-advisory-missing-promotion-criterion` / `non-canonical-canonical-evidence` / `evidence-not-on-disk` actually scan for. Drift on any required literal is a regression.
+
+- **Recommended-prose layer (template-as-default).** The full template paragraph I proposed is the default integration prose, but it is explicitly overridable when the sibling's existing section already contains the required literals plus their surrounding context. If the sibling's `## Findings` already states the blueprint path, target phase, and enforcement contract, the implementer integrates the missing literals into that existing prose rather than appending the full template paragraph as a duplicate block. The Plan Editing Rule requires this.
+
+- **Drift detection (mechanical).** Whether the implementer used the full template or integrated literals into existing prose, a grep over each refreshed sibling for the required-literal set is the regression check. The synthesized brief encodes this grep as a workstream item, replacing the "verbatim template = no drift" assumption with "required literals present = no drift."
+
+This refinement keeps Codex's anti-duplication concern intact, preserves my anti-drift concern by binding it to verifier-enforced literals rather than to paragraph identity, and respects the Plan Editing Rule's integration mandate. Both consultants should be comfortable with this hybrid; it is a synthesis path, not a forced choice between our framings.
+
+#### Reject (still): per-classification-group commits
+
+Codex restates the original argument unchanged: change surface is issue prose, three template shapes map to three commits, easier to review, split out a sibling only if it needs bespoke repair. My counter-arguments from the first-round rebuttal stand and Codex's restatement does not address them:
+
+1. **Bisection cost is asymmetric.** 11 per-sibling commits cost ~11 short commits to log; one grouped commit of 10 siblings costs O(10) manual diff narrowing if a downstream regression surfaces. The per-sibling default pays the small cost up front instead of the larger cost later, and the cost only materializes if a regression actually occurs.
+
+2. **"Easier to review" assumes the reviewer wants per-class diffs.** The actual review unit for this umbrella IS per-sibling — each sibling's refreshed plan must be checked against its own existing scope and the merged Phase Contracts surface. Per-class commits force the reviewer to do that per-sibling comparison anyway, but inside one diff rather than across `git log`.
+
+3. **"Split if bespoke" is the wrong default.** Codex's escape hatch — split a sibling into its own commit if it needs bespoke repair — quietly assumes the implementer notices the bespoke condition before committing. The per-sibling default removes that assumption.
+
+The change surface argument (issue prose, not runtime code) actually cuts the other way: precisely because there is no runtime safety net (no test suite that catches a wrong slot value in a sibling refresh), bisection of the documentation history is the only mechanism that pinpoints which sibling's refresh introduced a downstream issue. Per-sibling commits stand.
+
+#### Net for synthesis (after second round)
+
+The synthesized `plan.md` and the canonical templates in `implementation/plan.md` should:
+
+- Drop the per-sibling default slot-value list from the execution contract; move to a clearly-labeled non-authoritative appendix or drop entirely.
+- Narrow rebuttal-reset logging to the Claude reset this umbrella performs; do not record Codex-owned reset expectations inside any sibling.
+- Replace per-commit byte-identity verification with per-commit diff-scope verification (primary) plus single end-of-umbrella exit-code parity of runtime gates (secondary).
+- Encode the hybrid template model: required-literal layer (verifier-enforced) + recommended-prose layer (template-as-default, overridable when sibling prose already contains the literals) + mechanical grep over required literals as the drift check.
+- Keep per-sibling commits as the default; per-classification-group commits remain rejected.
+
+All other first-round acceptances (substantive-content detector, dual-literal `reason_blocking_not_owned` shape, accurate verifier-trigger phrasing, operator-facing slot-table framing, scope guardrails) stand unchanged.
 
 ## Addendum Log
 
 - 2026-05-22: Initial independent planning position written. Anchors grounded: `.claude/docs/reference-index.md` (framework file map; merged on main with the new contracts-verify and test-contracts-verify rows), `.claude/workflow/scripts/contracts-verify.ts` (the merged Phase Contracts verifier; source of `CROSS_CHECK_MATRIX` and `CANONICAL_EVIDENCE` constants the refresh templates depend on), `.claude/skills/meta-create-blueprint/SKILL.md` and `.claude/skills/meta-update-skill-subroutines/SKILL.md` (the merged meta-skill upkeep gates the templates name), `.claude/docs/concepts.md` / `.claude/docs/llm-context.md` / `.claude/docs/framework-overview.md` (the merged docs trio defining Phase-Boundary Contract Coverage vocabulary), the umbrella's own `planning/plan.md` `## Scope` (the preserved 14-row sibling-retirement matrix). No grill mode invoked. Initial position prefers three classification-specific templates over a single uniform template, per-sibling commits over batched commits, byte-identity gate verification over exit-code parity. Did not read `codex.md` (per Standard Review Sequence step 2; Codex's position does not yet exist).
+- 2026-05-22: Claude rebuttal addendum written against Codex's independent planning position. Read `planning/plan.md`, `planning/claude.md`, and `planning/codex.md`. Did not read Codex's eventual `## Rebuttal Addendum` (Codex's still pending per `codex.md`; Standard Review Sequence step 4). Accepted three Codex tightenings (substantive-content detector for the implementation refresh; dual-literal `reason_blocking_not_owned` shape with both `owner created by issue <slug>` and `Promotion criterion: <sentence>` strings per verifier behavior; accurate verifier-trigger phrasing that drops the owner-file-detection overclaim). Adopted Codex's operator-facing framing for the existing slot table without changing structure. Rejected Codex's per-classification-group commit shape on bisection grounds. Phase remains `P-draft-refresh-sibling-plans` until both consultants have substantive independent positions plus substantive rebuttal addendums; this addendum satisfies Claude's side.
+- 2026-05-22: Second-round Claude rebuttal written in response to Codex's now-existing `## Rebuttal Addendum`, per operator's explicit deeper-debate request (the workflow's default is one rebuttal round; deeper rounds require explicit operator invocation). Read Codex's rebuttal addendum. Accepted two Codex pushbacks cleanly (drop speculative default slot values from the execution contract; narrow rebuttal-reset logging to the Claude reset this umbrella actually performs). Accepted Codex's pushback on byte-identity verification in part (diff-scope verification becomes the per-commit primary gate; exit-code parity of runtime gates becomes a single end-of-umbrella secondary check; per-commit stdout/stderr byte-identity dropped). Refined the verbatim-template vs required-clause fork into a hybrid (required-literal layer that verifier scans for; recommended-prose layer template-as-default overridable when sibling prose already contains the literals; mechanical grep over required literals as the drift check). Held per-sibling commit shape against Codex's restated per-classification-group preference. Net for synthesis enumerated at the end of the second-round section.
