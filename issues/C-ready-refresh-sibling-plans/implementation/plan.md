@@ -2,7 +2,7 @@
 
 ## Inherited Intent Snapshot
 
-**Requested change.** Inherited from the synthesized planning brief at `issues/I-ready-refresh-sibling-plans/planning/plan.md`. Execute the documentation-only refresh of all 14 sibling roots so that each sibling's `planning/plan.md` (and `planning/claude.md` for the 11 kept siblings) names the merged Phase Contracts surface (blueprint path, target phase, `enforced_by`, `blocks_at_kind`, canonical evidence path, expected `CoverageFinding.kind`s, advisory-row required literals, meta-skill upkeep gate, promotion criterion) instead of pre-merge framework prose. The 3 deferred siblings receive a canonical defer-note paragraph appended to their existing `## Addendum Log`.
+**Requested change.** Inherited from the synthesized planning brief at `issues/C-ready-refresh-sibling-plans/planning/plan.md`. Execute the documentation-only refresh of all 14 sibling roots so that each sibling's `planning/plan.md` (and `planning/claude.md` for the 11 kept siblings) names the merged Phase Contracts surface (blueprint path, target phase, `enforced_by`, `blocks_at_kind`, canonical evidence path, expected `CoverageFinding.kind`s, advisory-row required literals, meta-skill upkeep gate, promotion criterion) instead of pre-merge framework prose. The 3 deferred siblings receive a canonical defer-note paragraph appended to their existing `## Addendum Log`.
 
 **Execution outcome sought.** All 14 umbrella commits land on the umbrella branch: 1 pre-flight-baseline commit (populates the slot table inline in this brief plus records the four runtime gates' baseline exit codes), 11 per-sibling refresh commits (`refresh-sibling-plans: <slug>` each), 1 grouped defer-note commit (`refresh-sibling-plans: defer-notes`), and 1 final umbrella-summary commit (`refresh-sibling-plans: umbrella-summary` appending the summary entry to this umbrella's `planning/plan.md` `## Addendum Log`). A subsequent `tamdoma-consult-issue` invocation against any kept sibling reads a `planning/plan.md` that names the sibling's Phase Contracts row, canonical evidence path, and meta-skill upkeep gate; an invocation against any deferred sibling sees the defer note and stops before re-litigating absorption. No framework runtime artifact was touched; exit codes of the four runtime gates from the umbrella tip match the recorded baseline (modulo the pre-existing satellite-network ENOENT).
 
@@ -20,7 +20,7 @@
 
 **Complexity posture.** Prefer the lowest net complexity change that satisfies the issue. Reuse, reshape, or remove existing code when safe instead of layering parallel paths. The refresh is documentation-only inside `issues/`; the implementation surface is prose, not code.
 
-**Execution trigger.** Operator approval of the synthesized planning brief is logged in `planning/plan.md` `## Addendum Log` (entry dated 2026-05-22 recording the `P-synth → I-draft` advancement). The implementation synthesis pass (this brief) is now also locked; the next durable step is operator approval of this synthesized implementation brief, which advances the umbrella from `I-synth-refresh-sibling-plans` to `I-ready-refresh-sibling-plans` and authorizes the implementer to begin execution.
+**Execution trigger.** Operator approval of the synthesized implementation brief authorized execution from `I-ready-refresh-sibling-plans`. The implementation pass is complete and the issue root is now `C-ready-refresh-sibling-plans` for independent checking.
 
 ## Implementation Scope
 
@@ -141,7 +141,7 @@ Prefer the lowest net complexity change that satisfies the issue. Reuse, reshape
 
 ### Pre-flight-Baseline Commit (one commit, before any sibling commit)
 
-This single commit populates the slot inventory and baseline exit codes inline in this brief. Diff scope: `issues/I-ready-refresh-sibling-plans/implementation/plan.md` (and `## Addendum Log` of this brief) only. Steps in order:
+This single commit populates the slot inventory and baseline exit codes inline in this brief. Diff scope: this umbrella's `implementation/plan.md` (and `## Addendum Log` of this brief) only. Steps in order:
 
 - [ ] Run `git ls-files --stage -- issues` and confirm:
   - [ ] This umbrella appears under exactly one canonical root.
@@ -157,7 +157,7 @@ This single commit populates the slot inventory and baseline exit codes inline i
 - [ ] After all 11 rows are filled, present any `ESCALATE:` rows to the operator. Operator-answered values replace `ESCALATE:` cells.
 - [ ] Stage and commit with message `refresh-sibling-plans: pre-flight-baseline` plus a one-line summary (example: `populated 11-row slot inventory; recorded baseline exit codes; Duplicate-State Guard clean`).
 - [ ] Per-commit verification gate:
-  - [ ] `git --no-pager diff -- issues/I-ready-refresh-sibling-plans/` shows changes only under this umbrella's folder.
+  - [ ] `git --no-pager diff -- issues/C-ready-refresh-sibling-plans/` shows changes only under this umbrella's folder.
   - [ ] No change touches any sibling folder.
   - [ ] No change advances any sibling root prefix.
   - [ ] No `slot-worksheet.md`, `baseline-exit-codes.md`, or other non-canonical file is staged.
@@ -272,8 +272,8 @@ After all 3 defer-note appends:
 - [ ] Confirm no sibling root prefix advanced across the umbrella tip.
 - [ ] Confirm no `codex.md` changed across the umbrella tip (`git --no-pager log --name-only ^<parent>..HEAD -- '**/codex.md'` returns empty).
 - [ ] Confirm no file outside `issues/` changed across the umbrella tip.
-- [ ] Append one summary entry to `issues/I-ready-refresh-sibling-plans/planning/plan.md` `## Addendum Log` recording: total kept siblings refreshed (11), total defer-note siblings touched (3), rebuttal resets performed (one per kept sibling whose existing rebuttal carried substantive content), Codex-asymmetry notes added (count = N siblings with substantive Codex rebuttal on disk), exit-code parity result (`identical to baseline` or `regressed at commit <sha>`).
-- [ ] Stage and commit with message `refresh-sibling-plans: umbrella-summary` plus a one-line summary. Diff scope: `issues/I-ready-refresh-sibling-plans/` (this umbrella's own `implementation/plan.md` tip-exit-codes table edit plus the `planning/plan.md` summary entry).
+- [ ] Append one summary entry to `issues/C-ready-refresh-sibling-plans/planning/plan.md` `## Addendum Log` recording: total kept siblings refreshed (11), total defer-note siblings touched (3), rebuttal resets performed (one per kept sibling whose existing rebuttal carried substantive content), Codex-asymmetry notes added (count = N siblings with substantive Codex rebuttal on disk), exit-code parity result (`identical to baseline` or `regressed at commit <sha>`).
+- [ ] Stage and commit with message `refresh-sibling-plans: umbrella-summary` plus a one-line summary. Diff scope: this umbrella's own folder (implementation tip-exit-codes table edit plus the planning summary entry).
 
 ## Review Addendum
 
@@ -326,6 +326,7 @@ After all 3 defer-note appends:
 ## Addendum Log
 
 - 2026-05-22: Umbrella-summary pass recorded tip exit-code parity: hooks:typecheck 0, contracts:verify 0, test-contracts-verify 0, framework:verify 1 with the same pre-existing satellite-network ENOENT. Confirmed 13 refresh-sibling-plans commits before this summary commit; this commit brings the prefix count to 14. No sibling root prefix advanced, no sibling `codex.md` changed, and no file outside `issues/` changed across the umbrella range.
+- 2026-05-22: Implementation completed with QA pass. Root advanced from `I-ready-refresh-sibling-plans` to `C-ready-refresh-sibling-plans` after the QA reviewer found no open findings and the final invariant sweep confirmed 14 refresh commits, required literals, defer-note literals, exit-code parity, and no sibling root-prefix or `codex.md` drift. Next durable step: run `tamdoma-check-issue` against `issues/C-ready-refresh-sibling-plans`.
 - 2026-05-22: Pre-flight baseline populated by implementation pass. Slot inventory resolved with no `ESCALATE:` rows; Duplicate-State Guard sanity check used filesystem plus `git ls-files --stage -- issues` and found one canonical umbrella root (`issues/I-ready-refresh-sibling-plans`) with no same-slug duplicate folder. Baseline gates recorded above: hooks:typecheck 0, contracts:verify 0, test-contracts-verify 0, framework:verify 1 for the expected satellite-network ENOENT.
 - 2026-05-22: Implementation brief scaffold created during issue creation. All substantive sections pending planning synthesis.
 - 2026-05-22: Implementation plan migration. Operator approved the synthesized planning brief; root advanced from `P-synth-refresh-sibling-plans` to `I-draft-refresh-sibling-plans`. Migrated this brief from scaffold into execution-shaped form using only the locked planning-synthesis decisions: hybrid template model (required-literal layer + recommended-prose template-as-default, overridable per Plan Editing Rule); per-sibling refresh loop for 11 kept siblings + grouped defer-note commit for 3 deferred siblings; section-targeting rule for refresh integration; substantive-only implementation refresh detector (Codex's wording); inspection-conditional Codex-asymmetry notes; diff-scope primary per-commit verification + exit-code parity end-of-umbrella secondary check; no speculative default slot values (slot table contains TBD until populated against live blueprint + CROSS_CHECK_MATRIX). Next durable step: write Claude's initial independent implementation position against this brief.
@@ -353,8 +354,8 @@ After all 3 defer-note appends:
 - None consulted during this implementation synthesis pass.
 
 ### Root Artifacts
-- `issues/I-ready-refresh-sibling-plans/planning/plan.md` (synthesized planning brief; source of every locked decision in this implementation brief).
-- `issues/I-ready-refresh-sibling-plans/implementation/claude.md` and `issues/I-ready-refresh-sibling-plans/implementation/codex.md` (consultant positions and rebuttal addendums evaluated during this synthesis).
+- `issues/C-ready-refresh-sibling-plans/planning/plan.md` (synthesized planning brief; source of every locked decision in this implementation brief).
+- `issues/C-ready-refresh-sibling-plans/implementation/claude.md` and `issues/C-ready-refresh-sibling-plans/implementation/codex.md` (consultant positions and rebuttal addendums evaluated during this synthesis).
 - All 14 sibling `issues/P-draft-*/` folders enumerated in the slot inventory and the defer-note pass.
 
 ## Doc/Code Tensions
