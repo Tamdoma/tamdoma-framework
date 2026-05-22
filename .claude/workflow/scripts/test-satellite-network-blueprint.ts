@@ -241,17 +241,44 @@ function validateSkills(): Result {
   return assertResult('admin-pbn-skills', missing.length === 0 && missingAliases.length === 0 && badFrontmatter.length === 0, `missing=${missing.join(',')} aliases=${missingAliases.join(',')} frontmatter=${badFrontmatter.join(',')}`);
 }
 
+const REGISTRY_HEADER_LINE = '| # | source_leaf | target_leaf | target_artifact | asked_change | verification_probe |';
+const REGISTRY_SEPARATOR_PATTERN = /^\|\s*---\s*\|\s*---\s*\|\s*---\s*\|\s*---\s*\|\s*---\s*\|\s*---\s*\|$/;
+
+function collectMarkdownFiles(directory: string): string[] {
+  const collected: string[] = [];
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    const entryPath = join(directory, entry.name);
+    if (entry.isDirectory()) {
+      collected.push(...collectMarkdownFiles(entryPath));
+    } else if (entry.isFile() && entry.name.endsWith('.md')) {
+      collected.push(entryPath);
+    }
+  }
+  return collected;
+}
+
+function findRegistryHeaderInIssues(): string | null {
+  if (!existsSync('issues')) return null;
+  for (const filePath of collectMarkdownFiles('issues')) {
+    const lines = readText(filePath).split(/\r?\n/);
+    for (let index = 0; index < lines.length - 1; index += 1) {
+      if (lines[index].trim() !== REGISTRY_HEADER_LINE) continue;
+      if (REGISTRY_SEPARATOR_PATTERN.test(lines[index + 1].trim())) return filePath;
+    }
+  }
+  return null;
+}
+
 function validateNoParallelArtifacts(): Result {
   const hasCommands = existsSync(join('.claude', 'commands'));
   const hasRegistryJson = existsSync(join('.claude', 'workspaces', 'seo', 'satellite-network', 'coordination-ask-registry.json'));
-  return assertResult('no-parallel-command-or-registry', !hasCommands && !hasRegistryJson, `commands=${hasCommands} registry_json=${hasRegistryJson}`);
+  const registryInIssues = findRegistryHeaderInIssues();
+  const pass = !hasCommands && !hasRegistryJson && registryInIssues === null;
+  return assertResult('no-parallel-command-or-registry', pass, `commands=${hasCommands} registry_json=${hasRegistryJson} registry_md_in_issues=${registryInIssues ?? 'none'}`);
 }
 
 function parseRegistryRows(): RegistryRow[] {
-  const issueRoot = readdirSync(join('issues', 'satellite-network', '06-integration'))
-    .find((entry) => entry.endsWith('-satellite-network-blueprint-orc'));
-  if (!issueRoot) throw new Error('Coordination Ask Registry issue root missing for satellite-network-blueprint-orc');
-  const registryPath = join('issues', 'satellite-network', '06-integration', issueRoot, 'planning', 'plan.md');
+  const registryPath = join('.spec', 'workspaces', 'seo', 'fixtures', 'satellite-network', 'blueprint-integration-fixture', 'coordination-ask-registry.md');
   const lines = readText(registryPath).split(/\r?\n/);
   const headerIndex = lines.findIndex((line) => line.trim() === '| # | source_leaf | target_leaf | target_artifact | asked_change | verification_probe |');
   if (headerIndex < 0) throw new Error(`Coordination Ask Registry header missing: ${registryPath}`);

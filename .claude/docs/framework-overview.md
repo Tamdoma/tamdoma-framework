@@ -497,6 +497,8 @@ Skills are found through **direct invocation** (you name the command or skill) a
 
 Blueprints also carry a `## Phase Contracts` section that classifies phase boundaries as blocking, advisory, or intentionally no-blocking. `framework:verify` scans that section so cross-phase promises name an existing enforcement layer before a downstream phase relies on them.
 
+Scripts wired into `bun run framework:verify` must not source canonical data from `issues/`. Verification fixtures live under `.claude/` or under tracked `.spec/` fixture paths; `issues/` is the working surface of the `consult-issue` / `implement-issue` / `check-issue` / `merge-issue` skill lifecycle and is licensed to mutate or delete its own folders.
+
 ---
 
 ## One-Liner Summary

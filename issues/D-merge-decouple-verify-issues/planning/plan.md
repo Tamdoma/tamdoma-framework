@@ -6,7 +6,7 @@
 - **Outcome sought.** Any deletion of `issues/satellite-network/` (or any other issue root) leaves `framework:verify` green. Verification fixtures source from durable, documented framework-owned paths instead of the workflow-skill lifecycle home.
 - **Why this matters now.** The folder has been deleted and re-committed across at least four commits (`140524d7`, `24dc23d3`, `6785248b`, `56a16ee2`) because each verification failure forces a restore. The restored `plan.md` even self-describes as "a restored source-of-truth issue artifact" — the folder has silently become permanent test-input infrastructure with no documented home and no guard. Live filesystem check confirms `issues/satellite-network/` is currently absent again, so `framework:verify` is broken on `main` until this lands.
 - **Constraints and exclusions.** Do not change the 9-row Coordination Ask Registry content. Do not modify `consult-issue`, `implement-issue`, `check-issue`, or `merge-issue` skills. Do not migrate other content out of `issues/satellite-network/` into a new home in this change — if other test-input infrastructure lives there it is a separate seed. Do not weaken or remove the existing `validateNoParallelArtifacts()` JSON-twin check; extend it. Do not introduce a new "registry loader" abstraction; a direct `readText` of a fixed path is sufficient because the script is the only consumer. Do not change `package.json` wiring beyond what the relocation strictly requires.
-- **Decision trigger.** Both consultants have written substantive independent positions and one rebuttal round each; the synthesizer has chosen a new home, the guard semantics, and the architecture-doc rule wording.
+- **Decision trigger.** Planning synthesis is complete. Both consultants converged through two rebuttal rounds on the new home, the guard semantics, and the architecture-doc rule wording. The phase is execution-ready pending user approval to advance to implementation drafting.
 
 - **Phase Contracts refresh.** Refreshed against the merged `D-merge-phase-contract-coverage` Phase Contracts surface. This issue clears the framework's pre-existing `test:satellite-network-blueprint` ENOENT and binds `.claude/workspaces/seo/blueprints/satellite-network.md` to `enforced_by: framework-verify`, `blocks_at_kind: framework-verify-script`, and evidence `.claude/workflow/scripts/test-satellite-network-blueprint.ts` for `framework:verify` satellite-network blueprint fixture lane. Meta-skill upkeep gate: meta-update-skill-subroutines.
 
@@ -64,26 +64,31 @@
 
 - **Merged Phase Contracts surface.** Refreshed against the merged `D-merge-phase-contract-coverage` Phase Contracts surface. This issue clears the framework's pre-existing `test:satellite-network-blueprint` ENOENT and binds `.claude/workspaces/seo/blueprints/satellite-network.md` to `enforced_by: framework-verify`, `blocks_at_kind: framework-verify-script`, and evidence `.claude/workflow/scripts/test-satellite-network-blueprint.ts` for `framework:verify` satellite-network blueprint fixture lane. Meta-skill upkeep gate: meta-update-skill-subroutines.
 
-## Decision Framing
+## Judge Synthesis
 
-Three real forks the consultants must resolve:
+Both consultants converged across two rebuttal rounds. No real forks remain.
 
-1. **Which framework-owned home for the registry markdown?**
-   - Option A — `.claude/workflow/scripts/fixtures/satellite-network-blueprint/coordination-ask-registry.md` (seed option 1; introduces a new `fixtures/` subtree under workflow scripts).
-   - Option B — `.claude/workspaces/seo/satellite-network/fixtures/coordination-ask-registry.md` (seed option 2; introduces a new `fixtures/` subfolder in the workspace package alongside `examples/`, `lib/`, `schemas/`, etc.).
-   - Option C — `.spec/workspaces/seo/fixtures/satellite-network/blueprint-integration-fixture/coordination-ask-registry.md` (use the existing tracked fixture root that the same script already imports from; zero new pattern).
+**Fork 1 — registry home (resolved: Option C).** Both consultants independently picked `.spec/workspaces/seo/fixtures/satellite-network/blueprint-integration-fixture/coordination-ask-registry.md` from the same evidence: the script at `.claude/workflow/scripts/test-satellite-network-blueprint.ts:16-20` already imports five TypeScript stubs and two JSON fixtures from that exact directory, `git ls-files` confirms the path is tracked despite the repo-level `.spec/` ignore, and the architecture doc designates `.spec/` as a documented runtime zone while leaving `issues/` out. Options A (`.claude/workflow/scripts/fixtures/...`) and B (`.claude/workspaces/seo/satellite-network/fixtures/...`) both invent a new `fixtures/` convention next to existing tracked fixture paths and separate the registry markdown from the JSON/TS fixtures it sits next to in test purpose. Settled.
 
-2. **How aggressive should the extended guard be?**
-   - Option A — "issues/satellite-network/ must not exist at all" (simplest, but pins one slug).
-   - Option B — "no markdown file under issues/satellite-network/** may contain the registry header row" (content-shape guard; allows the slug to exist for unrelated future work).
-   - Option C — "the new canonical path must exist AND no registry-header-bearing markdown may live anywhere under issues/" (broad, covers any future issue-folder slug that might re-host the registry).
+**Fork 2 — guard shape (resolved: header-plus-separator scan under `issues/`).** Codex's first-round position called for an exact registry-table-header scan under `issues/`. Claude's first-round rebuttal observed that a bare header-line equality scan would false-positive on legitimate provenance documentation that quotes the header (most immediately, the imported seed report at `issues/P-draft-test-script-issue-coupling.md`) and proposed two refinements: skip fenced/indented code blocks, or require header-plus-separator. Codex's second-round rebuttal explicitly adopted the header-plus-separator refinement as smaller and more deterministic than tracking fenced-code state. The guard is therefore: walk all `*.md` files under `issues/` when the directory exists; fail when any file contains the exact registry header row followed immediately by the matching pipe-aligned separator row. The helper stays local to `.claude/workflow/scripts/test-satellite-network-blueprint.ts`; no shared loader. Settled.
 
-3. **How broad should the architecture-doc rule be?**
-   - Option A — Narrow: "scripts wired into `framework:verify` MUST NOT source canonical data from `issues/`."
-   - Option B — Broad: "framework verification scripts source canonical data only from documented framework-owned zones (`.claude/`, `.spec/`)."
-   - Option C — Both: narrow rule in `architecture.md` § Verification, broad principle in a new verification-script principles doc.
+**Fork 3 — architecture-doc rule (resolved: Option A plus framework-overview mirror).** Both consultants converged on the narrow rule in `.claude/docs/architecture.md` § Verification mirrored to `.claude/docs/framework-overview.md` § Verification (which already has a `## Verification` heading describing `framework:verify` as the Phase Contracts verification surface), rejecting Option B's broader-zone wording as overreach and Option C's third surface (a new principles doc) as unnecessary process surface for a single concrete invariant. Settled.
 
-- **Phase Contracts row shape.** The `enforced_by` / `blocks_at_kind` choice is constrained by `.claude/workflow/scripts/contracts-verify.ts` `CROSS_CHECK_MATRIX`; this issue uses `enforced_by: framework-verify`, `blocks_at_kind: framework-verify-script`, evidence `.claude/workflow/scripts/test-satellite-network-blueprint.ts`, and meta-skill upkeep gate meta-update-skill-subroutines.
+**Implementation details pinned by the rebuttal rounds.**
+
+- `readdirSync` import stays. `validateFixture()` also calls `readdirSync` against the `stubs` directory, so the import survives the relocation. The implementation grep is a verification step, not a guaranteed removal.
+- Reference-index placement: refine the existing `.claude/workflow/scripts/` row (or the row for `test-satellite-network-blueprint.ts`) to name the new fixture in its purpose or related-doc context. No new primary-row convention for `.spec/` fixtures.
+
+## Decision
+
+- **Registry home.** `.spec/workspaces/seo/fixtures/satellite-network/blueprint-integration-fixture/coordination-ask-registry.md`. Byte-identical to the previously canonical 9-row registry.
+- **Script change.** `parseRegistryRows()` reads the fixed path via `readText`. Header-row detection and malformed-row regex assertion are preserved exactly, including their error messages. `readdirSync` import stays because `validateFixture()` uses it for the `stubs` directory.
+- **Guard.** `validateNoParallelArtifacts()` keeps the existing `.claude/commands` and JSON-twin checks and adds a header-plus-separator scan under `issues/**/*.md` that reports the offending markdown path on failure.
+- **Docs.** One narrow data-provenance paragraph added to `.claude/docs/architecture.md` § Verification: "Scripts wired into `bun run framework:verify` must not source canonical data from `issues/`. Verification fixtures live under `.claude/` or under tracked `.spec/` fixture paths." Mirror the same sentence under `.claude/docs/framework-overview.md` § Verification. `.claude/docs/reference-index.md` refines the existing `.claude/workflow/scripts/` row (or the row for `test-satellite-network-blueprint.ts`) to name the new fixture in its purpose or related-doc context. No new principles doc.
+- **Resurrection cycle.** `issues/satellite-network/` deleted in the same commit; verification stays green because the canonical source-of-truth lives outside `issues/` and the guard blocks any silent re-canonicalization under `issues/`.
+- **Phase Contracts row.** Binds `.claude/workspaces/seo/blueprints/satellite-network.md` to `enforced_by: framework-verify`, `blocks_at_kind: framework-verify-script`, evidence `.claude/workflow/scripts/test-satellite-network-blueprint.ts`, framework-wide lane `framework:verify satellite-network blueprint fixture lane`, meta-skill upkeep gate `meta-update-skill-subroutines`. The `enforced_by` / `blocks_at_kind` choice is constrained by `.claude/workflow/scripts/contracts-verify.ts` `CROSS_CHECK_MATRIX`.
+
+The phase is execution-ready. Pending user approval to advance the issue root from `P-synth` to `I-draft`.
 
 ## Detailed Checklist
 
@@ -91,7 +96,7 @@ Three real forks the consultants must resolve:
 
 - [ ] Recover the byte-identical 9-row registry markdown from the most recent canonical commit that still has it (candidates: `56a16ee2`, `6785248b`, or wherever the resurrected `planning/plan.md` last lived). Preserve the header row `| # | source_leaf | target_leaf | target_artifact | asked_change | verification_probe |` exactly.
 - [ ] Confirm the recovered markdown contains all nine rows referenced by `parseRegistryRows()` consumers (rows 1-9 each tested in `validateCoordinationRegistry()` switch arms).
-- [ ] Write the recovered markdown to the chosen home (synthesis decision pending; recommended: `.spec/workspaces/seo/fixtures/satellite-network/blueprint-integration-fixture/coordination-ask-registry.md`).
+- [ ] Write the recovered markdown to `.spec/workspaces/seo/fixtures/satellite-network/blueprint-integration-fixture/coordination-ask-registry.md`.
 - [ ] Add a short header comment line above the table (e.g. `# Coordination Ask Registry — satellite-network blueprint`) only if the header does not already exist in the recovered content; do not change row data.
 
 ### Workstream 2 — Update the verification script
@@ -99,14 +104,14 @@ Three real forks the consultants must resolve:
 - [ ] In `.claude/workflow/scripts/test-satellite-network-blueprint.ts`, replace the `readdirSync(...).find(...)` discovery in `parseRegistryRows()` (lines 250-254) with a direct `readText` of the chosen fixed path.
 - [ ] Preserve the existing header-row detection (line 256) and the malformed-row regex assertion (lines 262-264) — including their error messages.
 - [ ] Confirm the function still returns nine `RegistryRow` objects with the same field shape consumed by `validateCoordinationRegistry()`.
-- [ ] Remove any now-unused imports (likely `readdirSync` will stay because other call sites use it; verify).
-- [ ] Extend `validateNoParallelArtifacts()` (lines 244-248) to also assert no registry-header-bearing markdown lives under `issues/satellite-network/`. Synthesis decision pending on exact shape (path-presence vs content-shape vs broad).
+- [ ] Grep `readdirSync` usages inside the file before deciding on import removal. `validateFixture()` also calls `readdirSync` against the `stubs` directory, so the import is expected to stay; only remove it if no other call site survives the patch.
+- [ ] Extend `validateNoParallelArtifacts()` (lines 244-248) with a header-plus-separator scan under `issues/`: walk all `*.md` files when the `issues/` directory exists, and fail if any file contains the exact registry header row `| # | source_leaf | target_leaf | target_artifact | asked_change | verification_probe |` immediately followed by the matching pipe-aligned separator row (`| --- | --- | --- | --- | --- | --- |` with whitespace tolerance). Report the offending markdown path in the failure detail. Keep the helper local to this script; do not introduce a shared registry loader or reusable scanner abstraction.
 
 ### Workstream 3 — Document the contract
 
-- [ ] Add one paragraph to `.claude/docs/architecture.md` § Verification stating the data-provenance rule. Exact wording is a synthesis decision; recommended narrow form: "Scripts wired into `bun run framework:verify` must not source canonical data from `issues/`. Verification fixtures live under `.claude/` or under tracked `.spec/` fixture paths."
-- [ ] If `.claude/docs/framework-overview.md` has a Verification section, mirror the rule there (currently the doc covers verification only obliquely; the architecture doc is the canonical Verification surface).
-- [ ] Update `.claude/docs/reference-index.md` to register the new fixture file under the appropriate section (Shared or a workspace-specific entry).
+- [ ] Add one paragraph to `.claude/docs/architecture.md` § Verification with the data-provenance rule: "Scripts wired into `bun run framework:verify` must not source canonical data from `issues/`. Verification fixtures live under `.claude/` or under tracked `.spec/` fixture paths."
+- [ ] Mirror the same sentence under `.claude/docs/framework-overview.md` § Verification (the surface already exists and already describes `framework:verify` as the Phase Contracts verification entry point).
+- [ ] Update `.claude/docs/reference-index.md`: refine the existing `.claude/workflow/scripts/` row (or the row for `test-satellite-network-blueprint.ts`) to name the new fixture `.spec/workspaces/seo/fixtures/satellite-network/blueprint-integration-fixture/coordination-ask-registry.md` in its purpose or related-doc context. Do not invent a primary-row convention for `.spec/` fixtures.
 
 ### Workstream 4 — Terminate the resurrection cycle
 
@@ -118,7 +123,8 @@ Three real forks the consultants must resolve:
 ### Workstream 5 — Regression and verification
 
 - [ ] Verify the existing JSON-twin guard still fires by temporarily writing `.claude/workspaces/seo/satellite-network/coordination-ask-registry.json` and running the script.
-- [ ] Verify the new extended guard fires by temporarily creating `issues/satellite-network/06-integration/<slug>/planning/plan.md` with the registry header row.
+- [ ] Verify the new extended guard fires by temporarily creating `issues/<slug>/foo.md` containing the registry header row immediately followed by the matching pipe-aligned separator row; confirm the failure detail names that path.
+- [ ] Verify the new guard does NOT fire when a markdown file under `issues/` contains the header row alone without an adjacent separator (legitimate provenance documentation, e.g. the imported seed report).
 - [ ] Confirm `parseRegistryRows()` no longer references `issues/` in any code path (grep `issues/` inside the script source after the patch).
 - [ ] Confirm `bun run hooks:typecheck` passes after the script edits.
 - [ ] Confirm the new fixture file's path appears in `git ls-files`.
@@ -128,7 +134,7 @@ Three real forks the consultants must resolve:
 - `bun run framework:verify` passes with `issues/satellite-network/` absent from the repo.
 - `git rm -rf issues/satellite-network/` followed by `bun run framework:verify` produces no error (idempotent — the deletion is already in the change).
 - `parseRegistryRows()` in `.claude/workflow/scripts/test-satellite-network-blueprint.ts` no longer references `issues/` in any code path.
-- `validateNoParallelArtifacts()` (or an equivalently-named guard in the same file) fails fast if anything places a registry-shaped markdown table under `issues/satellite-network/`.
+- `validateNoParallelArtifacts()` (or an equivalently-named guard in the same file) fails fast when any markdown file under `issues/` contains the exact registry header row immediately followed by the matching pipe-aligned separator row; it does NOT fail on header-only provenance citations without an adjacent separator.
 - `.claude/docs/architecture.md` documents the rule that verification scripts must not source canonical data from `issues/`, and the framework-overview or verification reference surface reflects the same rule.
 - The 9-row Coordination Ask Registry content (header `| # | source_leaf | target_leaf | target_artifact | asked_change | verification_probe |` and all row data) is byte-identical at the new path.
 - `.claude/docs/reference-index.md` lists the new fixture path.
@@ -180,4 +186,6 @@ _None directly consulted._
 - 2026-05-20 — Imported from portable seed `issues/P-draft-test-script-issue-coupling.md` via `tamdoma-consult-issue`. Carried forward the seed's user-intent snapshot, observed symptom, expected behavior, violated framework intent, broken systemic contract, recommended direction, acceptance criteria, and constraints. Added the third home candidate (Option C under `.spec/workspaces/seo/fixtures/satellite-network/blueprint-integration-fixture/`) discovered by inspecting live import paths in the test script and confirming with `git ls-files`.
 
 - 2026-05-22: Refreshed by `I-ready-refresh-sibling-plans` against the merged `D-merge-phase-contract-coverage` Phase Contracts surface. Updated intent, scope, findings, decision framing, acceptance criteria, done means, and Claude planning position; Claude rebuttal reset for a fresh peer pass.
+
+- 2026-05-22 — Planning synthesis pass. Combined both consultant first-round rebuttal addendums and second-round rebuttal addendums under `## Judge Synthesis` and finalized `## Decision`. All three forks resolved without operator escalation: Fork 1 = Option C (`.spec/` fixture root), Fork 2 = header-plus-separator scan under `issues/**/*.md`, Fork 3 = narrow `architecture.md` § Verification rule mirrored to `framework-overview.md` § Verification. Two implementation details pinned from the rebuttal rounds: `readdirSync` import stays because `validateFixture()` uses it; reference-index update refines the existing `.claude/workflow/scripts/` row rather than inventing a `.spec/` primary-row convention. Phase remains `P-synth` until the user approves the synthesized plan; next durable step is `P-synth -> I-draft`.
 
