@@ -175,10 +175,10 @@ This single commit populates the slot inventory and baseline exit codes inline i
 
 | gate | exit code | parity vs baseline |
 |------|-----------|--------------------|
-| `bun run hooks:typecheck` | TBD | TBD |
-| `bun run contracts:verify` | TBD | TBD |
-| `bun .claude/hooks/tests/test-contracts-verify.ts` | TBD | TBD |
-| `bun run framework:verify` | TBD | TBD |
+| `bun run hooks:typecheck` | 0 | identical to baseline |
+| `bun run contracts:verify` | 0 | identical to baseline |
+| `bun .claude/hooks/tests/test-contracts-verify.ts` | 0 | identical to baseline |
+| `bun run framework:verify` | 1 | identical to baseline; same pre-existing `test:satellite-network-blueprint` ENOENT |
 
 ### Per-Sibling Slot Inventory (operator-facing; populated by the pre-flight-baseline commit)
 
@@ -277,27 +277,33 @@ After all 3 defer-note appends:
 
 ## Review Addendum
 
-Pending implementation checking. No active review addendum until `tamdoma-check-issue` runs against the umbrella branch.
+- 2026-05-22 QA reviewer pass:
+  - [x] Reviewed the completed `refresh-sibling-plans:` range from base `fea9d270` through `cb103193` for contract compliance, changed-file scope, root-prefix stability, sibling `codex.md` exclusions, required literals, defer-note literals, temporary-file absence, and checklist state.
+  - [x] Repaired one concrete required-literal miss in `issues/P-draft-decouple-verify-issues/planning/claude.md`: the keep-and-unblock Claude position now names the pre-existing `test:satellite-network-blueprint` ENOENT and the checklist typo now reads `blocks_at_kind: framework-verify-script`.
+  - [x] Confirmed the repaired state passes the case-sensitive kept-sibling literal scan over each kept sibling's `planning/plan.md` and `planning/claude.md`.
+  - [x] Confirmed the 3 deferred siblings carry the canonical defer-note literal in `planning/plan.md`.
+  - [x] Confirmed 14 `refresh-sibling-plans:` commits exist in the committed implementation range, no committed file outside `issues/` changed, no sibling root prefix advanced or duplicated, no refreshed/deferred sibling `codex.md` changed, and no `slot-worksheet.md` or `baseline-exit-codes.md` exists.
+  - [x] Confirmed recorded runtime-gate parity remains: `hooks:typecheck` 0, `contracts:verify` 0, `test-contracts-verify` 0, and `framework:verify` 1 for the same pre-existing satellite-network ENOENT. The QA repair is docs-only under `issues/`, so it does not change the runtime gate surface.
 
 ## Regression Checklist
 
-- [ ] No framework code under `.claude/` modified.
-- [ ] No blueprint file under `.claude/workspaces/*/blueprints/` modified.
-- [ ] No hook under `.claude/hooks/` modified.
-- [ ] No skill under `.claude/skills/` modified.
-- [ ] No doc under `.claude/docs/` modified.
-- [ ] No sibling `codex.md` modified (planning or implementation).
-- [ ] No sibling root prefix changed.
-- [ ] No sibling folder deleted.
-- [ ] Exactly 14 commits on the umbrella branch with the `refresh-sibling-plans:` prefix: 1 pre-flight-baseline + 11 per-sibling + 1 grouped defer-note + 1 umbrella-summary.
-- [ ] Each per-sibling commit uses the convention `refresh-sibling-plans: <slug>`.
-- [ ] The defer-note commit uses the convention `refresh-sibling-plans: defer-notes`.
-- [ ] The pre-flight and umbrella-summary commits use their reserved names exactly.
-- [ ] No temporary working files (`slot-worksheet.md`, `baseline-exit-codes.md`, etc.) created or left behind anywhere on the umbrella branch.
-- [ ] Required-literal grep over each refreshed sibling passes case-sensitively: `owner created by issue <slug>` (10 keep-with-promotion-criteria siblings), `Promotion criterion:` (10 siblings), canonical evidence path matching the row's `enforced_by` (all 11 kept siblings), meta-skill gate name (all 11 kept siblings).
-- [ ] Defer-note literal `Deferred per \`D-merge-phase-contract-coverage\` Planning Fork 5 sibling-retirement matrix` present in all 3 deferred siblings.
-- [ ] Exit-code parity of the four runtime gates against baseline.
-- [ ] Codex-asymmetry notes appear only in siblings whose `planning/codex.md` carries a substantive `## Rebuttal Addendum`.
+- [x] No framework code under `.claude/` modified.
+- [x] No blueprint file under `.claude/workspaces/*/blueprints/` modified.
+- [x] No hook under `.claude/hooks/` modified.
+- [x] No skill under `.claude/skills/` modified.
+- [x] No doc under `.claude/docs/` modified.
+- [x] No sibling `codex.md` modified (planning or implementation).
+- [x] No sibling root prefix changed.
+- [x] No sibling folder deleted.
+- [x] Exactly 14 commits on the umbrella branch with the `refresh-sibling-plans:` prefix: 1 pre-flight-baseline + 11 per-sibling + 1 grouped defer-note + 1 umbrella-summary.
+- [x] Each per-sibling commit uses the convention `refresh-sibling-plans: <slug>`.
+- [x] The defer-note commit uses the convention `refresh-sibling-plans: defer-notes`.
+- [x] The pre-flight and umbrella-summary commits use their reserved names exactly.
+- [x] No temporary working files (`slot-worksheet.md`, `baseline-exit-codes.md`, etc.) created or left behind anywhere on the umbrella branch.
+- [x] Required-literal grep over each refreshed sibling passes case-sensitively: `owner created by issue <slug>` (10 keep-with-promotion-criteria siblings), `Promotion criterion:` (10 siblings), canonical evidence path matching the row's `enforced_by` (all 11 kept siblings), meta-skill gate name (all 11 kept siblings).
+- [x] Defer-note literal `Deferred per \`D-merge-phase-contract-coverage\` Planning Fork 5 sibling-retirement matrix` present in all 3 deferred siblings.
+- [x] Exit-code parity of the four runtime gates against baseline.
+- [x] Codex-asymmetry notes appear only in siblings whose `planning/codex.md` carries a substantive `## Rebuttal Addendum`.
 
 ## Rollout Notes
 
@@ -319,6 +325,7 @@ Pending implementation checking. No active review addendum until `tamdoma-check-
 
 ## Addendum Log
 
+- 2026-05-22: Umbrella-summary pass recorded tip exit-code parity: hooks:typecheck 0, contracts:verify 0, test-contracts-verify 0, framework:verify 1 with the same pre-existing satellite-network ENOENT. Confirmed 13 refresh-sibling-plans commits before this summary commit; this commit brings the prefix count to 14. No sibling root prefix advanced, no sibling `codex.md` changed, and no file outside `issues/` changed across the umbrella range.
 - 2026-05-22: Pre-flight baseline populated by implementation pass. Slot inventory resolved with no `ESCALATE:` rows; Duplicate-State Guard sanity check used filesystem plus `git ls-files --stage -- issues` and found one canonical umbrella root (`issues/I-ready-refresh-sibling-plans`) with no same-slug duplicate folder. Baseline gates recorded above: hooks:typecheck 0, contracts:verify 0, test-contracts-verify 0, framework:verify 1 for the expected satellite-network ENOENT.
 - 2026-05-22: Implementation brief scaffold created during issue creation. All substantive sections pending planning synthesis.
 - 2026-05-22: Implementation plan migration. Operator approved the synthesized planning brief; root advanced from `P-synth-refresh-sibling-plans` to `I-draft-refresh-sibling-plans`. Migrated this brief from scaffold into execution-shaped form using only the locked planning-synthesis decisions: hybrid template model (required-literal layer + recommended-prose template-as-default, overridable per Plan Editing Rule); per-sibling refresh loop for 11 kept siblings + grouped defer-note commit for 3 deferred siblings; section-targeting rule for refresh integration; substantive-only implementation refresh detector (Codex's wording); inspection-conditional Codex-asymmetry notes; diff-scope primary per-commit verification + exit-code parity end-of-umbrella secondary check; no speculative default slot values (slot table contains TBD until populated against live blueprint + CROSS_CHECK_MATRIX). Next durable step: write Claude's initial independent implementation position against this brief.
