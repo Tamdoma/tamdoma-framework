@@ -18,6 +18,8 @@
 
 **Decision trigger:** Both planning consultant files contain substantive independent positions plus substantive rebuttal addendums, and a synthesized `plan.md` resolves any real fork before execution begins.
 
+- **Phase Contracts refresh.** Refreshed against the merged `D-merge-phase-contract-coverage` Phase Contracts surface. Until the runtime owner lands, `.claude/workspaces/website/blueprints/local-business-website.md`; `.claude/workspaces/website/blueprints/national-brand-website.md`; `.claude/workspaces/website/blueprints/ecommerce-website.md`; `.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md` carries an advisory row for `development-render-verify` with `reason_blocking_not_owned: owner created by issue P-draft-nav-rendering-layer. Promotion criterion: Runtime owner lands when the typed header/mobile-nav renderer and `nav-render-coverage` verifier are wired into every website-development blueprint.`. On promotion, the sibling implementer updates that row to blocking with `enforced_by: test-verify`, `blocks_at_kind: verification-phase`, and evidence `.claude/skills/test-verify/subroutines/verify/nav-render-coverage.md`. If the row is missing or malformed, `contracts:verify` can fire: unknown-enforced-by, unknown-blocks-at-kind, enforced-by-mismatch, evidence-not-on-disk, evidence-predicate-fail, sibling-advisory-missing-issue-slug, sibling-advisory-missing-promotion-criterion. Meta-skill upkeep gate: meta-update-skill-subroutines.
+
 ## Scope
 
 - Specify and ship a canonical Astro header rendering layer that dispatches on `item.type` from the typed `navigation.json` (derived in `dev-build-astro/content-extraction` from `_navigation-spec.json`).
@@ -26,6 +28,8 @@
 - Specify the keyboard, focus, ARIA, and reduced-motion behavior once, at the framework level.
 - Add a render-time verifier rule so that nav data declaring `type: 'mega-menu' | 'dropdown'` produces panel structure in the built HTML.
 - Generalize the spec so every website-development blueprint inherits the renderer, not only `local-business-website`.
+
+- Phase Contracts refresh: `.claude/workspaces/website/blueprints/local-business-website.md`; `.claude/workspaces/website/blueprints/national-brand-website.md`; `.claude/workspaces/website/blueprints/ecommerce-website.md`; `.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md` owns the advisory Phase Contracts row for `development-render-verify`; promotion waits on `owner created by issue P-draft-nav-rendering-layer` with `Promotion criterion: Runtime owner lands when the typed header/mobile-nav renderer and `nav-render-coverage` verifier are wired into every website-development blueprint.`
 
 ## Non-Goals
 
@@ -85,6 +89,8 @@
 
 9. **Existing pattern-layout-template.astro is the right insertion point.** `dev-build-astro/kit/pattern-layout-template.astro` already shows `<header class="site-header" transition:persist="header">`. The canonical Header.astro template should slot into that pattern so that every website blueprint inherits the same renderer when `dev-build-astro` runs.
 
+- **Merged Phase Contracts surface.** Refreshed against the merged `D-merge-phase-contract-coverage` Phase Contracts surface. Until the runtime owner lands, `.claude/workspaces/website/blueprints/local-business-website.md`; `.claude/workspaces/website/blueprints/national-brand-website.md`; `.claude/workspaces/website/blueprints/ecommerce-website.md`; `.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md` carries an advisory row for `development-render-verify` with `reason_blocking_not_owned: owner created by issue P-draft-nav-rendering-layer. Promotion criterion: Runtime owner lands when the typed header/mobile-nav renderer and `nav-render-coverage` verifier are wired into every website-development blueprint.`. On promotion, the sibling implementer updates that row to blocking with `enforced_by: test-verify`, `blocks_at_kind: verification-phase`, and evidence `.claude/skills/test-verify/subroutines/verify/nav-render-coverage.md`. If the row is missing or malformed, `contracts:verify` can fire: unknown-enforced-by, unknown-blocks-at-kind, enforced-by-mismatch, evidence-not-on-disk, evidence-predicate-fail, sibling-advisory-missing-issue-slug, sibling-advisory-missing-promotion-criterion. Meta-skill upkeep gate: meta-update-skill-subroutines.
+
 ## Decision Framing
 
 Three real planning forks need positions:
@@ -92,6 +98,8 @@ Three real planning forks need positions:
 - **Fork A — Where does the canonical typed-header template live?** Inside `dev-build-astro/kit/` as a generic pattern template; or under `dev-build-astro/libraries/` as a documented contract that `dev-build-astro` materializes during build; or under `design-create-components/kit/` as a pre-built component library entry that `dev-build-astro` ingests. Trade-offs are owned by which skill the consumer ends up extending and where existing infrastructure already exists. Both consultants must declare a preference.
 - **Fork B — Renderer strategy: dispatch on `item.type` inline, or always mount per-type Astro components.** Inline dispatch keeps the typed renderer self-contained inside one file, simpler to ship as a framework template, no cross-component wiring drift. Per-type Astro components match the standalone principle, reuse the `comp-dropdown-*` / `comp-mega-menu-*` outputs from `design-create-components`, and align with Strategy A of `component-library-analysis.md`. A hybrid is possible: dispatch on type, mount the component when present, fall back to inline rendering of the typed shape when the component library has not produced it.
 - **Fork C — Verifier placement and strictness.** Add `nav-render-coverage` as a new subroutine inside `test-verify` and wire it into every website blueprint's post-build verification phase; or extend an existing verifier (`render-coverage.md`) with a navigation-aware path. Strict (HALT) or warn-only? Strict matches the rest of the typed-nav pipeline.
+
+- **Phase Contracts row shape.** The `enforced_by` / `blocks_at_kind` choice is constrained by `.claude/workflow/scripts/contracts-verify.ts` `CROSS_CHECK_MATRIX`; this issue uses `enforced_by: test-verify`, `blocks_at_kind: verification-phase`, evidence `.claude/skills/test-verify/subroutines/verify/nav-render-coverage.md`, and meta-skill upkeep gate meta-update-skill-subroutines.
 
 ## Detailed Checklist
 
@@ -183,6 +191,8 @@ Three real planning forks need positions:
 - The new `nav-render-coverage` verifier returns FAIL with explicit per-item citations when panel markup is missing, and PASS when every typed item is honored.
 - The renderer, the contract, and the verifier are wired identically across every website-development blueprint listed in Workstream 5.
 
+- Phase Contracts refresh acceptance: `contracts:verify` passes with the advisory row in place now, then with a blocking row after promotion using `enforced_by: test-verify`, `blocks_at_kind: verification-phase`, evidence `.claude/skills/test-verify/subroutines/verify/nav-render-coverage.md`, and meta-skill upkeep gate meta-update-skill-subroutines.
+
 ## Done Means
 
 - `dev-build-astro` ships the canonical typed-header and typed-mobile-nav Astro templates plus the rendering contract library.
@@ -191,6 +201,8 @@ Three real planning forks need positions:
 - `reference-index.md` is updated for every new and changed file.
 - `framework:verify` is green.
 - Both planning consultants have a substantive independent position plus a substantive rebuttal addendum and `plan.md` is synthesized.
+
+- Phase Contracts refresh done means: the relevant planning and Claude consultant surfaces name `.claude/workspaces/website/blueprints/local-business-website.md`; `.claude/workspaces/website/blueprints/national-brand-website.md`; `.claude/workspaces/website/blueprints/ecommerce-website.md`; `.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md`, `development-render-verify`, `enforced_by: test-verify`, `blocks_at_kind: verification-phase`, evidence `.claude/skills/test-verify/subroutines/verify/nav-render-coverage.md`, and meta-skill upkeep gate meta-update-skill-subroutines.
 
 ## Framework Anchors
 
@@ -250,3 +262,6 @@ Three real planning forks need positions:
 ## Addendum Log
 
 - 2026-05-20 — Migrated from `issues/P-draft-nav-rendering-layer.md` (seed report) into the canonical planning structure. Generalized the scope from local-business-website only to every website-development blueprint (`local-business-website`, `national-brand-website`, `ecommerce-website`, `advertising-landing-page`).
+
+- 2026-05-22: Refreshed by `I-ready-refresh-sibling-plans` against the merged `D-merge-phase-contract-coverage` Phase Contracts surface. Updated intent, scope, findings, decision framing, acceptance criteria, done means, and Claude planning position; Claude rebuttal reset for a fresh peer pass.
+

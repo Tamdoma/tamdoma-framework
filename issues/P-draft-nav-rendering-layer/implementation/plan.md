@@ -34,6 +34,8 @@
 - Edited: `.claude/docs/reference-index.md` — add rows for every new file and update related-docs columns for affected existing files.
 - Edited: `.claude/docs/validation.md` — list the new verifier alongside existing nav-pipeline HALT codes.
 
+- Phase Contracts refresh: `.claude/workspaces/website/blueprints/local-business-website.md`; `.claude/workspaces/website/blueprints/national-brand-website.md`; `.claude/workspaces/website/blueprints/ecommerce-website.md`; `.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md` owns the advisory Phase Contracts row for `development-render-verify`; promotion waits on `owner created by issue P-draft-nav-rendering-layer` with `Promotion criterion: Runtime owner lands when the typed header/mobile-nav renderer and `nav-render-coverage` verifier are wired into every website-development blueprint.`
+
 ## Non-Goals
 
 - Editing the `navigation-spec-v1` schema.
@@ -92,6 +94,8 @@ Prefer the lowest net complexity change that satisfies the issue. Reuse, reshape
 - [ ] The four edited blueprints still validate against `.claude/schemas/blueprint.schema.yaml`.
 - [ ] `framework:verify` passes.
 
+- [ ] Phase Contracts refresh literals remain present in this implementation brief: enforced_by: test-verify, blocks_at_kind: verification-phase, evidence `.claude/skills/test-verify/subroutines/verify/nav-render-coverage.md`, meta-skill upkeep gate meta-update-skill-subroutines.
+
 ## Rollout Notes
 
 - No schema version bump.
@@ -106,6 +110,8 @@ Prefer the lowest net complexity change that satisfies the issue. Reuse, reshape
 - `framework:verify` is green.
 - The reference-index audit at merge time is clean.
 - Both implementation consultants have a substantive independent position plus a substantive rebuttal addendum and `plan.md` has been synthesized.
+
+- Phase Contracts refresh done means: the relevant planning and Claude consultant surfaces name `.claude/workspaces/website/blueprints/local-business-website.md`; `.claude/workspaces/website/blueprints/national-brand-website.md`; `.claude/workspaces/website/blueprints/ecommerce-website.md`; `.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md`, `development-render-verify`, `enforced_by: test-verify`, `blocks_at_kind: verification-phase`, evidence `.claude/skills/test-verify/subroutines/verify/nav-render-coverage.md`, and meta-skill upkeep gate meta-update-skill-subroutines.
 
 ## Framework Anchors
 
@@ -151,3 +157,6 @@ Prefer the lowest net complexity change that satisfies the issue. Reuse, reshape
 ## Addendum Log
 
 - 2026-05-20 — Seeded implementation skeleton from `planning/plan.md`. Execution structure ordered, no edits performed yet.
+
+- 2026-05-22: Refreshed by `I-ready-refresh-sibling-plans` against the merged `D-merge-phase-contract-coverage` Phase Contracts surface. Updated intent, scope, findings, decision framing, acceptance criteria, done means, and Claude planning position; Claude rebuttal reset for a fresh peer pass.
+
