@@ -33,6 +33,8 @@ To be finalized by the implementation phase per planning synthesis. Default scop
 - Projection-resolver `variant` vocabulary coordinated with sibling canonical-geo-source.
 - Reference-index + llm-context + migration-note updates.
 
+- Phase Contracts refresh: `.claude/workspaces/website/blueprints/local-business-website.md` owns the advisory Phase Contracts row for `development-component-build` / `composition-maps`; promotion waits on `owner created by issue P-draft-canonical-business-sections` with `Promotion criterion: Runtime owner lands when the Local-Business Coverage Contract and canonical section validator tests are wired into the component/composition gates.`
+
 ## Non-Goals
 
 - Not pre-building Astro components; the per-project extraction stays the per-project surface.
@@ -73,6 +75,8 @@ Pending synthesis. Default minimum:
 - Sibling canonical-geo-source contract still applies cleanly.
 - `bun run framework:verify` passes.
 
+- [ ] Phase Contracts refresh literals remain present in this implementation brief: enforced_by: skill-gate-script, blocks_at_kind: skill-gate-script, evidence `.claude/skills/design-create-components/scripts/verify-local-business-coverage.ts`, meta-skill upkeep gate meta-update-skill-subroutines.
+
 ## Rollout Notes
 
 Pending synthesis. Likely: this issue must merge after the sibling `P-draft-canonical-geo-source` per the hard dependency.
@@ -80,6 +84,8 @@ Pending synthesis. Likely: this issue must merge after the sibling `P-draft-cano
 ## Done Means
 
 Pending synthesis. Default: the merge ships every Workstream 1-7 deliverable from the planning brief and fixture dry-runs pass.
+
+- Phase Contracts refresh done means: the relevant planning and Claude consultant surfaces name `.claude/workspaces/website/blueprints/local-business-website.md`, `development-component-build` / `composition-maps`, `enforced_by: skill-gate-script`, `blocks_at_kind: skill-gate-script`, evidence `.claude/skills/design-create-components/scripts/verify-local-business-coverage.ts`, and meta-skill upkeep gate meta-update-skill-subroutines.
 
 ## Framework Anchors
 
@@ -92,3 +98,6 @@ Pending implementation grounding pass.
 ## Addendum Log
 
 - 2026-05-20: Seeded as part of issue creation. Will be expanded after planning synthesis completes.
+
+- 2026-05-22: Refreshed by `I-ready-refresh-sibling-plans` against the merged `D-merge-phase-contract-coverage` Phase Contracts surface. Updated intent, scope, findings, decision framing, acceptance criteria, done means, and Claude planning position; Claude rebuttal reset for a fresh peer pass.
+

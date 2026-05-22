@@ -17,6 +17,8 @@
 
 **Decision trigger:** Both consultants agree on (a) what "canonical" means inside the framework's per-project component-extraction model, (b) which framework surfaces carry the canonical patterns (catalog vs reference template vs prebuilt component vs writer template), (c) how the service-area-grid binds to `navigation-spec-v1` through the sibling canonical-geo-source contract, and (d) how the writer-copy variants reach `write-content` without inviting a new per-project authoring task. Then planning synthesis can proceed.
 
+- **Phase Contracts refresh.** Refreshed against the merged `D-merge-phase-contract-coverage` Phase Contracts surface. Until the runtime owner lands, `.claude/workspaces/website/blueprints/local-business-website.md` carries an advisory row for `development-component-build` / `composition-maps` with `reason_blocking_not_owned: owner created by issue P-draft-canonical-business-sections. Promotion criterion: Runtime owner lands when the Local-Business Coverage Contract and canonical section validator tests are wired into the component/composition gates.`. On promotion, the sibling implementer updates that row to blocking with `enforced_by: skill-gate-script`, `blocks_at_kind: skill-gate-script`, and evidence `.claude/skills/design-create-components/scripts/verify-local-business-coverage.ts`. If the row is missing or malformed, `contracts:verify` can fire: unknown-enforced-by, unknown-blocks-at-kind, enforced-by-mismatch, evidence-not-on-disk, evidence-predicate-fail, sibling-advisory-missing-issue-slug, sibling-advisory-missing-promotion-criterion. Meta-skill upkeep gate: meta-update-skill-subroutines.
+
 ## Scope
 
 - Define the canonical patterns for `comp-section-client-gallery` and `comp-section-service-area-grid` in the framework's existing surfaces: section catalog entries, reference templates inside `design-create-components/libraries/`, composition-side wiring contract, and writer-copy unit-spec templates inside `write-content/kit/templates.md`.
@@ -25,6 +27,8 @@
 - Make `write-content` emit per-page-type copy variants (homepage, service-detail, industry-detail, geo-page) for both section types so headline + subhead authoring is part of the standard copy deliverable, not a per-project authoring task.
 - Add verifier rules: gallery refuses to render with an empty / unresolved photo manifest; service-area-grid refuses to render when the canonical projection it declares resolves to zero links.
 - Add per-project bootstrap so a fresh blueprint run emits the components ready to wire — section-catalog entry recognized, composition slot reserved, writer-copy variant generated.
+
+- Phase Contracts refresh: `.claude/workspaces/website/blueprints/local-business-website.md` owns the advisory Phase Contracts row for `development-component-build` / `composition-maps`; promotion waits on `owner created by issue P-draft-canonical-business-sections` with `Promotion criterion: Runtime owner lands when the Local-Business Coverage Contract and canonical section validator tests are wired into the component/composition gates.`
 
 ## Non-Goals
 
@@ -80,6 +84,8 @@
 
 8. **The accessibility + lazy-loading bar belongs in the reference template, not in per-project verification.** Putting alt-text enforcement and lazy-loading defaults in the reference template under `design-create-components/libraries/canonical-sections/` makes them inherited by every per-project extraction. Bolting them on as runtime verifier rules would be brittle and would burden every consumer with regeneration noise.
 
+- **Merged Phase Contracts surface.** Refreshed against the merged `D-merge-phase-contract-coverage` Phase Contracts surface. Until the runtime owner lands, `.claude/workspaces/website/blueprints/local-business-website.md` carries an advisory row for `development-component-build` / `composition-maps` with `reason_blocking_not_owned: owner created by issue P-draft-canonical-business-sections. Promotion criterion: Runtime owner lands when the Local-Business Coverage Contract and canonical section validator tests are wired into the component/composition gates.`. On promotion, the sibling implementer updates that row to blocking with `enforced_by: skill-gate-script`, `blocks_at_kind: skill-gate-script`, and evidence `.claude/skills/design-create-components/scripts/verify-local-business-coverage.ts`. If the row is missing or malformed, `contracts:verify` can fire: unknown-enforced-by, unknown-blocks-at-kind, enforced-by-mismatch, evidence-not-on-disk, evidence-predicate-fail, sibling-advisory-missing-issue-slug, sibling-advisory-missing-promotion-criterion. Meta-skill upkeep gate: meta-update-skill-subroutines.
+
 ## Decision Framing
 
 Four real forks to resolve in synthesis:
@@ -107,6 +113,8 @@ Four real forks to resolve in synthesis:
    Option B: Component-prop level URL-transform function passed by the consumer per page.
    Option C: A new sibling projection per variant (e.g., `county-grouped-cities-office-cleaning`).
    Recommend **A**: composition-side `variant` field. B pushes per-project logic back into component code, defeating canonicalization; C explodes the projection vocabulary linearly with variants and pollutes the canonical-geo-source contract. A keeps projection identity stable and parameterizes the URL transform inside the single projection resolver.
+
+- **Phase Contracts row shape.** The `enforced_by` / `blocks_at_kind` choice is constrained by `.claude/workflow/scripts/contracts-verify.ts` `CROSS_CHECK_MATRIX`; this issue uses `enforced_by: skill-gate-script`, `blocks_at_kind: skill-gate-script`, evidence `.claude/skills/design-create-components/scripts/verify-local-business-coverage.ts`, and meta-skill upkeep gate meta-update-skill-subroutines.
 
 ## Workstreams
 
@@ -233,9 +241,13 @@ Four real forks to resolve in synthesis:
 - `bun run framework:verify` passes.
 - The new reference templates are reachable from `reference-index.md`.
 
+- Phase Contracts refresh acceptance: `contracts:verify` passes with the advisory row in place now, then with a blocking row after promotion using `enforced_by: skill-gate-script`, `blocks_at_kind: skill-gate-script`, evidence `.claude/skills/design-create-components/scripts/verify-local-business-coverage.ts`, and meta-skill upkeep gate meta-update-skill-subroutines.
+
 ## Done Means
 
 The merge ships the section-catalog entries, the two reference templates, the Local-Business Coverage Contract with its HALT, the composition validator gates, the writer-copy templates, the projection-resolver `variant` vocabulary (coordinated with sibling canonical-geo-source), and the reference-index + llm-context + migration documentation — and the fixture dry-runs above pass.
+
+- Phase Contracts refresh done means: the relevant planning and Claude consultant surfaces name `.claude/workspaces/website/blueprints/local-business-website.md`, `development-component-build` / `composition-maps`, `enforced_by: skill-gate-script`, `blocks_at_kind: skill-gate-script`, evidence `.claude/skills/design-create-components/scripts/verify-local-business-coverage.ts`, and meta-skill upkeep gate meta-update-skill-subroutines.
 
 ## Framework Anchors
 
@@ -282,3 +294,6 @@ None observed during the planning grounding pass.
 ## Addendum Log
 
 - 2026-05-20: Initial planning brief seeded from `issues/P-draft-canonical-local-business-sections.md`. Slug shortened from `canonical-local-business-sections` (4 words) to `canonical-business-sections` (3 words) to match the sibling `canonical-geo-source` slug pattern and the 3-word issue-name rule.
+
+- 2026-05-22: Refreshed by `I-ready-refresh-sibling-plans` against the merged `D-merge-phase-contract-coverage` Phase Contracts surface. Updated intent, scope, findings, decision framing, acceptance criteria, done means, and Claude planning position; Claude rebuttal reset for a fresh peer pass.
+
