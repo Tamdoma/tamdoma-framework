@@ -23,6 +23,8 @@
   - The shared motion vocabulary must coexist with `test-audit-pbn-network`'s satellite-network uniqueness audits without forcing identical motion across satellite sites (see `## Findings` for the uniqueness tension).
 - **Decision trigger:** Issue moves to `P-synth` once both consultant files contain substantive independent planning positions plus rebuttal addendums, and both clearly answer the six planning forks below.
 
+- **Phase Contracts refresh.** Refreshed against the merged `D-merge-phase-contract-coverage` Phase Contracts surface. Until the runtime owner lands, `.claude/workspaces/website/blueprints/local-business-website.md`; `.claude/workspaces/website/blueprints/national-brand-website.md`; `.claude/workspaces/website/blueprints/ecommerce-website.md`; `.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md`; `.claude/workspaces/seo/blueprints/satellite-network.md`; `.claude/workspaces/pitch/blueprints/client-pitch-presentation.md` carries an advisory row for design-system and downstream build phases with `reason_blocking_not_owned: owner created by issue P-draft-design-system-motion. Promotion criterion: Runtime owner lands when the shared motion utility, reduced-motion contract, and build-time mount verification are in place.`. On promotion, the sibling implementer updates that row to blocking with `enforced_by: skill-gate-script`, `blocks_at_kind: skill-gate-script`, and evidence `.claude/skills/dev-build-astro/scripts/verify-astro-architecture.js`. If the row is missing or malformed, `contracts:verify` can fire: unknown-enforced-by, unknown-blocks-at-kind, enforced-by-mismatch, evidence-not-on-disk, evidence-predicate-fail, sibling-advisory-missing-issue-slug, sibling-advisory-missing-promotion-criterion. Meta-skill upkeep gate: meta-update-skill-subroutines.
+
 ## Scope
 
 - Reconcile the seed report's "motion is absent" framing against the live framework state: `design-create-mockup/libraries/animation-strategy.md`, `motion-patterns.md`, `gsap-patterns.md`, and `design-create-design-system/kit/pattern-tokens-template.yaml` already encode motion contracts. Decide what is genuinely missing vs. what is misplaced.
@@ -32,6 +34,8 @@
 - Decide how `prefers-reduced-motion` enforcement is centralized so component generators and consumer projects do not have to re-state it.
 - **Decide how the motion contract attaches to every in-scope website-producing blueprint, not just the local-business path.** This means walking each blueprint to confirm it eventually emits a site through `dev-build-astro` (or an equivalent build path) and that the mount-point for the shared reveal observer and reduced-motion CSS is identical or per-blueprint-parametrized.
 - **Decide the interaction between the shared motion vocabulary and `test-audit-pbn-network`'s `design-system uniqueness` and `DOM-structural pairwise` cross-site audits** so satellite-network sites can consume the shared vocabulary while still satisfying network-uniqueness thresholds.
+
+- Phase Contracts refresh: `.claude/workspaces/website/blueprints/local-business-website.md`; `.claude/workspaces/website/blueprints/national-brand-website.md`; `.claude/workspaces/website/blueprints/ecommerce-website.md`; `.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md`; `.claude/workspaces/seo/blueprints/satellite-network.md`; `.claude/workspaces/pitch/blueprints/client-pitch-presentation.md` owns the advisory Phase Contracts row for design-system and downstream build phases; promotion waits on `owner created by issue P-draft-design-system-motion` with `Promotion criterion: Runtime owner lands when the shared motion utility, reduced-motion contract, and build-time mount verification are in place.`
 
 ## Non-Goals
 
@@ -73,6 +77,8 @@ None. This is a fresh issue imported from a portable seed report.
 - **Satellite-network uniqueness tension.** `test-audit-pbn-network` enforces design-system uniqueness and DOM-structural pairwise audits across satellite-network sites (`.claude/skills/test-audit-pbn-network/`). If the framework ships one canonical motion vocabulary and every satellite site consumes byte-identical reveal-observer JS plus identical easing/duration/stagger tokens, the audit's uniqueness scoring may fail. Resolution candidates: (i) the shared reveal-observer remains byte-identical (it is plumbing, not aesthetic content); the satellite-network uniqueness audit excludes the motion-utilities path from DOM-structural scoring; (ii) the motion *attribute API* is shared but per-site easing/duration values are drawn deterministically from the network's persona-derived palette by `arch-define-entity` and `design-pick-from-pool` so motion contributes to uniqueness instead of undermining it. This is a real planning fork (Fork 6) that affects whether motion tokens are blueprint-uniform or blueprint-parametrized.
 - **Doc/code tension to record.** The seed claims the framework lacks a canonical reveal utility, IntersectionObserver scaffolding, and a `data-reveal` API. The live framework state is that all three exist under `design-create-mockup/libraries/` with `data-animate` rather than `data-reveal`. Recording this tension is part of the planning artifact under `## Doc/Code Tensions`.
 
+- **Merged Phase Contracts surface.** Refreshed against the merged `D-merge-phase-contract-coverage` Phase Contracts surface. Until the runtime owner lands, `.claude/workspaces/website/blueprints/local-business-website.md`; `.claude/workspaces/website/blueprints/national-brand-website.md`; `.claude/workspaces/website/blueprints/ecommerce-website.md`; `.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md`; `.claude/workspaces/seo/blueprints/satellite-network.md`; `.claude/workspaces/pitch/blueprints/client-pitch-presentation.md` carries an advisory row for design-system and downstream build phases with `reason_blocking_not_owned: owner created by issue P-draft-design-system-motion. Promotion criterion: Runtime owner lands when the shared motion utility, reduced-motion contract, and build-time mount verification are in place.`. On promotion, the sibling implementer updates that row to blocking with `enforced_by: skill-gate-script`, `blocks_at_kind: skill-gate-script`, and evidence `.claude/skills/dev-build-astro/scripts/verify-astro-architecture.js`. If the row is missing or malformed, `contracts:verify` can fire: unknown-enforced-by, unknown-blocks-at-kind, enforced-by-mismatch, evidence-not-on-disk, evidence-predicate-fail, sibling-advisory-missing-issue-slug, sibling-advisory-missing-promotion-criterion. Meta-skill upkeep gate: meta-update-skill-subroutines.
+
 ## Decision Framing
 
 Six real forks must be resolved before `P-synth`:
@@ -86,6 +92,8 @@ Six real forks must be resolved before `P-synth`:
    - `local-business-website`, `national-brand-website`, `ecommerce-website`, `advertising-landing-page` — single-site builds through `dev-build-astro`. Expected: identical mount-point, identical token consumption.
    - `client-pitch-presentation` — pitch build through `dev-create-pitch` and `dev-cf-pages-deploy`. Expected: same shared motion library, mounted through the pitch's Astro assembly path.
    - `satellite-network` — multi-site network with `test-audit-pbn-network` cross-site uniqueness audits. Expected: shared reveal-observer plumbing is excluded from uniqueness scoring; motion *vocabulary values* are either (a) byte-shared with audit exclusion, or (b) per-site parametrized through the network's persona/design-pool inputs so motion contributes to uniqueness.
+
+- **Phase Contracts row shape.** The `enforced_by` / `blocks_at_kind` choice is constrained by `.claude/workflow/scripts/contracts-verify.ts` `CROSS_CHECK_MATRIX`; this issue uses `enforced_by: skill-gate-script`, `blocks_at_kind: skill-gate-script`, evidence `.claude/skills/dev-build-astro/scripts/verify-astro-architecture.js`, and meta-skill upkeep gate meta-update-skill-subroutines.
 
 ## Detailed Checklist
 
@@ -122,11 +130,15 @@ Six real forks must be resolved before `P-synth`:
 - `test-audit-pbn-network` still passes its `design-system uniqueness` and `DOM-structural pairwise` audits after the shared motion utilities are mounted on every satellite-network site.
 - Both consultant files cite their framework anchors inline when asserting framework contracts.
 
+- Phase Contracts refresh acceptance: `contracts:verify` passes with the advisory row in place now, then with a blocking row after promotion using `enforced_by: skill-gate-script`, `blocks_at_kind: skill-gate-script`, evidence `.claude/skills/dev-build-astro/scripts/verify-astro-architecture.js`, and meta-skill upkeep gate meta-update-skill-subroutines.
+
 ## Done Means
 
 - This `plan.md` has been re-synthesized with five fork resolutions, an updated checklist, and an acceptance block tight enough for `implementation/plan.md` to inherit.
 - Both `planning/claude.md` and `planning/codex.md` contain substantive independent positions and substantive rebuttal addendums.
 - The issue root has been renamed from `P-draft-design-system-motion` to `P-synth-design-system-motion` once the substantive-consultant-file rule is satisfied.
+
+- Phase Contracts refresh done means: the relevant planning and Claude consultant surfaces name `.claude/workspaces/website/blueprints/local-business-website.md`; `.claude/workspaces/website/blueprints/national-brand-website.md`; `.claude/workspaces/website/blueprints/ecommerce-website.md`; `.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md`; `.claude/workspaces/seo/blueprints/satellite-network.md`; `.claude/workspaces/pitch/blueprints/client-pitch-presentation.md`, design-system and downstream build phases, `enforced_by: skill-gate-script`, `blocks_at_kind: skill-gate-script`, evidence `.claude/skills/dev-build-astro/scripts/verify-astro-architecture.js`, and meta-skill upkeep gate meta-update-skill-subroutines.
 
 ## Framework Anchors
 
@@ -185,3 +197,6 @@ Six real forks must be resolved before `P-synth`:
 - `2026-05-20` — Issue created from `issues/P-draft-design-system-motion.md` via `tamdoma-consult-issue`. Seed report deleted in the same pass per the import flow's superseding rule.
 - `2026-05-20` — Claude's independent planning position written. Codex's independent planning position still pending.
 - `2026-05-20` — Scope broadened in response to operator note "make sure this is valid for all website development related blueprints, not just the local business website blueprint." Added in-scope and out-of-scope blueprint enumeration to the intent snapshot, added Fork 6 to `Decision Framing`, added the satellite-network uniqueness finding plus tension, and updated acceptance criteria and framework anchors accordingly.
+
+- 2026-05-22: Refreshed by `I-ready-refresh-sibling-plans` against the merged `D-merge-phase-contract-coverage` Phase Contracts surface. Updated intent, scope, findings, decision framing, acceptance criteria, done means, and Claude planning position; Claude rebuttal reset for a fresh peer pass.
+
