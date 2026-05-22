@@ -16,6 +16,8 @@
 
 **Decision trigger:** Both consultants agree on (a) which framework surfaces own the wiring, (b) where the verifier rule lives, and (c) where the canonical-source contract is documented. Then planning synthesis can proceed.
 
+- **Phase Contracts refresh.** Refreshed against the merged `D-merge-phase-contract-coverage` Phase Contracts surface. Until the runtime owner lands, `.claude/workspaces/website/blueprints/local-business-website.md`; `.claude/workspaces/website/blueprints/national-brand-website.md`; `.claude/workspaces/website/blueprints/ecommerce-website.md`; `.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md` carries an advisory row for `composition-maps` / `development-data-extraction` with `reason_blocking_not_owned: owner created by issue P-draft-canonical-geo-source. Promotion criterion: Runtime owner lands when `dataSource` validation, derived-dataset generation, and writer-side canonical-source refusal are implemented and covered by the build/composition verification lane.`. On promotion, the sibling implementer updates that row to blocking with `enforced_by: skill-gate-script`, `blocks_at_kind: skill-gate-script`, and evidence `.claude/skills/dev-build-astro/scripts/verify-composition-coverage.js`. If the row is missing or malformed, `contracts:verify` can fire: unknown-enforced-by, unknown-blocks-at-kind, enforced-by-mismatch, evidence-not-on-disk, evidence-predicate-fail, sibling-advisory-missing-issue-slug, sibling-advisory-missing-promotion-criterion. Meta-skill upkeep gate: meta-update-skill-subroutines.
+
 ## Scope
 
 - Establish the contract: *if a piece of structured data is canonically present in `_navigation-spec.json`, every framework-owned section component that renders that data must consume the navigation spec, not a writer-authored copy.*
@@ -24,6 +26,8 @@
 - Update `design-create-compositions`' composition validator to enforce the rule structurally: a composition section that declares a canonical-source-bound component must not also declare a writer-content `content_source` for the link inventory.
 - Update `write-content`'s unit-spec extraction to flag (and refuse to emit) writer-template instructions that ask the writer to enumerate entities already enumerated in navigation data.
 - Document the rule explicitly in `.claude/docs/` and surface it in `reference-index.md`.
+
+- Phase Contracts refresh: `.claude/workspaces/website/blueprints/local-business-website.md`; `.claude/workspaces/website/blueprints/national-brand-website.md`; `.claude/workspaces/website/blueprints/ecommerce-website.md`; `.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md` owns the advisory Phase Contracts row for `composition-maps` / `development-data-extraction`; promotion waits on `owner created by issue P-draft-canonical-geo-source` with `Promotion criterion: Runtime owner lands when `dataSource` validation, derived-dataset generation, and writer-side canonical-source refusal are implemented and covered by the build/composition verification lane.`
 
 ## Non-Goals
 
@@ -64,6 +68,8 @@
 5. **`navigation-spec-v1` carries semantic grouping the IA tree does not.** Cities grouped under counties show up as `dropdown.groups[]` (header) or footer `columns[]` (footer). The IA page tree by itself does not encode that grouping; it only encodes the routes. So nav-spec is the structurally correct source for "county-grouped city directory" rendering — even though one could in theory walk the IA tree by URL prefix.
 6. **There is a related-but-distinct problem in the sibling issue `P-draft-nav-rendering-layer`:** the canonical header itself does not consume the `type`, `categories`, `groups` fields. This issue and that issue share the contract "honor what the spec encodes" but target different consumers (sections here, header there). They should be implemented in parallel under one named contract.
 
+- **Merged Phase Contracts surface.** Refreshed against the merged `D-merge-phase-contract-coverage` Phase Contracts surface. Until the runtime owner lands, `.claude/workspaces/website/blueprints/local-business-website.md`; `.claude/workspaces/website/blueprints/national-brand-website.md`; `.claude/workspaces/website/blueprints/ecommerce-website.md`; `.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md` carries an advisory row for `composition-maps` / `development-data-extraction` with `reason_blocking_not_owned: owner created by issue P-draft-canonical-geo-source. Promotion criterion: Runtime owner lands when `dataSource` validation, derived-dataset generation, and writer-side canonical-source refusal are implemented and covered by the build/composition verification lane.`. On promotion, the sibling implementer updates that row to blocking with `enforced_by: skill-gate-script`, `blocks_at_kind: skill-gate-script`, and evidence `.claude/skills/dev-build-astro/scripts/verify-composition-coverage.js`. If the row is missing or malformed, `contracts:verify` can fire: unknown-enforced-by, unknown-blocks-at-kind, enforced-by-mismatch, evidence-not-on-disk, evidence-predicate-fail, sibling-advisory-missing-issue-slug, sibling-advisory-missing-promotion-criterion. Meta-skill upkeep gate: meta-update-skill-subroutines.
+
 ## Decision Framing
 
 Four real forks to resolve in synthesis:
@@ -84,6 +90,8 @@ Four real forks to resolve in synthesis:
    Option A: Component metadata in `_component-map.json` carries a `canonicalSource` field that the validator and `dev-build-astro` read.
    Option B: The composition section entry carries `dataSource: { kind: "canonical", source: "navigation-spec-v1", projection: "county-grouped-cities" }` instead of `content_source`.
    Recommend B: keep canonical-source binding at the composition level (one composition file shows the full data wiring for a page), with the validator using `_component-map.json` to confirm the component supports the declared projection.
+
+- **Phase Contracts row shape.** The `enforced_by` / `blocks_at_kind` choice is constrained by `.claude/workflow/scripts/contracts-verify.ts` `CROSS_CHECK_MATRIX`; this issue uses `enforced_by: skill-gate-script`, `blocks_at_kind: skill-gate-script`, evidence `.claude/skills/dev-build-astro/scripts/verify-composition-coverage.js`, and meta-skill upkeep gate meta-update-skill-subroutines.
 
 ## Workstreams
 
@@ -172,11 +180,15 @@ Four real forks to resolve in synthesis:
 - An empty or absent nav node referenced by a `dataSource`-bearing section HALTs at validator time with a clear error pointing at the canonical-data-sources doc.
 - `.claude/docs/canonical-data-sources.md` exists and is linked from `reference-index.md`, `framework-overview.md`, and `llm-context.md`.
 
+- Phase Contracts refresh acceptance: `contracts:verify` passes with the advisory row in place now, then with a blocking row after promotion using `enforced_by: skill-gate-script`, `blocks_at_kind: skill-gate-script`, evidence `.claude/skills/dev-build-astro/scripts/verify-composition-coverage.js`, and meta-skill upkeep gate meta-update-skill-subroutines.
+
 ## Done Means
 
 - Synthesis of `claude.md` and `codex.md` agrees on the four forks above.
 - Resolved plan lists the exact file diffs by path under `.claude/docs/`, `.claude/skills/design-create-compositions/`, `.claude/skills/dev-build-astro/`, and `.claude/skills/write-content/`.
 - Implementation phase opens with `I-draft-canonical-geo-source` and inherits this plan's checklist as the execution contract.
+
+- Phase Contracts refresh done means: the relevant planning and Claude consultant surfaces name `.claude/workspaces/website/blueprints/local-business-website.md`; `.claude/workspaces/website/blueprints/national-brand-website.md`; `.claude/workspaces/website/blueprints/ecommerce-website.md`; `.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md`, `composition-maps` / `development-data-extraction`, `enforced_by: skill-gate-script`, `blocks_at_kind: skill-gate-script`, evidence `.claude/skills/dev-build-astro/scripts/verify-composition-coverage.js`, and meta-skill upkeep gate meta-update-skill-subroutines.
 
 ## Framework Anchors
 
@@ -220,3 +232,6 @@ Four real forks to resolve in synthesis:
 ## Addendum Log
 
 - Imported from `issues/P-draft-canonical-geo-source.md` (seed report) on planning kickoff.
+
+- 2026-05-22: Refreshed by `I-ready-refresh-sibling-plans` against the merged `D-merge-phase-contract-coverage` Phase Contracts surface. Updated intent, scope, findings, decision framing, acceptance criteria, done means, and Claude planning position; Claude rebuttal reset for a fresh peer pass.
+

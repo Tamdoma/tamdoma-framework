@@ -35,6 +35,8 @@ Pending finalization once planning synthesis closes the four open forks. The exp
 - `.claude/skills/write-content/subroutines/prep/extract-unit-specs.md` — writer-side refusal.
 - `.claude/skills/write-content/kit/contracts.md` — one-line cross-reference.
 
+- Phase Contracts refresh: `.claude/workspaces/website/blueprints/local-business-website.md`; `.claude/workspaces/website/blueprints/national-brand-website.md`; `.claude/workspaces/website/blueprints/ecommerce-website.md`; `.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md` owns the advisory Phase Contracts row for `composition-maps` / `development-data-extraction`; promotion waits on `owner created by issue P-draft-canonical-geo-source` with `Promotion criterion: Runtime owner lands when `dataSource` validation, derived-dataset generation, and writer-side canonical-source refusal are implemented and covered by the build/composition verification lane.`
+
 ## Non-Goals
 
 - Building canonical link-inventory section components themselves.
@@ -81,6 +83,8 @@ Empty. Populated during `check-issue` if rework is needed.
 - [ ] No existing writer-template fields are flagged as canonical-source violations except legitimate enumerations of nav-resident entities.
 - [ ] `composition-validator` HALT order for Gates 1-7 is preserved.
 
+- [ ] Phase Contracts refresh literals remain present in this implementation brief: enforced_by: skill-gate-script, blocks_at_kind: skill-gate-script, evidence `.claude/skills/dev-build-astro/scripts/verify-composition-coverage.js`, meta-skill upkeep gate meta-update-skill-subroutines.
+
 ## Rollout Notes
 
 - This is a framework-level change applied to skill source files. No project-level migration is triggered automatically.
@@ -95,9 +99,13 @@ Empty. Populated during `check-issue` if rework is needed.
 - `.claude/docs/reference-index.md` updated and re-audit-ready.
 - Issue root promoted to `C-ready-canonical-geo-source` on implementation completion.
 
+- Phase Contracts refresh done means: the relevant planning and Claude consultant surfaces name `.claude/workspaces/website/blueprints/local-business-website.md`; `.claude/workspaces/website/blueprints/national-brand-website.md`; `.claude/workspaces/website/blueprints/ecommerce-website.md`; `.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md`, `composition-maps` / `development-data-extraction`, `enforced_by: skill-gate-script`, `blocks_at_kind: skill-gate-script`, evidence `.claude/skills/dev-build-astro/scripts/verify-composition-coverage.js`, and meta-skill upkeep gate meta-update-skill-subroutines.
+
 ## Addendum Log
 
 - Implementation brief seeded during issue ingestion from `issues/P-draft-canonical-geo-source.md`. Final ordered checklist will be derived from the synthesized `planning/plan.md`.
+
+- 2026-05-22: Refreshed by `I-ready-refresh-sibling-plans` against the merged `D-merge-phase-contract-coverage` Phase Contracts surface. Updated intent, scope, findings, decision framing, acceptance criteria, done means, and Claude planning position; Claude rebuttal reset for a fresh peer pass.
 
 ## Framework Anchors
 
