@@ -89,8 +89,8 @@ For each composition file:
 2. Verify `sections` array is non-empty
 3. Verify `order` values are sequential (1, 2, 3, ... with no gaps)
 4. Verify every section has a `component` field
-5. Verify every section in CUSTOM compositions has `content_source` or `content_mapping`
-6. Verify every section in template compositions has `content_mapping`
+5. Verify every section in CUSTOM compositions has exactly one of `content_source`, `content_mapping`, or `dataSource`
+6. Verify every section in template compositions has exactly one of `content_mapping` or `dataSource`
 7. When `props` is present: verify it is a plain JSON object (not a string, array, or null)
 8. When `images` is present: verify it is an array of objects each with `slot` (string) and `media_path` (string); verify no duplicate `slot` values within a section
 9. When `images` is present: every `media_path` must pass the same path-safety checks as Gate 3
@@ -139,7 +139,8 @@ Emit `_vocabulary-manifest.json` alongside composition deliverables. This is the
 1. For each composition file (custom + template), iterate all sections
 2. For each section with `content_source` or `content_mapping`, the canonical data key IS the metadata section identifier directly — no derivation needed. The `content_source`/`content_mapping` value is already a kebab-case section ID from the wireframe (e.g., `"hero"`, `"service-intro"`, `"faq"`).
 3. For each template section with `content_atoms`, include unique `role` values under a `roles` key on that section's manifest entry.
-4. Write `_vocabulary-manifest.json` with schema:
+4. Run Gate 8 for each `dataSource` section before writing canonical entries. Only sections that pass Gate 8 may emit `source: "canonical"` entries with `projection`.
+5. Write `_vocabulary-manifest.json` with schema:
 
 ```json
 {
@@ -160,6 +161,12 @@ Emit `_vocabulary-manifest.json` alongside composition deliverables. This is the
       "pages": ["plumbing", "electrical"],
       "source": "wireframe",
       "roles": ["section-intro", "body-prose", "callout", "related-links"]
+    },
+    "county-grouped-cities": {
+      "canonicalDataKey": "county-grouped-cities",
+      "pages": ["county-hub"],
+      "source": "canonical",
+      "projection": "county-grouped-cities"
     }
   }
 }
@@ -169,10 +176,23 @@ Emit `_vocabulary-manifest.json` alongside composition deliverables. This is the
 - The manifest key IS the canonical data key — both are the kebab-case section identifier from the wireframe
 - `pages` lists every page slug that declares this section
 - `source` records where the section ID originated (typically `"wireframe"`)
+- Canonical entries use `source: "canonical"` plus a `projection` field. `_vocabulary-manifest.json` remains `version: 2` unless a consumer hard-validates the `source` enum.
 - When the same section ID appears across multiple compositions, merge `pages`
 - No heading-text heuristic derivation is needed — the section identifier is used directly
+- `dataSource` manifest rows are emitted only after Gate 8 succeeds, so invalid canonical rows cannot leak into downstream build steps.
 
 **Failure mode:** Manifest emission failures are WARN (not HALT) — the manifest is a validation aid, not a structural dependency.
+
+### Gate 8: Canonical Source Coherence
+
+Run this gate for every section with `dataSource` before Gate 7 writes any canonical manifest entry:
+
+1. **Mutual exclusion:** HALT if a `composition-v1` section has both `dataSource` and `content_source`, or a `template-composition-v1` section has both `dataSource` and `content_mapping`.
+2. **Projection validation:** `dataSource.kind` must be `"canonical"`, `dataSource.source` must be `"navigation-spec-v1"`, and `dataSource.projection` must be a production projection in `.claude/docs/canonical-data-sources.md`. Initial production projection: `county-grouped-cities`. Documented extension points are not production behavior.
+3. **Nav-spec input presence:** For `county-grouped-cities`, `_navigation-spec.json` must expose a non-empty county slice: either `dropdown.groups[]` with at least one county-parent group, or `footer.columns[]` with county labels.
+4. **Props compatibility:** Parse the consuming component's typed Props interface using the existing `dev-build-astro` Props parser surface where reusable. Extract a narrow shared helper only if no existing parser covers the need. HALT when the projection output shape cannot be assigned to the Props interface. Do not add a parallel `acceptedProjections` schema.
+
+Failures -> **HALT** with explicit projection, component, and source path details. Unknown projection names and empty source slices are blocking.
 
 ## Output
 
@@ -209,6 +229,11 @@ Validation report written to `_composition-notes.md` at the output path:
 - All hrefs valid: YES/NO
 - All dropdown/mega-menu groups non-empty: YES/NO
 
+## Canonical Source Coherence
+- dataSource sections checked: N
+- All canonical projections valid: YES/NO
+- Invalid canonical sources: [list if any]
+
 ## Consistency Warnings
 - [list of non-blocking warnings]
 ```
@@ -222,5 +247,6 @@ Validation report written to `_composition-notes.md` at the output path:
 - [ ] All composition files are structurally valid
 - [ ] Atom references and role vocabulary validate when `content_atoms` is present
 - [ ] Navigation spec validated (when present)
+- [ ] Canonical Source Coherence validated for all `dataSource` sections
 - [ ] Vocabulary manifest written to `_vocabulary-manifest.json` with canonical keys for all section types
 - [ ] Validation report written to `_composition-notes.md`

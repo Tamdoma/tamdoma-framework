@@ -21,6 +21,7 @@
     "test:audit-pbn-network": "bun .claude/skills/test-audit-pbn-network/test/run-fixtures.ts",
     "test:content-quality": "bun .claude/skills/test-content-quality/test/run-fixtures.ts",
     "test:cast-pbn-status-report": "bun .claude/skills/cast-pbn-status-report/test/run-fixtures.ts",
+    "test:canonical-data-sources": "node .claude/skills/dev-build-astro/scripts/verify-canonical-data-source-fixtures.js",
     "test:audit-pbn-network:integration": "bun .claude/skills/test-audit-pbn-network/test/run-fixtures.ts --integration",
     "test:pbn-network-teardown": "bun .claude/skills/admin-pbn-network-teardown/test/run-fixtures.ts",
     "validators:verify-fixtures": "bun .claude/skills/_shared/libraries/humanizer-validator/scripts/verify-validator-fixtures.ts",

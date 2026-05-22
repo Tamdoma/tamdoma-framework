@@ -12,6 +12,8 @@
  * 7. Orphan-key detection: every render-eligible data key must be accounted for by a composition
  *    section (CUSTOM pages: top-level + sections.* sub-keys; TEMPLATE pages: top-level keys)
  * 8. Anti-shadow detection: alias-chain patterns (a || b) where both keys are render-eligible
+ * 9. Canonical dataSource coverage: each declared projection has a generated shared dataset,
+ *    and declared canonical datasets are consumed by at least one current composition section
  *
  * Emits a machine-readable render-coverage report (.render-coverage-report.json) for
  * downstream consumption by verify-astro-architecture.js.
@@ -141,6 +143,38 @@ const CANONICAL_ATOM_ROLES = new Set([
   'stats',
   'process-steps'
 ]);
+const CANONICAL_DATA_SOURCE_KIND = 'canonical';
+const CANONICAL_DATA_SOURCE_SOURCE = 'navigation-spec-v1';
+
+function getCanonicalDataSource(section) {
+  if (!section || typeof section !== 'object' || Array.isArray(section)) return null;
+  if (!Object.prototype.hasOwnProperty.call(section, 'dataSource')) return null;
+  return section.dataSource;
+}
+
+function hasCanonicalDataSource(section) {
+  return !!section
+    && typeof section === 'object'
+    && !Array.isArray(section)
+    && Object.prototype.hasOwnProperty.call(section, 'dataSource');
+}
+
+function validateCanonicalDataSource(dataSource, label) {
+  const errors = [];
+  if (!dataSource || typeof dataSource !== 'object' || Array.isArray(dataSource)) {
+    return [`${label}: dataSource must be an object`];
+  }
+  if (dataSource.kind !== CANONICAL_DATA_SOURCE_KIND) {
+    errors.push(`${label}: dataSource.kind must be "${CANONICAL_DATA_SOURCE_KIND}"`);
+  }
+  if (dataSource.source !== CANONICAL_DATA_SOURCE_SOURCE) {
+    errors.push(`${label}: dataSource.source must be "${CANONICAL_DATA_SOURCE_SOURCE}"`);
+  }
+  if (!isMetadataSectionId(dataSource.projection)) {
+    errors.push(`${label}: dataSource.projection must be a kebab-case projection name`);
+  }
+  return errors;
+}
 
 function loadComponentIdSet(candidatePaths) {
   const normalizedPaths = candidatePaths.filter(Boolean).map((candidate) => {
@@ -443,6 +477,7 @@ function main() {
   const warnings = [];
   let totalSections = 0;
   let mappedSections = 0;
+  const consumedCanonicalProjections = new Set();
 
   // Per-page diagnostics for the render-coverage report (telemetry — not used for blocking decisions)
   const perPageDiagnostics = {};
@@ -491,6 +526,36 @@ function main() {
       }
     }
     return sectionId;
+  }
+
+  function checkCanonicalDataset(scope, section) {
+    if (!hasCanonicalDataSource(section)) return false;
+    const dataSource = getCanonicalDataSource(section);
+
+    const source = section.content_source || section.content_mapping;
+    if (source) {
+      const msg = `${scope}: Section order=${section.order} declares dataSource and writer content authority "${source}"`;
+      if (strict) violations.push(msg);
+      else warnings.push(msg);
+    }
+
+    const errors = validateCanonicalDataSource(dataSource, `${scope}: Section order=${section.order}`);
+    if (errors.length > 0) {
+      for (const msg of errors) {
+        if (strict) violations.push(msg);
+        else warnings.push(msg);
+      }
+      return true;
+    }
+
+    consumedCanonicalProjections.add(dataSource.projection);
+    const datasetPath = path.join(projectPath, 'src', 'data', 'shared', `${dataSource.projection}.json`);
+    if (!fs.existsSync(datasetPath)) {
+      const msg = `${scope}: dataSource projection "${dataSource.projection}" missing generated dataset at ${datasetPath}`;
+      if (strict) violations.push(msg);
+      else warnings.push(msg);
+    }
+    return true;
   }
 
   if (fs.existsSync(customDir)) {
@@ -551,6 +616,10 @@ function main() {
 
         for (const section of composition.sections) {
           totalSections++;
+          if (checkCanonicalDataset(`custom/${slug}`, section)) {
+            mappedSections++;
+            continue;
+          }
           const source = section.content_source || section.content_mapping;
           if (source) {
             mappedSections++;
@@ -592,7 +661,7 @@ function main() {
               }
             }
           } else {
-            const msg = `custom/${slug}: Section order=${section.order} missing content_source/content_mapping`;
+            const msg = `custom/${slug}: Section order=${section.order} missing content_source/content_mapping/dataSource`;
             if (strict) {
               violations.push(msg);
             } else {
@@ -670,6 +739,9 @@ function main() {
         if (resolvedDataFile && dataKeys.size > 0 && composition.sections.length > 0) {
           const referencedKeys = new Set();
           for (const section of composition.sections) {
+            // Canonical dataSource sections consume shared datasets, so this is
+            // the canonical-source equivalent of the META_KEYS orphan exclusion.
+            if (hasCanonicalDataSource(section)) continue;
             const source = section.content_source || section.content_mapping || '';
             const expectedKey = resolveCanonicalKey(source);
             if (expectedKey) referencedKeys.add(expectedKey);
@@ -713,6 +785,10 @@ function main() {
         const expectedTemplateKeys = [];
         for (const section of sections) {
           totalSections++;
+          if (checkCanonicalDataset(`template/${templateType}`, section)) {
+            mappedSections++;
+            continue;
+          }
           const source = section.content_mapping;
           if (source) {
             const resolvedKey = resolveCanonicalKey(source);
@@ -733,7 +809,7 @@ function main() {
             }
           } else if (!section.conditional) {
             // Non-conditional sections without content_mapping are a problem
-            const msg = `template/${templateType}: Section order=${section.order} missing content_mapping (non-conditional)`;
+            const msg = `template/${templateType}: Section order=${section.order} missing content_mapping/dataSource (non-conditional)`;
             if (strict) {
               violations.push(msg);
             } else {
@@ -872,6 +948,21 @@ function main() {
           }
         }
       } catch (e) { /* already caught above */ }
+    }
+  }
+
+  // Canonical projection reverse coverage: declared generated datasets must still have
+  // at least one current composition section consuming the projection.
+  if (vocabularyManifest && vocabularyManifest.sections) {
+    const sharedDataDir = path.join(projectPath, 'src', 'data', 'shared');
+    for (const entry of Object.values(vocabularyManifest.sections)) {
+      if (!entry || entry.source !== 'canonical' || !isMetadataSectionId(entry.projection)) continue;
+      const datasetPath = path.join(sharedDataDir, `${entry.projection}.json`);
+      if (!fs.existsSync(datasetPath)) continue;
+      if (consumedCanonicalProjections.has(entry.projection)) continue;
+      const msg = `canonical dataSource: Orphan projection dataset "${entry.projection}" exists at ${datasetPath} but no current composition section consumes it`;
+      if (strict) violations.push(msg);
+      else warnings.push(msg);
     }
   }
 
@@ -1087,6 +1178,9 @@ function main() {
         invalidAtomRefs: atomValidation.invalidAtomRefs,
         missingRoles: atomValidation.missingRoles
       },
+      canonicalDataSources: {
+        consumedProjections: [...consumedCanonicalProjections].sort()
+      },
       perPage: perPageDiagnostics
     }
   };
@@ -1096,6 +1190,7 @@ function main() {
     console.log(`  Written to: ${reportPath}`);
     console.log(`  Orphan keys: ${totalOrphanKeys} (${orphanViolations.length} violations, ${orphanWarnings.length} warnings)`);
     console.log(`  Atom validation: ${atomValidation.templatesWithAtoms.size} template(s) with atoms, ${atomValidation.invalidAtomRefs.length} invalid atom ref(s), ${atomValidation.missingRoles.length} missing role registration(s)`);
+    console.log(`  Canonical dataSource projections: ${consumedCanonicalProjections.size}`);
     if (Object.keys(perPageDiagnostics).length > 0) {
       console.log(`  Per-page composition fidelity:`);
       for (const [page, diag] of Object.entries(perPageDiagnostics)) {

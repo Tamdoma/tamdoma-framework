@@ -1113,6 +1113,9 @@ All skill phases still receive deterministic deliverable verification in the hoo
 | `ecommerce-analytics-preflight-execute-handoff` | analytics-apply-preflight | analytics-apply-execute | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-026 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `ecommerce-data-foundation-barrier` | development-data-extraction | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-ECOM-027 | .claude/workflow/orchestrator/verification.md |
 | `ecommerce-component-foundation-barrier` | development-component-build | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-ECOM-028 | .claude/workflow/orchestrator/verification.md |
+| `ecommerce-canonical-data-source-coverage` | composition-maps | development-data-extraction | - | - | skill-gate-script | skill-gate-script | development-data-extraction | PCC-ECOM-029 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
+
+Upkeep owner for the canonical data-source coverage row: `meta-update-skill-subroutines`.
 
 ### Advisory
 

@@ -65,10 +65,11 @@ Used for CUSTOM pages — each page gets a bespoke composition.
 - `order`: Sequential integer (1, 2, 3, ...)
 - `component`: Valid `comp-*` ID from `_component-map.json`
 - `variant`: `base` or `image` (must match component capability)
-- `content_source`: Reference to the written content section
+- `content_source` or `dataSource`: Exactly one content authority. `content_source` references the written content section; `dataSource` references a canonical framework inventory.
 
 ### Optional Fields (per section)
 - `rationale`: Design reasoning (strongly recommended)
+- `dataSource`: Canonical inventory binding with `{ "kind": "canonical", "source": "navigation-spec-v1", "projection": "county-grouped-cities" }`. Use instead of `content_source` when the section renders navigation-resident inventories. See `.claude/docs/canonical-data-sources.md`.
 - `image`: Image assignment object (only for `variant: image`)
 - `props`: Free-form JSON object of component-facing visual prop decisions extracted from the approved mockup. Each key is a component prop name; each value is the approved literal value. Only present when `mockup_path` was provided during composition generation. Stores explicit approved decisions - omission means "no mockup decision was extracted," not "the default is confirmed correct." `props` keys are component prop names (for example `headingLine1`, `locationLabel`), not section IDs.
 - `images`: Array of slot-addressable image assignments for multi-image sections. Each entry uses `{ slot, media_path }`. When absent, fall back to legacy `image`.
@@ -130,6 +131,21 @@ Used for named template types — shared structure for all pages of that type.
         "decorations": [],
         "wrapper": null,
         "conditional": false
+      },
+      {
+        "order": 3,
+        "component": "comp-county-city-directory",
+        "variant": "base",
+        "dataSource": {
+          "kind": "canonical",
+          "source": "navigation-spec-v1",
+          "projection": "county-grouped-cities"
+        },
+        "rationale": "The section renders the IA-owned city inventory",
+        "background": "bg-white",
+        "decorations": [],
+        "wrapper": null,
+        "conditional": false
       }
     ]
   }
@@ -157,7 +173,7 @@ Used for named template types — shared structure for all pages of that type.
 
 ### Content Area Section Fields
 - Same as composition-v1 section fields, plus:
-- `content_mapping`: Generic description of how content maps to the component (template-level, not page-specific)
+- `content_mapping` or `dataSource`: Exactly one content authority. `content_mapping` describes how written content maps to the component; `dataSource` binds a canonical framework inventory.
 - `content_atoms`: Optional array of atom entries for sub-section rendering. When present, the section-level `component` becomes a wrapper shell and atoms render as children inside it. When absent, `component` renders everything as before. Each entry: `{role: string, atom: string, condition: "always" | "when_present"}`. Exactly one component ID per `atom` value.
 - `conditional`: Boolean — whether this section only appears when content exists for it
 - `wrapper`: Layout wrapper pattern (e.g., `"grid-3col"`, `"carousel"`, `null` for none)
@@ -277,3 +293,4 @@ Produced alongside composition files when `navigation.md` exists in the IA deliv
 10. **Images fallback:** When `images` is absent, the legacy `image` field is used. When both are present, `images` takes precedence.
 11. **Atom structure:** When `content_atoms` is present, it must be an array of objects each with `role` (string), `atom` (valid `comp-*` ID from `_component-map.json`), and `condition` (`"always"` or `"when_present"`)
 12. **Atom uniqueness:** Each `atom` value within a section's `content_atoms` should reference exactly one component ID (no concatenated strings)
+13. **Canonical data source authority:** `composition-v1` sections must declare exactly one of `content_source` or `dataSource`; `template-composition-v1` content-area sections must declare exactly one of `content_mapping` or `dataSource`. `dataSource.kind` must be `"canonical"`, `dataSource.source` must be `"navigation-spec-v1"`, and the initial production projection is `"county-grouped-cities"`.

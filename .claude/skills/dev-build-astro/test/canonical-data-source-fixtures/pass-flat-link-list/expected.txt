@@ -1,0 +1,1 @@
+Expected fixture-only pass: flat-link-list proves a second dispatcher shape without adding a second production projection.

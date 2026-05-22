@@ -177,6 +177,16 @@ content_research_by_type = {
 }
 ```
 
+### Step 2.6b: Refuse Canonical Entity Enumeration
+
+Before writing unit specs, derive canonical entity sets from the IA at `ia_path`. Use the IA memberships produced by `.claude/skills/arch-create-ia/subroutines/mapping/sab-service-areas.md` and `.claude/skills/arch-create-ia/subroutines/mapping/plb-locations.md` as the city-county, service-area, and service-category authorities. Do not read `_navigation-spec.json` here: composition maps are produced later, after content-writing prep.
+
+Scan only structured `inputs.*` fields that would duplicate those canonical entity sets. HALT with `CANONICAL_SOURCE_VIOLATION` when a unit spec would include fields such as `citiesInCountyWithOfficeCleaning: []`, `cities_in_county: []`, `servicesInCategory: []`, or equivalent structured arrays/objects whose field name and shape duplicate IA-owned entities.
+
+Allowed writer-owned fields remain unflagged: `seo.*`, `voice.*`, `internal_links[]`, `target_word_count`, `usps`, `location_details.*`, primary service/location labels, and editorial framing. Free-text content is never scanned.
+
+Failure message must include the offending field name, the IA entity-set source, and `.claude/docs/canonical-data-sources.md`.
+
 ### Step 2.7: Read Brand Voice (If Provided)
 
 If `brand_voice_path` is provided and file exists, extract:

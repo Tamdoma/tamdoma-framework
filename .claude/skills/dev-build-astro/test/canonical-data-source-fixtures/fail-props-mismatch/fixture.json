@@ -1,0 +1,9 @@
+{
+  "expectedFailure": "Props compatibility failure",
+  "dataSource": {
+    "kind": "canonical",
+    "source": "navigation-spec-v1",
+    "projection": "county-grouped-cities"
+  },
+  "componentSource": "interface Props {\n  items: Array<{ label: string; href: string }>;\n}\n"
+}

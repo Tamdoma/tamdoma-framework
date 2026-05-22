@@ -1,0 +1,28 @@
+{
+  "expectedFailure": "CANONICAL_DATASET_EMPTY",
+  "dataSource": {
+    "kind": "canonical",
+    "source": "navigation-spec-v1",
+    "projection": "county-grouped-cities"
+  },
+  "navigationSpec": {
+    "$schema": "navigation-spec-v1",
+    "desktop": {
+      "items": [
+        {
+          "label": "Locations",
+          "href": null,
+          "type": "dropdown",
+          "groups": []
+        }
+      ]
+    },
+    "mobile": {
+      "strategy": "accordion",
+      "items": "inherit"
+    },
+    "footer": {
+      "columns": []
+    }
+  }
+}
