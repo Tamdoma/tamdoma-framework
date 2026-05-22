@@ -43,6 +43,8 @@ Out of scope:
 - Retroactive re-runs.
 - Changes to `parallel-execution.ts` rule wiring (the rule already plumbs through the validator).
 
+- Phase Contracts refresh: `.claude/workspaces/global/blueprints/_template.md` plus every blueprint hard-pinning a parallelizable skill owns the advisory Phase Contracts row for parallelizable skill spawn handoff; promotion waits on `owner created by issue P-draft-parallel-execution-mandate` with `Promotion criterion: Runtime owner lands when non-batch partitions are refused for `unit_execution.batching` skills and the explicit override surface is audited.`
+
 ## Non-Goals
 
 - Adding a new rule file.
@@ -163,6 +165,8 @@ Specifically:
 - [ ] Direct-mode call to `arch-create-ia` (or any non-parallelizable skill) still passes through.
 - [ ] No blueprint YAML under `.claude/workspaces/` pre-encodes `phases/whole-skill-default` against a parallel-execution-declared skill.
 
+- [ ] Phase Contracts refresh literals remain present in this implementation brief: enforced_by: hook, blocks_at_kind: hook, evidence `.claude/hooks/validation/validate-parallel-execution.ts`, meta-skill upkeep gate meta-update-skill-subroutines.
+
 ## Rollout Notes
 
 - Land Ring 1 doc edits first; they are no-behavior-change and can be reviewed independently.
@@ -176,6 +180,8 @@ Specifically:
 - All steps in `## Ordered Execution Structure` are closed.
 - All regression-checklist items are checked.
 - `check-issue` accepts the implementation and the issue advances to `D-merge`.
+
+- Phase Contracts refresh done means: the relevant planning and Claude consultant surfaces name `.claude/workspaces/global/blueprints/_template.md` plus every blueprint hard-pinning a parallelizable skill, parallelizable skill spawn handoff, `enforced_by: hook`, `blocks_at_kind: hook`, evidence `.claude/hooks/validation/validate-parallel-execution.ts`, and meta-skill upkeep gate meta-update-skill-subroutines.
 
 ## Framework Anchors
 
@@ -224,3 +230,6 @@ None observed during the implementation grounding pass beyond what the planning 
 ## Addendum Log
 
 - Implementation plan seeded from planning brief on 2026-05-20.
+
+- 2026-05-22: Refreshed by `I-ready-refresh-sibling-plans` against the merged `D-merge-phase-contract-coverage` Phase Contracts surface. Updated intent, scope, findings, decision framing, acceptance criteria, done means, and Claude planning position; Claude rebuttal reset for a fresh peer pass.
+

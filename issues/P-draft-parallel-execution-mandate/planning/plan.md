@@ -25,6 +25,8 @@
 
 **Decision trigger.** Both consultant files must contain substantive independent positions plus substantive owned rebuttal addendums; planning synthesis then renders the merged `plan.md`. Issue advances to `P-synth` only when this is true.
 
+- **Phase Contracts refresh.** Refreshed against the merged `D-merge-phase-contract-coverage` Phase Contracts surface. Until the runtime owner lands, `.claude/workspaces/global/blueprints/_template.md` plus every blueprint hard-pinning a parallelizable skill carries an advisory row for parallelizable skill spawn handoff with `reason_blocking_not_owned: owner created by issue P-draft-parallel-execution-mandate. Promotion criterion: Runtime owner lands when non-batch partitions are refused for `unit_execution.batching` skills and the explicit override surface is audited.`. On promotion, the sibling implementer updates that row to blocking with `enforced_by: hook`, `blocks_at_kind: hook`, and evidence `.claude/hooks/validation/validate-parallel-execution.ts`. If the row is missing or malformed, `contracts:verify` can fire: unknown-enforced-by, unknown-blocks-at-kind, enforced-by-mismatch, evidence-predicate-fail, sibling-advisory-missing-issue-slug, sibling-advisory-missing-promotion-criterion. Meta-skill upkeep gate: meta-update-skill-subroutines.
+
 ## Scope
 
 In scope:
@@ -44,6 +46,8 @@ Out of scope:
 - N-agents-per-unit pattern; `parallel.md` already documents that as deprecated for `unit_execution` skills.
 - Step-level (cross-subroutine within one skill) parallelism enforcement.
 - Rewriting the consumer-project Phase 9 incident; forward-only.
+
+- Phase Contracts refresh: `.claude/workspaces/global/blueprints/_template.md` plus every blueprint hard-pinning a parallelizable skill owns the advisory Phase Contracts row for parallelizable skill spawn handoff; promotion waits on `owner created by issue P-draft-parallel-execution-mandate` with `Promotion criterion: Runtime owner lands when non-batch partitions are refused for `unit_execution.batching` skills and the explicit override surface is audited.`
 
 ## Non-Goals
 
@@ -100,11 +104,15 @@ The seed report proposes a new rule file named `parallel-execution-mandate.ts` u
 **F7. The override field couples cleanly to the existing audit/log path.**
 `hook-logger` already emits structured `pushBlock`/`pushNotice` records. The override consumption path can `pushNotice('parallel-mandate-override', ...)` with the structured fields the audit log already supports. No new logging primitive is required.
 
+- **Merged Phase Contracts surface.** Refreshed against the merged `D-merge-phase-contract-coverage` Phase Contracts surface. Until the runtime owner lands, `.claude/workspaces/global/blueprints/_template.md` plus every blueprint hard-pinning a parallelizable skill carries an advisory row for parallelizable skill spawn handoff with `reason_blocking_not_owned: owner created by issue P-draft-parallel-execution-mandate. Promotion criterion: Runtime owner lands when non-batch partitions are refused for `unit_execution.batching` skills and the explicit override surface is audited.`. On promotion, the sibling implementer updates that row to blocking with `enforced_by: hook`, `blocks_at_kind: hook`, and evidence `.claude/hooks/validation/validate-parallel-execution.ts`. If the row is missing or malformed, `contracts:verify` can fire: unknown-enforced-by, unknown-blocks-at-kind, enforced-by-mismatch, evidence-predicate-fail, sibling-advisory-missing-issue-slug, sibling-advisory-missing-promotion-criterion. Meta-skill upkeep gate: meta-update-skill-subroutines.
+
 ## Decision Framing
 
 The framework already owns every contract surface implicated in the defect. The question is whether to remediate by adding a new enforcement lane (the seed report's Ring 2 proposal) or by hardening the existing one (the host-codebase-fit reading of F1 and F6). Both consultant positions should evaluate that fork explicitly. Synthesis weighs the answer against the six review lenses (QA, Systems, Security, Scale, Intent, DRY) and against the framework's existing infrastructure pattern: one validator per concern, wired through `engine.ts`, with priority numbers reflecting layering.
 
 The doc reconciliation (Ring 1) is the no-behavior-change starting move. Ring 3's schema addition stages the override surface before Ring 2's hardened refusal cites it. Ring 2 lands last with the runtime teeth.
+
+- **Phase Contracts row shape.** The `enforced_by` / `blocks_at_kind` choice is constrained by `.claude/workflow/scripts/contracts-verify.ts` `CROSS_CHECK_MATRIX`; this issue uses `enforced_by: hook`, `blocks_at_kind: hook`, evidence `.claude/hooks/validation/validate-parallel-execution.ts`, and meta-skill upkeep gate meta-update-skill-subroutines.
 
 ## Detailed Checklist
 
@@ -163,6 +171,8 @@ The doc reconciliation (Ring 1) is the no-behavior-change starting move. Ring 3'
 10. The Phase 9 incident in the consumer project is not retroactively re-run. Forward-only.
 11. `reference-index.md` is updated for every touched file in the same pass.
 
+- Phase Contracts refresh acceptance: `contracts:verify` passes with the advisory row in place now, then with a blocking row after promotion using `enforced_by: hook`, `blocks_at_kind: hook`, evidence `.claude/hooks/validation/validate-parallel-execution.ts`, and meta-skill upkeep gate meta-update-skill-subroutines.
+
 ## Done Means
 
 - All checklist items closed.
@@ -171,6 +181,8 @@ The doc reconciliation (Ring 1) is the no-behavior-change starting move. Ring 3'
 - A reviewer can read `parallel.md`, `skill-shape-contract.md`, and `orchestrator.md` end-to-end and find no remaining contradiction on the parallel-batch-lane question.
 - A reviewer can read `handoff-schema.md` and find the override field documented with at least one example.
 - The reference index audit shows zero drift on touched files.
+
+- Phase Contracts refresh done means: the relevant planning and Claude consultant surfaces name `.claude/workspaces/global/blueprints/_template.md` plus every blueprint hard-pinning a parallelizable skill, parallelizable skill spawn handoff, `enforced_by: hook`, `blocks_at_kind: hook`, evidence `.claude/hooks/validation/validate-parallel-execution.ts`, and meta-skill upkeep gate meta-update-skill-subroutines.
 
 ## Framework Anchors
 
@@ -227,3 +239,6 @@ The doc reconciliation (Ring 1) is the no-behavior-change starting move. Ring 3'
 
 - Imported portable seed report from `issues/P-draft-parallel-execution-mandate.md` on 2026-05-20.
 - Grounding pass confirmed the validator exists, the rule wires it at priority 30, `Agent` is canonicalized to `Task` at `normalize.ts:117`, and the runtime leak is one missing clause in `validateUnitExecutionEntries` rather than a missing validator. This finding sharpens Ring 2 from "create a new file" to "extend the existing function."
+
+- 2026-05-22: Refreshed by `I-ready-refresh-sibling-plans` against the merged `D-merge-phase-contract-coverage` Phase Contracts surface. Updated intent, scope, findings, decision framing, acceptance criteria, done means, and Claude planning position; Claude rebuttal reset for a fresh peer pass.
+
