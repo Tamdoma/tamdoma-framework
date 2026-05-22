@@ -8,6 +8,8 @@
 - **Constraints and exclusions.** Do not change the 9-row Coordination Ask Registry content. Do not modify `consult-issue`, `implement-issue`, `check-issue`, or `merge-issue` skills. Do not migrate other content out of `issues/satellite-network/` into a new home in this change — if other test-input infrastructure lives there it is a separate seed. Do not weaken or remove the existing `validateNoParallelArtifacts()` JSON-twin check; extend it. Do not introduce a new "registry loader" abstraction; a direct `readText` of a fixed path is sufficient because the script is the only consumer. Do not change `package.json` wiring beyond what the relocation strictly requires.
 - **Decision trigger.** Both consultants have written substantive independent positions and one rebuttal round each; the synthesizer has chosen a new home, the guard semantics, and the architecture-doc rule wording.
 
+- **Phase Contracts refresh.** Refreshed against the merged `D-merge-phase-contract-coverage` Phase Contracts surface. This issue clears the framework's pre-existing `test:satellite-network-blueprint` ENOENT and binds `.claude/workspaces/seo/blueprints/satellite-network.md` to `enforced_by: framework-verify`, `blocks_at_kind: framework-verify-script`, and evidence `.claude/workflow/scripts/test-satellite-network-blueprint.ts` for `framework:verify` satellite-network blueprint fixture lane. Meta-skill upkeep gate: meta-update-skill-subroutines.
+
 ## Scope
 
 - Pick a stable framework-owned home for the Coordination Ask Registry table.
@@ -17,6 +19,8 @@
 - Add one durable rule to `.claude/docs/architecture.md` § Verification (and to `.claude/docs/framework-overview.md` § Verification when that surface exists) stating that scripts wired into `framework:verify` MUST NOT source canonical data from `issues/`.
 - Delete `issues/satellite-network/` in the same change so the resurrection chain ends with a green `framework:verify`.
 - Update `.claude/docs/reference-index.md` if a new tracked fixture path is introduced.
+
+- Phase Contracts refresh: `.claude/workspaces/seo/blueprints/satellite-network.md` is the affected blueprint surface; the row is blocking once this issue relocates the fixture source and clears the framework-wide `test:satellite-network-blueprint` ENOENT.
 
 ## Non-Goals
 
@@ -58,6 +62,8 @@
 - **The parallel guard is already aimed at the right canonical home.** `validateNoParallelArtifacts()` forbids the JSON twin at `.claude/workspaces/seo/satellite-network/coordination-ask-registry.json` — signalling the framework intends ONE canonical home and that the markdown-vs-JSON ambiguity was already on the radar. The guard simply does not yet cover the markdown-in-`issues/` form, which is the form that turned out to be canonical in practice.
 - **Sequencing matters.** If the relocation lands without deleting `issues/satellite-network/`, the next `merge-issue` cleanup or human deletion will leave the verification path silently still resolving past the old home (since the new code reads only the new path). But if the deletion lands without the relocation, the build stays broken. They must land together.
 
+- **Merged Phase Contracts surface.** Refreshed against the merged `D-merge-phase-contract-coverage` Phase Contracts surface. This issue clears the framework's pre-existing `test:satellite-network-blueprint` ENOENT and binds `.claude/workspaces/seo/blueprints/satellite-network.md` to `enforced_by: framework-verify`, `blocks_at_kind: framework-verify-script`, and evidence `.claude/workflow/scripts/test-satellite-network-blueprint.ts` for `framework:verify` satellite-network blueprint fixture lane. Meta-skill upkeep gate: meta-update-skill-subroutines.
+
 ## Decision Framing
 
 Three real forks the consultants must resolve:
@@ -76,6 +82,8 @@ Three real forks the consultants must resolve:
    - Option A — Narrow: "scripts wired into `framework:verify` MUST NOT source canonical data from `issues/`."
    - Option B — Broad: "framework verification scripts source canonical data only from documented framework-owned zones (`.claude/`, `.spec/`)."
    - Option C — Both: narrow rule in `architecture.md` § Verification, broad principle in a new verification-script principles doc.
+
+- **Phase Contracts row shape.** The `enforced_by` / `blocks_at_kind` choice is constrained by `.claude/workflow/scripts/contracts-verify.ts` `CROSS_CHECK_MATRIX`; this issue uses `enforced_by: framework-verify`, `blocks_at_kind: framework-verify-script`, evidence `.claude/workflow/scripts/test-satellite-network-blueprint.ts`, and meta-skill upkeep gate meta-update-skill-subroutines.
 
 ## Detailed Checklist
 
@@ -125,12 +133,16 @@ Three real forks the consultants must resolve:
 - The 9-row Coordination Ask Registry content (header `| # | source_leaf | target_leaf | target_artifact | asked_change | verification_probe |` and all row data) is byte-identical at the new path.
 - `.claude/docs/reference-index.md` lists the new fixture path.
 
+- Phase Contracts refresh acceptance: `bun run framework:verify` no longer fails on the pre-existing `test:satellite-network-blueprint` ENOENT, and the blocking row names `enforced_by: framework-verify`, `blocks_at_kind: framework-verify-script`, evidence `.claude/workflow/scripts/test-satellite-network-blueprint.ts`.
+
 ## Done Means
 
 - The framework verification lane sources every fixture from a documented framework-owned zone.
 - The resurrection loop is mechanically impossible because the only canonical source-of-truth path lives outside `issues/` and the guard blocks any silent re-canonicalization under `issues/`.
 - A future operator who deletes any folder under `issues/` cannot break `framework:verify` by doing so.
 - The architecture doc records the contract that prevents a recurrence.
+
+- Phase Contracts refresh done means: the relevant planning and Claude consultant surfaces name `.claude/workspaces/seo/blueprints/satellite-network.md`, `framework:verify` satellite-network blueprint fixture lane, `enforced_by: framework-verify`, `blocks_at_kind: framework-verify-script`, evidence `.claude/workflow/scripts/test-satellite-network-blueprint.ts`, and meta-skill upkeep gate meta-update-skill-subroutines.
 
 ## Framework Anchors
 
@@ -166,3 +178,6 @@ _None directly consulted._
 ## Addendum Log
 
 - 2026-05-20 — Imported from portable seed `issues/P-draft-test-script-issue-coupling.md` via `tamdoma-consult-issue`. Carried forward the seed's user-intent snapshot, observed symptom, expected behavior, violated framework intent, broken systemic contract, recommended direction, acceptance criteria, and constraints. Added the third home candidate (Option C under `.spec/workspaces/seo/fixtures/satellite-network/blueprint-integration-fixture/`) discovered by inspecting live import paths in the test script and confirming with `git ls-files`.
+
+- 2026-05-22: Refreshed by `I-ready-refresh-sibling-plans` against the merged `D-merge-phase-contract-coverage` Phase Contracts surface. Updated intent, scope, findings, decision framing, acceptance criteria, done means, and Claude planning position; Claude rebuttal reset for a fresh peer pass.
+

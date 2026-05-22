@@ -20,6 +20,8 @@ _Inherits from `planning/plan.md` once approved. Anticipated:_
 - Update `.claude/docs/reference-index.md` for the new fixture path.
 - Delete `issues/satellite-network/` in the same commit.
 
+- Phase Contracts refresh: `.claude/workspaces/seo/blueprints/satellite-network.md` is the affected blueprint surface; the row is blocking once this issue relocates the fixture source and clears the framework-wide `test:satellite-network-blueprint` ENOENT.
+
 ## Non-Goals
 
 _Inherits from `planning/plan.md`._
@@ -69,6 +71,8 @@ _Empty until check-issue produces fixes._
 - [ ] `git ls-files` shows the new fixture path tracked.
 - [ ] `.claude/docs/reference-index.md` lists the new fixture path.
 
+- [ ] Phase Contracts refresh literals remain present in this implementation brief: `enforced_by: framework-verify`, `blocks_at_kind: framework-verify-script`, evidence `.claude/workflow/scripts/test-satellite-network-blueprint.ts`, meta-skill upkeep gate meta-update-skill-subroutines.
+
 ## Rollout Notes
 
 - Land relocation, guard extension, doc updates, and `issues/satellite-network/` deletion in one commit.
@@ -78,9 +82,13 @@ _Empty until check-issue produces fixes._
 
 _Inherits from `planning/plan.md`._
 
+- Phase Contracts refresh done means: the relevant planning and Claude consultant surfaces name `.claude/workspaces/seo/blueprints/satellite-network.md`, `framework:verify` satellite-network blueprint fixture lane, `enforced_by: framework-verify`, `blocks_at_kind: framework-verify-script`, evidence `.claude/workflow/scripts/test-satellite-network-blueprint.ts`, and meta-skill upkeep gate meta-update-skill-subroutines.
+
 ## Addendum Log
 
 - 2026-05-20 — Implementation brief scaffolded during issue creation from portable seed import. Awaits planning synthesis to populate `Inherited Intent Snapshot`, `Implementation Scope`, `Non-Goals`, `Deliverables`, and `Done Means` from approved planning content.
+
+- 2026-05-22: Refreshed by `I-ready-refresh-sibling-plans` against the merged `D-merge-phase-contract-coverage` Phase Contracts surface. Updated intent, scope, findings, decision framing, acceptance criteria, done means, and Claude planning position; Claude rebuttal reset for a fresh peer pass.
 
 ## Framework Anchors
 
