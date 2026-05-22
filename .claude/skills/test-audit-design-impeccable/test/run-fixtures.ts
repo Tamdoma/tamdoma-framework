@@ -73,7 +73,7 @@ const pass2Blocked = 'VALIDATION_BLOCKED: anti-ai-design-smell: pass-2 runtime c
 
 function readContract(): ContractDocument {
   const index = readFileSync(join(contractRoot, 'INDEX.md'), 'utf8');
-  const yamlBlock = index.match(/```yaml\n([\s\S]*?)\n```/)?.[1];
+  const yamlBlock = index.match(/```yaml\r?\n([\s\S]*?)\r?\n```/)?.[1];
   if (!yamlBlock) throw new Error('Missing contract YAML block in INDEX.md');
   return load(yamlBlock) as ContractDocument;
 }

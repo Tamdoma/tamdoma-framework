@@ -129,6 +129,30 @@ Typical subroutines:
 ### Phase 1 → Phase 2
 - [Requirements from Phase 1 output]
 
+## Phase Contracts
+
+Declare every cross-phase promise here before a downstream phase relies on it. Use `-` in both artifact columns when the contract is not tied to a framework-owned artifact path. Advisory rows that wait on sibling-owned runtime work must include `owner created by issue <slug>` and `Promotion criterion: ...`.
+
+### Blocking
+
+| id | produced_by | consumed_by | source_artifact | consumer_artifact | enforced_by | blocks_at_kind | blocks_at_target | failure_code | evidence |
+|---|---|---|---|---|---|---|---|---|---|
+| `template-handoff-shape` | delegated-phase | hard-pinned-phase | - | - | handoff-schema | hook | validate-handoff-schema | PCC-TPL-001 | .claude/hooks/validation/validate-handoff-schema.ts |
+
+Allowed `enforced_by`: `handoff-schema`, `hook`, `deterministic-deliverable-verification`, `skill-gate-script`, `test-verify`, `framework-verify`.
+
+Allowed `blocks_at_kind`: `phase`, `checkpoint`, `hook`, `verification-phase`, `skill-gate-script`, `framework-verify-script`.
+
+### Advisory
+
+| id | produced_by | consumed_by | reason_blocking_not_owned |
+|---|---|---|---|
+
+### No Blocking Cross-Phase Contract
+
+| phase | reason_no_blocking_contract |
+|---|---|
+
 ## User Checkpoints
 
 1. After Phase [N]: [What to review]

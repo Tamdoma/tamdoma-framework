@@ -140,6 +140,7 @@ After init, the orchestrator runs phases in order.
 - Skills are found by direct invocation or catalog registry (no semantic search).
 - Hooks enforce quality automatically.
 - Checkpoints pause execution for user review.
+- Every cross-phase promise in a blueprint must be declared in the blueprint's `## Phase Contracts` section and owned by an existing enforcement layer.
 - The orchestrator manages phase sequencing — it is the project manager.
 - Integrations live at `integrations/` and talk to external APIs.
 

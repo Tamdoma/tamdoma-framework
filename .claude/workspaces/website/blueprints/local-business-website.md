@@ -1058,6 +1058,54 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 
 **Failure action:** block (credentials not configured = cannot execute; instruct user to configure OAuth credentials and re-run Phase 6a preflight)
 
+## Phase Contracts
+
+### Blocking
+
+| id | produced_by | consumed_by | source_artifact | consumer_artifact | enforced_by | blocks_at_kind | blocks_at_target | failure_code | evidence |
+|---|---|---|---|---|---|---|---|---|---|
+| `local-business-project-info-handoff` | project-init | info-gathering | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-001 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-info-ia-handoff` | info-gathering | information-architecture | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-002 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-ia-wireframe-handoff` | information-architecture | wireframing | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-003 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-wireframe-seo-handoff` | wireframing | seo-planning | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-004 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-seo-content-prep-handoff` | seo-planning | content-writing-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-005 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-content-prep-execution-handoff` | content-writing-prep | content-writing-execution | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-006 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-content-execution-verify-handoff` | content-writing-execution | content-writing-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-007 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-content-verify-quality-handoff` | content-writing-verify | content-quality-check | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-008 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-quality-design-system-handoff` | content-quality-check | design-system | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-009 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-design-system-audit-handoff` | design-system | design-system-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-010 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-design-audit-mockups-handoff` | design-system-impeccable-audit | mockups | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-011 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-mockups-audit-handoff` | mockups | mockups-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-012 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-mockup-audit-components-handoff` | mockups-impeccable-audit | design-components | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-013 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-components-audit-handoff` | design-components | design-components-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-014 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-component-audit-composition-handoff` | design-components-impeccable-audit | composition-maps | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-015 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-composition-audit-handoff` | composition-maps | composition-maps-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-016 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-composition-audit-analytics-handoff` | composition-maps-impeccable-audit | analytics-config | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-017 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-analytics-data-handoff` | analytics-config | development-data-extraction | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-018 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-data-component-handoff` | development-data-extraction | development-component-build | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-019 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-component-foundation-handoff` | development-component-build | development-foundation-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-020 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-foundation-page-handoff` | development-foundation-verify | development-page-assembly | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-021 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-page-render-handoff` | development-page-assembly | development-render-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-022 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-render-seo-validation-handoff` | development-render-verify | seo-validation | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-023 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-seo-deployment-handoff` | seo-validation | deployment | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-024 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-deployment-analytics-preflight-handoff` | deployment | analytics-apply-preflight | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-025 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-analytics-preflight-execute-handoff` | analytics-apply-preflight | analytics-apply-execute | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-026 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-data-foundation-barrier` | development-data-extraction | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-LBW-904 | .claude/workflow/orchestrator/verification.md |
+| `local-business-component-foundation-barrier` | development-component-build | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-LBW-905 | .claude/workflow/orchestrator/verification.md |
+| `local-business-data-shape-mismatch-example` | development-data-extraction | development-foundation-verify | - | - | test-verify | verification-phase | development-foundation-verify | PCC-LBW-901 | .claude/skills/test-verify/subroutines/verify/content-extraction-coverage.md |
+| `local-business-canonical-source-split-example` | development-component-build | development-page-assembly | - | - | test-verify | verification-phase | development-page-assembly | PCC-LBW-902 | .claude/skills/test-verify/subroutines/verify/component-coverage.md |
+| `local-business-rendered-output-omission-example` | development-page-assembly | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | PCC-LBW-903 | .claude/skills/test-verify/subroutines/verify/render-coverage.md |
+
+### Advisory
+
+| id | produced_by | consumed_by | reason_blocking_not_owned |
+|---|---|---|---|
+
+### No Blocking Cross-Phase Contract
+
+| phase | reason_no_blocking_contract |
+|---|---|
+
 ## User Checkpoints
 
 1. **After Phase 1 (Info Gathering):** Confirm all business info provided

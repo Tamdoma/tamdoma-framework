@@ -493,6 +493,12 @@ Skills are found through **direct invocation** (you name the command or skill) a
 
 ---
 
+## Verification
+
+Blueprints also carry a `## Phase Contracts` section that classifies phase boundaries as blocking, advisory, or intentionally no-blocking. `framework:verify` scans that section so cross-phase promises name an existing enforcement layer before a downstream phase relies on them.
+
+---
+
 ## One-Liner Summary
 
 > **You pick a blueprint. The orchestrator runs its phases.

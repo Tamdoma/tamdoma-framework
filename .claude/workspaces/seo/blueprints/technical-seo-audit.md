@@ -90,6 +90,26 @@ PROMOTE REMEDIATION PLAN
 - `remediation-plan.md` exists
 - the canonical deliverable directory is eligible for shared promotion
 
+## Phase Contracts
+
+### Blocking
+
+| id | produced_by | consumed_by | source_artifact | consumer_artifact | enforced_by | blocks_at_kind | blocks_at_target | failure_code | evidence |
+|---|---|---|---|---|---|---|---|---|---|
+| `technical-seo-audit-preflight-crawl-handoff` | seo-spider-preflight | seo-spider-crawl | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SEOA-001 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `technical-seo-audit-crawl-analysis-handoff` | seo-spider-crawl | seo-analysis | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SEOA-002 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `technical-seo-audit-analysis-review-handoff` | seo-analysis | seo-review | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SEOA-003 | .claude/hooks/validation/validate-handoff-schema.ts |
+
+### Advisory
+
+| id | produced_by | consumed_by | reason_blocking_not_owned |
+|---|---|---|---|
+
+### No Blocking Cross-Phase Contract
+
+| phase | reason_no_blocking_contract |
+|---|---|
+
 ## Constraints
 
 - This blueprint stops at diagnosis and review
