@@ -17,6 +17,8 @@
 
 **Decision trigger:** Both planning consultant files contain substantive independent positions plus substantive rebuttal addendums; the synthesis pass picks one canonical contract for image-prop wiring and asset staging that holds across every blueprint that uses `dev-build-astro`.
 
+- **Phase Contracts refresh.** Refreshed against the merged `D-merge-phase-contract-coverage` Phase Contracts surface. Until the runtime owner lands, `.claude/workspaces/website/blueprints/local-business-website.md`; `.claude/workspaces/website/blueprints/national-brand-website.md`; `.claude/workspaces/website/blueprints/ecommerce-website.md`; `.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md`; `.claude/workspaces/seo/blueprints/satellite-network.md` carries an advisory row for `development-page-assembly` / `per-site-build` with `reason_blocking_not_owned: owner created by issue P-draft-image-prop-wiring. Promotion criterion: Runtime owner lands when image-bearing section wiring, asset staging, and missing-source HALTs are implemented for every website-producing blueprint.`. On promotion, the sibling implementer updates that row to blocking with `enforced_by: skill-gate-script`, `blocks_at_kind: skill-gate-script`, and evidence `.claude/skills/dev-build-astro/scripts/verify-composition-coverage.js`. If the row is missing or malformed, `contracts:verify` can fire: unknown-enforced-by, unknown-blocks-at-kind, enforced-by-mismatch, evidence-not-on-disk, evidence-predicate-fail, sibling-advisory-missing-issue-slug, sibling-advisory-missing-promotion-criterion. Meta-skill upkeep gate: meta-update-skill-subroutines.
+
 ## Scope
 
 This issue covers the framework contract that runs from the moment a design contract declares "this section is image-bearing" to the moment a page renders that section with a working `<img>`. It also covers the asset-staging convention that copies framework-shared SVG assets and project-shared photographs into the build's static-assets directory.
@@ -30,6 +32,8 @@ The contract surface spans:
 - `dev-build-astro` `phases/page-assembly` - spreads `{...data.sections[key]}` (CUSTOM) or `{...data[key]}` (template) into the chosen component.
 - `design-bootstrap-image-slots` (satellite-network only) - emits `06-images/image-manifest.json` plus deterministic SVG logo, background, and OG-card references.
 - `test-verify` - currently has no rule that asserts an image-bearing slot was resolved to a real `<img>` whose `src` exists in `public/`.
+
+- Phase Contracts refresh: `.claude/workspaces/website/blueprints/local-business-website.md`; `.claude/workspaces/website/blueprints/national-brand-website.md`; `.claude/workspaces/website/blueprints/ecommerce-website.md`; `.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md`; `.claude/workspaces/seo/blueprints/satellite-network.md` owns the advisory Phase Contracts row for `development-page-assembly` / `per-site-build`; promotion waits on `owner created by issue P-draft-image-prop-wiring` with `Promotion criterion: Runtime owner lands when image-bearing section wiring, asset staging, and missing-source HALTs are implemented for every website-producing blueprint.`
 
 ## Non-Goals
 
@@ -105,6 +109,8 @@ A correct contract names a single image-prop-wiring step that consumes whichever
 
 That issue already proposes the verifier rule: "every `<img>` resolves to a real file; every image-bearing component invocation has a non-null `image`." This planning brief should consume that as the verification step rather than duplicate it. Synthesis must check that the two plans agree.
 
+- **Merged Phase Contracts surface.** Refreshed against the merged `D-merge-phase-contract-coverage` Phase Contracts surface. Until the runtime owner lands, `.claude/workspaces/website/blueprints/local-business-website.md`; `.claude/workspaces/website/blueprints/national-brand-website.md`; `.claude/workspaces/website/blueprints/ecommerce-website.md`; `.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md`; `.claude/workspaces/seo/blueprints/satellite-network.md` carries an advisory row for `development-page-assembly` / `per-site-build` with `reason_blocking_not_owned: owner created by issue P-draft-image-prop-wiring. Promotion criterion: Runtime owner lands when image-bearing section wiring, asset staging, and missing-source HALTs are implemented for every website-producing blueprint.`. On promotion, the sibling implementer updates that row to blocking with `enforced_by: skill-gate-script`, `blocks_at_kind: skill-gate-script`, and evidence `.claude/skills/dev-build-astro/scripts/verify-composition-coverage.js`. If the row is missing or malformed, `contracts:verify` can fire: unknown-enforced-by, unknown-blocks-at-kind, enforced-by-mismatch, evidence-not-on-disk, evidence-predicate-fail, sibling-advisory-missing-issue-slug, sibling-advisory-missing-promotion-criterion. Meta-skill upkeep gate: meta-update-skill-subroutines.
+
 ## Judge Synthesis
 
 Pending until both consultants write independent positions plus rebuttal addendums.
@@ -174,6 +180,8 @@ Pending synthesis.
 - `bun run skills:scan --json`, `bun run hooks:typecheck`, and `bun run framework:verify` all pass on the framework after the change.
 - The seeded consumer project, replayed against the updated framework, no longer needs any hand-edits to page templates to ship images.
 
+- Phase Contracts refresh acceptance: `contracts:verify` passes with the advisory row in place now, then with a blocking row after promotion using `enforced_by: skill-gate-script`, `blocks_at_kind: skill-gate-script`, evidence `.claude/skills/dev-build-astro/scripts/verify-composition-coverage.js`, and meta-skill upkeep gate meta-update-skill-subroutines.
+
 ## Done Means
 
 - The contract, the wiring step, and the asset-staging step are committed and documented.
@@ -181,6 +189,8 @@ Pending synthesis.
 - The reference index is in sync.
 - `P-draft-render-image-coverage` has been either merged into this plan or has an explicit handoff that names the new contract.
 - The seeded report's symptom no longer reproduces on a fresh run of the same blueprint.
+
+- Phase Contracts refresh done means: the relevant planning and Claude consultant surfaces name `.claude/workspaces/website/blueprints/local-business-website.md`; `.claude/workspaces/website/blueprints/national-brand-website.md`; `.claude/workspaces/website/blueprints/ecommerce-website.md`; `.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md`; `.claude/workspaces/seo/blueprints/satellite-network.md`, `development-page-assembly` / `per-site-build`, `enforced_by: skill-gate-script`, `blocks_at_kind: skill-gate-script`, evidence `.claude/skills/dev-build-astro/scripts/verify-composition-coverage.js`, and meta-skill upkeep gate meta-update-skill-subroutines.
 
 ## Framework Anchors
 
@@ -232,3 +242,6 @@ Pending synthesis.
 ## Addendum Log
 
 - 2026-05-20: Created from `issues/P-draft-image-prop-wiring.md` via portable seed import. Generalized the seed (which named only local-business-website) to all five blueprints that terminate in `dev-build-astro`. Recorded framework-anchor citations and doc/code tensions.
+
+- 2026-05-22: Refreshed by `I-ready-refresh-sibling-plans` against the merged `D-merge-phase-contract-coverage` Phase Contracts surface. Updated intent, scope, findings, decision framing, acceptance criteria, done means, and Claude planning position; Claude rebuttal reset for a fresh peer pass.
+
