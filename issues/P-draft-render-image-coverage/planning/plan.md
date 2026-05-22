@@ -257,3 +257,4 @@
 ## Addendum Log
 
 - 2026-05-20: Imported from `issues/P-draft-render-image-coverage.md` (seed report). Source artifact deleted after import per workflow convention. Scope generalized from the seed's local-business-website framing to all website-producing blueprints (local-business-website, national-brand-website, ecommerce-website, advertising-landing-page, and satellite-network).
+- 2026-05-22: Deferred per `D-merge-phase-contract-coverage` Planning Fork 5 sibling-retirement matrix. Review for absorption or independent runtime owner once the merged coverage surface clarifies where the verifier owner should live. Classification source: the now-removed `D-merge-phase-contract-coverage/implementation/sibling-retirement-matrix.md` (folder removed by main commit `97d0840a`; matrix content preserved in the refresh-sibling-plans umbrella's planning brief `## Scope` prior to its own merge cleanup, and recoverable from main's git history at commit `97d0840a`'s parent).

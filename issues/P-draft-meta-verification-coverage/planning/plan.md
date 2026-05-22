@@ -186,3 +186,4 @@ The witness defect class (61 of 164 routes sharing one meta description, plus th
 ## Addendum Log
 
 - 2026-05-20 — Imported from `issues/P-draft-meta-verification-coverage.md` via `tamdoma-consult-issue`. Seed file kept in place per existing seed-import precedent (`P-draft-mockup-content-coverage.md` alongside `P-draft-mockup-content-coverage/`).
+- 2026-05-22: Deferred per `D-merge-phase-contract-coverage` Planning Fork 5 sibling-retirement matrix. Review for absorption or independent runtime owner once the merged coverage surface clarifies where the verifier owner should live. Classification source: the now-removed `D-merge-phase-contract-coverage/implementation/sibling-retirement-matrix.md` (folder removed by main commit `97d0840a`; matrix content preserved in the refresh-sibling-plans umbrella's planning brief `## Scope` prior to its own merge cleanup, and recoverable from main's git history at commit `97d0840a`'s parent).
