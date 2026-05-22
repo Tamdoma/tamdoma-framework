@@ -12,6 +12,8 @@
 
 **Decision trigger.** Both planning consultant files contain substantive independent positions plus substantive rebuttal addendums; planning synthesis is ready.
 
+- **Phase Contracts refresh.** Refreshed against the merged `D-merge-phase-contract-coverage` Phase Contracts surface. Until the runtime owner lands, `.claude/workspaces/global/blueprints/_template.md` carries an advisory row for all downstream handoff-consuming phases with `reason_blocking_not_owned: owner created by issue P-draft-handoff-constraint-propagation. Promotion criterion: Runtime owner lands when the operator-declared invariant field is represented in the handoff schema and validated at the hook boundary.`. On promotion, the sibling implementer updates that row to blocking with `enforced_by: handoff-schema`, `blocks_at_kind: hook`, and evidence `.claude/hooks/validation/validate-handoff-schema.ts`. If the row is missing or malformed, `contracts:verify` can fire: unknown-enforced-by, unknown-blocks-at-kind, enforced-by-mismatch, non-canonical-canonical-evidence, sibling-advisory-missing-issue-slug, sibling-advisory-missing-promotion-criterion. Meta-skill upkeep gate: meta-create-blueprint; meta-update-skill-subroutines.
+
 ## Scope
 
 In-scope for the planning phase:
@@ -30,6 +32,8 @@ Out of scope for this planning phase:
 - Specific consumer-project remediation.
 - New execution modes.
 - Generalizing the surface to non-operator-authored contracts (skill-emitted commitments, automated learning rules); this issue is bounded to operator-declared invariants.
+
+- Phase Contracts refresh: `.claude/workspaces/global/blueprints/_template.md` owns the advisory Phase Contracts row for all downstream handoff-consuming phases; promotion waits on `owner created by issue P-draft-handoff-constraint-propagation` with `Promotion criterion: Runtime owner lands when the operator-declared invariant field is represented in the handoff schema and validated at the hook boundary.`
 
 ## Non-Goals
 
@@ -87,6 +91,8 @@ Each deliverable should land in the implementation phase; the planning phase dec
 
 A consumer project running a multi-phase blueprint declared an early invariant (the geo pages must be unique enough that Google does not classify them as doorway pages). The orchestrator improvised a `downstream_constraints[]` array inside `handoff-v1` payloads and manually copied it between handoffs. An upstream verification subroutine sampled too thinly because it had no constraint-aware reader telling it to demand a full-matrix check, the invariant was violated at a late phase, and only a bespoke late-phase check caught it. Every link in the failure chain was the absence of a framework primitive.
 
+- **Merged Phase Contracts surface.** Refreshed against the merged `D-merge-phase-contract-coverage` Phase Contracts surface. Until the runtime owner lands, `.claude/workspaces/global/blueprints/_template.md` carries an advisory row for all downstream handoff-consuming phases with `reason_blocking_not_owned: owner created by issue P-draft-handoff-constraint-propagation. Promotion criterion: Runtime owner lands when the operator-declared invariant field is represented in the handoff schema and validated at the hook boundary.`. On promotion, the sibling implementer updates that row to blocking with `enforced_by: handoff-schema`, `blocks_at_kind: hook`, and evidence `.claude/hooks/validation/validate-handoff-schema.ts`. If the row is missing or malformed, `contracts:verify` can fire: unknown-enforced-by, unknown-blocks-at-kind, enforced-by-mismatch, non-canonical-canonical-evidence, sibling-advisory-missing-issue-slug, sibling-advisory-missing-promotion-criterion. Meta-skill upkeep gate: meta-create-blueprint; meta-update-skill-subroutines.
+
 ## Judge Synthesis
 
 Pending. The planning synthesis will be written after both consultant files contain substantive independent positions plus substantive rebuttal addendums.
@@ -104,6 +110,8 @@ Two more questions the seed did not call out explicitly but the planning consult
 
 5. **Release/supersede semantics.** What is the documented mechanism for an operator to deliberately invalidate an invariant mid-run, and how does the hook treat a superseded invariant when validating propagation?
 6. **Applicability bounding.** How does an invariant declaration constrain which phases or skills it binds, so a verifier subroutine does not run irrelevant checks on unrelated phases?
+
+- **Phase Contracts row shape.** The `enforced_by` / `blocks_at_kind` choice is constrained by `.claude/workflow/scripts/contracts-verify.ts` `CROSS_CHECK_MATRIX`; this issue uses `enforced_by: handoff-schema`, `blocks_at_kind: hook`, evidence `.claude/hooks/validation/validate-handoff-schema.ts`, and meta-skill upkeep gate meta-create-blueprint; meta-update-skill-subroutines.
 
 ## Detailed Checklist
 
@@ -157,9 +165,13 @@ Carried forward from the seed and refined:
 7. A worked example in a blueprint demonstrates the round-trip: declaration at phase N, propagation through phases N+1..M, verification at phase M, and a deliberate violation showing that hook enforcement catches it.
 8. A blueprint that declares zero invariants behaves identically before and after this change.
 
+- Phase Contracts refresh acceptance: `contracts:verify` passes with the advisory row in place now, then with a blocking row after promotion using `enforced_by: handoff-schema`, `blocks_at_kind: hook`, evidence `.claude/hooks/validation/validate-handoff-schema.ts`, and meta-skill upkeep gate meta-create-blueprint; meta-update-skill-subroutines.
+
 ## Done Means
 
 The planning phase is done when both consultant files contain substantive independent positions plus substantive rebuttal addendums against each other, every decision-framing question has a synthesized resolution in `plan.md`, and the issue root is renamed `P-synth-handoff-constraint-propagation` ready for the planning synthesis pass.
+
+- Phase Contracts refresh done means: the relevant planning and Claude consultant surfaces name `.claude/workspaces/global/blueprints/_template.md`, all downstream handoff-consuming phases, `enforced_by: handoff-schema`, `blocks_at_kind: hook`, evidence `.claude/hooks/validation/validate-handoff-schema.ts`, and meta-skill upkeep gate meta-create-blueprint; meta-update-skill-subroutines.
 
 ## Framework Anchors
 
@@ -208,3 +220,6 @@ The planning phase is done when both consultant files contain substantive indepe
 ## Addendum Log
 
 - Imported from `issues/P-draft-handoff-constraint-propagation.md` on 2026-05-20. Seed content is preserved at that path for traceability; canonical brief lives here.
+
+- 2026-05-22: Refreshed by `I-ready-refresh-sibling-plans` against the merged `D-merge-phase-contract-coverage` Phase Contracts surface. Updated intent, scope, findings, decision framing, acceptance criteria, done means, and Claude planning position; Claude rebuttal reset for a fresh peer pass.
+
