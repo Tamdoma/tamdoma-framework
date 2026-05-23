@@ -187,6 +187,40 @@ Allowed writer-owned fields remain unflagged: `seo.*`, `voice.*`, `internal_link
 
 Failure message must include the offending field name, the IA entity-set source, and `.claude/docs/canonical-data-sources.md`.
 
+### Step 2.6c: Emit Canonical Local-Business Framing
+
+When all Local-Business Coverage Contract trigger preconditions hold (`business.type` is `PLB` or `SAB`, project industry is `plumbing`, `hvac`, `electrical`, or `roofing`, and the IA carries homepage plus `service-detail` or `industry-detail` pages), add canonical section framing to affected unit specs. This is the writer-prep projection of the same local scope consumed later by component gap analysis as `business_scope`.
+
+For `client-gallery`, emit framing in the conventional content-section form using `client-gallery` as the section ID:
+
+```yaml
+sections:
+  client-gallery:
+    eyebrow: "[page-type variant]"
+    headline: "[page-type variant]"
+    subhead: "[page-type variant]"
+    cta:
+      label: "[optional label]"
+      href: "[optional href]"
+```
+
+For `service-area-grid`, emit a named-prop block keyed by section ID:
+
+```yaml
+canonical_section_props:
+  service-area-grid:
+    [page-type]:
+      props:
+        eyebrow: "[page-type variant]"
+        headline: "[page-type variant]"
+        subhead: "[page-type variant]"
+        cta:
+          label: "[optional label]"
+          href: "[optional href]"
+```
+
+Do not include city, county, service-area, or service-category enumerations in either block. Those entities remain IA-owned canonical data sources; this step emits editorial framing only.
+
 ### Step 2.7: Read Brand Voice (If Provided)
 
 If `brand_voice_path` is provided and file exists, extract:

@@ -69,9 +69,10 @@ Used for CUSTOM pages — each page gets a bespoke composition.
 
 ### Optional Fields (per section)
 - `rationale`: Design reasoning (strongly recommended)
-- `dataSource`: Canonical inventory binding with `{ "kind": "canonical", "source": "navigation-spec-v1", "projection": "county-grouped-cities" }`. Use instead of `content_source` when the section renders navigation-resident inventories. See `.claude/docs/canonical-data-sources.md`.
+- `dataSource`: Canonical inventory binding with `{ "kind": "canonical", "source": "navigation-spec-v1", "projection": "county-grouped-cities", "variant": "default" }`. Use instead of `content_source` when the section renders navigation-resident inventories. `variant` is optional; absent means `default`. See `.claude/docs/canonical-data-sources.md`.
+- `mediaSource`: Media-assignment metadata with `{ "kind": "manifest", "manifest_path": "/.spec/..." }`. Use for manifest-backed multi-image sections such as `client-gallery`. It is not a content authority and does not participate in the `content_source`/`dataSource` mutual exclusion rule. `manifest_path` must be project-relative under `/.spec/...`; absolute filesystem paths and external URLs are forbidden.
 - `image`: Image assignment object (only for `variant: image`)
-- `props`: Free-form JSON object of component-facing visual prop decisions extracted from the approved mockup. Each key is a component prop name; each value is the approved literal value. Only present when `mockup_path` was provided during composition generation. Stores explicit approved decisions - omission means "no mockup decision was extracted," not "the default is confirmed correct." `props` keys are component prop names (for example `headingLine1`, `locationLabel`), not section IDs.
+- `props`: Free-form JSON object of component-facing prop decisions. Each key is a component prop name; each value is the approved literal value. Present when `mockup_path` provided visual decisions or when canonical writer-owned framing from `unit_specs_path` is hydrated for `dataSource`-bound sections such as `comp-section-service-area-grid`. Stores explicit approved decisions - omission means "no prop decision was extracted," not "the default is confirmed correct." `props` keys are component prop names (for example `headingLine1`, `locationLabel`, `eyebrow`), not section IDs.
 - `images`: Array of slot-addressable image assignments for multi-image sections. Each entry uses `{ slot, media_path }`. When absent, fall back to legacy `image`.
 - `background`: Tailwind background class for this section's wrapper
 - `decorations`: Array of decoration identifiers
@@ -139,7 +140,13 @@ Used for named template types — shared structure for all pages of that type.
         "dataSource": {
           "kind": "canonical",
           "source": "navigation-spec-v1",
-          "projection": "county-grouped-cities"
+          "projection": "county-grouped-cities",
+          "variant": "default"
+        },
+        "props": {
+          "eyebrow": "Service areas",
+          "headline": "Find service near you",
+          "subhead": "Browse nearby city pages grouped by county."
         },
         "rationale": "The section renders the IA-owned city inventory",
         "background": "bg-white",
@@ -173,7 +180,7 @@ Used for named template types — shared structure for all pages of that type.
 
 ### Content Area Section Fields
 - Same as composition-v1 section fields, plus:
-- `content_mapping` or `dataSource`: Exactly one content authority. `content_mapping` describes how written content maps to the component; `dataSource` binds a canonical framework inventory.
+- `content_mapping` or `dataSource`: Exactly one content authority. `content_mapping` describes how written content maps to the component; `dataSource` binds a canonical framework inventory. `dataSource.variant` is optional; absent means `default`.
 - `content_atoms`: Optional array of atom entries for sub-section rendering. When present, the section-level `component` becomes a wrapper shell and atoms render as children inside it. When absent, `component` renders everything as before. Each entry: `{role: string, atom: string, condition: "always" | "when_present"}`. Exactly one component ID per `atom` value.
 - `conditional`: Boolean — whether this section only appears when content exists for it
 - `wrapper`: Layout wrapper pattern (e.g., `"grid-3col"`, `"carousel"`, `null` for none)
@@ -284,7 +291,7 @@ Produced alongside composition files when `navigation.md` exists in the IA deliv
 1. **Component existence:** Every `component` value must exist as a key in `_component-map.json`
 2. **Variant validity:** `image` variant only allowed if the component has `imageVariant` in the map
 3. **Order sequence:** `order` values must be sequential with no gaps
-4. **Path safety:** All `media_path` values must pass safety checks (no `../`, no external URLs, no `data:`, no `javascript:`)
+4. **Path safety:** All `media_path` values and `mediaSource.manifest_path` values must pass safety checks (no `../`, no external URLs, no `data:`, no `javascript:`)
 5. **Coverage:** Every CUSTOM page and every template type must have a composition file
 6. **SECONDARY exclusion:** SECONDARY pages must NOT have composition files
 7. **Navigation spec:** When `_navigation-spec.json` is produced, all non-null hrefs must resolve against the IA site tree and pass scheme safety checks
@@ -293,4 +300,4 @@ Produced alongside composition files when `navigation.md` exists in the IA deliv
 10. **Images fallback:** When `images` is absent, the legacy `image` field is used. When both are present, `images` takes precedence.
 11. **Atom structure:** When `content_atoms` is present, it must be an array of objects each with `role` (string), `atom` (valid `comp-*` ID from `_component-map.json`), and `condition` (`"always"` or `"when_present"`)
 12. **Atom uniqueness:** Each `atom` value within a section's `content_atoms` should reference exactly one component ID (no concatenated strings)
-13. **Canonical data source authority:** `composition-v1` sections must declare exactly one of `content_source` or `dataSource`; `template-composition-v1` content-area sections must declare exactly one of `content_mapping` or `dataSource`. `dataSource.kind` must be `"canonical"`, `dataSource.source` must be `"navigation-spec-v1"`, and the initial production projection is `"county-grouped-cities"`.
+13. **Canonical data source authority:** `composition-v1` sections must declare exactly one of `content_source` or `dataSource`; `template-composition-v1` content-area sections must declare exactly one of `content_mapping` or `dataSource`. `dataSource.kind` must be `"canonical"`, `dataSource.source` must be `"navigation-spec-v1"`, the initial production projection is `"county-grouped-cities"`, and `dataSource.variant` is optional with `"default"` as the absent-value identity. `mediaSource` is media-assignment metadata and does not count as a content authority.

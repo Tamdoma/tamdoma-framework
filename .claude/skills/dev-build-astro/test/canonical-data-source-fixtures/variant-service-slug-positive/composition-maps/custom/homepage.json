@@ -1,0 +1,25 @@
+{
+  "$schema": "composition-v1",
+  "page": "/",
+  "pageType": "CUSTOM",
+  "title": "Home",
+  "sections": [
+    {
+      "order": 1,
+      "component": "comp-hero",
+      "variant": "base",
+      "content_source": "hero"
+    },
+    {
+      "order": 2,
+      "component": "comp-county-city-directory",
+      "variant": "base",
+      "dataSource": {
+        "kind": "canonical",
+        "source": "navigation-spec-v1",
+        "projection": "county-grouped-cities",
+        "variant": "plumbing"
+      }
+    }
+  ]
+}

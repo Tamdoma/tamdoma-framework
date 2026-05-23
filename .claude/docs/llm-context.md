@@ -58,6 +58,8 @@ Subroutines are techniques loaded inside a skill. They pass their own gates: sin
 - `design-create-components` — Extract reusable component library from a chosen mockup
 - `design-create-compositions` — Produce per-page composition maps linking content to components
 
+Key rule: Local-business projects with `business_scope` `PLB` or `SAB`, supported industries (`plumbing`, `hvac`, `electrical`, `roofing`), homepage, and service-detail or industry-detail pages must satisfy the Local-Business Coverage Contract by including `comp-section-client-gallery` and `comp-section-service-area-grid`.
+
 **write/** — copy and content
 - `write-content` — Write website copy for all page types (does NOT create IA)
 - `write-draft-landing-copy` — Write conversion-focused landing page copy

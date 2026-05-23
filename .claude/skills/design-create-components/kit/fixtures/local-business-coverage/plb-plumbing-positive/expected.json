@@ -1,0 +1,6 @@
+{
+  "required_component_ids": [
+    "comp-section-client-gallery",
+    "comp-section-service-area-grid"
+  ]
+}

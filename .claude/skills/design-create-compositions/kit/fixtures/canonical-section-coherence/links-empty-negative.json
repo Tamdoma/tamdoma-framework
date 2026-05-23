@@ -1,0 +1,32 @@
+{
+  "name": "links-empty-negative",
+  "productionVariants": ["default", "plumbing"],
+  "expectedHalt": "CANONICAL_LINKS_EMPTY",
+  "mediaManifests": {},
+  "canonicalLinks": {
+    "county-grouped-cities": []
+  },
+  "composition": {
+    "$schema": "composition-v1",
+    "page": "/",
+    "pageType": "CUSTOM",
+    "title": "Home",
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-section-service-area-grid",
+        "variant": "base",
+        "dataSource": {
+          "kind": "canonical",
+          "source": "navigation-spec-v1",
+          "projection": "county-grouped-cities"
+        },
+        "props": {
+          "eyebrow": "Service areas",
+          "headline": "Serving customers across the region",
+          "subhead": "Find the nearest city page and see where our team is already working."
+        }
+      }
+    ]
+  }
+}

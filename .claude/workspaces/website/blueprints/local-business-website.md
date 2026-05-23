@@ -951,6 +951,8 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 - Content object
 - Page list from IA
 - `media_path` (when `/.spec/shared/business/media/photos/` contains files)
+- `business_scope` from shared business data
+- `industry` from shared business data
 
 **Validation criteria:**
 - At least one variant HTML exists
@@ -966,6 +968,7 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 - IA deliverable (page list, template types)
 - Design system tokens
 - `media_path` (when `/.spec/shared/business/media/photos/` contains files)
+- `unit_specs_path` from Phase 3 writer-copy prep
 
 **Validation criteria:**
 - Component library approved (checkpoint passed)
@@ -1101,9 +1104,11 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 | `local-business-meta-slice-omission-example` | development-page-assembly | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | PCC-LBW-908 | .claude/skills/test-verify/subroutines/verify/meta-content-coverage.md |
 | `local-business-canonical-data-source-coverage` | composition-maps | development-data-extraction | - | - | skill-gate-script | skill-gate-script | development-data-extraction | PCC-LBW-906 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
 | `local-business-image-prop-wiring` | composition-maps | development-page-assembly | - | - | skill-gate-script | skill-gate-script | development-page-assembly | IPW-LBW-001 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
+| `local-business-canonical-section-coverage` | design-components | composition-maps | - | - | skill-gate-script | skill-gate-script | design-components | PCC-LBW-909 | .claude/skills/design-create-components/scripts/verify-local-business-coverage.ts |
 | `design-system-motion` | design-system | development-page-assembly | .claude/skills/design-create-design-system/kit/pattern-tokens-template.yaml | .claude/skills/dev-build-astro/libraries/motion-mount-guide.md | skill-gate-script | skill-gate-script | verify-astro-architecture | DSM-LBW-001 | .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js |
 
 Upkeep owner for the canonical data-source and nav render coverage rows: `meta-update-skill-subroutines`.
+Upkeep owner for the canonical section coverage row: `meta-update-skill-subroutines`.
 
 ### Advisory
 

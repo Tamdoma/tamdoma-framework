@@ -69,7 +69,7 @@ Invalid component references → **HALT** with explicit list.
 
 ### Gate 3: Path Safety (BLOCKING)
 
-Scan all `media_path`, `image.media_path`, and `images[].media_path` values across all compositions:
+Scan all `media_path`, `image.media_path`, `images[].media_path`, and `mediaSource.manifest_path` values across all compositions:
 
 **HALT if any path matches:**
 - `../` (path traversal)
@@ -78,7 +78,8 @@ Scan all `media_path`, `image.media_path`, and `images[].media_path` values acro
 - `javascript:` (script injection)
 - Paths with URL-encoded traversal (e.g., `%2e%2e%2f`) after normalization
 - Paths with mixed-case scheme bypass (e.g., `JavaScript:`, `DATA:`) — case-insensitive check
-- Any path NOT starting with `/.spec/` or `/public/`
+- `media_path`, `image.media_path`, or `images[].media_path` values NOT starting with `/.spec/` or `/public/`
+- `mediaSource.manifest_path` values NOT starting with `/.spec/`
 
 This gate reuses the same safety patterns as `dev-build-astro/subroutines/phases/media-asset-integration.md`.
 
@@ -94,6 +95,7 @@ For each composition file:
 7. When `props` is present: verify it is a plain JSON object (not a string, array, or null)
 8. When `images` is present: verify it is an array of objects each with `slot` (string) and `media_path` (string); verify no duplicate `slot` values within a section
 9. When `images` is present: every `media_path` must pass the same path-safety checks as Gate 3
+10. When `mediaSource` is present: verify it is `{ kind: "manifest", manifest_path: "/.spec/..." }`; `manifest_path` must pass Gate 3's manifest-specific `/.spec/` path-safety rule
 
 ### Gate 4.5: Template Atom Validation
 
@@ -166,7 +168,8 @@ Emit `_vocabulary-manifest.json` alongside composition deliverables. This is the
       "canonicalDataKey": "county-grouped-cities",
       "pages": ["county-hub"],
       "source": "canonical",
-      "projection": "county-grouped-cities"
+      "projection": "county-grouped-cities",
+      "variant": "default"
     }
   }
 }
@@ -176,7 +179,7 @@ Emit `_vocabulary-manifest.json` alongside composition deliverables. This is the
 - The manifest key IS the canonical data key — both are the kebab-case section identifier from the wireframe
 - `pages` lists every page slug that declares this section
 - `source` records where the section ID originated (typically `"wireframe"`)
-- Canonical entries use `source: "canonical"` plus a `projection` field. `_vocabulary-manifest.json` remains `version: 2` unless a consumer hard-validates the `source` enum.
+- Canonical entries use `source: "canonical"` plus `projection` and `variant` fields. Absent `dataSource.variant` emits `"default"`. `_vocabulary-manifest.json` remains `version: 2` unless a consumer hard-validates the `source` enum.
 - When the same section ID appears across multiple compositions, merge `pages`
 - No heading-text heuristic derivation is needed — the section identifier is used directly
 - `dataSource` manifest rows are emitted only after Gate 8 succeeds, so invalid canonical rows cannot leak into downstream build steps.
@@ -189,10 +192,22 @@ Run this gate for every section with `dataSource` before Gate 7 writes any canon
 
 1. **Mutual exclusion:** HALT if a `composition-v1` section has both `dataSource` and `content_source`, or a `template-composition-v1` section has both `dataSource` and `content_mapping`.
 2. **Projection validation:** `dataSource.kind` must be `"canonical"`, `dataSource.source` must be `"navigation-spec-v1"`, and `dataSource.projection` must be a production projection in `.claude/docs/canonical-data-sources.md`. Initial production projection: `county-grouped-cities`. Documented extension points are not production behavior.
-3. **Nav-spec input presence:** For `county-grouped-cities`, `_navigation-spec.json` must expose a non-empty county slice: either `dropdown.groups[]` with at least one county-parent group, or `footer.columns[]` with county labels.
-4. **Props compatibility:** Parse the consuming component's typed Props interface using the existing `dev-build-astro` Props parser surface where reusable. Extract a narrow shared helper only if no existing parser covers the need. HALT when the projection output shape cannot be assigned to the Props interface. Do not add a parallel `acceptedProjections` schema.
+3. **Variant validation:** `dataSource.variant` is optional. Absent or `"default"` uses the default dataset identity. A per-service-slug variant must match the production variant vocabulary in `.claude/docs/canonical-data-sources.md`. Unknown variants -> `HALT: CANONICAL_VARIANT_UNKNOWN: [section_id, variant_value]`.
+4. **Nav-spec input presence:** For `county-grouped-cities`, `_navigation-spec.json` must expose a non-empty county slice: either `dropdown.groups[]` with at least one county-parent group, or `footer.columns[]` with county labels.
+5. **Props compatibility:** Parse the consuming component's typed Props interface using the existing `dev-build-astro` Props parser surface where reusable. Extract a narrow shared helper only if no existing parser covers the need. HALT when the projection output shape cannot be assigned to the Props interface. Do not add a parallel `acceptedProjections` schema.
 
 Failures -> **HALT** with explicit projection, component, and source path details. Unknown projection names and empty source slices are blocking.
+
+### Gate 9: Canonical Section Coherence
+
+Run this read-only gate for canonical local-business sections after Gate 8:
+
+1. `comp-section-client-gallery` sections with `mediaSource` must resolve `mediaSource.manifest_path` to a non-empty photo manifest. Empty manifests -> `HALT: CANONICAL_MEDIA_MANIFEST_EMPTY: [section_id]`.
+2. `comp-section-service-area-grid` sections with `dataSource` must resolve at least one canonical city link for the selected projection and variant. Zero links -> `HALT: CANONICAL_LINKS_EMPTY: [section_id]`.
+3. `dataSource.variant` must be known to the production variant vocabulary. Unknown variants -> `HALT: CANONICAL_VARIANT_UNKNOWN: [section_id, variant_value]`.
+4. `comp-section-service-area-grid` sections require `props.eyebrow`, `props.headline`, and `props.subhead` as non-empty strings. Optional `props.cta` must be an object with `label` and `href` strings when present. Missing or malformed framing -> `HALT: CANONICAL_FRAMING_MISSING: [section_id, missing_field_list]`.
+
+The validator does not mutate composition files. It only inspects the composition-map state written by the build subroutines.
 
 ## Output
 
@@ -234,6 +249,11 @@ Validation report written to `_composition-notes.md` at the output path:
 - All canonical projections valid: YES/NO
 - Invalid canonical sources: [list if any]
 
+## Canonical Section Coherence
+- canonical local-business sections checked: N
+- All canonical section data valid: YES/NO
+- Invalid canonical sections: [list if any]
+
 ## Consistency Warnings
 - [list of non-blocking warnings]
 ```
@@ -248,5 +268,6 @@ Validation report written to `_composition-notes.md` at the output path:
 - [ ] Atom references and role vocabulary validate when `content_atoms` is present
 - [ ] Navigation spec validated (when present)
 - [ ] Canonical Source Coherence validated for all `dataSource` sections
+- [ ] Canonical Section Coherence validated for local-business canonical sections
 - [ ] Vocabulary manifest written to `_vocabulary-manifest.json` with canonical keys for all section types
 - [ ] Validation report written to `_composition-notes.md`

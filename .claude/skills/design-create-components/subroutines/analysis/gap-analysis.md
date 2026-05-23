@@ -19,6 +19,8 @@ Round 2 of the design-create-components process. Runs after section-extraction a
 | `composition_maps_path` | string | No | Path to composition maps directory. When present, `_navigation-spec.json` is read for navigation hierarchy coverage checks |
 | `ia_navigation_requirements` | array | No | Navigation component types required by IA (from Step 4e). Each entry specifies a nav pattern type (`dropdown`, `mega-menu`, `mobile-drawer`) and its source annotation |
 | `ecommerce_page_types` | array | No | E-commerce page type records derived from IA page metadata. Each entry specifies a normalized token (`product`, `category`, `collection`, `functional`) and source URL |
+| `business_scope` | string | No | Local-business scope from handoff inputs (`PLB` or `SAB` triggers local-business coverage) |
+| `industry` | string | No | Project industry from handoff inputs (`plumbing`, `hvac`, `electrical`, or `roofing` triggers local-business coverage) |
 
 ## Process
 
@@ -118,6 +120,22 @@ If `ecommerce_page_types` contains any records:
 
 `HALT: ECOMMERCE_COVERAGE_FAILED: [comma-separated comp_ids missing from gap table]`
 
+### Step 3.7: Local-Business Coverage Check
+
+If `business_scope` is not `PLB` or `SAB`, skip this validation.
+
+If `industry` is not `plumbing`, `hvac`, `electrical`, or `roofing`, skip this validation.
+
+If `pages` does not include `homepage` plus at least one of `service-detail` or `industry-detail`, skip this validation.
+
+When all three trigger groups match:
+
+- Re-evaluate the Local-Business Coverage Contract rows from `kit/contracts.md`.
+- Confirm every satisfied row's `Required Component ID` appears in the gap table.
+- If any required component ID is missing, HALT with:
+
+`HALT: LOCAL_BUSINESS_COVERAGE_FAILED: [comma-separated comp_ids missing from gap table]`
+
 ### Step 4: Prioritize
 
 Output a prioritized gap table ordered by:
@@ -160,6 +178,8 @@ Gap analysis table with columns:
 - [ ] E-commerce inventory injection: when `ecommerce_page_types` is non-empty, every required shape type from `kit/contracts.md` E-commerce Coverage Contract appears in `_section-inventory.yaml`.
 - [ ] E-commerce page type coverage: when `ecommerce_page_types` contains `product`, `category`, `collection`, or `functional` records, every satisfied E-commerce Coverage Contract row from `kit/contracts.md` has a gap-table entry with the required component ID.
 - [ ] **HALT: ECOMMERCE_COVERAGE_FAILED** -- If `ecommerce_page_types` requires e-commerce coverage AND any required component ID is absent from the gap table: HALT with `HALT: ECOMMERCE_COVERAGE_FAILED: [comma-separated comp_ids missing from gap table]`.
+- [ ] Local-business page type coverage: when `business_scope`, `industry`, and `pages` satisfy the Local-Business Coverage Contract trigger, every satisfied row from `kit/contracts.md` has a gap-table entry with the required component ID.
+- [ ] **HALT: LOCAL_BUSINESS_COVERAGE_FAILED** -- If local-business coverage is required AND any required component ID is absent from the gap table: HALT with `HALT: LOCAL_BUSINESS_COVERAGE_FAILED: [comma-separated comp_ids missing from gap table]`.
 
 ## Reference
 

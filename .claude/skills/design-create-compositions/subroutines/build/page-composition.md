@@ -18,6 +18,7 @@ Invoke during Step 4 of design-create-compositions (Round 2, parallel). One agen
 | `design_tokens` | object | Yes | Design system tokens for background/color decisions |
 | `media_path` | string | No | Path to user photos directory |
 | `mockup_path` | string | No | Path to approved HTML mockup for visual prop extraction |
+| `unit_specs_path` | string | No | Path to writer-copy unit specs. Required when composing `dataSource`-bound `service-area-grid` sections that need writer-owned framing props. |
 | `output_path` | string | Yes | Where to write composition JSON files |
 
 ## Process
@@ -100,6 +101,12 @@ Enrich each section payload with visual prop decisions from the approved mockup 
 3. If a section cannot be matched to a mockup section, leave it unenriched. Downstream content extraction falls back to content-derived values.
 
 **Extraction rule:** Only extract decisions that are concretely visible in the mockup HTML. Do not infer values that are not explicitly present. Each extracted prop must map to a known component prop name or image slot.
+
+#### Step 6c: Canonical Section Framing Hydration
+
+For each section using `component: "comp-section-service-area-grid"` with `dataSource`, read the writer-copy unit spec named by `unit_specs_path` and find the named-prop block at `unit_spec.canonical_section_props.<section_id>.<page_type>.props`. Copy `eyebrow`, `headline`, `subhead`, and optional `cta` into the composition section's `props` field before writing JSON.
+
+If the unit-spec block is absent, write the composition section without `props`. Do not synthesize fallback framing copy. The finalize validator's Canonical Section Coherence gate halts with `CANONICAL_FRAMING_MISSING`.
 
 #### Step 6: Write Composition JSON
 
