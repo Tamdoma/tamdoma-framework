@@ -58,6 +58,8 @@ Use those phases after work that:
 - maps content into component references
 - renders HTML or another fidelity-sensitive build
 
+`verify/nav-render-coverage` is the render-time verifier for `navigation-spec-v1`; it complements `MISSING_NAV_SPEC`, `NAV_COVERAGE_FAILED`, and `NAV_PARITY_DRIFT` by checking built HTML for typed dropdown and mega-menu panel markers plus sampled nested labels and hrefs.
+
 ## Checkpoint Behavior
 
 Checkpoint gates are stored in `.hook-state.json` as `checkpoint_gate` entries. They enforce mandatory user approval at phase boundaries marked `checkpoint: true` in the blueprint.

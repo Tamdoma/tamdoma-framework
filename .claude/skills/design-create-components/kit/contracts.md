@@ -71,6 +71,8 @@ When `_navigation-spec.json` (from `composition_maps_path`) or `ia_path/navigati
 
 **Standalone principle:** Navigation dropdown/mega-menu components are shown as standalone `comp-*` entries, not embedded inside `comp-header`. This makes each independently referenceable by developer skills.
 
+Render-time consumption of those standalone components is specified by `/.claude/skills/dev-build-astro/libraries/typed-nav-rendering.md`.
+
 ### E-commerce Coverage Contract
 
 When the IA page metadata includes e-commerce `pageType` tokens, the component library MUST include every required component below even if the chosen variant is homepage-only or the variant lacks a visible shop section.

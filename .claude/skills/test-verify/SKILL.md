@@ -96,6 +96,7 @@ FAIL
 | `verify/content-extraction-coverage` |  |  | yes | phase_handoff_path |  |
 | `verify/content-writing-coverage` |  |  | yes | phase_handoff_path, previous_phase_handoff_path |  |
 | `verify/css-output-coverage` |  |  | yes | phase_handoff_path | verdict |
+| `verify/nav-render-coverage` | Checks typed navigation panels in built HTML against `_navigation-spec.json`. | Render verification must prove dropdown and mega-menu markup survived the Astro build. | yes | phase_handoff_path, previous_phase_handoff_path | verdict |
 | `verify/remediation-coverage` |  |  | yes | phase_handoff_path, execution_plan_path, affected_files |  |
 | `verify/render-coverage` |  |  | yes | phase_handoff_path, previous_phase_handoff_path |  |
 
