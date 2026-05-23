@@ -22,6 +22,7 @@
     "test:content-quality": "bun .claude/skills/test-content-quality/test/run-fixtures.ts",
     "test:cast-pbn-status-report": "bun .claude/skills/cast-pbn-status-report/test/run-fixtures.ts",
     "test:canonical-data-sources": "node .claude/skills/dev-build-astro/scripts/verify-canonical-data-source-fixtures.js",
+    "test:image-prop-wiring": "node .claude/skills/dev-build-astro/scripts/verify-image-prop-wiring-fixtures.js",
     "test:audit-pbn-network:integration": "bun .claude/skills/test-audit-pbn-network/test/run-fixtures.ts --integration",
     "test:pbn-network-teardown": "bun .claude/skills/admin-pbn-network-teardown/test/run-fixtures.ts",
     "validators:verify-fixtures": "bun .claude/skills/_shared/libraries/humanizer-validator/scripts/verify-validator-fixtures.ts",
@@ -44,7 +45,7 @@
     "hooks:verify-mojibake": "bun .claude/hooks/tests/scan-mojibake.ts",
     "hooks:test-git": "bun .claude/hooks/tests/test-git-ops.ts && bun .claude/hooks/tests/test-git-messages.ts && bun .claude/hooks/tests/test-git-signal-queue.ts && bun .claude/hooks/tests/test-git-executor.ts",
     "hooks:git-drain": "bun .claude/workflow/scripts/git-executor.ts",
-    "hooks:verify": "bun run hooks:typecheck && bun run hooks:selftest && bun run hooks:parity && bun run hooks:verify-libraries && bun run hooks:verify-mojibake",
+    "hooks:verify": "bun run hooks:typecheck && bun run hooks:selftest && bun run hooks:parity && bun run hooks:verify-libraries && bun run hooks:verify-mojibake && bun run test:image-prop-wiring",
     "test:satellite-network-blueprint": "bun .claude/workflow/scripts/test-satellite-network-blueprint.ts"
   },
   "dependencies": {

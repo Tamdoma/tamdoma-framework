@@ -1,0 +1,27 @@
+{
+  "kind": "custom",
+  "slug": "missing-source",
+  "expectStatus": "fail",
+  "expectIncludes": ["IMAGE_PROP_SOURCE_MISSING"],
+  "components": {
+    "comp-hero-missing-image": { "requiresImage": true }
+  },
+  "composition": {
+    "$schema": "composition-v1",
+    "page": "/missing-source/",
+    "pageType": "CUSTOM",
+    "sections": [
+      { "order": 1, "component": "comp-hero-missing-image", "content_source": "hero" }
+    ]
+  },
+  "data": {
+    "sections": {
+      "hero": {
+        "sectionId": "hero",
+        "parseStatus": "structured",
+        "component": "comp-hero-missing-image",
+        "blocks": []
+      }
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "kind": "custom",
+  "slug": "about",
+  "expectStatus": "pass",
+  "publicAssets": ["/images/about/composition.webp"],
+  "components": {
+    "comp-section-about-image": { "requiresImage": true }
+  },
+  "composition": {
+    "$schema": "composition-v1",
+    "page": "/about/",
+    "pageType": "CUSTOM",
+    "sections": [
+      { "order": 1, "component": "comp-section-about-image", "content_source": "about" }
+    ]
+  },
+  "data": {
+    "sections": {
+      "about": {
+        "sectionId": "about",
+        "parseStatus": "structured",
+        "component": "comp-section-about-image",
+        "blocks": [],
+        "heroImage": "/images/about/manifest.webp",
+        "images": [
+          { "slot": "hero", "src": "/images/about/composition.webp", "alt": "Composition wins", "source": "composition" }
+        ],
+        "image": { "slot": "hero", "src": "/images/about/composition.webp", "alt": "Composition wins", "source": "composition" }
+      }
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "kind": "custom",
+  "slug": "unsafe-backslash-path",
+  "expectStatus": "fail",
+  "expectIncludes": ["IMAGE_PROP_UNSAFE_PATH"],
+  "publicAssets": ["/images/ok.webp"],
+  "components": {
+    "comp-hero-unsafe-backslash-image": { "requiresImage": true }
+  },
+  "composition": {
+    "$schema": "composition-v1",
+    "page": "/unsafe-backslash-path/",
+    "pageType": "CUSTOM",
+    "sections": [
+      { "order": 1, "component": "comp-hero-unsafe-backslash-image", "content_source": "hero" }
+    ]
+  },
+  "data": {
+    "sections": {
+      "hero": {
+        "sectionId": "hero",
+        "parseStatus": "structured",
+        "component": "comp-hero-unsafe-backslash-image",
+        "blocks": [],
+        "images": [
+          { "slot": "hero", "src": "/..\\secret.webp", "alt": "Unsafe", "source": "composition" }
+        ],
+        "image": { "slot": "hero", "src": "/..\\secret.webp", "alt": "Unsafe", "source": "composition" }
+      }
+    }
+  }
+}

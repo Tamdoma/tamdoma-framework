@@ -56,6 +56,9 @@ inputs:
     - key: media_path
       type: path
       description: "Path to user-provided photos directory. Always passed by orchestrator when /.spec/shared/business/media/photos/ contains files. Used by auto-mode manifest generation in Phase 4D."
+    - key: image_slots_path
+      type: path
+      description: "Satellite-network only: path to the project's 06-images/ directory for image-manifest-v1 slot wiring."
     - key: team_data_path
       type: path
       description: "Path to structured team JSON with provider-location assignments"
@@ -205,6 +208,7 @@ Write execution logs exactly to the handoff output paths. Logs must include the 
 | `phases/content-extraction` | Extract all content from mockup to JSON data files. Includes writer content | The local plan needs the phases/content-extraction phase. | yes | component_map, mockup_path, writer_content_path, composition_maps_path | see subroutine outputs |
 | `phases/environment-check` | Validate project state before any operations. Determines starting phase | The local plan needs the phases/environment-check phase. | yes | project_name, output_path, starting_phase, project_state | see subroutine outputs |
 | `phases/font-setup` | Bridge design system font data to working browser font delivery. | The local plan needs the phases/font-setup phase. | yes | design_system_path, project_path, delivery_method, preload_imports | see subroutine outputs |
+| `phases/image-prop-wiring` | Normalize image-bearing section entries to SectionImage[] and derive singular image aliases before page assembly. | The local plan needs image props wired from composition, media manifests, or satellite 06-images slots before pages render. | yes | data_files_path, component_map, composition_maps_path, media_manifest_path, image_slots_path | wired_data_files, wiring_report |
 | `phases/media-asset-integration` | Consume a media manifest JSON and map user-provided photos to service, | The local plan needs the phases/media-asset-integration phase. | yes | media_manifest_path, media_manifest_mode, component_library_path, media_path | see subroutine outputs |
 | `phases/mockup-analysis` | Perform lossless translation from mockup HTML to Astro component map. | The local plan needs the phases/mockup-analysis phase. | yes | mockup_path, component_map, section_count | see subroutine outputs |
 | `phases/page-assembly` | Assemble pages from composition maps by reading composition JSON and generating | The local plan needs the phases/page-assembly phase. | yes | composition_maps_path, pages, component_map, data_files_path | see subroutine outputs |

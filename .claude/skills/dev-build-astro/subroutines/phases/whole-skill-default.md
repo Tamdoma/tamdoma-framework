@@ -30,6 +30,18 @@ inputs:
     - key: composition_maps_path
       type: path
       description: "Path to composition maps directory"
+    - key: media_manifest_path
+      type: path
+      description: "Path to media manifest JSON mapping photos to pages/sections"
+    - key: media_manifest_mode
+      type: enum
+      description: "auto (default), require, or skip. Controls behavior when media_manifest_path is absent."
+    - key: media_path
+      type: path
+      description: "Path to user-provided photos directory for media asset resolution"
+    - key: image_slots_path
+      type: path
+      description: "Satellite-network: project 06-images/ directory for image-manifest-v1 slot wiring"
 outputs:
   - key: project_path
     type: path
@@ -54,7 +66,7 @@ Documentation only; execute the process below inline.
 3. Setup
 4. Mockup and component-library analysis
 5. Composition resolution
-6. Content extraction, media integration, and team data integration
+6. Content extraction, media integration, image-prop wiring, and team data integration
 7. Tailwind, content collections, components, fidelity, layouts, islands, pages
 8. Middleware, SEO, optimization, testing, build, verification, documentation
 9. Post-execution architecture verification and handoff logging
@@ -70,6 +82,12 @@ Documentation only; execute the process below inline.
 5.1a Schema definition (template-type collections only; CUSTOM pages use plain JSON)
   |
   +--> 5.1b Data extraction
+  |      |
+  |      v
+  |    5.1c Media asset integration
+  |      |
+  |      v
+  |    5.1d Image prop wiring (single-writer; reads Phase 3B component map)
   |
   +--> 5.2 Component build
   |
@@ -610,6 +628,29 @@ After parsing and creating data files:
    - Emit structured report: matched/category-only/needs-photography counts, warnings, errors, overall status
 
 **Schema reference:** [`_shared/schemas/media-manifest.md`](../../../_shared/schemas/media-manifest.md)
+
+---
+
+### Phase 4D.5: Image Prop Wiring
+
+Execute `phases/image-prop-wiring` after media asset integration has finished and before page assembly can read section props.
+
+This phase reads `_component-map.json` loaded during Phase 3B for `requiresImage` and `imageTreatment`; it does not depend on Phase 7 component file generation or Phase 7C plugin dependency setup.
+
+**Inputs:** `data_files_path` (`src/data/`), `component_map`, `composition_maps_path`, plus optional `media_manifest_path`, `media_path`, and `image_slots_path`.
+
+**Responsibilities:**
+
+1. Normalize image-bearing section entries to `images: SectionImage[]`.
+2. Derive `image = images[0]` only when exactly one image exists.
+3. Translate composition `.spec/...` and satellite `06-images/...` sources to staged public-rooted paths.
+4. Consume Step 3C media treatment output verbatim; do not recompute treatment precedence.
+5. HALT on `IMAGE_PROP_SOURCE_MISSING`, `IMAGE_PROP_COMPONENT_NOT_FOUND`, `IMAGE_PROP_ASSET_MISSING`, `IMAGE_PROP_UNSAFE_PATH`, and `IMAGE_PROP_SCHEMA_MAJOR_MISMATCH`.
+6. Append image-prop wiring counts to `.render-coverage-report.json`.
+
+**Blocking rule:** Page assembly must not start until required image slots for image variants are wired into data entries. Base variants continue without synthetic image props.
+
+**Reference:** `phases/image-prop-wiring.md`
 
 ---
 

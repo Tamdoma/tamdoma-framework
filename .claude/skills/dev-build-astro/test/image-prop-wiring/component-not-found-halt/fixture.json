@@ -1,0 +1,32 @@
+{
+  "kind": "custom",
+  "slug": "component-missing",
+  "expectStatus": "fail",
+  "expectIncludes": ["IMAGE_PROP_COMPONENT_NOT_FOUND"],
+  "publicAssets": ["/images/component/hero.webp"],
+  "components": {
+    "comp-other-image": { "requiresImage": true }
+  },
+  "composition": {
+    "$schema": "composition-v1",
+    "page": "/component-missing/",
+    "pageType": "CUSTOM",
+    "sections": [
+      { "order": 1, "component": "comp-hero-missing-map-image", "content_source": "hero" }
+    ]
+  },
+  "data": {
+    "sections": {
+      "hero": {
+        "sectionId": "hero",
+        "parseStatus": "structured",
+        "component": "comp-hero-missing-map-image",
+        "blocks": [],
+        "images": [
+          { "slot": "hero", "src": "/images/component/hero.webp", "alt": "Component", "source": "composition" }
+        ],
+        "image": { "slot": "hero", "src": "/images/component/hero.webp", "alt": "Component", "source": "composition" }
+      }
+    }
+  }
+}

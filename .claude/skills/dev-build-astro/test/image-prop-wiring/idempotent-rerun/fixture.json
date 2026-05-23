@@ -1,0 +1,32 @@
+{
+  "kind": "custom",
+  "slug": "idempotent",
+  "expectStatus": "pass",
+  "runTwice": true,
+  "publicAssets": ["/images/idempotent/hero.webp"],
+  "components": {
+    "comp-hero-idempotent-image": { "requiresImage": true }
+  },
+  "composition": {
+    "$schema": "composition-v1",
+    "page": "/idempotent/",
+    "pageType": "CUSTOM",
+    "sections": [
+      { "order": 1, "component": "comp-hero-idempotent-image", "content_source": "hero" }
+    ]
+  },
+  "data": {
+    "sections": {
+      "hero": {
+        "sectionId": "hero",
+        "parseStatus": "structured",
+        "component": "comp-hero-idempotent-image",
+        "blocks": [],
+        "images": [
+          { "slot": "hero", "src": "/images/idempotent/hero.webp", "alt": "Stable", "source": "composition" }
+        ],
+        "image": { "slot": "hero", "src": "/images/idempotent/hero.webp", "alt": "Stable", "source": "composition" }
+      }
+    }
+  }
+}

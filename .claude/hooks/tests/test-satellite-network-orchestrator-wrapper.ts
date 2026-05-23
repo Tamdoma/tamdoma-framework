@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { dirname, join } from 'node:path';
 import { stableJsonForHash } from '../infrastructure/hash-canonical';
 import { appendPhaseLog } from '../../workspaces/seo/satellite-network/scripts/pbn-ledger';
-import { SatelliteNetworkOrchestratorWrapper } from '../../workspaces/seo/satellite-network/scripts/orchestrator-wrapper';
+import { buildDevBuildAstroHandoffInputs, SatelliteNetworkOrchestratorWrapper } from '../../workspaces/seo/satellite-network/scripts/orchestrator-wrapper';
 
 const networkId = 'orchestrator-wrapper-fixture';
 const networkRoot = join('.spec', 'workspaces', 'seo', 'deliverables', 'seo', 'satellite-network', networkId);
@@ -100,6 +100,9 @@ wrapper.recordLedgerTransition(100);
 const hardCap = await wrapper.flushStatusReportIfDue(networkId, 30100);
 assert(hardCap, 'status report should flush at hard cap');
 assert(runnerCalls.length === 2, 'hard cap should produce the second status-report invocation');
+
+const astroInputs = buildDevBuildAstroHandoffInputs('site-1', networkRoot);
+assert(astroInputs.image_slots_path === join(networkRoot, '06-images'), 'dev-build-astro handoff should include image_slots_path');
 
 assert(existsSync(join(networkRoot, 'ledger.json')), 'fixture ledger should remain available through assertions');
 rmSync(networkRoot, { recursive: true, force: true });

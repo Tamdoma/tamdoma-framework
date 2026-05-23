@@ -1,0 +1,39 @@
+{
+  "kind": "custom",
+  "slug": "satellite",
+  "expectStatus": "pass",
+  "imageManifestVersion": "1.0.0",
+  "publicAssets": [
+    "/images/satellite/hero.webp",
+    "/images/satellite/inline_1.webp",
+    "/images/satellite/inline_2.webp",
+    "/images/satellite/og_card.webp"
+  ],
+  "components": {
+    "comp-section-satellite-image": { "requiresImage": true }
+  },
+  "composition": {
+    "$schema": "composition-v1",
+    "page": "/satellite/",
+    "pageType": "CUSTOM",
+    "sections": [
+      { "order": 1, "component": "comp-section-satellite-image", "content_source": "satellite" }
+    ]
+  },
+  "data": {
+    "sections": {
+      "satellite": {
+        "sectionId": "satellite",
+        "parseStatus": "structured",
+        "component": "comp-section-satellite-image",
+        "blocks": [],
+        "images": [
+          { "slot": "hero", "src": "/images/satellite/hero.webp", "alt": "Hero", "source": "image-manifest-v1" },
+          { "slot": "inline_1", "src": "/images/satellite/inline_1.webp", "alt": "Inline one", "source": "image-manifest-v1" },
+          { "slot": "inline_2", "src": "/images/satellite/inline_2.webp", "alt": "Inline two", "source": "image-manifest-v1" },
+          { "slot": "og_card", "src": "/images/satellite/og_card.webp", "alt": "OG card", "source": "image-manifest-v1" }
+        ]
+      }
+    }
+  }
+}

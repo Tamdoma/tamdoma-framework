@@ -273,4 +273,43 @@ The `headingLine1`, `headingLine2`, and `locationLabel` values came from composi
 
 The `images` array is preserved as a stable structured field on the section entry, not flattened into synthetic top-level keys. The component reads per-slot image assignments from the `images` array by slot name.
 
-**Precedence rule:** `composition props > parsed content > component fallback`. Documented here and in `content-extraction.md` Mode A step 3b.
+### SectionImage normalization
+
+After `phases/media-asset-integration` and before `phases/page-assembly`, `phases/image-prop-wiring` normalizes every image-bearing section entry to this canonical storage shape:
+
+```ts
+type SectionImage = {
+  slot: string;
+  src: string;
+  alt: string;
+  source: "composition" | "media-manifest-v1" | "image-manifest-v1";
+  treatment?: {
+    objectFit?: string;
+    aspectRatio?: string;
+    overlay?: string;
+    filter?: string;
+    objectPosition?: string;
+    cropGravity?: string;
+  };
+};
+```
+
+`alt` MUST be a non-empty string. Decorative-image semantics require a future explicit contract field before empty alt text is allowed; the current verifier rejects empty strings to keep the data shape deterministic.
+
+`entry.images` is always the canonical multi-slot field. When `entry.images.length === 1`, `entry.image` is derived from and byte-equivalent to `entry.images[0]` for components whose Props contract expects a singular `image` prop. When more than one image is present, no singular alias is derived.
+
+Source precedence is:
+
+1. Composition-explicit `images[]` preserved by content extraction.
+2. Manifest-derived assignment already written by `phases/media-asset-integration` (`heroImage`, `backgroundImage`, `galleryImages`).
+3. Component fallback from the resolved component variant only when the variant does not require an image.
+
+Treatment precedence remains owned by `phases/media-asset-integration` Step 3C. The image-prop wiring phase consumes the resolved treatment output verbatim for manifest-derived sources. For composition-explicit `images[]` that did not pass through Step 3C, it may fall back to the resolved component variant's `imageTreatment`.
+
+The canonical HALT predicate is: if the resolved component variant carries `requiresImage: true` and no source resolves for its required slot, halt with `IMAGE_PROP_SOURCE_MISSING`. If `_component-map.json` lookup misses, halt `IMAGE_PROP_COMPONENT_NOT_FOUND`.
+
+Satellite image manifests use `_schema_version: "1.0.0"` while this data contract uses the framework source literal `"image-manifest-v1"`. The adapter coerces schema major version `1.x.x` to `"image-manifest-v1"` and halts `IMAGE_PROP_SCHEMA_MAJOR_MISMATCH` on any future major version until the adapter is updated.
+
+`IMAGE_PROP_ASSET_MISSING` and `IMAGE_PROP_UNSAFE_PATH` cover post-translation paths introduced by `phases/image-prop-wiring`. `phases/media-asset-integration` Step 3 and Step 6 continue to own manifest path security and `MISSING_ASSET` for media-manifest paths.
+
+**Precedence rule:** `composition props > parsed content > component fallback`; for image sources, `composition images[] > media-manifest-v1 > image-manifest-v1 > component fallback`. Documented here and in `content-extraction.md` Mode A step 3b.

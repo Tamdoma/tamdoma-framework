@@ -1,0 +1,33 @@
+{
+  "kind": "custom",
+  "slug": "schema-version",
+  "expectStatus": "fail",
+  "expectIncludes": ["IMAGE_PROP_SCHEMA_MAJOR_MISMATCH"],
+  "imageManifestVersion": "2.0.0",
+  "publicAssets": ["/images/schema/hero.webp"],
+  "components": {
+    "comp-hero-schema-image": { "requiresImage": true }
+  },
+  "composition": {
+    "$schema": "composition-v1",
+    "page": "/schema-version/",
+    "pageType": "CUSTOM",
+    "sections": [
+      { "order": 1, "component": "comp-hero-schema-image", "content_source": "hero" }
+    ]
+  },
+  "data": {
+    "sections": {
+      "hero": {
+        "sectionId": "hero",
+        "parseStatus": "structured",
+        "component": "comp-hero-schema-image",
+        "blocks": [],
+        "images": [
+          { "slot": "hero", "src": "/images/schema/hero.webp", "alt": "Schema image", "source": "image-manifest-v1" }
+        ],
+        "image": { "slot": "hero", "src": "/images/schema/hero.webp", "alt": "Schema image", "source": "image-manifest-v1" }
+      }
+    }
+  }
+}
