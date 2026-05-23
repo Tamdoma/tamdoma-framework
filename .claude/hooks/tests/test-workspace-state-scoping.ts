@@ -59,6 +59,11 @@ function assertContains(actual: string, needle: string, message: string): void {
 const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'workspace-state-scoping-'));
 process.env.CLAUDE_PROJECT_DIR = tempRoot;
+fs.mkdirSync(path.join(tempRoot, '.claude', 'schemas'), { recursive: true });
+fs.copyFileSync(
+  path.join(__dirname, '..', '..', 'schemas', 'operator-invariant.schema.yaml'),
+  path.join(tempRoot, '.claude', 'schemas', 'operator-invariant.schema.yaml')
+);
 
 const pathsModule = require(path.join(__dirname, '..', 'infrastructure', 'paths.ts')) as {
   resetWorkspaceCache: () => void;

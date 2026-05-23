@@ -92,8 +92,6 @@ The handoff validator compares `operator_invariant_refs[]` with the active appli
 
 Supersession is explicit: a declaration with `status: superseded` must name `superseded_by: INV-N`. The predecessor is released only when the candidate handoff carries the successor ref and the successor declaration exists at its canonical workspace path.
 
-`constraints` remains supported for one release as a deprecated compatibility passthrough. Do not use it for new forward-binding contracts; use declared invariants and resolver-populated `operator_invariant_refs[]`.
-
 #### Libraries Enforcement Traceability
 
 - `library-injection.ts` (`.claude/hooks/infrastructure/enforcement/rules/library-injection.ts`, priority 22 in the enforcement engine) injects library content into the Task prompt via `updatedInput` and blocks when required library files are missing.

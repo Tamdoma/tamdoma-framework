@@ -61,7 +61,6 @@ const OVERLAY_KEYS: Set<string> = new Set([
   'objective',
   'inputs',
   'outputs',
-  'constraints',
   'libraries',
   'fidelity_sources',
   'work',
@@ -226,7 +225,6 @@ function applyPassThroughFields(draft: HandoffObject, overlay: UserOverlay | und
   if (!overlay) return;
   if (overlay.objective !== undefined) draft.objective = overlay.objective;
   if (overlay.outputs !== undefined) draft.outputs = { ...(draft.outputs || {}), ...overlay.outputs };
-  if (overlay.constraints !== undefined) draft.constraints = overlay.constraints;
   if (overlay.libraries !== undefined) draft.libraries = overlay.libraries;
   if (overlay.fidelity_sources !== undefined) draft.fidelity_sources = overlay.fidelity_sources;
   if (overlay.work !== undefined) draft.work = overlay.work;
@@ -330,7 +328,6 @@ export function draft(input: ResolverInput): ResolverReport {
     draftHandoff.subroutines = selectedSubroutines;
   }
   if (existing.objective !== undefined) draftHandoff.objective = existing.objective;
-  if (existing.constraints !== undefined) draftHandoff.constraints = existing.constraints;
   if (existing.libraries !== undefined) draftHandoff.libraries = existing.libraries;
   if (existing.fidelity_sources !== undefined) draftHandoff.fidelity_sources = existing.fidelity_sources;
   if (existing.work !== undefined) draftHandoff.work = existing.work;

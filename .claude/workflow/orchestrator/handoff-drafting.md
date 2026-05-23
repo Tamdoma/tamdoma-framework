@@ -59,7 +59,6 @@ Allowed top-level keys:
 - `objective`
 - `inputs`
 - `outputs`
-- `constraints`
 - `libraries`
 - `fidelity_sources`
 - `work`

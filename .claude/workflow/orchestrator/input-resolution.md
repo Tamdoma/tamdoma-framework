@@ -64,7 +64,7 @@ Consume the `ResolverReport` as follows:
 | `verification_actions` | Carry these into Step 3; they are not proof that verification already happened. |
 | `draft_handoff` | Use as the starting JSON object after all ambiguous and missing fields are resolved. |
 
-`user_overlay` may contain only `objective`, `inputs`, `outputs`, `constraints`, `libraries`, `fidelity_sources`, `work`, `options`, and `delta`. Overlay values win over blueprint defaults; invalid overlay paths must be fixed and must not be replaced by guessed canonical paths.
+`user_overlay` may contain only `objective`, `inputs`, `outputs`, `libraries`, `fidelity_sources`, `work`, `options`, and `delta`. Overlay values win over blueprint defaults; invalid overlay paths must be fixed and must not be replaced by guessed canonical paths.
 
 Operator invariant refs are not overlay inputs. To bind an invariant, write `INV-N.md` under `/.spec/workspaces/<workspace>/orchestrator/invariants/`; when that workspace is active, the resolver adds applicable ids to `operator_invariant_refs[]` without operator overlay authorship.
 

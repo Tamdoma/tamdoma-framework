@@ -127,6 +127,10 @@ name: write-content
   );
 }
 
+writeFile(
+  path.join(tempRoot, '.claude', 'schemas', 'operator-invariant.schema.yaml'),
+  fs.readFileSync(path.join(__dirname, '..', '..', 'schemas', 'operator-invariant.schema.yaml'), 'utf8')
+);
 writeFile(path.join(tempRoot, '.claude', 'workflow', 'orchestrator.md'), '# Orchestrator\n');
 writeFile(path.join(tempRoot, '.claude', 'workflow', '.spec-template', 'config.md'), '# Config\n');
 writeFile(

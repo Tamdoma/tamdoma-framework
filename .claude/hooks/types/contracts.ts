@@ -93,10 +93,6 @@ export interface HandoffObject {
     ownership?: string;
   };
   operator_invariant_refs?: string[];
-  /**
-   * @deprecated Use operator_invariant_refs[] for forward-binding operator invariants.
-   */
-  constraints?: unknown;
   libraries?: {
     force_load?: unknown;
     [key: string]: unknown;
@@ -175,10 +171,6 @@ export interface UserOverlay {
   objective?: string;
   inputs?: Record<string, unknown>;
   outputs?: HandoffObject['outputs'];
-  /**
-   * @deprecated Use operator_invariant_refs[] for forward-binding operator invariants.
-   */
-  constraints?: unknown;
   libraries?: HandoffObject['libraries'];
   fidelity_sources?: unknown;
   work?: HandoffObject['work'];
