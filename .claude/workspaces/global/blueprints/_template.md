@@ -99,6 +99,7 @@ Typical subroutines:
 - `verify/content-extraction-coverage`
 - `verify/content-writing-coverage`
 - `verify/component-coverage`
+- `verify/invariant-adherence`
 - `verify/render-coverage`
 
 ## Phases
@@ -138,6 +139,7 @@ Declare every cross-phase promise here before a downstream phase relies on it. U
 | id | produced_by | consumed_by | source_artifact | consumer_artifact | enforced_by | blocks_at_kind | blocks_at_target | failure_code | evidence |
 |---|---|---|---|---|---|---|---|---|---|
 | `template-handoff-shape` | delegated-phase | hard-pinned-phase | - | - | handoff-schema | hook | validate-handoff-schema | PCC-TPL-001 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `template-operator-invariants` | delegated-phase | hard-pinned-phase | - | - | handoff-schema | hook | validate-handoff-schema | PCC-INV-001 | .claude/hooks/validation/validate-handoff-schema.ts |
 
 Allowed `enforced_by`: `handoff-schema`, `hook`, `deterministic-deliverable-verification`, `skill-gate-script`, `test-verify`, `framework-verify`.
 

@@ -1,0 +1,19 @@
+{
+  "name": "active-workspace mini-blueprint carries invariant refs",
+  "workspace": "fixture",
+  "declarations": [
+    {
+      "id": "INV-1",
+      "status": "active",
+      "verify_recipe": {
+        "kind": "artifact-presence",
+        "path": ".spec/workspaces/fixture/deliverables/mini-blueprint/report.md"
+      }
+    }
+  ],
+  "handoff": {
+    "operator_invariant_refs": ["INV-1"]
+  },
+  "files": [".spec/workspaces/fixture/deliverables/mini-blueprint/report.md"],
+  "expect": "PASS"
+}

@@ -66,6 +66,8 @@ Consume the `ResolverReport` as follows:
 
 `user_overlay` may contain only `objective`, `inputs`, `outputs`, `constraints`, `libraries`, `fidelity_sources`, `work`, `options`, and `delta`. Overlay values win over blueprint defaults; invalid overlay paths must be fixed and must not be replaced by guessed canonical paths.
 
+Operator invariant refs are not overlay inputs. To bind an invariant, write `INV-N.md` under `/.spec/workspaces/<workspace>/orchestrator/invariants/`; when that workspace is active, the resolver adds applicable ids to `operator_invariant_refs[]` without operator overlay authorship.
+
 **IF PROJECT MODE:**
 1. Use manifest from Step 1.5 (or read skill's Input section if no manifest)
 2. Point to existing deliverables from workflow at expected paths

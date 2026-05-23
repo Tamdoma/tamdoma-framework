@@ -25,6 +25,7 @@ Checks include:
 - required inputs
 - path safety
 - `verified_inputs`
+- `operator_invariant_refs` propagation for active workspace `INV-N.md` declarations
 - one-of and conditional requirements
 
 ## Gate Types

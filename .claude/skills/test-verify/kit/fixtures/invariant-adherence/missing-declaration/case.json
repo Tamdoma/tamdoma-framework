@@ -1,0 +1,11 @@
+{
+  "name": "missing declaration fails",
+  "workspace": "fixture",
+  "declarations": [],
+  "handoff": {
+    "operator_invariant_refs": ["INV-404"]
+  },
+  "files": [],
+  "expect": "FAIL",
+  "expect_code": "INV_DECLARATION_NOT_FOUND"
+}

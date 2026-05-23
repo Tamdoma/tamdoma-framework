@@ -69,8 +69,30 @@ These fields are active runtime surfaces when blueprint mode, disk verification,
 | `scope` | string\|null | Scope discriminator for duplicate-skill phases. Include it when the blueprint uses the same skill in multiple phases that need disambiguation. |
 | `objective` | string | User outcome framing for the skill. Include it when the skill benefits from explicit intent beyond the raw task instruction. Required when `subroutines` is omitted or empty so the skill can plan locally. |
 | `verified_inputs` | string[] | Include when the manifest declares any `type: path` or `source: deliverable` inputs. Hooks reject handoffs that omit required verified keys. |
+| `operator_invariant_refs` | string[] | Resolver-populated references to active workspace operator invariants declared at `/.spec/workspaces/<workspace>/orchestrator/invariants/INV-N.md`. The resolver auto-populates this field only when a workspace is active. Operators do not author it through `user_overlay`. |
 | `libraries` | object | Include when additional methodology must be injected into the Task prompt via additive `force_load`. |
 | `fidelity_sources` | string[]\|null | Paths to HTML artifacts whose CSS classes, `<style>` definitions, and structural nesting must be preserved verbatim by the receiving skill. This is prompt-facing context for the LLM agent, not a hook-enforced field. Include when the skill receives HTML from a prior phase (mockup, component library) that is authoritative source material. For page-assembly scope, structured entries `[{path, authority, surface}]` are also supported. For component-build scope, the existing `string[]\|null` form continues unchanged. |
+
+### Operator Invariants
+
+Operator invariants are run-scoped forward-binding contracts. The operator declares each invariant as markdown frontmatter under:
+
+```text
+/.spec/workspaces/<workspace>/orchestrator/invariants/INV-N.md
+```
+
+The declaration uses a closed initial verifier recipe set:
+
+- `artifact-matrix`
+- `artifact-presence`
+
+When a workspace is active, the handoff resolver loads the active declarations, filters them by `applies_to.phases`, `applies_to.skills`, `applies_to.scopes`, and `applies_to.from_phase`, then writes the applicable `INV-N` ids into `operator_invariant_refs[]`. Direct/no-workspace runs and blueprints with no declarations behave as before.
+
+The handoff validator compares `operator_invariant_refs[]` with the active applicable set. It blocks a handoff that silently drops an applicable ref, carries a ref outside the active workspace's invariant directory, points at a missing declaration, uses an unsupported recipe kind, or encodes a malformed supersession. Delta handoffs are checked the same way as full handoffs.
+
+Supersession is explicit: a declaration with `status: superseded` must name `superseded_by: INV-N`. The predecessor is released only when the candidate handoff carries the successor ref and the successor declaration exists at its canonical workspace path.
+
+`constraints` remains supported for one release as a deprecated compatibility passthrough. Do not use it for new forward-binding contracts; use declared invariants and resolver-populated `operator_invariant_refs[]`.
 
 #### Libraries Enforcement Traceability
 
@@ -218,6 +240,45 @@ Ownership controls runtime deliverable promotion, not where framework files such
 ```
 
 **CRITICAL:** Do not mix `deliverable_path` (file) with `work.items` (multi-item). Use `deliverable_dir` for batch operations.
+
+## Operator Invariant Worked Examples
+
+### Declaration to Propagation to Verification
+
+An active workspace declaration:
+
+```yaml
+id: INV-1
+declared_at:
+  phase: content-brief
+  skill: write-content
+status: active
+verify_recipe:
+  kind: artifact-presence
+  path: .spec/workspaces/[workspace]/deliverables/writing/section-map.md
+```
+
+The next active-workspace handoff carries:
+
+```json
+{
+  "$schema": "handoff-v1",
+  "mode": "blueprint",
+  "skill": "write-content",
+  "phase": "page-copy",
+  "operator_invariant_refs": ["INV-1"]
+}
+```
+
+`verify/invariant-adherence` reads `INV-1.md`, dispatches the `artifact-presence` recipe, and returns `PASS` only when the declared path exists. If a hand-authored handoff drops `INV-1`, `validate-handoff-schema` blocks with `INV_MISSING_ACTIVE_REF`.
+
+### Active-Workspace Mini-Blueprint
+
+Mini-blueprint walks use `handoff-v1` directly. When the root state selects a workspace and `INV-1.md` is active, the same resolver path writes `operator_invariant_refs: ["INV-1"]` for mini-blueprint handoffs. No mini-blueprint-specific schema field or directory is required.
+
+### No-Workspace Direct Mode
+
+When no workspace is active, the resolver does not load `/.spec/workspaces/<workspace>/orchestrator/invariants/`, does not write `operator_invariant_refs[]`, and the validator performs no invariant propagation check.
 
 The skill writes to these paths. Hooks read `log_path` to set pending log enforcement.
 

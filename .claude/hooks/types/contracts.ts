@@ -41,6 +41,41 @@ export interface SkillContract {
   libraries: unknown;
 }
 
+interface OperatorInvariantDeclarationBase {
+  id: string;
+  declared_at: {
+    phase: string;
+    skill?: string;
+    scope?: string;
+  };
+  applies_to?: {
+    from_phase?: string;
+    phases?: string[];
+    skills?: string[];
+    scopes?: string[];
+  };
+  verify_recipe:
+    | {
+      kind: 'artifact-matrix';
+      targets: string[];
+    }
+    | {
+      kind: 'artifact-presence';
+      path: string;
+    };
+  path: string;
+}
+
+export type OperatorInvariantDeclaration =
+  | (OperatorInvariantDeclarationBase & {
+    status: 'active';
+    superseded_by?: never;
+  })
+  | (OperatorInvariantDeclarationBase & {
+    status: 'superseded';
+    superseded_by: string;
+  });
+
 export interface HandoffObject {
   $schema?: string;
   skill?: string;
@@ -49,6 +84,7 @@ export interface HandoffObject {
   subroutines?: string[];
   blueprint?: string;
   phase?: string;
+  scope?: string;
   inputs?: Record<string, unknown>;
   outputs?: {
     log_path?: string;
@@ -56,6 +92,10 @@ export interface HandoffObject {
     deliverable_dir?: string;
     ownership?: string;
   };
+  operator_invariant_refs?: string[];
+  /**
+   * @deprecated Use operator_invariant_refs[] for forward-binding operator invariants.
+   */
   constraints?: unknown;
   libraries?: {
     force_load?: unknown;
@@ -135,6 +175,9 @@ export interface UserOverlay {
   objective?: string;
   inputs?: Record<string, unknown>;
   outputs?: HandoffObject['outputs'];
+  /**
+   * @deprecated Use operator_invariant_refs[] for forward-binding operator invariants.
+   */
   constraints?: unknown;
   libraries?: HandoffObject['libraries'];
   fidelity_sources?: unknown;

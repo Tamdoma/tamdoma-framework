@@ -25,12 +25,13 @@ After that staged setup succeeds:
 1. Read `/.spec/config.md` - the authoritative source of truth for mode - and confirm `mode: blueprint`.
 2. Read the root activation sentinel at `/.spec/orchestrator/state.md`.
 3. Read the workspace-aware execution state at `specPath('orchestrator', 'state.md')` to recover `blueprint`, `phase`, and `current_phase_index`.
-4. Read `/.spec/learnings/corrections.md`.
-5. Resolve the active blueprint through the workspace-package model:
+4. If a workspace is active, enumerate `/.spec/workspaces/<workspace>/orchestrator/invariants/` through `loadActiveInvariants`.
+5. Read `/.spec/learnings/corrections.md`.
+6. Resolve the active blueprint through the workspace-package model:
    - if `workspace:` is set in root `state.md`, prefer `/.claude/workspaces/<workspace>/blueprints/<blueprint>.md`
    - if it is missing there, fall back to `/.claude/workspaces/global/blueprints/<blueprint>.md`
    - `_template.md` remains global-package only and is never a user-selected blueprint
-6. If this is a brand-new project, gather the project overview before phase execution.
+7. If this is a brand-new project, gather the project overview before phase execution.
 
 ## Project Overview Gathering
 
@@ -148,9 +149,10 @@ On every session start, after loading root state:
 1. Check for a pending checkpoint in `state.md`.
 2. Check `/.spec/orchestrator/.hook-state.json` for a blocking `checkpoint_gate`.
 3. If a workspace is active, also inspect `/.spec/workspaces/<workspace>/orchestrator/handoffs/` for pending runtime work.
-4. Check `/.spec/orchestrator/.hook-state.json` for a blocking `pending_verification_gate` when the prior phase has not advanced.
-5. If an `active_agent` is recorded, present resume options instead of assuming the prior execution completed.
-6. Summarize the recovered state to the user before continuing.
+4. If a workspace is active, enumerate active `INV-N.md` declarations through `loadActiveInvariants`.
+5. Check `/.spec/orchestrator/.hook-state.json` for a blocking `pending_verification_gate` when the prior phase has not advanced.
+6. If an `active_agent` is recorded, present resume options instead of assuming the prior execution completed.
+7. Summarize the recovered state to the user before continuing.
 
 ### Checkpoint Rule
 

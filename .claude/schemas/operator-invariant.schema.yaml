@@ -1,0 +1,97 @@
+name: operator-invariant
+version: "1.0.0"
+description: Validates workspace-scoped operator invariant declaration frontmatter.
+
+type: object
+required:
+  - id
+  - declared_at
+  - status
+  - verify_recipe
+properties:
+  id:
+    type: string
+    pattern: "^INV-[0-9]+$"
+  declared_at:
+    type: object
+    required:
+      - phase
+    properties:
+      phase:
+        type: string
+        minLength: 1
+      skill:
+        type: string
+        minLength: 1
+      scope:
+        type: string
+        minLength: 1
+    additionalProperties: false
+  applies_to:
+    type: object
+    properties:
+      from_phase:
+        type: string
+        minLength: 1
+      phases:
+        type: array
+        items:
+          type: string
+          minLength: 1
+      skills:
+        type: array
+        items:
+          type: string
+          minLength: 1
+      scopes:
+        type: array
+        items:
+          type: string
+          minLength: 1
+    additionalProperties: false
+  status:
+    type: string
+    enum:
+      - active
+      - superseded
+  superseded_by:
+    type: string
+    pattern: "^INV-[0-9]+$"
+  verify_recipe:
+    oneOf:
+      - type: object
+        required:
+          - kind
+          - targets
+        properties:
+          kind:
+            const: artifact-matrix
+          targets:
+            type: array
+            minItems: 1
+            items:
+              type: string
+              minLength: 1
+        additionalProperties: false
+      - type: object
+        required:
+          - kind
+          - path
+        properties:
+          kind:
+            const: artifact-presence
+          path:
+            type: string
+            minLength: 1
+        additionalProperties: false
+additionalProperties: false
+allOf:
+  - if:
+      properties:
+        status:
+          const: superseded
+      required:
+        - status
+    then:
+      required:
+        - superseded_by

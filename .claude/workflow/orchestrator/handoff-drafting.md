@@ -33,6 +33,12 @@ The resolver emits canonical plural `handoff.subroutines`. Use repeatable `--sub
 
 `RESOLVED` means the draft has a deterministic value. It does not mean the path was verified on disk. Invoke-contract Step 3 still runs before the handoff is written.
 
+## Operator Invariant Refs
+
+When root state selects an active workspace, the resolver loads `/.spec/workspaces/<workspace>/orchestrator/invariants/INV-N.md`, filters applicable declarations for the current phase, skill, and scope, and writes the ids into `draft_handoff.operator_invariant_refs`.
+
+This field is resolver-owned. Do not put `operator_invariant_refs` in `user_overlay`; unknown overlay top-level key validation rejects it.
+
 ## Precedence
 
 | Level | Source | v1 behavior |

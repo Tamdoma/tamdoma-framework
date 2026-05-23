@@ -32,6 +32,7 @@ Recommended subroutines:
 - `verify/content-extraction-coverage`
 - `verify/content-writing-coverage`
 - `verify/component-coverage`
+- `verify/invariant-adherence`
 - `verify/render-coverage`
 
 ## Execution Order

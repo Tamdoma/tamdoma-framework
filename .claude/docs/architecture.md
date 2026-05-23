@@ -29,6 +29,7 @@ PROJECT ROOT
 - `/.claude/workspaces/<name>/` is the framework-owned package for one workspace.
 - `/.spec/` is mutable root-owned project state and is gitignored in this repo.
 - `/.spec/workspaces/<name>/` is the canonical home for workspace runtime state.
+- `/.spec/workspaces/<name>/orchestrator/invariants/` is the workspace runtime declaration directory for operator-authored `INV-N.md` invariants.
 - `/.spec/shared/business/` is the canonical shared business root.
 - `/.spec/shared/deliverables/` is the canonical shared deliverable root.
 - `<workspace>/` is for real artifact files only.
