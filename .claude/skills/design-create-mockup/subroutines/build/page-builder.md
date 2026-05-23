@@ -160,7 +160,7 @@ Run the **Page Mockup Validation Checklist** from `kit/contracts.md` as a self-c
 - [ ] All tokens injected into Tailwind config
 - [ ] `data-section` attributes on all section elements
 - [ ] Real content from writer deliverables (not paraphrased)
-- [ ] Paragraph census: for each content section, aggregate rendered paragraph count >= source paragraph count (no drops). For split sections, group all `data-section` names starting with the source section name + hyphen
+- [ ] Paragraph census (advisory): for early detection only, aggregate rendered paragraph count >= source paragraph count. Authoritative content-completeness enforcement is `test-verify/verify/mockup-content-coverage`.
 
 ## Return
 

@@ -56,6 +56,7 @@ interface CaseResult {
 interface BlueprintPhase {
   name: string;
   skill: string;
+  subroutines?: string[];
 }
 
 interface BlueprintDocument {
@@ -223,9 +224,16 @@ function runBlueprintSmoke(smoke: BlueprintSmoke, rules: ContractRule[]): CaseRe
     .map((phase, index) => ({ phase, index }))
     .filter(({ phase }) => phase.skill.startsWith('design-'));
   const adjacency = designIndexes.every(({ phase, index }) => {
-    const audit = phases[index + 1];
+    const auditIndex = phase.skill === 'design-create-mockup' ? index + 2 : index + 1;
+    const contentVerify = phases[index + 1];
+    const mockupCoverage = phase.skill !== 'design-create-mockup'
+      || (contentVerify?.name === `${phase.name}-content-verify`
+        && contentVerify.skill === 'test-verify'
+        && contentVerify.subroutines?.includes('verify/mockup-content-coverage'));
+    const audit = phases[auditIndex];
     return audit?.name === `${phase.name}-impeccable-audit`
-      && audit.skill === 'test-audit-design-impeccable';
+      && audit.skill === 'test-audit-design-impeccable'
+      && mockupCoverage;
   });
   const status = adjacency && hardFailBlocks(rules) ? 'pass' : 'fail';
   return { name: `smoke-${smoke.family}-hard-fail-audit`, status };

@@ -1,0 +1,15 @@
+{
+  "status": "fail",
+  "mode": "variant-fan-out",
+  "failed_files": ["variant-01-clean.html"],
+  "expected_paragraphs": [
+    {
+      "text": "The hero explains the service promise in plain language.",
+      "status": "MATCHED"
+    },
+    {
+      "text": "The proof section names the exact customer outcome that should remain visible.",
+      "status": "MISSING"
+    }
+  ]
+}

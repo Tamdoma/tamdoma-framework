@@ -154,7 +154,7 @@ execution_log_entry:
 | Bold aesthetic direction | Commit to a clear conceptual direction and execute it with precision. | `libraries/aesthetic-doctrine.md`, `build/variant-builder` |
 | Design DNA ownership | Read `business_type`, consult the Design DNA library, and select diverse industry-weighted variants. | `prep/variant-planner`, `libraries/design-dna.md` |
 | All-token injection | Inject all tokens from `tokens.yaml`, not only colors. | `build/variant-builder`, `build/page-builder` |
-| Content completeness | Use real content verbatim and pass paragraph census before completion. | `build/variant-builder`, `build/page-builder`, `finalize/variant-assembler` |
+| Content completeness | Use real content verbatim and pass paragraph census before completion. | `test-verify/verify/mockup-content-coverage` |
 | Photo path containment | Compute photo paths relative to output files and verify they resolve under `media_path`. | `build/variant-builder`, `build/page-builder`, `finalize/variant-assembler` |
 | Page mode lock | Page Mockups Mode preserves the chosen variant aesthetic and component classes. | `prep/page-planner`, `build/page-builder`, `finalize/page-assembler` |
 | Output contracts | Preserve variant HTML, notes, and photo treatment deliverables. | `finalize/variant-assembler`, `finalize/page-assembler` |
@@ -164,14 +164,18 @@ execution_log_entry:
 | prohibition | rationale | enforcement owner |
 |---|---|---|
 | Placeholder or stock imagery when project media exists | Mockups must use real project photos when supplied. | `build/variant-builder`, `build/page-builder` |
-| Dropping source paragraphs to fit a layout | Silent content loss breaks downstream design and build. | `build/variant-builder`, `build/page-builder` |
+| Dropping source paragraphs to fit a layout | Silent content loss breaks downstream design and build. | `test-verify/verify/mockup-content-coverage` |
 | Generic AI aesthetics | The skill exists to produce specific, memorable design directions. | `libraries/aesthetic-doctrine.md`, `build/variant-builder` |
 | Inventing component classes in page mode | Component library is authoritative after variant selection. | `build/page-builder` |
 | Sibling dispatch from leaf subroutines | Subroutines are execution procedures, not miniature orchestrators. | all subroutines |
 
 ## Final Verification
 
-Before completing, run the relevant validation subroutine(s), verify every output path in the owning subroutine, confirm no placeholder content was emitted, and record `DONE` plus `Log: [handoff.outputs.log_path]`. The framework migration also requires `bun run skills:scan --json`, `bun run hooks:typecheck`, and `bun run framework:verify` from the framework repository.
+Before completing, run the relevant validation subroutine(s), verify every output path in the owning subroutine, confirm no placeholder content was emitted, and record `DONE` plus `Log: [handoff.outputs.log_path]`. The phase-boundary content-coverage verifier `test-verify/verify/mockup-content-coverage` is the authoritative enforcement surface for the Content completeness Universal Rule. Build-time paragraph census steps are advisory. When `targeted/apply-change` runs outside a blueprint phase with no subsequent `test-verify` phase wired, the operator runs `test-verify/verify/mockup-content-coverage` against the touched mockup before accepting the change. The framework migration also requires `bun run skills:scan --json`, `bun run hooks:typecheck`, and `bun run framework:verify` from the framework repository.
+
+## Operator Overrides
+
+Use `<!-- mockup-skip: <reason> -->` immediately above a writer paragraph only when the paragraph is intentionally absent from the mockup. Empty reasons, whitespace-only reasons, and markers with no following paragraph fail the verifier. The verifier logs the reason verbatim.
 
 ## Sources
 

@@ -1,0 +1,5 @@
+{
+  "status": "pass",
+  "mode": "variant-fan-out",
+  "skipped_statuses": ["SKIPPED:BELOW_MIN_PROSE_CHARS"]
+}

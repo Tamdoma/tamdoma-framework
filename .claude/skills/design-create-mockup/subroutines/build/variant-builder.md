@@ -171,16 +171,16 @@ Build the full homepage using Tailwind CDN + the selected animation tier:
 
    **DO NOT** traverse past the output depth and then re-enter `.spec/shared/business/` again (e.g., `../../../../../shared/business/media/photos/` is WRONG).
 
-### Step 9.5: Paragraph Census (BLOCKING)
+### Step 9.5: Paragraph Census (advisory)
 
-Before proceeding to responsive/accessibility, verify content structural completeness:
+Authoritative content-completeness enforcement is performed by the phase-boundary verifier `test-verify/verify/mockup-content-coverage`. This in-skill census is an early-detection self-check:
 
 1. For each content section identified in Step 2, count the paragraphs (text blocks separated by blank lines) in the source content file
 2. In the built HTML, for each corresponding `data-section`, count the `<p>` elements (or equivalent rendered text blocks). When content density splitting (Step 8) distributes a source section across multiple `data-section` elements, aggregate paragraph counts across ALL split sub-sections — split-grouping rule: `data-section` names starting with the source section name + hyphen belong to the same census group (e.g., source `services` → group `services-overview`, `services-detail`, `services-pricing`)
 3. If any section has fewer rendered paragraphs than source paragraphs:
-   - HALT and fix: adjust the layout to accommodate all paragraphs
-   - Do NOT drop paragraphs to fit a layout — adjust the layout to fit the content
-   - Error: `CONTENT_CENSUS_FAILED: [section-name] has [N] source paragraphs but only [M] rendered — [N-M] paragraph(s) dropped`
+   - Log the discrepancy as an advisory finding
+   - Adjust the layout to accommodate all paragraphs before returning
+   - Advisory: `CONTENT_CENSUS_ADVISORY: [section-name] has [N] source paragraphs but only [M] rendered`
 4. Document the census results in the HTML comment block (from Step 7)
 
 ### Step 10: Apply Responsive and Accessibility

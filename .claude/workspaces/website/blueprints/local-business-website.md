@@ -69,6 +69,11 @@ phases:
     checkpoint: true
     subroutines:
       - prep/variant-planner
+  - name: mockups-content-verify
+    skill: test-verify
+    checkpoint: false
+    subroutines:
+      - verify/mockup-content-coverage
   - name: mockups-impeccable-audit
     skill: test-audit-design-impeccable
     checkpoint: false
@@ -243,6 +248,7 @@ End-to-end workflow for creating a website for a local business with physical lo
 │  • Creates 7-10 homepage variant mockups for client choice       │
 │  • Deploys to Cloudflare Pages for client preview                │
 │  • CHECKPOINT: User picks preferred variant                      │
+│  • Then: content coverage verify + impeccable audit              │
 └─────────────────────────────────────────────────────────────────┘
                               │
                               ▼
@@ -357,21 +363,22 @@ content-writing-execution (no checkpoint)
 | 9 | `design-system` | design-create-design-system | skill | Yes |
 | 10 | `design-system-impeccable-audit` | test-audit-design-impeccable | verification | No |
 | 11 | `mockups` | design-create-mockup | skill | Yes |
-| 12 | `mockups-impeccable-audit` | test-audit-design-impeccable | verification | No |
-| 13 | `design-components` | design-create-components | skill | Yes |
-| 14 | `design-components-impeccable-audit` | test-audit-design-impeccable | verification | No |
-| 15 | `composition-maps` | design-create-compositions | skill | No |
-| 16 | `composition-maps-impeccable-audit` | test-audit-design-impeccable | verification | No |
-| 17 | `analytics-config` | arch-create-analytics-config | plan | No |
-| 18 | `development-data-extraction` | dev-build-astro | data-extraction | No |
-| 19 | `development-component-build` | dev-build-astro | component-build | No |
-| 20 | `development-foundation-verify` | test-verify | verification | No |
-| 21 | `development-page-assembly` | dev-build-astro | page-assembly | Yes |
-| 22 | `development-render-verify` | test-verify | verification | No |
-| 23 | `seo-validation` | test-audit-technical-seo | validation | Yes |
-| 24 | `deployment` | manual | user | Yes |
-| 25 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | No |
-| 26 | `analytics-apply-execute` | arch-create-analytics-config | execute | Yes |
+| 12 | `mockups-content-verify` | test-verify | verification | No |
+| 13 | `mockups-impeccable-audit` | test-audit-design-impeccable | verification | No |
+| 14 | `design-components` | design-create-components | skill | Yes |
+| 15 | `design-components-impeccable-audit` | test-audit-design-impeccable | verification | No |
+| 16 | `composition-maps` | design-create-compositions | skill | No |
+| 17 | `composition-maps-impeccable-audit` | test-audit-design-impeccable | verification | No |
+| 18 | `analytics-config` | arch-create-analytics-config | plan | No |
+| 19 | `development-data-extraction` | dev-build-astro | data-extraction | No |
+| 20 | `development-component-build` | dev-build-astro | component-build | No |
+| 21 | `development-foundation-verify` | test-verify | verification | No |
+| 22 | `development-page-assembly` | dev-build-astro | page-assembly | Yes |
+| 23 | `development-render-verify` | test-verify | verification | No |
+| 24 | `seo-validation` | test-audit-technical-seo | validation | Yes |
+| 25 | `deployment` | manual | user | Yes |
+| 26 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | No |
+| 27 | `analytics-apply-execute` | arch-create-analytics-config | execute | Yes |
 
 ## Architecture
 
@@ -395,7 +402,7 @@ Orchestrator spawns itself with skills. No sub-agents.
 
 ## Verification Strategy
 
-Insert explicit verification phases after lossy or fidelity-sensitive outputs. In this blueprint they follow content writing, every design phase through `test-audit-design-impeccable`, Astro foundation assembly inputs, and rendered page assembly so failures surface before later checkpoints.
+Insert explicit verification phases after lossy or fidelity-sensitive outputs. In this blueprint they follow content writing, mockups through `mockups-content-verify`, every design phase through `test-audit-design-impeccable`, Astro foundation assembly inputs, and rendered page assembly so failures surface before later checkpoints.
 
 All skill phases still receive deterministic deliverable verification in the hooks. Manual/system phases such as project-init, info-gathering, and deployment do not add adjacent `test-verify` phases because they do not produce skill deliverables.
 
@@ -601,6 +608,17 @@ Phase group with prep/execution lifecycle. See SPLIT-01 in phase-decomposition-r
 
 **Deployment:**
 - Variants deployed to Cloudflare Pages for client preview
+
+---
+
+### Phase 4b-v: Mockup Content Verify
+- **Skill:** test-verify
+- **Type:** verification
+- **Checkpoint:** No
+- **Purpose:** Verify every writer paragraph appears in the produced mockup HTML before design audit.
+
+**Subroutines:**
+- `verify/mockup-content-coverage`
 
 ---
 
@@ -834,6 +852,7 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 | 4a | design-create-design-system | artifact | /.spec/workspaces/[workspace]/deliverables/design/ |
 | 4a-audit | test-audit-design-impeccable | artifact | /.spec/workspaces/[workspace]/deliverables/testing/impeccable/ |
 | 4b | design-create-mockup | artifact | /.spec/workspaces/[workspace]/deliverables/design/mockups/ |
+| 4b-v | test-verify | log | /.spec/workspaces/[workspace]/logs/ |
 | 4b-audit | test-audit-design-impeccable | artifact | /.spec/workspaces/[workspace]/deliverables/testing/impeccable/ |
 | 4c | design-create-components | artifact | /.spec/workspaces/[workspace]/deliverables/design/components/ |
 | 4c-audit | test-audit-design-impeccable | artifact | /.spec/workspaces/[workspace]/deliverables/testing/impeccable/ |
@@ -944,7 +963,7 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 
 **Failure action:** retry
 
-### Phase 4b → Phase 4c (Design Components)
+### Phase 4b → mockups-content-verify → mockups-impeccable-audit → Phase 4c (Design Components)
 **Context to pass:**
 - Chosen variant HTML path (client-selected from variant set in Phase 4b)
 - Design system tokens
@@ -957,6 +976,8 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 **Validation criteria:**
 - At least one variant HTML exists
 - Client has selected a variant
+- Mockup content coverage passed
+- Mockup impeccable audit passed
 - tokens.yaml exists
 
 **Failure action:** retry
@@ -1080,31 +1101,32 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 | `local-business-quality-design-system-handoff` | content-quality-check | design-system | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-009 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-design-system-audit-handoff` | design-system | design-system-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-010 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-design-audit-mockups-handoff` | design-system-impeccable-audit | mockups | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-011 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `local-business-mockups-audit-handoff` | mockups | mockups-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-012 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `local-business-mockup-audit-components-handoff` | mockups-impeccable-audit | design-components | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-013 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `local-business-components-audit-handoff` | design-components | design-components-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-014 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `local-business-component-audit-composition-handoff` | design-components-impeccable-audit | composition-maps | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-015 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `local-business-composition-audit-handoff` | composition-maps | composition-maps-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-016 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `local-business-composition-audit-analytics-handoff` | composition-maps-impeccable-audit | analytics-config | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-017 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `local-business-analytics-data-handoff` | analytics-config | development-data-extraction | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-018 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `local-business-data-component-handoff` | development-data-extraction | development-component-build | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-019 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `local-business-component-foundation-handoff` | development-component-build | development-foundation-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-020 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `local-business-foundation-page-handoff` | development-foundation-verify | development-page-assembly | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-021 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `local-business-page-render-handoff` | development-page-assembly | development-render-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-022 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `local-business-render-seo-validation-handoff` | development-render-verify | seo-validation | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-023 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `local-business-seo-deployment-handoff` | seo-validation | deployment | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-024 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `local-business-deployment-analytics-preflight-handoff` | deployment | analytics-apply-preflight | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-025 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `local-business-analytics-preflight-execute-handoff` | analytics-apply-preflight | analytics-apply-execute | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-026 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `local-business-data-foundation-barrier` | development-data-extraction | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-LBW-904 | .claude/workflow/orchestrator/verification.md |
-| `local-business-component-foundation-barrier` | development-component-build | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-LBW-905 | .claude/workflow/orchestrator/verification.md |
-| `local-business-data-shape-mismatch-example` | development-data-extraction | development-foundation-verify | - | - | test-verify | verification-phase | development-foundation-verify | PCC-LBW-901 | .claude/skills/test-verify/subroutines/verify/content-extraction-coverage.md |
-| `local-business-canonical-source-split-example` | development-component-build | development-page-assembly | - | - | test-verify | verification-phase | development-page-assembly | PCC-LBW-902 | .claude/skills/test-verify/subroutines/verify/component-coverage.md |
-| `local-business-rendered-output-omission-example` | development-page-assembly | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | PCC-LBW-903 | .claude/skills/test-verify/subroutines/verify/render-coverage.md |
-| `local-business-nav-render-coverage` | development-page-assembly | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | PCC-LBW-907 | .claude/skills/test-verify/subroutines/verify/nav-render-coverage.md |
-| `local-business-meta-slice-omission-example` | development-page-assembly | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | PCC-LBW-908 | .claude/skills/test-verify/subroutines/verify/meta-content-coverage.md |
-| `local-business-canonical-data-source-coverage` | composition-maps | development-data-extraction | - | - | skill-gate-script | skill-gate-script | development-data-extraction | PCC-LBW-906 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
+| `local-business-mockups-content-verify-handoff` | mockups | mockups-content-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-012 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-mockups-audit-handoff` | mockups-content-verify | mockups-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-013 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-mockup-audit-components-handoff` | mockups-impeccable-audit | design-components | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-014 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-components-audit-handoff` | design-components | design-components-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-015 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-component-audit-composition-handoff` | design-components-impeccable-audit | composition-maps | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-016 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-composition-audit-handoff` | composition-maps | composition-maps-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-017 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-composition-audit-analytics-handoff` | composition-maps-impeccable-audit | analytics-config | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-018 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-analytics-data-handoff` | analytics-config | development-data-extraction | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-019 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-data-component-handoff` | development-data-extraction | development-component-build | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-020 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-component-foundation-handoff` | development-component-build | development-foundation-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-021 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-foundation-page-handoff` | development-foundation-verify | development-page-assembly | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-022 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-page-render-handoff` | development-page-assembly | development-render-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-023 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-render-seo-validation-handoff` | development-render-verify | seo-validation | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-024 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-seo-deployment-handoff` | seo-validation | deployment | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-025 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-deployment-analytics-preflight-handoff` | deployment | analytics-apply-preflight | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-026 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-analytics-preflight-execute-handoff` | analytics-apply-preflight | analytics-apply-execute | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-027 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-data-foundation-barrier` | development-data-extraction | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-LBW-905 | .claude/workflow/orchestrator/verification.md |
+| `local-business-component-foundation-barrier` | development-component-build | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-LBW-906 | .claude/workflow/orchestrator/verification.md |
+| `local-business-data-shape-mismatch-example` | development-data-extraction | development-foundation-verify | - | - | test-verify | verification-phase | development-foundation-verify | PCC-LBW-902 | .claude/skills/test-verify/subroutines/verify/content-extraction-coverage.md |
+| `local-business-canonical-source-split-example` | development-component-build | development-page-assembly | - | - | test-verify | verification-phase | development-page-assembly | PCC-LBW-903 | .claude/skills/test-verify/subroutines/verify/component-coverage.md |
+| `local-business-rendered-output-omission-example` | development-page-assembly | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | PCC-LBW-904 | .claude/skills/test-verify/subroutines/verify/render-coverage.md |
+| `local-business-nav-render-coverage` | development-page-assembly | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | PCC-LBW-908 | .claude/skills/test-verify/subroutines/verify/nav-render-coverage.md |
+| `local-business-meta-slice-omission-example` | development-page-assembly | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | PCC-LBW-909 | .claude/skills/test-verify/subroutines/verify/meta-content-coverage.md |
+| `local-business-canonical-data-source-coverage` | composition-maps | development-data-extraction | - | - | skill-gate-script | skill-gate-script | development-data-extraction | PCC-LBW-907 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
 | `local-business-image-prop-wiring` | composition-maps | development-page-assembly | - | - | skill-gate-script | skill-gate-script | development-page-assembly | IPW-LBW-001 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
-| `local-business-canonical-section-coverage` | design-components | composition-maps | - | - | skill-gate-script | skill-gate-script | design-components | PCC-LBW-909 | .claude/skills/design-create-components/scripts/verify-local-business-coverage.ts |
+| `local-business-canonical-section-coverage` | design-components | composition-maps | - | - | skill-gate-script | skill-gate-script | design-components | PCC-LBW-910 | .claude/skills/design-create-components/scripts/verify-local-business-coverage.ts |
 | `design-system-motion` | design-system | development-page-assembly | .claude/skills/design-create-design-system/kit/pattern-tokens-template.yaml | .claude/skills/dev-build-astro/libraries/motion-mount-guide.md | skill-gate-script | skill-gate-script | verify-astro-architecture | DSM-LBW-001 | .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js |
 
 Upkeep owner for the canonical data-source and nav render coverage rows: `meta-update-skill-subroutines`.

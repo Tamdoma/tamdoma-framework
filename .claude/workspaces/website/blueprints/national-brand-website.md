@@ -70,6 +70,11 @@ phases:
     checkpoint: true
     subroutines:
       - prep/variant-planner
+  - name: mockups-content-verify
+    skill: test-verify
+    checkpoint: false
+    subroutines:
+      - verify/mockup-content-coverage
   - name: mockups-impeccable-audit
     skill: test-audit-design-impeccable
     checkpoint: false
@@ -248,6 +253,7 @@ End-to-end workflow for creating a website for a national brand: SaaS, e-commerc
 │  • Creates 7-10 homepage variant mockups for client choice       │
 │  • Deploys to Cloudflare Pages for client preview                │
 │  • CHECKPOINT: User picks preferred variant                      │
+│  • Then: content coverage verify + impeccable audit              │
 └─────────────────────────────────────────────────────────────────┘
                               │
                               ▼
@@ -368,21 +374,22 @@ content-writing-execution (no checkpoint)
 | 9 | `design-system` | design-create-design-system | skill | Yes |
 | 10 | `design-system-impeccable-audit` | test-audit-design-impeccable | verification | No |
 | 11 | `mockups` | design-create-mockup | skill | Yes |
-| 12 | `mockups-impeccable-audit` | test-audit-design-impeccable | verification | No |
-| 13 | `design-components` | design-create-components | skill | Yes |
-| 14 | `design-components-impeccable-audit` | test-audit-design-impeccable | verification | No |
-| 15 | `composition-maps` | design-create-compositions | skill | No |
-| 16 | `composition-maps-impeccable-audit` | test-audit-design-impeccable | verification | No |
-| 17 | `analytics-config` | arch-create-analytics-config | plan | No |
-| 18 | `development-data-extraction` | dev-build-astro | data-extraction | No |
-| 19 | `development-component-build` | dev-build-astro | component-build | No |
-| 20 | `development-foundation-verify` | test-verify | verification | No |
-| 21 | `development-page-assembly` | dev-build-astro | page-assembly | Yes |
-| 22 | `development-render-verify` | test-verify | verification | No |
-| 23 | `seo-validation` | test-audit-technical-seo | validation | Yes |
-| 24 | `deployment` | manual | user | Yes |
-| 25 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | No |
-| 26 | `analytics-apply-execute` | arch-create-analytics-config | execute | Yes |
+| 12 | `mockups-content-verify` | test-verify | verification | No |
+| 13 | `mockups-impeccable-audit` | test-audit-design-impeccable | verification | No |
+| 14 | `design-components` | design-create-components | skill | Yes |
+| 15 | `design-components-impeccable-audit` | test-audit-design-impeccable | verification | No |
+| 16 | `composition-maps` | design-create-compositions | skill | No |
+| 17 | `composition-maps-impeccable-audit` | test-audit-design-impeccable | verification | No |
+| 18 | `analytics-config` | arch-create-analytics-config | plan | No |
+| 19 | `development-data-extraction` | dev-build-astro | data-extraction | No |
+| 20 | `development-component-build` | dev-build-astro | component-build | No |
+| 21 | `development-foundation-verify` | test-verify | verification | No |
+| 22 | `development-page-assembly` | dev-build-astro | page-assembly | Yes |
+| 23 | `development-render-verify` | test-verify | verification | No |
+| 24 | `seo-validation` | test-audit-technical-seo | validation | Yes |
+| 25 | `deployment` | manual | user | Yes |
+| 26 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | No |
+| 27 | `analytics-apply-execute` | arch-create-analytics-config | execute | Yes |
 
 ## Architecture
 
@@ -406,7 +413,7 @@ Orchestrator spawns itself with skills. No sub-agents.
 
 ## Verification Strategy
 
-Insert explicit verification phases after lossy or fidelity-sensitive outputs. In this blueprint they follow content writing, every design phase through `test-audit-design-impeccable`, Astro foundation assembly inputs, and rendered page assembly so failures surface before later checkpoints.
+Insert explicit verification phases after lossy or fidelity-sensitive outputs. In this blueprint they follow content writing, mockups through `mockups-content-verify`, every design phase through `test-audit-design-impeccable`, Astro foundation assembly inputs, and rendered page assembly so failures surface before later checkpoints.
 
 All skill phases still receive deterministic deliverable verification in the hooks. Manual/system phases such as project-init, info-gathering, and deployment do not add adjacent `test-verify` phases because they do not produce skill deliverables.
 
@@ -640,6 +647,17 @@ All skill phases still receive deterministic deliverable verification in the hoo
 
 **Deployment:**
 - Variants deployed to Cloudflare Pages for client preview
+
+---
+
+### Phase 4b-v: Mockup Content Verify
+- **Skill:** test-verify
+- **Type:** verification
+- **Checkpoint:** No
+- **Purpose:** Verify every writer paragraph appears in the produced mockup HTML before design audit.
+
+**Subroutines:**
+- `verify/mockup-content-coverage`
 
 ---
 
@@ -890,6 +908,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 | 4a | design-create-design-system | artifact | /.spec/workspaces/[workspace]/deliverables/design/ |
 | 4a-audit | test-audit-design-impeccable | artifact | /.spec/workspaces/[workspace]/deliverables/testing/impeccable/ |
 | 4b | design-create-mockup | artifact | /.spec/workspaces/[workspace]/deliverables/design/mockups/ |
+| 4b-v | test-verify | log | /.spec/workspaces/[workspace]/logs/ |
 | 4b-audit | test-audit-design-impeccable | artifact | /.spec/workspaces/[workspace]/deliverables/testing/impeccable/ |
 | 4c | design-create-components | artifact | /.spec/workspaces/[workspace]/deliverables/design/components/ |
 | 4c-audit | test-audit-design-impeccable | artifact | /.spec/workspaces/[workspace]/deliverables/testing/impeccable/ |
@@ -1009,7 +1028,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 
 **Failure action:** retry
 
-### Phase 4b → Phase 4c (Design Components)
+### Phase 4b → mockups-content-verify → mockups-impeccable-audit → Phase 4c (Design Components)
 **Context to pass:**
 - Chosen variant HTML path (client-selected from variant set)
 - Design system tokens
@@ -1020,6 +1039,8 @@ All skill phases still receive deterministic deliverable verification in the hoo
 **Validation criteria:**
 - At least one variant HTML exists
 - Client has selected a variant
+- Mockup content coverage passed
+- Mockup impeccable audit passed
 - tokens.yaml exists
 
 **Failure action:** retry
@@ -1161,27 +1182,28 @@ All skill phases still receive deterministic deliverable verification in the hoo
 | `national-brand-quality-design-system-handoff` | content-quality-check | design-system | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-009 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `national-brand-design-system-audit-handoff` | design-system | design-system-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-010 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `national-brand-design-audit-mockups-handoff` | design-system-impeccable-audit | mockups | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-011 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `national-brand-mockups-audit-handoff` | mockups | mockups-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-012 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `national-brand-mockup-audit-components-handoff` | mockups-impeccable-audit | design-components | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-013 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `national-brand-components-audit-handoff` | design-components | design-components-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-014 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `national-brand-component-audit-composition-handoff` | design-components-impeccable-audit | composition-maps | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-015 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `national-brand-composition-audit-handoff` | composition-maps | composition-maps-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-016 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `national-brand-composition-audit-analytics-handoff` | composition-maps-impeccable-audit | analytics-config | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-017 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `national-brand-analytics-data-handoff` | analytics-config | development-data-extraction | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-018 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `national-brand-data-component-handoff` | development-data-extraction | development-component-build | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-019 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `national-brand-component-foundation-handoff` | development-component-build | development-foundation-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-020 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `national-brand-foundation-page-handoff` | development-foundation-verify | development-page-assembly | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-021 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `national-brand-page-render-handoff` | development-page-assembly | development-render-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-022 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `national-brand-render-seo-validation-handoff` | development-render-verify | seo-validation | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-023 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `national-brand-seo-deployment-handoff` | seo-validation | deployment | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-024 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `national-brand-deployment-analytics-preflight-handoff` | deployment | analytics-apply-preflight | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-025 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `national-brand-analytics-preflight-execute-handoff` | analytics-apply-preflight | analytics-apply-execute | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-026 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `national-brand-data-foundation-barrier` | development-data-extraction | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-NBW-027 | .claude/workflow/orchestrator/verification.md |
-| `national-brand-component-foundation-barrier` | development-component-build | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-NBW-028 | .claude/workflow/orchestrator/verification.md |
-| `national-brand-canonical-data-source-coverage` | composition-maps | development-data-extraction | - | - | skill-gate-script | skill-gate-script | development-data-extraction | PCC-NBW-029 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
-| `national-brand-nav-render-coverage` | development-page-assembly | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | PCC-NBW-030 | .claude/skills/test-verify/subroutines/verify/nav-render-coverage.md |
+| `national-brand-mockups-content-verify-handoff` | mockups | mockups-content-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-012 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `national-brand-mockups-audit-handoff` | mockups-content-verify | mockups-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-013 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `national-brand-mockup-audit-components-handoff` | mockups-impeccable-audit | design-components | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-014 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `national-brand-components-audit-handoff` | design-components | design-components-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-015 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `national-brand-component-audit-composition-handoff` | design-components-impeccable-audit | composition-maps | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-016 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `national-brand-composition-audit-handoff` | composition-maps | composition-maps-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-017 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `national-brand-composition-audit-analytics-handoff` | composition-maps-impeccable-audit | analytics-config | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-018 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `national-brand-analytics-data-handoff` | analytics-config | development-data-extraction | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-019 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `national-brand-data-component-handoff` | development-data-extraction | development-component-build | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-020 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `national-brand-component-foundation-handoff` | development-component-build | development-foundation-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-021 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `national-brand-foundation-page-handoff` | development-foundation-verify | development-page-assembly | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-022 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `national-brand-page-render-handoff` | development-page-assembly | development-render-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-023 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `national-brand-render-seo-validation-handoff` | development-render-verify | seo-validation | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-024 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `national-brand-seo-deployment-handoff` | seo-validation | deployment | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-025 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `national-brand-deployment-analytics-preflight-handoff` | deployment | analytics-apply-preflight | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-026 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `national-brand-analytics-preflight-execute-handoff` | analytics-apply-preflight | analytics-apply-execute | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-027 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `national-brand-data-foundation-barrier` | development-data-extraction | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-NBW-028 | .claude/workflow/orchestrator/verification.md |
+| `national-brand-component-foundation-barrier` | development-component-build | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-NBW-029 | .claude/workflow/orchestrator/verification.md |
+| `national-brand-canonical-data-source-coverage` | composition-maps | development-data-extraction | - | - | skill-gate-script | skill-gate-script | development-data-extraction | PCC-NBW-030 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
+| `national-brand-nav-render-coverage` | development-page-assembly | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | PCC-NBW-031 | .claude/skills/test-verify/subroutines/verify/nav-render-coverage.md |
 | `national-brand-image-prop-wiring` | composition-maps | development-page-assembly | - | - | skill-gate-script | skill-gate-script | development-page-assembly | IPW-NBW-001 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
-| `national-brand-meta-slice-omission-example` | development-page-assembly | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | PCC-NBW-031 | .claude/skills/test-verify/subroutines/verify/meta-content-coverage.md |
+| `national-brand-meta-slice-omission-example` | development-page-assembly | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | PCC-NBW-032 | .claude/skills/test-verify/subroutines/verify/meta-content-coverage.md |
 | `design-system-motion` | design-system | development-page-assembly | .claude/skills/design-create-design-system/kit/pattern-tokens-template.yaml | .claude/skills/dev-build-astro/libraries/motion-mount-guide.md | skill-gate-script | skill-gate-script | verify-astro-architecture | DSM-NBW-001 | .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js |
 
 Upkeep owner for the canonical data-source and nav render coverage rows: `meta-update-skill-subroutines`.
@@ -1278,4 +1300,3 @@ This blueprint covers the national brand website workflow through deployment and
 13. **Analytics tracks funnel stages** — MQL/SQL/demo/trial oriented, not just pageviews
 14. **Deployment is manual** — After SEO validation passes, deploy via preferred hosting method
 15. **Analytics apply is split** — Phase 6a-i (preflight) validates credentials and resolves workspace IDs with deliverable verification; Phase 6a-ii (execute) creates real GTM/GA4 resources via API. `inputs.mode: apply` must be set explicitly in the handoff (not inferred from `scope`)
-
