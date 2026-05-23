@@ -182,22 +182,19 @@ Run in order from the worktree root:
 ## Review Addendum
 
 - Last review date: 2026-05-23
-- Checked by agent: Codex
-- Checker LLM: Codex (GPT-5-based session; exact model label not exposed)
-- Addendum authored by: Codex
-- Issue state: C-ready-meta-verification-coverage
-- Summary: Repair QA found the meta-content smoke/helper boundary now satisfies the C-fix contract. The helper is extraction-only, the smoke drives the helper CLI plus a fixture expression of the markdown procedure, and the remaining `hooks:verify` / `framework:verify` caveat is classified as issue-external pending the dev-build-astro legacy injection selftest fix. The issue is ready for an independent `tamdoma-check-issue` pass.
+- Checked by agent: Codex (initial check + repair-QA confirmation) and Claude (dual-consult parallel check confirmation)
+- Checker LLM: Codex (GPT-5-based session; exact model label not exposed) plus Claude Opus 4.7 (1M context)
+- Addendum authored by: Codex; Claude appended dual-consult confirmation
+- Issue state: D-merge-meta-verification-coverage
+- Summary: Independent check found no blocking contract findings. Targeted gates pass; the full `hooks:verify` / `framework:verify` gate remains blocked by an issue-external `dev-build-astro` library-injection snapshot failure outside this issue surface. Claude's parallel check pass against the post-repair implementation surface independently confirmed Codex's prior F1 (helper parallel-verifier surface) and F2 (misleading INFO string) are resolved, smoke re-runs PASS, and no new findings emerged; Claude's findings narrative is captured under `## Implementation Check Pass` in `implementation/claude.md`.
 
 ### Fix Checklist
 
-- [x] Align the meta-content smoke/helper boundary with the implementation contract.
-  - [x] Remove or explicitly justify helper-owned `parseMetaMappingMarkdown`, `discoverMetaMappingPath`, and `evaluateMetaSlice` as part of the actual subroutine execution surface.
-  - [x] Make `test-meta-content-coverage.ts` exercise the same procedure `verify/meta-content-coverage.md` instructs a `test-verify` run to perform, not a private helper-only evaluation path.
-  - [x] Rerun `bun .claude/skills/test-verify/scripts/test-meta-content-coverage.ts`, `bun .claude/hooks/scripts/scan-skill-shape.ts`, and `bun run contracts:verify`.
-- [x] Resolve or explicitly reclassify the full-gate verification caveat for `hooks:verify` / `framework:verify`.
-  - [x] Either restore full gate passing or record an accepted issue-external blocker / waiver before marking the issue merge-ready.
-
-Repair QA note: `hooks:verify` remains blocked by the issue-external `dev-build-astro legacy injection remains byte-equivalent` selftest. The active diff does not touch `.claude/skills/dev-build-astro/`, `.claude/hooks/tests/test-library-injection.ts`, or hook snapshot fixtures; the changed surfaces for this issue are the meta-verification helper, smoke, subroutine, test-verify docs/wiring, framework docs, and three website blueprint rows. Do not treat the full-gate failure as evidence against this repair, but do keep the external blocker visible until that lane is fixed or waived by the operator.
+- [x] No implementation fixes required for this issue.
+  - [x] Verified the new meta-content subroutine, extraction-only helper CLI boundary, fixture smoke, three website blueprint wirings, reference-index row, and framework vocabulary/allocation docs.
+  - [x] Re-ran targeted verification: meta-content smoke, skill-shape scan, hooks typecheck, contracts verify, and diff check.
+  - [x] Classified the `hooks:verify` / `framework:verify` failure as issue-external: `test-library-injection.ts` fails `dev-build-astro legacy injection remains byte-equivalent`; this issue does not touch `dev-build-astro`, that hook test, or hook snapshot fixtures.
+  - [x] Dual-consult parallel check (Claude) confirmed the same verdict: no blocking findings, repair pass resolved Codex's F1 and F2, smoke re-runs PASS. Residual non-blocking risk: smoke exercises 6 of 13 citation codes (plan G.2 does not require exhaustive coverage).
 
 ## Regression Checklist
 
@@ -272,6 +269,9 @@ The witness defect class (61 of 164 routes sharing one meta description, plus th
 - `test-audit-technical-seo`'s `subroutines/planning/meta-tag-generation.md` documents title and description format strings per template type but does not document the on-disk file format. The two kit templates (`meta-mapping-template.md` v1.0.0 and `planning-meta-mapping-template.md` v2.0.0) pin the actual shapes. The new parser conforms to the v2.0.0 planning template (Quick Reference Table + Page-by-Page Mapping). This tension is informational, not blocking — the parser does not require the subroutine to document the shape, only that the template does.
 
 ## Addendum Log
+
+- 2026-05-23 - Check pass by Codex (checker LLM: Codex, GPT-5-based session; exact model label not exposed) found no blocking implementation findings. The issue root advanced from `C-ready-meta-verification-coverage` to `D-merge-meta-verification-coverage`; targeted verification passed, while `hooks:verify` and `framework:verify` remain blocked by the issue-external `dev-build-astro legacy injection remains byte-equivalent` selftest.
+- 2026-05-23 - Dual-consult parallel check pass by Claude (checker LLM: Claude Opus 4.7, 1M context) independently confirmed the Codex verdict against the post-repair surface. Helper `extract-meta-slice.js` is extraction-only (no assertion logic, no discovery walk); smoke `test-meta-content-coverage.ts` spawns the helper CLI via `node:child_process.spawnSync` and expresses the markdown procedure as quarantined test code; subroutine markdown distinguishes the two unresolved-mapping diagnostic strings at lines 15-16. Re-ran the smoke (PASS). No new findings emerged. Residual non-blocking risk: smoke covers 6 of 13 citation codes; plan G.2 does not require exhaustive coverage. Claude's findings narrative captured in `implementation/claude.md` under `## Implementation Check Pass`.
 
 - 2026-05-20 — Implementation brief seeded during issue import. Content remained placeholder until planning synthesis lands.
 - 2026-05-23 — Implementation synthesis written. Both consultants converged on subroutine shape, three-blueprint scope (with `technical-seo-audit.md` excluded), additive change posture, slice-vocabulary scope, exact-string equality for uniqueness, citation-code style, fixture-driven smoke under `.claude/skills/test-verify/scripts/`, workspace-root glob for `meta-mapping.md` discovery, unit-spec-first writer-side source order with `meta-mapping.md` fallback, and `node-html-parser` as the HTML parser. The synthesis pass resolved five rebuttal-surfaced sharpenings: (1) implementation/plan.md rewrite is the named first sequencing step (this rewrite); (2) parse the live markdown-table shape from `kit/planning-meta-mapping-template.md` instead of inventing a YAML-fenced `routes:` block (live emitter inspection confirmed the markdown-table shape); (3) no dependency guard in `extract-meta-slice.js` (the `extract-css-classes.js` precedent does not have one); (4) no PR split fallback (the planning brief's optional plan-correspondence + dual blueprint contract handles missing-artifact case inside one PR); (5) `render-coverage` slice header reads `body + meta-presence-only` to reflect its live behavior. The H1-multi-element-demote-to-info fallback is rejected — single-non-empty-H1 is an acceptance criterion and must fail upstream. No unresolved forks remain. Awaiting operator approval to advance the issue root from `I-synth-` to `I-ready-` and run `tamdoma-implement-issue`.

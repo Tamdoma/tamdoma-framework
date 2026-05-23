@@ -9,6 +9,7 @@
 | Shared deliverable | Runtime output promoted from project-local scope into `/.spec/shared/deliverables/` |
 | Verification gate script | Skill-owned post-skill script that blocks progression on contract violations |
 | Phase-boundary contract coverage | Blueprint-authored `## Phase Contracts` section scanned by `framework:verify` |
+| Render-layer slice | A named region of rendered HTML a verifier subroutine reads. Named slices: body, meta, head, script, head-link. |
 
 ## Phase-Boundary Contract Coverage
 

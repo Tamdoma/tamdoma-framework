@@ -131,6 +131,7 @@ phases:
     scope: render
     subroutines:
       - verify/render-coverage
+      - verify/meta-content-coverage
       - verify/nav-render-coverage
     parallelizable: true
   - name: seo-validation
@@ -1117,6 +1118,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 | `ecommerce-canonical-data-source-coverage` | composition-maps | development-data-extraction | - | - | skill-gate-script | skill-gate-script | development-data-extraction | PCC-ECOM-029 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
 | `ecommerce-nav-render-coverage` | development-page-assembly | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | PCC-ECOM-030 | .claude/skills/test-verify/subroutines/verify/nav-render-coverage.md |
 | `ecommerce-image-prop-wiring` | composition-maps | development-page-assembly | - | - | skill-gate-script | skill-gate-script | development-page-assembly | IPW-ECOM-001 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
+| `ecommerce-meta-slice-omission-example` | development-page-assembly | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | PCC-ECOM-031 | .claude/skills/test-verify/subroutines/verify/meta-content-coverage.md |
 | `design-system-motion` | design-system | development-page-assembly | .claude/skills/design-create-design-system/kit/pattern-tokens-template.yaml | .claude/skills/dev-build-astro/libraries/motion-mount-guide.md | skill-gate-script | skill-gate-script | verify-astro-architecture | DSM-ECOM-001 | .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js |
 
 Upkeep owner for the canonical data-source and nav render coverage rows: `meta-update-skill-subroutines`.
