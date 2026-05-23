@@ -265,6 +265,7 @@ For explicit handoffs, the controller-owned `handoff.subroutines` array must inc
 | Content separation | Text, links, images, and structured values live in per-route data files, never inline page/component prose. | `phases/content-extraction`, `libraries/content-separation-patterns.md` |
 | Data granularity | Dynamic families use one file per slug and do not create centralized bundles or bulk re-export indexes. | `phases/content-extraction`, `phases/verification-gates` |
 | Render coverage | Every render-eligible data field is consumed or explicitly classified as metadata/conditional. | `phases/page-assembly`, `phases/verification-gates` |
+| Typed nav renderer | `navigation-spec-v1` desktop items render through the canonical typed header and mobile-nav templates without flattening dropdowns or mega-menus. | `kit/typed-header-template.astro`, `kit/typed-mobile-nav-template.astro`, `libraries/typed-nav-rendering.md` |
 | Plugin-class dependency resolution | Plugin-dependent utility classes declared in the component map have their plugin installed and registered before page assembly. | `phases/plugin-dependency-setup`, `phases/verification-gates` |
 | Svelte-only islands | Interactive islands use Svelte; static UI stays Astro. | `phases/whole-skill-default`, `libraries/islands-patterns.md` |
 | Mockup fidelity | Preserve canonical markup, order, classes, component-library mapping, and composition authority. | `phases/mockup-analysis`, `phases/component-library-analysis`, `phases/component-build`, `phases/verification-gates` |

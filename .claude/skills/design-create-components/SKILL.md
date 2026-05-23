@@ -155,7 +155,7 @@ execution_log_entry:
 | Taxonomy | Every component belongs to exactly one of the 10 standard categories. | `libraries/component-taxonomy.md`, `analysis/gap-analysis` |
 | Naming convention | Design IDs, Astro filenames, and `data-section` values derive from the same root. | `libraries/naming-convention.md`, `build/component-construction` |
 | Content shape coverage | Every semantic content shape becomes a component or causes a blocking halt, including pageType-derived e-commerce shapes per `kit/contracts.md` E-commerce Coverage Contract. | `analysis/gap-analysis`, `build/component-construction` |
-| Navigation coverage | IA dropdown and mega-menu requirements produce standalone navigation components. | `analysis/gap-analysis`, `build/component-construction` |
+| Navigation coverage | IA dropdown and mega-menu requirements produce standalone navigation components for the render-time typed nav contract. | `analysis/gap-analysis`, `build/component-construction`, `/.claude/skills/dev-build-astro/libraries/typed-nav-rendering.md` |
 | Image independence | Base and image variants are structurally different; image removal must break the image variant layout. | `build/component-construction`, `validation/visual-validation` |
 
 ## Prohibited Operations

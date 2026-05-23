@@ -946,6 +946,7 @@ These two phases are a continuous post-build handoff. Preflight validates the li
 | Mockup scope | Focused on one landing page with variants | The package centers on one conversion page, not a broad multi-page homepage plus inner-page set. |
 | Composition maps | Only for landing and variant-bearing surfaces | Legal pages are boilerplate and do not justify individual composition files. |
 | Development | Emits static route variants and a variant manifest | Landing pages require bounded A/B testing without client-side switching. |
+| Typed nav render coverage | Excluded from `development-render-verify` | This blueprint validates `validation/no-navigation` at pre-deploy and does not emit a typed navigation header. |
 | Pre-deploy validation | Uses conversion-focused validators | Message match, no navigation, page speed, form integration, and build integrity matter more than SEO validation here. |
 | Deployment follow-up | Adds analytics apply preflight and execute | Paid campaigns need GTM and GA4 resources activated after the site is live. |
 | Inputs | Adds `ad-pixel-config.md` and swipe-file references | Ad-to-page continuity and competitive reference patterns are core landing-page inputs. |

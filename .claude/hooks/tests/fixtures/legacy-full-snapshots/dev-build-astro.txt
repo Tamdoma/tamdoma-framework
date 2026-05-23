@@ -849,6 +849,16 @@ Fallback (flat) when no `_navigation-spec.json` is available:
 }
 ```
 
+### Canonical Projection Outputs
+
+Canonical `dataSource` composition sections produce shared datasets from `_navigation-spec.json` during `phases/content-extraction` Step 2.6. They are not writer content and are scoped separately from page-local section data.
+
+| Projection | Source field | Output file | Output shape |
+|---|---|---|---|
+| `county-grouped-cities` | County-parent `desktop.items[].groups[]`, or county-labeled `footer.columns[]` | `src/data/shared/county-grouped-cities.json` | County groups with city link items, typed against the consuming component Props |
+| `flat-link-list` | Extension point only | Not emitted in production | Fixture-only second shape |
+| `category-grouped-services` | Extension point only | Not emitted in production | Reserved for a future service-category consumer |
+
 ## Component Pattern
 
 Components receive ALL content via props:
@@ -1611,6 +1621,8 @@ Islands architecture means your page is mostly static HTML with isolated "island
 | Accordions | CSS `:target` or `<details>` element |
 | Tabs | CSS-only tabs or separate pages |
 | Cards, lists | Pure presentation |
+
+Typed navigation rendering details live in `typed-nav-rendering.md`; this file owns the island boundary only.
 
 ## Client Directives
 

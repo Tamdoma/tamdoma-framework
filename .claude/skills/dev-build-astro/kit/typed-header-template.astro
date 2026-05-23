@@ -1,0 +1,360 @@
+---
+import type { AstroComponentFactory } from 'astro/runtime/server/index.js';
+
+type NavLink = {
+  label: string;
+  href: string;
+};
+
+type DropdownGroup = {
+  header: string;
+  headerClickable: boolean;
+  headerHref?: string;
+  items: NavLink[];
+};
+
+type MegaMenuCategory = {
+  label: string;
+  featured: boolean;
+  items: NavLink[];
+};
+
+type BaseNavItem = {
+  label: string;
+  href?: string | null;
+};
+
+type LinkItem = BaseNavItem & {
+  type: 'link';
+  href: string;
+};
+
+type CtaItem = BaseNavItem & {
+  type: 'cta';
+  href: string;
+};
+
+type DropdownItem = BaseNavItem & {
+  type: 'dropdown';
+  groups: DropdownGroup[];
+};
+
+type MegaMenuItem = BaseNavItem & {
+  type: 'mega-menu';
+  categories: MegaMenuCategory[];
+};
+
+type NavigationItem = LinkItem | CtaItem | DropdownItem | MegaMenuItem;
+
+type NavigationSpec = {
+  logo?: {
+    src?: string;
+    alt: string;
+    href?: string;
+    text?: string;
+  };
+  desktop: {
+    items: NavigationItem[];
+  };
+};
+
+type PanelItem = DropdownItem | MegaMenuItem;
+
+interface Props {
+  nav: NavigationSpec;
+  components?: Record<string, AstroComponentFactory>;
+}
+
+const { nav, components = {} } = Astro.props as Props;
+
+const slugify = (value: string): string =>
+  value
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
+
+const panelId = (item: PanelItem): string => `typed-nav-panel-${slugify(item.label)}`;
+
+const componentKey = (item: PanelItem): string =>
+  item.type === 'dropdown'
+    ? `comp-dropdown-${slugify(item.label)}`
+    : `comp-mega-menu-${slugify(item.label)}`;
+---
+
+<div class="typed-nav" data-typed-nav>
+  <a class="typed-nav__brand" href={nav.logo?.href ?? '/'} aria-label={nav.logo?.alt ?? nav.logo?.text ?? 'Home'}>
+    {nav.logo?.src ? (
+      <img src={nav.logo.src} alt={nav.logo.alt} class="typed-nav__logo" />
+    ) : (
+      <span>{nav.logo?.text ?? nav.logo?.alt ?? 'Home'}</span>
+    )}
+  </a>
+
+  <ul class="typed-nav__list" role="list">
+    {nav.desktop.items.map((item) => {
+      if (item.type === 'link') {
+        return (
+          <li class="typed-nav__item">
+            <a class="typed-nav__link" href={item.href}>{item.label}</a>
+          </li>
+        );
+      }
+
+      if (item.type === 'cta') {
+        return (
+          <li class="typed-nav__item">
+            <a class="typed-nav__cta" href={item.href}>{item.label}</a>
+          </li>
+        );
+      }
+
+      if (item.type === 'dropdown') {
+        const PanelComponent = components[componentKey(item)];
+        const controls = panelId(item);
+
+        return (
+          <li class="typed-nav__item typed-nav__item--panel">
+            {item.href ? (
+              <a class="typed-nav__trigger" href={item.href} aria-expanded="false" aria-controls={controls} data-nav-trigger>
+                {item.label}
+              </a>
+            ) : (
+              <button class="typed-nav__trigger" type="button" aria-expanded="false" aria-controls={controls} data-nav-trigger>
+                {item.label}
+              </button>
+            )}
+            <div id={controls} class="typed-nav__panel typed-nav__panel--dropdown" data-nav-panel-type="dropdown" data-nav-panel-label={item.label}>
+              {PanelComponent ? (
+                <PanelComponent item={item} />
+              ) : (
+                <div class="typed-nav__dropdown-grid">
+                  {item.groups.map((group) => (
+                    <section class="typed-nav__group">
+                      {group.headerClickable ? (
+                        <a class="typed-nav__group-title typed-nav__group-title--link" href={group.headerHref}>{group.header}</a>
+                      ) : (
+                        <h3 class="typed-nav__group-title">{group.header}</h3>
+                      )}
+                      <ul class="typed-nav__panel-list" role="list">
+                        {group.items.map((link) => (
+                          <li><a class="typed-nav__panel-link" href={link.href}>{link.label}</a></li>
+                        ))}
+                      </ul>
+                    </section>
+                  ))}
+                </div>
+              )}
+            </div>
+          </li>
+        );
+      }
+
+      const PanelComponent = components[componentKey(item)];
+      const controls = panelId(item);
+
+      return (
+        <li class="typed-nav__item typed-nav__item--panel">
+          {item.href ? (
+            <a class="typed-nav__trigger" href={item.href} aria-expanded="false" aria-controls={controls} data-nav-trigger>
+              {item.label}
+            </a>
+          ) : (
+            <button class="typed-nav__trigger" type="button" aria-expanded="false" aria-controls={controls} data-nav-trigger>
+              {item.label}
+            </button>
+          )}
+          <div id={controls} class="typed-nav__panel typed-nav__panel--mega" data-nav-panel-type="mega-menu" data-nav-panel-label={item.label}>
+            {PanelComponent ? (
+              <PanelComponent item={item} />
+            ) : (
+              <div class="typed-nav__mega-grid">
+                {item.categories.map((category) => (
+                  <section class:list={['typed-nav__category', category.featured && 'typed-nav__category--featured']}>
+                    <h3 class="typed-nav__category-title">{category.label}</h3>
+                    <ul class="typed-nav__panel-list" role="list">
+                      {category.items.map((link) => (
+                        <li><a class="typed-nav__panel-link" href={link.href}>{link.label}</a></li>
+                      ))}
+                    </ul>
+                  </section>
+                ))}
+              </div>
+            )}
+          </div>
+        </li>
+      );
+    })}
+  </ul>
+</div>
+
+<style>
+  .typed-nav {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 4rem;
+  }
+
+  .typed-nav__brand,
+  .typed-nav__link,
+  .typed-nav__trigger,
+  .typed-nav__cta,
+  .typed-nav__panel-link,
+  .typed-nav__group-title--link {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .typed-nav__logo {
+    display: block;
+    max-height: 2.5rem;
+    width: auto;
+  }
+
+  .typed-nav__list {
+    display: flex;
+    align-items: center;
+    gap: var(--nav-gap, 1.5rem);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .typed-nav__trigger {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    font: inherit;
+  }
+
+  .typed-nav__cta {
+    display: inline-flex;
+    align-items: center;
+    border-radius: var(--radius-button, 0.375rem);
+    background: var(--color-primary, #111827);
+    color: var(--color-on-primary, #ffffff);
+    padding: var(--space-2, 0.5rem) var(--space-4, 1rem);
+  }
+
+  .typed-nav__item--panel {
+    position: relative;
+  }
+
+  .typed-nav__panel {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: 40;
+    min-width: min(42rem, calc(100vw - 2rem));
+    border: 1px solid var(--color-border, #e5e7eb);
+    border-radius: var(--radius-panel, 0.5rem);
+    background: var(--color-surface, #ffffff);
+    color: var(--color-text, #111827);
+    box-shadow: var(--shadow-panel, 0 24px 48px rgb(15 23 42 / 0.16));
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(var(--space-2, 0.5rem));
+    transition:
+      opacity var(--motion-duration-fast, 150ms) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+      transform var(--motion-duration-fast, 150ms) var(--motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  }
+
+  .typed-nav__item--panel:hover > .typed-nav__panel,
+  .typed-nav__item--panel:focus-within > .typed-nav__panel {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
+  }
+
+  .typed-nav__dropdown-grid,
+  .typed-nav__mega-grid {
+    display: grid;
+    gap: var(--space-6, 1.5rem);
+    padding: var(--space-6, 1.5rem);
+  }
+
+  .typed-nav__mega-grid {
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  }
+
+  .typed-nav__group-title,
+  .typed-nav__category-title {
+    margin: 0 0 var(--space-3, 0.75rem);
+    color: var(--color-text-muted, #4b5563);
+    font: inherit;
+    font-weight: 700;
+  }
+
+  .typed-nav__panel-list {
+    display: grid;
+    gap: var(--space-2, 0.5rem);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .typed-nav__category--featured {
+    border-left: 3px solid var(--color-primary, #111827);
+    padding-left: var(--space-4, 1rem);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .typed-nav__panel {
+      transform: none;
+      transition-duration: var(--motion-reduced-duration, 0.01ms);
+    }
+  }
+</style>
+
+<script>
+  function initTypedNav() {
+    document.querySelectorAll('[data-typed-nav]').forEach((nav) => {
+      if (nav.getAttribute('data-typed-nav-ready') === 'true') {
+        return;
+      }
+
+      nav.setAttribute('data-typed-nav-ready', 'true');
+
+      nav.querySelectorAll('[data-nav-trigger]').forEach((trigger) => {
+        const item = trigger.closest('.typed-nav__item--panel');
+
+        trigger.addEventListener('mouseenter', () => {
+          trigger.setAttribute('aria-expanded', 'true');
+        });
+
+        item?.addEventListener('mouseleave', () => {
+          trigger.setAttribute('aria-expanded', 'false');
+        });
+
+        item?.addEventListener('focusin', () => {
+          trigger.setAttribute('aria-expanded', 'true');
+        });
+
+        item?.addEventListener('focusout', (event) => {
+          if (!item.contains(event.relatedTarget)) {
+            trigger.setAttribute('aria-expanded', 'false');
+          }
+        });
+
+        trigger.addEventListener('keydown', (event) => {
+          if (event.key === 'Escape') {
+            trigger.setAttribute('aria-expanded', 'false');
+            trigger.focus();
+          }
+        });
+
+        item?.querySelector('[data-nav-panel-type]')?.addEventListener('keydown', (event) => {
+          if (event.key === 'Escape') {
+            trigger.setAttribute('aria-expanded', 'false');
+            trigger.focus();
+          }
+        });
+      });
+    });
+  }
+
+  document.addEventListener('astro:page-load', initTypedNav);
+</script>

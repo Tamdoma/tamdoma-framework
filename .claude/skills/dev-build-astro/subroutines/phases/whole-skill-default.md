@@ -939,6 +939,8 @@ const { title, description } = Astro.props;
 
 **Load:** `../../kit/pattern-layout-template.astro`
 
+When generating `Header.astro` for website blueprint flows with `src/data/shared/navigation.json`, instantiate `../../kit/typed-header-template.astro` inside the layout-owned `slot="nav"` surface. The generated header statically imports any matching `comp-dropdown-*` and `comp-mega-menu-*` Astro components, builds the `components` prop map, and passes both `nav` and `components` to the canonical template. Generate `MobileNav.astro` from `../../kit/typed-mobile-nav-template.astro` against the same navigation data; do not create a separate mobile data source. See `../../libraries/typed-nav-rendering.md`.
+
 When creating `BaseLayout.astro`, consume the font preload data produced by the Phase 5 font-setup sub-step. Add the recorded `?url` imports to the layout frontmatter and the `<link rel="preload">` tags to `<head>`. If the `<link>` fallback path was used, add preconnect + stylesheet tags instead.
 
 ### Phase 9: Islands (Svelte Only)

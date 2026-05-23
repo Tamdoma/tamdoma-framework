@@ -42,6 +42,8 @@ Islands architecture means your page is mostly static HTML with isolated "island
 | Tabs | CSS-only tabs or separate pages |
 | Cards, lists | Pure presentation |
 
+Typed navigation rendering details live in `typed-nav-rendering.md`; this file owns the island boundary only.
+
 ## Client Directives
 
 | Directive | Loads When | Use For |
