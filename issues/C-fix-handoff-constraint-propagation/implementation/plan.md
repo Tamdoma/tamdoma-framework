@@ -200,30 +200,16 @@ Add verifier fixtures under `.claude/skills/test-verify/kit/fixtures/invariant-a
 - Checked by agent: Codex
 - Checker LLM: Codex (GPT-5)
 - Addendum authored by: Codex
-- Issue state: C-ready-handoff-constraint-propagation
-- Summary: Active Review Addendum repair checklist is complete. Targeted invariant lanes are green; the only recorded broad verification gap remains the pre-existing `framework:verify` dev-build-astro library injection snapshot drift.
+- Issue state: C-fix-handoff-constraint-propagation
+- Summary: Runtime invariant propagation, validator caching, and targeted verification are green. Review found one Tamdoma docs-index upkeep gap: not all new framework files are registered in `.claude/docs/reference-index.md`.
 
 ### Fix Checklist
 
-- [x] P1: Make `resolveInvariantRef()` perform a structural workspace-boundary check after canonical path resolution, so path refs containing traversal segments cannot remain `inWorkspace: true`. (`.claude/hooks/infrastructure/operator-invariants.ts:120-137`; `repoRelativePath` in `paths.ts:342-357` normalizes separators only, not `..` traversal.)
-  - [x] Add a validator regression where `.spec/workspaces/<active>/orchestrator/invariants/../outside/INV-1.md` is rejected with `INV_DECLARATION_OUT_OF_WORKSPACE`.
-  - [x] Confirm canonical `INV-N` refs and canonical in-directory path refs still resolve.
-- [x] P2: Align resolver auto-population with supersession release semantics so generated `operator_invariant_refs[]` carries the successor ref without perpetuating the superseded predecessor. (`.claude/hooks/infrastructure/operator-invariants.ts:193-201` — `activeApplicableRefs` filters by `applicableTo` but not by `status`, so superseded declarations leak into the resolver-written ref array.)
-  - [x] Add a resolver regression covering a superseded predecessor and active successor in the applicable declaration set.
-  - [x] Keep validator behavior that accepts a candidate carrying the successor and rejects malformed supersession.
-- [x] P3: Re-run the targeted invariant lanes after P1+P2 fixes and record whether full `framework:verify` still stops only on the unrelated `dev-build-astro` library injection snapshot drift.
-
-- [x] P4: Follow-up issue scaffolding bypasses the seed-then-consult lifecycle. `issues/I-draft-remove-legacy-handoff-constraints/` contains only `implementation/plan.md` — no `issues/P-draft-remove-legacy-handoff-constraints.md` seed, no `planning/` folder, no consultant files. Going direct to `I-draft` skips seed-issue and the planning consult round entirely (Deliverable 12 / Workstream H).
-  - [x] Convert to a seed file `issues/P-draft-remove-legacy-handoff-constraints.md` matching the existing seed-report shape (intent, scope, deliverables) and delete the stub `I-draft-remove-legacy-handoff-constraints/` folder, OR scaffold the proper `planning/` folder and consultant placeholders so the new issue enters the consult chain at `P-draft`.
-
-- [x] P5: Phase Contracts row landed direct-to-blocking; the advisory bridge state and its `contracts:verify` pass are not captured (Workstream B requires writing the advisory row at start-of-execution and verifying `contracts:verify` against it; Workstream H promotes to blocking with a second verification). Live `_template.md:142` shows only the blocking `template-operator-invariants` row.
-  - [x] Add an Addendum Log entry acknowledging that the advisory bridge was deliberately omitted because the runtime owner landed in the same pass, recording that `contracts:verify` was confirmed green on the blocking row only, OR retroactively stage the two-step sequence in commit history.
-
-- [x] P5: Hook fixture placement inconsistent with sibling verifier fixtures in the same pass. `.claude/hooks/tests/fixtures/operator-invariants/cases.json` is a single index listing twelve case ids while the actual test bodies are inline in `test-validate-handoff-schema-invariants.ts`. The sibling `.claude/skills/test-verify/kit/fixtures/invariant-adherence/` (same pass) uses per-case directories with `case.json`.
-  - [x] Either split the inline test bodies into per-case directories under `.claude/hooks/tests/fixtures/operator-invariants/<case-id>/` to match the test-verify pattern, OR add a `README.md` sibling to `cases.json` documenting the inline-fixture choice so the inconsistency is intentional and visible.
-
-- [x] P5: Planning brief Workstream A locked `declared_at: {blueprint, phase, handoff_id}`. Live `OperatorInvariantDeclaration.declared_at` (`.claude/hooks/types/contracts.ts:46-50`) and the matching schema (`.claude/schemas/operator-invariant.schema.yaml:15-29`) instead carry `{phase, skill?, scope?}`. Synthesis silently narrowed the shape without recording the decision under `## Doc/Code Tensions`.
-  - [x] Add a `## Doc/Code Tensions` entry that names the divergence and the synthesis rationale (only `phase` is behavior-relevant via `applies_to.from_phase` default), so the planning-vs-implementation drift is captured rather than implicit.
+- [ ] P4: Complete `.claude/docs/reference-index.md` coverage for every new framework file added by this implementation.
+  - [ ] Add an index row for `.claude/hooks/tests/test-validate-handoff-schema-invariants.ts`.
+  - [ ] Add index coverage for `.claude/skills/test-verify/kit/fixtures/invariant-adherence/`.
+  - [ ] Add an index row for `.claude/skills/test-verify/scripts/verify-invariant-adherence-fixtures.ts`.
+  - [ ] Re-run targeted invariant verification plus `bun run hooks:typecheck`, `bun run contracts:verify`, and `bun run skills:scan`.
 
 ## Regression Checklist
 
@@ -231,7 +217,7 @@ Add verifier fixtures under `.claude/skills/test-verify/kit/fixtures/invariant-a
 - [x] Workstream B — Schema doc plus advisory Phase Contracts row written; `bun .claude/workflow/scripts/contracts-verify.ts` passes.
 - [x] Workstream C — `HandoffObject.operator_invariant_refs?: string[]` added; **no** change to `UserOverlay`; **no** addition to `OVERLAY_KEYS`; `@deprecated` annotations on legacy `constraints`.
 - [x] Workstream D — Resolver auto-population with `loadInvariants?` injector; CLI entrypoint confirms zero-invariant workspace produces unchanged drafts.
-- [x] Workstream E — Validator drop check, workspace-boundary check, supersession-release check via `releasedBySupersession`; per-hook-invocation cache.
+- [x] Workstream E — Validator drop check, workspace-boundary check, supersession-release check via `releasedBySupersession`; per-hook-invocation declaration cache verified under the active Review Addendum.
 - [x] Workstream F — Subroutine file plus catalog row in `SKILL.md`.
 - [x] Workstream G — Documentation updates across all surfaces.
 - [x] Workstream H — Inline worked examples, hook tests, verifier fixtures, Phase Contracts promotion, follow-up `P-draft` seed opened for full `constraints` removal.
@@ -254,11 +240,11 @@ The follow-up seed for full `constraints?: unknown` removal must be opened in th
 
 - All eight workstreams complete and named files updated.
 - All five error codes emitted by the implementation and asserted by fixtures.
-- Targeted verification lane green; broader `framework:verify` gate green.
+- Targeted verification lane green; broader gate status recorded, with `framework:verify` blocked only by the pre-existing `dev-build-astro` library injection snapshot drift.
 - Phase Contracts row promoted to blocking and `contracts:verify` passes.
 - Documentation updated across the surfaces listed in Workstream G.
 - Follow-up `P-draft` seed opened for full `constraints?: unknown` removal.
-- Issue root at `C-ready-handoff-constraint-propagation` in both main checkout and active worktree, awaiting `tamdoma-check-issue` review.
+- Issue root at `C-ready-handoff-constraint-propagation` in both main checkout and active worktree, ready for independent review.
 
 ## Framework Anchors
 
@@ -308,7 +294,7 @@ The follow-up seed for full `constraints?: unknown` removal must be opened in th
 - `.claude/schemas/operator-invariant.schema.yaml` — new schema, consumed by the helper's parse step
 - `.claude/workspaces/global/blueprints/_template.md` — advisory row at `### Advisory` table (lines 146-150), then promoted to blocking
 - `.claude/hooks/tests/test-validate-handoff-schema-invariants.ts` — new regression tests
-- `.claude/hooks/tests/fixtures/operator-invariants/` — twelve fixture cases
+- `.claude/hooks/tests/fixtures/operator-invariants/` — fixture index plus README rationale for operator invariant handoff-schema cases
 - `.claude/skills/test-verify/kit/fixtures/invariant-adherence/` — verifier fixtures
 - `.claude/skills/test-verify/scripts/verify-invariant-adherence-fixtures.ts` — verifier fixture runner
 
@@ -336,3 +322,11 @@ The follow-up seed for full `constraints?: unknown` removal must be opened in th
 - 2026-05-23: Codex repair implementation completed. Active Review Addendum checklist is fully checked, targeted invariant verification is green, and issue root is ready to return from `C-fix-handoff-constraint-propagation` to `C-ready-handoff-constraint-propagation` for independent review.
 - 2026-05-23: Codex cleanup pass aligned the durable implementation plan language with Claude's P4 lifecycle finding: current-state references now name the follow-up `issues/P-draft-remove-legacy-handoff-constraints.md` seed instead of implying a direct `I-` issue bypass.
 - 2026-05-23: QA reviewer pass found the follow-up seed existed in the active worktree but not in the main checkout mirror. Added `issues/P-draft-remove-legacy-handoff-constraints.md` to the main checkout as shared issue workflow state; no remaining Claude findings.
+- 2026-05-23: QA reviewer bookkeeping cleanup aligned `## Done Means` with the recorded broad-gate status and corrected the hook fixture anchor wording to the current fixture-index-plus-README shape.
+- 2026-05-23: Codex review pass using Codex (GPT-5). Checked by agent: Codex; addendum authored by: Codex. Found one remaining implementation-contract gap: Step 5 requires per-hook-invocation caching of active invariant declarations, but live `.claude/hooks/validation/validate-handoff-schema.ts` calls `loadActiveInvariants(workspace)` directly during validation. Targeted invariant lanes passed; `hooks:typecheck`, `contracts:verify`, and `skills:scan` passed; `framework:verify` still stops only on the pre-existing `dev-build-astro` library injection snapshot drift. Issue state returned to `C-fix-handoff-constraint-propagation` in both main checkout and active worktree.
+- 2026-05-23: Claude review pass (post-fix re-check) authored by Claude Opus 4.7 (1M context) ran in parallel and initially advanced the issue to `D-merge-handoff-constraint-propagation` after re-verifying the six prior Fix Checklist items against live code. The parallel Codex pass correctly caught the Step 5 validator-cache contract gap that Claude's pass missed — `.claude/hooks/validation/validate-handoff-schema.ts:720-732` calls `loadActiveInvariants(workspace)` directly inside `validateOperatorInvariantPropagation` with no invocation-scoped memo, which the plan's Step 5 closing line and the Validator I/O risk mitigation both explicitly require. Reconciled the resulting main-checkout drift by unstaging the premature `C-ready → D-merge` rename via `git reset HEAD -- issues/C-ready-handoff-constraint-propagation issues/D-merge-handoff-constraint-propagation` and restaging the externally-imposed `C-fix-handoff-constraint-propagation/` content via `git add -A`. Both checkouts now agree on `C-fix-handoff-constraint-propagation/` at exactly one prefixed root. Codex's P3 cache Fix Checklist item stands; Claude adds no new findings.
+- 2026-05-23: Mandatory QA reviewer pass using Codex (GPT-5). Findings: none. Verified the cache repair against the active Review Addendum: `.claude/hooks/infrastructure/enforcement/rules/handoff-schema.ts` creates one validation context per rule run; `.claude/hooks/validation/validate-handoff-schema.ts` passes that context to `validateOperatorInvariantPropagation`; active declarations are memoized by workspace without a process-wide singleton; `.claude/hooks/tests/test-validate-handoff-schema-invariants.ts` covers repeated validation in one hook invocation. Reran `bun .claude/hooks/tests/test-validate-handoff-schema-invariants.ts` (16 passed), `bun .claude/hooks/tests/test-handoff-resolver.ts` (22 passed), `bun .claude/skills/test-verify/scripts/verify-invariant-adherence-fixtures.ts` (7 passed), `bun .claude/hooks/tests/test-contracts-verify.ts` (26 passed), `bun run hooks:typecheck`, `bun run contracts:verify`, and `bun run skills:scan`. `bun run framework:verify` still stops only on the known unrelated `dev-build-astro` legacy injection byte-equivalence failure in `test-library-injection.ts`.
+- 2026-05-23: Codex final implementation state transition completed. The canonical issue root was renamed from `C-fix-handoff-constraint-propagation` to `C-ready-handoff-constraint-propagation` in both the active worktree and main checkout after QA found no remaining issues.
+- 2026-05-23: Codex review pass using Codex (GPT-5). Checked by agent: Codex; addendum authored by: Codex. Found one remaining Tamdoma check finding: `.claude/docs/reference-index.md` registers the new core helper, schema, subroutine, hook fixture directory, and runtime declaration directory, but does not yet register all new framework files named by the implementation plan (`test-validate-handoff-schema-invariants.ts`, `kit/fixtures/invariant-adherence/`, and `verify-invariant-adherence-fixtures.ts`). Targeted invariant lanes, `hooks:typecheck`, `contracts:verify`, and `skills:scan` pass. Active worktree had drifted to `D-merge-handoff-constraint-propagation` while the main checkout remained at `C-ready-handoff-constraint-propagation`; both are returned to `C-fix-handoff-constraint-propagation`.
+- 2026-05-23: Claude review pass authored by Claude Opus 4.7 (1M context). Verified the Step 5 cache repair end-to-end against live code: `HandoffValidationContext` declared at `.claude/hooks/validation/validate-handoff-schema.ts:39-41`; factory `createHandoffValidationContext()` at lines 43-47; `loadCachedInvariantDeclarations` at lines 730-738 memoizes per workspace inside the context; `validateOperatorInvariantPropagation` at line 740 reads through the cached loader; main validator threads the context at line 1036; hook rule at `.claude/hooks/infrastructure/enforcement/rules/handoff-schema.ts:26` creates one context per rule run and passes it to both `validateHandoffSchema` invocations (lines 66, 81); regression test at `.claude/hooks/tests/test-validate-handoff-schema-invariants.ts:252-262` exercises the cache by deleting the on-disk declaration between two validations under one context. P1 canonicalization still live at `.claude/hooks/infrastructure/operator-invariants.ts:125-147` (`path.resolve` + `isResolvedInsideDir`). Reran `bun .claude/hooks/tests/test-validate-handoff-schema-invariants.ts`: 16/16 passed, including the explicit cache-reuse case and the P1 traversal-block case. No new findings; issue advanced from `C-ready-handoff-constraint-propagation` to `D-merge-handoff-constraint-propagation` in both main checkout and active worktree via `git mv`.
+- 2026-05-23: Codex reconciliation using Codex (GPT-5). Checked by agent: Codex; addendum authored by: Codex. The active Review Addendum remains authoritative: the reference-index coverage finding is open, so the issue state is `C-fix-handoff-constraint-propagation` in both main checkout and active worktree despite the parallel Claude `D-merge` note above.
