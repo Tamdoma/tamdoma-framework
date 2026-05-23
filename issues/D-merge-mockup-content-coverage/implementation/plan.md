@@ -295,15 +295,12 @@ No real forks remain for the user to decide. Implementation can begin after appr
 - Checked by agent: Codex
 - Checker LLM: GPT-5-based Codex session
 - Addendum authored by: Codex
-- Issue state: C-ready-mockup-content-coverage
-- Summary: Contract review found one verifier behavior gap: tilde-fenced Markdown code blocks are treated as writer paragraphs, causing false coverage failures. Core fixture, contracts, skill-shape, and impeccable-audit smoke checks otherwise passed.
+- Issue state: D-merge-mockup-content-coverage
+- Summary: Clean Codex re-check. No findings; the implementation satisfies the contract, the canonical `handoff.subroutines` repair is live, and the full verification chain is green.
 
 ### Fix Checklist
 
-- [x] Fix fenced-code extraction for Markdown tilde fences.
-  - [x] Update `writer-extractor.ts` so both backtick and tilde fenced code blocks are excluded from paragraph extraction.
-  - [x] Add or extend a fixture that proves prose inside `~~~` fences is ignored while visible body copy still matches.
-  - [x] Rerun `bun run validators:verify-mockup-coverage-fixtures`.
+- [x] No required fixes from this review pass.
 
 ### Prior QA Pass (resolved before second-pass review)
 
@@ -338,15 +335,17 @@ Carried from planning `plan.md`. Implementation-pass-specific additions:
 
 ### Documentation
 
-Carried from planning `plan.md`. No new docs consulted this pass beyond what planning anchored.
+Carried from planning `plan.md`. Review-pass additions: `.claude/docs/reference-index.md`, `.claude/docs/validation.md`, `.claude/docs/framework-overview.md`, `.claude/docs/llm-context.md`, `.claude/docs/concepts.md`, `.claude/docs/naming-convention.md`.
 
 ### Workflow
 
-Carried from planning `plan.md`.
+Carried from planning `plan.md`. Review-pass additions: `.claude/workflow/skill-shape-contract.md`.
 
 ### Principles
 
-- None consulted this pass.
+- `.claude/skills/_principles/principles-design.md`
+- `.claude/skills/_principles/principles-test.md`
+- `.claude/skills/_principles/principles-write.md`
 
 ### Root Artifacts
 
@@ -366,6 +365,11 @@ Implementation-pass tensions surfaced and resolved:
 
 - `test-verify` skill handoff-ownership contract was easy to misread from the planning Deliverable 3 wording (the original phrasing implied the runner consumes the producer handoff). **Resolved by this synthesis** via R8 + Decision section + Pass 5 subroutine-doc precise wording — runner consumes the test-verify handoff and writes to that handoff's `outputs.log_path`.
 
+Review-pass tension surfaced and resolved:
+
+- `design-create-mockup/kit/contracts.md` remains the canonical checklist source for `build/variant-builder`, `build/page-builder`, and `finalize/variant-assembler`. **Resolved by C-fix repair** — paragraph census rows now use advisory early-detection wording and name `test-verify/verify/mockup-content-coverage` as the authoritative content-completeness verifier.
+- `.claude/workflow/orchestrator/handoff-schema.md` defines the selected-target field as top-level `handoff.subroutines`, but the mockup coverage verifier previously read and fixtures wrote `inputs.subroutines`. **Resolved by C-fix repair** — the verifier type, mode detector, schema guard, and generated fixture handoffs now use top-level `subroutines`, with fixture coverage and focused reproduction confirming canonical per-page detection.
+
 ## Addendum Log
 
 - Placeholder file created during issue import.
@@ -373,3 +377,11 @@ Implementation-pass tensions surfaced and resolved:
 - 2026-05-23: Second-pass check review (Claude). Codex implementation pass clean against the 13-deliverable contract. Advance to `D-merge` deferred — operator scoped this turn to "check codex implementation"; advancing workflow state requires explicit authorization. Verification surfaces all green: 20/20 mockup coverage fixtures, hooks typecheck, skills shape scanner (59 compliant), contracts verifier (only pre-existing unrelated test-audit-backlink-portfolio warnings), full framework:verify chain. Grounding: `.claude/docs/validation.md`, `.claude/workflow/skill-shape-contract.md`, `.claude/docs/naming-convention.md`.
 - 2026-05-23: Contract review (Codex, GPT-5-based Codex session). Routed to `C-fix` because `writer-extractor.ts` recognizes only backtick fences and treats valid `~~~` fenced code as a writer paragraph; reviewer reproduced a false FAIL with a temp handoff. Verification run during review: 20/20 mockup coverage fixtures passed, `contracts:verify` passed with pre-existing backlink-portfolio warnings, `skills:scan --json` passed, and the impeccable-audit fixture smoke passed.
 - 2026-05-23: Mandatory QA reviewer pass (Codex, GPT-5-based Codex session). Verified the C-fix repair with no findings: `writer-extractor.ts` now excludes matching backtick and tilde fenced code blocks; `edge/fenced-code` includes visible mockup copy plus prose-looking text inside both fence styles; targeted extractor smoke returned only the visible paragraph; `bun run validators:verify-mockup-coverage-fixtures` passed 20/20. Marked the active Review Addendum Fix Checklist complete.
+- 2026-05-23: Contract review (Codex, GPT-5-based Codex session). Routed back to `C-fix` because the live design-create-mockup contract file still makes the old `data-section` paragraph census a HALTing canonical checklist item for builder/assembler validation, contradicting the new authoritative phase-boundary verifier. Verification run during review: `bun run validators:verify-mockup-coverage-fixtures` passed 20/20 and `bun run skills:scan --json` passed.
+- 2026-05-23: Third-pass re-check (Claude). Confirmed the prior Codex C-fix finding still stands at `kit/contracts.md:71` (Per-Variant) and `:106` (Page Mockup) — both still spell out HALTing `CONTENT_CENSUS_FAILED` paragraph census in canonical checklists. Concretized the "any remaining phase checklist wording" sub-item by naming `subroutines/phases/whole-skill-homepage-variants.md:259` as a specific drifted surface that still says "Paragraph census passed" as a hard pass requirement with no advisory framing or verifier citation (sibling `whole-skill-page-mockups.md` is clean). Reconciled main-checkout drift: both checkouts now at `C-fix-mockup-content-coverage/`. Verification chain re-run during review: 20/20 mockup coverage fixtures, `hooks:typecheck` clean, `skills:scan` 59 COMPLIANT (0 failures), `contracts:verify` ok (only pre-existing unrelated test-audit-backlink-portfolio warnings), `framework:verify` end-to-end green. Grounding: `.claude/docs/validation.md`, `.claude/workflow/skill-shape-contract.md`, `.claude/docs/naming-convention.md`, `.claude/docs/framework-overview.md`.
+- 2026-05-23: Mandatory QA reviewer pass (Codex, GPT-5-based Codex session). Verified the C-fix contract wording repair with no findings: `kit/contracts.md` Per-Variant and Page Mockup paragraph census rows are advisory and cite `test-verify/verify/mockup-content-coverage` as authoritative; `whole-skill-homepage-variants.md` now uses the same advisory framing. Targeted paragraph-census grep found only intentional advisory wording. `bun run validators:verify-mockup-coverage-fixtures` passed 20/20 and `bun run skills:scan --json` passed with no violations, findings, regressions, or scanner errors. Marked the active Review Addendum Fix Checklist complete.
+- 2026-05-23: Contract review (Codex, GPT-5-based Codex session). Routed back to `C-fix` because the verifier's mode detector reads `inputs.subroutines` while the framework handoff schema and skill-shape contract define selected targets as top-level `handoff.subroutines`; fixture generation mirrors the wrong shape, so the current green fixture run does not lock the canonical handoff contract. Focused reproduction returned `variant-fan-out` for a canonical top-level `subroutines: ["prep/page-planner"]` handoff. Verification during review: `bun run validators:verify-mockup-coverage-fixtures` passed 20/20 and `bun run skills:scan --json` passed clean.
+- 2026-05-23: Fourth-pass re-check (Claude) — concurs with the prior Codex C-fix routing on the `handoff.subroutines` shape mismatch. Independently confirmed the violation against `.claude/workflow/orchestrator/handoff-schema.md:122` (defines `subroutines` as a top-level handoff field) and `:130` ("The canonical selected-target field is `handoff.subroutines`. Runtime readers consume the plural array through the centralized subroutine registry helper."). Reproduced across four code surfaces: `pairing.ts:6` (`handoff.inputs.subroutines`), `types.ts:75-87` (`DesignMockupHandoff.inputs.subroutines?`), `coverage-core.ts:76` (schema validator checks `candidate.inputs` for the field), `verify-fixtures.ts:60-72` (fixture generator writes `inputs.subroutines` on producer handoffs). Concretized the active Fix Checklist with line citations for each surface and added a discrete sub-item for the `coverage-core.ts:76` validator (previously implicit under the type-change sub-item). Earlier C-fix wording repairs to `kit/contracts.md` and `subroutines/phases/whole-skill-homepage-variants.md` remain landed and confirmed clean by paragraph-census grep. Verification chain re-run during review: 20/20 mockup coverage fixtures, `hooks:typecheck` clean, `skills:scan` 0 violations / 0 findings / 0 regressions / 0 orphans / 0 errors, `contracts:verify` ok (only pre-existing unrelated `test-audit-backlink-portfolio` warnings). State stays at `C-fix-mockup-content-coverage` in both checkouts (already in sync from concurrent rename). Grounding: `.claude/docs/validation.md`, `.claude/workflow/skill-shape-contract.md`, `.claude/workflow/orchestrator/handoff-schema.md`, `.claude/docs/framework-overview.md`.
+- 2026-05-23: Mandatory QA reviewer pass (Codex, GPT-5-based Codex session). Verified the C-fix `handoff.subroutines` repair with no findings: `DesignMockupHandoff` has top-level `subroutines`, `detectMockupMode()` reads `handoff.subroutines`, `coverage-core.ts` validates the top-level field, and `verify-fixtures.ts` writes top-level producer `subroutines` without `chosen_variant_path` or `composition_maps_path` fixture fallback. Focused reproduction returned `per-page-mockup` for canonical `subroutines: ["prep/page-planner"]`; `bun run validators:verify-mockup-coverage-fixtures` passed 20/20; `bun run skills:scan --json` passed with no violations, findings, regressions, or scanner errors; `bun run hooks:typecheck` passed. Marked the active Review Addendum Fix Checklist complete.
+- 2026-05-23: Fourth-pass check review (Claude). Clean — no findings. Independently re-verified all four code surfaces of the `handoff.subroutines` repair against `.claude/workflow/orchestrator/handoff-schema.md:122,130`: `types.ts:75-87` carries `subroutines?: string[]` at the handoff top level; `pairing.ts:6` reads `handoff.subroutines`; `coverage-core.ts:74` validates via `hasOptionalStringArrayField(candidate, 'subroutines')` against the top-level candidate; `verify-fixtures.ts:60-70` writes producer handoffs with `subroutines` at top level and no `chosen_variant_path`/`composition_maps_path` fallback, so the `edge/per-page-mockup-pair` fixture proves the canonical top-level field drives detection. Earlier C-fix wording repairs (`kit/contracts.md` advisory wording, `subroutines/phases/whole-skill-homepage-variants.md` advisory framing) remain landed. Verification chain green: 20/20 mockup coverage fixtures, `hooks:typecheck` clean, `skills:scan` 0 violations / 0 findings / 0 regressions / 0 orphans / 0 errors, `contracts:verify` ok (only pre-existing unrelated `test-audit-backlink-portfolio` malformed-outputs warnings). Advancing `C-ready → D-merge` per the check-issue contract; rename applied in both the worktree and the main checkout. Grounding: `.claude/docs/validation.md`, `.claude/workflow/skill-shape-contract.md`, `.claude/workflow/orchestrator/handoff-schema.md`, `.claude/docs/framework-overview.md`.
+- 2026-05-23: Contract review (Codex, GPT-5-based Codex session). No findings. Confirmed the 13-deliverable implementation contract, top-level `handoff.subroutines` mode detection, advisory paragraph-census wording, reference-index row, and blueprint verification-phase wiring. Verification run during review: focused canonical handoff smoke returned `per-page-mockup`; `bun run validators:verify-mockup-coverage-fixtures` passed 20/20; `bun run skills:scan --json` passed clean; `bun run hooks:typecheck` passed; `bun run contracts:verify` passed with only pre-existing `test-audit-backlink-portfolio` warnings; `bun .claude/skills/test-audit-design-impeccable/test/run-fixtures.ts` passed; `bun run framework:verify` passed end-to-end. State remains `D-merge-mockup-content-coverage` in both checkouts.
