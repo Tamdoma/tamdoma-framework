@@ -184,6 +184,12 @@ The `<section>` element inside each `comp-wrapper` must carry the section's own 
 | `imageTreatment` | object | No | Photo treatment metadata: `{ objectFit, overlay, filter, aspectRatio, cropGravity }` |
 | `contentArea` | object | No | Content rendering specs for section-level components that render writer markdown (see below) |
 
+### Image Prop Contract
+
+Components that declare a singular `image: { src, alt }` prop receive `entry.image`, derived by `dev-build-astro` from `entry.images[0]` only when exactly one image exists. Components that declare `images: SectionImage[]` receive the canonical `entry.images` array.
+
+`requiresImage: true` on an image variant is the downstream HALT predicate consumed by `phases/image-prop-wiring`. When that flag is true and no source resolves for the required slot, the build halts before page assembly instead of rendering an image-shaped fallback.
+
 ### Allowed Category Values
 
 ```

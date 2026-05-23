@@ -14,6 +14,14 @@ export interface PhaseDecision {
   inputHash: string;
 }
 
+export interface DevBuildAstroHandoffInputs {
+  output_path: string;
+  project_name: string;
+  writer_content_path: string;
+  design_system_path: string;
+  image_slots_path: string;
+}
+
 export type StatusReportRunner = (networkId: string) => Promise<void>;
 
 export class StatusDebouncer {
@@ -60,6 +68,16 @@ export async function decidePhaseRun(networkId: string, siteId: string, phase: s
     shouldRun: evaluation.shouldRun,
     reason: evaluation.shouldRun ? 'input changed' : 'skipped: already complete',
     inputHash: evaluation.inputHash
+  };
+}
+
+export function buildDevBuildAstroHandoffInputs(siteId: string, siteRoot: string): DevBuildAstroHandoffInputs {
+  return {
+    output_path: join(siteRoot, '07-build'),
+    project_name: siteId,
+    writer_content_path: join(siteRoot, '04-content', 'pages'),
+    design_system_path: join(siteRoot, '05-design-system', 'tokens.yaml'),
+    image_slots_path: join(siteRoot, '06-images')
   };
 }
 

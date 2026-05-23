@@ -1,0 +1,31 @@
+{
+  "kind": "template",
+  "templateType": "service",
+  "slug": "plumbing",
+  "expectStatus": "pass",
+  "publicAssets": ["/images/services/plumbing/hero.webp"],
+  "components": {
+    "comp-hero-service-image": { "requiresImage": true }
+  },
+  "composition": {
+    "$schema": "template-composition-v1",
+    "templateType": "service",
+    "contentArea": {
+      "sections": [
+        { "order": 1, "component": "comp-hero-service-image", "content_mapping": "hero" }
+      ]
+    }
+  },
+  "data": {
+    "hero": {
+      "sectionId": "hero",
+      "parseStatus": "structured",
+      "component": "comp-hero-service-image",
+      "blocks": [],
+      "images": [
+        { "slot": "hero", "src": "/images/services/plumbing/hero.webp", "alt": "Pipe repair", "source": "media-manifest-v1" }
+      ],
+      "image": { "slot": "hero", "src": "/images/services/plumbing/hero.webp", "alt": "Pipe repair", "source": "media-manifest-v1" }
+    }
+  }
+}

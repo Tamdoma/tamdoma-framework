@@ -242,16 +242,20 @@ The change ships as a single coordinated commit. Within that commit, the ordered
 
 ## Review Addendum
 
-- Last review date: 2026-05-23
-- Checked by agent: Codex
-- Checker LLM: Codex GPT-5 session
-- Addendum authored by: Codex
+- Last review date: 2026-05-23 (second pass by Claude)
+- First pass: Codex GPT-5, no contract findings, advanced to D-merge.
+- Second pass: Claude Opus 4.7 re-check confirmed all gates pass (`bun run hooks:typecheck`, `bun run test:image-prop-wiring`, `bun run contracts:verify`). Two Low-severity documentation divergences surfaced that the first pass did not flag.
 - Issue state: D-merge-image-prop-wiring
-- Summary: No contract findings. The implementation satisfies the image-prop wiring plan, reference-index sync requirement, blueprint contract rows, verifier extension, fixture coverage, and satellite handoff plumbing.
+- Summary: The implementation substantively delivers every step in the synthesized brief and all gates pass. Two Low-severity doc-drift items remain as non-blocking follow-ups for the merge audit or a separate doc-touch-up.
 
 ### Fix Checklist
-- [x] No required fixes from this review pass.
-- [x] Verification passed: `node .claude/skills/dev-build-astro/scripts/verify-image-prop-wiring-fixtures.js`, `node --check .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js`, `node --check .claude/skills/dev-build-astro/scripts/verify-image-prop-wiring-fixtures.js`, `bun run contracts:verify`, `bun run hooks:typecheck`, `bun run framework:verify`.
+
+- [x] First-pass (Codex) verification: `verify-image-prop-wiring-fixtures.js`, `node --check verify-composition-coverage.js`, `node --check verify-image-prop-wiring-fixtures.js`, `bun run contracts:verify`, `bun run hooks:typecheck`, `bun run framework:verify`.
+- [x] Second-pass (Claude) verification: re-ran `bun run hooks:typecheck`, `bun run test:image-prop-wiring`, `bun run contracts:verify`. All pass; `contracts:verify` reports only the pre-existing `test-audit-backlink-portfolio` warnings.
+- [x] **F1 (Low, doc): DAG-vs-phase-body ordering drift in `phases/whole-skill-default.md`.** The "Development Sub-Phase DAG" (lines 78-99) ordered `5.2.5 Plugin dependency setup` -> `5.2.6 Image prop wiring` -> `5.3 Page assembly`, while `Phase 4D.5: Image Prop Wiring` sits between media integration and team data. Resolved by keeping Phase 4D.5 early, updating the DAG to place image-prop wiring after media asset integration, and documenting that it reads `_component-map.json` from Phase 3B rather than Phase 7 component files or Phase 7C plugin setup.
+  - [x] If keeping Phase 4D.5 early, re-verify `_component-map.json`'s `requiresImage` and `imageTreatment` are populated at that point (Phase 3B loads it from `design-create-components` output) and document the dependency explicitly.
+  - [x] Not applicable: Phase 4D.5 stayed early, so no relocation before the Pre-Page-Assembly checkpoint gate was performed.
+- [x] **F2 (Low, doc): Verifier rejects empty `alt`, but the inherited contract permits it for decorative images.** Resolved by choosing the current verifier contract: `SectionImage.alt` MUST be a non-empty string. Decorative empty-alt semantics require a future explicit flag before the verifier can allow them.
 
 ## Regression Checklist
 
@@ -343,4 +347,7 @@ The change ships as a single coordinated commit. Within that commit, the ordered
 - 2026-05-23: Codex rebuttal addendum written against Claude's independent implementation position.
 - 2026-05-23: Claude rebuttal addendum written against Codex's independent implementation position. Conceded blueprint dispatch semantics (with one correction: uniform `phases/whole-skill-default.md` insertion across all five blueprints), satellite input plumbing, TS data file fail-closed verifier, SectionImage JSON Schema YAGNI deferral; carried forward four own-position sharpenings (schema-version drift HALT, HALT-code ownership split, treatment passthrough, base-variant-skip fixture).
 - 2026-05-23: Implementation synthesis pass. Both consultant files carried substantive independent positions plus substantive rebuttal addendums. Five real forks judged on evidence (blueprint wiring approach, satellite input plumbing scope, TS data file handling, schema-version drift defense, HALT-code ownership documentation). All forks resolved without user escalation. `plan.md` rewritten as one coherent execution brief; issue advanced from `I-draft-image-prop-wiring` to `I-synth-image-prop-wiring`. Issue stays at `I-synth` pending user approval before advancing to `I-ready`.
+- 2026-05-23: Second check-issue pass (Claude Opus 4.7) re-inspected the implementation after Codex's first pass routed the issue to D-merge. Verified the new subroutine, verifier extension, Section F contract, Phase 4D.5 insertion, five blueprint Phase Contracts rows, `image_slots_path` input plumbing (SKILL.md, whole-skill-default.md frontmatter, orchestrator-wrapper.ts with its updated test), reference index entries, design-create-components clarification, sibling `P-draft-render-image-coverage` cross-reference, and 15 fixtures (14 planned + QA-added `unsafe-backslash-path-halt`). Re-ran `bun run hooks:typecheck`, `bun run test:image-prop-wiring`, and `bun run contracts:verify` — all pass. Recorded two Low-severity documentation findings (F1, F2) in the active Review Addendum as non-blocking follow-ups; left the D-merge state intact since the findings are doc-drift, not regressions, and Codex's first-pass approval stands.
 - 2026-05-23: Codex review pass by Codex GPT-5 session. No contract findings; full verification passed and issue advanced to `D-merge-image-prop-wiring`.
+- 2026-05-23: Codex repair pass addressed Claude's two Low-severity documentation findings. `phases/whole-skill-default.md` now keeps the DAG and Phase 4D.5 body aligned, and `SectionImage.alt` is explicitly non-empty in the live contract and subroutine rules.
+- 2026-05-23: QA reviewer pass after the Codex repair found no remaining findings, no stale unchecked Review Addendum items, and no needed edits.

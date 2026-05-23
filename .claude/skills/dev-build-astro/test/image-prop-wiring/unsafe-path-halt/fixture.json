@@ -1,0 +1,31 @@
+{
+  "kind": "custom",
+  "slug": "unsafe-path",
+  "expectStatus": "fail",
+  "expectIncludes": ["IMAGE_PROP_UNSAFE_PATH"],
+  "components": {
+    "comp-hero-unsafe-image": { "requiresImage": true }
+  },
+  "composition": {
+    "$schema": "composition-v1",
+    "page": "/unsafe-path/",
+    "pageType": "CUSTOM",
+    "sections": [
+      { "order": 1, "component": "comp-hero-unsafe-image", "content_source": "hero" }
+    ]
+  },
+  "data": {
+    "sections": {
+      "hero": {
+        "sectionId": "hero",
+        "parseStatus": "structured",
+        "component": "comp-hero-unsafe-image",
+        "blocks": [],
+        "images": [
+          { "slot": "hero", "src": "/images/../secret.webp", "alt": "Unsafe", "source": "composition" }
+        ],
+        "image": { "slot": "hero", "src": "/images/../secret.webp", "alt": "Unsafe", "source": "composition" }
+      }
+    }
+  }
+}

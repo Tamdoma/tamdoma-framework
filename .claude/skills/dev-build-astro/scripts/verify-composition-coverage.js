@@ -14,6 +14,8 @@
  * 8. Anti-shadow detection: alias-chain patterns (a || b) where both keys are render-eligible
  * 9. Canonical dataSource coverage: each declared projection has a generated shared dataset,
  *    and declared canonical datasets are consumed by at least one current composition section
+ * 10. Image-prop wiring coverage: required image variants receive SectionImage[] data,
+ *    singular image aliases are derived correctly, and public image assets exist
  *
  * Emits a machine-readable render-coverage report (.render-coverage-report.json) for
  * downstream consumption by verify-astro-architecture.js.
@@ -176,7 +178,7 @@ function validateCanonicalDataSource(dataSource, label) {
   return errors;
 }
 
-function loadComponentIdSet(candidatePaths) {
+function loadComponentMap(candidatePaths) {
   const normalizedPaths = candidatePaths.filter(Boolean).map((candidate) => {
     try {
       return fs.statSync(candidate).isFile() ? path.dirname(candidate) : candidate;
@@ -197,13 +199,140 @@ function loadComponentIdSet(candidatePaths) {
       const componentIds = new Set(
         Object.keys(source || {}).filter((key) => COMPONENT_ID_REGEX.test(key))
       );
-      return { mapPath, componentIds, error: null };
+      return { mapPath, componentIds, components: source || {}, error: null };
     } catch (error) {
-      return { mapPath, componentIds: null, error };
+      return { mapPath, componentIds: null, components: null, error };
     }
   }
 
-  return { mapPath: null, componentIds: null, error: null };
+  return { mapPath: null, componentIds: null, components: null, error: null };
+}
+
+// IMAGE-PROP WIRING PREDICATE:
+// For every CUSTOM data.sections[key] entry and every TEMPLATE data[key] entry where
+// the resolved component carries requiresImage: true (looked up in component_map):
+//   1. entry.images MUST be a non-empty SectionImage[] array
+//   2. when entry.images.length === 1, entry.image MUST equal entry.images[0]
+//   3. every entry.images[i].src MUST exist at <projectPath>/public<src>
+//   4. every entry.images[i].src MUST NOT contain "../", "\\", "//", "data:", "javascript:"
+//      (post-translation safety; manifest paths are validated upstream by
+//       phases/media-asset-integration Step 3)
+//   5. entry.images[i].source MUST be one of "composition", "media-manifest-v1",
+//      "image-manifest-v1"
+// For TS data files where deterministic inspection is not possible, the predicate
+// applies the existing UNVERIFIABLE_TS_BINDING heuristic-extraction pattern and
+// emits UNVERIFIABLE_IMAGE_PROP_WIRING. Strict mode treats this as a violation;
+// non-strict mode downgrades to a warning. Counts append to
+// .render-coverage-report.json under report.renderCoverage.imagePropWiring.
+const IMAGE_SOURCES = new Set(['composition', 'media-manifest-v1', 'image-manifest-v1']);
+
+function hasUnsafeImagePath(src) {
+  return typeof src !== 'string'
+    || src.length === 0
+    || src.includes('\\')
+    || /^https?:/i.test(src)
+    || src.includes('//')
+    || /^data:/i.test(src)
+    || /^javascript:/i.test(src)
+    || src.includes('../')
+    || !src.startsWith('/');
+}
+
+function publicAssetExists(projectPath, src) {
+  const publicRoot = path.resolve(projectPath, 'public');
+  const assetPath = path.resolve(publicRoot, src.replace(/^\/+/, ''));
+  return assetPath.startsWith(`${publicRoot}${path.sep}`) && fs.existsSync(assetPath);
+}
+
+function imageAliasMatches(entry) {
+  return JSON.stringify(entry.image) === JSON.stringify(entry.images[0]);
+}
+
+function recordImageMessage(message, strict, violations, warnings) {
+  if (strict) violations.push(message);
+  else warnings.push(message);
+}
+
+function validateImagePropWiring({
+  scope,
+  entry,
+  projectPath,
+  strict,
+  componentMapResult,
+  violations,
+  warnings,
+  imagePropWiring
+}) {
+  if (!entry || typeof entry !== 'object' || Array.isArray(entry) || !entry.component) return;
+
+  const components = componentMapResult.components;
+  const componentMeta = components ? components[entry.component] : null;
+  if (components && !componentMeta) {
+    recordImageMessage(`${scope}: IMAGE_PROP_COMPONENT_NOT_FOUND - ${entry.component}`, strict, violations, warnings);
+    return;
+  }
+
+  const requiresImage = !!(componentMeta && componentMeta.requiresImage === true);
+  const hasImages = Array.isArray(entry.images);
+  if (!requiresImage && !hasImages) {
+    imagePropWiring.baseVariantSkipped++;
+    return;
+  }
+
+  if (requiresImage) imagePropWiring.totalRequiredSlots++;
+  if (requiresImage && (!hasImages || entry.images.length === 0)) {
+    imagePropWiring.missingSourceCount++;
+    recordImageMessage(`${scope}: IMAGE_PROP_SOURCE_MISSING - required image variant has no images[] source`, strict, violations, warnings);
+    return;
+  }
+
+  if (!hasImages) return;
+
+  let entryHasViolation = false;
+  if (entry.images.length === 1 && !imageAliasMatches(entry)) {
+    entryHasViolation = true;
+    recordImageMessage(`${scope}: image alias must equal images[0] when exactly one image is present`, strict, violations, warnings);
+  }
+  if (entry.images.length > 1 && Object.prototype.hasOwnProperty.call(entry, 'image')) {
+    entryHasViolation = true;
+    recordImageMessage(`${scope}: image alias must be omitted when images[] has multiple entries`, strict, violations, warnings);
+  }
+
+  for (let index = 0; index < entry.images.length; index++) {
+    const image = entry.images[index];
+    const label = `${scope}: images[${index}]`;
+    if (!image || typeof image !== 'object' || Array.isArray(image)) {
+      entryHasViolation = true;
+      recordImageMessage(`${label} must be a SectionImage object`, strict, violations, warnings);
+      continue;
+    }
+    if (typeof image.slot !== 'string' || image.slot.length === 0) {
+      entryHasViolation = true;
+      recordImageMessage(`${label}.slot must be a non-empty string`, strict, violations, warnings);
+    }
+    if (typeof image.alt !== 'string' || image.alt.length === 0) {
+      entryHasViolation = true;
+      recordImageMessage(`${label}.alt must be a non-empty string`, strict, violations, warnings);
+    }
+    if (!IMAGE_SOURCES.has(image.source)) {
+      entryHasViolation = true;
+      recordImageMessage(`${label}.source must be one of composition, media-manifest-v1, image-manifest-v1`, strict, violations, warnings);
+    }
+    if (hasUnsafeImagePath(image.src)) {
+      entryHasViolation = true;
+      imagePropWiring.unsafePathCount++;
+      recordImageMessage(`${label}: IMAGE_PROP_UNSAFE_PATH - ${image.src}`, strict, violations, warnings);
+      continue;
+    }
+    if (!publicAssetExists(projectPath, image.src)) {
+      entryHasViolation = true;
+      imagePropWiring.missingAssetCount++;
+      recordImageMessage(`${label}: IMAGE_PROP_ASSET_MISSING - ${image.src}`, strict, violations, warnings);
+    }
+  }
+
+  imagePropWiring.normalizedImages += entry.images.length;
+  if (requiresImage && !entryHasViolation) imagePropWiring.filledRequiredSlots++;
 }
 
 function validateTemplateSectionAtoms({
@@ -487,13 +616,41 @@ function main() {
     missingRoles: [],
     componentMapWarnings: new Set()
   };
-  const componentMapResult = loadComponentIdSet([componentLibraryPath, projectPath]);
+  const imagePropWiring = {
+    perPage: {},
+    totalRequiredSlots: 0,
+    filledRequiredSlots: 0,
+    missingSourceCount: 0,
+    missingAssetCount: 0,
+    unsafePathCount: 0,
+    unverifiableTsCount: 0,
+    normalizedImages: 0,
+    baseVariantSkipped: 0
+  };
+  const componentMapResult = loadComponentMap([componentLibraryPath, projectPath]);
   if (componentMapResult.mapPath && componentMapResult.componentIds) {
     console.log(`--- Component Map ---`);
     console.log(`  Loaded _component-map.json from ${componentMapResult.mapPath}`);
     console.log(`  Known components: ${componentMapResult.componentIds.size}`);
   } else if (componentMapResult.error) {
     warnings.push(`_component-map.json at ${componentMapResult.mapPath} failed to parse: ${componentMapResult.error.message}`);
+  }
+
+  const imageManifestPath = path.join(projectPath, '06-images', 'image-manifest.json');
+  if (fs.existsSync(imageManifestPath)) {
+    try {
+      const imageManifest = JSON.parse(fs.readFileSync(imageManifestPath, 'utf8'));
+      const major = String(imageManifest._schema_version || '').split('.')[0];
+      if (major !== '1') {
+        const msg = `IMAGE_PROP_SCHEMA_MAJOR_MISMATCH - ${imageManifestPath} has _schema_version "${imageManifest._schema_version}"`;
+        if (strict) violations.push(msg);
+        else warnings.push(msg);
+      }
+    } catch (error) {
+      const msg = `IMAGE_PROP_SCHEMA_MAJOR_MISMATCH - ${imageManifestPath} could not be parsed: ${error.message}`;
+      if (strict) violations.push(msg);
+      else warnings.push(msg);
+    }
   }
 
   // Load vocabulary manifest early so it's available for CUSTOM/TEMPLATE JSON key checks
@@ -672,6 +829,7 @@ function main() {
 
         // Verify section entry contract on CUSTOM structured section entries
         if (parsedData && parsedData.sections && typeof parsedData.sections === 'object') {
+          const beforeImageStats = { ...imagePropWiring };
           for (const [key, entry] of Object.entries(parsedData.sections)) {
             if (entry && typeof entry === 'object' && !Array.isArray(entry)) {
               if (!entry.sectionId) {
@@ -729,8 +887,24 @@ function main() {
                   warnings.push(msg);
                 }
               }
+              validateImagePropWiring({
+                scope: `custom/${slug}: sections["${key}"]`,
+                entry,
+                projectPath,
+                strict,
+                componentMapResult,
+                violations,
+                warnings,
+                imagePropWiring
+              });
             }
           }
+          imagePropWiring.perPage[`custom/${slug}`] = {
+            normalizedImages: imagePropWiring.normalizedImages - beforeImageStats.normalizedImages,
+            requiredSlots: imagePropWiring.totalRequiredSlots - beforeImageStats.totalRequiredSlots,
+            filledRequiredSlots: imagePropWiring.filledRequiredSlots - beforeImageStats.filledRequiredSlots,
+            baseVariantSkipped: imagePropWiring.baseVariantSkipped - beforeImageStats.baseVariantSkipped
+          };
         }
 
         // Orphan-key check: data keys not referenced by any composition section.
@@ -851,6 +1025,7 @@ function main() {
             try {
               const fileData = JSON.parse(fs.readFileSync(df, 'utf8'));
               const fname = path.basename(df);
+              const beforeImageStats = { ...imagePropWiring };
               if (fileData.sections && typeof fileData.sections === 'object') {
                 const msg = `template/${templateType}: Data file ${fname} uses nested 'sections' wrapper — template pages should use flat keys`;
                 if (strict) violations.push(msg);
@@ -918,6 +1093,16 @@ function main() {
                   if (strict) violations.push(msg);
                   else warnings.push(msg);
                 }
+                validateImagePropWiring({
+                  scope: `template/${templateType}: Data file ${fname} key "${expected.key}"`,
+                  entry,
+                  projectPath,
+                  strict,
+                  componentMapResult,
+                  violations,
+                  warnings,
+                  imagePropWiring
+                });
               }
 
               // TEMPLATE orphan-key check: data keys not expected by any composition section.
@@ -929,6 +1114,12 @@ function main() {
                 if (strict) violations.push(msg);
                 else warnings.push(msg);
               }
+              imagePropWiring.perPage[`template/${templateType}/${fname}`] = {
+                normalizedImages: imagePropWiring.normalizedImages - beforeImageStats.normalizedImages,
+                requiredSlots: imagePropWiring.totalRequiredSlots - beforeImageStats.totalRequiredSlots,
+                filledRequiredSlots: imagePropWiring.filledRequiredSlots - beforeImageStats.filledRequiredSlots,
+                baseVariantSkipped: imagePropWiring.baseVariantSkipped - beforeImageStats.baseVariantSkipped
+              };
             } catch (e) { /* ignore parse errors */ }
           }
 
@@ -939,6 +1130,10 @@ function main() {
             try {
               const content = fs.readFileSync(df, 'utf8');
               const fname = path.basename(df);
+              imagePropWiring.unverifiableTsCount++;
+              const imageMsg = `template/${templateType}: TS module ${fname}: UNVERIFIABLE_IMAGE_PROP_WIRING - deterministic SectionImage[] inspection is not possible for TypeScript data modules`;
+              if (strict) violations.push(imageMsg);
+              else warnings.push(imageMsg);
               if (/\bsections\s*[:=]\s*\{/.test(content)) {
                 const msg = `template/${templateType}: TS module ${fname} may use nested 'sections' wrapper — template pages should use flat keys`;
                 if (strict) violations.push(msg);
@@ -1181,6 +1376,17 @@ function main() {
       canonicalDataSources: {
         consumedProjections: [...consumedCanonicalProjections].sort()
       },
+      imagePropWiring: {
+        perPage: imagePropWiring.perPage,
+        totalRequiredSlots: imagePropWiring.totalRequiredSlots,
+        filledRequiredSlots: imagePropWiring.filledRequiredSlots,
+        missingSourceCount: imagePropWiring.missingSourceCount,
+        missingAssetCount: imagePropWiring.missingAssetCount,
+        unsafePathCount: imagePropWiring.unsafePathCount,
+        unverifiableTsCount: imagePropWiring.unverifiableTsCount,
+        normalizedImages: imagePropWiring.normalizedImages,
+        baseVariantSkipped: imagePropWiring.baseVariantSkipped
+      },
       perPage: perPageDiagnostics
     }
   };
@@ -1191,6 +1397,7 @@ function main() {
     console.log(`  Orphan keys: ${totalOrphanKeys} (${orphanViolations.length} violations, ${orphanWarnings.length} warnings)`);
     console.log(`  Atom validation: ${atomValidation.templatesWithAtoms.size} template(s) with atoms, ${atomValidation.invalidAtomRefs.length} invalid atom ref(s), ${atomValidation.missingRoles.length} missing role registration(s)`);
     console.log(`  Canonical dataSource projections: ${consumedCanonicalProjections.size}`);
+    console.log(`  Image prop wiring: ${imagePropWiring.filledRequiredSlots}/${imagePropWiring.totalRequiredSlots} required slots filled, ${imagePropWiring.normalizedImages} normalized image(s)`);
     if (Object.keys(perPageDiagnostics).length > 0) {
       console.log(`  Per-page composition fidelity:`);
       for (const [page, diag] of Object.entries(perPageDiagnostics)) {

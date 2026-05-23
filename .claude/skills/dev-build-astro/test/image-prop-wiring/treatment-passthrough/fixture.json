@@ -1,0 +1,43 @@
+{
+  "kind": "custom",
+  "slug": "treatment",
+  "expectStatus": "pass",
+  "publicAssets": ["/images/treatment/hero.webp"],
+  "components": {
+    "comp-hero-treatment-image": { "requiresImage": true }
+  },
+  "composition": {
+    "$schema": "composition-v1",
+    "page": "/treatment/",
+    "pageType": "CUSTOM",
+    "sections": [
+      { "order": 1, "component": "comp-hero-treatment-image", "content_source": "hero" }
+    ]
+  },
+  "data": {
+    "sections": {
+      "hero": {
+        "sectionId": "hero",
+        "parseStatus": "structured",
+        "component": "comp-hero-treatment-image",
+        "blocks": [],
+        "images": [
+          {
+            "slot": "hero",
+            "src": "/images/treatment/hero.webp",
+            "alt": "Treated media",
+            "source": "media-manifest-v1",
+            "treatment": { "objectFit": "cover", "overlay": "soft" }
+          }
+        ],
+        "image": {
+          "slot": "hero",
+          "src": "/images/treatment/hero.webp",
+          "alt": "Treated media",
+          "source": "media-manifest-v1",
+          "treatment": { "objectFit": "cover", "overlay": "soft" }
+        }
+      }
+    }
+  }
+}

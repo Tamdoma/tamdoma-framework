@@ -1,0 +1,31 @@
+{
+  "kind": "custom",
+  "slug": "missing-asset",
+  "expectStatus": "fail",
+  "expectIncludes": ["IMAGE_PROP_ASSET_MISSING"],
+  "components": {
+    "comp-hero-asset-image": { "requiresImage": true }
+  },
+  "composition": {
+    "$schema": "composition-v1",
+    "page": "/missing-asset/",
+    "pageType": "CUSTOM",
+    "sections": [
+      { "order": 1, "component": "comp-hero-asset-image", "content_source": "hero" }
+    ]
+  },
+  "data": {
+    "sections": {
+      "hero": {
+        "sectionId": "hero",
+        "parseStatus": "structured",
+        "component": "comp-hero-asset-image",
+        "blocks": [],
+        "images": [
+          { "slot": "hero", "src": "/images/missing.webp", "alt": "Missing", "source": "composition" }
+        ],
+        "image": { "slot": "hero", "src": "/images/missing.webp", "alt": "Missing", "source": "composition" }
+      }
+    }
+  }
+}

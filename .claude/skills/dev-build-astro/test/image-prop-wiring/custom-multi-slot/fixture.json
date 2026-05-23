@@ -1,0 +1,31 @@
+{
+  "kind": "custom",
+  "slug": "gallery",
+  "expectStatus": "pass",
+  "publicAssets": ["/images/gallery/card-1.webp", "/images/gallery/card-2.webp"],
+  "components": {
+    "comp-section-gallery-image": { "requiresImage": true }
+  },
+  "composition": {
+    "$schema": "composition-v1",
+    "page": "/gallery/",
+    "pageType": "CUSTOM",
+    "sections": [
+      { "order": 1, "component": "comp-section-gallery-image", "content_source": "gallery" }
+    ]
+  },
+  "data": {
+    "sections": {
+      "gallery": {
+        "sectionId": "gallery",
+        "parseStatus": "structured",
+        "component": "comp-section-gallery-image",
+        "blocks": [],
+        "images": [
+          { "slot": "card-1", "src": "/images/gallery/card-1.webp", "alt": "Gallery one", "source": "composition" },
+          { "slot": "card-2", "src": "/images/gallery/card-2.webp", "alt": "Gallery two", "source": "composition" }
+        ]
+      }
+    }
+  }
+}

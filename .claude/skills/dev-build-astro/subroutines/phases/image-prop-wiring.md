@@ -1,0 +1,191 @@
+---
+name: phases/image-prop-wiring
+parent_skill: dev-build-astro
+version: "1.0.0"
+description: |
+  Normalize section entries to SectionImage[] and derive image = images[0]
+  when exactly one image is present. Translate composition .spec/... and
+  satellite 06-images/... references to public/... paths, and HALT on missing
+  required-slot sources, missing staged files, unsafe paths, schema-version
+  major-version drift, and component lookup misses.
+inputs:
+  required:
+    - key: data_files_path
+      type: path
+      description: "Path to src/data/ populated by phases/content-extraction"
+    - key: component_map
+      type: object
+      description: "Parsed _component-map.json from component-library analysis"
+    - key: composition_maps_path
+      type: path
+      description: "Path to composition JSONs from design-create-compositions"
+  optional:
+    - key: media_manifest_path
+      type: path
+      description: "Path to media-manifest-v1 consumed by phases/media-asset-integration"
+    - key: image_slots_path
+      type: path
+      description: "Satellite-network: project 06-images/ directory"
+    - key: media_path
+      type: path
+      description: "Website and landing-page source photo directory"
+outputs:
+  - key: wired_data_files
+    type: array
+    description: "Data files updated with images[] and derived image aliases"
+  - key: wiring_report
+    type: object
+    description: "Image-prop wiring counts appended to .render-coverage-report.json"
+---
+
+# Subroutine: phases/image-prop-wiring
+
+## Purpose
+
+Run after `phases/media-asset-integration` and before `phases/page-assembly`. This phase turns preserved composition image slots, media-manifest assignments, and satellite `06-images/` slot manifests into the `SectionImage[]` data shape consumed by components.
+
+The phase does not create a top-level skill and does not call sibling subroutines. It is a leaf executor inside `dev-build-astro`.
+
+## Process
+
+### Step 1: Inventory
+
+Walk every structured section entry under:
+
+- CUSTOM pages: `src/data/pages/<slug>.json` -> `data.sections[*]`
+- TEMPLATE pages: `src/data/<family>/<slug>.json` -> `data[*]`
+
+Inventory entries that either:
+
+- carry a `component` reference whose resolved component metadata has `requiresImage: true`
+- carry composition-preserved `images[]`
+- have manifest-derived fields from `phases/media-asset-integration` (`heroImage`, `backgroundImage`, `galleryImages`)
+
+Entries outside that set are recorded as base-variant skips and are not mutated.
+
+### Step 2: Resolve Variant Requirements
+
+For each inventoried entry, look up `entry.component` in the parsed `_component-map.json`.
+
+- If the lookup misses, HALT `IMAGE_PROP_COMPONENT_NOT_FOUND: <component>`.
+- Read `requiresImage` and `imageTreatment` from the resolved component metadata.
+- Treat absent `requiresImage` as false.
+
+### Step 3: Resolve Sources
+
+Resolve sources in this order:
+
+1. Composition-explicit `images[]` preserved by `phases/content-extraction` Step 3b.
+2. Media-manifest fields already written by `phases/media-asset-integration` Step 4 / Step 4B.
+3. Satellite slots from `image_slots_path`.
+
+#### Website And Landing-Page Adapter
+
+For composition paths under `.spec/shared/business/media/`, compose the existing shared media chain:
+
+- `_shared/subroutines/media/resolve-assets`
+- `_shared/subroutines/prep/media-asset-preparation`
+
+Do not duplicate their copy logic and do not widen `prep/media-asset-preparation` beyond `.spec/shared/business/media/`. For manifest-derived fields, staging is already owned by `phases/media-asset-integration`; translation is a no-op because those fields are already public-rooted.
+
+#### Satellite Adapter
+
+When `image_slots_path` is set:
+
+1. Open `<image_slots_path>/image-manifest.json`.
+2. Validate it against `.claude/skills/design-bootstrap-image-slots/schemas/image-manifest.schema.json` using the existing framework schema-validation primitive.
+3. Read `_schema_version`. Major version `1` maps to `source: "image-manifest-v1"`. Any other major version HALTs `IMAGE_PROP_SCHEMA_MAJOR_MISMATCH`.
+4. Copy page slot files from each slot `drop_path` into `public/images/<slug>/<slot_id>.<ext>`.
+5. Copy shared library outputs from the bootstrap skill's actual filenames:
+   - `06-images/logo.svg`
+   - `06-images/background.svg`
+   - `06-images/og-card-template.svg`
+
+The satellite staging primitive is intentionally co-located here. It is narrow, satellite-only, and does not become a second shared public-copy primitive.
+
+### Step 4: Apply HALT Predicate
+
+If `requiresImage: true` and no source resolves for the required slot, HALT:
+
+```text
+IMAGE_PROP_SOURCE_MISSING: page <route> section <key> slot <slot>: no source resolved
+```
+
+Base variants with `requiresImage` absent or false do not halt and do not receive synthetic images.
+
+### Step 5: Normalize And Write Back
+
+Build each image as:
+
+```json
+{
+  "slot": "hero",
+  "src": "/images/pages/home/hero.webp",
+  "alt": "Descriptive alt text",
+  "source": "composition",
+  "treatment": {}
+}
+```
+
+Rules:
+
+- `source` is one of `"composition"`, `"media-manifest-v1"`, `"image-manifest-v1"`.
+- `alt` is a non-empty string. Empty decorative alt text is not part of this contract without a future explicit decorative-image flag.
+- `treatment` is copied verbatim from Step 3C output for manifest-derived sources.
+- Composition-only sources fall back to the resolved component variant's `imageTreatment`.
+- Unsafe post-translation paths HALT `IMAGE_PROP_UNSAFE_PATH`.
+- Missing files under `public/` HALT `IMAGE_PROP_ASSET_MISSING`.
+- Set `entry.images = SectionImage[]`.
+- If `entry.images.length === 1`, set `entry.image = entry.images[0]`.
+- If `entry.images.length > 1`, do not derive `entry.image`.
+
+### Step 6: Report
+
+Emit one summary line per page:
+
+```text
+WIRING_REPORT: page <route>: <n> normalized images, <m> required slots filled, <k> base-variant sections skipped
+```
+
+Append counts to `.render-coverage-report.json` under:
+
+```json
+{
+  "renderCoverage": {
+    "imagePropWiring": {
+      "perPage": {},
+      "totalRequiredSlots": 0,
+      "filledRequiredSlots": 0,
+      "missingSourceCount": 0,
+      "missingAssetCount": 0,
+      "unsafePathCount": 0,
+      "unverifiableTsCount": 0
+    }
+  }
+}
+```
+
+## Idempotency
+
+Re-running this phase on already-wired data files must produce byte-identical output. Preserve existing entry field order where possible, write `images[]` deterministically, and serialize `treatment` keys in canonical sorted order.
+
+## HALT Codes
+
+`IMAGE_PROP_ASSET_MISSING` and `IMAGE_PROP_UNSAFE_PATH` cover post-translation paths introduced by this phase. `phases/media-asset-integration` Step 3 and Step 6 continue to own manifest path security and `MISSING_ASSET` for media-manifest paths.
+
+| Code | Meaning |
+|---|---|
+| `IMAGE_PROP_SOURCE_MISSING` | A resolved image variant requires an image and no source resolved. |
+| `IMAGE_PROP_COMPONENT_NOT_FOUND` | `entry.component` was not present in `_component-map.json`. |
+| `IMAGE_PROP_ASSET_MISSING` | A normalized public-rooted image path does not exist under `public/`. |
+| `IMAGE_PROP_UNSAFE_PATH` | A normalized path contains traversal, protocol-relative, data, JavaScript, or external URL syntax. |
+| `IMAGE_PROP_SCHEMA_MAJOR_MISMATCH` | Satellite image manifest `_schema_version` major is not supported. |
+
+## Validation
+
+- [ ] `images[]` is canonical on every image-required entry.
+- [ ] `image` equals `images[0]` only when exactly one image exists.
+- [ ] Base variants remain image-less and do not halt.
+- [ ] Website/landing-page paths compose existing media helpers.
+- [ ] Satellite paths are staged by the local narrow primitive only.
+- [ ] `.render-coverage-report.json` includes `renderCoverage.imagePropWiring`.

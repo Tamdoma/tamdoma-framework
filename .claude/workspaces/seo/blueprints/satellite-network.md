@@ -153,6 +153,7 @@ The fixture runner at `.claude/workflow/scripts/test-satellite-network-blueprint
 | `satellite-build-audit-barrier` | per-site-build | per-site-audit | - | - | deterministic-deliverable-verification | phase | per-site-audit | PCC-SAT-023 | .claude/workflow/orchestrator/verification.md |
 | `satellite-anonymize-audit-barrier` | per-site-dom-anonymize | per-site-audit | - | - | deterministic-deliverable-verification | phase | per-site-audit | PCC-SAT-024 | .claude/workflow/orchestrator/verification.md |
 | `satellite-audit-deploy-gate` | per-site-audit | per-site-deploy | .claude/workspaces/seo/satellite-network/schemas/ledger.schema.json | .claude/workspaces/seo/satellite-network/scripts/pbn-ledger.ts | deterministic-deliverable-verification | phase | per-site-deploy | PCC-SAT-025 | .claude/workflow/orchestrator/verification.md |
+| `satellite-image-prop-wiring` | per-site-image-bootstrap | per-site-build | - | - | skill-gate-script | skill-gate-script | per-site-build | IPW-SAT-001 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
 | `design-system-motion` | per-site-design-system | per-site-build | .claude/skills/design-create-design-system/kit/pattern-tokens-template.yaml | .claude/skills/dev-build-astro/libraries/motion-mount-guide.md | skill-gate-script | skill-gate-script | verify-astro-architecture | DSM-SAT-001 | .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js |
 
 ### Advisory

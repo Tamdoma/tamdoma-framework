@@ -9,6 +9,7 @@
 **Why this matters now:** A consumer-project run reported by the seed (`issues/P-draft-render-image-coverage.md`, imported into this issue) produced pages where every page rendered with at least three empty image slots. The components fell through to their dark-rectangle fallback shape, producing visually broken pages that read as "designed" because the fallback was styled. The `development-render-verify` phase passed because `verify/render-coverage` audits structural strings (route coverage, headings, JSON-LD, alt text, meta tags) but not image-slot resolution. Browser visual review was the only path that surfaced the defect. The framework's stated contract — "verify/render-coverage will catch rendering regressions before they reach the operator review checkpoint" — does not hold for the image-slot class of defect, and adding the rule once at the framework level prevents the same regression across every consumer project.
 
 **Constraints and exclusions:**
+- Build-time data wiring is owned by `I-ready-image-prop-wiring` through the `phases/image-prop-wiring` contract. This issue owns only the post-render `<img>` and empty-slot verifier half.
 - No image optimization checks (dimensions, format, file size) — downstream concern.
 - No visual regression testing — the check is "does the slot resolve to a real, existing image asset?", not "is the image the right image?".
 - No new top-level skill scaffold. The verifier home is `test-verify`, following the existing five-sibling coverage-subroutine pattern.
@@ -201,6 +202,7 @@
 
 - All deliverables (1 through 12 under `## Deliverables`) committed.
 - All acceptance criteria (1 through 10) confirmed by check-issue.
+- The plan continues to treat `phases/image-prop-wiring` from `I-ready-image-prop-wiring` as the build-time producer and verifies only the post-render `<img>` consumption surface.
 - `bun run framework:verify` green.
 - Reference index pre-merge audit confirms no doc drift.
 
