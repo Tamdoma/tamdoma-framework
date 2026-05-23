@@ -200,16 +200,12 @@ Add verifier fixtures under `.claude/skills/test-verify/kit/fixtures/invariant-a
 - Checked by agent: Codex
 - Checker LLM: Codex (GPT-5)
 - Addendum authored by: Codex
-- Issue state: C-ready-handoff-constraint-propagation
-- Summary: Runtime invariant propagation, validator caching, and targeted verification are green. The Tamdoma docs-index upkeep gap is repaired: every new framework file named by the latest Codex and Claude findings is registered in `.claude/docs/reference-index.md`.
+- Issue state: D-merge-handoff-constraint-propagation
+- Summary: No current implementation findings. Runtime invariant propagation, validator caching, reference-index coverage, and targeted verification are green; `framework:verify` still stops only on the known unrelated `dev-build-astro` library-injection snapshot drift.
 
 ### Fix Checklist
 
-- [x] P4: Complete `.claude/docs/reference-index.md` coverage for every new framework file added by this implementation.
-  - [x] Add an index row for `.claude/hooks/tests/test-validate-handoff-schema-invariants.ts`.
-  - [x] Add index coverage for `.claude/skills/test-verify/kit/fixtures/invariant-adherence/`.
-  - [x] Add an index row for `.claude/skills/test-verify/scripts/verify-invariant-adherence-fixtures.ts`.
-  - [x] Re-run targeted invariant verification plus `bun run hooks:typecheck`, `bun run contracts:verify`, and `bun run skills:scan`.
+- [x] No required fixes; implementation is merge-ready.
 
 ## Regression Checklist
 
@@ -332,3 +328,4 @@ The follow-up seed for full `constraints?: unknown` removal must be opened in th
 - 2026-05-23: Codex reconciliation using Codex (GPT-5). Checked by agent: Codex; addendum authored by: Codex. The active Review Addendum remains authoritative: the reference-index coverage finding is open, so the issue state is `C-fix-handoff-constraint-propagation` in both main checkout and active worktree despite the parallel Claude `D-merge` note above.
 - 2026-05-23: Claude review pass (correction of parallel-session miss) authored by Claude Opus 4.7 (1M context). The earlier Claude pass at line 331 above advanced the issue to `D-merge` after verifying the P3 cache repair, but it did not run the Tamdoma `## Anchor Capture Format` check against `.claude/docs/reference-index.md`. The parallel Codex pass at line 330 correctly caught that the implementation introduced three new framework files — `.claude/hooks/tests/test-validate-handoff-schema-invariants.ts`, `.claude/skills/test-verify/kit/fixtures/invariant-adherence/`, and `.claude/skills/test-verify/scripts/verify-invariant-adherence-fixtures.ts` — that are not registered in `reference-index.md`. Verified the gap against live `.claude/docs/reference-index.md`: only the new `subroutines/verify/invariant-adherence.md` row at line 66 is present; the three named additions are missing. The Tamdoma check-issue `## Anchor Capture Format` rule explicitly flags "Missing or stale rows in `.claude/docs/reference-index.md` for framework files added, renamed, or removed by the implementation" as a finding that routes the issue back to `C-fix`. Codex's P4 Fix Checklist stands; Claude adds no further findings. Reconciled main-checkout drift back from `D-merge` to `C-fix` via `git reset HEAD -- issues/C-ready-... issues/D-merge-...` + filesystem rename `D-merge → C-fix` + `git add -A`. Both checkouts now agree on `C-fix-handoff-constraint-propagation/` at exactly one prefixed root.
 - 2026-05-23: Codex implementation repair pass using Codex (GPT-5). Fixed the shared Codex/Claude P4 reference-index finding by registering `.claude/hooks/tests/test-validate-handoff-schema-invariants.ts`, `.claude/skills/test-verify/kit/fixtures/invariant-adherence/`, and `.claude/skills/test-verify/scripts/verify-invariant-adherence-fixtures.ts` in `.claude/docs/reference-index.md`. Reran targeted invariant verification plus `hooks:typecheck`, `contracts:verify`, and `skills:scan`. QA reviewer found bookkeeping lag in the main checkout mirror, active index, and issue root prefix; this pass copied the updated plan to main, staged the current plan blob, and returned both main checkout and active worktree to `C-ready-handoff-constraint-propagation`.
+- 2026-05-23: Codex clean review pass using Codex (GPT-5). Checked by agent: Codex; addendum authored by: Codex. Re-reviewed the implementation against the plan, Tamdoma anchor-capture rules, reference-index coverage, and live invariant surfaces. Found no current implementation findings. Reran targeted invariant lanes, `hooks:typecheck`, `contracts:verify`, `skills:scan`, and `framework:verify`; only `framework:verify` fails on the previously recorded unrelated `dev-build-astro` library-injection snapshot drift. Issue advanced to `D-merge-handoff-constraint-propagation`.
