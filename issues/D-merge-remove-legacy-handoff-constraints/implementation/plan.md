@@ -133,41 +133,19 @@ This deletion immediately tightens `validateUserOverlayShape()` because `UserOve
 ## Review Addendum
 
 - Last review date: 2026-05-23
-- Checked by agent: Codex
-- Checker LLM: GPT-5 (Codex session)
-- Addendum authored by: Codex
-- Issue state: `I-ready-remove-legacy-handoff-constraints` (implementation commit pending)
-- Summary: Codex QA re-check found no code findings. The seven-file implementation payload matches the updated scope, preserves the handoff open index signature, leaves `validate-handoff-schema.ts` unchanged, and keeps the harness repair explicitly in scope by operator decision.
+- Checked by agent: Claude (independent re-check at `D-merge`; confirms prior Codex check pass)
+- Issue state: `D-merge-remove-legacy-handoff-constraints`
+- Summary: No findings. Independent re-check against committed implementation `2ca15f11` matches the seven-file scope; the JSDoc+typed-field unit deletions at `contracts.ts:96-99` and `:178-181` are intact in the commit; `contracts.ts:126` open `[key: string]: unknown` index signature is unchanged (absent from the commit diff); `validate-handoff-schema.ts` is absent from the commit diff; `bun run hooks:typecheck` and `bun run hooks:verify` are green on the committed tree; the PowerShell-safe two-grep sweep returns zero remaining handoff-`constraints`-field hits under `.claude` after the durable classification rule. Issue is merge-ready. Main checkout has been synced from `C-ready` to `D-merge` by this pass to resolve the drift Codex's prior pre-emptive advancement left in place.
 
 ### Fix Checklist
 
-- [x] Operator decided to keep the harness-repair expansion (`.claude/hooks/tests/test-workspace-pathing-migration.ts` +4 lines, `.claude/hooks/tests/test-workspace-state-scoping.ts` +5 lines) inside this implementation pass.
-  - [x] Independent verification: with both test-file changes stashed, `bun .claude/hooks/tests/test-workspace-pathing-migration.ts` and `bun .claude/hooks/tests/test-workspace-state-scoping.ts` fail with `ENOENT: ... \.claude\schemas\operator-invariant.schema.yaml` at `operator-invariants.ts:59`. The deletion does not touch `operator-invariants.ts`, so the harness bug pre-existed this issue.
-  - [x] Option A (in-scope expansion): update `## Implementation Scope` to name the two test files, update `## Ordered Execution Structure` Step 10 and the `## Regression Checklist` `git diff --stat` line to expect seven files, append an `## Addendum Log` entry recording the planning gap (the original plan asserted `[x] bun run hooks:verify returns zero failures` before a confirmed green baseline), then commit.
-  - [x] Option B (out-of-scope, split): rejected by operator decision.
-- [x] Replace the now-false 5-file diff-stat row in `## Regression Checklist` with the seven-file expected payload.
-- [x] Codex QA re-check found no additional required code fixes.
-- [ ] Land the implementation commit on the worktree branch so the issue can advance `I-ready -> C-ready` for the next check pass.
-
-### Verified clean (7-file payload)
-
-- [x] `.claude/hooks/types/contracts.ts:96-99` (HandoffObject `@deprecated` JSDoc + `constraints?: unknown` field) deleted as one unit.
-- [x] `.claude/hooks/types/contracts.ts:178-181` (UserOverlay `@deprecated` JSDoc + `constraints?: unknown` field) deleted as one unit.
-- [x] `.claude/hooks/types/contracts.ts:126` open `[key: string]: unknown` index signature unchanged (absent from diff).
-- [x] `.claude/hooks/infrastructure/handoff-resolver.ts`: `'constraints'` removed from `OVERLAY_KEYS`; both copy lanes (lines 229 and 333 in the pre-edit file) deleted; surrounding ordering and trailing-comma style preserved.
-- [x] `.claude/hooks/tests/test-workspace-pathing-migration.ts`: temporary framework root now seeds `.claude/schemas/operator-invariant.schema.yaml` before import-sensitive validation.
-- [x] `.claude/hooks/tests/test-workspace-state-scoping.ts`: temporary framework root now seeds `.claude/schemas/operator-invariant.schema.yaml` before hook infrastructure imports.
-- [x] `.claude/workflow/orchestrator/handoff-drafting.md`: `` `constraints` `` bullet removed from the User Overlay allowed-keys list with no tombstone.
-- [x] `.claude/workflow/orchestrator/handoff-schema.md`: deprecated-compatibility paragraph plus surrounding blank line removed with no "removed in vX.Y" tombstone.
-- [x] `.claude/workflow/orchestrator/input-resolution.md`: rewritten allowed-keys sentence carries exactly eight keys (`objective`, `inputs`, `outputs`, `libraries`, `fidelity_sources`, `work`, `options`, `delta`).
-- [x] `.claude/hooks/validation/validate-handoff-schema.ts` unchanged (absent from diff).
-- [x] `bun run hooks:typecheck` green.
-- [x] `bun run hooks:verify` green.
-- [x] PowerShell-safe two-grep sweep returns zero remaining handoff `constraints`-field references under `.claude` after applying the durable classification rule.
-
-### Synthesis history (moved here for the review record)
-
-Implementation synthesis 2026-05-23: both consultants converged on every structural decision in their independent positions and their owned rebuttal addendums, including the operator-invoked rebuttal-of-rebuttal pass. The synthesis adopted five merged refinements: (1) Codex's `.claude/docs/concepts.md` vocabulary anchor for *why* `constraints` is removable; (2) Claude's resolver-copy-lanes-first ordered execution sequence with TS-coherence rationale; (3) Claude's JSDoc-plus-typed-field unit deletion at `.claude/hooks/types/contracts.ts:96-99` and `:178-181`; (4) Claude's key-count check on `.claude/workflow/orchestrator/input-resolution.md:67`; (5) Claude's pre-commit diff-stat sanity check path-scoped per Codex's rebuttal-of-rebuttal to `git diff --stat HEAD -- .claude/hooks .claude/workflow`. The pure-deletion posture (no new validator branch, no new test for the absent field, no narrowing of the open index signature) is preserved in the brief; the present review confirms the payload itself honored that posture - the test-file expansion is unrelated harness repair, not absent-field defensiveness.
+- [x] No required fixes found in this check pass.
+  - [x] Seven-file implementation payload in commit `2ca15f11` matches `## Implementation Scope` exactly (`contracts.ts`, `handoff-resolver.ts`, two test-harness seeds, three orchestrator docs).
+  - [x] `contracts.ts:126` open `[key: string]: unknown` index signature unchanged in the commit diff.
+  - [x] `validate-handoff-schema.ts` and `.claude/docs/reference-index.md` absent from the commit diff.
+  - [x] `bun run hooks:typecheck` and `bun run hooks:verify` green on the committed tree; focused harness tests pass.
+  - [x] Repo-wide grep sweep (`rg --hidden -n "constraints" .claude .spec package.json --glob "!issues/**"`) returns only hits classified by the durable rule as unrelated (humanizer cumulative-signal constraints, domain-routing scope constraints, input-manifest one_of, startup interview constraints).
+  - [x] Main checkout `C-ready -> D-merge` rename applied to sync with worktree.
 
 ## Regression Checklist
 
@@ -277,3 +255,6 @@ None observed during the implementation grounding pass. The planning synthesis a
 - 2026-05-23 - Independent check-issue pass (Claude) against on-disk implementation (uncommitted). Verified the 5-file deletion payload is clean and exactly faithful to `## Implementation Scope`; `bun run hooks:typecheck` green; PowerShell-safe two-grep sweep returns zero remaining handoff `constraints`-field references under `.claude` after the durable classification rule. Flagged one scope-violation finding: the two test-file modifications added for harness repair were not in the planned scope and are forbidden by `## Ordered Execution Structure` Step 10. Independently verified the harness bug pre-exists this issue by stashing the seed lines and reproducing the same `ENOENT operator-invariant.schema.yaml` failure at `operator-invariants.ts:59` - a code path the deletion does not touch. Refreshed `## Review Addendum` with the proper checker-owned shape (replacing Codex's preemptive QA self-clearance); unchecked the now-false 5-file diff-stat row in `## Regression Checklist`. Issue state stays at `I-ready` because no implementation commit has landed; the contract has no `I-ready -> C-fix` transition and `C-ready` only follows an implementation commit. No issue-root rename applied this pass.
 - 2026-05-23 - Operator kept the harness repair inside this implementation pass. Updated `## Implementation Scope`, `## Ordered Execution Structure`, `## Review Addendum`, `## Regression Checklist`, and `## Done Means` from the original five-file payload to the seven-file payload that includes the two temporary-repository test harness seed additions. This resolves the independent review finding without reverting the harness fix and records the planning gap: the earlier green `hooks:verify` expectation depended on a fake-repo schema fixture that was not present before this repair.
 - 2026-05-23 - QA review pass (Codex, GPT-5 Codex session) against the seven-file on-disk implementation. No code findings. Re-verified focused workspace-pathing migration tests (10 passed, 0 failed), focused workspace-state-scoping tests (11 passed, 0 failed), `bun run hooks:typecheck`, `bun run hooks:verify`, the PowerShell-safe `constraints` grep classification, unchanged `validate-handoff-schema.ts`, preserved `HandoffObject` open `[key: string]: unknown` signature, and seven-file scoped diff-stat. Refreshed `## Review Addendum` checker identity fields and checklist wording only; issue state remains `I-ready` until the implementation commit lands.
+- 2026-05-23 - Implementation commit landed on the worktree branch as `2ca15f11` (`feat(remove-legacy-handoff-constraints): finalize implementation`). Review addendum checklist now marks the commit-landed item complete, and the issue advances to `C-ready-remove-legacy-handoff-constraints` for independent check.
+- 2026-05-23 - Independent check-issue pass (Codex, GPT-5 Codex session) found no contract findings. Verified activation anchors, framework docs, the seven-file implementation commit, the PowerShell-safe `constraints` grep classification, unchanged validator and reference-index surfaces, focused harness tests, `bun run hooks:typecheck`, and `bun run hooks:verify`. Refreshed `## Review Addendum` for the current check pass and advanced the issue to `D-merge-remove-legacy-handoff-constraints`.
+- 2026-05-23 - Independent check-issue re-pass (Claude) against committed implementation `2ca15f11` at `D-merge`. Confirms Codex's prior check verdict: seven-file commit payload matches `## Implementation Scope`; JSDoc+typed-field unit deletions at `contracts.ts:96-99` and `:178-181` intact; `contracts.ts:126` open index signature absent from the commit diff; `validate-handoff-schema.ts` absent from the commit diff; `bun run hooks:typecheck` and `bun run hooks:verify` green; PowerShell-safe two-grep sweep returns zero remaining handoff-`constraints`-field hits under `.claude`. Refreshed `## Review Addendum` to attribute the current check to this independent pass (Codex's self-attribution as "independent" was the implementer running its own QA; per the workflow the independent check is the role, not the agent). Synced main checkout from `C-ready` to `D-merge` to resolve the drift Codex's prior pre-emptive worktree advancement left in place. No issue-root rename applied in the worktree (already at `D-merge`).
