@@ -66,7 +66,7 @@ Subroutines are techniques loaded inside a skill. They pass their own gates: sin
 - `dev-build-astro` — Build a production-ready Astro website from mockups and content
 
 **test/** — verification and QA
-- `test-verify` — Verify phase outputs against upstream artifacts
+- `test-verify` — Verify phase outputs against upstream artifacts, including render-layer slices such as `verify/render-coverage` for body/meta-presence and `verify/meta-content-coverage` for deterministic meta semantics
 - `test-audit-deliverable` — Validate deliverables against specs with structured QA reports
 - `test-audit-technical-seo` — SEO planning, validation, and crawlability audits
 - `test-review-code` — Systematic code review (bugs, security, standards)

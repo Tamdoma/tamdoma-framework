@@ -1,16 +1,22 @@
 # Content Writing Coverage
 
+Render-layer slice: body
+
 Read:
 - `phase_handoff_path`
 - `previous_phase_handoff_path`
 - the IA or wireframe artifact that defines required sections
 - the written content deliverable from the current phase
+- the write-content unit spec when it carries `inputs.seo.keywords.primary`
+- `seo-planning`'s `meta-mapping.md` when the unit spec has no primary keyword and the mapping is discoverable from the workspace root
 
 Cross-reference:
 - For each required IA or wireframe section, verify the written output contains a corresponding section with real copy.
+- For each route whose unit spec carries `inputs.seo.keywords.primary`, verify the writer-source title for that route contains the primary keyword with a case-insensitive substring match. If the unit spec has no primary keyword, fall back to `<workspace_root>/deliverables/testing/seo-planning/*/meta-mapping.md` when discoverable. If neither source resolves a primary keyword for the route, skip this assertion for that route.
 
 PASS threshold:
 - PASS only if every required section is present and not placeholder content.
 
 FAIL threshold:
 - FAIL if any required section is missing, empty, or placeholder text.
+- FAIL with `WRITE_TITLE_KEYWORD_MISSING:<route>:<primary_keyword>` if the writer-source title omits the resolved primary keyword.

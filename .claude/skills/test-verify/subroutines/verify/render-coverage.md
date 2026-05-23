@@ -1,5 +1,7 @@
 # Render Coverage
 
+Render-layer slice: body + meta-presence-only
+
 Read:
 - `phase_handoff_path`
 - `previous_phase_handoff_path` when needed for expected content strings

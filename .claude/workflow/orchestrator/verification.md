@@ -33,6 +33,20 @@ Recommended subroutines:
 - `verify/content-writing-coverage`
 - `verify/component-coverage`
 - `verify/render-coverage`
+- `verify/meta-content-coverage`
+
+## Verifier Allocation Rule
+
+Deterministic defects detectable from an upstream artifact must be allocated to the
+earliest verification phase that holds that artifact. Downstream audit phases
+(such as `seo-validation` via `test-audit-technical-seo`) serve only judgment-bound
+checks — keyword-density curves, link-graph anchor distribution, schema-quality
+judgments, JSON-LD semantic validity beyond parse correctness, route-class
+indexability policy.
+
+Concretely, when an artifact is present at phase N, every cross-reference that
+can be expressed as a deterministic per-record assertion against that artifact
+belongs in the verification subroutine that runs at phase N — not at phase N+k.
 
 ## Execution Order
 

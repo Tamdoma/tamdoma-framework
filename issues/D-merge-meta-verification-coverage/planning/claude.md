@@ -54,8 +54,65 @@ A second simpler alternative would be to extend `test-audit-technical-seo` with 
 
 ## Rebuttal Addendum
 
-Pending Codex's independent planning position.
+Codex's independent position lands close to mine on every structural decision — one new subroutine, narrow slice-header rollout, render-verify for rendered checks, content-writing-verify for writer checks, simpler-alternative rejection. The places we actually differ are smaller than the brief implies, but five of them are real and Codex is right on four. Concessions, holds, and net effect below.
+
+### Concede 1 — Plan-correspondence is optional in test-verify, mandatory in the three website blueprints
+
+My position called the `seo-planning` `meta-mapping.md` an optional input across the board. Codex is right that this collapses a real distinction. For the three website blueprints (`local-business-website.md`, `national-brand-website.md`, `ecommerce-website.md`), `seo-planning` is a checkpointed phase upstream of `development-render-verify`; the `meta-mapping.md` artifact is promised, not best-effort. A "skip when absent" inside those blueprints would let the same propagation-failure class the seed names hide as a missing-input flicker (`.claude/workflow/orchestrator/verification.md`). The right framing:
+
+- Inside the subroutine itself: optional, gated on artifact discoverability. A direct `test-verify` run against an arbitrary built site should still run the inputs-independent assertions.
+- Inside the three website blueprints: absence of `meta-mapping.md` after a `seo-planning` phase ran is a handoff contract failure, surfaced by the existing handoff-schema hook (`.claude/hooks/validation/validate-handoff-schema.ts`) and named in each blueprint's `## Phase Contracts` table — not a quiet pass.
+
+This makes the artifact dependency a property of the blueprint's contract surface rather than a property of the verifier subroutine, which is the right layer.
+
+### Concede 2 — Name the three website blueprints explicitly; explicitly exclude `technical-seo-audit.md`
+
+My checklist said "every shipped blueprint that already lists `seo-validation`." Codex tightens this to the three website blueprints and explicitly excludes `.claude/workspaces/seo/blueprints/technical-seo-audit.md`. I verified the three website blueprints: each carries the `development-render-verify` → `seo-validation` chain with `test-audit-technical-seo` at `scope: validation` and matching `## Phase Contracts` rows (`PCC-LBW-023`, `PCC-NBW-023`, `PCC-ECOM-023`). I verified `technical-seo-audit.md` separately: it is a `seo-spider-preflight` → `seo-spider-crawl` (Screaming Frog external crawl) → `seo-analysis` → `seo-validation` chain over an external target, with no upstream page-assembly or rendered build owned by the blueprint. Wiring `verify/meta-content-coverage` there would have no rendered-HTML input to read and would violate the phase model. An explicit named list plus an explicit exclusion note is better than the scanning rule I wrote.
+
+### Concede 3 — Phase Contracts table updates per blueprint
+
+My checklist did not name `## Phase Contracts`. Codex's blueprint-contract-drift risk is correct: each of the three website blueprints carries a `## Phase Contracts` section whose blocking rows for the `development-render-verify` → `seo-validation` handoff are scanned by `framework:verify` (`.claude/docs/framework-overview.md`). Adding the new verifier to a blueprint's `subroutines:` frontmatter without updating the corresponding `## Phase Contracts` row would leave the executable phase list ahead of the documented enforcement surface. The implementation plan should require a new or updated row in each touched blueprint's `## Phase Contracts` naming `verify/meta-content-coverage` as the enforcement layer for the cross-route meta uniqueness and plan-correspondence promises, with stable PCC- codes following the existing `PCC-LBW-`, `PCC-NBW-`, `PCC-ECOM-` series.
+
+### Concede 4 — Subroutine spec sharpening: indexable-route filter + `meta-mapping.md` parser shape
+
+Two sub-points Codex raised under Risks that belong in the subroutine spec itself, not just the risk register:
+
+- **Indexable-route filter must precede uniqueness comparison.** Utility pages, paginated routes, faceted ecommerce URLs, and intentionally non-indexable pages must be excluded from per-route uniqueness comparisons. The 404 `noindex` default check stays in scope; broad route-class indexability policy stays at `seo-validation`. The subroutine's `Read:` block should specify the indexable-route source (route inventory from the handoff chain, filtered against the rendered `<meta name="robots">` content).
+- **`meta-mapping.md` parser shape.** The subroutine should declare which markdown table shapes it accepts and the route-key normalization rule it applies before comparison. Asking the verifier to infer arbitrary markdown is a determinism leak and a likely false-positive source. The implementation plan should specify the accepted table shape (or a small allowed set) and the route-key normalization rule (case, trailing slash, leading slash, fragment stripping).
+
+### Concede 5 — Sharper writer-side primary-keyword source; concrete fixture seam
+
+Two smaller concessions:
+
+1. **Writer-source primary keyword.** Codex correctly points out that `write-content` prep already extracts the primary keyword into unit specs upstream of writing. The extension should compare the writer's title against the primary keyword sourced from the unit spec when present, with `meta-mapping.md` as the fallback source — not the other way around. This preserves the catch-early posture inside the writer-source artifact chain (`.claude/docs/llm-context.md`).
+2. **Fixture placement.** Codex names `.claude/skills/test-verify/scripts/` as the concrete target instead of my "pick the seam already established by the skill." That folder already exists for verifier support code in the parent skill; adopting it removes one open implementation question and keeps `issues/` out of framework verification fixtures.
+
+### Hold 1 — Slice-header rollout stays minimal
+
+Codex agrees with the minimal slice-header rollout — new subroutine plus `render-coverage` plus `content-writing-coverage` — which matches my position. Flagging only so synthesis records the agreement rather than re-litigating it. The other four existing subroutines remain opportunistic same-pass updates, not a forced migration.
+
+### Hold 2 — Exact-string equality for uniqueness, not Jaccard, in V1
+
+Codex's position does not contest exact-string equality versus Jaccard. I keep my position: exact-string equality is the right primitive for the witness defect (61 of 164 routes sharing one fallback meta description) and stays in `test-verify`. Near-duplicate detection (Jaccard, embedding-pairwise) is a future enhancement and the appropriate home remains `test-audit-pbn-network`, which already runs those primitives for satellite-network use cases. No change.
+
+### Hold 3 — Citation code style and the principles ground
+
+Codex's checklist does not contest the citation-code style or the principles anchoring. I keep both (`.claude/skills/_principles/principles-test.md`). The principles ground in particular matters for the implementation pass: Specificity Over Vagueness is what forces the stable per-assertion citation codes; Reproduce Before Report is what forces the fixture to ship alongside the subroutine rather than as a follow-up; Bugs Are Cheaper Early is what justifies the catch-early reallocation in the first place.
+
+### Net effect on the merged plan
+
+The synthesizer should:
+
+1. Rewrite the `Plan-correspondence dependency (Q4)` resolution: optionality is a property of the subroutine; mandatory-via-blueprint-handoff-contract is a property of the three website blueprints.
+2. Replace "every shipped blueprint that lists `seo-validation`" with the explicit named list of `local-business-website.md`, `national-brand-website.md`, `ecommerce-website.md`, and an explicit exclusion note for `.claude/workspaces/seo/blueprints/technical-seo-audit.md`.
+3. Add a `## Phase Contracts` row update to the blueprint-wiring checklist for each of the three blueprints, with stable PCC- codes following the existing series.
+4. Move the indexable-route filter and the `meta-mapping.md` parser-shape spec from Risks into the subroutine spec itself.
+5. Adopt `.claude/skills/test-verify/scripts/` as the concrete fixture seam.
+6. Sharpen the writer-side extension to prefer the unit spec as the primary-keyword source, with `meta-mapping.md` as the fallback.
+
+Everything else in the brief and in both consultant positions stands.
 
 ## Addendum Log
 
 - 2026-05-20 — Initial independent planning position written. Read `planning/plan.md`, the imported seed at `issues/P-draft-meta-verification-coverage.md`, the sibling seed at `issues/P-draft-handoff-constraint-propagation.md`, `.claude/skills/test-verify/SKILL.md` plus all six current subroutines, `.claude/workflow/orchestrator/verification.md`, `.claude/docs/concepts.md`, `.claude/docs/validation.md`, `.claude/skills/_principles/principles-test.md`, `.claude/skills/test-audit-technical-seo/SKILL.md`, and `.claude/workspaces/website/blueprints/local-business-website.md` (phases 4, 22, 23). Did not read `planning/codex.md`.
+- 2026-05-23 — Claude rebuttal addendum written. Read `planning/plan.md`, `planning/claude.md`, and the independent position section of `planning/codex.md`. Did not read `planning/codex.md`'s `## Rebuttal Addendum` (still pending). Verified Codex's blueprint claims against live surfaces: confirmed `local-business-website.md`, `national-brand-website.md`, and `ecommerce-website.md` all carry the `development-render-verify` → `seo-validation` chain plus `## Phase Contracts` tables with `PCC-LBW-023`, `PCC-NBW-023`, `PCC-ECOM-023` rows, and confirmed `.claude/workspaces/seo/blueprints/technical-seo-audit.md` runs a Screaming-Frog external-crawl chain with no rendered-build artifact owned by the blueprint.
