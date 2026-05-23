@@ -1,27 +1,79 @@
 # Position
 
-Pending independent Codex implementation position. Codex writes this section from the synthesized planning brief plus the host-codebase live surfaces, without reading `claude.md`.
+Codex supports the synthesized planning decision, with one implementation caveat: the current `implementation/plan.md` is still placeholder text, so implementation synthesis must rewrite it into an execution-grade contract before `tamdoma-implement-issue` runs. The approved planning brief is detailed enough to ground this independent implementation position, but the phase brief itself does not yet carry the actionable workstreams the implementer will need.
+
+The lowest-net-complexity implementation is not a new policy engine. It is a typed runtime primitive composed from existing framework surfaces: `operator_invariant_refs: string[]` on `handoff-v1`, workspace-scoped declaration files under `/.spec/workspaces/<workspace>/orchestrator/invariants/`, resolver-side auto-population, hook-side drop validation, and one `test-verify` subroutine for deterministic adherence checks. Handoffs are the framework invoke contract (`.claude/workflow/orchestrator/handoff-schema.md`), active workspace runtime state lives under `/.spec/workspaces/<name>/orchestrator/` (`.claude/docs/architecture.md`, `.claude/workflow/orchestrator/workspace-activation.md`), and explicit deeper checks belong in blueprint-authored `test-verify` phases (`.claude/workflow/orchestrator/verification.md`).
+
+The host-codebase fit is strong if the implementation adds a small invariant helper module instead of spreading filesystem parsing across the resolver, validator, and verifier. The helper should expose the same facts to all three callers: active workspace detection, canonical invariant directory, active declaration enumeration, applicability filtering, declaration parse/validate, and supersession release eligibility. This preserves one source of truth while still reusing existing entry points: `handoff-resolver.ts` drafts handoff fields, `validate-handoff-schema.ts` blocks invalid handoffs, and `test-verify` runs explicit cross-reference checks.
 
 # Recommended Direction
 
-Pending independent Codex implementation position.
+1. Start by making the Phase Contracts bridge visible in `.claude/workspaces/global/blueprints/_template.md`: add the advisory row exactly as the planning synthesis specifies, then verify `bun run contracts:verify`. Phase-boundary contract coverage is already scanned by `contracts-verify.ts`, and sibling-owned advisory rows must include both `owner created by issue <slug>` and `Promotion criterion:` (`.claude/docs/concepts.md`, `.claude/workflow/scripts/contracts-verify.ts`).
+
+2. Add typed contract support before behavior wiring. Extend `HandoffObject` with `operator_invariant_refs?: string[]` and define narrow invariant declaration types in `.claude/hooks/types/contracts.ts`. Keep `constraints?: unknown` for this pass but mark both handoff and overlay forms `@deprecated`, because the planning decision explicitly keeps one-release compatibility while steering callers to the typed field.
+
+3. Add a focused invariant runtime helper under hook infrastructure, for example `.claude/hooks/infrastructure/operator-invariants.ts`. It should use existing path helpers such as `activeWorkspace()`, `workspaceSpecRelative()`, `repoRelativePath()`, and `resolveInRepo()` rather than inventing a second workspace resolver (`.claude/workflow/orchestrator/workspace-activation.md`). The helper should return empty active refs when no workspace is active, because no-workspace direct runs and no-workspace mini-blueprint walks must remain unchanged.
+
+4. Wire resolver population in `.claude/hooks/infrastructure/handoff-resolver.ts`. Add `operator_invariant_refs` to allowed overlay/pass-through fields only if the implementation explicitly wants operator override support; my recommendation is to not add overlay write authority in this pass. The resolver should instead auto-populate the draft from the active applicable declaration set when a workspace is active, leaving no-workspace drafts untouched. That fits the current resolver role: it drafts fields and does not write `verified_inputs` or spawn authority (`.claude/workflow/orchestrator/handoff-drafting.md`, `.claude/workflow/orchestrator/invoke-contract.md`).
+
+5. Wire validator enforcement in `.claude/hooks/validation/validate-handoff-schema.ts`. Add structural checks for `operator_invariant_refs` as a string array, verify each referenced declaration resolves inside the active workspace invariant directory, block missing active applicable refs, and release superseded refs only when the successor artifact exists and is referenced. Use distinct error codes or stable message prefixes for missing refs, bad paths, unsupported recipe kinds, and invalid supersession state so tests and operators can identify the failure cause. Handoff validation is the existing hook-owned boundary for shape and invoke safety (`.claude/docs/validation.md`, `.claude/workflow/orchestrator/handoff-schema.md`).
+
+6. Add `.claude/skills/test-verify/subroutines/verify/invariant-adherence.md` and register it in `.claude/skills/test-verify/SKILL.md`. The subroutine should read the current phase handoff, load `operator_invariant_refs[]`, parse declarations, and dispatch only the closed initial `verify_recipe.kind` set: `artifact-matrix` and `artifact-presence`. It should hard-fail unsupported kinds instead of prose-judging arbitrary invariants, matching the test principles of specificity and reproducibility (`.claude/skills/_principles/principles-test.md`, `.claude/workflow/skill-shape-contract.md`).
+
+7. Update docs in the same edit pass: `.claude/workflow/orchestrator/handoff-schema.md`, `.claude/workflow/orchestrator/startup.md`, `.claude/docs/concepts.md`, `.claude/docs/llm-context.md`, `.claude/docs/framework-overview.md`, `.claude/docs/reference-index.md`, and likely `.claude/workflow/orchestrator/handoff-drafting.md` or `.claude/workflow/orchestrator/input-resolution.md` if the resolver behavior needs operator-facing invocation guidance. The startup runbook already tells resume to read corrections; it should also tell active-workspace resume to enumerate active operator invariants (`.claude/workflow/orchestrator/startup.md`).
+
+8. Promote the Phase Contracts row from advisory to blocking only after the runtime owner exists. The blocking row should use `enforced_by: handoff-schema`, `blocks_at_kind: hook`, and evidence `.claude/hooks/validation/validate-handoff-schema.ts`, because `contracts-verify.ts` treats that evidence as canonical for handoff-schema coverage (`.claude/workflow/scripts/contracts-verify.ts`).
 
 # Risks
 
-Pending independent Codex implementation position.
+- The stale `implementation/plan.md` is the main process risk. If synthesis skips rewriting it, `tamdoma-implement-issue` will see "Pending planning synthesis" text while the real contract lives only in `planning/plan.md`.
+- Adding declaration parsing in multiple files would create drift quickly. The resolver, validator, and verifier need the same interpretation of `status`, `applies_to`, `from_phase`, and supersession.
+- Resolver auto-population could accidentally bind no-workspace runs if it keys off `mode` instead of active workspace. The planning decision is explicit: workspace presence is the gate, not `mode` (`.claude/workflow/orchestrator/state-and-modes.md`, `.claude/workflow/orchestrator/mini-blueprint-plan.md`).
+- Comparing against the immediately previous handoff would be brittle for skipped phases, retries, delta handoffs, and supersession. The validator should compare against the active declaration set as planned.
+- Letting `verify_recipe.kind` accept arbitrary strings would turn `test-verify` into subjective review. Unsupported kinds need a hard failure until a follow-up issue adds deterministic semantics.
+- Updating the global blueprint template only after runtime work lands would leave `contracts:verify` blind during the implementation pass. The advisory row should land first.
 
 # Simpler Alternative
 
-Pending independent Codex implementation position.
+A narrower implementation could add only `operator_invariant_refs?: string[]` to `HandoffObject`, document it in `handoff-schema.md`, and add structural validation that the field is an array of strings. That would be cheap and backward compatible, but it would not satisfy the issue: it would not auto-propagate declarations, would not block dropped refs, would not give `test-verify` a reader contract, and would leave the consumer-project failure mode intact.
+
+The simplest acceptable version is therefore the runtime-helper path above: one helper, one typed handoff field, one resolver population call, one validator check, one verifier subroutine, and focused docs/tests.
 
 # Checklist
 
-Pending independent Codex implementation position.
+- [ ] Rewrite `implementation/plan.md` during implementation synthesis so it no longer says planning synthesis is pending and instead carries the approved Workstreams A through G.
+- [ ] Add the advisory Phase Contracts row to `.claude/workspaces/global/blueprints/_template.md` before runtime implementation and run `bun run contracts:verify`.
+- [ ] Extend `.claude/hooks/types/contracts.ts` with `operator_invariant_refs?: string[]` and typed declaration/supersession/recipe shapes.
+- [ ] Add `@deprecated` annotations to `HandoffObject.constraints?: unknown` and `UserOverlay.constraints?: unknown`.
+- [ ] Add an invariant helper under `.claude/hooks/infrastructure/` for active workspace detection, canonical invariant paths, declaration parsing, active-set enumeration, applicability filtering, and supersession release checks.
+- [ ] Update `.claude/hooks/infrastructure/handoff-resolver.ts` so active-workspace drafts receive `operator_invariant_refs[]`; no-workspace drafts remain byte-for-byte behaviorally unchanged apart from unrelated generated metadata.
+- [ ] Update `.claude/hooks/validation/validate-handoff-schema.ts` with structural checks, workspace path checks, active-set missing-ref checks, and supersession release checks.
+- [ ] Add or extend hook tests for resolver population, no-workspace pass-through, invalid ref structure, dropped active ref, workspace boundary isolation, superseded ref release, and unsupported `verify_recipe.kind`.
+- [ ] Add `.claude/skills/test-verify/subroutines/verify/invariant-adherence.md` and register it in `.claude/skills/test-verify/SKILL.md`.
+- [ ] Add verifier fixtures for `artifact-presence`, `artifact-matrix`, unsupported recipe kind, missing declaration path, superseded declaration, direct/no-workspace unchanged behavior, and active-workspace mini-blueprint behavior.
+- [ ] Update `.claude/workflow/orchestrator/handoff-schema.md` with the field, declaration shape, active-workspace gating, supersession, failure codes, and `constraints` deprecation.
+- [ ] Update `.claude/workflow/orchestrator/startup.md` so active-workspace resume enumerates operator invariants alongside corrections.
+- [ ] Update `.claude/docs/concepts.md`, `.claude/docs/llm-context.md`, `.claude/docs/framework-overview.md`, and `.claude/docs/reference-index.md` with "Operator invariant" vocabulary and the new surfaces.
+- [ ] Promote the Phase Contracts row to blocking after resolver, validator, and verifier behavior exists; run `bun run contracts:verify` again.
+- [ ] Run targeted verification first: `bun .claude/hooks/tests/test-handoff-resolver.ts`, a new/updated invariant handoff-schema test, `bun .claude/hooks/tests/test-contracts-verify.ts`, and any new `test-verify` fixture runner.
+- [ ] Run the broader gate before handoff to checking: `bun run hooks:typecheck`, `bun run contracts:verify`, `bun run skills:scan`, and `bun run framework:verify` if the targeted lane is green.
 
 ## Rebuttal Addendum
 
-Pending rebuttal addendum against Claude's independent implementation position.
+Claude's implementation position is directionally right and improves the execution plan in several concrete ways. I agree with the shared `.claude/hooks/infrastructure/operator-invariants.ts` helper, the ordered "advisory first, promote later" Phase Contracts workstream, the explicit delta-handoff non-exemption, and the need to keep `constraints?: unknown` as deprecated rather than removing it in this pass. Those points fit the host codebase: hook infrastructure already centralizes shared lookup behavior, `contracts-verify.ts` owns Phase Contracts discipline, and `validate-handoff-schema.ts` is the handoff boundary (`.claude/docs/validation.md`, `.claude/workflow/scripts/contracts-verify.ts`, `.claude/workflow/orchestrator/handoff-schema.md`).
+
+My first pushback is on `UserOverlay.operator_invariant_refs`. Claude proposes adding the field to `UserOverlay` and `OVERLAY_KEYS`, then unioning overlay-provided refs with resolver-populated refs. That creates a second authoring lane for the same contract. The planning decision says an operator declares an invariant by writing `INV-N.md` under the workspace runtime directory, and the resolver populates `operator_invariant_refs[]` from the active declaration set. The overlay today is a passthrough mechanism for user intent fields such as `constraints`, `libraries`, `fidelity_sources`, `work`, `options`, and `delta`; this new field is supposed to be framework-owned propagation, not caller-authored selection (`.claude/workflow/orchestrator/handoff-drafting.md`, `.claude/workflow/orchestrator/invoke-contract.md`). The safer synthesis is: add the field to `HandoffObject`, let existing handoffs preserve it only if needed through explicit existing-handoff handling, but do not add top-level overlay authority unless implementation discovers a concrete required caller path.
+
+Second, the proposed `.claude/schemas/operator-invariant.schema.yaml` is acceptable only if it is consumed by the helper or by a verifier in the same pass. A schema file that merely exists beside runtime parsing is documentation-shaped duplication. If we add it, the implementation plan should say exactly who validates against it and which test fails when it drifts. Otherwise the typed TypeScript shape plus helper-level frontmatter validation and `handoff-schema.md` documentation are enough for this issue's first release (`.claude/docs/architecture.md`, `.claude/docs/reference-index.md`).
+
+Third, supersession release should not live entirely inside `loadActiveInvariants`. Claude says the loader should treat a superseded invariant as released only when the successor exists and is referenced by a later handoff. The loader can verify artifact existence and declaration shape, but it cannot cleanly decide whether the candidate handoff being validated references the successor unless the candidate refs are passed in. That decision belongs in the validator/helper boundary that sees both the active declaration set and `h.operator_invariant_refs[]`. The implementation plan should avoid scanning arbitrary "later handoffs" to infer release; for the handoff being written, the hook should require either the predecessor ref or the successor ref plus a valid successor declaration in the same workspace (`.claude/workflow/orchestrator/handoff-schema.md`, `.claude/docs/validation.md`).
+
+Fourth, I would keep the implementation plan crisp about tests. Claude's fixture list is good, but `test-verify` also needs either a small fixture runner or an explicit manual verification contract for `verify/invariant-adherence`; otherwise the new subroutine can exist without executable proof. The targeted verification lane should include resolver tests, validator tests, `contracts-verify` tests, and the new invariant-adherence fixture path before the broader `framework:verify` run (`.claude/skills/_principles/principles-test.md`, `.claude/workflow/skill-shape-contract.md`).
+
+Net: accept Claude's ordered workstream structure and several sharper edge-case notes, but keep Codex's tighter ownership rule for `operator_invariant_refs[]`. The field should be resolver-populated from declaration artifacts, not user-overlay-authored; schema YAML should be added only if consumed; and supersession release should be evaluated against the current handoff refs rather than hidden inside an active-set loader.
 
 ## Addendum Log
 
 - Placeholder file created on 2026-05-20 during seed import.
+- 2026-05-23: Codex independent implementation position written from `implementation/plan.md`, inherited `planning/plan.md`, framework docs, and live resolver/validator/verifier surfaces, without reading Claude's implementation position.
+- 2026-05-23: Codex implementation rebuttal written against Claude's independent implementation position; Claude's rebuttal addendum was not read.

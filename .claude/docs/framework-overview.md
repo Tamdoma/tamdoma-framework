@@ -400,6 +400,14 @@ Integrations declare a required `kind`: `http-runner` for app-side agent APIs, o
 
 ---
 
+## Operator Invariants, Handoffs, Corrections, And Deferrals
+
+Operator invariants are workspace-run obligations declared as `INV-N.md` files under `/.spec/workspaces/<workspace>/orchestrator/invariants/`. They are proactive: once declared, the resolver writes applicable refs into subsequent active-workspace handoffs as `operator_invariant_refs[]`, and the handoff validator blocks silent drops.
+
+Corrections are different. `/.spec/learnings/corrections.md` records reactive cross-run learnings after something went wrong or was corrected. Phase deferrals are also different: they move known work to a later phase through blueprint and handoff planning. Operator invariants bind the current run until they are explicitly superseded.
+
+---
+
 ## Skill Discovery
 
 Skills are found through **direct invocation** (you name the command or skill) and a **catalog-only registry** that reads each skill's `SKILL.md` `description:` field. There is no semantic search layer. For details, see [Semantic Routing](semantic-routing.md).

@@ -10,8 +10,8 @@ import {
 } from '../infrastructure/handoff-resolver';
 import { loadSubroutineInputs } from '../infrastructure/subroutine-registry';
 import { validateHandoffSchema } from '../validation/validate-handoff-schema';
-import { resolveInRepo } from '../infrastructure/paths';
-import type { HandoffObject, InputManifest, ResolverReport } from '../types/contracts';
+import { resetWorkspaceCache, resolveInRepo } from '../infrastructure/paths';
+import type { HandoffObject, InputManifest, OperatorInvariantDeclaration, ResolverReport } from '../types/contracts';
 
 let passed = 0;
 let failed = 0;
@@ -53,6 +53,8 @@ function assertField(report: ResolverReport, key: string, bucket: 'resolved_fiel
 }
 
 const TEST_DIR = resolveInRepo('.temp', 'handoff-resolver-tests');
+const STATE_PATH = resolveInRepo('.spec', 'orchestrator', 'state.md');
+const ORIGINAL_STATE = fs.existsSync(STATE_PATH) ? fs.readFileSync(STATE_PATH, 'utf8') : null;
 
 function setup(): void {
   fs.rmSync(TEST_DIR, { recursive: true, force: true });
@@ -66,6 +68,21 @@ function cleanup(): void {
 function existsFromSet(paths: string[]): (repoRelativePath: string) => boolean {
   const normalized = new Set(paths.map(value => value.replace(/^\/+/, '')));
   return (repoRelativePath: string): boolean => normalized.has(repoRelativePath.replace(/^\/+/, ''));
+}
+
+function setWorkspace(workspace: string | null): void {
+  fs.mkdirSync(path.dirname(STATE_PATH), { recursive: true });
+  fs.writeFileSync(STATE_PATH, ['---', `workspace: ${workspace || ''}`, '---'].join('\n'), 'utf8');
+  resetWorkspaceCache();
+}
+
+function restoreWorkspace(): void {
+  if (ORIGINAL_STATE === null) {
+    fs.rmSync(STATE_PATH, { force: true });
+  } else {
+    fs.writeFileSync(STATE_PATH, ORIGINAL_STATE, 'utf8');
+  }
+  resetWorkspaceCache();
 }
 
 const dependencyRegistry = {
@@ -311,6 +328,68 @@ test('delta scope and excluded items pass through without re-resolving keys', ()
 
   assertEqual(report.draft_handoff.inputs?.ia_path, undefined, 'Excluded input should not be re-resolved');
   assertEqual(report.draft_handoff.delta?.items_excluded, delta.items_excluded, 'Delta exclusions should pass through');
+});
+
+test('active workspace invariants auto-populate draft handoff from resolver-owned declarations', () => {
+  const invariant: OperatorInvariantDeclaration = {
+    id: 'INV-1',
+    declared_at: { phase: 'alpha', skill: 'write-content' },
+    status: 'active',
+    verify_recipe: { kind: 'artifact-presence', path: '.spec/shared/business/example.md' },
+    path: '.spec/workspaces/acme/orchestrator/invariants/INV-1.md'
+  };
+
+  try {
+    setWorkspace('acme');
+    const report = draft({
+      skillName: 'write-content',
+      mode: 'blueprint',
+      phase: 'content',
+      workspace: 'acme',
+      manifest: { required: [] },
+      dependencyRegistry,
+      loadInvariants: () => [invariant]
+    });
+
+    assertEqual(JSON.stringify(report.draft_handoff.operator_invariant_refs), JSON.stringify(['INV-1']), 'Should carry active invariant refs');
+  } finally {
+    restoreWorkspace();
+  }
+});
+
+test('active workspace invariant auto-population releases superseded predecessors', () => {
+  const predecessor: OperatorInvariantDeclaration = {
+    id: 'INV-1',
+    declared_at: { phase: 'alpha', skill: 'write-content' },
+    status: 'superseded',
+    superseded_by: 'INV-2',
+    verify_recipe: { kind: 'artifact-presence', path: '.spec/shared/business/old-example.md' },
+    path: '.spec/workspaces/acme/orchestrator/invariants/INV-1.md'
+  };
+  const successor: OperatorInvariantDeclaration = {
+    id: 'INV-2',
+    declared_at: { phase: 'alpha', skill: 'write-content' },
+    status: 'active',
+    verify_recipe: { kind: 'artifact-presence', path: '.spec/shared/business/example.md' },
+    path: '.spec/workspaces/acme/orchestrator/invariants/INV-2.md'
+  };
+
+  try {
+    setWorkspace('acme');
+    const report = draft({
+      skillName: 'write-content',
+      mode: 'blueprint',
+      phase: 'content',
+      workspace: 'acme',
+      manifest: { required: [] },
+      dependencyRegistry,
+      loadInvariants: () => [predecessor, successor]
+    });
+
+    assertEqual(JSON.stringify(report.draft_handoff.operator_invariant_refs), JSON.stringify(['INV-2']), 'Should carry successor without superseded predecessor');
+  } finally {
+    restoreWorkspace();
+  }
 });
 
 test('media_path is resolver-skipped from declarative host', () => {

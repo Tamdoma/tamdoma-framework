@@ -14,18 +14,36 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { getSkillByName, getSkillInputs } from '../infrastructure/skill-registry';
 import {
+  activeWorkspace,
   resolveInRepo,
 } from '../infrastructure/paths';
 import { normalizeRepoRelativePath, validateOutputPathPolicy, validatePathSecurity } from '../infrastructure/path-security';
 import { parseBlueprintPhases } from '../infrastructure/phase-actor';
 import { resolveEffectiveOwnership } from '../infrastructure/shared-promotion';
 import { getCanonicalSubroutines, loadSubroutineInputs, resolveSubroutinePath, subroutineFileExists } from '../infrastructure/subroutine-registry';
-import type { HandoffObject, InputManifest, ManifestEntry, ManifestVariant, OneOfGroup } from '../types/contracts';
+import {
+  activeApplicableRefs,
+  invalidSupersessionRefs,
+  loadActiveInvariants,
+  releasedBySupersession,
+  resolveInvariantRef
+} from '../infrastructure/operator-invariants';
+import type { HandoffObject, InputManifest, ManifestEntry, ManifestVariant, OneOfGroup, OperatorInvariantDeclaration } from '../types/contracts';
 
 interface HandoffValidationResult {
   valid: boolean;
   errors: string[];
   warnings: string[];
+}
+
+interface HandoffValidationContext {
+  invariantDeclarationsByWorkspace: Map<string, OperatorInvariantDeclaration[]>;
+}
+
+function createHandoffValidationContext(): HandoffValidationContext {
+  return {
+    invariantDeclarationsByWorkspace: new Map()
+  };
 }
 
 // ============================================================================
@@ -706,13 +724,103 @@ function validateVerifiedInputs(
 }
 
 // ============================================================================
+// Operator Invariant Propagation
+// ============================================================================
+
+function loadCachedInvariantDeclarations(workspace: string, context: HandoffValidationContext): OperatorInvariantDeclaration[] {
+  const cached = context.invariantDeclarationsByWorkspace.get(workspace);
+  if (cached !== undefined) {
+    return cached;
+  }
+  const declarations = loadActiveInvariants(workspace);
+  context.invariantDeclarationsByWorkspace.set(workspace, declarations);
+  return declarations;
+}
+
+function validateOperatorInvariantPropagation(h: HandoffObject, errors: string[], context: HandoffValidationContext): void {
+  const workspace = activeWorkspace();
+  if (!workspace) {
+    return;
+  }
+
+  let declarations: OperatorInvariantDeclaration[];
+  try {
+    declarations = loadCachedInvariantDeclarations(workspace, context);
+  } catch (e) {
+    errors.push((e as Error).message);
+    return;
+  }
+
+  const candidateRefs = h.operator_invariant_refs || [];
+  if (!Array.isArray(candidateRefs)) {
+    errors.push('operator_invariant_refs must be an array of invariant ref strings when provided');
+    return;
+  }
+
+  const declarationById = new Map(declarations.map((declaration) => [declaration.id, declaration]));
+  const candidateIds: string[] = [];
+
+  for (let index = 0; index < candidateRefs.length; index++) {
+    const ref = candidateRefs[index];
+    if (typeof ref !== 'string' || ref.trim() === '') {
+      errors.push(`operator_invariant_refs[${index}] must be a non-empty string`);
+      continue;
+    }
+
+    const resolved = resolveInvariantRef(workspace, ref);
+    if (!resolved.inWorkspace) {
+      errors.push(`INV_DECLARATION_OUT_OF_WORKSPACE: ${ref} is outside .spec/workspaces/${workspace}/orchestrator/invariants/`);
+      continue;
+    }
+    if (!fs.existsSync(resolveInRepo(resolved.repoRelativePath))) {
+      errors.push(`INV_DECLARATION_NOT_FOUND: ${ref} expected at ${resolved.repoRelativePath}`);
+      continue;
+    }
+    candidateIds.push(resolved.id);
+  }
+
+  const malformedSupersessions = new Set(invalidSupersessionRefs(declarations));
+  for (const declaration of declarations) {
+    if (
+      declaration.status === 'superseded' &&
+      candidateIds.includes(declaration.id) &&
+      (declaration.superseded_by === undefined || !candidateIds.includes(declaration.superseded_by))
+    ) {
+      malformedSupersessions.add(declaration.id);
+    }
+  }
+  for (const ref of malformedSupersessions) {
+    errors.push(`INV_INVALID_SUPERSESSION: ${ref}`);
+  }
+
+  const activeRefs = activeApplicableRefs(workspace, {
+    phase: h.phase,
+    skill: h.skill,
+    scope: h.scope,
+    phaseOrder: h.blueprint ? parseBlueprintPhases(h.blueprint)?.map((phase) => phase.name) : undefined
+  }, declarations);
+  const releasedRefs = new Set(releasedBySupersession(activeRefs, candidateIds, declarations));
+  for (const ref of activeRefs) {
+    if (!candidateIds.includes(ref) && !releasedRefs.has(ref)) {
+      const declaration = declarationById.get(ref);
+      const sourcePath = declaration ? declaration.path : `.spec/workspaces/${workspace}/orchestrator/invariants/${ref}.md`;
+      errors.push(`INV_MISSING_ACTIVE_REF: ${ref} from ${sourcePath}`);
+    }
+  }
+}
+
+// ============================================================================
 // Main Validator
 // ============================================================================
 
 /**
  * Validate a handoff object against the handoff-v1 schema
  */
-function validateHandoffSchema(handoff: unknown, invokedSkill?: string): HandoffValidationResult {
+function validateHandoffSchema(
+  handoff: unknown,
+  invokedSkill?: string,
+  context: HandoffValidationContext = createHandoffValidationContext()
+): HandoffValidationResult {
   const errors: string[] = [];
   const warnings: string[] = [];
   let manifest: InputManifest | null = null;
@@ -925,6 +1033,7 @@ function validateHandoffSchema(handoff: unknown, invokedSkill?: string): Handoff
 
   // Optional: verified_inputs field (verification provenance for path/deliverable inputs)
   validateVerifiedInputs(h, manifest, errors, warnings);
+  validateOperatorInvariantPropagation(h, errors, context);
 
   // INPUT MANIFEST VALIDATION (if manifest exists)
   // Subroutines without inputs frontmatter fall through to the parent skill manifest.
@@ -996,6 +1105,7 @@ function validateHandoffSchema(handoff: unknown, invokedSkill?: string): Handoff
 
 export {
   getCanonicalSubroutines,
+  createHandoffValidationContext,
   resolveSubroutinePath,
   subroutineFileExists,
   validateHandoffSchema,

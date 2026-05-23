@@ -5,14 +5,16 @@ import * as path from 'path';
 import * as yaml from 'js-yaml';
 import { getSkillInputs } from './skill-registry';
 import { loadSubroutineInputs } from './subroutine-registry';
-import { repoRoot, resolveInRepo } from './paths';
+import { activeWorkspace, repoRoot, resolveInRepo } from './paths';
 import { validateOutputPathPolicy, validatePathSecurity } from './path-security';
 import { parseBlueprintPhases } from './phase-actor';
 import { listAvailableBlueprints } from './blueprint-resolution';
+import { activeApplicableRefs, loadActiveInvariants, releasedBySupersession } from './operator-invariants';
 import type {
   HandoffObject,
   InputManifest,
   ManifestEntry,
+  OperatorInvariantDeclaration,
   ResolverField,
   ResolverReport,
   ResolverSource,
@@ -52,6 +54,7 @@ export interface ResolverInput {
   deltaScope?: HandoffObject['delta'];
   state?: Record<string, unknown>;
   fileExists?: (repoRelativePath: string) => boolean;
+  loadInvariants?: (workspace: string) => OperatorInvariantDeclaration[];
 }
 
 const OVERLAY_KEYS: Set<string> = new Set([
@@ -336,6 +339,22 @@ export function draft(input: ResolverInput): ResolverReport {
   if (input.deltaScope !== undefined) draftHandoff.delta = input.deltaScope;
 
   applyPassThroughFields(draftHandoff, overlay);
+  const workspace = activeWorkspace();
+  if (workspace) {
+    const declarations = input.loadInvariants ? input.loadInvariants(workspace) : loadActiveInvariants(workspace);
+    const phaseOrder = input.blueprint ? parseBlueprintPhases(input.blueprint)?.map((phase) => phase.name) : undefined;
+    const applicableRefs = activeApplicableRefs(workspace, {
+      phase: input.phase,
+      skill: input.skillName,
+      scope: input.scope,
+      phaseOrder
+    }, declarations);
+    const releasedRefs = new Set(releasedBySupersession(applicableRefs, applicableRefs, declarations));
+    const refs = applicableRefs.filter((ref) => !releasedRefs.has(ref));
+    if (refs.length > 0) {
+      draftHandoff.operator_invariant_refs = refs;
+    }
+  }
 
   const resolvedFields: ResolverField[] = [];
   const ambiguousFields: ResolverField[] = [];

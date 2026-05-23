@@ -10,9 +10,9 @@
 
 **Constraints and exclusions.** Additive only — must not break existing handoffs or require any change to blueprints that declare zero invariants. Must not subsume `/.spec/learnings/corrections.md`; corrections are cross-run reactive learning, invariants are run-scoped proactive contracts. Must not introduce a new `mode`; `mode` stays `blueprint` or `direct`. No remediation of any specific consumer project that already improvised a parallel convention — migration is a follow-up `I-` issue.
 
-**Decision trigger.** Both planning consultant files contain substantive independent positions plus substantive rebuttal addendums; planning synthesis is ready.
+**Decision trigger.** Planning synthesis is complete and operator-approved on 2026-05-23. Issue advanced to `I-draft-handoff-constraint-propagation`; next durable step is the implementation consult round (independent positions, rebuttal round, implementation synthesis).
 
-- **Phase Contracts refresh.** Refreshed against the merged `D-merge-phase-contract-coverage` Phase Contracts surface. Until the runtime owner lands, `.claude/workspaces/global/blueprints/_template.md` carries an advisory row for all downstream handoff-consuming phases with `reason_blocking_not_owned: owner created by issue P-draft-handoff-constraint-propagation. Promotion criterion: Runtime owner lands when the operator-declared invariant field is represented in the handoff schema and validated at the hook boundary.`. On promotion, the sibling implementer updates that row to blocking with `enforced_by: handoff-schema`, `blocks_at_kind: hook`, and evidence `.claude/hooks/validation/validate-handoff-schema.ts`. If the row is missing or malformed, `contracts:verify` can fire: unknown-enforced-by, unknown-blocks-at-kind, enforced-by-mismatch, non-canonical-canonical-evidence, sibling-advisory-missing-issue-slug, sibling-advisory-missing-promotion-criterion. Meta-skill upkeep gate: meta-create-blueprint; meta-update-skill-subroutines.
+- **Phase Contracts refresh.** Refreshed against the merged `D-merge-phase-contract-coverage` Phase Contracts surface. Synthesis confirmed the live `### Advisory` table at `.claude/workspaces/global/blueprints/_template.md:146-150` is empty, so the implementation pass must first write the advisory row to that table at the start of execution with `reason_blocking_not_owned: owner created by issue I-draft-handoff-constraint-propagation. Promotion criterion: Runtime owner lands when the operator-declared invariant field is represented in the handoff schema and validated at the hook boundary.`. On promotion (in the same implementation pass once the runtime owner lands), the implementer rewrites that row as blocking with `enforced_by: handoff-schema`, `blocks_at_kind: hook`, and evidence `.claude/hooks/validation/validate-handoff-schema.ts`. If the row is missing or malformed, `contracts:verify` can fire: unknown-enforced-by, unknown-blocks-at-kind, enforced-by-mismatch, non-canonical-canonical-evidence, sibling-advisory-missing-issue-slug, sibling-advisory-missing-promotion-criterion. Meta-skill upkeep gate: meta-create-blueprint; meta-update-skill-subroutines.
 
 ## Scope
 
@@ -33,7 +33,7 @@ Out of scope for this planning phase:
 - New execution modes.
 - Generalizing the surface to non-operator-authored contracts (skill-emitted commitments, automated learning rules); this issue is bounded to operator-declared invariants.
 
-- Phase Contracts refresh: `.claude/workspaces/global/blueprints/_template.md` owns the advisory Phase Contracts row for all downstream handoff-consuming phases; promotion waits on `owner created by issue P-draft-handoff-constraint-propagation` with `Promotion criterion: Runtime owner lands when the operator-declared invariant field is represented in the handoff schema and validated at the hook boundary.`
+- Phase Contracts refresh: `.claude/workspaces/global/blueprints/_template.md` owns the advisory Phase Contracts row for all downstream handoff-consuming phases; implementation writes the row to the currently-empty `### Advisory` table at start-of-execution with `owner created by issue I-draft-handoff-constraint-propagation` and `Promotion criterion: Runtime owner lands when the operator-declared invariant field is represented in the handoff schema and validated at the hook boundary.`
 
 ## Non-Goals
 
@@ -91,87 +91,125 @@ Each deliverable should land in the implementation phase; the planning phase dec
 
 A consumer project running a multi-phase blueprint declared an early invariant (the geo pages must be unique enough that Google does not classify them as doorway pages). The orchestrator improvised a `downstream_constraints[]` array inside `handoff-v1` payloads and manually copied it between handoffs. An upstream verification subroutine sampled too thinly because it had no constraint-aware reader telling it to demand a full-matrix check, the invariant was violated at a late phase, and only a bespoke late-phase check caught it. Every link in the failure chain was the absence of a framework primitive.
 
-- **Merged Phase Contracts surface.** Refreshed against the merged `D-merge-phase-contract-coverage` Phase Contracts surface. Until the runtime owner lands, `.claude/workspaces/global/blueprints/_template.md` carries an advisory row for all downstream handoff-consuming phases with `reason_blocking_not_owned: owner created by issue P-draft-handoff-constraint-propagation. Promotion criterion: Runtime owner lands when the operator-declared invariant field is represented in the handoff schema and validated at the hook boundary.`. On promotion, the sibling implementer updates that row to blocking with `enforced_by: handoff-schema`, `blocks_at_kind: hook`, and evidence `.claude/hooks/validation/validate-handoff-schema.ts`. If the row is missing or malformed, `contracts:verify` can fire: unknown-enforced-by, unknown-blocks-at-kind, enforced-by-mismatch, non-canonical-canonical-evidence, sibling-advisory-missing-issue-slug, sibling-advisory-missing-promotion-criterion. Meta-skill upkeep gate: meta-create-blueprint; meta-update-skill-subroutines.
+- **Merged Phase Contracts surface.** Refreshed against the merged `D-merge-phase-contract-coverage` Phase Contracts surface. The live `### Advisory` table at `.claude/workspaces/global/blueprints/_template.md:146-150` is empty, so the implementation pass writes the advisory row first with `reason_blocking_not_owned: owner created by issue I-draft-handoff-constraint-propagation. Promotion criterion: Runtime owner lands when the operator-declared invariant field is represented in the handoff schema and validated at the hook boundary.`, then promotes it to blocking in the same pass once the runtime owner lands using `enforced_by: handoff-schema`, `blocks_at_kind: hook`, and evidence `.claude/hooks/validation/validate-handoff-schema.ts`. If the row is missing or malformed, `contracts:verify` can fire: unknown-enforced-by, unknown-blocks-at-kind, enforced-by-mismatch, non-canonical-canonical-evidence, sibling-advisory-missing-issue-slug, sibling-advisory-missing-promotion-criterion. Meta-skill upkeep gate: meta-create-blueprint; meta-update-skill-subroutines.
 
 ## Judge Synthesis
 
-Pending. The planning synthesis will be written after both consultant files contain substantive independent positions plus substantive rebuttal addendums.
+Both consultants independently arrived at the same framework primitive: a typed handoff field referencing on-disk operator-invariant declarations, propagated by the resolver, enforced at the hook boundary, and consumed by one new `verify/invariant-adherence` subroutine. Claude's independent position narrowly scoped to the Phase Contracts coverage bridge; Codex's independent position addressed the full runtime question. Both rebuttals converged on the same direction: adopt Codex's substantive answers, layer Claude's five host-codebase refinements on top, and treat Phase Contracts coverage as one workstream inside the implementation plan rather than as a substitute for it.
 
-## Decision Framing
+The merged direction is locked at planning time on the following points.
 
-The seed flagged four explicit decision questions. The planning consult must answer them.
+- **Vocabulary.** "Operator invariant", id shape `INV-N`. Mirrors `COR-N` for corrections (`.claude/docs/architecture.md`) and fills the vocabulary gap in `.claude/docs/concepts.md` and `.claude/docs/llm-context.md`.
+- **Storage shape.** Both surfaces — a typed handoff field plus an on-disk declaration. The handoff field carries references (paths), not inline payloads, matching the `fidelity_sources` precedent (`.claude/workflow/orchestrator/handoff-schema.md`).
+- **Canonical storage location.** `/.spec/workspaces/<workspace>/orchestrator/invariants/INV-N.md`. **No root-scoped fallback in any mode.** The gate is workspace-active, not mode. Active-workspace runs get the surface regardless of whether they are `mode: blueprint` or a workspace-active mini-blueprint walk (`.claude/workflow/orchestrator/mini-blueprint-plan.md`); no-workspace runs (direct mode and no-workspace mini-blueprints alike) declare no invariants. Direct mode is single-phase so propagation is a no-op there; no-workspace mini-blueprints are transient by design and the runbook forbids new mini-blueprint directories or schema fields. Introducing `/.spec/orchestrator/invariants/` would create an orphan path with no lifecycle anchor.
+- **Handoff field name and shape.** `operator_invariant_refs: string[]`, carrying repo-relative paths to the declaration artifacts.
+- **Propagation enforcement.** Two layers, gated on **active-workspace presence**, not on `mode: blueprint`. The resolver/invoke-path auto-populates `operator_invariant_refs[]` from the workspace-scoped active declaration set at draft time for every handoff written under an active workspace, whether the phase is part of a blueprint walk or a mini-blueprint walk (`.claude/hooks/infrastructure/handoff-resolver.ts`, `.claude/workflow/orchestrator/invoke-contract.md`, `.claude/workflow/orchestrator/mini-blueprint-plan.md`). The hook (`.claude/hooks/validation/validate-handoff-schema.ts`) blocks any active-workspace handoff that drops an active applicable ref, comparing against the active declaration set rather than the immediately prior handoff. The active-set comparison is the right grain because supersession, skipped phases, retries, and delta-scoped re-runs are artifact-level facts. No-workspace handoffs are unchanged.
+- **Lifecycle and supersession.** Closed `status: active | superseded`. Supersession requires successor id, timestamp, phase, and reason. The hook releases a superseded ref only after the superseding artifact exists on disk and is referenced by a downstream handoff.
+- **Applicability bounding.** `applies_to.phases | skills | scopes` with empty optional filters meaning "no additional narrowing". Plus an explicit `applies_to.from_phase` that defaults to `declared_at.phase` so the verifier never evaluates a fresh invariant against an artifact produced before its declaration.
+- **Verification subroutine.** One new `verify/invariant-adherence` subroutine under `.claude/skills/test-verify/subroutines/verify/`. Dispatches by `verify_recipe.kind`. The existing six `verify/*-coverage` subroutines stay narrow and untouched; threading invariant semantics into every one of them would violate the leaf-executor rule (`.claude/workflow/skill-shape-contract.md`).
+- **Closed initial `verify_recipe.kind` set.** Initial kinds are `artifact-matrix` (every declared target must produce a deliverable) and `artifact-presence` (a specific path must exist). Any other `kind` value hard-fails with a distinct error code until a follow-up implementation pass adds it. This keeps `test-verify` deterministic per `.claude/skills/_principles/principles-test.md` instead of drifting into prose-judging LLM calls.
+- **Relationship to corrections.md.** Separate forever. Corrections (`/.spec/learnings/corrections.md`) are cross-run reactive learning; invariants are run-scoped proactive contracts at `/.spec/workspaces/<workspace>/orchestrator/invariants/`. No merge, no shared discriminator (`.claude/docs/architecture.md`).
+- **Legacy `constraints?: unknown` passthrough cleanup.** Both `HandoffObject.constraints?: unknown` and `UserOverlay.constraints?: unknown` exist today at `.claude/hooks/types/contracts.ts:59,138`. Synthesis locks the cleanup posture in planning so the implementation pass cannot defer it: mark the field deprecated in `.claude/workflow/orchestrator/handoff-schema.md`, leave it in the type for one release with a `@deprecated` annotation, and remove in a follow-up `I-` issue. Leaving an untyped sibling next to the typed contract would invite continued consumer-project improvisation.
+- **Documentation surface.** Update `.claude/docs/concepts.md`, `.claude/docs/llm-context.md`, `.claude/docs/framework-overview.md`, `.claude/workflow/orchestrator/handoff-schema.md`, `.claude/docs/reference-index.md`, and `.claude/workflow/orchestrator/startup.md`. The startup orchestrator already enumerates `/.spec/learnings/corrections.md` at resume; it must also enumerate the active workspace invariant set so a freshly-spawned orchestrator does not silently drop a previously-declared invariant.
+- **Phase Contracts coverage.** The implementation pass writes the advisory row to `.claude/workspaces/global/blueprints/_template.md`'s currently-empty `### Advisory` table at start-of-execution, then promotes it to blocking in the same pass once the runtime owner lands. Promotion uses `enforced_by: handoff-schema`, `blocks_at_kind: hook`, evidence `.claude/hooks/validation/validate-handoff-schema.ts`. Meta-skill upkeep gate: meta-create-blueprint; meta-update-skill-subroutines.
 
-1. **Storage shape.** Is the new artifact a typed field on `handoff-v1`, a sibling artifact under `/.spec/<surface>/<id>.md`, or both (a declaration file plus a handoff reference by id or path)? The `fidelity_sources` precedent and the `verified_inputs[]` precedent point toward a handoff field that references files on disk, but the choice between path-array, id-array, or full inline payload is open.
-2. **Propagation enforcement.** Is propagation enforced at handoff-write time (hook rejects a downstream handoff that drops an upstream invariant), at verifier-read time (verifier halts if a referenced invariant is missing from the handoff), or at both layers with split responsibility?
-3. **Verification subroutine shape.** Does this add a new `verify/invariant-coverage` (or similarly named) subroutine to `test-verify`, or does it extend existing `verify/*-coverage` subroutines to read invariants from a standard location? The single-shared-subroutine path keeps the surface small; the per-coverage-extension path threads invariant awareness into every existing verifier.
-4. **Relationship to `corrections.md`.** Are invariants and corrections separate surfaces forever, or does the framework merge them into one learnings-and-contracts surface with a discriminator field? Seed leans separate.
+No real forks remain unresolved. Both consultants concur on the runtime primitive; the five refinements were additive to Codex's direction and unopposed in Codex's rebuttal; the Phase Contracts repair is a unanimously-confirmed implementation step.
 
-Two more questions the seed did not call out explicitly but the planning consult must close:
+## Decision
 
-5. **Release/supersede semantics.** What is the documented mechanism for an operator to deliberately invalidate an invariant mid-run, and how does the hook treat a superseded invariant when validating propagation?
-6. **Applicability bounding.** How does an invariant declaration constrain which phases or skills it binds, so a verifier subroutine does not run irrelevant checks on unrelated phases?
+Each decision-framing question now has a synthesized resolution.
 
-- **Phase Contracts row shape.** The `enforced_by` / `blocks_at_kind` choice is constrained by `.claude/workflow/scripts/contracts-verify.ts` `CROSS_CHECK_MATRIX`; this issue uses `enforced_by: handoff-schema`, `blocks_at_kind: hook`, evidence `.claude/hooks/validation/validate-handoff-schema.ts`, and meta-skill upkeep gate meta-create-blueprint; meta-update-skill-subroutines.
+1. **Storage shape.** Both — typed handoff field plus on-disk declaration files. Handoff carries references, not inline payloads.
+2. **Canonical storage location.** `/.spec/workspaces/<workspace>/orchestrator/invariants/INV-N.md`. No root-scoped fallback in any mode. Gate is workspace-active, not mode-specific; active-workspace blueprint walks and active-workspace mini-blueprint walks both get the surface, no-workspace runs (direct mode or no-workspace mini-blueprints) get nothing.
+3. **Propagation enforcement.** Two-layer. Resolver/invoke-path auto-populates; `validate-handoff-schema.ts` validates against the workspace-scoped active declaration set, not the chain neighbor.
+4. **Verification subroutine.** One new `verify/invariant-adherence`. Existing `verify/*-coverage` subroutines remain narrow and untouched. Initial closed `verify_recipe.kind` set: `artifact-matrix`, `artifact-presence`. Any other `kind` hard-fails.
+5. **Relationship to `corrections.md`.** Separate forever. Cross-run reactive learning vs run-scoped proactive contract.
+6. **Release/supersede semantics.** Closed `status: active | superseded`. Successor id, timestamp, phase, and reason required. Hook releases ref only after superseding artifact exists and is referenced downstream.
+7. **Applicability bounding.** `applies_to.phases | skills | scopes` with empty optional filters meaning "no additional narrowing", plus explicit `applies_to.from_phase` defaulting to `declared_at.phase`.
+8. **Vocabulary noun and identifier.** "Operator invariant", id shape `INV-N`.
+9. **Legacy `constraints?: unknown` cleanup.** Deprecated in `handoff-schema.md` and `@deprecated`-annotated in the type file in the same implementation pass. Removed in a follow-up `I-` issue.
+10. **Phase Contracts row shape.** `enforced_by: handoff-schema`, `blocks_at_kind: hook`, evidence `.claude/hooks/validation/validate-handoff-schema.ts`, meta-skill upkeep gate meta-create-blueprint; meta-update-skill-subroutines. Implementation writes the advisory row to the currently-empty `### Advisory` table first, then promotes to blocking in the same pass.
 
 ## Detailed Checklist
 
+Decisions are locked at planning time; the checklist tracks the implementation execution against the merged direction in `## Judge Synthesis` and `## Decision`.
+
 ### Workstream A — Storage shape and vocabulary
 
-- [ ] Choose between `handoff-v1` typed field only, sibling artifact only, or both, with the trade-off recorded against the `fidelity_sources` precedent and the `verified_inputs[]` precedent in `handoff-schema.md`.
-- [ ] If a sibling artifact is chosen, choose the canonical storage location. Candidate parallels: `/.spec/learnings/` (cross-run, retrospective), `/.spec/workspaces/<name>/orchestrator/` (per-run, runtime-mutable, parallel to `handoffs/` and `state.md`), a new top-level `/.spec/contracts/` or `/.spec/invariants/`.
-- [ ] Choose the vocabulary noun and identifier scheme (e.g., `INV-N` parallel to `COR-N`). Resolve the term against `concepts.md` and `llm-context.md` before locking it in.
-- [ ] Specify the on-disk artifact shape (YAML frontmatter fields plus prose body) including: `id`, `declared_at`, `applies_to` (phases, skills, scopes), `verify_recipe` (machine-readable check spec), `superseded_by` (optional), human-facing `intent` prose, `origin` (handoff id or phase that declared it).
-- [ ] Specify the handoff-v1 field name and shape (`invariant_refs: string[]`, `invariants: string[]`, or other), and whether the array carries paths or ids.
+- [ ] Add `operator_invariant_refs: string[]` to the `handoff-v1` field inventory in `.claude/workflow/orchestrator/handoff-schema.md` and to `HandoffObject` plus the resolver overlay shape in `.claude/hooks/types/contracts.ts`. Carry repo-relative paths, not inline payloads or ids.
+- [ ] Specify the on-disk declaration artifact at `/.spec/workspaces/<workspace>/orchestrator/invariants/INV-N.md` with YAML frontmatter fields `id`, `status` (closed `active | superseded`), `declared_at` (`blueprint`, `phase`, `handoff_id`), `applies_to` (`phases`, `skills`, `scopes`, `from_phase`), `verify_recipe` (closed `kind` set), `superseded_by` (required when `status: superseded`, must include `id`, `timestamp`, `phase`, `reason`), `origin`, plus prose body for human-facing intent.
+- [ ] Document explicitly that no-workspace runs declare no invariants and have no root-scoped fallback path. This covers direct mode (single-phase, no addressee) and no-workspace mini-blueprint walks (transient, runbook forbids new mini-blueprint directories per `.claude/workflow/orchestrator/mini-blueprint-plan.md`).
+- [ ] Document explicitly that active-workspace mini-blueprint walks (`.claude/workflow/orchestrator/mini-blueprint-plan.md`) receive identical invariant propagation and hook enforcement as active-workspace blueprint walks; the gate is workspace presence, not the `mode` field.
+- [ ] Lock the vocabulary noun "Operator invariant" and the identifier scheme `INV-N` across all documentation surfaces below.
 
 ### Workstream B — Propagation enforcement
 
-- [ ] Decide whether propagation is enforced at handoff-write time, at verifier-read time, or at both layers with split responsibility.
-- [ ] Specify the hook contract: which validator file, what comparison the hook performs (new handoff against prior handoff in the same run, or new handoff against a workspace-state-tracked active set), and the error message shape for a dropped invariant.
-- [ ] Specify how supersession releases an invariant from the propagation check.
-- [ ] Specify the workspace-scope boundary so an invariant declared in workspace A does not leak into workspace B's runs.
-- [ ] Identify any other validator under `.claude/hooks/validation/` that needs to learn the new field.
+- [ ] Extend `.claude/hooks/infrastructure/handoff-resolver.ts` so that any draft constructed under an active workspace enumerates the active applicable invariant set and populates `operator_invariant_refs[]` before the handoff is written. The resolver, not the orchestrator, owns auto-propagation. The gate is "active workspace exists" — applies to blueprint walks and active-workspace mini-blueprint walks alike (`.claude/workflow/orchestrator/mini-blueprint-plan.md`); no-workspace drafts pass through unchanged.
+- [ ] Extend `.claude/hooks/validation/validate-handoff-schema.ts` to block any active-workspace handoff that drops an active applicable invariant ref. Comparison is against the workspace-scoped active declaration set, not the immediately prior handoff. Error message must cite the missing `INV-N` id and the declaration path. No-workspace handoffs are not subject to the drop check.
+- [ ] Specify the supersession-release rule: the hook stops requiring a previously-active ref only after the superseding artifact exists at the canonical path and is itself referenced by a downstream handoff.
+- [ ] Specify the workspace-scope boundary: an invariant under `/.spec/workspaces/A/orchestrator/invariants/` never binds a handoff in workspace B's run.
+- [ ] Audit other validators under `.claude/hooks/validation/` for any additional learn-the-field touch points.
 
-### Workstream C — Verification subroutine shape
+### Workstream C — Verification subroutine
 
-- [ ] Decide between one new `verify/invariant-adherence` subroutine, extending each existing `verify/*-coverage` subroutine to read invariants from a standard location, or a layered combination.
-- [ ] If a new subroutine is added, specify its shape against the existing `subroutines/verify/*.md` template, including PASS/FAIL thresholds and citation conventions per `_principles/principles-test.md`.
-- [ ] Specify how each invariant declaration declares its own machine-checkable `verify_recipe` so the verifier does not become a prose-judging LLM call.
-- [ ] Specify how the verifier handles invariants whose `verify_recipe` requires artifacts not declared in the current phase handoff (do not fabricate, halt with a clear error citing the originating declaration).
+- [ ] Add `.claude/skills/test-verify/subroutines/verify/invariant-adherence.md` matching the existing `subroutines/verify/*.md` template and the leaf-executor rule (`.claude/workflow/skill-shape-contract.md`). Include PASS/FAIL thresholds and citation conventions per `.claude/skills/_principles/principles-test.md`.
+- [ ] Specify the reader contract: `verify/invariant-adherence` enumerates active invariants from the current phase handoff's `operator_invariant_refs[]`, loads each declaration, and dispatches by `verify_recipe.kind`.
+- [ ] Pin the initial closed `verify_recipe.kind` set: `artifact-matrix` (every declared target produces a deliverable) and `artifact-presence` (a specific path exists). Hard-fail with a distinct error code on any other `kind` value; document the failure code in `handoff-schema.md`.
+- [ ] Specify behavior when a `verify_recipe` requires artifacts not present in the current phase handoff: halt with a clear error citing the originating declaration; never fabricate.
+- [ ] Register the new subroutine in `.claude/skills/test-verify/SKILL.md` and in `.claude/docs/reference-index.md`.
 
 ### Workstream D — Documentation and vocabulary
 
-- [ ] Add an entry for the new artifact class to `.claude/docs/concepts.md`.
+- [ ] Add an entry for "Operator invariant" to `.claude/docs/concepts.md`.
 - [ ] Add the new artifact class to `.claude/docs/llm-context.md`.
-- [ ] Add a section to `.claude/docs/framework-overview.md` explaining how invariants relate to handoffs, corrections, and phase deferrals.
-- [ ] Update `.claude/workflow/orchestrator/handoff-schema.md` with the new field and its enforcement semantics.
-- [ ] Update `.claude/workflow/orchestrator/startup.md` if the new artifact should be read at session resume.
-- [ ] Update `.claude/docs/reference-index.md` to list the new schema location and the new verifier subroutine.
+- [ ] Add a section to `.claude/docs/framework-overview.md` explaining how operator invariants relate to handoffs, corrections, and phase deferrals.
+- [ ] Update `.claude/workflow/orchestrator/handoff-schema.md` with the new field, the closed `verify_recipe.kind` set, supersession semantics, and the active-set comparison contract.
+- [ ] Update `.claude/workflow/orchestrator/startup.md` so the resume orchestrator enumerates the active workspace invariant set in addition to `/.spec/learnings/corrections.md`.
+- [ ] Update `.claude/docs/reference-index.md` to list the new schema location, the new verifier subroutine, and the new declaration path.
 
-### Workstream E — Worked example and round-trip proof
+### Workstream E — Legacy `constraints?: unknown` cleanup
 
-- [ ] Construct a worked example blueprint demonstrating declaration at phase N, propagation through N+1..M, verification at phase M, and a deliberate violation that hook enforcement catches.
-- [ ] Cite the worked example from the documentation updates so future operators can copy it.
+- [ ] Mark `HandoffObject.constraints?: unknown` and `UserOverlay.constraints?: unknown` (`.claude/hooks/types/contracts.ts:59,138`) deprecated in `.claude/workflow/orchestrator/handoff-schema.md`.
+- [ ] Add a `@deprecated` annotation on both fields in the type file directing readers to `operator_invariant_refs[]`.
+- [ ] Open a follow-up `I-` issue to remove both fields after one release; do not remove in this implementation pass.
+
+### Workstream F — Worked example and round-trip proof
+
+- [ ] Construct a worked-example blueprint demonstrating declaration at phase N, propagation through N+1..M, verification at phase M via `verify/invariant-adherence`, and a deliberate violation that the hook catches.
+- [ ] Add a worked-example mini-blueprint walk under an active workspace demonstrating that mini-blueprint phases inherit `operator_invariant_refs[]` propagation and hook enforcement with no mini-blueprint-specific change (`.claude/workflow/orchestrator/mini-blueprint-plan.md`).
+- [ ] Add a worked-example no-workspace run (direct mode and/or no-workspace mini-blueprint) demonstrating that no invariant surface exists and behavior is unchanged.
+- [ ] Cite the worked examples from the documentation updates so future operators can copy them.
+
+### Workstream G — Phase Contracts coverage
+
+- [ ] At the start of implementation, write the advisory row to the currently-empty `### Advisory` table at `.claude/workspaces/global/blueprints/_template.md:146-150` for all downstream handoff-consuming phases with `reason_blocking_not_owned: owner created by issue I-draft-handoff-constraint-propagation. Promotion criterion: Runtime owner lands when the operator-declared invariant field is represented in the handoff schema and validated at the hook boundary.`.
+- [ ] Once the runtime owner lands (Workstreams A through C complete), promote the row to blocking in the same implementation pass with `enforced_by: handoff-schema`, `blocks_at_kind: hook`, evidence `.claude/hooks/validation/validate-handoff-schema.ts`.
+- [ ] Verify `contracts:verify` passes on both states: with the advisory row at start-of-execution, then with the blocking row after promotion. Expected malformed-row findings to guard against: unknown-enforced-by, unknown-blocks-at-kind, enforced-by-mismatch, non-canonical-canonical-evidence, sibling-advisory-missing-issue-slug, sibling-advisory-missing-promotion-criterion.
+- [ ] Honor the meta-skill upkeep gate: meta-create-blueprint; meta-update-skill-subroutines.
 
 ## Acceptance Criteria
 
-Carried forward from the seed and refined:
+Carried forward from the seed, refined, and extended by the synthesis:
 
-1. An operator can declare a forward-binding invariant at any phase by writing one artifact in one canonical location, with no orchestrator-improvised convention needed.
-2. Every subsequent handoff in the same blueprint run carries that invariant automatically, enforced by hook validation rather than orchestrator discipline.
-3. `test-verify` subroutines can enumerate active invariants for the current phase through a documented reader contract, and at least one verifier subroutine (or equivalent extension to existing verifiers) ships with the framework and emits PASS/FAIL citations per `_principles/principles-test.md`.
-4. A blueprint run that drops a previously-declared invariant fails handoff validation with a clear, actionable error citing the originating declaration.
-5. An operator can deliberately supersede an invariant mid-run through a documented mechanism, and the hook then stops requiring its downstream propagation.
-6. Framework documentation (`concepts.md`, `framework-overview.md`, `llm-context.md`, `handoff-schema.md`, `reference-index.md`) is updated to name the new artifact class and explain how it relates to `COR-N` corrections and phase deferrals.
-7. A worked example in a blueprint demonstrates the round-trip: declaration at phase N, propagation through phases N+1..M, verification at phase M, and a deliberate violation showing that hook enforcement catches it.
+1. An operator can declare a forward-binding invariant at any phase by writing one `INV-N.md` artifact under `/.spec/workspaces/<workspace>/orchestrator/invariants/`, with no orchestrator-improvised convention needed.
+2. Every subsequent blueprint-mode handoff in the same workspace run carries that invariant automatically via `operator_invariant_refs[]`, populated by the resolver before the handoff is written.
+3. `validate-handoff-schema.ts` blocks any blueprint-mode handoff that drops an active applicable ref, comparing against the workspace-scoped active declaration set (not against the immediately prior handoff). Error message cites the missing `INV-N` id and the declaration path.
+4. `verify/invariant-adherence` enumerates active invariants for the current phase via the documented reader contract, dispatches by `verify_recipe.kind` against the closed initial set (`artifact-matrix`, `artifact-presence`), hard-fails on any other kind, and emits PASS/FAIL with citations per `.claude/skills/_principles/principles-test.md`.
+5. An operator can deliberately supersede an invariant mid-run by writing the successor declaration and referencing it in a downstream handoff; the hook then stops requiring the superseded ref. Closed lifecycle `status: active | superseded` with required `superseded_by` (id, timestamp, phase, reason).
+6. Framework documentation (`concepts.md`, `framework-overview.md`, `llm-context.md`, `handoff-schema.md`, `reference-index.md`, `startup.md`) is updated to name "Operator invariant" and explain its relationship to `COR-N` corrections, phase deferrals, and the handoff resolver.
+7. A worked example in a blueprint demonstrates the round-trip: declaration at phase N, propagation through phases N+1..M, verification at phase M via `verify/invariant-adherence`, and a deliberate violation showing that hook enforcement catches it.
 8. A blueprint that declares zero invariants behaves identically before and after this change.
+9. The legacy `HandoffObject.constraints?: unknown` and `UserOverlay.constraints?: unknown` are marked deprecated in `handoff-schema.md` and `@deprecated`-annotated in `.claude/hooks/types/contracts.ts` in the same implementation pass. A follow-up `I-` issue is opened for full removal.
+10. No-workspace runs behave identically before and after this change. Direct mode (single-phase) and no-workspace mini-blueprint walks (transient, per `.claude/workflow/orchestrator/mini-blueprint-plan.md`) declare no invariants; no root-scoped `/.spec/orchestrator/invariants/` directory is introduced.
+11. Active-workspace mini-blueprint walks receive identical invariant propagation and hook enforcement as active-workspace blueprint walks; mini-blueprint phases inherit the `operator_invariant_refs[]` field via `handoff-v1` without any mini-blueprint-specific schema, directory, or state-machine change (`.claude/workflow/orchestrator/mini-blueprint-plan.md`).
 
-- Phase Contracts refresh acceptance: `contracts:verify` passes with the advisory row in place now, then with a blocking row after promotion using `enforced_by: handoff-schema`, `blocks_at_kind: hook`, evidence `.claude/hooks/validation/validate-handoff-schema.ts`, and meta-skill upkeep gate meta-create-blueprint; meta-update-skill-subroutines.
+- Phase Contracts refresh acceptance: `contracts:verify` passes first with the freshly-written advisory row in `.claude/workspaces/global/blueprints/_template.md`, then with a blocking row after promotion using `enforced_by: handoff-schema`, `blocks_at_kind: hook`, evidence `.claude/hooks/validation/validate-handoff-schema.ts`, and meta-skill upkeep gate meta-create-blueprint; meta-update-skill-subroutines.
 
 ## Done Means
 
-The planning phase is done when both consultant files contain substantive independent positions plus substantive rebuttal addendums against each other, every decision-framing question has a synthesized resolution in `plan.md`, and the issue root is renamed `P-synth-handoff-constraint-propagation` ready for the planning synthesis pass.
+The planning phase is done and operator-approved. Both consultant files contain substantive independent positions plus substantive rebuttal addendums; every decision-framing question has a resolved answer in `## Decision`; the issue root is at `I-draft-handoff-constraint-propagation` in both the main checkout and the active worktree. The next durable step is the implementation consult round against `implementation/plan.md` (independent positions, rebuttal round, implementation synthesis).
 
-- Phase Contracts refresh done means: the relevant planning and Claude consultant surfaces name `.claude/workspaces/global/blueprints/_template.md`, all downstream handoff-consuming phases, `enforced_by: handoff-schema`, `blocks_at_kind: hook`, evidence `.claude/hooks/validation/validate-handoff-schema.ts`, and meta-skill upkeep gate meta-create-blueprint; meta-update-skill-subroutines.
+- Phase Contracts refresh done means: the planning brief and Claude consultant surfaces name `.claude/workspaces/global/blueprints/_template.md`, all downstream handoff-consuming phases, `enforced_by: handoff-schema`, `blocks_at_kind: hook`, evidence `.claude/hooks/validation/validate-handoff-schema.ts`, and meta-skill upkeep gate meta-create-blueprint; meta-update-skill-subroutines. The advisory row is queued for the implementation pass to write at start-of-execution since the live `### Advisory` table is currently empty.
 
 ## Framework Anchors
 
@@ -200,6 +238,7 @@ The planning phase is done when both consultant files contain substantive indepe
 - `.claude/workflow/orchestrator/verification.md` — current two-layer verification model
 - `.claude/workflow/orchestrator/state-and-modes.md` — confirms `/.spec/workspaces/<name>/orchestrator/` as the canonical workspace-mutable-runtime root
 - `.claude/workflow/skill-shape-contract.md` — confirms `subroutines/<partition>/<name>.md` shape and leaf-executor rule
+- `.claude/workflow/orchestrator/mini-blueprint-plan.md` — confirms mini-blueprints are multi-phase, use `handoff-v1` directly, support active-workspace and no-workspace placement, and forbid new mini-blueprint directories or schema fields. Synthesis gates invariant propagation on workspace-active to cover active-workspace mini-blueprints without violating the runbook's no-new-directory non-goal.
 
 ### Principles
 
@@ -216,10 +255,18 @@ The planning phase is done when both consultant files contain substantive indepe
 - `architecture.md` and `startup.md` both name `/.spec/learnings/corrections.md` as the home for "corrections and patch artifacts," with the noun choice "corrections" and the path under "learnings" reinforcing a retrospective scope. Neither document names a sibling surface for proactive operator invariants. The framework's own ownership map has no slot for the new class until this issue fills it.
 - `concepts.md` and `llm-context.md` enumerate the framework's vocabulary (Handoff, Checkpoint, Deterministic verification, Verification phase, Shared deliverable, Verification gate script) and have no entry for an operator-declared cross-phase invariant. The vocabulary gap means documentation, hooks, and verifier subroutines cannot refer to the class consistently before this issue lands.
 - `verification.md` documents the two verification layers (deterministic deliverable verification plus explicit `test-verify` phases) without acknowledging any constraint-aware reader. The existing six `verify/*-coverage` subroutines are all type-specific and read no operator-declared surface, so the verifier layer literally cannot enforce adherence today.
+- The planning brief said `.claude/workspaces/global/blueprints/_template.md` carries the temporary advisory Phase Contracts row, but the live `### Advisory` table at lines 146-150 is empty. **Synthesis decision:** the implementation pass writes the advisory row to that table at start-of-execution, then promotes it to blocking once the runtime owner lands. The brief no longer asserts the row already exists.
+- `.claude/hooks/types/contracts.ts:59,138` carry `HandoffObject.constraints?: unknown` and `UserOverlay.constraints?: unknown` as untyped passthroughs that the documented `handoff-v1` schema does not bless with forward-binding semantics. **Synthesis decision:** mark deprecated in `handoff-schema.md`, `@deprecated`-annotate in the type file in the same implementation pass, remove in a follow-up `I-` issue. Leaves no untyped sibling next to the typed `operator_invariant_refs[]` once it lands.
 
 ## Addendum Log
 
 - Imported from `issues/P-draft-handoff-constraint-propagation.md` on 2026-05-20. Seed content is preserved at that path for traceability; canonical brief lives here.
 
 - 2026-05-22: Refreshed by `I-ready-refresh-sibling-plans` against the merged `D-merge-phase-contract-coverage` Phase Contracts surface. Updated intent, scope, findings, decision framing, acceptance criteria, done means, and Claude planning position; Claude rebuttal reset for a fresh peer pass.
+- 2026-05-23: Codex independent planning pass recorded a live doc/code tension: the global blueprint template does not currently contain the advisory Phase Contracts row the brief says it carries.
+- 2026-05-23: Claude planning rebuttal addendum written against Codex's independent position; verified the live `### Advisory` table at `.claude/workspaces/global/blueprints/_template.md:146-150` is empty and that `HandoffObject.constraints?: unknown` plus `UserOverlay.constraints?: unknown` exist at `.claude/hooks/types/contracts.ts:59,138`.
+- 2026-05-23: Codex planning rebuttal addendum written against Claude's independent position; both consultant files now contain substantive positions plus substantive rebuttals.
+- 2026-05-23: Planning synthesis written. Issue root renamed `P-draft-handoff-constraint-propagation` to `P-synth-handoff-constraint-propagation` in both main checkout and active worktree. `## Judge Synthesis` and `## Decision` filled; `## Decision Framing` retired and replaced by `## Decision`. Checklist reorganized into Workstreams A through G (added Workstream E for legacy `constraints?: unknown` cleanup and Workstream G for Phase Contracts coverage). Acceptance criteria extended with the deprecation criterion and the direct-mode-unchanged criterion. Doc/Code tensions updated with synthesis decisions for both the Phase Contracts template drift and the legacy `constraints?: unknown` passthrough.
+- 2026-05-23: Operator-driven refinement: added mini-blueprint coverage (`.claude/workflow/orchestrator/mini-blueprint-plan.md`). Reframed the propagation/storage gate from `mode: blueprint` to "active-workspace exists" so active-workspace mini-blueprint walks inherit invariant propagation and hook enforcement, while no-workspace runs (direct mode and no-workspace mini-blueprints alike) declare no invariants. Acceptance criterion 10 reworded for clarity; criterion 11 added; Workstream A documentation items expanded; Workstream B resolver and hook items reworded; Workstream F worked-example items extended with mini-blueprint and no-workspace cases; framework anchors updated.
+- 2026-05-23: Operator approval recorded. Issue root advanced `P-synth-handoff-constraint-propagation -> I-draft-handoff-constraint-propagation` in both the main checkout and the active worktree. Phase Contracts row text updated to reference the current issue slug `I-draft-handoff-constraint-propagation` so the row, when written in implementation, matches the live issue folder. Next step is the implementation consult round.
 

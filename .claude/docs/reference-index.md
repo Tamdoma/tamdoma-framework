@@ -73,7 +73,10 @@ Read this section when an issue names a skill, changes skill behavior, or asks h
 | `.claude/skills/test-content-quality/` | Runs the deterministic content-quality gate after write-content finishes. Validates markdown page deliverables against pass-1 humanizer-contract rules and paragraph-structure rules, emits grouped reports, and blocks downstream phases until violations are resolved or approved at checkpoint. | `.claude/docs/validation.md`; `.claude/docs/phase-lifecycle.md`; `.claude/workflow/skill-shape-contract.md`; `.claude/skills/_principles/principles-test.md`; `.claude/skills/_principles/principles-write.md` |
 | `.claude/skills/test-review-code/` | Performs systematic code review and severity-classified findings. | `.claude/docs/creating-components.md`; `.claude/docs/naming-convention.md` |
 | `.claude/skills/test-verify/` | Verifies phase outputs against upstream artifacts after transformations. | `.claude/docs/concepts.md`; `.claude/docs/phase-lifecycle.md`; `.claude/docs/system-diagrams.md`; `.claude/docs/validation.md`; `.claude/workflow/orchestrator/verification.md` |
+| `.claude/skills/test-verify/subroutines/verify/invariant-adherence.md` | Verifies active workspace operator invariant declarations referenced by `operator_invariant_refs[]`. | `.claude/workflow/orchestrator/handoff-schema.md`; `.claude/workflow/orchestrator/verification.md`; `.claude/workflow/skill-shape-contract.md` |
 | `.claude/skills/test-verify/subroutines/verify/nav-render-coverage.md` | Declarative render verifier that checks typed dropdown and mega-menu panel markers plus sampled labels/hrefs against `_navigation-spec.json`. | `.claude/docs/validation.md`; `.claude/skills/dev-build-astro/libraries/typed-nav-rendering.md`; `.claude/workflow/skill-shape-contract.md` |
+| `.claude/skills/test-verify/kit/fixtures/invariant-adherence/` | Fixture cases for `verify/invariant-adherence` recipe handling and workspace/no-workspace behavior. | `.claude/skills/test-verify/subroutines/verify/invariant-adherence.md`; `.claude/workflow/orchestrator/verification.md` |
+| `.claude/skills/test-verify/scripts/verify-invariant-adherence-fixtures.ts` | Fixture runner for `verify/invariant-adherence` cases. | `.claude/skills/test-verify/subroutines/verify/invariant-adherence.md`; `.claude/docs/validation.md` |
 | `.claude/skills/write-content/` | Writes website copy for local, national, and ecommerce scopes. | `.claude/skills/_shared/subroutines/targeted/apply-change.md`; `.claude/skills/_shared/libraries/humanizer-contract/INDEX.md`; `libraries/humanizer-seo-reconciliation.md` |
 | `.claude/skills/write-draft-landing-copy/` | Writes conversion-focused landing page copy from VOC and copywriting methodology. | `.claude/docs/naming-convention.md`; `.claude/skills/_shared/subroutines/targeted/apply-change.md` |
 | `.claude/skills/write-draft-pitch-copy/` | Drafts client pitch presentation section copy and TTS-friendly narration scripts from approved pitch outline, source evidence, and the shared Copyhackers methodology library. | `.claude/docs/naming-convention.md`; `.claude/workflow/skill-shape-contract.md` |
@@ -215,6 +218,7 @@ Read this section when an issue changes YAML/JSON contracts, validation expectat
 | `.claude/schemas/skill.schema.yaml` | Skill definition schema. | `---` |
 | `.claude/schemas/state-root.schema.yaml` | Root activation sentinel schema for `/.spec/orchestrator/state.md`; does not define `mode:`. | `.claude/workflow/orchestrator/state-and-modes.md` |
 | `.claude/schemas/state-workspace.schema.yaml` | Workspace runtime state schema for `/.spec/workspaces/<name>/orchestrator/state.md`; keeps derived workspace `mode:` for hook runtime checks. | `.claude/workflow/orchestrator/state-and-modes.md` |
+| `.claude/schemas/operator-invariant.schema.yaml` | Schema for workspace-scoped operator invariant declaration frontmatter. | `.claude/workflow/orchestrator/handoff-schema.md`; `.claude/docs/concepts.md` |
 
 ## Agents
 
@@ -233,6 +237,7 @@ Read this section when an issue changes pre-tool or post-tool enforcement, valid
 |---|---|---|
 | `.claude/hooks/index.ts` | Hook entrypoint that wires the hook runtime. | `---` |
 | `.claude/hooks/infrastructure/` | Shared hook infrastructure, enforcement engine, state, logging, paths, and Git helpers. | `.claude/docs/validation.md` |
+| `.claude/hooks/infrastructure/operator-invariants.ts` | Loads, parses, filters, and resolves workspace-scoped operator invariant declarations. | `.claude/docs/validation.md`; `.claude/workflow/orchestrator/handoff-schema.md`; `.claude/workflow/orchestrator/input-resolution.md` |
 | `.claude/hooks/pretool/` | Pre-tool hook rules that inspect requests before tool execution. | `.claude/docs/validation.md` |
 | `.claude/hooks/posttool/` | Post-tool hook rules that inspect results after tool execution. | `.claude/docs/validation.md` |
 | `.claude/hooks/userprompt/` | User-prompt hook controls and prompt-time handling. | `---` |
@@ -241,6 +246,8 @@ Read this section when an issue changes pre-tool or post-tool enforcement, valid
 | `.claude/hooks/scripts/` | Hook maintenance scripts for checksums, wireframe validation, and skill-shape scanning (`scan-skill-shape.ts` gates `framework:verify`). | `.claude/workflow/skill-shape-contract.md` |
 | `.claude/hooks/tests/test-normalize-agent-canonicalization.ts` | Regression test that keeps external `Agent` delegations canonicalized onto the framework `Task` enforcement lane. | `.claude/docs/validation.md`; `.claude/workflow/skill-shape-contract.md`; `.claude/workflow/orchestrator/invoke-contract.md` |
 | `.claude/hooks/tests/test-contracts-verify.ts` | Fixture regression test for the contracts verifier report API and every phase-boundary coverage finding kind. | `.claude/docs/concepts.md`; `.claude/docs/validation.md`; `.claude/workflow/orchestrator/verification.md` |
+| `.claude/hooks/tests/test-validate-handoff-schema-invariants.ts` | Regression test for operator invariant handoff-schema propagation, workspace boundary, supersession, delta, and validator-cache behavior. | `.claude/docs/validation.md`; `.claude/workflow/orchestrator/handoff-schema.md` |
+| `.claude/hooks/tests/fixtures/operator-invariants/` | Fixture index and rationale for operator invariant handoff-schema regression cases. | `.claude/docs/validation.md`; `.claude/workflow/orchestrator/handoff-schema.md` |
 | `.claude/hooks/types/` | Shared TypeScript contracts for hook code. | `---` |
 
 ## Root Artifacts
@@ -257,6 +264,7 @@ Read this section when an issue changes repository-level contracts, package scri
 | `tsconfig.hooks.json` | TypeScript configuration for hook code. | `---` |
 | `tsconfig.skills.json` | TypeScript configuration for skill code and scripts. | `---` |
 | `tsconfig.tests.json` | TypeScript configuration for test code. | `---` |
+| `.spec/workspaces/<workspace>/orchestrator/invariants/` | Runtime declaration directory for operator-authored `INV-N.md` invariants in an active workspace. | `.claude/docs/concepts.md`; `.claude/workflow/orchestrator/handoff-schema.md`; `.claude/workflow/orchestrator/startup.md` |
 
 ## Integration Docs
 

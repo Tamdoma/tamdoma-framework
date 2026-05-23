@@ -12,7 +12,7 @@ import { isTamdomaSkill } from '../normalize';
 import type { NormalizedInvocation, EnforcementContext, RuleResult } from '../../../types';
 
 // validation/ not yet converted to TS
-const { validateHandoffSchema } = require('../../../validation/validate-handoff-schema');
+const { createHandoffValidationContext, validateHandoffSchema } = require('../../../validation/validate-handoff-schema');
 
 const rule = {
   id: 'handoff-schema',
@@ -23,6 +23,7 @@ const rule = {
 
   run(invocation: NormalizedInvocation, ctx: EnforcementContext): RuleResult {
     const result = makeRuleResult();
+    const validationContext = createHandoffValidationContext();
 
     if (invocation.tool === 'Task' && invocation.handoffPath && !invocation.handoff) {
       pushBlock(result, 'handoff-missing',
@@ -62,7 +63,7 @@ const rule = {
       }
 
       // Validate schema
-      const schemaResult = validateHandoffSchema(invocation.handoff, invocation.skillName);
+      const schemaResult = validateHandoffSchema(invocation.handoff, invocation.skillName, validationContext);
       if (!schemaResult.valid) {
         pushBlock(result, 'handoff-schema-invalid',
           `Handoff validation failed:\n${schemaResult.errors.map((e: string) => `  - ${e}`).join('\n')}`,
@@ -77,7 +78,7 @@ const rule = {
     } else if (invocation.tool === 'Task') {
       // Validate if handoff is present
       if (invocation.handoff) {
-        const schemaResult = validateHandoffSchema(invocation.handoff, invocation.skillName);
+        const schemaResult = validateHandoffSchema(invocation.handoff, invocation.skillName, validationContext);
         if (!schemaResult.valid) {
           pushBlock(result, 'handoff-invalid',
             `Invalid handoff JSON:\n- ${schemaResult.errors.join('\n- ')}`,

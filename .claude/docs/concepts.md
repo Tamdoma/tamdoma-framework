@@ -10,7 +10,12 @@
 | Verification gate script | Skill-owned post-skill script that blocks progression on contract violations |
 | Phase-boundary contract coverage | Blueprint-authored `## Phase Contracts` section scanned by `framework:verify` |
 | Render-layer slice | A named region of rendered HTML a verifier subroutine reads. Named slices: body, meta, head, script, head-link. |
+| Operator invariant | Workspace-scoped `INV-N.md` declaration that resolver-populates into handoff `operator_invariant_refs[]` until superseded |
 
 ## Phase-Boundary Contract Coverage
 
 Blueprints declare cross-phase promises in `## Phase Contracts` with `### Blocking`, `### Advisory`, and `### No Blocking Cross-Phase Contract` tables. Blocking rows use `enforced_by` values `handoff-schema`, `hook`, `deterministic-deliverable-verification`, `skill-gate-script`, `test-verify`, or `framework-verify` to name the layer that owns the promise. This is an authoring coverage discipline: handoff-shape validation still validates handoff JSON, deterministic deliverable verification still checks produced files, `test-verify` still performs deeper cross-reference checks, and skill-shape conformance still scans skill structure.
+
+## Operator Invariants
+
+Operator invariants are proactive run-scoped contracts declared under `/.spec/workspaces/<workspace>/orchestrator/invariants/INV-N.md`. They bind subsequent active-workspace handoffs through resolver-owned `operator_invariant_refs[]` and hook validation. They differ from `COR-N` corrections: corrections are cross-run reactive learnings, while invariants are workspace-run obligations that remain active until explicitly superseded.
