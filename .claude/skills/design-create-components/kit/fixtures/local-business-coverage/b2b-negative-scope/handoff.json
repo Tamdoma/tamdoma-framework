@@ -1,0 +1,21 @@
+{
+  "$schema": "handoff-v1",
+  "inputs": {
+    "business_scope": "B2B",
+    "industry": "plumbing",
+    "pages": [
+      {
+        "title": "Home",
+        "url": "/",
+        "pageType": "homepage",
+        "contentPath": "content/homepage.md"
+      },
+      {
+        "title": "Drain Cleaning",
+        "url": "/services/drain-cleaning/",
+        "pageType": "service-detail",
+        "contentPath": "content/drain-cleaning.md"
+      }
+    ]
+  }
+}

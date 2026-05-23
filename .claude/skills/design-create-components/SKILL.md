@@ -72,6 +72,12 @@ inputs:
       type: array
       description: "All page types to build components for"
   optional:
+    - key: business_scope
+      type: string
+      description: "Project business scope. PLB and SAB trigger the Local-Business Coverage Contract when paired with supported industry and pageType inputs."
+    - key: industry
+      type: string
+      description: "Project industry. plumbing, hvac, electrical, and roofing trigger the Local-Business Coverage Contract when paired with supported scope and pageType inputs."
     - key: brand_assets_path
       type: path
       description: "Path to logo/images"
@@ -154,7 +160,7 @@ execution_log_entry:
 | Tailwind-only styling | Tailwind-expressible visual properties live in utility classes, not scoped CSS. | `libraries/tailwind-rule.md`, `validation/visual-validation` |
 | Taxonomy | Every component belongs to exactly one of the 10 standard categories. | `libraries/component-taxonomy.md`, `analysis/gap-analysis` |
 | Naming convention | Design IDs, Astro filenames, and `data-section` values derive from the same root. | `libraries/naming-convention.md`, `build/component-construction` |
-| Content shape coverage | Every semantic content shape becomes a component or causes a blocking halt, including pageType-derived e-commerce shapes per `kit/contracts.md` E-commerce Coverage Contract. | `analysis/gap-analysis`, `build/component-construction` |
+| Content shape coverage | Every semantic content shape becomes a component or causes a blocking halt, including pageType-derived e-commerce shapes and local-business canonical sections per `kit/contracts.md` coverage contracts. | `analysis/gap-analysis`, `build/component-construction` |
 | Navigation coverage | IA dropdown and mega-menu requirements produce standalone navigation components. | `analysis/gap-analysis`, `build/component-construction` |
 | Image independence | Base and image variants are structurally different; image removal must break the image variant layout. | `build/component-construction`, `validation/visual-validation` |
 

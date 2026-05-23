@@ -1,0 +1,32 @@
+{
+  "name": "framing-missing-negative",
+  "productionVariants": ["default", "plumbing"],
+  "expectedHalt": "CANONICAL_FRAMING_MISSING",
+  "mediaManifests": {},
+  "canonicalLinks": {
+    "county-grouped-cities": [
+      {
+        "label": "Springfield",
+        "href": "/service-area/springfield/"
+      }
+    ]
+  },
+  "composition": {
+    "$schema": "composition-v1",
+    "page": "/",
+    "pageType": "CUSTOM",
+    "title": "Home",
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-section-service-area-grid",
+        "variant": "base",
+        "dataSource": {
+          "kind": "canonical",
+          "source": "navigation-spec-v1",
+          "projection": "county-grouped-cities"
+        }
+      }
+    ]
+  }
+}

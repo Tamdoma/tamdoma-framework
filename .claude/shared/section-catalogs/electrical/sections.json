@@ -1910,6 +1910,52 @@
         }
       ],
       "description": "electrical ExpertBio section variants"
+    },
+    "ClientGallery": {
+      "compatible_page_kinds": [
+        "*"
+      ],
+      "variants": [
+        {
+          "id": "standard",
+          "declared_in": "shared",
+          "default": true
+        },
+        {
+          "id": "masonry",
+          "declared_in": "shared",
+          "default": false
+        },
+        {
+          "id": "featured-tile",
+          "declared_in": "shared",
+          "default": false
+        }
+      ],
+      "description": "Canonical client photo gallery section variants"
+    },
+    "ServiceAreaGrid": {
+      "compatible_page_kinds": [
+        "*"
+      ],
+      "variants": [
+        {
+          "id": "standard",
+          "declared_in": "shared",
+          "default": true
+        },
+        {
+          "id": "compact-grid",
+          "declared_in": "shared",
+          "default": false
+        },
+        {
+          "id": "county-stack",
+          "declared_in": "shared",
+          "default": false
+        }
+      ],
+      "description": "Canonical service-area grid section variants"
     }
   }
 }

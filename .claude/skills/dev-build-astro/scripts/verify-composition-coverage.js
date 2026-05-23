@@ -173,7 +173,18 @@ function validateCanonicalDataSource(dataSource, label) {
   if (!isMetadataSectionId(dataSource.projection)) {
     errors.push(`${label}: dataSource.projection must be a kebab-case projection name`);
   }
+  if (dataSource.variant !== undefined && !isMetadataSectionId(dataSource.variant)) {
+    errors.push(`${label}: dataSource.variant must be a kebab-case variant name`);
+  }
   return errors;
+}
+
+function canonicalVariant(dataSource) {
+  return dataSource.variant || 'default';
+}
+
+function canonicalDatasetStem(projection, variant) {
+  return variant === 'default' ? projection : `${projection}--${variant}`;
 }
 
 function loadComponentIdSet(candidatePaths) {
@@ -548,10 +559,12 @@ function main() {
       return true;
     }
 
-    consumedCanonicalProjections.add(dataSource.projection);
-    const datasetPath = path.join(projectPath, 'src', 'data', 'shared', `${dataSource.projection}.json`);
+    const variant = canonicalVariant(dataSource);
+    const datasetStem = canonicalDatasetStem(dataSource.projection, variant);
+    consumedCanonicalProjections.add(datasetStem);
+    const datasetPath = path.join(projectPath, 'src', 'data', 'shared', `${datasetStem}.json`);
     if (!fs.existsSync(datasetPath)) {
-      const msg = `${scope}: dataSource projection "${dataSource.projection}" missing generated dataset at ${datasetPath}`;
+      const msg = `${scope}: dataSource projection "${dataSource.projection}" variant "${variant}" missing generated dataset at ${datasetPath}`;
       if (strict) violations.push(msg);
       else warnings.push(msg);
     }
@@ -957,10 +970,13 @@ function main() {
     const sharedDataDir = path.join(projectPath, 'src', 'data', 'shared');
     for (const entry of Object.values(vocabularyManifest.sections)) {
       if (!entry || entry.source !== 'canonical' || !isMetadataSectionId(entry.projection)) continue;
-      const datasetPath = path.join(sharedDataDir, `${entry.projection}.json`);
+      const variant = entry.variant || 'default';
+      if (!isMetadataSectionId(variant)) continue;
+      const datasetStem = canonicalDatasetStem(entry.projection, variant);
+      const datasetPath = path.join(sharedDataDir, `${datasetStem}.json`);
       if (!fs.existsSync(datasetPath)) continue;
-      if (consumedCanonicalProjections.has(entry.projection)) continue;
-      const msg = `canonical dataSource: Orphan projection dataset "${entry.projection}" exists at ${datasetPath} but no current composition section consumes it`;
+      if (consumedCanonicalProjections.has(datasetStem)) continue;
+      const msg = `canonical dataSource: Orphan projection dataset "${datasetStem}" exists at ${datasetPath} but no current composition section consumes it`;
       if (strict) violations.push(msg);
       else warnings.push(msg);
     }
@@ -1190,7 +1206,7 @@ function main() {
     console.log(`  Written to: ${reportPath}`);
     console.log(`  Orphan keys: ${totalOrphanKeys} (${orphanViolations.length} violations, ${orphanWarnings.length} warnings)`);
     console.log(`  Atom validation: ${atomValidation.templatesWithAtoms.size} template(s) with atoms, ${atomValidation.invalidAtomRefs.length} invalid atom ref(s), ${atomValidation.missingRoles.length} missing role registration(s)`);
-    console.log(`  Canonical dataSource projections: ${consumedCanonicalProjections.size}`);
+    console.log(`  Canonical dataSource datasets: ${consumedCanonicalProjections.size}`);
     if (Object.keys(perPageDiagnostics).length > 0) {
       console.log(`  Per-page composition fidelity:`);
       for (const [page, diag] of Object.entries(perPageDiagnostics)) {

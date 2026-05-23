@@ -1,0 +1,54 @@
+{
+  "name": "positive-local-business",
+  "productionVariants": ["default", "plumbing"],
+  "expectedHalt": null,
+  "mediaManifests": {
+    "/.spec/shared/business/media/photos/gallery-manifest.json": [
+      {
+        "src": "/public/images/project-01.webp",
+        "alt": "Completed local plumbing project"
+      }
+    ]
+  },
+  "canonicalLinks": {
+    "county-grouped-cities": [
+      {
+        "label": "Springfield",
+        "href": "/service-area/springfield/"
+      }
+    ]
+  },
+  "composition": {
+    "$schema": "composition-v1",
+    "page": "/",
+    "pageType": "CUSTOM",
+    "title": "Home",
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-section-client-gallery",
+        "variant": "base",
+        "content_source": "client-gallery",
+        "mediaSource": {
+          "kind": "manifest",
+          "manifest_path": "/.spec/shared/business/media/photos/gallery-manifest.json"
+        }
+      },
+      {
+        "order": 2,
+        "component": "comp-section-service-area-grid",
+        "variant": "base",
+        "dataSource": {
+          "kind": "canonical",
+          "source": "navigation-spec-v1",
+          "projection": "county-grouped-cities"
+        },
+        "props": {
+          "eyebrow": "Service areas",
+          "headline": "Serving customers across the region",
+          "subhead": "Find the nearest city page and see where our team is already working."
+        }
+      }
+    ]
+  }
+}

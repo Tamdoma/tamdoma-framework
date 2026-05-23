@@ -45,6 +45,10 @@ function readFixtureJson(fixtureName, fileName) {
   return JSON.parse(fs.readFileSync(path.join(fixtureRoot, fixtureName, fileName), 'utf8'));
 }
 
+function readProjectJson(fixtureName, relPath) {
+  return JSON.parse(fs.readFileSync(path.join(fixtureRoot, fixtureName, 'project', relPath), 'utf8'));
+}
+
 function projectCountyGroupedCities(navigationSpec) {
   const items = navigationSpec.desktop.items;
   const dropdownGroups = items
@@ -75,6 +79,15 @@ function assertNoPropsMismatch(componentSource, projectionName) {
   }
 }
 
+function assertCountyGroupedCityItemShape(fixtureName, dataset) {
+  const mismatch = dataset.flatMap((group) =>
+    group.cities
+      .filter((city) => typeof city.label !== 'string' || typeof city.href !== 'string' || 'name' in city || 'url' in city)
+      .map((city) => `${group.county}: ${JSON.stringify(city)}`)
+  );
+  assert(mismatch.length === 0, `${fixtureName} county-grouped-cities must use label/href city items\n${mismatch.join('\n')}`);
+}
+
 function detectCanonicalEnumeration(inputFields) {
   const allowedKeys = new Set([
     'seo',
@@ -97,6 +110,12 @@ function detectCanonicalEnumeration(inputFields) {
 const pass = runVerifier('pass-county-grouped');
 assert(pass.status === 0, `pass-county-grouped should pass\n${pass.output}`);
 
+const variantDefault = runVerifier('variant-default-positive');
+assert(variantDefault.status === 0, `variant-default-positive should pass\n${variantDefault.output}`);
+
+const variantServiceSlug = runVerifier('variant-service-slug-positive');
+assert(variantServiceSlug.status === 0, `variant-service-slug-positive should pass\n${variantServiceSlug.output}`);
+
 const missingDataset = runVerifier('fail-missing-dataset');
 assert(missingDataset.status !== 0, 'fail-missing-dataset should fail');
 assert(missingDataset.output.includes('missing generated dataset'), 'missing dataset fixture should report missing generated dataset');
@@ -104,6 +123,10 @@ assert(missingDataset.output.includes('missing generated dataset'), 'missing dat
 const orphanDataset = runVerifier('fail-orphan-dataset');
 assert(orphanDataset.status !== 0, 'fail-orphan-dataset should fail');
 assert(orphanDataset.output.includes('Orphan projection dataset'), 'orphan dataset fixture should report orphan projection dataset');
+
+const variantUnknown = runVerifier('variant-unknown-negative');
+assert(variantUnknown.status !== 0, 'variant-unknown-negative should fail');
+assert(variantUnknown.output.includes('variant "nonexistent" missing generated dataset'), 'variant-unknown-negative should report missing variant dataset');
 
 const emptySource = readFixtureJson('fail-empty-source', 'fixture.json');
 assert(projectCountyGroupedCities(emptySource.navigationSpec).length === 0, 'fail-empty-source should resolve an empty county-grouped-cities dataset');
@@ -127,6 +150,21 @@ const flatList = readFixtureJson('pass-flat-link-list', 'fixture.json');
 assert(flatList.fixtureOnlyProjection === 'flat-link-list', 'pass-flat-link-list should name the fixture-only projection');
 assert(flatList.localProjectionRegistry.includes('flat-link-list'), 'pass-flat-link-list should exercise a local second-shape registry');
 const canonicalDoc = fs.readFileSync(path.join(repoRoot, '.claude', 'docs', 'canonical-data-sources.md'), 'utf8');
-assert(/flat-link-list`\s+\|\s+Not implemented in production/.test(canonicalDoc), 'flat-link-list must remain out of production vocabulary');
+assert(/`flat-link-list`\s+\|\s+`default`\s+\|\s+Not implemented in production/.test(canonicalDoc), 'flat-link-list must remain out of production vocabulary');
+assert(/`county-grouped-cities`\s+\|[^\n]*`default`, `<service-slug>`/.test(canonicalDoc), 'county-grouped-cities must document default and service-slug variants');
+assert(/cities: Array<\{ label: string; href: string; isFeatured\?: boolean \}>/.test(canonicalDoc), 'county-grouped-cities must document label/href city item shape');
+
+const serviceAreaGridTemplate = fs.readFileSync(path.join(repoRoot, '.claude', 'skills', 'design-create-components', 'libraries', 'canonical-sections', 'service-area-grid.md'), 'utf8');
+assert(/label:\s*string;[\s\S]*href:\s*string;/.test(serviceAreaGridTemplate), 'service-area-grid Props must use label/href city items');
+assert(!/name:\s*string;[\s\S]*url:\s*string;/.test(serviceAreaGridTemplate), 'service-area-grid Props must not document stale name/url city items');
+
+assertCountyGroupedCityItemShape(
+  'pass-county-grouped',
+  readProjectJson('pass-county-grouped', path.join('src', 'data', 'shared', 'county-grouped-cities.json'))
+);
+assertCountyGroupedCityItemShape(
+  'variant-service-slug-positive',
+  readProjectJson('variant-service-slug-positive', path.join('src', 'data', 'shared', 'county-grouped-cities--plumbing.json'))
+);
 
 console.log('[PASS] canonical dataSource fixtures verified');

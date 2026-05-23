@@ -57,6 +57,9 @@ inputs:
     - key: mockup_path
       type: path
       description: "Path to approved HTML mockup for extracting visual prop decisions (CUSTOM pages only)"
+    - key: unit_specs_path
+      type: path
+      description: "Path to writer-copy unit specs for hydrating canonical section framing props during composition-map creation."
     - key: subroutines
       type: array
       description: "Optional ordered subroutine targets to execute exactly. Omit or pass [] for Direct Mode local planning."
@@ -118,6 +121,7 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 **Optional (null if not provided):**
 - `media_path`: Path to user-provided photos directory
 - `mockup_path`: Path to approved HTML mockup for extracting visual prop decisions on CUSTOM pages
+- `unit_specs_path`: Path to writer-copy unit specs for hydrating `service-area-grid` framing props during composition-map creation
 
 ## Subroutine Execution Contract
 

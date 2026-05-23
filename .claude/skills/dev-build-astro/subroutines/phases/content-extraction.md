@@ -57,13 +57,13 @@ The sequential pre-pass consists of Steps 2.5, 1.6, and 2.6.
 
 Content extraction uses a pre-pass → batch → finalize model when processing multiple pages:
 
-1. **Sequential pre-pass** (Steps 2.5, 1.6, and 2.6 below): Navigation extraction, parity verification, and derived canonical dataset generation. Single-writer — produces `src/data/shared/navigation.json` and canonical `src/data/shared/<projection>.json` datasets.
+1. **Sequential pre-pass** (Steps 2.5, 1.6, and 2.6 below): Navigation extraction, parity verification, and derived canonical dataset generation. Single-writer — produces `src/data/shared/navigation.json` and canonical `src/data/shared/<projection>.json` or `src/data/shared/<projection>--<variant>.json` datasets.
 2. **Batch execution** (Steps 2, 3, 4): Per-page content extraction. Each batch agent processes a subset of pages, writing only page-local data files. Uses `prep/compute-content-batch-assignments` for partitioning and `batch/content-extraction-batch` for execution.
 3. **Sequential finalize** (Steps 5 and 6): Media-asset-integration and team-data-integration. Single-writer — writes to shared artifacts (`team-directory.json`, per-service/per-location files). Uses `finalize/content-extraction-finalize`.
 
 For small page counts (< 3 pages), all steps may run sequentially in a single agent context.
 
-Canonical `dataSource` entries add Step 2.6 to the sequential pre-pass: after navigation extraction/parity and before page-parallel extraction, generate derived canonical datasets such as `src/data/shared/county-grouped-cities.json`.
+Canonical `dataSource` entries add Step 2.6 to the sequential pre-pass: after navigation extraction/parity and before page-parallel extraction, generate derived canonical datasets such as `src/data/shared/county-grouped-cities.json` and per-service variants such as `src/data/shared/county-grouped-cities--plumbing.json`.
 
 ## Input
 
@@ -176,17 +176,20 @@ Mismatches -> `HALT: NAV_PARITY_DRIFT — [summary of differences]` with a diff 
 When `composition_maps_path` is provided, read `_vocabulary-manifest.json` after navigation parity succeeds and before page-parallel extraction begins.
 
 1. If the manifest has zero entries with `source: "canonical"`, no-op and log `INFO: No canonical dataSource entries declared`.
-2. For each canonical entry, dispatch by `projection`.
+2. For each canonical entry, dispatch by `projection` and `variant`.
 3. Production projection: `county-grouped-cities`.
    - Source: `_navigation-spec.json` with `$schema: "navigation-spec-v1"`.
    - Input slice: county-parent `desktop.items[].groups[]` from dropdown navigation, or `footer.columns[]` with county labels.
-   - Output: `src/data/shared/county-grouped-cities.json`.
+   - Output: `src/data/shared/county-grouped-cities.json` for the default variant, or `src/data/shared/county-grouped-cities--<service-slug>.json` for a per-service variant.
    - Shape: array of county groups, each with county label and city link items, assignable to the consuming component's Props interface.
-4. Extension points `flat-link-list` and `category-grouped-services` are documented in `.claude/docs/canonical-data-sources.md` but are not production dispatch targets in this step.
-5. Unknown production projection names -> `HALT: UNKNOWN_CANONICAL_PROJECTION`.
-6. Empty resolved dataset -> `HALT: CANONICAL_DATASET_EMPTY` with the projection name and `.claude/docs/canonical-data-sources.md`.
+4. Default variant (`variant` absent or `"default"`) preserves existing city URLs.
+5. Per-service-slug variant (`variant: "<service-slug>"`) rewrites city URLs through the IA's per-service geo-page convention parsed from `_navigation-spec.json`. If `_navigation-spec.json` does not expose that convention cleanly, read an optional project IA `projection_variants` map. Do not guess URL transforms from titles or slugs alone.
+6. Extension points `flat-link-list` and `category-grouped-services` are documented in `.claude/docs/canonical-data-sources.md` but are not production dispatch targets in this step.
+7. Unknown production projection names -> `HALT: UNKNOWN_CANONICAL_PROJECTION`.
+8. Unknown production variants -> `HALT: CANONICAL_VARIANT_UNKNOWN`.
+9. Empty resolved dataset -> `HALT: CANONICAL_DATASET_EMPTY` with the projection, variant, and `.claude/docs/canonical-data-sources.md`.
 
-Run this inside the same single-writer pre-pass window as navigation generation. Page workers MUST NOT rewrite `src/data/shared/<projection>.json`.
+Run this inside the same single-writer pre-pass window as navigation generation. Page workers MUST NOT rewrite `src/data/shared/<projection>.json` or `src/data/shared/<projection>--<variant>.json`.
 
 ### Step 2: Extract Content to JSON
 
@@ -220,7 +223,7 @@ src/data/
 
 **TypeScript data module vocabulary contract:**
 - When producing `.ts` data modules with `sections` bags, section keys MUST match the canonical vocabulary. If `_vocabulary-manifest.json` exists in the composition output, use its `canonicalDataKey` values as the authoritative key names. Data files that use different keys will fail the composition-coverage verification gate.
-- Entries with `source: "canonical"` are not writer-content keys. Generate their `src/data/shared/<projection>.json` files in Step 2.6 and do not expect page-local writer content for those sections.
+- Entries with `source: "canonical"` are not writer-content keys. Generate their `src/data/shared/<projection>.json` or `src/data/shared/<projection>--<variant>.json` files in Step 2.6 and do not expect page-local writer content for those sections.
 - `as any` casts when accessing section data indicate a broken type contract between the composition declarations and the data file types. Fix the type definitions to match the canonical vocabulary instead of casting away the type system.
 - Prefer explicit per-category interfaces over `Record<string, T>` for section data types. `Record<string, T>` accepts any key and defeats compile-time mismatch detection.
 

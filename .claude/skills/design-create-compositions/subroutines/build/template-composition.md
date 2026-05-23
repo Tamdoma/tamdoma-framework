@@ -16,6 +16,7 @@ Invoke during Step 4 of design-create-compositions (Round 2, parallel alongside 
 | `content_path` | string | Yes | Root content deliverable directory |
 | `component_map` | object | Yes | Parsed `_component-map.json` |
 | `design_tokens` | object | Yes | Design system tokens |
+| `unit_specs_path` | string | No | Path to writer-copy unit specs. Required when composing `dataSource`-bound `service-area-grid` sections that need writer-owned framing props. |
 | `output_path` | string | Yes | Where to write template composition JSON files |
 
 ## Process
@@ -119,6 +120,12 @@ Some sections may be present on some pages but not others:
 ```
 
 Mark these as `conditional: true` so the development phase knows to check for content presence.
+
+#### Step 4.5: Canonical Section Framing Hydration
+
+For each `comp-section-service-area-grid` content-area section with `dataSource`, read the writer-copy unit spec named by `unit_specs_path` and find the named-prop block at `unit_spec.canonical_section_props.<section_id>.<template_type>.props`. Copy `eyebrow`, `headline`, `subhead`, and optional `cta` into the section's `props` field before writing JSON.
+
+If the unit-spec block is absent, write the section without `props`. Do not synthesize fallback framing copy. The finalize validator's Canonical Section Coherence gate halts with `CANONICAL_FRAMING_MISSING`.
 
 #### Step 5: Write Template Composition JSON
 

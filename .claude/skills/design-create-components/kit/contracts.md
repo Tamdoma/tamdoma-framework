@@ -103,6 +103,26 @@ Classifier rules:
 
 **HALT condition:** `HALT: ECOMMERCE_COVERAGE_FAILED: [comma-separated comp_ids missing from gap table]` -- when the IA page metadata requires e-commerce coverage but the gap table omits one or more required component IDs.
 
+### Local-Business Coverage Contract
+
+When `handoff.inputs.business_scope` is `PLB` or `SAB`, `handoff.inputs.industry` is one of the picker-supported local-business industries, and the IA page metadata includes a homepage plus at least one service-detail or industry-detail page, the component library MUST include the canonical local-business sections below even if the chosen variant is homepage-only or lacks a visible gallery or service-area grid.
+
+Classifier rules:
+
+- Read only `handoff.inputs.business_scope`, `handoff.inputs.industry`, and `handoff.inputs.pages[i].pageType`.
+- Treat `business_scope` matches as uppercase `PLB` or `SAB`.
+- Treat industry matches as lowercase `plumbing`, `hvac`, `electrical`, or `roofing`.
+- Normalize page type tokens to lowercase kebab case.
+- Do not infer local-business coverage from URL slugs, page titles, or broader industry allowlists.
+
+<!-- verifier-contract: column-order Business Scope Trigger | Industry Trigger | Page Type Trigger | Required Component ID | Taxonomy Category | Reference Template -->
+| Business Scope Trigger | Industry Trigger | Page Type Trigger | Required Component ID | Taxonomy Category | Reference Template |
+| --- | --- | --- | --- | --- | --- |
+| PLB\|SAB | plumbing\|hvac\|electrical\|roofing | homepage AND (service-detail OR industry-detail) | comp-section-client-gallery | data-display | libraries/canonical-sections/client-gallery.md |
+| PLB\|SAB | plumbing\|hvac\|electrical\|roofing | homepage AND (service-detail OR industry-detail) | comp-section-service-area-grid | data-display | libraries/canonical-sections/service-area-grid.md |
+
+**HALT condition:** `HALT: LOCAL_BUSINESS_COVERAGE_FAILED: [comma-separated comp_ids missing from gap table]` -- when the local-business trigger preconditions are satisfied but the gap table omits one or more required component IDs.
+
 ## Component Spec Format
 
 Each component in `_component-library.html` must have:

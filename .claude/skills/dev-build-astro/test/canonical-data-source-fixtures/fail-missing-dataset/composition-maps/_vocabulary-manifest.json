@@ -10,7 +10,8 @@
       "canonicalDataKey": "county-grouped-cities",
       "pages": ["homepage"],
       "source": "canonical",
-      "projection": "county-grouped-cities"
+      "projection": "county-grouped-cities",
+      "variant": "default"
     }
   }
 }

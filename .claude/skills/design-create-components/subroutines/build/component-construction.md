@@ -72,6 +72,10 @@ These components have no variant HTML to extract from. The content shape provide
 8. **Document in `_component-notes.md`:** Note that this component is content-originated and the structural decisions made
 9. **Paragraph census:** Count paragraphs in the source content for this section. After building the component HTML, verify at least as many `<p>` elements appear (rendered count >= source count). If any paragraphs are missing, adjust the component layout to accommodate all content — do not drop paragraphs.
 
+**Canonical local-business coverage components:**
+
+When the gap table contains `comp-section-client-gallery` or `comp-section-service-area-grid` from the Local-Business Coverage Contract, build them as content-originated `data-display` components using the reference templates in `libraries/canonical-sections/`. The selected variant still owns visual language, spacing, and interaction style; the reference templates own prop shape, accessibility, composition binding, and verifier expectations.
+
 **IA navigation-originated components (`source: ia`):**
 
 These components are required by the IA navigation specification (dropdown/mega-menu hierarchy) but have no direct variant HTML or content shape. The variant's header aesthetic provides visual language; the IA navigation spec provides structural requirements.

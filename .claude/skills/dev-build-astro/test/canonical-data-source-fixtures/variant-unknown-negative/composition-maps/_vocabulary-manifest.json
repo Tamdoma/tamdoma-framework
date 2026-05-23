@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "sections": {
+    "hero": {
+      "canonicalDataKey": "hero",
+      "pages": ["homepage"],
+      "source": "wireframe"
+    }
+  }
+}

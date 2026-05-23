@@ -1,0 +1,21 @@
+{
+  "$schema": "handoff-v1",
+  "inputs": {
+    "business_scope": "PLB",
+    "industry": "cleaning",
+    "pages": [
+      {
+        "title": "Home",
+        "url": "/",
+        "pageType": "homepage",
+        "contentPath": "content/homepage.md"
+      },
+      {
+        "title": "Office Cleaning",
+        "url": "/services/office-cleaning/",
+        "pageType": "service-detail",
+        "contentPath": "content/office-cleaning.md"
+      }
+    ]
+  }
+}

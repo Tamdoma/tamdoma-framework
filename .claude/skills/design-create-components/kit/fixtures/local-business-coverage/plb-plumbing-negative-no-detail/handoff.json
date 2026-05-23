@@ -1,0 +1,15 @@
+{
+  "$schema": "handoff-v1",
+  "inputs": {
+    "business_scope": "PLB",
+    "industry": "plumbing",
+    "pages": [
+      {
+        "title": "Home",
+        "url": "/",
+        "pageType": "homepage",
+        "contentPath": "content/homepage.md"
+      }
+    ]
+  }
+}
