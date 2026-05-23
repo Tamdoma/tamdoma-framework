@@ -250,6 +250,7 @@ Read this section when an issue changes repository-level contracts, package scri
 |---|---|---|
 | `README.md` | Repository-level project overview. | `---` |
 | `CLAUDE.md` | Claude Code instructions for the framework repo. | `.claude/docs/batched-delivery.md` |
+| `issue-series-structure.md` | Defines the complex-issue-series materialization contract: `consult-issue` converts a seed with `### Issue Series Breakdown` into `issues/<series-slug>/SERIES.md` plus numbered phase subfolders plus flat `P-draft-<leaf-slug>.md` leaf seeds; parent seed is preserved. | `.claude/skills/_fixtures/series-import/README.md` |
 | `package.json` | Project scripts and package metadata. | `---` |
 | `integrations/_internal/http-runner/` | HTTP-runner-specific integration helpers for profile resolution and session exchange. | `integrations/docs/http-runner.md` |
 | `tsconfig.hooks.json` | TypeScript configuration for hook code. | `---` |

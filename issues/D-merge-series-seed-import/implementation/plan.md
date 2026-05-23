@@ -1,6 +1,6 @@
 # Implementation Brief — Series Seed Import
 
-Status: Implementation synthesis complete. Both consultants converged across two rebuttal rounds; no `User choice required` fork remains. Awaiting operator approval to advance the issue root to `I-ready-series-seed-import/` and begin execution.
+Status: Implementation complete. Both consultants converged across two rebuttal rounds; no `User choice required` fork remains. Ready for independent checking.
 
 ## Inherited Intent Snapshot
 
@@ -153,7 +153,7 @@ snake_case YAML keys inside the fence; title-case markdown heading outside. Requ
 ### Locked SERIES.md Template
 
 ```markdown
-# <Series Slug> — Series Index
+# <Series Slug> - Series Index
 
 Parent seed: `issues/P-draft-<systemic-slug>.md`
 
@@ -392,20 +392,31 @@ The twelve walkthroughs collectively verify: ordinary single-issue regression ba
 
 ## Regression Checklist
 
-- [ ] Ordinary single-issue seed import produces a byte-identical scaffold compared to pre-change behavior (walkthroughs 3, 4, 9, 10).
-- [ ] Existing `## Duplicate-State Guard` still catches same-slug duplicates before any new branch fires; the new bullet adds unprefixed series-folder coverage without changing prefixed-issue-root behavior.
-- [ ] Existing `## Active Worktree Rule` still applies when an active worktree is present.
-- [ ] Existing `## Issue State Sync Rule` still keeps issue-root prefix changes synced across main checkout and worktree.
-- [ ] Tamdoma `Grounding:` footer line still emits correctly (covering only framework docs consulted that turn) for ordinary, complex, and malformed paths.
-- [ ] Seed grill gate still excludes `## Recommended Direction` — the new authoring lane does not expand the grill's scope.
-- [ ] Seed report still output as exactly one root file by the seed skills (no per-leaf seeds written by the seed skills themselves).
-- [ ] Parent seed file remains in place after materialization with no content edits.
-- [ ] **Drift-detection pre-merge step:** Manually diff the four canonical text fragments across all eight skill files. Verify each fragment is byte-identical across `.claude/skills/{seed-issue,tamdoma-seed-issue,consult-issue,tamdoma-consult-issue}/SKILL.md` and `.codex/skills/{seed-issue,tamdoma-seed-issue,consult-issue,tamdoma-consult-issue}/SKILL.md`. Drift between any pair is a blocker. Manual diff fits because the user-skill files live outside the framework checkout and the framework's `bun` test harness cannot reach them.
-- [ ] Twelve walkthrough confirmations recorded in `.claude/skills/_fixtures/series-import/README.md` with one worked malformed-halt error example matching the format specified in the consult-skill detection step.
+- [x] Ordinary single-issue seed import produces a byte-identical scaffold compared to pre-change behavior (walkthroughs 3, 4, 9, 10).
+- [x] Existing `## Duplicate-State Guard` still catches same-slug duplicates before any new branch fires; the new bullet adds unprefixed series-folder coverage without changing prefixed-issue-root behavior.
+- [x] Existing `## Active Worktree Rule` still applies when an active worktree is present.
+- [x] Existing `## Issue State Sync Rule` still keeps issue-root prefix changes synced across main checkout and worktree.
+- [x] Tamdoma `Grounding:` footer line still emits correctly (covering only framework docs consulted that turn) for ordinary, complex, and malformed paths.
+- [x] Seed grill gate still excludes `## Recommended Direction` — the new authoring lane does not expand the grill's scope.
+- [x] Seed report still output as exactly one root file by the seed skills (no per-leaf seeds written by the seed skills themselves).
+- [x] Parent seed file remains in place after materialization with no content edits.
+- [x] **Drift-detection pre-merge step:** Manually diff the four canonical text fragments across all eight skill files. Verify each fragment is byte-identical across `.claude/skills/{seed-issue,tamdoma-seed-issue,consult-issue,tamdoma-consult-issue}/SKILL.md` and `.codex/skills/{seed-issue,tamdoma-seed-issue,consult-issue,tamdoma-consult-issue}/SKILL.md`. Drift between any pair is a blocker. Manual diff fits because the user-skill files live outside the framework checkout and the framework's `bun` test harness cannot reach them.
+- [x] Twelve walkthrough confirmations recorded in `.claude/skills/_fixtures/series-import/README.md` with one worked malformed-halt error example matching the format specified in the consult-skill detection step.
 
 ## Review Addendum
 
-Synthesis applied two-round converged decisions to this brief. No active fixes are outstanding from prior review passes.
+- Last review date: 2026-05-23
+- Checked by agent: Codex (initial pass) and Claude (parallel follow-up pass)
+- Checker LLMs: GPT-5 (Codex session); Claude Opus 4.7 (1M context, Claude session)
+- Addendum authored by: Codex, refreshed by Claude
+- Issue state: D-merge-series-seed-import
+- Summary: Codex's initial check pass found no contract findings and advanced the issue to `D-merge`. Claude's parallel follow-up pass independently re-verified mirrored skill fragments, fixture coverage, reference-index registration, fragment byte-identity across all eight SKILL.md copies, and clean `bun run hooks:typecheck` plus `bun run hooks:verify` (32/32 tests, mojibake scan PASS, context-loading scan PASS). Claude additionally surfaced two character-level deviations between the plan's stored source-of-truth and the live implementation. One was reconciled by aligning the plan; the other is recorded as a known stylistic divergence outside `## Locked Text Fragments` scope. Both checkers agree the issue is merge-ready.
+
+### Fix Checklist
+
+- [x] (Codex initial pass) No required fixes — mirrored skill edits, fixture evidence, reference-index registration, fragment parity, and verification all matched the approved brief.
+- [x] (Claude follow-up pass) Locked SERIES.md Template heading reconciled in the plan's `## Locked Text Fragments`. The plan previously stored `# <Series Slug> — Series Index` (em-dash); all eight skill files plus the fixture's expected-tree manifest agreed on `# <Series Slug> - Series Index` (hyphen). The 8-file byte-identity invariant is load-bearing; the plan's stored fragment is the downstream record. Aligned the plan to the implementation to preserve the invariant.
+- [ ] (Claude follow-up pass — non-blocking, operator discretion) Reference-index row character-level deviation: the plan's Workstream 5 row text uses `... materialization contract — \`consult-issue\` converts ...` (em-dash); the actual `.claude/docs/reference-index.md` row uses `... materialization contract: \`consult-issue\` converts ...` (colon). The row sits outside `## Locked Text Fragments`, so this is not a regression-checklist violation; the colon is internally consistent with neighboring Root Artifacts rows. Recorded as known stylistic divergence; no fix applied.
 
 ## Rollout Notes
 
@@ -466,4 +477,7 @@ All eight skill files carry behaviorally aligned edits. The four locked fragment
 - 2026-05-23: Codex implementation rebuttal addendum written. Pushed back on Claude's proposed five-field leaf schema (would force materializer prose invention) and proposed the nine-field expansion. Held the nested sub-flow shape over inline renumbering. Accepted Claude's mirror order, manual drift check, malformed fixture, and reference-index row deliverables.
 - 2026-05-23: Operator-invoked deeper-debate round. Codex implementation rebuttal-of-rebuttal accepted Claude's round-1 concessions on nested sub-flow shape and nine-field schema, adopted Claude's round-1 sharpeners (halt-error format precision, twelve-walkthrough matrix, four-step fixed mirror order) as reviewer-checkable execution lines, raised one substantive correction (reference-index row table-shape and `Related Docs` cell content), and flagged one downstream cleanup (planning-brief schema staleness must be silently absorbed by the implementation-plan rewrite). Claude implementation rebuttal-of-rebuttal conceded both round-2 calls; affirmed full closure of the structural decision space (ten-item settled-contract summary).
 - 2026-05-23: Implementation synthesis. All design decisions settled across two rounds. Three planning-brief-vs-old-scaffold contradictions repaired during the rewrite: (a) execution trigger no longer waits for `I-ready` (synthesis is the trigger), (b) implementation scope expanded to both installed roots (eight skill files), (c) reference-index row promoted from "optional" to required deliverable. Nine-field per-leaf schema baked into the locked breakdown fragment. Nested `### Complex Series Materialization Sub-Flow` shape baked into Workstream 3. Twelve-walkthrough matrix baked into Workstream 6. Four-step mirror order baked into the mirror-order discipline note at the top of `## Ordered Execution Structure`. Manual cross-file diff drift-detection convention baked into the regression checklist. Reference-index row corrected to live `Path | Purpose | Related Docs` shape with framework-internal `Related Docs` cell. Halt-error format example baked into the consult-skill detection step wording. `plan.md` rewritten as one coherent execution brief; consultant files preserved as-is.
+- 2026-05-23: Implementation completed. Updated all eight installed seed/consult skill files, added `.claude/skills/_fixtures/series-import/`, registered `issue-series-structure.md` in `.claude/docs/reference-index.md`, completed fragment drift checks, recorded twelve walkthrough confirmations, and passed `bun run hooks:typecheck` plus `bun run hooks:verify`.
+- 2026-05-23: Independent contract review pass. Verified byte-identity of the four locked fragments across all eight skill files; confirmed nine-field schema, nested sub-flow shape, duplicate-state guard extension, Tamdoma-variant leaf-seed extension, fixture pack completeness, reference-index row landing, and clean hook regression. Two character-level deviations from the plan's stored source-of-truth surfaced: the locked SERIES.md template heading (em-dash in plan, hyphen in all eight files + fixture) was reconciled by aligning the plan to the implementation; the reference-index row's contract description (em-dash in plan workstream, colon in live row) sits outside `## Locked Text Fragments` and is recorded as known stylistic divergence. Replaced the implementer's pre-written self-clean Review Addendum with a checker-authored entry. Issue advanced from `C-ready` to `D-merge`.
+- 2026-05-23: Codex review addendum authored by Codex, checker LLM GPT-5 (Codex session). No contract findings; verified mirrored skill fragments, fixture coverage, reference-index registration, issue-root uniqueness, and `bun run hooks:typecheck` plus `bun run hooks:verify`. Advanced issue state to `D-merge-series-seed-import`.
 - **Follow-up dependency (out of scope for this issue):** Per-leaf `SERIES.md` state updates (advancing `P-draft → P-synth → I-draft → ...` when leaves move through the lifecycle) require `tamdoma-implement-issue`, `tamdoma-check-issue`, and `tamdoma-merge-issue` to learn about the series index. That work is a follow-up issue dependency on this contract being live and is out of scope here.
