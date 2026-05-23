@@ -256,7 +256,7 @@ Before completing, verify:
 - [ ] Animations (per tier): hero fade-in, scroll reveals, hover states
 - [ ] Real content used (no lorem ipsum)
 - [ ] Copy is verbatim from content files at `content_path` (no paraphrasing)
-- [ ] Paragraph census passed: for each content section, rendered paragraph count >= source paragraph count (zero dropped paragraphs). If layout cannot fit all paragraphs, adjust layout -- never drop content.
+- [ ] Paragraph census (advisory): for early detection only, aggregate rendered paragraph count >= source paragraph count. Authoritative content-completeness enforcement is `test-verify/verify/mockup-content-coverage`.
 - [ ] No visual section is overloaded (dense content split into sub-sections with shared background banding)
 - [ ] Every `<header>`, `<section>`, `<footer>` has `data-section` attribute
 - [ ] Google Fonts import from tokens

@@ -93,7 +93,7 @@ For each page HTML, verify locked aesthetic values are applied consistently:
 | Reduced-motion | `prefers-reduced-motion` | At least one match |
 | Google Fonts | `fonts.googleapis.com` | At least one match |
 | data-section | `data-section=` | All section elements have attribute |
-| Paragraph census | Count `<p>` per `data-section` vs source content paragraph count. For split sections, aggregate across all `data-section` names starting with the source section name + hyphen (e.g., `services-overview` + `services-detail` = `services` group) | Aggregate rendered paragraph count >= source paragraph count per section — zero dropped paragraphs |
+| Paragraph census (advisory) | Count `<p>` per `data-section` vs source content paragraph count for early detection. | Logged for early detection only; authoritative check is `test-verify/verify/mockup-content-coverage`. |
 | Photo sources (when `media_context` present) | `<img.*src=` | Image `src` attributes reference local relative paths (from `media_path`), not external URLs |
 | Photo path correctness (when `media_context` present) | `<img.*src=` | For each `<img src>`, resolve the relative path from the HTML file's directory. The resolved target must exist under `media_path` and must not escape it. Paths must not traverse to the project root and re-enter a shared prefix (e.g., `../../../../../../.spec/...` when both paths share `.spec/` is WRONG). |
 | No stock URLs | `unsplash\.com\|pexels\.com\|placeholder\.com\|placehold\.co\|picsum\.photos` | Zero matches — no external stock/placeholder image services |
@@ -180,7 +180,7 @@ This uses the deterministic mapping from page-planner — no fuzzy matching. It 
 - [ ] `_page-mockup-notes.md` written with inventory table and component coverage
 - [ ] Execution log written with per-page validation results
 - [ ] Photo path correctness (when `media_context` present): every `<img src>` resolves from the HTML directory to a file under `media_path`; no external stock/placeholder URLs; no over-traversal past shared prefix
-- [ ] Paragraph census: for each content section, aggregate rendered paragraph count >= source paragraph count (no drops). For split sections, group all `data-section` names starting with the source section name + hyphen
+- [ ] Paragraph census (advisory): for early detection only, aggregate rendered paragraph count >= source paragraph count. Authoritative content-completeness enforcement is `test-verify/verify/mockup-content-coverage`.
 - [ ] CDN resilience (Tier 2/3 only): executable `typeof` guard, `revealAllAnimatedElements` fallback definition, 3s timeout, `clearTimeout` on successful init, `onerror` on CDN script tags, try/catch — per CDN Resilience Contract in `animation-strategy.md`. Commented-out snippets do NOT satisfy this check.
 
 ## Return

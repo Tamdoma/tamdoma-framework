@@ -69,6 +69,11 @@ phases:
     checkpoint: true
     subroutines:
       - prep/variant-planner
+  - name: mockups-content-verify
+    skill: test-verify
+    checkpoint: false
+    subroutines:
+      - verify/mockup-content-coverage
   - name: mockups-impeccable-audit
     skill: test-audit-design-impeccable
     checkpoint: false
@@ -246,6 +251,7 @@ End-to-end workflow for creating an e-commerce website: online stores, product c
 │  • Creates 7-10 homepage variant mockups for client choice       │
 │  • Deploys to Cloudflare Pages for client preview                │
 │  • CHECKPOINT: User picks preferred variant                      │
+│  • Then: content coverage verify + impeccable audit              │
 └─────────────────────────────────────────────────────────────────┘
                               │
                               ▼
@@ -366,8 +372,9 @@ content-writing-execution (no checkpoint)
 | 4c | content-quality-check | test-content-quality | verification | deliverable + checkpoint | Yes |
 | 4d | design-system | design-create-design-system | — | deliverable + checkpoint | Yes |
 | 4d-audit | design-system-impeccable-audit | test-audit-design-impeccable | — | deliverable | No |
-| 4e | mockups | design-create-mockup | — | deliverable + checkpoint | Yes |
-| 4e-audit | mockups-impeccable-audit | test-audit-design-impeccable | — | deliverable | No |
+| 4e | mockups | design-create-mockup | - | deliverable + checkpoint | Yes |
+| 4e-verify | mockups-content-verify | test-verify | verify/mockup-content-coverage | deliverable verification | No |
+| 4e-audit | mockups-impeccable-audit | test-audit-design-impeccable | - | deliverable | No |
 | 4f | design-components | design-create-components | — | deliverable + checkpoint | Yes |
 | 4f-audit | design-components-impeccable-audit | test-audit-design-impeccable | — | deliverable | No |
 | 4g | composition-maps | design-create-compositions | — | deliverable + checkpoint | No |
@@ -403,7 +410,7 @@ Orchestrator spawns itself with skills. No sub-agents.
 
 ## Verification Strategy
 
-Insert explicit verification phases after lossy or fidelity-sensitive outputs. In this blueprint they follow content writing, every design phase through `test-audit-design-impeccable`, Astro foundation assembly inputs, and rendered page assembly so failures surface before later checkpoints.
+Insert explicit verification phases after lossy or fidelity-sensitive outputs. In this blueprint they follow content writing, mockups through `mockups-content-verify`, every design phase through `test-audit-design-impeccable`, Astro foundation assembly inputs, and rendered page assembly so failures surface before later checkpoints.
 
 All skill phases still receive deterministic deliverable verification in the hooks. Manual/system phases such as project-init, info-gathering, and deployment do not add adjacent `test-verify` phases because they do not produce skill deliverables.
 
@@ -629,6 +636,17 @@ All skill phases still receive deterministic deliverable verification in the hoo
 
 **Deployment:**
 - Variants deployed to Cloudflare Pages for client preview
+
+---
+
+### Phase 4e-v: Mockup Content Verify
+- **Skill:** test-verify
+- **Type:** verification
+- **Checkpoint:** No
+- **Purpose:** Verify every writer paragraph appears in the produced mockup HTML before design audit.
+
+**Subroutines:**
+- `verify/mockup-content-coverage`
 
 ---
 
@@ -861,6 +879,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 | 4d | design-create-design-system | artifact | /.spec/workspaces/[workspace]/deliverables/design/ |
 | 4d-audit | test-audit-design-impeccable | artifact | /.spec/workspaces/[workspace]/deliverables/testing/impeccable/ |
 | 4e | design-create-mockup | artifact | /.spec/workspaces/[workspace]/deliverables/design/mockups/ |
+| 4e-v | test-verify | log | /.spec/workspaces/[workspace]/logs/ |
 | 4e-audit | test-audit-design-impeccable | artifact | /.spec/workspaces/[workspace]/deliverables/testing/impeccable/ |
 | 4f | design-create-components | artifact | /.spec/workspaces/[workspace]/deliverables/design/components/ |
 | 4f-audit | test-audit-design-impeccable | artifact | /.spec/workspaces/[workspace]/deliverables/testing/impeccable/ |
@@ -974,7 +993,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 
 **Failure action:** retry
 
-### Phase 4e → Phase 4f (Design Components)
+### Phase 4e → mockups-content-verify → mockups-impeccable-audit → Phase 4f (Design Components)
 **Context to pass:**
 - Chosen variant HTML path (client-selected from variant set)
 - Design system tokens
@@ -984,6 +1003,8 @@ All skill phases still receive deterministic deliverable verification in the hoo
 **Validation criteria:**
 - At least one variant HTML exists
 - Client has selected a variant
+- Mockup content coverage passed
+- Mockup impeccable audit passed
 - tokens.yaml exists
 
 **Failure action:** retry
@@ -1096,24 +1117,25 @@ All skill phases still receive deterministic deliverable verification in the hoo
 | `ecommerce-quality-design-system-handoff` | content-quality-check | design-system | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-009 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `ecommerce-design-system-audit-handoff` | design-system | design-system-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-010 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `ecommerce-design-audit-mockups-handoff` | design-system-impeccable-audit | mockups | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-011 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `ecommerce-mockups-audit-handoff` | mockups | mockups-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-012 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `ecommerce-mockup-audit-components-handoff` | mockups-impeccable-audit | design-components | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-013 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `ecommerce-components-audit-handoff` | design-components | design-components-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-014 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `ecommerce-component-audit-composition-handoff` | design-components-impeccable-audit | composition-maps | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-015 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `ecommerce-composition-audit-handoff` | composition-maps | composition-maps-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-016 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `ecommerce-composition-audit-analytics-handoff` | composition-maps-impeccable-audit | analytics-config | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-017 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `ecommerce-analytics-data-handoff` | analytics-config | development-data-extraction | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-018 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `ecommerce-data-component-handoff` | development-data-extraction | development-component-build | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-019 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `ecommerce-component-foundation-handoff` | development-component-build | development-foundation-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-020 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `ecommerce-foundation-page-handoff` | development-foundation-verify | development-page-assembly | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-021 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `ecommerce-page-render-handoff` | development-page-assembly | development-render-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-022 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `ecommerce-render-seo-validation-handoff` | development-render-verify | seo-validation | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-023 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `ecommerce-seo-deployment-handoff` | seo-validation | deployment | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-024 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `ecommerce-deployment-analytics-preflight-handoff` | deployment | analytics-apply-preflight | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-025 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `ecommerce-analytics-preflight-execute-handoff` | analytics-apply-preflight | analytics-apply-execute | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-026 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `ecommerce-data-foundation-barrier` | development-data-extraction | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-ECOM-027 | .claude/workflow/orchestrator/verification.md |
-| `ecommerce-component-foundation-barrier` | development-component-build | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-ECOM-028 | .claude/workflow/orchestrator/verification.md |
-| `ecommerce-canonical-data-source-coverage` | composition-maps | development-data-extraction | - | - | skill-gate-script | skill-gate-script | development-data-extraction | PCC-ECOM-029 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
+| `ecommerce-mockups-content-verify-handoff` | mockups | mockups-content-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-012 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-mockups-audit-handoff` | mockups-content-verify | mockups-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-013 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-mockup-audit-components-handoff` | mockups-impeccable-audit | design-components | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-014 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-components-audit-handoff` | design-components | design-components-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-015 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-component-audit-composition-handoff` | design-components-impeccable-audit | composition-maps | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-016 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-composition-audit-handoff` | composition-maps | composition-maps-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-017 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-composition-audit-analytics-handoff` | composition-maps-impeccable-audit | analytics-config | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-018 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-analytics-data-handoff` | analytics-config | development-data-extraction | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-019 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-data-component-handoff` | development-data-extraction | development-component-build | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-020 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-component-foundation-handoff` | development-component-build | development-foundation-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-021 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-foundation-page-handoff` | development-foundation-verify | development-page-assembly | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-022 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-page-render-handoff` | development-page-assembly | development-render-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-023 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-render-seo-validation-handoff` | development-render-verify | seo-validation | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-024 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-seo-deployment-handoff` | seo-validation | deployment | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-025 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-deployment-analytics-preflight-handoff` | deployment | analytics-apply-preflight | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-026 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-analytics-preflight-execute-handoff` | analytics-apply-preflight | analytics-apply-execute | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-027 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-data-foundation-barrier` | development-data-extraction | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-ECOM-028 | .claude/workflow/orchestrator/verification.md |
+| `ecommerce-component-foundation-barrier` | development-component-build | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-ECOM-029 | .claude/workflow/orchestrator/verification.md |
+| `ecommerce-canonical-data-source-coverage` | composition-maps | development-data-extraction | - | - | skill-gate-script | skill-gate-script | development-data-extraction | PCC-ECOM-030 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
 | `design-system-motion` | design-system | development-page-assembly | .claude/skills/design-create-design-system/kit/pattern-tokens-template.yaml | .claude/skills/dev-build-astro/libraries/motion-mount-guide.md | skill-gate-script | skill-gate-script | verify-astro-architecture | DSM-ECOM-001 | .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js |
 
 Upkeep owner for the canonical data-source coverage row: `meta-update-skill-subroutines`.

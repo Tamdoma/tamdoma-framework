@@ -190,7 +190,7 @@ test('detects user phase in advertising-landing-page deployment', () => {
   writeWorkspaceState(`---
 mode: blueprint
 blueprint: advertising-landing-page
-current_phase_index: 20
+current_phase_index: 21
 phase: deployment
 ---
 `);

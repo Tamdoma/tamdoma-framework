@@ -27,6 +27,7 @@ Common placements:
 - after content extraction
 - after component build
 - after every design-prefixed phase
+  - `design-create-mockup` uses `test-verify/verify/mockup-content-coverage` as the first adjacent verifier.
 - after rendered page assembly
 - after rendered page assembly when component map declares plugin-dependent classes (dispatches `test-verify`'s `verify/css-output-coverage`)
 

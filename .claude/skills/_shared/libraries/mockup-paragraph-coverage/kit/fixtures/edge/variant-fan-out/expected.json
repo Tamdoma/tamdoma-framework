@@ -1,0 +1,5 @@
+{
+  "status": "fail",
+  "mode": "variant-fan-out",
+  "failed_files": ["variant-02-bold.html"]
+}

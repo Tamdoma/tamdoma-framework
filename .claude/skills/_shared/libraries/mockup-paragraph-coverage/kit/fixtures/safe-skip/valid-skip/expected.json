@@ -1,0 +1,16 @@
+{
+  "status": "pass",
+  "mode": "variant-fan-out",
+  "skipped_statuses": ["SKIPPED:MOCKUP_SKIP"],
+  "expected_paragraphs": [
+    {
+      "text": "This paragraph must be represented in the mockup.",
+      "status": "MATCHED"
+    },
+    {
+      "text": "This legal paragraph is intentionally suppressed from the visual mockup.",
+      "status": "SKIPPED:MOCKUP_SKIP",
+      "reason": "legal copy moved to footer approval block"
+    }
+  ]
+}

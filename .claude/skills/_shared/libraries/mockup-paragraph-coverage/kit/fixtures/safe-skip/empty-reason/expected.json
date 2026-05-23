@@ -1,0 +1,5 @@
+{
+  "status": "halt",
+  "mode": "variant-fan-out",
+  "halt_code": "MARKER_EMPTY_REASON"
+}

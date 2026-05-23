@@ -3,7 +3,7 @@ name: test-verify
 version: "1.0.0"
 _schema_version: "3.0.0"
 description: |
-  Verifies phase outputs against upstream artifacts using narrow cross-reference checks. Confirms extracted data coverage, writer section coverage, component file coverage, rendered HTML coverage, and targeted remediation coverage from a handoff-driven verification pass. Uses explicit subroutines with cited PASS or FAIL outcomes for blueprint QA sub-phases after lossy transformations or fidelity-sensitive builds.
+  Verifies phase outputs against upstream artifacts using narrow cross-reference checks. Confirms extracted data coverage, writer section coverage, mockup content coverage, component file coverage, rendered HTML coverage, and targeted remediation coverage from a handoff-driven verification pass. Uses explicit subroutines with cited PASS or FAIL outcomes for blueprint QA sub-phases after lossy transformations or fidelity-sensitive builds.
 model: sonnet
 tools: Read, Glob, Grep, Bash
 output-type: log
@@ -96,6 +96,7 @@ FAIL
 | `verify/content-extraction-coverage` |  |  | yes | phase_handoff_path |  |
 | `verify/content-writing-coverage` |  |  | yes | phase_handoff_path, previous_phase_handoff_path |  |
 | `verify/css-output-coverage` |  |  | yes | phase_handoff_path | verdict |
+| `verify/mockup-content-coverage` | Verifies every writer paragraph appears in the produced mockup HTML files. | A design-create-mockup phase has produced variant or page mockup HTML and content completeness must be confirmed against the writer deliverable. | yes | phase_handoff_path | verdict |
 | `verify/remediation-coverage` |  |  | yes | phase_handoff_path, execution_plan_path, affected_files |  |
 | `verify/render-coverage` |  |  | yes | phase_handoff_path, previous_phase_handoff_path |  |
 

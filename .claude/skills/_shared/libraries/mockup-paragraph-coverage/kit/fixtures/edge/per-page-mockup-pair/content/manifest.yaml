@@ -1,0 +1,7 @@
+units:
+  - path: home.md
+    page_type: homepage
+  - path: about.md
+    page_type: about
+  - path: services.md
+    page_type: services

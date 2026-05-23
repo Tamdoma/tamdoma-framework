@@ -68,7 +68,7 @@ Canonical checklist used by `build/variant-builder` (self-check) and `finalize/v
 - [ ] CDN resilience (Tier 2/3 only): executable `typeof` guard, `revealAllAnimatedElements` fallback definition, 3s timeout, `clearTimeout` on successful init, `onerror` on CDN script tags, try/catch — per CDN Resilience Contract in `animation-strategy.md`. Commented-out snippets do NOT satisfy this check.
 - [ ] Real content used (no lorem ipsum)
 - [ ] Copy is verbatim from `content` (no paraphrasing)
-- [ ] Paragraph census: for each content section in the source, count the paragraphs (text blocks separated by blank lines). Verify the rendered HTML contains at least as many `<p>` elements (or equivalent text blocks) per `data-section` as paragraphs in the source (no drops). When content density splitting distributes a source section across multiple `data-section` elements (e.g., `services-overview`, `services-detail`), count paragraphs across ALL sub-sections sharing the parent topic (**split-grouping rule:** sections share a parent topic when their `data-section` names start with the original source section name followed by a hyphen — e.g., source section `services` → splits `services-overview`, `services-detail` all belong to the `services` census group). If any section's aggregate rendered count is fewer than its source paragraph count, HALT with: `CONTENT_CENSUS_FAILED: [section-name] has [N] source paragraphs but only [M] rendered — [N-M] paragraph(s) dropped`
+- [ ] Paragraph census (advisory): for early detection only, count source paragraphs and rendered text blocks per `data-section`, including split groups whose `data-section` names start with the source section name plus a hyphen. Authoritative content-completeness enforcement is `test-verify/verify/mockup-content-coverage`.
 - [ ] No visual section is overloaded (dense content split into sub-sections with shared background banding; one focal point per section)
 - [ ] Every `<header>`, `<section>`, `<footer>` has `data-section` attribute
 - [ ] Google Fonts import from tokens
@@ -103,7 +103,7 @@ Canonical checklist used by `build/page-builder` (self-check) and `finalize/page
 - [ ] Every `<header>`, `<section>`, `<footer>` has `data-section` attribute
 - [ ] Google Fonts import from tokens
 - [ ] Real content from writer deliverables (verbatim, not paraphrased)
-- [ ] Paragraph census: for each content section, aggregate rendered paragraph count >= source paragraph count (no drops). When content density splitting distributes a section across multiple `data-section` elements, count across ALL sub-sections sharing the parent topic (split-grouping rule: `data-section` names starting with the source section name + hyphen belong to the same census group). HALT on any deficit: `CONTENT_CENSUS_FAILED: [section-name] has [N] source paragraphs but only [M] rendered`
+- [ ] Paragraph census (advisory): for early detection only, aggregate rendered paragraph count >= source paragraph count, including split groups whose `data-section` names start with the source section name plus a hyphen. Authoritative content-completeness enforcement is `test-verify/verify/mockup-content-coverage`.
 - [ ] Photo path correctness (when `media_context` present): every `<img src>` uses a correct relative path that resolves from the HTML file's directory to a file under `media_path`; no external stock/placeholder URLs (`unsplash.com`, `pexels.com`, `placeholder.com`, etc.); no over-traversal past the common prefix shared by `output_path` and `media_path`
 
 ## Page Assignments Schema

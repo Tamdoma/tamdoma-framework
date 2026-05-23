@@ -1,0 +1,1 @@
+About page copy names the team promise clearly.

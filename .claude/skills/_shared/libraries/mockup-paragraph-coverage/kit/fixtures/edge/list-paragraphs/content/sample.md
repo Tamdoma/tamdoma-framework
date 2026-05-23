@@ -1,0 +1,2 @@
+- CTA
+- Detailed service proof remains visible as a substantive list paragraph.

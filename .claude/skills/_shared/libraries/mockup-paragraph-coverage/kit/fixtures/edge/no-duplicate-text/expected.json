@@ -1,0 +1,11 @@
+{
+  "status": "pass",
+  "mode": "variant-fan-out",
+  "expected_corpus_occurrences": [
+    {
+      "file": "variant-01-clean.html",
+      "text": "Nested inline text should be collected once without needing span-level matching.",
+      "count": 1
+    }
+  ]
+}
