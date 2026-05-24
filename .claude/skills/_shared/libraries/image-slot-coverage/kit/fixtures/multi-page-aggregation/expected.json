@@ -1,0 +1,5 @@
+{
+  "verdict": "FAIL",
+  "citation_includes": ["FAIL: BROKEN_SRC: /contact/: comp-hero-image: hero: /images/contact.jpg"],
+  "classification_counts": { "RESOLVED": 2, "BROKEN_SRC": 1 }
+}

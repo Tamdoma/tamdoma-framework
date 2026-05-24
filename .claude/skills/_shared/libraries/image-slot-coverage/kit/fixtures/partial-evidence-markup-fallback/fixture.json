@@ -1,0 +1,5 @@
+{
+  "dist_files": {
+    "index.html": "<main><div data-slot=\"image\" data-component=\"comp-fallback\"></div></main>"
+  }
+}

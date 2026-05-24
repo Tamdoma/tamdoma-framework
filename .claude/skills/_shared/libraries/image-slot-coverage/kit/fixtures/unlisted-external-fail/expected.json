@@ -1,0 +1,5 @@
+{
+  "verdict": "FAIL",
+  "citation_includes": ["https://other.example.com/img.png"],
+  "classification_counts": { "BROKEN_SRC": 1 }
+}

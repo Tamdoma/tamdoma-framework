@@ -1,0 +1,6 @@
+{
+  "verdict": "FAIL",
+  "citation_includes": ["FAIL: EMPTY: /: comp-hero-image: hero"],
+  "classification_counts": { "EMPTY": 1 },
+  "source_includes": ["render-report-data-files"]
+}

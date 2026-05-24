@@ -1,0 +1,6 @@
+{
+  "verdict": "PASS",
+  "runTwice": true,
+  "classification_counts": { "RESOLVED": 5 },
+  "source_includes": ["render-report-data-files"]
+}

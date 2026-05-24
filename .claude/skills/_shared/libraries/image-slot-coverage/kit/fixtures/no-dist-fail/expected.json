@@ -1,0 +1,5 @@
+{
+  "verdict": "FAIL",
+  "fail_code": "IMAGE_COVERAGE_NO_DIST",
+  "citation_includes": ["IMAGE_COVERAGE_NO_DIST"]
+}

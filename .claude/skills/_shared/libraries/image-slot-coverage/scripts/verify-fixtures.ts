@@ -1,0 +1,196 @@
+#!/usr/bin/env bun
+
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { runCoverage } from './lib/coverage-core';
+import type { CoverageStatus, EvidenceSource, ImageCoverageReport, SlotClassification } from './lib/types';
+
+interface FixtureProjectSpec {
+  component_map?: Record<string, { requiresImage?: boolean }>;
+  data_files?: Record<string, unknown>;
+  render_report?: unknown;
+  dist_files?: Record<string, string>;
+  assets?: string[];
+  image_manifest?: unknown;
+}
+
+interface FixtureSpec extends FixtureProjectSpec {
+  no_project?: boolean;
+  allowlist?: Array<{ type: 'host' | 'prefix'; value: string }>;
+  previous_project?: FixtureProjectSpec;
+  phase_handoff_dist_only?: boolean;
+}
+
+interface ExpectedFixture {
+  verdict: CoverageStatus;
+  fail_code?: 'IMAGE_COVERAGE_NO_DIST';
+  runTwice?: boolean;
+  citation_includes?: string[];
+  classification_counts?: Partial<Record<SlotClassification, number>>;
+  source_includes?: EvidenceSource[];
+}
+
+interface FixtureResult {
+  name: string;
+  status: 'pass' | 'fail';
+  message: string;
+}
+
+const fixtureRoot = '.claude/skills/_shared/libraries/image-slot-coverage/kit/fixtures';
+
+function fixtureDirectories(root: string): string[] {
+  return readdirSync(root, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(root, entry.name);
+    if (!entry.isDirectory()) return [];
+    if (existsSync(join(path, 'fixture.json'))) return [path];
+    return fixtureDirectories(path);
+  }).sort();
+}
+
+function readFixture(path: string): FixtureSpec {
+  return JSON.parse(readFileSync(join(path, 'fixture.json'), 'utf8')) as FixtureSpec;
+}
+
+function readExpected(path: string): ExpectedFixture {
+  return JSON.parse(readFileSync(join(path, 'expected.json'), 'utf8')) as ExpectedFixture;
+}
+
+function runFixture(path: string): FixtureResult {
+  const fixture = readFixture(path);
+  const expected = readExpected(path);
+  const tempPath = mkdtempSync(join(tmpdir(), 'image-slot-coverage-'));
+  const projectPath = join(tempPath, 'project');
+  const distPath = join(projectPath, 'dist');
+  const previousProjectPath = join(tempPath, 'previous-project');
+  const previousDistPath = join(previousProjectPath, 'dist');
+  const producerHandoffPath = join(tempPath, 'producer-handoff.json');
+  const previousProducerHandoffPath = join(tempPath, 'previous-producer-handoff.json');
+  const testVerifyHandoffPath = join(tempPath, 'test-verify-handoff.json');
+  const logPath = join(tempPath, 'image-coverage-report.json');
+  mkdirSync(tempPath, { recursive: true });
+
+  if (fixture.no_project !== true) materializeProject(projectPath, distPath, fixture);
+  if (fixture.previous_project !== undefined) materializeProject(previousProjectPath, previousDistPath, fixture.previous_project);
+
+  writeJson(producerHandoffPath, fixture.no_project === true
+    ? { inputs: {}, outputs: {} }
+    : fixture.phase_handoff_dist_only === true
+      ? {
+          inputs: {},
+          outputs: {
+            dist_path: distPath,
+          },
+        }
+    : {
+        inputs: {
+          output_path: projectPath,
+          component_library_path: projectPath,
+          image_slots_path: fixture.image_manifest === undefined ? undefined : join(projectPath, '06-images'),
+        },
+        outputs: {},
+      });
+  if (fixture.previous_project !== undefined) {
+    writeJson(previousProducerHandoffPath, {
+      inputs: {
+        output_path: previousProjectPath,
+        project_path: previousProjectPath,
+        component_library_path: previousProjectPath,
+        image_slots_path: fixture.previous_project.image_manifest === undefined ? undefined : join(previousProjectPath, '06-images'),
+      },
+      outputs: {
+        project_path: previousProjectPath,
+      },
+    });
+  }
+  writeJson(testVerifyHandoffPath, {
+    inputs: {
+      phase_handoff_path: producerHandoffPath,
+      previous_phase_handoff_path: fixture.previous_project === undefined ? undefined : previousProducerHandoffPath,
+      known_external_allowlist: fixture.allowlist ?? [],
+    },
+    outputs: {
+      log_path: logPath,
+    },
+  });
+
+  const report = runCoverage(testVerifyHandoffPath);
+  const firstLog = readFileSync(logPath, 'utf8');
+  if (expected.runTwice === true) {
+    const secondReport = runCoverage(testVerifyHandoffPath);
+    const secondLog = readFileSync(logPath, 'utf8');
+    if (JSON.stringify(report) !== JSON.stringify(secondReport) || firstLog !== secondLog) {
+      return { name: path, status: 'fail', message: 'runTwice report output drifted' };
+    }
+  }
+
+  const mismatch = expectedMismatch(report, expected);
+  rmSync(tempPath, { force: true, recursive: true });
+  return { name: path, status: mismatch.length === 0 ? 'pass' : 'fail', message: mismatch };
+}
+
+function materializeProject(projectPath: string, distPath: string, fixture: FixtureProjectSpec): void {
+  if (fixture.component_map !== undefined) {
+    writeJson(join(projectPath, '_component-map.json'), {
+      $schema: 'component-map-v1',
+      components: fixture.component_map,
+    });
+  }
+  for (const [file, value] of Object.entries(fixture.data_files ?? {})) {
+    writeJson(join(projectPath, file), value);
+  }
+  if (fixture.render_report !== undefined) {
+    writeJson(join(projectPath, '.render-coverage-report.json'), fixture.render_report);
+  }
+  for (const [file, value] of Object.entries(fixture.dist_files ?? {})) {
+    writeText(join(distPath, file), value);
+  }
+  for (const asset of fixture.assets ?? []) {
+    writeText(join(distPath, asset), 'fixture');
+  }
+  if (fixture.image_manifest !== undefined) {
+    writeJson(join(projectPath, '06-images', 'image-manifest.json'), fixture.image_manifest);
+  }
+}
+
+function expectedMismatch(report: ImageCoverageReport, expected: ExpectedFixture): string {
+  const problems: string[] = [];
+  if (report.verdict !== expected.verdict) problems.push(`expected verdict ${expected.verdict}, got ${report.verdict}`);
+  if (report.fail_code !== expected.fail_code) problems.push(`expected fail_code ${expected.fail_code ?? '(none)'}, got ${report.fail_code ?? '(none)'}`);
+  for (const needle of expected.citation_includes ?? []) {
+    if (!report.citations.some((citation) => citation.includes(needle))) problems.push(`missing citation containing ${needle}`);
+  }
+  const counts = classificationCounts(report);
+  for (const [classification, expectedCount] of Object.entries(expected.classification_counts ?? {})) {
+    const actualCount = counts[classification as SlotClassification] ?? 0;
+    if (actualCount !== expectedCount) problems.push(`expected ${classification} count ${expectedCount}, got ${actualCount}`);
+  }
+  const sources = new Set(report.pages.flatMap((page) => page.classifications.map((classification) => classification.source)));
+  for (const source of expected.source_includes ?? []) {
+    if (!sources.has(source)) problems.push(`missing source ${source}`);
+  }
+  return problems.join('; ');
+}
+
+function classificationCounts(report: ImageCoverageReport): Partial<Record<SlotClassification, number>> {
+  const counts: Partial<Record<SlotClassification, number>> = {};
+  for (const classification of report.pages.flatMap((page) => page.classifications)) {
+    counts[classification.classification] = (counts[classification.classification] ?? 0) + 1;
+  }
+  return counts;
+}
+
+function writeJson(path: string, value: unknown): void {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`, 'utf8');
+}
+
+function writeText(path: string, value: string): void {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, value, 'utf8');
+}
+
+const results = fixtureDirectories(fixtureRoot).map(runFixture);
+const failed = results.filter((result) => result.status === 'fail');
+for (const result of results) console.log(`${result.status.toUpperCase()} ${result.name}${result.message.length === 0 ? '' : ` - ${result.message}`}`);
+if (failed.length > 0) throw new Error(`image slot coverage fixture failures: ${failed.map((result) => result.name).join(', ')}`);

@@ -1,0 +1,21 @@
+{
+  "component_map": {
+    "comp-inline-image": { "requiresImage": true }
+  },
+  "data_files": {
+    "src/data/pages/home.json": {
+      "data": {
+        "sections": {
+          "inline": {
+            "component": "comp-inline-image",
+            "images": [{ "slot": "inline", "src": "data:image/png;base64,AAAA" }]
+          }
+        }
+      }
+    }
+  },
+  "dist_files": {
+    "index.html": "<img data-component=\"comp-inline-image\" data-slot=\"inline\" src=\"data:image/png;base64,AAAA\">"
+  },
+  "allowlist": [{ "type": "prefix", "value": "data:image/" }]
+}

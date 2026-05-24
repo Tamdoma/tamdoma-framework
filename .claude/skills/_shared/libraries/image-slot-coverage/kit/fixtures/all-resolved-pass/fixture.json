@@ -1,0 +1,31 @@
+{
+  "component_map": {
+    "comp-card-image": { "requiresImage": true },
+    "comp-hero-image": { "requiresImage": true },
+    "comp-noscript-image": { "requiresImage": true }
+  },
+  "data_files": {
+    "src/data/pages/home.json": {
+      "data": {
+        "sections": {
+          "hero": {
+            "component": "comp-hero-image",
+            "images": [{ "slot": "hero", "src": "/images/hero.jpg", "alt": "Hero", "source": "composition" }]
+          },
+          "noscript": {
+            "component": "comp-noscript-image",
+            "images": [{ "slot": "noscript", "src": "/images/noscript.jpg", "alt": "No script", "source": "composition" }]
+          },
+          "card": {
+            "component": "comp-card-image",
+            "images": [{ "slot": "card", "src": "/images/card.jpg", "alt": "Card", "source": "composition" }]
+          }
+        }
+      }
+    }
+  },
+  "dist_files": {
+    "index.html": "<main><img data-component=\"comp-hero-image\" data-slot=\"hero\" src=\"/images/hero.jpg\" alt=\"Hero\" /><noscript><img data-component=\"comp-noscript-image\" data-slot=\"noscript\" src=\"/images/noscript.jpg\" alt=\"No script\"></noscript><section><img data-component=\"comp-card-image\" data-slot=\"card\" src=\"/images/card.jpg\" alt=\"Card\"></section></main>"
+  },
+  "assets": ["images/card.jpg", "images/hero.jpg", "images/noscript.jpg"]
+}
