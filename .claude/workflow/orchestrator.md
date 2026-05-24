@@ -77,7 +77,7 @@ Read the relevant runbook when these situations appear:
 | User checkpoint needed | [interaction-checkpoints.md](./orchestrator/interaction-checkpoints.md) | Pre/mid/post phase checkpoints |
 | Skill returns HALT | [halt.md](./orchestrator/halt.md) | Missing input gathering and re-spawn |
 | After Task completes | [verification.md](./orchestrator/verification.md) | Log reading, deliverable verification, verification gates |
-| Parallel work (`work.items.length >= 3` or `parallelizable: true`) | [parallel.md](./orchestrator/parallel.md) | Parallel execution checklist |
+| Parallel work (`parallelizable: true` or `work.items.length >= 3`) | [parallel.md](./orchestrator/parallel.md) | MUST enter the parallel-batch lane on parallel-execution-declared skills; refusal at PreToolUse via `PARALLEL_EXECUTION_MANDATE_VIOLATION` |
 | Large deliverable (>25K) | [batching.md](./orchestrator/batching.md) | Batch handling and continuation |
 | State transitions | [state-and-modes.md](./orchestrator/state-and-modes.md) | Valid transitions and phase enforcement |
 

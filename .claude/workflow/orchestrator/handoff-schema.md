@@ -143,6 +143,7 @@ These fields are real and supported. They serve specialized skills and revision 
 | `work` | object | Include for batch or parallel execution when the handoff needs `items` and `parallel_max`. |
 | `delta` | object | Include for revision, followup, or retry handoffs that intentionally process a narrowed subset instead of the full scope. See Delta Handoffs above. |
 | `options` | object | Skill-specific execution options such as feature toggles or behavior flags. |
+| `options.parallel_override` | object | Compatibility override for a parallel-execution-declared skill that must run a collapsed non-parallel target. Required fields when present: `reason`, `authorized_by`, `applies_to_round`. Hooks refuse invalid overrides, emit `PARALLEL_EXECUTION_MANDATE_VIOLATION` without a valid override, and record valid uses as structured `parallel-mandate-override` notice metadata. See [parallel.md](./parallel.md) and [skill-shape-contract.md#parallel-execution-mandate-carve-out](../skill-shape-contract.md#parallel-execution-mandate-carve-out). |
 | `inputs.asset_map` | object | Include when design or layout work needs per-section asset metadata instead of falling back to a directory-only asset path. |
 
 #### Compatibility
@@ -545,6 +546,43 @@ For batch operations where a single skill produces multiple files:
 ```
 
 **Note:** When using `work.items`, use `deliverable_dir` (not `deliverable_path`). The skill derives individual filenames from the items array.
+
+### Parallel Mandate Override
+
+Use this only for a cross-dependency-bound compatibility run where a parallel-execution-declared skill cannot enter its normal `batch/*`, `units/*`, allowed prep, or internal parallel lane. Invalid or incomplete overrides do not bypass `PARALLEL_EXECUTION_MANDATE_VIOLATION`.
+
+```json
+{
+  "$schema": "handoff-v1",
+  "id": "2026-05-24T10-30-00Z__design-components-compatibility",
+  "mode": "blueprint",
+  "skill": "design-create-components",
+  "subroutines": ["phases/whole-skill-default"],
+  "blueprint": "local-business-website",
+  "phase": "design-components",
+  "inputs": {
+    "chosen_variant_path": "/.spec/workspaces/[workspace]/deliverables/design/mockups/project/final.html",
+    "design_system_path": "/.spec/workspaces/[workspace]/deliverables/design/design-system/tokens.md",
+    "content_path": "/.spec/workspaces/[workspace]/deliverables/writing/pages/project/",
+    "output_path": "/.spec/workspaces/[workspace]/deliverables/design/components/project/"
+  },
+  "outputs": {
+    "deliverable_dir": "/.spec/workspaces/[workspace]/deliverables/design/components/project/",
+    "log_path": "/.spec/workspaces/[workspace]/logs/design/design-create-components/2026-05-24-compatibility.md"
+  },
+  "options": {
+    "parallel_override": {
+      "reason": "Cross-page component dependencies require one collapsed compatibility pass.",
+      "authorized_by": "operator-checkpoint",
+      "applies_to_round": "design-components-compatibility"
+    }
+  },
+  "user_confirmation": {
+    "proceed": true,
+    "confirmed_at": "2026-05-24T10:30:00Z"
+  }
+}
+```
 
 ### Delta Handoff (Revision)
 

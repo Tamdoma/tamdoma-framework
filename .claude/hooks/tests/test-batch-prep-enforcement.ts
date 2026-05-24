@@ -3,11 +3,11 @@
  * Batch Prep Enforcement Tests
  *
  * Regression tests for:
- * - prep-requires-batch: internal prep subroutines blocked when batching configured
+ * - PARALLEL_EXECUTION_MANDATE_VIOLATION for unlisted prep subroutines
  * - allowed_prep: contract-driven prep allowlist
  * - batch-path-outside-spec: path containment for batch assignments
  * - batch-id-invalid: batch_id type validation
- * - Cross-skill safety: write-content prep remains unaffected
+ * - Cross-skill safety: write-content prep follows allowed_prep
  */
 
 const v = require('../validation/validate-parallel-execution');
@@ -57,11 +57,11 @@ const WRITE_SKILL = './.claude/skills/write-content/SKILL.md';
 console.log('\nBatch Prep Enforcement Tests');
 console.log('==================================================\n');
 
-console.log('Section 1: prep-requires-batch (design-create-components)');
+console.log('Section 1: allowed_prep enforcement (design-create-components)');
 test('internal prep/content-shape-extraction is BLOCKED', () => {
   const r = validate(DESIGN_SKILL, 'design-create-components', 'prep/content-shape-extraction');
   assertEqual(r.allowed, false, 'should block');
-  assertIncludes(r.message, 'prep-requires-batch', 'error code');
+  assertEqual(r.code, v.PARALLEL_EXECUTION_MANDATE_CODE, 'mandate code');
 });
 
 test('allowed prep/compute-batch-assignments is ALLOWED', () => {
@@ -72,7 +72,7 @@ test('allowed prep/compute-batch-assignments is ALLOWED', () => {
 test('unlisted prep/something-else is BLOCKED', () => {
   const r = validate(DESIGN_SKILL, 'design-create-components', 'prep/something-else');
   assertEqual(r.allowed, false, 'should block');
-  assertIncludes(r.message, 'prep-requires-batch', 'error code');
+  assertEqual(r.code, v.PARALLEL_EXECUTION_MANDATE_CODE, 'mandate code');
 });
 
 test('batch/shape-extraction-batch with valid inputs is ALLOWED', () => {
@@ -85,9 +85,20 @@ test('batch/shape-extraction-batch with valid inputs is ALLOWED', () => {
 });
 
 console.log('\nSection 2: Cross-skill safety (write-content)');
-test('write-content prep/extract-unit-specs is ALLOWED', () => {
+test('write-content allowed prep/extract-unit-specs is ALLOWED', () => {
   const r = validate(WRITE_SKILL, 'write-content', 'prep/extract-unit-specs');
   assertEqual(r.allowed, true, 'should allow');
+});
+
+test('write-content allowed prep/init-manifest is ALLOWED', () => {
+  const r = validate(WRITE_SKILL, 'write-content', 'prep/init-manifest');
+  assertEqual(r.allowed, true, 'should allow');
+});
+
+test('write-content unlisted prep/not-real is BLOCKED', () => {
+  const r = validate(WRITE_SKILL, 'write-content', 'prep/not-real');
+  assertEqual(r.allowed, false, 'should block');
+  assertEqual(r.code, v.PARALLEL_EXECUTION_MANDATE_CODE, 'mandate code');
 });
 
 test('write-content batch/batch-writer with valid inputs is ALLOWED', () => {
@@ -113,25 +124,22 @@ test('plural selected subroutines enforce every applicable entry', () => {
     }
   });
   assertEqual(r.allowed, false, 'should block later prep entry');
-  assertIncludes(r.message, 'prep-requires-batch', 'error code');
+  assertEqual(r.code, v.PARALLEL_EXECUTION_MANDATE_CODE, 'mandate code');
 });
 
 console.log('\nSection 3: allowed_prep contract (isAllowedPrepSubroutine)');
-test('isAllowedPrepSubroutine reads explicit allowed_prep from frontmatter', () => {
+test('isAllowedPrepSubroutine reads explicit allowed_prep from design frontmatter', () => {
   // design-create-components has allowed_prep: ["prep/compute-batch-assignments"]
   const fm = v.readSkillFrontmatter(DESIGN_SKILL);
   assertEqual(v.isAllowedPrepSubroutine('prep/compute-batch-assignments', fm), true, 'listed prep');
   assertEqual(v.isAllowedPrepSubroutine('prep/content-shape-extraction', fm), false, 'unlisted prep');
 });
 
-test('skillHasBatchPrep returns true for batch-based subroutine_path', () => {
-  const designFm = v.readSkillFrontmatter(DESIGN_SKILL);
-  assertEqual(v.skillHasBatchPrep(designFm), true, 'design skill has batch prep');
-});
-
-test('skillHasBatchPrep returns false for unit-based subroutine_path', () => {
+test('isAllowedPrepSubroutine reads explicit allowed_prep from write-content frontmatter', () => {
   const writeFm = v.readSkillFrontmatter(WRITE_SKILL);
-  assertEqual(v.skillHasBatchPrep(writeFm), false, 'write skill does not have batch prep');
+  assertEqual(v.isAllowedPrepSubroutine('prep/extract-unit-specs', writeFm), true, 'listed extract prep');
+  assertEqual(v.isAllowedPrepSubroutine('prep/init-manifest', writeFm), true, 'listed manifest prep');
+  assertEqual(v.isAllowedPrepSubroutine('prep/not-real', writeFm), false, 'unlisted prep');
 });
 
 console.log('\nSection 4: validateBatchInputs');
@@ -274,6 +282,15 @@ test('parallelizable: true with parallel_mode: internal â†’ ALLOW', () => {
     'batch/test'
   );
   assertEqual(r.allowed, true, 'should allow');
+});
+
+test('parallelizable: true with parallel_mode: internal and whole-skill fallback â†’ BLOCK', () => {
+  const r = validateStructural(
+    'name: test-structural\nversion: "1.0.0"\n_schema_version: "3.0.0"\ndescription: "test skill for structural contract validation"\nparallelizable: true\nparallel_mode: internal',
+    'phases/whole-skill-default'
+  );
+  assertEqual(r.allowed, false, 'should block whole-skill fallback');
+  assertEqual(r.code, v.PARALLEL_EXECUTION_MANDATE_CODE, 'mandate code');
 });
 
 test('parallel_mode: internal + unit_execution â†’ BLOCK (mixed mode)', () => {

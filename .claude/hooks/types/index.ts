@@ -33,6 +33,7 @@ export interface HookSpecificOutput {
 export interface DiagnosticEntry {
   code: string;
   message: string;
+  meta?: Record<string, unknown>;
 }
 
 export interface RuleResult {
@@ -204,12 +205,23 @@ export interface HandoffDelta {
   context_sources?: string[];
 }
 
+export interface ParallelOverride {
+  reason: string;
+  authorized_by: string;
+  applies_to_round: string;
+}
+
+export interface HandoffOptions {
+  parallel_override?: ParallelOverride;
+}
+
 export interface ParsedHandoff {
   skill: string;
   mode?: string;
   subroutines?: string[];
   inputs: Record<string, string>;
   outputs: HandoffOutputs;
+  options?: HandoffOptions;
   user_confirmation?: { proceed: boolean };
   delta?: HandoffDelta;
   [key: string]: unknown;

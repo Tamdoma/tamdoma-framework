@@ -9,7 +9,7 @@
  * Honors PARALLEL OVERRIDE: ALLOW_SEQUENTIAL from UserPromptSubmit (one-shot).
  */
 
-import { makeRuleResult, pushBlock, pushWarn } from '../../hook-logger';
+import { makeRuleResult, pushBlock, pushNotice, pushWarn } from '../../hook-logger';
 import { isTamdomaSkill } from '../normalize';
 import type { NormalizedInvocation, EnforcementContext, RuleResult } from '../../../types';
 import { clearParallelOverride } from '../../hook-state';
@@ -17,6 +17,54 @@ import { getCanonicalSubroutines } from '../../subroutine-registry';
 
 // Not yet converted to TS
 const { validateParallelExecution } = require('../../../validation/validate-parallel-execution');
+
+function workItemsFromHandoff(handoff: Record<string, unknown> | null): string[] | undefined {
+  const work = handoff?.work;
+  if (!work || typeof work !== 'object') return undefined;
+  const items = (work as Record<string, unknown>).items;
+  return Array.isArray(items) ? items.filter((item): item is string => typeof item === 'string' && item.trim() !== '') : undefined;
+}
+
+function runParallelCheck(
+  invocation: NormalizedInvocation,
+  handoff: Record<string, unknown> | null,
+  subroutineEntries: string[],
+  result: RuleResult
+): void {
+  const parallelCheck = validateParallelExecution({
+    taskContent: invocation.tool === 'Task' ? String(invocation.taskPrompt || '') : '',
+    fullSkillPath: invocation.skillPath,
+    skillName: invocation.skillName,
+    workItems: workItemsFromHandoff(handoff),
+    handoffSubroutines: subroutineEntries,
+    handoffInputs: handoff?.inputs || null,
+    handoffOptions: handoff?.options || null,
+    blueprint: typeof handoff?.blueprint === 'string' ? handoff.blueprint : null,
+    phase: typeof handoff?.phase === 'string' ? handoff.phase : null
+  });
+
+  if (parallelCheck.warning) {
+    pushWarn(result, 'parallel-recommended', parallelCheck.warning, {
+      skill: invocation.skillName || '',
+      path: invocation.skillPath || ''
+    });
+  }
+
+  for (const notice of parallelCheck.notices || []) {
+    pushNotice(result, notice.code, notice.message, notice.meta || {});
+  }
+
+  if (!parallelCheck.allowed) {
+    pushBlock(result, parallelCheck.code ?? 'parallel-required', parallelCheck.message, {
+      skill: invocation.skillName || '',
+      path: invocation.skillPath || ''
+    });
+  }
+
+  if (parallelCheck.overrideUsed) {
+    clearParallelOverride();
+  }
+}
 
 const rule = {
   id: 'parallel-execution',
@@ -36,66 +84,7 @@ const rule = {
     const handoff = invocation.handoff as Record<string, unknown> | null;
     const subroutineEntries = getCanonicalSubroutines(handoff).entries;
 
-    // For Task tool
-    if (invocation.tool === 'Task') {
-      const parallelCheck = validateParallelExecution({
-        taskContent: invocation.taskPrompt,
-        fullSkillPath: invocation.skillPath,
-        skillName: invocation.skillName,
-        workItems: (handoff?.work as Record<string, unknown>)?.items,
-        handoffSubroutines: subroutineEntries,
-        handoffInputs: handoff?.inputs || null
-      });
-
-      if (parallelCheck.warning) {
-        pushWarn(result, 'parallel-recommended', parallelCheck.warning, {
-          skill: invocation.skillName || '',
-          path: invocation.skillPath
-        });
-      }
-
-      if (!parallelCheck.allowed) {
-        pushBlock(result, 'parallel-required', parallelCheck.message, {
-          skill: invocation.skillName || '',
-          path: invocation.skillPath
-        });
-      }
-
-      // One-shot: clear parallel override after use
-      if (parallelCheck.overrideUsed) {
-        clearParallelOverride();
-      }
-    }
-
-    // For Skill tool with work items in handoff
-    if (invocation.tool === 'Skill' && (handoff?.work as Record<string, unknown>)?.items) {
-      const parallelCheck = validateParallelExecution({
-        taskContent: '',
-        fullSkillPath: invocation.skillPath,
-        skillName: invocation.skillName,
-        workItems: (handoff!.work as Record<string, unknown>).items,
-        handoffSubroutines: subroutineEntries,
-        handoffInputs: handoff?.inputs || null
-      });
-
-      if (parallelCheck.warning) {
-        pushWarn(result, 'parallel-recommended', parallelCheck.warning, {
-          skill: invocation.skillName || '',
-          path: invocation.skillPath
-        });
-      }
-
-      if (!parallelCheck.allowed) {
-        pushBlock(result, 'parallel-required', parallelCheck.message, {
-          skill: invocation.skillName || '',
-          path: invocation.skillPath
-        });
-      }
-
-      if (parallelCheck.overrideUsed) {
-        clearParallelOverride();
-      }
-    }
+    runParallelCheck(invocation, handoff, subroutineEntries, result);
 
     return result;
   }
