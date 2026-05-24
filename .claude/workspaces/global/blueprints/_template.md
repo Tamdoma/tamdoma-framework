@@ -15,6 +15,12 @@ phases:
     checkpoint: false
     subroutines:
       - partition/name
+  - name: resumed-phase-startup
+    skill: admin-project-status
+    checkpoint: false
+  - name: next-phase-dispatch
+    skill: prefix-skill-name
+    checkpoint: false
 ---
 
 # [Project Type]
@@ -142,6 +148,7 @@ Declare every cross-phase promise here before a downstream phase relies on it. U
 | `template-operator-invariants` | delegated-phase | hard-pinned-phase | - | - | handoff-schema | hook | validate-handoff-schema | PCC-INV-001 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `section-shape-alignment` | delegated-phase | hard-pinned-phase | - | - | framework-verify | framework-verify-script | framework:verify | SCA-TPL-001 | .claude/hooks/scripts/scan-section-shape-alignment.ts |
 | `template-parallelizable-skill-spawn-handoff` | delegated-phase | hard-pinned-phase | - | - | hook | hook | validate-parallel-execution | PXM-TPL-001 | .claude/hooks/validation/validate-parallel-execution.ts |
+| `resume-state-park-and-dispatch` | resumed-phase-startup | next-phase-dispatch | - | - | hook | hook | validate-orchestrator-work | PCC-RST-001 | .claude/hooks/validation/validate-orchestrator-work.ts |
 
 Upkeep owner for the section-shape-alignment row: `meta-create-blueprint; meta-update-skill-subroutines`.
 

@@ -1,0 +1,85 @@
+name: resume-state-schema
+version: "1.0.0"
+description: Validates workspace resume-state.md frontmatter
+
+required_fields:
+  - _schema_version
+  - prepared_at
+  - source_state_evidence
+  - last_green_verdicts
+  - next_phase_handoff_path
+  - next_phase_handoff_digest
+  - next_phase_dispatch_cue
+  - open_items_register
+  - operator_authorizations_carried_forward
+  - mini_blueprints_completed
+
+fields:
+  _schema_version:
+    type: enum
+    values: ["1.0.0"]
+
+  prepared_at:
+    type: datetime
+    format: "ISO8601"
+
+  session_id_at_prep:
+    type: string
+    nullable: true
+    description: "Best-effort session marker when the runtime exposes one; not a freshness predicate"
+
+  source_state_evidence:
+    type: object
+    description: "Timestamp and/or hash evidence for the workspace state used to prepare the resume artifact"
+
+  last_green_verdicts:
+    type: array
+    description: "Last verified phase verdicts carried forward across the session boundary"
+    item_fields:
+      phase:
+        type: string
+      verdict:
+        type: string
+      verified_at:
+        type: datetime
+        format: "ISO8601"
+
+  next_phase_handoff_path:
+    type: string
+    pattern: "^\\.spec/workspaces/[a-zA-Z0-9._-]+/orchestrator/handoffs/[a-zA-Z0-9._-]+\\.json$"
+
+  next_phase_handoff_digest:
+    type: string
+    pattern: "^sha256:[a-fA-F0-9]{64}$"
+
+  next_phase_dispatch_cue:
+    type: string
+    min_length: 1
+
+  open_items_register:
+    type: array
+    description: "Known open items, each with a discriminated category"
+    item_fields:
+      category:
+        type: enum
+        values: ["blocker", "followup", "operator_question", "verification", "deferred"]
+      description:
+        type: string
+
+  operator_authorizations_carried_forward:
+    type: array
+    item_fields:
+      authorization:
+        type: string
+      authorized_at:
+        type: datetime
+        format: "ISO8601"
+
+  mini_blueprints_completed:
+    type: array
+    item_fields:
+      plan_id:
+        type: string
+      completed_at:
+        type: datetime
+        format: "ISO8601"

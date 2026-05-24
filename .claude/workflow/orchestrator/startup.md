@@ -148,11 +148,13 @@ On every session start, after loading root state:
 
 1. Check for a pending checkpoint in `state.md`.
 2. Check `/.spec/orchestrator/.hook-state.json` for a blocking `checkpoint_gate`.
-3. If a workspace is active, also inspect `/.spec/workspaces/<workspace>/orchestrator/handoffs/` for pending runtime work.
-4. If a workspace is active, enumerate active `INV-N.md` declarations through `loadActiveInvariants`.
-5. Check `/.spec/orchestrator/.hook-state.json` for a blocking `pending_verification_gate` when the prior phase has not advanced.
-6. If an `active_agent` is recorded, present resume options instead of assuming the prior execution completed.
-7. Summarize the recovered state to the user before continuing.
+3. If a workspace is active and `workflow_state: awaiting_operator_resume`, read `/.spec/workspaces/<workspace>/orchestrator/resume-state.md` before reconstructing phase intent from conversation summary.
+4. Verify the resume-state parked handoff path, digest, freshness timestamp, and `user_confirmation.proceed: false`; if any check fails, repair the artifact before spawning anything.
+5. If a workspace is active, also inspect `/.spec/workspaces/<workspace>/orchestrator/handoffs/` for pending runtime work.
+6. If a workspace is active, enumerate active `INV-N.md` declarations through `loadActiveInvariants`.
+7. Check `/.spec/orchestrator/.hook-state.json` for a blocking `pending_verification_gate` when the prior phase has not advanced.
+8. If an `active_agent` is recorded, present resume options instead of assuming the prior execution completed.
+9. Summarize the recovered state to the user before continuing.
 
 ### Checkpoint Rule
 

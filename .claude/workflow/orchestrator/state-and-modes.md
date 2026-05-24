@@ -13,6 +13,8 @@
 
 `/.spec/workspaces/<name>/orchestrator/state.md` is workspace runtime state. It keeps a derived `mode:` cache so hooks can evaluate Blueprint execution through `specPath('orchestrator', 'state.md')` without reading the root sentinel as a mode source.
 
+`workflow_state:` is separate from `mode:`. It tracks state-machine posture such as `ready`, `phase_active`, and `awaiting_operator_resume`. When the workspace is parked for a context boundary, `resume_state_path:` points at `/.spec/workspaces/<name>/orchestrator/resume-state.md`; `mode:` remains `blueprint`.
+
 ## Phase Completion State
 
 A skill phase is only treated as complete after:

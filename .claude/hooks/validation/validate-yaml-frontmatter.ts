@@ -60,7 +60,16 @@ interface SchemaFieldRules {
   pattern?: string;
   nullable?: boolean;
   min_length?: number;
+  item_fields?: Record<string, SchemaItemFieldRules>;
   [key: string]: unknown;
+}
+
+interface SchemaItemFieldRules {
+  type?: string;
+  values?: string[];
+  required?: boolean;
+  description?: string;
+  format?: string;
 }
 
 interface Schema {
@@ -97,6 +106,10 @@ function getSchemaForPath(filePath: string): string | null {
     if (/(^|\/)\.spec\/orchestrator\/state\.md$/.test(normalizedPath)) {
       return 'state-root.schema.yaml';
     }
+  }
+
+  if (/(^|\/)\.spec\/workspaces\/[^/]+\/orchestrator\/resume-state\.md$/.test(normalizedPath)) {
+    return 'resume-state.schema.yaml';
   }
 
   // Check filename-based mapping first
@@ -168,6 +181,13 @@ function compareVersions(v1: string | undefined, v2: string): number {
   return 0;
 }
 
+function isValidDateTime(value: unknown): boolean {
+  if (value instanceof Date) {
+    return !Number.isNaN(value.getTime());
+  }
+  return typeof value === 'string' && !Number.isNaN(Date.parse(value));
+}
+
 /**
  * Validate frontmatter against schema
  * Returns { errors: [], warnings: [], isLegacy: boolean }
@@ -183,6 +203,14 @@ function validateFrontmatter(
   // Check document schema version
   const docVersion = frontmatter._schema_version as string | undefined;
   const currentVersion = getSchemaVersion(schemaFile);
+  if (schemaFile === 'resume-state.schema.yaml' && docVersion !== currentVersion) {
+    errors.push(
+      docVersion === undefined
+        ? 'Missing required field: _schema_version'
+        : `_schema_version: must be "${currentVersion}", got "${docVersion}"`
+    );
+    return { errors, warnings, isLegacy: false };
+  }
   const isLegacy = compareVersions(docVersion, currentVersion) < 0;
 
   // If document is from older schema version, use compatibility mode
@@ -230,6 +258,23 @@ function validateFrontmatter(
       errors.push(`${field}: must be true or false`);
     }
 
+    // Check string
+    if (rules.type === 'string' && value !== undefined && value !== null && typeof value !== 'string') {
+      errors.push(`${field}: must be a string`);
+    }
+
+    // Check object
+    if (rules.type === 'object' && value !== undefined && value !== null) {
+      if (typeof value !== 'object' || Array.isArray(value)) {
+        errors.push(`${field}: must be an object`);
+      }
+    }
+
+    // Check datetime
+    if (rules.type === 'datetime' && value !== undefined && value !== null && !isValidDateTime(value)) {
+      errors.push(`${field}: must be a valid datetime`);
+    }
+
     // Check min_length
     if (rules.min_length && typeof value === 'string' && value.length < rules.min_length) {
       errors.push(`${field}: must be at least ${rules.min_length} characters`);
@@ -237,7 +282,7 @@ function validateFrontmatter(
 
     // Check array item_fields (nested validation for phases[] etc.)
     if (rules.type === 'array' && rules.item_fields && Array.isArray(value)) {
-      const itemFields = rules.item_fields as Record<string, { type?: string; values?: string[]; required?: boolean; description?: string }>;
+      const itemFields = rules.item_fields;
       for (let i = 0; i < (value as unknown[]).length; i++) {
         const item = (value as Record<string, unknown>[])[i];
         if (!item || typeof item !== 'object') continue;
@@ -263,6 +308,13 @@ function validateFrontmatter(
             }
           }
 
+          // Check string on item fields
+          if (itemRules.type === 'string' && itemValue !== undefined && itemValue !== null) {
+            if (typeof itemValue !== 'string') {
+              errors.push(`${field}[${i}].${itemField}: must be a string`);
+            }
+          }
+
           // Check boolean on item fields
           if (itemRules.type === 'boolean' && itemValue !== undefined && itemValue !== null) {
             if (typeof itemValue !== 'boolean') {
@@ -274,6 +326,13 @@ function validateFrontmatter(
           if (itemRules.type === 'object' && itemValue !== undefined && itemValue !== null) {
             if (typeof itemValue !== 'object' || Array.isArray(itemValue)) {
               errors.push(`${field}[${i}].${itemField}: must be an object`);
+            }
+          }
+
+          // Check datetime on item fields
+          if (itemRules.type === 'datetime' && itemValue !== undefined && itemValue !== null) {
+            if (!isValidDateTime(itemValue)) {
+              errors.push(`${field}[${i}].${itemField}: must be a valid datetime`);
             }
           }
         }

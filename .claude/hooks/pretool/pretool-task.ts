@@ -37,6 +37,14 @@ async function main(): Promise<void> {
       exitBlock();
     }
 
+    const { validateResumeDispatch } = require('../validation/validate-orchestrator-work');
+    const resumeSkillName: string | null = invocation.skillName || invocation.skillNameFromText || null;
+    const resumeDispatchResult = validateResumeDispatch(toolInput, resumeSkillName);
+    if (!resumeDispatchResult.allowed) {
+      console.error(resumeDispatchResult.message || '[tamdoma][BLOCK][resume-dispatch] Task dispatch blocked by Workspace Resume State freshness gate');
+      exitBlock();
+    }
+
     let enforcementStarted = false;
     try {
       enforcementStarted = true;
