@@ -25,7 +25,7 @@ last_updated: null
 mode: blueprint
 workspace: website
 blueprint: local-business-website
-workflow_state: ready  # not_started|initializing|ready|phase_active|phase_review|blocked|failed|completed
+workflow_state: ready  # not_started|initializing|ready|phase_active|phase_review|blocked|failed|completed|awaiting_operator_resume
 phase: information-architecture  # blueprint phase name
 current_phase_index: 0
 active_skill: null

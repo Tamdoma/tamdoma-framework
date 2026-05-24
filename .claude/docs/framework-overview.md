@@ -406,6 +406,10 @@ Operator invariants are workspace-run obligations declared as `INV-N.md` files u
 
 Corrections are different. `/.spec/learnings/corrections.md` records reactive cross-run learnings after something went wrong or was corrected. Phase deferrals are also different: they move known work to a later phase through blueprint and handoff planning. Operator invariants bind the current run until they are explicitly superseded.
 
+### Session-Boundary Continuity
+
+Workspace Resume State extends the handoff intent across a session boundary without making resume automatic. Before an operator-initiated compaction, `admin-create-resume-state` parks one next-phase handoff path and digest in `/.spec/workspaces/<workspace>/orchestrator/resume-state.md` and sets workspace `workflow_state: awaiting_operator_resume`. On the next startup, the orchestrator reads that artifact before relying on summary-only context, verifies that the parked handoff is unchanged and still has `user_confirmation.proceed: false`, then asks the operator for explicit dispatch authorization.
+
 ---
 
 ## Skill Discovery

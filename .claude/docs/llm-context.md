@@ -101,6 +101,7 @@ After init, the orchestrator runs phases in order.
 
 - `.spec/orchestrator/` — Root project-level state (control plane)
 - `.spec/workspaces/<name>/orchestrator/` — Current phase and runtime state per workspace
+- `.spec/workspaces/<name>/orchestrator/resume-state.md` — Workspace Resume State used only when a workspace is parked at `workflow_state: awaiting_operator_resume`; it records the parked next-phase handoff path, digest, dispatch cue, and carried-forward evidence for post-compaction startup.
 - `.spec/workspaces/<name>/orchestrator/invariants/INV-N.md` — Operator-declared run-scoped invariants propagated into subsequent active-workspace handoffs
 - `.spec/workspaces/<name>/deliverables/` — This workspace's outputs
 - `.spec/workspaces/<name>/logs/` — Execution history

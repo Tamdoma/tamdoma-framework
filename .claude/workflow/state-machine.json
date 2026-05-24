@@ -13,15 +13,19 @@
     },
     "ready": {
       "description": "Initialized, waiting for work",
-      "can_transition_to": ["phase_active", "completed"]
+      "can_transition_to": ["phase_active", "completed", "awaiting_operator_resume"]
     },
     "phase_active": {
       "description": "Working on a phase",
-      "can_transition_to": ["phase_review", "blocked", "failed"]
+      "can_transition_to": ["phase_review", "blocked", "failed", "awaiting_operator_resume"]
     },
     "phase_review": {
       "description": "Phase complete, awaiting approval",
-      "can_transition_to": ["ready", "phase_active", "blocked"]
+      "can_transition_to": ["ready", "phase_active", "blocked", "awaiting_operator_resume"]
+    },
+    "awaiting_operator_resume": {
+      "description": "Workspace parked at operator-initiated compact boundary; awaiting documented dispatch cue.",
+      "can_transition_to": ["phase_active", "ready", "blocked"]
     },
     "blocked": {
       "description": "Work blocked, needs resolution",

@@ -1,0 +1,614 @@
+#!/usr/bin/env bun
+
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import { spawnSync } from 'child_process';
+import { pathToFileURL } from 'url';
+
+const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
+const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'resume-state-contract-'));
+process.env.CLAUDE_PROJECT_DIR = tempRoot;
+
+fs.mkdirSync(path.join(tempRoot, '.claude', 'schemas'), { recursive: true });
+fs.mkdirSync(path.join(tempRoot, '.claude', 'workflow', 'templates'), { recursive: true });
+fs.mkdirSync(path.join(tempRoot, '.spec', 'orchestrator'), { recursive: true });
+fs.mkdirSync(path.join(tempRoot, '.spec', 'workspaces', 'website', 'orchestrator', 'handoffs'), { recursive: true });
+fs.writeFileSync(path.join(tempRoot, '.spec', 'config.md'), '---\nmode: blueprint\n---\n', 'utf8');
+
+for (const schema of ['resume-state.schema.yaml', 'state-workspace.schema.yaml']) {
+  fs.copyFileSync(
+    path.join(__dirname, '..', '..', 'schemas', schema),
+    path.join(tempRoot, '.claude', 'schemas', schema)
+  );
+}
+
+const pathsModule = require('../infrastructure/paths') as { resetWorkspaceCache: () => void };
+const { validateResumeDispatch } = require('../validation/validate-orchestrator-work') as {
+  validateResumeDispatch: (toolInput: Record<string, unknown>, skillName?: string | null) => { allowed: boolean; type?: string; message?: string };
+};
+const { sha256Digest } = require('../validation/freshness-predicates') as {
+  sha256Digest: (content: string) => string;
+};
+const { validateYamlFrontmatter } = require('../validation/validate-yaml-frontmatter') as {
+  validateYamlFrontmatter: (filePath: string, content: string) => { allowed: boolean; message: string };
+};
+
+let passed = 0;
+let failed = 0;
+
+function test(name: string, fn: () => void): void {
+  try {
+    resetFixture();
+    fn();
+    passed++;
+    console.log(`  [PASS] ${name}`);
+  } catch (e) {
+    failed++;
+    console.log(`  [FAIL] ${name}`);
+    console.log(`    ${(e as Error).message}`);
+  }
+}
+
+function assert(condition: boolean, message: string): void {
+  if (!condition) throw new Error(message);
+}
+
+function assertContains(actual: string | undefined, needle: string, message: string): void {
+  if (!String(actual || '').includes(needle)) {
+    throw new Error(`${message}: expected ${JSON.stringify(actual)} to include ${JSON.stringify(needle)}`);
+  }
+}
+
+function rootStatePath(): string {
+  return path.join(tempRoot, '.spec', 'orchestrator', 'state.md');
+}
+
+function workspaceStatePath(): string {
+  return path.join(tempRoot, '.spec', 'workspaces', 'website', 'orchestrator', 'state.md');
+}
+
+function resumeStatePath(): string {
+  return path.join(tempRoot, '.spec', 'workspaces', 'website', 'orchestrator', 'resume-state.md');
+}
+
+function handoffPath(): string {
+  return path.join(tempRoot, '.spec', 'workspaces', 'website', 'orchestrator', 'handoffs', 'next-phase.json');
+}
+
+function recoveryHandoffPath(): string {
+  return path.join(tempRoot, '.spec', 'workspaces', 'website', 'orchestrator', 'handoffs', 'admin-create-resume-state.json');
+}
+
+function writeRootState(): void {
+  fs.mkdirSync(path.dirname(rootStatePath()), { recursive: true });
+  fs.writeFileSync(rootStatePath(), '---\nworkspace: website\nlast_updated: null\n---\n\n# Root State\n', 'utf8');
+  pathsModule.resetWorkspaceCache();
+}
+
+function writeWorkspaceState(
+  lastUpdated = '2026-05-24T10:00:00.000Z',
+  resumePath = '.spec/workspaces/website/orchestrator/resume-state.md',
+  workflowState = 'awaiting_operator_resume'
+): void {
+  fs.mkdirSync(path.dirname(workspaceStatePath()), { recursive: true });
+  fs.writeFileSync(workspaceStatePath(), `---
+mode: blueprint
+workspace: website
+workflow_state: ${workflowState}
+resume_state_path: ${resumePath}
+phase: resumed-phase-startup
+active_agent: null
+blocked: false
+last_updated: ${lastUpdated}
+---
+
+# Workspace State
+`, 'utf8');
+}
+
+function writeHandoff(proceed = false): string {
+  const content = `${JSON.stringify({
+    $schema: 'handoff-v1',
+    id: 'next-phase',
+    mode: 'blueprint',
+    skill: 'test-audit-deliverable',
+    phase: 'next-phase-dispatch',
+    inputs: {},
+    outputs: {
+      log_path: '.spec/workspaces/website/logs/testing/test-audit-deliverable/next-phase.md',
+      deliverable_path: '.spec/workspaces/website/deliverables/testing/next-phase.md'
+    },
+    user_confirmation: {
+      proceed
+    }
+  }, null, 2)}\n`;
+  fs.writeFileSync(handoffPath(), content, 'utf8');
+  return content;
+}
+
+function writeRecoveryHandoff(): string {
+  const content = `${JSON.stringify({
+    $schema: 'handoff-v1',
+    id: 'admin-create-resume-state',
+    mode: 'direct',
+    skill: 'admin-create-resume-state',
+    inputs: {
+      workspace: 'website',
+      next_phase_handoff_path: '.spec/workspaces/website/orchestrator/handoffs/next-phase.json'
+    },
+    verified_inputs: ['next_phase_handoff_path'],
+    outputs: {
+      log_path: '.spec/workspaces/website/logs/admin/admin-create-resume-state/recovery.md',
+      deliverable_path: '.spec/workspaces/website/deliverables/admin/resume-state.md'
+    },
+    user_confirmation: {
+      proceed: true
+    }
+  }, null, 2)}\n`;
+  fs.writeFileSync(recoveryHandoffPath(), content, 'utf8');
+  return content;
+}
+
+function yamlArrayField(field: string, yamlValue: string): string {
+  if (!yamlValue.includes('\n')) {
+    return `${field}: ${yamlValue}`;
+  }
+  return `${field}:\n${yamlValue.split('\n').map((line) => `  ${line}`).join('\n')}`;
+}
+
+function writeResumeState(
+  preparedAt: string,
+  digest: string,
+  options: {
+    schemaVersion?: string;
+    lastGreenVerdictsYaml?: string;
+    openItemsYaml?: string;
+  } = {}
+): void {
+  const schemaVersion = options.schemaVersion || '1.0.0';
+  const lastGreenVerdicts = yamlArrayField('last_green_verdicts', options.lastGreenVerdictsYaml || '[]');
+  const openItems = yamlArrayField('open_items_register', options.openItemsYaml || '[]');
+  fs.writeFileSync(resumeStatePath(), `---
+_schema_version: "${schemaVersion}"
+prepared_at: ${preparedAt}
+session_id_at_prep: null
+source_state_evidence:
+  state_last_updated: "2026-05-24T10:00:00.000Z"
+${lastGreenVerdicts}
+next_phase_handoff_path: .spec/workspaces/website/orchestrator/handoffs/next-phase.json
+next_phase_handoff_digest: ${digest}
+next_phase_dispatch_cue: "Ask operator to authorize next-phase-dispatch."
+${openItems}
+operator_authorizations_carried_forward: []
+mini_blueprints_completed: []
+---
+
+# Workspace Resume State
+`, 'utf8');
+}
+
+function writeWorkspaceStateWithMalformedResumePath(): void {
+  fs.mkdirSync(path.dirname(workspaceStatePath()), { recursive: true });
+  fs.writeFileSync(workspaceStatePath(), `---
+mode: blueprint
+workspace: website
+workflow_state: awaiting_operator_resume
+resume_state_path:
+  nested: value
+phase: resumed-phase-startup
+active_agent: null
+blocked: false
+last_updated: 2026-05-24T10:00:00.000Z
+---
+
+# Workspace State
+`, 'utf8');
+}
+
+function writeResumeStateWithoutSchemaVersion(preparedAt: string, digest: string): void {
+  fs.writeFileSync(resumeStatePath(), `---
+prepared_at: ${preparedAt}
+session_id_at_prep: null
+source_state_evidence:
+  state_last_updated: "2026-05-24T10:00:00.000Z"
+last_green_verdicts: []
+next_phase_handoff_path: .spec/workspaces/website/orchestrator/handoffs/next-phase.json
+next_phase_handoff_digest: ${digest}
+next_phase_dispatch_cue: "Ask operator to authorize next-phase-dispatch."
+open_items_register: []
+operator_authorizations_carried_forward: []
+mini_blueprints_completed: []
+---
+
+# Workspace Resume State
+`, 'utf8');
+}
+
+function resetFixture(): void {
+  fs.rmSync(path.join(tempRoot, '.spec'), { recursive: true, force: true });
+  fs.mkdirSync(path.dirname(handoffPath()), { recursive: true });
+  fs.writeFileSync(path.join(tempRoot, '.spec', 'config.md'), '---\nmode: blueprint\n---\n', 'utf8');
+  writeRootState();
+  writeWorkspaceState();
+  const content = writeHandoff(false);
+  writeResumeState('2026-05-24T10:01:00.000Z', sha256Digest(content));
+}
+
+function dispatchResult(): { allowed: boolean; type?: string; message?: string } {
+  pathsModule.resetWorkspaceCache();
+  return validateResumeDispatch({ prompt: 'Handoff: .spec/workspaces/website/orchestrator/handoffs/next-phase.json' });
+}
+
+console.log('Resume State Contract Tests');
+console.log('===========================\n');
+
+test('frontmatter validator maps resume-state.md to resume-state schema', () => {
+  const result = validateYamlFrontmatter(
+    '.spec/workspaces/website/orchestrator/resume-state.md',
+    fs.readFileSync(resumeStatePath(), 'utf8')
+  );
+  assert(result.allowed, result.message);
+});
+
+test('allows dispatch when resume artifact is fresh', () => {
+  const result = dispatchResult();
+  assert(result.allowed, `expected allow, got ${result.message}`);
+});
+
+test('resume dispatch validator is inactive outside awaiting_operator_resume', () => {
+  fs.unlinkSync(resumeStatePath());
+  writeWorkspaceState('2026-05-24T10:00:00.000Z', '.spec/workspaces/website/orchestrator/resume-state.md', 'ready');
+  const result = dispatchResult();
+  assert(result.allowed, `expected non-awaiting workspace to allow, got ${result.message}`);
+});
+
+test('blocks missing resume artifact', () => {
+  fs.unlinkSync(resumeStatePath());
+  const result = dispatchResult();
+  assert(!result.allowed, 'expected missing artifact to block');
+  assertContains(result.message, 'resume_state_artifact', 'block predicate');
+});
+
+test('blocks schema-invalid resume artifact', () => {
+  fs.writeFileSync(resumeStatePath(), '---\n_schema_version: "1.0.0"\n---\n', 'utf8');
+  const result = dispatchResult();
+  assert(!result.allowed, 'expected schema invalid artifact to block');
+  assertContains(result.message, 'resume_state_artifact', 'block predicate');
+});
+
+test('blocks resume artifact missing schema version', () => {
+  const content = fs.readFileSync(handoffPath(), 'utf8');
+  writeResumeStateWithoutSchemaVersion('2026-05-24T10:01:00.000Z', sha256Digest(content));
+  const result = validateYamlFrontmatter(
+    '.spec/workspaces/website/orchestrator/resume-state.md',
+    fs.readFileSync(resumeStatePath(), 'utf8')
+  );
+  assert(!result.allowed, 'expected missing _schema_version to block');
+  assertContains(result.message, 'Missing required field: _schema_version', 'schema message');
+});
+
+test('blocks resume artifact with legacy schema version', () => {
+  const content = fs.readFileSync(handoffPath(), 'utf8');
+  writeResumeState('2026-05-24T10:01:00.000Z', sha256Digest(content), { schemaVersion: '0.9.0' });
+  const result = validateYamlFrontmatter(
+    '.spec/workspaces/website/orchestrator/resume-state.md',
+    fs.readFileSync(resumeStatePath(), 'utf8')
+  );
+  assert(!result.allowed, 'expected legacy _schema_version to block');
+  assertContains(result.message, '_schema_version: must be "1.0.0"', 'schema message');
+});
+
+test('blocks resume-state nested last_green_verdicts datetime errors', () => {
+  const content = fs.readFileSync(handoffPath(), 'utf8');
+  writeResumeState('2026-05-24T10:01:00.000Z', sha256Digest(content), {
+    lastGreenVerdictsYaml: '- phase: next-phase-dispatch\n  verdict: green\n  verified_at: not-a-timestamp'
+  });
+  const result = validateYamlFrontmatter(
+    '.spec/workspaces/website/orchestrator/resume-state.md',
+    fs.readFileSync(resumeStatePath(), 'utf8')
+  );
+  assert(!result.allowed, 'expected invalid nested verified_at to block');
+  assertContains(result.message, 'last_green_verdicts[0].verified_at', 'schema message');
+});
+
+test('blocks resume-state nested open_items_register category errors', () => {
+  const content = fs.readFileSync(handoffPath(), 'utf8');
+  writeResumeState('2026-05-24T10:01:00.000Z', sha256Digest(content), {
+    openItemsYaml: '- category: not_in_enum\n  description: "Needs follow-up."'
+  });
+  const result = validateYamlFrontmatter(
+    '.spec/workspaces/website/orchestrator/resume-state.md',
+    fs.readFileSync(resumeStatePath(), 'utf8')
+  );
+  assert(!result.allowed, 'expected invalid open item category to block');
+  assertContains(result.message, 'open_items_register[0].category', 'schema message');
+});
+
+test('blocks stale prepared_at', () => {
+  const content = fs.readFileSync(handoffPath(), 'utf8');
+  writeResumeState('2026-05-24T09:59:00.000Z', sha256Digest(content));
+  const result = dispatchResult();
+  assert(!result.allowed, 'expected stale prepared_at to block');
+  assertContains(result.message, 'prepared_at_fresh', 'block predicate');
+});
+
+test('blocks last_green_verdicts newer than workspace last_updated', () => {
+  const content = fs.readFileSync(handoffPath(), 'utf8');
+  writeResumeState('2026-05-24T10:03:00.000Z', sha256Digest(content), {
+    lastGreenVerdictsYaml: '- phase: next-phase-dispatch\n  verdict: green\n  verified_at: 2026-05-24T10:02:00.000Z'
+  });
+  const result = dispatchResult();
+  assert(!result.allowed, 'expected tampered last_green_verdicts to block');
+  assertContains(result.message, 'last_green_verdicts_consistent', 'block predicate');
+});
+
+test('blocks last_green_verdicts that claim the parked handoff phase', () => {
+  const content = fs.readFileSync(handoffPath(), 'utf8');
+  writeResumeState('2026-05-24T10:01:00.000Z', sha256Digest(content), {
+    lastGreenVerdictsYaml: '- phase: next-phase-dispatch\n  verdict: green\n  verified_at: 2026-05-24T09:59:00.000Z'
+  });
+  const result = dispatchResult();
+  assert(!result.allowed, 'expected parked phase verdict to block');
+  assertContains(result.message, 'last_green_verdicts_consistent', 'block predicate');
+});
+
+test('blocks missing parked handoff path', () => {
+  fs.unlinkSync(handoffPath());
+  const result = dispatchResult();
+  assert(!result.allowed, 'expected missing parked handoff to block');
+  assertContains(result.message, 'parked_handoff_path', 'block predicate');
+});
+
+test('blocks parked handoff digest mismatch', () => {
+  fs.appendFileSync(handoffPath(), '\n', 'utf8');
+  const result = dispatchResult();
+  assert(!result.allowed, 'expected digest mismatch to block');
+  assertContains(result.message, 'parked_handoff_digest', 'block predicate');
+});
+
+test('blocks parked handoff with proceed true', () => {
+  const content = writeHandoff(true);
+  writeResumeState('2026-05-24T10:01:00.000Z', sha256Digest(content));
+  const result = dispatchResult();
+  assert(!result.allowed, 'expected proceed true to block');
+  assertContains(result.message, 'parked_handoff_not_proceeding', 'block predicate');
+});
+
+test('blocks parked handoff with malformed JSON and matching digest', () => {
+  const content = '{';
+  fs.writeFileSync(handoffPath(), content, 'utf8');
+  writeResumeState('2026-05-24T10:01:00.000Z', sha256Digest(content));
+  const result = dispatchResult();
+  assert(!result.allowed, 'expected malformed parked handoff to block');
+  assertContains(result.message, 'parked_handoff_not_proceeding', 'block predicate');
+});
+
+test('pretool Task lane invokes resume-dispatch block end to end', () => {
+  fs.unlinkSync(resumeStatePath());
+  const result = spawnSync('bun', [path.join(__dirname, '..', 'pretool', 'pretool-task.ts')], {
+    cwd: tempRoot,
+    env: { ...process.env, CLAUDE_PROJECT_DIR: tempRoot },
+    input: JSON.stringify({
+      tool_name: 'Task',
+      tool_input: {
+        prompt: 'Handoff: .spec/workspaces/website/orchestrator/handoffs/next-phase.json',
+        subagent_type: 'general-purpose'
+      }
+    }),
+    encoding: 'utf8'
+  });
+  assert(result.status === 1, `expected pretool block, got status=${result.status} stdout=${result.stdout} stderr=${result.stderr}`);
+  assertContains(result.stderr, '[tamdoma][BLOCK][resume-dispatch]', 'pretool stderr');
+});
+
+test('pretool Task lane blocks non-file resume artifact end to end', () => {
+  fs.rmSync(resumeStatePath(), { force: true });
+  fs.mkdirSync(resumeStatePath(), { recursive: true });
+  const result = spawnSync('bun', [path.join(__dirname, '..', 'pretool', 'pretool-task.ts')], {
+    cwd: tempRoot,
+    env: { ...process.env, CLAUDE_PROJECT_DIR: tempRoot },
+    input: JSON.stringify({
+      tool_name: 'Task',
+      tool_input: {
+        prompt: 'Handoff: .spec/workspaces/website/orchestrator/handoffs/next-phase.json',
+        subagent_type: 'general-purpose'
+      }
+    }),
+    encoding: 'utf8'
+  });
+  assert(result.status === 1, `expected pretool block, got status=${result.status} stdout=${result.stdout} stderr=${result.stderr}`);
+  assertContains(result.stderr, 'resume_state_artifact', 'pretool stderr');
+});
+
+test('pretool Task lane blocks malformed workspace resume_state_path end to end', () => {
+  writeWorkspaceStateWithMalformedResumePath();
+  const result = spawnSync('bun', [path.join(__dirname, '..', 'pretool', 'pretool-task.ts')], {
+    cwd: tempRoot,
+    env: { ...process.env, CLAUDE_PROJECT_DIR: tempRoot },
+    input: JSON.stringify({
+      tool_name: 'Task',
+      tool_input: {
+        prompt: 'Handoff: .spec/workspaces/website/orchestrator/handoffs/next-phase.json',
+        subagent_type: 'general-purpose'
+      }
+    }),
+    encoding: 'utf8'
+  });
+  assert(result.status === 1, `expected pretool block, got status=${result.status} stdout=${result.stdout} stderr=${result.stderr}`);
+  assertContains(result.stderr, 'resume_state_artifact', 'pretool stderr');
+});
+
+test('resume readiness converts parked handoff read errors into blocks', () => {
+  fs.rmSync(handoffPath(), { force: true });
+  fs.mkdirSync(handoffPath(), { recursive: true });
+  const result = dispatchResult();
+  assert(!result.allowed, 'expected parked handoff read error to block');
+  assertContains(result.message, 'parked_handoff_digest', 'block predicate');
+  assertContains(result.message, 'EISDIR', 'block message');
+});
+
+test('resume readiness converts non-whitelisted fs read errors into blocks', () => {
+  const probePath = path.join(tempRoot, 'busy-read-probe.ts');
+  fs.writeFileSync(probePath, `
+import { mock } from 'bun:test';
+import * as realFs from 'node:fs';
+
+const target = ${JSON.stringify(resumeStatePath())};
+const realReadFileSync = realFs.readFileSync.bind(realFs);
+mock.module('fs', () => ({
+  ...realFs,
+  readFileSync(filePath: string, ...args: unknown[]) {
+    if (String(filePath) === target) {
+      const error = new Error('busy') as NodeJS.ErrnoException;
+      error.code = 'EBUSY';
+      throw error;
+    }
+    return realReadFileSync(filePath, ...(args as [BufferEncoding]));
+  }
+}));
+
+const paths = await import(${JSON.stringify(pathToFileURL(path.join(__dirname, '..', 'infrastructure', 'paths.ts')).href)});
+paths.resetWorkspaceCache();
+const validator = await import(${JSON.stringify(pathToFileURL(path.join(__dirname, '..', 'validation', 'validate-orchestrator-work.ts')).href)});
+const result = validator.validateResumeDispatch({ prompt: 'Handoff: .spec/workspaces/website/orchestrator/handoffs/next-phase.json' });
+if (result.allowed) {
+  console.error('expected block');
+  process.exit(1);
+}
+const message = String(result.message || '');
+console.error(message);
+if (!message.includes('resume_state_artifact') || !message.includes('EBUSY')) {
+  process.exit(1);
+}
+`, 'utf8');
+
+  const result = spawnSync('bun', [probePath], {
+    cwd: tempRoot,
+    env: { ...process.env, CLAUDE_PROJECT_DIR: tempRoot },
+    encoding: 'utf8'
+  });
+  assert(result.status === 0, `expected busy read probe to pass, got status=${result.status} stdout=${result.stdout} stderr=${result.stderr}`);
+});
+
+test('pretool Task lane blocks workspace state read errors end to end', () => {
+  const probePath = path.join(tempRoot, 'busy-workspace-state-pretool-probe.ts');
+  fs.writeFileSync(probePath, `
+import { mock } from 'bun:test';
+import * as realFs from 'node:fs';
+
+const target = ${JSON.stringify(workspaceStatePath())};
+const realReadFileSync = realFs.readFileSync.bind(realFs);
+mock.module('fs', () => ({
+  ...realFs,
+  readFileSync(filePath: string, ...args: unknown[]) {
+    if (String(filePath) === target) {
+      const error = new Error('busy') as NodeJS.ErrnoException;
+      error.code = 'EBUSY';
+      throw error;
+    }
+    return realReadFileSync(filePath, ...(args as [BufferEncoding]));
+  }
+}));
+
+await import(${JSON.stringify(pathToFileURL(path.join(__dirname, '..', 'pretool', 'pretool-task.ts')).href)});
+`, 'utf8');
+
+  const result = spawnSync('bun', [probePath], {
+    cwd: tempRoot,
+    env: { ...process.env, CLAUDE_PROJECT_DIR: tempRoot },
+    input: JSON.stringify({
+      tool_name: 'Task',
+      tool_input: {
+        prompt: 'Handoff: .spec/workspaces/website/orchestrator/handoffs/next-phase.json',
+        subagent_type: 'general-purpose'
+      }
+    }),
+    encoding: 'utf8'
+  });
+  assert(result.status === 1, `expected pretool block, got status=${result.status} stdout=${result.stdout} stderr=${result.stderr}`);
+  assertContains(result.stderr, 'workspace_state_artifact', 'pretool stderr');
+  assertContains(result.stderr, 'EBUSY', 'pretool stderr');
+});
+
+test('allows admin-create-resume-state dispatch to refresh stale resume artifact', () => {
+  const content = fs.readFileSync(handoffPath(), 'utf8');
+  writeResumeState('2026-05-24T09:59:00.000Z', sha256Digest(content));
+  writeRecoveryHandoff();
+
+  const spawnResult = spawnSync('bun', [path.join(__dirname, '..', 'pretool', 'pretool-task.ts')], {
+    cwd: tempRoot,
+    env: { ...process.env, CLAUDE_PROJECT_DIR: tempRoot },
+    input: JSON.stringify({
+      tool_name: 'Task',
+      tool_input: {
+        prompt: 'Handoff: .spec/workspaces/website/orchestrator/handoffs/admin-create-resume-state.json',
+        subagent_type: 'general-purpose'
+      }
+    }),
+    encoding: 'utf8'
+  });
+  assert(spawnResult.status === 0, `expected admin-create-resume-state recovery spawn to allow, got status=${spawnResult.status} stdout=${spawnResult.stdout} stderr=${spawnResult.stderr}`);
+
+  writeResumeState('2026-05-24T10:01:00.000Z', sha256Digest(content));
+  const dispatchAfterRefresh = dispatchResult();
+  assert(dispatchAfterRefresh.allowed, `expected refreshed resume artifact to pass, got ${dispatchAfterRefresh.message}`);
+});
+
+test('pretool Task lane blocks malformed parked handoff JSON with matching digest', () => {
+  const content = '{';
+  fs.writeFileSync(handoffPath(), content, 'utf8');
+  writeResumeState('2026-05-24T10:01:00.000Z', sha256Digest(content));
+  const result = spawnSync('bun', [path.join(__dirname, '..', 'pretool', 'pretool-task.ts')], {
+    cwd: tempRoot,
+    env: { ...process.env, CLAUDE_PROJECT_DIR: tempRoot },
+    input: JSON.stringify({
+      tool_name: 'Task',
+      tool_input: {
+        prompt: 'Handoff: .spec/workspaces/website/orchestrator/handoffs/next-phase.json',
+        subagent_type: 'general-purpose'
+      }
+    }),
+    encoding: 'utf8'
+  });
+  assert(result.status === 1, `expected pretool block, got status=${result.status} stdout=${result.stdout} stderr=${result.stderr}`);
+  assertContains(result.stderr, 'parked_handoff_not_proceeding', 'pretool stderr');
+});
+
+test('compact prompt does not warn when resume artifact is fresh', () => {
+  const result = spawnSync('bun', [path.join(__dirname, '..', 'userprompt', 'userprompt-controls.ts')], {
+    cwd: tempRoot,
+    env: { ...process.env, CLAUDE_PROJECT_DIR: tempRoot },
+    input: JSON.stringify({
+      prompt: 'compact now'
+    }),
+    encoding: 'utf8'
+  });
+  assert(result.status === 0, `expected prompt hook allow, got status=${result.status}`);
+  assert(!result.stdout.includes('admin-create-resume-state'), `expected no compact warning, got stdout=${result.stdout}`);
+});
+
+test('compact prompt warns when workspace is not awaiting resume', () => {
+  writeWorkspaceState('2026-05-24T10:00:00.000Z', '.spec/workspaces/website/orchestrator/resume-state.md', 'ready');
+  const result = spawnSync('bun', [path.join(__dirname, '..', 'userprompt', 'userprompt-controls.ts')], {
+    cwd: tempRoot,
+    env: { ...process.env, CLAUDE_PROJECT_DIR: tempRoot },
+    input: JSON.stringify({
+      prompt: 'compact now'
+    }),
+    encoding: 'utf8'
+  });
+  assert(result.status === 0, `expected prompt hook allow, got status=${result.status}`);
+  assertContains(result.stdout, 'admin-create-resume-state', 'compact warning');
+});
+
+if (originalProjectDir === undefined) {
+  delete process.env.CLAUDE_PROJECT_DIR;
+} else {
+  process.env.CLAUDE_PROJECT_DIR = originalProjectDir;
+}
+
+fs.rmSync(tempRoot, { recursive: true, force: true });
+
+console.log(`\nResults: ${passed} passed, ${failed} failed`);
+process.exit(failed > 0 ? 1 : 0);

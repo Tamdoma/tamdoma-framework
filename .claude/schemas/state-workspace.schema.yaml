@@ -1,5 +1,5 @@
 name: state-schema
-version: "1.0.0"
+version: "1.1.0"
 description: Validates state.md frontmatter
 
 required_fields:
@@ -14,6 +14,18 @@ fields:
     type: enum
     values: ["blueprint", "direct"]
     default: "blueprint"
+
+  workflow_state:
+    type: enum
+    values: ["not_started", "initializing", "ready", "phase_active", "phase_review", "blocked", "failed", "completed", "awaiting_operator_resume"]
+    default: "ready"
+    description: "State-machine posture for workspace runtime recovery"
+
+  resume_state_path:
+    type: string
+    nullable: true
+    pattern: "^\\.spec/workspaces/[a-zA-Z0-9._-]+/orchestrator/resume-state\\.md$|^null$"
+    description: "Workspace Resume State artifact path when parked for operator-authorized resume"
 
   workspace:
     type: string

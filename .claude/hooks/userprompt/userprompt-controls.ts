@@ -3,10 +3,49 @@
  * USERPROMPT CONTROLS HOOK
  *
  * UserPromptSubmit hook that handles framework control tokens and checkpoint
- * responses without performing any semantic matching or skill suggestion behavior.
+ * responses without performing arbitrary semantic matching or skill suggestion
+ * behavior; compact-class operator language is the one narrow literal-match
+ * exception, see ## Compact Boundary Detection below.
  */
 
 import { readHookStdinJson, writeHookSpecificOutput, exitAllow } from '../infrastructure/hook-logger';
+import * as fs from 'fs';
+import { extractFrontmatter, isFrontmatterError } from '../infrastructure/frontmatter-utils';
+import { activeWorkspace, specPath } from '../infrastructure/paths';
+import { evaluateResumeReadiness, type WorkspaceStateFrontmatter } from '../validation/freshness-predicates';
+
+/**
+ * ## Compact Boundary Detection
+ *
+ * This literal matcher is the only prompt-language exception in this hook. It
+ * warns before operator-initiated compaction when the active workspace is not
+ * already parked with a fresh Workspace Resume State. No further literal-match
+ * exceptions without an issue authorizing the addition.
+ */
+function isCompactBoundaryPrompt(prompt: string): boolean {
+  return /\bcompact\b/i.test(prompt)
+    || /\bcompact the (conversation|context)\b/i.test(prompt)
+    || /\bcompact now\b/i.test(prompt)
+    || /\blet's compact\b/i.test(prompt);
+}
+
+function loadWorkspaceState(): WorkspaceStateFrontmatter | null {
+  if (!activeWorkspace()) {
+    return null;
+  }
+
+  const statePath = specPath('orchestrator', 'state.md');
+  if (!fs.existsSync(statePath)) {
+    return null;
+  }
+
+  const frontmatter = extractFrontmatter(fs.readFileSync(statePath, 'utf8'));
+  if (!frontmatter || isFrontmatterError(frontmatter)) {
+    return null;
+  }
+
+  return frontmatter as WorkspaceStateFrontmatter;
+}
 
 async function main(): Promise<void> {
   const hookData = await readHookStdinJson();
@@ -28,6 +67,24 @@ async function main(): Promise<void> {
       confirmIntentGate
     } = require('../infrastructure/hook-state');
     const { emit } = require('../infrastructure/hook-logger');
+
+    const workspaceState = loadWorkspaceState();
+    if (workspaceState && isCompactBoundaryPrompt(prompt)) {
+      const readiness = workspaceState.workflow_state === 'awaiting_operator_resume'
+        ? evaluateResumeReadiness(workspaceState)
+        : { ok: false, failed: { predicate: 'workflow_state', message: 'workspace is not awaiting_operator_resume' } };
+
+      if (!readiness.ok) {
+        emit('WARN', 'compact-boundary', 'Compact-class prompt before fresh Workspace Resume State', {
+          predicate: readiness.failed?.predicate,
+          workspace: activeWorkspace()
+        });
+        writeHookSpecificOutput('UserPromptSubmit', {
+          additionalContext: 'Before compacting this workspace, run admin-create-resume-state so the next session can resume from a fresh Workspace Resume State.'
+        });
+        exitAllow();
+      }
+    }
 
     const proceedMatch = prompt.match(/^PROCEED(?:\s+(B\d+))?[.!]?$/i);
     if (proceedMatch) {

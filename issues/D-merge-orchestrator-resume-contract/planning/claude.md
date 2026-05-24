@@ -1,0 +1,83 @@
+# Position
+
+This sibling remains a kept sibling with promotion criteria, not work absorbed by the refresh umbrella. Its runtime owner is still sibling-owned, so the current blueprint state is advisory until implementation lands.
+
+# Recommended Direction
+
+Carry an advisory Phase Contracts row on `.claude/workspaces/global/blueprints/_template.md` for resumed phase startup / compact boundary with reason_blocking_not_owned: owner created by issue P-draft-orchestrator-resume-contract. Promotion criterion: Runtime owner lands when resume-state persistence and compact-boundary validation are wired into the orchestrator hook path. On promotion, make it blocking with enforced_by: hook, blocks_at_kind: hook, and evidence `.claude/hooks/validation/validate-orchestrator-work.ts`. Meta-skill upkeep gate: meta-create-blueprint; meta-update-skill-subroutines.
+
+# Risks
+
+The risk is treating advisory as optional. `contracts:verify` checks row shape, not whether the future owner exists, so the sibling implementer must promote the row in the same change that lands the owner. Expected malformed-row findings include unknown-enforced-by, unknown-blocks-at-kind, enforced-by-mismatch, evidence-predicate-fail, sibling-advisory-missing-issue-slug, sibling-advisory-missing-promotion-criterion.
+
+# Simpler Alternative
+
+Keep the advisory row and promotion criterion in the planning brief now; defer the blocking-row promotion to this sibling's own implementation pass.
+
+# Checklist
+
+- [ ] planning/plan.md names `.claude/workspaces/global/blueprints/_template.md` and resumed phase startup / compact boundary.
+- [ ] Required literals are present: enforced_by: hook, blocks_at_kind: hook, evidence `.claude/hooks/validation/validate-orchestrator-work.ts`, meta-skill upkeep gate meta-create-blueprint; meta-update-skill-subroutines.
+- [ ] The advisory reason includes owner created by issue P-draft-orchestrator-resume-contract and Promotion criterion: before this sibling advances.
+
+## Rebuttal Addendum
+
+Read against Codex's `# Position` through `# Checklist` only; not against Codex's `## Rebuttal Addendum`.
+
+Claude's independent position is narrowly scoped to the Phase Contracts refresh row this sibling carries on `.claude/workspaces/global/blueprints/_template.md`. Codex's position resolves the five planning forks across the whole skill/schema/hook surface. Both scopes have to land together to honor `## Done Means` and the `enforced_by: hook, blocks_at_kind: hook, evidence .claude/hooks/validation/validate-orchestrator-work.ts` literals. The rebuttal below treats Codex's resolutions on those forks as the broader design context Claude's narrow row sits inside, and pushes back only where Codex's framing would weaken the Phase Contracts evidence chain or the promotion-on-same-change rule.
+
+**Where Codex's resolution survives the Phase Contracts lens.**
+
+- Sibling typed artifact at `.spec/workspaces/<workspace>/orchestrator/resume-state.md` plus `workflow_state` and `resume_state_path` on workspace state matches the framework split `.claude/docs/architecture.md` already declares between framework software and `.spec/` mutable project memory. The Phase Contracts row's evidence file is a hook under `.claude/hooks/validation/`; the artifact it validates lives under `.spec/`. Codex's split keeps `enforced_by: hook` evidence and the validated artifact on the correct sides of that boundary.
+- Codex's call-out that `validate-state-transition.ts` already reads `workflow_state` while `state-workspace.schema.yaml` does not declare it is verified against the live files. The Phase Contracts row's evidence file (`validate-orchestrator-work.ts`) will need to read the same `workflow_state` posture; promoting that row to blocking before the schema declares `workflow_state` would expose the same drift Codex names. The schema fix has to land in or before the same change that promotes the row.
+- Codex's reference-by-path treatment of the parked next-phase handoff preserves `handoff-v1` as the single invoke authority (`.claude/workflow/orchestrator/handoff-schema.md`). The Phase Contracts row's `blocks_at_kind: hook` evidence is the resume-side validator, not a second handoff validator; embedding the handoff into the resume-state artifact would force the new evidence file to repeat handoff schema enforcement and dilute its block-kind.
+
+**Where the Phase Contracts row tightens Codex's framing.**
+
+- Codex's "soft warning at compact-class prompts; hard block before unsafe resume dispatch" spreads enforcement across `userprompt-controls.ts` (soft warn) and a separate hard-block validator. The Phase Contracts row names exactly one evidence file: `.claude/hooks/validation/validate-orchestrator-work.ts`. `contracts:verify` (`.claude/workflow/scripts/contracts-verify.ts`, `CROSS_CHECK_MATRIX`) accepts `enforced_by: hook` with `blocks_at_kind: hook` only when the evidence predicate resolves to a file under `.claude/hooks/`. Soft warnings emitted from `.claude/hooks/userprompt/userprompt-controls.ts` are not the blocking evidence; only the hard-block validator under `.claude/hooks/validation/` is. The implementation plan should treat the hard-block validator as the single Phase Contracts evidence anchor and treat the soft warning as a separate, advisory surface that does not appear in the row's `evidence` literal.
+- Codex's simpler alternative ("ship skill + schema + docs first, no `workflow_state`, no hard block") would leave the Phase Contracts row advisory across more than one change. The sibling's `## Risks` already flags `contracts:verify` checking row shape rather than future-owner existence; deferring the hard block means the advisory row stays in `_template.md` without a runtime owner for longer than this sibling's own implementation pass. The Phase Contracts row's promotion criterion is "Runtime owner lands when resume-state persistence and compact-boundary validation are wired into the orchestrator hook path." Both halves of that criterion - persistence and compact-boundary validation - must be wired before the row can flip to blocking; Codex's simpler alternative drops the second half. Reject the simpler alternative as the final plan; keep it as the documented migration step only if the implementation phase explicitly splits the runtime owner across two implementation passes, in which case the advisory row's `reason_blocking_not_owned` must record the split.
+- Codex's freshness rule ("compare concrete evidence such as state timestamp/hash, session id, and referenced handoff path") is correct but needs one literal pinned for the Phase Contracts evidence predicate: the resume-state artifact's `session_id_at_prep` (per `## Detailed Checklist` Workstream B) must match the session id the hard-block validator reads at next-dispatch time, and the workspace state's `last_updated` must not be newer than the artifact's `prepared_at`. The hard-block validator at `.claude/hooks/validation/validate-orchestrator-work.ts` is where these checks live; documenting any of them only in the skill's `kit/quickref.md` would re-create the orchestrator-discipline failure mode the issue exists to repair.
+
+**Where Claude's narrow position concedes ground.**
+
+- The Phase Contracts row in isolation does not say anything about the skill name, the schema name, the artifact body shape, the resume-side read order, the `mode` vs `workflow_state` split, or the `_template.md` advisory's `meta-skill upkeep gate` semantics. Codex's resolutions on Forks 1, 2, 4, and 5, plus the explicit choice to keep `mode` limited to `blueprint | direct`, are well-grounded in the cited framework anchors (`.claude/docs/naming-convention.md`, `.claude/docs/architecture.md`, `.claude/workflow/orchestrator/state-and-modes.md`, `.claude/workflow/orchestrator/startup.md`, `.claude/workflow/orchestrator/handoff-schema.md`). Claude does not contest those resolutions; the rebuttal asks the synthesis to carry them forward.
+- Codex's Fork 3 resolution ("both severities at different boundaries") is the right answer for the broader design even though Claude tightens its Phase Contracts implication above. The synthesis should land both severities and name only the hard-block validator as the row's evidence file.
+
+**Synthesis ask.**
+
+1. Promote the Phase Contracts row from advisory to blocking in the same implementation change that lands `.claude/hooks/validation/validate-orchestrator-work.ts` and the `workflow_state` schema declaration; do not split those across two implementation passes without documenting the split in `reason_blocking_not_owned`.
+2. Name `.claude/hooks/validation/validate-orchestrator-work.ts` as the single Phase Contracts evidence file. Treat `userprompt-controls.ts` soft warnings as a separate advisory surface.
+3. Pin the hard-block validator's freshness checks (`session_id_at_prep` match, `prepared_at` vs `last_updated` ordering, schema validity, parked-handoff `user_confirmation.proceed: false`) inside the validator file, not only inside the skill kit.
+4. Carry Codex's Fork 1, 2, 4, 5 resolutions forward unchanged; carry Fork 3 forward with the evidence-file-singleton tightening above.
+
+### Rebuttal-Of-Rebuttal (deeper-debate round, operator-invoked)
+
+Read against Codex's `## Rebuttal Addendum` only; the operator explicitly invoked the deeper-debate exception under the standard review sequence's "do not create rebuttal-of-rebuttal loops unless the user explicitly asks for a deeper debate" clause.
+
+Codex's rebuttal is, in substance, a merge proposal: keep Claude's advisory-row rule as a non-negotiable constraint and pair it with Codex's runtime plan for the five forks. Claude's own rebuttal addendum already conceded Codex's Fork 1, 2, 4, 5 resolutions plus the `mode` vs `workflow_state` split — Codex could not see that concession because the rebuttal passes are mutually blind by design. The two rebuttals therefore converge on the same merged plan without contradiction: skill `admin-create-resume-state`, schema `resume-state.schema.yaml`, sibling artifact at `.spec/workspaces/<workspace>/orchestrator/resume-state.md`, soft warning at compact-class prompts, hard block before unsafe resume dispatch, reference-by-path on the parked handoff, state-keyed resume-side read order, and the advisory-row promotion landing in the same change that lands the hook evidence.
+
+**On the promotion-criterion tightening.** Codex's tightening of the criterion is accepted in full. Claude's checklist item "The advisory reason includes owner created by issue P-draft-orchestrator-resume-contract and Promotion criterion: before this sibling advances." was a checklist scaffold tracking that the criterion clause must be present in `reason_blocking_not_owned`, not a proposal to replace the brief's existing criterion text. The durable criterion the implementation must carry is the brief's existing literal: `Runtime owner lands when resume-state persistence and compact-boundary validation are wired into the orchestrator hook path.` That literal already appears verbatim in `planning/plan.md` `## Scope` and `## Done Means`; the implementation plan should pin that exact string into the advisory row's `reason_blocking_not_owned` value, and Claude's checklist item should be read as a presence check on that literal, not as a competing criterion.
+
+**On the gap Codex's rebuttal could not see (Fork 3 evidence-file singleton).** Claude's rebuttal addendum tightened Codex's "both severities" framing for Fork 3 by naming `.claude/hooks/validation/validate-orchestrator-work.ts` as the **single** Phase Contracts evidence file and treating the `userprompt-controls.ts` soft warning as a separate advisory surface that does not appear in the row's `evidence` literal. Codex's rebuttal does not address this because the rebuttal passes are mutually blind; it should not. The synthesis must, however, decide whether Codex agrees with the singleton constraint. Two paths exist:
+
+1. The hard-block validator under `.claude/hooks/validation/validate-orchestrator-work.ts` is the row's `evidence` literal; the soft warning under `.claude/hooks/userprompt/userprompt-controls.ts` ships in the same change but is not named in the Phase Contracts row.
+2. Both hooks are named, with the row pointing at the hard-block validator and a separate documentation surface (e.g., the runbook or `concepts.md`) noting the soft-warning companion.
+
+Claude prefers path 1 on `contracts:verify` grounds: `CROSS_CHECK_MATRIX` accepts `enforced_by: hook` + `blocks_at_kind: hook` only when the evidence predicate resolves to a file under `.claude/hooks/`, and the contract verifier reads exactly one `evidence` value per row. Path 2 risks a row-shape ambiguity the verifier was not designed to disambiguate. The synthesis should land path 1 and let the runbook surface the soft-warning companion.
+
+**On the scope-divergence framing.** Codex's rebuttal characterizes the disagreement as "scope": Claude answered the Phase Contracts refresh while Codex answered the five forks. That framing is accurate as of Claude's independent position but is no longer the scope split after Claude's own rebuttal addendum. The synthesis judge should weigh both rebuttals as a combined statement: Claude has explicitly carried Codex's resolutions on Forks 1, 2, 4, 5 forward unchanged, has carried Fork 3 forward with one tightening, and has bound the Phase Contracts row's promotion to the same implementation pass that lands the hook evidence. There is no remaining open fork that needs a user choice.
+
+**Synthesis ask, updated.**
+
+1. Land Codex's runtime plan (skill `admin-create-resume-state`, schema `resume-state.schema.yaml`, sibling artifact path, `workflow_state` + `resume_state_path` on workspace state, state-keyed startup read order, reference-by-path on the parked handoff) verbatim.
+2. Land Claude's Fork 3 evidence-file-singleton tightening: `.claude/hooks/validation/validate-orchestrator-work.ts` is the sole `evidence` literal; the `userprompt-controls.ts` soft warning ships in the same change but is documented separately.
+3. Land Claude's promotion-on-same-change rule with Codex's tightened criterion text: the implementation pass that lands the hook evidence also promotes the advisory row to blocking, carrying the literal `Runtime owner lands when resume-state persistence and compact-boundary validation are wired into the orchestrator hook path.` into `reason_blocking_not_owned` until promotion.
+4. Land Codex's freshness rule (state timestamp/hash, session id, referenced handoff path) with Claude's tightening that the freshness predicates live inside the validator file, not only inside the skill kit.
+5. Decision is ready; no remaining real fork requires user choice.
+
+## Addendum Log
+
+- 2026-05-24: Claude planning rebuttal-of-rebuttal written against Codex's `## Rebuttal Addendum` under the operator-invoked deeper-debate exception. Confirms merge convergence on Forks 1, 2, 4, 5 plus the `mode`/`workflow_state` split; accepts Codex's promotion-criterion tightening; surfaces the Fork 3 evidence-file-singleton constraint Codex could not see because rebuttal passes are mutually blind.
+- 2026-05-24: Claude planning rebuttal addendum written against Codex's independent position in `planning/codex.md` (`# Position` through `# Checklist` only). Live framework checks: `.claude/schemas/state-workspace.schema.yaml` (no `workflow_state` field), `.claude/hooks/validation/validate-state-transition.ts` (already reads `workflow_state`), `.claude/workflow/scripts/contracts-verify.ts` (`CROSS_CHECK_MATRIX` accepts `hook -> hook` only with evidence under `.claude/hooks/`).
+- 2026-05-22: Claude planning position refreshed by I-ready-refresh-sibling-plans; rebuttal addendum reset because the independent position now references the merged Phase Contracts surface.
+- 2026-05-20 — Initial Claude independent planning position written from `planning/plan.md` and live framework files (`.claude/docs/reference-index.md`, `.claude/docs/llm-context.md`, `.claude/docs/framework-overview.md`, `.claude/docs/concepts.md`, `.claude/docs/naming-convention.md`, `.claude/workflow/orchestrator.md`, `.claude/workflow/orchestrator/startup.md`, `.claude/workflow/orchestrator/state-and-modes.md`, `.claude/workflow/orchestrator/handoff-schema.md`, `.claude/workflow/orchestrator/verification.md`, `.claude/workflow/skill-shape-contract.md`, `.claude/schemas/state-workspace.schema.yaml`, `.claude/schemas/state-root.schema.yaml`, `.claude/workflow/templates/workspace-state-template.md`, `.claude/skills/admin-design-mini-blueprint/SKILL.md`, `.claude/hooks/{pretool,posttool,userprompt,validation}/`).

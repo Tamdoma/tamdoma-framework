@@ -19,11 +19,17 @@
  * - /.spec/{category}/qa/{...} - Root-scoped QA evidence
  * - /.spec/workspaces/{workspace}/qa/{category}/{...} - Workspace QA evidence
  * - /.spec/workspaces/{workspace}/browser-automation/{...} - Workspace browser automation runtime outputs
+ *
+ * Resume dispatch boundary:
+ * - When workspace runtime state is `awaiting_operator_resume`, Task dispatch
+ *   is blocked until the single Workspace Resume State artifact is fresh.
  */
 
 import { emit } from '../infrastructure/hook-logger';
+import * as fs from 'fs';
 import { getCurrentPhaseActor } from '../infrastructure/phase-actor';
-import { activeWorkspace, businessDir, repoRoot, workspaceSpecRelative } from '../infrastructure/paths';
+import { activeWorkspace, businessDir, repoRoot, specPath, workspaceSpecRelative } from '../infrastructure/paths';
+import { evaluateResumeReadiness, loadFrontmatterFile, type FreshnessPredicateResult, type WorkspaceStateFrontmatter } from './freshness-predicates';
 
 // ============================================================================
 // Types
@@ -172,6 +178,32 @@ function formatBlockMessage(filePath: string, outputType: string): string {
   return `[tamdoma][BLOCK][orchestrator-write] Cannot write to skill output path; use Task tool path=${filePath} type=${outputType}`;
 }
 
+type WorkspaceStateLoadResult =
+  | { ok: true; workspaceState: WorkspaceStateFrontmatter | null }
+  | { ok: false; failed: FreshnessPredicateResult };
+
+function loadWorkspaceStateFrontmatter(): WorkspaceStateLoadResult {
+  const statePath = specPath('orchestrator', 'state.md');
+  if (!fs.existsSync(statePath)) {
+    return { ok: true, workspaceState: null };
+  }
+
+  const readResult = loadFrontmatterFile<WorkspaceStateFrontmatter>(statePath, 'workspace_state_artifact');
+  if (!readResult.ok) {
+    return { ok: false, failed: readResult.result };
+  }
+
+  return { ok: true, workspaceState: readResult.frontmatter };
+}
+
+function formatResumeDispatchBlock(predicate: string, message: string): string {
+  emit('BLOCK', 'resume-dispatch', 'Workspace Resume State is not fresh enough for Task dispatch', {
+    predicate,
+    message
+  });
+  return `[tamdoma][BLOCK][resume-dispatch] Workspace Resume State is not fresh enough for Task dispatch predicate=${predicate} reason=${message}`;
+}
+
 // ============================================================================
 // Main Validator
 // ============================================================================
@@ -219,6 +251,42 @@ function validateOrchestratorWork(toolName: string, toolInput: ToolInput): Orche
   return { allowed: true };
 }
 
+function validateResumeDispatch(toolInput: ToolInput, skillName: string | null = null): OrchestratorWorkResult {
+  const workspace = activeWorkspace();
+  if (!workspace) {
+    return { allowed: true };
+  }
+
+  const workspaceStateResult = loadWorkspaceStateFrontmatter();
+  if (!workspaceStateResult.ok) {
+    return {
+      allowed: false,
+      type: 'resume-dispatch',
+      message: formatResumeDispatchBlock(workspaceStateResult.failed.predicate, workspaceStateResult.failed.message)
+    };
+  }
+
+  const workspaceState = workspaceStateResult.workspaceState;
+  if (!workspaceState || workspaceState.workflow_state !== 'awaiting_operator_resume') {
+    return { allowed: true };
+  }
+
+  if (skillName === 'admin-create-resume-state') {
+    return { allowed: true };
+  }
+
+  const readiness = evaluateResumeReadiness(workspaceState);
+  if (readiness.ok) {
+    return { allowed: true };
+  }
+
+  return {
+    allowed: false,
+    type: 'resume-dispatch',
+    message: formatResumeDispatchBlock(readiness.failed!.predicate, readiness.failed!.message)
+  };
+}
+
 // ============================================================================
 // CLI Entry Point
 // ============================================================================
@@ -248,4 +316,4 @@ if (require.main === module) {
   }
 }
 
-export { validateOrchestratorWork, isOrchestratorAllowedPath, isSkillOutputPath, normalizePath };
+export { validateOrchestratorWork, validateResumeDispatch, isOrchestratorAllowedPath, isSkillOutputPath, normalizePath };
