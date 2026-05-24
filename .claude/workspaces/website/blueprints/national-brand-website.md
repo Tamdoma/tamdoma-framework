@@ -1205,8 +1205,10 @@ All skill phases still receive deterministic deliverable verification in the hoo
 | `national-brand-image-prop-wiring` | composition-maps | development-page-assembly | - | - | skill-gate-script | skill-gate-script | development-page-assembly | IPW-NBW-001 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
 | `national-brand-meta-slice-omission-example` | development-page-assembly | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | PCC-NBW-032 | .claude/skills/test-verify/subroutines/verify/meta-content-coverage.md |
 | `design-system-motion` | design-system | development-page-assembly | .claude/skills/design-create-design-system/kit/pattern-tokens-template.yaml | .claude/skills/dev-build-astro/libraries/motion-mount-guide.md | skill-gate-script | skill-gate-script | verify-astro-architecture | DSM-NBW-001 | .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js |
+| `national-brand-section-markdown-piping` | development-page-assembly | development-render-verify | - | - | skill-gate-script | skill-gate-script | markdown-leak-dist | MLP-NBW-001 | .claude/skills/dev-build-astro/scripts/verify-markdown-leak.js |
 
 Upkeep owner for the canonical data-source and nav render coverage rows: `meta-update-skill-subroutines`.
+Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 
 ### Advisory
 

@@ -1,0 +1,196 @@
+const fs = require('fs');
+const path = require('path');
+
+const DEFAULT_STRIP_BLOCK_TAGS = new Set(['script', 'style', 'pre', 'code']);
+const LEAK_PATTERNS = [
+  { name: 'bold-leak', pattern: /\*\*[^\s*]|[^\s*]\*\*/g },
+  { name: 'italic-leak', pattern: /(?<!\*)\*[^\s*](?:[^*]*?[^\s*])?\*(?!\*)/g },
+  { name: 'markdown-link-leak', pattern: /\[[^\]]+\]\(\/[^)]+\)/g },
+  { name: 'heading-leak', pattern: /^\s*#{1,4}\s+\S/gm },
+  { name: 'inline-code-leak', pattern: /`[^`]+`/g }
+];
+
+class MarkdownLeakDistError extends Error {
+  constructor(code, distPath) {
+    super(`${code}: expected built HTML under ${distPath}`);
+    this.name = 'MarkdownLeakDistError';
+    this.code = code;
+    this.distPath = distPath;
+  }
+}
+
+function shouldStripBlock(tagName, _attributes) {
+  return DEFAULT_STRIP_BLOCK_TAGS.has(tagName.toLowerCase());
+}
+
+function escapeRegExp(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function walkFiles(dir, ext) {
+  const out = [];
+  for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, ent.name);
+    if (ent.isDirectory()) out.push(...walkFiles(full, ext));
+    else if (ent.isFile() && (!ext || full.endsWith(ext))) out.push(full);
+  }
+  return out;
+}
+
+function findHtmlFiles(distPath) {
+  if (!fs.existsSync(distPath)) {
+    throw new MarkdownLeakDistError('MISSING_DIST', distPath);
+  }
+  if (!fs.statSync(distPath).isDirectory()) {
+    throw new MarkdownLeakDistError('DIST_NOT_DIRECTORY', distPath);
+  }
+
+  const htmlFiles = walkFiles(distPath, '.html');
+  if (htmlFiles.length === 0) {
+    throw new MarkdownLeakDistError('EMPTY_DIST', distPath);
+  }
+  return htmlFiles;
+}
+
+function stripBlockedBlocks(html, blockPredicate) {
+  const openingPattern = /<([a-z][a-z0-9:-]*)\b([^>]*)>/gi;
+  let out = '';
+  let cursor = 0;
+  let match;
+  while ((match = openingPattern.exec(html))) {
+    const [openingTag, tagName, attributes] = match;
+    if (!blockPredicate(tagName, attributes)) continue;
+
+    const closePattern = new RegExp(`</${escapeRegExp(tagName)}\\s*>`, 'gi');
+    closePattern.lastIndex = openingPattern.lastIndex;
+    const closeMatch = closePattern.exec(html);
+    if (!closeMatch) continue;
+
+    out += html.slice(cursor, match.index);
+    out += ' '.repeat(closeMatch.index + closeMatch[0].length - match.index);
+    cursor = closeMatch.index + closeMatch[0].length;
+    openingPattern.lastIndex = cursor;
+  }
+  out += html.slice(cursor);
+  return out;
+}
+
+function decodeEntities(value) {
+  return value.replace(/&(#x[0-9a-f]+|#\d+|amp|quot|apos|lt|gt);/gi, (_match, entity) => {
+    const lower = entity.toLowerCase();
+    if (lower === 'amp') return '&';
+    if (lower === 'quot') return '"';
+    if (lower === 'apos') return "'";
+    if (lower === 'lt') return '<';
+    if (lower === 'gt') return '>';
+    if (lower.startsWith('#x')) return String.fromCodePoint(Number.parseInt(lower.slice(2), 16));
+    if (lower.startsWith('#')) return String.fromCodePoint(Number.parseInt(lower.slice(1), 10));
+    return `&${entity};`;
+  });
+}
+
+function lineColumn(source, index) {
+  const before = source.slice(0, index);
+  const lines = before.split(/\r?\n/);
+  return { line: lines.length, column: lines[lines.length - 1].length + 1 };
+}
+
+function snippet(value, index) {
+  return value.slice(Math.max(0, index - 24), Math.min(value.length, index + 48)).replace(/\s+/g, ' ').trim();
+}
+
+function collectPatternFindings(filePath, original, decoded, offset, attributeName) {
+  const findings = [];
+  for (const rule of LEAK_PATTERNS) {
+    rule.pattern.lastIndex = 0;
+    let match;
+    while ((match = rule.pattern.exec(decoded))) {
+      const location = lineColumn(original, offset + match.index);
+      findings.push({
+        file: filePath,
+        line: location.line,
+        column: location.column,
+        reason: attributeName ? `${rule.name}:${attributeName}` : rule.name,
+        snippet: snippet(decoded, match.index)
+      });
+    }
+  }
+  return findings;
+}
+
+function scanTextSegments(filePath, html) {
+  const findings = [];
+  const tagPattern = /<[^>]*>/g;
+  let cursor = 0;
+  let match;
+  while ((match = tagPattern.exec(html))) {
+    if (match.index > cursor) {
+      const rawText = html.slice(cursor, match.index);
+      findings.push(...collectPatternFindings(filePath, html, decodeEntities(rawText), cursor, null));
+    }
+    cursor = tagPattern.lastIndex;
+  }
+  if (cursor < html.length) {
+    const rawText = html.slice(cursor);
+    findings.push(...collectPatternFindings(filePath, html, decodeEntities(rawText), cursor, null));
+  }
+  return findings;
+}
+
+function scanAttributes(filePath, html, attributes) {
+  const findings = [];
+  const tagPattern = /<[^>]*>/g;
+  let tagMatch;
+  while ((tagMatch = tagPattern.exec(html))) {
+    const tag = tagMatch[0];
+    for (const attr of attributes) {
+      const attrPattern = new RegExp(`\\b${attr.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\$&')}\\s*=\\s*(['"])([\\s\\S]*?)\\1`, 'gi');
+      let attrMatch;
+      while ((attrMatch = attrPattern.exec(tag))) {
+        findings.push(...collectPatternFindings(
+          filePath,
+          html,
+          decodeEntities(attrMatch[2]),
+          tagMatch.index + attrMatch.index,
+          attr
+        ));
+      }
+    }
+  }
+  return findings;
+}
+
+function scanHtml(filePath, html, attributes, options = {}) {
+  const blockPredicate = options.shouldStripBlock || shouldStripBlock;
+  const stripped = stripBlockedBlocks(html, blockPredicate);
+  return [
+    ...scanTextSegments(filePath, stripped),
+    ...scanAttributes(filePath, stripped, attributes)
+  ];
+}
+
+function loadWriterContentAttributes(manifestPath) {
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  return manifest.attributes;
+}
+
+function scanDist(distPath, options) {
+  const manifestPath = options.writerContentAttributesPath;
+  const attributes = loadWriterContentAttributes(manifestPath);
+  return findHtmlFiles(distPath).flatMap(file => {
+    const html = fs.readFileSync(file, 'utf8');
+    return scanHtml(file, html, attributes, { shouldStripBlock: options.shouldStripBlock });
+  });
+}
+
+function formatFinding(finding) {
+  return `${finding.file}:${finding.line}:${finding.column} reason: ${finding.reason}: ${JSON.stringify(finding.snippet)}`;
+}
+
+module.exports = {
+  scanDist,
+  scanHtml,
+  shouldStripBlock,
+  MarkdownLeakDistError,
+  formatFinding
+};

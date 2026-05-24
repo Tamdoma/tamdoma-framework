@@ -1042,8 +1042,10 @@ These two phases are a continuous post-build handoff. Preflight validates the li
 | `landing-canonical-data-source-coverage` | composition-maps | development-data-extraction | - | - | skill-gate-script | skill-gate-script | development-data-extraction | PCC-LAND-026 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
 | `landing-image-prop-wiring` | composition-maps | development-page-assembly | - | - | skill-gate-script | skill-gate-script | development-page-assembly | IPW-LAND-001 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
 | `design-system-motion` | design-system | development-page-assembly | .claude/skills/design-create-design-system/kit/pattern-tokens-template.yaml | .claude/skills/dev-build-astro/libraries/motion-mount-guide.md | skill-gate-script | skill-gate-script | verify-astro-architecture | DSM-LAND-001 | .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js |
+| `landing-section-markdown-piping` | development-page-assembly | development-render-verify | - | - | skill-gate-script | skill-gate-script | markdown-leak-dist | MLP-LAND-001 | .claude/skills/dev-build-astro/scripts/verify-markdown-leak.js |
 
 Upkeep owner for the canonical data-source coverage row: `meta-update-skill-subroutines`.
+Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 
 ### Advisory
 

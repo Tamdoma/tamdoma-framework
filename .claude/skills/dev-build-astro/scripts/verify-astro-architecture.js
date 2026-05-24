@@ -10,12 +10,12 @@
  *  2. No disallowed HTML tags in page files (composition-only rule)
  *  3. Each static page imports exactly one page-specific JSON from src/data/**
  *  4. No index.ts files with bulk re-exports
- *  8. No nested <p set:html={md()}> (invalid HTML nesting)
+ *  8. No nested <p set:html={md()/mdInline()}> (invalid HTML nesting)
  *  9. No RichBlocks imports/usage (removed abstraction)
  * 10. No content truncation (.substring(0,), .slice(0,), blocks[0]) — expanded to ALL .astro files
  * 11. No block type filtering (.filter(b =>) in PageContent components)
  * 12. All set:html={md()} containers include contentAreaClasses or map-specified prose classes
- * 13. No bare prose interpolation ({body}, {text}, {description}, etc.)
+ * 13. Component-map markdownFields render through md() / mdInline(), not bare interpolation
  * 14. Required runtime scripts (dev, build, preview) present in package.json
  * 15. Catalogued plugins installed AND registered when map specifies matching class prefixes
  * 22. Global CSS in BaseLayout.astro must be imported via frontmatter, not a <style> tag
@@ -83,6 +83,30 @@ function splitFrontmatter(source) {
 function isInsideDir(filePath, dirPath) {
   const rel = path.relative(dirPath, filePath);
   return rel && !rel.startsWith('..') && !path.isAbsolute(rel);
+}
+
+function normalizeComponentPath(value) {
+  return String(value || '').replace(/\\/g, '/').replace(/^\.\//, '');
+}
+
+function escapeRegExp(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function componentMapCandidateDirs(componentLibraryPath, mockupPath) {
+  return [componentLibraryPath, mockupPath].filter(Boolean).map(p => {
+    try { return fs.statSync(p).isFile() ? path.dirname(p) : p; } catch (_) { return p; }
+  });
+}
+
+function loadComponentMap(componentLibraryPath, mockupPath) {
+  for (const base of componentMapCandidateDirs(componentLibraryPath, mockupPath)) {
+    const mapPath = path.join(base, '_component-map.json');
+    if (!fs.existsSync(mapPath)) continue;
+    const mapData = JSON.parse(fs.readFileSync(mapPath, 'utf-8'));
+    return { mapPath, components: mapData.components || {} };
+  }
+  return null;
 }
 
 function resolveImport(projectPath, fromFile, spec) {
@@ -487,7 +511,7 @@ function checkComponentCoverage(projectPath, mockupPath, strict) {
   };
 }
 
-// Check 8: Nested <p> with set:html={md(...)} (BLOCKING)
+// Check 8: Nested <p> with set:html={md(...)} or set:html={mdInline(...)} (BLOCKING)
 function checkNestedParagraphSetHtml(projectPath) {
   const componentsDir = path.join(projectPath, 'src', 'components');
   if (!fs.existsSync(componentsDir)) {
@@ -496,7 +520,7 @@ function checkNestedParagraphSetHtml(projectPath) {
 
   const astroFiles = walkFiles(componentsDir, '.astro');
   const violations = [];
-  const pattern = /<p\b[^>]*set:html\s*=\s*\{md\(/g;
+  const pattern = /<p\b[^>]*set:html\s*=\s*\{md(?:Inline)?\(/g;
 
   for (const file of astroFiles) {
     const content = fs.readFileSync(file, 'utf-8');
@@ -517,8 +541,8 @@ function checkNestedParagraphSetHtml(projectPath) {
     ok: violations.length === 0,
     files: violations,
     message: violations.length > 0
-      ? `Found ${violations.length} nested <p set:html={md()} violation(s) — use <div> instead`
-      : 'No nested <p> with md() output (valid HTML)'
+      ? `Found ${violations.length} nested <p set:html={md()/mdInline()} violation(s) - use <div> instead`
+      : 'No nested <p> with md()/mdInline() output (valid HTML)'
   };
 }
 
@@ -651,24 +675,14 @@ function checkContentAreaClasses(projectPath, componentLibraryPath, mockupPath) 
   // component_library_path may point to an HTML file or its parent directory — normalize to directory.
   const proseClassesByFile = {};
   let mapAvailable = false;
-  const candidatePaths = [componentLibraryPath, mockupPath].filter(Boolean).map(p => {
-    try { return fs.statSync(p).isFile() ? path.dirname(p) : p; } catch (_) { return p; }
-  });
-  for (const base of candidatePaths) {
-    const mapPath = path.join(base, '_component-map.json');
-    if (fs.existsSync(mapPath)) {
-      try {
-        const mapData = JSON.parse(fs.readFileSync(mapPath, 'utf-8'));
-        const components = mapData.components || {};
-        for (const entry of Object.values(components)) {
-          if (entry.astroComponent && entry.contentArea && entry.contentArea.proseClasses) {
-            proseClassesByFile[entry.astroComponent] = entry.contentArea.proseClasses;
-          }
-        }
-        mapAvailable = true;
-        break; // use first found map
-      } catch (_) { /* map unreadable — try next candidate */ }
+  const componentMap = loadComponentMap(componentLibraryPath, mockupPath);
+  if (componentMap) {
+    for (const entry of Object.values(componentMap.components)) {
+      if (entry.astroComponent && entry.contentArea && entry.contentArea.proseClasses) {
+        proseClassesByFile[entry.astroComponent] = entry.contentArea.proseClasses;
+      }
     }
+    mapAvailable = true;
   }
 
   const astroFiles = walkFiles(componentsDir, '.astro');
@@ -779,48 +793,112 @@ function checkContentAreaClasses(projectPath, componentLibraryPath, mockupPath) 
   };
 }
 
-// Check 13: Bare prose interpolation (BLOCKING)
-function checkBareProseInterpolation(projectPath) {
+function findComponentMapEntryForFile(componentEntries, componentsDir, file) {
+  const relPath = normalizeComponentPath(path.relative(componentsDir, file));
+  return componentEntries.find(([, entry]) => {
+    const declared = normalizeComponentPath(entry.astroComponent);
+    return declared === relPath || (!declared.includes('/') && declared === path.basename(file));
+  }) || null;
+}
+
+function hasMarkdownRender(body, field) {
+  const fieldRef = `(?:[A-Za-z_$][\\w$]*\\.)*${escapeRegExp(field)}`;
+  const renderPattern = new RegExp(`set:html\\s*=\\s*\\{\\s*md(?:Inline)?\\s*\\(\\s*${fieldRef}\\s*\\)\\s*\\}`);
+  return renderPattern.test(body);
+}
+
+function findBareMarkdownFieldInterpolations(body, field) {
+  const fieldRef = `(?:[A-Za-z_$][\\w$]*\\.)*${escapeRegExp(field)}`;
+  const barePattern = new RegExp(`\\{\\s*(${fieldRef})\\s*\\}`, 'g');
+  const matches = [];
+  let m;
+  while ((m = barePattern.exec(body))) {
+    const before = body.slice(0, m.index);
+    const lineStart = before.lastIndexOf('\n') + 1;
+    const lineEnd = body.indexOf('\n', m.index);
+    const fullLine = body.slice(lineStart, lineEnd >= 0 ? lineEnd : body.length);
+    if (fullLine.includes('// plain-text')) continue;
+    matches.push({ index: m.index, prop: m[1] });
+  }
+  return matches;
+}
+
+// Check 13: Component-map markdownFields rendering (BLOCKING)
+function checkBareProseInterpolation(projectPath, componentLibraryPath, mockupPath) {
   const componentsDir = path.join(projectPath, 'src', 'components');
   if (!fs.existsSync(componentsDir)) {
     return { ok: true, files: [], message: 'No components directory found' };
   }
 
+  const componentMap = loadComponentMap(componentLibraryPath, mockupPath);
+  if (!componentMap) {
+    return {
+      ok: false,
+      files: [{
+        file: path.relative(projectPath, componentsDir),
+        line: 1,
+        component: '_component-map.json',
+        prop: 'markdownFields',
+        issue: 'missing-component-map'
+      }],
+      message: 'Missing _component-map.json; component-map markdownFields authority is required for Check 13'
+    };
+  }
+
   const astroFiles = walkFiles(componentsDir, '.astro');
   const violations = [];
-  // Prose prop names that should never be rendered with {prop}
-  const proseProps = ['body', 'text', 'description', 'answer', 'content'];
-  const bareProsePattern = new RegExp(`\\{(${proseProps.join('|')})\\}`, 'g');
+  const componentEntries = Object.entries(componentMap.components)
+    .filter(([, entry]) => entry.astroComponent && Array.isArray(entry.markdownFields) && entry.markdownFields.length > 0);
 
   for (const file of astroFiles) {
     const content = fs.readFileSync(file, 'utf-8');
     const { body } = splitFrontmatter(content);
-    let m;
-    while ((m = bareProsePattern.exec(body))) {
-      // Check if the line has a // plain-text escape comment
-      const before = body.slice(0, m.index);
-      const lineStart = before.lastIndexOf('\n') + 1;
-      const lineEnd = body.indexOf('\n', m.index);
-      const fullLine = body.slice(lineStart, lineEnd >= 0 ? lineEnd : body.length);
-      if (fullLine.includes('// plain-text')) continue;
+    const componentEntry = findComponentMapEntryForFile(componentEntries, componentsDir, file);
+    if (!componentEntry) continue;
 
-      const line = before.split(/\r?\n/).length;
-      violations.push({
-        file: path.relative(projectPath, file),
-        line,
-        prop: m[1],
-        match: m[0]
-      });
+    const [componentId, entry] = componentEntry;
+    for (const field of entry.markdownFields) {
+      const bareMatches = findBareMarkdownFieldInterpolations(body, field);
+      for (const match of bareMatches) {
+        const before = body.slice(0, match.index);
+        const line = before.split(/\r?\n/).length;
+        violations.push({
+          file: path.relative(projectPath, file),
+          line,
+          component: componentId,
+          prop: match.prop,
+          issue: 'bare-interpolation'
+        });
+      }
+
+      if (!hasMarkdownRender(body, field)) {
+        violations.push({
+          file: path.relative(projectPath, file),
+          line: 1,
+          component: componentId,
+          prop: field,
+          issue: 'missing-markdown-render'
+        });
+      }
     }
-    bareProsePattern.lastIndex = 0;
+  }
+
+  const uniqueViolations = [];
+  const seen = new Set();
+  for (const violation of violations) {
+    const key = `${violation.file}:${violation.line}:${violation.component}:${violation.prop}:${violation.issue}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      uniqueViolations.push(violation);
+    }
   }
 
   return {
-    ok: violations.length === 0,
-    files: violations,
-    message: violations.length > 0
-      ? `Found ${violations.length} bare prose interpolation(s) — use set:html={md()} or set:html={mdInline()}`
-      : 'No bare prose interpolation in components'
+    ok: uniqueViolations.length === 0,
+    files: uniqueViolations,
+    message: uniqueViolations.length > 0
+      ? `Found ${uniqueViolations.length} bare prose interpolation(s) for markdown-typed props (per component-map markdownFields) — use set:html={md()} or set:html={mdInline()}, or add a // plain-text escape comment if the prop is genuinely not markdown.`
+      : 'All component-map markdownFields render through markdown helpers'
   };
 }
 
@@ -1866,6 +1944,45 @@ function checkMotionMount(projectPath) {
 
 function main() {
   const args = process.argv.slice(2);
+  if (args.includes('--self-test-markdown-fields')) {
+    const fixtureRoot = path.join(__dirname, '..', 'test', 'markdown-field-fixtures');
+    const pass = checkBareProseInterpolation(
+      path.join(fixtureRoot, 'pass', 'project'),
+      path.join(fixtureRoot, 'pass', 'component-library'),
+      null
+    );
+    if (!pass.ok) {
+      console.error(`[FAIL] markdown field positive fixture failed: ${pass.message}`);
+      process.exit(1);
+    }
+    const fail = checkBareProseInterpolation(
+      path.join(fixtureRoot, 'fail', 'project'),
+      path.join(fixtureRoot, 'fail', 'component-library'),
+      null
+    );
+    if (fail.ok || !fail.message.includes('component-map markdownFields')) {
+      console.error('[FAIL] markdown field negative fixture should fail');
+      process.exit(1);
+    }
+    const missingMap = checkBareProseInterpolation(
+      path.join(fixtureRoot, 'fail-missing-map', 'project'),
+      path.join(fixtureRoot, 'fail-missing-map', 'component-library'),
+      null
+    );
+    if (missingMap.ok || !missingMap.message.includes('Missing _component-map.json')) {
+      console.error('[FAIL] markdown field missing-map fixture should fail');
+      process.exit(1);
+    }
+    const nestedMdInline = checkNestedParagraphSetHtml(
+      path.join(fixtureRoot, 'fail-nested-mdinline', 'project')
+    );
+    if (nestedMdInline.ok || !nestedMdInline.message.includes('md()/mdInline()')) {
+      console.error('[FAIL] nested mdInline paragraph fixture should fail');
+      process.exit(1);
+    }
+    console.log('[PASS] markdown field fixtures verified');
+    process.exit(0);
+  }
   const projectPath = path.resolve(args.find(a => !a.startsWith('--')) || '.');
   const mockupIdx = args.indexOf('--mockup-path');
   const mockupPath = mockupIdx >= 0 ? args[mockupIdx + 1] : null;
@@ -2003,8 +2120,8 @@ function main() {
   }
   console.log('');
 
-  // Check 8: Nested <p> with set:html={md()}
-  console.log('--- Check 8: Nested <p> with md() Output ---');
+  // Check 8: Nested <p> with set:html={md()/mdInline()}
+  console.log('--- Check 8: Nested <p> with md()/mdInline() Output ---');
   const nestedPCheck = checkNestedParagraphSetHtml(projectPath);
   if (!nestedPCheck.ok) {
     console.log(`[FAIL] ${nestedPCheck.message}`);
@@ -2133,13 +2250,13 @@ function main() {
   }
   console.log('');
 
-  // Check 13: Bare prose interpolation (BLOCKING)
-  console.log('--- Check 13: Bare Prose Interpolation ---');
-  const proseCheck = checkBareProseInterpolation(projectPath);
+  // Check 13: Component-map markdownFields rendering (BLOCKING)
+  console.log('--- Check 13: Component-Map Markdown Fields ---');
+  const proseCheck = checkBareProseInterpolation(projectPath, componentLibraryPath, mockupPath);
   if (!proseCheck.ok) {
     console.log(`[FAIL] ${proseCheck.message}`);
     for (const v of proseCheck.files) {
-      console.log(`   - ${v.file}:${v.line} - {${v.prop}} (add // plain-text comment to suppress)`);
+      console.log(`   - ${v.file}:${v.line} - ${v.component}.${v.prop} [${v.issue}]`);
     }
     failures++;
   } else {
@@ -2296,12 +2413,12 @@ function main() {
     if (!reexportCheck.ok) console.log('   - Index files with bulk re-exports');
     if (!textCheck.ok && strict) console.log('   - Literal text content in pages');
     if (!coverageCheck.ok && strict) console.log('   - Insufficient component coverage');
-    if (!nestedPCheck.ok) console.log('   - Nested <p> with md() output (invalid HTML)');
+    if (!nestedPCheck.ok) console.log('   - Nested <p> with md()/mdInline() output (invalid HTML)');
     if (!richBlocksCheck.ok) console.log('   - RichBlocks still referenced (removed abstraction)');
     if (!truncationCheck.ok) console.log('   - Content truncation patterns found');
     if (!filterCheck.ok) console.log('   - Block type filtering found');
     if (!classesCheck.ok) console.log('   - md() containers missing required prose classes');
-    if (!proseCheck.ok) console.log('   - Bare prose interpolation ({body}, {description}, etc.)');
+    if (!proseCheck.ok) console.log('   - Component-map markdownFields not rendered through markdown helpers');
     if (!runtimeScriptsCheck.ok) console.log(`   - ${runtimeScriptsCheck.message}`);
     if (!typographyCheck.ok) console.log('   - Catalogued plugin dependencies missing or unregistered for map-driven classes');
     if (!compositionCheck.ok) console.log('   - Composition map parity violations (section order/coverage mismatch)');

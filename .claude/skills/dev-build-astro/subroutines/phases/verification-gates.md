@@ -135,7 +135,7 @@ bun .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js <project
    - Largest JSON within budget
 
 3. **Content Safety:**
-   - No raw markdown syntax in built HTML output
+   - `markdown-leak-dist` finds no raw markdown syntax in built HTML output
    - No writer metadata in data files (SEO Principles, Handoff Notes)
    - All `set:html` sinks use `md()` or explicit sanitization
 
@@ -167,9 +167,8 @@ bun .claude/skills/dev-build-astro/scripts/verify-metadata-boundary.js <project-
 bun .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js --project-path <project-path> --composition-maps-path <composition-path>
 
 # Content safety checks
-# Raw markdown in built HTML (expanded: links, bold, italic, headings, code)
-grep -rPl '\[.+?\]\(/.+?\)|\*\*.+?\*\*|^\#{1,4}\s|`[^`]+`' dist/ --include='*.html' | head -10
-# Expect: empty — no raw markdown syntax in built HTML
+bun .claude/skills/dev-build-astro/scripts/verify-markdown-leak.js <project-path>
+# Expect: exit 0 — no raw markdown syntax in built HTML outside script/style/pre/code
 
 grep -rl 'SEO Principles\|Handoff Notes' src/data/ | head -5
 # Expect: empty — writer metadata must not enter data files
@@ -177,10 +176,7 @@ grep -rl 'SEO Principles\|Handoff Notes' src/data/ | head -5
 grep -rn 'set:html=' src/components/ src/pages/ | grep -v 'md(' | grep -v 'sanitize'
 # Expect: only non-markdown values
 
-# All text-rendering components use set:html for prose props (not bare {prop})
-# Bare prose interpolation check (catches {body}, {text}, {description}, etc.)
-grep -rPn '\{(body|text|description|answer|content)\}' src/components/ --include='*.astro' | grep -v '// plain-text' | head -10
-# Expect: empty — all prose props must use set:html
+# Architecture-compliance Check 13 verifies component-map markdownFields use set:html={md()} or set:html={mdInline()}.
 
 # Content completeness checks (Prohibition 6 — expanded to all .astro render files)
 grep -rn "substring\|\.slice\|\.split.*\[0\]" src/components/ src/pages/ --include='*.astro' | grep -v "allLocations"
@@ -216,7 +212,7 @@ Data Granularity Checks:
 - [ ] Largest JSON: [filename] ([size])
 
 Content Safety Checks:
-- [ ] No raw markdown in HTML output: [PASS/FAIL]
+- [ ] `markdown-leak-dist` found no raw markdown in HTML output: [PASS/FAIL]
 - [ ] No writer metadata in data files: [PASS/FAIL]
 - [ ] All set:html sinks use md() or sanitize: [PASS/FAIL]
 
@@ -259,7 +255,7 @@ As of v1.1.0, verification gates are enforced by the posttool-skill hook via `ve
 - **`phases` array matching**: Gates use `"phases": ["development"]` (array) instead of the legacy `"phase"` string. The hook supports both formats for backward compatibility.
 - **Fail-closed**: Missing scripts and malformed JSON set a pending gate (block), rather than silently skipping.
 - **Evidence gates**: In addition to `type: "script"` (default), the hook supports `type: "evidence"` for non-script BLOCKING checks using required evidence assertions from files/logs.
-- **Architecture font and layout CSS checks**: `verify-astro-architecture.js` checks 20-22 are part of the architecture-compliance gate.
+- **Architecture markdown, font, and layout CSS checks**: `verify-astro-architecture.js` Check 13 and checks 20-22 are part of the architecture-compliance gate. `markdown-leak-dist` is the co-equal built-HTML leak gate.
 
 **TypeScript composition binding (composition-coverage gate):**
 
@@ -277,7 +273,7 @@ The `composition-coverage` gate now covers both JSON and TypeScript composition 
 
 ## Validation
 
-- [ ] All three gates defined and enforced
+- [ ] All blocking gates defined and enforced
 - [ ] Blocking behavior implemented (both manual checklist AND hook-enforced)
 - [ ] Verification scripts exist and are executable
 - [ ] Report template followed

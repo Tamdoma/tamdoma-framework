@@ -131,6 +131,7 @@ Before dispatching or local-planning, read the handoff JSON from `$ARGUMENTS`, v
 | `prep/compute-batch-assignments` | Partitions pages into content-shape extraction batches. | Preparation is needed before batch extraction. | yes | output_path, pages, content_path | `_batch-assignments.yaml`, manifest |
 | `prep/content-shape-extraction` | Extracts semantic content shapes from writer pages. | Page content needs component shape analysis. | yes | content_path, pages | content shape inventory |
 | `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for existing component-library artifact edits. | A bounded component library, component map, or component notes change is requested. | yes | component_library_path | affected_files |
+| `validation/markdown-field-coverage` | Validates that writer-prose-rendering components declare `markdownFields` and structural containers omit empty declarations. | Component map markdown typing needs validation before dev-build-astro consumes it. | yes | component_map_path, component_library_path | validation notes |
 | `validation/visual-validation` | Validates `_component-library.html` in a browser and checks Tailwind gates. | Component library visual QA is required. | yes | component_library_path | validation notes |
 
 ## Dispatch and Local Planning
@@ -156,6 +157,7 @@ execution_log_entry:
 |---|---|---|
 | Component library authority | `_component-library.html` is the authoritative reference for component internal structure. | `build/component-construction` |
 | Component map authority | `_component-map.json` maps every `comp-*` ID to source, status, category, and optional image/content metadata. | `build/component-construction`, `kit/contracts.md` |
+| Markdown field coverage | Writer-authored prose props are declared in component-map `markdownFields` and consumed by dev-build-astro as markdown-typed fields. | `build/component-construction`, `validation/markdown-field-coverage`, `kit/contracts.md` |
 | Component notes handoff | `_component-notes.md` records decisions, taxonomy, and developer handoff notes. | `build/component-construction` |
 | Tailwind-only styling | Tailwind-expressible visual properties live in utility classes, not scoped CSS. | `libraries/tailwind-rule.md`, `validation/visual-validation` |
 | Taxonomy | Every component belongs to exactly one of the 10 standard categories. | `libraries/component-taxonomy.md`, `analysis/gap-analysis` |

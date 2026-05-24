@@ -51,6 +51,10 @@ Write pitch-specific copy as a sibling skill. The blueprint dispatches this phas
 4. Apply PAS, Rule of One, and Seven Sweeps checks.
 5. Write the copy artifact to `output_path`.
 
+## Output Shape
+
+The copy artifact includes `markdownFields: string[]` naming reader-facing prose fields that may contain writer markdown emphasis, links, headings, or inline code. Narration-only script fields are not included unless the assembled Astro pitch page renders them as reader-facing copy.
+
 ## Handoff Requirements
 
 Return only:

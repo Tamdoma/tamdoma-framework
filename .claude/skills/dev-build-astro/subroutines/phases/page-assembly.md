@@ -130,7 +130,7 @@ For each CUSTOM page:
 
 **Structured data consumption:** `data.sections[key]` (metadata section identifiers, e.g., `data.sections.hero`, `data.sections.faq`) is the primary content source for composition-mode CUSTOM pages. Every resolved-composition section has an entry (never absent). Each entry contains a `blocks[]` array of content units. Section container components render these blocks as child subcomponents — each block has optional `heading`, `content`, and `shape`.
 
-**Render obligations:** All `blocks[]` entries MUST be rendered — never truncate to `blocks[0]`. Markdown content MUST be parsed before rendering via `set:html` or equivalent. See `kit/contracts.md` Section D.
+**Render obligations:** All `blocks[]` entries MUST be rendered — never truncate to `blocks[0]`. Markdown content MUST be parsed before rendering via `set:html` or equivalent. Paragraph arrays render with `paragraphs.map(p => <p set:html={mdInline(p)} />)` or an equivalent inline-context helper shape; do not iterate paragraphs as bare `{p}`. See `kit/contracts.md` Section D.
 
 ```astro
 ---

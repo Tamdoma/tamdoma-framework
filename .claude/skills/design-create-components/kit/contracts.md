@@ -203,6 +203,7 @@ The `<section>` element inside each `comp-wrapper` must carry the section's own 
 | `requiresImage` | boolean | No | `true` for image variant components that need a photo to render correctly |
 | `imageTreatment` | object | No | Photo treatment metadata: `{ objectFit, overlay, filter, aspectRatio, cropGravity }` |
 | `contentArea` | object | No | Content rendering specs for section-level components that render writer markdown (see below) |
+| `markdownFields` | string[] | No | Props on this component interface that contain writer-authored markdown and must render through `md()` or `mdInline()`. Independent from `contentArea`: `markdownFields` declares markdown-typed props; `contentArea` declares long-form prose container styling and overflow behavior. |
 
 ### Image Prop Contract
 
@@ -312,6 +313,32 @@ Section-level components that render writer markdown as **intentional long-form 
 | `overflowStrategies` | string[] | No | Ordered list of overflow handling strategies. First strategy is default. Values: `"subsection"` (new visual block with `overflow` classes), `"accordion"` (collapsible `<details>` regions), `"readmore"` (truncate with "Read more" toggle). When absent, defaults to `["subsection"]` |
 
 **Eligibility heuristic:** Components whose canonical HTML contains a prose content region -- body paragraphs, long-form descriptions, or any area where the dev skill will render writer-provided markdown -- get `contentArea`. This follows the same judgment pattern as `imageEligible`. Atoms, navigation, form-elements, and purely structural components do not need it.
+
+### Markdown Field Declaration
+
+Components that render writer-authored prose declare those props in `markdownFields`. The declaration is top-level on the component-map entry, sibling to `contentArea`, because it types the component interface rather than the prose container. Populate it for every prop the generated Astro component renders through `md()` or `mdInline()`. Omit it entirely when the component renders no markdown-bearing props of its own; do not write `markdownFields: []` for structural containers.
+
+```json
+{
+  "components": {
+    "comp-block-sla-list": {
+      "astroComponent": "blocks/BlockSlaList.astro",
+      "status": "matched",
+      "source": "content",
+      "category": "content-blocks",
+      "markdownFields": ["statement"]
+    },
+    "comp-section-service-grid": {
+      "astroComponent": "sections/SectionServiceGrid.astro",
+      "status": "matched",
+      "source": "content",
+      "category": "layout"
+    }
+  }
+}
+```
+
+`comp-section-service-grid` omits `markdownFields` because it only arranges block children. The child block declares its own markdown props.
 
 ### Page Composition Schema (`pageComposition`) -- Legacy
 

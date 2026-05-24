@@ -28,6 +28,15 @@
       "args": ["${project_path}", "--composition-maps-path", "${composition_maps_path}", "--component-library-path", "${component_library_path}", "--strict"],
       "description": "Verifies no prohibited files, per-page data, component coverage, composition parity, overflow compliance, CUSTOM page file strategy, and content truncation patterns (expanded to all .astro files). Consumes render-coverage report from composition-coverage gate.",
       "timeout_ms": 30000
+    },
+    {
+      "id": "markdown-leak-dist",
+      "phases": ["development"],
+      "blocking": true,
+      "script": "scripts/verify-markdown-leak.js",
+      "args": ["${project_path}"],
+      "description": "Verifies no markdown emphasis tokens (\\*\\*, [..](/..), # heading, \\`..\\`) leak into rendered dist/**/*.html outside <script>, <style>, <pre>, <code> blocks. Co-equal blocking with architecture-compliance Check 13.",
+      "timeout_ms": 30000
     }
   ]
 }
