@@ -24,7 +24,9 @@ import { parseBlueprintPhases } from '../infrastructure/phase-actor';
 import { normalizeNewlines } from '../infrastructure/frontmatter-utils';
 import { extractFrontmatter } from './validate-yaml-frontmatter';
 
-import type { Frontmatter } from '../types';
+import type { DiagnosticEntry, Frontmatter, HandoffOptions, ParallelOverride } from '../types';
+
+export const PARALLEL_EXECUTION_MANDATE_CODE = 'PARALLEL_EXECUTION_MANDATE_VIOLATION';
 
 interface UnitExecutionConfig {
   spec_path_pattern?: string;
@@ -49,6 +51,8 @@ interface ParallelValidationResult {
   allowed: boolean;
   message?: string;
   warning?: string;
+  code?: string;
+  notices?: DiagnosticEntry[];
   overrideUsed?: boolean;
 }
 
@@ -64,6 +68,9 @@ interface ValidateParallelParams {
   workItems?: string[];
   handoffSubroutines?: string[] | null;
   handoffInputs?: Record<string, unknown> | null;
+  handoffOptions?: HandoffOptions | null;
+  blueprint?: string | null;
+  phase?: string | null;
 }
 
 /**
@@ -135,6 +142,67 @@ function resolveSubroutines(handoffSubroutines: string[] | null | undefined): st
   return [];
 }
 
+function nonEmptyString(value: unknown): value is string {
+  return typeof value === 'string' && value.trim() !== '';
+}
+
+function hasValidParallelOverride(handoffOptions: HandoffOptions | null | undefined): ParallelOverride | null {
+  const override = handoffOptions?.parallel_override;
+  if (!override) return null;
+
+  return nonEmptyString(override.reason)
+    && nonEmptyString(override.authorized_by)
+    && nonEmptyString(override.applies_to_round)
+    ? override
+    : null;
+}
+
+function parallelOverrideNotice(
+  skillName: string,
+  blueprint: string | null | undefined,
+  phase: string | null | undefined,
+  override: ParallelOverride
+): DiagnosticEntry {
+  return {
+    code: 'parallel-mandate-override',
+    message: `[tamdoma][NOTICE][parallel-mandate-override] ${skillName} used options.parallel_override to bypass ${PARALLEL_EXECUTION_MANDATE_CODE}.`,
+    meta: {
+      skill: skillName,
+      blueprint: blueprint || null,
+      phase: phase || null,
+      applies_to_round: override.applies_to_round,
+      reason: override.reason,
+      authorized_by: override.authorized_by
+    }
+  };
+}
+
+function mandateViolation(
+  fm: SkillFrontmatter,
+  entries: string[],
+  reason: string
+): ParallelValidationResult {
+  const unitExecution: UnitExecutionConfig = typeof fm.unit_execution === 'object' ? fm.unit_execution : {};
+  const configuredEntries = entries.length > 0 ? entries.join(', ') : '(none)';
+  return {
+    allowed: false,
+    code: PARALLEL_EXECUTION_MANDATE_CODE,
+    message: `[tamdoma][BLOCK][unit-execution-required] ${fm.name} violates ${PARALLEL_EXECUTION_MANDATE_CODE}: ${reason}. Offending subroutines: ${configuredEntries}. Manifest fields: parallelizable=${String(fm.parallelizable)}, unit_execution.batching.units_per_agent_per_round=${String(unitExecution.batching?.units_per_agent_per_round)}, unit_execution.allowed_prep=${JSON.stringify(unitExecution.allowed_prep ?? [])}, unit_execution.subroutine_path=${String(unitExecution.subroutine_path ?? '')}.`
+  };
+}
+
+function internalParallelModeViolation(
+  fm: SkillFrontmatter,
+  entries: string[]
+): ParallelValidationResult {
+  const configuredEntries = entries.length > 0 ? entries.join(', ') : '(none)';
+  return {
+    allowed: false,
+    code: PARALLEL_EXECUTION_MANDATE_CODE,
+    message: `[tamdoma][BLOCK][internal-parallel-required] ${fm.name} violates ${PARALLEL_EXECUTION_MANDATE_CODE}: parallel_mode: internal skills must enter their internal parallel lane instead of phases/whole-skill-default. Offending subroutines: ${configuredEntries}. Manifest fields: parallelizable=${String(fm.parallelizable)}, parallel_mode=${String(fm.parallel_mode)}.`
+  };
+}
+
 /**
  * Infer default subroutine for blueprint-mode phase when SUBROUTINE is omitted.
  * Deterministic only when active phase has exactly one subroutine and skill matches.
@@ -191,25 +259,7 @@ export function isBatchSubroutine(subroutine: string | null): boolean {
 }
 
 /**
- * Check if skill uses batch-based prep parallelization
- * Only applies when unit_execution.subroutine_path points to batch subroutines
- * (e.g., "subroutines/batch/"). Skills using unit-based parallelization
- * (e.g., "subroutines/units/") have legitimate external prep subroutines.
- * @param fm - Skill frontmatter
- * @returns True if skill uses batch-based prep and internal prep should be blocked
- */
-export function skillHasBatchPrep(fm: SkillFrontmatter): boolean {
-  if (!fm.unit_execution || typeof fm.unit_execution !== 'object') return false;
-  if (!fm.unit_execution.batching) return false;
-  // Only enforce prep-blocking when subroutine_path indicates batch-based execution
-  const subroutinePath = fm.unit_execution.subroutine_path || '';
-  return subroutinePath.includes('batch');
-}
-
-/**
- * Check if a prep subroutine is allowed for direct spawning when batch prep is active.
- * Uses explicit `unit_execution.allowed_prep` list from skill frontmatter (contract-driven).
- * Falls back to naming heuristic (contains "batch-assignment") for backward compatibility.
+ * Check if a prep subroutine is explicitly allowed for a unit_execution.batching skill.
  * @param subroutine - Subroutine path
  * @param fm - Skill frontmatter
  * @returns True if this prep subroutine is allowed as a direct spawn
@@ -266,16 +316,28 @@ function validateUnitExecutionEntries(
   skillName: string,
   taskContent: string,
   handoffInputs: Record<string, unknown> | null | undefined,
-  handoffSubroutines: string[] | null | undefined
+  handoffSubroutines: string[] | null | undefined,
+  parallelOverride: ParallelOverride | null,
+  blueprint: string | null | undefined,
+  phase: string | null | undefined
 ): ParallelValidationResult {
   const selectedEntries = resolveSubroutines(handoffSubroutines);
   const entries = selectedEntries.length > 0 ? selectedEntries : inferPhaseDefaultSubroutines(skillName);
+  const skill = skillName || String(fm.name || '');
+  const hasBatching = Boolean(fm.unit_execution && typeof fm.unit_execution === 'object' && fm.unit_execution.batching);
 
   if (entries.length === 0) {
-    return {
-      allowed: false,
-      message: `[tamdoma][BLOCK][unit-execution-required] ${fm.name} defines unit_execution and cannot be spawned as monolith. Use SUBROUTINES: prep/[name], batch/[name], or units/[name] per invoke-contract.md#unit-execution-skill-spawning`
-    };
+    if (parallelOverride) {
+      return {
+        allowed: true,
+        notices: [parallelOverrideNotice(skill, blueprint, phase, parallelOverride)]
+      };
+    }
+    return mandateViolation(
+      fm,
+      entries,
+      'unit_execution-required spawn omitted explicit batch/*, units/*, or allowed prep subroutines'
+    );
   }
 
   for (const subroutine of entries) {
@@ -299,11 +361,20 @@ function validateUnitExecutionEntries(
       };
     }
 
-    if (partition === 'prep' && skillHasBatchPrep(fm) && !isAllowedPrepSubroutine(subroutine, fm)) {
-      return {
-        allowed: false,
-        message: `[tamdoma][BLOCK][prep-requires-batch] ${fm.name} has unit_execution.batching configured. Prep subroutine '${subroutine}' is not in allowed_prep list - use batch/* subroutine instead, or an allowed prep subroutine to produce assignments.`
-      };
+    const allowedPrep = partition === 'prep' && isAllowedPrepSubroutine(subroutine, fm);
+    const allowedUnitExecutionPartition = isBatchSubroutine(subroutine) || partition === 'units' || allowedPrep;
+    if (hasBatching && !allowedUnitExecutionPartition) {
+      if (parallelOverride) {
+        return {
+          allowed: true,
+          notices: [parallelOverrideNotice(skill, blueprint, phase, parallelOverride)]
+        };
+      }
+      return mandateViolation(
+        fm,
+        entries,
+        `unit_execution.batching skills must enter batch/*, units/*, or unit_execution.allowed_prep; '${subroutine}' uses partition '${partition}'`
+      );
     }
   }
 
@@ -321,7 +392,10 @@ export function validateParallelExecution({
   skillName,
   workItems,
   handoffSubroutines,
-  handoffInputs
+  handoffInputs,
+  handoffOptions,
+  blueprint,
+  phase
 }: ValidateParallelParams): ParallelValidationResult {
   const fm = readSkillFrontmatter(fullSkillPath) as SkillFrontmatter | null;
   const selectedSubroutines = resolveSubroutines(handoffSubroutines);
@@ -354,7 +428,16 @@ export function validateParallelExecution({
   if (fm.parallelizable !== true) {
     // But if skill has unit_execution, enforce spawn shape
     if (fm.unit_execution) {
-      return validateUnitExecutionEntries(fm, skillName || String(fm.name || ''), taskContent, handoffInputs, handoffSubroutines);
+      return validateUnitExecutionEntries(
+        fm,
+        skillName || String(fm.name || ''),
+        taskContent,
+        handoffInputs,
+        handoffSubroutines,
+        null,
+        blueprint,
+        phase
+      );
     }
     return { allowed: true };
   }
@@ -368,9 +451,20 @@ export function validateParallelExecution({
     };
   }
 
+  const handoffParallelOverride = hasValidParallelOverride(handoffOptions);
+
   // Structural check: parallelizable: true requires batching infrastructure or internal mode
   if (fm.parallel_mode === 'internal') {
-    // Internal mode: skill manages its own parallelism, skip all batch enforcement
+    const entries = selectedSubroutines.length > 0 ? selectedSubroutines : inferPhaseDefaultSubroutines(skillName);
+    if (entries.includes('phases/whole-skill-default')) {
+      if (handoffParallelOverride) {
+        return {
+          allowed: true,
+          notices: [parallelOverrideNotice(skillName || String(fm.name || ''), blueprint, phase, handoffParallelOverride)]
+        };
+      }
+      return internalParallelModeViolation(fm, entries);
+    }
     return { allowed: true };
   }
 
@@ -383,16 +477,26 @@ export function validateParallelExecution({
     };
   }
 
+  // Enforce unit_execution spawn shape for parallelizable skills too
+  if (fm.unit_execution) {
+    const unitResult = validateUnitExecutionEntries(
+      fm,
+      skillName || String(fm.name || ''),
+      taskContent,
+      handoffInputs,
+      handoffSubroutines,
+      handoffParallelOverride,
+      blueprint,
+      phase
+    );
+    if (!unitResult.allowed) return unitResult;
+    if (selectedSubroutines.length > 0 && selectedSubroutines.every((entry) => isBatchSubroutine(entry))) return unitResult;
+    if (unitResult.notices && unitResult.notices.length > 0) return unitResult;
+  }
+
   // Check for user override from UserPromptSubmit (one-shot)
   if (hasParallelOverride()) {
     return { allowed: true, overrideUsed: true };
-  }
-
-  // Enforce unit_execution spawn shape for parallelizable skills too
-  if (fm.unit_execution) {
-    const unitResult = validateUnitExecutionEntries(fm, skillName || String(fm.name || ''), taskContent, handoffInputs, handoffSubroutines);
-    if (!unitResult.allowed) return unitResult;
-    if (selectedSubroutines.length > 0 && selectedSubroutines.every((entry) => isBatchSubroutine(entry))) return unitResult;
   }
 
   // Defaults aligned to orchestrator docs

@@ -124,12 +124,18 @@ export function makeRuleResult(): RuleResult {
   return { blocks: [], warnings: [], notices: [], updatedInput: null };
 }
 
+function diagnosticEntry(code: string, message: string, meta: Record<string, unknown>): DiagnosticEntry {
+  return Object.keys(meta).length > 0
+    ? { code, message, meta }
+    : { code, message };
+}
+
 /**
  * Emit BLOCK and push to result.blocks in one call.
  */
 export function pushBlock(result: RuleResult, code: string, message: string, meta: Record<string, unknown> = {}): void {
   emit('BLOCK', code, message, meta);
-  result.blocks.push({ code, message });
+  result.blocks.push(diagnosticEntry(code, message, meta));
 }
 
 /**
@@ -137,7 +143,7 @@ export function pushBlock(result: RuleResult, code: string, message: string, met
  */
 export function pushWarn(result: RuleResult, code: string, message: string, meta: Record<string, unknown> = {}): void {
   emit('WARN', code, message, meta);
-  result.warnings.push({ code, message });
+  result.warnings.push(diagnosticEntry(code, message, meta));
 }
 
 /**
@@ -145,5 +151,5 @@ export function pushWarn(result: RuleResult, code: string, message: string, meta
  */
 export function pushNotice(result: RuleResult, code: string, message: string, meta: Record<string, unknown> = {}): void {
   emit('NOTICE', code, message, meta);
-  result.notices.push({ code, message });
+  result.notices.push(diagnosticEntry(code, message, meta));
 }

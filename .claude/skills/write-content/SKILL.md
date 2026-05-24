@@ -157,6 +157,9 @@ unit_execution:
   batching:
     # batch_count derives from parallel_max (default 5)
     units_per_agent_per_round: 15  # Context window safety limit per round
+  allowed_prep:
+    - "prep/extract-unit-specs"
+    - "prep/init-manifest"
 
 # PE2: Parallel Execution Flags
 parallelizable: true

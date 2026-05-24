@@ -42,6 +42,8 @@ For skills that support parallel execution (see skill frontmatter `parallelizabl
 
 **ENFORCEMENT: `parallelizable: true` without `unit_execution.batching` or `parallel_mode: internal` is invalid — hooks will BLOCK.**
 
+The durable dispatch carve-out lives at [skill-shape-contract.md#parallel-execution-mandate-carve-out](../skill-shape-contract.md#parallel-execution-mandate-carve-out). A handoff that targets a `unit_execution.batching` skill with `phases/whole-skill-default` or another non-batch partition is blocked with `PARALLEL_EXECUTION_MANDATE_VIOLATION`; the same code blocks `phases/whole-skill-default` against a `parallel_mode: internal` skill. The only compatibility path is the explicit `options.parallel_override` object documented in [handoff-schema.md](./handoff-schema.md).
+
 ## Parallelizable Skills: Required Infrastructure
 
 All skills declaring `parallelizable: true` MUST have one of:
@@ -56,7 +58,7 @@ All skills declaring `parallelizable: true` MUST have one of:
 
 Hooks enforce this policy in `validate-parallel-execution.ts`.
 
-Skills with `parallel_mode: internal` skip all batch enforcement and item-count checks.
+Skills with `parallel_mode: internal` skip batch enforcement and item-count checks, but `phases/whole-skill-default` remains blocked because the skill must run its internal parallel lane.
 
 ### Pre-Parallel Spawn Checklist
 
@@ -432,6 +434,8 @@ D) Discard - Remove all results
 Missing batch assignments → BLOCK spawn (not fallback to N-agents).
 
 The N-agents-for-N-units pattern is deprecated and removed for unit_execution skills.
+
+Collapsed compatibility runs are allowed only through `options.parallel_override` with `reason`, `authorized_by`, and `applies_to_round`. The hook records every accepted override as `parallel-mandate-override` notice metadata on `RuleResult.notices[]`.
 
 ### Parallel Execution Modes
 

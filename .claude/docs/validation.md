@@ -28,6 +28,8 @@ Checks include:
 - `operator_invariant_refs` propagation for active workspace `INV-N.md` declarations
 - one-of and conditional requirements
 
+Parallel-execution handoffs are also checked before spawn. A `parallelizable: true` skill with `unit_execution.batching` must enter `batch/*`, `units/*`, or an explicitly listed `unit_execution.allowed_prep` target. A `parallelizable: true` skill with `parallel_mode: internal` must enter its internal parallel lane rather than `phases/whole-skill-default`. A collapsed target such as `phases/whole-skill-default` is blocked with `PARALLEL_EXECUTION_MANDATE_VIOLATION` unless the handoff carries `options.parallel_override` with `reason`, `authorized_by`, and `applies_to_round`. Valid override uses are recorded as `parallel-mandate-override` notices, and their audit fields survive in structured form through `DiagnosticEntry.meta` on `RuleResult.notices[]`.
+
 ## Gate Types
 
 | Gate | Behavior | Purpose |

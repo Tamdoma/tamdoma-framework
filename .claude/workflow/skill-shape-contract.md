@@ -95,6 +95,13 @@ Local plans run inline within the single skill invocation. The skill reads each 
 
 Local planning happens once at `SKILL.md` entry, before any subroutine runs. A subroutine reached through a local plan does not trigger another planning pass.
 
+<a id="parallel-execution-mandate-carve-out"></a>
+### Parallel-Execution Mandate Carve-Out
+
+When a target skill declares `parallelizable: true` plus `unit_execution.batching`, `phases/whole-skill-default` is not a permitted delegated plan. The handoff must enter the manifest-declared bounded-batch lane through `batch/*`, `units/*`, or an explicitly listed `unit_execution.allowed_prep` entry. A non-batch partition such as `phases/*`, `finalize/*`, `analysis/*`, `validation/*`, `build/*`, or `targeted/*` is refused before spawn with `PARALLEL_EXECUTION_MANDATE_VIOLATION`.
+
+When a target skill declares `parallelizable: true` plus `parallel_mode: internal`, the orchestrator uses that internal parallel lane rather than inventing a whole-skill fallback. See [parallel.md](./orchestrator/parallel.md) for the runtime checklist and [handoff-schema.md](./orchestrator/handoff-schema.md) for the bounded `options.parallel_override` compatibility surface.
+
 <a id="intent-vs-execution-surface"></a>
 ### Intent vs. Execution Surface
 
@@ -148,3 +155,4 @@ These anchor IDs are frozen. Renaming one is a contract amendment and requires a
 - `#one-shot-local-planning`
 - `#mode-independent-dispatch`
 - `#plural-subroutines-field`
+- `#parallel-execution-mandate-carve-out`
