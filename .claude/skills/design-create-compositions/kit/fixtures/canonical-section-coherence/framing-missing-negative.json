@@ -21,6 +21,7 @@
         "order": 1,
         "component": "comp-section-service-area-grid",
         "variant": "base",
+        "shape": "service-area-grid",
         "dataSource": {
           "kind": "canonical",
           "source": "navigation-spec-v1",

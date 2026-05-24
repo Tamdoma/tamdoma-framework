@@ -1,0 +1,19 @@
+{
+  "name": "flat-consumer-legacy",
+  "cases": [
+    {
+      "page": "homepage",
+      "sectionId": "services",
+      "declared_role": "list-items",
+      "writer_markdown": "### Services\n\n- Repairs\n- Maintenance",
+      "component": {
+        "id": "comp-section-services",
+        "content_rendering": true,
+        "consumes_shape": ["list-items"]
+      },
+      "template": "const bullets = entry.bullets.map((item) => item.label);"
+    }
+  ],
+  "expected_violations": [],
+  "expected_legacy_findings": ["LEGACY_FLAT_CONSUMER"]
+}

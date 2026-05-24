@@ -15,12 +15,12 @@ Every composition section produces a data entry with these required fields:
 | Field | Type | Description |
 |-------|------|-------------|
 | `sectionId` | string | The metadata section identifier from the wireframe (e.g., `"hero"`, `"faq"`) — the canonical key for this section |
-| `parseStatus` | `"structured"` | All entries are structured with `blocks[]` — unrecognized shapes produce `shape: "prose"` blocks |
+| `parseStatus` | `"structured"` | All entries are structured with `blocks[]` — unrecognized shapes produce canonical `shape: "body-prose"` blocks |
 | `component` | string | The `comp-*` ID from the composition section (e.g., `"comp-section-faq"`) |
 
 **Structured entries** (`parseStatus: "structured"`) additionally contain typed props matching the target component's Props interface.
 
-Every section entry contains a `blocks[]` array of content units. If no typed parser matches, blocks are stored with `shape: "prose"` — content is never dropped.
+Every section entry contains a `blocks[]` array of content units. If no typed parser matches, blocks are stored with `shape: "body-prose"` — content is never dropped.
 
 ### Storage by page type
 
@@ -45,14 +45,14 @@ When applying Mode A extraction, the agent inspects the target component's Props
 | 4 | Props with `stats[]` or stat/metric arrays | `parseStats()` | `{ stats: Array<{value: string, label: string}> }` |
 | 5 | Props with `headline` + `ctaText` + `ctaHref` | CTA parser | `{ headline: string, body: string, ctaText: string, ctaHref: string }` |
 | 6 | Props with `body` (prose) or `heading` + prose content | Heading + body parser | `{ heading: string, body: string }` |
-| 7 | No pattern match (plain prose) | Prose block | `{ blocks: [{ heading, content, shape: "prose" }] }` (structured, never raw fallback) |
+| 7 | No pattern match (plain prose) | Prose block | `{ blocks: [{ heading, content, shape: "body-prose" }] }` (structured, never raw fallback) |
 
 **Extensibility:** When a project introduces a component with a novel Props shape (e.g., timeline, pricing table, comparison grid), the agent should:
 1. Inspect the component's Props interface from the component library
 2. Create a project-local parser that produces output matching those Props
 3. Use `parseStatus: "structured"` for the result
 
-If no pattern matches, store as a structured `prose` block — never silently drop or flatten the content.
+If no pattern matches, store as a structured `body-prose` block — never silently drop or flatten the content.
 
 ---
 
@@ -145,7 +145,7 @@ Data extraction SHOULD declare content format per section in extraction output m
       "parseStatus": "structured",
       "component": "comp-hero-about",
       "blocks": [
-        { "heading": "About Our Practice", "content": "We've been serving...", "shape": "prose" }
+        { "heading": "About Our Practice", "content": "We've been serving...", "shape": "body-prose" }
       ]
     },
     "faq": {
@@ -211,7 +211,7 @@ When a composition section carries `props` and/or `images`, content extraction m
   "parseStatus": "structured",
   "component": "comp-hero-home-image",
   "blocks": [
-    { "heading": "Aesthetic Medicine", "content": "Dr. Epstein's practice...", "shape": "prose" }
+    { "heading": "Aesthetic Medicine", "content": "Dr. Epstein's practice...", "shape": "body-prose" }
   ]
 }
 ```
@@ -224,7 +224,7 @@ When a composition section carries `props` and/or `images`, content extraction m
   "parseStatus": "structured",
   "component": "comp-hero-home-image",
   "blocks": [
-    { "heading": "Aesthetic Medicine", "content": "Dr. Epstein's practice...", "shape": "prose" }
+    { "heading": "Aesthetic Medicine", "content": "Dr. Epstein's practice...", "shape": "body-prose" }
   ],
   "headingLine1": "Aesthetic",
   "headingLine2": "Medicine",
@@ -260,7 +260,7 @@ The `headingLine1`, `headingLine2`, and `locationLabel` values came from composi
   "parseStatus": "structured",
   "component": "comp-section-trust-grid",
   "blocks": [
-    { "heading": "Why patients stay with us", "content": "...", "shape": "prose" }
+    { "heading": "Why patients stay with us", "content": "...", "shape": "body-prose" }
   ],
   "images": [
     { "slot": "card-1", "media_path": "/.spec/shared/business/media/photos/trust-1.jpg" },

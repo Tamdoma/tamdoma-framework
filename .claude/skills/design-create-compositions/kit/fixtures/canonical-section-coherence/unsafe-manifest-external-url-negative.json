@@ -14,6 +14,7 @@
         "order": 1,
         "component": "comp-section-client-gallery",
         "variant": "base",
+        "shape": "client-gallery",
         "content_source": "client-gallery",
         "mediaSource": {
           "kind": "manifest",

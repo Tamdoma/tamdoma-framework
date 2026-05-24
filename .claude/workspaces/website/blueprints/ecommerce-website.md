@@ -1141,8 +1141,10 @@ All skill phases still receive deterministic deliverable verification in the hoo
 | `ecommerce-nav-render-coverage` | development-page-assembly | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | PCC-ECOM-031 | .claude/skills/test-verify/subroutines/verify/nav-render-coverage.md |
 | `ecommerce-image-prop-wiring` | composition-maps | development-page-assembly | - | - | skill-gate-script | skill-gate-script | development-page-assembly | IPW-ECOM-001 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
 | `ecommerce-meta-slice-omission-example` | development-page-assembly | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | PCC-ECOM-032 | .claude/skills/test-verify/subroutines/verify/meta-content-coverage.md |
+| `section-shape-alignment` | composition-maps | development-data-extraction | - | - | framework-verify | framework-verify-script | framework:verify | SCA-ECOM-001 | .claude/hooks/scripts/scan-section-shape-alignment.ts |
 | `design-system-motion` | design-system | development-page-assembly | .claude/skills/design-create-design-system/kit/pattern-tokens-template.yaml | .claude/skills/dev-build-astro/libraries/motion-mount-guide.md | skill-gate-script | skill-gate-script | verify-astro-architecture | DSM-ECOM-001 | .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js |
 
+Upkeep owner for the section-shape-alignment row: `meta-create-blueprint; meta-update-skill-subroutines`.
 Upkeep owner for the canonical data-source and nav render coverage rows: `meta-update-skill-subroutines`.
 
 ### Advisory

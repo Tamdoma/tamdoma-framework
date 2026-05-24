@@ -66,6 +66,7 @@ Used for CUSTOM pages — each page gets a bespoke composition.
 - `component`: Valid `comp-*` ID from `_component-map.json`
 - `variant`: `base` or `image` (must match component capability)
 - `content_source` or `dataSource`: Exactly one content authority. `content_source` references the written content section; `dataSource` references a canonical framework inventory.
+- `shape`: Public role token from `.claude/skills/_shared/schemas/section-shape-contract.ts` for legacy non-atom mode content-rendering sections.
 
 ### Optional Fields (per section)
 - `rationale`: Design reasoning (strongly recommended)
@@ -187,19 +188,23 @@ Used for named template types — shared structure for all pages of that type.
 
 ### Canonical Role Vocabulary
 
-Recommended `content_atoms[].role` values:
-- `section-intro`
+Required `content_atoms[].role` and legacy section `shape` values MUST match the shared vocabulary at `.claude/skills/_shared/schemas/section-shape-contract.ts`.
+
+Current public role tokens:
 - `body-prose`
-- `callout`
 - `list-items`
+- `callout`
+- `section-intro`
 - `faq`
+- `stats`
+- `process-steps`
 - `cta`
 - `related-links`
 - `child-listing`
-- `stats`
-- `process-steps`
+- `client-gallery`
+- `service-area-grid`
 
-Additional roles require vocabulary manifest registration. The same role names should appear as `blocks[].shape` values in extracted data.
+Internal shape names such as `paragraphs`, `bullets`, and `cards` are `shape_kind` values inside the shared vocabulary. They are not public role tokens.
 
 ### Wrapper/Child Ownership Contract
 
@@ -301,3 +306,5 @@ Produced alongside composition files when `navigation.md` exists in the IA deliv
 11. **Atom structure:** When `content_atoms` is present, it must be an array of objects each with `role` (string), `atom` (valid `comp-*` ID from `_component-map.json`), and `condition` (`"always"` or `"when_present"`)
 12. **Atom uniqueness:** Each `atom` value within a section's `content_atoms` should reference exactly one component ID (no concatenated strings)
 13. **Canonical data source authority:** `composition-v1` sections must declare exactly one of `content_source` or `dataSource`; `template-composition-v1` content-area sections must declare exactly one of `content_mapping` or `dataSource`. `dataSource.kind` must be `"canonical"`, `dataSource.source` must be `"navigation-spec-v1"`, the initial production projection is `"county-grouped-cities"`, and `dataSource.variant` is optional with `"default"` as the absent-value identity. `mediaSource` is media-assignment metadata and does not count as a content authority.
+14. **Section shape declaration:** Every content-rendering section MUST declare a role. Atom mode declares roles on `content_atoms[].role`; legacy non-atom mode declares a top-level `shape: "<role>"` field.
+15. **Section shape vocabulary:** Every declared role MUST resolve to an entry in `.claude/skills/_shared/schemas/section-shape-contract.ts`; unresolved or missing roles HALT as `SECTION_SHAPE_UNDECLARED`.

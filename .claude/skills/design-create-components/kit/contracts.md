@@ -117,13 +117,15 @@ Classifier rules:
 - Normalize page type tokens to lowercase kebab case.
 - Do not infer local-business coverage from URL slugs, page titles, or broader industry allowlists.
 
-<!-- verifier-contract: column-order Business Scope Trigger | Industry Trigger | Page Type Trigger | Required Component ID | Taxonomy Category | Reference Template -->
-| Business Scope Trigger | Industry Trigger | Page Type Trigger | Required Component ID | Taxonomy Category | Reference Template |
-| --- | --- | --- | --- | --- | --- |
-| PLB\|SAB | plumbing\|hvac\|electrical\|roofing | homepage AND (service-detail OR industry-detail) | comp-section-client-gallery | data-display | libraries/canonical-sections/client-gallery.md |
-| PLB\|SAB | plumbing\|hvac\|electrical\|roofing | homepage AND (service-detail OR industry-detail) | comp-section-service-area-grid | data-display | libraries/canonical-sections/service-area-grid.md |
+<!-- verifier-contract: column-order Business Scope Trigger | Industry Trigger | Page Type Trigger | Required Component ID | Taxonomy Category | consumes_shape | Reference Template -->
+| Business Scope Trigger | Industry Trigger | Page Type Trigger | Required Component ID | Taxonomy Category | consumes_shape | Reference Template |
+| --- | --- | --- | --- | --- | --- | --- |
+| PLB\|SAB | plumbing\|hvac\|electrical\|roofing | homepage AND (service-detail OR industry-detail) | comp-section-client-gallery | data-display | `["client-gallery"]` | libraries/canonical-sections/client-gallery.md |
+| PLB\|SAB | plumbing\|hvac\|electrical\|roofing | homepage AND (service-detail OR industry-detail) | comp-section-service-area-grid | data-display | `["service-area-grid"]` | libraries/canonical-sections/service-area-grid.md |
 
 **HALT condition:** `HALT: LOCAL_BUSINESS_COVERAGE_FAILED: [comma-separated comp_ids missing from gap table]` -- when the local-business trigger preconditions are satisfied but the gap table omits one or more required component IDs.
+
+When these rows are injected into `_component-map.json`, their `consumes_shape` values use public role tokens from `.claude/skills/_shared/schemas/section-shape-contract.ts`, not internal `shape_kind` values.
 
 ## Component Spec Format
 
@@ -203,6 +205,7 @@ The `<section>` element inside each `comp-wrapper` must carry the section's own 
 | `requiresImage` | boolean | No | `true` for image variant components that need a photo to render correctly |
 | `imageTreatment` | object | No | Photo treatment metadata: `{ objectFit, overlay, filter, aspectRatio, cropGravity }` |
 | `contentArea` | object | No | Content rendering specs for section-level components that render writer markdown (see below) |
+| `consumes_shape` | string[] | Conditional | Public section roles consumed by this component. Required for content-rendering `comp-section-*` and `comp-block-*` entries; optional for layout, atom, and navigation entries. Array-always: single shape uses `["body-prose"]`; multiple accepted roles use `["body-prose", "list-items"]`. |
 
 ### Image Prop Contract
 
@@ -254,7 +257,7 @@ When building components from source content, the rendered HTML must contain eve
 - Rendered count must equal or exceed source count (no drops -- splits may legitimately restructure content into more `<p>` elements)
 - HALT condition: any section with fewer rendered paragraphs than source paragraphs -- `CONTENT_CENSUS_FAILED: [section-name] has [N] source paragraphs but only [M] rendered`
 
-**Note:** Optional fields (`imageVariant`, `imageVariantOf`, `requiresImage`, `imageTreatment`, `contentArea`, `pageComposition`) are silently accepted -- they do not cause validation failures when present or absent. `verify-mockup-fidelity.js` only validates `status`, `category`, and `astroComponent`.
+**Note:** Optional fields (`imageVariant`, `imageVariantOf`, `requiresImage`, `imageTreatment`, `contentArea`, `pageComposition`) are accepted when present or absent. `consumes_shape` is schema-optional but verifier-required for content-rendering `comp-section-*` and `comp-block-*` entries. Missing, non-array, empty, `unknown`, or unregistered values halt with `COMPONENT_SHAPE_UNDECLARED`.
 
 ### Container + Block Component Pattern
 

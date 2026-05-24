@@ -11,6 +11,7 @@ interface ContractRow {
   pageTypeTrigger: string;
   requiredComponentId: string;
   taxonomyCategory: string;
+  consumesShape: string;
   referenceTemplate: string;
 }
 
@@ -39,7 +40,7 @@ interface FixtureResult {
 }
 
 const contractMarker =
-  "<!-- verifier-contract: column-order Business Scope Trigger | Industry Trigger | Page Type Trigger | Required Component ID | Taxonomy Category | Reference Template -->";
+  "<!-- verifier-contract: column-order Business Scope Trigger | Industry Trigger | Page Type Trigger | Required Component ID | Taxonomy Category | consumes_shape | Reference Template -->";
 
 const expectedHeaders = [
   "Business Scope Trigger",
@@ -47,6 +48,7 @@ const expectedHeaders = [
   "Page Type Trigger",
   "Required Component ID",
   "Taxonomy Category",
+  "consumes_shape",
   "Reference Template",
 ];
 
@@ -139,7 +141,8 @@ function parseContractRows(markdown: string): ContractRow[] {
       pageTypeTrigger: cells[2],
       requiredComponentId: cells[3],
       taxonomyCategory: cells[4],
-      referenceTemplate: cells[5],
+      consumesShape: cells[5],
+      referenceTemplate: cells[6],
     };
   });
 }

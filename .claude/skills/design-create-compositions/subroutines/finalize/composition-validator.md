@@ -104,7 +104,16 @@ For each template composition file:
 1. **Anti-pattern check:** If all non-chrome content sections use the same generic content-body component and `_component-map.json` contains more specific block-level components that match identifiable content shapes, emit WARN: `Template [TYPE] maps all N content sections to [component] — consider atom decomposition using available components: [list]`
 2. **Atom reference check:** When `content_atoms` is present, verify every `atom` value exists as a key in `_component-map.json`. Invalid references → **HALT** with explicit list.
 3. **Atom structure check:** When `content_atoms` is present, verify each entry has `role` (string), `atom` (string matching `comp-*` pattern), and `condition` (`"always"` or `"when_present"`). Malformed entries → **HALT**.
-4. **Role vocabulary check:** Verify each `role` is in the canonical recommended set or already registered in the vocabulary manifest. Unregistered non-canonical roles → WARN with a suggestion to register them.
+4. **Role vocabulary check:** Verify each `role` resolves to `.claude/skills/_shared/schemas/section-shape-contract.ts`. Unregistered roles → `HALT: SECTION_SHAPE_UNDECLARED: [page]/[sectionId] role=[role]`.
+
+### Gate 4.6: Section Shape Declaration
+
+For every content-rendering composition section:
+
+1. In atom mode, every `content_atoms[].role` value is the section-shape declaration for that atom.
+2. In legacy non-atom mode, the section MUST declare top-level `shape: "<role>"`.
+3. Every declared role MUST resolve to `.claude/skills/_shared/schemas/section-shape-contract.ts`.
+4. Missing or unresolved roles → `HALT: SECTION_SHAPE_UNDECLARED: [page]/[sectionId] role=[missing-or-value]`.
 
 ### Gate 5: Navigation Spec Validation
 

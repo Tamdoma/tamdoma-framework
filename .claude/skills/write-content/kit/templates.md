@@ -286,6 +286,20 @@ target_word_count: [number|null]
 
 ## Reusable Blocks
 
+### Canonical Markdown Patterns
+
+Unit writers select one writer pattern per section from the section's wireframe role. These patterns map to `shape_kind` values in `.claude/skills/_shared/schemas/section-shape-contract.ts`.
+
+| Writer pattern | `shape_kind` |
+|---|---|
+| H3 plus unordered list | `bullets` |
+| H3 plus card-shaped paragraph | `cards` |
+| H3 question plus answer paragraph | `qa-pairs` |
+| blockquote plus attribution | `quote-attribution` |
+| markdown table | `card-grid` |
+| H3 plus plain paragraphs | `paragraphs` |
+| H3 plus numbered ordered list | `process-steps` |
+
 ### Canonical Client Gallery Framing
 
 Use this named section when the Local-Business Coverage Contract requires `comp-section-client-gallery`. The section remains writer-owned and is referenced by `content_source: "client-gallery"`.

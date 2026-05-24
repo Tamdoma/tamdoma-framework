@@ -1,0 +1,18 @@
+{
+  "name": "aligned-pass",
+  "cases": [
+    {
+      "page": "homepage",
+      "sectionId": "services",
+      "declared_role": "list-items",
+      "writer_markdown": "### Services we handle\n\n- Drain clearing\n- Fixture repair\n- Water heater service",
+      "component": {
+        "id": "comp-section-services",
+        "content_rendering": true,
+        "consumes_shape": ["list-items"]
+      }
+    }
+  ],
+  "expected_violations": [],
+  "expected_legacy_findings": []
+}

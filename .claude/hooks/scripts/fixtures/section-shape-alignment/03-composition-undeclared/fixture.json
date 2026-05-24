@@ -1,0 +1,12 @@
+{
+  "name": "composition-undeclared",
+  "cases": [
+    {
+      "page": "homepage",
+      "sectionId": "intro",
+      "writer_markdown": "### Welcome\n\nA short introduction for the page."
+    }
+  ],
+  "expected_violations": ["SECTION_SHAPE_UNDECLARED"],
+  "expected_legacy_findings": []
+}

@@ -285,6 +285,21 @@ Section IDs are defined in the wireframe deliverable and follow the format speci
 
 Writers fill wireframe-defined sections with as many or as few H3 blocks as the content naturally requires. Writers should use H3 headings when content naturally has subheadings. Each H3 block should be a cohesive content unit for readability (e.g., a single benefit, a process step, a FAQ question, a team member profile). The design pipeline analyzes content structure independently.
 
+### Section Pattern Emission
+
+Every unit subroutine MUST emit one canonical markdown pattern per section. The section's wireframe role is the selector; the writer does not add `expected_shape` to unit spec frontmatter.
+
+Canonical patterns live in `kit/templates.md` and map to section-shape `shape_kind` values:
+- H3 plus unordered list -> `bullets`
+- H3 plus card-shaped paragraph -> `cards`
+- H3 question plus answer paragraph -> `qa-pairs`
+- blockquote plus attribution -> `quote-attribution`
+- markdown table -> `card-grid`
+- H3 plus plain paragraphs -> `paragraphs`
+- H3 plus numbered ordered list -> `process-steps`
+
+The extractor verifies the emitted pattern against the composition role from `.claude/skills/_shared/schemas/section-shape-contract.ts`.
+
 ---
 
 ## Manifest Contract

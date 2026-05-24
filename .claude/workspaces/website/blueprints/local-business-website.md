@@ -1127,8 +1127,10 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 | `local-business-canonical-data-source-coverage` | composition-maps | development-data-extraction | - | - | skill-gate-script | skill-gate-script | development-data-extraction | PCC-LBW-907 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
 | `local-business-image-prop-wiring` | composition-maps | development-page-assembly | - | - | skill-gate-script | skill-gate-script | development-page-assembly | IPW-LBW-001 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
 | `local-business-canonical-section-coverage` | design-components | composition-maps | - | - | skill-gate-script | skill-gate-script | design-components | PCC-LBW-910 | .claude/skills/design-create-components/scripts/verify-local-business-coverage.ts |
+| `section-shape-alignment` | composition-maps | development-data-extraction | - | - | framework-verify | framework-verify-script | framework:verify | SCA-LBW-001 | .claude/hooks/scripts/scan-section-shape-alignment.ts |
 | `design-system-motion` | design-system | development-page-assembly | .claude/skills/design-create-design-system/kit/pattern-tokens-template.yaml | .claude/skills/dev-build-astro/libraries/motion-mount-guide.md | skill-gate-script | skill-gate-script | verify-astro-architecture | DSM-LBW-001 | .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js |
 
+Upkeep owner for the section-shape-alignment row: `meta-create-blueprint; meta-update-skill-subroutines`.
 Upkeep owner for the canonical data-source and nav render coverage rows: `meta-update-skill-subroutines`.
 Upkeep owner for the canonical section coverage row: `meta-update-skill-subroutines`.
 

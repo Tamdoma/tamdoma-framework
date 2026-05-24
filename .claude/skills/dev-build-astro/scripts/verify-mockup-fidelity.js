@@ -56,6 +56,12 @@ const ALLOWED_CATEGORIES = [
   'atoms', 'content-blocks', 'form-elements', 'cards', 'heroes-banners',
   'navigation', 'feedback', 'data-display', 'layout', 'overlays',
 ];
+const SECTION_SHAPE_ROLES = [
+  'body-prose', 'list-items', 'callout', 'section-intro', 'faq', 'stats',
+  'process-steps', 'cta', 'related-links', 'child-listing', 'client-gallery',
+  'service-area-grid',
+];
+const SHAPE_OPTIONAL_CATEGORIES = ['atoms', 'navigation', 'form-elements', 'layout', 'overlays'];
 
 function normalizeWhitespace(value) {
   return typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : value;
@@ -76,6 +82,12 @@ function parseArgs(argv) {
     if (a === '--component-library-path') out.componentLibraryPath = args[i + 1];
   }
   return out;
+}
+
+function requiresConsumesShape(compId, entry) {
+  if (!compId.startsWith('comp-section-') && !compId.startsWith('comp-block-')) return false;
+  if (SHAPE_OPTIONAL_CATEGORIES.includes(entry.category)) return false;
+  return entry.source === 'content' || Boolean(entry.contentArea) || Array.isArray(entry.consumes_shape);
 }
 
 function extractCompSections(html) {
@@ -375,6 +387,18 @@ function main() {
             }
           } else {
             warnings.push(`_component-map.json: "${compId}" has no category assigned`);
+          }
+
+          if (requiresConsumesShape(compId, entry)) {
+            if (!Array.isArray(entry.consumes_shape) || entry.consumes_shape.length === 0) {
+              errors.push(`COMPONENT_SHAPE_UNDECLARED: _component-map.json "${compId}" must declare consumes_shape: string[] with public section roles`);
+            } else {
+              for (const role of entry.consumes_shape) {
+                if (role === 'unknown' || !SECTION_SHAPE_ROLES.includes(role)) {
+                  errors.push(`COMPONENT_SHAPE_UNDECLARED: _component-map.json "${compId}" has unresolved consumes_shape "${role}"`);
+                }
+              }
+            }
           }
         }
 

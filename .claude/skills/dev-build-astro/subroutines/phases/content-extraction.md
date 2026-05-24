@@ -256,10 +256,11 @@ When `writer_content_path` is provided:
    2. Read the composition JSON for this page, branching by schema:
       - `composition-v1` (CUSTOM): iterate `sections[]`, resolve via `content_source` (which is now a section ID like `"hero"`, `"faq"`)
       - `template-composition-v1` (TEMPLATE): iterate `contentArea.sections[]`, resolve via `content_mapping` (also a section ID), respect `conditional` flag
-   3. For each composition section: resolve section ID → `sections[id]` → detect content shapes per content unit → apply parsers → store result by page type:
+   3. For each composition section: resolve section ID → `sections[id]` → detect content shapes per content unit → project each detected unit into a `shape_kind` from `.claude/skills/_shared/schemas/section-shape-contract.ts` → apply parsers → store result by page type:
       - **CUSTOM pages** → `sections[sectionId]` with nested `blocks[]` array (e.g., `data.sections.hero.blocks`)
       - **TEMPLATE pages** → `data[sectionId]` with nested `blocks[]` array (e.g., `data.hero.blocks`)
       Every composition section must produce an entry with `sectionId`, `parseStatus` (`"structured"`), `blocks` array, and `component` (the `comp-*` ID from the composition). Each block has optional `heading`, `content`, and `shape`.
+      Translate legacy detected `prose` to canonical `body-prose` before cross-checking. Then compare the projected `shape_kind` against the composition section's declared public role (`content_atoms[].role` in atom mode, top-level `shape` in legacy mode). Non-conditional sections and present conditional sections that mismatch HALT with `SECTION_SHAPE_MISMATCH: [page]/[sectionId] declared=[role] detected=[shape_kind] writer_pattern_hint=[pattern]`. Absent conditional sections keep the existing INFO skip path.
    3b. **Composition-override merge** (when the composition section has `props` or `images`):
       After the structured entry is produced from content parsing, apply composition overrides:
       - If the composition section has `props`: for each key in `props`, set or overwrite the corresponding key in the structured section entry. Precedence: `composition props > parsed content > component fallback`.
@@ -271,7 +272,7 @@ When `writer_content_path` is provided:
    5. For unresolved conditional sections: skip with INFO log
    6. Emit WARN for parsed section IDs that no composition section references (orphan content)
    7. **HALT** with `COMPOSITION_IGNORED` if any composition-driven page produces zero structured entries. This catches the failure mode where an agent skips composition-driven extraction entirely.
-   8. **Block Detection Gap Warning (deterministic):** After extracting content units for a section, if ALL of the following are true: (a) page is CUSTOM (composition JSON `pageType: "CUSTOM"`), (b) extraction found <= 1 content unit (no block structure), (c) raw markdown has paragraph_count >= 2 OR list_item_count >= 2 — emit: `WARNING: BLOCK_DETECTION_GAP: Section [sectionId] on [page] has [N] paragraphs / [M] list items but no block structure detected.` This is a non-halting warning signaling that the section will render as monolithic prose when it likely should be blocks.
+   8. **Block Detection Gap Warning / HALT (deterministic):** After extracting content units for a section, if ALL of the following are true: (a) page is CUSTOM (composition JSON `pageType: "CUSTOM"`), (b) extraction found <= 1 content unit (no block structure), (c) raw markdown has paragraph_count >= 2 OR list_item_count >= 2 — emit: `WARNING: BLOCK_DETECTION_GAP: Section [sectionId] on [page] has [N] paragraphs / [M] list items but no block structure detected.` When the detected `shape_kind` is `paragraphs` and the declared role is structured (`list-items`, `faq`, `stats`, `process-steps`, `client-gallery`, or `service-area-grid`), escalate to `HALT: SECTION_SHAPE_MISMATCH` with declared role, detected shape, and writer pattern hint.
 
    See `kit/contracts.md` for the component-to-parser registry, data file output schema, and key derivation precedence rules.
 

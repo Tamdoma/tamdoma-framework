@@ -28,6 +28,7 @@
         "order": 1,
         "component": "comp-section-client-gallery",
         "variant": "base",
+        "shape": "client-gallery",
         "content_source": "client-gallery",
         "mediaSource": {
           "kind": "manifest",
@@ -38,6 +39,7 @@
         "order": 2,
         "component": "comp-section-service-area-grid",
         "variant": "base",
+        "shape": "service-area-grid",
         "dataSource": {
           "kind": "canonical",
           "source": "navigation-spec-v1",

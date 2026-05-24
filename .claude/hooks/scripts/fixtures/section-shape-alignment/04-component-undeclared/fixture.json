@@ -1,0 +1,17 @@
+{
+  "name": "component-undeclared",
+  "cases": [
+    {
+      "page": "homepage",
+      "sectionId": "features",
+      "declared_role": "list-items",
+      "writer_markdown": "### Features\n\n- Fast scheduling\n- Clear pricing",
+      "component": {
+        "id": "comp-section-features",
+        "content_rendering": true
+      }
+    }
+  ],
+  "expected_violations": ["COMPONENT_SHAPE_UNDECLARED"],
+  "expected_legacy_findings": []
+}

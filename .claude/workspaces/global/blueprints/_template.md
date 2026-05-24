@@ -140,6 +140,9 @@ Declare every cross-phase promise here before a downstream phase relies on it. U
 |---|---|---|---|---|---|---|---|---|---|
 | `template-handoff-shape` | delegated-phase | hard-pinned-phase | - | - | handoff-schema | hook | validate-handoff-schema | PCC-TPL-001 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `template-operator-invariants` | delegated-phase | hard-pinned-phase | - | - | handoff-schema | hook | validate-handoff-schema | PCC-INV-001 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `section-shape-alignment` | delegated-phase | hard-pinned-phase | - | - | framework-verify | framework-verify-script | framework:verify | SCA-TPL-001 | .claude/hooks/scripts/scan-section-shape-alignment.ts |
+
+Upkeep owner for the section-shape-alignment row: `meta-create-blueprint; meta-update-skill-subroutines`.
 
 Allowed `enforced_by`: `handoff-schema`, `hook`, `deterministic-deliverable-verification`, `skill-gate-script`, `test-verify`, `framework-verify`.
 

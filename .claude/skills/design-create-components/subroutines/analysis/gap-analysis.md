@@ -132,6 +132,7 @@ When all three trigger groups match:
 
 - Re-evaluate the Local-Business Coverage Contract rows from `kit/contracts.md`.
 - Confirm every satisfied row's `Required Component ID` appears in the gap table.
+- Confirm every satisfied row's public `consumes_shape` value is carried into the gap table and later into `_component-map.json`.
 - If any required component ID is missing, HALT with:
 
 `HALT: LOCAL_BUSINESS_COVERAGE_FAILED: [comma-separated comp_ids missing from gap table]`
@@ -156,6 +157,7 @@ Gap analysis table with columns:
 | `source` | `variant`, `content`, or `ia` — tracks component origin |
 | `pages` | Which page types use this component |
 | `priority` | Build priority (1 = highest) |
+| `consumes_shape` | Public section role array consumed by the component. Emit `["unknown"]` only when variant HTML does not provide enough signal; the verifier rejects `unknown` at component-build time, so resolve it by reading `libraries/canonical-sections/` before completion. |
 | `notes` | Specific requirements or adaptation details |
 | `background` | Section background class (carried from extraction) |
 | `decorations` | Decoration identifiers (carried from extraction) |

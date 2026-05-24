@@ -1,0 +1,40 @@
+{
+  "name": "discriminated-union",
+  "cases": [
+    {
+      "page": "service/plumbing",
+      "sectionId": "overview",
+      "declared_role": "body-prose",
+      "writer_markdown": "### Service overview\n\nWe diagnose the issue, explain the repair, and keep the work area clean.",
+      "component": {
+        "id": "comp-section-flexible-content",
+        "content_rendering": true,
+        "consumes_shape": ["body-prose", "list-items"]
+      }
+    },
+    {
+      "page": "service/plumbing",
+      "sectionId": "benefits",
+      "declared_role": "list-items",
+      "writer_markdown": "### Benefits\n\n- Same-day scheduling\n- Licensed technicians",
+      "component": {
+        "id": "comp-section-flexible-content",
+        "content_rendering": true,
+        "consumes_shape": ["body-prose", "list-items"]
+      }
+    },
+    {
+      "page": "service/plumbing",
+      "sectionId": "faq",
+      "declared_role": "faq",
+      "writer_markdown": "### Not a question\n\n- This is a list item instead of a QA pair",
+      "component": {
+        "id": "comp-section-flexible-content",
+        "content_rendering": true,
+        "consumes_shape": ["body-prose", "list-items"]
+      }
+    }
+  ],
+  "expected_violations": ["SECTION_SHAPE_MISMATCH"],
+  "expected_legacy_findings": []
+}
