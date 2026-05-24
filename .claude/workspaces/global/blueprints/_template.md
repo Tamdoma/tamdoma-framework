@@ -91,6 +91,7 @@ phases:
     scope: render
     subroutines:
       - verify/render-coverage
+      - verify/image-coverage
 ```
 
 ## Verification Phases
@@ -107,6 +108,7 @@ Typical subroutines:
 - `verify/component-coverage`
 - `verify/invariant-adherence`
 - `verify/render-coverage`
+- `verify/image-coverage`
 
 ## Phases
 

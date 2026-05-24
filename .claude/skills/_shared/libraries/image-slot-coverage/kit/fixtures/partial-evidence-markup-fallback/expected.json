@@ -1,0 +1,6 @@
+{
+  "verdict": "FAIL",
+  "citation_includes": ["FAIL: EMPTY: /: comp-fallback: image"],
+  "classification_counts": { "EMPTY": 1 },
+  "source_includes": ["rendered-markup-data-slot"]
+}

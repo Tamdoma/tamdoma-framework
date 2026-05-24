@@ -1,0 +1,8 @@
+{
+  "verdict": "FAIL",
+  "citation_includes": [
+    "FAIL: BROKEN_SRC: /: comp-directory-image: directory: /images",
+    "FAIL: BROKEN_SRC: /: comp-hero-image: hero: /images/missing.jpg"
+  ],
+  "classification_counts": { "BROKEN_SRC": 2 }
+}

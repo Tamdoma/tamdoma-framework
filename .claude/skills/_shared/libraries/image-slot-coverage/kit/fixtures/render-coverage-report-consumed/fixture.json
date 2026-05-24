@@ -1,0 +1,28 @@
+{
+  "component_map": {
+    "comp-hero-image": { "requiresImage": true },
+    "comp-card-image": { "requiresImage": true }
+  },
+  "render_report": {
+    "renderCoverage": {
+      "imagePropWiring": {
+        "perPage": {
+          "custom/homepage": { "requiredSlots": 2, "filledRequiredSlots": 2 },
+          "custom/about": { "requiredSlots": 2, "filledRequiredSlots": 2 },
+          "custom/contact": { "requiredSlots": 1, "filledRequiredSlots": 1 }
+        }
+      }
+    }
+  },
+  "data_files": {
+    "src/data/pages/home.json": { "data": { "sections": { "hero": { "component": "comp-hero-image", "images": [{ "slot": "hero", "src": "/images/home-hero.jpg" }, { "slot": "card", "src": "/images/home-card.jpg" }] } } } },
+    "src/data/pages/about.json": { "data": { "sections": { "hero": { "component": "comp-hero-image", "images": [{ "slot": "hero", "src": "/images/about-hero.jpg" }, { "slot": "card", "src": "/images/about-card.jpg" }] } } } },
+    "src/data/pages/contact.json": { "data": { "sections": { "hero": { "component": "comp-card-image", "images": [{ "slot": "hero", "src": "/images/contact-hero.jpg" }] } } } }
+  },
+  "dist_files": {
+    "index.html": "<img src=\"/images/home-hero.jpg\"><img src=\"/images/home-card.jpg\">",
+    "about/index.html": "<img src=\"/images/about-hero.jpg\"><img src=\"/images/about-card.jpg\">",
+    "contact/index.html": "<img src=\"/images/contact-hero.jpg\">"
+  },
+  "assets": ["images/home-hero.jpg", "images/home-card.jpg", "images/about-hero.jpg", "images/about-card.jpg", "images/contact-hero.jpg"]
+}

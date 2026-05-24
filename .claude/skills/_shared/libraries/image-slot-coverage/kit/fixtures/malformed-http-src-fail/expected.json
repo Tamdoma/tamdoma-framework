@@ -1,0 +1,5 @@
+{
+  "verdict": "FAIL",
+  "citation_includes": ["FAIL: BROKEN_SRC: /: comp-logo-image: logo: http://"],
+  "classification_counts": { "BROKEN_SRC": 1 }
+}

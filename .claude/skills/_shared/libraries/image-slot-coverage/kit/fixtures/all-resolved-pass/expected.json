@@ -1,0 +1,6 @@
+{
+  "verdict": "PASS",
+  "runTwice": true,
+  "classification_counts": { "RESOLVED": 3 },
+  "source_includes": ["component-map-requires-image"]
+}

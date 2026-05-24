@@ -1,0 +1,21 @@
+{
+  "component_map": {
+    "comp-card-image": { "requiresImage": true }
+  },
+  "data_files": {
+    "src/data/pages/home.json": {
+      "data": {
+        "sections": {
+          "card": {
+            "component": "comp-card-image",
+            "images": [{ "slot": "card", "src": "https://cdn.example.com/v2/asset-hash.png" }]
+          }
+        }
+      }
+    }
+  },
+  "dist_files": {
+    "index.html": "<img data-component=\"comp-card-image\" data-slot=\"card\" src=\"https://cdn.example.com/v2/asset-hash.png\">"
+  },
+  "allowlist": [{ "type": "prefix", "value": "https://cdn.example.com/v2/" }]
+}

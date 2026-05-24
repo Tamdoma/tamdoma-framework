@@ -1,0 +1,22 @@
+{
+  "phase_handoff_dist_only": true,
+  "dist_files": {
+    "index.html": "<main><section data-component=\"comp-hero-image\"></section></main>"
+  },
+  "previous_project": {
+    "component_map": {
+      "comp-hero-image": { "requiresImage": true }
+    },
+    "data_files": {
+      "src/data/pages/home.json": {
+        "data": {
+          "sections": {
+            "hero": {
+              "component": "comp-hero-image"
+            }
+          }
+        }
+      }
+    }
+  }
+}

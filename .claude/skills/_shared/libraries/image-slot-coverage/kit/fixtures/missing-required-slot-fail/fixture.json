@@ -1,0 +1,21 @@
+{
+  "component_map": {
+    "comp-hero-image": { "requiresImage": true }
+  },
+  "data_files": {
+    "src/data/pages/home.json": {
+      "data": {
+        "sections": {
+          "hero": {
+            "component": "comp-hero-image",
+            "images": [{ "slot": "hero", "src": "/images/hero.jpg" }]
+          }
+        }
+      }
+    }
+  },
+  "dist_files": {
+    "index.html": "<main><section data-component=\"comp-hero-image\"></section></main>"
+  },
+  "assets": ["images/hero.jpg"]
+}

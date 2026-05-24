@@ -1,0 +1,16 @@
+{
+  "component_map": {
+    "comp-hero-image": { "requiresImage": true }
+  },
+  "data_files": {
+    "src/data/pages/home.json": { "data": { "sections": { "hero": { "component": "comp-hero-image", "images": [{ "slot": "hero", "src": "/images/home.jpg" }] } } } },
+    "src/data/pages/about.json": { "data": { "sections": { "hero": { "component": "comp-hero-image", "images": [{ "slot": "hero", "src": "/images/about.jpg" }] } } } },
+    "src/data/pages/contact.json": { "data": { "sections": { "hero": { "component": "comp-hero-image", "images": [{ "slot": "hero", "src": "/images/contact.jpg" }] } } } }
+  },
+  "dist_files": {
+    "index.html": "<img data-component=\"comp-hero-image\" data-slot=\"hero\" src=\"/images/home.jpg\">",
+    "about/index.html": "<img data-component=\"comp-hero-image\" data-slot=\"hero\" src=\"/images/about.jpg\">",
+    "contact/index.html": "<img data-component=\"comp-hero-image\" data-slot=\"hero\" src=\"/images/contact.jpg\">"
+  },
+  "assets": ["images/home.jpg", "images/about.jpg"]
+}

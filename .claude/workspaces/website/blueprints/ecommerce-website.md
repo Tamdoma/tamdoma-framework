@@ -136,6 +136,7 @@ phases:
     scope: render
     subroutines:
       - verify/render-coverage
+      - verify/image-coverage
       - verify/meta-content-coverage
       - verify/nav-render-coverage
     parallelizable: true
@@ -1138,6 +1139,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 | `ecommerce-data-foundation-barrier` | development-data-extraction | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-ECOM-028 | .claude/workflow/orchestrator/verification.md |
 | `ecommerce-component-foundation-barrier` | development-component-build | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-ECOM-029 | .claude/workflow/orchestrator/verification.md |
 | `ecommerce-canonical-data-source-coverage` | composition-maps | development-data-extraction | - | - | skill-gate-script | skill-gate-script | development-data-extraction | PCC-ECOM-030 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
+| `ecommerce-image-slot-coverage` | development-page-assembly | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | PCC-ECOM-033 | .claude/skills/test-verify/subroutines/verify/image-coverage.md |
 | `ecommerce-nav-render-coverage` | development-page-assembly | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | PCC-ECOM-031 | .claude/skills/test-verify/subroutines/verify/nav-render-coverage.md |
 | `ecommerce-image-prop-wiring` | composition-maps | development-page-assembly | - | - | skill-gate-script | skill-gate-script | development-page-assembly | IPW-ECOM-001 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
 | `ecommerce-meta-slice-omission-example` | development-page-assembly | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | PCC-ECOM-032 | .claude/skills/test-verify/subroutines/verify/meta-content-coverage.md |
@@ -1146,7 +1148,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 | `design-system-motion` | design-system | development-page-assembly | .claude/skills/design-create-design-system/kit/pattern-tokens-template.yaml | .claude/skills/dev-build-astro/libraries/motion-mount-guide.md | skill-gate-script | skill-gate-script | verify-astro-architecture | DSM-ECOM-001 | .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js |
 
 Upkeep owner for the section-shape-alignment row: `meta-create-blueprint; meta-update-skill-subroutines`.
-Upkeep owner for the canonical data-source and nav render coverage rows: `meta-update-skill-subroutines`.
+Upkeep owner for the canonical data-source, nav render coverage, and image coverage rows: `meta-update-skill-subroutines`.
 Upkeep owner for the parallelizable skill spawn handoff row: `meta-update-skill-subroutines`.
 
 ### Advisory

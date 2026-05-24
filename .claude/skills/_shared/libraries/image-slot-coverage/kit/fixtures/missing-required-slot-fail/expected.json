@@ -1,0 +1,5 @@
+{
+  "verdict": "FAIL",
+  "citation_includes": ["FAIL: EMPTY: /: comp-hero-image: hero"],
+  "classification_counts": { "EMPTY": 1 }
+}

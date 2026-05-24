@@ -1,0 +1,21 @@
+{
+  "component_map": {
+    "comp-logo-image": { "requiresImage": true }
+  },
+  "data_files": {
+    "src/data/pages/home.json": {
+      "data": {
+        "sections": {
+          "logo": {
+            "component": "comp-logo-image",
+            "images": [{ "slot": "logo", "src": "https://cdn.example.com/logo.png" }]
+          }
+        }
+      }
+    }
+  },
+  "dist_files": {
+    "index.html": "<img data-component=\"comp-logo-image\" data-slot=\"logo\" src=\"https://cdn.example.com/logo.png\">"
+  },
+  "allowlist": [{ "type": "host", "value": "cdn.example.com" }]
+}

@@ -1,0 +1,26 @@
+{
+  "component_map": {
+    "comp-directory-image": { "requiresImage": true },
+    "comp-hero-image": { "requiresImage": true }
+  },
+  "data_files": {
+    "src/data/pages/home.json": {
+      "data": {
+        "sections": {
+          "hero": {
+            "component": "comp-hero-image",
+            "images": [{ "slot": "hero", "src": "/images/missing.jpg" }]
+          },
+          "directory": {
+            "component": "comp-directory-image",
+            "images": [{ "slot": "directory", "src": "/images" }]
+          }
+        }
+      }
+    }
+  },
+  "dist_files": {
+    "index.html": "<img data-component=\"comp-hero-image\" data-slot=\"hero\" src=\"/images/missing.jpg\" alt=\"Missing\"><img data-component=\"comp-directory-image\" data-slot=\"directory\" src=\"/images\" alt=\"Directory\">"
+  },
+  "assets": ["images/existing-file.jpg"]
+}

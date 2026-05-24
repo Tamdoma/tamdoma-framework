@@ -210,19 +210,21 @@ Per planning Decision 6 plus the Phase Contracts paired-edit rule both consultan
 ## Review Addendum
 
 - Last review date: 2026-05-24
-- Checked by agent: Codex
-- Checker LLM: GPT-5 Codex session
-- Addendum authored by: Codex
+- Checked by agent: Claude
+- Checker LLM: Opus 4.7 (1M context)
+- Addendum authored by: Claude
 - Issue state: D-merge-render-image-coverage
-- Summary: Final contract review found no remaining implementation findings. The malformed HTTP(S) repair, fixture corpus, targeted TypeScript check, and full framework verifier are clean.
+- Summary: Independent re-check of Codex's final clean pass. Inline malformed-URL repro at `src-resolution.ts:58` returns `{classification: "BROKEN_SRC"}` instead of throwing; `malformed-http-src-fail` fixture asserts the planned `FAIL: BROKEN_SRC: /: comp-logo-image: logo: http://` citation; all 15 fixtures PASS; `skills:scan` reports zero findings; `hooks:typecheck` compiles; `contracts:verify` ends `contracts: ok` with only pre-existing backlink-portfolio warnings; `framework:verify` completes end-to-end through the satellite-network-blueprint walk; satellite-network blueprint and `verify/render-coverage.md` carry no diff. No findings. Merge-ready.
 
 ### Fix Checklist
 
-- [x] No remaining contract findings after final `tamdoma-check-issue` review.
+- [x] No remaining contract findings after independent `tamdoma-check-issue` re-check.
   - [x] Direct malformed HTTP(S) repro returns `BROKEN_SRC` instead of throwing.
   - [x] `bun run validators:verify-image-slot-coverage-fixtures` passes all 15 fixtures.
-  - [x] Targeted TypeScript check for the image-slot runtime and fixture entrypoints passes.
-  - [x] `bun run framework:verify` exits 0 with only the known backlink-portfolio contract warnings before `contracts: ok`.
+  - [x] `bun run skills:scan --json` reports zero shape findings, regressions, or orphans.
+  - [x] `bun run hooks:typecheck` passes cleanly.
+  - [x] `bun run contracts:verify` ends `contracts: ok` (only pre-existing backlink-portfolio warnings).
+  - [x] `bun run framework:verify` exits 0 through the satellite-network-blueprint walk.
 
 ## Regression Checklist
 
@@ -406,3 +408,4 @@ If the four-source slot-discovery chain finds zero slots on a consumer project (
 - 2026-05-24: Focused malformed-HTTP repair QA by Codex using the GPT-5 Codex session. Reviewed `src-resolution.ts`, the new `malformed-http-src-fail` fixture, and the expected report. Direct repro now returns `{"classification":"BROKEN_SRC","remediation_hint":"Add a typed known-external allowlist entry or provision the image locally."}` instead of throwing. Reran `bun run validators:verify-image-slot-coverage-fixtures` and confirmed `malformed-http-src-fail`, `known-external-host-honored`, `known-external-prefix-honored`, and `unlisted-external-fail` all pass. Reran `bun run framework:verify`; it exits 0 with the existing backlink-portfolio contract warnings followed by `contracts: ok`. No repair-scope findings remain.
 - 2026-05-24: Implementation finalization by Codex. The focused malformed-HTTP repair checklist is complete after the QA reviewer pass, so the issue root advances `C-fix-render-image-coverage` -> `C-ready-render-image-coverage` in both the active worktree and the main checkout for a fresh `tamdoma-check-issue` pass.
 - 2026-05-24: Final contract review by Codex using the GPT-5 Codex session. Checked the active plan, Tamdoma framework anchors, image-slot coverage library, malformed HTTP(S) fixture, package wiring, blueprint wiring, reference-index row coverage, and satellite-network/render-coverage exclusions. Direct repro returns `BROKEN_SRC`; `bun run validators:verify-image-slot-coverage-fixtures`, targeted TypeScript checking for the image-slot runtime and fixture entrypoints, and `bun run framework:verify` all pass. No remaining findings; issue advances `C-ready-render-image-coverage` -> `D-merge-render-image-coverage`.
+- 2026-05-24: Independent re-check pass by Claude (Opus 4.7 1M-context). Inline malformed-URL repro at `src-resolution.ts:58` (the `URL.canParse(src)` gate in `matchesAllowlist`) confirmed to return `{classification: "BROKEN_SRC", remediation_hint: "Add a typed known-external allowlist entry or provision the image locally."}` instead of throwing; `kit/fixtures/malformed-http-src-fail/expected.json` asserts the planned `FAIL: BROKEN_SRC: /: comp-logo-image: logo: http://` citation. All 15 fixtures PASS via `bun run validators:verify-image-slot-coverage-fixtures`. `bun run skills:scan --json` reports `shape_findings=[]`, `regressions=[]`, `tracker_orphans=[]`, `scanner_errors=[]`. `bun run hooks:typecheck` compiles cleanly. `bun run contracts:verify` ends `contracts: ok` with only the unrelated pre-existing backlink-portfolio `outputs_written` warnings. `bun run framework:verify` completes end-to-end through the satellite-network-blueprint walk (PASS handoff-phase-lock, eighteen-phase-walk, idempotency, force-reset-envelope, canonical-hash-semantics, etc.). Spot-checked: `verify/image-coverage.md` subroutine in 4-line-stanza shape; `test-verify/SKILL.md` `description` (line 6) and `## Subroutines` row (line 99) carry the new entry; `package.json` line 32 declares `validators:verify-image-slot-coverage-fixtures` and line 34 chains it into `framework:verify`; `local-business-website.md` line 140 carries `verify/image-coverage` in the `subroutines:` array and line 1126 carries the `PCC-LBW-911` Phase Contracts blocking row; `PCC-NBW-033`, `PCC-ECOM-033`, `PCC-LAND-027` present in the other three blueprints; `.claude/docs/reference-index.md` carries the `_shared/libraries/image-slot-coverage/INDEX.md` row plus the four touched rows (test-verify, image-prop-wiring, media-asset-integration, design-bootstrap-image-slots, plus the new image-coverage subroutine row); `.claude/docs/phase-lifecycle.md` line 31 carries the image-coverage placement bullet; `git --no-pager diff -- .claude/workspaces/seo/blueprints/satellite-network.md .claude/skills/test-verify/subroutines/verify/render-coverage.md` is empty (no diff). `context-loading-coverage.md` diff is line-ending noise only (LF→CRLF warning, no content diff). No additional findings. Concur with Codex's final pass; issue remains `D-merge-render-image-coverage` in both checkouts (state advance was already applied before this turn).

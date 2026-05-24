@@ -1,0 +1,30 @@
+{
+  "component_map": {
+    "comp-hero-image": { "requiresImage": true }
+  },
+  "render_report": {
+    "renderCoverage": {
+      "imagePropWiring": {
+        "perPage": {
+          "custom/homepage": { "requiredSlots": 1, "filledRequiredSlots": 1 }
+        }
+      }
+    }
+  },
+  "data_files": {
+    "src/data/pages/home.json": {
+      "data": {
+        "sections": {
+          "hero": {
+            "component": "comp-hero-image",
+            "images": [{ "slot": "hero", "src": "/images/hero.jpg" }]
+          }
+        }
+      }
+    }
+  },
+  "dist_files": {
+    "index.html": "<img data-component=\"comp-hero-image\" data-slot=\"hero\" src=\"\">"
+  },
+  "assets": ["images/hero.jpg"]
+}

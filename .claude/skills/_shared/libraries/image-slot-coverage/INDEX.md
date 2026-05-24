@@ -1,0 +1,86 @@
+# Image Slot Coverage
+
+Shared deterministic verifier for rendered image-slot coverage after Astro page assembly.
+
+## Contract
+
+Runtime entrypoint:
+
+```bash
+bun .claude/skills/_shared/libraries/image-slot-coverage/scripts/run-coverage.ts --handoff <test-verify-handoff-path>
+```
+
+The handoff path is the `test-verify` handoff. The runner reads `inputs.phase_handoff_path`, optional `inputs.previous_phase_handoff_path`, optional `inputs.known_external_allowlist`, and `outputs.log_path`, then writes the JSON image coverage report to `outputs.log_path`.
+
+Exit codes:
+- `0`: PASS
+- `1`: FAIL
+
+## Algorithm
+
+1. Resolve the verifier handoff and producer handoff.
+2. Resolve `dist_path`: explicit verifier or producer handoff field first, existing `dist/` under the project second, project build fallback third.
+3. Discover image-bearing slots in source-precedence order.
+4. Enumerate every rendered `.html` page under `dist_path`.
+5. Parse every literal `<img>` with `node-html-parser`.
+6. Resolve each `src` against the built output.
+7. Classify every expected slot and unmatched rendered image.
+8. Emit a stable JSON report with per-page citations.
+
+## Source Precedence
+
+1. `.render-coverage-report.json` `renderCoverage.imagePropWiring.perPage` as a freshness witness, paired with canonical post-wiring `images[]` data files for per-slot identity.
+2. `_component-map.json` entries whose component metadata carries `requiresImage: true`, cross-referenced against route data files.
+3. Satellite `06-images/image-manifest.json` when the handoff names `image_slots_path`.
+4. Rendered HTML `data-slot="image"` markup fallback, limited to the rendered element.
+
+The first source that declares a route/component/slot identity wins. Later sources do not duplicate that slot.
+
+## Classification
+
+| classification | Meaning | Verdict |
+|---|---|---|
+| `RESOLVED` | A local `src` resolves to a file under the built output. | PASS |
+| `KNOWN_EXTERNAL` | The `src` matches a typed known-external allowlist entry. | PASS |
+| `EMPTY` | An expected image-bearing slot has no rendered `<img>` or an empty `src`. | FAIL |
+| `BROKEN_SRC` | A rendered `src` is unsafe, external and unallowlisted, outside `dist_path`, or missing on disk. | FAIL |
+| `IMAGE_COVERAGE_NO_DIST` | No explicit built output exists and no project build fallback is available. | FAIL |
+
+## Known External Allowlist
+
+The verifier accepts entries shaped as:
+
+```json
+{ "type": "host", "value": "cdn.example.com" }
+{ "type": "prefix", "value": "https://cdn.example.com/v2/" }
+```
+
+`host` entries match a parsed URL host exactly. `prefix` entries match when the trimmed `src` begins with the declared value. Prefix entries are the explicit escape hatch for otherwise unsafe forms such as `data:image/`.
+
+## Src Resolution
+
+Allowlist matching runs first. Without an allowlist match:
+- `data:`, `javascript:`, protocol-relative, and traversal forms are rejected.
+- Absolute site paths resolve under `dist_path`.
+- Relative paths resolve against the rendered HTML file directory.
+- HTTP(S) URLs are `BROKEN_SRC` unless allowlisted.
+
+## Build Output Shape
+
+The plan's Phase-1 grep target `.claude/hooks/schemas/handoffs/` is not present in the live checkout. The live handoff schema surfaces are centralized under `.claude/hooks/` and `.claude/workflow/orchestrator/`; those surfaces do not declare a framework-owned `dist_path` field today. The verifier therefore consumes optional `dist_path` fields when present, otherwise uses `<project>/dist` after the project build fallback when a project path and `package.json` build script exist.
+
+## Satellite-Network Exclusion
+
+Website and landing-page blueprints wire this verifier into `development-render-verify`. The satellite-network blueprint stays excluded because `.claude/skills/test-audit-pbn-network/subroutines/validation/check-image-slots-and-exif.md` already owns the rendered image-slot and EXIF audit lane for that workspace.
+
+## V1 Limits
+
+- Literal `<img src>` only.
+- No `<picture>` or `<source>` parsing.
+- No CSS `background-image` parsing.
+- No `<svg><image>` parsing.
+- No dimensions, optimization, format, or perceptual checks.
+- No design-system class-signature inference.
+- Markup fallback is limited to rendered elements carrying `data-slot="image"`.
+
+If no upstream source and no `data-slot="image"` markup declare a slot, the verifier passes with zero slots. That silent-PASS surface is intentional for v1; the upstream remediation is stricter `requiresImage` discipline in `design-create-components`.
