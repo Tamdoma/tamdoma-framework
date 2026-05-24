@@ -1,0 +1,24 @@
+{
+  "$schema": "verification-gates-v1",
+  "skill": "dev-create-pitch",
+  "gates": [
+    {
+      "id": "markdown-leak-dist-pitch",
+      "phases": ["assemble"],
+      "blocking": true,
+      "script": "scripts/verify-markdown-leak.js",
+      "args": ["${project_path}"],
+      "description": "Verifies no markdown emphasis tokens (\\*\\*, [..](/..), # heading, \\`..\\`) leak into rendered pitch dist/**/*.html outside <script>, <style>, <pre>, <code> blocks.",
+      "timeout_ms": 30000
+    },
+    {
+      "id": "pitch-motion-mount",
+      "phases": ["assemble"],
+      "blocking": true,
+      "script": "scripts/verify-pitch-motion-mount.js",
+      "args": ["${project_path}"],
+      "description": "Verifies pitch motion CSS, reduced-motion CSS, and layout-level observer mount before publish.",
+      "timeout_ms": 30000
+    }
+  ]
+}

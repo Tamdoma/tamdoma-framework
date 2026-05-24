@@ -156,8 +156,10 @@ The fixture runner at `.claude/workflow/scripts/test-satellite-network-blueprint
 | `satellite-image-prop-wiring` | per-site-image-bootstrap | per-site-build | - | - | skill-gate-script | skill-gate-script | per-site-build | IPW-SAT-001 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
 | `design-system-motion` | per-site-design-system | per-site-build | .claude/skills/design-create-design-system/kit/pattern-tokens-template.yaml | .claude/skills/dev-build-astro/libraries/motion-mount-guide.md | skill-gate-script | skill-gate-script | verify-astro-architecture | DSM-SAT-001 | .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js |
 | `section-shape-alignment` | per-site-content-weave | per-site-build | - | - | framework-verify | framework-verify-script | framework:verify | SCA-SAT-001 | .claude/hooks/scripts/scan-section-shape-alignment.ts |
+| `satellite-section-markdown-piping` | per-site-build | per-site-audit | - | - | skill-gate-script | skill-gate-script | markdown-leak-dist | MLP-SAT-001 | .claude/skills/dev-build-astro/scripts/verify-markdown-leak.js |
 
 Upkeep owner for the section-shape-alignment row: `meta-create-blueprint; meta-update-skill-subroutines`.
+Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 
 ### Advisory
 

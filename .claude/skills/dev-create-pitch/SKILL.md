@@ -42,6 +42,10 @@ libraries:
 
 Create pitch presentation artifacts inside the `pitch` workspace. This skill owns preparation, outline, composition, narration, render, assembly, atomic publish, and deploy-handoff construction. It does not dispatch `write-draft-pitch-copy` or `dev-cf-pages-deploy`; blueprint phases own those sibling skills.
 
+## Markdown Piping
+
+Pitch copy fields listed in the pitch copy artifact's `markdownFields` array are markdown-typed. Block copy renders through `md()` and inline copy renders through `mdInline()`; generated Astro must not render markdown-typed values as bare `{prop}`.
+
 ## Local Planning
 
 When `handoff.subroutines` is omitted or empty, choose an ordered local plan from the advertised catalog using `handoff.objective` and resolved inputs. Record the selected plan and rationale in the execution log. Whole-pitch execution maps to `phases/per-pitch`, which halts with `NEEDS_BLUEPRINT_DISPATCH` because the blueprint owns sibling-skill dispatch. Halt with `NEEDS_CLARIFICATION` when the objective cannot be mapped safely.

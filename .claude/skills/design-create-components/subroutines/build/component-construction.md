@@ -110,6 +110,7 @@ For each component built:
       "source": "variant | content | ia",
       "category": "[taxonomy-category]",
       "notes": "[any notes]",
+      "markdownFields": ["body"],
       "contentArea": {
         "proseClasses": "[Tailwind prose classes for md() content rendering]",
         "overflow": {
@@ -123,7 +124,7 @@ For each component built:
 }
 ```
 
-The `contentArea` field is optional — include it only on section-level components whose canonical HTML contains a prose content region (body paragraphs, long-form descriptions, or any area where the dev skill will render writer-provided markdown). The `overflow` sub-object is also optional; include it when the component's content may overflow into a subsection. See contracts.md for full schema details.
+The `markdownFields` field is optional but required for any component that renders writer-content prose props, regardless of `contentArea` presence. Populate it on block components that render paragraph text, descriptions, answers, statements, or similar writer-authored prose. Omit it on container components that only arrange child blocks and render no markdown-bearing props of their own. The `contentArea` field is also optional — include it only on section-level components whose canonical HTML contains a prose content region (body paragraphs, long-form descriptions, or any area where the dev skill will render writer-provided markdown). The `overflow` sub-object is optional; include it when the component's content may overflow into a subsection. See contracts.md for full schema details.
 
 ### Step 5: Apply Layout Variety Rules
 
@@ -156,6 +157,7 @@ This gate prevents non-Tailwind component libraries from passing into the dev-bu
 - [ ] All components have `comp-*` ID wrappers
 - [ ] Taxonomy category order followed in library HTML
 - [ ] `_component-map.json` has entry for every `comp-*` ID
+- [ ] Writer-prose rendering props are declared in `markdownFields`; pure container components omit the field
 - [ ] Real content used (no lorem ipsum or placeholder text)
 - [ ] Design tokens applied consistently
 - [ ] Interaction states present on all interactive elements

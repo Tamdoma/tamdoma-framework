@@ -1209,10 +1209,12 @@ All skill phases still receive deterministic deliverable verification in the hoo
 | `section-shape-alignment` | composition-maps | development-data-extraction | - | - | framework-verify | framework-verify-script | framework:verify | SCA-NBW-001 | .claude/hooks/scripts/scan-section-shape-alignment.ts |
 | `national-brand-parallelizable-skill-spawn-handoff` | mockups-impeccable-audit | design-components | - | - | hook | hook | validate-parallel-execution | PXM-NBW-001 | .claude/hooks/validation/validate-parallel-execution.ts |
 | `design-system-motion` | design-system | development-page-assembly | .claude/skills/design-create-design-system/kit/pattern-tokens-template.yaml | .claude/skills/dev-build-astro/libraries/motion-mount-guide.md | skill-gate-script | skill-gate-script | verify-astro-architecture | DSM-NBW-001 | .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js |
+| `national-brand-section-markdown-piping` | development-page-assembly | development-render-verify | - | - | skill-gate-script | skill-gate-script | markdown-leak-dist | MLP-NBW-001 | .claude/skills/dev-build-astro/scripts/verify-markdown-leak.js |
 
 Upkeep owner for the section-shape-alignment row: `meta-create-blueprint; meta-update-skill-subroutines`.
 Upkeep owner for the canonical data-source, nav render coverage, and image coverage rows: `meta-update-skill-subroutines`.
 Upkeep owner for the parallelizable skill spawn handoff row: `meta-update-skill-subroutines`.
+Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 
 ### Advisory
 

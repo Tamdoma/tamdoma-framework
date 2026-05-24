@@ -28,6 +28,9 @@ Understand existing code before adding to it. Follow established patterns even w
 ## Copy, Don't Re-Implement
 When inputs include an HTML artifact from a prior phase (mockup, component library), treat its CSS classes, `<style>` definitions, structural nesting, and inline markup as verbatim source material. Copy class strings character-for-character. Transplant `<style>` block CSS rules exactly — do not rewrite gradients, backgrounds, or patterns from memory. Preserve `id`, `class`, and `data-*` attributes on all elements. Preserve inline HTML markup in content data (styled `<em>`, `<span>`, etc.). Only parameterize text content as component props — never modify surrounding CSS classes, structural wrappers, or style definitions. When building `app.css` or equivalent, copy the source artifact's CSS rules rather than writing new ones. Exception: normalization rules documented in the component contracts (`contracts.md`) apply.
 
+## Markdown Piping
+Every Astro-emitting skill must render writer-authored prose through `md()` (block) or `mdInline()` (inline). Component generation is type-driven from the component map's `markdownFields` slot; bare `{prop}` is reserved for plain-text props with a `// plain-text` escape comment. Every Astro-emitting skill registers its own blocking dist-side leak gate scoped to its blueprint's actual phase identifier.
+
 
 ---
 

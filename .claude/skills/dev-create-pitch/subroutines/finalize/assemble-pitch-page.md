@@ -2,6 +2,8 @@
 
 Assemble the Astro pitch page with rendered clips and approved copy.
 
+Writer-authored pitch copy is markdown-typed when declared in the copy artifact's `markdownFields` array. Import the pitch markdown helpers in the generated Astro page, render block prose with `set:html={md(copyField)}`, render inline contexts with `set:html={mdInline(copyField)}`, and never render declared copy as bare `{copyField}`.
+
 Embed clips with `<hyperframes-player>`. Add `<meta name="robots" content="noindex, nofollow">` and write a matching `_headers` rule for `X-Robots-Tag: noindex, nofollow`.
 
 Mount framework motion through the pitch page or layout when reveal effects are used:
@@ -11,4 +13,4 @@ Mount framework motion through the pitch page or layout when reveal effects are 
 - Import `motion.css` exactly once from `src/styles/app.css` with `@import "./motion.css" layer(components);`.
 - Import the observer in the pitch page or layout and call `initMotion()` after the page DOM is available.
 
-Run `scripts/verify-pitch-motion-mount.js <project-path>` before publish. The script is the gate for motion mount, reduced-motion CSS, and component-tier observer duplication.
+Run `scripts/verify-pitch-motion-mount.js <project-path>` and `scripts/verify-markdown-leak.js <project-path>` before publish. The motion script gates motion mount, reduced-motion CSS, and component-tier observer duplication. The markdown leak script gates rendered pitch HTML for unpiped writer markdown.

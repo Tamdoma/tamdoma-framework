@@ -8,11 +8,12 @@
 // provides vertical (py-*) and horizontal (px-*) edge spacing.
 // This component handles only internal content spacing.
 
-import { mdInline } from '../utils/markdown';
+import { md, mdInline } from '../utils/markdown';
 
 interface Props {
   title: string;
   description?: string;
+  content?: string;
   className?: string;
   /**
    * Heading level for the component title.
@@ -25,12 +26,14 @@ interface Props {
 const {
   title,
   description,
+  content,
   className = '',
   headingLevel = 'h2',
 } = Astro.props;
 
 // Dynamic heading tag
 const HeadingTag = headingLevel;
+const contentAreaClasses = 'prose prose-lg max-w-none';
 
 // Text rendering rule:
 // - title: {prop} (headline, never contains markdown)
@@ -41,6 +44,7 @@ const HeadingTag = headingLevel;
 <div class:list={['component-name', className]}>
   <HeadingTag class="component-name__title">{title}</HeadingTag>
   {description && <p class="component-name__description" set:html={mdInline(description)} />}
+  {content && <div class:list={['component-name__prose', contentAreaClasses]} set:html={md(content)} />}
   <div class="component-name__content">
     <slot />
   </div>

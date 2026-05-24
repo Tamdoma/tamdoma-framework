@@ -1,0 +1,4 @@
+{
+  "$schema": "writer-content-attributes-v1",
+  "attributes": ["alt", "title", "aria-label"]
+}

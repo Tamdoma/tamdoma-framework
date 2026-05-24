@@ -1,0 +1,25 @@
+{
+  "$schema": "component-map-v1",
+  "components": {
+    "comp-block-sla-list": {
+      "astroComponent": "blocks/BlockSlaList.astro",
+      "status": "matched",
+      "source": "content",
+      "category": "content-blocks",
+      "markdownFields": ["statement"]
+    },
+    "comp-section-service-grid": {
+      "astroComponent": "sections/SectionServiceGrid.astro",
+      "status": "matched",
+      "source": "content",
+      "category": "layout"
+    },
+    "comp-service-ia-summary": {
+      "astroComponent": "blocks/ServiceIaSummary.astro",
+      "status": "matched",
+      "source": "ia",
+      "category": "content-blocks",
+      "markdownFields": ["summary"]
+    }
+  }
+}

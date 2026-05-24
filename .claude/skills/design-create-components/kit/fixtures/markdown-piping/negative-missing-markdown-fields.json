@@ -1,0 +1,12 @@
+{
+  "$schema": "component-map-v1",
+  "components": {
+    "comp-service-ia-summary": {
+      "astroComponent": "blocks/ServiceIaSummary.astro",
+      "status": "matched",
+      "source": "ia",
+      "category": "content-blocks"
+    }
+  },
+  "expected_halt": "MARKDOWN_FIELD_COVERAGE_FAILED"
+}
