@@ -163,6 +163,8 @@ If `inputs.voice` is null, use engaging, benefit-focused product tone.
 [Primary CTA: "Add to Cart" / "Buy Now"]
 ```
 
+**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
+
 **Apply:**
 - Entity Anchoring (product name in H1)
 - Token Proximity (product name within 7 words of key benefit)
@@ -181,6 +183,8 @@ If `inputs.voice` is null, use engaging, benefit-focused product tone.
 
 [Use context: who is this product for, when to use it]
 ```
+
+**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
 
 **Apply:**
 - Citation Nugget (factual product statement, 40-60 words)
@@ -243,6 +247,8 @@ If `inputs.voice` is null, use engaging, benefit-focused product tone.
 
 [Warranty or guarantee mention if applicable]
 ```
+
+**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
 
 **Apply:**
 - Technical Hygiene (numbered steps or clear structure)

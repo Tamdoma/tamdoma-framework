@@ -153,6 +153,8 @@ If `inputs.voice` is null, use knowledgeable, helpful advisor tone.
 [Promise: what they will learn and how it helps them decide]
 ```
 
+**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
+
 **Apply:**
 - Context Injection (specific buyer scenario)
 - Information Gain (promise of actionable recommendations)
@@ -170,6 +172,8 @@ If `inputs.voice` is null, use knowledgeable, helpful advisor tone.
 
 [Quick preview of top picks for scanners]
 ```
+
+**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
 
 **Apply:**
 - Citation Nugget (exactly one, factual)
@@ -192,6 +196,8 @@ If `inputs.voice` is null, use knowledgeable, helpful advisor tone.
 ### [Criterion 3: e.g. Comfort]
 [Why this matters — 2-3 sentences]
 ```
+
+**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
 
 **Apply:**
 - Information Gain & Density (specific criteria, not vague "quality")
@@ -217,6 +223,8 @@ If `inputs.voice` is null, use knowledgeable, helpful advisor tone.
 [Why it is the best value — 2-3 sentences]
 [Link to product page]
 ```
+
+**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
 
 **Apply:**
 - Entity Anchoring (brand/store in pick context)
@@ -249,6 +257,8 @@ If `inputs.voice` is null, use knowledgeable, helpful advisor tone.
 [Same structure]
 ```
 
+**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
+
 **Apply:**
 - Double Duty (reviews serve SEO comparison terms + buyer decision)
 - Information Gain (specific pros/cons, not generic)
@@ -267,6 +277,8 @@ If `inputs.voice` is null, use knowledgeable, helpful advisor tone.
 
 [CTA: "Shop [top pick]" or "View all [category]"]
 ```
+
+**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
 
 **Apply:**
 - Conversion Patterns (clear path from decision to action)

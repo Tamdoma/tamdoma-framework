@@ -153,6 +153,8 @@ If `inputs.voice` is null, use professional neutral tone with storytelling eleme
 [Quick stats bar: 2-3 headline metrics]
 ```
 
+**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
+
 **Apply:**
 - Context Injection (specific customer scenario)
 - Entity Anchoring (brand + customer in H1)
@@ -229,6 +231,8 @@ If `inputs.voice` is null, use professional neutral tone with storytelling eleme
 > — [Name], [Title], [Customer Name]
 ```
 
+**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
+
 If `inputs.customer_quote` is not provided, omit this section entirely. Do not fabricate quotes.
 
 ### Step 9: Write About the Customer Section
@@ -241,6 +245,8 @@ If `inputs.customer_quote` is not provided, omit this section entirely. Do not f
 [Brief company description: industry, size, market, notable details]
 ```
 
+**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
+
 ### Step 10: Write CTA Section
 
 ```markdown
@@ -252,6 +258,8 @@ If `inputs.customer_quote` is not provided, omit this section entirely. Do not f
 
 [Primary CTA: "Schedule a Demo" / "Talk to Sales" / "Read More Case Studies"]
 ```
+
+**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
 
 **Apply:**
 - CTA Vectorization (action + solution + social proof callback)

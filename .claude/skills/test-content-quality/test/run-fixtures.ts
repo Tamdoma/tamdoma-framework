@@ -124,6 +124,12 @@ const results: CaseResult[] = [
   expectRun('paragraph-violations', 'fail', ['paragraph-structure']),
   expectRun('mixed-with-safe-skip', 'pass', []),
   expectRun('orphan-skip-marker', 'fail', ['skip-marker-no-target']),
+  expectRun('render-ready-clean', 'pass', []),
+  expectRun('render-ready-authoring-label-leak', 'fail', ['authoring-label-leak']),
+  expectRun('render-ready-taxonomy-particle-leak', 'fail', ['taxonomy-particle-leak']),
+  expectRun('render-ready-taxonomy-particle-leak-multi-word', 'fail', ['taxonomy-particle-leak']),
+  expectRun('render-ready-h1-equals-primary-service', 'pass', []),
+  expectRun('render-ready-ambiguous-positive', 'fail', ['taxonomy-particle-leak']),
   expectCliHaltQuarantine('empty-skip-reason', 'EMPTY_SKIP_REASON'),
   expectHalt('uncalibrated-blocking-rule', 'VALIDATOR_RUNTIME_FAIL', () => {
     const ruleDir = join(tempRoot, 'uncalibrated-rules');

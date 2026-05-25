@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync,
 import { basename, dirname, join, relative } from 'node:path';
 import { validateMarkdownFile } from '../../_shared/libraries/humanizer-validator/scripts/lib/validator-core';
 import { ValidatorHalt, type ValidationReport, type Violation } from '../../_shared/libraries/humanizer-validator/scripts/lib/types';
+import { validateRenderReadyFields } from './render-ready-core';
 
 export interface ContentQualityHandoff {
   $schema: 'handoff-v1';
@@ -53,7 +54,14 @@ export function runContentQuality(handoff: ContentQualityHandoff): ContentQualit
   mkdirSync(reportDir, { recursive: true });
   mkdirSync(dirname(handoff.outputs.log_path), { recursive: true });
   const markdownFiles = walkMarkdown(contentRoot);
-  const fileReports = markdownFiles.map((file) => validateMarkdownFile(file));
+  const fileReports = markdownFiles.map((file) => {
+    const baseReport = validateMarkdownFile(file);
+    const renderReadyViolations = validateRenderReadyFields(file, contentRoot);
+    const violations = [...baseReport.violations, ...renderReadyViolations].sort((a, b) => a.line - b.line || a.rule.localeCompare(b.rule));
+    const checked_rules = [...baseReport.checked_rules, 'authoring-label-leak', 'taxonomy-particle-leak'];
+    const status: 'pass' | 'fail' = violations.length === 0 ? 'pass' : 'fail';
+    return { ...baseReport, violations, checked_rules, status };
+  });
   const violations = fileReports.flatMap((report) => report.violations);
   const status: 'pass' | 'fail' = violations.length === 0 ? 'pass' : 'fail';
   const reportJsonPath = join(reportDir, 'report.json');

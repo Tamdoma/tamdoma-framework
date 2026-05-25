@@ -147,6 +147,8 @@ If `inputs.voice` is null, use inviting, helpful shopping tone.
 [Category-first hook — what this category offers and why to shop here]
 ```
 
+**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
+
 **Apply:**
 - Entity Anchoring (store brand + category name)
 - Context Injection (shopping scenario relevant to category)
@@ -166,6 +168,8 @@ If `inputs.voice` is null, use inviting, helpful shopping tone.
 
 [Quality, selection, or value differentiators]
 ```
+
+**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
 
 **Apply:**
 - Citation Nugget (factual category statement, 40-60 words)
@@ -187,6 +191,8 @@ If `inputs.voice` is null, use inviting, helpful shopping tone.
 - [Subcategory 3](/route) — [brief description]
 ```
 
+**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
+
 **Apply:**
 - Technical Hygiene (clean navigation structure)
 - Russian Doll (category → subcategory hierarchy)
@@ -202,6 +208,8 @@ If `inputs.voice` is null, use inviting, helpful shopping tone.
 
 [Featured or promoted products to highlight if specified]
 ```
+
+**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
 
 ### Step 8: Write Filter/Sort Guidance (If Applicable)
 

@@ -103,8 +103,8 @@ inputs:
     name: string
     type: PLB | SAB
     usps: [string]           # Unique selling points
-  primary_service: string    # For service pages
-  primary_location: string   # For location pages
+  primary_service: string    # Render-ready display label for service pages
+  primary_location: string   # Render-ready display label for location pages
   location_details:          # For location pages
     address: string
     phone: string
@@ -122,13 +122,13 @@ inputs:
     name: string
     usps: [string]           # Unique selling points
   # Solution page fields
-  solution_name: string
+  solution_name: string      # Render-ready display label
   solution_category: string
   features: [string]
   use_cases: [string]
   integrations: [string]     # Optional
   # Industry page fields
-  industry_name: string
+  industry_name: string      # Render-ready display label
   industry_challenges: [string]
   solution_fit: string
   case_study_ref:            # Inline case study reference
@@ -136,8 +136,8 @@ inputs:
     result: string
     metric: string
   # Case study page fields
-  customer_name: string
-  customer_industry: string
+  customer_name: string      # Render-ready display label
+  customer_industry: string  # Render-ready display label
   customer_description: string
   challenge: string
   solution: string
@@ -145,7 +145,7 @@ inputs:
     - metric: string
       value: string
   # Resource page fields
-  resource_topic: string
+  resource_topic: string     # Render-ready display label
   # Pricing page fields
   value_proposition: string
   pricing_tiers:
@@ -165,18 +165,18 @@ inputs:
   brand:                     # Required: from business data (note: brand.*, not business.*)
     name: string
   # Product page fields
-  product_name: string
-  product_category: string
+  product_name: string       # Render-ready display label
+  product_category: string   # Render-ready display label
   product_description_brief: string
   product_features: [string]
   product_specifications: {} # Key-value pairs
   product_price: string
   # Category page fields
-  category_name: string
+  category_name: string      # Render-ready display label
   category_hierarchy: [string] # [root, parent, current]
   category_description_points: [string]
   # Buying guide fields
-  guide_topic: string
+  guide_topic: string        # Render-ready display label
   target_audience: string
   comparison_criteria: [string]
   top_picks:                 # Min 3
@@ -186,7 +186,7 @@ inputs:
       weaknesses: [string]
   verdict: string
   # Comparison page fields
-  comparison_category: string
+  comparison_category: string # Render-ready display label
   products:                  # Structured product list
     - name: string
       route: string
@@ -217,6 +217,20 @@ Targets are diagnostic guardrails, not hard caps:
 | **Baseline** | **4** | Minimum for any unit |
 | Optional reads | 1-2 | Existing artifact (rewrites only) |
 | **Target total** | **6-8** | Log warning if exceeded |
+
+---
+
+## Render-Ready Field Contract
+
+Render-eligible field values are visible-copy strings that downstream consumers may render verbatim: H1 hero text, H2 section headings, `[text](href)` anchor text inside body content, CTA labels, section labels, and any field whose value is interpolated verbatim into a downstream component prop.
+
+Render-eligible values MUST NOT begin with authoring labels. The data source for forbidden authoring-label prefixes is `.claude/skills/_shared/constants/render-ready-prohibitions.json`; the current seed prefixes are `Local anchor:`, `Internal anchor:`, `Anchor:`, `TODO:`, and `Note to editor:`.
+
+Writers MUST use explicit display fields verbatim for primary entities: `inputs.primary_service`, `inputs.primary_location`, `solution_name`, `industry_name`, `customer_name`, `customer_industry`, `resource_topic`, `product_name`, `product_category`, `category_name`, `guide_topic`, and `comparison_category`. Deriving render-eligible strings from `route` or `unit_id` is forbidden. Title-casing a slug is forbidden as a derivation strategy for any render-eligible string.
+
+Prep enforces source quality in `prep/extract-unit-specs.md` Step 2.6d. If the IA source is slug-only or lacks a render-ready editorial display label for a primary-entity field, prep halts with `RENDER_READY_SOURCE_VIOLATION` instead of normalizing, title-casing, or stripping route particles.
+
+The producer contract binds the full render-eligible field class. The deterministic `test-content-quality` validator covers markdown headings and markdown anchor text inside the body region. CTA labels and downstream component props are covered by this producer contract, the prep halt, and unit-subroutine wording when those values are emitted into parseable markdown body content.
 
 ---
 

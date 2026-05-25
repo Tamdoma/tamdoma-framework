@@ -143,6 +143,8 @@ If `inputs.voice` is null, use professional neutral tone.
 [Vectorized CTA: "Schedule your [service] consultation in [location]"]
 ```
 
+**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
+
 **Apply:**
 - Context Injection (specific scenario, not abstract)
 - Token Proximity (brand within 7 words of benefit)
@@ -161,6 +163,8 @@ If `inputs.voice` is null, use professional neutral tone.
 
 [Benefits with entity anchoring - re-anchor to brand]
 ```
+
+**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
 
 **Apply:**
 - Citation Nugget (exactly one, factual)
@@ -184,6 +188,8 @@ If `inputs.voice` is null, use professional neutral tone.
 [Description - conclude with benefit]
 ```
 
+**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
+
 **Apply:**
 - Information Gain (specific nouns, not "solutions")
 - Russian Doll (object → subject chaining)
@@ -203,6 +209,8 @@ If `inputs.voice` is null, use professional neutral tone.
 [Token Proximity: brand within 5-7 words of benefit]
 ```
 
+**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
+
 **Apply:**
 - Trojan Horse (emotion wrapping logic)
 - Vector Space (semantic neighbors)
@@ -221,6 +229,8 @@ If `inputs.voice` is null, use professional neutral tone.
 **[Question with location context]?**
 [Answer with local specifics]
 ```
+
+**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
 
 **Apply:**
 - Conversion Patterns ("Even if..." objection handling)
