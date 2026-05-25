@@ -141,6 +141,8 @@ If `inputs.voice` is null, use clear, confident, professional tone.
 [If trial: "Start your free trial" CTA prominent]
 ```
 
+**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
+
 **Apply:**
 - Entity Anchoring (brand in hero)
 - SPO Integrity (clear value statement)
@@ -173,6 +175,8 @@ If `inputs.voice` is null, use clear, confident, professional tone.
 - [Key feature 7]
 [CTA: "Get Started" / "Contact Sales"]
 ```
+
+**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
 
 **Apply:**
 - Technical Hygiene (structured, scannable tier layout)
@@ -234,6 +238,8 @@ If `inputs.voice` is null, use clear, confident, professional tone.
 
 [CTA: "Contact Sales" / "Request a Quote"]
 ```
+
+**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
 
 ### Step 9: Add Internal Links
 

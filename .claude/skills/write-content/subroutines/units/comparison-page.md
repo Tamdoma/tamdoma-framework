@@ -164,6 +164,8 @@ If `inputs.voice` is null, use knowledgeable, balanced reviewer tone. Objectivit
 [Promise: an objective, side-by-side breakdown to help them decide]
 ```
 
+**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
+
 **Apply:**
 - Entity Anchoring (both product names in H1)
 - Context Injection (specific buyer decision scenario)
@@ -188,6 +190,8 @@ If `inputs.voice` is null, use knowledgeable, balanced reviewer tone. Objectivit
 [1-2 sentence caveat: "But if [scenario], [other product] is the better choice."]
 ```
 
+**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
+
 **Apply:**
 - SPO Integrity (clear, unambiguous recommendation)
 - Information Gain (specific differentiators, not vague "both are good")
@@ -208,6 +212,8 @@ If `inputs.voice` is null, use knowledgeable, balanced reviewer tone. Objectivit
 | [Criterion N] | [specific detail] | [specific detail] |
 | Price | [price] | [price] |
 ```
+
+**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
 
 **Apply:**
 - Technical Hygiene (structured table, consistent formatting)
@@ -238,6 +244,8 @@ For each product in `inputs.products`:
 [Link to full product page]
 ```
 
+**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
+
 **Apply:**
 - Information Gain (specific, evidence-based pros/cons)
 - Trojan Horse (education wrapping buying motivation)
@@ -259,6 +267,8 @@ If `inputs.head_to_head_topics` is provided, write focused comparisons:
 [Verdict for this dimension: which product wins and why]
 ```
 
+**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
+
 **Apply:**
 - Russian Doll (overall verdict → per-topic verdicts → detail)
 - Vector Space (topic-specific semantic terms)
@@ -278,6 +288,8 @@ If `inputs.head_to_head_topics` is provided, write focused comparisons:
 
 [CTA: links to both product pages]
 ```
+
+**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
 
 **Apply:**
 - Conversion Patterns (clear decision path → action)
@@ -300,6 +312,8 @@ If `inputs.head_to_head_topics` is provided, write focused comparisons:
 **Which [category] is better for [common scenario]?**
 [Actionable recommendation]
 ```
+
+**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
 
 **Apply:**
 - Double Duty (FAQ targets People Also Ask + answers real buyer questions)

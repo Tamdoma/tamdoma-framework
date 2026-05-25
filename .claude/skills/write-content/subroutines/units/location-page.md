@@ -120,6 +120,8 @@ If `inputs.voice` is null, use professional neutral tone.
 [Vectorized CTA: "Call [Brand] for [service category] in [location]"]
 ```
 
+**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
+
 **Apply:**
 - Context Injection (specific location details)
 - Entity Anchoring (brand + location)
@@ -137,6 +139,8 @@ If `inputs.voice` is null, use professional neutral tone.
 
 [Local expertise with trust signals - years serving area]
 ```
+
+**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
 
 **Apply:**
 - Vector Space (geographical semantic neighbors)
@@ -158,6 +162,8 @@ If `inputs.voice` is null, use professional neutral tone.
 [Internal link to service page]
 ```
 
+**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
+
 **Apply:**
 - Token Proximity (service + location close together)
 - Technical Hygiene (entity-based headers)
@@ -176,6 +182,8 @@ If `inputs.voice` is null, use professional neutral tone.
 
 [Community involvement paragraph - local awards, sponsorships]
 ```
+
+**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
 
 **Apply:**
 - Double Duty (trust signals serve SEO + conversion)

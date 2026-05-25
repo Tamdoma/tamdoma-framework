@@ -1,0 +1,10 @@
+{
+  "$schema": "render-ready-prohibitions-v1",
+  "authoring_label_prefixes": [
+    "Local anchor:",
+    "Internal anchor:",
+    "Anchor:",
+    "TODO:",
+    "Note to editor:"
+  ]
+}

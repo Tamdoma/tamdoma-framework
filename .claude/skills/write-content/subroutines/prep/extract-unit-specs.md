@@ -221,6 +221,14 @@ canonical_section_props:
 
 Do not include city, county, service-area, or service-category enumerations in either block. Those entities remain IA-owned canonical data sources; this step emits editorial framing only.
 
+### Step 2.6d: Require Render-Ready Display Labels
+
+Before writing unit specs, verify that every unit whose `unit_type` emits a render-eligible heading or label naming a primary entity receives a render-ready editorial display label from IA or the relevant product/customer source. This applies to `service-page`, `location-page`, `solution-page`, `industry-page`, `product-page`, `category-page`, `core-pricing`, `buying-guide`, `comparison-page`, and `case-study-page`.
+
+HALT with `RENDER_READY_SOURCE_VIOLATION` when the source for a primary-entity display field is missing, slug-only, a route segment, or a unit identifier. The failure message must include the offending `unit_id`, the missing display field name, the IA source path or section that should supply it, and `.claude/skills/arch-create-ia/SKILL.md` as the upstream contract location for IA-side correction.
+
+Prep does not normalize, does not title-case, and does not strip route particles. The halt is the contract; fix the upstream IA or product/customer source so it supplies a render-ready editorial display label.
+
 ### Step 2.7: Read Brand Voice (If Provided)
 
 If `brand_voice_path` is provided and file exists, extract:
@@ -308,8 +316,10 @@ inputs:
       anchor_text: "[suggested text]"
 
   # Page-specific (from IA)
-  primary_service: "[value]"     # null for non-service pages
-  primary_location: "[value]"
+  # Render-ready display label - source from IA editorial display label, NOT the route slug or unit identifier.
+  # Writers interpolate this verbatim into H1/H2/anchor labels. No title-casing a slug, no derivation from route or unit_id.
+  primary_service: "[render-ready display label]"     # null for non-service pages
+  primary_location: "[render-ready display label]"
   target_word_count: [number|null]
 
   # Location details (for location pages only)
@@ -373,14 +383,18 @@ inputs:
   # Page-specific (varies by unit_type)
 
   # --- Solution page fields ---
-  solution_name: "[value]"
+  # Render-ready display label - source from IA editorial display label, NOT the route slug or unit identifier.
+  # Writers interpolate this verbatim into H1/H2/anchor labels. No title-casing a slug, no derivation from route or unit_id.
+  solution_name: "[render-ready display label]"
   solution_category: "[value]"
   features: ["[f1]"]
   use_cases: ["[u1]"]
   integrations: ["[i1]"]              # Optional
 
   # --- Industry page fields ---
-  industry_name: "[value]"
+  # Render-ready display label - source from IA editorial display label, NOT the route slug or unit identifier.
+  # Writers interpolate this verbatim into H1/H2/anchor labels. No title-casing a slug, no derivation from route or unit_id.
+  industry_name: "[render-ready display label]"
   industry_challenges: ["[c1]"]
   solution_fit: "[value]"
   case_study_ref:
@@ -389,8 +403,10 @@ inputs:
     metric: "[key metric]"
 
   # --- Case study page fields ---
-  customer_name: "[value]"
-  customer_industry: "[value]"
+  # Render-ready display label - source from IA editorial display label, NOT the route slug or unit identifier.
+  # Writers interpolate this verbatim into H1/H2/anchor labels. No title-casing a slug, no derivation from route or unit_id.
+  customer_name: "[render-ready display label]"
+  customer_industry: "[render-ready display label]"
   customer_description: "[value]"
   challenge: "[value]"
   solution: "[value]"
@@ -399,7 +415,9 @@ inputs:
       value: "[result]"
 
   # --- Resource page fields ---
-  resource_topic: "[value]"
+  # Render-ready display label - source from IA editorial display label, NOT the route slug or unit identifier.
+  # Writers interpolate this verbatim into H1/H2/anchor labels. No title-casing a slug, no derivation from route or unit_id.
+  resource_topic: "[render-ready display label]"
 
   # --- Pricing page fields ---
   value_proposition: "[value]"
@@ -463,20 +481,26 @@ inputs:
   # Page-specific (varies by unit_type)
 
   # --- Product page fields ---
-  product_name: "[value]"
-  product_category: "[value]"
+  # Render-ready display label - source from IA editorial display label, NOT the route slug or unit identifier.
+  # Writers interpolate this verbatim into H1/H2/anchor labels. No title-casing a slug, no derivation from route or unit_id.
+  product_name: "[render-ready display label]"
+  product_category: "[render-ready display label]"
   product_description_brief: "[value]"
   product_features: ["[f1]"]
   product_specifications: {}
   product_price: "[value]"
 
   # --- Category page fields ---
-  category_name: "[value]"
+  # Render-ready display label - source from IA editorial display label, NOT the route slug or unit identifier.
+  # Writers interpolate this verbatim into H1/H2/anchor labels. No title-casing a slug, no derivation from route or unit_id.
+  category_name: "[render-ready display label]"
   category_hierarchy: ["[root]", "[parent]", "[current]"]
   category_description_points: ["[p1]"]
 
   # --- Buying guide fields ---
-  guide_topic: "[value]"
+  # Render-ready display label - source from IA editorial display label, NOT the route slug or unit identifier.
+  # Writers interpolate this verbatim into H1/H2/anchor labels. No title-casing a slug, no derivation from route or unit_id.
+  guide_topic: "[render-ready display label]"
   target_audience: "[value]"
   comparison_criteria: ["[c1]"]
   top_picks:
@@ -487,7 +511,9 @@ inputs:
   verdict: "[value]"
 
   # --- Comparison page fields ---
-  comparison_category: "[value]"
+  # Render-ready display label - source from IA editorial display label, NOT the route slug or unit identifier.
+  # Writers interpolate this verbatim into H1/H2/anchor labels. No title-casing a slug, no derivation from route or unit_id.
+  comparison_category: "[render-ready display label]"
   products:
     - name: "[product]"
       route: "/products/[slug]/"
