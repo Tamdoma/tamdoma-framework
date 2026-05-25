@@ -95,6 +95,15 @@ function findSiblingPrecedent(rows: IndexRow[], targetPath: string): IndexRow | 
   return parentDirectoryRow || null;
 }
 
+function findCoveringDirectoryRow(rows: IndexRow[], targetPath: string): IndexRow | null {
+  const targetParent = parentPath(targetPath);
+  const coveringRows = rows
+    .filter((row) => row.path.endsWith('/') && targetPath.startsWith(row.path))
+    .sort((left, right) => right.path.length - left.path.length);
+  const hasSameParentFileRows = rows.some((row) => !row.path.endsWith('/') && parentPath(row.path) === targetParent);
+  return hasSameParentFileRows ? null : coveringRows[0] || null;
+}
+
 function pathMatchesScope(value: string, scopes: string[]): boolean {
   return scopes.some((scope) => value.startsWith(scope));
 }
@@ -114,7 +123,7 @@ function rowForChange(entry: DiffEntry, rowsByPath: Map<string, IndexRow>, index
   if (entry.path === REFERENCE_INDEX_PATH) return null;
 
   if (entry.changeKind === 'added') {
-    if (currentRow) return null;
+    if (currentRow || findCoveringDirectoryRow(indexRows, entry.path)) return null;
     return {
       change_kind: entry.changeKind,
       path: entry.path,
@@ -289,7 +298,9 @@ function runSelfTest(): void {
   const referenceIndex = [
     '| Path | Purpose | Related Docs |',
     '|---|---|---|',
+    '| `.claude/workflow/scripts/` | Workflow scripts. | `---` |',
     '| `.claude/workflow/scripts/contracts-verify.ts` | Verifies contracts. | `.claude/docs/validation.md` |',
+    '| `.claude/workflow/fixtures/tamdoma-merge-issue/` | Merge fixtures. | `.claude/docs/validation.md` |',
     '| `.claude/docs/reference-index.md` | Lookup map. | `---` |'
   ].join('\n');
 
@@ -302,6 +313,11 @@ function runSelfTest(): void {
     { changeKind: 'added', path: '.claude/shared/new-kind/file.md', oldPath: null }
   ]);
   assert(routeBack.rows[0].scriptable_verdict === 'route-back-required', 'expected new area without sibling precedent to route back');
+
+  const indexedDirectoryDescendant = auditReferenceIndexDriftFromInputs('base', 'head', referenceIndex, [
+    { changeKind: 'added', path: '.claude/workflow/fixtures/tamdoma-merge-issue/new.transcript.md', oldPath: null }
+  ]);
+  assert(indexedDirectoryDescendant.rows.length === 0, 'expected indexed directory row to cover added descendants');
 
   const ambiguous = auditReferenceIndexDriftFromInputs('base', 'head', referenceIndex, [
     { changeKind: 'renamed', path: '.claude/hooks/tests/new.ts', oldPath: '.claude/hooks/tests/old.ts' }

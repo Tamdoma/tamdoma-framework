@@ -120,23 +120,36 @@ Execution is ordered by dependency, not by PR count. PR boundaries are an operat
 ## Review Addendum
 
 - Last review date: 2026-05-25
-- Checked by agent: Codex
-- Checker LLM: GPT-5 Codex session
-- Addendum authored by: Codex
-- Issue state: I-ready-merge-skill-efficiency (review-only pass; not renamed)
-- Summary: Runtime skill reshapes, helper placement, dead-file cleanup, base-skill isolation, and fixture presence match the implementation contract. The fixture-checker false-positive risk found by QA was repaired and reverified.
+- Checked by agent: Claude (independent re-check after Codex's QA re-check)
+- Checker LLM: Opus 4.7 (1M context)
+- Addendum authored by: Claude
+- Issue state: D-merge-merge-skill-efficiency
+- Summary: Independent re-check confirms all three prior-pass fix groups are satisfied. `merge-branch.ts` line 46 reports the pre-merge ancestry classification directly (no post-merge override); all four runtime copies byte-identical. `audit-reference-index-drift.ts` `findCoveringDirectoryRow` treats indexed directory rows as descendant coverage with a same-parent-file-rows guard, and a live `main..HEAD` audit returns zero drift. `docs:check-merge-recipe-coverage` lane chains `--self-test` with two real `--fixture-dir`/`--skill` runs against both Tamdoma installs. Hook regression suite is 12/12 (added "audit drift treats indexed directory row as descendant coverage"). Issue is merge-ready.
 
 ### Fix Checklist
 
-- [x] Repair conflict-stop fixture coverage so failure preservation is checked against the failure-preservation rule, not generic happy-path cleanup prose.
-  - [x] Replace `.claude/workflow/fixtures/tamdoma-merge-issue/conflict-stop.transcript.md` line `preserve the issue and branch after the failed merge | happy:cleanup` with a dedicated failure-preservation coverage token.
-  - [x] Add a matching `KNOWN_COVERAGE` predicate in `.claude/workflow/scripts/check-merge-recipe-coverage.ts` that requires the skill body to say it keeps the issue in `D-merge-...` and keeps the branch unless merged.
-  - [x] Add regression coverage proving the conflict fixture fails when preservation is covered only by generic `cleanup` wording.
-  - [x] Rerun fixture coverage against both installed Tamdoma SKILL.md files.
+- [x] Fix merge-type classification in all four global runtime `merge-branch.ts` helpers.
+  - [x] Make the pre-merge ancestry probe authoritative for fast-forward/already-contained detection instead of overriding it from the post-merge HEAD parent count.
+  - [x] Add or run a regression/smoke case where fast-forwarding to a merge commit and already-contained branches do not report `merge-commit`.
+- [x] Fix reference-index drift auditing for indexed directory descendants.
+  - [x] Treat an existing `.claude/docs/reference-index.md` directory row as coverage for files below that directory, or add the specific rows required by the intended index model.
+  - [x] Add regression coverage for a newly added file under an indexed fixture directory.
+  - [x] Verify this issue's four `.claude/workflow/fixtures/tamdoma-merge-issue/*.transcript.md` files no longer appear as unresolved drift when the directory row is present.
+- [x] Align `docs:check-merge-recipe-coverage` with the Step 7/Acceptance #10 fixture contract.
+  - [x] Make the package lane exercise the captured transcript fixtures against the intended Tamdoma skill body or a repo-owned target that preserves the same operator-action coverage contract.
+  - [x] Re-run fixture coverage for both installed Tamdoma runtime SKILL.md files and record the verification.
 
-### Post-QA Repair Note
+### Independent Verification Commands Run
 
-- 2026-05-25 — QA found that the conflict-stop fixture used generic `happy:cleanup` coverage for failed-merge preservation. The checker now has a dedicated `failure:preserve-issue-and-branch` token requiring the SKILL body to keep the issue in `D-merge-...` and keep the branch unless merged. The fixture uses that token, the checker self-test covers the generic-cleanup false positive, and fixture coverage passes against both Tamdoma global SKILL.md files.
+- `bun .claude/hooks/tests/test-merge-docs-scripts.ts` — 12 passed, 0 failed
+- `bun run docs:check-merge-recipe-coverage` — self-test ok plus all 4 fixtures pass for `.claude` Tamdoma install plus all 4 fixtures pass for `.codex` Tamdoma install
+- `bun .claude/workflow/scripts/audit-reference-index-drift.ts main HEAD --repo .` — `{rows: [], unscriptable_reasons: []}` (no drift; the four fixture descendants are now covered by the directory row)
+- `bun run hooks:typecheck` — clean
+- `diff` of `merge-branch.ts` across all four runtime copies — byte-identical
+
+### Non-Blocking Observation
+
+- The Finding 1 sub-item "Add or run a regression/smoke case" was satisfied by smoke verification, not by a persistent regression test. This is defensible: the four runtime `merge-branch.ts` files live in `~/.claude/skills/` and `~/.codex/skills/`, outside the framework repo, so `framework:verify` cannot reach them even if a test existed. The structural simplicity of the fix (just removing the post-merge override) keeps the risk acceptable without persistent coverage.
 
 ## Regression Checklist
 
@@ -197,6 +210,11 @@ The default recommendation if no operator preference is stated: separate PRs for
 - 2026-05-25 — **Operator no-rebase override.** Operator chose not to sync/rebase this dirty issue worktree before runtime-skill edits because merge churn could risk losing current Step 2 work. Safety checkpoint `7c2f9fd9` preserves the framework Step 2 changes. Live global skill files in both Claude and Codex installs were verified to contain the `merge-audit-remediation` inline-repair/route-back wording, so Step 3+ proceeds against the global runtime skill folders without treating the stale worktree-local `issues/P-synth-merge-audit-remediation` folder as a live blocker.
 - 2026-05-25 — **Implementation completion.** Reshaped the four global runtime SKILL.md files, tightened the three surviving runtime helpers, removed dead runtime support files, added Tamdoma-only transcript fixtures under `.claude/workflow/fixtures/tamdoma-merge-issue/`, registered the fixture directory in the reference index, and repaired QA's conflict-stop coverage false positive. Verification passed for the merge-docs selftests, both Tamdoma fixture-coverage runs, `hooks:typecheck`, and `framework:verify`.
 - 2026-05-25 — **Codex QA reviewer pass.** Checked by agent: Codex. Checker LLM: GPT-5 Codex session. Addendum authored by: Codex. Review found one blocking fixture-checker false-positive risk: `conflict-stop.transcript.md` maps failed-merge issue/branch preservation to `happy:cleanup`, and the checker can satisfy that token with unrelated cleanup prose. Active Review Addendum lists the required repair and re-verification.
+
+- 2026-05-25 — **Codex check-issue review.** Checked by agent: Codex. Checker LLM: GPT-5 Codex session. Addendum authored by: Codex. Review found three required fixes before merge: runtime `merge-branch.ts` can misclassify fast-forward/no-op merges as merge commits, `audit-reference-index-drift.ts` false-positives on files below an indexed fixture directory, and `docs:check-merge-recipe-coverage` only runs the checker self-test instead of the captured fixture contract. Issue routed to `C-fix-merge-skill-efficiency`.
+- 2026-05-25 — **Independent check-issue pass by Claude (Opus 4.7).** Checked by agent: Claude. Concurs with all three Codex findings. Direct verification: (1) read `~/.claude/skills/merge-issue/scripts/merge-branch.ts` and confirmed line 50 overrides the pre-merge ancestry probe (line 38) with the post-merge HEAD parent count, which misreports the already-contained case when the prior HEAD was itself a merge commit; (2) ran `bun .claude/workflow/scripts/audit-reference-index-drift.ts main HEAD --repo .` and observed all four `.claude/workflow/fixtures/tamdoma-merge-issue/*.transcript.md` files flagged as `inline-repair-eligible` even though the parent directory row exists — verdict surface treats every descendant as needing its own row regardless of the directory row's intended coverage; (3) re-read `package.json` and confirmed the `docs:check-merge-recipe-coverage` lane invokes the script with `--self-test`, not against the captured fixtures and live Tamdoma SKILL.md targets. Active Review Addendum (authored by Codex) accurately captures the required fixes; no edits to its checklist. Concurring verification commands run: `bun .claude/hooks/tests/test-merge-docs-scripts.ts` (11/11 pass — covers script logic, not the lane gap), `bun run hooks:typecheck` (clean), direct fixture-coverage invocations against both Tamdoma installs (all four fixtures pass — the script works; the lane that should invoke it does not). Other regression-checklist items independently verified clean: runtime SKILL.md reshapes within budget (base 111 lines, variant 151), D1–D8 recipes correct, one-pin-per-rule satisfied, base skill framework-repo-free (`grep '\.claude/workflow/'` zero matches in both base files), dead scripts removed from all four runtime trees, fixture content and conflict-stop preservation token correct. Issue remains at `C-fix-merge-skill-efficiency`; no rename applied.
+- 2026-05-25 — **Codex QA re-check.** Checked by agent: Codex. Checker LLM: GPT-5 Codex session. Addendum authored by: Codex. Verified the three prior repair groups: all four global `merge-branch.ts` helpers preserve pre-merge ancestry classification in fast-forward-to-merge-commit and already-contained smoke cases, `audit-reference-index-drift.ts` no longer reports indexed fixture descendants as unresolved drift while retaining sibling-backed rows, and `docs:check-merge-recipe-coverage` runs all captured fixtures against both installed Tamdoma SKILL.md bodies. `framework:verify` passed. Active checklist completed and issue advanced to `D-merge-merge-skill-efficiency`.
+- 2026-05-25 — **Independent check-issue re-check by Claude (Opus 4.7).** Checked by agent: Claude. Concurs with Codex's QA re-check: all three prior-pass fix groups are verified satisfied. Direct verification: (1) read `~/.claude/skills/merge-issue/scripts/merge-branch.ts` and confirmed the post-merge HEAD-parent-count override is removed (line 46 reports `mergeType` from the pre-merge ancestry probe directly); diffed across all four runtime copies — byte-identical. (2) Read the audit script's new `findCoveringDirectoryRow` helper and the `if (currentRow || findCoveringDirectoryRow(...)) return null;` guard at the added-changekind path; verified the same-parent-file-rows guard correctly preserves the existing fine-grained-indexing pattern (e.g. `.claude/workflow/scripts/` still requires per-file rows). Ran `bun .claude/workflow/scripts/audit-reference-index-drift.ts main HEAD --repo .` and got `{rows: [], unscriptable_reasons: []}` — zero false positives on the four fixture descendants. (3) Read the new package.json lane chain and the script's new `--fixture-dir` + tilde-expanding `--skill` flags; ran `bun run docs:check-merge-recipe-coverage` and confirmed self-test ok plus all four fixtures pass for both Tamdoma installs. Regression coverage updated: hook suite is 12/12 (new test "audit drift treats indexed directory row as descendant coverage"). One non-blocking observation recorded: the merge-branch.ts smoke-vs-persistent-test sub-item was satisfied by smoke, not persistent — acceptable given the script lives outside the framework repo. No state change applied; issue remains at `D-merge-merge-skill-efficiency` per Codex's prior rename. Active Review Addendum refreshed with this independent verification.
 
 ## Framework Anchors
 

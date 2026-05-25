@@ -30,8 +30,10 @@ function referenceIndex(): string {
   return [
     '| Path | Purpose | Related Docs |',
     '|---|---|---|',
+    '| `.claude/workflow/scripts/` | Workflow scripts. | `---` |',
     '| `.claude/workflow/scripts/contracts-verify.ts` | Verifies contracts. | `.claude/docs/validation.md` |',
     '| `.claude/hooks/tests/test-contracts-verify.ts` | Tests contracts. | `.claude/docs/validation.md` |',
+    '| `.claude/workflow/fixtures/tamdoma-merge-issue/` | Merge fixtures. | `.claude/docs/validation.md` |',
     '| `.claude/docs/reference-index.md` | Lookup map. | `---` |'
   ].join('\n');
 }
@@ -50,6 +52,13 @@ test('audit drift skips reference-index self changes', () => {
     { changeKind: 'modified', path: '.claude/docs/reference-index.md', oldPath: null }
   ]);
   assert(report.rows.length === 0, `expected no drift rows, got ${report.rows.length}`);
+});
+
+test('audit drift treats indexed directory row as descendant coverage', () => {
+  const report = auditReferenceIndexDriftFromInputs('base', 'head', referenceIndex(), [
+    { changeKind: 'added', path: '.claude/workflow/fixtures/tamdoma-merge-issue/new.transcript.md', oldPath: null }
+  ]);
+  assert(report.rows.length === 0, `expected indexed directory row to cover descendant, got ${report.rows.length}`);
 });
 
 test('audit drift keeps unindexed rename ambiguous for LLM judgement', () => {

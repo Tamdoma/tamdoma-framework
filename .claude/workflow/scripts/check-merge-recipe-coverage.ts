@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 
 interface OperatorAction {
@@ -149,13 +150,28 @@ export function checkMergeRecipeCoverage(fixturePaths: string[], skillPath: stri
 
 interface CliOptions {
   fixtures: string[];
+  fixtureDirs: string[];
   skillPath: string;
   selfTest: boolean;
+}
+
+function resolveCliPath(value: string): string {
+  if (value === '~') return os.homedir();
+  if (value.startsWith('~/') || value.startsWith('~\\')) return path.join(os.homedir(), value.slice(2));
+  return path.resolve(value);
+}
+
+function transcriptFixturesInDirectory(directoryPath: string): string[] {
+  return fs.readdirSync(directoryPath, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name.endsWith('.transcript.md'))
+    .map((entry) => path.join(directoryPath, entry.name))
+    .sort((left, right) => left.localeCompare(right));
 }
 
 function parseArgs(argv: string[]): CliOptions {
   const options: CliOptions = {
     fixtures: [],
+    fixtureDirs: [],
     skillPath: '',
     selfTest: false
   };
@@ -165,10 +181,13 @@ function parseArgs(argv: string[]): CliOptions {
     if (arg === '--self-test') {
       options.selfTest = true;
     } else if (arg === '--fixture') {
-      options.fixtures.push(path.resolve(argv[index + 1]));
+      options.fixtures.push(resolveCliPath(argv[index + 1]));
+      index++;
+    } else if (arg === '--fixture-dir') {
+      options.fixtureDirs.push(resolveCliPath(argv[index + 1]));
       index++;
     } else if (arg === '--skill') {
-      options.skillPath = path.resolve(argv[index + 1]);
+      options.skillPath = resolveCliPath(argv[index + 1]);
       index++;
     }
   }
@@ -237,11 +256,15 @@ function runCli(): void {
     runSelfTest();
     return;
   }
-  if (options.fixtures.length === 0 || options.skillPath === '') {
-    throw new Error('Usage: check-merge-recipe-coverage.ts --fixture <path> [--fixture <path>] --skill <path>');
+  const fixtures = [
+    ...options.fixtures,
+    ...options.fixtureDirs.flatMap((fixtureDir) => transcriptFixturesInDirectory(fixtureDir))
+  ];
+  if (fixtures.length === 0 || options.skillPath === '') {
+    throw new Error('Usage: check-merge-recipe-coverage.ts --fixture <path> [--fixture <path>] [--fixture-dir <path>] --skill <path>');
   }
 
-  const report = checkMergeRecipeCoverage(options.fixtures, options.skillPath);
+  const report = checkMergeRecipeCoverage(fixtures, options.skillPath);
   console.log(JSON.stringify(report, null, 2));
   if (report.fixtures.some((fixture) => !fixture.passed)) {
     process.exit(1);
