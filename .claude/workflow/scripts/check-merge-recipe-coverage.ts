@@ -27,6 +27,7 @@ const KNOWN_COVERAGE: Record<string, RegExp[]> = {
   'happy:cleanup': [/worktree remove|branch -d|\bcleanup\b/i],
   'happy:report': [/6-line|happy-path report|final report/i],
   'conflict:stop': [/\bconflict[\s\S]*\b(stop|halt|abort)\b|\b(stop|halt|abort)\b[\s\S]*\bconflict/i],
+  'failure:preserve-issue-and-branch': [/keep the issue in `D-merge-\.\.\.`/i, /keep the branch unless it is confirmed merged into `HEAD`/i],
   'audit-reference-index-drift': [/audit-reference-index-drift\.ts/i],
   'classify-merge-for-docs-review': [/classify-merge-for-docs-review\.ts/i],
   'pre-merge-audit': [/pre-merge audit/i, /reference-index drift/i],
@@ -189,7 +190,8 @@ function runSelfTest(): void {
     '|---|---|',
     '| reconcile prefix drift | D3 |',
     '| push merged branch | happy:push |',
-    '| stop on conflicts | conflict:stop |'
+    '| stop on conflicts | conflict:stop |',
+    '| preserve failed merge state | failure:preserve-issue-and-branch |'
   ].join('\n');
   const skill = [
     '# Skill',
@@ -198,6 +200,8 @@ function runSelfTest(): void {
     '',
     'Run git push after merge.',
     'On conflict, stop and report.',
+    'Keep the issue in `D-merge-...`.',
+    'Keep the branch unless it is confirmed merged into `HEAD`.',
     '',
     '## Edge cases',
     '',
@@ -205,6 +209,21 @@ function runSelfTest(): void {
   ].join('\n');
   const result = checkMergeRecipeCoverageContent('self-test.md', fixture, skill);
   assert(result.passed, `expected self-test fixture to pass: ${result.unmatched_operator_actions.join(', ')}`);
+
+  const genericCleanup = checkMergeRecipeCoverageContent('self-test.md', fixture, [
+    '# Skill',
+    '',
+    '## Merge Workflow',
+    '',
+    'Run git push after merge.',
+    'On conflict, stop and report.',
+    'Run cleanup after successful merge.',
+    '',
+    '## Edge cases',
+    '',
+    '- **D3** (three-way-prefix-drift).'
+  ].join('\n'));
+  assert(!genericCleanup.passed, 'expected generic cleanup wording not to cover failed-merge preservation');
 
   const incidental = checkMergeRecipeCoverageContent('self-test.md', fixture, '## Edge cases\n\nD3 is not implemented yet.\n');
   assert(!incidental.passed, 'expected incidental D-token mention to fail recipe coverage');

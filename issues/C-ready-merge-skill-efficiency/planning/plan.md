@@ -62,7 +62,7 @@ Each of the four files is its own independently-edited authoring surface. The fr
 
 ## Inputs Reviewed
 
-- `issues/P-draft-merge-skill-efficiency.md` — portable seed report; primary input.
+- Original portable seed report path `issues/P-draft-merge-skill-efficiency.md` — imported into this issue, then removed from live issue roots before `C-ready`.
 - `C:\Users\ijura\.claude\skills\merge-issue\SKILL.md` — 272-line base, verified.
 - `C:\Users\ijura\.claude\skills\tamdoma-merge-issue\SKILL.md` — 309-line Tamdoma overlay, verified.
 - `C:\Users\ijura\.codex\skills\merge-issue\SKILL.md` — verified byte-identical to `.claude` base via `diff -q`.
@@ -223,7 +223,7 @@ After all workstreams land, the following should hold:
 
 ## Addendum Log
 
-- 2026-05-25 — Issue imported from `issues/P-draft-merge-skill-efficiency.md` (38,598-byte seed report).
+- 2026-05-25 — Issue imported from original seed path `issues/P-draft-merge-skill-efficiency.md` (38,598-byte seed report).
 - 2026-05-25 — Single-issue path chosen over series materialization.
 - 2026-05-25 — Static-inspection facts from seed verified live: base 272 lines, Tamdoma 309 lines, byte-identity `.claude` vs `.codex` confirmed via `diff -q`, 7 scripts present including 2 dead.
 - 2026-05-25 — Claude initial planning position written.
@@ -264,7 +264,7 @@ After all workstreams land, the following should hold:
 
 ### Root Artifacts
 
-- `issues/P-draft-merge-skill-efficiency.md` — the imported portable seed report; primary input.
+- Original seed path `issues/P-draft-merge-skill-efficiency.md` — imported portable seed report; removed from live issue roots before `C-ready`.
 - `issues/P-synth-merge-audit-remediation/planning/plan.md` — peer issue addressing correctness contradictions in the same skill; coordination locked: remediation lands first.
 - `package.json` — edited only if helper scripts are placed in the framework repo and need a new verify lane entry.
 - `issue-series-structure.md` — consulted to confirm single-issue path is correct.

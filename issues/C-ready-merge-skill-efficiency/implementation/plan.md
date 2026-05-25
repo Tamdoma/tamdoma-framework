@@ -119,13 +119,24 @@ Execution is ordered by dependency, not by PR count. PR boundaries are an operat
 
 ## Review Addendum
 
-### 2026-05-25 — Implementation QA Pass
+- Last review date: 2026-05-25
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex session
+- Addendum authored by: Codex
+- Issue state: I-ready-merge-skill-efficiency (review-only pass; not renamed)
+- Summary: Runtime skill reshapes, helper placement, dead-file cleanup, base-skill isolation, and fixture presence match the implementation contract. The fixture-checker false-positive risk found by QA was repaired and reverified.
 
-- [x] Fix framework-origin rename handling in `audit-reference-index-drift.ts` and `classify-merge-for-docs-review.ts`; both old and new paths participate in framework-scope detection.
-- [x] Tighten `check-merge-recipe-coverage.ts` so `D1`–`D8` coverage only counts named recipes under the intended `Edge cases` surface, not arbitrary token mentions.
-- [x] Add regression tests for rename-out-of-framework false negatives and incidental `D1`–`D8` false positives.
-- [x] Rerun the Step 2 verification set after QA repairs.
-- [ ] Continue Step 3+ runtime skill edits after this worktree is synced/rebased onto `main`, which already contains the landed `merge-audit-remediation` commits.
+### Fix Checklist
+
+- [x] Repair conflict-stop fixture coverage so failure preservation is checked against the failure-preservation rule, not generic happy-path cleanup prose.
+  - [x] Replace `.claude/workflow/fixtures/tamdoma-merge-issue/conflict-stop.transcript.md` line `preserve the issue and branch after the failed merge | happy:cleanup` with a dedicated failure-preservation coverage token.
+  - [x] Add a matching `KNOWN_COVERAGE` predicate in `.claude/workflow/scripts/check-merge-recipe-coverage.ts` that requires the skill body to say it keeps the issue in `D-merge-...` and keeps the branch unless merged.
+  - [x] Add regression coverage proving the conflict fixture fails when preservation is covered only by generic `cleanup` wording.
+  - [x] Rerun fixture coverage against both installed Tamdoma SKILL.md files.
+
+### Post-QA Repair Note
+
+- 2026-05-25 — QA found that the conflict-stop fixture used generic `happy:cleanup` coverage for failed-merge preservation. The checker now has a dedicated `failure:preserve-issue-and-branch` token requiring the SKILL body to keep the issue in `D-merge-...` and keep the branch unless merged. The fixture uses that token, the checker self-test covers the generic-cleanup false positive, and fixture coverage passes against both Tamdoma global SKILL.md files.
 
 ## Regression Checklist
 
@@ -183,6 +194,9 @@ The default recommendation if no operator preference is stated: separate PRs for
 - 2026-05-25 — **Codex scope-normalization pass.** Rechecked the implementation brief against the operator's placement intent: Tamdoma-related helper scripts, fixtures, checker lanes, and tests may live in the framework repo; non-Tamdoma/base `merge-issue` runtime files and helper scripts stay in the global user-skill install folders with no framework-repo dependency. Normalized the addendum wording so no active generic fixture path remains.
 - 2026-05-25 — **Implementation Step 2 partial landing.** Added the three framework-repo deterministic scripts, package lanes, hook regression tests, and reference-index rows for the Tamdoma-variant-only helper surface. QA found two blocking script-contract issues before Step 2 could be accepted: framework-origin renames could be missed when the destination left framework prefixes, and recipe coverage accepted bare `D1`–`D8` mentions outside the named recipe surface. Both were repaired with regression coverage. Verification passed for `bun .claude/hooks/tests/test-merge-docs-scripts.ts`, `bun run docs:audit-drift`, `bun run docs:classify-merge`, `bun run docs:check-merge-recipe-coverage`, `bun run hooks:typecheck`, and `bun run framework:verify`.
 - 2026-05-25 — **Remediation gate correction.** Main already contains the landed `merge-audit-remediation` commits (`0bb8b2c5`, `f68c8c24`, `6978bd8c`, `5fb442dd`, plus prior historical commits). The stale `issues/P-synth-merge-audit-remediation` folder exists only in this issue worktree because `worktree-merge-skill-efficiency` is behind `main`. Step 3+ is therefore gated on syncing/rebasing this worktree onto `main`, not on waiting for remediation to land.
+- 2026-05-25 — **Operator no-rebase override.** Operator chose not to sync/rebase this dirty issue worktree before runtime-skill edits because merge churn could risk losing current Step 2 work. Safety checkpoint `7c2f9fd9` preserves the framework Step 2 changes. Live global skill files in both Claude and Codex installs were verified to contain the `merge-audit-remediation` inline-repair/route-back wording, so Step 3+ proceeds against the global runtime skill folders without treating the stale worktree-local `issues/P-synth-merge-audit-remediation` folder as a live blocker.
+- 2026-05-25 — **Implementation completion.** Reshaped the four global runtime SKILL.md files, tightened the three surviving runtime helpers, removed dead runtime support files, added Tamdoma-only transcript fixtures under `.claude/workflow/fixtures/tamdoma-merge-issue/`, registered the fixture directory in the reference index, and repaired QA's conflict-stop coverage false positive. Verification passed for the merge-docs selftests, both Tamdoma fixture-coverage runs, `hooks:typecheck`, and `framework:verify`.
+- 2026-05-25 — **Codex QA reviewer pass.** Checked by agent: Codex. Checker LLM: GPT-5 Codex session. Addendum authored by: Codex. Review found one blocking fixture-checker false-positive risk: `conflict-stop.transcript.md` maps failed-merge issue/branch preservation to `happy:cleanup`, and the checker can satisfy that token with unrelated cleanup prose. Active Review Addendum lists the required repair and re-verification.
 
 ## Framework Anchors
 
@@ -217,7 +231,7 @@ The default recommendation if no operator preference is stated: separate PRs for
 
 ### Root Artifacts
 
-- `issues/P-draft-merge-skill-efficiency.md` — the imported portable seed report; primary input.
+- Original seed path `issues/P-draft-merge-skill-efficiency.md` — imported portable seed report; removed from live issue roots before `C-ready`.
 - `issues/P-synth-merge-audit-remediation/planning/plan.md` — peer issue addressing correctness contradictions in the same skill; coordination locked: remediation lands first.
 - `package.json` — receives three new lanes (`docs:audit-drift`, `docs:classify-merge`, `docs:check-merge-recipe-coverage`) all appended to `framework:verify`.
 
