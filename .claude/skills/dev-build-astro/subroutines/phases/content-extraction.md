@@ -63,7 +63,7 @@ Content extraction uses a pre-pass → batch → finalize model when processing 
 
 For small page counts (< 3 pages), all steps may run sequentially in a single agent context.
 
-Canonical `dataSource` entries add Step 2.6 to the sequential pre-pass: after navigation extraction/parity and before page-parallel extraction, generate derived canonical datasets such as `src/data/shared/county-grouped-cities.json` and per-service variants such as `src/data/shared/county-grouped-cities--plumbing.json`.
+Canonical `dataSource` entries add Step 2.6 to the sequential pre-pass: after navigation extraction/parity and before page-parallel extraction, generate derived canonical datasets such as `src/data/shared/county-grouped-cities.json`, route projection datasets such as `src/data/shared/service-family-routes.json`, and variant files such as `src/data/shared/location-family-routes--plumbing.json`.
 
 ## Input
 
@@ -182,12 +182,22 @@ When `composition_maps_path` is provided, read `_vocabulary-manifest.json` after
    - Input slice: county-parent `desktop.items[].groups[]` from dropdown navigation, or `footer.columns[]` with county labels.
    - Output: `src/data/shared/county-grouped-cities.json` for the default variant, or `src/data/shared/county-grouped-cities--<service-slug>.json` for a per-service variant.
    - Shape: array of county groups, each with county label and city link items, assignable to the consuming component's Props interface.
-4. Default variant (`variant` absent or `"default"`) preserves existing city URLs.
-5. Per-service-slug variant (`variant: "<service-slug>"`) rewrites city URLs through the IA's per-service geo-page convention parsed from `_navigation-spec.json`. If `_navigation-spec.json` does not expose that convention cleanly, read an optional project IA `projection_variants` map. Do not guess URL transforms from titles or slugs alone.
-6. Extension points `flat-link-list` and `category-grouped-services` are documented in `.claude/docs/canonical-data-sources.md` but are not production dispatch targets in this step.
-7. Unknown production projection names -> `HALT: UNKNOWN_CANONICAL_PROJECTION`.
-8. Unknown production variants -> `HALT: CANONICAL_VARIANT_UNKNOWN`.
-9. Empty resolved dataset -> `HALT: CANONICAL_DATASET_EMPTY` with the projection, variant, and `.claude/docs/canonical-data-sources.md`.
+4. Production projection: `service-family-routes`.
+   - Source: `_navigation-spec.json` with `$schema: "navigation-spec-v1"`.
+   - Input slice: service-family navigation items, optionally narrowed by a `<location-slug>` variant when the spec exposes service availability under that location route.
+   - Output: `src/data/shared/service-family-routes.json` for the default variant, or `src/data/shared/service-family-routes--<location-slug>.json` for a per-location variant.
+   - Shape: `Array<{ id: string; slug: string; label: string; href: string; isFeatured?: boolean }>` with no body copy, SEO meta, image fields, or descriptions.
+5. Production projection: `location-family-routes`.
+   - Source: `_navigation-spec.json` with `$schema: "navigation-spec-v1"`.
+   - Input slice: location-family navigation items, optionally narrowed by a `<service-slug>` variant when the spec exposes location availability under that service route.
+   - Output: `src/data/shared/location-family-routes.json` for the default variant, or `src/data/shared/location-family-routes--<service-slug>.json` for a per-service variant.
+   - Shape: `Array<{ id: string; slug: string; label: string; href: string; isFeatured?: boolean }>` with no body copy, SEO meta, image fields, or descriptions.
+6. Default variant (`variant` absent or `"default"`) preserves existing URLs.
+7. Per-service-slug and per-location-slug variants use explicit IA projection data from `_navigation-spec.json` or an optional project IA `projection_variants` map. Do not guess URL transforms from titles or slugs alone.
+8. Extension points `flat-link-list` and `category-grouped-services` are documented in `.claude/docs/canonical-data-sources.md` but are not production dispatch targets in this step.
+9. Unknown production projection names -> `HALT: UNKNOWN_CANONICAL_PROJECTION`.
+10. Unknown production variants -> `HALT: CANONICAL_VARIANT_UNKNOWN`.
+11. Empty resolved dataset -> `HALT: CANONICAL_DATASET_EMPTY` with the projection, variant, and `.claude/docs/canonical-data-sources.md`.
 
 Run this inside the same single-writer pre-pass window as navigation generation. Page workers MUST NOT rewrite `src/data/shared/<projection>.json` or `src/data/shared/<projection>--<variant>.json`.
 

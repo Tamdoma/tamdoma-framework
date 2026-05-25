@@ -26,7 +26,7 @@
       "blocking": true,
       "script": "scripts/verify-astro-architecture.js",
       "args": ["${project_path}", "--composition-maps-path", "${composition_maps_path}", "--component-library-path", "${component_library_path}", "--strict"],
-      "description": "Verifies no prohibited files, per-page data, component coverage, composition parity, overflow compliance, CUSTOM page file strategy, and content truncation patterns (expanded to all .astro files). Consumes render-coverage report from composition-coverage gate.",
+      "description": "Verifies no prohibited files, per-page data, component coverage, composition parity, overflow compliance, CUSTOM page file strategy, content truncation patterns (expanded to all .astro files), and inline URL synthesis from sibling slugs. Consumes render-coverage report from composition-coverage gate.",
       "timeout_ms": 30000
     },
     {

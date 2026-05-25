@@ -60,15 +60,25 @@ Out of scope:
 - `dev-build-astro` data granularity prohibits centralized multi-page content bundles. A route registry can be acceptable only if synthesis constrains it to route metadata and lookup keys, not copied page content.
 - `verify-astro-architecture.js` already scans `.astro` files for architecture violations, content truncation, composition parity, and other patterns, which makes it the likely host for a small inline URL-synthesis check if AST or source scanning can be made precise.
 
-## Decision Framing
+## Judge Synthesis
 
-Planning synthesis should resolve three choices:
+Both planning consultants converged on the same producer-side path: extend canonical `dataSource` with explicit route-only projections; page assembly as the only route-prop broker; `verify-astro-architecture.js` Check 24 backed by a dedicated fixture lane and BLOCKING in `verification-gates.json`. Both rejected middleware, redirects, consumer sweeps, and Astro routing changes. Both named Step 2.6 of `phases/content-extraction.md` as the dispatch site (Claude named it explicitly; Codex's second rebuttal accepted the naming).
 
-- Route source: consume existing per-route `route` fields only, add an IA-derived route registry, or extend canonical data-source projection vocabulary for route lookups.
-- Consumer contract: require page assembly to resolve all sibling URLs and pass them as props, or allow components to read a typed route lookup object directly.
-- Verification shape: extend `verify-astro-architecture.js`, add a dedicated route-source verifier, or extend canonical data-source fixture coverage if the route source becomes a canonical projection.
+Inside that convergence, four secondary refinements emerged from the rebuttal round, and the synthesis adopts each on its evidence:
 
-The current Codex-leaning path is a constrained route registry plus architecture verifier: IA/content extraction produces route metadata, page assembly passes route values into components, and emitted components may not call `.replace()` or template-build hrefs from sibling family slugs.
+1. **Per-route href fields remain valid when the current route's own canonical data carries the target href.** Claude's rebuttal said per-route data "cannot" satisfy this bug class; Codex's second rebuttal corrected that. Canonical route projections are *preferred* for cross-route sibling inventories - the exact pattern the observed bug needed - while page-local href fields stay legal for routes that already own their hrefs. The Universal Rule and Check 24 do not distinguish between them; both prohibit only inline derivation.
+2. **Per-projection allowed keys plus a global negative rule, not one global entry shape.** Claude's position locked `{ id, slug, label, href, isFeatured? }` as a universal shape; Codex's second rebuttal pushed back. The durable contract is projection-specific allowed keys plus a global negative rule excluding body copy, SEO meta, image fields, and descriptions. For `service-family-routes` and `location-family-routes` the locked shape IS `{ id, slug, label, href, isFeatured? }`; the fixture lane rejects extras.
+3. **Multi-projection-per-section is out of scope.** Claude's Risks table sketched a multi-projection mapping for cross-family sections. Codex's second rebuttal correctly noted `dataSource` currently names a single content authority per section; allowing more than one projection per section is a composition-shape extension. That extension is deferred to a separate planning issue.
+4. **Check 24 acceptance is fixture/behavior-based, not implementation-tech-locked.** Claude preferred string/regex scans to match the existing 23-check pattern; Codex accepted that as the right starting design without forbidding AST as a tightening. Synthesis takes both: Check 24 starts as a string/regex scan, the acceptance criterion is the seven-fixture set, and AST-grade is permitted as an internal upgrade inside the same check.
+
+## Decision
+
+- **Route source**: extend canonical `dataSource` with route-only projections `service-family-routes` (variant `default`, optional `<location-slug>` per-location variants) and `location-family-routes` (variant `default`, optional `<service-slug>` per-service variants). Per-route href fields in per-route data remain valid when the current route's own canonical data already carries the target href; the prohibition is on inline derivation, not on per-route ownership.
+- **Consumer contract**: page assembly is the only route-prop broker. When a composition section declares `dataSource.projection` against the route-projection set, page assembly imports `src/data/shared/<projection>.json` (or the per-variant file) and passes the array as a typed `routes: RouteEntry[]` prop. Components render `route.href` they receive and never derive hrefs inline.
+- **Route projection key contract**: per-projection allowed keys plus a global negative rule excluding body copy, SEO meta, image fields, and descriptions. For `service-family-routes` and `location-family-routes` the locked shape is `Array<{ id: string; slug: string; label: string; href: string; isFeatured?: boolean }>`. The fixture lane rejects projection JSON whose entries carry keys outside the allowed set.
+- **Dispatch site**: Step 2.6 of `.claude/skills/dev-build-astro/subroutines/phases/content-extraction.md`, alongside the existing `county-grouped-cities` writer. The new projections read `_navigation-spec.json` (`navigation-spec-v1`). HALT codes: `HALT: UNKNOWN_CANONICAL_PROJECTION` (unknown projection name), `HALT: CANONICAL_VARIANT_UNKNOWN` (declared variant not derivable), `HALT: CANONICAL_DATASET_EMPTY` (resolved slice has zero entries).
+- **Verifier**: add Check 24 (Inline URL synthesis detector) to `.claude/skills/dev-build-astro/scripts/verify-astro-architecture.js`. Initial implementation is a string/regex scan matching the existing 23-check pattern. Acceptance is fixture-based: the seven-fixture set in `dev-build-astro/test/route-source-fixtures/` (`pass-canonical-route-prop`, `pass-per-route-data-href`, `pass-css-class-replace`, `pass-alt-text-replace`, `fail-replace-sibling-slug`, `fail-template-href-from-slug`, `fail-replace-in-href-attr`). AST traversal is permitted as an internal upgrade inside the same check. A sibling `verify-route-source-fixtures.js` runner mirrors the existing `verify-canonical-data-source-fixtures.js` pattern. Wire Check 24 as BLOCKING in `verification-gates.json` and add it to Gate 3 (Post-Execution) in `verification-gates.md`.
+- **Out of scope (deferred)**: multi-projection-per-section composition-shape extension; AST-grade verifier upgrade as a planning prerequisite; rewriting the existing offending consumer site.
 
 ## Detailed Checklist
 
@@ -77,30 +87,46 @@ Planning phase:
 - [x] Import the leaf as a real `P-draft-*` issue root instead of a portable series seed.
 - [x] Preserve the source seed path in this plan's inputs.
 - [x] Ground the issue in the reference index, framework vocabulary docs, IA URL design, canonical data-source docs, and live `dev-build-astro` verification surfaces.
-- [ ] Obtain Claude's independent planning position.
-- [ ] Complete one rebuttal addendum from each consultant.
-- [ ] Synthesize the planning decision into this `plan.md`.
-- [ ] Decide whether the canonical route source is per-route data only, a route registry, or a canonical data-source extension.
-- [ ] Decide which verifier owns inline URL-synthesis detection.
+- [x] Obtain Claude's independent planning position.
+- [x] Obtain Codex's independent planning position.
+- [x] Complete one rebuttal addendum from each consultant (Claude's includes an operator-invoked round-2 response to Codex's rebuttal addendum).
+- [x] Synthesize the planning decision into this `plan.md`.
+- [x] Decide the canonical route source: extend canonical `dataSource` with route-only projections, with per-route href fields remaining legal when the current route already owns the href.
+- [x] Decide the verifier owner: Check 24 in `verify-astro-architecture.js` plus a sibling `verify-route-source-fixtures.js` runner.
 
-Implementation input:
+Implementation input contract:
 
-- [ ] Add the chosen route-source rule to `dev-build-astro/SKILL.md`.
-- [ ] Update component-build instructions so components receive URLs as props instead of deriving them from slugs.
-- [ ] Update page-assembly instructions so sibling route values are resolved from the selected canonical source.
-- [ ] Update content-extraction or IA output instructions if the chosen source requires a route registry artifact.
-- [ ] Add a failing fixture for inline sibling URL synthesis.
-- [ ] Add a passing fixture for canonical route consumption.
-- [ ] Wire the check into `verification-gates.md`, `verification-gates.json`, and any package script required by the existing framework verification pattern.
-- [ ] Update `.claude/docs/reference-index.md` if new framework files are added or indexed file relationships change.
+- [ ] Add Universal Rule to `.claude/skills/dev-build-astro/SKILL.md`: "Route source discipline - render-eligible URLs come from canonical per-route data or a declared canonical `dataSource` route projection; components never derive hrefs from sibling slugs." Owner: `phases/component-build`, `phases/page-assembly`, `phases/verification-gates`.
+- [ ] Add Prohibited Operation row in the same table: "Inline URL synthesis in components/pages - `.replace()` on hrefs, template-literal href construction from sibling slugs, or any other inline derivation."
+- [ ] Update `.claude/skills/dev-build-astro/subroutines/phases/component-build.md` Step 2 (Props Interface): href-bearing props are received from props/data and never derived inside the component body. Add Validation checklist item: "All href-bearing props come from per-route data or canonical route projections; no inline URL synthesis."
+- [ ] Update `.claude/skills/dev-build-astro/subroutines/phases/page-assembly.md`: when a composition section declares a `dataSource.projection` in the route-projection set, page-assembly imports `src/data/shared/<projection>.json` (or per-variant file) and passes the array as a typed `routes` prop. Single-projection-per-section only; multi-projection mapping is out of scope.
+- [ ] Update `.claude/skills/dev-build-astro/subroutines/phases/content-extraction.md` Step 2.6: dispatch `service-family-routes` and `location-family-routes` from `_navigation-spec.json` through the same single-writer pre-pass that emits `county-grouped-cities`. Add HALT codes: `HALT: UNKNOWN_CANONICAL_PROJECTION`, `HALT: CANONICAL_VARIANT_UNKNOWN`, `HALT: CANONICAL_DATASET_EMPTY`.
+- [ ] Extend `.claude/docs/canonical-data-sources.md` with `## Route Projections`: name `service-family-routes` and `location-family-routes`; lock the per-projection allowed keys for those two projections to `{ id, slug, label, href, isFeatured? }`; declare the global negative rule excluding body copy, SEO meta, image fields, and descriptions for all future route projections; document the per-service / per-location variant convention; reuse the existing HALT rules.
+- [ ] Add Check 24 (inline URL synthesis) to `.claude/skills/dev-build-astro/scripts/verify-astro-architecture.js`. Initial pattern set: `.replace(` inside `href={...}`; template-literal href interpolating a slug-named identifier against a literal path segment; props named `/^(href|url|route)$/` whose value calls `.replace(` on a sibling family. AST traversal permitted as an internal upgrade inside the same check.
+- [ ] Add fixture folder `.claude/skills/dev-build-astro/test/route-source-fixtures/` with cases `pass-canonical-route-prop/`, `pass-per-route-data-href/`, `pass-css-class-replace/`, `pass-alt-text-replace/`, `fail-replace-sibling-slug/`, `fail-template-href-from-slug/`, `fail-replace-in-href-attr/`.
+- [ ] Add `.claude/skills/dev-build-astro/scripts/verify-route-source-fixtures.js` mirroring `verify-canonical-data-source-fixtures.js`.
+- [ ] Wire Check 24 as BLOCKING in `.claude/skills/dev-build-astro/subroutines/phases/verification-gates.md` Gate 3 (Post-Execution) and add the entry to `.claude/skills/dev-build-astro/verification-gates.json`.
+- [ ] Update `.claude/docs/reference-index.md`: add the new fixture folder, the new runner script, the route-projection extension on the `canonical-data-sources.md` row, and on the `verify-astro-architecture.js` row.
+- [ ] Confirm no `arch-create-ia` files change in this issue.
+
+Regression / preservation:
+
+- [ ] Existing `county-grouped-cities` projection continues to work unchanged.
+- [ ] Existing Check 1 (centralized bundles), Check 13 (markdownFields), Check 16 (composition parity), Check 18 (CUSTOM file strategy) keep passing on the new fixtures.
+- [ ] No middleware, no redirect logic, no consumer-app sweep, no Astro routing semantics change.
+- [ ] Route projection JSON entries for `service-family-routes` and `location-family-routes` contain only `{ id, slug, label, href, isFeatured? }`; the fixture lane proves a richer shape is rejected.
+- [ ] False-positive pass fixtures (`pass-css-class-replace`, `pass-alt-text-replace`) ensure legitimate `.replace()` usage outside hrefs remains permitted.
 
 ## Acceptance Criteria
 
-- `dev-build-astro` advertises a rule that render-eligible URLs must come from canonical per-route data or a named upstream route source.
-- Component-build/page-assembly instructions prohibit inline sibling-family URL synthesis such as string replacement against another slug family.
-- The chosen route source is explicit enough that component authors know where sibling links come from.
-- Synthetic fixture coverage fails on the observed inline URL-synthesis pattern and passes on canonical route consumption.
-- The implementation does not introduce middleware, redirects, consumer sweeps, or centralized multi-page content bundles.
+- `.claude/skills/dev-build-astro/SKILL.md` carries a Universal Rule mandating render-eligible URLs come from per-route data or a declared canonical `dataSource` route projection, plus a Prohibited Operation row banning inline URL synthesis.
+- `.claude/docs/canonical-data-sources.md` carries a `## Route Projections` block naming `service-family-routes` and `location-family-routes` with the locked `{ id, slug, label, href, isFeatured? }` shape and the global negative rule for any future route projection.
+- `.claude/skills/dev-build-astro/subroutines/phases/content-extraction.md` Step 2.6 dispatches the two route projections from `_navigation-spec.json` and HALTs on unknown projection, unknown variant, and empty resolved slice using the three named HALT codes.
+- `.claude/skills/dev-build-astro/subroutines/phases/page-assembly.md` imports `src/data/shared/<projection>.json` and passes the typed `routes` prop; components consume `route.href` without inline derivation.
+- `bun .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js <project-path> --strict` exits 0 on every `pass-*` fixture in `dev-build-astro/test/route-source-fixtures/` and exits 1 on every `fail-*` fixture with a stable, named violation code.
+- `bun .claude/skills/dev-build-astro/scripts/verify-route-source-fixtures.js` exits 0 against the canonical fixture set and exits 1 on tampered fixtures, matching the existing `verify-canonical-data-source-fixtures.js` contract.
+- `bun run framework:verify` continues to pass after the canonical-data-sources extension and the verification-gates wiring.
+- No middleware, no redirect logic, no consumer-app sweep, no Astro routing semantics change.
 
 ## Done Means
 
@@ -148,3 +174,4 @@ Planning is done when both consultant positions and rebuttals are complete, this
 ## Addendum Log
 
 - (initial real issue creation) Replaced the temporary `issues/render-ready-producer/` leaf seed materialization with this real consult-issue root. Source seed remains `issues/P-draft-render-ready-producer.md`.
+- (planning synthesis) Synthesized both consultant positions and both rebuttal addendums. Both sides converged on extending canonical `dataSource` with route-only projections, page assembly as broker, and `verify-astro-architecture.js` Check 24 backed by a seven-fixture lane plus a sibling runner script. Adopted four secondary refinements from the rebuttal round: (a) per-route href fields remain legal when the current route owns its href - canonical projections are preferred for cross-route sibling inventories; (b) per-projection allowed keys plus a global negative rule (no body copy, SEO meta, image, or description fields) replace the previously proposed universal entry shape - for `service-family-routes` and `location-family-routes` the shape stays `{ id, slug, label, href, isFeatured? }`; (c) multi-projection-per-section composition-shape extension deferred to a separate planning issue; (d) Check 24 acceptance is fixture/behavior-based - string/regex scan matches the existing 23-check pattern, AST is a permitted internal upgrade. Three HALT codes locked: `HALT: UNKNOWN_CANONICAL_PROJECTION`, `HALT: CANONICAL_VARIANT_UNKNOWN`, `HALT: CANONICAL_DATASET_EMPTY`. Issue stays at `P-synth` until approval; prefix advances to `I-draft` only after approval.
