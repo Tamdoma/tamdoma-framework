@@ -39,7 +39,8 @@ This is a domain-ownership test. Artifact types and file paths can be supporting
 | Orchestrator creates a new skill directly | Spawn `meta-create-skill` |
 | Orchestrator performs Astro code changes directly | Spawn `dev-build-astro` via `targeted/apply-change` |
 | Orchestrator ignores a blueprint phase skill | Follow the active blueprint phase |
-| Orchestrator inline-executes a rejected `disable-model-invocation: true` skill | Resolve a handoff with `.claude/hooks/infrastructure/handoff-resolver.ts`, write it, and delegate through `Task` |
+| Orchestrator inline-executes a rejected `disable-model-invocation: true` skill | Resolve a handoff with `.claude/hooks/infrastructure/handoff-resolver.ts`, write it, and delegate through the canonical spawn lane (`Agent` in current Claude Code, `Task` in legacy/framework-internal prose; normalized at PreToolUse to the framework `Task` enforcement lane via `.claude/hooks/infrastructure/enforcement/normalize.ts`) |
+| Orchestrator believes delegation is impossible because `Task` is not visible | Use the canonical spawn lane exposed as `Agent`/`Task`; if neither is available, halt with `SPAWN_LANE_UNAVAILABLE`. |
 
 ## Related Runbooks
 

@@ -25,7 +25,7 @@ Partitioned skills must include a `## Subroutines` catalog with enough metadata 
 
 `SKILL.md` must record the chosen plan and rationale in the execution log, including an empty plan when the whole-skill/default path is chosen.
 
-Tamdoma follows Claude Code's overview-and-navigation `SKILL.md` shape and adds framework obligations on top: Task envelope, handoff validation, library injection, log verification, and Direct Mode preservation. The recommended size guideline is a pressure signal owned by issue 04, not a functional limit; obligations move to the right file rather than disappearing to satisfy a line budget.
+Tamdoma follows Claude Code's overview-and-navigation `SKILL.md` shape and adds framework obligations on top: canonical spawn-lane envelope, handoff validation, library injection, log verification, and Direct Mode preservation. The recommended size guideline is a pressure signal owned by issue 04, not a functional limit; obligations move to the right file rather than disappearing to satisfy a line budget.
 
 <a id="subroutine-as-execution-procedure"></a>
 <a id="skill-md-as-local-entrypoint"></a>
@@ -51,7 +51,7 @@ The leaf-executor rule has three defenses:
 2. Framework permission posture: framework skills use `context: fork`, omit `Agent`/`Task` from `allowed-tools`, and set `disable-model-invocation: true`; Claude Code documents that this field prevents automatic skill invocation and preloading into subagents. See <https://code.claude.com/docs/en/skills>.
 3. Contract: even if platform or permissions changed later, subroutines remain leaf executors because state/audit visibility, recursion bounds, PROCEED authority, blueprint phase governance, and domain routing assume single-level delegation.
 
-`Agent` is the current Claude Code tool name. `Task` is the historical framework runbook name for the same delegation lane; deeper naming alignment is a follow-up issue if needed.
+The canonical spawn lane (`Agent` in current Claude Code, `Task` in legacy/framework-internal prose; normalized at PreToolUse to the framework `Task` enforcement lane via `.claude/hooks/infrastructure/enforcement/normalize.ts`) is the only framework-owned delegation lane for spawned skill workers.
 
 ## External-Control Boundary and Dispatch Contract
 

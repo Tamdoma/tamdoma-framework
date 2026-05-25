@@ -238,6 +238,10 @@ and so on. Each station is a specialist.
 Each phase calls a **skill** — a specialist AI worker that knows
 exactly how to do one type of job.
 
+When a phase calls a skill, the orchestrator uses the canonical spawn lane (`Agent` in current Claude Code, `Task` in legacy/framework-internal prose; normalized at PreToolUse to the framework `Task` enforcement lane via `.claude/hooks/infrastructure/enforcement/normalize.ts`). This lets PreToolUse validate the handoff, preserve user authority, and inject required libraries before the forked worker runs.
+
+The framework's canonicalization anchor is `.claude/hooks/infrastructure/enforcement/normalize.ts`. The canonicalization map there, the prose canonical here and in `orchestrator.md`/`llm-context.md`, and the regression test at `.claude/hooks/tests/test-normalize-agent-canonicalization.ts` form a coordinated triple. Any future upstream rename of the canonical spawn tool requires updating all three in one PR.
+
 ```
 ┌─────────────────────────────────────────────────────────────────┐
 │                    SKILL CATEGORIES                             │
@@ -419,6 +423,8 @@ Skills are found through **direct invocation** (you name the command or skill) a
 ---
 
 ## The Full Picture — Everything Together
+
+In the full flow, phase-to-skill execution moves through the canonical spawn lane (`Agent` in current Claude Code, `Task` in legacy/framework-internal prose; normalized at PreToolUse to the framework `Task` enforcement lane via `.claude/hooks/infrastructure/enforcement/normalize.ts`) before a skill writes deliverables and logs.
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐

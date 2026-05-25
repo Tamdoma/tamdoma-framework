@@ -35,4 +35,4 @@ phases:
 4. The conversation compacts.
 5. The fresh agent reads workspace state, then `resume-state.md`, before inferring intent from summary-only context.
 6. The operator authorizes dispatch through chat.
-7. The next phase starts through the normal Task invoke lane.
+7. The next phase starts through the canonical spawn lane (`Agent` in current Claude Code, `Task` in legacy/framework-internal prose; normalized at PreToolUse to the framework `Task` enforcement lane via `.claude/hooks/infrastructure/enforcement/normalize.ts`).

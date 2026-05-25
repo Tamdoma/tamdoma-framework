@@ -110,9 +110,11 @@ When extending the Tamdoma framework with new skills:
 
 ### Example Spawns
 
+Example spawn prompts use the canonical spawn lane (`Agent` in current Claude Code, `Task` in legacy/framework-internal prose; normalized at PreToolUse to the framework `Task` enforcement lane via `.claude/hooks/infrastructure/enforcement/normalize.ts`).
+
 Creating a new skill:
 ```
-Task prompt:
+Canonical spawn lane prompt:
 Handoff ($ARGUMENTS): /.spec/orchestrator/handoffs/[timestamp]__meta-create-skill.json
 
 Input:
@@ -128,7 +130,7 @@ Output: /.claude/[prefix]-[name]/
 
 Converting a PDF to a skill:
 ```
-Task prompt:
+Canonical spawn lane prompt:
 Handoff ($ARGUMENTS): /.spec/orchestrator/handoffs/[timestamp]__meta-create-skill-from-source.json
 
 Input:

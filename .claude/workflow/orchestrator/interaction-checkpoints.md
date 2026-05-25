@@ -342,7 +342,7 @@ Return the deliverable path so I can review before continuing.
 
 #### Step 2: Validate Pattern
 
-After Task returns with first item, orchestrator MUST:
+After a worker spawned through the canonical spawn lane (`Agent` in current Claude Code, `Task` in legacy/framework-internal prose; normalized at PreToolUse to the framework `Task` enforcement lane via `.claude/hooks/infrastructure/enforcement/normalize.ts`) returns with the first item, orchestrator MUST:
 
 1. **Read the first item deliverable** (not just the log)
 2. **Check for issues:**

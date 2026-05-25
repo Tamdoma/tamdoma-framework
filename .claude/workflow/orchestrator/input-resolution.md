@@ -7,7 +7,7 @@
 
 ## Input Resolution Before Invoke
 
-**CRITICAL:** Before spawning any skill via Task tool, the orchestrator MUST resolve all skill inputs and write them to handoff JSON.
+**CRITICAL:** Before spawning any skill through the canonical spawn lane (`Agent` in current Claude Code, `Task` in legacy/framework-internal prose; normalized at PreToolUse to the framework `Task` enforcement lane via `.claude/hooks/infrastructure/enforcement/normalize.ts`), the orchestrator MUST resolve all skill inputs and write them to handoff JSON.
 
 ### Step 1: Check Operating Mode
 
@@ -182,7 +182,7 @@ Use the resolver's `verification_actions` plus `skill-dependencies.yaml` `output
 - Resolves paths and verifies existence
 - Gathers user preferences in Direct mode
 - Passes normalized inputs to skills
-- Reads execution logs after Task completion
+- Reads execution logs after a worker spawned through the canonical spawn lane (`Agent` in current Claude Code, `Task` in legacy/framework-internal prose; normalized at PreToolUse to the framework `Task` enforcement lane via `.claude/hooks/infrastructure/enforcement/normalize.ts`) completes
 
 ### Handoff JSON for Skills
 

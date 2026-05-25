@@ -7,7 +7,7 @@
 
 This is the canonical procedure for normal skill invocation, including the consolidated spawn-adjacent rules. For field definitions and schema examples, use [handoff-schema.md](./handoff-schema.md).
 
-Registered framework skills are invoked through the `Task` tool plus handoff path. Native `Skill` tool calls are non-canonical for framework skills until Skill-tool injection and user-authority parity are proven; the `skill-invocation-non-canonical` guard blocks those calls at priority slot `19`.
+Registered framework skills are invoked through the canonical spawn lane (`Agent` in current Claude Code, `Task` in legacy/framework-internal prose; normalized at PreToolUse to the framework `Task` enforcement lane via `.claude/hooks/infrastructure/enforcement/normalize.ts`) plus handoff path. Native `Skill` tool calls are non-canonical for framework skills until Skill-tool injection and user-authority parity are proven; the `skill-invocation-non-canonical` guard blocks those calls at priority slot `19`.
 
 ## Normal Invoke Path
 
@@ -97,7 +97,7 @@ Include `blueprint` and `phase` in Blueprint mode.
 
 The PreToolUse enforcement engine then handles the runtime wiring:
 
-- `library-injection` injects required library content into the Task prompt via `updatedInput`.
+- `library-injection` injects required library content into the spawn prompt via `updatedInput`.
 - Library-bearing skills must declare `context_loading.mode`.
 - `legacy_full` skills require every `libraries.required[]` entry to declare `default_load: true`.
 - `conditional` skills use selected subroutine targets to choose `context_loading.targets.subroutines[partition/name]`; when no subroutines are present, the selected target is `targets.full`.
@@ -109,7 +109,7 @@ The PreToolUse enforcement engine then handles the runtime wiring:
 
 ### Override Options
 
-Overrides are user-only actions. The orchestrator must not type override commands into its own output or Task prompts.
+Overrides are user-only actions. The orchestrator must not type override commands into its own output or spawn prompts.
 
 If enforcement looks wrong:
 
@@ -127,9 +127,11 @@ Use these sparingly in the user prompt, not in the handoff:
 
 ### Step 6: Spawn
 
-Invoke the skill through the `Task` tool using the handoff path. This Task call is the canonical injectable worker envelope: PreToolUse can validate the handoff, enforce user authority, and inject default-load libraries and principles through `hookSpecificOutput.updatedInput.prompt` before the forked worker runs.
+Before spawning any phase, confirm the canonical spawn lane (`Agent` in current Claude Code, `Task` in legacy/framework-internal prose) is reachable through either accepted surface name in the active session's tool surface. The framework's PreToolUse normalize layer at `.claude/hooks/infrastructure/enforcement/normalize.ts` canonicalizes both names to the framework `Task` enforcement lane, so the presence of either name in the session's tool surface satisfies the precondition. If neither `Agent` nor `Task` is exposed in the active session, HALT with [`SPAWN_LANE_UNAVAILABLE`](./halt.md#spawn-lane-unavailable). Inline execution is never a permissible fallback.
 
-Minimum Task spawn prompt pattern:
+Invoke the skill through the canonical spawn lane using the handoff path. This spawn call is the canonical injectable worker envelope: PreToolUse can validate the handoff, enforce user authority, and inject default-load libraries and principles through `hookSpecificOutput.updatedInput.prompt` before the forked worker runs.
+
+Minimum canonical spawn-lane prompt pattern:
 
 ```text
 Handoff ($ARGUMENTS): /.spec/orchestrator/handoffs/2026-01-22T19-00-00Z__ia.json
@@ -149,7 +151,7 @@ Read the log file for execution details. The return itself stays minimal.
 
 Do not invoke a registered framework skill through the native `Skill` tool. The `skill-invocation-non-canonical` rule refuses that lane before `handoff-schema`, because native Skill calls do not currently prove the same injected prompt and spawn-authority contract as the Task path.
 
-When native `Skill` invocation rejects a `disable-model-invocation: true` skill, the rejection is not permission to inline the skill. Draft the handoff with `.claude/hooks/infrastructure/handoff-resolver.ts`, write the resolved handoff artifact, and delegate the resolved handoff through `Task`. Reading the `SKILL.md` to understand the contract is permitted; treating it as a procedure to run directly is not.
+When native `Skill` invocation rejects a `disable-model-invocation: true` skill, the rejection is not permission to inline the skill. Draft the handoff with `.claude/hooks/infrastructure/handoff-resolver.ts`, write the resolved handoff artifact, and delegate the resolved handoff through the canonical spawn lane. Reading the `SKILL.md` to understand the contract is permitted; treating it as a procedure to run directly is not.
 
 ### Unit-Execution Skill Spawning
 
@@ -199,7 +201,7 @@ When verification passes, update the workspace-aware execution state at `specPat
 2. Resolve inputs before writing the handoff.
 3. Verify all path-backed inputs before writing the handoff.
 4. Do not invoke without explicit user authority from the PROCEED family tokens or a user-issued spawn override.
-5. Write the handoff before the Task call.
+5. Write the handoff before the spawn call.
 6. Read the execution log and verify deliverables before advancing state.
 
 ## Manifest Verification

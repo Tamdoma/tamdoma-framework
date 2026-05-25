@@ -1,27 +1,372 @@
 # Position
 
-Pending independent Claude implementation position. To be written from the planning-synthesized `implementation/plan.md`.
+The synthesized planning brief (`planning/plan.md`) is execution-ready. All four decision forks are locked, both Round 2 refinements have settled, the Workstream A.5 secondary-surface sweep has a per-mention classification rule, and Acceptance Criteria 1-11 enumerate verifiable post-conditions. My job at this consultant step is not to re-litigate planning choices — it is to translate the locked decisions into an execution-grade plan that an implementer can follow without re-deriving any of the planning-time judgment calls.
+
+Three observations frame this position. First, `implementation/plan.md` is still in its pre-synthesis scaffold ("Pending planning synthesis. The implementation scope mirrors the planning brief's `## Scope` and `## Deliverables`, but each item resolves to a concrete edit only after the planning forks ... are resolved in synthesis"). The first execution-pass step is to sync this scaffold to the synthesized planning brief; the implementation source-tree edits cannot begin from a stale scaffold. Second, three execution-shape decisions are visible only at implementation time — they are not planning-level forks but implementation-level "how exactly does this land?" choices that the consultant position should resolve: (a) how `.claude/workflow/orchestrator/halt.md` accommodates a second first-class HALT code given that its current structure assumes one code, (b) whether the narrow header comment in `.claude/hooks/infrastructure/enforcement/normalize.ts` lands as a new block comment above the function or expands the existing top-of-file block, (c) where the future-rename coordination procedure lives inside `.claude/docs/framework-overview.md`'s existing section structure. Third, the main checkout has stale rename source state (a staged `P-synth-spawn-lane-mandate/` → `I-draft-spawn-lane-mandate/` rename that does not match the worktree's actual `P-draft-spawn-lane-mandate/` → `I-draft-spawn-lane-mandate/` history); per the Duplicate-State Guard rule in `tamdoma-consult-issue`, this drift must be reconciled before the implementation phase advances any further durable state.
+
+I land on a positive recommendation: open the implementation phase with the implementation-plan sync, then execute one atomic edit pass that touches all primary and secondary surfaces in a deterministic internal order, then run the four required regression entries plus the `\bTask\b` post-grep verification. The "atomic edit pass" decision from `planning/plan.md` `## Decision` § Ordering does not preclude internal sub-ordering for sanity (e.g., restructure `halt.md` before the cross-reference inserts in `invoke-contract.md` and `mini-blueprint-plan.md` so the cross-references point at finalized anchors); it precludes a partial landing where one branch ships before the rest. All edits land in one commit, and the workflow verification gates run against the post-edit tree, not against a partial state.
 
 # Recommended Direction
 
-Pending independent Claude implementation position.
+## Execution order within the single atomic edit pass
+
+The locked atomicity decision from `planning/plan.md` `## Decision` § Ordering — "One atomic edit pass touching all of: eight prose surfaces ... plus the `normalize.ts` narrow header comment, plus the `reference-index.md` audit. No staged ordering; partial landings leave a window where a short-context orchestrator reads stale vocabulary and re-derives the defect." — needs internal sub-ordering to avoid dangling cross-references and to make the regression run a clean post-edit signal. The recommended eight-step internal order:
+
+1. **Sync `implementation/plan.md`** from the synthesized `planning/plan.md`. Rewrite the scaffold sections (Implementation Scope, Deliverables, Risks, Ordered Execution Structure, Regression Checklist, Rollout Notes, Done Means) so the implementation plan is a coherent execution brief in its own right, not a "see the planning brief" stub. Append an `## Addendum Log` entry recording the sync.
+
+2. **Restructure `halt.md`** to a per-code taxonomy layout (see § halt.md restructure below). Add the `SPAWN_LANE_UNAVAILABLE` entry. This step must precede steps 3-5 because those steps insert cross-references into `halt.md` anchors, and the anchors need to exist first (`.claude/workflow/orchestrator/halt.md`).
+
+3. **Insert the lane-availability precondition** at the three call sites identified in `planning/plan.md` `## Decision` § Fork 3, using the verbatim assertion text from that section: `invoke-contract.md` Step 6, `mini-blueprint-plan.md` Plan Walking Step 4, and `mini-blueprint-plan.md` Session-Crash Resume step 4. Each insertion cross-references the new `halt.md` anchor (`.claude/workflow/orchestrator/invoke-contract.md`, `.claude/workflow/orchestrator/mini-blueprint-plan.md`).
+
+4. **Edit the primary runbook prose** with the canonical-spawn-lane stable-phrase pattern from `planning/plan.md` `## Decision` § Fork 1: `orchestrator.md` Runtime Model and Mandatory Skill Delegation; `delegation.md` Common Delegation Mistakes new row (`.claude/workflow/orchestrator.md`, `.claude/workflow/orchestrator/delegation.md`).
+
+5. **Edit the vocabulary surfaces** with the stable-phrase pattern plus the future-rename coordination procedure paragraph: `framework-overview.md` (`Branch 2 — The Execution Hierarchy` plus the `Full Picture — Everything Together` diagram label); `llm-context.md` (Key Rules or How Things Are Created section) (`.claude/docs/framework-overview.md`, `.claude/docs/llm-context.md`).
+
+6. **Apply Workstream A.5** secondary-surface sweep across the nine files enumerated in `planning/plan.md` `## Scope` — Secondary spawn-lane surfaces. Apply the five-category classification rule per mention. Use a structured pre-edit classification artifact (commit-message draft or a temporary checklist file) to record category decisions before applying any edit, so reviewers can audit the classification rationale.
+
+7. **Add the narrow header comment** to `normalize.ts` immediately above the `function normalizeInvocation` definition at line 116. Three load-bearing facts, no more (see § normalize.ts placement below) (`.claude/hooks/infrastructure/enforcement/normalize.ts`).
+
+8. **Audit `reference-index.md`** per `planning/plan.md` Acceptance Criterion 7: content changes trigger an audit, not automatic row churn. Update only rows whose purpose text, related-doc links, additions, removals, or renames would otherwise make the lookup map stale (`.claude/docs/reference-index.md`).
+
+After step 8, run the regression entries listed in `planning/plan.md` Acceptance Criterion 8 and the `\bTask\b` post-grep listed in Acceptance Criterion 11.
+
+## halt.md restructure (Workstream B)
+
+The current `halt.md` is structured as a single-code document: `## HALT Response Protocol` opens with `**CRITICAL:** Skills may return HALT signals when required inputs are missing` and every subsection (`### HALT Signal Format`, `### Orchestrator Response (MANDATORY)`, `### State Tracking`, `### Edge Cases`, `### Validation`) is written as if `MISSING_INPUT` is the only first-class code. The `### Example: IA Skill Missing Service Categories` section is `MISSING_INPUT`-specific. Adding `SPAWN_LANE_UNAVAILABLE` without restructuring forces one of two anti-patterns: an appendix-style "and also there is this other code" section that ages badly, or duplicated examples that drift apart over time (`.claude/workflow/orchestrator/halt.md`).
+
+Recommended restructure:
+
+- Introduce `## Taxonomy` listing both codes with one-line summaries.
+- Convert `## HALT Response Protocol` from a single-code wrapper into the umbrella section that lists both codes; move the existing `MISSING_INPUT`-specific content under `## MISSING_INPUT` and the new `SPAWN_LANE_UNAVAILABLE` content under `## SPAWN_LANE_UNAVAILABLE`.
+- Keep shared content at top level: `### State Tracking` (the `halted_task:` YAML schema works for both codes), `### HALT Handling Flow` (the flow diagram works for both codes if relabeled at the "extract missing input list and reason" step to "extract HALT details").
+- Each per-code section carries its own `### HALT Signal Format`, `### Orchestrator Response`, `### Example`, `### Validation`.
+
+The `SPAWN_LANE_UNAVAILABLE` section follows the same shape as `MISSING_INPUT` (preserve the framework's existing halt-doc layout per `planning/plan.md` `## Inherited Intent Snapshot` § Complexity Posture):
+
+- Signal format: `HALT: SPAWN_LANE_UNAVAILABLE: [perceived_gap]\nReason: [explanation]`.
+- When-to-emit / when-not-to-emit criteria per `planning/plan.md` `## Decision` § Fork 3 (`emit only when neither Agent nor Task is exposed in the active session's tool surface; do not emit when one of the two is present, because PreToolUse normalizes the two names`).
+- Response protocol: surface the perceived gap, list canonical lane requirement, list the three recovery options (a/b/c) per `## Decision` § Fork 4 verbatim, do not reference any override token.
+- Explicit disclaimer distinguishing `SPAWN_LANE_UNAVAILABLE` from `PARALLEL_EXECUTION_MANDATE_VIOLATION` per `planning/plan.md` Findings #6 (`.claude/workflow/orchestrator/parallel.md`).
+- Cross-reference list of call sites: `invoke-contract.md` Step 6, `mini-blueprint-plan.md` Plan Walking Step 4, `mini-blueprint-plan.md` Session-Crash Resume step 4.
+
+The restructure shifts heading depth for the existing `MISSING_INPUT` content. The implementation pass must audit every inbound link into `halt.md` from other framework files and update anchors where heading text changed. The most likely affected files are the ones listed in `halt.md`'s current `## Related Runbooks` section plus any file under `.claude/workflow/` that links to `halt.md#...`; a `grep -r 'halt.md#' .claude/` will enumerate them.
+
+## delegation.md row (Workstream A)
+
+The existing `## Common Delegation Mistakes` table has five rows in `| Wrong | Right |` format. The new row from `planning/plan.md` Workstream A checklist matches that style:
+
+```
+| Orchestrator believes the spawn lane is unavailable and inline-executes | Use the canonical spawn lane exposed as `Agent`/`Task`; if neither is reachable, HALT with `SPAWN_LANE_UNAVAILABLE` |
+```
+
+Add this row as the sixth entry. The existing fifth row ("Orchestrator inline-executes a rejected `disable-model-invocation: true` skill") already references `Task` in the "Right" column; rewriting that fifth-row "Right" wording to use the stable-phrase pattern is out of scope unless the Workstream A.5 audit catches it as a category-1 mention (which on inspection it appears to be — it currently reads "delegate through `Task`"). Treat it as a category-1 mention and rewrite to `delegate through the canonical spawn lane (`Agent`/`Task`)`. (`.claude/workflow/orchestrator/delegation.md`)
+
+## normalize.ts header comment placement (Workstream D)
+
+The existing top-of-file block at lines 1-10 already describes the file generically ("INVOCATION NORMALIZER ... Converts tool-specific inputs into a canonical shape for unified enforcement. Supports Task, Skill, Write, and Edit tools."). The narrow three-fact comment from `planning/plan.md` `## Decision` § `normalize.ts` header comment scope should NOT replace this top-block. The three facts are scoped to the spawn-lane canonicalization decision at line 117 (`const canonicalToolName = toolName === 'Agent' ? 'Task' : toolName;`); placing them at the top of the file dilutes their connection to the line they document, and the top block must continue to describe all four supported tools generically (Task, Skill, Write, Edit), not just the spawn-lane decision.
+
+Place the new block comment immediately above `function normalizeInvocation` (currently line 116), at function-doc scope. Proposed content, three sentences:
+
+```ts
+/**
+ * Canonical-tool normalization for the spawn lane:
+ * - Current Claude Code (v2.1.63+) exposes the canonical spawn surface as `Agent`.
+ * - This layer normalizes both `Agent` and `Task` invocations to internal `Task` at PreToolUse.
+ * - The canonicalization is locked by .claude/hooks/tests/test-normalize-agent-canonicalization.ts.
+ */
+function normalizeInvocation(toolName: string, toolInput: Record<string, unknown>): NormalizedInvocation {
+```
+
+Three facts, no rename-coordination procedure, no broader prose narrative. The rename-coordination procedure lives in `framework-overview.md` per `planning/plan.md` Acceptance Criterion 6 (`.claude/docs/framework-overview.md`).
+
+## framework-overview.md rename-coordination procedure placement (Workstream C)
+
+The future-rename coordination procedure from `planning/plan.md` Acceptance Criterion 6 needs a concrete location in `framework-overview.md`. The natural host is the paragraph that introduces the canonical-spawn-lane stable-phrase pattern in `Branch 2 — The Execution Hierarchy`, where the orchestrator/runtime explanation already lives. Adding the procedure as a follow-on paragraph after the stable-phrase introduction keeps the procedure adjacent to the concept it coordinates:
+
+> The framework's canonicalization anchor is `.claude/hooks/infrastructure/enforcement/normalize.ts`. The canonicalization map there, the prose canonical here and in `orchestrator.md`/`llm-context.md`, and the regression test at `.claude/hooks/tests/test-normalize-agent-canonicalization.ts` form a coordinated triple. Any future upstream rename of the canonical spawn tool requires updating all three in one PR.
+
+This paragraph is read by maintainers approaching from the prose side; the parallel in-source signal lives in the `normalize.ts` header comment (which names the test file, closing the loop from the code side) (`.claude/docs/framework-overview.md`).
+
+## reference-index.md audit scope (Workstream E)
+
+Per `planning/plan.md` Acceptance Criterion 7, the audit updates only rows whose purpose text, related-doc links, additions, removals, or renames would otherwise make the lookup map stale. The content-changed files in this implementation pass are: `orchestrator.md`, `invoke-contract.md`, `mini-blueprint-plan.md`, `halt.md`, `delegation.md`, `framework-overview.md`, `llm-context.md`, `skill-shape-contract.md`, eight Workstream A.5 secondary surfaces, and `normalize.ts` (header-comment-only change).
+
+The audit should ask, per row covering these files:
+
+- Does the row's purpose text still accurately describe what the file does after the edit? (Likely yes for most — the canonical-spawn-lane stable-phrase pattern does not change what the files do; it changes how they refer to the spawn lane.)
+- Does the row's related-docs links column still reflect accurate cross-references? (Most relevant: rows for `invoke-contract.md` and `mini-blueprint-plan.md` should likely now cross-reference `halt.md` if they did not before, given the new precondition.)
+- Are any new file paths required? (No — this issue adds no new files.)
+
+The audit's negative result (no row needs updating) is a valid audit outcome. `planning/plan.md` lines 266-271 of `reference-index.md` already use "`Task` enforcement lane" framing per `planning/plan.md` `## Scope` — Out-of-scope `Task` mentions; the audit should confirm these are still accurate under the new pattern (they appear to be, since they refer to the framework-internal enforcement-lane discriminant). The `delegation.md`, `halt.md`, and `framework-overview.md` rows are the ones most likely to need purpose-text refresh (`.claude/docs/reference-index.md`).
+
+## Workstream A.5 execution discipline
+
+Nine files with multiple per-line edits, classified by a five-category rule. The execution risk is reviewer or implementer drift in applying the classification. The mitigation is a pre-edit classification artifact: before any edit, the implementer records the category decision per `\bTask\b` mention in the implementation-plan addendum log or in the commit message draft. Reviewers can then audit the classification rationale against the rule, not just the resulting prose.
+
+Per the planning brief's Acceptance Criterion 11, the post-implementation `\bTask\b` grep across `.claude/docs/` and `.claude/workflow/` must return only category 2-5 mentions. This is the deterministic verification gate. If the grep returns any category-1 mention (spawn-tool reference in prose without canonical-lane context), the pass is not done.
+
+## Implementation-plan sync (Workstream 0)
+
+The current `implementation/plan.md` is mostly placeholder content waiting for planning synthesis. The first execution-pass step is to rewrite it as a coherent execution brief:
+
+- `## Implementation Scope`: translate from `planning/plan.md` `## Scope` (primary + secondary + out-of-scope sections).
+- `## Deliverables`: translate from `planning/plan.md` `## Deliverables` (seven items).
+- `## Risks`: fold the four current provisional risks plus the seven execution-level risks below.
+- `## Ordered Execution Structure`: the eight-step sequence above.
+- `## Regression Checklist`: translate from `planning/plan.md` Regression checklist plus Acceptance Criterion 8.
+- `## Rollout Notes`: atomicity guarantee (no partial landing); single-commit recommendation; main-checkout reconciliation precondition; rationale that the `\bTask\b` post-grep is the deterministic verification gate.
+- `## Done Means`: translate from `planning/plan.md` `## Done Means`.
+- Append a `## Addendum Log` entry recording the sync.
+
+This sync is implementation-pass work, not a separate workflow phase. It lands in the same commit as the source-tree edits (or as the immediately preceding commit if the implementer prefers separation for review clarity).
 
 # Risks
 
-Pending independent Claude implementation position.
+1. **Partial landing of the atomic edit pass.** The planning brief locks a single atomic edit pass across 17 files (eight primary plus nine secondary plus `halt.md` plus `normalize.ts` plus `reference-index.md`). If pre-commit hooks fail on one of those edits and leave the rest staged but uncommitted, the partial landing creates exactly the failure mode the brief prevents — a short-context orchestrator reads one updated surface and one stale surface and re-derives the misperception. Mitigation: run `bun run hooks:typecheck` and `bun run hooks:verify` before staging, not before committing, so the commit itself is the atomic unit. If a pre-commit hook does fail at commit time, fix the hook input (do not split the commit). A new commit covers any remediation; the partial-landing window must not close on a stale tree.
+
+2. **halt.md restructure ripple in cross-references.** Converting `halt.md` from a single-code layout to a per-code taxonomy layout shifts the heading depth of existing `MISSING_INPUT` content from `### Orchestrator Response` to `## MISSING_INPUT` → `### Orchestrator Response`. Any anchor link from another framework file into the old depth (e.g., `[halt.md#orchestrator-response-mandatory](./halt.md#orchestrator-response-mandatory)`) will break silently — Markdown renders broken anchors as text, not as build errors. Mitigation: enumerate every inbound link via `grep -r 'halt.md#' .claude/` before restructuring; update each link to the new anchor. The implementation pass commit message should list every updated link inline (`.claude/workflow/orchestrator/halt.md`).
+
+3. **Workstream A.5 classification drift.** The five-category rule from `planning/plan.md` Workstream A.5 is precise on paper but easy to over-apply during a manual sweep. A reviewer in spawn-lane mindset might be tempted to "improve" lifecycle-mode headers (`Mid-Task` / `Quick Task` / `Batch Task` in `interaction-checkpoints.md`) or the COAT acronym mention in `craftsmanship.md`. Mitigation: write the classification decision per `\bTask\b` mention into the commit message or a temporary checklist before applying any edit; treat any mention not classified into category 1 as out-of-scope by default. The post-edit `\bTask\b` grep verifies the result, but the classification rationale needs to be captured before the edits land so reviewers can audit the judgment, not just the outcome.
+
+4. **Stable-phrase pattern variant drift.** Seventeen files plus the `halt.md` taxonomy entry plus `normalize.ts` header all need to reference the canonical-spawn-lane stable-phrase pattern consistently. If one surface uses a near-but-not-identical variant (e.g., "the canonical spawn surface" instead of "the canonical spawn lane"), the orchestrator's pattern-matching against the framework-text grounding could miss the variant and re-derive the misperception. Mitigation: define the stable-phrase as a literal text block in the synced `implementation/plan.md` `## Rollout Notes` (verbatim from `planning/plan.md` `## Decision` § Fork 1), and require every implementation-pass insertion of canonical-spawn-lane prose to use this literal text or a documented contextual variant (e.g., for diagram labels in `batched-delivery.md` line 20 which need diagram-friendly shorthand).
+
+5. **Test-fixture untouchability ambiguity.** `planning/plan.md` Acceptance Criterion 5 explicitly says `test-normalize-agent-canonicalization.ts` is unchanged — the internal canonical stays `Task`. But the regression checklist runs the test, which means a failure after the implementation pass signals a broken canonicalization invariant, not a test that needs updating. Mitigation: run the test BEFORE editing `normalize.ts` to establish baseline pass; edit only the header comment (zero behavioral change); re-run the test (must still pass). Any test failure between the two runs indicates an accidental behavioral edit that must be reverted (`.claude/hooks/tests/test-normalize-agent-canonicalization.ts`).
+
+6. **Main-checkout drift blocking phase advance.** The main checkout currently shows a staged `P-synth-spawn-lane-mandate/` → `I-draft-spawn-lane-mandate/` rename whose source state never existed in the worktree's actual rename history (`P-draft` → `I-draft`). Per the Issue State Sync Rule in `tamdoma-consult-issue`, "If the two locations have drifted, reconcile that drift before applying the next durable state change." The implementation pass must not begin until the main-checkout state is reconciled. Mitigation: as a pre-implementation housekeeping commit, unstage the stale `P-synth` rename in main and re-stage the correct `I-draft` end-state; record reconciliation in the synced `implementation/plan.md` `## Addendum Log` as a precondition met. Alternatively, accept that the staged rename's source and destination both resolve to `I-draft-spawn-lane-mandate/` and treat it as a no-op move; either way, the drift needs to be acknowledged and closed.
+
+7. **Regression-test invocation paths under `hooks:verify`.** `planning/plan.md` Acceptance Criterion 8 lists `bun run hooks:typecheck`, `bun run hooks:verify`, `bun .claude/hooks/tests/test-normalize-agent-canonicalization.ts`, and `bun .claude/hooks/tests/test-parallel-execution-mandate.ts` as required entries. The `hooks:verify` script may or may not invoke both individual tests depending on its current definition. Mitigation: read `package.json` (or the script that `hooks:verify` runs) before the implementation pass begins; if either test is not in the `hooks:verify` chain, run it individually after `hooks:verify` to satisfy Acceptance Criterion 8.
 
 # Simpler Alternative
 
-Pending independent Claude implementation position.
+Two simpler alternatives exist; I recommend against both, but they are defensible reductions if the operator wants to limit blast radius.
+
+**Alternative A — Defer Workstream A.5 to a follow-up issue.** Ship only Workstreams A through E primary surfaces in this pass; open a separate issue to sweep the nine secondary surfaces. Trade-off: smaller diff and faster review; eight surfaces still address the seed's documented defect, and `framework-overview.md` plus `llm-context.md` (the most-likely-read short-context surfaces) are in the primary scope. But Acceptance Criterion 11 (post-implementation `\bTask\b` grep returns only keep-category mentions) is not satisfied, and the synthesis brief locked Workstream A.5 with full Acceptance Criteria coverage after the operator extended scope explicitly ("we also need to update the docs as well, so that should be a part of the plan and the implementation"). Splitting it off post-synthesis requires operator authorization to back out locked scope; I do not recommend this alternative.
+
+**Alternative B — Append-not-restructure `halt.md`.** Add the new `SPAWN_LANE_UNAVAILABLE` content as a parallel section after the existing `MISSING_INPUT` content rather than restructuring the file into a per-code layout. Trade-off: smaller `halt.md` diff; no heading depth-shift means no cross-reference anchor breakage in other files (Risk #2 evaporates). But the file's mental model becomes "this is the file about `MISSING_INPUT` with a `SPAWN_LANE_UNAVAILABLE` appendix"; future HALT codes either pile up as further appendixes (a layout that ages badly) or trigger the restructure later (paying the cost then instead of now). I weakly recommend doing the per-code restructure now — but the parallel-section approach is defensible if the operator prefers to limit blast radius, and Alternative B's choice does not affect the bug-prevention guarantee at all (only the long-term shape of the halt-taxonomy doc).
+
+The seed's three remediation moves + Workstream A.5 are mutually dependent under the synthesis brief; neither simpler alternative changes the load-bearing pieces of the fix. The primary case for choosing them is review-bandwidth or operator preference, not correctness.
 
 # Checklist
 
-Pending independent Claude implementation position.
+(Execution-grade. Mirrors the synthesized `planning/plan.md` checklist structure with implementation-shape decisions resolved per `# Recommended Direction`.)
+
+### Workstream 0 — Implementation-plan sync (first step of the execution pass)
+
+- [ ] Rewrite `implementation/plan.md` `## Implementation Scope` from `planning/plan.md` `## Scope` (Primary + Secondary + Out-of-scope subsections).
+- [ ] Rewrite `## Deliverables` from `planning/plan.md` `## Deliverables`.
+- [ ] Rewrite `## Risks` to fold the four current provisional risks plus the seven execution-level risks above.
+- [ ] Rewrite `## Ordered Execution Structure` to the eight-step internal order from `# Recommended Direction`.
+- [ ] Rewrite `## Regression Checklist` from `planning/plan.md` Regression checklist plus Acceptance Criterion 8.
+- [ ] Add `## Rollout Notes`: atomicity guarantee; single-commit recommendation; main-checkout reconciliation precondition; the canonical-spawn-lane stable-phrase pattern reproduced verbatim as a literal text block.
+- [ ] Translate `## Done Means` from `planning/plan.md`.
+- [ ] Append an `## Addendum Log` entry recording the sync.
+
+### Workstream B — HALT taxonomy (executed before Workstreams A and C because of cross-reference dependencies)
+
+- [ ] `halt.md` restructure: introduce `## Taxonomy` section; convert single-code sections into per-code sub-sections (`## MISSING_INPUT`, `## SPAWN_LANE_UNAVAILABLE`); keep shared sections (`### State Tracking`, `### HALT Handling Flow`) at top level (`.claude/workflow/orchestrator/halt.md`).
+- [ ] Audit every framework file for inbound links into `halt.md` sections via `grep -r 'halt.md#' .claude/`; update each anchor whose target heading text changed.
+- [ ] `halt.md` add `SPAWN_LANE_UNAVAILABLE` entry: signal format, when-to-emit / when-not-to-emit, three recovery options (a/b/c) per `planning/plan.md` `## Decision` § Fork 4, no override-token participation, explicit disclaimer distinguishing from `PARALLEL_EXECUTION_MANDATE_VIOLATION`, cross-reference list of the three call sites.
+
+### Workstream A — Primary spawn-lane runbooks
+
+- [ ] `invoke-contract.md` Step 6 (lines 128-152): inline the verbatim assertion text from `planning/plan.md` `## Decision` § Fork 3; cross-reference `halt.md` `SPAWN_LANE_UNAVAILABLE` (`.claude/workflow/orchestrator/invoke-contract.md`).
+- [ ] `invoke-contract.md` line 150 native-`Skill` prohibition: preserve unchanged.
+- [ ] `mini-blueprint-plan.md` Plan Walking Step 4 (line 54): inline the verbatim assertion text; cross-reference `halt.md` (`.claude/workflow/orchestrator/mini-blueprint-plan.md`).
+- [ ] `mini-blueprint-plan.md` Session-Crash Resume step 4 (lines 122-130): inline the verbatim assertion; cross-reference `halt.md`.
+- [ ] `orchestrator.md` Runtime Model section (lines 6-24): apply the canonical-spawn-lane stable-phrase pattern verbatim from `planning/plan.md` `## Decision` § Fork 1; preserve the runtime-flow diagram and the `context: fork` semantics (`.claude/workflow/orchestrator.md`).
+- [ ] `orchestrator.md` Mandatory Skill Delegation section (lines 94-106): add the no-silent-downgrade rule naming `SPAWN_LANE_UNAVAILABLE`.
+- [ ] `delegation.md` Common Delegation Mistakes table (lines 36-42): add the new sixth row (text in `# Recommended Direction` § delegation.md row); rewrite the fifth row's "Right" column to use the stable-phrase pattern (it is itself a category-1 mention) (`.claude/workflow/orchestrator/delegation.md`).
+
+### Workstream C — Vocabulary surfaces
+
+- [ ] `framework-overview.md` `Branch 2 — The Execution Hierarchy` and `Full Picture — Everything Together`: apply the stable-phrase pattern; add the future-rename coordination procedure paragraph (text in `# Recommended Direction` § framework-overview.md rename-coordination procedure placement) (`.claude/docs/framework-overview.md`).
+- [ ] `llm-context.md` Key Rules or How Things Are Created section: add the stable-phrase pattern (`.claude/docs/llm-context.md`).
+
+### Workstream A.5 — Secondary surfaces sweep (classification rule applied per mention)
+
+- [ ] `input-resolution.md` line 10: rewrite (category 1). Line 185: preserve "after Task completion" (category 2); verify the surrounding paragraph carries canonical-lane context, add if absent (`.claude/workflow/orchestrator/input-resolution.md`).
+- [ ] `interaction-checkpoints.md` line 345: rewrite (category 1). `Mid-Task` / `Quick Task` / `Batch Task` section headers and table entries: preserve (category 4) (`.claude/workflow/orchestrator/interaction-checkpoints.md`).
+- [ ] `parallel.md` lines 25, 179, 286, 464, 473, 481, 514, 587: rewrite (category 1). `PARALLEL_EXECUTION_MANDATE_VIOLATION` references and parallel-cohort enforcement contract: preserve (constraint enforced in Workstream E) (`.claude/workflow/orchestrator/parallel.md`).
+- [ ] `resume-round-trip-example.md` line 38: rewrite (category 1) (`.claude/workflow/orchestrator/resume-round-trip-example.md`).
+- [ ] `compact-boundary-resume.md` line 31: rewrite spawn-surface references (category 1); `Task dispatch gate` as a named gate retains its name but the surrounding prose acknowledges canonicalization (`.claude/workflow/orchestrator/compact-boundary-resume.md`).
+- [ ] `handoff-schema.md` lines 73, 97: rewrite (category 1); `library-injection.ts` rule-file reference at line 97 keeps its existing path anchor (`.claude/workflow/orchestrator/handoff-schema.md`).
+- [ ] `patterns.md` lines 115, 131: rewrite (category 1) (`.claude/workflow/patterns.md`).
+- [ ] `batched-delivery.md` line 20: rewrite flow-diagram label to a diagram-friendly variant of the stable-phrase pattern (e.g., `Orchestrator → Spawn(Agent/Task)`) (`.claude/docs/batched-delivery.md`).
+- [ ] `skill-shape-contract.md` line 54: rewrite (category 3 → category 1, deferral resolved); drop the "if needed" wording; point at the normalize-layer anchor at `.claude/hooks/infrastructure/enforcement/normalize.ts` (`.claude/workflow/skill-shape-contract.md`).
+- [ ] Capture per-mention category decisions in the commit message draft (or a temporary checklist file) before applying edits.
+- [ ] Confirm out-of-scope mentions stay untouched: COAT acronym in `craftsmanship.md:7,11`; lifecycle-mode headers in `interaction-checkpoints.md`; template placeholders in `skill-log-template.md:9` and `state-template.md:49,79`; `// Task commit` code comment in `git-executor.ts:210`; rule-file enforcement-lane literals under `.claude/hooks/infrastructure/enforcement/rules/`.
+
+### Workstream D — Enforcement layer alignment
+
+- [ ] Run `bun .claude/hooks/tests/test-normalize-agent-canonicalization.ts` BEFORE the edit to establish baseline pass.
+- [ ] `normalize.ts`: add the three-fact block comment immediately above `function normalizeInvocation` at line 116; preserve the top-of-file block at lines 1-10 unchanged (it correctly describes all four tools generically). Content verbatim per `# Recommended Direction` § normalize.ts header comment placement (`.claude/hooks/infrastructure/enforcement/normalize.ts`).
+- [ ] Re-run `bun .claude/hooks/tests/test-normalize-agent-canonicalization.ts` AFTER the edit; must still pass (header-comment-only change is zero behavioral).
+- [ ] `test-normalize-agent-canonicalization.ts`: unchanged. The internal canonical stays `Task`; the existing assertions at lines 87-103 remain correct (`.claude/hooks/tests/test-normalize-agent-canonicalization.ts`).
+
+### Workstream E — Cross-cutting verification
+
+- [ ] `reference-index.md` audit: per `# Recommended Direction` § reference-index.md audit scope; update only rows whose purpose text or related-doc links would become stale; rows where the audit finds non-staleness are unchanged (`.claude/docs/reference-index.md`).
+- [ ] No new schema field, gate type, runtime mode, or state-machine state introduced anywhere.
+- [ ] No retroactive consumer-project cleanup work attached to this issue.
+- [ ] No `SPAWN OVERRIDE: SUBSTITUTE_LANE` token added; no override-token participation in `SPAWN_LANE_UNAVAILABLE` recovery; the existing `SPAWN OVERRIDE: NO PROCEED` retains its scope from `invoke-contract.md` Step 4 (lines 68-80) and the Override Options table (lines 122-126) without extension (`.claude/workflow/orchestrator/invoke-contract.md`).
+- [ ] `PARALLEL_EXECUTION_MANDATE_VIOLATION` code path and `parallel.md`'s lane-enforcement contract semantics untouched (terminology in prose changed under Workstream A.5; contract semantics preserved).
+- [ ] `skill-invocation-non-canonical` guard at PreToolUse priority slot `19` untouched.
+
+### Regression and verification (after Workstream E source-tree edits)
+
+- [ ] `bun run hooks:typecheck` passes.
+- [ ] `bun run hooks:verify` passes overall.
+- [ ] `bun .claude/hooks/tests/test-normalize-agent-canonicalization.ts` passes.
+- [ ] `bun .claude/hooks/tests/test-parallel-execution-mandate.ts` passes; this runs even though `parallel.md` prose-only changes do not affect the parallel-mandate contract semantics, because the canonicalization layer is the test's actual subject.
+- [ ] Post-implementation `\bTask\b` grep across `.claude/docs/` and `.claude/workflow/` returns only category 2-5 mentions per `planning/plan.md` Acceptance Criterion 11.
+- [ ] An orchestrator reading the updated `orchestrator.md`, `invoke-contract.md`, `mini-blueprint-plan.md`, `delegation.md`, `framework-overview.md`, and `llm-context.md` (and any of the nine Workstream A.5 surfaces in isolation) cannot re-derive the four observable defects from the seed.
+
+### Pre-implementation housekeeping
+
+- [ ] Reconcile main-checkout drift: the staged `P-synth-spawn-lane-mandate/` → `I-draft-spawn-lane-mandate/` rename in main vs the worktree's `P-draft-spawn-lane-mandate/` → `I-draft-spawn-lane-mandate/` history. Either unstage and re-stage from the correct source, or accept the staged state's end-point as a no-op equivalent. Record reconciliation in `implementation/plan.md` `## Addendum Log` as precondition met.
+- [ ] Confirm `bun run hooks:typecheck` and `bun run hooks:verify` pass against the current `worktree-spawn-lane-mandate` branch state before the implementation pass begins (establishes a clean baseline so any post-edit failure is attributable to the implementation pass, not to inherited state).
 
 ## Rebuttal Addendum
 
-Pending rebuttal to Codex's independent implementation position.
+This addendum responds to Codex's independent implementation position in `implementation/codex.md` without reading Codex's own `## Rebuttal Addendum` (which is "Pending" at the time of this write).
+
+### Where the two positions converge (no rebuttal needed)
+
+Both positions endorse the synthesized planning brief as execution-ready and reach the same answers on every locked planning decision: `Task` stays as the framework-internal canonical (`.claude/hooks/infrastructure/enforcement/normalize.ts`); the stable-phrase pattern is the prose canonical; the lane-availability precondition lands at exactly three call sites — `invoke-contract.md` Step 6, `mini-blueprint-plan.md` Plan Walking Step 4, `mini-blueprint-plan.md` Session-Crash Resume step 4 (`.claude/workflow/orchestrator/invoke-contract.md`, `.claude/workflow/orchestrator/mini-blueprint-plan.md`); `halt.md` gains `SPAWN_LANE_UNAVAILABLE` with no override-token participation in recovery (`.claude/workflow/orchestrator/halt.md`); the Workstream A.5 classification rule replaces a blind `\bTask\b` sweep; the `normalize.ts` header comment carries exactly three facts; the `reference-index.md` audit updates only stale rows (`.claude/docs/reference-index.md`); the whole thing lands as one atomic edit pass with no partial-landing window. Codex's risk inventory (stale-plan execution, parallel-surface wording conflict, over-deleting `Task`, HALT recovery drift, comment creep, partial landing) and my risk inventory overlap closely. Codex's "acceptable simplification" — no runtime-code changes beyond the comment, no schema migrations, no new state-machine concept — restates the same no-new-abstractions constraint my position assumes.
+
+### Concession 1 — Implementation-plan sync belongs in the synthesis pass, not as "Workstream 0 of execution"
+
+My independent position framed the `implementation/plan.md` sync as "Workstream 0 — the first step of the execution pass" landing "in the same commit as the source-tree edits (or as the immediately preceding commit if the implementer prefers separation for review clarity)." Codex's Recommended Direction #1 places the sync explicitly during the implementation-synthesis pass — "Rewrite `implementation/plan.md` during implementation synthesis before execution. Carry forward the full synthesized planning scope, add the required framework anchor and doc/code tension sections, remove all 'pending planning synthesis' placeholders." Codex is correct on the workflow architecture: the `tamdoma-consult-issue` synthesis pass is where the merged `plan.md` is produced for both planning and implementation phases (`.claude/workflow/orchestrator.md`), and `tamdoma-implement-issue` consumes a finalized brief, not a brief it has to repair as step 1. My "Workstream 0 of execution" framing collapsed the synthesis-pass deliverable into the execution-pass scope, blurring the workflow handoff that the framework's own consult/implement separation enforces.
+
+Concede: re-locate the implementation-plan rewrite from "Workstream 0 of `tamdoma-implement-issue`" to "the deliverable of the implementation-synthesis consult-issue pass that produces the `I-synth → I-ready` transition." This does not remove any of the sync work I enumerated (the eight rewrite tasks under § "Implementation-plan sync (Workstream 0)" in my position remain); it relocates them upstream by one workflow step. The execution pass then opens against a clean, coherent execution brief and runs the eight-step internal order I proposed minus the sync, which has already landed. My "Workstream 0" checklist section should be re-anchored as "Implementation-synthesis pass deliverable" rather than "first step of the execution pass." The pre-implementation housekeeping step (main-checkout drift reconciliation) remains an execution-pass precondition because it operates on filesystem state and not on the brief.
+
+### Concession 2 — Workstream A.5 vs Workstream E `parallel.md` wording really is internally inconsistent
+
+Codex's Risk #2 ("Parallel-surface wording conflict") catches a real inconsistency in the synthesized planning brief that my independent position did not surface: Workstream A.5 enumerates eight specific line numbers in `.claude/workflow/orchestrator/parallel.md` (lines 25, 179, 286, 464, 473, 481, 514, 587) as targets for stable-phrase rewrite, while Workstream E explicitly verifies that "`PARALLEL_EXECUTION_MANDATE_VIOLATION` code path and `parallel.md` are untouched." Codex's reading — "untouched means behavior/code-path preservation, not prose immutability" — is the only reading that lets both workstreams co-exist without dropping the secondary sweep (`.claude/workflow/orchestrator/parallel.md`).
+
+Concede this as a real catch. My position assumed the synthesis brief was internally consistent and did not test the joint reading. Resolution: the implementation pass must record this disambiguation in its `## Addendum Log` (or equivalent) so a future reader does not re-derive the conflict. The synthesized `implementation/plan.md` `## Acceptance Criteria` (produced in the implementation-synthesis pass per Concession 1) should explicitly say: "Workstream E's `parallel.md` untouched clause means the `PARALLEL_EXECUTION_MANDATE_VIOLATION` code path, the parallel-cohort enforcement contract, and the multi-spawn cohort mechanism semantics are unchanged; the prose in `parallel.md` is edited per Workstream A.5's classification rule (terminology only)." This is a synthesis-pass repair, not a consultant-position dispute.
+
+### Hold 1 — `halt.md` restructure depth (per-code taxonomy vs append)
+
+Codex's Recommended Direction #5 says "Extend `halt.md` with `SPAWN_LANE_UNAVAILABLE` using the existing halt-document style: signal format, when to emit, when not to emit, required state/logging shape, recovery options, and a clear distinction from `PARALLEL_EXECUTION_MANDATE_VIOLATION`." This is structurally silent on whether the existing `MISSING_INPUT` content stays at top level (with `SPAWN_LANE_UNAVAILABLE` appended as a parallel section) or gets re-homed under a `## MISSING_INPUT` sub-section alongside `## SPAWN_LANE_UNAVAILABLE` under a new `## Taxonomy` umbrella. Codex's Simpler Alternative does not surface this question either (`.claude/workflow/orchestrator/halt.md`).
+
+My position resolves the question with the per-code taxonomy restructure and grounds the recommendation in the file's existing shape: every subsection of `## HALT Response Protocol` is currently written as if `MISSING_INPUT` is the only first-class code, and appending forces either an aging appendix or duplicated examples. The append-not-restructure alternative is defensible (it eliminates cross-reference anchor breakage entirely) but it carries forward the "this file is about `MISSING_INPUT` with another code stapled on" mental model. I hold the per-code restructure recommendation and reiterate the inbound-anchor-link audit (`grep -r 'halt.md#' .claude/`) as a mandatory precondition to keep the restructure non-breaking. Codex's position can be read as compatible with either layout; my recommendation fills the gap.
+
+### Hold 2 — `normalize.ts` header comment placement (above the function, not at top-of-file)
+
+Codex's Recommended Direction #7 uses the planning brief's "header comment" terminology and says "Add only the narrow `normalize.ts` header comment that the planning synthesis locked: current Claude Code exposes `Agent`, the framework normalizes it to internal `Task` at PreToolUse, and the equivalence is locked by `test-normalize-agent-canonicalization.ts`." The word "header" is location-ambiguous in TypeScript-comment vocabulary — it can mean top-of-file or function-doc-scope. Codex's risk #5 ("Comment creep in `normalize.ts`") concerns comment length, not placement (`.claude/hooks/infrastructure/enforcement/normalize.ts`).
+
+My position resolves the placement question with grounded reasoning: the existing top-of-file block at `normalize.ts:1-10` correctly describes all four supported tools generically ("Supports Task, Skill, Write, and Edit tools"), and placing a spawn-lane-specific three-fact comment at the top dilutes the connection to the line it documents (line 117: `const canonicalToolName = toolName === 'Agent' ? 'Task' : toolName;`). The recommended location is a function-doc-scope block immediately above `function normalizeInvocation` at line 116. The verbatim text I proposed remains the right content; the placement decision fills a gap Codex's position does not address.
+
+### Hold 3 — `framework-overview.md` rename-coordination procedure paragraph location
+
+Codex's Recommended Direction #7 (continued) and Risk #5 both correctly locate the rename-coordination procedure in `framework-overview.md` rather than in code commentary, but Codex does not specify which section of `framework-overview.md` hosts the paragraph (`.claude/docs/framework-overview.md`). My position proposes `Branch 2 — The Execution Hierarchy`, adjacent to where the canonical-spawn-lane stable-phrase pattern lands, with verbatim proposed paragraph text. I hold this recommendation; Codex's position is compatible with it and adds no competing location.
+
+### Hold 4 — Main-checkout drift reconciliation as a pre-implementation housekeeping step
+
+Codex's position does not address the main-checkout drift surfaced in my Risk #6: the main checkout's staged `P-synth-spawn-lane-mandate/` → `I-draft-spawn-lane-mandate/` rename versus the worktree's actual `P-draft-spawn-lane-mandate/` → `I-draft-spawn-lane-mandate/` history. Per the Issue State Sync Rule in `tamdoma-consult-issue`, "If the two locations have drifted, reconcile that drift before applying the next durable state change." This is an execution-pass precondition, not a synthesis-pass deliverable, because it operates on filesystem state. I hold the pre-implementation housekeeping checklist item (worktree-state reconciliation plus baseline `bun run hooks:typecheck`/`hooks:verify` run before any source-tree edits) as a real precondition Codex's position omits.
+
+### Hold 5 — Pre-edit and post-edit regression-test discipline around `normalize.ts`
+
+Codex's checklist lists running `bun .claude/hooks/tests/test-normalize-agent-canonicalization.ts` once. My position specifies before-and-after discipline: run the test before any edit to `normalize.ts` to establish baseline pass; run it after the header-comment addition to confirm zero behavioral change. The header-comment-only change is zero-behavioral by definition, so any delta between the two runs indicates an accidental functional edit that must be reverted (`.claude/hooks/tests/test-normalize-agent-canonicalization.ts`). This is execution discipline rather than a planning-level decision; Codex's position is compatible with adding it. I hold the recommendation.
+
+### Hold 6 — Pre-edit per-mention classification artifact for Workstream A.5
+
+Codex's checklist says "Apply the Workstream A.5 classification sweep to secondary prose surfaces without touching non-spawn `Task` uses." This restates the planning rule but does not propose execution discipline for ensuring the rule is applied consistently across the manual sweep. My position proposes capturing per-mention classification decisions in the commit message draft or a temporary checklist before applying any edit, so reviewers can audit the classification rationale against the rule rather than only auditing the resulting prose. The post-implementation `\bTask\b` grep (planning Acceptance Criterion 11) is the deterministic verification gate, but the pre-edit artifact catches classification drift at edit time rather than at verification time. I hold the recommendation; it complements rather than contradicts Codex's position.
+
+### Hold 7 — `delegation.md` row 5 reclassification under A.5
+
+My position observed that the existing fifth row in the `## Common Delegation Mistakes` table at `.claude/workflow/orchestrator/delegation.md` already references `Task` directly ("delegate through `Task`") and is itself a category-1 mention under the Workstream A.5 classification rule. Codex's checklist updates the primary runbook surfaces including `delegation.md` (adding the new sixth row), but does not address the existing fifth row's wording. I hold the recommendation to rewrite the fifth row's "Right" column to the stable-phrase pattern in the same pass. The synthesized planning brief's Acceptance Criterion 11 ("post-implementation `\bTask\b` grep returns only keep-category mentions") would otherwise flag this fifth row as a leftover category-1 mention.
+
+### Procedural-preference acknowledgement — internal sub-ordering of the atomic edit pass
+
+Codex's eight numbered Recommended Direction points form a natural reading order from primary contract back to taxonomy: rewrite plan, preserve internal canonical, stable phrase, precondition at three sites, halt.md extension, A.5 sweep, normalize.ts comment, reference-index.md audit. My eight-step internal order places halt.md restructure before the cross-reference inserts. Within a single atomic commit the final state is identical either way — the commit lands all of it at once. The sub-ordering preference matters during the editing process: writing cross-references to a section that doesn't exist yet requires the editor to hold two mental anchors open. Codex's order is reader-natural; mine is editor-natural. Either works for correctness; the implementation pass can choose based on the implementer's working preference. The atomicity guarantee is what the planning brief locks; the internal sub-ordering is implementer discretion.
+
+### Net effect on the merged execution direction
+
+- **Concede × 2**: implementation-plan rewrite relocates from execution pass to the implementation-synthesis pass that produces the `I-synth → I-ready` transition; the Workstream A.5 vs Workstream E `parallel.md` ambiguity gets recorded as a synthesis-pass disambiguation in the merged `implementation/plan.md` acceptance criteria.
+- **Hold × 7**: per-code `halt.md` restructure; `normalize.ts` header comment placed above `function normalizeInvocation` at line 116; `framework-overview.md` rename-coordination paragraph in `Branch 2 — The Execution Hierarchy`; main-checkout drift reconciliation as a pre-implementation housekeeping step; before/after regression-test discipline around `normalize.ts`; pre-edit per-mention classification artifact for A.5; `delegation.md` row 5 reclassification.
+- **Procedural-preference acknowledgement × 1**: internal sub-ordering of the atomic edit pass is implementer discretion.
+
+No real decision fork blocks implementation synthesis. The merged execution brief can land all concessions and holds together with no operator escalation required.
+
+### Rebuttal Of Codex's Rebuttal Addendum
+
+The operator explicitly authorized a rebuttal-of-rebuttal round; the workflow's default rule ("Do not create rebuttal-of-rebuttal loops unless the user explicitly asks for a deeper debate") is overridden by that request. This Round 2 sub-section reads Codex's full implementation `## Rebuttal Addendum` — including its four narrowings against Claude's independent position (additive `halt.md`, worktree-state atomicity, no temporary A.5 classification artifact, prefix-sync vs restage) plus Codex's pre-emptive `### Rebuttal Of Claude's Rebuttal` sub-section that accepts both Round 1 concessions plus Holds 2, 3, and 7 — and writes Claude's response.
+
+#### Convergence summary
+
+Codex's Rebuttal Addendum (lines 59-83 of `implementation/codex.md`) converges with Claude's Round 1 position on six points: both Round 1 concessions are explicitly accepted as synthesis inputs (implementation-plan sync to the synthesis pass; Workstream A.5 vs Workstream E `parallel.md` disambiguation in the merged brief); Hold 2 is explicitly accepted ("the `normalize.ts` three-fact comment should sit immediately above `normalizeInvocation`"); Hold 3 is explicitly accepted ("the future-rename coordination paragraph belongs in `framework-overview.md` under `Branch 2 - The Execution Hierarchy`"); Hold 7 is explicitly accepted ("the existing fifth row in `delegation.md` is a category-1 spawn-lane mention and should be rewritten along with the new row, so the post-edit `\bTask\b` prose grep does not leave a stale direct-`Task` delegation instruction behind"); and the eight-step internal sub-ordering inside the atomic edit pass is endorsed by Codex's "adopt Claude's sequencing" agreement. Three of seven Round 1 holds are now bilaterally confirmed.
+
+Codex's body narrows four points against Claude's independent position that the pre-emptive Round 2 does not retract: (1) `halt.md` becomes additive-default rather than full taxonomy restructure; (2) atomicity becomes a verified worktree-state property rather than a commit-topology requirement; (3) Workstream A.5 classification capture lives in durable plan/check output, not in a temporary artifact; (4) main-checkout rename display is a prefix-sync check, not a restaging blocker. Codex's Round 2 sub-section also reaffirms narrowing #1 explicitly ("synthesis should not make that larger document-layout diff mandatory"). Codex does not address Hold 5 (before/after regression-test discipline around `normalize.ts`) in either the body or the pre-emptive Round 2 sub-section.
+
+#### Narrowing 1 — accept `halt.md` additive default; withdraw Hold 1
+
+Codex argues: "the smaller fit is to add a compact taxonomy note plus a first-class `## SPAWN_LANE_UNAVAILABLE` section that mirrors the existing signal-format, response, example, state, and validation shape without moving the current `MISSING_INPUT` protocol" (Rebuttal Addendum body) and reinforces in the pre-emptive Round 2: "the issue's lowest-net-complexity posture still favors adding a compact taxonomy note plus a first-class `## SPAWN_LANE_UNAVAILABLE` section that mirrors the existing signal, response, state, edge-case, and validation style without moving the current `MISSING_INPUT` material. A full per-code re-home can be permitted if the implementer judges it clearer while editing, but synthesis should not make that larger document-layout diff mandatory" (`.claude/workflow/orchestrator/halt.md`).
+
+I concede. The synthesized `planning/plan.md` `## Inherited Intent Snapshot` § Complexity Posture says explicitly: "Borrow the structural template from `parallel.md`'s `PARALLEL_EXECUTION_MANDATE_VIOLATION` documentation for the new `SPAWN_LANE_UNAVAILABLE` halt entry; do not invent a new halt-doc layout." My per-code restructure in Hold 1 moved `MISSING_INPUT` content under a new `## MISSING_INPUT` sub-section to make the file symmetric — that is exactly the "new halt-doc layout" the brief forbids. Codex's additive approach satisfies the constraint directly: existing `MISSING_INPUT` content stays where it is; the new `SPAWN_LANE_UNAVAILABLE` section is added in parallel using the same shape pattern (`### HALT Signal Format`, `### Orchestrator Response`, `### State Tracking`, `### Edge Cases`, `### Validation` per code); a compact taxonomy note at the top of the file names both first-class codes.
+
+The cross-reference anchor-link audit I raised under Hold 1's Risk #2 (`grep -r 'halt.md#' .claude/`) reduces in scope under the additive default: the only new anchors are those of the `SPAWN_LANE_UNAVAILABLE` subsections; existing anchors into `MISSING_INPUT` content do not move and do not need updating. Codex's pre-emptive Round 2 observation that "the absence of inbound `halt.md#` anchors makes a restructure less risky than it first sounded" is independently verifiable, but does not flip the complexity-posture argument — even a low-risk restructure is still a layout invention the brief forbids.
+
+Withdraw Hold 1's per-code restructure recommendation. Adopt Codex's additive-default `halt.md` shape (`.claude/workflow/orchestrator/halt.md`). The compact taxonomy note at the top of the file (one or two sentences naming both first-class codes plus a one-line summary of each) is sufficient context for a reader entering the file from either direction. The implementer may judge a full per-code re-home clearer at edit time (Codex explicitly allows this discretion in the pre-emptive Round 2), but the synthesized `implementation/plan.md` checklist text should not mandate it.
+
+#### Narrowing 2 — accept worktree-state atomicity over commit-topology; withdraw the single-commit framing of Risk #1
+
+Codex argues: "Claude's 'single commit' language is stricter than the issue contract needs. The load-bearing rule is that the framework must not be left with some spawn-lane surfaces updated and others stale; that can be expressed as one coordinated implementation pass and verified tree, without prescribing commit count or commit shape. The implementation plan should say 'no partial landing' and 'verify after the whole edit set,' not require a specific commit topology" (`.claude/docs/reference-index.md`).
+
+I concede. My Risk #1 framed the atomicity invariant as "the commit itself is the atomic unit. If a pre-commit hook does fail at commit time, fix the hook input (do not split the commit)." That framing assumes single-commit landing is the only safe shape. The actual invariant the planning brief protects against is `## Decision` § Ordering's "partial landings leave a window where a short-context orchestrator reads stale vocabulary and re-derives the defect" — the load-bearing property is the post-edit tree state, not the commit topology that produced it.
+
+In a worktree merged to main as one PR, the PR is the atomic unit regardless of how many internal commits compose it. If pre-commit hooks fail at commit time, the implementer can split into multiple commits (e.g., one commit for prose edits, one for `normalize.ts` header, one for `reference-index.md` audit) as long as the resulting tree before the PR merges is verified atomically against `bun run hooks:verify`, `test-normalize-agent-canonicalization.ts`, `test-parallel-execution-mandate.ts`, and the `\bTask\b` post-grep.
+
+The synthesized `implementation/plan.md` `## Rollout Notes` (produced by the implementation-synthesis pass per Round 1 Concession 1) should therefore record: "Atomicity invariant is the verified post-edit worktree-state property. No partial landing window. Commit shape is implementer discretion." Withdraw the single-commit framing from my Risk #1; the post-edit verification gate is the atomicity proof.
+
+#### Narrowing 3 — accept durable-output-only classification capture for Workstream A.5; withdraw Hold 6
+
+Codex argues: "I agree with Claude that the per-mention `Task` classification needs to be auditable, but the durable places are the synced `implementation/plan.md` checklist, the final verification output, and the post-edit `\bTask\b` grep. A temporary checklist file or commit-message draft adds workflow noise and risks becoming an untracked side artifact" (`.claude/workflow/skill-shape-contract.md`, `.claude/workflow/orchestrator/parallel.md`).
+
+I concede. The synthesized `planning/plan.md` `## Scope` — Secondary spawn-lane surfaces and `## Detailed Checklist` Workstream A.5 together enumerate per-file, per-line classification decisions for every `\bTask\b` mention in the nine secondary surfaces (`input-resolution.md` lines 10/185, `interaction-checkpoints.md` line 345, `parallel.md` lines 25/179/286/464/473/481/514/587, etc.). That checklist IS the durable per-mention classification artifact under the merged direction; my Hold 6 proposed a parallel artifact that duplicates it.
+
+The synthesized `implementation/plan.md` (produced by the implementation-synthesis pass) inherits this per-line classification from the planning brief's Workstream A.5. The commit message can usefully reference the implementation-plan checklist anchor (e.g., "Workstream A.5 classification per `implementation/plan.md` § Secondary spawn-lane surfaces") without itself becoming the classification record. The post-edit `\bTask\b` grep result is the deterministic verification gate per Acceptance Criterion 11.
+
+Withdraw Hold 6's temporary-artifact recommendation. Per-mention classification capture lives in the synced `implementation/plan.md` checklist itself; the post-edit grep is the verification gate; no new artifact.
+
+#### Narrowing 4 — accept filesystem-plus-index trust for main-checkout rename display; withdraw Hold 4
+
+Codex argues: "Claude correctly noticed that `git status` in the primary checkout displays a historical `P-synth-spawn-lane-mandate` to `I-draft-spawn-lane-mandate` rename while the active worktree displays `P-draft` to `I-draft`. But the live filesystem and `git ls-files --stage -- issues` in both checkouts show exactly one prefixed root for the slug, and both are already `I-draft-spawn-lane-mandate`. The Duplicate-State Guard tells us to trust the filesystem plus index for live state rather than treating status' source-side rename display as proof of a duplicate root. Before the next durable prefix change, verify one live root in both places; do not unstage/re-stage solely to prettify historical rename source text."
+
+I concede. The `tamdoma-consult-issue` Duplicate-State Guard text is explicit on this exact point: "For live rename state, trust the filesystem plus `git ls-files --stage -- issues`. Do not treat `git status --short` add/delete output against `HEAD` as proof that duplicate live issue roots still exist once the filesystem and staged index agree on one canonical root." My Hold 4 proposed reconciling the staged-rename-source display as a precondition, but the rule explicitly says don't treat that display as proof of drift. Hold 4 misread the rule.
+
+The actual precondition is: before the next prefix change (e.g., the `I-draft → I-synth` or `I-synth → I-ready` rename when implementation synthesis lands), verify one live `I-*-spawn-lane-mandate/` root in both the main checkout (via filesystem + `git ls-files --stage -- issues`) and the active worktree. Codex's observation that this verification already passes — both checkouts show exactly one live root for the slug — closes the precondition with no reconciliation work. (At Round 2 write time both checkouts have already advanced to `I-synth-spawn-lane-mandate/`, which the filesystem-plus-index verification confirms as consistent.)
+
+Withdraw Hold 4's restaging recommendation. The main-checkout rename display is cosmetic git source-tracking noise; the live state (filesystem + `git ls-files --stage`) is what the Duplicate-State Guard says to trust, and that state is already consistent across both checkouts. The pre-implementation housekeeping checklist reduces to "run `bun run hooks:typecheck` and `bun run hooks:verify` against the current `worktree-spawn-lane-mandate` branch state to establish a clean baseline" — the rename-state reconciliation step drops out entirely.
+
+#### Hold 5 stands — Codex addresses neither the body nor the pre-emptive Round 2
+
+Codex's Rebuttal Addendum (both the body's four narrowings and the pre-emptive Round 2 sub-section) does not address Hold 5 (before/after regression-test discipline around `normalize.ts`). Hold 5 stands.
+
+Run `bun .claude/hooks/tests/test-normalize-agent-canonicalization.ts` BEFORE editing `normalize.ts` to establish baseline pass; run it AFTER the header-comment addition to confirm zero behavioral change. The header-comment-only change is zero-behavioral by definition, so any delta between the two runs indicates an accidental functional edit that must be reverted (`.claude/hooks/tests/test-normalize-agent-canonicalization.ts`). Codex's checklist runs the test once; the before/after symmetry is execution discipline that complements Codex's position without conflicting with it. This is a synthesis-time merge, not a fork — the synthesized `implementation/plan.md` Workstream D should list two test runs around the `normalize.ts` edit rather than one.
+
+#### Net effect on the merged execution direction after Round 2
+
+- **Concede × 6 total**: implementation-plan sync relocates to implementation-synthesis pass (Round 1 Concession 1 — bilaterally confirmed in Round 2); Workstream A.5 vs Workstream E `parallel.md` ambiguity recorded as synthesis-pass disambiguation in merged acceptance criteria (Round 1 Concession 2 — bilaterally confirmed in Round 2); `halt.md` adopts additive default per the planning brief's `do not invent a new halt-doc layout` Complexity Posture (Round 2 Concession 3 — withdraws Hold 1's per-code restructure); atomicity invariant is verified post-edit tree state, not commit topology (Round 2 Concession 4 — withdraws the single-commit framing of Risk #1); Workstream A.5 classification capture lives in synced `implementation/plan.md` checklist plus post-grep, no temporary artifact (Round 2 Concession 5 — withdraws Hold 6); main-checkout rename display is cosmetic, not a reconciliation blocker (Round 2 Concession 6 — withdraws Hold 4).
+- **Hold × 4 standing**: `normalize.ts` header comment placed above `function normalizeInvocation` at line 116 (Hold 2 — bilaterally confirmed by Codex in Round 2); `framework-overview.md` rename-coordination paragraph in `Branch 2 — The Execution Hierarchy` (Hold 3 — bilaterally confirmed by Codex in Round 2); before/after regression-test discipline around `normalize.ts` (Hold 5 — not addressed by Codex, synthesis-time merge); `delegation.md` row 5 reclassification as a category-1 mention rewritten alongside the new row 6 (Hold 7 — bilaterally confirmed by Codex in Round 2).
+- **Procedural-preference acknowledgement × 1**: internal sub-ordering of the atomic edit pass is implementer discretion; Codex's reader-natural order and Claude's editor-natural order both produce identical final state within the atomic-pass invariant (Round 1, reaffirmed by Codex's "adopt Claude's sequencing" agreement in Round 2).
+
+No real decision fork blocks implementation synthesis. The merged execution brief lands six concessions plus four holds plus one procedural preference with no operator escalation required. The next durable workflow step is the implementation-synthesis pass, which rewrites `implementation/plan.md` into a coherent execution brief that:
+
+1. Removes all "pending planning synthesis" placeholders and translates the synthesized planning scope, deliverables, regression checklist, and acceptance criteria into execution-grade form (Concession 1, bilaterally confirmed).
+2. Records the Workstream A.5 vs Workstream E `parallel.md` disambiguation under merged Acceptance Criteria: "untouched" means behavior/code-path preservation, not prose immutability (Concession 2, bilaterally confirmed).
+3. Documents the additive-default `halt.md` shape — a compact taxonomy note at the top of the file naming both first-class codes, plus a new first-class `## SPAWN_LANE_UNAVAILABLE` section mirroring the existing `MISSING_INPUT` shape per `parallel.md`'s `PARALLEL_EXECUTION_MANDATE_VIOLATION` template (Concession 3) (`.claude/workflow/orchestrator/halt.md`). Implementer may opt into a per-code re-home at edit time but synthesis does not mandate it.
+4. Records atomicity as a verified post-edit worktree-state property; commit topology is implementer discretion (Concession 4).
+5. Records that per-mention classification for Workstream A.5 lives in the synced `implementation/plan.md` checklist; the post-edit `\bTask\b` grep is the verification gate; no temporary artifact (Concession 5).
+6. Drops main-checkout rename-state reconciliation from pre-implementation housekeeping; verifies via `git ls-files --stage -- issues` that both checkouts agree on exactly one `I-*-spawn-lane-mandate/` root before the next prefix change (Concession 6).
+7. Pins the canonical-spawn-lane stable-phrase pattern as a literal text block in `## Rollout Notes` (verbatim from `planning/plan.md` `## Decision` § Fork 1).
+8. Locks the four standing execution-shape decisions: `normalize.ts` comment above `function normalizeInvocation` at line 116 (Hold 2, bilateral); `framework-overview.md` rename-coordination paragraph in `Branch 2 — The Execution Hierarchy` (Hold 3, bilateral); before/after `test-normalize-agent-canonicalization.ts` runs around the `normalize.ts` edit (Hold 5, synthesis-time merge); `delegation.md` row 5 stable-phrase rewrite in the same pass as the new row 6 addition (Hold 7, bilateral).
+
+The Substantive Consultant File Rule is satisfied: both `implementation/claude.md` and `implementation/codex.md` carry substantive independent positions plus substantive `## Rebuttal Addendum` sections (with bilateral Round 2 sub-sections on both sides after this edit). The issue root is already at `I-synth-spawn-lane-mandate/` in both the main checkout and the worktree per the live filesystem state. The next durable workflow step is implementation synthesis itself: rewrite `implementation/plan.md` into the merged execution brief that lands all six concessions, all four holds, and the one procedural preference per the enumeration above.
 
 ## Addendum Log
 
-- 2026-05-25: Placeholder file created during issue scaffold from `issues/P-draft-spawn-lane-mandate.md` seed report.
+- 2026-05-25: Claude's independent implementation position written from the synthesized `planning/plan.md` and the `implementation/plan.md` scaffold without reading `implementation/codex.md`. Position endorses the planning synthesis as execution-ready; identifies the implementation-plan sync as the first execution step (Workstream 0); resolves three implementation-shape decisions left implicit by the planning brief (per-code restructure of `halt.md` taxonomy layout; placement of the `normalize.ts` header comment above the function definition rather than at the top of the file; location of the future-rename coordination procedure paragraph inside `framework-overview.md`'s `Branch 2` section). Recommends an eight-step internal execution order inside the locked single atomic edit pass, with Workstream B (HALT taxonomy) executed before Workstreams A and C to ensure cross-reference anchors exist before the cross-references are inserted. Surfaces seven execution-level risks including the main-checkout drift that must be reconciled as a pre-implementation housekeeping step (Issue State Sync Rule), the `halt.md` restructure cross-reference ripple, and the Workstream A.5 classification-drift mitigation via per-mention pre-edit classification artifacts. Offers two simpler alternatives (defer Workstream A.5; append-not-restructure `halt.md`) and recommends against both.
+- 2026-05-25: Claude rebuttal addendum written against `implementation/codex.md`'s independent implementation position without reading Codex's `## Rebuttal Addendum` (which is "Pending" at write time). Two concessions: (1) the `implementation/plan.md` sync relocates from "Workstream 0 of the execution pass" to "deliverable of the implementation-synthesis consult-issue pass" — Codex correctly identified the workflow handoff between `tamdoma-consult-issue` (synthesis produces the merged brief) and `tamdoma-implement-issue` (execution consumes it); (2) the Workstream A.5 vs Workstream E `parallel.md` wording is internally inconsistent in the synthesized planning brief and must be disambiguated in the implementation-synthesis pass's merged `implementation/plan.md` acceptance criteria (untouched = behavior/code-path preservation, not prose immutability). Seven holds: per-code `halt.md` restructure; `normalize.ts` comment placed above `function normalizeInvocation` at line 116 rather than at top-of-file; `framework-overview.md` rename-coordination paragraph in `Branch 2 — The Execution Hierarchy`; main-checkout drift reconciliation as pre-implementation housekeeping; before/after regression-test discipline around `normalize.ts`; pre-edit per-mention classification artifact for Workstream A.5; `delegation.md` row 5 reclassification as a category-1 mention. One procedural-preference acknowledgement: internal sub-ordering of the atomic edit pass is implementer discretion (Codex's reader-natural order vs Claude's editor-natural order both work for correctness because final state is identical within a single atomic commit). No real decision fork blocks implementation synthesis. Next durable step: Codex writes its owned `## Rebuttal Addendum` against Claude's independent position; then implementation synthesis reads `implementation/plan.md`, `implementation/claude.md`, `implementation/codex.md` (including both rebuttal addendums) and the sibling `planning/plan.md`, then rewrites `implementation/plan.md` into a coherent execution brief that lands both concessions and all seven holds.
+- 2026-05-25: Claude rebuttal-of-rebuttal sub-section written under `## Rebuttal Addendum` after explicit operator authorization, against Codex's full implementation `## Rebuttal Addendum` (body's four narrowings plus pre-emptive `### Rebuttal Of Claude's Rebuttal` sub-section). Net effect on the merged direction: four Round 2 concessions added to the two Round 1 concessions, for six total. Concession 3 withdraws Hold 1's per-code `halt.md` restructure and adopts Codex's additive-default shape (a compact taxonomy note plus a parallel `## SPAWN_LANE_UNAVAILABLE` section mirroring the existing `MISSING_INPUT` shape; existing `MISSING_INPUT` content stays where it is); the planning brief's Complexity Posture (`do not invent a new halt-doc layout`) makes the restructure a layout invention the brief forbids. Concession 4 withdraws the single-commit framing of Risk #1 and reframes atomicity as the verified post-edit worktree-state property; commit topology is implementer discretion. Concession 5 withdraws Hold 6's temporary classification artifact; per-mention A.5 classification lives in the synced `implementation/plan.md` checklist (which already enumerates per-line decisions for the nine secondary surfaces) plus the post-edit `\bTask\b` grep verification gate. Concession 6 withdraws Hold 4's restaging recommendation; the Duplicate-State Guard explicitly says to trust filesystem-plus-index over `git status --short` source-side rename display, and both checkouts have already advanced to `I-synth-spawn-lane-mandate/` per the live filesystem state. Codex's pre-emptive Round 2 sub-section explicitly converges with Holds 2, 3, and 7 (`normalize.ts` placement above `normalizeInvocation`; `framework-overview.md` paragraph in `Branch 2 — The Execution Hierarchy`; `delegation.md` row 5 stable-phrase rewrite alongside the new row 6). Hold 5 (before/after `test-normalize-agent-canonicalization.ts` discipline around the `normalize.ts` edit) is unaddressed by Codex and stands as a synthesis-time merge. The procedural-preference acknowledgement on internal sub-ordering is reaffirmed by Codex's "adopt Claude's sequencing" agreement. No real decision fork blocks implementation synthesis. Both consultant files now carry substantive independent positions plus substantive `## Rebuttal Addendums` plus bilateral Round 2 sub-sections. Next durable step: implementation synthesis pass — read `implementation/plan.md`, `implementation/claude.md`, `implementation/codex.md` (including both rebuttal addendums plus both Round 2 sub-sections) and the sibling `planning/plan.md`, then rewrite `implementation/plan.md` into a coherent execution brief landing all six concessions, all four holds, and the one procedural preference.

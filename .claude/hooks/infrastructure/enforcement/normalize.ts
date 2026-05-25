@@ -111,7 +111,10 @@ function detectSkillNameFromText(text: string | null): string | null {
 }
 
 /**
- * Normalize a tool invocation to canonical shape
+ * Canonical-tool normalization for the spawn lane:
+ * - Current Claude Code (v2.1.63+) exposes the canonical spawn surface as `Agent`.
+ * - This layer normalizes both `Agent` and `Task` invocations to internal `Task` at PreToolUse.
+ * - The canonicalization is locked by .claude/hooks/tests/test-normalize-agent-canonicalization.ts.
  */
 function normalizeInvocation(toolName: string, toolInput: Record<string, unknown>): NormalizedInvocation {
   const canonicalToolName = toolName === 'Agent' ? 'Task' : toolName;

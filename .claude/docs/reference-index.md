@@ -163,10 +163,10 @@ Read this section when an issue changes framework concepts, operator guidance, o
 | `.claude/docs/commands.md` | Operator command reference for admin workflows. | `.claude/docs/getting-started.md`; `.claude/docs/troubleshooting.md` |
 | `.claude/docs/concepts.md` | Core framework terms and mental models, including Workspace Resume State boundaries. | `---` |
 | `.claude/docs/creating-components.md` | Guidance for adding or extending framework components. | `---` |
-| `.claude/docs/framework-overview.md` | End-to-end overview of how the framework works, including session-boundary continuity. | `---` |
+| `.claude/docs/framework-overview.md` | End-to-end overview of how the framework works, including session-boundary continuity and canonical spawn-lane vocabulary. | `---` |
 | `.claude/docs/getting-started.md` | Setup and first-run guide for framework users. | `.claude/docs/commands.md`; `.claude/docs/troubleshooting.md` |
 | `.claude/docs/input-manifests.md` | Declarative input contracts for skills. | `---` |
-| `.claude/docs/llm-context.md` | Compact agent-facing framework context, including state structure and Workspace Resume State placement. | `.claude/docs/framework-overview.md`; `.claude/docs/concepts.md` |
+| `.claude/docs/llm-context.md` | Compact agent-facing framework context, including state structure, Workspace Resume State placement, and canonical spawn-lane vocabulary. | `.claude/docs/framework-overview.md`; `.claude/docs/concepts.md` |
 | `.claude/docs/naming-convention.md` | Naming rules for skills and related framework surfaces. | `---` |
 | `.claude/docs/phase-lifecycle.md` | Runtime phase shapes and phase transitions. | `---` |
 | `.claude/docs/reference-index.md` | Lookup map from framework files to purposes and related docs. | `---` |
@@ -182,7 +182,7 @@ Read this section when an issue changes orchestration, lifecycle state, routing,
 
 | Path | Purpose | Related Docs |
 |---|---|---|
-| `.claude/workflow/orchestrator.md` | Main orchestrator contract and execution model, including the mandatory parallel-work trigger map. | `.claude/docs/architecture.md`; `.claude/docs/framework-overview.md`; `.claude/docs/semantic-routing.md`; `.claude/workflow/orchestrator/parallel.md` |
+| `.claude/workflow/orchestrator.md` | Main orchestrator contract and execution model, including the canonical spawn lane and mandatory parallel-work trigger map. | `.claude/docs/architecture.md`; `.claude/docs/framework-overview.md`; `.claude/docs/semantic-routing.md`; `.claude/workflow/orchestrator/parallel.md` |
 | `.claude/workflow/patterns.md` | Shared workflow patterns. | `---` |
 | `.claude/workflow/phase-decomposition-rules.md` | Rules for decomposing work into phases. | `---` |
 | `.claude/workflow/protocols/editorial-justification.md` | Coordinates body-position link refusal, re-invocation, exhaustion, and audit policy handoff across satellite-network skills. | `.claude/skills/write-network-link-plan/` |
@@ -191,6 +191,9 @@ Read this section when an issue changes orchestration, lifecycle state, routing,
 | `.claude/workflow/spec.md` | Workflow specification contract. | `---` |
 | `.claude/workflow/state-machine.json` | Lifecycle state machine definitions. | `.claude/docs/troubleshooting.md` |
 | `.claude/workflow/orchestrator/` | Detailed orchestrator modules for startup, routing, delegation, handoff, batching, and verification. | `.claude/docs/architecture.md`; `.claude/docs/batched-delivery.md`; `.claude/docs/troubleshooting.md` |
+| `.claude/workflow/orchestrator/delegation.md` | Specialist delegation decision tree and common failure patterns, including no-inline execution after rejected skill calls and spawn-lane availability. | `.claude/workflow/orchestrator/invoke-contract.md`; `.claude/docs/framework-overview.md` |
+| `.claude/workflow/orchestrator/invoke-contract.md` | Canonical skill invoke procedure, handoff authority gates, canonical spawn-lane precondition, and native `Skill` prohibition. | `.claude/workflow/orchestrator/handoff-schema.md`; `.claude/workflow/orchestrator/halt.md`; `.claude/workflow/skill-shape-contract.md`; `.claude/docs/validation.md` |
+| `.claude/workflow/orchestrator/halt.md` | HALT response protocol for missing inputs and unavailable canonical spawn lane. | `.claude/workflow/orchestrator/invoke-contract.md`; `.claude/workflow/orchestrator/handoff-schema.md`; `.claude/workflow/orchestrator/parallel.md` |
 | `.claude/workflow/orchestrator/parallel.md` | Parallel execution runbook, bounded-batch requirements, and the `PARALLEL_EXECUTION_MANDATE_VIOLATION` override path. | `.claude/workflow/skill-shape-contract.md`; `.claude/workflow/orchestrator/handoff-schema.md`; `.claude/docs/validation.md` |
 | `.claude/workflow/orchestrator/handoff-schema.md` | Handoff field definitions and examples, including `options.parallel_override` for audited compatibility runs. | `.claude/workflow/skill-shape-contract.md`; `.claude/workflow/orchestrator/parallel.md`; `.claude/docs/validation.md` |
 | `.claude/workflow/orchestrator/compact-boundary-resume.md` | Runbook for parking a workspace before operator-initiated context compaction and resuming from Workspace Resume State after startup. | `.claude/workflow/orchestrator/startup.md`; `.claude/workflow/orchestrator/state-and-modes.md`; `.claude/docs/framework-overview.md` |
@@ -263,12 +266,12 @@ Read this section when an issue changes pre-tool or post-tool enforcement, valid
 | `.claude/hooks/userprompt/` | User-prompt hook controls and prompt-time handling. | `---` |
 | `.claude/hooks/validation/` | Validation rules for state transitions, specs, skill invocation, handoffs, and quality contracts. | `.claude/docs/validation.md` |
 | `.claude/hooks/validation/validate-parallel-execution.ts` | Validates parallelizable skill infrastructure, bounded-batch handoff shape, mandate violations, and audited handoff-level overrides. | `.claude/docs/validation.md`; `.claude/workflow/orchestrator/parallel.md`; `.claude/workflow/skill-shape-contract.md` |
-| `.claude/hooks/validation/freshness-predicates.ts` | Pure predicate helpers for Workspace Resume State freshness checks used by prompt warnings and Task dispatch blocking. | `.claude/docs/validation.md`; `.claude/workflow/orchestrator/compact-boundary-resume.md` |
+| `.claude/hooks/validation/freshness-predicates.ts` | Pure predicate helpers for Workspace Resume State freshness checks used by prompt warnings and canonical spawn-lane dispatch blocking. | `.claude/docs/validation.md`; `.claude/workflow/orchestrator/compact-boundary-resume.md` |
 | `.claude/hooks/validation/validate-mode-source.ts` | Validates the `mode` source-of-truth contract: config is authoritative, root sentinel must not carry `mode:`, workspace runtime `mode:` must mirror config. | `.claude/docs/validation.md`; `.claude/workflow/orchestrator/state-and-modes.md` |
 | `.claude/hooks/scripts/` | Hook maintenance scripts for checksums, wireframe validation, skill-shape scanning (`scan-skill-shape.ts` gates `framework:verify`), and section-shape alignment scanning (`scan-section-shape-alignment.ts`). | `.claude/workflow/skill-shape-contract.md`; `.claude/docs/validation.md` |
 | `.claude/hooks/scripts/fixtures/section-shape-alignment/` | Fixture set for `scan-section-shape-alignment.ts` covering the aligned-pass, writer-paragraphs-composition-bullets mismatch, composition-undeclared, component-undeclared, discriminated-union, and flat-consumer-legacy cases. | `.claude/skills/_shared/schemas/section-shape-contract.ts`; `.claude/docs/validation.md` |
 | `.claude/hooks/tests/test-normalize-agent-canonicalization.ts` | Regression test that keeps external `Agent` delegations canonicalized onto the framework `Task` enforcement lane. | `.claude/docs/validation.md`; `.claude/workflow/skill-shape-contract.md`; `.claude/workflow/orchestrator/invoke-contract.md` |
-| `.claude/hooks/tests/test-resume-state-contract.ts` | Regression suite for Workspace Resume State schema mapping, freshness predicates, compact prompts, and Task-lane resume-dispatch blocking. | `.claude/docs/validation.md`; `.claude/workflow/orchestrator/compact-boundary-resume.md` |
+| `.claude/hooks/tests/test-resume-state-contract.ts` | Regression suite for Workspace Resume State schema mapping, freshness predicates, compact prompts, and canonical spawn-lane resume-dispatch blocking. | `.claude/docs/validation.md`; `.claude/workflow/orchestrator/compact-boundary-resume.md` |
 | `.claude/hooks/tests/test-contracts-verify.ts` | Fixture regression test for the contracts verifier report API and every phase-boundary coverage finding kind. | `.claude/docs/concepts.md`; `.claude/docs/validation.md`; `.claude/workflow/orchestrator/verification.md` |
 | `.claude/hooks/tests/test-parallel-execution-mandate.ts` | Regression test for `PARALLEL_EXECUTION_MANDATE_VIOLATION`, `options.parallel_override` metadata, Direct-mode `Skill`, and `Agent` canonicalization coverage. | `.claude/docs/validation.md`; `.claude/workflow/orchestrator/parallel.md`; `.claude/workflow/skill-shape-contract.md` |
 | `.claude/hooks/tests/test-batch-prep-enforcement.ts` | Regression test for allowed prep, batch inputs, and structural parallelizable skill infrastructure enforcement. | `.claude/docs/validation.md`; `.claude/workflow/orchestrator/parallel.md` |

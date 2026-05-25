@@ -22,7 +22,7 @@ This is the preferred approach for:
 ## Scaling Decision Tree
 
 ```
-Task produces multiple items?
+Work produces multiple items?
 ├── YES → Can items be atomized (one file per item)?
 │         ├── YES → Use PARALLEL EXECUTION (this runbook)
 │         │         └── Spawn in waves of up to 5 concurrent tasks
@@ -124,7 +124,7 @@ Use this for true per-item parallelism on skills that do **not** declare `unit_e
 }
 ```
 
-Spawn up to `parallel_max` concurrent Tasks, each with its own handoff file.
+Spawn up to `parallel_max` concurrent workers through the canonical spawn lane (`Agent` in current Claude Code, `Task` in legacy/framework-internal prose; normalized at PreToolUse to the framework `Task` enforcement lane via `.claude/hooks/infrastructure/enforcement/normalize.ts`), each with its own handoff file.
 
 #### Approach 2: Batch Handoff with `deliverable_dir`
 
@@ -176,7 +176,7 @@ Group: pg-YYYY-MM-DD-NNN
 Mode: parallel-pages
 
 Results:
-| Task | Target | Status | Log Path |
+| Worker | Target | Status | Log Path |
 |------|--------|--------|----------|
 | task-001 | homepage | ✅ Completed | /.spec/.../logs/... |
 | task-002 | services | ✅ Completed | /.spec/.../logs/... |
@@ -259,7 +259,7 @@ parallel_execution:
 
 #### Spawn Pattern
 
-Spawn `parallel_max` batch-writer agents in parallel (default 5):
+Spawn `parallel_max` batch-writer agents in parallel through the canonical spawn lane (`Agent` in current Claude Code, `Task` in legacy/framework-internal prose; normalized at PreToolUse to the framework `Task` enforcement lane via `.claude/hooks/infrastructure/enforcement/normalize.ts`) (default 5):
 
 ```
 FOR batch_id IN 1..min(total_batches, parallel_max):
@@ -283,7 +283,7 @@ FOR batch_id IN 1..min(total_batches, parallel_max):
       }
     }
 
-  SPAWN Task:
+  SPAWN worker:
     subagent_type: general-purpose
     prompt: |
       Handoff ($ARGUMENTS): [handoff_path]
@@ -461,7 +461,7 @@ phases:
 ```
 
 Orchestrator behavior:
-1. Spawn both phases simultaneously via Task tool with handoff JSON
+1. Spawn both phases simultaneously through the canonical spawn lane (`Agent` in current Claude Code, `Task` in legacy/framework-internal prose; normalized at PreToolUse to the framework `Task` enforcement lane via `.claude/hooks/infrastructure/enforcement/normalize.ts`) with handoff JSON
 2. Wait for both to complete before proceeding
 3. Pass both outputs to the next phase
 4. If either fails, handle according to each phase's `failure-action`
@@ -470,7 +470,7 @@ Orchestrator behavior:
 
 Some tasks require sequential skill spawns. Common patterns:
 
-| Task Pattern | Skill Sequence |
+| Work Pattern | Skill Sequence |
 |--------------|----------------|
 | "Create and test X" | create-skill → code-review |
 | "Build and verify X" | astro-development → code-review |
@@ -478,7 +478,7 @@ Some tasks require sequential skill spawns. Common patterns:
 | "Fix bug and add improvement" | Responsible skill → distill |
 
 When spawning multiple skills:
-1. Spawn first skill via Task tool, wait for completion
+1. Spawn the first skill through the canonical spawn lane (`Agent` in current Claude Code, `Task` in legacy/framework-internal prose; normalized at PreToolUse to the framework `Task` enforcement lane via `.claude/hooks/infrastructure/enforcement/normalize.ts`), wait for completion
 2. **Read the execution log** (ALL skills produce logs)
 3. Pass context from log to next skill
 4. Spawn next skill with context from first
@@ -511,7 +511,7 @@ When spawning multiple skills:
    - Template: `/.claude/skills/_template/subroutines/_example-batch.md`
    - Contract: `/.claude/skills/_shared/subroutines/batch/batch-writer-base.md`
    - Unit-local work only — NO writes to shared artifacts
-   - Inline execution (no Task spawns for individual units)
+   - Inline execution (no separate spawned workers for individual units)
    - Continue-on-failure + manifest sync after each unit
 
 4. **Create finalize subroutine** (if needed) — `subroutines/finalize/[name].md`
@@ -584,7 +584,7 @@ Step-level parallelism is when two or more subroutines within a single skill run
 Step-level parallelism is **advisory documentation** — the validator does not enforce or block it. Skills that want concurrent subroutines should:
 
 1. **Document independent steps** in their SKILL.md process section with a note like: `Steps 3a and 3b are independent and may run concurrently.`
-2. **Use the orchestrator's multi-Task spawn pattern** — the orchestrator spawns multiple Task calls in a single message for the independent subroutines.
+2. **Use the orchestrator's multi-spawn pattern** — the orchestrator spawns multiple calls through the canonical spawn lane (`Agent` in current Claude Code, `Task` in legacy/framework-internal prose; normalized at PreToolUse to the framework `Task` enforcement lane via `.claude/hooks/infrastructure/enforcement/normalize.ts`) in a single message for the independent subroutines.
 3. **Ensure no shared writes** between concurrent subroutines — same rule as item-level batching.
 
 ### Why Not Validator-Enforced

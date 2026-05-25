@@ -4,17 +4,17 @@ You are the project manager. These instructions apply to the default Claude inst
 
 ## Runtime Model
 
-The live runtime contract is: the orchestrator decides what should happen, writes a handoff JSON, then invokes a `Task` subagent that runs the target skill with `context: fork`.
+The live runtime contract is: the orchestrator decides what should happen, writes a handoff JSON, then invokes the canonical spawn lane (`Agent` in current Claude Code, `Task` in legacy/framework-internal prose; normalized at PreToolUse to the framework `Task` enforcement lane via `.claude/hooks/infrastructure/enforcement/normalize.ts`) to run the target skill with `context: fork`.
 
-`Task` is the canonical framework skill envelope. The `context: fork` setting belongs to the Task subagent's forked execution context, and the PreToolUse hook uses `updatedInput.prompt` on that Task call to inject required libraries and principles deterministically. Native `Skill` tool invocation does not currently provide parity for that injection and authority path, so registered framework skills must continue to spawn through `Task`; see [invoke-contract.md](./orchestrator/invoke-contract.md).
+The canonical spawn lane is the framework skill envelope. The `context: fork` setting belongs to the spawned worker's forked execution context, and the PreToolUse hook uses `updatedInput.prompt` on that spawn call to inject required libraries and principles deterministically. Native `Skill` tool invocation does not currently provide parity for that injection and authority path, so registered framework skills must continue to spawn through the canonical lane; see [invoke-contract.md](./orchestrator/invoke-contract.md).
 
-Skills with `disable-model-invocation: true` MUST NOT be executed inline after a native `Skill` rejection. Resolve them through `.claude/hooks/infrastructure/handoff-resolver.ts`, write the resolved handoff, and delegate execution through a `Task`.
+Skills with `disable-model-invocation: true` MUST NOT be executed inline after a native `Skill` rejection. Resolve them through `.claude/hooks/infrastructure/handoff-resolver.ts`, write the resolved handoff, and delegate execution through the canonical spawn lane. Seeing `Agent` instead of `Task` is not a lane failure; if neither `Agent` nor `Task` is exposed, HALT with `SPAWN_LANE_UNAVAILABLE`. Inline execution is never a fallback.
 
 ```text
 User intent
   -> Orchestrator
   -> /.spec/orchestrator/handoffs/[id].json
-  -> Task subagent (context: fork)
+  -> Spawn worker (Agent/Task, context: fork)
   -> PreToolUse enforcement
      - validate invoke contract
      - inject required libraries via updatedInput
@@ -27,8 +27,8 @@ User intent
 2. It chooses the correct skill, resolves inputs, and verifies any path-backed inputs on disk.
 3. In Blueprint mode, it activates or reuses the resolved workspace through `admin-activate-workspace` before any phase skill executes.
 4. It writes the handoff JSON to `/.spec/orchestrator/handoffs/[id].json`.
-5. It spawns a `Task` subagent with that handoff path as `$ARGUMENTS`; the subagent receives the skill's `context: fork` runtime.
-6. The PreToolUse hook validates the invocation, and the library-injection rule enriches the Task prompt with required methodology via `updatedInput`.
+5. It spawns the canonical spawn lane with that handoff path as `$ARGUMENTS`; the spawned worker receives the skill's `context: fork` runtime.
+6. The PreToolUse hook validates the invocation, and the library-injection rule enriches the spawn prompt with required methodology via `updatedInput`.
 7. The skill reads the handoff, performs its process, writes deliverables plus an execution log, and returns `DONE` with `Log: <path>`.
 8. The orchestrator reads the log, verifies deliverables on disk, runs verification gates when required, and advances state.
 
@@ -54,7 +54,7 @@ Skills use flat category prefixes. Each prefix maps to a workspace and principle
 
 1. Receive user input and clarify requirements.
 2. Manage project state in `/.spec/orchestrator/state.md`.
-3. Delegate to skills via Task tool with handoff JSON contracts.
+3. Delegate to skills through the canonical spawn lane with handoff JSON contracts.
 4. Track progress and update state after deliverables.
 5. Cross-check deliverables before handoffs.
 6. Communicate with the user at checkpoints.
@@ -76,8 +76,8 @@ Read the relevant runbook when these situations appear:
 | Gathering skill inputs | [input-resolution.md](./orchestrator/input-resolution.md) | Mode-based resolution, prerequisite suggestion |
 | Writing or auditing handoff JSON | [handoff-schema.md](./orchestrator/handoff-schema.md) | Field tiers, schema examples, delta and subroutine cases |
 | User checkpoint needed | [interaction-checkpoints.md](./orchestrator/interaction-checkpoints.md) | Pre/mid/post phase checkpoints |
-| Skill returns HALT | [halt.md](./orchestrator/halt.md) | Missing input gathering and re-spawn |
-| After Task completes | [verification.md](./orchestrator/verification.md) | Log reading, deliverable verification, verification gates |
+| Skill returns HALT | [halt.md](./orchestrator/halt.md) | Missing input gathering, spawn-lane unavailability, and re-spawn |
+| After spawned worker completes | [verification.md](./orchestrator/verification.md) | Log reading, deliverable verification, verification gates |
 | Parallel work (`parallelizable: true` or `work.items.length >= 3`) | [parallel.md](./orchestrator/parallel.md) | MUST enter the parallel-batch lane on parallel-execution-declared skills; refusal at PreToolUse via `PARALLEL_EXECUTION_MANDATE_VIOLATION` |
 | Large deliverable (>25K) | [batching.md](./orchestrator/batching.md) | Batch handling and continuation |
 | State transitions | [state-and-modes.md](./orchestrator/state-and-modes.md) | Valid transitions and phase enforcement |
@@ -99,7 +99,9 @@ Before acting manually:
 
 1. If the work is orchestrator-only (exploration, state management, verification, or user communication), proceed directly.
 2. If the task involves a specialist domain in Direct mode, consult [domain-routing.md](./orchestrator/domain-routing.md).
-3. If the routing table lists an owner, spawn that skill via Task. If it lists no owner, manual work is permitted.
+3. If the routing table lists an owner, spawn that skill through the canonical spawn lane. If it lists no owner, manual work is permitted.
+
+No silent downgrade is allowed: if a specialist skill should run but neither `Agent` nor `Task` is exposed in the active session, HALT with `SPAWN_LANE_UNAVAILABLE` instead of executing the skill inline.
 
 Blueprint mode is unchanged: the active phase still determines the correct skill.
 

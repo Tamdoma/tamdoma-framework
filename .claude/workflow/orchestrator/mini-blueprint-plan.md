@@ -4,7 +4,7 @@
 
 Read this when a skill returns an execution log containing a `## Phase Plan` block. This runbook turns the returned log into one approved, one-time execution walk. It adds no state-machine mode, schema field, gate type, or persistent plan artifact.
 
-The planner skill owns log emission. The orchestrator owns parsing, approval, handoff writing, Task spawning, verification, checkpoint handling, crash resume, and Recent-Actions rows.
+The planner skill owns log emission. The orchestrator owns parsing, approval, handoff writing, canonical spawn-lane spawning, verification, checkpoint handling, crash resume, and Recent-Actions rows.
 
 ## Plan Parsing
 
@@ -51,7 +51,7 @@ For each phase after approval:
 3. Write one `handoff-v1` JSON under the existing handoff path:
    - no active workspace: `/.spec/orchestrator/handoffs/[id].json`
    - active workspace: `/.spec/workspaces/<name>/orchestrator/handoffs/[id].json`
-4. Spawn one Task per handoff through the normal invoke path.
+4. Before spawning any phase, confirm the canonical spawn lane (`Agent` in current Claude Code, `Task` in legacy/framework-internal prose) is reachable through either accepted surface name in the active session's tool surface. The framework's PreToolUse normalize layer at `.claude/hooks/infrastructure/enforcement/normalize.ts` canonicalizes both names to the framework `Task` enforcement lane, so the presence of either name in the session's tool surface satisfies the precondition. If neither `Agent` nor `Task` is exposed in the active session, HALT with [`SPAWN_LANE_UNAVAILABLE`](./halt.md#spawn-lane-unavailable). Inline execution is never a permissible fallback. Then spawn one worker per handoff through the normal invoke path.
 5. Read the returned log, then verify outputs per `/.claude/workflow/orchestrator/verification.md`.
 6. Update state and Recent-Actions rows per `/.claude/workflow/orchestrator/state-and-modes.md`.
 
@@ -126,8 +126,9 @@ If the session crashes after planner completion but before the walk finishes:
 1. Locate the planner log at `.spec/workspaces/<active>/logs/admin/admin-design-mini-blueprint/<date>-<slug>.md`.
 2. Re-parse the on-disk `## Phase Plan` block.
 3. Read state Recent-Actions rows and existing handoff files.
-4. Resume at the first planned phase that lacks a completed verified log.
-5. If state and handoffs disagree, halt through the standard halt envelope and surface the mismatch.
+4. Before spawning any phase, confirm the canonical spawn lane (`Agent` in current Claude Code, `Task` in legacy/framework-internal prose) is reachable through either accepted surface name in the active session's tool surface. The framework's PreToolUse normalize layer at `.claude/hooks/infrastructure/enforcement/normalize.ts` canonicalizes both names to the framework `Task` enforcement lane, so the presence of either name in the session's tool surface satisfies the precondition. If neither `Agent` nor `Task` is exposed in the active session, HALT with [`SPAWN_LANE_UNAVAILABLE`](./halt.md#spawn-lane-unavailable). Inline execution is never a permissible fallback.
+5. Resume at the first planned phase that lacks a completed verified log.
+6. If state and handoffs disagree, halt through the standard halt envelope and surface the mismatch.
 
 ## Parallel Walking
 

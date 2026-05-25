@@ -4,6 +4,8 @@
 
 Batching applies when a **single atomic deliverable** exceeds Claude Code's output limits — for example, writing a 500-page site architecture as one document.
 
+When batching re-spawns a worker, it still uses the canonical spawn lane (`Agent` in current Claude Code, `Task` in legacy/framework-internal prose; normalized at PreToolUse to the framework `Task` enforcement lane via `.claude/hooks/infrastructure/enforcement/normalize.ts`).
+
 ---
 
 ## Why Batching?
@@ -17,7 +19,7 @@ Claude Code has a ~32K output token limit per API response. When an agent needs 
 ```
 Large deliverable (>25K tokens):
 
-  Orchestrator → Task(agent)
+  Orchestrator → Spawn(Agent/Task)
       → Agent estimates size, creates manifest
       → Writes batch-001.md (~25K tokens)
       → Returns "BATCH_CONTINUE"
