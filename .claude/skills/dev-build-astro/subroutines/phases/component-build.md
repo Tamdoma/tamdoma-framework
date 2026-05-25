@@ -91,6 +91,7 @@ Rules:
 - Image props only for image-eligible blocks
 - All text content comes through props (never hardcoded)
 - `contentArea` prose rendering is driven by the component map. On custom pages, prose should be rare — if a custom page section renders as prose and contains repeating content items, the component map likely has a missing block definition. On template pages, prose is expected and normal.
+- Href-bearing props, including props named `href`, `url`, `route`, or props shaped like route entries, are received from props or data. Components never derive render-eligible hrefs from sibling slugs.
 
 ### Step 3: Convert HTML to Astro
 
@@ -139,6 +140,7 @@ Astro component files in `src/components/` organized by taxonomy category.
 - [ ] No hardcoded text in any component (all from props)
 - [ ] Tailwind classes preserved exactly from component library HTML
 - [ ] Every markdown-typed prop (per component-map `markdownFields`) renders through `md()` (block) or `mdInline()` (inline); no markdown-typed prop renders as bare `{prop}` without a `// plain-text` escape
+- [ ] All href-bearing props come from per-route data or canonical route projections; no inline URL synthesis
 - [ ] Image variants have structurally different HTML from base variants
 - [ ] OverflowContent wiring present where component map specifies it
 - [ ] `data-section` attributes match component IDs

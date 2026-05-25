@@ -267,6 +267,7 @@ For explicit handoffs, the controller-owned `handoff.subroutines` array must inc
 |---|---|---|
 | Component-first architecture | Every mockup section becomes a component before pages are assembled. | `phases/component-build`, `phases/page-assembly` |
 | Content separation | Text, links, images, and structured values live in per-route data files, never inline page/component prose. Writer-authored prose renders through the hard rules in `libraries/content-separation-patterns.md`. | `phases/content-extraction`, `libraries/content-separation-patterns.md` |
+| Route source discipline | Render-eligible URLs come from canonical per-route data or a declared canonical `dataSource` route projection; components never derive hrefs from sibling slugs. | `phases/component-build`, `phases/page-assembly`, `phases/verification-gates` |
 | Data granularity | Dynamic families use one file per slug and do not create centralized bundles or bulk re-export indexes. | `phases/content-extraction`, `phases/verification-gates` |
 | Render coverage | Every render-eligible data field is consumed or explicitly classified as metadata/conditional. | `phases/page-assembly`, `phases/verification-gates` |
 | Typed nav renderer | `navigation-spec-v1` desktop items render through the canonical typed header and mobile-nav templates without flattening dropdowns or mega-menus. | `kit/typed-header-template.astro`, `kit/typed-mobile-nav-template.astro`, `libraries/typed-nav-rendering.md` |
@@ -288,6 +289,7 @@ For explicit handoffs, the controller-owned `handoff.subroutines` array must inc
 | Changing an existing package module type | Astro supports `.mjs`; module-type changes are unrelated and risky. | `phases/environment-check` |
 | Nested project creation without explicit multi-project blueprint | Violates workspace layout and handoff paths. | `phases/environment-check` |
 | Centralized multi-page bundles | Recreates oversized data surfaces and breaks route-level ownership. | `phases/content-extraction`, `phases/verification-gates` |
+| Inline URL synthesis in components/pages | `.replace()` on hrefs, template-literal href construction from sibling slugs, or any other inline route derivation bypasses canonical route sources. | `phases/component-build`, `phases/page-assembly`, `phases/verification-gates` |
 | Inline HTML/content in page files | Pages compose components and data only. | `phases/page-assembly`, `phases/verification-gates` |
 | Content truncation in components or pages | Silent omission is data loss. | `phases/component-build`, `phases/page-assembly`, `phases/verification-gates` |
 | Nested `<p>` tags in markdown output | Invalid HTML and broken prose rendering. | `libraries/content-separation-patterns.md`, `phases/verification-gates` |

@@ -130,6 +130,8 @@ For each CUSTOM page:
 
 **Structured data consumption:** `data.sections[key]` (metadata section identifiers, e.g., `data.sections.hero`, `data.sections.faq`) is the primary content source for composition-mode CUSTOM pages. Every resolved-composition section has an entry (never absent). Each entry contains a `blocks[]` array of content units. Section container components render these blocks as child subcomponents — each block has optional `heading`, `content`, and `shape`.
 
+**Route projection consumption:** When a composition section declares `dataSource.projection` as `service-family-routes` or `location-family-routes`, import `src/data/shared/<projection>.json` for the default variant or `src/data/shared/<projection>--<variant>.json` for a variant. Pass the imported array as a typed `routes` prop to the resolved component. Page assembly is the route-prop broker; components consume `routes[].href` and do not derive sibling-family hrefs. Each section may declare only one projection. Multi-projection mapping is out of scope.
+
 **Render obligations:** All `blocks[]` entries MUST be rendered — never truncate to `blocks[0]`. Markdown content MUST be parsed before rendering via `set:html` or equivalent. Paragraph arrays render with `paragraphs.map(p => <p set:html={mdInline(p)} />)` or an equivalent inline-context helper shape; do not iterate paragraphs as bare `{p}`. See `kit/contracts.md` Section D.
 
 ```astro
@@ -219,6 +221,8 @@ const heroData = getSectionData(data, 'hero');
 **Build-time completeness audit:** After assembling all template pages, iterate all pages × all composition sections and report any that resolve to null. A non-conditional section resolving to null is a vocabulary mismatch — the data file key does not match the composition's expected key.
 
 **Structured data consumption:** `data[key]` (flat, no `sections` wrapper — e.g., `data.hero`, `data.faq`) is the primary content source for composition-mode template pages. Keys are metadata section identifiers from wireframes. Respect the `conditional` flag: skip rendering when content is absent. Every non-conditional resolved-composition section has an entry (never absent). Each entry contains a `blocks[]` array of content units that section container components render as child subcomponents.
+
+**Route projection consumption:** When a template composition section declares `dataSource.projection` as `service-family-routes` or `location-family-routes`, import the matching shared projection file and pass it as a typed `routes` prop. Use `src/data/shared/<projection>--<variant>.json` when the route's current service or location selects a variant. Components consume the supplied hrefs; they never synthesize sibling-family URLs from slugs.
 
 **Render obligations:** All `blocks[]` entries MUST be rendered — never truncate to `blocks[0]`. Markdown content MUST be parsed before rendering via `set:html` or equivalent. See `kit/contracts.md` Section D.
 

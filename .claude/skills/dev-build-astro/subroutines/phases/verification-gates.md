@@ -129,6 +129,7 @@ bun .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js <project
    - No bulk re-export index files
    - `BaseLayout.astro` imports `../styles/app.css` in frontmatter and does not load `../styles/` from a `<style>` tag
    - Motion observer is mounted at layout level, `motion.css` is imported once through `app.css`, reduced-motion CSS is present, and component files do not create duplicate reveal observers
+   - Check 24 Inline URL Synthesis Detector blocks `.replace()` href derivation, template-literal sibling-slug href construction, and local href/url/route variables derived from sibling slugs. Fixture coverage lives in `scripts/verify-route-source-fixtures.js` and the seven cases under `test/route-source-fixtures/`.
 
 2. **Data Granularity:**
    - No dist JSON > 200KB
@@ -165,6 +166,8 @@ bun .claude/skills/dev-build-astro/scripts/verify-astro-data-granularity.js <pro
 bun .claude/skills/dev-build-astro/scripts/verify-metadata-boundary.js <project-path>
 
 bun .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js --project-path <project-path> --composition-maps-path <composition-path>
+
+bun .claude/skills/dev-build-astro/scripts/verify-route-source-fixtures.js
 
 # Content safety checks
 bun .claude/skills/dev-build-astro/scripts/verify-markdown-leak.js <project-path>
