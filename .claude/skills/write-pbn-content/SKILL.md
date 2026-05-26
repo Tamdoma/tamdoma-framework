@@ -95,6 +95,8 @@ When `handoff.subroutines` is omitted or empty, use `handoff.inputs.mode`. `per-
 
 Read the handoff JSON from `$ARGUMENTS` before any other file. Validate `$schema: handoff-v1`, resolve all input paths and `output_dir`, and halt with `MISSING_INPUT: <list>` when required inputs are absent. Missing-input reporting lists every missing key at once.
 
+For page kinds that can name people or providers (`home`, `about`, `service`, `provider_review`), the native proper-noun evidence surface is `persona_path`. The persona must carry any approved provider names, aliases, credentials, and affiliations before prose generation. HALT with `MISSING_PERSONA_PROPER_NOUN_EVIDENCE` when an in-scope page would need named-person evidence and the persona is silent.
+
 ## Contracts
 
 - Canonical page_kind values come from `.claude/skills/arch-randomize-pbn-anatomy/data/sitemap.schema.json`; aliases halt with `PAGE_KIND_ALIAS_REJECTED`.

@@ -25,6 +25,9 @@ Readers scan before they read. Use headings, bullets, and short paragraphs to ma
 ## Voice Creates Connection
 Consistent voice builds brand recognition. Define the voice (formal/casual, expert/approachable, warm/direct) and maintain it. Voice is the personality readers remember.
 
+## Source proper nouns from business data
+Person names, credentials, affiliations, customer attributions, and named proof must come from the skill's declared evidence surface, usually `_shared/business-data-discovery.md` output or a native source manifest. If the evidence is silent, use an explicit placeholder or omit the value; never invent a proper noun to make copy feel complete. `test-content-quality/subroutines/validation/proper-noun-source.md` is the deterministic check for writer deliverables.
+
 ## Avoid AI-tells at draft time
 Compose under `humanizer-contract` while drafting, not as a post-hoc cleanup pass. Pass-1 hard-fail rules (`chatbot-artifacts`, `knowledge-cutoff`) are absolute: no other input can override them.
 

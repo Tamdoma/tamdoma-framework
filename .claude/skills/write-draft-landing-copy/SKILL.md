@@ -132,6 +132,12 @@ This skill runs Step 0 and any Step 0.x startup/context-loading steps before tar
 
 If validation fails -> HALT and request missing inputs.
 
+### Step 1.5: Proper-Noun Evidence (BLOCKING)
+
+For landing sections that can name people, credentials, testimonials, customers, or affiliations, use the native campaign evidence surfaces: `campaign_brief`, `testimonials`, `voc_data`, and `brand_voice` when present in the handoff or prep context. Build a `proper_noun_allowlist[]` from those sources before drafting hero, benefits, proof, or FAQ copy.
+
+HALT with `MISSING_LANDING_PROPER_NOUN_EVIDENCE` when the wireframe or campaign brief calls for named proof but no source provides the approved name, credential, affiliation, or testimonial attribution. If the source is silent, use a role placeholder or omit the named proof.
+
 ### Step 2: VOC Research Assembly
 
 If `voc_data` provided:

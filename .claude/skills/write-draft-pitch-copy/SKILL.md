@@ -46,6 +46,7 @@ Write pitch-specific copy as a sibling skill. The blueprint dispatches this phas
 ## Process
 
 1. Read the handoff, approved outline, source manifest, and shared Wiebe methodology.
+1.5. Treat `source_manifest_path` as the native proper-noun evidence surface. For pitch sections that can name people, credentials, companies, customers, or affiliations, build a `proper_noun_allowlist[]` from approved source entries before drafting. HALT with `MISSING_PITCH_SOURCE_EVIDENCE` when the outline calls for a named proper noun that is absent from the manifest; use placeholders only when the source explicitly defers the value.
 2. Draft section copy with one clear conversion objective.
 3. Draft TTS-friendly narration scripts for each clip.
 4. Apply PAS, Rule of One, and Seven Sweeps checks.

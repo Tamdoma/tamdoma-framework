@@ -1,0 +1,18 @@
+{
+  "name": "pass-design-silent",
+  "design_records": [],
+  "writing_records": [
+    {
+      "source_relative_path": "team/overview.md",
+      "source_heading": "Dr. Hyun Joon Lee, MD",
+      "label": "Dr. Hyun Joon Lee, MD",
+      "display_name": "Dr. Hyun Joon Lee, MD",
+      "aliases": ["Dr. Lee"],
+      "credentials": ["MD"],
+      "affiliations": ["Northstar Clinic"]
+    }
+  ],
+  "design_surfaces": [],
+  "writing_surfaces": ["Dr. Lee"],
+  "expect": "PASS"
+}

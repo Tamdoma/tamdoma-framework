@@ -33,6 +33,7 @@ Writes the homepage with brand-first messaging, service overview, and primary co
 | IA deliverable | It should be in `inputs.services`, `inputs.internal_links` |
 | meta-mapping.md | It should be in `inputs.seo.*` |
 | Brand voice file | It should be in `inputs.voice.*` |
+| Team overview | It should be in `inputs.team.*` |
 
 ### Failure Mode
 
@@ -48,6 +49,7 @@ If required data is missing: update manifest `status: failed`, `reason: "Missing
 - `inputs.seo.description`: Meta description
 - `inputs.business.name`: Business name
 - `inputs.business.usps`: Unique selling points
+- `inputs.team.people`: Approved team names, aliases, credentials, affiliations, and roles
 - `inputs.sections`: Sections list (null — homepage uses hardcoded structure below)
 - `inputs.primary_location`: Primary service area
 - `inputs.services`: All services offered

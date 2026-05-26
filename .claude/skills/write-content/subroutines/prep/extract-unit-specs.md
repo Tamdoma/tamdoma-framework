@@ -87,6 +87,7 @@ Transforms IA deliverable and business data into deterministic YAML unit spec fi
 | IA deliverable | ~11KB | Route, sections, internal links (one page) |
 | _content-research.yaml | ~10KB | Consensus topics, recommended structure per page type |
 | Business data | ~7KB | Name, type, USPs |
+| Team overview | ~3KB | Approved people, credentials, affiliations |
 
 **Result:** Unit spec ~2-3KB contains everything. Units never read the large files.
 
@@ -125,6 +126,8 @@ From `business_data_path`, extract (scope-dependent):
 - Store model (B2C/DTC/Marketplace/B2B Commerce)
 - Product catalog structure (departments, categories)
 - Sample product data (names, categories, features, specifications, pricing)
+
+Also read `team/overview.md` under `business_data_path` and emit `inputs.team` as a top-level unit-spec block parallel to `inputs.business`. Extract only approved person names, aliases, credentials, affiliations, roles, and short source notes. If `team/overview.md` is absent for an in-scope content type, HALT with `MISSING_BUSINESS_DATA: team`.
 
 ### Step 2.5: Read Meta-Mapping (SEO Data)
 
@@ -285,6 +288,14 @@ inputs:
       - "[USP 1]"
       - "[USP 2]"
 
+  team:
+    people:
+      - display_name: "[Approved Name]"
+        aliases: ["[Approved Alias]"]
+        credentials: ["[Credential]"]
+        affiliations: ["[Affiliation]"]
+        role: "[Role]"
+
   # Brand voice (from brand voice file, null if not provided)
   voice:                         # null if brand_voice_path not provided or file missing
     core_theme: "[Core tagline]"
@@ -365,6 +376,14 @@ inputs:
     usps:
       - "[USP 1]"
       - "[USP 2]"
+
+  team:
+    people:
+      - display_name: "[Approved Name]"
+        aliases: ["[Approved Alias]"]
+        credentials: ["[Credential]"]
+        affiliations: ["[Affiliation]"]
+        role: "[Role]"
 
   # Brand voice (from brand voice file, null if not provided)
   voice: null                    # Same structure as local spec if provided

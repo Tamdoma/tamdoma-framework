@@ -13,10 +13,11 @@ Inputs to splice:
 - `body_link_host`: `comparison-summary`
 - `dilutor_placeholder_count`
 - `target_word_count_band`
+- `proper_noun_allowlist[]`: approved provider names, aliases, credentials, and affiliations from `persona_path`
 
 Output structure:
 
-1. `provider-name`: H1 using the supplied provider name.
+1. `provider-name`: H1 using the supplied provider name from `proper_noun_allowlist[]`.
 2. `verdict`: careful, evidence-light summary.
 3. `pros-cons`: balanced bullets without fake firsthand claims.
 4. Optional `pricing-note`: include only supplied pricing context.

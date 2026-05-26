@@ -51,6 +51,7 @@ phases:
     scope: writing
     subroutines:
       - verify/content-writing-coverage
+      - verify/proper-noun-consistency
   - name: content-quality-check
     skill: test-content-quality
     checkpoint: true
