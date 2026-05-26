@@ -1,0 +1,10 @@
+{
+  "scenarios": [
+    {
+      "name": "unbacked-section",
+      "path": ".",
+      "expect": "FAIL",
+      "codes": ["UNBACKED_SECTION"]
+    }
+  ]
+}

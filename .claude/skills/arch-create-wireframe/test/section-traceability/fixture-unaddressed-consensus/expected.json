@@ -1,0 +1,10 @@
+{
+  "scenarios": [
+    {
+      "name": "unaddressed-consensus",
+      "path": ".",
+      "expect": "FAIL",
+      "codes": ["UNADDRESSED_CONSENSUS_SECTION"]
+    }
+  ]
+}

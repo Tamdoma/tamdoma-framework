@@ -1,0 +1,10 @@
+{
+  "scenarios": [
+    {
+      "name": "source-map-missing",
+      "path": ".",
+      "expect": "FAIL",
+      "codes": ["SOURCE_MAP_MISSING"]
+    }
+  ]
+}

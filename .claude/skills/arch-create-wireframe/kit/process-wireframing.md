@@ -15,20 +15,20 @@ Scope-agnostic wireframe creation process. Works for any template type and any p
 Extract from the IA deliverable (`architecture.md`):
 
 1. **Template types** — full list (CUSTOM, LOCATION, SERVICE, SOLUTION, PRODUCT, CATEGORY, etc.)
-2. **Sections assigned** — which sections are defined for each page/template type
+2. **Sections assigned** — which sections are defined for each page/template type, including normalized `section_key` values
 3. **Target keywords** — keyword patterns assigned per template or per page
 4. **Site scope** — determine whether the project is local, national, or e-commerce
 
 ### Extraction Checklist
 
 - [ ] All template types enumerated
-- [ ] Section-to-page assignments captured
+- [ ] Section-to-page assignments captured with normalized `section_key` values
 - [ ] Keyword patterns noted per template
 - [ ] Scope determined (local / national / e-commerce)
 
 ### Output
 
-A structured summary of template types, their sections, and associated keywords.
+A structured summary of template types, their sections, normalized `section_key` values, and associated keywords.
 
 ---
 
@@ -85,7 +85,7 @@ Create **one wireframe per template type**. Reference `kit/contracts.md` for the
 1. List every template type found in the IA deliverable
 2. Look up the corresponding wireframe filename from `kit/contracts.md`
 3. If a template type has no mapping, create a reasonable filename and document it in `_wireframe-notes.md`
-4. Record the wireframe list
+4. Record each manifest row with `template_type` for IA/research lookup and `wireframe_stem` for public markdown and sidecar paths
 
 ---
 
@@ -130,7 +130,7 @@ Load the appropriate section patterns library based on the project scope.
 
 ## Step 6: Write Wireframe Files
 
-Write one wireframe file per template type using `kit/wireframe-template.md`.
+Write one wireframe file per template type using `kit/wireframe-template.md`. For each manifest row, use `template_type` for the markdown frontmatter and upstream lookups, and use `wireframe_stem` for `output_path/wireframes/<wireframe_stem>.md` plus `output_path/_section-source-map/<wireframe_stem>.yaml`.
 
 ### Format
 
@@ -173,7 +173,29 @@ Write wireframes to the deliverable directory specified in the handoff:
 
 ---
 
-## Step 7: Create Wireframe Notes
+## Step 7: Run Section Traceability Gate
+
+Run cross-reference traceability gate (`finalize/section-traceability`). On HALT, the run aborts before any further finalize writes.
+
+### Gate Inputs
+
+- Completed template manifest
+- `output_path/wireframes/<wireframe_stem>.md`
+- `output_path/_section-source-map/<wireframe_stem>.yaml`
+- `_section-research.yaml`
+- Normalized IA extraction sections with `section_key` values
+
+### Gate Outcome
+
+- PASS: continue to `_wireframe-notes.md`
+- `HALT: SOURCE_MAP_MISSING`
+- `HALT: UNBACKED_SECTION`
+- `HALT: INVALID_SOURCE_TIER`
+- `HALT: UNADDRESSED_CONSENSUS_SECTION`
+
+---
+
+## Step 8: Create Wireframe Notes
 
 Write `_wireframe-notes.md` in the same output directory.
 
@@ -183,6 +205,7 @@ Write `_wireframe-notes.md` in the same output directory.
 2. **Section Selection Decisions** — Why certain sections were included/excluded
 3. **Deviations** — Sections that deviate from research recommendations
 4. **Cross-Template Consistency** — How section naming was kept consistent
+5. **Omission Waivers** — Validated consensus omission waivers promoted from `_section-source-map/<wireframe_stem>.yaml`
 
 ### Format
 
@@ -218,7 +241,7 @@ Competitors analyzed: [N URLs across M template types]
 
 ---
 
-## Step 8: Validate Against Checklist
+## Step 9: Validate Against Checklist
 
 ### Structure Validation
 
@@ -263,6 +286,16 @@ Competitors analyzed: [N URLs across M template types]
 - [ ] Anti-pattern sections excluded or justified
 - [ ] Browser research session closed
 
+### Traceability Validation
+
+- [ ] Manifest entries carry both `template_type` and `wireframe_stem`
+- [ ] `_section-source-map/<wireframe_stem>.yaml` exists for every completed template
+- [ ] Public `wireframes/<wireframe_stem>.md` shape remains a numbered `## Sections` list with no embedded traceability metadata
+- [ ] Every public section ID has a matching sidecar record
+- [ ] Every sidecar section ID appears in the public markdown
+- [ ] Every sidecar `source_tier` is in the closed enum
+- [ ] Every sidecar `source_name` resolves to upstream `section_key`
+
 ### Notes Validation
 
 - [ ] `_wireframe-notes.md` created
@@ -274,7 +307,7 @@ Competitors analyzed: [N URLs across M template types]
 ## Execution Progress Tracking
 
 ```
-PROGRESS: Step [N] of 9 - [Step Name]
+PROGRESS: Step [N] of 10 - [Step Name]
 [✓] Step 1: Input Validation
 [✓] Step 2: Read IA Deliverable
 [→] Step 2.5: Research Section Intelligence (IN PROGRESS)
@@ -282,7 +315,8 @@ PROGRESS: Step [N] of 9 - [Step Name]
 [ ] Step 4: Define Section Lists
 [ ] Step 5: Reference Section Patterns
 [ ] Step 6: Write Wireframe Files
-[ ] Step 7: Create Wireframe Notes
-[ ] Step 8: Validate Against Checklist
-[ ] Step 9: Write Execution Log
+[ ] Step 7: Run Section Traceability Gate
+[ ] Step 8: Create Wireframe Notes
+[ ] Step 9: Validate Against Checklist
+[ ] Step 10: Write Execution Log
 ```

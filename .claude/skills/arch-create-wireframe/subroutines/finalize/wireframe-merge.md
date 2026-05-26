@@ -32,7 +32,7 @@ outputs:
 
 ## Purpose
 
-Aggregates per-template wireframe outputs from batch agents into the final wireframe deliverables. Writes `_wireframe-notes.md` once in a single-writer context — this shared artifact cannot be safely written by parallel batch agents.
+Aggregates per-template wireframe outputs from batch agents into the final wireframe deliverables. Writes `_wireframe-notes.md` once in a single-writer context — this shared artifact cannot be safely written by parallel batch agents. Runs after `finalize/section-traceability` in the SKILL.md whole-skill route; this subroutine assumes the cross-reference gate has already passed.
 
 ## Input
 
@@ -59,12 +59,15 @@ Aggregates per-template wireframe outputs from batch agents into the final wiref
 
 ### Step 3: Write `_wireframe-notes.md`
 
+Read each completed template's validated `_section-source-map/<wireframe_stem>.yaml` and collect its `omission_waivers` before writing the notes file. Use manifest `template_type` values for waiver scope labels and `wireframe_stem` values for file paths.
+
 Write to `output_path/_wireframe-notes.md` with:
 
 1. **Research Evidence** — What intelligence informed section decisions (from `_section-research.yaml`)
 2. **Pattern Decisions** — Which patterns from the library were used and why
 3. **Deviations** — Sections that deviate from standard patterns, with rationale
 4. **Custom Patterns** — Sections created without a library match
+5. **Omission Waivers** — Validated `omission_waivers` read from each template's `_section-source-map/<wireframe_stem>.yaml`
 
 This file is written once by the finalize agent — not by batch agents.
 
@@ -82,3 +85,4 @@ Log: [handoff.outputs.log_path]
 - [ ] `_wireframe-notes.md` written once (single-writer)
 - [ ] Research evidence documented
 - [ ] Pattern decisions documented
+- [ ] Validated omission waivers rendered into `_wireframe-notes.md`

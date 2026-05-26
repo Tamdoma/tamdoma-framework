@@ -1,0 +1,10 @@
+{
+  "scenarios": [
+    {
+      "name": "invalid-source-tier",
+      "path": ".",
+      "expect": "FAIL",
+      "codes": ["INVALID_SOURCE_TIER"]
+    }
+  ]
+}

@@ -80,7 +80,14 @@ Since template types are typically 4-6, this often results in a single batch.
 ### Step 3: Write Files
 
 1. Write `_batch-assignments.yaml` under `.spec/architecture/`
-2. Write initial manifest with all template types at `pending`
+2. Write initial manifest with all template types at `pending`. Each manifest row carries `template_type` for IA/research lookup and `wireframe_stem` for public markdown plus sidecar paths.
+
+```yaml
+templates:
+  - template_type: SERVICE-LOCATION
+    wireframe_stem: service-location
+    status: pending
+```
 
 ### Step 4: Return Summary
 
@@ -96,4 +103,5 @@ Research status: complete
 
 - [ ] `_section-research.yaml` exists (phase gate passed)
 - [ ] All template types accounted for
+- [ ] Manifest rows include both `template_type` and mapped `wireframe_stem`
 - [ ] Output paths under `.spec/`

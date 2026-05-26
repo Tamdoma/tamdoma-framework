@@ -60,7 +60,8 @@ Processes definition and pattern-referencing steps for a batch of template types
 |-----------|----------|--------|
 | Read `_section-research.yaml` | Yes | Read-only shared context |
 | Read section patterns library | Yes | Read-only reference |
-| Write per-template wireframe file | Yes | Template-local output |
+| Write per-template wireframe file at `output_path/wireframes/<wireframe_stem>.md` | Yes | Template-local output |
+| Write template-local sidecar at `output_path/_section-source-map/<wireframe_stem>.yaml` | Yes | Template-local output, parallel-safe |
 | Execute `definition/section-skeleton` | Yes | Template-local |
 | Execute `patterns/section-referencing` | Yes | Template-local |
 | Execute `research/page-section-intelligence` | **NO** | External fan-out — prep only |
@@ -96,16 +97,31 @@ Read batch for `batch_id`, extract `template_types`.
 ```
 FOR each template_type in this batch:
   1. Read manifest — skip if not "pending"
+     - Use manifest `template_type` for research/IA lookup
+     - Use manifest `wireframe_stem` for public markdown and sidecar paths
   2. Set status → "in_progress"
   3. EXECUTE INLINE:
      a. Extract this template's research slice from _section-research.yaml
      b. Run definition/section-skeleton:
-        - Define section contracts with Required/Optional elements
+        - Define the ordered section list
         - Apply research tiers (must-have, recommended, opportunity, anti-pattern)
+        - Return { id, source_tier, source_name } records and any omission_waivers
      c. Run patterns/section-referencing:
         - Match sections to library patterns
         - Document pattern choices and deviations
-     d. Write per-template wireframe file to output_path
+     d. Write per-template wireframe file to output_path/wireframes/<wireframe_stem>.md
+     e. Write sidecar to output_path/_section-source-map/<wireframe_stem>.yaml:
+        sections:
+          - id: [section-id]
+            source_tier: consensus | ia_gap | opportunity | ia_extraction
+            source_name: [upstream section_key]
+        omission_waivers:
+          - section_id: [omitted public section id]
+            source_tier: consensus
+            source_name: [consensus section_key]
+            reason: [specific rationale]
+            template: [template_type]
+     f. Validate public markdown IDs and sidecar IDs in both directions
   4. Set status → "complete"
   5. CATCH: set "failed" + continue
 ```
@@ -125,4 +141,8 @@ Log: [handoff.outputs.log_path]
 - [ ] No writes to `_section-research.yaml` or `_wireframe-notes.md`
 - [ ] No Task spawns for individual template types
 - [ ] Research tiers applied per section-skeleton contract
+- [ ] Manifest entry carries `template_type` for research/IA lookup and `wireframe_stem` for paths
+- [ ] Every public section ID in `wireframes/<wireframe_stem>.md` appears as an `id` in `_section-source-map/<wireframe_stem>.yaml`
+- [ ] `_section-source-map/<wireframe_stem>.yaml` contains no `id` absent from `wireframes/<wireframe_stem>.md`
+- [ ] Bidirectional sidecar/public-markdown validation passes before manifest status changes to `complete`
 - [ ] Manifest updated after each template type

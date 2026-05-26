@@ -1,0 +1,11 @@
+{
+  "scenarios": [
+    {
+      "name": "pass",
+      "path": ".",
+      "expect": "PASS",
+      "codes": [],
+      "assert_hook_parse": true
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+templates:
+  SERVICE:
+    sections:
+      - name: Hero
+        section_key: hero
+  LOCATION:
+    sections:
+      - name: Hero
+        section_key: hero

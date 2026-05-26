@@ -1,0 +1,10 @@
+{
+  "scenarios": [
+    {
+      "name": "unaddressed-consensus-waived",
+      "path": ".",
+      "expect": "PASS",
+      "codes": []
+    }
+  ]
+}

@@ -44,6 +44,8 @@ Sections:
 - Footer
 ```
 
+For each extracted section, also emit a normalized `section_key` by converting the section label to lowercase kebab-case. The key is the stable lookup value used later when a wireframe section declares `source_tier: ia_extraction`.
+
 **3. Target Keywords:**
 Extract keywords for context in wireframe creation.
 
@@ -76,7 +78,7 @@ Identify if PLB or SAB for template variations:
 
 Returns:
 - Template type list with counts
-- Sections per template type
+- Sections per template type, including `{ name, section_key }` for every section
 - Wireframe files needed
 - Navigation structure
 - Business type context
@@ -85,7 +87,7 @@ Returns:
 
 - [ ] IA deliverable read successfully
 - [ ] All template types identified
-- [ ] Sections extracted per type
+- [ ] Sections extracted per type with normalized `section_key` values
 - [ ] Wireframe files mapped
 - [ ] Navigation structure captured
 - [ ] Business type identified

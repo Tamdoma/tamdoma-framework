@@ -1,0 +1,4 @@
+templates:
+  - template_type: SERVICE
+    wireframe_stem: service
+    status: complete

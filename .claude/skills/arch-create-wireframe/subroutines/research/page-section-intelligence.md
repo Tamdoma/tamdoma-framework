@@ -76,11 +76,47 @@ The JS extraction script returns **only normalized structural metadata**. This i
 
 ```javascript
 (() => {
+  const DISCOVERY_SIGNALS = Object.freeze({
+    HEADING: 'heading',
+    ARTICLE: 'article',
+    LANDMARK: 'landmark',
+    WIDGET: 'widget',
+    ACCORDION: 'accordion',
+    STRUCTURED_DATA: 'structured_data',
+    LAZY_MEDIA: 'lazy_media'
+  });
+
+  const MAX_SECTIONS = 30;
   const sections = [];
-  const headings = [...document.querySelectorAll('h1,h2,h3')];
-  headings.forEach(h => {
-    const section = { heading_level: h.tagName, heading_text: h.textContent.trim().substring(0, 80) };
-    const parent = h.closest('section,article,div[class],main');
+
+  const isVisible = element => {
+    const style = window.getComputedStyle(element);
+    const rect = element.getBoundingClientRect();
+    return style.display !== 'none'
+      && style.visibility !== 'hidden'
+      && rect.width > 0
+      && rect.height > 0;
+  };
+
+  const sectionName = element => {
+    const label = element.getAttribute('aria-label')
+      || element.getAttribute('data-section')
+      || element.id
+      || element.className
+      || element.tagName.toLowerCase();
+    return String(label).trim().substring(0, 80);
+  };
+
+  const hasAncestor = (element, ancestors) => ancestors.some(ancestor => ancestor.contains(element));
+  const capturedAncestors = [];
+
+  const capture = (element, discovery_signal, heading) => {
+    const parent = element.closest('section,article,div[class],main') || element;
+    if (!isVisible(element) || sections.length >= MAX_SECTIONS || hasAncestor(element, capturedAncestors)) return;
+    const section = {
+      name: heading || sectionName(element),
+      discovery_signal
+    };
     if (parent) {
       const els = parent.querySelectorAll('p,ul,ol,form,img,video,blockquote,table');
       section.element_types = [...new Set([...els].map(e => e.tagName.toLowerCase()))];
@@ -90,7 +126,34 @@ The JS extraction script returns **only normalized structural metadata**. This i
       section.has_trust = !!parent.querySelector('[class*="trust"],[class*="badge"],[class*="cert"],[class*="award"]');
     }
     sections.push(section);
+    capturedAncestors.push(parent);
+    return parent;
+  };
+
+  const headingAncestors = [];
+  const headings = [...document.querySelectorAll('h1,h2,h3')];
+  headings.forEach(h => {
+    const parent = capture(h, DISCOVERY_SIGNALS.HEADING, h.textContent.trim().substring(0, 80));
+    if (parent) headingAncestors.push(parent);
   });
+
+  const gapFillers = [
+    { selector: 'article', signal: DISCOVERY_SIGNALS.ARTICLE },
+    { selector: 'section,[role="region"],[role="main"]', signal: DISCOVERY_SIGNALS.LANDMARK },
+    { selector: 'iframe[src*="youtube"],iframe[src*="vimeo"],[class*="flowbox"],[class*="ugc"]', signal: DISCOVERY_SIGNALS.WIDGET },
+    { selector: '[class*="accordion"],[data-accordion]', signal: DISCOVERY_SIGNALS.ACCORDION },
+    { selector: '[itemtype*="FAQPage"]', signal: DISCOVERY_SIGNALS.STRUCTURED_DATA },
+    { selector: '[data-lazy-load],[loading="lazy"][src*="video"]', signal: DISCOVERY_SIGNALS.LAZY_MEDIA }
+  ];
+
+  gapFillers.forEach(({ selector, signal }) => {
+    [...document.querySelectorAll(selector)].forEach(element => {
+      if (sections.length >= MAX_SECTIONS) return;
+      if (hasAncestor(element, headingAncestors)) return;
+      capture(element, signal);
+    });
+  });
+
   return { url: location.href, title: document.title.substring(0, 100), section_count: sections.length, sections };
 })()
 ```
@@ -185,17 +248,22 @@ templates:
   [template_type]:
     competitor_urls:
       - url: [url]
-        sections_found: [list of section names]
+        sections_found:
+          - name: [section name]
+            discovery_signal: heading | article | landmark | widget | accordion | structured_data | lazy_media
     consensus_sections:
       - name: [section name]
+        section_key: [normalized kebab-case section key]
         frequency: [n of m competitors]
         expert_backing: [methodology reference]
     ia_gaps:
       - name: [section name]
+        section_key: [normalized kebab-case section key]
         competitor_evidence: [which competitors have it]
         rationale: [why it should be added]
     opportunity_sections:
       - name: [section name]
+        section_key: [normalized kebab-case section key]
         source: usp | audience | conversion | testimonials | credentials
         rationale: [why domain knowledge warrants this section]
     anti_patterns:
@@ -216,6 +284,9 @@ templates:
 - [ ] Per-tab daemons stopped via `stop` in Step 6
 - [ ] Runtime caps respected (`max_competitors_per_template`, `max_total_research_pages`)
 - [ ] Per-URL timeout enforced (30s navigate + 15s extraction)
+- [ ] Pass 2 structural gap-fill executed with only the closed allowlist of `discovery_signal` values
+- [ ] `discovery_signal` present on every `sections_found` entry
+- [ ] `section_key` present on every `consensus_sections`, `ia_gaps`, and `opportunity_sections` entry
 - [ ] Gap analysis produced for each template type
 - [ ] Domain knowledge consumed from available `/.spec/shared/business/` files
 - [ ] `_section-research.yaml` produced with `research_status`, `coverage`, `degraded_reasons`

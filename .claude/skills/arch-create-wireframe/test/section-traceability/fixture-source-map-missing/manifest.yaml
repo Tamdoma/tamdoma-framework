@@ -1,0 +1,7 @@
+templates:
+  - template_type: SERVICE
+    wireframe_stem: service
+    status: complete
+  - template_type: LOCATION
+    wireframe_stem: location
+    status: complete

@@ -1,0 +1,5 @@
+sections:
+  - id: hero
+    source_tier: consensus
+    source_name: hero
+omission_waivers: []

@@ -30,6 +30,8 @@ Section identifiers are **kebab-case** (e.g., `hero`, `service-intro`, `faq`, `t
 
 See `/.claude/skills/_shared/constants/section-markers.json` for the formal section marker specification.
 
+Traceability metadata must not be embedded in public `wireframes/<wireframe_stem>.md` files. The public markdown contract remains only the numbered `## Sections` list.
+
 ## What Wireframes Do NOT Contain
 
 - **No Required/Optional element lists** — the writer decides what elements go in each section
@@ -49,6 +51,48 @@ When `_section-research.yaml` is available from the research subroutine, section
 | Anti-pattern | `[avoid]` | Section should not appear. Including it requires documented justification. |
 
 Tier markers are internal annotations for the research/definition process — they do NOT appear in the final wireframe output. Decisions are documented in `_wireframe-notes.md`.
+
+## Section Source Sidecar Contract
+
+Each manifest row carries both the canonical research key and the public file stem:
+
+```yaml
+templates:
+  - template_type: SERVICE-LOCATION
+    wireframe_stem: service-location
+    status: complete
+```
+
+`template_type` is the canonical IA, research, and waiver scope key. `wireframe_stem` is the mapped lowercase file stem from the template-to-wireframe table below, without `.md`.
+
+Each template wireframe has a template-local sidecar at:
+
+```text
+output_path/_section-source-map/<wireframe_stem>.yaml
+```
+
+The sidecar records the source backing for the public section IDs:
+
+```yaml
+sections:
+  - id: [section-id]
+    source_tier: consensus | ia_gap | opportunity | ia_extraction
+    source_name: [upstream section_key]
+omission_waivers:
+  - section_id: [omitted public section id]
+    source_tier: consensus
+    source_name: [consensus section_key]
+    reason: [specific rationale]
+    template: [template_type]
+```
+
+`source_tier` is a closed enum. `source_name` references the tier-appropriate upstream `section_key`: `_section-research.yaml` for `consensus`, `ia_gap`, and `opportunity`, and normalized IA extraction sections for `ia_extraction`.
+
+## Omission Waiver Contract
+
+Waivers are omission-only. They can clear a missing consensus section when the template has a specific rationale, but they cannot add or legitimize unbacked emitted sections. A waiver matches the omitted consensus source by `{ template, source_tier: consensus, source_name }`; `section_id` records the omitted public section ID that would have been emitted and does not need to equal `source_name`.
+
+Validated waiver records are promoted from each template sidecar into `_wireframe-notes.md` by `finalize/wireframe-merge` after `finalize/section-traceability` clears.
 
 ## Pre-Write Size Check Thresholds
 

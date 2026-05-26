@@ -127,6 +127,7 @@ Section identifiers use the format defined in `/.claude/skills/_shared/constants
 | `patterns/section-referencing` | Reference standard section names from library |
 | `prep/compute-template-batches` | Partition template types into batches for parallel wireframe building |
 | `batch/template-build-batch` | Process a batch of template types for definition + patterns |
+| `finalize/section-traceability` | Cross-reference gate verifying every emitted section traces to research or IA extraction; HALTs on unbacked or unaddressed sections |
 | `finalize/wireframe-merge` | Merge per-template outputs into final wireframes; write _wireframe-notes.md |
 
 > **BLOCKING PREREQUISITE:** Before dispatching, execute Step 0 and all Step 0.x steps in ## Process. Skipping causes silent data loss.
@@ -150,6 +151,7 @@ Do NOT include content samples, explanations, summaries, or next steps.
 | `batch/template-build-batch` | Processes definition and pattern-referencing steps for a batch of template types. Each template type receiv... |  | yes | batch_id, manifest_path, batch_assignments_path, output_path, section_research_path |  |
 | `definition/section-skeleton` | Define the section list (names and order) for each wireframe template type. | Invoke during Steps 4-5 of arch-create-wireframe. | yes | template_type, sections, section_research | Returns an ordered section list for the template type. |
 | `extraction/ia-deliverable` | Read and extract template types and sections from IA deliverable. | Invoke during Step 2 of arch-create-wireframe. | yes | ia_path, navigation_path | Returns: - Template type list with counts |
+| `finalize/section-traceability` | Cross-reference gate verifying every emitted section traces to research or IA extraction; HALTs on unbacked or unaddressed sections. | Run after all batch templates are complete and before wireframe merge writes `_wireframe-notes.md`. | yes | manifest_path, output_path, section_research_path, ia_sections_path | PASS or HALT with `SOURCE_MAP_MISSING`, `UNBACKED_SECTION`, `INVALID_SOURCE_TIER`, or `UNADDRESSED_CONSENSUS_SECTION`. |
 | `finalize/wireframe-merge` | Aggregates per-template wireframe outputs from batch agents into the final wireframe deliverables. Writes `... |  | yes | manifest_path, output_path, section_research_path, wireframe_notes, log |  |
 | `patterns/section-referencing` | Reference standard section patterns from pattern library for consistency. | Invoke during Step 6 of arch-create-wireframe. | yes | sections | Returns: - Pattern assignments per section |
 | `prep/compute-template-batches` | Partitions template types into batches for parallel wireframe building. This runs AFTER `research/page-sect... |  | yes | output_path, template_types, section_research_path, batch_assignments, manifest |  |
@@ -233,6 +235,7 @@ Load and follow `kit/process-wireframing.md` - the wireframe creation process co
 - Defining section lists (names + order only) per template type
 - Referencing section names from loaded libraries
 - Writing wireframe files using `kit/wireframe-template.md`
+- Running the `finalize/section-traceability` cross-reference gate
 - Creating `_wireframe-notes.md` with decisions and research evidence
 - Validating against checklist
 
