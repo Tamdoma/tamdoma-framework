@@ -42,6 +42,7 @@ Writes a single customer case study page based on a pre-generated unit spec. Fol
 | meta-mapping.md | It should be in `inputs.seo.*` |
 | Brand voice file | It should be in `inputs.voice.*` |
 | Other unit specs | Cross-unit work belongs in Finalize phase |
+| Team overview | It should be in `inputs.team.*` when named people, credentials, or affiliations are used |
 
 ### Failure Mode
 
@@ -66,6 +67,7 @@ If required data is missing from unit spec:
 - `inputs.seo.description`: Meta description (from meta-mapping)
 - `inputs.seo.keywords`: Target keywords (e.g. "[customer name] case study")
 - `inputs.brand.name`: Brand name
+- `inputs.team.people`: Approved team names, aliases, credentials, affiliations, and roles when the case study names people
 - `inputs.sections`: Required sections list (from IA + content research)
 - `inputs.internal_links`: Links to include (from IA)
 - `inputs.customer_name`: Customer/company name

@@ -40,6 +40,7 @@ Writes a single location page based on a pre-generated unit spec. Emphasizes geo
 | meta-mapping.md | It should be in `inputs.seo.*` |
 | Business info files | It should be in `inputs.business.*` and `inputs.location_details.*` |
 | Brand voice file | It should be in `inputs.voice.*` |
+| Team overview | It should be in `inputs.team.*` |
 
 ### Failure Mode
 
@@ -63,6 +64,7 @@ If required data is missing from unit spec:
 - `inputs.seo.title`: SEO title (from meta-mapping)
 - `inputs.seo.description`: Meta description
 - `inputs.business.name`: Business name
+- `inputs.team.people`: Approved team names, aliases, credentials, affiliations, and roles
 - `inputs.sections`: Required sections list
 - `inputs.internal_links`: Links to include
 - `inputs.primary_location`: Location being described

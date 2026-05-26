@@ -1,0 +1,29 @@
+{
+  "name": "fail-name-mismatch",
+  "design_records": [
+    {
+      "source_relative_path": "team/overview.md",
+      "source_heading": "Dr. Hyun Joon Lee, MD",
+      "label": "Dr. Hyun Joon Lee, MD",
+      "display_name": "Dr. Hyun Joon Lee, MD",
+      "aliases": ["Dr. Lee"],
+      "credentials": ["MD"],
+      "affiliations": ["Northstar Clinic"]
+    }
+  ],
+  "writing_records": [
+    {
+      "source_relative_path": "team/overview.md",
+      "source_heading": "Dr. Maya Stone, MD",
+      "label": "Dr. Maya Stone, MD",
+      "display_name": "Dr. Maya Stone, MD",
+      "aliases": ["Dr. Stone"],
+      "credentials": ["MD"],
+      "affiliations": ["Northstar Clinic"]
+    }
+  ],
+  "design_surfaces": ["Dr. Lee"],
+  "writing_surfaces": ["Dr. Stone"],
+  "expect": "FAIL",
+  "expect_code": "MISMATCH"
+}

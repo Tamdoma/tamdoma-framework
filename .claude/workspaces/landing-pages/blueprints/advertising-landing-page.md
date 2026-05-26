@@ -39,6 +39,7 @@ phases:
     scope: writing
     subroutines:
       - verify/content-writing-coverage
+      - verify/proper-noun-consistency
   - name: design-system
     skill: design-create-design-system
     checkpoint: true

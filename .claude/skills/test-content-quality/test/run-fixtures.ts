@@ -3,6 +3,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { runContentQuality, type ContentQualityHandoff } from '../scripts/content-quality-core';
+import { deriveSourceRecordKey, generateAllowedSurfaceForms, type EvidenceRecord } from '../scripts/proper-noun-core';
 import { loadRules } from '../../_shared/libraries/humanizer-validator/scripts/lib/rule-loader';
 import { ValidatorHalt } from '../../_shared/libraries/humanizer-validator/scripts/lib/types';
 
@@ -13,13 +14,15 @@ interface CaseResult {
 
 const tempRoot = '.temp/test-content-quality';
 const fixtureRoot = '.claude/skills/test-content-quality/test/fixtures';
+const sharedEvidenceRoot = join(tempRoot, 'shared-evidence');
 
 function handoff(name: string): ContentQualityHandoff {
   const outputRoot = join(tempRoot, name);
+  const fixtureEvidenceRoot = join(fixtureRoot, name, 'business-data');
   mkdirSync(outputRoot, { recursive: true });
   return {
     $schema: 'handoff-v1',
-    inputs: { content_root: join(fixtureRoot, name, 'content') },
+    inputs: { content_root: join(fixtureRoot, name, 'content'), proper_noun_evidence_path: existsSync(fixtureEvidenceRoot) ? fixtureEvidenceRoot : sharedEvidenceRoot },
     outputs: {
       log_path: join(outputRoot, 'content-quality.log.json'),
       report_dir: outputRoot
@@ -68,7 +71,7 @@ function expectReportLocation(): CaseResult {
   ].join('\n'));
   const run = runContentQuality({
     $schema: 'handoff-v1',
-    inputs: { content_root: contentRoot },
+    inputs: { content_root: contentRoot, proper_noun_evidence_path: sharedEvidenceRoot },
     outputs: { log_path: join(tempRoot, 'report-location.log.json') }
   });
   const ok = run.status === 'pass'
@@ -83,7 +86,7 @@ function expectCliHaltQuarantine(name: string, code: string): CaseResult {
   const handoffPath = join(tempRoot, `${name}.handoff.json`);
   writeHandoff(handoffPath, {
     $schema: 'handoff-v1',
-    inputs: { content_root: join(fixtureRoot, name, 'content') },
+    inputs: { content_root: join(fixtureRoot, name, 'content'), proper_noun_evidence_path: sharedEvidenceRoot },
     outputs: {
       log_path: join(outputRoot, 'content-quality.log.json'),
       report_dir: outputRoot
@@ -115,8 +118,34 @@ function expectCliInvalidHandoffExit(): CaseResult {
   return { name: 'invalid-handoff-exit', status: ok ? 'pass' : 'fail' };
 }
 
+function expectEsqCredentialNormalization(): CaseResult {
+  const record: EvidenceRecord = {
+    source_relative_path: 'team/overview.md',
+    source_heading: 'Jane Smith, Esq.',
+    label: 'Jane Smith, Esq.',
+    display_name: 'Jane Smith, Esq.',
+    aliases: [],
+    credentials: ['Esq.'],
+    affiliations: []
+  };
+  const forms = generateAllowedSurfaceForms(record);
+  const ok = deriveSourceRecordKey(record) === 'smith|jane'
+    && forms.includes('Jane Smith, Esq.')
+    && !forms.includes('Jane Smith, Esq., Esq.');
+  return { name: 'proper-noun-esq-normalization', status: ok ? 'pass' : 'fail' };
+}
+
 rmSync(tempRoot, { recursive: true, force: true });
 mkdirSync(tempRoot, { recursive: true });
+mkdirSync(join(sharedEvidenceRoot, 'team'), { recursive: true });
+writeFileSync(join(sharedEvidenceRoot, 'team', 'overview.md'), [
+  '# Dr. Hyun Joon Lee, MD',
+  '',
+  '- display_name: Dr. Hyun Joon Lee, MD',
+  '- aliases: Dr. Lee; Hyun Joon Lee',
+  '- credentials: MD',
+  '- affiliations: Northstar Clinic'
+].join('\n'));
 
 const results: CaseResult[] = [
   expectRun('clean-deliverable', 'pass', []),
@@ -130,6 +159,24 @@ const results: CaseResult[] = [
   expectRun('render-ready-taxonomy-particle-leak-multi-word', 'fail', ['taxonomy-particle-leak']),
   expectRun('render-ready-h1-equals-primary-service', 'pass', []),
   expectRun('render-ready-ambiguous-positive', 'fail', ['taxonomy-particle-leak']),
+  expectRun('proper-noun-pass', 'pass', []),
+  expectRun('proper-noun-fail-name', 'fail', ['proper-noun-source']),
+  expectRun('proper-noun-fail-credential', 'fail', ['proper-noun-source']),
+  expectRun('proper-noun-fail-affiliation', 'fail', ['proper-noun-source']),
+  expectRun('proper-noun-ambiguous-positive', 'pass', []),
+  expectHalt('proper-noun-missing-data', 'MISSING_INPUT', () => {
+    runContentQuality({
+      $schema: 'handoff-v1',
+      inputs: { content_root: join(fixtureRoot, 'proper-noun-missing-data', 'content') },
+      outputs: { log_path: join(tempRoot, 'proper-noun-missing-data.log.json'), report_dir: join(tempRoot, 'proper-noun-missing-data') }
+    });
+  }),
+  expectRun('proper-noun-suppression-marker', 'pass', []),
+  expectRun('proper-noun-ner-augmenter-hit', 'fail', ['proper-noun-source']),
+  expectRun('proper-noun-multi-record-pass', 'pass', []),
+  expectRun('proper-noun-multi-record-leak', 'fail', ['proper-noun-source']),
+  expectRun('proper-noun-esq-pass', 'pass', []),
+  expectEsqCredentialNormalization(),
   expectCliHaltQuarantine('empty-skip-reason', 'EMPTY_SKIP_REASON'),
   expectHalt('uncalibrated-blocking-rule', 'VALIDATOR_RUNTIME_FAIL', () => {
     const ruleDir = join(tempRoot, 'uncalibrated-rules');

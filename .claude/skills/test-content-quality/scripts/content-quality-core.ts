@@ -3,12 +3,14 @@ import { basename, dirname, join, relative } from 'node:path';
 import { validateMarkdownFile } from '../../_shared/libraries/humanizer-validator/scripts/lib/validator-core';
 import { ValidatorHalt, type ValidationReport, type Violation } from '../../_shared/libraries/humanizer-validator/scripts/lib/types';
 import { validateRenderReadyFields } from './render-ready-core';
+import { buildProperNounAllowlist, hasInScopeMarkdown, validateProperNounSources } from './proper-noun-core';
 
 export interface ContentQualityHandoff {
   $schema: 'handoff-v1';
   inputs: {
     content_root?: string;
     output_path?: string;
+    proper_noun_evidence_path?: string;
   };
   outputs: {
     log_path: string;
@@ -54,11 +56,15 @@ export function runContentQuality(handoff: ContentQualityHandoff): ContentQualit
   mkdirSync(reportDir, { recursive: true });
   mkdirSync(dirname(handoff.outputs.log_path), { recursive: true });
   const markdownFiles = walkMarkdown(contentRoot);
+  const requiresProperNounEvidence = hasInScopeMarkdown(contentRoot);
+  const properNounEvidencePath = resolveProperNounEvidencePath(handoff, requiresProperNounEvidence);
+  const properNounAllowlist = properNounEvidencePath === null ? [] : buildProperNounAllowlist(properNounEvidencePath);
   const fileReports = markdownFiles.map((file) => {
     const baseReport = validateMarkdownFile(file);
     const renderReadyViolations = validateRenderReadyFields(file, contentRoot);
-    const violations = [...baseReport.violations, ...renderReadyViolations].sort((a, b) => a.line - b.line || a.rule.localeCompare(b.rule));
-    const checked_rules = [...baseReport.checked_rules, 'authoring-label-leak', 'taxonomy-particle-leak'];
+    const properNounViolations = validateProperNounSources(file, contentRoot, properNounAllowlist);
+    const violations = [...baseReport.violations, ...renderReadyViolations, ...properNounViolations].sort((a, b) => a.line - b.line || a.rule.localeCompare(b.rule));
+    const checked_rules = [...baseReport.checked_rules, 'authoring-label-leak', 'taxonomy-particle-leak', 'proper-noun-source'];
     const status: 'pass' | 'fail' = violations.length === 0 ? 'pass' : 'fail';
     return { ...baseReport, violations, checked_rules, status };
   });
@@ -80,6 +86,12 @@ export function resolveReportDir(handoff: ContentQualityHandoff, contentRoot = r
   if (!match) throw new ValidatorHalt('INVALID_HANDOFF', `Content root must be under .spec/workspaces/<workspace>/deliverables/writing/pages/<project>: ${contentRoot}`);
   const workspaceRoot = match[1].split('/');
   return join(...workspaceRoot, 'deliverables', 'testing', 'content-quality', match[2]);
+}
+
+function resolveProperNounEvidencePath(handoff: ContentQualityHandoff, required: boolean): string | null {
+  if (!required) return null;
+  if (!handoff.inputs.proper_noun_evidence_path) throw new ValidatorHalt('MISSING_INPUT', 'Missing proper_noun_evidence_path');
+  return handoff.inputs.proper_noun_evidence_path;
 }
 
 export function quarantineRunDirectory(handoff: ContentQualityHandoff): QuarantineRunDirectoryResult {
@@ -153,7 +165,7 @@ function renderMarkdownReport(run: ContentQualityRun): string {
       lines.push('');
     }
   }
-  lines.push('---', '', 'Methodology: deterministic validation through humanizer-validator and humanizer-contract pass-1 rules plus paragraph-structure rules.', '');
+  lines.push('---', '', 'Methodology: deterministic validation through humanizer-validator and humanizer-contract pass-1 rules plus paragraph-structure rules and proper-noun source matching.', '');
   return `${lines.join('\n')}\n`;
 }
 

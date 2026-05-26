@@ -30,7 +30,7 @@ Writes the about page with company story, team background, and trust-building co
 | File | If You Need This Data... |
 |------|--------------------------|
 | Business info files | It should be in `inputs.business.*` |
-| Team overview | It should be in `inputs.team_info` |
+| Team overview | It should be in `inputs.team.*` |
 | meta-mapping.md | It should be in `inputs.seo.*` |
 | Brand voice file | It should be in `inputs.voice.*` |
 
@@ -48,6 +48,7 @@ If required data is missing: update manifest `status: failed`, `reason: "Missing
 - `inputs.seo.description`: Meta description
 - `inputs.business.name`: Business name
 - `inputs.business.usps`: Unique selling points
+- `inputs.team.people`: Approved team names, aliases, credentials, affiliations, and roles
 - `inputs.sections`: Required sections list
 - `inputs.company_history`: Founding story, years in business
 - `inputs.team_info`: Owner/team background
@@ -80,7 +81,7 @@ Founding story with specific details (year, founder name, motivation).
 
 ### Step 4: Write Team Section
 
-Team background with credentials and local ties.
+Team background with credentials and local ties. Use only names, credentials, and affiliations present in `inputs.team.*`; if the source is silent, use a role placeholder instead of inventing a person.
 
 ### Step 5: Write Credentials Section
 
