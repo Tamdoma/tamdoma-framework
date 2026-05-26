@@ -15,6 +15,7 @@ Invoke during Step 4 of write-draft-landing-copy (Hero Section).
 | `voc_phrases` | object | Yes | Extracted VOC phrases |
 | `rule_of_one` | object | Yes | Defined Rule of One elements |
 | `wireframe_spec` | object | Yes | Hero section from wireframe |
+| `proper_noun_allowlist` | object | No | Approved names, credentials, affiliations, and testimonial attributions from campaign evidence. |
 
 ## Process
 
@@ -45,6 +46,7 @@ Problem → Agitation → Solution:
 - No jargon or buzzwords
 - Specific > clever
 - Could only apply to this offer
+- Named people, credentials, affiliations, and proof attributions must appear in `proper_noun_allowlist`; otherwise use role-only proof or omit the attribution.
 
 ### Subheadline Writing
 

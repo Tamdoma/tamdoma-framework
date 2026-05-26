@@ -27,7 +27,8 @@ context_loading:
 
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
-| `validation/run-content-quality` | Validate writer markdown deliverables with the shared humanizer validator. | A blueprint phase explicitly selects content quality validation. | ordered-only | deliverable_dir, optional rules, log_path | report.md, report.json, log |
+| `validation/run-content-quality` | Validate writer markdown deliverables with the shared humanizer validator, render-ready checks, and proper-noun source matching. | A blueprint phase explicitly selects content quality validation. | ordered-only | deliverable_dir, proper_noun_evidence_path when in scope, optional rules, log_path | report.md, report.json, log |
+| `validation/proper-noun-source` | Advertise the proper-noun evidence dependency enforced by the content-quality runner. | Operators need the source-matching input contract for in-scope writer pages. | ordered-only | deliverable_dir, proper_noun_evidence_path, log_path | proper-noun-source violations in report.md and report.json |
 | `phases/whole-skill-default` | Run the default whole-skill content-quality route. | Direct Mode or a blueprint handoff omits `subroutines`. | ordered-only | deliverable_dir, optional rules, log_path | report.md, report.json, log |
 
 When `handoff.subroutines` is omitted or empty, use `validation/run-content-quality` as the local plan. Halt with `NEEDS_CLARIFICATION` if the handoff does not identify a content root.
@@ -43,10 +44,12 @@ Run startup before dispatch. Non-empty `handoff.subroutines` arrays execute exac
 Read the handoff JSON from `$ARGUMENTS`, validate `$schema: handoff-v1`, and resolve:
 
 - `deliverable_dir` from `handoff.inputs.content_root`, `handoff.inputs.output_path`, `handoff.outputs.deliverable_dir`, or `handoff.outputs.content_root`
+- `proper_noun_evidence_path` from `handoff.inputs.proper_noun_evidence_path` when the content root contains in-scope writer page types
 - `log_path` from `handoff.outputs.log_path`
 - report directory at `/.spec/workspaces/[workspace]/deliverables/testing/content-quality/[project]/`
 
 Halt with `INVALID_HANDOFF` when required fields are missing.
+Halt with `MISSING_INPUT: proper_noun_evidence_path` when in-scope page content is present and no evidence path is supplied.
 
 ### Step 1: Run Preflight
 
@@ -76,4 +79,5 @@ Log: [handoff.outputs.log_path]
 - [ ] Inline `<!-- pv-skip: <reason> -->` markers suppress only the next paragraph.
 - [ ] Empty skip reasons halt with `EMPTY_SKIP_REASON`.
 - [ ] Orphan skip markers fail with `skip-marker-no-target`.
+- [ ] In-scope proper nouns resolve to `proper_noun_evidence_path` records or fail with `proper-noun-source`.
 - [ ] The skill never rewrites content.

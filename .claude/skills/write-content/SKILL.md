@@ -306,9 +306,13 @@ If `handoff.subroutines` is omitted or empty, local-plan from the objective and 
 
 ### Step 0.5: Business Data Discovery — *Required so written content uses real business voice, testimonials, and service details instead of generic copy*
 
-If `business_data_path` is present in handoff inputs, discover relevant business data per [business-data-discovery.md](../_shared/business-data-discovery.md).
+For in-scope content types (`homepage`, `about`, `service-page`, `location-page`, `solution-page`, `industry-page`, `case-study-page`, `resource-page`), `business_data_path` is mandatory. HALT with `MISSING_BUSINESS_DATA` when the handoff omits it.
 
-**Data categories for this skill:** `business`, `solutions`, `industries`, `customers/testimonials`, `brand/voice`
+Discover relevant business data per [business-data-discovery.md](../_shared/business-data-discovery.md).
+
+**Data categories for this skill:** `business`, `team`, `solutions`, `industries`, `customers/testimonials`, `brand/voice`
+
+For in-scope content types, `business` and `team` are mandatory discovery categories. HALT with `MISSING_BUSINESS_DATA: business` or `MISSING_BUSINESS_DATA: team` when either category has zero hits. This override is local to `write-content`; the shared discovery default remains sparse-folder tolerant.
 
 Skip any categories already provided via explicit handoff inputs.
 

@@ -13,12 +13,13 @@ Inputs to splice:
 - `body_link_host`: `community-mention`
 - `dilutor_placeholder_count`
 - `target_word_count_band`
+- `proper_noun_allowlist[]`: approved names, aliases, credentials, and affiliations from `persona_path`
 
 Output structure:
 
 1. `founding-story`: grounded origin narrative from the persona, with no invented dates.
 2. `values`: concise value statements that match the voice seed.
-3. `team-snippet`: human but non-specific unless input provides names.
+3. `team-snippet`: human but non-specific unless `proper_noun_allowlist[]` provides names.
 4. `community-mention`: supplied geography/community context. Emit `[[BODY_LINK_HOST]]` in this section only when the anchor fits.
 5. Optional `timeline`: include only if source facts support it.
 6. `cta`: calm next step.

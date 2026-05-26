@@ -41,6 +41,7 @@ Writes a single service page based on a pre-generated unit spec. Produces one ma
 | meta-mapping.md | It should be in `inputs.seo.*` |
 | Content research | It should be in `inputs.sections` |
 | Brand voice file | It should be in `inputs.voice.*` |
+| Team overview | It should be in `inputs.team.*` |
 | Other unit specs | Cross-unit work belongs in Finalize phase |
 
 ### Failure Mode
@@ -70,6 +71,7 @@ This surfaces the problem to prep phase where it belongs.
 - `inputs.business.name`: Business name
 - `inputs.business.type`: PLB or SAB
 - `inputs.business.usps`: Unique selling points
+- `inputs.team.people`: Approved team names, aliases, credentials, affiliations, and roles
 - `inputs.sections`: Required sections list (from IA + content research)
 - `inputs.internal_links`: Links to include (from IA)
 - `inputs.primary_service`: Service being described

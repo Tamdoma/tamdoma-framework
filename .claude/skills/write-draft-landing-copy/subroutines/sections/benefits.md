@@ -16,6 +16,7 @@ Invoke during Step 4 of write-draft-landing-copy (Benefits Section).
 | `rule_of_one` | object | Yes | Defined Rule of One elements |
 | `wireframe_spec` | object | Yes | Benefits section from wireframe |
 | `offer_description` | string | Yes | What is being offered |
+| `proper_noun_allowlist` | object | No | Approved names, credentials, affiliations, and testimonial attributions from campaign evidence. |
 
 ## Process
 
@@ -60,6 +61,8 @@ Replace vague words:
 - "Easy" → "3 simple steps"
 - "Affordable" → "Less than a coffee per day"
 - "Better" → "47% more clicks"
+
+Use named people, credentials, affiliations, and proof attributions only when they appear in `proper_noun_allowlist`; otherwise write the benefit without the name.
 
 ### Output Format
 

@@ -13,12 +13,13 @@ Inputs to splice:
 - `body_link_host`: `about-snippet`
 - `dilutor_placeholder_count`: use the requested count inside the anatomy range
 - `target_word_count_band`
+- `proper_noun_allowlist[]`: approved names, aliases, credentials, and affiliations from `persona_path`
 
 Write Markdown body only. Do not emit YAML front matter. Use this section order:
 
 1. `hero`: one specific local opening tied to the persona.
 2. `services-summary`: summarize the core service set without inflated claims.
-3. `about-snippet`: include one natural editorial paragraph. Emit `[[BODY_LINK_HOST]]` inside that paragraph only when the planned anchor fits the topic.
+3. `about-snippet`: include one natural editorial paragraph. Use named people only when present in `proper_noun_allowlist[]`. Emit `[[BODY_LINK_HOST]]` inside that paragraph only when the planned anchor fits the topic.
 4. Optional `local-proof`: use only supplied geography or persona evidence.
 5. `cta`: direct but modest next step.
 6. `footer`: short footer-ready line; do not place client links here.

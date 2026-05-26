@@ -16,6 +16,7 @@ Invoke during Phase 2a after `extraction/voc-phrases.md` has produced raw custom
 | `testimonials` | file | No | `/.spec/shared/business/voc/testimonials.md` with direct customer language. |
 | `voc_research` | file | No | `/.spec/shared/business/voc/research.md` with interviews, surveys, or notes. |
 | `campaign_brief` | file | Yes | `/.spec/shared/business/campaigns/brief.md` for offer framing and traffic context. |
+| `proper_noun_allowlist` | object | No | Approved names, credentials, affiliations, and testimonial attributions derived from campaign, testimonial, VOC, or brand sources. |
 
 ## Process
 
@@ -40,6 +41,8 @@ For each objection, write a rebuttal angle. For each sticky phrase, suggest like
 - unexploited angle
 
 Reference Joanna Wiebe's VOC methodology by name when framing the work.
+
+Also carry a `Proper Noun Allowlist` section when named people, credentials, affiliations, or testimonial attributions appear in the source material. Do not add names from inference.
 
 ### Step 4: Write One Consolidated Document
 
