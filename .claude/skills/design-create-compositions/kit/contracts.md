@@ -26,6 +26,7 @@ Used for CUSTOM pages — each page gets a bespoke composition.
       "variant": "base | image",
       "rationale": "Why this component was chosen for this section",
       "content_source": "section-id",
+      "shape": "hero",
       "image": {
         "slot": "hero | inline | background",
         "suggestion": "Description of ideal image",
@@ -107,6 +108,7 @@ Used for named template types — shared structure for all pages of that type.
         "component": "comp-hero",
         "variant": "image",
         "content_mapping": "hero",
+        "shape": "hero",
         "rationale": "Service pages need a strong hero with contextual imagery",
         "image": {
           "slot": "hero",
@@ -203,6 +205,7 @@ Current public role tokens:
 - `child-listing`
 - `client-gallery`
 - `service-area-grid`
+- `hero`
 
 Internal shape names such as `paragraphs`, `bullets`, and `cards` are `shape_kind` values inside the shared vocabulary. They are not public role tokens.
 

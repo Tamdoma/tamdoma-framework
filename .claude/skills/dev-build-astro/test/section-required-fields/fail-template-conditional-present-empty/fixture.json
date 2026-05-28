@@ -1,0 +1,36 @@
+{
+  "kind": "template",
+  "templateType": "service",
+  "slug": "plumbing",
+  "expectStatus": "fail",
+  "expectIncludes": [
+    "SECTION_FIELD_EMPTY:service/plumbing/hero:hero:heading"
+  ],
+  "composition": {
+    "$schema": "template-composition-v1",
+    "templateType": "service",
+    "contentArea": {
+      "sections": [
+        {
+          "order": 1,
+          "component": "comp-hero-service",
+          "shape": "hero",
+          "content_mapping": "hero",
+          "conditional": true
+        }
+      ]
+    }
+  },
+  "data": {
+    "meta": {
+      "title": "Plumbing"
+    },
+    "hero": {
+      "sectionId": "hero",
+      "parseStatus": "structured",
+      "component": "comp-hero-service",
+      "heading": "   ",
+      "blocks": []
+    }
+  }
+}

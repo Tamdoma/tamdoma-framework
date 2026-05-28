@@ -1,0 +1,40 @@
+{
+  "kind": "custom",
+  "slug": "homepage",
+  "expectStatus": "fail",
+  "expectIncludes": [
+    "SECTION_FIELD_EMPTY:homepage/hero:hero:heading"
+  ],
+  "composition": {
+    "$schema": "composition-v1",
+    "page": "/",
+    "pageType": "CUSTOM",
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-hero",
+        "content_source": "hero",
+        "content_atoms": [
+          {
+            "atom": "comp-hero",
+            "role": "hero",
+            "condition": "always"
+          }
+        ]
+      }
+    ]
+  },
+  "data": {
+    "meta": {
+      "title": "Home"
+    },
+    "sections": {
+      "hero": {
+        "sectionId": "hero",
+        "parseStatus": "structured",
+        "component": "comp-hero",
+        "blocks": []
+      }
+    }
+  }
+}

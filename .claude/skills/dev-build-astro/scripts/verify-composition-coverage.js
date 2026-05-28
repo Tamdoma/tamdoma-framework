@@ -37,6 +37,82 @@
 
 const fs = require('fs');
 const path = require('path');
+const babelParser = require('@babel/parser');
+const traverseModule = require('@babel/traverse');
+
+const traverse = traverseModule.default || traverseModule;
+
+const repoRoot = path.resolve(__dirname, '..', '..', '..', '..');
+
+function unwrapExpression(node) {
+  let current = node;
+  while (current && (
+    current.type === 'TSAsExpression'
+    || current.type === 'TSSatisfiesExpression'
+    || current.type === 'TypeCastExpression'
+  )) {
+    current = current.expression;
+  }
+  return current;
+}
+
+function propertyName(property) {
+  if (property.type !== 'ObjectProperty') return null;
+  if (property.key.type === 'Identifier') return property.key.name;
+  if (property.key.type === 'StringLiteral') return property.key.value;
+  return null;
+}
+
+function objectProperty(objectExpression, name) {
+  return objectExpression.properties.find((property) => propertyName(property) === name);
+}
+
+function stringValue(node) {
+  return node && node.type === 'StringLiteral' ? node.value : null;
+}
+
+function stringArrayValue(node) {
+  const expression = unwrapExpression(node);
+  if (!expression || expression.type !== 'ArrayExpression') return null;
+  const values = [];
+  for (const element of expression.elements) {
+    const value = stringValue(element);
+    if (value === null) return null;
+    values.push(value);
+  }
+  return values;
+}
+
+function loadSectionRequiredFields(root) {
+  const contractPath = path.join(root, '.claude', 'skills', '_shared', 'schemas', 'section-shape-contract.ts');
+  const source = fs.readFileSync(contractPath, 'utf8');
+  const ast = babelParser.parse(source, { sourceType: 'module', plugins: ['typescript'] });
+  const requiredFieldsByRole = new Map();
+
+  traverse(ast, {
+    VariableDeclarator(variablePath) {
+      const node = variablePath.node;
+      if (node.id.type !== 'Identifier' || node.id.name !== 'SECTION_SHAPE_VOCABULARY') return;
+      const vocabulary = unwrapExpression(node.init);
+      if (!vocabulary || vocabulary.type !== 'ArrayExpression') return;
+      for (const element of vocabulary.elements) {
+        const entry = unwrapExpression(element);
+        if (!entry || entry.type !== 'ObjectExpression') continue;
+        const roleProperty = objectProperty(entry, 'role');
+        const requiredFieldsProperty = objectProperty(entry, 'required_fields');
+        const role = roleProperty ? stringValue(roleProperty.value) : null;
+        const requiredFields = requiredFieldsProperty ? stringArrayValue(requiredFieldsProperty.value) : null;
+        if (role && requiredFields) requiredFieldsByRole.set(role, requiredFields);
+      }
+    }
+  });
+
+  if (requiredFieldsByRole.size === 0) {
+    throw new Error(`No section-shape required_fields entries found in ${contractPath}`);
+  }
+
+  return requiredFieldsByRole;
+}
 
 function isMetadataSectionId(value) {
   return typeof value === 'string' && /^[a-z0-9-]+$/.test(value);
@@ -143,10 +219,44 @@ const CANONICAL_ATOM_ROLES = new Set([
   'related-links',
   'child-listing',
   'stats',
-  'process-steps'
+  'process-steps',
+  'hero'
 ]);
 const CANONICAL_DATA_SOURCE_KIND = 'canonical';
 const CANONICAL_DATA_SOURCE_SOURCE = 'navigation-spec-v1';
+const SECTION_REQUIRED_FIELDS_BY_ROLE = loadSectionRequiredFields(repoRoot);
+
+function recordMessage(message, strict, violations, warnings) {
+  if (strict) violations.push(message);
+  else warnings.push(message);
+}
+
+function declaredSectionRoles(section) {
+  if (Array.isArray(section.content_atoms)) {
+    return [...new Set(section.content_atoms
+      .map((atom) => atom && typeof atom.role === 'string' ? atom.role : null)
+      .filter(Boolean))];
+  }
+  return typeof section.shape === 'string' ? [section.shape] : [];
+}
+
+function normalizeRequiredFieldValue(value) {
+  if (value == null) return '';
+  if (typeof value === 'string') return value.trim();
+  if (Array.isArray(value)) return value.map(normalizeRequiredFieldValue).join('').trim();
+  return String(value).trim();
+}
+
+function validateRequiredSectionFields({ scope, page, sectionId, section, entry, strict, violations, warnings }) {
+  for (const role of declaredSectionRoles(section)) {
+    const requiredFields = SECTION_REQUIRED_FIELDS_BY_ROLE.get(role) || [];
+    for (const field of requiredFields) {
+      if (normalizeRequiredFieldValue(entry[field]).length === 0) {
+        recordMessage(`${scope}: SECTION_FIELD_EMPTY:${page}/${sectionId}:${role}:${field}`, strict, violations, warnings);
+      }
+    }
+  }
+}
 
 function getCanonicalDataSource(section) {
   if (!section || typeof section !== 'object' || Array.isArray(section)) return null;
@@ -728,6 +838,15 @@ function main() {
     return true;
   }
 
+  function customSectionExpectsStructuredEntry(section, sectionKeys) {
+    if (hasCanonicalDataSource(section)) return false;
+    const source = section.content_source || section.content_mapping;
+    if (!source) return !section.conditional;
+    const expectedKey = resolveCanonicalKey(source);
+    if (!expectedKey) return !section.conditional;
+    return !section.conditional || sectionKeys.has(expectedKey);
+  }
+
   if (fs.existsSync(customDir)) {
     for (const file of walkFiles(customDir, '.json')) {
       try {
@@ -770,6 +889,7 @@ function main() {
         // ---- Zero-structured-sections HALT ----
         if (resolvedDataFile && parsedData && composition.sections.length > 0) {
           const sectionsObj = parsedData.sections;
+          const expectedStructuredSections = composition.sections.filter((section) => customSectionExpectsStructuredEntry(section, sectionKeys));
           let structuredCount = 0;
           if (sectionsObj && typeof sectionsObj === 'object' && !Array.isArray(sectionsObj)) {
             for (const entry of Object.values(sectionsObj)) {
@@ -778,9 +898,9 @@ function main() {
               }
             }
           }
-          perPageDiagnostics[`custom/${slug}`] = { structured: structuredCount, total: composition.sections.length };
-          if (structuredCount === 0) {
-            violations.push(`custom/${slug}: COMPOSITION_IGNORED — page has ${composition.sections.length} composition sections but zero structured entries in data file. The composition-driven extraction path (Mode A) was not executed.`);
+          perPageDiagnostics[`custom/${slug}`] = { structured: structuredCount, total: expectedStructuredSections.length };
+          if (expectedStructuredSections.length > 0 && structuredCount === 0) {
+            violations.push(`custom/${slug}: COMPOSITION_IGNORED — page has ${expectedStructuredSections.length} composition sections but zero structured entries in data file. The composition-driven extraction path (Mode A) was not executed.`);
           }
         }
 
@@ -804,7 +924,9 @@ function main() {
               const hasExact = sectionKeys.has(expectedKey);
               if (!hasExact) {
                 const msg = `custom/${slug}: content_source "${source}" → expected key "${expectedKey}" not found in data file (keys: ${[...dataKeys].join(', ')})`;
-                if (strict) {
+                if (section.conditional) {
+                  continue;
+                } else if (strict) {
                   violations.push(msg);
                 } else {
                   warnings.push(msg);
@@ -827,6 +949,16 @@ function main() {
                     if (strict) violations.push(msg);
                     else warnings.push(msg);
                   }
+                  validateRequiredSectionFields({
+                    scope: `custom/${slug}: sections["${expectedKey}"]`,
+                    page: slug,
+                    sectionId: expectedKey,
+                    section,
+                    entry,
+                    strict,
+                    violations,
+                    warnings
+                  });
                 }
               }
             }
@@ -984,7 +1116,7 @@ function main() {
               if (strict) { violations.push(msg); } else { warnings.push(msg); }
             }
             if (resolvedKey) {
-              expectedTemplateKeys.push({ key: resolvedKey, order: section.order, conditional: !!section.conditional, component: section.component });
+              expectedTemplateKeys.push({ key: resolvedKey, order: section.order, conditional: !!section.conditional, component: section.component, section });
               mappedSections++;
             } else {
               const msg = `template/${templateType}: Section order=${section.order} has unparseable content_mapping "${source}"`;
@@ -1101,6 +1233,16 @@ function main() {
                   if (strict) violations.push(msg);
                   else warnings.push(msg);
                 }
+                validateRequiredSectionFields({
+                  scope: `template/${templateType}: Data file ${fname} key "${expected.key}"`,
+                  page: `${templateType}/${path.basename(fname, '.json')}`,
+                  sectionId: expected.key,
+                  section: expected.section,
+                  entry,
+                  strict,
+                  violations,
+                  warnings
+                });
                 if (!Array.isArray(entry.blocks)) {
                   const msg = `template/${templateType}: Data file ${fname} structured entry "${expected.key}" missing required blocks[] array`;
                   if (strict) violations.push(msg);

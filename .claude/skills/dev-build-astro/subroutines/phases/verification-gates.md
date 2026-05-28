@@ -137,6 +137,7 @@ bun .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js <project
 
 3. **Content Safety:**
    - `markdown-leak-dist` finds no raw markdown syntax in built HTML output
+   - `h1-meta-content` finds exactly one non-empty H1 in each built HTML route
    - No writer metadata in data files (SEO Principles, Handoff Notes)
    - All `set:html` sinks use `md()` or explicit sanitization
 
@@ -172,6 +173,9 @@ bun .claude/skills/dev-build-astro/scripts/verify-route-source-fixtures.js
 # Content safety checks
 bun .claude/skills/dev-build-astro/scripts/verify-markdown-leak.js <project-path>
 # Expect: exit 0 — no raw markdown syntax in built HTML outside script/style/pre/code
+
+bun .claude/skills/dev-build-astro/scripts/verify-h1-meta-content.js <project-path>
+# Expect: exit 0 - exactly one non-empty H1 in each built HTML route
 
 grep -rl 'SEO Principles\|Handoff Notes' src/data/ | head -5
 # Expect: empty — writer metadata must not enter data files
@@ -216,6 +220,7 @@ Data Granularity Checks:
 
 Content Safety Checks:
 - [ ] `markdown-leak-dist` found no raw markdown in HTML output: [PASS/FAIL]
+- [ ] `h1-meta-content` found exactly one non-empty H1 per route: [PASS/FAIL]
 - [ ] No writer metadata in data files: [PASS/FAIL]
 - [ ] All set:html sinks use md() or sanitize: [PASS/FAIL]
 
