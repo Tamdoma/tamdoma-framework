@@ -4,20 +4,21 @@ This shared contract binds writer markdown patterns, composition roles, extracto
 
 ## Vocabulary
 
-| role | shape_kind | fields | writer_pattern | extractor_projection | component_props | allows_absent_when |
-|---|---|---|---|---|---|---|
-| `body-prose` | `paragraphs` | `blocks[].heading`, `blocks[].content`, `blocks[].shape` | H3 plus plain paragraphs | Project narrative paragraphs into blocks with shape `"paragraphs"`. | `heading`, `body`, `blocks` | conditional composition section is absent |
-| `list-items` | `bullets` | `items[].title`, `items[].description`, `blocks[].shape` | H3 plus unordered list | Project list items into item records with shape `"bullets"`. | `items`, `blocks` | conditional composition section is absent |
-| `callout` | `quote-attribution` | `quote`, `attribution`, `blocks[].shape` | blockquote plus attribution | Project blockquote content into quote and attribution fields. | `quote`, `attribution`, `blocks` | conditional composition section is absent |
-| `section-intro` | `paragraphs` | `heading`, `body`, `blocks[].shape` | H3 plus short introductory paragraphs | Project intro copy into heading and body fields. | `heading`, `body`, `blocks` | conditional composition section is absent |
-| `faq` | `qa-pairs` | `items[].question`, `items[].answer`, `blocks[].shape` | H3 question plus answer paragraph | Project question headings and following paragraphs into QA pairs. | `items`, `blocks` | conditional composition section is absent |
-| `stats` | `card-grid` | `stats[].value`, `stats[].label`, `blocks[].shape` | markdown table | Project table rows into stat cards. | `stats`, `blocks` | conditional composition section is absent |
-| `process-steps` | `process-steps` | `steps[].step`, `steps[].title`, `steps[].description`, `blocks[].shape` | H3 plus numbered ordered list | Project ordered steps into step records. | `steps`, `blocks` | conditional composition section is absent |
-| `cta` | `cards` | `headline`, `body`, `ctaText`, `ctaHref`, `blocks[].shape` | H3 plus card-shaped paragraph with CTA line | Project CTA copy into headline, body, and CTA fields. | `headline`, `body`, `ctaText`, `ctaHref`, `blocks` | conditional composition section is absent |
-| `related-links` | `bullets` | `links[].label`, `links[].href`, `blocks[].shape` | H3 plus unordered list of links | Project linked list items into link records. | `links`, `blocks` | conditional composition section is absent |
-| `child-listing` | `card-grid` | `items[].title`, `items[].href`, `items[].description`, `blocks[].shape` | markdown table or repeated card-shaped H3 groups | Project child page rows into listing cards. | `items`, `blocks` | conditional composition section is absent |
-| `client-gallery` | `cards` | `images[].slot`, `images[].media_path`, `blocks[].shape` | H3 plus card-shaped project summaries | Project gallery framing and composition images into gallery cards. | `images`, `items`, `blocks` | mediaSource manifest resolves empty only when the section is conditional and absent |
-| `service-area-grid` | `card-grid` | `items[].county`, `items[].links`, `blocks[].shape` | canonical dataSource projection plus markdown table framing | Project canonical county-grouped-cities rows into card-grid data. | `items`, `eyebrow`, `headline`, `subhead`, `blocks` | canonical projection is conditional and absent |
+| role | shape_kind | fields | required_fields | writer_pattern | extractor_projection | component_props | allows_absent_when |
+|---|---|---|---|---|---|---|---|
+| `body-prose` | `paragraphs` | `blocks[].heading`, `blocks[].content`, `blocks[].shape` | `[]` | H3 plus plain paragraphs | Project narrative paragraphs into blocks with shape `"paragraphs"`. | `heading`, `body`, `blocks` | conditional composition section is absent |
+| `list-items` | `bullets` | `items[].title`, `items[].description`, `blocks[].shape` | `[]` | H3 plus unordered list | Project list items into item records with shape `"bullets"`. | `items`, `blocks` | conditional composition section is absent |
+| `callout` | `quote-attribution` | `quote`, `attribution`, `blocks[].shape` | `[]` | blockquote plus attribution | Project blockquote content into quote and attribution fields. | `quote`, `attribution`, `blocks` | conditional composition section is absent |
+| `section-intro` | `paragraphs` | `heading`, `body`, `blocks[].shape` | `[]` | H3 plus short introductory paragraphs | Project intro copy into heading and body fields. | `heading`, `body`, `blocks` | conditional composition section is absent |
+| `faq` | `qa-pairs` | `items[].question`, `items[].answer`, `blocks[].shape` | `[]` | H3 question plus answer paragraph | Project question headings and following paragraphs into QA pairs. | `items`, `blocks` | conditional composition section is absent |
+| `stats` | `card-grid` | `stats[].value`, `stats[].label`, `blocks[].shape` | `[]` | markdown table | Project table rows into stat cards. | `stats`, `blocks` | conditional composition section is absent |
+| `process-steps` | `process-steps` | `steps[].step`, `steps[].title`, `steps[].description`, `blocks[].shape` | `[]` | H3 plus numbered ordered list | Project ordered steps into step records. | `steps`, `blocks` | conditional composition section is absent |
+| `cta` | `cards` | `headline`, `body`, `ctaText`, `ctaHref`, `blocks[].shape` | `[]` | H3 plus card-shaped paragraph with CTA line | Project CTA copy into headline, body, and CTA fields. | `headline`, `body`, `ctaText`, `ctaHref`, `blocks` | conditional composition section is absent |
+| `related-links` | `bullets` | `links[].label`, `links[].href`, `blocks[].shape` | `[]` | H3 plus unordered list of links | Project linked list items into link records. | `links`, `blocks` | conditional composition section is absent |
+| `child-listing` | `card-grid` | `items[].title`, `items[].href`, `items[].description`, `blocks[].shape` | `[]` | markdown table or repeated card-shaped H3 groups | Project child page rows into listing cards. | `items`, `blocks` | conditional composition section is absent |
+| `client-gallery` | `cards` | `images[].slot`, `images[].media_path`, `blocks[].shape` | `[]` | H3 plus card-shaped project summaries | Project gallery framing and composition images into gallery cards. | `images`, `items`, `blocks` | mediaSource manifest resolves empty only when the section is conditional and absent |
+| `service-area-grid` | `card-grid` | `items[].county`, `items[].links`, `blocks[].shape` | `[]` | canonical dataSource projection plus markdown table framing | Project canonical county-grouped-cities rows into card-grid data. | `items`, `eyebrow`, `headline`, `subhead`, `blocks` | canonical projection is conditional and absent |
+| `hero` | `paragraphs` | `heading`, `body`, `blocks[].shape` | `heading` | H1 plus value-prop prose with optional CTA or stats | Project hero H1 into heading field; project subsequent paragraphs into body and blocks. | `heading`, `body`, `blocks` | conditional composition section is absent |
 
 ## Discriminated Union Pattern
 

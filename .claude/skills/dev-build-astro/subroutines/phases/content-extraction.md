@@ -257,6 +257,7 @@ When `writer_content_path` is provided:
    - **Level 1 — Section boundaries:** Parse `<!-- section: {id} -->` metadata markers (see `_shared/constants/section-markers.json`). Each marker starts a new section. The section ID is the canonical key.
    - **Level 2 — Content unit boundaries:** Within each section, identify content units using multiple signals: H3 headings (strongest), repeated list structures (3+ similar items), repeated blockquote + attribution patterns, markdown tables, bold-lead paragraph patterns, and numbered sequences. Each content unit is a structured block with optional heading text + body content.
    - Store in `sections` map: `sections[sectionId] = { blocks: [{ heading, content, shape }] }`
+   - Hero sections treat the first H1 as the section heading source. Preserve that H1 text for projection into the structured entry's top-level `heading` field.
 
    **Mode A — Composition-Driven Extraction** (MANDATORY when `composition_maps_path` is provided):
 
@@ -269,7 +270,7 @@ When `writer_content_path` is provided:
    3. For each composition section: resolve section ID → `sections[id]` → detect content shapes per content unit → project each detected unit into a `shape_kind` from `.claude/skills/_shared/schemas/section-shape-contract.ts` → apply parsers → store result by page type:
       - **CUSTOM pages** → `sections[sectionId]` with nested `blocks[]` array (e.g., `data.sections.hero.blocks`)
       - **TEMPLATE pages** → `data[sectionId]` with nested `blocks[]` array (e.g., `data.hero.blocks`)
-      Every composition section must produce an entry with `sectionId`, `parseStatus` (`"structured"`), `blocks` array, and `component` (the `comp-*` ID from the composition). Each block has optional `heading`, `content`, and `shape`.
+      Every composition section must produce an entry with `sectionId`, `parseStatus` (`"structured"`), `blocks` array, and `component` (the `comp-*` ID from the composition). Each block has optional `heading`, `content`, and `shape`. For a section declared as role `hero`, project the section's H1 text into the structured entry's top-level `heading` field before required-field validation runs.
       Translate legacy detected `prose` to canonical `body-prose` before cross-checking. Then compare the projected `shape_kind` against the composition section's declared public role (`content_atoms[].role` in atom mode, top-level `shape` in legacy mode). Non-conditional sections and present conditional sections that mismatch HALT with `SECTION_SHAPE_MISMATCH: [page]/[sectionId] declared=[role] detected=[shape_kind] writer_pattern_hint=[pattern]`. Absent conditional sections keep the existing INFO skip path.
    3b. **Composition-override merge** (when the composition section has `props` or `images`):
       After the structured entry is produced from content parsing, apply composition overrides:
@@ -278,6 +279,9 @@ When `writer_content_path` is provided:
       - If neither `props` nor `images` is present on the composition section: no-op.
       This step is distinct from content parsing. It applies after the content-derived entry exists and before the data file is written.
       **Logging:** When a composition-override merge is applied, record in the execution log: `COMPOSITION_OVERRIDE: Section [sectionId] on [page] - [N] prop overrides, [M] image slots preserved.`
+   3c. **Required-field validation**:
+      After the composition-override merge, read the composition section's declared public role from `content_atoms[].role` in atom mode or top-level `shape` in legacy mode. Resolve that role through `.claude/skills/_shared/schemas/section-shape-contract.ts`. For each `required_fields[]` entry on the role, inspect the structured section entry's top-level field of the same name. If the field is missing or normalizes to an empty string, HALT with `SECTION_FIELD_EMPTY:<page>/<sectionId>:<role>:<field>`.
+      This check runs after composition overrides so approved composition `props` can satisfy required fields, and before Step 4 data-file write so invalid hero sections never reach `src/data/`.
    4. For unresolved non-conditional sections: **HALT** with `UNRESOLVED_CONTENT_SOURCE` error
    5. For unresolved conditional sections: skip with INFO log
    6. Emit WARN for parsed section IDs that no composition section references (orphan content)

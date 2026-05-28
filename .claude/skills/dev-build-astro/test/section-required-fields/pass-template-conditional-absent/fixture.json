@@ -1,0 +1,26 @@
+{
+  "kind": "template",
+  "templateType": "service",
+  "slug": "plumbing",
+  "expectStatus": "pass",
+  "composition": {
+    "$schema": "template-composition-v1",
+    "templateType": "service",
+    "contentArea": {
+      "sections": [
+        {
+          "order": 1,
+          "component": "comp-hero-service",
+          "shape": "hero",
+          "content_mapping": "hero",
+          "conditional": true
+        }
+      ]
+    }
+  },
+  "data": {
+    "meta": {
+      "title": "Plumbing"
+    }
+  }
+}

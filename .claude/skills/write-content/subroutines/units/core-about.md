@@ -73,6 +73,14 @@ If `inputs.voice` is null, use professional neutral tone.
 
 From the bound `humanizer-contract/INDEX.md` and `libraries/humanizer-seo-reconciliation.md`: compose under humanizer pass-1 rules at draft time; see the reconciliation file for SEO/humanizer conflict carve-outs.
 
+```markdown
+<!-- section: hero -->
+
+# About [Business Name]
+```
+
+**Render-ready interpolation rule:** Replace the hero H1 source verbatim with the canonical source field for this unit type per `kit/contracts.md` §Render-Ready Field Contract.
+
 Company-first hook with location context.
 
 ### Step 3: Write Our Story Section

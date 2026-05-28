@@ -312,9 +312,9 @@ function validateContract(root: string): ScannerError[] {
   if (!fs.existsSync(contractPath)) {
     return [{ kind: 'missing_contract', message: 'Missing shared section-shape contract', path: contractPath, line: null }];
   }
-  return SECTION_SHAPE_VOCABULARY.length === 12
+  return SECTION_SHAPE_VOCABULARY.length === 13
     ? []
-    : [{ kind: 'missing_contract', message: `Expected 12 section-shape entries, got ${SECTION_SHAPE_VOCABULARY.length}`, path: contractPath, line: null }];
+    : [{ kind: 'missing_contract', message: `Expected 13 section-shape entries, got ${SECTION_SHAPE_VOCABULARY.length}`, path: contractPath, line: null }];
 }
 
 function validateBlueprintRows(root: string): Finding[] {

@@ -142,6 +142,8 @@ If `inputs.voice` is null, use authoritative educational tone.
 ```markdown
 <!-- section: hero -->
 
+# [Resource Topic]
+
 [Topic-first hook - state the question or problem the reader has]
 
 [Promise of value: what they will learn by reading this]
@@ -149,6 +151,8 @@ If `inputs.voice` is null, use authoritative educational tone.
 [If pillar: scope statement covering all subtopics]
 [If spoke: focused angle statement]
 ```
+
+**Render-ready interpolation rule:** Replace the hero H1 source verbatim with the canonical source field for this unit type per `kit/contracts.md` §Render-Ready Field Contract.
 
 **Apply:**
 - Context Injection (specific scenario the reader faces)

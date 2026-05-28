@@ -37,6 +37,15 @@
       "args": ["${project_path}"],
       "description": "Verifies no markdown emphasis tokens (\\*\\*, [..](/..), # heading, \\`..\\`) leak into rendered dist/**/*.html outside <script>, <style>, <pre>, <code> blocks. Co-equal blocking with architecture-compliance Check 13.",
       "timeout_ms": 30000
+    },
+    {
+      "id": "h1-meta-content",
+      "phases": ["development"],
+      "blocking": true,
+      "script": "scripts/verify-h1-meta-content.js",
+      "args": ["${project_path}"],
+      "description": "Verifies every indexable route in the built dist carries exactly one non-empty <h1>. Emits META_H1_EMPTY:<route> and META_H1_DUPLICATE:<route>:<count>. Consumes _shared/libraries/meta-slice/ to keep H1 slice logic single-sourced with the test-verify CLI wrapper.",
+      "timeout_ms": 15000
     }
   ]
 }

@@ -140,6 +140,8 @@ If `inputs.voice` is null, use professional neutral tone appropriate to the indu
 ```markdown
 <!-- section: hero -->
 
+# [Industry]
+
 [Industry-first hook - name the industry and its core challenge in first sentence]
 
 [Value proposition: how [Brand] solves this for [industry] teams]
@@ -147,7 +149,7 @@ If `inputs.voice` is null, use professional neutral tone appropriate to the indu
 [Vectorized CTA: "See how [Brand] works for [industry]" or "Talk to an [industry] specialist"]
 ```
 
-**Render-ready interpolation rule:** `[Service]` / `[Location]` / `[Solution]` / etc. in the heading template above MUST be replaced verbatim with the value of `inputs.primary_service` (or the unit-type analogue from `kit/contracts.md` §Render-Ready Field Contract). Do NOT derive the heading from `route`, `unit_id`, or any slug. Do NOT title-case or transform.
+**Render-ready interpolation rule:** Replace the hero H1 source verbatim with the canonical source field for this unit type per `kit/contracts.md` §Render-Ready Field Contract.
 
 **Apply:**
 - Context Injection (industry-specific scenario, not generic)

@@ -90,6 +90,43 @@ function runExtractor(distPath: string): MetaRecord[] {
   return result.stdout.trim().split(/\r?\n/).filter(Boolean).map((line: string) => JSON.parse(line) as MetaRecord);
 }
 
+function assertExtractorJsonlBaseline(): void {
+  const root = mkdtempSync(join(tmpdir(), "meta-content-jsonl-"));
+  try {
+    const distPath = join(root, "dist");
+    mkdirSync(distPath, { recursive: true });
+    writePage(distPath, {
+      route: "/",
+      title: "Home",
+      description: "Home description",
+      h1: "<h1>Home&nbsp;Heading</h1>",
+      robots: "index,follow"
+    });
+    writePage(distPath, {
+      route: "/about/",
+      title: "About",
+      description: "About description",
+      h1: "<h1>About</h1>"
+    });
+
+    const result = spawnSync("node", [extractorPath, distPath], { encoding: "utf8" });
+    if (result.status !== 0) {
+      throw new Error(`extractor JSONL baseline failed: ${result.stderr}`);
+    }
+
+    const expected = [
+      '{"route":"/about/","title":"About","description":"About description","h1_count":1,"h1_first_nonempty_text":"About","robots_content":""}',
+      '{"route":"/","title":"Home","description":"Home description","h1_count":1,"h1_first_nonempty_text":"Home Heading","robots_content":"index,follow"}'
+    ].join("\n") + "\n";
+
+    if (result.stdout !== expected) {
+      throw new Error(`extractor JSONL baseline drift:\nexpected:\n${expected}\nactual:\n${result.stdout}`);
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
 function normalizeRouteKey(route: string): string {
   const withoutFragment = route.split("#")[0];
   const withLeadingSlash = withoutFragment.startsWith("/") ? withoutFragment : `/${withoutFragment}`;
@@ -399,6 +436,7 @@ runCase(
   "PASS"
 );
 
+assertExtractorJsonlBaseline();
 assertMetaMappingOverlay();
 assertDiscoveryPaths();
 

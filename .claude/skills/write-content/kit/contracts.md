@@ -228,6 +228,8 @@ Render-eligible values MUST NOT begin with authoring labels. The data source for
 
 Writers MUST use explicit display fields verbatim for primary entities: `inputs.primary_service`, `inputs.primary_location`, `solution_name`, `industry_name`, `customer_name`, `customer_industry`, `resource_topic`, `product_name`, `product_category`, `category_name`, `guide_topic`, and `comparison_category`. Deriving render-eligible strings from `route` or `unit_id` is forbidden. Title-casing a slug is forbidden as a derivation strategy for any render-eligible string.
 
+Hero H1 canonical sources: `service-page` -> `inputs.primary_service`; `location-page` -> `inputs.primary_location`; `solution-page` -> `solution_name`; `industry-page` -> `industry_name`; `resource-page` -> `resource_topic`; `core-homepage` -> `inputs.business.name`; `core-about` -> `inputs.business.name`; `core-contact` -> `inputs.business.name`.
+
 Prep enforces source quality in `prep/extract-unit-specs.md` Step 2.6d. If the IA source is slug-only or lacks a render-ready editorial display label for a primary-entity field, prep halts with `RENDER_READY_SOURCE_VIOLATION` instead of normalizing, title-casing, or stripping route particles.
 
 The producer contract binds the full render-eligible field class. The deterministic `test-content-quality` validator covers markdown headings and markdown anchor text inside the body region. CTA labels and downstream component props are covered by this producer contract, the prep halt, and unit-subroutine wording when those values are emitted into parseable markdown body content.
@@ -264,11 +266,11 @@ Every page MUST include these sections in order:
 
 ### Section Markers
 
-Use `<!-- section: {id} -->` metadata markers to delimit sections. The `{id}` is the kebab-case section identifier from the wireframe. Place the marker on its own line before the section's H2 heading.
+Use `<!-- section: {id} -->` metadata markers to delimit sections. The `{id}` is the kebab-case section identifier from the wireframe. Place the marker on its own line before the hero H1 or the section's H2 heading.
 
 ```markdown
 <!-- section: hero -->
-## [Page Title / H1 Heading]
+# [Page Title]
 
 [Hero content...]
 

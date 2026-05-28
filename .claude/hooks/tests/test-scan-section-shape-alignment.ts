@@ -4,6 +4,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { scanRepo, toExitCode } from '../scripts/scan-section-shape-alignment';
+import { SECTION_SHAPE_VOCABULARY } from '../../skills/_shared/schemas/section-shape-contract';
 
 interface FixtureTree {
   [relativePath: string]: string;
@@ -46,18 +47,19 @@ function setupFixture(tree: FixtureTree): string {
 function minimalContract(): string {
   return [
     "export const SECTION_SHAPE_VOCABULARY = [",
-    "  { role: 'body-prose', shape_kind: 'paragraphs', fields: [], writer_pattern: '', extractor_projection: '', component_props: [], allows_absent_when: '' },",
-    "  { role: 'list-items', shape_kind: 'bullets', fields: [], writer_pattern: '', extractor_projection: '', component_props: [], allows_absent_when: '' },",
-    "  { role: 'callout', shape_kind: 'quote-attribution', fields: [], writer_pattern: '', extractor_projection: '', component_props: [], allows_absent_when: '' },",
-    "  { role: 'section-intro', shape_kind: 'paragraphs', fields: [], writer_pattern: '', extractor_projection: '', component_props: [], allows_absent_when: '' },",
-    "  { role: 'faq', shape_kind: 'qa-pairs', fields: [], writer_pattern: '', extractor_projection: '', component_props: [], allows_absent_when: '' },",
-    "  { role: 'stats', shape_kind: 'card-grid', fields: [], writer_pattern: '', extractor_projection: '', component_props: [], allows_absent_when: '' },",
-    "  { role: 'process-steps', shape_kind: 'process-steps', fields: [], writer_pattern: '', extractor_projection: '', component_props: [], allows_absent_when: '' },",
-    "  { role: 'cta', shape_kind: 'cards', fields: [], writer_pattern: '', extractor_projection: '', component_props: [], allows_absent_when: '' },",
-    "  { role: 'related-links', shape_kind: 'bullets', fields: [], writer_pattern: '', extractor_projection: '', component_props: [], allows_absent_when: '' },",
-    "  { role: 'child-listing', shape_kind: 'card-grid', fields: [], writer_pattern: '', extractor_projection: '', component_props: [], allows_absent_when: '' },",
-    "  { role: 'client-gallery', shape_kind: 'cards', fields: [], writer_pattern: '', extractor_projection: '', component_props: [], allows_absent_when: '' },",
-    "  { role: 'service-area-grid', shape_kind: 'card-grid', fields: [], writer_pattern: '', extractor_projection: '', component_props: [], allows_absent_when: '' }",
+    "  { role: 'body-prose', shape_kind: 'paragraphs', fields: [], required_fields: [], writer_pattern: '', extractor_projection: '', component_props: [], allows_absent_when: '' },",
+    "  { role: 'list-items', shape_kind: 'bullets', fields: [], required_fields: [], writer_pattern: '', extractor_projection: '', component_props: [], allows_absent_when: '' },",
+    "  { role: 'callout', shape_kind: 'quote-attribution', fields: [], required_fields: [], writer_pattern: '', extractor_projection: '', component_props: [], allows_absent_when: '' },",
+    "  { role: 'section-intro', shape_kind: 'paragraphs', fields: [], required_fields: [], writer_pattern: '', extractor_projection: '', component_props: [], allows_absent_when: '' },",
+    "  { role: 'faq', shape_kind: 'qa-pairs', fields: [], required_fields: [], writer_pattern: '', extractor_projection: '', component_props: [], allows_absent_when: '' },",
+    "  { role: 'stats', shape_kind: 'card-grid', fields: [], required_fields: [], writer_pattern: '', extractor_projection: '', component_props: [], allows_absent_when: '' },",
+    "  { role: 'process-steps', shape_kind: 'process-steps', fields: [], required_fields: [], writer_pattern: '', extractor_projection: '', component_props: [], allows_absent_when: '' },",
+    "  { role: 'cta', shape_kind: 'cards', fields: [], required_fields: [], writer_pattern: '', extractor_projection: '', component_props: [], allows_absent_when: '' },",
+    "  { role: 'related-links', shape_kind: 'bullets', fields: [], required_fields: [], writer_pattern: '', extractor_projection: '', component_props: [], allows_absent_when: '' },",
+    "  { role: 'child-listing', shape_kind: 'card-grid', fields: [], required_fields: [], writer_pattern: '', extractor_projection: '', component_props: [], allows_absent_when: '' },",
+    "  { role: 'client-gallery', shape_kind: 'cards', fields: [], required_fields: [], writer_pattern: '', extractor_projection: '', component_props: [], allows_absent_when: '' },",
+    "  { role: 'service-area-grid', shape_kind: 'card-grid', fields: [], required_fields: [], writer_pattern: '', extractor_projection: '', component_props: [], allows_absent_when: '' },",
+    "  { role: 'hero', shape_kind: 'paragraphs', fields: [], required_fields: ['heading'], writer_pattern: '', extractor_projection: '', component_props: [], allows_absent_when: '' }",
     "] as const;",
     "export type SectionShapeEntry = typeof SECTION_SHAPE_VOCABULARY[number];",
     "export type SectionRole = SectionShapeEntry['role'];",
@@ -116,6 +118,20 @@ test('T01 live section scanner exits 0', () => {
   const report = scanRepo();
   assert(toExitCode(report) === 0, `Expected live exit 0, got ${toExitCode(report)} with ${report.violations.length} violations`);
   assert(report.fixture_results.length === 6, `Expected six live fixtures, got ${report.fixture_results.length}`);
+});
+
+test('T01b live vocabulary includes hero required heading', () => {
+  const hero = SECTION_SHAPE_VOCABULARY.find((entry) => entry.role === 'hero');
+  assert(hero !== undefined, 'Expected hero role to exist');
+  assert(hero.shape_kind === 'paragraphs', 'Expected hero role with paragraphs shape');
+  assert(hero.required_fields.length === 1 && hero.required_fields[0] === 'heading', 'Expected hero required_fields to be heading');
+});
+
+test('T01c live vocabulary declares required_fields on every entry', () => {
+  assert(
+    SECTION_SHAPE_VOCABULARY.every((entry) => Array.isArray(entry.required_fields)),
+    'Expected every section-shape entry to declare required_fields'
+  );
 });
 
 test('T02 fixture expectation mismatch fails', () => {
