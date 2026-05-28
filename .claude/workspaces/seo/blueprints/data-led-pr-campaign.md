@@ -1,0 +1,194 @@
+---
+name: data-led-pr-campaign
+version: "1.0.0"
+type: blueprint
+workspace_package: seo
+workspace_scope: named
+artifact_root: seo/
+planning_root: .spec/workspaces/seo/
+phases:
+  - name: pr-campaign-preflight
+    skill: browser-core
+    checkpoint: true
+    scope: setup
+  - name: pr-prompt-intake
+    skill: browser-core
+    checkpoint: false
+    scope: prompt-intake
+  - name: pr-angle-review
+    skill: manual
+    checkpoint: true
+    actor: user
+    scope: review
+  - name: pr-research-build
+    skill: browser-core
+    checkpoint: false
+    scope: research-build
+  - name: pr-research-qa
+    skill: browser-core
+    checkpoint: true
+    scope: research-qa
+  - name: pr-press-release
+    skill: browser-core
+    checkpoint: true
+    scope: press-release
+  - name: pr-research-article
+    skill: browser-core
+    checkpoint: true
+    scope: research-article
+  - name: pr-journalist-pitch
+    skill: browser-core
+    checkpoint: true
+    scope: journalist-pitch
+  - name: pr-browser-core-recording
+    skill: browser-core
+    checkpoint: false
+    scope: recording
+  - name: pr-final-review
+    skill: manual
+    checkpoint: false
+    actor: system
+    scope: final-review
+---
+
+# Data-Led PR Campaign
+
+Ten-phase SEO workspace blueprint for turning an operator-supplied data-led PR prompt into reviewed campaign angles, research evidence, final PR deliverables, and browser evidence without embedding client-specific facts in the manifest.
+
+## Workflow
+
+```text
+CAMPAIGN INPUT
+  -> pr-campaign-preflight [checkpoint]
+  -> pr-prompt-intake
+  -> pr-angle-review [checkpoint]
+  -> pr-research-build
+  -> pr-research-qa [checkpoint]
+  -> pr-press-release [checkpoint]
+  -> pr-research-article [checkpoint]
+  -> pr-journalist-pitch [checkpoint]
+  -> pr-browser-core-recording
+  -> pr-final-review
+```
+
+## Phase Intent
+
+| Phase | Intent |
+|---|---|
+| pr-campaign-preflight | Establish campaign runtime state under `.spec/workspaces/seo/`, confirm inputs, and checkpoint setup. |
+| pr-prompt-intake | Reference the source prompt as future umbrella input without embedding it, then normalize the campaign brief. |
+| pr-angle-review | User checkpoint for angle approval; maps leaf `05s-pr-angle-checkpoint` to the live campaign phase. |
+| pr-research-build | Build research evidence for the approved angle while delegating exact PR-domain procedure to later skill contracts. |
+| pr-research-qa | Check research readiness before final copy, with semantic gate details kept in `## Constraints`. |
+| pr-press-release | Produce the press release deliverable under `seo/deliverables/pr/`. |
+| pr-research-article | Produce the research article deliverable under `seo/deliverables/pr/`. |
+| pr-journalist-pitch | Produce the journalist pitch deliverable under `seo/deliverables/pr/`. |
+| pr-browser-core-recording | Record browser evidence; maps leaf `11p-pr-browser-core-recording` to the live evidence phase. |
+| pr-final-review | System-handled manual review verifies hard deliverables plus browser evidence; leaf `13s-pr-blueprint-integration` is not a live campaign phase. |
+
+## Handoffs
+
+### Preflight -> Prompt Intake
+- Campaign state, input roots, and output roots are known.
+- The source prompt location is referenced without copying prompt text into the manifest.
+
+### Prompt Intake -> Angle Review
+- The normalized brief and candidate angles are available for user review.
+- Open assumptions are carried into the review handoff.
+
+### Angle Review -> Research Build
+- User approval or revision direction is recorded.
+- The selected angle is explicit enough for research work.
+
+### Research Build -> Research QA
+- Research evidence is gathered under `.spec/workspaces/seo/`.
+- Claims, sources, and unresolved gaps are visible to QA.
+
+### Research QA -> Press Release
+- QA status is checkpoint-approved.
+- Research evidence is fit to support final copy.
+
+### Press Release -> Research Article
+- Press release output is available for continuity checks.
+- Remaining article-specific gaps are recorded.
+
+### Research Article -> Journalist Pitch
+- Article output is available for campaign consistency checks.
+- Pitch-specific facts and story hooks are ready.
+
+### Journalist Pitch -> Browser Core Recording
+- Pitch output is available for evidence capture.
+- Final copy artifacts are stable enough to record.
+
+### Browser Core Recording -> Final Review
+- Browser evidence exists for the completed PR workflow.
+- Final review receives references to all hard deliverables and recording evidence.
+
+## Constraints
+
+1. Research findings must pass `pr-research-qa` before `pr-press-release`, `pr-research-article`, or `pr-journalist-pitch` writes final copy. Owner for a status-field gate is created by `03p-pr-skill-contracts`; promotion criterion: move this from prose to a blocking contract only after that owner can inspect the QA verdict artifact.
+2. Press-release PDF styling must resolve before the final PDF is accepted. Owner for the concrete artifact shape is created by `02p-pr-artifact-contracts`; promotion criterion: move this from prose to a blocking contract only after the artifact contract exposes a deterministic checkable surface.
+3. `browser-core` is the only browser automation lane; no alternate browser MCP lane is used.
+4. Browser-pack promotion is a later note for `12s-pr-pack-promotion`, not a phase or frontmatter pack entry in this manifest.
+5. The source prompt is referenced as source material and future umbrella input, never embedded inline in the manifest body.
+6. Hard client-facing outputs live under `seo/deliverables/pr/`; runtime state and evidence live under `.spec/workspaces/seo/`.
+
+## Phase Contracts
+
+### Blocking
+
+| id | produced_by | consumed_by | source_artifact | consumer_artifact | enforced_by | blocks_at_kind | blocks_at_target | failure_code | evidence |
+|---|---|---|---|---|---|---|---|---|---|
+| `data-led-pr-campaign-preflight-prompt-intake-handoff` | pr-campaign-preflight | pr-prompt-intake | - | - | handoff-schema | hook | validate-handoff-schema | PCC-DLPR-001 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `data-led-pr-campaign-prompt-intake-angle-review-handoff` | pr-prompt-intake | pr-angle-review | - | - | handoff-schema | hook | validate-handoff-schema | PCC-DLPR-002 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `data-led-pr-campaign-angle-review-research-build-handoff` | pr-angle-review | pr-research-build | - | - | handoff-schema | hook | validate-handoff-schema | PCC-DLPR-003 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `data-led-pr-campaign-research-build-research-qa-handoff` | pr-research-build | pr-research-qa | - | - | handoff-schema | hook | validate-handoff-schema | PCC-DLPR-004 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `data-led-pr-campaign-research-qa-press-release-handoff` | pr-research-qa | pr-press-release | - | - | handoff-schema | hook | validate-handoff-schema | PCC-DLPR-005 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `data-led-pr-campaign-press-release-research-article-handoff` | pr-press-release | pr-research-article | - | - | handoff-schema | hook | validate-handoff-schema | PCC-DLPR-006 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `data-led-pr-campaign-research-article-journalist-pitch-handoff` | pr-research-article | pr-journalist-pitch | - | - | handoff-schema | hook | validate-handoff-schema | PCC-DLPR-007 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `data-led-pr-campaign-journalist-pitch-recording-handoff` | pr-journalist-pitch | pr-browser-core-recording | - | - | handoff-schema | hook | validate-handoff-schema | PCC-DLPR-008 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `data-led-pr-campaign-recording-final-review-handoff` | pr-browser-core-recording | pr-final-review | - | - | handoff-schema | hook | validate-handoff-schema | PCC-DLPR-009 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `data-led-pr-campaign-press-release-final-review-barrier` | pr-press-release | pr-final-review | - | - | deterministic-deliverable-verification | phase | pr-final-review | PCC-DLPR-010 | .claude/workflow/orchestrator/verification.md |
+| `data-led-pr-campaign-research-article-final-review-barrier` | pr-research-article | pr-final-review | - | - | deterministic-deliverable-verification | phase | pr-final-review | PCC-DLPR-011 | .claude/workflow/orchestrator/verification.md |
+| `data-led-pr-campaign-journalist-pitch-final-review-barrier` | pr-journalist-pitch | pr-final-review | - | - | deterministic-deliverable-verification | phase | pr-final-review | PCC-DLPR-012 | .claude/workflow/orchestrator/verification.md |
+| `data-led-pr-campaign-recording-final-review-barrier` | pr-browser-core-recording | pr-final-review | - | - | deterministic-deliverable-verification | phase | pr-final-review | PCC-DLPR-013 | .claude/workflow/orchestrator/verification.md |
+
+### Advisory
+
+| id | produced_by | consumed_by | reason_blocking_not_owned |
+|---|---|---|---|
+
+### No Blocking Cross-Phase Contract
+
+| phase | reason_no_blocking_contract |
+|---|---|
+
+## User Checkpoints
+
+1. After `pr-campaign-preflight`: user approves campaign setup before prompt intake proceeds.
+2. After `pr-angle-review`: user approves the selected campaign angle before research build.
+3. After `pr-research-qa`: user approves research readiness before final copy phases.
+4. After `pr-press-release`: user approves the press release deliverable.
+5. After `pr-research-article`: user approves the research article deliverable.
+6. After `pr-journalist-pitch`: user approves the journalist pitch deliverable.
+
+## Skill Gap Analysis
+
+### Sufficiency Assessment Table
+
+| Phase | Referenced Skill | Status | Confidence | Required Inputs | Gap Type |
+|---|---|---|---|---|---|
+| pr-campaign-preflight | browser-core | Exists as global skill | Medium | campaign prompt reference, output roots | PR-domain skill missing |
+| pr-prompt-intake | browser-core | Exists as global skill | Medium | source prompt reference | PR-domain skill missing |
+| pr-angle-review | manual | Exists | High | candidate angles | None |
+| pr-research-build | browser-core | Exists as global skill | Medium | approved angle, source constraints | PR-domain skill missing |
+| pr-research-qa | browser-core | Exists as global skill | Medium | research evidence | PR-domain skill missing |
+| pr-press-release | browser-core | Exists as global skill | Medium | QA-approved research | PR-domain skill missing |
+| pr-research-article | browser-core | Exists as global skill | Medium | QA-approved research | PR-domain skill missing |
+| pr-journalist-pitch | browser-core | Exists as global skill | Medium | QA-approved research, final copy context | PR-domain skill missing |
+| pr-browser-core-recording | browser-core | Exists as global skill | High | stable PR workflow outputs | None |
+| pr-final-review | manual | Exists | High | deliverable references, recording evidence | None |
+
+### Gap Analysis Details
+
+`manual` and global `browser-core` are sufficient for the manifest spine, checkpoint ownership, and evidence-capture lane. Exact PR-domain skills, prompt templates, artifact contracts, and status-field gates remain owned by `02p-pr-artifact-contracts`, `03p-pr-skill-contracts`, and later sibling leaves.
