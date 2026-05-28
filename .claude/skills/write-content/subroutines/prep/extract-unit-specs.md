@@ -327,6 +327,7 @@ inputs:
       anchor_text: "[suggested text]"
 
   # Page-specific (from IA)
+  # Depth field convention: null means no source data is available; [] / empty collection / blank string means a source was consulted and returned no depth material.
   # Render-ready display label - source from IA editorial display label, NOT the route slug or unit identifier.
   # Writers interpolate this verbatim into H1/H2/anchor labels. No title-casing a slug, no derivation from route or unit_id.
   primary_service: "[render-ready display label]"     # null for non-service pages
@@ -400,6 +401,7 @@ inputs:
       anchor_text: "[suggested text]"
 
   # Page-specific (varies by unit_type)
+  # Depth field convention: null means no source data is available; [] / empty collection / blank string means a source was consulted and returned no depth material.
 
   # --- Solution page fields ---
   # Render-ready display label - source from IA editorial display label, NOT the route slug or unit identifier.
@@ -498,6 +500,7 @@ inputs:
       anchor_text: "[suggested text]"
 
   # Page-specific (varies by unit_type)
+  # Depth field convention: null means no source data is available; [] / empty collection / blank string means a source was consulted and returned no depth material.
 
   # --- Product page fields ---
   # Render-ready display label - source from IA editorial display label, NOT the route slug or unit identifier.
@@ -590,6 +593,8 @@ Map page types to unit subroutines:
 | comparison-*, vs-* | comparison-page | units/comparison-page | Ecommerce |
 | cart, checkout, account, wishlist, order-* | commerce-functional | units/commerce-functional | Ecommerce |
 
+When writing `output_relpath`, use the canonical output directory for the selected `unit_type`: `core-pages/` for core homepage/about/contact, `legal-pages/` for legal pages, `service-pages/`, `location-pages/`, `solution-pages/`, `industry-pages/`, `resource-pages/` for both `resource-*` and `blog-*`, `case-study-pages/`, `pricing-pages/` for `core-pricing`, `product-pages/`, `category-pages/`, `buying-guides/`, `comparison-pages/`, and `commerce-functional/`.
+
 **Hybrid projects** (LOCAL/NATIONAL with `has_ecommerce=true`): Use the primary scope's mappings from the table above PLUS the Ecommerce mappings. For example, a LOCAL + ecommerce project maps `service-*` → `service-page` (Local) AND `product-*` → `product-page` (Ecommerce).
 
 ### Step 5: Write Spec Files
@@ -609,6 +614,28 @@ links:
     to_route: "/locations/[location]/"
     anchor_text: "[suggested text]"
 ```
+
+### Step 6.5: Scan Depth Data Gaps
+
+After unit specs are written and before returning the Step 7 summary, scan each generated spec for page-depth fields that can leave a writer with structurally complete but substantively thin input.
+
+Incident-set fields by `unit_type`:
+
+| unit_type | depth fields |
+|-----------|--------------|
+| product-page | `product_features`, `product_specifications`, `content_research` |
+| category-page | `category_description_points`, `content_research` |
+| buying-guide | `comparison_criteria`, `content_research` |
+| comparison-page | `comparison_criteria`, `content_research` |
+| solution-page | `solution_fit`, `content_research` |
+| industry-page | `industry_challenges`, `solution_fit`, `content_research` |
+
+Classify each gap without mutating the spec:
+
+- `null` -> `info`: no data source available.
+- `[]`, empty collection, or blank string -> `warning`: source consulted, returned no depth material.
+
+Do not HALT on this scan. Append the results to the Step 7 `DATA GAPS` block so the operator sees the warning before batch dispatch.
 
 ### Step 7: Return Summary
 
@@ -641,6 +668,11 @@ Files:
 - homepage.yaml
 - about.yaml
 - [slug].yaml
+- ...
+
+DATA GAPS
+=========
+- [severity] [unit_id] ([unit_type]) inputs.[field]: [reason]
 - ...
 ```
 

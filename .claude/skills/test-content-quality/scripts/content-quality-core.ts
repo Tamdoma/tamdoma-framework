@@ -4,6 +4,7 @@ import { validateMarkdownFile } from '../../_shared/libraries/humanizer-validato
 import { ValidatorHalt, type ValidationReport, type Violation } from '../../_shared/libraries/humanizer-validator/scripts/lib/types';
 import { validateRenderReadyFields } from './render-ready-core';
 import { buildProperNounAllowlist, hasInScopeMarkdown, validateProperNounSources } from './proper-noun-core';
+import { buildSpecIndex, validateContentDepth, type Advisory, type UnitSpec } from './content-depth-core';
 
 export interface ContentQualityHandoff {
   $schema: 'handoff-v1';
@@ -11,6 +12,7 @@ export interface ContentQualityHandoff {
     content_root?: string;
     output_path?: string;
     proper_noun_evidence_path?: string;
+    unit_specs_path?: string;
   };
   outputs: {
     log_path: string;
@@ -26,9 +28,12 @@ export interface ContentQualityRun {
   generated_at: string;
   report_json_path: string;
   report_md_path: string;
-  file_reports: ValidationReport[];
+  file_reports: ContentQualityFileReport[];
   violations: Violation[];
+  advisories: Advisory[];
 }
+
+export type ContentQualityFileReport = ValidationReport & { advisories: Advisory[] };
 
 export type QuarantineRunDirectoryResult =
   | { status: 'quarantined'; path: string }
@@ -59,23 +64,26 @@ export function runContentQuality(handoff: ContentQualityHandoff): ContentQualit
   const requiresProperNounEvidence = hasInScopeMarkdown(contentRoot);
   const properNounEvidencePath = resolveProperNounEvidencePath(handoff, requiresProperNounEvidence);
   const properNounAllowlist = properNounEvidencePath === null ? [] : buildProperNounAllowlist(properNounEvidencePath);
+  const specIndex = handoff.inputs.unit_specs_path ? buildSpecIndex(handoff.inputs.unit_specs_path) : new Map<string, UnitSpec>();
   const fileReports = markdownFiles.map((file) => {
     const baseReport = validateMarkdownFile(file);
     const renderReadyViolations = validateRenderReadyFields(file, contentRoot);
     const properNounViolations = validateProperNounSources(file, contentRoot, properNounAllowlist);
+    const advisories = validateContentDepth(file, contentRoot, specIndex, handoff.inputs.unit_specs_path);
     const violations = [...baseReport.violations, ...renderReadyViolations, ...properNounViolations].sort((a, b) => a.line - b.line || a.rule.localeCompare(b.rule));
-    const checked_rules = [...baseReport.checked_rules, 'authoring-label-leak', 'taxonomy-particle-leak', 'proper-noun-source'];
+    const checked_rules = [...baseReport.checked_rules, 'authoring-label-leak', 'taxonomy-particle-leak', 'proper-noun-source', 'content-depth'];
     const status: 'pass' | 'fail' = violations.length === 0 ? 'pass' : 'fail';
-    return { ...baseReport, violations, checked_rules, status };
+    return { ...baseReport, violations, checked_rules, status, advisories };
   });
   const violations = fileReports.flatMap((report) => report.violations);
+  const advisories = fileReports.flatMap((report) => report.advisories);
   const status: 'pass' | 'fail' = violations.length === 0 ? 'pass' : 'fail';
   const reportJsonPath = join(reportDir, 'report.json');
   const reportMdPath = join(reportDir, 'report.md');
-  const run = { status, content_root: contentRoot, generated_at: new Date().toISOString(), report_json_path: reportJsonPath, report_md_path: reportMdPath, file_reports: fileReports, violations };
+  const run = { status, content_root: contentRoot, generated_at: new Date().toISOString(), report_json_path: reportJsonPath, report_md_path: reportMdPath, file_reports: fileReports, violations, advisories };
   writeFileSync(reportJsonPath, `${JSON.stringify(run, null, 2)}\n`);
   writeFileSync(reportMdPath, renderMarkdownReport(run));
-  writeFileSync(handoff.outputs.log_path, `${JSON.stringify({ status, report_json_path: reportJsonPath, report_md_path: reportMdPath, violation_count: violations.length }, null, 2)}\n`);
+  writeFileSync(handoff.outputs.log_path, `${JSON.stringify({ status, report_json_path: reportJsonPath, report_md_path: reportMdPath, violation_count: violations.length, advisory_count: advisories.length }, null, 2)}\n`);
   return run;
 }
 
@@ -129,6 +137,7 @@ function walkMarkdown(root: string): string[] {
 function renderMarkdownReport(run: ContentQualityRun): string {
   const violationsByRule = countByRule(run.violations);
   const skippedCount = run.file_reports.reduce((count, report) => count + report.skipped.length, 0);
+  const advisoryCount = run.advisories.length;
   const scope = reportScope(run.content_root);
   const lines = [
     '# Content Quality Report',
@@ -141,6 +150,7 @@ function renderMarkdownReport(run: ContentQualityRun): string {
     `- Total files: ${run.file_reports.length}`,
     `- Files with violations: ${run.file_reports.filter((report) => report.violations.length > 0).length}`,
     `- Total violations: ${run.violations.length}`,
+    `- Total advisories: ${advisoryCount}`,
     `- Total skipped paragraphs: ${skippedCount}`,
     '- Violations by rule:'
   ];
@@ -154,6 +164,15 @@ function renderMarkdownReport(run: ContentQualityRun): string {
     } else {
       for (const violation of report.violations) {
         lines.push(`- line ${violation.line} | "${violation.paragraph_excerpt}" | rule: ${violation.rule} (${violation.evidence})`);
+      }
+      lines.push('');
+    }
+    lines.push(`#### Advisories (${report.advisories.length})`);
+    if (report.advisories.length === 0) {
+      lines.push('none', '');
+    } else {
+      for (const advisory of report.advisories) {
+        lines.push(`- rule: ${advisory.rule} | severity: ${advisory.severity} | words: ${advisory.actual_word_count}/${advisory.effective_floor} | floor: ${advisory.floor_source} (${advisory.floor_fallback_reason}) | unit: ${advisory.unit_id ?? 'none'} / ${advisory.unit_type ?? 'none'} | ${advisory.evidence}`);
       }
       lines.push('');
     }

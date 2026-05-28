@@ -1,8 +1,9 @@
 #!/usr/bin/env bun
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { runContentQuality, type ContentQualityHandoff } from '../scripts/content-quality-core';
+import { buildSpecIndex, validateContentDepth, type UnitSpec } from '../scripts/content-depth-core';
 import { deriveSourceRecordKey, generateAllowedSurfaceForms, type EvidenceRecord } from '../scripts/proper-noun-core';
 import { loadRules } from '../../_shared/libraries/humanizer-validator/scripts/lib/rule-loader';
 import { ValidatorHalt } from '../../_shared/libraries/humanizer-validator/scripts/lib/types';
@@ -32,6 +33,29 @@ function handoff(name: string): ContentQualityHandoff {
 
 function writeHandoff(path: string, value: ContentQualityHandoff): void {
   writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`);
+}
+
+function writeMarkdownWords(path: string, count: number): void {
+  mkdirSync(dirname(path), { recursive: true });
+  const body = Array.from({ length: count }, (_, index) => `word${index}`)
+    .reduce<string[]>((paragraphs, word, index) => {
+      const paragraphIndex = Math.floor(index / 25);
+      paragraphs[paragraphIndex] = [paragraphs[paragraphIndex], word].filter(Boolean).join(' ');
+      return paragraphs;
+    }, [])
+    .join('\n\n');
+  writeFileSync(path, ['---', 'title: Fixture', '---', '', body].join('\n'));
+}
+
+function writeUnitSpec(path: string, unitId: string, unitType: string, outputRelpath: string, targetWordCount: number | null): void {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, [
+    `unit_id: ${unitId}`,
+    `unit_type: ${unitType}`,
+    `output_relpath: ${outputRelpath}`,
+    'inputs:',
+    `  target_word_count: ${targetWordCount === null ? 'null' : targetWordCount}`
+  ].join('\n'));
 }
 
 function expectRun(name: string, status: 'pass' | 'fail', rules: string[]): CaseResult {
@@ -118,6 +142,165 @@ function expectCliInvalidHandoffExit(): CaseResult {
   return { name: 'invalid-handoff-exit', status: ok ? 'pass' : 'fail' };
 }
 
+function expectContentDepthCoreFixtures(): CaseResult {
+  const root = join(tempRoot, 'content-depth-core');
+  const contentRoot = join(root, 'content');
+  const specsRoot = join(root, 'specs');
+  const targetPath = join(contentRoot, 'category-pages', 'below-target.md');
+  const nullTargetPath = join(contentRoot, 'category-pages', 'null-target.md');
+  const abovePath = join(contentRoot, 'category-pages', 'above.md');
+  const noSpecPath = join(contentRoot, 'category-pages', 'no-spec.md');
+  const noMatchPath = join(contentRoot, 'category-pages', 'no-match.md');
+  const outOfScopePath = join(contentRoot, 'misc-pages', 'thin.md');
+  writeMarkdownWords(targetPath, 100);
+  writeMarkdownWords(nullTargetPath, 100);
+  writeMarkdownWords(abovePath, 260);
+  writeMarkdownWords(noSpecPath, 100);
+  writeMarkdownWords(noMatchPath, 100);
+  writeMarkdownWords(outOfScopePath, 5);
+  writeUnitSpec(join(specsRoot, 'below-target.yaml'), 'below-target', 'category-page', 'category-pages/below-target.md', 500);
+  writeUnitSpec(join(specsRoot, 'null-target.yaml'), 'null-target', 'category-page', 'category-pages/null-target.md', null);
+  writeUnitSpec(join(specsRoot, 'unrelated.yaml'), 'unrelated', 'category-page', 'category-pages/unrelated.md', 500);
+
+  const specIndex = buildSpecIndex(specsRoot);
+  const belowTarget = validateContentDepth(targetPath, contentRoot, specIndex, specsRoot);
+  const belowConstant = validateContentDepth(nullTargetPath, contentRoot, specIndex, specsRoot);
+  const above = validateContentDepth(abovePath, contentRoot, new Map<string, UnitSpec>());
+  const noUnitSpecsPath = validateContentDepth(noSpecPath, contentRoot, new Map<string, UnitSpec>());
+  const noSpecMatch = validateContentDepth(noMatchPath, contentRoot, specIndex, specsRoot);
+  const outOfScope = validateContentDepth(outOfScopePath, contentRoot, new Map<string, UnitSpec>());
+  const ok = belowTarget[0]?.floor_source === 'target_word_count'
+    && belowTarget[0]?.effective_floor === 300
+    && belowConstant[0]?.floor_fallback_reason === 'null_target_word_count'
+    && above.length === 0
+    && noUnitSpecsPath[0]?.floor_fallback_reason === 'no_unit_specs_path'
+    && noSpecMatch[0]?.floor_fallback_reason === 'no_spec_match'
+    && noSpecMatch[0]?.evidence.includes('category-pages/no-match.md')
+    && outOfScope.length === 0;
+  return { name: 'content-depth-core-fixtures', status: ok ? 'pass' : 'fail' };
+}
+
+function expectContentDepthDirectoryInference(): CaseResult {
+  const root = join(tempRoot, 'content-depth-directory-inference');
+  const contentRoot = join(root, 'content');
+  const thinPaths = new Map<string, number>([
+    ['core-pages/homepage.md', 840],
+    ['core-pages/about.md', 600],
+    ['core-pages/contact.md', 420],
+    ['core-pages/pricing.md', 600],
+    ['service-pages/install.md', 780],
+    ['location-pages/chicago.md', 780],
+    ['solution-pages/enterprise.md', 1200],
+    ['industry-pages/healthcare.md', 960],
+    ['resource-pages/blog-retention.md', 900],
+    ['case-study-pages/acme.md', 720],
+    ['pricing-pages/plans.md', 600],
+    ['product-pages/widget.md', 480],
+    ['category-pages/widgets.md', 240],
+    ['buying-guides/widgets.md', 1800],
+    ['comparison-pages/widget-vs-gadget.md', 1500],
+    ['commerce-functional/cart.md', 180]
+  ]);
+  for (const outputRelpath of thinPaths.keys()) writeMarkdownWords(join(contentRoot, outputRelpath), 5);
+  writeMarkdownWords(join(contentRoot, 'legal-pages/privacy.md'), 5);
+
+  const advisories = Array.from(thinPaths.entries()).map(([outputRelpath, effectiveFloor]) => {
+    const result = validateContentDepth(join(contentRoot, outputRelpath), contentRoot, new Map<string, UnitSpec>());
+    return result[0]?.floor_fallback_reason === 'no_unit_specs_path'
+      && result[0]?.effective_floor === effectiveFloor
+      && result[0]?.evidence.includes(outputRelpath);
+  });
+  const legalPage = validateContentDepth(join(contentRoot, 'legal-pages/privacy.md'), contentRoot, new Map<string, UnitSpec>());
+  const ok = advisories.every(Boolean) && legalPage.length === 0;
+  return { name: 'content-depth-directory-inference', status: ok ? 'pass' : 'fail' };
+}
+
+function expectAdvisoryRunPass(): CaseResult {
+  const root = join(tempRoot, 'content-depth-advisory-run');
+  const contentRoot = join(root, 'content');
+  const specsRoot = join(root, 'specs');
+  writeMarkdownWords(join(contentRoot, 'category-pages', 'thin.md'), 100);
+  writeUnitSpec(join(specsRoot, 'thin.yaml'), 'thin', 'category-page', 'category-pages/thin.md', 500);
+  const run = runContentQuality({
+    $schema: 'handoff-v1',
+    inputs: { content_root: contentRoot, unit_specs_path: specsRoot },
+    outputs: { log_path: join(root, 'content-quality.log.json'), report_dir: join(root, 'report') }
+  });
+  const report = readFileSync(run.report_md_path, 'utf8');
+  const log = JSON.parse(readFileSync(join(root, 'content-quality.log.json'), 'utf8')) as { advisory_count: number };
+  const ok = run.status === 'pass'
+    && run.violations.length === 0
+    && run.advisories.length === 1
+    && report.includes('- Total advisories: 1')
+    && log.advisory_count === 1;
+  return { name: 'content-depth-advisory-run-pass', status: ok ? 'pass' : 'fail' };
+}
+
+function expectNoSpecMatchReport(): CaseResult {
+  const root = join(tempRoot, 'content-depth-no-spec-match');
+  const contentRoot = join(root, 'content');
+  const specsRoot = join(root, 'specs');
+  writeMarkdownWords(join(contentRoot, 'category-pages', 'missing.md'), 100);
+  writeUnitSpec(join(specsRoot, 'unrelated.yaml'), 'unrelated', 'category-page', 'category-pages/unrelated.md', 500);
+  const run = runContentQuality({
+    $schema: 'handoff-v1',
+    inputs: { content_root: contentRoot, unit_specs_path: specsRoot },
+    outputs: { log_path: join(root, 'content-quality.log.json'), report_dir: join(root, 'report') }
+  });
+  const report = readFileSync(run.report_md_path, 'utf8');
+  const ok = run.status === 'pass'
+    && run.advisories[0]?.floor_fallback_reason === 'no_spec_match'
+    && report.includes('category-pages/missing.md');
+  return { name: 'content-depth-no-spec-match-report', status: ok ? 'pass' : 'fail' };
+}
+
+function expectOutOfScopeThinNoAdvisory(): CaseResult {
+  const root = join(tempRoot, 'content-depth-out-of-scope');
+  const contentRoot = join(root, 'content');
+  writeMarkdownWords(join(contentRoot, 'misc-pages', 'thin.md'), 5);
+  const run = runContentQuality({
+    $schema: 'handoff-v1',
+    inputs: { content_root: contentRoot },
+    outputs: { log_path: join(root, 'content-quality.log.json'), report_dir: join(root, 'report') }
+  });
+  const ok = run.status === 'pass' && run.advisories.length === 0;
+  return { name: 'content-depth-out-of-scope-no-advisory', status: ok ? 'pass' : 'fail' };
+}
+
+function expectInvalidUnitSpecsHalt(): CaseResult {
+  const root = join(tempRoot, 'content-depth-invalid-unit-specs');
+  const contentRoot = join(root, 'content');
+  const specsRoot = join(root, 'specs');
+  writeMarkdownWords(join(contentRoot, 'category-pages', 'thin.md'), 100);
+  mkdirSync(specsRoot, { recursive: true });
+  writeFileSync(join(specsRoot, 'broken.yaml'), 'unit_id: [');
+  return expectHalt('content-depth-invalid-unit-specs-halt', 'INVALID_UNIT_SPECS', () => {
+    runContentQuality({
+      $schema: 'handoff-v1',
+      inputs: { content_root: contentRoot, unit_specs_path: specsRoot },
+      outputs: { log_path: join(root, 'content-quality.log.json'), report_dir: join(root, 'report') }
+    });
+  });
+}
+
+function expectCliAdvisoryExit(): CaseResult {
+  const root = join(tempRoot, 'content-depth-cli-exit-zero');
+  const contentRoot = join(root, 'content');
+  const specsRoot = join(root, 'specs');
+  writeMarkdownWords(join(contentRoot, 'category-pages', 'thin.md'), 100);
+  writeUnitSpec(join(specsRoot, 'thin.yaml'), 'thin', 'category-page', 'category-pages/thin.md', 500);
+  const handoffPath = join(root, 'handoff.json');
+  writeHandoff(handoffPath, {
+    $schema: 'handoff-v1',
+    inputs: { content_root: contentRoot, unit_specs_path: specsRoot },
+    outputs: { log_path: join(root, 'content-quality.log.json'), report_dir: join(root, 'report') }
+  });
+  const result = Bun.spawnSync([process.execPath, '.claude/skills/test-content-quality/scripts/run-test-content-quality.ts', handoffPath]);
+  const stdout = new TextDecoder().decode(result.stdout);
+  const ok = result.exitCode === 0 && stdout.includes('DONE pass');
+  return { name: 'content-depth-cli-exit-zero', status: ok ? 'pass' : 'fail' };
+}
+
 function expectEsqCredentialNormalization(): CaseResult {
   const record: EvidenceRecord = {
     source_relative_path: 'team/overview.md',
@@ -177,6 +360,13 @@ const results: CaseResult[] = [
   expectRun('proper-noun-multi-record-leak', 'fail', ['proper-noun-source']),
   expectRun('proper-noun-esq-pass', 'pass', []),
   expectEsqCredentialNormalization(),
+  expectContentDepthCoreFixtures(),
+  expectContentDepthDirectoryInference(),
+  expectAdvisoryRunPass(),
+  expectNoSpecMatchReport(),
+  expectOutOfScopeThinNoAdvisory(),
+  expectInvalidUnitSpecsHalt(),
+  expectCliAdvisoryExit(),
   expectCliHaltQuarantine('empty-skip-reason', 'EMPTY_SKIP_REASON'),
   expectHalt('uncalibrated-blocking-rule', 'VALIDATOR_RUNTIME_FAIL', () => {
     const ruleDir = join(tempRoot, 'uncalibrated-rules');

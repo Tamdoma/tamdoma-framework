@@ -40,7 +40,10 @@ Imported from the portable seed report at `issues/P-draft-writer-input-completen
 - `.claude/skills/write-content/subroutines/prep/init-manifest.md`
 - `.claude/skills/test-content-quality/SKILL.md`
 - `.claude/skills/test-content-quality/subroutines/validation/run-content-quality.md`
+- `.claude/skills/test-content-quality/scripts/content-quality-core.ts` (live runner — advisory data-shape verification, synthesis pass)
 - `.claude/docs/reference-index.md`
+- `.claude/docs/validation.md` (synthesis pass)
+- `.claude/workflow/skill-shape-contract.md` (synthesis pass)
 
 ## Inherited Agreements
 
@@ -78,38 +81,54 @@ The `write-content` pipeline's QA is style-complete but depth-blind. Two contrac
 - **Floor source = Hybrid.** Use `target_word_count` when the spec provides it; fall back to a page-type constant floor when `null`. Accepts the new gate input + deliverable→spec mapping cost.
 - **Prep warning scope = Incident-set fields.** Warn on the depth fields implicated by this bug class, per page type: `category_description_points`, `product_features`, `product_specifications`, comparison/buying-guide `comparison_criteria`, `solution_fit`, `industry_challenges`, plus `content_research`. Targeted, low false-positive rate.
 
-### Open design knobs for the consultants / synthesis
+### Resolved by planning synthesis (2026-05-28)
 
-1. **Where the page-type constant floor table lives** — skill-local `test-content-quality` kit constant vs shared `.claude/skills/_shared/constants/` (matching `render-ready-prohibitions.json`, which is shared by `write-content` and `test-content-quality`).
-2. **How the gate receives `target_word_count`** — new optional `unit_specs_path` handoff input vs another route; mapping deliverable markdown → unit spec; behavior when the spec or target is missing.
-3. **Below-target threshold** — flag when actual `< target_word_count` outright, or `< fraction × target_word_count` (e.g., 0.6), to avoid flagging pages that land just under their competitor target.
-4. **Advisory surfacing shape** — a new non-blocking `advisory` severity in `report.json`/`report.md` with exit code unchanged.
-5. **Prep warning severity split** — `null` recommended field = info ("no data source"); `[]` recommended field = warning ("source returned nothing").
+Both consultants converged; these resolve the prior open knobs.
+
+1. **Floor table home** — skill-local to `test-content-quality`, not `.claude/skills/_shared/constants/`. Only the gate consumes it; `render-ready-prohibitions.json` is shared because two skills (`write-content` and `test-content-quality`) enforce the same field contract, which does not hold here. Format (JSON under `kit/` vs a typed skill-local constant) is the implementer's choice provided it stays fixture-backed and reference-indexed (`.claude/workflow/skill-shape-contract.md`).
+2. **Gate spec ingestion** — add an optional `unit_specs_path?: string` to `ContentQualityHandoff.inputs`, matching the existing all-optional inputs shape (`content_root?`, `output_path?`, `proper_noun_evidence_path?`). Map each deliverable `*.md` to its unit spec by `output_relpath`, with the spec keyed by `unit_id`. Optional input plus graceful fallback keeps Direct Mode and every existing handoff and fixture valid (`.claude/workflow/skill-shape-contract.md`).
+3. **Below-target threshold** — `ceil(0.6 * target_word_count)` on the calibrated path; the page-type constant on the fallback path. `0.6` is a single named constant. The fraction (not the raw target) avoids advisory noise on pages landing just under a competitor-derived target.
+4. **Advisory surfacing shape — a data-shape requirement, not a severity tag.** Depth findings live in a separate `advisories` collection at run level and per-file level, rendered into `report.json`, `report.md` (a new render branch), and the execution log (`advisory_count`). They are never appended to `violations[]`. This is load-bearing: `content-quality-core.ts:68,72` derives `status` from `violations.length` and the CLI exits 0 only for `pass`, so a depth finding placed in `violations[]` would flip the gate to FAIL — the exact regression this issue must avoid (`.claude/docs/validation.md`).
+5. **Advisory object fields** — `file`, `rule: 'content-depth'`, `severity: 'advisory'`, `actual_word_count`, `effective_floor`, `floor_source ∈ {target_word_count, page_type_constant}`, `floor_fallback_reason ∈ {n/a, no_unit_specs_path, no_spec_match, null_target_word_count}`, `unit_id`, `unit_type`, `evidence`. `floor_source` records which floor was used; `floor_fallback_reason` records why the calibrated path was unavailable. Two single-fact fields, not one overloaded enum, so a benign degradation (`no_unit_specs_path`, `null_target_word_count`) is distinguishable from genuine mapping drift (`no_spec_match`) (`.claude/workflow/skill-shape-contract.md`).
+6. **Logic placement** — a pure `content-depth-core.ts` under `.claude/skills/test-content-quality/scripts/`, composed into the per-file loop in `content-quality-core.ts` alongside `validateRenderReadyFields` / `validateProperNounSources`, mirroring the established `*-core.ts` pattern (`render-ready-core.ts`, `proper-noun-core.ts`). Lowest-net-complexity placement; no new abstraction type.
+7. **Prep warning severity split** — `null` field → `info` ("no data source available"); `[]` / empty collection / blank string → `warning` ("source consulted, returned no depth material").
+8. **Both surfaces required for done.** Workstream A (prep DATA GAPS) and Workstream B (gate advisory) both ship. Prep-only is recorded as the least-risky emergency de-scope lever, not a complete version of this issue — shipping A alone leaves the original "gate passed a thin page" failure mode intact and contradicts the operator's resolved Hybrid decision.
+
+## Decision
+
+Both consultant positions converged with no unresolved fork. The single round-2 micro-difference — how to encode fallback visibility — was settled by mutual agreement on the two-field shape (`floor_source` + `floor_fallback_reason`; Codex accepted Claude's refinement in its second-round rebuttal). Judged through the six review lenses, the merged path holds up: it adds *visibility* to the framework's layered validation model without introducing a new blocking gate or checkpoint (`.claude/docs/validation.md`); it reuses existing primitives — `target_word_count`, the `*-core.ts` core pattern, and the all-optional handoff-inputs shape — rather than introducing parallel ones (`.claude/workflow/skill-shape-contract.md`); and the advisory-by-data-shape rule closes the one path by which this change could silently regress the gate to FAIL.
+
+**Decision:** implement both workstreams exactly as resolved above — additive, advisory-only, degrade-gracefully, with the separate `advisories` collection as the load-bearing constraint. The plan is execution-ready and awaiting operator approval; no operator decision fork remains.
 
 ## Detailed Checklist
 
 ### Workstream A — `prep/extract-unit-specs` depth-gap logging
 
-- [ ] Add a depth-gap scan step keyed by `unit_type` over the incident-set field list.
-- [ ] Distinguish `null` (info) from `[]`/empty (warning) per field.
-- [ ] Append a structured DATA GAPS block to the Step 7 return summary (no new artifact, no halt).
-- [ ] Document the `null` vs `[]` distinction inline in the spec-template comments (all three scope templates).
-- [ ] Confirm no writer-subroutine edits and no value mutation.
+- [ ] Add a depth-gap scan step after unit specs are generated and before the Step 7 return in `.claude/skills/write-content/subroutines/prep/extract-unit-specs.md`.
+- [ ] Key the scan by `unit_type` over the incident-set field list: `category_description_points`; `product_features` / `product_specifications`; `comparison_criteria`; `solution_fit`; `industry_challenges`; `content_research`.
+- [ ] Classify each field: `null` → `info` ("no data source available"); `[]` / empty collection / blank string → `warning` ("source consulted, returned no depth material").
+- [ ] Append a structured `DATA GAPS` block to the existing Step 7 return summary. No HALT, no new persisted artifact, no spec-value mutation.
+- [ ] Document the `null` vs empty-collection distinction inline next to depth-bearing fields in all three spec-template comment blocks.
+- [ ] Confirm no writer-subroutine edits.
 
 ### Workstream B — `test-content-quality` advisory depth check
 
-- [ ] Define the page-type constant floor table and decide its home (knob 1).
-- [ ] Add an optional unit-specs input to the content-quality handoff and the deliverable→spec mapping (knob 2).
-- [ ] Compute effective floor: `target_word_count` (or fraction thereof, knob 3) when present, else page-type constant.
-- [ ] Compute per-file word count and emit a non-blocking `advisory` finding when below the effective floor (knob 4).
-- [ ] Ensure advisory findings keep exit code 0 and never flip FAIL.
-- [ ] Add fixtures: below-constant-floor advisory, below-target-fraction advisory, above-floor pass, missing-spec graceful fallback, intentionally-thin page-type non-flag.
+- [ ] Add a pure `content-depth-core.ts` under `.claude/skills/test-content-quality/scripts/`, mirroring `render-ready-core.ts` / `proper-noun-core.ts`: takes resolved specs + floor table + a markdown file, returns that file's `advisories[]`.
+- [ ] Compose `content-depth-core.ts` into the per-file loop in `content-quality-core.ts` alongside `validateRenderReadyFields` / `validateProperNounSources`; route its output into a new `advisories` collection, never into `violations[]`.
+- [ ] Add the page-type constant floor table as a skill-local resource (JSON under `kit/` or a typed skill-local constant), fixture-backed and reference-indexed. Do not promote to `.claude/skills/_shared/constants/`.
+- [ ] Add optional `unit_specs_path?: string` to `ContentQualityHandoff.inputs` and its docs; map each deliverable `*.md` to its unit spec by `output_relpath` (spec keyed by `unit_id`).
+- [ ] Effective floor: when a spec maps and supplies `target_word_count`, use `ceil(0.6 * target_word_count)` with `0.6` as a single named constant; otherwise use the page-type constant.
+- [ ] Emit the advisory object with fields `file`, `rule: 'content-depth'`, `severity: 'advisory'`, `actual_word_count`, `effective_floor`, `floor_source ∈ {target_word_count, page_type_constant}`, `floor_fallback_reason ∈ {n/a, no_unit_specs_path, no_spec_match, null_target_word_count}`, `unit_id`, `unit_type`, `evidence`.
+- [ ] Surface the unmatched `output_relpath` in the report when a markdown file cannot be matched to a spec (`floor_fallback_reason: no_spec_match`).
+- [ ] Add `advisories` to the `run` object and each `file_report` (so `report.json` carries it), add a new advisory render branch to `renderMarkdownReport` (currently walks only `violations` / `skipped`), and add `advisory_count` to the log object (currently records only `violation_count`).
+- [ ] Keep `status` and CLI exit driven solely by `violations.length`; advisory-only runs must exit 0.
 
 ### Verification & regression
 
-- [ ] Existing `test-content-quality` fixtures continue to pass unchanged.
-- [ ] `bun run hooks:typecheck` / relevant `framework:verify` lanes pass.
-- [ ] `.claude/docs/reference-index.md` rows added/updated for new/changed files.
+- [ ] Existing `test-content-quality` fixtures pass unchanged (proves the advisory lane did not recategorize any blocking failure).
+- [ ] New fixtures: below-constant-floor advisory; below-target-fraction advisory; above-floor pass; missing-spec graceful fallback (asserts `floor_fallback_reason` + unmatched `output_relpath` surfaced); intentionally-thin page-type non-flag. Each advisory fixture asserts exit code 0.
+- [ ] `bun run hooks:typecheck` and the relevant `framework:verify` lane pass.
+- [ ] `.claude/docs/reference-index.md` rows added/updated for `content-depth-core.ts`, the floor-table resource, new fixtures, and the changed skill/subroutine docs.
 
 ### Preservation constraints
 
@@ -122,6 +141,9 @@ The `write-content` pipeline's QA is style-complete but depth-blind. Two contrac
 - [ ] `prep/extract-unit-specs` logs a structured warning when incident-set depth fields for the page type are empty or null.
 - [ ] The warning is visible in the prep return summary before batch-writer dispatch.
 - [ ] `test-content-quality` includes a page-type-aware word-count floor check (advisory, not blocking) that uses `target_word_count` when present and a page-type constant otherwise.
+- [ ] Depth advisories are carried in a separate `advisories` collection (run + per-file), never appended to `violations[]`; advisory-only runs exit 0 and `status` stays driven by `violations.length`.
+- [ ] When the calibrated floor is unavailable, the advisory records `floor_fallback_reason` and the report surfaces the unmatched `output_relpath` for `no_spec_match`.
+- [ ] Both surfaces (prep DATA GAPS + gate advisory) ship; prep-only is an emergency de-scope contingency, not a complete version of the issue.
 - [ ] Existing fixture coverage for `test-content-quality` continues to pass.
 - [ ] The empty-vs-null distinction for spec fields is documented in the spec-template comments.
 
@@ -137,14 +159,16 @@ The pipeline emits a pre-batch data-gap signal and a post-write advisory depth s
 - `.claude/skills/write-content/subroutines/prep/init-manifest.md`
 - `.claude/skills/test-content-quality/SKILL.md`
 - `.claude/skills/test-content-quality/subroutines/validation/run-content-quality.md`
+- `.claude/skills/test-content-quality/scripts/content-quality-core.ts` (live runner; advisory data-shape verified during synthesis)
 
 ### Documentation
 
 - `.claude/docs/reference-index.md`
+- `.claude/docs/validation.md`
 
 ### Workflow
 
-- None consulted this pass.
+- `.claude/workflow/skill-shape-contract.md`
 
 ### Principles
 
@@ -163,3 +187,4 @@ The pipeline emits a pre-batch data-gap signal and a post-write advisory depth s
 ## Addendum Log
 
 - 2026-05-28 — Issue created from seed import. Planning grill pass run before independent positions: operator chose Hybrid floor source and Incident-set warn scope; folded into Scope, Decision Framing, and Acceptance Criteria.
+- 2026-05-28 — Planning synthesis. Read `plan.md`, `claude.md`, `codex.md` (both independent positions plus both rebuttals and the operator-requested round-2 deeper-debate passes). No unresolved fork: the one round-2 micro-difference (fallback-visibility encoding) was settled by mutual agreement on the two-field `floor_source` + `floor_fallback_reason` shape. Resolved all five open knobs into Decision Framing, added the `## Decision` section, and rewrote the checklist/acceptance criteria to execution grade. Re-verified the advisory data-shape constraint against live `content-quality-core.ts:68,72,78` and the all-optional `ContentQualityHandoff.inputs`. Issue stays at `P-synth` pending operator approval. Grounding: `.claude/docs/validation.md`, `.claude/workflow/skill-shape-contract.md`.
