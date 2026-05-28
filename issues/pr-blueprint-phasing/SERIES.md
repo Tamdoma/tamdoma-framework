@@ -56,7 +56,7 @@ Parallelizable means the planning/implementation work can be developed concurren
 | Order | State | Leaf | Issue Root |
 |---|---|---|---|
 | 01 | P-draft | pr-blueprint-manifest | `01-blueprint-contract/P-draft-01p-pr-blueprint-manifest/` |
-| 02 | P-draft | pr-artifact-contracts | `01-blueprint-contract/P-draft-02p-pr-artifact-contracts/` |
+| 02 | D-merge | pr-artifact-contracts | `01-blueprint-contract/D-merge-02p-pr-artifact-contracts/` |
 | 03 | P-draft | pr-skill-contracts | `01-blueprint-contract/P-draft-03p-pr-skill-contracts/` |
 
 ### 02-chatgpt-prompt-flow

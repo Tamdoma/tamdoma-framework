@@ -3,7 +3,7 @@
 Parent seed: `issues/P-draft-pr-blueprint-phasing.md`
 Series: `issues/pr-blueprint-phasing/`
 Phase: `01-blueprint-contract`
-Issue root: `issues/pr-blueprint-phasing/01-blueprint-contract/P-draft-02p-pr-artifact-contracts/`
+Issue root: `issues/pr-blueprint-phasing/01-blueprint-contract/D-merge-02p-pr-artifact-contracts/`
 
 ## User Intent Snapshot
 
@@ -159,4 +159,3 @@ The markdown press release is a source sibling needed for repeatable PDF renderi
 ## Addendum Log
 
 - 2026-05-27: Materialized artifact contract leaf from the updated operator request.
-
