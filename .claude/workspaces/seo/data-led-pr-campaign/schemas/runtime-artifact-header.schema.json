@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/seo/data-led-pr-campaign/runtime-artifact-header.schema.json",
+  "title": "Data-Led PR Campaign Runtime Artifact Header",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "_schema_version",
+    "status",
+    "source_inputs",
+    "handoff_notes",
+    "client_slug",
+    "run_id",
+    "produced_by_phase"
+  ],
+  "properties": {
+    "_schema_version": {
+      "const": "1.0.0"
+    },
+    "status": {
+      "$ref": "#/$defs/runtime_status"
+    },
+    "source_inputs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/non_empty_string"
+      }
+    },
+    "handoff_notes": {
+      "type": "string"
+    },
+    "client_slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$"
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_by_phase": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "$defs": {
+    "runtime_artifact_header": {
+      "type": "object",
+      "required": [
+        "_schema_version",
+        "status",
+        "source_inputs",
+        "handoff_notes",
+        "client_slug",
+        "run_id",
+        "produced_by_phase"
+      ],
+      "properties": {
+        "_schema_version": {
+          "const": "1.0.0"
+        },
+        "status": {
+          "$ref": "#/$defs/runtime_status"
+        },
+        "source_inputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/non_empty_string"
+          }
+        },
+        "handoff_notes": {
+          "type": "string"
+        },
+        "client_slug": {
+          "type": "string",
+          "pattern": "^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$"
+        },
+        "run_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "produced_by_phase": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "runtime_status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "ready",
+        "approved",
+        "revise",
+        "blocked",
+        "published"
+      ]
+    },
+    "non_empty_string": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

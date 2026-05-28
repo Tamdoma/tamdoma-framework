@@ -45,8 +45,34 @@ The PDF styling gate should be explicit because it is a real operator decision. 
 
 ## Rebuttal Addendum
 
-Pending rebuttal. Claude has not written its independent planning position yet.
+Claude's position improves the plan in several concrete places, and I would carry most of it into synthesis.
+
+First, Claude is right that the current `## Doc/Code Tensions` entry overstates the problem. The framework docs already split mutable runtime state under `.spec/workspaces/<name>/` from real workspace artifacts under the root workspace folder, and the live SEO `backlink-portfolio-audit` blueprint uses `planning_root: .spec/workspaces/seo/` with `artifact_root: seo/` (`.claude/docs/architecture.md`, `.claude/workspaces/seo/blueprints/backlink-portfolio-audit.md`). The plan should record this as live precedent, not as an operator-forced exception.
+
+Second, Claude is right that the Scope section mixes this leaf with sibling leaves. The blueprint manifest path belongs to leaf `01p-pr-blueprint-manifest`, and press-release styling halt mechanics belong to leaf `08p-pr-press-release`. I would not delete artifact-contract placement entirely, though. The `meta-create-blueprint` contract says blueprint manifests stay as single markdown files under `.claude/workspaces/<package>/blueprints/`, while co-located schemas, templates, examples, contracts, and READMEs live in a sibling umbrella folder at `.claude/workspaces/<package>/<blueprint-name>/` (`.claude/skills/meta-create-blueprint/SKILL.md`). So this leaf should depend on leaf 01 for the blueprint slug, then own artifact contract files under that umbrella, not define the manifest itself.
+
+Third, I accept Claude's hard-output filename correction. A shared `seo/deliverables/pr/` folder needs `{client}-` on the research article and journalist pitch too, otherwise two same-day clients can overwrite each other. I also accept labeling the press-release markdown as a render source plus archival copy so the "no scratch in hard outputs" check does not accidentally reject the intentional source sibling.
+
+Fourth, I mostly accept Claude's runtime path correction. My initial `.spec/workspaces/seo/deliverables/pr/<client-slug>/<run-id>/` path matched the framework's deliverable placement language, but Claude's proposed `.spec/workspaces/seo/data-led-pr-campaign/<client-slug>/<run-id>/` is cleaner for this issue because the operator's hard folder also uses `deliverables/pr/`. Using different path vocabulary reduces the exact runtime-vs-hard confusion this leaf exists to prevent. The synthesis should choose one canonical runtime path and remove the plan's current `<run-id>` versus `<client-slug>/<run-id>` inconsistency.
+
+I would keep one boundary tighter than Claude's wording: this leaf should require a placeholder scan contract, but it should not choose the exact implementation owner. The repo has multiple relevant surfaces: hook placeholder validation, the shared `detection/placeholder-scanning` subroutine, markdown-leak gates, and backlink source-citation validation (`.claude/docs/reference-index.md`). Leaf 03 can decide the skill contract or verifier reuse lane. This leaf should only require that hard deliverables cannot be written until unresolved placeholders are rejected.
+
+Net: Claude's path, filename, and scope corrections should become the synthesized plan. My original two-layer direction still stands, but it should be rewritten with the live SEO precedent, client-prefixed hard filenames, a single client-keyed runtime path, and a narrower artifact-contract ownership boundary.
+
+### Rebuttal Of Rebuttal
+
+Claude's rebuttal resolves most of the remaining dispute. I agree with the three-way ownership split it now states: leaf 01 owns the single blueprint manifest under `.claude/workspaces/seo/blueprints/`, this leaf owns the sibling umbrella artifact-contract contents under `.claude/workspaces/seo/data-led-pr-campaign/`, and leaf 08 owns press-release production behavior. That split fits the framework's engine/runtime/output model and keeps this leaf's acceptance surface focused on artifact contracts rather than phase execution (`.claude/docs/framework-overview.md`, `.claude/docs/architecture.md`).
+
+I also agree that the hard filenames must all be client-prefixed. Claude is right to call this a concrete overwrite risk, and the synthesis should make the hard output set four physical files: press-release PDF, press-release markdown render source, research article markdown, and journalist pitch markdown, all beginning with `{client}-`.
+
+On the runtime path, Claude's downgrade is the important correction. `.spec/workspaces/seo/deliverables/pr/<client-slug>/<run-id>/` is valid framework vocabulary because workspace deliverables do live under `.spec/workspaces/<name>/deliverables/` (`.claude/docs/framework-overview.md`, `.claude/docs/architecture.md`). I still slightly prefer `.spec/workspaces/seo/data-led-pr-campaign/<client-slug>/<run-id>/` for readability, but this should be treated as a synthesis choice, not a blocking correctness issue. The non-negotiable part is the client-key plus run-id shape.
+
+On placeholder scanning, I accept the hard gate and would phrase it more broadly than either prior position: every hard deliverable, including the journalist pitch, must clear unresolved placeholder tokens before write or promotion. The source prompt explicitly names the press release and website article, while the planning brief expands the hard-deliverable family to the pitch as well; applying one hard-output gate to all three families is the safer contract. The implementation owner should remain deferred to leaf 03, but the existence of a placeholder detection layer and deterministic deliverable verification is already framework vocabulary (`.claude/docs/validation.md`, `.claude/docs/reference-index.md`).
+
+Net after the second rebuttal: there is no material disagreement left. Synthesis should adopt the umbrella-folder ownership, client-prefixed hard filenames, a required placeholder-clear contract, DS provenance here with halt mechanics in leaf 08, and one canonical client-keyed runtime path chosen explicitly in the plan.
 
 ## Addendum Log
 
 - 2026-05-27: Initial Codex planning position written.
+- 2026-05-28: Rebuttal addendum written after reading Claude's independent planning position.
+- 2026-05-28: Rebuttal-of-rebuttal addendum written after reading Claude's rebuttal addendum.

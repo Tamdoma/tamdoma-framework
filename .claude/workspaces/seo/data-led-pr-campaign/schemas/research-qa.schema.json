@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/seo/data-led-pr-campaign/research-qa.schema.json",
+  "title": "Data-Led PR Campaign Research QA Header",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "runtime-artifact-header.schema.json#/$defs/runtime_artifact_header"
+    }
+  ],
+  "additionalProperties": false,
+  "required": [
+    "_schema_version",
+    "status",
+    "source_inputs",
+    "handoff_notes",
+    "client_slug",
+    "run_id",
+    "produced_by_phase",
+    "issues_found"
+  ],
+  "properties": {
+    "_schema_version": {
+      "const": "1.0.0"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "approved",
+        "revise",
+        "blocked"
+      ]
+    },
+    "source_inputs": {
+      "type": "array",
+      "items": {
+        "$ref": "runtime-artifact-header.schema.json#/$defs/non_empty_string"
+      }
+    },
+    "handoff_notes": {
+      "type": "string"
+    },
+    "client_slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$"
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_by_phase": {
+      "type": "string",
+      "minLength": 1
+    },
+    "issues_found": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/research_qa_issue"
+      }
+    }
+  },
+  "$defs": {
+    "research_qa_issue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "severity",
+        "artifact",
+        "finding",
+        "required_action"
+      ],
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "blocking"
+          ]
+        },
+        "artifact": {
+          "type": "string",
+          "minLength": 1
+        },
+        "finding": {
+          "type": "string",
+          "minLength": 1
+        },
+        "required_action": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}
