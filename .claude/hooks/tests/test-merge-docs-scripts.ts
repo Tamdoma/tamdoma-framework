@@ -343,7 +343,7 @@ test('recipe coverage rejects staged rename reconcile prose when only foreign-di
     '## Merge Workflow',
     '',
     'NORMALIZE: if the primary checkout carries foreign (other-issue) uncommitted changes, stop and print git -C <main-checkout> stash push -m "<owning-issue>" -- <exact offending paths>.',
-    'NORMALIZE: if the primary checkout staged change is a pure rename to D-merge-<slug>, run git restore --source=HEAD -- <that slug paths> and continue.'
+    'NORMALIZE: if the primary checkout staged change is a pure rename (R100 / zero content delta) to D-merge-<slug>, run git restore --source=HEAD -- <that slug paths> and continue.'
   ].join('\n');
   const result = checkMergeRecipeCoverageContent('fixture.md', fixture, skill);
   assert(!result.passed, 'expected foreign-dirty stop prose not to cover the staged rename stop branch');

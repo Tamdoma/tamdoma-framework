@@ -34,7 +34,7 @@ const KNOWN_COVERAGE: Record<string, RegExp[]> = {
   'pre-merge-audit': [/pre-merge audit/i, /reference-index drift/i],
   'docs-review-trigger': [/documentation-review trigger/i, /docs review/i],
   'normalize:foreign-dirty-stop': [/foreign \(other-issue\)/i, /\b(stop|halt|refuse)\b/i],
-  'normalize:staged-rename-reconcile': [/git restore --source=HEAD[\s\S]*D-merge|D-merge[\s\S]*git restore --source=HEAD/i, /(?:content delta|different slug|multiple slugs)[\s\S]*stash push|stash push[\s\S]*(?:content delta|different slug|multiple slugs)/i],
+  'normalize:staged-rename-reconcile': [/git restore --source=HEAD[\s\S]*D-merge|D-merge[\s\S]*git restore --source=HEAD/i, /(?:names a different slug|spans multiple slugs)[\s\S]*stash push|stash push[\s\S]*(?:names a different slug|spans multiple slugs)/i],
   'merge:file-class': [/OWNED/, /SHARED-REGISTRY/, /SHARED-LOGIC/],
   'merge:ban-x-theirs': [/-X theirs/, /\bbanned\b/i],
   'finalize:cleanup-commit': [/chore\(<slug>\): remove merged issue folder/],
