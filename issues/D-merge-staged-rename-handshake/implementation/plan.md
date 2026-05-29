@@ -84,7 +84,7 @@ This brief is the frozen contract (R1). Execute the steps in order; do not rewri
 - Checker LLM: GPT-5 Codex session
 - Addendum authored by: Codex
 - Issue state: D-merge-staged-rename-handshake
-- Summary: No contract findings. The implementation matches the frozen brief across the four merge copies, four check copies, guard token, fixture, inline tests, parity requirements, and framework anchor capture.
+- Summary: No contract findings after a second check. The implementation still matches the frozen brief across the four merge copies, four check copies, guard token, fixture, inline tests, parity requirements, and framework anchor capture.
 
 ### Fix Checklist
 
@@ -94,6 +94,7 @@ This brief is the frozen contract (R1). Execute the steps in order; do not rewri
   - [x] Guard work covers both reconcile and STOP branches, including the missing-STOP negative assertion.
   - [x] Placement and naming match existing framework surfaces; no new reference-index row is required because the new transcript lives under the already indexed `.claude/workflow/fixtures/tamdoma-merge-issue/` fixture directory.
   - [x] Independent check reran `bun run hooks:typecheck`, `bun run hooks:verify`, `bun run docs:check-merge-recipe-coverage`, and `bun run framework:verify`.
+  - [x] Second check reran the same targeted and full verification gates with no new findings.
 
 ## Regression Checklist
 
@@ -135,6 +136,7 @@ The check→merge staged-rename handshake is specified end to end: check-issue c
 - 2026-05-29 - QA reviewer pass by Codex (GPT-5 Codex session). No contract findings. Verified live skill clauses, guard token/fixture/test, merge-pair sha256 equality, check-pair R2 no-new-drift evidence, and reran `bun run hooks:typecheck`, `bun run hooks:verify`, and `bun run docs:check-merge-recipe-coverage`; implementer-reported `framework:verify` remained green with pre-existing warnings only. Grounding: `.claude/docs/reference-index.md`, `.claude/docs/framework-overview.md`, `.claude/docs/validation.md`, `.claude/workflow/skill-shape-contract.md`.
 - 2026-05-29 - Implementation finalized by Codex. Full `framework:verify` passed, same-slug duplicate guard checked the active worktree, main checkout, and worktree index, and issue root advanced `I-ready -> C-ready` for independent checking.
 - 2026-05-29 - Contract review by Codex (GPT-5 Codex session). No findings. Reran targeted and full verification, confirmed framework anchors and doc/code tensions are current, and advanced the active issue root `C-ready -> D-merge`; main checkout still held only the immutable seed root artifact, so there was no main issue root to rename. Grounding: `.claude/docs/reference-index.md`, `.claude/docs/framework-overview.md`, `.claude/docs/validation.md`, `.claude/docs/naming-convention.md`, `.claude/workflow/skill-shape-contract.md`.
+- 2026-05-29 - Second contract review by Codex (GPT-5 Codex session). No findings. Re-inspected the current `D-merge` root, repo diff, fixture, live skill clauses, skill hashes, active worktree index, and main/worktree same-slug state; reran `bun run hooks:typecheck`, `bun run docs:check-merge-recipe-coverage`, `bun run hooks:verify`, and `bun run framework:verify`. Grounding: `.claude/docs/reference-index.md`, `.claude/docs/framework-overview.md`, `.claude/docs/validation.md`, `.claude/docs/naming-convention.md`, `.claude/workflow/skill-shape-contract.md`.
 
 ## Framework Anchors
 
