@@ -275,6 +275,8 @@ const MERGE_SKILL_WITH_NEW_RECIPES = [
   '## Merge Workflow',
   '',
   'NORMALIZE: if the primary checkout carries foreign (other-issue) uncommitted changes, stop and print the exact remedy.',
+  'NORMALIZE: if the primary checkout staged change is a pure rename to D-merge-<slug>, run git restore --source=HEAD -- <that slug paths> and continue.',
+  'NORMALIZE: if the staged rename has a content delta, names a different slug, or spans multiple slugs, stop and emit git -C <main-checkout> stash push -m "<owning-issue>" -- <exact offending paths> without auto-running it.',
   'Resolve conflicts by file class: OWNED takes theirs, SHARED-REGISTRY unions by row, SHARED-LOGIC stops.',
   '`git merge -X theirs` is banned.',
   'Finalize ordering: the merge commit, then an optional docs: commit, then chore(<slug>): remove merged issue folder.',
@@ -290,6 +292,7 @@ const NEW_RECIPE_FIXTURE = [
   '| action | covered_by |',
   '|---|---|',
   '| stop foreign-dirty | normalize:foreign-dirty-stop |',
+  '| reconcile staged rename or stop with evidence | normalize:staged-rename-reconcile |',
   '| resolve by file class | merge:file-class |',
   '| ban blanket strategy | merge:ban-x-theirs |',
   '| inline cleanup | finalize:cleanup-commit |',
@@ -302,11 +305,56 @@ test('recipe coverage accepts the new merge recipe tokens against skill prose th
   assert(result.passed, `expected new-recipe fixture to pass: ${result.unmatched_operator_actions.join(', ')}`);
 });
 
+test('recipe coverage rejects staged rename reconcile prose without the stop remedy', () => {
+  const fixture = [
+    '# staged rename fixture',
+    '',
+    '## Operator Actions',
+    '',
+    '| action | covered_by |',
+    '|---|---|',
+    '| reconcile staged rename or stop with evidence | normalize:staged-rename-reconcile |'
+  ].join('\n');
+  const skill = [
+    '# Skill',
+    '',
+    '## Merge Workflow',
+    '',
+    'NORMALIZE: if the primary checkout staged change is a pure rename to D-merge-<slug>, run git restore --source=HEAD -- <that slug paths> and continue.'
+  ].join('\n');
+  const result = checkMergeRecipeCoverageContent('fixture.md', fixture, skill);
+  assert(!result.passed, 'expected staged rename reconcile token to require the stop remedy');
+  assert(result.unmatched_operator_actions[0].includes('reconcile staged rename'), 'expected staged rename action to be unmatched');
+});
+
+test('recipe coverage rejects staged rename reconcile prose when only foreign-dirty stop is present', () => {
+  const fixture = [
+    '# staged rename fixture',
+    '',
+    '## Operator Actions',
+    '',
+    '| action | covered_by |',
+    '|---|---|',
+    '| reconcile staged rename or stop with evidence | normalize:staged-rename-reconcile |'
+  ].join('\n');
+  const skill = [
+    '# Skill',
+    '',
+    '## Merge Workflow',
+    '',
+    'NORMALIZE: if the primary checkout carries foreign (other-issue) uncommitted changes, stop and print git -C <main-checkout> stash push -m "<owning-issue>" -- <exact offending paths>.',
+    'NORMALIZE: if the primary checkout staged change is a pure rename to D-merge-<slug>, run git restore --source=HEAD -- <that slug paths> and continue.'
+  ].join('\n');
+  const result = checkMergeRecipeCoverageContent('fixture.md', fixture, skill);
+  assert(!result.passed, 'expected foreign-dirty stop prose not to cover the staged rename stop branch');
+  assert(result.unmatched_operator_actions[0].includes('reconcile staged rename'), 'expected staged rename action to be unmatched');
+});
+
 test('recipe coverage rejects new tokens when the skill omits the anchoring prose', () => {
   const skill = ['# Skill', '', '## Merge Workflow', '', 'Merge and clean up.'].join('\n');
   const result = checkMergeRecipeCoverageContent('fixture.md', NEW_RECIPE_FIXTURE, skill);
   assert(!result.passed, 'expected fixture to fail against a skill missing the new recipes');
-  assert(result.unmatched_operator_actions.length === 6, `expected all six new tokens unmatched, got ${result.unmatched_operator_actions.length}`);
+  assert(result.unmatched_operator_actions.length === 7, `expected all seven new tokens unmatched, got ${result.unmatched_operator_actions.length}`);
 });
 
 async function finish(): Promise<void> {
