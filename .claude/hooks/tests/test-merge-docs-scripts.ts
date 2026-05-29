@@ -1,8 +1,9 @@
 #!/usr/bin/env bun
 
-import { auditReferenceIndexDriftFromInputs, type DiffEntry } from '../../workflow/scripts/audit-reference-index-drift';
+import { auditReferenceIndexDriftFromInputs, buildWorktreeAuditPlan, parseWorktreeList, selectWorktreeRoot, type DiffEntry } from '../../workflow/scripts/audit-reference-index-drift';
 import { classifyMergeForDocsReview } from '../../workflow/scripts/classify-merge-for-docs-review';
 import { checkMergeRecipeCoverageContent } from '../../workflow/scripts/check-merge-recipe-coverage';
+import { classifyIssueRoot, classifyRootSeed, issuePlanCandidates, parseDeliverablePaths } from '../../workflow/scripts/classify-merged-issue-roots';
 
 let passed = 0;
 let failed = 0;
@@ -175,6 +176,137 @@ test('recipe coverage rejects incidental D-token mentions outside named recipes'
   ].join('\n');
   const result = checkMergeRecipeCoverageContent('fixture.md', fixture, skill);
   assert(!result.passed, 'expected incidental token mention to fail');
+});
+
+const ISSUE_ROOT_BASE = { path: 'issues/D-merge-foo', slug: 'foo' };
+
+test('classifier marks branch-gone root with deliverables in HEAD as merged', () => {
+  const result = classifyIssueRoot({ ...ISSUE_ROOT_BASE, branchPresent: false, branchIsAncestorOfHead: false, liveWorktreePresent: false, worktreeAheadCount: 0, deliverablesPresentInHead: true });
+  assert(result.verdict === 'merged', `unexpected verdict ${result.verdict}`);
+});
+
+test('classifier marks ancestor branch with deliverables in HEAD as merged', () => {
+  const result = classifyIssueRoot({ ...ISSUE_ROOT_BASE, branchPresent: true, branchIsAncestorOfHead: true, liveWorktreePresent: false, worktreeAheadCount: 0, deliverablesPresentInHead: true });
+  assert(result.verdict === 'merged', `unexpected verdict ${result.verdict}`);
+});
+
+test('classifier marks a live worktree ahead of HEAD as pending', () => {
+  const result = classifyIssueRoot({ ...ISSUE_ROOT_BASE, branchPresent: true, branchIsAncestorOfHead: false, liveWorktreePresent: true, worktreeAheadCount: 2, deliverablesPresentInHead: true });
+  assert(result.verdict === 'pending', `unexpected verdict ${result.verdict}`);
+});
+
+test('classifier treats deliverables absent from HEAD as pending, never merged', () => {
+  const merged = classifyIssueRoot({ ...ISSUE_ROOT_BASE, branchPresent: false, branchIsAncestorOfHead: false, liveWorktreePresent: false, worktreeAheadCount: 0, deliverablesPresentInHead: true });
+  const pending = classifyIssueRoot({ ...ISSUE_ROOT_BASE, branchPresent: false, branchIsAncestorOfHead: false, liveWorktreePresent: false, worktreeAheadCount: 0, deliverablesPresentInHead: false });
+  assert(merged.verdict === 'merged', `expected HEAD-present deliverables to be merged, got ${merged.verdict}`);
+  assert(pending.verdict === 'pending', `expected HEAD-absent deliverables to flip to pending, got ${pending.verdict}`);
+});
+
+test('classifier keeps a present-but-unmerged branch as unknown', () => {
+  const result = classifyIssueRoot({ ...ISSUE_ROOT_BASE, branchPresent: true, branchIsAncestorOfHead: false, liveWorktreePresent: false, worktreeAheadCount: 0, deliverablesPresentInHead: true });
+  assert(result.verdict === 'unknown', `unexpected verdict ${result.verdict}`);
+});
+
+test('classifier keeps an active series parent seed pending and sweeps a fully terminal one', () => {
+  const active = classifyRootSeed({ path: 'issues/P-draft-bar.md', slug: 'bar', seriesParent: true, anyLeafNonTerminal: true, workPresentInHead: false, folderPresent: true, liveWorktreePresent: false });
+  const done = classifyRootSeed({ path: 'issues/P-draft-bar.md', slug: 'bar', seriesParent: true, anyLeafNonTerminal: false, workPresentInHead: false, folderPresent: true, liveWorktreePresent: false });
+  assert(active.verdict === 'pending', `expected active series parent to be pending, got ${active.verdict}`);
+  assert(done.verdict === 'merged', `expected fully terminal series parent to be merged, got ${done.verdict}`);
+});
+
+test('classifier marks a standalone merged-orphan seed merged but keeps a still-materialized seed', () => {
+  const orphan = classifyRootSeed({ path: 'issues/bar.md', slug: 'bar', seriesParent: false, anyLeafNonTerminal: false, workPresentInHead: true, folderPresent: false, liveWorktreePresent: false });
+  const kept = classifyRootSeed({ path: 'issues/bar.md', slug: 'bar', seriesParent: false, anyLeafNonTerminal: false, workPresentInHead: true, folderPresent: true, liveWorktreePresent: false });
+  assert(orphan.verdict === 'merged', `expected merged-orphan seed to be merged, got ${orphan.verdict}`);
+  assert(kept.verdict === 'pending', `expected still-materialized seed to be pending, got ${kept.verdict}`);
+});
+
+test('parseDeliverablePaths extracts slashed repo paths and ignores prose-only deliverables', () => {
+  const paths = parseDeliverablePaths('## Deliverables\n\n1. `.claude/workflow/scripts/classify-merged-issue-roots.ts` and `issues/foo/plan.md`.\n\n## Next\n\n`ignored/elsewhere.ts`');
+  assert(paths.length === 2, `expected two deliverable paths, got ${paths.join(', ')}`);
+  assert(paths.includes('.claude/workflow/scripts/classify-merged-issue-roots.ts'), `unexpected paths ${paths.join(', ')}`);
+  const prose = parseDeliverablePaths('## Deliverables\n\n1. Harden the audit script and add a classifier called `classifier.ts`.\n');
+  assert(prose.length === 0, `expected prose-only deliverables to parse to no paths, got ${prose.join(', ')}`);
+});
+
+test('classifier resolves a D-merge root plan under implementation/, never the bare root path', () => {
+  const candidates = issuePlanCandidates('issues/D-merge-02p-pr-artifact-contracts');
+  assert(candidates[0] === 'issues/D-merge-02p-pr-artifact-contracts/implementation/plan.md', `expected canonical implementation plan first, got ${candidates[0]}`);
+  assert(candidates.includes('issues/D-merge-02p-pr-artifact-contracts/implementation/agreement.md'), `expected legacy implementation agreement fallback, got ${candidates.join(', ')}`);
+  assert(!candidates.includes('issues/D-merge-02p-pr-artifact-contracts/plan.md'), `expected no bare root plan candidate, got ${candidates.join(', ')}`);
+});
+
+test('buildWorktreeAuditPlan derives head ref and merge-base args from one slug', () => {
+  const plan = buildWorktreeAuditPlan('fix-merge-skills');
+  assert(plan.headRef === 'worktree-fix-merge-skills', `unexpected head ref ${plan.headRef}`);
+  assert(plan.mergeBaseArgs.join(' ') === 'merge-base main worktree-fix-merge-skills', `unexpected merge-base args ${plan.mergeBaseArgs.join(' ')}`);
+});
+
+test('parseWorktreeList maps managed worktree branches to slugs and paths', () => {
+  const entries = parseWorktreeList([
+    'worktree /repo/main',
+    'HEAD 1111111111111111111111111111111111111111',
+    'branch refs/heads/main',
+    '',
+    'worktree /repo/.claude/worktrees/fix-merge-skills',
+    'HEAD 2222222222222222222222222222222222222222',
+    'branch refs/heads/worktree-fix-merge-skills',
+    ''
+  ].join('\n'));
+  assert(entries.length === 1, `expected only managed worktree branches, got ${entries.length}`);
+  assert(entries[0].slug === 'fix-merge-skills' && entries[0].path === '/repo/.claude/worktrees/fix-merge-skills', `unexpected entry ${JSON.stringify(entries[0])}`);
+});
+
+test('selectWorktreeRoot resolves the slug path and rejects a missing slug', () => {
+  const entries = [{ slug: 'fix-merge-skills', path: '/repo/.claude/worktrees/fix-merge-skills' }];
+  assert(selectWorktreeRoot(entries, 'fix-merge-skills') === '/repo/.claude/worktrees/fix-merge-skills', 'expected slug to resolve to its worktree path');
+  let threw = false;
+  try {
+    selectWorktreeRoot(entries, 'absent-slug');
+  } catch {
+    threw = true;
+  }
+  assert(threw, 'expected missing slug to throw');
+});
+
+const MERGE_SKILL_WITH_NEW_RECIPES = [
+  '# Skill',
+  '',
+  '## Merge Workflow',
+  '',
+  'NORMALIZE: if the primary checkout carries foreign (other-issue) uncommitted changes, stop and print the exact remedy.',
+  'Resolve conflicts by file class: OWNED takes theirs, SHARED-REGISTRY unions by row, SHARED-LOGIC stops.',
+  '`git merge -X theirs` is banned.',
+  'Finalize ordering: the merge commit, then an optional docs: commit, then chore(<slug>): remove merged issue folder.',
+  'Run bun .claude/workflow/scripts/classify-merged-issue-roots.ts; delete only MERGED residue and keep/log PENDING or UNKNOWN roots.',
+  'Reconcile the merged leaf row in SERIES.md.'
+].join('\n');
+
+const NEW_RECIPE_FIXTURE = [
+  '# new recipe fixture',
+  '',
+  '## Operator Actions',
+  '',
+  '| action | covered_by |',
+  '|---|---|',
+  '| stop foreign-dirty | normalize:foreign-dirty-stop |',
+  '| resolve by file class | merge:file-class |',
+  '| ban blanket strategy | merge:ban-x-theirs |',
+  '| inline cleanup | finalize:cleanup-commit |',
+  '| sweep merged residue | sweep:merged-residue |',
+  '| reconcile series row | series:reconcile |'
+].join('\n');
+
+test('recipe coverage accepts the new merge recipe tokens against skill prose that defines them', () => {
+  const result = checkMergeRecipeCoverageContent('fixture.md', NEW_RECIPE_FIXTURE, MERGE_SKILL_WITH_NEW_RECIPES);
+  assert(result.passed, `expected new-recipe fixture to pass: ${result.unmatched_operator_actions.join(', ')}`);
+});
+
+test('recipe coverage rejects new tokens when the skill omits the anchoring prose', () => {
+  const skill = ['# Skill', '', '## Merge Workflow', '', 'Merge and clean up.'].join('\n');
+  const result = checkMergeRecipeCoverageContent('fixture.md', NEW_RECIPE_FIXTURE, skill);
+  assert(!result.passed, 'expected fixture to fail against a skill missing the new recipes');
+  assert(result.unmatched_operator_actions.length === 6, `expected all six new tokens unmatched, got ${result.unmatched_operator_actions.length}`);
 });
 
 async function finish(): Promise<void> {

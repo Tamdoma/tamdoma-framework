@@ -219,6 +219,55 @@ export function auditReferenceIndexDriftFromInputs(
   };
 }
 
+export interface WorktreeEntry {
+  slug: string;
+  path: string;
+}
+
+export interface WorktreeAuditPlan {
+  headRef: string;
+  mergeBaseArgs: string[];
+}
+
+const WORKTREE_BRANCH_PREFIX = 'worktree-';
+
+export function buildWorktreeAuditPlan(slug: string): WorktreeAuditPlan {
+  const headRef = `${WORKTREE_BRANCH_PREFIX}${slug}`;
+  return {
+    headRef,
+    mergeBaseArgs: ['merge-base', 'main', headRef]
+  };
+}
+
+export function parseWorktreeList(porcelain: string): WorktreeEntry[] {
+  const entries: WorktreeEntry[] = [];
+  let currentPath: string | null = null;
+  for (const line of porcelain.split(/\r?\n/)) {
+    if (line.startsWith('worktree ')) {
+      currentPath = line.slice('worktree '.length).trim();
+    } else if (line.trim() === '') {
+      currentPath = null;
+    } else if (line.startsWith('branch ') && currentPath !== null) {
+      const branch = line.slice('branch '.length).trim().replace(/^refs\/heads\//, '');
+      if (branch.startsWith(WORKTREE_BRANCH_PREFIX)) {
+        entries.push({ slug: branch.slice(WORKTREE_BRANCH_PREFIX.length), path: currentPath });
+      }
+    }
+  }
+  return entries;
+}
+
+export function selectWorktreeRoot(entries: WorktreeEntry[], slug: string): string {
+  const matches = entries.filter((entry) => entry.slug === slug);
+  if (matches.length === 0) {
+    throw new Error(`No managed worktree found for slug "${slug}" (expected branch ${WORKTREE_BRANCH_PREFIX}${slug})`);
+  }
+  if (matches.length > 1) {
+    throw new Error(`Multiple managed worktrees match slug "${slug}": ${matches.map((entry) => entry.path).join(', ')}`);
+  }
+  return matches[0].path;
+}
+
 function gitDiffEntries(repoRoot: string, baseRef: string, headRef: string, scopes: string[]): DiffEntry[] {
   const args = [
     '-C',
@@ -250,10 +299,27 @@ function gitDiffEntries(repoRoot: string, baseRef: string, headRef: string, scop
     });
 }
 
+interface WorktreeAuditInputs {
+  baseRef: string;
+  headRef: string;
+  repoRoot: string;
+  referenceIndexContent: string;
+}
+
+function resolveWorktreeAuditInputs(slug: string, execRoot: string): WorktreeAuditInputs {
+  const plan = buildWorktreeAuditPlan(slug);
+  const baseRef = execFileSync('git', ['-C', execRoot, ...plan.mergeBaseArgs], { encoding: 'utf8' }).trim();
+  const porcelain = execFileSync('git', ['-C', execRoot, 'worktree', 'list', '--porcelain'], { encoding: 'utf8' });
+  const repoRoot = selectWorktreeRoot(parseWorktreeList(porcelain), slug);
+  const referenceIndexContent = fs.readFileSync(path.join(repoRoot, REFERENCE_INDEX_PATH), 'utf8');
+  return { baseRef, headRef: plan.headRef, repoRoot, referenceIndexContent };
+}
+
 interface CliOptions {
   repoRoot: string;
   baseRef: string;
   headRef: string;
+  worktreeSlug: string;
   scopes: string[];
   selfTest: boolean;
 }
@@ -263,6 +329,7 @@ function parseArgs(argv: string[]): CliOptions {
     repoRoot: defaultRoot(),
     baseRef: '',
     headRef: '',
+    worktreeSlug: '',
     scopes: DEFAULT_SCOPES,
     selfTest: false
   };
@@ -275,6 +342,9 @@ function parseArgs(argv: string[]): CliOptions {
       options.selfTest = true;
     } else if (arg === '--repo') {
       options.repoRoot = path.resolve(argv[index + 1]);
+      index++;
+    } else if (arg === '--worktree') {
+      options.worktreeSlug = argv[index + 1];
       index++;
     } else if (arg === '--scope') {
       scopes.push(argv[index + 1]);
@@ -330,6 +400,22 @@ function runSelfTest(): void {
   assert(frameworkOriginRename.rows[0].path === '.claude/workflow/scripts/contracts-verify.ts', 'expected rename out of framework to report the old indexed path');
   assert(frameworkOriginRename.rows[0].scriptable_verdict === 'inline-repair-eligible', 'expected rename out of framework to be an inline index-row removal');
 
+  const auditPlan = buildWorktreeAuditPlan('fix-merge-skills');
+  assert(auditPlan.headRef === 'worktree-fix-merge-skills', 'expected head ref derived from slug');
+  assert(auditPlan.mergeBaseArgs.join(' ') === 'merge-base main worktree-fix-merge-skills', 'expected merge-base args derived from slug');
+
+  const worktreeRoot = selectWorktreeRoot(parseWorktreeList([
+    'worktree /repo/main',
+    'HEAD 1111111111111111111111111111111111111111',
+    'branch refs/heads/main',
+    '',
+    'worktree /repo/.claude/worktrees/fix-merge-skills',
+    'HEAD 2222222222222222222222222222222222222222',
+    'branch refs/heads/worktree-fix-merge-skills',
+    ''
+  ].join('\n')), 'fix-merge-skills');
+  assert(worktreeRoot === '/repo/.claude/worktrees/fix-merge-skills', 'expected repo-root selection to derive the worktree path from the slug');
+
   console.log('audit-reference-index-drift: self-test ok');
 }
 
@@ -339,8 +425,22 @@ function runCli(): void {
     runSelfTest();
     return;
   }
+
+  if (options.worktreeSlug !== '') {
+    const inputs = resolveWorktreeAuditInputs(options.worktreeSlug, options.repoRoot);
+    const report = auditReferenceIndexDriftFromInputs(
+      inputs.baseRef,
+      inputs.headRef,
+      inputs.referenceIndexContent,
+      gitDiffEntries(inputs.repoRoot, inputs.baseRef, inputs.headRef, options.scopes),
+      options.scopes
+    );
+    console.log(JSON.stringify(report, null, 2));
+    return;
+  }
+
   if (options.baseRef === '' || options.headRef === '') {
-    throw new Error('Usage: audit-reference-index-drift.ts <base-ref> <head-ref> [--repo <path>] [--scope <repo-prefix>]');
+    throw new Error('Usage: audit-reference-index-drift.ts (<base-ref> <head-ref> | --worktree <slug>) [--repo <path>] [--scope <repo-prefix>]');
   }
 
   const referenceIndexContent = fs.readFileSync(path.join(options.repoRoot, REFERENCE_INDEX_PATH), 'utf8');

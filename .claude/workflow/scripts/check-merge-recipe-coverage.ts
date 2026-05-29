@@ -32,7 +32,13 @@ const KNOWN_COVERAGE: Record<string, RegExp[]> = {
   'audit-reference-index-drift': [/audit-reference-index-drift\.ts/i],
   'classify-merge-for-docs-review': [/classify-merge-for-docs-review\.ts/i],
   'pre-merge-audit': [/pre-merge audit/i, /reference-index drift/i],
-  'docs-review-trigger': [/documentation-review trigger/i, /docs review/i]
+  'docs-review-trigger': [/documentation-review trigger/i, /docs review/i],
+  'normalize:foreign-dirty-stop': [/foreign \(other-issue\)/i, /\b(stop|halt|refuse)\b/i],
+  'merge:file-class': [/OWNED/, /SHARED-REGISTRY/, /SHARED-LOGIC/],
+  'merge:ban-x-theirs': [/-X theirs/, /\bbanned\b/i],
+  'finalize:cleanup-commit': [/chore\(<slug>\): remove merged issue folder/],
+  'sweep:merged-residue': [/classify-merged-issue-roots\.ts/, /\bMERGED\b/, /\bPENDING\b/],
+  'series:reconcile': [/SERIES\.md/, /\breconcile\b/i]
 };
 
 interface Heading {
