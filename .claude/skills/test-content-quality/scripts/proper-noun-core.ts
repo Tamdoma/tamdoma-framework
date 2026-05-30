@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, join, relative } from 'node:path';
+import { load } from 'js-yaml';
 import { extractMarkdownBody } from '../../_shared/libraries/humanizer-validator/scripts/lib/markdown-body';
 import { splitParagraphs } from '../../_shared/libraries/humanizer-validator/scripts/lib/paragraph-splitter';
 import { ValidatorHalt, type Violation } from '../../_shared/libraries/humanizer-validator/scripts/lib/types';
@@ -19,6 +20,19 @@ const INSCOPE_PATH_PARTS = [
   'case-study-pages',
   'resource-pages'
 ];
+const LIST_FIELD_KEYS = ['aliases', 'alias', 'credentials', 'credential', 'affiliations', 'affiliation'];
+const TABLE_FIELD_KEYS = ['display_name', 'name', 'aliases', 'credentials', 'affiliations'];
+
+interface EvidenceFrontmatter {
+  inputs?: {
+    business?: {
+      name?: string;
+    };
+    brand?: {
+      name?: string;
+    };
+  };
+}
 
 export interface EvidenceRecord {
   source_relative_path: string;
@@ -86,15 +100,18 @@ export function extractCandidatesFromMarkdown(filePath: string): ProperNounCandi
   const split = splitParagraphs(body.body, body.line_offset, filePath);
   return split.paragraphs
     .filter((paragraph) => paragraph.skip === undefined)
-    .flatMap((paragraph) => [
-      ...matches(paragraph.text, TITLE_PATTERN, 'person' as const),
-      ...matches(paragraph.text, CREDENTIAL_PATTERN, 'credential' as const),
-      ...affiliationMatches(paragraph.text)
-    ].map((match) => ({
-      surface: match,
-      line: paragraph.start_line,
-      kind: match.includes(',') ? 'credential' : match.endsWith('Clinic') || match.endsWith('Group') || match.endsWith('Hospital') || match.endsWith('University') || match.endsWith('Institute') || match.endsWith('Center') || match.endsWith('Partners') || match.endsWith('Associates') || match.endsWith('Labs') || match.endsWith('Studio') || match.endsWith('Studios') || match.endsWith('Inc.') || match.endsWith('LLC') ? 'affiliation' : 'person',
-      paragraph_excerpt: paragraph.text.slice(0, 160)
+    .flatMap((paragraph) => paragraph.sentences.flatMap((sentence) => [
+      ...matches(sentence, TITLE_PATTERN, 'person' as const),
+      ...matches(sentence, CREDENTIAL_PATTERN, 'credential' as const),
+      ...affiliationMatches(sentence)
+    ].map((match) => {
+      const surface = normalizeCandidateSurface(match);
+      return {
+        surface,
+        line: paragraph.start_line,
+        kind: surface.includes(',') ? 'credential' : surface.endsWith('Clinic') || surface.endsWith('Group') || surface.endsWith('Hospital') || surface.endsWith('University') || surface.endsWith('Institute') || surface.endsWith('Center') || surface.endsWith('Partners') || surface.endsWith('Associates') || surface.endsWith('Labs') || surface.endsWith('Studio') || surface.endsWith('Studios') || surface.endsWith('Inc.') || surface.endsWith('LLC') ? 'affiliation' : 'person',
+        paragraph_excerpt: paragraph.text.slice(0, 160)
+      };
     })));
 }
 
@@ -127,15 +144,29 @@ export function hasInScopeMarkdown(contentRoot: string): boolean {
 function recordsFromMarkdown(filePath: string, root: string): EvidenceRecord[] {
   const source = readFileSync(filePath, 'utf8');
   const sourceRelativePath = relative(root, filePath).replace(/\\/g, '/');
-  const sections = markdownSections(source, basename(filePath, '.md'));
+  const body = stripFrontmatter(source);
+  const frontmatterRecords = frontmatterRecordsFromMarkdown(source, sourceRelativePath, firstHeading(body) || basename(filePath, '.md'));
+  const sections = markdownSections(body, basename(filePath, '.md'));
   const records = sections.flatMap((section) => {
-    const blocks = fieldBlocks(section.lines);
+    const blocks = [...fieldBlocks(section.lines), ...tableFieldBlocks(section.lines)];
     if (blocks.length === 0 && isEvidenceHeading(section.heading)) return [recordFromFields(sourceRelativePath, section.heading, new Map<string, string[]>())];
     return blocks.map((fields) => recordFromFields(sourceRelativePath, section.heading, fields));
   });
-  if (records.length > 0) return records;
-  const heading = firstHeading(source) || basename(filePath, '.md');
-  return [recordFromFields(sourceRelativePath, heading, fieldMap(source))];
+  if (frontmatterRecords.length + records.length > 0) return [...frontmatterRecords, ...records];
+  const heading = firstHeading(body) || basename(filePath, '.md');
+  return [recordFromFields(sourceRelativePath, heading, fieldMap(body))];
+}
+
+function frontmatterRecordsFromMarkdown(source: string, sourceRelativePath: string, heading: string): EvidenceRecord[] {
+  const match = /^---\n([\s\S]*?)\n---(?:\n|$)/.exec(source.replace(/\r\n/g, '\n'));
+  if (!match) return [];
+  const frontmatter = load(match[1]) as EvidenceFrontmatter | null;
+  return [
+    frontmatter?.inputs?.business?.name,
+    frontmatter?.inputs?.brand?.name
+  ]
+    .filter((name): name is string => typeof name === 'string' && name.trim().length > 0)
+    .map((name) => recordFromFields(sourceRelativePath, heading, new Map([['name', [name.trim()]]])));
 }
 
 function fieldMap(source: string): Map<string, string[]> {
@@ -201,13 +232,67 @@ function fieldBlocks(lines: string[]): Array<Map<string, string[]>> {
   return blocks;
 }
 
+function tableFieldBlocks(lines: string[]): Array<Map<string, string[]>> {
+  return markdownTableBlocks(lines).flatMap((table) => {
+    const separatorIndex = table.findIndex(isMarkdownTableSeparatorLine);
+    const header = tableCells(table[separatorIndex - 1] ?? '');
+    const supportedColumns = header
+      .map((cell, index) => ({ key: normalizeFieldKey(cell), index }))
+      .filter((column) => TABLE_FIELD_KEYS.includes(column.key));
+    return table.slice(separatorIndex + 1).flatMap((row) => {
+      const cells = tableCells(row);
+      const fields = supportedColumns.reduce((result, column) => {
+        const value = cells[column.index]?.trim() ?? '';
+        if (value.length === 0) return result;
+        result.set(column.key, [...(result.get(column.key) ?? []), ...fieldValues(column.key, value)]);
+        return result;
+      }, new Map<string, string[]>());
+      return hasRecordStart(fields) ? [fields] : [];
+    });
+  });
+}
+
+function markdownTableBlocks(lines: string[]): string[][] {
+  const blocks: string[][] = [];
+  let block: string[] = [];
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (trimmed.startsWith('|')) {
+      block = [...block, trimmed];
+      continue;
+    }
+    if (block.length > 0) {
+      if (block.some(isMarkdownTableSeparatorLine)) blocks.push(block);
+      block = [];
+    }
+  }
+  if (block.some(isMarkdownTableSeparatorLine)) blocks.push(block);
+  return blocks;
+}
+
+function isMarkdownTableSeparatorLine(line: string): boolean {
+  const cells = tableCells(line);
+  return cells.length > 0 && cells.every((cell) => /^:?-{3,}:?$/.test(cell));
+}
+
+function tableCells(line: string): string[] {
+  return line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((cell) => cell.trim());
+}
+
 function markdownField(line: string): { key: string; values: string[] } | null {
   const match = /^[-*]\s+([A-Za-z_ -]+):\s*(.+)$/.exec(line.trim());
   if (!match) return null;
-  const key = match[1].trim().toLowerCase().replace(/\s+/g, '_');
-  const listField = ['aliases', 'alias', 'credentials', 'credential', 'affiliations', 'affiliation'].includes(key);
-  const values = listField ? match[2].split(/[;,]/).map((value) => value.trim()).filter(Boolean) : [match[2].trim()];
+  const key = normalizeFieldKey(match[1]);
+  const values = fieldValues(key, match[2]);
   return { key, values };
+}
+
+function normalizeFieldKey(value: string): string {
+  return value.trim().toLowerCase().replace(/\s+/g, '_');
+}
+
+function fieldValues(key: string, value: string): string[] {
+  return LIST_FIELD_KEYS.includes(key) ? value.split(/[;,]/).map((item) => item.trim()).filter(Boolean) : [value.trim()];
 }
 
 function startsRecord(key: string): boolean {
@@ -225,6 +310,10 @@ function isEvidenceHeading(heading: string): boolean {
 function firstHeading(source: string): string | null {
   const match = /^#\s+(.+)$/m.exec(source);
   return match ? match[1].trim() : null;
+}
+
+function stripFrontmatter(source: string): string {
+  return source.replace(/\r\n/g, '\n').replace(/^---\n[\s\S]*?\n---(?:\n|$)/, '');
 }
 
 function credentialsFrom(name: string): string[] {
@@ -251,6 +340,12 @@ function addForm(forms: Set<string>, value: string): void {
 function matches(text: string, pattern: RegExp, _kind: ProperNounCandidate['kind']): string[] {
   pattern.lastIndex = 0;
   return Array.from(text.matchAll(pattern)).map((match) => match[0].trim());
+}
+
+function normalizeCandidateSurface(surface: string): string {
+  const withoutPossessive = surface.trim().replace(/'s$/i, '');
+  const hasCredentialPeriod = CREDENTIAL_SUFFIXES.some((credential) => credential.endsWith('.') && withoutPossessive.endsWith(credential));
+  return withoutPossessive.endsWith('.') && !hasCredentialPeriod ? withoutPossessive.slice(0, -1).trim() : withoutPossessive;
 }
 
 function affiliationMatches(text: string): string[] {

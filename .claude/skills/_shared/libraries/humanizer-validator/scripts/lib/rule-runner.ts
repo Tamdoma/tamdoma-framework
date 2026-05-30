@@ -52,6 +52,7 @@ function runParagraphStructure(file: string, paragraphs: Paragraph[], rule: Rule
   const longSentenceWords = rule.threshold.long_sentence_word_threshold ?? 21;
   const maxLongSentences = rule.threshold.max_long_sentences_per_paragraph ?? 1;
   return paragraphs.flatMap((paragraph) => {
+    if (paragraph.kind === 'table') return [];
     const violations: Violation[] = [];
     const count = wordCount(paragraph.text);
     const longSentences = paragraph.sentences.filter((sentence) => wordCount(sentence) >= longSentenceWords);

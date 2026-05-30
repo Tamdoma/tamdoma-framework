@@ -228,6 +228,8 @@ Render-eligible values MUST NOT begin with authoring labels. The data source for
 
 Writers MUST use explicit display fields verbatim for primary entities: `inputs.primary_service`, `inputs.primary_location`, `solution_name`, `industry_name`, `customer_name`, `customer_industry`, `resource_topic`, `product_name`, `product_category`, `category_name`, `guide_topic`, and `comparison_category`. Deriving render-eligible strings from `route` or `unit_id` is forbidden. Title-casing a slug is forbidden as a derivation strategy for any render-eligible string.
 
+Conventional titles that intentionally combine a route segment with a generic title particle are allowed only when `.claude/skills/_shared/constants/render-ready-prohibitions.json` lists the exact title under that raw route segment. The exemption is pair-keyed; the same title text is not globally allowed on unrelated route segments.
+
 Hero H1 canonical sources: `service-page` -> `inputs.primary_service`; `location-page` -> `inputs.primary_location`; `solution-page` -> `solution_name`; `industry-page` -> `industry_name`; `resource-page` -> `resource_topic`; `core-homepage` -> `inputs.business.name`; `core-about` -> `inputs.business.name`; `core-contact` -> `inputs.business.name`.
 
 Prep enforces source quality in `prep/extract-unit-specs.md` Step 2.6d. If the IA source is slug-only or lacks a render-ready editorial display label for a primary-entity field, prep halts with `RENDER_READY_SOURCE_VIOLATION` instead of normalizing, title-casing, or stripping route particles.
