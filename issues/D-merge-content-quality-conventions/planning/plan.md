@@ -60,40 +60,62 @@ Each seed claim was verified against live code:
 
 `proper-noun-core.ts` (line 86) extracts candidates through the **same** shared `splitParagraphs`. If table detection is added to the shared splitter as a skip/exemption, proper-noun candidates inside content-page tables stop being extracted as a side effect. The defects are otherwise file-disjoint, but defect 3's fix placement (shared splitter vs gate-local paragraph-structure handling) directly couples to defect 1/2's candidate extraction. This is the single most consequential planning fork.
 
-## Decision Framing
+## Judge Synthesis
 
-Open forks for the consultants to resolve:
+Both consultants completed independent positions, one rebuttal round each, and an operator-requested rebuttal-of-rebuttal. The positions converged. Each fork is resolved below on host-codebase evidence, not authorship; no fork requires an operator choice.
 
-- **Fork A — table-detection placement.** Shared `paragraph-splitter` (fixes all consumers, but changes proper-noun candidate extraction) vs gate-local handling in `content-quality-core`/`render-ready` (narrower blast radius, possible duplication of table parsing).
-- **Fork B — evidence-format contract.** What canonical frontmatter keys and table header columns map to `display_name`/`credentials`/`affiliations`/`aliases`, and where that contract is documented so the loader is not inventing a format.
-- **Fork C — extractor tightening shape.** Narrow the token char class vs post-match trimming of trailing `.`/`'s` vs anchoring matches inside sentence boundaries — which keeps the regex maintainable without regressing legitimate credential matches (`Dr. Lee, MD`).
-- **Fork D — taxonomy-particle policy.** Exempt conventional/legal titles vs keep strict; either way record the decision in the rule contract.
-- **Fork E — integration fixture shape.** One end-to-end fixture exercising all four surfaces vs per-defect fixtures plus one integration fixture.
+**Fork A — table detection (Merged).** Add markdown-table block detection in the shared `paragraph-splitter.ts`, not in a gate-local parser, because both `paragraph-structure` and proper-noun extraction already consume `splitParagraphs` — one segmentation surface (DRY). Represent a table as a designed block via an optional `kind?: 'table'` field — *not* a `skip` (which means operator-authored `pv-skip` suppression and is surfaced to the operator) and *not* a full `'paragraph' | 'list' | 'table'` taxonomy (list lines already work untagged as single-sentence units, so tagging them is gratuitous churn against a minimal-diff posture). Only `runParagraphStructure` reads `kind`; every other consumer that reads `text`/`sentences`/`skip` is untouched. `paragraph-structure` exempts `kind: 'table'` from word/sentence-rhythm limits; proper-noun extraction keeps scanning the table's cell text, so there is no coverage regression. Segment once, decide per rule.
+
+**Fork B — evidence-format contract (Merged, bounded decision).** The record *vocabulary* is settled in planning: `display_name`/`name`/`label`, `aliases`/`alias`, `credentials`/`credential`, `affiliations`/`affiliation`, plus business identity from `inputs.business.name` / `inputs.brand.name` — verified against `extract-unit-specs.md` and the existing `recordFromFields` mapping. Two shapes the loader must newly learn are *not* yet demonstrated by a real artifact: the business-identity frontmatter key in `business/info.md`, and the table-roster header labels in `team/overview.md`. These are confirmed at a named implementation-entry checkpoint against those specific artifacts before the parser hard-codes them — a bounded decision, not a phase blocker. Load-bearing guard: the loader must never claim support for a shape no producer emits, because an over-permissive loader over-generates allowed surface forms and admits fabricated proper nouns (a false-negative against `principles-write`). Supported keys/columns are documented in `proper-noun-source.md`. Table-roster record creation is confined to the evidence path (`proper_noun_evidence_path`); content-page tables are candidate-scanned but never loaded as allowlist records.
+
+**Fork C — extractor tightening (Merged).** Two complementary fixes, not competing: (1) match candidates per sentence using the `sentences` array `splitParagraphs` already computes, instead of against the whole joined `paragraph.text` — this structurally eliminates the cross-sentence chain (`Japan. Dr. Osman Ahmed, MD`) for free; (2) credential-aware post-match normalization that strips a trailing sentence-final `.` and possessive `'s` from the matched surface, never when the token is a credential suffix — `CREDENTIAL_SUFFIXES` includes `Esq.`, so a blanket trim would regress `proper-noun-esq-pass`. Per-sentence matching fixes the cross-sentence class; normalization fixes the within-sentence classes (`Dr. Yao.`, `Ahmed's`).
+
+**Fork D — taxonomy-particle policy (Merged; no operator escalation).** Resolved on the new evidence the deeper-debate round surfaced: `validateRenderReadyFields` extracts the frontmatter `route`, derives and title-cases the parent slug segment, and passes it into `taxonomyParticleViolations` (`render-ready-core.ts:27-38,94-95`), so the fire point holds *both* the route segment and the heading. The exemption is therefore an exact-title allowlist keyed on the **(parent-route-segment, exact-title) pair**, not the title alone. Pair-keying is the load-bearing decision: it closes the leak hole a title-only allowlist would open — blessing `Privacy Policy` for `/privacy` cannot exempt the same string on a route where it would be a real taxonomy-particle leak — while still satisfying the requirement that non-listed route-particle headings keep failing. Home: extend `_shared/constants/render-ready-prohibitions.json` (already consumed for `authoring_label_prefixes`). The decision and the pair-keyed shape are recorded in the render-ready rule contract surface per the acceptance criteria. A title-only allowlist re-opens the hole and would re-trigger an operator call, so the pair-keyed shape is required, not optional.
+
+**Fork E — fixture shape (Merged).** Both focused per-defect fixtures (cheap per-defect diagnosis) and one end-to-end integration fixture (frontmatter business identity + table-roster evidence, with content carrying a comparison table, a possessive, a sentence-boundary name, and a conventional title), all under framework-owned `test-content-quality/test/fixtures/`, wired through `test/run-fixtures.ts` with `expected.json` asserting zero false-positives. This is the acceptance gate that would have caught the original flood.
+
+**Scope (convergence).** Final scope is all four defects plus the end-to-end fixture. Shipping defects 1+2 first is permitted **rollout sequencing only** — explicitly not descoping. The end-to-end acceptance criterion binds the full four-defect scope regardless of ship order.
+
+## Decision
+
+Adopt the merged path across all five forks; no operator choice remains. Implementation entry order:
+
+1. **Defects 1+2** in `proper-noun-core.ts` — loader frontmatter + table-roster parsing on the evidence path; per-sentence matching + credential-aware normalization. Highest impact (≈ the entire ~450-finding flood), lowest blast radius, richest existing fixture coverage.
+2. **Defect 3** in `_shared/libraries/humanizer-validator/scripts/lib/paragraph-splitter.ts` (`kind?: 'table'`) plus the `runParagraphStructure` exemption; reconcile `paragraph-validation.md` Step 4 to name tables explicitly; regression-test all humanizer-validator consumers, not just the gate.
+3. **Defect 4** in `render-ready-core.ts` — pair-keyed conventional-title exemption — plus `render-ready-prohibitions.json` and the contract record.
+4. **Integration fixture** plus `run-fixtures.ts` wiring as the binding acceptance gate.
+
+Two load-bearing decisions implementation must honor: the (route-segment, exact-title) pair-keyed taxonomy exemption, and the named implementation-entry checkpoint that pins the `business/info.md` frontmatter key and `team/overview.md` table headers against real artifacts before the loader claims support. Planning phase is decided and awaiting approval to advance to implementation.
 
 ## Detailed Checklist
 
 ### Workstream 1 — Evidence loader (defect 1)
-- [ ] Parse YAML frontmatter in `recordsFromMarkdown` and map canonical business-name key(s) into a record.
+- [ ] Implementation-entry checkpoint (Fork B): confirm the `business/info.md` frontmatter business-identity key and the `team/overview.md` table-roster header labels against the real artifacts before hard-coding the parser; do not claim support for an undemonstrated shape.
+- [ ] Parse YAML frontmatter in `recordsFromMarkdown` and map the canonical business-identity key into a record.
 - [ ] Parse markdown-table rosters: map header columns → `display_name`/`credentials`/`affiliations`/`aliases` field keys, one record per data row.
+- [ ] Confine table-roster record creation to the evidence path (`proper_noun_evidence_path`); do not load content-page tables as allowlist records.
 - [ ] Reuse `recordFromFields` and the `EvidenceRecord` shape; do not add a parallel record type.
+- [ ] Document the supported frontmatter keys and table columns in `proper-noun-source.md`.
 - [ ] Preserve existing bullet-block + credential-heading parsing (no regression to fixtures under `proper-noun-*`).
 
 ### Workstream 2 — Extractor robustness (defect 2)
-- [ ] Stop trailing sentence period and possessive `'s` from entering the matched surface form.
-- [ ] Prevent a match from spanning a sentence boundary.
+- [ ] Match candidates per sentence using the `sentences` array, not against the whole joined `paragraph.text` (eliminates the cross-sentence chain).
+- [ ] Credential-aware post-match normalization: strip trailing sentence period and possessive `'s` from the matched surface, never when the token is a credential suffix.
 - [ ] Keep legitimate honorific+credential surfaces intact (`Dr. Hyun Joon Lee, MD`, `Esq.`).
 - [ ] Re-confirm existing `proper-noun-esq-pass` / `-ambiguous-positive` fixtures still pass.
 
 ### Workstream 3 — Designed-block table exception (defect 3)
-- [ ] Add markdown-table detection at the chosen layer (resolve Fork A first).
-- [ ] Ensure designed tables no longer emit `paragraph_too_long` without a manual `pv-skip`.
-- [ ] Verify chosen placement's effect on proper-noun candidate extraction is intentional and documented.
+- [ ] Detect a contiguous markdown-table block in `paragraph-splitter.ts` and emit it as `kind?: 'table'` (Fork A resolved: shared splitter, optional table-only field, not a `skip`).
+- [ ] Make `runParagraphStructure` exempt `kind: 'table'` from word/sentence-rhythm limits; leave every other consumer (reading `text`/`sentences`/`skip`) untouched.
+- [ ] Confirm proper-noun extraction still scans table cell text after segmentation (no candidate-coverage regression).
 - [ ] Reconcile `paragraph-validation.md` Step 4 wording so tables are explicitly covered by the designed-block exception.
+- [ ] Regression-test all humanizer-validator consumers of `splitParagraphs`, not just `test-content-quality`.
 
 ### Workstream 4 — Taxonomy-particle policy (defect 4)
-- [ ] Decide exempt-vs-strict for conventional/legal titles (Fork D).
-- [ ] Implement the decision in `render-ready-core.ts` if exemption is chosen.
-- [ ] Record the decision in the render-ready rule contract surface regardless of outcome.
+- [ ] Implement the (parent-route-segment, exact-title) pair-keyed exemption in `render-ready-core.ts` (Fork D resolved: pair-keyed, not title-only, not strict-no-exemption).
+- [ ] Extend `_shared/constants/render-ready-prohibitions.json` with the pair-keyed conventional-title allowlist.
+- [ ] Add pass fixtures (blessed title on its own route) and fail fixtures (same title on a wrong route, and non-listed route-particle headings).
+- [ ] Record the pair-keyed decision in the render-ready rule contract surface.
 
 ### Workstream 5 — Integration coverage (acceptance gate)
 - [ ] Add a synthetic fixture with frontmatter business name + table roster evidence and content containing the exact false-positive shapes (table comparison block, possessive, sentence-boundary name).
@@ -150,3 +172,4 @@ The `content-quality-check` gate validates the framework's own deliverables usin
 ## Addendum Log
 
 - Imported from `issues/P-draft-content-quality-conventions.md`; seeded canonical planning brief and verified all four defect claims against live code during the planning grounding pass.
+- Planning synthesis: judged both independent positions plus both rebuttal addendums (including the operator-requested rebuttal-of-rebuttal). All five forks resolved as Merged; no operator escalation. Replaced the open `Decision Framing` forks with `## Judge Synthesis` + `## Decision` and updated the checklist to the resolved decisions. Load-bearing decisions recorded: the (route-segment, exact-title) pair-keyed taxonomy exemption, and a named implementation-entry checkpoint pinning the `business/info.md` frontmatter key and `team/overview.md` table headers against real artifacts. Issue stays at `P-synth` pending approval to advance to implementation.

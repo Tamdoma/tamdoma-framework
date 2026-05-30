@@ -1,7 +1,7 @@
 # Planning Brief
 
 Imported seed: `issues/P-draft-skill-path-resolution.md` (portable framework seed report)
-Issue root: `issues/P-draft-skill-path-resolution/`
+Issue root: `issues/P-synth-skill-path-resolution/`
 
 ## User Intent Snapshot
 
