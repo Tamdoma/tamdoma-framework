@@ -45,8 +45,11 @@ process.env.CLAUDE_PROJECT_DIR = tempRoot;
 
 const pathsModule = require(modulePath) as {
   activeWorkspace: () => string | null;
+  repoRoot: () => string;
   rootSpecPath: (...segments: string[]) => string;
   specPath: (...segments: string[]) => string;
+  resolveInRepo: (...segments: string[]) => string;
+  resolveRepoPathField: (inputPath: string) => string;
   resolveInWorkspace: (...segments: string[]) => string;
   workspaceSpecDir: () => string;
   isWorkspaceScoped: () => boolean;
@@ -224,6 +227,65 @@ last_updated: null
 workspace: storefront
 ---`);
     assertEqual(pathsModule.activeWorkspace(), 'website', 'Root sentinel workspace value');
+  });
+
+  test('resolveRepoPathField resolves marker-root canonical paths under repo root', () => {
+    assertEqual(
+      pathsModule.resolveRepoPathField('/.spec/workspaces/website/orchestrator/handoff.json'),
+      path.join(pathsModule.repoRoot(), '.spec', 'workspaces', 'website', 'orchestrator', 'handoff.json'),
+      'Canonical .spec handoff path'
+    );
+    assertEqual(
+      pathsModule.resolveRepoPathField('\\.spec\\workspaces\\website\\orchestrator\\handoff.json'),
+      path.join(pathsModule.repoRoot(), '.spec', 'workspaces', 'website', 'orchestrator', 'handoff.json'),
+      'Backslash canonical .spec handoff path'
+    );
+  });
+
+  test('resolveRepoPathField resolves bare repo-relative paths under repo root', () => {
+    assertEqual(
+      pathsModule.resolveRepoPathField('.claude/workflow/orchestrator.md'),
+      path.join(pathsModule.repoRoot(), '.claude', 'workflow', 'orchestrator.md'),
+      'Bare .claude path'
+    );
+    assertEqual(
+      pathsModule.resolveRepoPathField('.temp/test-content-quality'),
+      path.join(pathsModule.repoRoot(), '.temp', 'test-content-quality'),
+      'Bare .temp path'
+    );
+  });
+
+  test('resolveRepoPathField preserves genuine absolute paths', () => {
+    const repoAbsolute = path.join(pathsModule.repoRoot(), '.claude', 'workflow', 'orchestrator.md');
+    const foreignAbsolute = path.resolve('/etc/passwd');
+    const windowsDrive = 'C:\\Windows\\System32';
+    const uncPath = '\\\\server\\share\\folder';
+    const foreignRelative = path.relative(pathsModule.repoRoot(), foreignAbsolute);
+    assertEqual(pathsModule.resolveRepoPathField(repoAbsolute), path.resolve(repoAbsolute), 'Repo-root absolute path');
+    assertEqual(pathsModule.resolveRepoPathField('/etc/passwd'), foreignAbsolute, 'Foreign POSIX absolute path');
+    assertTrue(
+      foreignRelative.startsWith('..') || path.isAbsolute(foreignRelative),
+      'Foreign POSIX path should not be re-rooted under repo'
+    );
+    assertEqual(pathsModule.resolveRepoPathField(windowsDrive), path.resolve(windowsDrive), 'Windows drive path');
+    assertEqual(pathsModule.resolveRepoPathField(uncPath), path.resolve(uncPath), 'UNC path');
+  });
+
+  test('resolveRepoPathField matches post-gate legacy validator resolution for real handoff values', () => {
+    const values = [
+      '/.spec/workspaces/website/orchestrator/handoff.json',
+      '.spec/workspaces/website/orchestrator/handoff.json',
+      '/.claude/workflow/orchestrator.md',
+      '.temp/test-content-quality',
+      'relative/input.md'
+    ];
+    for (const value of values) {
+      assertEqual(
+        pathsModule.resolveRepoPathField(value),
+        pathsModule.resolveInRepo(value.replace(/^\//, '')),
+        `Validator parity for ${value}`
+      );
+    }
   });
 } finally {
   if (originalProjectDir === undefined) {

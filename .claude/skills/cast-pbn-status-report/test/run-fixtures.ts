@@ -20,6 +20,10 @@ const dsRoot = join(tempRoot, 'operator-ds');
 const artifactRoot = join('seo', 'satellite-network', networkId);
 const outputPath = join(artifactRoot, 'STATUS.html');
 
+function canonicalRepoPath(path: string): string {
+  return `/${resolve(repoRoot, path).slice(resolve(repoRoot).length + 1).replace(/\\/g, '/')}`;
+}
+
 interface CaseResult {
   name: string;
   status: 'pass' | 'fail';
@@ -227,6 +231,26 @@ function absoluteHandoff(overrides: Partial<StatusHandoff['inputs']> = {}, outpu
   };
 }
 
+function canonicalHandoff(): StatusHandoff {
+  const canonicalOutputPath = join(tempRoot, 'canonical-output', 'STATUS.html');
+  return {
+    $schema: 'handoff-v1',
+    inputs: {
+      mode: 'per-network',
+      network_id: networkId,
+      network_root: canonicalRepoPath(networkRoot),
+      network_config_path: canonicalRepoPath(join(networkRoot, 'network-config.json')),
+      ledger_path: canonicalRepoPath(join(networkRoot, 'ledger.json')),
+      ds_root_override: canonicalRepoPath(dsRoot),
+      frozen_time_iso: '2026-05-10T00:00:00.000Z'
+    },
+    outputs: {
+      output_path: canonicalRepoPath(canonicalOutputPath),
+      log_path: canonicalRepoPath(join(tempRoot, 'canonical-status-report.log.json'))
+    }
+  };
+}
+
 function expectHalt(name: string, code: string, action: () => void): CaseResult {
   try {
     action();
@@ -383,6 +407,10 @@ function run(): CaseResult[] {
     const html = runDryRun(absoluteHandoff({ mode: 'dry-run' }));
     return { name: 'NON_ROOT_CWD_DATA_PATHS', status: html.includes('section-risk-register') ? 'pass' : 'fail' };
   }));
+
+  reset();
+  const canonical = runPerNetwork(canonicalHandoff());
+  results.push({ name: 'CANONICAL_HANDOFF_PATH_FIELDS', status: canonical.written && existsSync(join(tempRoot, 'canonical-output', 'STATUS.html')) && existsSync(join(tempRoot, 'canonical-status-report.log.json')) ? 'pass' : 'fail' });
 
   reset();
   const rulesPath = join('.claude', 'skills', 'cast-pbn-status-report', 'data', 'risk-register-defaults.json');

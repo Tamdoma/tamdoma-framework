@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { resolveRepoPathField } from '../../../../hooks/infrastructure/paths';
 import { stableJson } from './hash';
 import { haltCodes, StatusHalt } from './halt-codes';
 
@@ -36,6 +37,7 @@ export interface ResolvedPaths {
   networkConfigPath: string;
   ledgerPath: string;
   outputPath: string;
+  logPath?: string;
   dsRoot: string;
   tokensPath: string;
   designSystemPath: string;
@@ -132,12 +134,13 @@ export function resolvePaths(handoff: StatusHandoff): ResolvedPaths {
     throw new StatusHalt(haltCodes.simulateLockedWriteOutsideTestMode, handoff.inputs.network_id);
   }
   const networkId = handoff.inputs.network_id;
-  const networkRoot = handoff.inputs.network_root;
-  const dsRoot = handoff.inputs.ds_root_override || handoff.inputs.operator_ds_root || join('.claude', 'shared', 'design-systems', '_operator');
+  const networkRoot = resolveRepoPathField(handoff.inputs.network_root);
+  const dsRoot = resolveRepoPathField(handoff.inputs.ds_root_override || handoff.inputs.operator_ds_root || join('.claude', 'shared', 'design-systems', '_operator'));
   return {
-    networkConfigPath: handoff.inputs.network_config_path || join(networkRoot, 'network-config.json'),
-    ledgerPath: handoff.inputs.ledger_path || join(networkRoot, 'ledger.json'),
-    outputPath: handoff.outputs.output_path || join('seo', 'satellite-network', networkId, 'STATUS.html'),
+    networkConfigPath: handoff.inputs.network_config_path === undefined ? join(networkRoot, 'network-config.json') : resolveRepoPathField(handoff.inputs.network_config_path),
+    ledgerPath: handoff.inputs.ledger_path === undefined ? join(networkRoot, 'ledger.json') : resolveRepoPathField(handoff.inputs.ledger_path),
+    outputPath: handoff.outputs.output_path === undefined ? resolveRepoPathField(join('seo', 'satellite-network', networkId, 'STATUS.html')) : resolveRepoPathField(handoff.outputs.output_path),
+    ...(handoff.outputs.log_path === undefined ? {} : { logPath: resolveRepoPathField(handoff.outputs.log_path) }),
     dsRoot,
     tokensPath: join(dsRoot, 'tokens.yaml'),
     designSystemPath: join(dsRoot, 'design-system.md')

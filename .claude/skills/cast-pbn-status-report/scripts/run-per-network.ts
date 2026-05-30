@@ -6,7 +6,7 @@ import { assembleHtml, renderFragments } from './assemble-html';
 import { postRender } from './post-render';
 import { atomicWrite } from './atomic-write';
 import { stableJson } from './lib/hash';
-import { readHandoff, writeJson, type StatusHandoff, type WriteResult } from './lib/state-types';
+import { readHandoff, resolvePaths, writeJson, type StatusHandoff, type WriteResult } from './lib/state-types';
 
 export function runPerNetwork(handoff: StatusHandoff): WriteResult {
   preflight(handoff);
@@ -14,7 +14,8 @@ export function runPerNetwork(handoff: StatusHandoff): WriteResult {
   const html = assembleHtml(handoff, state, renderFragments(state));
   postRender(html);
   const result = atomicWrite(handoff, html);
-  if (handoff.outputs.log_path !== undefined) writeJson(handoff.outputs.log_path, { status: 'completed', mode: 'per-network', result });
+  const paths = resolvePaths(handoff);
+  if (paths.logPath !== undefined) writeJson(paths.logPath, { status: 'completed', mode: 'per-network', result });
   return result;
 }
 

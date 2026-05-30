@@ -122,6 +122,29 @@ export function resolveInRepo(...segments: string[]): string {
   return path.join(repoRoot(), ...segments);
 }
 
+export const REPO_ROOT_MARKERS = new Set(['.spec', '.claude', '.temp']);
+
+/**
+ * Resolve a handoff path field to an on-disk path.
+ */
+export function resolveRepoPathField(inputPath: string): string {
+  const normalized = normalizePath(inputPath);
+  const isWindowsDrivePath = /^[A-Za-z]:\//.test(normalized);
+  const isUncPath = normalized.startsWith('//');
+  if (isWindowsDrivePath || isUncPath) {
+    return path.resolve(inputPath);
+  }
+
+  if (normalized.startsWith('/')) {
+    const firstSegment = normalized.replace(/^\/+/, '').split('/')[0];
+    return REPO_ROOT_MARKERS.has(firstSegment)
+      ? resolveInRepo(repoRelativePath(normalized))
+      : path.resolve(inputPath);
+  }
+
+  return resolveInRepo(repoRelativePath(normalized));
+}
+
 /**
  * Returns the repo-root shared business data directory.
  * Global - not workspace-scoped. All workspaces share one .spec/shared/business root.

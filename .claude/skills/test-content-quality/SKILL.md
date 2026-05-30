@@ -37,6 +37,12 @@ When `handoff.subroutines` is omitted or empty, use `validation/run-content-qual
 
 Run startup before dispatch. Non-empty `handoff.subroutines` arrays execute exact targets in order; never reorder, skip, substitute, or use a singular target field. Omitted targets use the default local plan above.
 
+## Must Not
+
+- Import `.claude/hooks/infrastructure/paths` helpers other than `resolveRepoPathField`
+- Read hook state or active workspace state from worker scripts
+- Reimplement canonical handoff path-field normalization
+
 ## Process
 
 ### Step 0: Load Handoff

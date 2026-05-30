@@ -79,6 +79,10 @@ function readJsonFile<T>(path: string): T {
   return JSON.parse(readFileSync(path, 'utf8')) as T;
 }
 
+function canonicalFixturePath(path: string): string {
+  return `/${path.replace(/\\/g, '/').replace(/^\/+/, '')}`;
+}
+
 function pointerValue(document: object, pointer: string): unknown {
   return pointer.split('/').slice(1).reduce((current: unknown, segment) => {
     const key = segment.replace(/~1/g, '/').replace(/~0/g, '~');
@@ -269,7 +273,7 @@ function makeLocalQaSite(siteId: string, authorType: 'Person' | 'Organization' =
   }
   if (!realLighthouseMode) {
     writeJson(join(siteRoot, 'lighthouse-recorded.json'), {
-      pages: ['index', 'page-2', 'page-5', 'page-6', 'page-4', 'page-3'].map((path) => ({
+      pages: ['index', 'page-2', 'page-5', 'page-6', 'page-3', 'page-4'].map((path) => ({
         path,
         scores: { performance: 100, seo: 100, accessibility: 100, best_practices: 100 }
       }))
@@ -346,6 +350,26 @@ function perSiteHandoff(siteId: string, siteRoot: string, lighthouseRecordedOutp
   };
 }
 
+function canonicalPerSiteHandoff(siteId: string, siteRoot: string): AuditHandoff {
+  const handoff = perSiteHandoff(siteId, siteRoot);
+  return {
+    ...handoff,
+    inputs: {
+      ...handoff.inputs,
+      site_root: canonicalFixturePath(siteRoot),
+      network_config_path: canonicalFixturePath(configPath),
+      ledger_path: canonicalFixturePath(ledgerPath),
+      lighthouse_recorded_output: realLighthouseMode ? undefined : canonicalFixturePath(join(siteRoot, 'lighthouse-recorded.json')),
+      exiftool_recorded_output: canonicalFixturePath(join(siteRoot, 'exiftool-recorded.json'))
+    },
+    outputs: {
+      ...handoff.outputs,
+      log_path: canonicalFixturePath(handoff.outputs.log_path),
+      site_audit_dir: canonicalFixturePath(join(siteRoot, '08-audit'))
+    }
+  };
+}
+
 function networkHandoff(payloads: string[], suffix: string): AuditHandoff {
   return {
     $schema: 'handoff-v1',
@@ -359,6 +383,24 @@ function networkHandoff(payloads: string[], suffix: string): AuditHandoff {
     outputs: {
       network_dir: join(tempRoot, `network-${suffix}`),
       log_path: join(tempRoot, `network-${suffix}.log.json`)
+    }
+  };
+}
+
+function canonicalNetworkHandoff(payloads: string[], suffix: string): AuditHandoff {
+  return {
+    $schema: 'handoff-v1',
+    inputs: {
+      mode: 'network-comparison',
+      network_root: canonicalFixturePath(tempRoot),
+      network_config_path: canonicalFixturePath(configPath),
+      ledger_path: canonicalFixturePath(ledgerPath),
+      payload_paths: payloads.map(canonicalFixturePath),
+      frozen_time_iso: '2026-05-10T00:00:00.000Z'
+    },
+    outputs: {
+      network_dir: canonicalFixturePath(join(tempRoot, `network-${suffix}`)),
+      log_path: canonicalFixturePath(join(tempRoot, `network-${suffix}.log.json`))
     }
   };
 }
@@ -455,6 +497,23 @@ function deterministicCase(): CaseResult {
   return { name: 'byte-identical', status: 'pass' };
 }
 
+function canonicalPathFieldCase(): CaseResult {
+  reset();
+  const site1 = makeSite('site-1', { bodyText: 'Canonical alpha service text.' });
+  const site2 = makeSite('site-2', { bodyText: 'Canonical beta service text.', pages: 2 });
+  runPerSite(canonicalPerSiteHandoff('site-1', site1));
+  runPerSite(canonicalPerSiteHandoff('site-2', site2));
+  const payload1 = join(site1, '08-audit', 'per-site-comparison-payload.json');
+  const payload2 = join(site2, '08-audit', 'per-site-comparison-payload.json');
+  const result = runNetworkComparison(canonicalNetworkHandoff([payload1, payload2], 'canonical')) as { overall_status: string };
+  const perSiteLog = readJsonFile<{ status: string }>(join(site1, '08-audit.log.json'));
+  const networkLog = readJsonFile<{ status: string }>(join(tempRoot, 'network-canonical.log.json'));
+  return {
+    name: 'canonical handoff path fields',
+    status: result.overall_status === 'pass' && perSiteLog.status === 'completed' && networkLog.status === 'completed' ? 'pass' : 'fail'
+  };
+}
+
 function lighthouseRecorded(scores: object, pages: string[]): string {
   const path = join(tempRoot, 'lighthouse-recorded.json');
   writeJson(path, { pages: pages.map((page) => ({ path: page, scores })) });
@@ -462,7 +521,7 @@ function lighthouseRecorded(scores: object, pages: string[]): string {
 }
 
 function run(): CaseResult[] {
-  const results: CaseResult[] = [validateCrossLeafEnumInventory(), validateSyntheticEnumDiscovery(), validateAuditRuleCoverage(), deterministicCase()];
+  const results: CaseResult[] = [validateCrossLeafEnumInventory(), validateSyntheticEnumDiscovery(), validateAuditRuleCoverage(), deterministicCase(), canonicalPathFieldCase()];
 
   results.push({
     name: 'origin normalization helper strips path and preserves ports',

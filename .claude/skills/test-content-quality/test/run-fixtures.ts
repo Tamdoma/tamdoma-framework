@@ -301,6 +301,41 @@ function expectCliAdvisoryExit(): CaseResult {
   return { name: 'content-depth-cli-exit-zero', status: ok ? 'pass' : 'fail' };
 }
 
+function expectCanonicalContentRootCliPass(): CaseResult {
+  const name = 'canonical-content-root-cli-pass';
+  const sandboxRoot = join(tempRoot, name, 'repo');
+  const project = 'canonical-project';
+  const contentRoot = join(sandboxRoot, '.spec', 'workspaces', 'website', 'deliverables', 'writing', 'pages', project);
+  const outputRoot = join(tempRoot, name, 'output');
+  mkdirSync(contentRoot, { recursive: true });
+  mkdirSync(outputRoot, { recursive: true });
+  writeFileSync(join(contentRoot, 'home.md'), [
+    '---',
+    'title: Canonical',
+    '---',
+    '',
+    'Clean paragraph for canonical path resolution.',
+    '',
+    '<!-- METADATA -->',
+    'ignore: true'
+  ].join('\n'));
+  const handoffPath = join(tempRoot, `${name}.handoff.json`);
+  writeHandoff(handoffPath, {
+    $schema: 'handoff-v1',
+    inputs: { content_root: `/.spec/workspaces/website/deliverables/writing/pages/${project}` },
+    outputs: {
+      log_path: join(outputRoot, 'content-quality.log.json'),
+      report_dir: outputRoot
+    }
+  });
+  const result = Bun.spawnSync([process.execPath, '.claude/skills/test-content-quality/scripts/run-test-content-quality.ts', handoffPath], {
+    env: { ...process.env, CLAUDE_PROJECT_DIR: sandboxRoot }
+  });
+  const stdout = new TextDecoder().decode(result.stdout);
+  const ok = result.exitCode === 0 && stdout.includes('DONE pass');
+  return { name, status: ok ? 'pass' : 'fail' };
+}
+
 function expectEsqCredentialNormalization(): CaseResult {
   const record: EvidenceRecord = {
     source_relative_path: 'team/overview.md',
@@ -367,6 +402,7 @@ const results: CaseResult[] = [
   expectOutOfScopeThinNoAdvisory(),
   expectInvalidUnitSpecsHalt(),
   expectCliAdvisoryExit(),
+  expectCanonicalContentRootCliPass(),
   expectCliHaltQuarantine('empty-skip-reason', 'EMPTY_SKIP_REASON'),
   expectHalt('uncalibrated-blocking-rule', 'VALIDATOR_RUNTIME_FAIL', () => {
     const ruleDir = join(tempRoot, 'uncalibrated-rules');

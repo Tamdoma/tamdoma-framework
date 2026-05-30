@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { spawn } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { resolveRepoPathField } from "../../../hooks/infrastructure/paths";
 import type { HaltCode, HandoffParseResult, RetirementMode, TeardownAction, TeardownHandoff } from "./contracts";
 
 type JsonPrimitive = string | number | boolean | null;
@@ -390,8 +391,17 @@ const parseHandoff = async (handoffPath: string | undefined): Promise<TeardownHa
 };
 
 const loadContext = async (handoff: TeardownHandoff): Promise<RuntimeContext> => {
-  const networkRoot = path.resolve(handoff.inputs.network_root);
-  const archiveRoot = path.resolve(handoff.inputs.archive_root);
+  const networkRoot = resolveRepoPathField(handoff.inputs.network_root);
+  const archiveRoot = resolveRepoPathField(handoff.inputs.archive_root);
+  const resolvedHandoff: TeardownHandoff = {
+    ...handoff,
+    inputs: {
+      ...handoff.inputs,
+      network_root: networkRoot,
+      archive_root: archiveRoot,
+    },
+    outputs: { log_path: resolveRepoPathField(handoff.outputs.log_path) },
+  };
   const config = await readJson<NetworkConfig>(path.join(networkRoot, "network-config.json"));
   const ledger = await readJson<Ledger>(path.join(networkRoot, "ledger.json"));
   const defaults = await readJson<Defaults>(defaultsPath);
@@ -401,7 +411,7 @@ const loadContext = async (handoff: TeardownHandoff): Promise<RuntimeContext> =>
     halt("INVALID_HANDOFF", "inputs.network_id does not match network-config.json", { input_network_id: handoff.inputs.network_id, config_network_id: config.network_id });
   }
   if (ledger.network_id !== config.network_id) halt("INVALID_HANDOFF", "ledger network_id does not match network-config.json");
-  return { handoff, networkRoot, archiveRoot, config, ledger, defaults, now };
+  return { handoff: resolvedHandoff, networkRoot, archiveRoot, config, ledger, defaults, now };
 };
 
 const addDays = (date: Date, days: number): Date => new Date(date.getTime() + days * 24 * 60 * 60 * 1000);
@@ -836,7 +846,7 @@ const writeFrameworkLog = async (handoff: TeardownHandoff, snapshot: SnapshotRes
     `- ${snapshot.manifestPath}`,
     "",
   ].join("\n");
-  await writeTextAtomic(path.resolve(handoff.outputs.log_path), content);
+  await writeTextAtomic(handoff.outputs.log_path, content);
 };
 
 export const runTeardown = async (handoffPath: string | undefined): Promise<SnapshotResult> => {
@@ -850,7 +860,7 @@ export const runTeardown = async (handoffPath: string | undefined): Promise<Snap
       : action === "abort"
         ? await runAbort(context)
         : await runCancelPending(context);
-  await writeFrameworkLog(handoff, snapshot);
-  process.stdout.write(`DONE\nLog: ${handoff.outputs.log_path}\n`);
+  await writeFrameworkLog(context.handoff, snapshot);
+  process.stdout.write(`DONE\nLog: ${context.handoff.outputs.log_path}\n`);
   return snapshot;
 };

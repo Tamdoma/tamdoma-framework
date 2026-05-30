@@ -5,6 +5,7 @@ import { ValidatorHalt, type ValidationReport, type Violation } from '../../_sha
 import { validateRenderReadyFields } from './render-ready-core';
 import { buildProperNounAllowlist, hasInScopeMarkdown, validateProperNounSources } from './proper-noun-core';
 import { buildSpecIndex, validateContentDepth, type Advisory, type UnitSpec } from './content-depth-core';
+import { resolveRepoPathField } from '../../../hooks/infrastructure/paths';
 
 export interface ContentQualityHandoff {
   $schema: 'handoff-v1';
@@ -51,25 +52,28 @@ export function readHandoff(path: string): ContentQualityHandoff {
 export function resolveContentRoot(handoff: ContentQualityHandoff): string {
   const root = handoff.inputs.content_root ?? handoff.inputs.output_path ?? handoff.outputs.deliverable_dir ?? handoff.outputs.content_root;
   if (!root) throw new ValidatorHalt('INVALID_HANDOFF', 'Missing content root');
-  if (!existsSync(root) || !statSync(root).isDirectory()) throw new ValidatorHalt('MISSING_INPUT', `Content root not found: ${root}`);
-  return root;
+  const resolvedRoot = resolveRepoPathField(root);
+  if (!existsSync(resolvedRoot) || !statSync(resolvedRoot).isDirectory()) throw new ValidatorHalt('MISSING_INPUT', `Content root not found: ${resolvedRoot}`);
+  return resolvedRoot;
 }
 
 export function runContentQuality(handoff: ContentQualityHandoff): ContentQualityRun {
   const contentRoot = resolveContentRoot(handoff);
   const reportDir = resolveReportDir(handoff, contentRoot);
+  const logPath = resolveRepoPathField(handoff.outputs.log_path);
   mkdirSync(reportDir, { recursive: true });
-  mkdirSync(dirname(handoff.outputs.log_path), { recursive: true });
+  mkdirSync(dirname(logPath), { recursive: true });
   const markdownFiles = walkMarkdown(contentRoot);
   const requiresProperNounEvidence = hasInScopeMarkdown(contentRoot);
   const properNounEvidencePath = resolveProperNounEvidencePath(handoff, requiresProperNounEvidence);
   const properNounAllowlist = properNounEvidencePath === null ? [] : buildProperNounAllowlist(properNounEvidencePath);
-  const specIndex = handoff.inputs.unit_specs_path ? buildSpecIndex(handoff.inputs.unit_specs_path) : new Map<string, UnitSpec>();
+  const unitSpecsPath = handoff.inputs.unit_specs_path ? resolveRepoPathField(handoff.inputs.unit_specs_path) : null;
+  const specIndex = unitSpecsPath === null ? new Map<string, UnitSpec>() : buildSpecIndex(unitSpecsPath);
   const fileReports = markdownFiles.map((file) => {
     const baseReport = validateMarkdownFile(file);
     const renderReadyViolations = validateRenderReadyFields(file, contentRoot);
     const properNounViolations = validateProperNounSources(file, contentRoot, properNounAllowlist);
-    const advisories = validateContentDepth(file, contentRoot, specIndex, handoff.inputs.unit_specs_path);
+    const advisories = validateContentDepth(file, contentRoot, specIndex, unitSpecsPath);
     const violations = [...baseReport.violations, ...renderReadyViolations, ...properNounViolations].sort((a, b) => a.line - b.line || a.rule.localeCompare(b.rule));
     const checked_rules = [...baseReport.checked_rules, 'authoring-label-leak', 'taxonomy-particle-leak', 'proper-noun-source', 'content-depth'];
     const status: 'pass' | 'fail' = violations.length === 0 ? 'pass' : 'fail';
@@ -83,12 +87,12 @@ export function runContentQuality(handoff: ContentQualityHandoff): ContentQualit
   const run = { status, content_root: contentRoot, generated_at: new Date().toISOString(), report_json_path: reportJsonPath, report_md_path: reportMdPath, file_reports: fileReports, violations, advisories };
   writeFileSync(reportJsonPath, `${JSON.stringify(run, null, 2)}\n`);
   writeFileSync(reportMdPath, renderMarkdownReport(run));
-  writeFileSync(handoff.outputs.log_path, `${JSON.stringify({ status, report_json_path: reportJsonPath, report_md_path: reportMdPath, violation_count: violations.length, advisory_count: advisories.length }, null, 2)}\n`);
+  writeFileSync(logPath, `${JSON.stringify({ status, report_json_path: reportJsonPath, report_md_path: reportMdPath, violation_count: violations.length, advisory_count: advisories.length }, null, 2)}\n`);
   return run;
 }
 
 export function resolveReportDir(handoff: ContentQualityHandoff, contentRoot = resolveContentRoot(handoff)): string {
-  if (handoff.outputs.report_dir) return handoff.outputs.report_dir;
+  if (handoff.outputs.report_dir) return resolveRepoPathField(handoff.outputs.report_dir);
   const normalized = contentRoot.replace(/\\/g, '/');
   const match = /^(.*?\.spec\/workspaces\/[^/]+)\/deliverables\/writing\/pages\/([^/]+)(?:\/.*)?$/.exec(normalized);
   if (!match) throw new ValidatorHalt('INVALID_HANDOFF', `Content root must be under .spec/workspaces/<workspace>/deliverables/writing/pages/<project>: ${contentRoot}`);
@@ -99,7 +103,7 @@ export function resolveReportDir(handoff: ContentQualityHandoff, contentRoot = r
 function resolveProperNounEvidencePath(handoff: ContentQualityHandoff, required: boolean): string | null {
   if (!required) return null;
   if (!handoff.inputs.proper_noun_evidence_path) throw new ValidatorHalt('MISSING_INPUT', 'Missing proper_noun_evidence_path');
-  return handoff.inputs.proper_noun_evidence_path;
+  return resolveRepoPathField(handoff.inputs.proper_noun_evidence_path);
 }
 
 export function quarantineRunDirectory(handoff: ContentQualityHandoff): QuarantineRunDirectoryResult {
@@ -118,7 +122,7 @@ type QuarantineRunDir =
   | { status: 'skipped' };
 
 function resolveQuarantineRunDir(handoff: ContentQualityHandoff, contentRoot: string): QuarantineRunDir {
-  if (handoff.outputs.report_dir) return { status: 'available', path: handoff.outputs.report_dir };
+  if (handoff.outputs.report_dir) return { status: 'available', path: resolveRepoPathField(handoff.outputs.report_dir) };
   const normalized = contentRoot.replace(/\\/g, '/');
   const match = /^(.*?\.spec\/workspaces\/[^/]+)\/deliverables\/writing\/pages\/([^/]+)(?:\/.*)?$/.exec(normalized);
   return match

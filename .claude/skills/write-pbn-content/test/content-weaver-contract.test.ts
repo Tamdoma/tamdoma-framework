@@ -545,6 +545,70 @@ await assertAsyncTest("per-site dispatch fixture uses replay provider and writes
   }
 });
 
+await assertAsyncTest("per-site dispatch resolves canonical output_dir under repo root", async () => {
+  const tempDir = path.join(root, ".temp", "write-pbn-content", "canonical-output-dir");
+  fs.rmSync(tempDir, { recursive: true, force: true });
+  fs.mkdirSync(tempDir, { recursive: true });
+  const outputDir = path.join(tempDir, "04-content");
+  const cachePath = path.join(tempDir, "replay-cache.json");
+  const request = {
+    prompt: "dispatch:canonical-home",
+    system: "system:content-weaver-fixture",
+    seed: "dispatch-canonical-seed",
+    temperature: 0,
+    max_tokens: 512,
+    banned_tokens: [],
+    logit_bias: {}
+  };
+  writeReplayResponse(cachePath, request, {
+    text: `## hero\nLocal service intro.\n\n## about-snippet\nEditorial host ${BODY_LINK_SENTINEL}.\n\n[[DILUTOR_PLACEHOLDER_1]]`,
+    model_id: "replay",
+    model_version_snapshot: "fixture",
+    wall_clock_seconds: 0
+  });
+  const handoffPath = path.join(tempDir, "handoff.json");
+  fs.writeFileSync(handoffPath, `${JSON.stringify({
+    mode: "per-site",
+    site_id: "site-canonical",
+    output_dir: "/.temp/write-pbn-content/canonical-output-dir/04-content",
+    pages: [
+      {
+        slug: "home",
+        page_kind: "home",
+        client_link: { url: "https://client.example", anchor_type: "branded", anchor_text: "Client", position: "body" },
+        cross_links: []
+      }
+    ],
+    generation_requests_by_slug: { home: request },
+    dilutors_by_slug: {
+      home: [
+        { title: "Authority One", url: "https://authority.example/one" }
+      ]
+    },
+    frontmatter_by_slug: {
+      home: {
+        title: "Home",
+        meta_description: "Home description",
+        schema_payload_path: "03-schema/home.json",
+        layout_plan_path: "07-design/layout-plan.json",
+        _weaver_seed: "dispatch-canonical-seed",
+        _weaver_skill_version: "0.1.0",
+        _weave_run_id: "run-canonical"
+      }
+    }
+  }, null, 2)}\n`);
+  const previousCachePath = process.env.LLM_REPLAY_CACHE_PATH;
+  process.env.LLM_REPLAY_CACHE_PATH = cachePath;
+  await runPerSiteDispatch(handoffPath);
+  assert.equal(fs.existsSync(path.join(outputDir, "pages", "home.md")), true);
+  assert.equal(fs.existsSync(path.join(outputDir, "weave-manifest.json")), true);
+  if (previousCachePath === undefined) {
+    delete process.env.LLM_REPLAY_CACHE_PATH;
+  } else {
+    process.env.LLM_REPLAY_CACHE_PATH = previousCachePath;
+  }
+});
+
 assertTest("dry-run report records feasibility blockers without prose generation", () => {
   const report = buildDryRunReport({
     site_id: "site-1",

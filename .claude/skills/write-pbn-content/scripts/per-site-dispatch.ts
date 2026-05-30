@@ -1,5 +1,6 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { resolveRepoPathField } from "../../../hooks/infrastructure/paths";
 import {
   assertNoCrossLinks,
   injectClientLink,
@@ -33,6 +34,7 @@ export type PerSiteDispatchHandoff = {
 
 export async function runPerSiteDispatch(handoffPath: string): Promise<void> {
   const handoff = JSON.parse(fs.readFileSync(handoffPath, "utf8")) as PerSiteDispatchHandoff;
+  const outputDir = resolveRepoPathField(handoff.output_dir);
   const skillDir = path.resolve(".claude", "skills", "write-pbn-content");
   const phaseContract = fs.readFileSync(path.join(skillDir, "subroutines", "phases", "per-site.md"), "utf8");
   if (!phaseContract.includes("validation/preflight") || !phaseContract.includes("validation/post-weave")) {
@@ -40,7 +42,7 @@ export async function runPerSiteDispatch(handoffPath: string): Promise<void> {
   }
 
   assertNoCrossLinks(handoff.pages);
-  const pagesDir = path.join(handoff.output_dir, "pages");
+  const pagesDir = path.join(outputDir, "pages");
   fs.mkdirSync(pagesDir, { recursive: true });
   const refusals: Refusal[] = [];
   const manifestPages: Array<{
@@ -98,17 +100,17 @@ export async function runPerSiteDispatch(handoffPath: string): Promise<void> {
     })));
   }
 
-  fs.writeFileSync(path.join(handoff.output_dir, "weave-manifest.json"), `${JSON.stringify({
+  fs.writeFileSync(path.join(outputDir, "weave-manifest.json"), `${JSON.stringify({
     _schema_version: "1.0.0",
     site_id: handoff.site_id,
     placed_dilutor_urls: placedDilutorUrls,
     pages: manifestPages
   }, null, 2)}\n`);
-  fs.writeFileSync(path.join(handoff.output_dir, "refusals.json"), `${JSON.stringify({
+  fs.writeFileSync(path.join(outputDir, "refusals.json"), `${JSON.stringify({
     _schema_version: "1.0.0",
     refusals
   }, null, 2)}\n`);
-  fs.writeFileSync(path.join(handoff.output_dir, "refusals-explained.md"), renderRefusals(refusals));
+  fs.writeFileSync(path.join(outputDir, "refusals-explained.md"), renderRefusals(refusals));
 }
 
 if (require.main === module) {

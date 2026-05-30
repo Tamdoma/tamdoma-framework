@@ -19,6 +19,9 @@ const originalEnv = { ...process.env };
 const originalFetch = globalThis.fetch;
 const shimPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "_helpers/wrangler-shim.mjs");
 
+const canonicalRepoPath = (filePath: string): string =>
+  `/${path.relative(process.cwd(), path.resolve(filePath)).replace(/\\/g, "/")}`;
+
 const writeWranglerWrapper = async (fixture: Awaited<ReturnType<typeof createFixture>>, env: Record<string, string>): Promise<void> => {
   const cmdSet = Object.entries(env).map(([key, value]) => `set ${key}=${value}`).join("\r\n");
   const shSet = Object.entries(env).map(([key, value]) => `${key}="${value.replaceAll('"', '\\"')}"`).join(" ");
@@ -53,6 +56,29 @@ test("dry run writes shaped deploy log and leaves ledger built", async () => {
   expect(log._deployed_dist_tree_hash).toHaveLength(64);
   expect(ledger.sites[0].current_state).toBe("built");
   expect(existsSync(path.join(fixture.networkRoot, "09-network", "deploy-index.json"))).toBe(false);
+});
+
+test("canonical satellite handoff path fields resolve under the repo root", async () => {
+  const fixture = await createFixture("canonical-satellite", { dryRun: true });
+  const handoff = JSON.parse(await readFile(fixture.handoffPath, "utf8")) as {
+    inputs: {
+      site_root: string;
+      network_root: string;
+      network_config_path: string;
+      ledger_path: string;
+    };
+    outputs: { log_path: string };
+  };
+  handoff.inputs.site_root = canonicalRepoPath(fixture.siteRoot);
+  handoff.inputs.network_root = canonicalRepoPath(fixture.networkRoot);
+  handoff.inputs.network_config_path = canonicalRepoPath(fixture.configPath);
+  handoff.inputs.ledger_path = canonicalRepoPath(fixture.ledgerPath);
+  handoff.outputs.log_path = canonicalRepoPath(path.join(fixture.siteRoot, "09-deploy", "deploy.log"));
+  await writeFile(fixture.handoffPath, `${JSON.stringify(handoff, null, 2)}\n`);
+
+  const log = await runPerSiteDeploy(fixture.handoffPath);
+  expect(log.dry_run).toBe(true);
+  expect(existsSync(path.join(fixture.siteRoot, "09-deploy", "deploy.log"))).toBe(true);
 });
 
 test("successful deploy redacts token output and advances ledger live", async () => {
@@ -102,6 +128,37 @@ test("pitch deploy writes evidence without satellite ledger mutation", async () 
   expect(log.wrangler_invocations.some((invocation) => invocation.args[0] === "pages" && invocation.args[1] === "deploy")).toBe(true);
   expect(existsSync(path.join(pitchRoot, "deploy", "pitch-deploy-log.json"))).toBe(true);
   expect(ledger.sites[0].current_state).toBe("built");
+});
+
+test("canonical pitch handoff path fields resolve under the repo root", async () => {
+  const fixture = await createFixture("canonical-pitch");
+  const pitchRoot = path.join(fixture.root, "pitch", "canonical");
+  const handoffPath = path.join(fixture.root, "pitch-canonical-handoff.json");
+  await mkdir(pitchRoot, { recursive: true });
+  await writeFile(path.join(pitchRoot, "index.html"), '<!doctype html><html><head><meta name="robots" content="noindex,nofollow"><title>Pitch</title></head><body></body></html>');
+  await writeFile(path.join(pitchRoot, "_headers"), "/*\n  X-Robots-Tag: noindex, nofollow\n");
+  await writeFile(handoffPath, `${JSON.stringify({
+    $schema: "handoff-v1",
+    inputs: {
+      deploy_mode: "pitch",
+      pitch_id: "canonical",
+      pitch_root: canonicalRepoPath(pitchRoot),
+      pitch_deploy_mode: "subdomain",
+      target_project_name: "tamdoma-canonical-pitch",
+      hosting_account_label: "pool-a",
+      cf_account_id_env: "CF_TEST_ACCOUNT_ID",
+      cf_api_token_env: "CF_TEST_API_TOKEN",
+      target_host: "canonical.example.test",
+    },
+    outputs: {
+      log_path: canonicalRepoPath(path.join(pitchRoot, "deploy", "done.log")),
+    },
+  }, null, 2)}\n`);
+  process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
+
+  const log = await runPerPitchDeploy(handoffPath);
+  expect(log.pitch_id).toBe("canonical");
+  expect(existsSync(path.join(pitchRoot, "deploy", "done.log"))).toBe(true);
 });
 
 test("pitch subfolder deploy verifies liveness at target path", async () => {
