@@ -18,6 +18,7 @@ The issue lifecycle state is one of `P-draft`, `P-synth`, `I-draft`, `I-synth`, 
 3. **Concurrent-agent races.** Two agents advancing two different issues both rename folders in the shared `issues/` namespace. One agent's `git add`/`git mv` mutates the tree while another agent's merge is mid-inspection. Observed live: a foreign issue advanced `I-ready → C-fix` (untracked folder → staged rename) between two adjacent read-only status reads.
 4. **Parking commands break on stale prefixes.** A targeted `git stash push -- issues/<PREFIX>-<slug>/` errors with `pathspec did not match any files` the moment the prefix has already moved, because the pathspec names a state that no longer exists on disk or in the index.
 5. **Reference fragility.** Any path or link to an issue folder is invalidated the instant the issue's state advances, because the directory name changed.
+6. **Self-conflict on the issue's own prefix rename at integration.** When `main` advances an issue's prefix (e.g. `P-draft-<slug>/ → D-merge-<slug>/`) while that issue's feature branch independently carries the same `D-merge-<slug>/` tree, the integrating `git merge` resolves the lifecycle rename as a tree conflict: every bookkeeping file reports `CONFLICT (add/add)` on the new prefixed path plus `CONFLICT (rename/delete)` on the old one. The actual code deliverables auto-merge cleanly; the only conflicts are in the state-encoding folder itself — and they must be hand-resolved over files the merge is about to delete.
 
 ## Expected Behavior
 
@@ -111,8 +112,7 @@ Because B cannot ship while C still renames (and vice-versa), this is intentiona
 - Two consecutive read-only status inspections returned different lifecycle states for an unrelated issue, evidencing a concurrent worker renaming issue folders in the shared tree during another issue's merge.
 - A targeted parking `git stash` errored because the pathspec named a lifecycle prefix the issue had already moved past.
 - The lifecycle prefix scheme is parsed/routed in all six base issue skills, all six `tamdoma-*` variants, in both the Claude and Codex skills trees, plus skill-local merge scripts and four framework-repo workflow scripts.
-
-## Framework Context Anchors
+- A later `merge-issue` integration of one issue into `main` produced six `CONFLICT (add/add)` plus `CONFLICT (rename/delete)` markers confined entirely to that issue's own `planning/` and `implementation/` bookkeeping, caused by `main` and the feature branch each holding the issue at its `D-merge-<slug>/` prefix after the upstream `P-draft → D-merge` rename; the deliverable code files auto-merged without conflict. The lifecycle rename, not the code, was the sole source of merge friction — and the conflicted files were deleted moments later as merged-issue cleanup.
 
 ### Skills
 - `seed-issue`, `consult-issue`, `implement-issue`, `check-issue`, `merge-issue`, `explain-issue` (base) and their `tamdoma-*` variants, in both `~/.claude/skills` and `~/.codex/skills` (prefix routing / lifecycle renames).
