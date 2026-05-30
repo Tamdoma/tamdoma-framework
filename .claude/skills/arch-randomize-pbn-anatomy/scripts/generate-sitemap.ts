@@ -2,6 +2,7 @@ import { createHash } from 'crypto';
 import Ajv2020 from 'ajv/dist/2020';
 import * as fs from 'fs';
 import * as path from 'path';
+import { resolveRepoPathField } from '../../../hooks/infrastructure/paths';
 import { fileURLToPath } from 'url';
 
 type SiteType = 'fake_business' | 'review_or_comparison' | 'info_or_blog' | 'local_qa';
@@ -346,7 +347,7 @@ export function readProductionJaccardThreshold(): number {
 
 export function generateSitemap(input: GenerateInput): Sitemap {
   validateInput(input);
-  const persona = loadPersona(input.persona_path);
+  const persona = loadPersona(resolveRepoPathField(input.persona_path));
   const mixTables = readJson<PageMixTables>(path.join(skillRoot, 'data', 'page-mix-tables.json'));
   const rules = readJson<ParentChildRules>(path.join(skillRoot, 'data', 'parent-child-rules.json'));
   const digest = seedDigest(persona, input);
@@ -367,6 +368,7 @@ export function generateSitemap(input: GenerateInput): Sitemap {
 if (import.meta.main) {
   const handoff = readJson<Handoff>(process.argv[2]);
   const sitemap = generateSitemap(handoff.inputs);
-  fs.mkdirSync(path.dirname(handoff.outputs.sitemap_path), { recursive: true });
-  fs.writeFileSync(handoff.outputs.sitemap_path, `${JSON.stringify(sitemap, null, 2)}\n`, 'utf8');
+  const sitemapPath = resolveRepoPathField(handoff.outputs.sitemap_path);
+  fs.mkdirSync(path.dirname(sitemapPath), { recursive: true });
+  fs.writeFileSync(sitemapPath, `${JSON.stringify(sitemap, null, 2)}\n`, 'utf8');
 }

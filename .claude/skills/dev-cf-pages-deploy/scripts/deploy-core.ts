@@ -1,5 +1,6 @@
 import { mkdir, readFile, rename, rm, writeFile } from "fs/promises";
 import path from "path";
+import { resolveRepoPathField } from "../../../hooks/infrastructure/paths";
 import deployErrorSchema from "../data/deploy-error.schema.json";
 import deployLogSchema from "../data/deploy-log.schema.json";
 import { readJsonFile, writeJsonAtomic } from "./libraries/atomic-write";
@@ -104,8 +105,36 @@ const readConfig = async (configPath: string): Promise<NetworkConfig> => {
   return config;
 };
 
+const resolveSatelliteHandoffPaths = (handoff: SatelliteHandoff): SatelliteHandoff => ({
+  ...handoff,
+  inputs: {
+    ...handoff.inputs,
+    site_root: resolveRepoPathField(handoff.inputs.site_root),
+    ...(handoff.inputs.network_root === undefined ? {} : { network_root: resolveRepoPathField(handoff.inputs.network_root) }),
+    network_config_path: resolveRepoPathField(handoff.inputs.network_config_path),
+    ledger_path: resolveRepoPathField(handoff.inputs.ledger_path),
+  },
+  outputs: {
+    ...handoff.outputs,
+    log_path: resolveRepoPathField(handoff.outputs.log_path),
+  },
+});
+
+const resolvePitchHandoffPaths = (handoff: PitchHandoff): PitchHandoff => ({
+  ...handoff,
+  inputs: {
+    ...handoff.inputs,
+    pitch_root: resolveRepoPathField(handoff.inputs.pitch_root),
+    ...(handoff.inputs.pitch_ledger_path === undefined ? {} : { pitch_ledger_path: resolveRepoPathField(handoff.inputs.pitch_ledger_path) }),
+  },
+  outputs: {
+    ...handoff.outputs,
+    log_path: resolveRepoPathField(handoff.outputs.log_path),
+  },
+});
+
 const prepareRun = async (handoffPath: string): Promise<DeploymentRun> => {
-  const handoff = await parseHandoff(handoffPath);
+  const handoff = resolveSatelliteHandoffPaths(await parseHandoff(handoffPath));
   const config = await readConfig(handoff.inputs.network_config_path);
   const ledger = await readLedger(handoff.inputs.ledger_path);
   const picked = pickHostingAccount(config, ledger, handoff.inputs.site_id);
@@ -159,7 +188,7 @@ const verifyPitchArtifact = async (pitchRoot: string, targetPath: string): Promi
 };
 
 const preparePitchRun = async (handoffPath: string): Promise<PitchDeploymentRun> => {
-  const handoff = await parsePitchHandoff(handoffPath);
+  const handoff = resolvePitchHandoffPaths(await parsePitchHandoff(handoffPath));
   const targetPath = normalizePitchTargetPath(handoff);
   await verifyPitchArtifact(handoff.inputs.pitch_root, targetPath);
   const account = resolvePitchAccount(handoff);
@@ -315,6 +344,7 @@ const writeFailure = async (
 const writeEarlyFailure = async (handoffPath: string, error: DeployHalt): Promise<void> => {
   const handoff = await readJsonFile<Handoff>(handoffPath);
   if (handoff.inputs.deploy_mode !== "satellite" || !handoff.inputs.site_root) return;
+  const siteRoot = resolveRepoPathField(handoff.inputs.site_root);
   const payload: DeployError = {
     _schema_version: "1.0.0",
     error_code: error.code,
@@ -326,7 +356,7 @@ const writeEarlyFailure = async (handoffPath: string, error: DeployHalt): Promis
     cf_account_id: null,
     phase: error.phase,
   };
-  await writeJsonAtomic(path.join(handoff.inputs.site_root, DEPLOY_ERROR_PATH), payload, deployErrorSchema);
+  await writeJsonAtomic(path.join(siteRoot, DEPLOY_ERROR_PATH), payload, deployErrorSchema);
 };
 
 const renameTerminalDeployDir = async (run: DeploymentRun): Promise<void> => {

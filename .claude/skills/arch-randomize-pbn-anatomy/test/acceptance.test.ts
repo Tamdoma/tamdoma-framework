@@ -175,6 +175,7 @@ function validateRuntimeContracts(): void {
   const sitemap = generateSitemap(input);
   assert(sitemap.pages.length >= 10, 'generated sitemap below page floor');
   assert(JSON.stringify(sitemap) === JSON.stringify(generateSitemap(input)), 'generator is not deterministic');
+  validateCanonicalHandoffPathFields(input);
   for (const siteType of siteTypes) {
     const siteTypeSitemap = generateSitemap({ ...input, site_type: siteType });
     assert(siteTypeSitemap.pages.length >= 10, `${siteType} generated sitemap below page floor`);
@@ -190,6 +191,35 @@ function validateRuntimeContracts(): void {
 
   const generatorSource = fs.readFileSync(path.join(skillRoot, 'scripts', 'generate-sitemap.ts'), 'utf8');
   assert(!generatorSource.includes('jaccard-threshold.fixture'), 'production generator references test fixture');
+}
+
+function validateCanonicalHandoffPathFields(input: {
+  site_type: SiteType;
+  niche: string;
+  geography: { city: string; region: string; country: string };
+  seed: string;
+  persona_path: string;
+}): void {
+  const tempRoot = path.join('.temp', 'arch-randomize-pbn-anatomy', 'canonical-handoff');
+  fs.rmSync(tempRoot, { recursive: true, force: true });
+  fs.mkdirSync(tempRoot, { recursive: true });
+  const personaPath = path.join(tempRoot, 'persona.json');
+  const handoffPath = path.join(tempRoot, 'handoff.json');
+  const sitemapPath = path.join(tempRoot, 'sitemap.json');
+  fs.copyFileSync(input.persona_path, personaPath);
+  fs.writeFileSync(handoffPath, `${JSON.stringify({
+    $schema: 'handoff-v1',
+    inputs: {
+      ...input,
+      persona_path: `/${personaPath.replace(/\\/g, '/')}`
+    },
+    outputs: {
+      sitemap_path: `/${sitemapPath.replace(/\\/g, '/')}`
+    }
+  }, null, 2)}\n`, 'utf8');
+  const result = Bun.spawnSync([process.execPath, '.claude/skills/arch-randomize-pbn-anatomy/scripts/generate-sitemap.ts', handoffPath]);
+  assert(result.exitCode === 0, `canonical sitemap handoff failed: ${result.stderr.toString()}`);
+  validateSitemap(readJson<SitemapLike>(sitemapPath));
 }
 
 function validateJaccardPass(): void {

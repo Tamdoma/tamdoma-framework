@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { resolveRepoPathField } from '../../../hooks/infrastructure/paths';
 import Ajv2020 from 'ajv/dist/2020';
 
 declare const Bun: { argv: string[] };
@@ -297,6 +298,8 @@ function validateHandoff(handoff: PartialPersonaHandoff): PersonaHandoff {
 
 export function generatePersona(handoffInput: PartialPersonaHandoff): PersonaLog {
   const handoff = validateHandoff(handoffInput);
+  const personaPath = resolveRepoPathField(handoff.outputs.persona_path);
+  const logPath = resolveRepoPathField(handoff.outputs.log_path);
   const canonical = canonicalBlacklist(handoff.inputs.archetype_blacklist);
   const deterministicSeed = sha256([
     handoff.inputs.niche,
@@ -326,18 +329,18 @@ export function generatePersona(handoffInput: PartialPersonaHandoff): PersonaLog
     voice_seed: composeVoiceSeed(cell, deterministicSeed)
   };
   validatePersona(persona);
-  writeJson(handoff.outputs.persona_path, persona);
+  writeJson(personaPath, persona);
   const log: PersonaLog = {
     skill: 'arch-define-entity',
     status: 'DONE',
-    persona_path: handoff.outputs.persona_path,
-    log_path: handoff.outputs.log_path,
+    persona_path: personaPath,
+    log_path: logPath,
     persona_id: persona.persona_id,
     brand_archetype: persona.brand_archetype,
     temperament: persona.temperament,
     deterministic_seed: deterministicSeed
   };
-  writeJson(handoff.outputs.log_path, log);
+  writeJson(logPath, log);
   return log;
 }
 

@@ -16,6 +16,7 @@ import { getSkillByName, getSkillInputs } from '../infrastructure/skill-registry
 import {
   activeWorkspace,
   resolveInRepo,
+  resolveRepoPathField,
 } from '../infrastructure/paths';
 import { normalizeRepoRelativePath, validateOutputPathPolicy, validatePathSecurity } from '../infrastructure/path-security';
 import { parseBlueprintPhases } from '../infrastructure/phase-actor';
@@ -511,7 +512,7 @@ function validateInputsAgainstManifest(handoff: HandoffObject, manifest: InputMa
       } else if (typeof value === 'string') {
         // Path security passed — check file existence (blocking)
         try {
-          const resolved = resolveInRepo(value.replace(/^\//, ''));
+          const resolved = resolveRepoPathField(value);
           if (!fs.existsSync(resolved)) {
             errors.push(`Input path "${key}" references non-existent file: ${value}`);
           }
@@ -546,7 +547,7 @@ function validateInputsAgainstManifest(handoff: HandoffObject, manifest: InputMa
             errors.push(pathError);
           } else if (typeof value[i] === 'string') {
             try {
-              const resolved = resolveInRepo((value[i] as string).replace(/^\//, ''));
+              const resolved = resolveRepoPathField(value[i] as string);
               if (!fs.existsSync(resolved)) {
                 errors.push(`Input path "${key}[${i}]" references non-existent file: ${value[i]}`);
               }
@@ -1002,7 +1003,7 @@ function validateHandoffSchema(
 
         // Check parent directory existence (warning only)
         try {
-          const resolved = resolveInRepo(value.replace(/^\//, ''));
+          const resolved = resolveRepoPathField(value);
           const parentDir = path.dirname(resolved);
           if (!fs.existsSync(parentDir)) {
             warnings.push(`Output path outputs.${key} parent directory does not exist: ${path.dirname(value)}`);

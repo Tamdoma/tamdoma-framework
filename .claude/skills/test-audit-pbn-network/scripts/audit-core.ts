@@ -9,6 +9,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, s
 import { basename, dirname, join, resolve } from 'node:path';
 import Ajv2020 from 'ajv/dist/2020';
 import { normalizeOrigin } from '../../../workspaces/seo/satellite-network/lib/origin';
+import { resolveRepoPathField } from '../../../hooks/infrastructure/paths';
 import { auditRuleFor } from './audit-rules';
 
 declare const Bun: {
@@ -261,10 +262,11 @@ function nowIso(handoff: AuditHandoff): string {
 
 function appendPhaseLogEvent(handoff: AuditHandoff, event: PhaseLogItem): number | null {
   if (handoff.inputs.ledger_path === undefined) return null;
-  if (!existsSync(handoff.inputs.ledger_path)) throw new AuditHalt('MISSING_INPUTS', handoff.inputs.ledger_path);
-  const ledger = readJson<LedgerDocument>(handoff.inputs.ledger_path);
+  const ledgerPath = resolveRepoPathField(handoff.inputs.ledger_path);
+  if (!existsSync(ledgerPath)) throw new AuditHalt('MISSING_INPUTS', ledgerPath);
+  const ledger = readJson<LedgerDocument>(ledgerPath);
   const index = ledger.phase_log.length;
-  writeJson(handoff.inputs.ledger_path, { ...ledger, phase_log: [...ledger.phase_log, event] });
+  writeJson(ledgerPath, { ...ledger, phase_log: [...ledger.phase_log, event] });
   return index;
 }
 
@@ -294,8 +296,9 @@ export function readHandoff(pathArg: string): AuditHandoff {
 }
 
 function readConfig(handoff: AuditHandoff): AuditConfig {
-  if (!existsSync(handoff.inputs.network_config_path)) throw new AuditHalt('MISSING_INPUTS', handoff.inputs.network_config_path);
-  return readJson<AuditConfig>(handoff.inputs.network_config_path);
+  const networkConfigPath = resolveRepoPathField(handoff.inputs.network_config_path);
+  if (!existsSync(networkConfigPath)) throw new AuditHalt('MISSING_INPUTS', networkConfigPath);
+  return readJson<AuditConfig>(networkConfigPath);
 }
 
 export function preflight(handoff: AuditHandoff): void {
@@ -325,9 +328,10 @@ function resolvePreflight(handoff: AuditHandoff): PreflightContext {
   if (fixtureEntry.embedding_sha256 !== liveEmbeddingHash) throw new AuditHalt('EMBEDDING_PROVIDER_DRIFT', provider);
   if (handoff.inputs.mode === 'per-site') {
     if (!handoff.inputs.site_root) throw new AuditHalt('MISSING_INPUTS', 'site_root');
-    const missing = requiredInputPaths(resolve(handoff.inputs.site_root));
+    const siteRoot = resolveRepoPathField(handoff.inputs.site_root);
+    const missing = requiredInputPaths(siteRoot);
     if (missing.length > 0) throw new AuditHalt('MISSING_INPUTS', missing.join(','));
-    const pageKindCount = new Set(pageKindEntries(resolve(handoff.inputs.site_root)).map((entry) => entry.page_kind)).size;
+    const pageKindCount = new Set(pageKindEntries(siteRoot).map((entry) => entry.page_kind)).size;
     if ((config.lighthouse_sample_size_per_site || 0) < pageKindCount) throw new AuditHalt('LIGHTHOUSE_SAMPLE_TOO_SMALL', `${config.lighthouse_sample_size_per_site || 0} < ${pageKindCount}`);
   }
   if (handoff.inputs.mode === 'network-comparison' && (!handoff.inputs.payload_paths || handoff.inputs.payload_paths.length === 0)) {
@@ -345,7 +349,7 @@ function resolvePreflight(handoff: AuditHandoff): PreflightContext {
 }
 
 export function runNamedCheck(checkId: string, handoff: AuditHandoff): CheckResult {
-  const siteRoot = resolve(handoff.inputs.site_root as string);
+  const siteRoot = resolveRepoPathField(handoff.inputs.site_root as string);
   const config = readConfig(handoff);
   if (checkId === 'check-link-payload') checkLinkPayload(siteRoot);
   if (checkId === 'check-dilutor-liveness') checkDilutorLiveness(siteRoot);
@@ -377,10 +381,10 @@ export function runPerSite(handoff: AuditHandoff): Readiness {
 function runPerSiteStrict(handoff: AuditHandoff): Readiness {
   const preflightContext = resolvePreflight(handoff);
   const config = readConfig(handoff);
-  const siteRoot = resolve(handoff.inputs.site_root as string);
+  const siteRoot = resolveRepoPathField(handoff.inputs.site_root as string);
   const siteId = handoff.inputs.site_id || basename(siteRoot);
   const networkId = handoff.inputs.network_id || config.network_id || 'network';
-  const siteAuditDir = resolve(handoff.outputs.site_audit_dir || join(siteRoot, '08-audit'));
+  const siteAuditDir = resolveRepoPathField(handoff.outputs.site_audit_dir || join(siteRoot, '08-audit'));
   const auditInputHash = sha256(stableJson({ inputs: handoff.inputs, config }));
   const auditRunId = sha256(`per-site|${networkId}|${siteId}|${skillVersion}|${auditInputHash}`);
   const checks = perSiteCheckIds().map((checkId) => runNamedCheck(checkId, handoff));
@@ -409,7 +413,7 @@ function runPerSiteStrict(handoff: AuditHandoff): Readiness {
   writeJson(readinessPath, readiness);
   writeJson(payloadPath, payload);
   writeText(reportPath, renderReport(readiness));
-  writeJson(handoff.outputs.log_path, { status: 'completed', mode: 'per-site', audit_run_id: auditRunId });
+  writeJson(resolveRepoPathField(handoff.outputs.log_path), { status: 'completed', mode: 'per-site', audit_run_id: auditRunId });
   appendPhaseLogEvent(handoff, {
     phase: '08-audit',
     site_id: siteId,
@@ -426,11 +430,11 @@ function runPerSiteStrict(handoff: AuditHandoff): Readiness {
 }
 
 function failPerSite(handoff: AuditHandoff, halt: AuditHalt): Readiness {
-  const config = existsSync(handoff.inputs.network_config_path) ? readConfig(handoff) : {};
-  const siteRoot = handoff.inputs.site_root ? resolve(handoff.inputs.site_root) : resolve('.');
+  const config = existsSync(resolveRepoPathField(handoff.inputs.network_config_path)) ? readConfig(handoff) : {};
+  const siteRoot = handoff.inputs.site_root ? resolveRepoPathField(handoff.inputs.site_root) : resolveRepoPathField('.');
   const siteId = handoff.inputs.site_id || basename(siteRoot);
   const networkId = handoff.inputs.network_id || config.network_id || 'network';
-  const siteAuditDir = resolve(handoff.outputs.site_audit_dir || join(siteRoot, '08-audit'));
+  const siteAuditDir = resolveRepoPathField(handoff.outputs.site_audit_dir || join(siteRoot, '08-audit'));
   const auditInputHash = sha256(stableJson({ inputs: handoff.inputs, config }));
   const auditRunId = sha256(`per-site|${networkId}|${siteId}|${skillVersion}|${auditInputHash}|failed`);
   const readiness: Readiness = {
@@ -454,7 +458,7 @@ function failPerSite(handoff: AuditHandoff, halt: AuditHalt): Readiness {
   };
   writeJson(join(siteAuditDir, 'deploy-readiness.json'), readiness);
   writeText(join(siteAuditDir, 'audit-report.md'), renderReport(readiness));
-  writeJson(handoff.outputs.log_path, { status: 'failed', mode: 'per-site', audit_run_id: auditRunId, halt_code: halt.code, error: halt.message });
+  writeJson(resolveRepoPathField(handoff.outputs.log_path), { status: 'failed', mode: 'per-site', audit_run_id: auditRunId, halt_code: halt.code, error: halt.message });
   const eventIndex = appendPhaseLogEvent(handoff, {
     phase: '08-audit',
     site_id: siteId,
@@ -512,11 +516,12 @@ function buildPayload(siteRoot: string, siteId: string, auditRunId: string): Pay
 export function runNetworkComparison(handoff: AuditHandoff): object {
   preflight(handoff);
   const config = readConfig(handoff);
-  const payloads = (handoff.inputs.payload_paths as string[]).map((payloadPath) => readJson<Payload>(payloadPath));
-  verifyPayloadFreshness(handoff.inputs.payload_paths as string[], payloads);
-  networkQAChecks(handoff.inputs.payload_paths as string[], payloads, config);
+  const payloadPaths = (handoff.inputs.payload_paths as string[]).map((payloadPath) => resolveRepoPathField(payloadPath));
+  const payloads = payloadPaths.map((payloadPath) => readJson<Payload>(payloadPath));
+  verifyPayloadFreshness(payloadPaths, payloads);
+  networkQAChecks(payloadPaths, payloads, config);
   const minSites = config.network_comparison_min_sites || 2;
-  const networkDir = resolve(handoff.outputs.network_dir || join(handoff.inputs.network_root || '.', '09-network'));
+  const networkDir = resolveRepoPathField(handoff.outputs.network_dir || join(resolveRepoPathField(handoff.inputs.network_root || '.'), '09-network'));
   const auditInputHash = sha256(stableJson({ payloads, config }));
   const auditRunId = sha256(`network-comparison|${config.network_id || 'network'}|${auditInputHash}`);
   const pairwise = payloads.length < minSites ? [] : buildPairwiseResults(payloads, config);
@@ -543,7 +548,7 @@ export function runNetworkComparison(handoff: AuditHandoff): object {
   };
   writeJson(comparisonPath, comparison);
   writeJson(readinessPath, readiness);
-  writeJson(handoff.outputs.log_path, { status: 'completed', mode: 'network-comparison', audit_run_id: auditRunId });
+  writeJson(resolveRepoPathField(handoff.outputs.log_path), { status: 'completed', mode: 'network-comparison', audit_run_id: auditRunId });
   appendPhaseLogEvent(handoff, {
     phase: '09-network-audit',
     site_id: null,
@@ -714,7 +719,7 @@ function checkImageSlotsAndExif(siteRoot: string, handoff: AuditHandoff): void {
 
 function checkLighthouse(siteRoot: string, handoff: AuditHandoff, config: AuditConfig): void {
   const recordedPath = handoff.inputs.lighthouse_recorded_output || process.env.LIGHTHOUSE_TEST_RECORDED_OUTPUT;
-  const recorded = recordedPath === undefined || recordedPath.length === 0 ? runLighthouse(siteRoot, config) : readJson<LighthouseRecordedOutput>(recordedPath);
+  const recorded = recordedPath === undefined || recordedPath.length === 0 ? runLighthouse(siteRoot, config) : readJson<LighthouseRecordedOutput>(resolveRepoPathField(recordedPath));
   const sampleFiles = lighthouseSampleFiles(siteRoot, config);
   const sampleSlugs = sampleFiles.map((filePath) => slugForHtml(join(siteRoot, 'dist'), filePath));
   const recordedSlugs = recorded.pages.map((page) => page.path);
@@ -726,13 +731,13 @@ function checkLighthouse(siteRoot: string, handoff: AuditHandoff, config: AuditC
 
 export function postAudit(handoff: AuditHandoff): void {
   validatePostAudit(handoff);
-  writeJson(handoff.outputs.log_path, { status: 'post-audit-ok', mode: handoff.inputs.mode });
+  writeJson(resolveRepoPathField(handoff.outputs.log_path), { status: 'post-audit-ok', mode: handoff.inputs.mode });
 }
 
 function validatePostAudit(handoff: AuditHandoff): void {
   if (handoff.inputs.mode === 'per-site') {
-    const siteRoot = resolve(handoff.inputs.site_root as string);
-    const auditDir = resolve(handoff.outputs.site_audit_dir || join(siteRoot, '08-audit'));
+    const siteRoot = resolveRepoPathField(handoff.inputs.site_root as string);
+    const auditDir = resolveRepoPathField(handoff.outputs.site_audit_dir || join(siteRoot, '08-audit'));
     const readinessPath = join(auditDir, 'deploy-readiness.json');
     const payloadPath = join(auditDir, 'per-site-comparison-payload.json');
     const reportPath = join(auditDir, 'audit-report.md');
@@ -741,7 +746,7 @@ function validatePostAudit(handoff: AuditHandoff): void {
     validateLedgerDeliverables(handoff, [readinessPath, payloadPath, reportPath]);
   }
   if (handoff.inputs.mode === 'network-comparison') {
-    const networkDir = resolve(handoff.outputs.network_dir || join(handoff.inputs.network_root || '.', '09-network'));
+    const networkDir = resolveRepoPathField(handoff.outputs.network_dir || join(resolveRepoPathField(handoff.inputs.network_root || '.'), '09-network'));
     const comparisonPath = join(networkDir, 'network-comparison.json');
     const readinessPath = join(networkDir, 'network-deploy-readiness.json');
     validateJsonAgainstSchema(comparisonPath, '.claude/skills/test-audit-pbn-network/data/network-comparison.schema.json');
@@ -770,7 +775,7 @@ function validateNetworkReadiness(readinessPath: string): void {
 
 function validateLedgerDeliverables(handoff: AuditHandoff, deliverables: string[]): void {
   if (handoff.inputs.ledger_path === undefined) return;
-  const ledger = readJson<LedgerDocument>(handoff.inputs.ledger_path);
+  const ledger = readJson<LedgerDocument>(resolveRepoPathField(handoff.inputs.ledger_path));
   const expected = deliverables.map((filePath) => resolve(filePath)).sort();
   const found = ledger.phase_log.some((event) => {
     const current = event.deliverables.map((filePath) => resolve(filePath)).sort();
@@ -782,7 +787,7 @@ function validateLedgerDeliverables(handoff: AuditHandoff, deliverables: string[
 function exifMetadataKeysForImage(imagePath: string, handoff: AuditHandoff): string[] {
   const entries = handoff.inputs.exiftool_recorded_output === undefined
     ? JSON.parse(commandOutput(['exiftool', '-G1', '-j', '-EXIF:all', '-XMP:all', '-IPTC:all', imagePath], 'EXIFTOOL_VERSION_MISMATCH')) as Array<Record<string, unknown>>
-    : readJson<Array<Record<string, unknown>>>(handoff.inputs.exiftool_recorded_output);
+    : readJson<Array<Record<string, unknown>>>(resolveRepoPathField(handoff.inputs.exiftool_recorded_output));
   return entries.flatMap((entry) => Object.keys(entry).filter((key) => key !== 'SourceFile').map((key) => `${imagePath}:${key}`));
 }
 

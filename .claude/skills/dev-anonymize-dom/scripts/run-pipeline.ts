@@ -1,5 +1,6 @@
 import { mkdir, open, readFile, rename, rm, writeFile } from "fs/promises";
 import path from "path";
+import { resolveRepoPathField } from "../../../hooks/infrastructure/paths";
 import { AnonymizerFailure, AnonymizerReport, AnonymizerSummary, NetworkConfig, PassResult } from "../libraries/contracts";
 import { collectDomShape } from "../libraries/dom-utils";
 import { AnonymizerHaltError, haltDriftDetected, haltManifestCorrupted, haltPipelineFailed } from "../libraries/halt";
@@ -177,13 +178,14 @@ export const runPipelineFromParts = async (
 
 export const runPipeline = async (handoffPath: string): Promise<PipelineResult> => {
   const handoff = await parseHandoff(handoffPath);
-  const config = await parseNetworkConfig(handoff.inputs.network_config_path);
+  const config = await parseNetworkConfig(resolveRepoPathField(handoff.inputs.network_config_path));
   const siteId = handoff.inputs.site_id ?? sha256Hex(handoff.inputs.site_seed).slice(0, 12);
-  const distPath = path.resolve(handoff.inputs.dist_path);
+  const distPath = resolveRepoPathField(handoff.inputs.dist_path);
   const { failurePath } = artifactPaths(distPath);
+  const logPath = handoff.outputs?.log_path === undefined ? undefined : resolveRepoPathField(handoff.outputs.log_path);
 
   try {
-    return await runPipelineFromParts(distPath, handoff.inputs.site_seed, config, siteId, handoff.outputs?.log_path);
+    return await runPipelineFromParts(distPath, handoff.inputs.site_seed, config, siteId, logPath);
   } catch (error) {
     if (error instanceof AnonymizerHaltError) {
       const failedDistPath = path.join(artifactRoot(distPath), `dist.failed.${new Date().toISOString().replace(/[:]/g, "-")}`);

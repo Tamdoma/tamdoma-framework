@@ -139,6 +139,21 @@ describe('arch-define-entity deterministic core', () => {
     expect(keyPositions).toEqual([...keyPositions].sort((left, right) => left - right));
   });
 
+  test('canonical_output_path_fields_resolve_under_repo_root', () => {
+    const personaPath = '/.temp/arch-define-entity/tests/canonical-output.persona.json';
+    const logPath = '/.temp/arch-define-entity/tests/canonical-output.log.json';
+    const log = generatePersona({
+      ...baseHandoff('canonical-output'),
+      outputs: {
+        persona_path: personaPath,
+        log_path: logPath
+      }
+    });
+    expect(existsSync(join(tempDir, 'canonical-output.persona.json'))).toBe(true);
+    expect(existsSync(join(tempDir, 'canonical-output.log.json'))).toBe(true);
+    expect(log.persona_path.endsWith(join('.temp', 'arch-define-entity', 'tests', 'canonical-output.persona.json'))).toBe(true);
+  });
+
   test('legacy_site_type_regression_matrix_30', () => {
     const legacyBrands = new Set(['family_owned', 'clinical', 'editorial', 'local_expert', 'luxury', 'eco', 'disruptor', 'pragmatic']);
     for (const site_type of legacySiteTypes) {

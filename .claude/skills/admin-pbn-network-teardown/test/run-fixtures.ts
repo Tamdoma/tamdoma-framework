@@ -31,6 +31,9 @@ const writeJson = async (filePath: string, value: object): Promise<void> =>
 const fileExists = async (filePath: string): Promise<boolean> =>
   stat(filePath).then((value) => value.isFile(), () => false);
 
+const canonicalRepoPath = (filePath: string): string =>
+  `/${path.relative(process.cwd(), path.resolve(filePath)).replace(/\\/g, "/")}`;
+
 const resetCase = async (name: string): Promise<{ readonly networkRoot: string; readonly archiveRoot: string; readonly logPath: string }> => {
   const root = path.join(tempRoot, name);
   await rm(root, { recursive: true, force: true });
@@ -193,6 +196,21 @@ const run = async (): Promise<readonly CaseResult[]> => {
     const manifest = await readFile(path.join(ledger.tear_down_archive_path, "manifest.snapshot.sha256"), "utf8");
     assert(manifest.includes("network-config.json"), "manifest should include network config");
     assert(manifest.includes("sites/site-a/public/index.html"), "manifest should include site html");
+  }));
+
+  results.push(await pass("canonical handoff root and log path fields", "tier1", async () => {
+    const paths = await resetCase("canonical-roots");
+    const filePath = await handoffPath(path.dirname(paths.logPath), {
+      action: "stage_1",
+      confirm: true,
+      now: fixtureNow,
+      network_root: canonicalRepoPath(paths.networkRoot),
+      archive_root: canonicalRepoPath(paths.archiveRoot),
+    }, canonicalRepoPath(paths.logPath));
+    await runTeardown(filePath);
+    const ledger = await readLedger(paths.networkRoot);
+    assert(ledger.tear_down_state === "cooldown", "canonical roots should enter cooldown");
+    assert(await fileExists(paths.logPath), "canonical log path should be written");
   }));
 
   results.push(await expectHalt("snapshot tampering refusal", "SNAPSHOT_HASH_MISMATCH", async () => {
