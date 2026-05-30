@@ -52,7 +52,7 @@ Each required section must include at least one body block:
 - Table
 - Callout
 
-**Exception:** Designed blocks (cards/callouts/accordions) already provide visual separation.
+**Exception:** Designed blocks (cards/callouts/accordions/tables) already provide visual separation.
 
 ### Step 5: Paragraph Rhythm Validation
 

@@ -8,6 +8,7 @@ import type { Violation } from '../../_shared/libraries/humanizer-validator/scri
 interface RenderReadyProhibitions {
   $schema: 'render-ready-prohibitions-v1';
   authoring_label_prefixes: string[];
+  conventional_titles: Record<string, string[]>;
 }
 
 interface Frontmatter {
@@ -35,7 +36,7 @@ export function validateRenderReadyFields(filePath: string, contentRoot: string)
   const fields = extractRenderReadyFields(body.body, body.line_offset);
   const violations = [
     ...authoringLabelViolations(filePath, fields, prohibitions.authoring_label_prefixes),
-    ...taxonomyParticleViolations(filePath, fields, parentSlugTitleCased)
+    ...taxonomyParticleViolations(filePath, fields, parentSlugTitleCased, prohibitions.conventional_titles[parentSlugSegment] ?? [])
   ];
   return violations.sort((a, b) => a.line - b.line || a.rule.localeCompare(b.rule));
 }
@@ -91,11 +92,12 @@ function authoringLabelViolations(filePath: string, fields: RenderReadyField[], 
   });
 }
 
-function taxonomyParticleViolations(filePath: string, fields: RenderReadyField[], parentSlugTitleCased: string): Violation[] {
+function taxonomyParticleViolations(filePath: string, fields: RenderReadyField[], parentSlugTitleCased: string, conventionalTitles: string[]): Violation[] {
   const parentTokens = parentSlugTitleCased.split(/\s+/);
   return fields
     .filter((field) => field.kind === 'heading')
     .flatMap((field) => {
+      if (conventionalTitles.includes(field.value.trim())) return [];
       const tokens = field.value.trim().split(/\s+/);
       return tokens.length > parentTokens.length && parentTokens.every((token, index) => tokens[index] === token)
         ? [{

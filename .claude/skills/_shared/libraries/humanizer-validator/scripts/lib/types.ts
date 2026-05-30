@@ -36,6 +36,7 @@ export interface Paragraph {
   end_line: number;
   text: string;
   sentences: string[];
+  kind?: 'table';
   skip?: SkipMarker;
 }
 

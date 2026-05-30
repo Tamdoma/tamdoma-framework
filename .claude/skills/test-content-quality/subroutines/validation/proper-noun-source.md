@@ -21,6 +21,15 @@ Validate in-scope writer markdown so person names, credentials, and affiliations
 5. Extract person, credential, and affiliation candidates from each paragraph.
 6. Merge `proper-noun-source` findings into the normal per-file `violations[]` array.
 
+## Evidence Formats
+
+Evidence markdown supports the existing heading plus bullet-field record format and these framework-authored containers:
+
+- YAML frontmatter `inputs.business.name` or `inputs.brand.name` for business or brand identity records.
+- Markdown team roster tables with `Display Name`, `Name`, `Aliases`, `Credentials`, and `Affiliations` columns.
+
+`Aliases`, `Credentials`, and `Affiliations` values may contain semicolon- or comma-separated lists.
+
 ## Halt And Fail Behavior
 
 - No proper-noun violations: PASS, exit 0.
