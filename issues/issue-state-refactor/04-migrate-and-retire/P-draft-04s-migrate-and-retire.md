@@ -18,7 +18,7 @@ Every issue path is slug-only and invariant; no defense or bridge for path-as-st
 
 ## Scope Of The Leaf
 
-bulk rename <PREFIX>-<slug>/ to <slug>/ for standalone issues and the pr-blueprint-phasing series leaves; remove the dual-write bridge from leaf 02; delete merge-issue NORMALIZE stash/restore, D3 and D7, and the consult-issue duplicate-state guard, issue-state-sync rule, and active-worktree name-sync rule.
+bulk rename <PREFIX>-<slug>/ to <slug>/ for standalone issues and the pr-blueprint-phasing series leaves; remove the dual-write bridge from leaf 02; delete merge-issue NORMALIZE stash/restore, D3 and D7, and the consult-issue duplicate-state guard, issue-state-sync rule, and active-worktree name-sync rule; correct the now-stale lifecycle-prefix documentation by retiring the prefix term overload in naming-convention.md and the phase term overload in phase-lifecycle.md, since the prefixes are physically gone after this leaf.
 
 ## Recommended Direction
 

@@ -18,7 +18,7 @@ Transitions are one-line field edits on the issue branch; one skill per verb gro
 
 ## Scope Of The Leaf
 
-every transition-rename site becomes a state.yaml edit on the issue's own branch; base and tamdoma-* variants merge to one skill per verb in both trees; seed-issue emits a state-free issues/slug.md and consult-issue builds the folder at import; series materialization writes a master state.yaml and a state-free SERIES.md with order-marker-only leaf folders.
+every transition-rename site becomes a state.yaml edit on the issue's own branch; base and tamdoma-* variants merge to one skill per verb in both trees; seed-issue emits a state-free issues/slug.md and consult-issue builds the folder at import; series materialization writes a master state.yaml and a state-free SERIES.md with order-marker-only leaf folders; register consult-issue as the lifecycle authority in reference-index.md and reconcile that index's stale issue-series-structure.md reference (reference-index.md:328 names an absent file) by restoring the artifact or correcting the index; refresh the llm-context.md vocabulary surface; decide whether the per-issue state.yaml schema re-adds source_seed (provenance of the seed that births the issue at import here) or formally drops it.
 
 ## Recommended Direction
 
