@@ -107,6 +107,13 @@ After init, the orchestrator runs phases in order.
 - `.spec/workspaces/<name>/logs/` — Execution history
 - `.spec/shared/` — Brand info and cross-workspace assets
 
+## Issue Lifecycle Vocabulary
+
+- **Issue lifecycle phase** means the authoritative value in `issues/<slug>/state.yaml` or `issues/<series>/state.yaml`. Visible legacy prefixes are shape cues only until the migration leaf retires them.
+- **Series index** means `SERIES.md` as a stateless locator table: `Order | Mode | Leaf | File`. It does not carry lifecycle phase.
+- **Execution marker** means the `NNp-` or `NNs-` segment on series leaf artifacts. It is separate from lifecycle phase and separate from blueprint phases.
+- **Config-grounded issue skills** means the global issue lifecycle skills read `issues/config.yaml`; `grounding: none` disables framework grounding, while configured `index` and `docs` paths supply grounding surfaces.
+
 ## How Things Are Created
 
 ### Workspaces

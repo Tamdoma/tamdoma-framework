@@ -2,3 +2,8 @@ issues_root: issues
 scripts_dir: issues/.scripts
 worktree_root: .claude/worktrees
 branch_prefix: worktree-
+grounding:
+  index: .claude/docs/reference-index.md
+  docs:
+    - .claude/docs/llm-context.md
+    - .claude/docs/framework-overview.md

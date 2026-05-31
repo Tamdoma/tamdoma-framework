@@ -365,7 +365,7 @@ function assert(condition: boolean, message: string): void {
 }
 
 function runSelfTest(): void {
-  const fixtureConfig = parseIssuesConfig('issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: .claude/worktrees\nbranch_prefix: worktree-\n', 'fixture-config.yaml');
+  const fixtureConfig = parseIssuesConfig('issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: .claude/worktrees\nbranch_prefix: worktree-\ngrounding: none\n', 'fixture-config.yaml');
   const referenceIndex = [
     '| Path | Purpose | Related Docs |',
     '|---|---|---|',

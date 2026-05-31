@@ -53,11 +53,11 @@ Parallelizable means the planning/implementation work can be developed concurren
   - acceptance_independent: Each leaf has its own acceptance surface before the integration leaf assembles them.
 - Dependency barrier before next phase: Blueprint, artifact, and skill contracts must be accepted before prompted workflow leaves hard-pin handoff names.
 
-| Order | State | Leaf | Issue Root |
+| Order | Mode | Leaf | File |
 |---|---|---|---|
-| 01 | P-draft | pr-blueprint-manifest | `01-blueprint-contract/P-draft-01p-pr-blueprint-manifest/` |
-| 02 | D-merge | pr-artifact-contracts | `01-blueprint-contract/D-merge-02p-pr-artifact-contracts/` |
-| 03 | P-draft | pr-skill-contracts | `01-blueprint-contract/P-draft-03p-pr-skill-contracts/` |
+| 01 | p | pr-blueprint-manifest | `01-blueprint-contract/P-draft-01p-pr-blueprint-manifest/` |
+| 02 | p | pr-artifact-contracts | `01-blueprint-contract/D-merge-02p-pr-artifact-contracts/` |
+| 03 | p | pr-skill-contracts | `01-blueprint-contract/P-draft-03p-pr-skill-contracts/` |
 
 ### 02-chatgpt-prompt-flow
 
@@ -67,12 +67,12 @@ Parallelizable means the planning/implementation work can be developed concurren
   - separate_acceptance: Each step still has its own artifact and checkpoint, so failures return to the exact upstream step instead of reopening the whole campaign.
 - Dependency barrier before next phase: Prompt-flow artifacts must exist before final deliverable leaves can consume QA-approved findings.
 
-| Order | State | Leaf | Issue Root |
+| Order | Mode | Leaf | File |
 |---|---|---|---|
-| 04 | D-merge | pr-prompt-intake | `02-chatgpt-prompt-flow/D-merge-04s-pr-prompt-intake/` |
-| 05 | P-draft | pr-angle-checkpoint | `02-chatgpt-prompt-flow/P-draft-05s-pr-angle-checkpoint/` |
-| 06 | P-draft | pr-research-build | `02-chatgpt-prompt-flow/P-draft-06s-pr-research-build/` |
-| 07 | P-draft | pr-research-qa | `02-chatgpt-prompt-flow/P-draft-07s-pr-research-qa/` |
+| 04 | s | pr-prompt-intake | `02-chatgpt-prompt-flow/D-merge-04s-pr-prompt-intake/` |
+| 05 | s | pr-angle-checkpoint | `02-chatgpt-prompt-flow/P-draft-05s-pr-angle-checkpoint/` |
+| 06 | s | pr-research-build | `02-chatgpt-prompt-flow/P-draft-06s-pr-research-build/` |
+| 07 | s | pr-research-qa | `02-chatgpt-prompt-flow/P-draft-07s-pr-research-qa/` |
 
 ### 03-deliverable-production
 
@@ -82,11 +82,11 @@ Parallelizable means the planning/implementation work can be developed concurren
   - acceptance_independent: Each deliverable has a separate operator approval checkpoint.
 - Dependency barrier before next phase: All three deliverables must pass their own checks before the integration leaf declares the blueprint complete.
 
-| Order | State | Leaf | Issue Root |
+| Order | Mode | Leaf | File |
 |---|---|---|---|
-| 08 | P-draft | pr-press-release | `03-deliverable-production/P-draft-08p-pr-press-release/` |
-| 09 | P-draft | pr-research-article | `03-deliverable-production/P-draft-09p-pr-research-article/` |
-| 10 | P-draft | pr-journalist-pitch | `03-deliverable-production/P-draft-10p-pr-journalist-pitch/` |
+| 08 | p | pr-press-release | `03-deliverable-production/P-draft-08p-pr-press-release/` |
+| 09 | p | pr-research-article | `03-deliverable-production/P-draft-09p-pr-research-article/` |
+| 10 | p | pr-journalist-pitch | `03-deliverable-production/P-draft-10p-pr-journalist-pitch/` |
 
 ### 04-browser-recording
 
@@ -96,10 +96,10 @@ Parallelizable means the planning/implementation work can be developed concurren
   - acceptance_independent: Dry-run recording can pass while pack promotion remains candidate-only or deferred.
 - Dependency barrier before next phase: Recording evidence must exist before integration verification can claim the workflow is reproducible.
 
-| Order | State | Leaf | Issue Root |
+| Order | Mode | Leaf | File |
 |---|---|---|---|
-| 11 | P-draft | pr-browser-core-recording | `04-browser-recording/P-draft-11p-pr-browser-core-recording/` |
-| 12 | P-draft | pr-pack-promotion | `04-browser-recording/P-draft-12s-pr-pack-promotion/` |
+| 11 | p | pr-browser-core-recording | `04-browser-recording/P-draft-11p-pr-browser-core-recording/` |
+| 12 | s | pr-pack-promotion | `04-browser-recording/P-draft-12s-pr-pack-promotion/` |
 
 ### 05-integration-verification
 
@@ -109,6 +109,6 @@ Parallelizable means the planning/implementation work can be developed concurren
   - acceptance_scope: This leaf checks the assembled blueprint, hard deliverables, prompt gates, research QA gate, and browser evidence as one system.
 - Dependency barrier before next phase: none.
 
-| Order | State | Leaf | Issue Root |
+| Order | Mode | Leaf | File |
 |---|---|---|---|
-| 13 | P-draft | pr-blueprint-integration | `05-integration-verification/P-draft-13s-pr-blueprint-integration/` |
+| 13 | s | pr-blueprint-integration | `05-integration-verification/P-draft-13s-pr-blueprint-integration/` |

@@ -321,13 +321,14 @@ Read this section when an issue changes pre-tool or post-tool enforcement, valid
 
 Read this section when an issue changes repository-level contracts, package scripts, compiler targets, or top-level operator instructions.
 
+Issue lifecycle authority is split between global issue skills and the local lifecycle module: the skills own prompt-native phase semantics and materialization templates, while `issues/.scripts/lifecycle.ts` owns executable parser/writer law and `issues/config.yaml` owns grounding configuration.
+
 | Path | Purpose | Related Docs |
 |---|---|---|
 | `README.md` | Repository-level project overview. | `---` |
 | `CLAUDE.md` | Claude Code instructions for the framework repo. | `.claude/docs/batched-delivery.md` |
-| `issue-series-structure.md` | Defines the complex-issue-series materialization contract: `consult-issue` converts a seed with `### Issue Series Breakdown` into `issues/<series-slug>/SERIES.md` plus numbered phase subfolders plus flat `P-draft-<leaf-slug>.md` leaf seeds; parent seed is preserved. | `.claude/skills/_fixtures/series-import/README.md` |
-| `issues/.scripts/lifecycle.ts` | Project-local issue lifecycle module defining `IssuePhase`, allowed issue-state transitions, state/config YAML parsers, legacy prefix parsing, branch derivation, git-derived `created`, and the unregistered self-test lane. | `.claude/docs/framework-overview.md`; `.claude/docs/validation.md`; `.claude/docs/naming-convention.md` |
-| `issues/config.yaml` | Project-local issue lifecycle config declaring the issues root, lifecycle scripts directory, worktree root, and worktree branch prefix consumed by `issues/.scripts/lifecycle.ts`. | `.claude/docs/framework-overview.md`; `.claude/docs/validation.md` |
+| `issues/.scripts/lifecycle.ts` | Project-local issue lifecycle module defining `IssuePhase`, allowed transitions, state/config YAML parsers, field-only issue and series writers, state-free `SERIES.md` parsing, structural live-series audit, `createIssueState`, `createSeriesState`, and the fixture-only self-test lane. | `.claude/docs/framework-overview.md`; `.claude/docs/validation.md`; `.claude/docs/naming-convention.md` |
+| `issues/config.yaml` | Project-local issue lifecycle config declaring the issues root, lifecycle scripts directory, worktree root, worktree branch prefix, and config-grounding paths consumed by global issue lifecycle skills. | `.claude/docs/framework-overview.md`; `.claude/docs/validation.md` |
 | `package.json` | Project scripts and package metadata, including `hooks:selftest` wiring for hook regression files and framework verification fixture runners. | `.claude/docs/validation.md` |
 | `integrations/_internal/http-runner/` | HTTP-runner-specific integration helpers for profile resolution and session exchange. | `integrations/docs/http-runner.md` |
 | `tsconfig.hooks.json` | TypeScript configuration for hook code. | `---` |
