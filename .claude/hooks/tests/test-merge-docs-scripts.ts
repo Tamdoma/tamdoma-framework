@@ -1,5 +1,7 @@
 #!/usr/bin/env bun
 
+import * as fs from 'fs';
+import * as path from 'path';
 import { auditReferenceIndexDriftFromInputs, buildWorktreeAuditPlan, parseWorktreeList, selectWorktreeRoot, type DiffEntry } from '../../workflow/scripts/audit-reference-index-drift';
 import { classifyMergeForDocsReview } from '../../workflow/scripts/classify-merge-for-docs-review';
 import { checkMergeRecipeCoverageContent } from '../../workflow/scripts/check-merge-recipe-coverage';
@@ -8,6 +10,13 @@ import { classifyIssueRoot, classifyRootSeed, issuePlanCandidates, parseDelivera
 let passed = 0;
 let failed = 0;
 const testPromises: Promise<void>[] = [];
+const ISSUE_FIXTURE_CONFIG = {
+  issues_root: 'issues',
+  scripts_dir: 'issues/.scripts',
+  worktree_root: '.claude/worktrees',
+  branch_prefix: 'worktree-'
+};
+const REPO_ROOT = path.resolve(__dirname, '../../..');
 
 function test(name: string, fn: () => void | Promise<void>): void {
   testPromises.push(Promise.resolve()
@@ -37,6 +46,10 @@ function referenceIndex(): string {
     '| `.claude/workflow/fixtures/tamdoma-merge-issue/` | Merge fixtures. | `.claude/docs/validation.md` |',
     '| `.claude/docs/reference-index.md` | Lookup map. | `---` |'
   ].join('\n');
+}
+
+function readRepoFile(repoPath: string): string {
+  return fs.readFileSync(path.join(REPO_ROOT, repoPath), 'utf8');
 }
 
 test('audit drift marks sibling-backed added workflow script as inline repair eligible', () => {
@@ -78,6 +91,39 @@ test('audit drift handles rename from framework path to non-framework path', () 
   assert(report.rows.length === 1, `expected 1 drift row, got ${report.rows.length}`);
   assert(report.rows[0].path === '.claude/workflow/scripts/contracts-verify.ts', `unexpected path ${report.rows[0].path}`);
   assert(report.rows[0].scriptable_verdict === 'inline-repair-eligible', `unexpected verdict ${report.rows[0].scriptable_verdict}`);
+});
+
+test('verify-wired scripts do not read live issue data', () => {
+  const verifyWiredScripts = [
+    '.claude/workflow/scripts/contracts-verify.ts',
+    '.claude/workflow/scripts/audit-reference-index-drift.ts',
+    '.claude/workflow/scripts/classify-merge-for-docs-review.ts',
+    '.claude/workflow/scripts/check-merge-recipe-coverage.ts'
+  ];
+  const forbiddenPatterns = [/state\.yaml/, /SERIES\.md/];
+  for (const repoPath of verifyWiredScripts) {
+    const content = readRepoFile(repoPath);
+    for (const pattern of forbiddenPatterns) {
+      assert(!pattern.test(content), `${repoPath} contains live issue data read token ${pattern}`);
+    }
+  }
+});
+
+test('workflow scripts do not derive lifecycle state from issue names', () => {
+  const workflowScripts = [
+    '.claude/workflow/scripts/classify-merged-issue-roots.ts',
+    '.claude/workflow/scripts/audit-reference-index-drift.ts',
+    '.claude/workflow/scripts/contracts-verify.ts',
+    '.claude/workflow/scripts/classify-merge-for-docs-review.ts',
+    '.claude/workflow/scripts/check-merge-recipe-coverage.ts'
+  ];
+  const forbiddenPatterns = [/named\.state\s*[!=]==/, /worktree-\$\{slug\}/, /WORKTREE_BRANCH_PREFIX/];
+  for (const repoPath of workflowScripts) {
+    const content = readRepoFile(repoPath);
+    for (const pattern of forbiddenPatterns) {
+      assert(!pattern.test(content), `${repoPath} contains stale lifecycle/branch derivation ${pattern}`);
+    }
+  }
 });
 
 test('docs review classifier triggers on framework path changes', () => {
@@ -234,10 +280,13 @@ test('classifier resolves a D-merge root plan under implementation/, never the b
   assert(candidates[0] === 'issues/D-merge-02p-pr-artifact-contracts/implementation/plan.md', `expected canonical implementation plan first, got ${candidates[0]}`);
   assert(candidates.includes('issues/D-merge-02p-pr-artifact-contracts/implementation/agreement.md'), `expected legacy implementation agreement fallback, got ${candidates.join(', ')}`);
   assert(!candidates.includes('issues/D-merge-02p-pr-artifact-contracts/plan.md'), `expected no bare root plan candidate, got ${candidates.join(', ')}`);
+
+  const fileArtifactCandidates = issuePlanCandidates('issues/series/02-leaf/D-merge-02s-leaf.md');
+  assert(fileArtifactCandidates[0] === 'issues/series/02-leaf/implementation/plan.md', `expected series artifact parent plan first, got ${fileArtifactCandidates[0]}`);
 });
 
 test('buildWorktreeAuditPlan derives head ref and merge-base args from one slug', () => {
-  const plan = buildWorktreeAuditPlan('fix-merge-skills');
+  const plan = buildWorktreeAuditPlan('fix-merge-skills', ISSUE_FIXTURE_CONFIG);
   assert(plan.headRef === 'worktree-fix-merge-skills', `unexpected head ref ${plan.headRef}`);
   assert(plan.mergeBaseArgs.join(' ') === 'merge-base main worktree-fix-merge-skills', `unexpected merge-base args ${plan.mergeBaseArgs.join(' ')}`);
 });
@@ -252,17 +301,17 @@ test('parseWorktreeList maps managed worktree branches to slugs and paths', () =
     'HEAD 2222222222222222222222222222222222222222',
     'branch refs/heads/worktree-fix-merge-skills',
     ''
-  ].join('\n'));
+  ].join('\n'), ISSUE_FIXTURE_CONFIG);
   assert(entries.length === 1, `expected only managed worktree branches, got ${entries.length}`);
   assert(entries[0].slug === 'fix-merge-skills' && entries[0].path === '/repo/.claude/worktrees/fix-merge-skills', `unexpected entry ${JSON.stringify(entries[0])}`);
 });
 
 test('selectWorktreeRoot resolves the slug path and rejects a missing slug', () => {
   const entries = [{ slug: 'fix-merge-skills', path: '/repo/.claude/worktrees/fix-merge-skills' }];
-  assert(selectWorktreeRoot(entries, 'fix-merge-skills') === '/repo/.claude/worktrees/fix-merge-skills', 'expected slug to resolve to its worktree path');
+  assert(selectWorktreeRoot(entries, 'fix-merge-skills', ISSUE_FIXTURE_CONFIG) === '/repo/.claude/worktrees/fix-merge-skills', 'expected slug to resolve to its worktree path');
   let threw = false;
   try {
-    selectWorktreeRoot(entries, 'absent-slug');
+    selectWorktreeRoot(entries, 'absent-slug', ISSUE_FIXTURE_CONFIG);
   } catch {
     threw = true;
   }

@@ -3,6 +3,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { execFileSync, spawnSync } from 'child_process';
+import { branchForSlug, findSeriesLeavesByPhase, parseIssueRootName, readConfig, type IssuesConfig } from '../../../issues/.scripts/lifecycle';
 
 export type RootVerdict = 'merged' | 'pending' | 'unknown';
 
@@ -33,29 +34,10 @@ export interface RootSeedSignals {
   liveWorktreePresent: boolean;
 }
 
-export interface IssueRootName {
-  state: string;
-  slug: string;
-}
-
-const ISSUE_STATE_PREFIXES: string[] = [
-  'P-draft', 'P-synth', 'I-draft', 'I-synth', 'I-ready', 'C-ready', 'C-fix', 'D-merge'
-];
-
 const DELIVERABLE_PATH_PATTERN = /`([A-Za-z0-9._-]+(?:\/[A-Za-z0-9._-]+)+)`/g;
 
 function normalizeRepoPath(value: string): string {
   return value.trim().replace(/\\/g, '/').replace(/^\/+/, '');
-}
-
-export function parseIssueRootName(name: string): IssueRootName | null {
-  const trimmed = name.replace(/\.md$/, '');
-  for (const prefix of ISSUE_STATE_PREFIXES) {
-    if (trimmed.startsWith(`${prefix}-`)) {
-      return { state: prefix, slug: trimmed.slice(prefix.length + 1) };
-    }
-  }
-  return null;
 }
 
 function sectionByHeading(content: string, headingText: string): string {
@@ -86,9 +68,10 @@ export function parseDeliverablePaths(planContent: string): string[] {
 }
 
 export function issuePlanCandidates(rootPath: string): string[] {
+  const issueRootPath = rootPath.endsWith('.md') ? normalizeRepoPath(path.dirname(rootPath)) : rootPath;
   return [
-    `${rootPath}/implementation/plan.md`,
-    `${rootPath}/implementation/agreement.md`
+    `${issueRootPath}/implementation/plan.md`,
+    `${issueRootPath}/implementation/agreement.md`
   ];
 }
 
@@ -156,13 +139,13 @@ function fileExistsInHead(execRoot: string, repoPath: string): boolean {
   return gitExitOk(execRoot, ['cat-file', '-e', `HEAD:${repoPath}`]);
 }
 
-function worktreeSlugs(execRoot: string): Set<string> {
+function worktreeSlugs(execRoot: string, config: IssuesConfig): Set<string> {
   const porcelain = execFileSync('git', ['-C', execRoot, 'worktree', 'list', '--porcelain'], { encoding: 'utf8' });
   const slugs = new Set<string>();
   for (const line of porcelain.split(/\r?\n/)) {
     if (line.startsWith('branch ')) {
       const branch = line.slice('branch '.length).trim().replace(/^refs\/heads\//, '');
-      if (branch.startsWith('worktree-')) slugs.add(branch.slice('worktree-'.length));
+      if (branch.startsWith(config.branch_prefix)) slugs.add(branch.slice(config.branch_prefix.length));
     }
   }
   return slugs;
@@ -183,8 +166,8 @@ function resolveIssuePlanPath(execRoot: string, rootPath: string): string {
   return path.join(execRoot, candidates[0]);
 }
 
-function gatherIssueRoot(execRoot: string, rootPath: string, slug: string, liveSlugs: Set<string>): RootClassification {
-  const branch = `worktree-${slug}`;
+function gatherIssueRoot(execRoot: string, config: IssuesConfig, rootPath: string, slug: string, liveSlugs: Set<string>): RootClassification {
+  const branch = branchForSlug(slug, config);
   const branchPresent = gitExitOk(execRoot, ['rev-parse', '--verify', '--quiet', branch]);
   const branchIsAncestorOfHead = branchPresent && gitExitOk(execRoot, ['merge-base', '--is-ancestor', branch, 'HEAD']);
   const liveWorktreePresent = liveSlugs.has(slug);
@@ -234,26 +217,11 @@ function gatherRootSeed(execRoot: string, seedPath: string, slug: string, liveSl
   });
 }
 
-const MAX_ISSUE_TREE_DEPTH = 4;
-
-function walkDMergeRoots(execRoot: string, issuesDir: string, relDir: string, depth: number, liveSlugs: Set<string>, results: RootClassification[]): void {
-  if (depth > MAX_ISSUE_TREE_DEPTH) return;
-  for (const entry of fs.readdirSync(path.join(issuesDir, relDir), { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue;
-    const rel = relDir === '' ? entry.name : `${relDir}/${entry.name}`;
-    const named = parseIssueRootName(entry.name);
-    if (named === null) {
-      walkDMergeRoots(execRoot, issuesDir, rel, depth + 1, liveSlugs, results);
-    } else if (named.state === 'D-merge') {
-      results.push(gatherIssueRoot(execRoot, `issues/${rel}`, named.slug, liveSlugs));
-    }
-  }
-}
-
 function collectIssueRootSignals(execRoot: string): RootClassification[] {
   const issuesDir = path.join(execRoot, 'issues');
   if (!fs.existsSync(issuesDir)) return [];
-  const liveSlugs = worktreeSlugs(execRoot);
+  const config = readConfig(execRoot);
+  const liveSlugs = worktreeSlugs(execRoot, config);
   const results: RootClassification[] = [];
 
   for (const entry of fs.readdirSync(issuesDir, { withFileTypes: true })) {
@@ -262,7 +230,9 @@ function collectIssueRootSignals(execRoot: string): RootClassification[] {
       results.push(gatherRootSeed(execRoot, `issues/${entry.name}`, named.slug, liveSlugs));
     }
   }
-  walkDMergeRoots(execRoot, issuesDir, '', 0, liveSlugs, results);
+  for (const leaf of findSeriesLeavesByPhase(execRoot, config, 'D-merge')) {
+    results.push(gatherIssueRoot(execRoot, config, leaf.artifactRepoPath, leaf.leaf, liveSlugs));
+  }
 
   return results.sort((left, right) => left.path.localeCompare(right.path));
 }
@@ -326,6 +296,8 @@ function runSelfTest(): void {
   const planCandidates = issuePlanCandidates('issues/D-merge-01p-foo');
   assert(planCandidates[0] === 'issues/D-merge-01p-foo/implementation/plan.md', `expected canonical implementation plan first, got ${planCandidates[0]}`);
   assert(!planCandidates.includes('issues/D-merge-01p-foo/plan.md'), `expected no bare root plan candidate, got ${planCandidates.join(', ')}`);
+  const fileArtifactCandidates = issuePlanCandidates('issues/series/02-leaf/D-merge-02s-leaf.md');
+  assert(fileArtifactCandidates[0] === 'issues/series/02-leaf/implementation/plan.md', `expected series file artifact to resolve parent plan, got ${fileArtifactCandidates[0]}`);
 
   assert(parseIssueRootName('D-merge-01p-foo')?.slug === '01p-foo', 'expected D-merge prefix stripped to slug');
   assert(parseIssueRootName('pr-blueprint-phasing') === null, 'expected non-prefixed name to parse to null');

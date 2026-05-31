@@ -18,7 +18,7 @@ Every issue path is slug-only and invariant; no defense or bridge for path-as-st
 
 ## Scope Of The Leaf
 
-bulk rename <PREFIX>-<slug>/ to <slug>/ for standalone issues and the pr-blueprint-phasing series leaves; remove the dual-write bridge from leaf 02; delete merge-issue NORMALIZE stash/restore, D3 and D7, and the consult-issue duplicate-state guard, issue-state-sync rule, and active-worktree name-sync rule; correct the now-stale lifecycle-prefix documentation by retiring the prefix term overload in naming-convention.md and the phase term overload in phase-lifecycle.md, since the prefixes are physically gone after this leaf.
+bulk rename <PREFIX>-<slug>/ to <slug>/ for standalone issues and the pr-blueprint-phasing series leaves; remove the dual-write bridge from leaf 02; delete merge-issue NORMALIZE stash/restore, D3 and D7, and the consult-issue duplicate-state guard, issue-state-sync rule, and active-worktree name-sync rule; correct the now-stale lifecycle-prefix documentation by retiring the prefix term overload in naming-convention.md and the phase term overload in phase-lifecycle.md, since the prefixes are physically gone after this leaf. Add the D3 fail-loud guard so a standalone `D-merge-<slug>/` root lacking `state.yaml` errors as a migration input (deferred from the leaf-02 read-cutover check as F6) instead of being silently skipped by `classify-merged-issue-roots.ts`'s `collectIssueRootSignals`.
 
 ## Recommended Direction
 
@@ -26,7 +26,7 @@ Run the one sanctioned bulk rename, then strip the bridge and the defenses in th
 
 ## Acceptance Criteria
 
-No <PREFIX>-<slug>/ path remains; no NORMALIZE, D3, D7, duplicate-state-guard, state-sync, or name-sync logic remains; a merge of one issue never inspects another issue's state.
+No <PREFIX>-<slug>/ path remains; no NORMALIZE, D3, D7, duplicate-state-guard, state-sync, or name-sync logic remains; a merge of one issue never inspects another issue's state; a standalone `D-merge-<slug>/` root without `state.yaml` fails loud as a migration input instead of being silently ignored by the classifier.
 
 ## Constraints And Exclusions
 

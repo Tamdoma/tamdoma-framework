@@ -31,7 +31,7 @@ Parent seed: `issues/P-draft-refactor-issues.md`
 
 | Order | Mode | State   | Leaf         | File                                          |
 |-------|------|---------|--------------|-----------------------------------------------|
-| 02    | s    | P-draft | read-cutover | `02-read-cutover/P-draft-02s-read-cutover.md` |
+| 02 | s | D-merge | read-cutover | `02-read-cutover/D-merge-02s-read-cutover.md` |
 
 ### 03-write-cutover-unify
 

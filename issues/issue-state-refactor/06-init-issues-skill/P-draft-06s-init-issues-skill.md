@@ -31,3 +31,13 @@ init-issues exists in both trees and scaffolds a complete world idempotently; th
 ## Constraints And Exclusions
 
 Depends on the worktree home and project-local .scripts established in leaf 05; adds no new lifecycle state and no status board; the lazy on-first-use bootstrap is removed, not retained as a fallback.
+
+## Design Note - Canonical Script Source
+
+Operator decision (2026-05-31) pinning where the deterministic `.scripts/` payload is sourced from, refining the parent seed's "stamped from the canonical framework copy" / "maintained upstream in the framework repo" wording:
+
+- **The canonical *initial* `.scripts/` payload is bundled inside the `init-issues` skill itself, in both trees** (`~/.claude/skills/init-issues/` and `~/.codex/skills/init-issues/`, lockstep). `init-issues` carries its own payload; it does NOT copy from a framework checkout at stamp time. This is what keeps `init-issues` - and the whole issue-skill family - framework-agnostic: the skills must run in any project without a `tamdoma-framework` checkout present.
+- **The framework repo is not a privileged canonical.** Under this model it is just another consumer project whose own `issues/.scripts/` is canonical only for itself.
+- **Two scopes of "canonical":** the *distribution* canonical is the bundled skill payload (the seed every new project is born from); the *operative/runtime* canonical is each project's own `issues/.scripts/` once stamped. When `init-issues` creates the issue world, the stamped project-local copy becomes the scripts that project actually executes.
+- **Payload is the whole `.scripts/` directory, not just `lifecycle.ts`** - `lifecycle.ts` today, plus the worktree plumbing that relocates into `issues/.scripts/` in leaf 05.
+- **Determinism is by copy, never by authoring.** Single authoring origin -> mechanical copy into both trees' bundled payloads (never hand-edited per tree) -> verbatim stamp into each project. `--self-test` is the tripwire that catches a bad copy at any landing. The agent orchestrates the copy and builds the variable `config.yaml`; it never re-authors the deterministic scripts.

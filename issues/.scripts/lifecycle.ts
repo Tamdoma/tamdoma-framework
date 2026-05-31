@@ -2,6 +2,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
+import * as os from 'os';
 import { execFileSync } from 'child_process';
 import * as yaml from 'js-yaml';
 
@@ -78,8 +79,8 @@ export function parseIssueRootName(name: string): IssueRootName | null {
   return null;
 }
 
-export function branchForSlug(slug: string): string {
-  return `worktree-${slug}`;
+export function branchForSlug(slug: string, config: Pick<IssuesConfig, 'branch_prefix'>): string {
+  return `${config.branch_prefix}${slug}`;
 }
 
 export function createdFor(repoPath: string, root: string): string {
@@ -158,6 +159,10 @@ interface SeriesRow {
   state: IssuePhase;
   leaf: string;
   artifact: string;
+  cells: string[];
+  lineIndex: number;
+  stateIndex: number;
+  artifactIndex: number;
 }
 
 interface PhysicalArtifact {
@@ -165,15 +170,6 @@ interface PhysicalArtifact {
   repoPath: string;
   state: IssuePhase;
   markerSlug: string;
-}
-
-interface LegacyIssueRootName {
-  state: string;
-  slug: string;
-}
-
-interface LegacyParserModule {
-  parseIssueRootName(name: string): LegacyIssueRootName | null;
 }
 
 function defaultRoot(): string {
@@ -184,9 +180,27 @@ function gitText(execRoot: string, args: string[]): string {
   return execFileSync('git', ['-C', execRoot, ...args], { encoding: 'utf8' }).trim();
 }
 
-function readConfig(execRoot: string): IssuesConfig {
+export function readConfig(execRoot: string): IssuesConfig {
   const configPath = path.join(execRoot, 'issues', 'config.yaml');
   return parseIssuesConfig(fs.readFileSync(configPath, 'utf8'), 'issues/config.yaml');
+}
+
+function formatYaml(value: YamlMap): string {
+  return yaml.dump(value, { lineWidth: -1, noRefs: true }).replace(/\r\n/g, '\n');
+}
+
+function writeYaml(filePath: string, value: YamlMap): void {
+  fs.writeFileSync(filePath, formatYaml(value), 'utf8');
+}
+
+function seriesStateToYamlMap(seriesState: SeriesState): YamlMap {
+  return {
+    series: seriesState.series,
+    created: seriesState.created,
+    leaves: Object.fromEntries(
+      Object.entries(seriesState.leaves).map(([leaf, leafState]) => [leaf, { phase: leafState.phase, created: leafState.created }])
+    )
+  };
 }
 
 function normalizeRepoPath(value: string): string {
@@ -201,26 +215,48 @@ function markerSlugToLeaf(slug: string): string {
 
 function parseSeriesRows(markdown: string, filePath: string): SeriesRow[] {
   const rows: SeriesRow[] = [];
-  for (const line of markdown.split(/\r?\n/)
-    .filter((line) => line.trim().startsWith('|') && !line.includes('---') && !line.includes('State'))
-  ) {
+  const lines = markdown.split(/\r?\n/);
+  for (const [lineIndex, line] of lines.entries()) {
+    if (!line.trim().startsWith('|') || line.includes('---') || line.includes('State')) continue;
     const cells = line.split('|').slice(1, -1).map((cell) => cell.trim());
     if (cells.length === 4 || cells.length === 5) {
-      const stateCell = cells.length === 5 ? cells[2] : cells[1];
+      const stateIndex = cells.length === 5 ? 2 : 1;
+      const artifactIndex = cells.length === 5 ? 4 : 3;
+      const stateCell = cells[stateIndex];
       if (isIssuePhase(stateCell)) {
         const leafCell = cells.length === 5 ? cells[3] : cells[2];
-        const artifactCell = cells.length === 5 ? cells[4] : cells[3];
+        const artifactCell = cells[artifactIndex];
         const artifactMatch = /`(.+?)`/.exec(artifactCell);
         if (artifactMatch === null) throw new Error(`Expected artifact path in ${filePath}: ${line}`);
         rows.push({
           state: asIssuePhase(stateCell, `${filePath} state cell`),
           leaf: leafCell,
-          artifact: artifactMatch[1].replace(/\/$/, '')
+          artifact: artifactMatch[1].replace(/\/$/, ''),
+          cells,
+          lineIndex,
+          stateIndex,
+          artifactIndex
         });
       }
     }
   }
   return rows;
+}
+
+function formatSeriesRow(cells: string[]): string {
+  return `| ${cells.join(' | ')} |`;
+}
+
+function updateSeriesRow(markdown: string, filePath: string, leaf: string, to: IssuePhase, artifactPath: string): string {
+  const matchingRows = parseSeriesRows(markdown, filePath).filter((row) => row.leaf === leaf);
+  if (matchingRows.length !== 1) throw new Error(`Expected ${filePath} to contain exactly one leaf ${leaf}, got ${matchingRows.length}`);
+  const target = matchingRows[0];
+  const cells = [...target.cells];
+  cells[target.stateIndex] = to;
+  cells[target.artifactIndex] = `\`${artifactPath}\``;
+  const lines = markdown.split(/\r?\n/);
+  lines[target.lineIndex] = formatSeriesRow(cells);
+  return `${lines.join('\n').replace(/\n*$/, '')}\n`;
 }
 
 function collectPhysicalArtifacts(execRoot: string, relDir: string, results: PhysicalArtifact[]): void {
@@ -273,22 +309,7 @@ function createdForCurrentRepresentative(repoPath: string, root: string): string
   return createdFor(stagedRenameSourceFor(repoPath, root), root);
 }
 
-function assertLegacyParserParity(execRoot: string): void {
-  const legacy = require(path.join(execRoot, '.claude', 'workflow', 'scripts', 'classify-merged-issue-roots.ts')) as LegacyParserModule;
-  const names = [
-    ...ISSUE_PHASES.map((phase) => `${phase}-01s-state-foundation.md`),
-    ...ISSUE_PHASES.map((phase) => `${phase}-04s-pr-prompt-intake`),
-    'pr-blueprint-phasing',
-    'SERIES.md'
-  ];
-  for (const name of names) {
-    const actual = parseIssueRootName(name);
-    const expected = legacy.parseIssueRootName(name);
-    assert(JSON.stringify(actual) === JSON.stringify(expected), `Expected parseIssueRootName parity for ${name}`);
-  }
-}
-
-function assertSeriesMatchesPhysical(execRoot: string, config: IssuesConfig, seriesState: SeriesState): void {
+export function assertSeriesMatchesPhysical(execRoot: string, config: IssuesConfig, seriesState: SeriesState): void {
   const seriesRoot = normalizeRepoPath(path.join(config.issues_root, seriesState.series));
   const seriesPath = path.join(execRoot, seriesRoot, 'SERIES.md');
   const rows = parseSeriesRows(fs.readFileSync(seriesPath, 'utf8'), `${config.issues_root}/${seriesState.series}/SERIES.md`);
@@ -314,8 +335,144 @@ function assertSeriesMatchesPhysical(execRoot: string, config: IssuesConfig, ser
   }
 }
 
+export interface SeriesLeafByPhase {
+  series: string;
+  leaf: string;
+  phase: IssuePhase;
+  artifactRepoPath: string;
+}
+
+function discoverSeriesStates(execRoot: string, config: IssuesConfig): SeriesState[] {
+  const issuesRoot = path.join(execRoot, config.issues_root);
+  return fs.readdirSync(issuesRoot, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => path.join(issuesRoot, entry.name, 'state.yaml'))
+    .filter((statePath) => fs.existsSync(statePath))
+    .filter((statePath) => typeof loadYamlMap(fs.readFileSync(statePath, 'utf8'), normalizeRepoPath(path.relative(execRoot, statePath))).series === 'string')
+    .map((statePath) => parseSeriesState(fs.readFileSync(statePath, 'utf8'), normalizeRepoPath(path.relative(execRoot, statePath))));
+}
+
+export function findSeriesLeavesByPhase(execRoot: string, config: IssuesConfig, phase: IssuePhase): SeriesLeafByPhase[] {
+  return discoverSeriesStates(execRoot, config).flatMap((seriesState) => {
+    assertSeriesMatchesPhysical(execRoot, config, seriesState);
+    const seriesRoot = normalizeRepoPath(path.join(config.issues_root, seriesState.series));
+    const artifacts: PhysicalArtifact[] = [];
+    collectPhysicalArtifacts(execRoot, seriesRoot, artifacts);
+    return Object.entries(seriesState.leaves)
+      .filter(([, leafState]) => leafState.phase === phase)
+      .map(([leaf, leafState]) => ({
+        series: seriesState.series,
+        leaf,
+        phase: leafState.phase,
+        artifactRepoPath: resolvePhysicalArtifact(artifacts, seriesRoot, leaf).repoPath
+      }));
+  }).sort((left, right) => left.artifactRepoPath.localeCompare(right.artifactRepoPath));
+}
+
+export function writeIssuePhase(execRoot: string, slug: string, to: IssuePhase): void {
+  const stateFilePath = path.join(execRoot, 'issues', slug, 'state.yaml');
+  const current = parseIssueState(fs.readFileSync(stateFilePath, 'utf8'), normalizeRepoPath(path.relative(execRoot, stateFilePath)));
+  if (!isAllowedTransition(current.phase, to)) {
+    throw new Error(`Illegal issue transition ${JSON.stringify({ artifactPath: `issues/${slug}`, from: current.phase, to, stateFilePath: normalizeRepoPath(path.relative(execRoot, stateFilePath)) })}`);
+  }
+  writeYaml(stateFilePath, { slug: current.slug, phase: to, created: current.created });
+  const written = parseIssueState(fs.readFileSync(stateFilePath, 'utf8'), normalizeRepoPath(path.relative(execRoot, stateFilePath)));
+  assert(written.slug === current.slug && written.phase === to && written.created === current.created, `Issue state write drifted for ${slug}`);
+}
+
+export function transitionSeriesLeaf(execRoot: string, config: IssuesConfig, series: string, leaf: string, to: IssuePhase, renamedArtifactRepoPath: string): void {
+  const artifactPath = normalizeRepoPath(renamedArtifactRepoPath);
+  const seriesRoot = normalizeRepoPath(path.join(config.issues_root, series));
+  const artifactPrefix = `${seriesRoot}/`;
+  if (!artifactPath.startsWith(artifactPrefix)) {
+    throw new Error(`Series transition artifact outside series root ${JSON.stringify({ series, leaf, to, artifactPath, seriesRoot })}`);
+  }
+  const parsed = parseIssueRootName(path.basename(artifactPath));
+  if (parsed === null || markerSlugToLeaf(parsed.slug) !== leaf) {
+    throw new Error(`Series transition artifact does not belong to leaf ${JSON.stringify({ series, leaf, to, artifactPath })}`);
+  }
+  if (parsed.state !== to) {
+    throw new Error(`Series transition artifact phase mismatch ${JSON.stringify({ series, leaf, to, artifactPath, artifactPhase: parsed.state })}`);
+  }
+
+  const stateFilePath = path.join(execRoot, seriesRoot, 'state.yaml');
+  const seriesIndexPath = path.join(execRoot, seriesRoot, 'SERIES.md');
+  const stateFileRepoPath = normalizeRepoPath(path.relative(execRoot, stateFilePath));
+  const seriesIndexRepoPath = normalizeRepoPath(path.relative(execRoot, seriesIndexPath));
+  const seriesState = parseSeriesState(fs.readFileSync(stateFilePath, 'utf8'), stateFileRepoPath);
+  const current = seriesState.leaves[leaf];
+  if (current === undefined) throw new Error(`Expected ${series}:${leaf} in ${stateFileRepoPath}`);
+  if (!isAllowedTransition(current.phase, to)) {
+    throw new Error(`Illegal series transition ${JSON.stringify({ series, leaf, from: current.phase, to, stateFilePath: stateFileRepoPath, seriesIndexPath: seriesIndexRepoPath, artifactPath })}`);
+  }
+  if (!fs.existsSync(path.join(execRoot, artifactPath))) throw new Error(`Expected renamed artifact to exist ${artifactPath}`);
+
+  const markdown = fs.readFileSync(seriesIndexPath, 'utf8');
+  const relativeArtifact = normalizeRepoPath(path.relative(seriesRoot, artifactPath));
+  const updatedMarkdown = updateSeriesRow(markdown, seriesIndexRepoPath, leaf, to, relativeArtifact);
+  const nextState: SeriesState = {
+    series: seriesState.series,
+    created: seriesState.created,
+    leaves: {
+      ...seriesState.leaves,
+      [leaf]: { phase: to, created: current.created }
+    }
+  };
+  writeYaml(stateFilePath, seriesStateToYamlMap(nextState));
+  fs.writeFileSync(seriesIndexPath, updatedMarkdown, 'utf8');
+  assertSeriesMatchesPhysical(execRoot, config, parseSeriesState(fs.readFileSync(stateFilePath, 'utf8'), stateFileRepoPath));
+}
+
 function assert(condition: boolean, message: string): void {
   if (!condition) throw new Error(message);
+}
+
+function execGit(root: string, args: string[], env: NodeJS.ProcessEnv = process.env): void {
+  execFileSync('git', ['-C', root, ...args], { stdio: 'ignore', env });
+}
+
+function writeFixtureFile(root: string, repoPath: string, content: string): void {
+  const absolutePath = path.join(root, repoPath);
+  fs.mkdirSync(path.dirname(absolutePath), { recursive: true });
+  fs.writeFileSync(absolutePath, content, 'utf8');
+}
+
+function createFixtureRepo(): { root: string; config: IssuesConfig; created: string } {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'issues-lifecycle-'));
+  const created = '2026-05-31T08:17:17+02:00';
+  const config = parseIssuesConfig('issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: .claude/worktrees\nbranch_prefix: worktree-\n', 'fixture-config.yaml');
+  writeFixtureFile(root, 'issues/config.yaml', 'issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: .claude/worktrees\nbranch_prefix: worktree-\n');
+  writeFixtureFile(root, 'issues/sample/state.yaml', `slug: sample\nphase: I-ready\ncreated: '${created}'\n`);
+  writeFixtureFile(root, 'issues/series/state.yaml', `series: series\ncreated: '${created}'\nleaves:\n  sample: { phase: I-ready, created: '${created}' }\n`);
+  writeFixtureFile(root, 'issues/series/SERIES.md', [
+    '# series - Series Index',
+    '',
+    '| Order | Mode | State   | Leaf   | File                         |',
+    '|-------|------|---------|--------|------------------------------|',
+    '| 01    | s    | I-ready | sample | `01-sample/I-ready-01s-sample.md` |',
+    ''
+  ].join('\n'));
+  writeFixtureFile(root, 'issues/series/01-sample/I-ready-01s-sample.md', '# Sample\n');
+  execFileSync('git', ['init'], { cwd: root, stdio: 'ignore' });
+  execGit(root, ['add', '.']);
+  execGit(root, ['commit', '-m', 'fixture'], {
+    ...process.env,
+    GIT_AUTHOR_NAME: 'Fixture',
+    GIT_AUTHOR_EMAIL: 'fixture@example.com',
+    GIT_COMMITTER_NAME: 'Fixture',
+    GIT_COMMITTER_EMAIL: 'fixture@example.com',
+    GIT_AUTHOR_DATE: created,
+    GIT_COMMITTER_DATE: created
+  });
+  return { root, config, created };
+}
+
+export function auditLiveSeries(execRoot: string): void {
+  const liveConfig = readConfig(execRoot);
+  for (const liveState of discoverSeriesStates(execRoot, liveConfig)) {
+    assertSeriesMatchesPhysical(execRoot, liveConfig, liveState);
+  }
+  assert(createdFor('issues/P-draft-refactor-issues.md', execRoot) === '2026-05-30T00:23:23+02:00', 'expected createdFor to read deterministic git first-add');
 }
 
 function runSelfTest(): void {
@@ -329,7 +486,8 @@ function runSelfTest(): void {
   assert(isAllowedTransition('C-ready', 'C-fix'), 'expected C-ready repair transition to C-fix');
   assert(isAllowedTransition('C-fix', 'C-ready'), 'expected C-fix to return to C-ready');
   assert(!isAllowedTransition('P-draft', 'I-ready'), 'expected P-draft to reject skipped transition');
-  assert(branchForSlug('state-foundation') === 'worktree-state-foundation', 'expected branch derivation from slug');
+  const config = parseIssuesConfig('issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: .claude/worktrees\nbranch_prefix: worktree-\n', 'fixture-config.yaml');
+  assert(branchForSlug('state-foundation', config) === 'worktree-state-foundation', 'expected branch derivation from slug');
 
   const issueState = parseIssueState('slug: sample\nphase: I-ready\ncreated: "2026-05-31T08:17:17+02:00"\n', 'fixture-state.yaml');
   assert(issueState.slug === 'sample' && issueState.phase === 'I-ready', 'expected issue state round-trip');
@@ -337,20 +495,27 @@ function runSelfTest(): void {
   const seriesState = parseSeriesState('series: sample-series\ncreated: "2026-05-31T08:17:17+02:00"\nleaves:\n  sample: { phase: P-draft, created: "2026-05-31T08:17:17+02:00" }\n', 'fixture-series.yaml');
   assert(seriesState.series === 'sample-series' && seriesState.leaves.sample.phase === 'P-draft', 'expected series state round-trip');
 
-  const config = parseIssuesConfig('issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: .claude/worktrees\nbranch_prefix: worktree-\n', 'fixture-config.yaml');
   assert(config.branch_prefix === 'worktree-', 'expected config round-trip');
 
-  const execRoot = defaultRoot();
-  assertLegacyParserParity(execRoot);
-  const liveConfig = readConfig(execRoot);
-  const issuesRoot = path.join(execRoot, liveConfig.issues_root);
-  for (const series of ['issue-state-refactor', 'pr-blueprint-phasing']) {
-    const liveState = parseSeriesState(fs.readFileSync(path.join(issuesRoot, series, 'state.yaml'), 'utf8'), `${liveConfig.issues_root}/${series}/state.yaml`);
-    assert(liveState.series === series, `expected ${series} state.yaml to identify its series`);
-    assertSeriesMatchesPhysical(execRoot, liveConfig, liveState);
-  }
+  const fixture = createFixtureRepo();
+  const issueRoot = path.join(fixture.root, 'issues', 'sample');
+  writeIssuePhase(fixture.root, 'sample', 'C-ready');
+  const writtenIssue = parseIssueState(fs.readFileSync(path.join(issueRoot, 'state.yaml'), 'utf8'), 'issues/sample/state.yaml');
+  assert(writtenIssue.phase === 'C-ready' && writtenIssue.created === fixture.created, 'expected issue writer to preserve created while changing phase');
 
-  assert(createdFor('issues/P-draft-refactor-issues.md', execRoot) === '2026-05-30T00:23:23+02:00', 'expected createdFor to read deterministic git first-add');
+  fs.renameSync(
+    path.join(fixture.root, 'issues', 'series', '01-sample', 'I-ready-01s-sample.md'),
+    path.join(fixture.root, 'issues', 'series', '01-sample', 'C-ready-01s-sample.md')
+  );
+  execGit(fixture.root, ['add', '-A', 'issues/series/01-sample']);
+  transitionSeriesLeaf(fixture.root, fixture.config, 'series', 'sample', 'C-ready', 'issues/series/01-sample/C-ready-01s-sample.md');
+  const writtenSeries = parseSeriesState(fs.readFileSync(path.join(fixture.root, 'issues', 'series', 'state.yaml'), 'utf8'), 'issues/series/state.yaml');
+  assert(writtenSeries.leaves.sample.phase === 'C-ready' && writtenSeries.leaves.sample.created === fixture.created, 'expected series writer to preserve created while changing phase');
+  const reparsedCreated = loadYamlMap(fs.readFileSync(path.join(fixture.root, 'issues', 'series', 'state.yaml'), 'utf8'), 'issues/series/state.yaml').leaves;
+  assert(parseSeriesLeaf(asMap(reparsedCreated, 'leaves').sample, 'sample').created === fixture.created, 'expected created to re-read as a string');
+  const leaves = findSeriesLeavesByPhase(fixture.root, fixture.config, 'C-ready');
+  assert(leaves.length === 1 && leaves[0].artifactRepoPath === 'issues/series/01-sample/C-ready-01s-sample.md', 'expected discovery helper to return the physical artifact path');
+  assert(!isAllowedTransition('P-draft', 'I-ready'), 'expected illegal transition helper to reject skipped transition');
 
   console.log('issues lifecycle: self-test ok');
 }
@@ -360,7 +525,12 @@ function runCli(): void {
     runSelfTest();
     return;
   }
-  console.log('issues lifecycle module is inert; run with --self-test to verify fixtures');
+  if (process.argv.slice(2).includes('--audit-bridge')) {
+    auditLiveSeries(defaultRoot());
+    console.log('issues lifecycle: audit-bridge ok');
+    return;
+  }
+  console.log('issues lifecycle module is inert; run with --self-test to verify fixtures or --audit-bridge to audit live issue state');
 }
 
 if (require.main === module) {

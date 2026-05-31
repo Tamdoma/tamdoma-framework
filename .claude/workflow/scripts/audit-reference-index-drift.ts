@@ -3,6 +3,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { execFileSync } from 'child_process';
+import { branchForSlug, parseIssuesConfig, readConfig, type IssuesConfig } from '../../../issues/.scripts/lifecycle';
 
 export type ChangeKind = 'added' | 'modified' | 'deleted' | 'renamed';
 export type ScriptableVerdict = 'inline-repair-eligible' | 'route-back-required' | 'ambiguous';
@@ -229,17 +230,15 @@ export interface WorktreeAuditPlan {
   mergeBaseArgs: string[];
 }
 
-const WORKTREE_BRANCH_PREFIX = 'worktree-';
-
-export function buildWorktreeAuditPlan(slug: string): WorktreeAuditPlan {
-  const headRef = `${WORKTREE_BRANCH_PREFIX}${slug}`;
+export function buildWorktreeAuditPlan(slug: string, config: IssuesConfig): WorktreeAuditPlan {
+  const headRef = branchForSlug(slug, config);
   return {
     headRef,
     mergeBaseArgs: ['merge-base', 'main', headRef]
   };
 }
 
-export function parseWorktreeList(porcelain: string): WorktreeEntry[] {
+export function parseWorktreeList(porcelain: string, config: IssuesConfig): WorktreeEntry[] {
   const entries: WorktreeEntry[] = [];
   let currentPath: string | null = null;
   for (const line of porcelain.split(/\r?\n/)) {
@@ -249,18 +248,18 @@ export function parseWorktreeList(porcelain: string): WorktreeEntry[] {
       currentPath = null;
     } else if (line.startsWith('branch ') && currentPath !== null) {
       const branch = line.slice('branch '.length).trim().replace(/^refs\/heads\//, '');
-      if (branch.startsWith(WORKTREE_BRANCH_PREFIX)) {
-        entries.push({ slug: branch.slice(WORKTREE_BRANCH_PREFIX.length), path: currentPath });
+      if (branch.startsWith(config.branch_prefix)) {
+        entries.push({ slug: branch.slice(config.branch_prefix.length), path: currentPath });
       }
     }
   }
   return entries;
 }
 
-export function selectWorktreeRoot(entries: WorktreeEntry[], slug: string): string {
+export function selectWorktreeRoot(entries: WorktreeEntry[], slug: string, config: IssuesConfig): string {
   const matches = entries.filter((entry) => entry.slug === slug);
   if (matches.length === 0) {
-    throw new Error(`No managed worktree found for slug "${slug}" (expected branch ${WORKTREE_BRANCH_PREFIX}${slug})`);
+    throw new Error(`No managed worktree found for slug "${slug}" (expected branch ${branchForSlug(slug, config)})`);
   }
   if (matches.length > 1) {
     throw new Error(`Multiple managed worktrees match slug "${slug}": ${matches.map((entry) => entry.path).join(', ')}`);
@@ -307,10 +306,11 @@ interface WorktreeAuditInputs {
 }
 
 function resolveWorktreeAuditInputs(slug: string, execRoot: string): WorktreeAuditInputs {
-  const plan = buildWorktreeAuditPlan(slug);
+  const config = readConfig(execRoot);
+  const plan = buildWorktreeAuditPlan(slug, config);
   const baseRef = execFileSync('git', ['-C', execRoot, ...plan.mergeBaseArgs], { encoding: 'utf8' }).trim();
   const porcelain = execFileSync('git', ['-C', execRoot, 'worktree', 'list', '--porcelain'], { encoding: 'utf8' });
-  const repoRoot = selectWorktreeRoot(parseWorktreeList(porcelain), slug);
+  const repoRoot = selectWorktreeRoot(parseWorktreeList(porcelain, config), slug, config);
   const referenceIndexContent = fs.readFileSync(path.join(repoRoot, REFERENCE_INDEX_PATH), 'utf8');
   return { baseRef, headRef: plan.headRef, repoRoot, referenceIndexContent };
 }
@@ -365,6 +365,7 @@ function assert(condition: boolean, message: string): void {
 }
 
 function runSelfTest(): void {
+  const fixtureConfig = parseIssuesConfig('issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: .claude/worktrees\nbranch_prefix: worktree-\n', 'fixture-config.yaml');
   const referenceIndex = [
     '| Path | Purpose | Related Docs |',
     '|---|---|---|',
@@ -400,7 +401,7 @@ function runSelfTest(): void {
   assert(frameworkOriginRename.rows[0].path === '.claude/workflow/scripts/contracts-verify.ts', 'expected rename out of framework to report the old indexed path');
   assert(frameworkOriginRename.rows[0].scriptable_verdict === 'inline-repair-eligible', 'expected rename out of framework to be an inline index-row removal');
 
-  const auditPlan = buildWorktreeAuditPlan('fix-merge-skills');
+  const auditPlan = buildWorktreeAuditPlan('fix-merge-skills', fixtureConfig);
   assert(auditPlan.headRef === 'worktree-fix-merge-skills', 'expected head ref derived from slug');
   assert(auditPlan.mergeBaseArgs.join(' ') === 'merge-base main worktree-fix-merge-skills', 'expected merge-base args derived from slug');
 
@@ -413,7 +414,7 @@ function runSelfTest(): void {
     'HEAD 2222222222222222222222222222222222222222',
     'branch refs/heads/worktree-fix-merge-skills',
     ''
-  ].join('\n')), 'fix-merge-skills');
+  ].join('\n'), fixtureConfig), 'fix-merge-skills', fixtureConfig);
   assert(worktreeRoot === '/repo/.claude/worktrees/fix-merge-skills', 'expected repo-root selection to derive the worktree path from the slug');
 
   console.log('audit-reference-index-drift: self-test ok');
