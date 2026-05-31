@@ -19,7 +19,7 @@ Parent seed: `issues/P-draft-refactor-issues.md`
 
 | Order | Mode | State   | Leaf             | File                                             |
 |-------|------|---------|------------------|--------------------------------------------------|
-| 01    | s    | P-draft | state-foundation | `01-foundation/P-draft-01s-state-foundation.md`  |
+| 01    | s    | D-merge | state-foundation | `01-foundation/D-merge-01s-state-foundation.md`  |
 
 ### 02-read-cutover
 

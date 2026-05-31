@@ -1,0 +1,4 @@
+issues_root: issues
+scripts_dir: issues/.scripts
+worktree_root: .claude/worktrees
+branch_prefix: worktree-
