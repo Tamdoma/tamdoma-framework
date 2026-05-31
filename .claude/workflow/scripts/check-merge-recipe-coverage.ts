@@ -28,13 +28,12 @@ const KNOWN_COVERAGE: Record<string, RegExp[]> = {
   'happy:cleanup': [/worktree remove|branch -d|\bcleanup\b/i],
   'happy:report': [/6-line|happy-path report|final report/i],
   'conflict:stop': [/\bconflict[\s\S]*\b(stop|halt|abort)\b|\b(stop|halt|abort)\b[\s\S]*\bconflict/i],
-  'failure:preserve-issue-and-branch': [/keep the issue in `D-merge-\.\.\.`/i, /keep the branch unless it is confirmed merged into `HEAD`/i],
+  'failure:preserve-issue-and-branch': [/keep the issue in `D-merge` lifecycle state/i, /keep the branch unless it is confirmed merged into `HEAD`/i],
   'audit-reference-index-drift': [/audit-reference-index-drift\.ts/i],
   'classify-merge-for-docs-review': [/classify-merge-for-docs-review\.ts/i],
   'pre-merge-audit': [/pre-merge audit/i, /reference-index drift/i],
   'docs-review-trigger': [/documentation-review trigger/i, /docs review/i],
   'normalize:foreign-dirty-stop': [/foreign \(other-issue\)/i, /\b(stop|halt|refuse)\b/i],
-  'normalize:staged-rename-reconcile': [/git restore --source=HEAD[\s\S]*D-merge|D-merge[\s\S]*git restore --source=HEAD/i, /(?:names a different slug|spans multiple slugs)[\s\S]*stash push|stash push[\s\S]*(?:names a different slug|spans multiple slugs)/i],
   'merge:file-class': [/OWNED/, /SHARED-REGISTRY/, /SHARED-LOGIC/],
   'merge:ban-x-theirs': [/-X theirs/, /\bbanned\b/i],
   'finalize:cleanup-commit': [/chore\(<slug>\): remove merged issue folder/],
@@ -214,7 +213,7 @@ function runSelfTest(): void {
     '',
     '| action | covered_by |',
     '|---|---|',
-    '| reconcile prefix drift | D3 |',
+    '| filter CRLF stderr | D6 |',
     '| push merged branch | happy:push |',
     '| stop on conflicts | conflict:stop |',
     '| preserve failed merge state | failure:preserve-issue-and-branch |'
@@ -226,12 +225,12 @@ function runSelfTest(): void {
     '',
     'Run git push after merge.',
     'On conflict, stop and report.',
-    'Keep the issue in `D-merge-...`.',
+    'Keep the issue in `D-merge` lifecycle state.',
     'Keep the branch unless it is confirmed merged into `HEAD`.',
     '',
     '## Edge cases',
     '',
-    '- **D3** (three-way-prefix-drift).'
+    '- **D6** (Windows CRLF stderr noise).'
   ].join('\n');
   const result = checkMergeRecipeCoverageContent('self-test.md', fixture, skill);
   assert(result.passed, `expected self-test fixture to pass: ${result.unmatched_operator_actions.join(', ')}`);
@@ -247,11 +246,11 @@ function runSelfTest(): void {
     '',
     '## Edge cases',
     '',
-    '- **D3** (three-way-prefix-drift).'
+    '- **D6** (Windows CRLF stderr noise).'
   ].join('\n'));
   assert(!genericCleanup.passed, 'expected generic cleanup wording not to cover failed-merge preservation');
 
-  const incidental = checkMergeRecipeCoverageContent('self-test.md', fixture, '## Edge cases\n\nD3 is not implemented yet.\n');
+  const incidental = checkMergeRecipeCoverageContent('self-test.md', fixture, '## Edge cases\n\nD6 is not implemented yet.\n');
   assert(!incidental.passed, 'expected incidental D-token mention to fail recipe coverage');
 
   console.log('check-merge-recipe-coverage: self-test ok');

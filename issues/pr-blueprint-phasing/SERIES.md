@@ -1,6 +1,6 @@
 # Pr Blueprint Phasing - Series Index
 
-Parent seed: `issues/P-draft-pr-blueprint-phasing.md`
+Parent seed: `issues/pr-blueprint-phasing.md`
 Source prompt snapshot: `issues/pr-blueprint-phasing/source-pr-prompt.md`
 
 ## Purpose
@@ -55,9 +55,9 @@ Parallelizable means the planning/implementation work can be developed concurren
 
 | Order | Mode | Leaf | File |
 |---|---|---|---|
-| 01 | p | pr-blueprint-manifest | `01-blueprint-contract/P-draft-01p-pr-blueprint-manifest/` |
-| 02 | p | pr-artifact-contracts | `01-blueprint-contract/D-merge-02p-pr-artifact-contracts/` |
-| 03 | p | pr-skill-contracts | `01-blueprint-contract/P-draft-03p-pr-skill-contracts/` |
+| 01 | p | pr-blueprint-manifest | `01-blueprint-contract/01p-pr-blueprint-manifest/` |
+| 02 | p | pr-artifact-contracts | `01-blueprint-contract/02p-pr-artifact-contracts/` |
+| 03 | p | pr-skill-contracts | `01-blueprint-contract/03p-pr-skill-contracts/` |
 
 ### 02-chatgpt-prompt-flow
 
@@ -69,10 +69,10 @@ Parallelizable means the planning/implementation work can be developed concurren
 
 | Order | Mode | Leaf | File |
 |---|---|---|---|
-| 04 | s | pr-prompt-intake | `02-chatgpt-prompt-flow/D-merge-04s-pr-prompt-intake/` |
-| 05 | s | pr-angle-checkpoint | `02-chatgpt-prompt-flow/P-draft-05s-pr-angle-checkpoint/` |
-| 06 | s | pr-research-build | `02-chatgpt-prompt-flow/P-draft-06s-pr-research-build/` |
-| 07 | s | pr-research-qa | `02-chatgpt-prompt-flow/P-draft-07s-pr-research-qa/` |
+| 04 | s | pr-prompt-intake | `02-chatgpt-prompt-flow/04s-pr-prompt-intake/` |
+| 05 | s | pr-angle-checkpoint | `02-chatgpt-prompt-flow/05s-pr-angle-checkpoint/` |
+| 06 | s | pr-research-build | `02-chatgpt-prompt-flow/06s-pr-research-build/` |
+| 07 | s | pr-research-qa | `02-chatgpt-prompt-flow/07s-pr-research-qa/` |
 
 ### 03-deliverable-production
 
@@ -84,9 +84,9 @@ Parallelizable means the planning/implementation work can be developed concurren
 
 | Order | Mode | Leaf | File |
 |---|---|---|---|
-| 08 | p | pr-press-release | `03-deliverable-production/P-draft-08p-pr-press-release/` |
-| 09 | p | pr-research-article | `03-deliverable-production/P-draft-09p-pr-research-article/` |
-| 10 | p | pr-journalist-pitch | `03-deliverable-production/P-draft-10p-pr-journalist-pitch/` |
+| 08 | p | pr-press-release | `03-deliverable-production/08p-pr-press-release/` |
+| 09 | p | pr-research-article | `03-deliverable-production/09p-pr-research-article/` |
+| 10 | p | pr-journalist-pitch | `03-deliverable-production/10p-pr-journalist-pitch/` |
 
 ### 04-browser-recording
 
@@ -98,8 +98,8 @@ Parallelizable means the planning/implementation work can be developed concurren
 
 | Order | Mode | Leaf | File |
 |---|---|---|---|
-| 11 | p | pr-browser-core-recording | `04-browser-recording/P-draft-11p-pr-browser-core-recording/` |
-| 12 | s | pr-pack-promotion | `04-browser-recording/P-draft-12s-pr-pack-promotion/` |
+| 11 | p | pr-browser-core-recording | `04-browser-recording/11p-pr-browser-core-recording/` |
+| 12 | s | pr-pack-promotion | `04-browser-recording/12s-pr-pack-promotion/` |
 
 ### 05-integration-verification
 
@@ -111,4 +111,4 @@ Parallelizable means the planning/implementation work can be developed concurren
 
 | Order | Mode | Leaf | File |
 |---|---|---|---|
-| 13 | s | pr-blueprint-integration | `05-integration-verification/P-draft-13s-pr-blueprint-integration/` |
+| 13 | s | pr-blueprint-integration | `05-integration-verification/13s-pr-blueprint-integration/` |

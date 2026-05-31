@@ -1,8 +1,8 @@
 # Planning Brief - state-foundation
 
 > Phase: planning. Canonical decision brief for series leaf `01-foundation` of `issue-state-refactor`.
-> Leaf seed: `issues/issue-state-refactor/01-foundation/I-draft-01s-state-foundation.md`
-> Parent seed: `issues/P-draft-refactor-issues.md`
+> Leaf seed: `issues/issue-state-refactor/01-foundation/01s-state-foundation.md`
+> Parent seed: `issues/refactor-issues.md`
 > Status: Planning approved and synthesized. Leaf advanced to `I-draft`; implementation drafting is next.
 
 ## User Intent Snapshot
@@ -45,8 +45,8 @@ Every materialized issue carries an authoritative `state.yaml`, the repo carries
 
 ## Inputs Reviewed
 
-- Leaf seed `issues/issue-state-refactor/01-foundation/I-draft-01s-state-foundation.md`
-- Parent seed `issues/P-draft-refactor-issues.md`
+- Leaf seed `issues/issue-state-refactor/01-foundation/01s-state-foundation.md`
+- Parent seed `issues/refactor-issues.md`
 - `.claude/workflow/scripts/classify-merged-issue-roots.ts` (existing `ISSUE_STATE_PREFIXES`, `parseIssueRootName`, `IssueRootName{state,slug}`, `worktree-${slug}` at line 187)
 - `.claude/workflow/scripts/audit-reference-index-drift.ts` (`WORKTREE_BRANCH_PREFIX` line 232; `worktree-<slug>` asserted lines 404-405)
 - `merge-issue/scripts/resolve-worktree.ts` (`.claude/worktrees/` resolution, branch parse)

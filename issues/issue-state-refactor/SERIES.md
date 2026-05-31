@@ -1,6 +1,6 @@
 # issue-state-refactor - Series Index
 
-Parent seed: `issues/P-draft-refactor-issues.md`
+Parent seed: `issues/refactor-issues.md`
 
 ## Execution Legend
 
@@ -19,7 +19,7 @@ Parent seed: `issues/P-draft-refactor-issues.md`
 
 | Order | Mode | Leaf             | File                                             |
 |-------|------|------------------|--------------------------------------------------|
-| 01    | s    | state-foundation | `01-foundation/D-merge-01s-state-foundation.md`  |
+| 01    | s    | state-foundation | `01-foundation/01s-state-foundation.md`  |
 
 ### 02-read-cutover
 
@@ -31,7 +31,7 @@ Parent seed: `issues/P-draft-refactor-issues.md`
 
 | Order | Mode | Leaf         | File                                          |
 |-------|------|--------------|-----------------------------------------------|
-| 02 | s | read-cutover | `02-read-cutover/D-merge-02s-read-cutover.md` |
+| 02 | s | read-cutover | `02-read-cutover/02s-read-cutover.md` |
 
 ### 03-write-cutover-unify
 
@@ -43,7 +43,7 @@ Parent seed: `issues/P-draft-refactor-issues.md`
 
 | Order | Mode | Leaf               | File                                                          |
 |-------|------|--------------------|---------------------------------------------------------------|
-| 03 | s | write-cutover-unify | `03-write-cutover-unify/I-ready-03s-write-cutover-unify.md` |
+| 03 | s | write-cutover-unify | `03-write-cutover-unify/03s-write-cutover-unify.md` |
 
 ### 04-migrate-and-retire
 
@@ -55,7 +55,7 @@ Parent seed: `issues/P-draft-refactor-issues.md`
 
 | Order | Mode | Leaf              | File                                                        |
 |-------|------|-------------------|-------------------------------------------------------------|
-| 04    | s    | migrate-and-retire | `04-migrate-and-retire/P-draft-04s-migrate-and-retire.md`  |
+| 04    | s    | migrate-and-retire | `04-migrate-and-retire/04s-migrate-and-retire.md`  |
 
 ### 05-worktree-relocate-automate
 
@@ -67,7 +67,7 @@ Parent seed: `issues/P-draft-refactor-issues.md`
 
 | Order | Mode | Leaf                       | File                                                                          |
 |-------|------|----------------------------|-------------------------------------------------------------------------------|
-| 05    | s    | worktree-relocate-automate | `05-worktree-relocate-automate/P-draft-05s-worktree-relocate-automate.md`     |
+| 05    | s    | worktree-relocate-automate | `05-worktree-relocate-automate/05s-worktree-relocate-automate.md`     |
 
 ### 06-init-issues-skill
 
@@ -79,4 +79,4 @@ Parent seed: `issues/P-draft-refactor-issues.md`
 
 | Order | Mode | Leaf             | File                                                    |
 |-------|------|------------------|---------------------------------------------------------|
-| 06    | s    | init-issues-skill | `06-init-issues-skill/P-draft-06s-init-issues-skill.md` |
+| 06    | s    | init-issues-skill | `06-init-issues-skill/06s-init-issues-skill.md` |

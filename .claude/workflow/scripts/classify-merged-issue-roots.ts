@@ -34,6 +34,17 @@ export interface RootSeedSignals {
   liveWorktreePresent: boolean;
 }
 
+export type IssueRootEntryDecision =
+  | { kind: 'root-seed'; slug: string }
+  | { kind: 'series-candidate' }
+  | { kind: 'ignore' };
+
+export interface IssueRootEntryInput {
+  name: string;
+  isDirectory: boolean;
+  hasStateYaml: boolean;
+}
+
 const DELIVERABLE_PATH_PATTERN = /`([A-Za-z0-9._-]+(?:\/[A-Za-z0-9._-]+)+)`/g;
 
 function normalizeRepoPath(value: string): string {
@@ -120,6 +131,16 @@ export function classifyRootSeed(input: RootSeedSignals): RootClassification {
       input.liveWorktreePresent ? 'worktree-present' : 'worktree-absent'
     ]
   };
+}
+
+export function classifyIssueRootEntry(input: IssueRootEntryInput): IssueRootEntryDecision {
+  if (input.isDirectory && parseIssueRootName(input.name) !== null && !input.hasStateYaml) {
+    throw new Error(`Stranded prefixed migration input issues/${input.name}`);
+  }
+  if (!input.isDirectory && input.name.endsWith('.md')) {
+    return { kind: 'root-seed', slug: path.basename(input.name, '.md') };
+  }
+  return input.isDirectory ? { kind: 'series-candidate' } : { kind: 'ignore' };
 }
 
 function defaultRoot(): string {
@@ -225,9 +246,13 @@ function collectIssueRootSignals(execRoot: string): RootClassification[] {
   const results: RootClassification[] = [];
 
   for (const entry of fs.readdirSync(issuesDir, { withFileTypes: true })) {
-    const named = parseIssueRootName(entry.name);
-    if (entry.isFile() && entry.name.endsWith('.md') && named !== null) {
-      results.push(gatherRootSeed(execRoot, `issues/${entry.name}`, named.slug, liveSlugs));
+    const decision = classifyIssueRootEntry({
+      name: entry.name,
+      isDirectory: entry.isDirectory(),
+      hasStateYaml: entry.isDirectory() && fs.existsSync(path.join(issuesDir, entry.name, 'state.yaml'))
+    });
+    if (decision.kind === 'root-seed') {
+      results.push(gatherRootSeed(execRoot, `issues/${entry.name}`, decision.slug, liveSlugs));
     }
   }
   for (const leaf of findSeriesLeavesByPhase(execRoot, config, 'D-merge')) {
@@ -258,6 +283,16 @@ function parseArgs(argv: string[]): CliOptions {
 
 function assert(condition: boolean, message: string): void {
   if (!condition) throw new Error(message);
+}
+
+function assertThrows(callback: () => void, expectedMessage: string): void {
+  try {
+    callback();
+  } catch (error) {
+    assert(error instanceof Error && error.message.includes(expectedMessage), `Expected throw containing ${expectedMessage}`);
+    return;
+  }
+  throw new Error(`Expected throw containing ${expectedMessage}`);
 }
 
 function runSelfTest(): void {
@@ -301,6 +336,10 @@ function runSelfTest(): void {
 
   assert(parseIssueRootName('D-merge-01p-foo')?.slug === '01p-foo', 'expected D-merge prefix stripped to slug');
   assert(parseIssueRootName('pr-blueprint-phasing') === null, 'expected non-prefixed name to parse to null');
+  const seedDecision = classifyIssueRootEntry({ name: 'bar.md', isDirectory: false, hasStateYaml: false });
+  if (seedDecision.kind !== 'root-seed') throw new Error('expected slug-only seed to be discovered');
+  assert(seedDecision.slug === 'bar', 'expected slug-only seed slug from basename');
+  assertThrows(() => classifyIssueRootEntry({ name: 'D-merge-stranded', isDirectory: true, hasStateYaml: false }), 'Stranded prefixed migration input');
 
   console.log('classify-merged-issue-roots: self-test ok');
 }

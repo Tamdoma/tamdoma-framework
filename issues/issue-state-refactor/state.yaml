@@ -11,7 +11,7 @@ leaves:
     phase: D-merge
     created: '2026-05-31T08:17:17+02:00'
   migrate-and-retire:
-    phase: P-draft
+    phase: C-ready
     created: '2026-05-31T08:17:17+02:00'
   worktree-relocate-automate:
     phase: P-draft

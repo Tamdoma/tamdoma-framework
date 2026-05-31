@@ -1,9 +1,9 @@
 # Planning Brief
 
-Parent seed: `issues/P-draft-pr-blueprint-phasing.md`
+Parent seed: `issues/pr-blueprint-phasing.md`
 Series: `issues/pr-blueprint-phasing/`
 Phase: `03-deliverable-production`
-Issue root: `issues/pr-blueprint-phasing/03-deliverable-production/P-draft-09p-pr-research-article/`
+Issue root: `issues/pr-blueprint-phasing/03-deliverable-production/09p-pr-research-article/`
 
 ## User Intent Snapshot
 

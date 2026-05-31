@@ -1,8 +1,8 @@
 # Planning Brief - read-cutover
 
 > Phase: planning. Canonical decision brief for series leaf `02-read-cutover` of `issue-state-refactor`.
-> Leaf seed: `issues/issue-state-refactor/02-read-cutover/P-draft-02s-read-cutover.md`
-> Parent seed: `issues/P-draft-refactor-issues.md`
+> Leaf seed: `issues/issue-state-refactor/02-read-cutover/02s-read-cutover.md`
+> Parent seed: `issues/refactor-issues.md`
 > Inherited barrier: `01-foundation` must be merged to main before this leaf begins (it is at `D-merge`).
 > Status: `I-draft`. Planning synthesis approved by the user; the leaf advanced `P-synth → I-draft`. The decision below is settled (all five gates resolved). Implementation consult is next: both implementation consultant positions, one rebuttal round each, then implementation synthesis.
 
@@ -53,8 +53,8 @@ All reads resolve state through the shared `issues/.scripts/lifecycle.ts` module
 
 ## Inputs Reviewed
 
-- Leaf seed `issues/issue-state-refactor/02-read-cutover/P-draft-02s-read-cutover.md`
-- Parent seed `issues/P-draft-refactor-issues.md` (resolved model items 4-9; sequencing constraint; acceptance criteria)
+- Leaf seed `issues/issue-state-refactor/02-read-cutover/02s-read-cutover.md`
+- Parent seed `issues/refactor-issues.md` (resolved model items 4-9; sequencing constraint; acceptance criteria)
 - Sibling leaf 01 (merged): `issues/issue-state-refactor/01-foundation/planning/plan.md` and `implementation/plan.md` — the inherited decisions and the explicit leaf-02 deferral.
 - `issues/.scripts/lifecycle.ts` — the shipped module: `ISSUE_PHASES`, `IssuePhase`, `allowedTransitions`/`isAllowedTransition`, `parseIssueRootName` (legacy bridge), `branchForSlug`, `createdFor`/`createdForCurrentRepresentative`, `parseIssueState`/`parseSeriesState`/`parseIssuesConfig`, `assertSeriesMatchesPhysical`, `assertLegacyParserParity`, embedded `--self-test`. **Exposes readers only — no writer yet.**
 - `issues/config.yaml` (`issues_root`, `scripts_dir`, `worktree_root`, `branch_prefix`)

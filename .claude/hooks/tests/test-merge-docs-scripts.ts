@@ -5,7 +5,7 @@ import * as path from 'path';
 import { auditReferenceIndexDriftFromInputs, buildWorktreeAuditPlan, parseWorktreeList, selectWorktreeRoot, type DiffEntry } from '../../workflow/scripts/audit-reference-index-drift';
 import { classifyMergeForDocsReview } from '../../workflow/scripts/classify-merge-for-docs-review';
 import { checkMergeRecipeCoverageContent } from '../../workflow/scripts/check-merge-recipe-coverage';
-import { classifyIssueRoot, classifyRootSeed, issuePlanCandidates, parseDeliverablePaths } from '../../workflow/scripts/classify-merged-issue-roots';
+import { classifyIssueRoot, classifyIssueRootEntry, classifyRootSeed, issuePlanCandidates, parseDeliverablePaths } from '../../workflow/scripts/classify-merged-issue-roots';
 
 let passed = 0;
 let failed = 0;
@@ -168,7 +168,7 @@ test('recipe coverage accepts D recipes and prescribed sequence tokens', () => {
     '| action | covered_by |',
     '|---|---|',
     '| resolve worktree | happy:resolve-worktree |',
-    '| reconcile prefix drift | D3 |',
+    '| filter CRLF stderr | D6 |',
     '| push merged branch | happy:push |',
     '| stop on conflict | conflict:stop |'
   ].join('\n');
@@ -182,7 +182,7 @@ test('recipe coverage accepts D recipes and prescribed sequence tokens', () => {
     '',
     '## Edge cases',
     '',
-    '- **D3** (three-way-prefix-drift).'
+    '- **D6** (Windows CRLF stderr noise).'
   ].join('\n');
   const result = checkMergeRecipeCoverageContent('fixture.md', fixture, skill);
   assert(result.passed, `expected fixture pass, got ${result.unmatched_operator_actions.join(', ')}`);
@@ -196,11 +196,11 @@ test('recipe coverage reports unmatched operator actions', () => {
     '',
     '| action | covered_by |',
     '|---|---|',
-    '| capture patch | D7 |'
+    '| split broadcast | D8 |'
   ].join('\n');
   const result = checkMergeRecipeCoverageContent('fixture.md', fixture, '# Skill\n');
   assert(!result.passed, 'expected fixture to fail');
-  assert(result.unmatched_operator_actions[0].includes('capture patch'), 'expected failed action name in report');
+  assert(result.unmatched_operator_actions[0].includes('split broadcast'), 'expected failed action name in report');
 });
 
 test('recipe coverage rejects incidental D-token mentions outside named recipes', () => {
@@ -211,14 +211,14 @@ test('recipe coverage rejects incidental D-token mentions outside named recipes'
     '',
     '| action | covered_by |',
     '|---|---|',
-    '| capture patch | D7 |'
+    '| split broadcast | D8 |'
   ].join('\n');
   const skill = [
     '# Skill',
     '',
     '## Edge cases',
     '',
-    'D7 is not implemented yet.'
+    'D8 is not implemented yet.'
   ].join('\n');
   const result = checkMergeRecipeCoverageContent('fixture.md', fixture, skill);
   assert(!result.passed, 'expected incidental token mention to fail');
@@ -265,6 +265,22 @@ test('classifier marks a standalone merged-orphan seed merged but keeps a still-
   const kept = classifyRootSeed({ path: 'issues/bar.md', slug: 'bar', seriesParent: false, anyLeafNonTerminal: false, workPresentInHead: true, folderPresent: true, liveWorktreePresent: false });
   assert(orphan.verdict === 'merged', `expected merged-orphan seed to be merged, got ${orphan.verdict}`);
   assert(kept.verdict === 'pending', `expected still-materialized seed to be pending, got ${kept.verdict}`);
+});
+
+test('classifier discovers slug-only root seeds from top-level markdown files', () => {
+  const decision = classifyIssueRootEntry({ name: 'bar.md', isDirectory: false, hasStateYaml: false });
+  if (decision.kind !== 'root-seed') throw new Error(`expected root-seed decision, got ${decision.kind}`);
+  assert(decision.slug === 'bar', `unexpected seed slug ${decision.slug}`);
+});
+
+test('classifier throws on a stranded prefixed top-level directory without state', () => {
+  let threw = false;
+  try {
+    classifyIssueRootEntry({ name: 'D-merge-stranded', isDirectory: true, hasStateYaml: false });
+  } catch (error) {
+    threw = error instanceof Error && error.message.includes('Stranded prefixed migration input');
+  }
+  assert(threw, 'expected stranded prefixed directory to throw');
 });
 
 test('parseDeliverablePaths extracts slashed repo paths and ignores prose-only deliverables', () => {
@@ -324,8 +340,6 @@ const MERGE_SKILL_WITH_NEW_RECIPES = [
   '## Merge Workflow',
   '',
   'NORMALIZE: if the primary checkout carries foreign (other-issue) uncommitted changes, stop and print the exact remedy.',
-  'NORMALIZE: if the primary checkout staged change is a pure rename to D-merge-<slug>, run git restore --source=HEAD -- <that slug paths> and continue.',
-  'NORMALIZE: if the staged rename has a content delta, names a different slug, or spans multiple slugs, stop and emit git -C <main-checkout> stash push -m "<owning-issue>" -- <exact offending paths> without auto-running it.',
   'Resolve conflicts by file class: OWNED takes theirs, SHARED-REGISTRY unions by row, SHARED-LOGIC stops.',
   '`git merge -X theirs` is banned.',
   'Finalize ordering: the merge commit, then an optional docs: commit, then chore(<slug>): remove merged issue folder.',
@@ -341,7 +355,6 @@ const NEW_RECIPE_FIXTURE = [
   '| action | covered_by |',
   '|---|---|',
   '| stop foreign-dirty | normalize:foreign-dirty-stop |',
-  '| reconcile staged rename or stop with evidence | normalize:staged-rename-reconcile |',
   '| resolve by file class | merge:file-class |',
   '| ban blanket strategy | merge:ban-x-theirs |',
   '| inline cleanup | finalize:cleanup-commit |',
@@ -354,56 +367,11 @@ test('recipe coverage accepts the new merge recipe tokens against skill prose th
   assert(result.passed, `expected new-recipe fixture to pass: ${result.unmatched_operator_actions.join(', ')}`);
 });
 
-test('recipe coverage rejects staged rename reconcile prose without the stop remedy', () => {
-  const fixture = [
-    '# staged rename fixture',
-    '',
-    '## Operator Actions',
-    '',
-    '| action | covered_by |',
-    '|---|---|',
-    '| reconcile staged rename or stop with evidence | normalize:staged-rename-reconcile |'
-  ].join('\n');
-  const skill = [
-    '# Skill',
-    '',
-    '## Merge Workflow',
-    '',
-    'NORMALIZE: if the primary checkout staged change is a pure rename to D-merge-<slug>, run git restore --source=HEAD -- <that slug paths> and continue.'
-  ].join('\n');
-  const result = checkMergeRecipeCoverageContent('fixture.md', fixture, skill);
-  assert(!result.passed, 'expected staged rename reconcile token to require the stop remedy');
-  assert(result.unmatched_operator_actions[0].includes('reconcile staged rename'), 'expected staged rename action to be unmatched');
-});
-
-test('recipe coverage rejects staged rename reconcile prose when only foreign-dirty stop is present', () => {
-  const fixture = [
-    '# staged rename fixture',
-    '',
-    '## Operator Actions',
-    '',
-    '| action | covered_by |',
-    '|---|---|',
-    '| reconcile staged rename or stop with evidence | normalize:staged-rename-reconcile |'
-  ].join('\n');
-  const skill = [
-    '# Skill',
-    '',
-    '## Merge Workflow',
-    '',
-    'NORMALIZE: if the primary checkout carries foreign (other-issue) uncommitted changes, stop and print git -C <main-checkout> stash push -m "<owning-issue>" -- <exact offending paths>.',
-    'NORMALIZE: if the primary checkout staged change is a pure rename (R100 / zero content delta) to D-merge-<slug>, run git restore --source=HEAD -- <that slug paths> and continue.'
-  ].join('\n');
-  const result = checkMergeRecipeCoverageContent('fixture.md', fixture, skill);
-  assert(!result.passed, 'expected foreign-dirty stop prose not to cover the staged rename stop branch');
-  assert(result.unmatched_operator_actions[0].includes('reconcile staged rename'), 'expected staged rename action to be unmatched');
-});
-
 test('recipe coverage rejects new tokens when the skill omits the anchoring prose', () => {
   const skill = ['# Skill', '', '## Merge Workflow', '', 'Merge and clean up.'].join('\n');
   const result = checkMergeRecipeCoverageContent('fixture.md', NEW_RECIPE_FIXTURE, skill);
   assert(!result.passed, 'expected fixture to fail against a skill missing the new recipes');
-  assert(result.unmatched_operator_actions.length === 7, `expected all seven new tokens unmatched, got ${result.unmatched_operator_actions.length}`);
+  assert(result.unmatched_operator_actions.length === 6, `expected all six new tokens unmatched, got ${result.unmatched_operator_actions.length}`);
 });
 
 async function finish(): Promise<void> {

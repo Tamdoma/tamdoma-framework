@@ -1,9 +1,9 @@
 # Planning Brief
 
-Parent seed: `issues/P-draft-pr-blueprint-phasing.md`
+Parent seed: `issues/pr-blueprint-phasing.md`
 Series: `issues/pr-blueprint-phasing/`
 Phase: `02-chatgpt-prompt-flow`
-Issue root: `issues/pr-blueprint-phasing/02-chatgpt-prompt-flow/P-draft-07s-pr-research-qa/`
+Issue root: `issues/pr-blueprint-phasing/02-chatgpt-prompt-flow/07s-pr-research-qa/`
 
 ## User Intent Snapshot
 

@@ -1,9 +1,9 @@
 # Implementation Brief
 
-Parent seed: `issues/P-draft-pr-blueprint-phasing.md`
+Parent seed: `issues/pr-blueprint-phasing.md`
 Series: `issues/pr-blueprint-phasing/`
 Phase: `02-chatgpt-prompt-flow`
-Issue root: `issues/pr-blueprint-phasing/02-chatgpt-prompt-flow/D-merge-04s-pr-prompt-intake/`
+Issue root: `issues/pr-blueprint-phasing/02-chatgpt-prompt-flow/04s-pr-prompt-intake/`
 
 ## Inherited Intent Snapshot
 

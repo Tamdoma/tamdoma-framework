@@ -92,12 +92,25 @@ export function branchForSlug(slug: string, config: Pick<IssuesConfig, 'branch_p
 }
 
 export function createdFor(repoPath: string, root: string): string {
-  const output = execFileSync('git', ['-C', root, 'log', '--diff-filter=A', '--follow', '--format=%aI', '--', repoPath], { encoding: 'utf8' }).trim();
+  const representativePath = createdRepresentativePath(repoPath, root);
+  const output = execFileSync('git', ['-C', root, 'log', '--diff-filter=A', '--follow', '--format=%aI', '--', representativePath], { encoding: 'utf8' }).trim();
   const entries = output.split(/\r?\n/).filter((line) => line.length > 0);
   if (entries.length === 0) {
     throw new Error(`Unable to derive created timestamp for ${repoPath}`);
   }
   return entries[entries.length - 1];
+}
+
+function createdRepresentativePath(repoPath: string, root: string): string {
+  const normalizedPath = normalizeRepoPath(repoPath);
+  const absolutePath = path.join(root, normalizedPath);
+  if (!fs.statSync(absolutePath).isDirectory()) return normalizedPath;
+  const output = execFileSync('git', ['-C', root, 'ls-files', '--', `${normalizedPath}/`], { encoding: 'utf8' }).trim();
+  const entries = output.split(/\r?\n/).filter((line) => line.length > 0).sort((left, right) => left.localeCompare(right));
+  if (entries.length === 0) {
+    throw new Error(`Unable to derive created timestamp for ${repoPath}: directory has no tracked files`);
+  }
+  return entries[0];
 }
 
 function loadYamlMap(raw: string, filePath: string): YamlMap {
@@ -200,10 +213,6 @@ function defaultRoot(): string {
   return path.resolve(__dirname, '../..');
 }
 
-function gitText(execRoot: string, args: string[]): string {
-  return execFileSync('git', ['-C', execRoot, ...args], { encoding: 'utf8' }).trim();
-}
-
 export function readConfig(execRoot: string): IssuesConfig {
   const configPath = path.join(execRoot, 'issues', 'config.yaml');
   return parseIssuesConfig(fs.readFileSync(configPath, 'utf8'), 'issues/config.yaml');
@@ -239,8 +248,6 @@ function markerSlugToLeaf(slug: string): string {
 
 function artifactMarkerSlug(name: string): string | null {
   const trimmed = name.replace(/\.md$/, '');
-  const prefixed = parseIssueRootName(trimmed);
-  if (prefixed !== null) return prefixed.slug;
   return /^(\d{2})([ps])-.+$/.test(trimmed) ? trimmed : null;
 }
 
@@ -274,6 +281,9 @@ function collectPhysicalArtifacts(execRoot: string, relDir: string, results: Phy
   const absoluteDir = path.join(execRoot, relDir);
   for (const entry of fs.readdirSync(absoluteDir, { withFileTypes: true })) {
     const repoPath = normalizeRepoPath(path.join(relDir, entry.name));
+    if (entry.isDirectory() && parseIssueRootName(entry.name) !== null) {
+      throw new Error(`Stray prefixed migration artifact ${repoPath}`);
+    }
     const markerSlug = artifactMarkerSlug(entry.name);
     if (markerSlug !== null) {
       results.push({ leaf: markerSlugToLeaf(markerSlug), repoPath, markerSlug });
@@ -290,34 +300,6 @@ function resolvePhysicalArtifact(artifacts: PhysicalArtifact[], seriesRoot: stri
     throw new Error(`Expected exactly one physical artifact for ${seriesRoot}:${leaf}, got ${matchingArtifacts.length}`);
   }
   return matchingArtifacts[0];
-}
-
-function createdLogEntries(repoPath: string, root: string): string[] {
-  return gitText(root, ['log', '--diff-filter=A', '--follow', '--format=%aI', '--', repoPath]).split(/\r?\n/).filter((line) => line.length > 0);
-}
-
-function stagedRenameSourceFor(repoPath: string, root: string): string {
-  const statusRoot = normalizeRepoPath(path.dirname(repoPath));
-  const status = gitText(root, ['status', '--porcelain=v2', '--', statusRoot]);
-  const renameLine = status.split(/\r?\n/).find((line) => {
-    if (!line.startsWith('2 R.')) return false;
-    const paths = line.split('\t');
-    return paths.length === 2 && normalizeRepoPath(paths[0].split(' ').slice(9).join(' ')) === repoPath;
-  });
-  if (renameLine === undefined) {
-    throw new Error(`Unable to derive created timestamp for ${repoPath}`);
-  }
-  const paths = renameLine.split('\t');
-  if (paths.length !== 2) {
-    throw new Error(`Unable to parse staged rename metadata for ${repoPath}`);
-  }
-  return normalizeRepoPath(paths[1]);
-}
-
-function createdForCurrentRepresentative(repoPath: string, root: string): string {
-  const directEntries = createdLogEntries(repoPath, root);
-  if (directEntries.length > 0) return directEntries[directEntries.length - 1];
-  return createdFor(stagedRenameSourceFor(repoPath, root), root);
 }
 
 export function assertSeriesMatchesPhysical(execRoot: string, config: IssuesConfig, seriesState: SeriesState): void {
@@ -340,7 +322,7 @@ export function assertSeriesMatchesPhysical(execRoot: string, config: IssuesConf
     const leafSlug = markerSlugToLeaf(artifact.markerSlug);
     const leafState = seriesState.leaves[row.leaf];
     assert(leafSlug === row.leaf, `Expected ${row.leaf} to match ${artifact.markerSlug}`);
-    assert(leafState.created === createdForCurrentRepresentative(artifact.repoPath, execRoot), `Expected ${seriesState.series}:${row.leaf} created to match ${artifact.repoPath}`);
+    assert(leafState.created === createdFor(artifact.repoPath, execRoot), `Expected ${seriesState.series}:${row.leaf} created to match ${artifact.repoPath}`);
   }
 }
 
@@ -475,11 +457,11 @@ function createFixtureRepo(): { root: string; config: IssuesConfig; created: str
     '| Order | Mode | Leaf   | File                         |',
     '|-------|------|--------|------------------------------|',
     '| 01    | s    | sample | `01-sample/01s-sample.md` |',
-    '| 02    | p    | folder | `02-folder/P-draft-02p-folder/` |',
+    '| 02    | p    | folder | `02-folder/02p-folder/` |',
     ''
   ].join('\n'));
   writeFixtureFile(root, 'issues/series/01-sample/01s-sample.md', '# Sample\n');
-  writeFixtureFile(root, 'issues/series/02-folder/P-draft-02p-folder/planning/plan.md', '# Folder\n');
+  writeFixtureFile(root, 'issues/series/02-folder/02p-folder/planning/plan.md', '# Folder\n');
   execFileSync('git', ['init'], { cwd: root, stdio: 'ignore' });
   execGit(root, ['add', '.']);
   execGit(root, ['commit', '-m', 'fixture'], {
@@ -509,7 +491,7 @@ export function auditLiveSeries(execRoot: string): void {
   for (const liveState of discoverSeriesStates(execRoot, liveConfig)) {
     assertSeriesMatchesPhysical(execRoot, liveConfig, liveState);
   }
-  assert(createdFor('issues/P-draft-refactor-issues.md', execRoot) === '2026-05-30T00:23:23+02:00', 'expected createdFor to read deterministic git first-add');
+  assert(createdFor('issues/refactor-issues.md', execRoot) === '2026-05-30T00:23:23+02:00', 'expected createdFor to read deterministic git first-add');
 }
 
 function runSelfTest(): void {
@@ -547,6 +529,14 @@ function runSelfTest(): void {
 
   const fixture = createFixtureRepo();
   assertSeriesMatchesPhysical(fixture.root, fixture.config, parseSeriesState(fs.readFileSync(path.join(fixture.root, 'issues', 'series', 'state.yaml'), 'utf8'), 'issues/series/state.yaml'));
+  assert(createdFor('issues/series/02-folder/02p-folder', fixture.root) === fixture.created, 'expected marker-only folder created to follow a tracked representative file');
+  const strayPrefixedArtifact = path.join(fixture.root, 'issues', 'series', '03-stray', 'P-draft-03s-stray');
+  fs.mkdirSync(strayPrefixedArtifact, { recursive: true });
+  assertThrows(
+    () => assertSeriesMatchesPhysical(fixture.root, fixture.config, parseSeriesState(fs.readFileSync(path.join(fixture.root, 'issues', 'series', 'state.yaml'), 'utf8'), 'issues/series/state.yaml')),
+    'Stray prefixed migration artifact'
+  );
+  fs.rmSync(path.join(fixture.root, 'issues', 'series', '03-stray'), { recursive: true, force: true });
   const issueRoot = path.join(fixture.root, 'issues', 'sample');
   writeIssuePhase(fixture.root, 'sample', 'C-ready');
   const writtenIssue = parseIssueState(fs.readFileSync(path.join(issueRoot, 'state.yaml'), 'utf8'), 'issues/sample/state.yaml');

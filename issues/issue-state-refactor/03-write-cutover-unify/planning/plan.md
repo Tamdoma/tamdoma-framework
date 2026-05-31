@@ -1,8 +1,8 @@
 # Planning Brief - write-cutover-unify
 
 > Phase: planning. Canonical decision brief for series leaf `03-write-cutover-unify` of `issue-state-refactor`.
-> Leaf seed: `issues/issue-state-refactor/03-write-cutover-unify/P-synth-03s-write-cutover-unify.md`
-> Parent seed: `issues/P-draft-refactor-issues.md`
+> Leaf seed: `issues/issue-state-refactor/03-write-cutover-unify/03s-write-cutover-unify.md`
+> Parent seed: `issues/refactor-issues.md`
 > Inherited barrier: `02-read-cutover` must be merged to main before this leaf begins (it is at `D-merge`). `01-foundation` is also at `D-merge`.
 > Status: `I-draft`. Planning synthesis approved; all six decision gates resolved with no operator fork. The leaf advanced `P-synth -> I-draft` (master `state.yaml` + `SERIES.md` row + seed-file name synced; `--audit-bridge` green over both live series). This brief is now the inherited decision context for the implementation phase; the first implementation consultant position is next.
 
@@ -54,8 +54,8 @@ Transitions are one-line `state.yaml` field edits on the issue's own branch; one
 
 ## Inputs Reviewed
 
-- Leaf seed `issues/issue-state-refactor/03-write-cutover-unify/P-draft-03s-write-cutover-unify.md`.
-- Parent seed `issues/P-draft-refactor-issues.md` (resolved model items 1, 4, 6, 7, 8; sequencing constraint; acceptance criteria; Doc/Code Tensions).
+- Leaf seed `issues/issue-state-refactor/03-write-cutover-unify/03s-write-cutover-unify.md`.
+- Parent seed `issues/refactor-issues.md` (resolved model items 1, 4, 6, 7, 8; sequencing constraint; acceptance criteria; Doc/Code Tensions).
 - Sibling leaf 01 (merged): `01-foundation/planning/plan.md` + `implementation/plan.md` — the inert primitives, the `IssueState = {slug, phase, created}` schema (source_seed/branch/series dropped), Option-A `created`, clean-slug master keying, `branchForSlug` config-driven.
 - Sibling leaf 02 (merged): `02-read-cutover/planning/plan.md` + `implementation/plan.md` — reads name-independent; writers `writeIssuePhase`/`transitionSeriesLeaf` added; the dual-write bridge + `assertSeriesMatchesPhysical` invariant; the recorded leaf-04 hand-offs (identity/shape discovery moves off the prefix at name-freeze; standalone-root `state.yaml` backfill).
 - `issues/.scripts/lifecycle.ts` (live) — `writeIssuePhase` (freeze-ready, no rename), `transitionSeriesLeaf` (**requires a renamed artifact whose basename prefix equals `to`**, lines 383–396), `assertSeriesMatchesPhysical` (**asserts physical-prefix == SERIES.md State == `state.yaml` phase**, lines 332–334), `parseSeriesRows` (**requires a State cell**, line 226), `collectPhysicalArtifacts` (finds artifacts via `parseIssueRootName` phase prefix), `findSeriesLeavesByPhase`, `readConfig`/`parseIssuesConfig`.

@@ -1,6 +1,6 @@
 # Series Leaf Seed
 
-Parent seed: `issues/P-draft-refactor-issues.md`
+Parent seed: `issues/refactor-issues.md`
 Series: `issues/issue-state-refactor/`
 Phase: `04-migrate-and-retire`
 
