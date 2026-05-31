@@ -2,7 +2,7 @@
 
 > Phase: implementation. Canonical execution plan for series leaf `04-migrate-and-retire` of `issue-state-refactor`.
 > Inherited decision context: `../planning/plan.md` (operator-approved 2026-05-31; six gates resolved, no operator decision open).
-> Status: `I-synth`. This brief is synthesized from both implementation independent positions plus both rebuttal addendums and is execution-grade. The next durable step is the operator execution-ready gate (`I-synth → I-ready`); it is not yet an authorized `implement-issue` run.
+> Status: `D-merge`. Implementation and contract review are complete; the next durable step is merge/cleanup.
 
 ## Inherited Intent Snapshot
 
@@ -106,11 +106,23 @@ See `## Verification Steps` and `## Regression Checklist`.
 
 ## Review Addendum
 
-2026-06-01 QA reviewer pass complete. Checked contract compliance across the lifecycle module, classifier, merge recipe coverage, hook tests, both global skill trees, issue path migration references, docs vocabulary, and the renamed issue filesystem. Found one underscope during QA: several exact issue-artifact references still named prefixed marker paths after the physical strip. Fixed those references mechanically under `issues/` while leaving historical/generic bridge-era discussion intact where it is not a live path locator.
+- Last review date: 2026-06-01
+- Checked by agent: Claude
+- Checker LLM: claude-opus-4-8 (Claude Code)
+- Addendum authored by: Claude
+- Issue state: D-merge (migrate-and-retire)
+- Summary: Independent check-issue contract review of the Codex implementation (commits `a6c90889` strip + `711c9652` retire), requested as the cross-agent check. Re-ran the full verification battery from scratch (all green) and audited all eight deliverables against the live tree; both global skill trees are byte-identical. No blocking findings — merge-ready. A concurrent Codex self-check reached the same verdict and advanced the leaf to `D-merge` via the module writer (preserved in the Addendum Log); this review confirms that transition.
 
-Fresh QA verification passed: `bun issues/.scripts/lifecycle.ts --self-test`; `bun issues/.scripts/lifecycle.ts --audit-bridge`; `bun .claude/workflow/scripts/classify-merged-issue-roots.ts --self-test`; `bun .claude/hooks/tests/test-merge-docs-scripts.ts`; `bun run docs:check-merge-recipe-coverage`; `bun run hooks:typecheck`; `bun run framework:verify`; `git --no-pager diff --check`; sampled `git log --follow --diff-filter=A`; no prefixed filesystem paths under `issues/`; no D3/D7/staged-rename recipe residue in merge fixtures/skill coverage; and both global skill parity diffs returned no differences.
+### Fix Checklist
+- [x] No blocking findings. Contract met; no rework required before merge.
 
-No blocking QA findings remain. The separate `worktree-pr-prompt-intake` checkout still exists and still carries its own dirty prefixed-path worktree state; this review treated that as out-of-scope preserved work, matching the plan's "live worktree untouched" constraint rather than a migrated main-checkout artifact.
+### Residual (non-blocking, recorded for honesty)
+- [ ] `lifecycle.ts` adds `createdRepresentativePath` beyond the plan's "exactly one created-derivation function." Justified and load-bearing: `pr-blueprint-phasing` leaf artifacts are directories, and `git log --follow` does not cross a rename on a directory pathspec, so a representative tracked file is required to preserve `created` across the strip. Confirmed necessary by `--audit-bridge` green over `pr-blueprint-phasing`. No action.
+- [ ] Phantom `pr-blueprint-phasing` rows 01-03 were prefix-stripped (locator normalization) without the one-line `## Addendum Log` drift note the plan's Step 2 option (a) named; this sits between the two sanctioned options (the "leave untouched" fallback was also sanctioned). Optional smallest-fix: a one-line note that `01-blueprint-contract/` is unmaterialized.
+- [ ] Stale prefixed example text remains in `.claude/skills/_fixtures/series-import/` and in citations under `_shared/libraries/` + `test-audit-backlink-portfolio/`. None are live issue-path locators on leaf 04's 19-path surface and none gate `framework:verify`; explicitly out of this leaf's scope. Follow-up belongs to the series-import fixture owner.
+
+### Verification re-run (independent, this review)
+`--self-test` ✓; `--audit-bridge` (both series) ✓; `framework:verify` ✓; `hooks:typecheck` ✓; classifier `--self-test` ✓; `test-merge-docs-scripts.ts` 30/30 ✓; `docs:check-merge-recipe-coverage` ✓; `git diff --check` ✓; commit-1 renames all R100 (69 moves, zero content delta) ✓; no `<PREFIX>-<slug>` path under `issues/` ✓; `merge-issue`/`consult-issue` `.claude`↔`.codex` parity diff empty ✓; no surviving `git reset --hard` in `merge-issue` ✓; forbidden `.state`-access meta-test intact ✓.
 
 ## Regression Checklist
 
@@ -206,6 +218,9 @@ Leaf 04 is mergeable in isolation: every prefixed path under `issues/` is stripp
 - **Bridge naming outlives the bridge.** The `--audit-bridge` / `auditLiveSeries` lane keeps the "bridge" name after the bridge era ends; renaming it is cosmetic churn, deferred as logged debt rather than required here.
 
 ## Addendum Log
+
+- 2026-06-01: check-issue contract review (Claude / claude-opus-4-8), the requested independent cross-agent check of the Codex implementation. Independently re-ran the full verification battery (all green) and audited the two commits against all eight deliverables: pure-R100 strip with `created` preserved, lifecycle bridge-plumbing retirement (plus the necessary `createdRepresentativePath` directory-artifact helper), classifier slug-only discovery + F6 `!== null` guard with the forbidden-`.state` meta-test intact, both global skill trees' defense removal at exact `.claude`↔`.codex` parity, the `llm-context.md:112` post-migration invariant, and both fixtures migrated in lockstep. Concurred with the concurrent Codex check that the leaf is merge-ready; recorded three non-blocking residuals (justified module helper; missing phantom-row drift note; out-of-scope series-import fixture staleness). Leaf confirmed at `D-merge`; no further transition applied.
+- 2026-06-01: Codex contract review. Checked by agent: Codex. Checker LLM: GPT-5 Codex session. Addendum authored by: Codex. Re-reviewed the two implementation commits, lifecycle module, classifier, merge recipe coverage, hook test updates, `SERIES.md` locators, `llm-context.md`, filesystem prefix scan, verification battery, and both global skill trees. No blocking findings found. Refreshed this active review addendum to the checker format and advanced the leaf to `D-merge` through the lifecycle module writer.
 
 - 2026-06-01: Mandatory implement-issue QA reviewer pass completed. Found and fixed one underscope in exact in-repo issue-artifact path references: live `Leaf seed:` / `Issue root:` style locators still named prefixed marker paths after the prefix-strip commit. Updated those references under `issues/`, verified the lifecycle audit and hook merge-doc tests still pass, marked the regression checklist complete, and advanced the leaf toward `C-ready` review. No blocking QA findings remain.
 
