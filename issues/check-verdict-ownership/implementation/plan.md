@@ -125,6 +125,19 @@ Apply Edits 1–3 verbatim to `~/.codex/skills/check-issue/SKILL.md`, changing o
 
 ## Review Addendum
 
+### Review - Claude
+
+- Last review date: 2026-06-02
+- Checked by agent: Claude
+- Checker LLM: claude-opus-4-8 (Claude Opus 4.8)
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Verified all five deliverables and seven regression items against both live `check-issue` trees — cross-tree diff clean except the two required reviewer-identity lines, non-ASCII/zero-width scan empty, downstream readers (`implement-issue`, `consult-issue`) still resolve the literal `## Review Addendum`, and the divergent-verdict composition walkthrough holds against live `allowedTransitions`. No blocking findings.
+
+#### Fix Checklist
+- [x] No required fixes — implementation matches the contract; see Summary for verification coverage.
+
 ### Review - Codex
 
 - Last review date: 2026-06-02
@@ -191,3 +204,4 @@ None observed during the implementation grounding pass. The two planning tension
 - 2026-06-01 — Implementation synthesis: rewrote the pending scaffold into the finalized execution contract from both implementation consultant positions and both rebuttal rounds. No user fork remained. Folded in the converged decisions: three section-anchored edits (`## Review Addendum Format`, `## Review Standard` steps 6–7) to both `check-issue` trees; both `### Review - Claude` / `### Review - Codex` subsections shown in both trees' Format block; section-keyed author-once-then-mirror working order (not per-tree workstreams) as the drift guard; the `stale-state-read` lockstep stated in the step-7 wording; section anchors rather than line numbers as the edit target; plain ASCII fences with no hidden characters. The plan-rewrite was performed here by synthesis, not deferred into the `implement-issue` execution checklist. Advanced `I-draft -> I-synth` through `writeIssuePhase`; awaiting operator approval to execute.
 - 2026-06-01 — Operator approved the implementation plan. Advanced `I-synth -> I-ready` through `writeIssuePhase`; execution via `implement-issue` is next.
 - 2026-06-02 - Codex / GPT-5 (Codex session): clean check-issue review. Recorded merge-ready, awaiting operator approval; no required fixes.
+- 2026-06-02 — Claude review (checker LLM claude-opus-4-8) at `C-ready`. Verified all five deliverables and seven regression items against both live `check-issue` trees: cross-tree diff clean except the two reviewer-identity lines, non-ASCII/zero-width scan empty, downstream readers intact, composition walkthrough holds against live `allowedTransitions`. Reconciled against Codex's already-present `### Review - Codex` subsection (added my own subsection, left the peer's untouched). Verdict: merge-ready, awaiting operator approval; both present subsections clean compose as merge-ready, so no writer call (held in `C-ready`).
