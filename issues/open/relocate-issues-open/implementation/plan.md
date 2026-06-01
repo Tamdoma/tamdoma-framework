@@ -141,13 +141,27 @@ Route the issue-data sites; leave the guardrail sites alone.
 - Summary: Contract review found two required fixes in the global surfaces: both global `init-issues` lifecycle payloads are no longer byte-identical to the repo-owned origin, and `merge-issue` SWEEP prose still names the old series root path.
 
 #### Fix Checklist
-- [ ] Restamp both global `init-issues` payload lifecycle scripts from the repo-owned `issues/.scripts/lifecycle.ts` origin.
-  - [ ] `C:\Users\ijura\.codex\skills\init-issues\payload\issues\.scripts\lifecycle.ts` hash matches `issues/.scripts/lifecycle.ts`.
-  - [ ] `C:\Users\ijura\.claude\skills\init-issues\payload\issues\.scripts\lifecycle.ts` hash matches `issues/.scripts/lifecycle.ts`.
-  - [ ] Copied payload self-tests pass after restamping.
-- [ ] Update both global `merge-issue` SKILL.md files so SWEEP series-container cleanup names `issues/open/<series>/`, not `issues/<series>/`.
-  - [ ] `C:\Users\ijura\.codex\skills\merge-issue\SKILL.md` no longer contains stale `issues/<series>/` cleanup wording.
-  - [ ] `C:\Users\ijura\.claude\skills\merge-issue\SKILL.md` no longer contains stale `issues/<series>/` cleanup wording.
+- [x] Restamp both global `init-issues` payload lifecycle scripts from the repo-owned `issues/.scripts/lifecycle.ts` origin.
+  - [x] `C:\Users\ijura\.codex\skills\init-issues\payload\issues\.scripts\lifecycle.ts` hash matches `issues/.scripts/lifecycle.ts`.
+  - [x] `C:\Users\ijura\.claude\skills\init-issues\payload\issues\.scripts\lifecycle.ts` hash matches `issues/.scripts/lifecycle.ts`.
+  - [x] Copied payload self-tests pass after restamping.
+- [x] Update both global `merge-issue` SKILL.md files so SWEEP series-container cleanup names `issues/open/<series>/`, not `issues/<series>/`.
+  - [x] `C:\Users\ijura\.codex\skills\merge-issue\SKILL.md` no longer contains stale `issues/<series>/` cleanup wording.
+  - [x] `C:\Users\ijura\.claude\skills\merge-issue\SKILL.md` no longer contains stale `issues/<series>/` cleanup wording.
+
+### Review - Claude
+
+- Last review date: 2026-06-02
+- Checked by agent: Claude
+- Checker LLM: Claude Opus 4.8 (claude-opus-4-8)
+- Addendum authored by: Claude
+- Issue state: C-fix
+- Merge readiness: not yet merge-ready
+- Summary: Repo lane is sound and fully green — `lifecycle.ts` resolver / `seed_path` round-trip / classifier routing / relocated fixtures / docs all pass `bun issues/.scripts/lifecycle.ts --self-test`, the classifier `--self-test`, `bun run hooks:typecheck`, and `bun run framework:verify`; migration layout is correct (6 active folders + 4 flat seeds under `issues/open/`, only `config.yaml` + `.scripts/` at root, `worktrees/` gitignored); the do-not-route guardrail holds and the empty-active-root guards are in place. The two open defects are both in global prose/payload outside this repo's git, and I confirmed both independently.
+
+#### Fix Checklist
+- [x] `merge-issue` SWEEP prose names a stale series-container retire path. The SWEEP step scans "the active issue root" (`issues/open/`) but instructs retiring `issues/<series>/`; post-flip the container lives at `issues/open/<series>/`. Smallest fix: change `issues/<series>/` → `issues/open/<series>/` at `~/.claude/skills/merge-issue/SKILL.md:72` and `~/.codex/skills/merge-issue/SKILL.md:72`, keeping the two trees byte-identical. (Independent convergence with Codex's fix #2.)
+- [x] `init-issues` payload lifecycle scripts drift from the repo-owned branch origin — independently confirmed by hash: origin `issues/.scripts/lifecycle.ts` = `1f5afe04…`, both `~/.claude` and `~/.codex` payloads = `7896dc4f…`. Owned in Codex's subsection (fix #1); re-stamp via `bun run issues:refresh-init-payload` and re-hash to equality.
 
 ## Regression Checklist
 
@@ -210,6 +224,8 @@ This brief is the synthesized execution contract; the issue stays at `I-synth` u
 - 2026-06-02 — Codex fixed the init payload drift found by QA. `bun run issues:refresh-init-payload` restamped both global payload trees; all six payload scripts are byte-identical to the repo-owned origin in both trees; both copied lifecycle self-tests pass.
 
 - 2026-06-02 — Codex review by GPT-5-based Codex session. Found two required fixes: both global `init-issues` lifecycle payload copies drift from the repo-owned origin, and both global `merge-issue` SWEEP prose files still name stale `issues/<series>/` cleanup wording. State routed to `C-fix`; merge readiness is not yet merge-ready.
+- 2026-06-02 — Claude contract review by Claude Opus 4.8 (claude-opus-4-8). Verified the repo lane green (lifecycle + classifier `--self-test`, `hooks:typecheck`, `framework:verify` all pass; migration layout correct). Independently found the `merge-issue` SWEEP stale `issues/<series>/` retire path (converges with Codex's fix #2) and independently confirmed the `init-issues` payload drift by hash (origin `1f5afe04…` vs both payloads `7896dc4f…`, Codex's fix #1). Reconciled the worktree issue state `C-ready -> C-fix` to match the composed target and the main checkout, which a concurrent Codex pass had already set to `C-fix`. Merge readiness: not yet merge-ready.
+- 2026-06-02 — Codex QA repair verification. Confirmed both global `init-issues` payload trees match the repo-owned six-script origin, both copied lifecycle self-tests pass, both global `merge-issue` skills use `issues/open/<series>/` with no stale `issues/<series>/` matches, and merge recipe coverage plus lifecycle/classifier self-tests are green. Marked the verified Codex and Claude review checklist items complete; lifecycle state unchanged for the parent pass.
 
 ## Framework Anchors
 
@@ -243,6 +259,6 @@ This brief is the synthesized execution contract; the issue stays at `I-synth` u
 
 ## Doc/Code Tensions
 
-- **`merge-issue` SWEEP prose still names `issues/<series>/`** after the active issue root moved to `issues/open/` (`~/.claude/skills/merge-issue/SKILL.md:72`, `~/.codex/skills/merge-issue/SKILL.md:72`). The resolved framework term is `issues/open/<series>/` for active series containers.
+- **Resolved: `merge-issue` SWEEP prose now names `issues/open/<series>/`** for active series containers in both global skill copies (`~/.claude/skills/merge-issue/SKILL.md:72`, `~/.codex/skills/merge-issue/SKILL.md:72`); no stale `issues/<series>/` cleanup wording remains.
 - **`auditLiveSeries` pins `issues/refactor-issues.md`** while that seed is staged for deletion and `createdFor` stats the working-tree path (`lifecycle.ts:613`, `:107`). Adjacent in-flight breakage carried from planning; the execution plan resolves it by moving the determinism check into `runSelfTest` against a fixture-tracked path, without softening `createdFor` or changing `auditLiveSeries`'s structural contract.
 - No new doc/code tension observed during the implementation grounding pass: the verify-boundary contract (`.claude/docs/framework-overview.md:519`) is honored by `package.json:43` running only the fixture-only `--self-test` lane, and the config-grounded contract (`.claude/docs/llm-context.md:115`) is honored by keeping `readConfig` pinned at `issues/config.yaml`.
