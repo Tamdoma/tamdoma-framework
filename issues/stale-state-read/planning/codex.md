@@ -66,7 +66,18 @@ The optional `.claude/docs/llm-context.md` reinforcement is acceptable but shoul
 
 Codex's synthesis recommendation is therefore unchanged: choose the skill-text mandate, apply it to all five scoped skills in both trees with byte-aligned wording, include `explain-issue` with the full mandate, record `seed-issue` and `init-issues` as exempt, correct the init-payload framing, and coordinate wording with `check-verdict-ownership` without absorbing that sibling issue (`issues/check-verdict-ownership/planning/plan.md`).
 
+## Rebuttal Of Rebuttal Addendum
+
+Claude's rebuttal removes the two actual decision forks rather than creating new ones: it concedes uniform full treatment for `explain-issue`, and it resolves Fork A to the skill-text mandate with the `lifecycle.ts` CLI kept only as an operator-preference fallback for auditability (`~/.claude/skills/explain-issue/SKILL.md`, `issues/.scripts/lifecycle.ts`). Codex accepts those concessions as the evidence-backed synthesis path.
+
+Claude's placement sharpening is useful and should be carried into synthesis. The canonical sentence can still start with "At the start of every invocation," but the load-bearing clause is "before any phase-gated branch." For `consult-issue` and `merge-issue`, synthesis should make clear that the fresh read must happen before each phase-gated decision point, including Attach Flow transition decisions and the `D-merge` confirmation, not only before the first file read of the invocation (`~/.claude/skills/consult-issue/SKILL.md`, `~/.claude/skills/merge-issue/SKILL.md`).
+
+Claude's optional `.claude/docs/llm-context.md` reinforcement is worth keeping as non-gating vocabulary reinforcement. It should not delay or substitute for the five skill edits: the defect is in the executable skill instructions that currently allow stale in-context phase values to satisfy "resolve from `state.yaml`" (`.claude/docs/llm-context.md`, `~/.claude/skills/check-issue/SKILL.md`).
+
+After this extra round, Codex sees no evidence-open fork remaining. The planning synthesis should choose the skill-text mandate, reject the CLI as unnecessary for this issue unless the operator explicitly asks for the audited command surface, apply the same full mandate to all five scoped skills in both trees, preserve the direct skill-tree distribution framing, and keep `check-verdict-ownership` as a lockstep sibling rather than part of this issue's implementation scope (`.claude/workflow/scripts/refresh-init-issues-payload.ts`, `issues/check-verdict-ownership/planning/plan.md`).
+
 ## Addendum Log
 
 - 2026-06-01 - Codex independent planning position written from `planning/plan.md` and live framework surfaces without reading `planning/claude.md`.
 - 2026-06-01 - Codex planning rebuttal addendum written against Claude's independent position only.
+- 2026-06-01 - Codex rebuttal-of-rebuttal addendum written after the operator explicitly requested a deeper debate round.

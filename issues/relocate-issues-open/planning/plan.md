@@ -69,42 +69,76 @@ Migration:
 6. **`auditLiveSeries` pins a now-deleted seed path.** `lifecycle.ts:613` asserts `createdFor('issues/refactor-issues.md', …)`; that seed is staged for deletion and `createdFor`→`createdRepresentativePath` calls `fs.statSync` on the working-tree path. This is adjacent breakage from the in-flight issue-state-refactor cleanup, not introduced here — flagged so the migration does not collide with it.
 7. **`issues/open/` auto-creates on first materialization.** `createIssueState` uses `mkdirSync(..., { recursive: true })`, so routing the resolver at `issues/open/` self-creates the dir; `init-issues` scaffolding it is belt-and-suspenders. Empty dirs are not tracked by git — `open/` need not exist at `HEAD` until the first issue lands.
 
-## Decision Framing
+## Decision
 
-### Fork A — How does `open/` enter the path model?
+Both consultants independently reached the same resolution on both forks, then reconverged across two rebuttal rounds plus an operator-requested deeper debate. No fork remains open; the synthesis below is settled and awaits only operator approval to advance to implementation planning.
 
-- **Option A1 — Repurpose `config.issues_root` to `issues/open`.** Machinery keys (`scripts_dir`, `worktree_root`) stay pinned at `issues/`; `readConfig` keeps reading `issues/config.yaml`. Series functions relocate "for free." But the hardcoded-`'issues'` standalone/classifier sites still must be switched, and `issues_root` stops meaning "the subsystem root that contains machinery" — a semantic split that ripples into docs and `init-issues`.
-- **Option A2 — Keep `config.issues_root: issues`; add a centralized resolver (`issueDir`/`seriesDir`/active-root helper) composing `issues_root + 'open' + …` and route all call sites through it.** Matches the seed's literal direction, preserves `issues_root` semantics and the machinery config keys, makes the `open/` literal genuinely single-point. Cost: introduce helpers and re-route ~7 call sites across two files up front.
+### Fork A — How does `open/` enter the path model? → A2 (centralized resolver)
 
-### Fork B — Where is the originating seed path recorded?
+**Chosen: A2.** Keep `config.issues_root: issues`; add one active-issue/series path resolver to `lifecycle.ts` (e.g. `activeIssuesRoot(config)`, `issueDir(config, slug)`, `seriesDir(config, series)`) composing the `open/` segment in a single literal, and route every issue-**data** call site (both files) through it.
 
-- **Option B1 — `seed_path` field on `state.yaml`** (issue and series state). Durable, already read by `merge-issue`, round-trips through the existing writers. Requires schema additions in `parseIssueState`/`parseSeriesState`/`createIssueState`/`createSeriesState` and preservation in transition writers.
-- **Option B2 — A sidecar file** beside the folder. Avoids touching the state schema but adds a parallel artifact and a second thing merge must find and remove — more surface, not less.
+**Rejected: A1** (repurpose `config.issues_root` to `issues/open`). Its "free" relocation is illusory — half the issue-data sites hardcode `'issues'` and must be touched regardless (Finding 1) — and it redefines `issues_root` away from "the subsystem root that contains machinery," a meaning both the `framework:verify` Root-Artifact reasoning and the global skills' `issues/config.yaml` activation surface depend on (`.claude/docs/framework-overview.md:519`, `.claude/docs/llm-context.md:115`). A2 preserves that meaning and makes `open/` genuinely single-point — the literal acceptance criterion.
+
+**Guardrail (do-not-route).** The resolver governs issue-**data** paths only. `readConfig` stays pinned at `issues/config.yaml`, and the machinery keys `scripts_dir`/`worktree_root` stay at `issues/`. Routing config loading through the active-root resolver would send it hunting for `issues/open/config.yaml` and break activation/grounding for every global lifecycle skill (`.claude/docs/llm-context.md:115`). This ships as an explicit line in the implementation contract, not a silent omission.
+
+**Three-root vocabulary.** The resolver and docs name three distinct roots so future code never re-reads `issues_root` as "where active folders live":
+
+- Subsystem root: `issues/` (machinery: `config.yaml`, `.scripts/`, `worktrees/`).
+- Active working-set root: `issues/open/`.
+- Managed worktree root: `issues/worktrees/`.
+
+### Fork B — Where is the originating seed path recorded? → B1 (`seed_path` on state)
+
+**Chosen: B1.** Record the originating seed path as an optional `seed_path` field on `IssueState` and `SeriesState` — optional for migrated/legacy states, written for all newly materialized imported issues/series. `state.yaml` is the durable per-issue lifecycle law `merge-issue` already reads to confirm `D-merge`, so the seed path rides the surface merge already consults; no parallel artifact to find or forget.
+
+**Rejected: B2** (sidecar file). Adds a second artifact to create, migrate, and delete, increasing surface for the exact reclamation gap this issue closes.
 
 ### Seed-placement conditional (operator-directed, not a fork)
 
-Per the seed: `open/`-aware when the project is initialized, flat when bare. The existing signal is `issues/config.yaml` presence (already `seed-issue`'s activation gate): present → `issues/open/<slug>.md`; absent → `issues/<slug>.md`.
+Gate on `issues/config.yaml` presence — `seed-issue`'s existing activation signal. Present → `issues/open/<slug>.md`; absent (bare consumer repo) → flat `issues/<slug>.md`. No new flag.
+
+### Sequencing — hard consolidate-then-flip, verified before any move
+
+The seed's "verify, then ensure (likely a no-op)" cost model is false here (Finding 1), which makes ordering a correctness requirement, not hygiene:
+
+1. **Consolidate** the resolver and re-route all issue-data sites (both files) with **zero behavior change**; de-pin the `auditLiveSeries` working-tree seed dependency (Finding 6) in coordination with the adjacent `issue-state-refactor` cleanup; prove green on both `--self-test` lanes (fixture-only, verification-safe).
+2. **Add `seed_path`** to state + parsers + writers (preserved across every transition); `consult-issue` records it at materialization.
+3. **Flip + migrate:** point the resolver at `issues/open/`; one migration moving active roots **and** flat seeds into `open/` (machinery left at root), code and file-moves agreeing in the same commit set. Load-bearing placement prose ships with this flip (below).
+4. **Delete-on-merge:** `merge-issue` FINALIZE deletes the recorded `seed_path` bundled with the existing folder removal; whole-series-only; SWEEP retained as a legacy backstop.
+5. **Vocabulary last:** `init-issues` prose names `open/`; repo docs / reference-index rows updated.
+
+### Completion criteria vs landing order
+
+Every named deliverable — repo code, all four skills' prose in **both** trees (`~/.claude/skills/`, `~/.codex/skills/`), and the repo doc/reference-index rewrites — is a completion criterion. The staging above is a verifiability-driven **landing order**, not a scope reduction: the repo lane (resolver + `seed_path` + migration + deterministic seed removal) is the only lane this checkout's `--self-test`/`hooks:typecheck`/git can prove, so it lands and verifies first.
+
+- **Placement prose is load-bearing and ships with the resolver flip (step 3).** `consult-issue` creates the six phase files by following prose, not via the script; `createIssueState` only writes `state.yaml` and `mkdirSync(recursive)`-creates the issue dir. If the resolver points at `issues/open/` while materialization prose still says `issues/<slug>/`, the next issue splits — `state.yaml` under `open/`, phase files under root. So `consult-issue`, `seed-issue`, and `merge-issue` placement/cleanup prose must land in the same change as the flip.
+- **`init-issues` prose and repo docs land last but are still required for done.** They are setup/vocabulary contracts; leaving them naming `issues/` reintroduces the `issues_root`-means-"active home" split A2 exists to prevent (`.claude/docs/llm-context.md:115`). The one genuinely-cosmetic detail folds inside the `init-issues` prose update: it need not emit a tracked empty `issues/open/` or a `.gitkeep` — the resolver's `mkdirSync(recursive)` self-creates `open/` on first materialization (Finding 7); naming it in the setup contract is the requirement.
+
+**No new config key, no sidecar, no archive semantics, no partial series cleanup.**
 
 ## Detailed Checklist
 
-### A. Centralize the resolver (prerequisite)
+### A. Centralize the resolver (prerequisite — Fork A → A2)
 
-- [ ] Add an active-issue/series path resolver to `lifecycle.ts` (e.g. `activeRoot(config)`, `issueDir(config, slug)`, `seriesDir(config, series)`), composing the `open/` segment in exactly one place.
-- [ ] Route `createIssueState`, `writeIssuePhase`, `createSeriesState` through the resolver (remove hardcoded `'issues'` for issue-data paths; keep `readConfig`'s `issues/config.yaml` as machinery).
+- [ ] Add an active-issue/series path resolver to `lifecycle.ts` (e.g. `activeIssuesRoot(config)`, `issueDir(config, slug)`, `seriesDir(config, series)`), composing the `open/` segment in exactly one place; name the three roots explicitly (subsystem `issues/`, active `issues/open/`, worktree `issues/worktrees/`).
+- [ ] Route `createIssueState`, `writeIssuePhase`, `createSeriesState` through the resolver (remove hardcoded `'issues'` for issue-data paths).
+- [ ] Guardrail (do-not-route): keep `readConfig` pinned at `issues/config.yaml` and `scripts_dir`/`worktree_root` at `issues/`; do **not** route config loading through the active-root resolver.
 - [ ] Route `discoverSeriesStates`, `resolveSeriesLeafArtifact`, `assertSeriesMatchesPhysical`, `transitionSeriesLeaf`, `advanceSeriesLeafForApprovalRoot` through the resolver.
 - [ ] Route `classify-merged-issue-roots.ts` `collectIssueRootSignals` and `gatherRootSeed` through the resolver so the SWEEP scans `issues/open/`.
-- [ ] Update `lifecycle.ts` `--self-test` fixtures (`createFixtureRepo`, expected paths) to the relocated layout; keep them fixture-only (verification-safe).
+- [ ] De-pin the `auditLiveSeries` `createdFor('issues/refactor-issues.md', …)`→`fs.statSync` working-tree dependency (Finding 6), coordinated with the in-flight `issue-state-refactor` cleanup; tolerate an absent seed path without changing `auditLiveSeries`'s contract (Non-Goal: no semantic change).
+- [ ] Update `lifecycle.ts` `--self-test` fixtures (`createFixtureRepo`, expected paths) to the relocated layout; keep them fixture-only (verification-safe). Prove green with **zero behavior change** before any path flips.
 
-### B. Record originating seed path
+### B. Record originating seed path (Fork B → B1)
 
-- [ ] Resolve Fork B; if B1, extend `IssueState`/`SeriesState` + parsers + writers with optional `seed_path`, preserved across transitions.
+- [ ] Extend `IssueState`/`SeriesState` + parsers + writers with optional `seed_path`, preserved across every transition (`writeIssuePhase`, `transitionSeriesLeaf`, approval transitions).
+- [ ] Add fixture coverage for old states (no `seed_path`) and new states (with `seed_path`).
 - [ ] `consult-issue` import/materialization records the resolved originating seed path at creation.
 
-### C. Relocate + migrate
+### C. Flip + migrate (load-bearing placement prose ships here)
 
 - [ ] Point the resolver at `issues/open/`.
 - [ ] One migration: move existing active roots and flat seeds from `issues/` root to `issues/open/` (folders: e.g. `check-verdict-ownership/`, `pr-blueprint-phasing/`, this issue's own `relocate-issues-open/`; seeds: the root `.md` files), machinery left at root. Move the worktree-copy roots consistently.
-- [ ] `consult-issue` materializes new issue/series folders under `issues/open/`.
+- [ ] Ship placement/cleanup prose in the **same change** as the flip (both trees): `consult-issue` materializes new issue/series folders under `issues/open/` and records `seed_path`; `seed-issue` places `open/`-aware vs flat by `issues/config.yaml` presence; `merge-issue` cleanup wording. (The resolver writes `state.yaml` under `open/`, but the LLM-followed prose creates the six phase files — both must agree or the next issue splits across roots.)
 
 ### D. Delete-on-merge
 
@@ -112,10 +146,10 @@ Per the seed: `open/`-aware when the project is initialized, flat when bare. The
 - [ ] Series: removal only when the **last** leaf merges; whole series (folder + `SERIES.md` + master `state.yaml` + recorded parent seed) leaves `open/` at once. Never delete a single leaf while its `SERIES.md` row survives.
 - [ ] Keep the SWEEP as a backstop for legacy/unrecorded seeds; log PENDING/UNKNOWN as today.
 
-### E. Scaffold + docs
+### E. Vocabulary (lands last — still completion criteria)
 
-- [ ] `init-issues` scaffolds `issues/open/` (both trees).
-- [ ] `seed-issue` places the seed `open/`-aware vs flat by `issues/config.yaml` presence (both trees).
+- [ ] `init-issues` prose (both trees) names `issues/open/` as the active home. The prose need not emit a tracked empty `issues/open/` or a `.gitkeep` — the resolver's `mkdirSync(recursive)` self-creates it (Finding 7); naming it in the setup contract is the requirement.
+- [ ] Refresh init payloads from the repo-owned `.scripts/` origin into both global trees via `refresh-init-issues-payload.ts`, then assert byte identity (the script lane's only drift guard; the four skills' prose has none — land it identically in both trees by hand).
 - [ ] Update repo docs naming issue paths: `framework-overview.md:519`, `llm-context.md:112`, `reference-index.md` Root Artifacts rows.
 - [ ] Confirm `.gitignore` needs no change (only `issues/worktrees/`, which stays).
 
@@ -140,11 +174,12 @@ Per the seed: `open/`-aware when the project is initialized, flat when bare. The
 
 ## Done Means
 
-Both planning consultant files hold substantive independent positions plus rebuttal addendums; synthesis resolves Fork A and Fork B; the brief names exact call sites, the single migration, and the global-skill-prose split; the issue is approved to advance to implementation planning.
+Both planning consultant files hold substantive independent positions plus two rebuttal rounds; synthesis has resolved Fork A → A2 and Fork B → B1, recorded the `readConfig` do-not-route guardrail, the three-root vocabulary, the hard consolidate-then-flip sequencing, the placement-prose-ships-with-the-flip correction, and the completion-criteria-vs-landing-order framing; the brief names exact call sites, the single migration, and the repo-vs-global-skill-prose split. **Planning synthesis is complete; the issue awaits operator approval to advance to implementation planning (`I-draft`).**
 
 ## Addendum Log
 
 - 2026-06-01 — Imported from `issues/relocate-issues-open.md`; created issue root and seeded canonical briefs; wrote Claude's independent planning position. State `P-draft`.
+- 2026-06-01 — Planning synthesis. Both forks resolved with full consultant convergence: Fork A → A2 (centralized resolver, keep `config.issues_root: issues`), Fork B → B1 (`seed_path` on state). Encoded the `readConfig` do-not-route guardrail, three-root vocabulary, hard consolidate-then-flip sequencing, placement-prose-ships-with-the-flip correction, and completion-criteria-vs-landing-order framing (every named deliverable — repo code, all four skills' prose in both trees, doc rewrites — is a completion criterion; staging is verifiability-driven landing order). No new config key, sidecar, archive semantics, or partial series cleanup. State remains `P-synth` pending operator approval.
 
 ## Framework Anchors
 

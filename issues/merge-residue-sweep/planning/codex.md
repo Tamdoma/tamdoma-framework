@@ -64,7 +64,18 @@ Claude's warning about ordering is also worth carrying into synthesis. The `merg
 
 So my revised synthesis preference is: adopt Claude's first, second, and fourth fork answers outright; adopt the third as "add a third pure series-container classifier and remove the old seed-coupled series branch only if that remains a contained, covered cleanup." That keeps the planning path root-cause-first, DRY where safe, and still conservative about unrelated shipped behavior.
 
+## Rebuttal Of Rebuttal Addendum
+
+Claude's rebuttal confirms the main technical correction from my first rebuttal: `findSeriesLeavesByPhase` is not the right finished-container primitive because it calls `assertSeriesMatchesPhysical`, which requires physical leaf artifacts to match the leaves recorded in series `state.yaml`. A completed container is precisely the state where the leaf folders are intentionally gone, so the container verdict must parse series state and inspect the remaining container contents separately. That keeps lifecycle phase authoritative in `state.yaml` while keeping `SERIES.md` as a stateless locator table (`.claude/docs/llm-context.md`).
+
+I also agree with Claude's retraction on `collectPhysicalArtifacts`. A residual leaf folder inside a series container is not an exceptional "stray prefixed migration artifact" for this classifier; it is evidence that the container should remain `pending`. Reusing a helper that throws there would turn a conservative verdict into a hard failure, so the implementation plan should require a plain container directory check for remaining leaf folders, distinct from state parsing.
+
+The remaining disagreement is now smaller and should be framed as an implementation-scope guard, not a design split. I still would not make removal of the old `classifyRootSeed` series-parent branch an unconditional planning requirement. Claude's DRY end-state is right if the call graph and self-tests prove the branch is redundant after direct `series-candidate` enumeration. But the acceptance-critical behavior is the new phase-based, seed-independent container path; deleting the old seed-coupled branch should be required only when it is covered and contained in the same diff. If it expands risk or touches unrelated standalone seed behavior, synthesis should keep it as dormant legacy code and record cleanup only if actual duplication remains.
+
+That gives synthesis a clean answer: no new lifecycle state, no deliverable-path exception parser, no `findSeriesLeavesByPhase` or `collectPhysicalArtifacts` in the finished-container verdict, and no second parser for series `state.yaml`. The only conditional is the cleanup of the old seed-coupled series branch. Everything else is settled by repo evidence and the documented issue lifecycle vocabulary (`.claude/docs/reference-index.md`, `.claude/docs/llm-context.md`).
+
 ## Addendum Log
 
 - Initial independent planning position written from `issues/merge-residue-sweep/planning/plan.md` and live framework surfaces without reading the peer consultant file.
 - Rebuttal addendum written against Claude's independent planning position; Claude's rebuttal addendum was not read.
+- Rebuttal-of-rebuttal addendum written after reading Claude's rebuttal addendum at the operator's explicit request for a deeper debate.

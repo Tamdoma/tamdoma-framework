@@ -80,12 +80,15 @@ The merge-time residue sweep must be **complete** and **sound**:
 5. **Both global trees are currently byte-identical** in `SKILL.md` (diff this run is empty). The "agent-name divergence" constraint is still binding: edit each tree in place and confirm per-tree target-diff parity on the edited blocks rather than copying one over the other (which would clobber any future divergence).
 6. **SWEEP is the host integration point.** `## Merge Workflow` step 5 already runs `classify-merged-issue-roots.ts` and deletes only `MERGED` roots in one attributed commit under a stop-and-report guard. The retirement step is an extension of this existing step using the same guard and commit discipline, not a parallel path.
 
-## Decision Framing
+## Judge Synthesis
 
-- **Fork 1 — How to make deliverable-presence non-fatal.** Demote deliverable-presence from a gating downgrade to corroborating-only evidence, so merge-evidence (branch gone/ancestor + no live worktree ahead) is primary; OR keep the gate but exempt relocated/renamed/removed paths via plan-declared move detection. Recommended: demote to corroborating-only — the merge-evidence already proves the work landed, and per-path move detection adds parsing surface for no extra safety.
-- **Fork 2 — How to enumerate the series container.** Reuse `discoverSeriesStates`/`parseSeriesState` from `lifecycle.ts` to classify each container by reading leaf phases directly; OR add a fresh directory-walk discovery in the classifier. Recommended: reuse the existing lifecycle primitives — it is phase-aware (fixes Finding 3's structural check) and avoids a parallel discovery path.
-- **Fork 3 — Series-container verdict shape.** Reuse the existing `classifyRootSeed`/`RootSeedSignals` series-parent branch (extended to be phase-based and seed-independent); OR add a dedicated container classifier function with its own signals. To be argued by the consultants against host-codebase fit.
-- **Fork 4 — `unknown` vs `pending` for ambiguous deliverable-absent-but-branch-present roots.** Confirm the demotion does not collapse the genuine `unknown` verdict (present-but-unmerged branch, deliverables present). To be argued by the consultants.
+Both independent consultant positions, both owned rebuttal addendums, and the operator-authorized rebuttal-of-rebuttal round converge on every load-bearing decision. The four forks resolve on repo evidence with no user choice outstanding.
+
+- **Fork 1 — deliverable-presence becomes corroborating-only (resolved).** In `classifyIssueRoot`, drop `&& deliverablesPresentInHead` from the `merged` condition (`:104`) and drop `|| !deliverablesPresentInHead` from the `pending` condition (`:107`), so merge-evidence (branch gone/ancestor + no live worktree ahead) is primary and `pending` is reserved for a live worktree ahead. The rejected alternative — a plan-text "exempt relocated/renamed/removed paths" move parser — re-derives via brittle parsing what merge-evidence already proves and adds a new false-negative surface; both consultants reject it.
+- **Fork 2 — enumerate the container via `discoverSeriesStates`/`parseSeriesState`, never `findSeriesLeavesByPhase` (resolved).** The container verdict reads each leaf's phase through the parse-only lifecycle primitives. `findSeriesLeavesByPhase` is disqualified: it runs `assertSeriesMatchesPhysical`, which throws `Series materialized leaves mismatch` on a finished container whose leaf folders are intentionally gone — exactly the state the verdict must classify `merged`.
+- **Fork 3 — add a dedicated `classifySeriesContainer` and retire the seed-coupled series branch in the same diff (resolved).** Add a third pure verdict function `classifySeriesContainer(signals)` mirroring the existing two, fed by `gatherSeriesContainer`; then retire the `seriesParent` branch of `classifyRootSeed`/`RootSeedSignals` so exactly one series-verdict path remains. Codex framed retirement as conditional ("preferred only if it stays a contained, covered cleanup"); the call graph shows the condition is met. The change is contained — the `seriesParent`/`anyLeafNonTerminal` fields, the `if (input.seriesParent)` branch (`:114-120`), its `gatherRootSeed` computation (`:224-226`,`:233-234`), and one self-test (`seriesKeep`, `:319-320`) — and it is necessary: the parent seed `.md` is left on disk by design, the seed-coupled branch fires only via `gatherRootSeed` on that name-matched seed (`:140-141`,`:224`,`:254-255`), so once the `series-candidate` path lands a live series would be classified twice. The dormant-branch fallback survives only as an escape hatch if implementation uncovers a standalone caller the call graph does not show.
+- **Fork 4 — the genuine `unknown` is preserved (resolved).** After the demotion, a branch present-and-not-ancestor with no live worktree ahead still falls through to `unknown` (`:110`) regardless of deliverable presence — the correct stop-and-report verdict for a state that proves neither merge nor non-merge. A `--self-test` pins it.
+- **Residual-leaf detection is a plain container directory scan, not `collectPhysicalArtifacts` (resolved).** That helper throws `Stray prefixed migration artifact` on a leftover leaf folder, but a residual leaf folder is the signal that should yield `pending`, not an exception; `gatherSeriesContainer` scans for residual leaf subfolders directly, kept distinct from the phase read.
 
 ## Detailed Checklist
 
@@ -95,9 +98,11 @@ The merge-time residue sweep must be **complete** and **sound**:
 - [ ] Preserve the genuine `unknown` verdict for a present-but-unmerged branch with no live worktree ahead.
 - [ ] Decide and document the role of `deliverablesPresentInHead` once demoted (positive corroboration only; never a downgrade trigger). Reconcile `IssueRootSignals.deliverablesPresentInHead` and the `deliverables-in-head` / `deliverables-not-in-head` signal labels with the new role.
 - [ ] Reconcile the `deliverables.paths.length === 0 -> unknown` early-return in `gatherIssueRoot` (`:198-209`) with the demotion so an unparseable-deliverables genuinely-merged root is not stranded `unknown`.
-- [ ] Enumerate the series container as a first-class removable root: act on the `'series-candidate'` directory decision in `collectIssueRootSignals`, classifying each container by reading its leaves' lifecycle phase via `discoverSeriesStates`/`parseSeriesState` from `lifecycle.ts`.
+- [ ] Add a dedicated `classifySeriesContainer(signals)` pure verdict function (explicit signals struct → `RootVerdict`) mirroring `classifyIssueRoot`/`classifyRootSeed`, fed by a `gatherSeriesContainer` gatherer.
+- [ ] Enumerate the series container as a first-class removable root: act on the `'series-candidate'` directory decision in `collectIssueRootSignals`, reading each container's leaf phases via `discoverSeriesStates`/`parseSeriesState` from `lifecycle.ts`. Do not route the container verdict through `findSeriesLeavesByPhase` — it runs `assertSeriesMatchesPhysical`, which throws `Series materialized leaves mismatch` on a finished container whose leaf folders are gone.
+- [ ] Detect residual leaf folders with a plain container directory scan in `gatherSeriesContainer`, kept distinct from the phase read. Do not reuse `collectPhysicalArtifacts` — it throws `Stray prefixed migration artifact` on a leftover leaf folder, but a residual leaf folder must yield `pending`, not an exception.
 - [ ] Make the container verdict phase-based and seed-independent: `merged` only when all leaves are terminal/merged AND no leaf subfolders remain AND no live worktree is ahead; `pending` when a leaf folder is present or a live worktree is ahead.
-- [ ] Replace the structural `anyLeafNonTerminal` ("any subdirectory exists") check with a phase check; remove the name-matched-parent-seed requirement for series removal.
+- [ ] Retire the `classifyRootSeed` series-parent branch in the same diff: remove the `seriesParent`/`anyLeafNonTerminal` fields from `RootSeedSignals`, the `if (input.seriesParent)` branch of `classifyRootSeed`, and their `gatherRootSeed` computation, so exactly one series-verdict path remains and a live series is not classified twice; migrate the `seriesKeep` self-test onto the `classifySeriesContainer` in-flight case. Keep the branch dormant only as an escape hatch if implementation uncovers a standalone caller the call graph does not show.
 - [ ] Keep root-seed and leaf-root classification behavior intact for non-series roots.
 - [ ] Extend `--self-test`:
   - [ ] a merged leaf whose declared deliverable was intentionally removed classifies `merged` (false-negative regression guard);
@@ -146,7 +151,19 @@ The merge-time residue sweep must be **complete** and **sound**:
 
 ## Decision
 
-Pending. Awaiting both consultant planning positions and rebuttal addendums, then synthesis.
+**Synthesized direction (awaiting operator approval to start implementation planning).** Fix both defects in `.claude/workflow/scripts/classify-merged-issue-roots.ts` inside its existing pure-verdict-function + impure-gatherer shape, and add one terminal series-container retirement step to `merge-issue` in both global trees.
+
+- **Workstream A (soundness + completeness).** Demote deliverable-presence to corroborating-only in `classifyIssueRoot` and fold the `gatherIssueRoot` `paths.length === 0 -> unknown` early-return into the merge-evidence-primary logic; add `classifySeriesContainer` + `gatherSeriesContainer` that read leaf phases via `discoverSeriesStates`/`parseSeriesState` and detect residual leaf folders with a plain directory scan; act on the `series-candidate` decision in `collectIssueRootSignals`; retire the `classifyRootSeed` series-parent branch and migrate the `seriesKeep` self-test onto the container cases; extend `--self-test`.
+- **Workstream B (retirement step).** Add the `chore(<series>): retire merged series container` step to FINALIZE/SWEEP under the existing stop-and-report-rather-than-guess guard, edited in place in both global trees with agent-name divergence preserved.
+- **Ordering.** Workstream A lands with or before Workstream B; a stale classifier would refuse to retire exactly the complete series in the live report.
+- **Reference index.** The demotion makes the classifier row's "HEAD-tree deliverable presence" wording stale and the row gains the series container as a classified root shape; reconcile the row's wording during implementation, with the merge-time reference-index audit as the backstop.
+
+Residual risks (carried to implementation, none blocking):
+
+- **False-positive regression** if the demotion is written loosely — mitigated by gating `merged` strictly on `branchMergedOrGone && !liveAheadWorktree`, binding `pending` to a live worktree ahead, and pinning a live-worktree-ahead-with-deliverables-absent `pending` self-test.
+- **Both-trees drift** — mitigated by a per-tree target-diff on the edited block; never cross-copy.
+
+No planning fork remains open. The phase awaits operator approval to begin implementation planning.
 
 ## Framework Anchors
 
@@ -176,7 +193,9 @@ Pending. Awaiting both consultant planning positions and rebuttal addendums, the
 
 - **Reference index vs. classifier.** `.claude/docs/reference-index.md:236` states the classifier exists "so the merge residue sweep deletes only provably merged residue." The live classifier under-delivers on *only … provably merged*: it false-negatives on relocate/retire roots (provably merged → classified not-merged via `classifyIssueRoot:107`) and is blind to series containers (the `'series-candidate'` decision is dropped in `collectIssueRootSignals:248-257`). The doc claims a soundness/completeness the live surface does not honor.
 - **Lifecycle vocabulary vs. merge flow.** `.claude/docs/llm-context.md:113` defines `SERIES.md` as a stateless locator table; the live `merge-issue` flow leaves it behind pointing at deleted leaves, so the on-disk locator contradicts the doc's locator contract.
+- **Reference-index row wording post-fix.** `.claude/docs/reference-index.md:236` lists the verdict inputs as "branch ancestry, live-worktree, and HEAD-tree deliverable presence." After Fork 1 demotes deliverable presence to corroborating-only, and after the series container becomes a classified root shape, this wording teaches a stale rule on both counts; reconcile the row during implementation, with the merge-time reference-index audit as the backstop.
 
 ## Addendum Log
 
 - Imported from seed report `issues/merge-residue-sweep.md` and seeded into the canonical planning brief; issue root materialized at `P-draft`.
+- Planning synthesis: judged both independent positions plus both rebuttal addendums and the operator-authorized rebuttal-of-rebuttal round against the live classifier (`classify-merged-issue-roots.ts:99-263`), `lifecycle.ts`, and the grounding docs (`.claude/docs/reference-index.md:236`, `.claude/docs/llm-context.md:112-113`). All four forks resolved on repo evidence with no user choice outstanding; `## Decision` finalized. State held at `P-synth` pending operator approval to start implementation planning.

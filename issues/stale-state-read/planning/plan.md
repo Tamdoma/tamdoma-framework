@@ -9,7 +9,7 @@ Imported seed: `issues/stale-state-read.md`
 - **Outcome sought:** A continued or compacted session can never drive a phase-gated decision off a stale in-context snapshot. The gate decision matches the live file, not a replayed read.
 - **Why this matters now:** A live `check-issue` run in a compacted session resolved the phase from a replayed pre-implementation `state.yaml` snapshot and halted with "finish implementation first" — even though the live `state.yaml` had already advanced to review. The wrong-phase halt was corrected only after the operator pushed back and a fresh read was performed. The current skill wording ("resolve the current lifecycle phase from `state.yaml` through `lifecycle.ts`") can be satisfied by a stale snapshot, so a compliant agent can still misfire.
 - **Constraints and exclusions:** No new lifecycle state and no change to the eight phases or their transitions; no change to the `state.yaml` schema or to `lifecycle.ts` reader/writer behavior (unless a shared reader helper proves the lighter enforcement — a planning decision, not assumed); does not attempt to fix the harness context-replay itself, only makes the skills resilient to it; app-local / consumer-project remediation is out of scope. Fresh-read hardening overlaps `check-verdict-ownership`'s fresh-read-before-write and should land in lockstep.
-- **Decision trigger:** The phase is ready for synthesis once both consultants resolve the enforcement-mechanism fork (skill-text mandate vs. `lifecycle.ts` phase-read CLI) and the init-issues re-bundle framing, and agree on the exact one-line mandate wording to apply across all five skills' state-resolution steps.
+- **Decision trigger:** Planning synthesis is complete and every fork is resolved (enforcement mechanism, distribution framing, and `explain-issue` depth — see `## Decision`). The phase is ready to advance to implementation planning on operator approval; the only operator-facing option left open is the deliberately-rejected `lifecycle.ts` phase-read CLI, available solely on an explicit request for an audited command surface.
 
 ## Scope
 
@@ -68,21 +68,53 @@ Out of scope (recorded as exempt, not edited):
 6. **This overlaps `check-verdict-ownership` but at a different moment.** `check-verdict-ownership` adds fresh-read-*before-write* so concurrent reviewers reconcile rather than clobber the verdict and phase; its brief already cross-references `stale-state-read` for lockstep landing. `stale-state-read` adds fresh-read-*before the gate decision* at invocation start. They are complementary, share the "re-read the live file, distrust the snapshot" primitive, and should land in lockstep — but neither absorbs the other.
 7. **explain-issue is the softest case.** Its phase read selects the explanation flavor (`P`/`I`/`C`/`D`), not a halt or a transition. A stale phase there yields a mildly-wrong explanation, not a wrong halt or a corrupted write. It stays in scope (the seed lists it) for consistency, but the consultants should calibrate whether it takes the full mandate or a lighter "read fresh when phase shapes the explanation" note. → calibration note, folded into the decision.
 
-## Decision Framing
+## Judge Synthesis
 
-The seed's recommended direction — add a fresh-read requirement that distrusts any in-context phase value, keep wording identical across both trees, optionally reinforce in `.claude/docs/llm-context.md` — is sound and well-grounded. Two forks plus one calibration note remain for the consultants to resolve before synthesis:
+Both consultants were read independently against the same live `## Issue Root State` wording and the same `lifecycle.ts` CLI surface, and they reached the same core diagnosis and fix: a one-line skill-text fresh-read mandate, applied to the same five skills in both trees, with `seed-issue`/`init-issues` exempt, the distribution framing corrected, and a lockstep landing with `check-verdict-ownership`. Judged through the six planning lenses (QA, Systems, Security, Scale, Intent, DRY) and host-codebase fit, that shared core is the right path: it reuses the existing per-skill state-resolution step rather than introducing a parallel state-read primitive, and it makes the skill prose say out loud what `.claude/docs/llm-context.md` already means by "the authoritative value in `state.yaml`" — the file wins over any cached copy at decision time (`.claude/docs/llm-context.md` line 112).
 
-- **Fork A — Enforcement mechanism.** Skill-text mandate (default): add one line to each skill's state-resolution step requiring a fresh `state.yaml` read at invocation start and explicitly distrusting any in-context phase value. Lowest net complexity, matches the seed's recommended direction, touches no code, no payload. *Or* the `lifecycle.ts` phase-read CLI (e.g. `bun issues/.scripts/lifecycle.ts phase <slug>` / `… <series> <leaf>`) that reads `state.yaml` in a fresh subprocess and prints the phase, with each skill mandated to call it at decision time. More auditable and subprocess-fresh, but a code change that expands blast radius (new CLI branch + self-test) and *does* re-bundle through the init-issues payload. Honest caveat: a Bash tool-result can also be replayed, so the CLI still relies on the "re-invoke this turn" discipline — it makes the freshness a single auditable command, not an automatic guarantee. Recommendation deferred to the consultants; skill-text is the leaner default, the CLI is the fallback if the operator wants enforceable freshness.
-- **Fork B — init-issues re-bundle framing.** Confirm that a skill-text-only change is distributed by editing both trees directly and does not require an init-issues payload refresh, and correct the seed's "re-bundle through the payload" wording — *unless* Fork A picks the CLI helper, in which case only the `lifecycle.ts` change re-bundles and the skill-text edits still do not.
-- **Calibration note — explain-issue depth.** Keep `explain-issue` in scope but decide whether its non-gating phase-flavor read takes the full mandate or a lighter note; either way it stays consistent with the other four.
+The two starting positions differed on three points. One rebuttal round plus an operator-requested deeper round closed all three, with the convergence reached independently rather than by deference:
+
+- **Enforcement mechanism (was Fork A).** Claude's independent position kept the `lifecycle.ts` phase-read CLI as an open fork; Codex's resolved it against the CLI from the start. The decisive evidence — surfaced by Claude's own Simpler Alternative and confirmed by both rebuttals — is that a replayed `Bash`/subprocess result is exactly as stale as a replayed `Read` result (`issues/.scripts/lifecycle.ts`). The CLI therefore never categorically solves the bug; it still requires the same "re-invoke this turn, distrust the snapshot" prose in every skill, making it the prose mandate *plus* a code change (new `runCli` branch, extended self-test, `refresh-init-issues-payload.ts` re-bundle) for no behavioral gain. It loses on the lowest-net-complexity test the brief sets. Claude's rebuttal downgraded it to "operator-preference fallback"; Codex's rebuttal worded it harder as a "rejected fallback unless the operator explicitly wants a new audited command surface"; Claude's deeper round adopted Codex's harder wording because "operator-preference fallback" risks an implementer reading the CLI as a co-equal documented option. **Resolved: skill-text mandate; the CLI is rejected unless the operator explicitly requests an audited command surface.**
+- **`explain-issue` depth (was the calibration note).** Claude's independent position left `explain-issue` as a deliberate "full mandate vs. lighter note" calibration; Codex's applied the full mandate uniformly. Claude's rebuttal conceded on its own grounds: a deliberately-different wording for one of five skills is self-inflicted tree drift — the exact hazard Claude's own Risk section flagged across the ten edit sites. The deeper round confirmed both rebuttals reached "uniform full mandate, no exception for the softest branch" independently. **Resolved: the full mandate applies to `explain-issue` too, at `## Investigation Workflow` step 2.**
+- **Distribution framing (was Fork B).** Both positions agreed from the start: a skill-text-only change is distributed by editing both trees directly and never flows through `refresh-init-issues-payload.ts`, which bundles only `.scripts/` files and verifies byte identity (`.claude/workflow/scripts/refresh-init-issues-payload.ts`, `.claude/docs/reference-index.md` line 238). The seed's "re-bundle through the payload" wording is corrected. **Resolved: direct tree edits for the skill text; a payload re-bundle would be required only if `lifecycle.ts` itself changed — which, with the CLI rejected, it does not.**
+
+Two refinements are folded in rather than left as forks. **Placement:** the load-bearing clause is "before any phase-gated branch," not "the first action of the invocation." In `consult-issue` the phase-gated action is the Attach Flow step 13 transition-write, and in `merge-issue` it is the `D-merge` confirmation in step 1 NORMALIZE — both occur after other work in the invocation. The locked sentence binds the fresh read before *each* phase-gated decision point in those two skills, which Codex's independent position already anchors ("Attach Flow transitions understood to start from the fresh value," "before confirming `D-merge`"). **Vocabulary-doc reinforcement:** both sides converge that the optional `.claude/docs/llm-context.md` line is acceptable, non-gating, and never a substitute for the five skill edits; it is retained on the checklist as reinforcement at the contract's definitional home.
+
+No evidence-open fork remains. The single residual is an operator preference (the rejected CLI), not a decision the evidence leaves open, so synthesis finalizes the decision below without a user choice.
+
+## Decision
+
+Implement the fix as a **skill-text fresh-read mandate** — one locked canonical sentence applied byte-identically to each affected skill's state-resolution step, in both the `~/.claude/skills/` and `~/.codex/skills/` trees, identity lines excepted.
+
+Locked canonical sentence:
+
+```markdown
+At the start of every invocation, before any phase-gated branch, re-read the live `state.yaml` in this invocation and treat any phase value already present in context — including prior-turn memory, compaction summaries, or replayed tool results — as untrusted until that fresh read completes; the gate follows the live file.
+```
+
+Apply that exact sentence (or a grammatically identical one with the same meaning, kept byte-aligned across trees) to:
+
+- `consult-issue` — `## Issue Root State`, placed so the fresh read also precedes the Attach Flow step 13 phase transition-write, not only the invocation's opening.
+- `implement-issue` — `## Issue Root State`, before the `I-draft`/`I-synth`/`P-...` halt gates.
+- `check-issue` — `## Issue Root State`, before the `I-draft`/`I-synth`/`I-ready` "finish implementation first" gate (the gate the seed's evidence shows misfiring).
+- `merge-issue` — `## Canonical Input`, grafting the fresh-read/distrust clause onto the existing "confirm the authoritative lifecycle phase is `D-merge`" sentence so the read precedes the `D-merge` confirmation in step 1 NORMALIZE; do not restate the authority claim.
+- `explain-issue` — `## Investigation Workflow` step 2 (full mandate, no lighter exception).
+
+Supporting decisions:
+
+- **Mechanism:** skill-text mandate only. The `lifecycle.ts` phase-read CLI is rejected for this issue and is to be added only on an explicit operator request for an audited command surface; it is not a co-equal documented option.
+- **Distribution:** edit both trees directly. No `refresh-init-issues-payload.ts` re-bundle is required because no `.scripts/` file changes; the seed's "re-bundle through the payload" wording is corrected.
+- **Exemptions:** record `seed-issue` (state-free report, no phase read) and `init-issues` (creates `state.yaml` but has no phase-gated branch) as exempt with reasons; do not edit them.
+- **Doc reinforcement:** optionally add one non-gating line to `.claude/docs/llm-context.md` "Issue Lifecycle Vocabulary" stating the authoritative value is read fresh at decision time and any in-context copy is untrusted until re-read. Reinforcement only, never a substitute for the five skill edits.
+- **Coordination:** land in lockstep with `check-verdict-ownership` (fresh-read-before-write), sharing the "re-read the live file, distrust the snapshot" wording; neither issue absorbs the other.
 
 ## Detailed Checklist
 
-### A. Fresh-read mandate wording (the shared one-liner)
+### A. Fresh-read mandate wording (the locked canonical sentence)
 
-- [ ] Draft one mandate sentence to append to each skill's state-resolution step: at invocation start, before any phase-gated branch, read the live `state.yaml`; treat any phase value already in context (prior turn, compaction summary, replayed tool result) as untrusted until re-read; the gate follows the live file.
-- [ ] Make the distrust explicit (name "prior turn / compaction summary / replayed tool result") so the wording cannot be satisfied by a stale snapshot.
-- [ ] Frame the read as "re-issue the read in this invocation," not merely "read through `lifecycle.ts`" (which the skills already say).
+- [ ] Apply the locked canonical sentence from `## Decision` to each skill's state-resolution step, byte-identical across trees: at invocation start, before any phase-gated branch, re-read the live `state.yaml` this invocation; treat any in-context phase value (prior-turn memory, compaction summary, replayed tool result) as untrusted until the fresh read completes; the gate follows the live file.
+- [ ] Keep the distrust explicit (name "prior-turn memory / compaction summary / replayed tool result") so the wording cannot be satisfied by a stale snapshot.
+- [ ] Keep the read framed as "re-read the live file this invocation," not merely "read through `lifecycle.ts`" (which the skills already say and a stale snapshot already satisfied).
 
 ### B. Per-skill application (both trees)
 
@@ -90,14 +122,13 @@ The seed's recommended direction — add a fresh-read requirement that distrusts
 - [ ] `implement-issue` — `## Issue Root State` (before the `I-draft`/`I-synth`/`P-...` halt gates).
 - [ ] `check-issue` — `## Issue Root State` (before the `I-draft`/`I-synth`/`I-ready` "finish implementation first" gate).
 - [ ] `merge-issue` — `## Canonical Input` (before the `D-merge` confirmation in step 1 NORMALIZE); note it already says "authoritative," so the edit adds the fresh-read/distrust clause rather than the authority claim.
-- [ ] `explain-issue` — `## Investigation Workflow` step 2 (resolve calibration: full mandate vs. lighter note).
+- [ ] `explain-issue` — `## Investigation Workflow` step 2 (full mandate; calibration resolved — no lighter exception).
 - [ ] Apply the identical wording to `~/.claude/skills/<skill>` and `~/.codex/skills/<skill>` for each, identity lines excepted.
 
-### C. Mechanism + distribution
+### C. Mechanism + distribution (decided in `## Decision`)
 
-- [ ] Resolve Fork A (skill-text mandate vs. `lifecycle.ts` phase-read CLI); record the absence-of-primitive reason if the CLI is chosen (no phase-read command exists today).
-- [ ] Resolve Fork B: state the real distribution path (direct tree edits for skill text; payload re-bundle only if `lifecycle.ts` changes) and correct the seed's wording.
-- [ ] If the CLI helper is chosen, add the read command to `runCli`, extend the self-test, and run `refresh-init-issues-payload.ts` so the `.scripts/` payload stays byte-identical.
+- [ ] Implement the skill-text mandate only; do not add a `lifecycle.ts` phase-read CLI (rejected unless the operator explicitly requests an audited command surface).
+- [ ] Distribute by editing both trees directly; do not run `refresh-init-issues-payload.ts` (no `.scripts/` file changes) and correct the seed's "re-bundle through the payload" wording.
 
 ### D. Optional doc reinforcement
 
@@ -164,3 +195,5 @@ All five issue-lifecycle skills encode, in both trees, a fresh-read-at-decision-
 ## Addendum Log
 
 - 2026-06-01 — Issue created by importing the portable seed report `issues/stale-state-read.md` through `consult-issue` (single-issue path; the seed's `## Recommended Direction` carries no `### Issue Series Breakdown` and recommends standalone). No active worktree exists for this slug, so artifacts are written in the main checkout. Initial planning brief seeded; `planning/claude.md` independent position written. State held at `P-draft`.
+- 2026-06-01 — Planning synthesis written from both independent positions and both rebuttal addendums (plus the operator-requested deeper rebuttal-of-rebuttal round). Re-read `state.yaml` fresh this turn (`P-synth`) and `.claude/docs/llm-context.md` to ground the "authoritative ⇒ read fresh" anchor. Replaced `## Decision Framing` with `## Judge Synthesis` + `## Decision`. Resolved all three forks: skill-text mandate (CLI rejected unless the operator explicitly requests an audited command surface); full mandate for `explain-issue` (calibration dropped); direct two-tree distribution with the seed's payload-re-bundle wording corrected. Locked one canonical mandate sentence, placement-bound before each phase-gated decision point in `consult-issue`/`merge-issue`; retained the optional vocabulary-doc line as non-gating reinforcement. No evidence-open fork remains.
+- 2026-06-01 — Operator approved the planning decision. Re-read `state.yaml` fresh this turn (`P-synth`) before the gate, then advanced `P-synth → I-draft` via `writeIssuePhase` (slug/created preserved, no write drift). Implementation planning is now the active phase; both implementation consultant files remain pending independent positions.
