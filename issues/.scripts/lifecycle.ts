@@ -289,6 +289,7 @@ function collectPhysicalArtifacts(execRoot: string, relDir: string, results: Phy
       results.push({ leaf: markerSlugToLeaf(markerSlug), repoPath, markerSlug });
     }
     if (entry.isDirectory() && markerSlug === null) {
+      // Series-rooted recursion must not discover nested managed worktree state.
       collectPhysicalArtifacts(execRoot, repoPath, results);
     }
   }
@@ -337,6 +338,7 @@ function discoverSeriesStates(execRoot: string, config: IssuesConfig): SeriesSta
   const issuesRoot = path.join(execRoot, config.issues_root);
   return fs.readdirSync(issuesRoot, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
+    // Only top-level issue roots can provide canonical live series state.
     .map((entry) => path.join(issuesRoot, entry.name, 'state.yaml'))
     .filter((statePath) => fs.existsSync(statePath))
     .filter((statePath) => typeof loadYamlMap(fs.readFileSync(statePath, 'utf8'), normalizeRepoPath(path.relative(execRoot, statePath))).series === 'string')
@@ -434,7 +436,7 @@ function writeFixtureFile(root: string, repoPath: string, content: string): void
 const fixtureConfigYaml = [
   'issues_root: issues',
   'scripts_dir: issues/.scripts',
-  'worktree_root: .claude/worktrees',
+  'worktree_root: issues/worktrees',
   'branch_prefix: worktree-',
   'grounding:',
   '  index: .claude/docs/reference-index.md',
@@ -508,8 +510,8 @@ function runSelfTest(): void {
   const config = parseIssuesConfig(fixtureConfigYaml, 'fixture-config.yaml');
   assert(branchForSlug('state-foundation', config) === 'worktree-state-foundation', 'expected branch derivation from slug');
   assert(config.grounding !== 'none' && config.grounding.index === '.claude/docs/reference-index.md', 'expected grounding config round-trip');
-  assert(parseIssuesConfig('issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: .claude/worktrees\nbranch_prefix: worktree-\ngrounding: none\n', 'none-config.yaml').grounding === 'none', 'expected grounding none to parse');
-  assertThrows(() => parseIssuesConfig('issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: .claude/worktrees\nbranch_prefix: worktree-\n', 'missing-config.yaml'), 'missing-config.yaml.grounding');
+  assert(parseIssuesConfig('issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding: none\n', 'none-config.yaml').grounding === 'none', 'expected grounding none to parse');
+  assertThrows(() => parseIssuesConfig('issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\n', 'missing-config.yaml'), 'missing-config.yaml.grounding');
 
   const issueState = parseIssueState('slug: sample\nphase: I-ready\ncreated: "2026-05-31T08:17:17+02:00"\n', 'fixture-state.yaml');
   assert(issueState.slug === 'sample' && issueState.phase === 'I-ready', 'expected issue state round-trip');
@@ -552,6 +554,7 @@ function runSelfTest(): void {
   assert(writtenSeries.leaves.sample.phase === 'C-ready' && writtenSeries.leaves.sample.created === fixture.created, 'expected series writer to preserve created while changing phase');
   const reparsedCreated = loadYamlMap(fs.readFileSync(path.join(fixture.root, 'issues', 'series', 'state.yaml'), 'utf8'), 'issues/series/state.yaml').leaves;
   assert(parseSeriesLeaf(asMap(reparsedCreated, 'leaves').sample, 'sample').created === fixture.created, 'expected created to re-read as a string');
+  writeFixtureFile(fixture.root, 'issues/worktrees/phantom/state.yaml', `series: phantom\ncreated: '${fixture.created}'\nleaves:\n  nested: { phase: C-ready, created: '${fixture.created}' }\n`);
   const leaves = findSeriesLeavesByPhase(fixture.root, fixture.config, 'C-ready');
   assert(leaves.length === 1 && leaves[0].artifactRepoPath === 'issues/series/01-sample/01s-sample.md', 'expected discovery helper to return the physical artifact path');
   assertThrows(() => transitionSeriesLeaf(fixture.root, fixture.config, 'series', 'folder', 'I-ready'), 'Illegal series transition');

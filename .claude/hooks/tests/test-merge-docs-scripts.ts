@@ -13,7 +13,7 @@ const testPromises: Promise<void>[] = [];
 const ISSUE_FIXTURE_CONFIG = {
   issues_root: 'issues',
   scripts_dir: 'issues/.scripts',
-  worktree_root: '.claude/worktrees',
+  worktree_root: 'issues/worktrees',
   branch_prefix: 'worktree-'
 };
 const REPO_ROOT = path.resolve(__dirname, '../../..');
@@ -313,18 +313,18 @@ test('parseWorktreeList maps managed worktree branches to slugs and paths', () =
     'HEAD 1111111111111111111111111111111111111111',
     'branch refs/heads/main',
     '',
-    'worktree /repo/.claude/worktrees/fix-merge-skills',
+    'worktree /repo/issues/worktrees/fix-merge-skills',
     'HEAD 2222222222222222222222222222222222222222',
     'branch refs/heads/worktree-fix-merge-skills',
     ''
   ].join('\n'), ISSUE_FIXTURE_CONFIG);
   assert(entries.length === 1, `expected only managed worktree branches, got ${entries.length}`);
-  assert(entries[0].slug === 'fix-merge-skills' && entries[0].path === '/repo/.claude/worktrees/fix-merge-skills', `unexpected entry ${JSON.stringify(entries[0])}`);
+  assert(entries[0].slug === 'fix-merge-skills' && entries[0].path === '/repo/issues/worktrees/fix-merge-skills', `unexpected entry ${JSON.stringify(entries[0])}`);
 });
 
 test('selectWorktreeRoot resolves the slug path and rejects a missing slug', () => {
-  const entries = [{ slug: 'fix-merge-skills', path: '/repo/.claude/worktrees/fix-merge-skills' }];
-  assert(selectWorktreeRoot(entries, 'fix-merge-skills', ISSUE_FIXTURE_CONFIG) === '/repo/.claude/worktrees/fix-merge-skills', 'expected slug to resolve to its worktree path');
+  const entries = [{ slug: 'fix-merge-skills', path: '/repo/issues/worktrees/fix-merge-skills' }];
+  assert(selectWorktreeRoot(entries, 'fix-merge-skills', ISSUE_FIXTURE_CONFIG) === '/repo/issues/worktrees/fix-merge-skills', 'expected slug to resolve to its worktree path');
   let threw = false;
   try {
     selectWorktreeRoot(entries, 'absent-slug', ISSUE_FIXTURE_CONFIG);

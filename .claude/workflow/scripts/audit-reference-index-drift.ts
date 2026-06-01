@@ -365,7 +365,7 @@ function assert(condition: boolean, message: string): void {
 }
 
 function runSelfTest(): void {
-  const fixtureConfig = parseIssuesConfig('issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: .claude/worktrees\nbranch_prefix: worktree-\ngrounding: none\n', 'fixture-config.yaml');
+  const fixtureConfig = parseIssuesConfig('issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding: none\n', 'fixture-config.yaml');
   const referenceIndex = [
     '| Path | Purpose | Related Docs |',
     '|---|---|---|',
@@ -410,12 +410,12 @@ function runSelfTest(): void {
     'HEAD 1111111111111111111111111111111111111111',
     'branch refs/heads/main',
     '',
-    'worktree /repo/.claude/worktrees/fix-merge-skills',
+    'worktree /repo/issues/worktrees/fix-merge-skills',
     'HEAD 2222222222222222222222222222222222222222',
     'branch refs/heads/worktree-fix-merge-skills',
     ''
   ].join('\n'), fixtureConfig), 'fix-merge-skills', fixtureConfig);
-  assert(worktreeRoot === '/repo/.claude/worktrees/fix-merge-skills', 'expected repo-root selection to derive the worktree path from the slug');
+  assert(worktreeRoot === '/repo/issues/worktrees/fix-merge-skills', 'expected repo-root selection to derive the worktree path from the slug');
 
   console.log('audit-reference-index-drift: self-test ok');
 }

@@ -41,5 +41,5 @@ Thumbs.db
 .claude/browser-core/playwright-report/
 
 # Worktrees (ephemeral, not committed)
-.claude/worktrees/
+issues/worktrees/
 

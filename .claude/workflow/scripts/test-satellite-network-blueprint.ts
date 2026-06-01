@@ -243,12 +243,19 @@ function validateSkills(): Result {
 
 const REGISTRY_HEADER_LINE = '| # | source_leaf | target_leaf | target_artifact | asked_change | verification_probe |';
 const REGISTRY_SEPARATOR_PATTERN = /^\|\s*---\s*\|\s*---\s*\|\s*---\s*\|\s*---\s*\|\s*---\s*\|\s*---\s*\|$/;
+const ISSUE_MARKDOWN_EXCLUDED_ROOTS = new Set([join('issues', 'worktrees').replace(/\\/g, '/')]);
+
+function normalizeRepoPath(path: string): string {
+  return path.replace(/\\/g, '/');
+}
 
 function collectMarkdownFiles(directory: string): string[] {
   const collected: string[] = [];
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
     const entryPath = join(directory, entry.name);
     if (entry.isDirectory()) {
+      // Managed worktrees are nested checkouts, not canonical issue artifacts.
+      if (ISSUE_MARKDOWN_EXCLUDED_ROOTS.has(normalizeRepoPath(entryPath))) continue;
       collected.push(...collectMarkdownFiles(entryPath));
     } else if (entry.isFile() && entry.name.endsWith('.md')) {
       collected.push(entryPath);
