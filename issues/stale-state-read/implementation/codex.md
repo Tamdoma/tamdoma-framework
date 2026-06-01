@@ -59,9 +59,16 @@ For execution:
 
 ## Rebuttal Addendum
 
-Pending rebuttal against Claude's independent implementation position.
+Claude's implementation position is aligned with the approved planning decision and with the live target-surface scan: ten mirrored skill edits, no `lifecycle.ts` phase-read CLI, no init-issues payload refresh, `seed-issue` and `init-issues` left untouched, and optional vocabulary-doc reinforcement only after the skill contract is in place (`issues/stale-state-read/planning/plan.md`, `.claude/docs/reference-index.md`, `.claude/docs/llm-context.md`). I agree with the highest-risk point Claude adds: because the skill files live outside this repository's working tree, repo `git --no-pager diff` cannot verify the behavior-bearing edits; implementation verification must use targeted `rg` across the ten home-tree `SKILL.md` files plus per-skill Claude/Codex tree comparisons.
+
+I also agree with Claude that the stale `implementation/plan.md` scaffold is a real execution gate. The implementation synthesis must rewrite that file before `implement-issue` runs, otherwise the workflow would ask the executor to act from "Pending planning synthesis" text even though the approved planning brief already contains the canonical decision. That is not a new decision fork; it is the next artifact-freshness repair required by this phase.
+
+The only material place to sharpen Claude's recommendation is `merge-issue`. Claude correctly notices that the approved plan names both `## Canonical Input` and the `D-merge` confirmation in NORMALIZE. I would keep the implementation to a single edit under `## Canonical Input`, not a graft on the NORMALIZE line, because that section is the merge skill's state-resolution surface and already governs the later `D-merge` confirmation (`~/.claude/skills/merge-issue/SKILL.md`, `~/.codex/skills/merge-issue/SKILL.md`). Editing the NORMALIZE sentence instead is acceptable only if synthesis explicitly chooses the literal grafting interpretation, but the executor should not edit both sites; double insertion would be the over-edit risk both positions are trying to avoid.
+
+One smaller calibration: Claude says the locked sentence can be "appended as a new sentence" to each existing state-resolution paragraph. That is the right default for `consult-issue`, `implement-issue`, `check-issue`, and `merge-issue`. For `explain-issue`, the target is an ordered workflow step rather than an `Issue Root State` paragraph, so synthesis should phrase the execution instruction as "add the same locked sentence to step 2" rather than require a paragraph-style append. The byte-identical mandate still matters; only the surrounding markdown shape differs (`~/.claude/skills/explain-issue/SKILL.md`, `~/.codex/skills/explain-issue/SKILL.md`).
 
 ## Addendum Log
 
 - 2026-06-01 — Placeholder consultant file created during issue import from `issues/stale-state-read.md`. Independent position and rebuttal pending implementation phase.
 - 2026-06-01 - Codex independent implementation position written from the approved planning decision and live target-surface scan. Noted that `implementation/plan.md` still needs synthesis because it remains scaffolded from pre-planning approval.
+- 2026-06-01 - Codex implementation rebuttal written against Claude's independent implementation position only. Converged on the ten mirrored skill edits, accepted Claude's out-of-repo verification warning, and narrowed the remaining `merge-issue` placement choice to one edit site, not both.
