@@ -125,7 +125,18 @@ Apply Edits 1–3 verbatim to `~/.codex/skills/check-issue/SKILL.md`, changing o
 
 ## Review Addendum
 
-Pending — populated during the checking phase by `check-issue`.
+### Review - Codex
+
+- Last review date: 2026-06-02
+- Checked by agent: Codex
+- Checker LLM: GPT-5 (Codex session)
+- Addendum authored by: Codex
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: No contract findings. The implementation satisfies the owned-reviewer addendum, deterministic composition, fresh-read-before-write, downstream-reader, and lifecycle non-change requirements.
+
+#### Fix Checklist
+- [x] No required fixes identified.
 
 ## Regression Checklist
 
@@ -179,3 +190,4 @@ None observed during the implementation grounding pass. The two planning tension
 - 2026-06-01 — Implementation scaffold seeded during issue import. Held pending planning synthesis and approval.
 - 2026-06-01 — Implementation synthesis: rewrote the pending scaffold into the finalized execution contract from both implementation consultant positions and both rebuttal rounds. No user fork remained. Folded in the converged decisions: three section-anchored edits (`## Review Addendum Format`, `## Review Standard` steps 6–7) to both `check-issue` trees; both `### Review - Claude` / `### Review - Codex` subsections shown in both trees' Format block; section-keyed author-once-then-mirror working order (not per-tree workstreams) as the drift guard; the `stale-state-read` lockstep stated in the step-7 wording; section anchors rather than line numbers as the edit target; plain ASCII fences with no hidden characters. The plan-rewrite was performed here by synthesis, not deferred into the `implement-issue` execution checklist. Advanced `I-draft -> I-synth` through `writeIssuePhase`; awaiting operator approval to execute.
 - 2026-06-01 — Operator approved the implementation plan. Advanced `I-synth -> I-ready` through `writeIssuePhase`; execution via `implement-issue` is next.
+- 2026-06-02 - Codex / GPT-5 (Codex session): clean check-issue review. Recorded merge-ready, awaiting operator approval; no required fixes.
