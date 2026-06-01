@@ -75,8 +75,20 @@ Parent seed: `issues/refactor-issues.md`
   - files_disjoint: single sequential leaf
   - runtime_independent: single sequential leaf
   - acceptance_independent: single sequential leaf
-- Dependency barrier before next phase: none - final phase
+- Dependency barrier before next phase: 06-init-issues-skill merged to main
 
 | Order | Mode | Leaf             | File                                                    |
 |-------|------|------------------|---------------------------------------------------------|
 | 06    | s    | init-issues-skill | `06-init-issues-skill/06s-init-issues-skill.md` |
+
+### 07-merge-approval-gate
+
+- Parallelization claim:
+  - files_disjoint: single sequential leaf
+  - runtime_independent: single sequential leaf
+  - acceptance_independent: single sequential leaf
+- Dependency barrier before next phase: none - final phase
+
+| Order | Mode | Leaf                | File                                                          |
+|-------|------|---------------------|---------------------------------------------------------------|
+| 07    | s    | merge-approval-gate | `07-merge-approval-gate/07s-merge-approval-gate.md` |
