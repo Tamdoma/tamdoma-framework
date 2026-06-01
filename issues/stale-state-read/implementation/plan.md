@@ -84,29 +84,29 @@ Run `implement-issue` only after the issue is at `I-ready`. At `implement-issue`
 
 ## Review Addendum
 
-No review fixes pending. This section is the repair-checklist source of truth once `check-issue` runs; it is empty at execution entry.
+QA reviewer pass for `implement-issue` completed on 2026-06-02. No implementation findings; the verified checklist below is current for the ten out-of-repo skill edits.
 
 ## Regression Checklist
 
 Edit completeness:
 
-- [ ] Exactly ten skill-file edits: five anchors × two trees.
-- [ ] `rg` a stable substring of the locked sentence across the ten home-tree `SKILL.md` files → exactly ten hits (also the idempotence / no-double-insert guard).
-- [ ] For each skill, diff its `~/.claude/` and `~/.codex/` copies → only the identical added line differs from the pre-edit state.
-- [ ] `merge-issue` edited at `## Canonical Input` only; line 65 NORMALIZE sentence unchanged; "authoritative" claim not restated.
-- [ ] `consult-issue` has a single placement; no second copy at Attach Flow step 13.
-- [ ] `explain-issue` step 2 lead sentence unchanged; only the locked sentence appended.
+- [x] Exactly ten skill-file edits: five anchors × two trees.
+- [x] `rg` a stable substring of the locked sentence across the ten home-tree `SKILL.md` files → exactly ten hits (also the idempotence / no-double-insert guard).
+- [x] For each skill, diff its `~/.claude/` and `~/.codex/` copies → only the identical added line differs from the pre-edit state.
+- [x] `merge-issue` edited at `## Canonical Input` only; line 65 NORMALIZE sentence unchanged; "authoritative" claim not restated.
+- [x] `consult-issue` has a single placement; no second copy at Attach Flow step 13.
+- [x] `explain-issue` step 2 lead sentence unchanged; only the locked sentence appended.
 
 Exemptions and non-changes:
 
-- [ ] `seed-issue` and `init-issues` untouched in both trees.
-- [ ] `issues/.scripts/lifecycle.ts` unchanged; `.claude/workflow/scripts/refresh-init-issues-payload.ts` not run.
-- [ ] Repo `git --no-pager diff` shows only the optional `llm-context.md` line plus issue artifacts — and is **not** treated as evidence the skill edits landed (they are out of repo by design).
+- [x] `seed-issue` and `init-issues` untouched in both trees.
+- [x] `issues/.scripts/lifecycle.ts` unchanged; `.claude/workflow/scripts/refresh-init-issues-payload.ts` not run.
+- [x] Repo `git --no-pager diff` shows only the optional `llm-context.md` line plus issue artifacts — and is **not** treated as evidence the skill edits landed (they are out of repo by design).
 
 Behavioral:
 
-- [ ] Walkthrough fixture: a replayed `I-ready` snapshot in context with a live `C-ready` on disk → the skill's first action is a fresh `state.yaml` read and the `check-issue` "finish implementation first" halt does not fire.
-- [ ] Passing-state flows are behaviorally unchanged — the mandate adds a read, it does not alter any transition.
+- [x] Walkthrough fixture: a replayed `I-ready` snapshot in context with a live `C-ready` on disk → the skill's first action is a fresh `state.yaml` read and the `check-issue` "finish implementation first" halt does not fire.
+- [x] Passing-state flows are behaviorally unchanged — the mandate adds a read, it does not alter any transition.
 
 ## Rollout Notes
 
