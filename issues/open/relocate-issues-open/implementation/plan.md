@@ -130,46 +130,60 @@ Route the issue-data sites; leave the guardrail sites alone.
 
 ## Review Addendum
 
-Pending — populated by the checking phase (`C-ready`).
+### Review - Codex
+
+- Last review date: 2026-06-02
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex (current session)
+- Addendum authored by: Codex
+- Issue state: I-ready (live state at review time)
+- Merge readiness: ready for independent check
+- Summary: Repo resolver, migration, docs, and live verification lanes are aligned with the contract. The initial Codex global `init-issues` payload drift found during QA was restamped and verified byte-identical to the repo-owned lifecycle origin.
+
+#### Fix Checklist
+- [x] Restamp the Codex global `init-issues` payload from the repo-owned `issues/.scripts/lifecycle.ts` origin so both global payloads are byte-identical to the reviewed lifecycle script.
+  - [x] `C:\Users\ijura\.codex\skills\init-issues\payload\issues\.scripts\lifecycle.ts` hash matches `issues/.scripts/lifecycle.ts`.
+  - [x] `C:\Users\ijura\.claude\skills\init-issues\payload\issues\.scripts\lifecycle.ts` still matches `issues/.scripts/lifecycle.ts`.
+  - [x] Copied payload self-tests pass after restamping.
 
 ## Regression Checklist
 
 ### Step 1 — resolver + routing (zero behavior change)
 - [ ] Add `activeIssuesRoot` (identity), `issueDir`, `seriesDir` to `lifecycle.ts`.
-- [ ] Route `createIssueState`, `writeIssuePhase` via internal `readConfig(execRoot)` + `issueDir`; update `writeIssuePhase` error label (`:397`).
-- [ ] Route `createSeriesState`, `resolveSeriesLeafArtifact`, `assertSeriesMatchesPhysical`, `discoverSeriesStates`, `findSeriesLeavesByPhase`, `transitionSeriesLeaf`, `advanceSeriesLeafForApprovalRoot` via `seriesDir`/`activeIssuesRoot`.
-- [ ] Route `classify-merged-issue-roots.ts` `collectIssueRootSignals` + `gatherRootSeed` via the imported resolver.
-- [ ] Guardrail line: `readConfig`, `scripts_dir`, `worktree_root` stay at `issues/`.
-- [ ] Add empty-active-root existence guards to `discoverSeriesStates` and `collectIssueRootSignals`.
-- [ ] Move the `createdFor` determinism check out of `auditLiveSeries` into `runSelfTest` against a fixture-tracked path; `auditLiveSeries` retains only live structural physical-matching.
+- [x] Route `createIssueState`, `writeIssuePhase` via internal `readConfig(execRoot)` + `issueDir`; update `writeIssuePhase` error label (`:397`).
+- [x] Route `createSeriesState`, `resolveSeriesLeafArtifact`, `assertSeriesMatchesPhysical`, `discoverSeriesStates`, `findSeriesLeavesByPhase`, `transitionSeriesLeaf`, `advanceSeriesLeafForApprovalRoot` via `seriesDir`/`activeIssuesRoot`.
+- [x] Route `classify-merged-issue-roots.ts` `collectIssueRootSignals` + `gatherRootSeed` via the imported resolver.
+- [x] Guardrail line: `readConfig`, `scripts_dir`, `worktree_root` stay at `issues/`.
+- [x] Add empty-active-root existence guards to `discoverSeriesStates` and `collectIssueRootSignals`.
+- [x] Move the `createdFor` determinism check out of `auditLiveSeries` into `runSelfTest` against a fixture-tracked path; `auditLiveSeries` retains only live structural physical-matching.
 - [ ] `bun issues/.scripts/lifecycle.ts --self-test` + `bun .claude/workflow/scripts/classify-merged-issue-roots.ts --self-test` green against the **unchanged** fixture layout; `bun run hooks:typecheck` clean.
 
 ### Step 2 — `seed_path` (B1)
-- [ ] `seed_path?: string` on `IssueState` and `SeriesState`; parse optionally (reuse `parseGrounding` idiom).
-- [ ] Conditional-spread preservation in `writeIssuePhase`, `seriesStateToYamlMap`, `transitionSeriesLeaf`, `advanceSeriesLeafForApprovalRoot`; extend drift assertions (`:401`, `:424`, `:473`).
-- [ ] Optional trailing `seedPath` on `createIssueState` / `createSeriesState`.
-- [ ] Fixtures: state without `seed_path` (key omitted) and with `seed_path` (round-trip + preserved across a transition).
-- [ ] `consult-issue` records the originating seed path at materialization (global trees).
+- [x] `seed_path?: string` on `IssueState` and `SeriesState`; parse optionally (reuse `parseGrounding` idiom).
+- [x] Conditional-spread preservation in `writeIssuePhase`, `seriesStateToYamlMap`, `transitionSeriesLeaf`, `advanceSeriesLeafForApprovalRoot`; extend drift assertions (`:401`, `:424`, `:473`).
+- [x] Optional trailing `seedPath` on `createIssueState` / `createSeriesState`.
+- [x] Fixtures: state without `seed_path` (key omitted) and with `seed_path` (round-trip + preserved across a transition).
+- [x] `consult-issue` records the originating seed path at materialization (global trees).
 
 ### Step 3 — flip + migrate
-- [ ] `activeIssuesRoot` → `path.join(config.issues_root, 'open')`.
-- [ ] Relocate `createFixtureRepo` + all hardcoded `runSelfTest`/`addUntrackedSeriesSibling` expected paths to `issues/open/…`; `--self-test` green.
-- [ ] `git mv` the active roots + root seeds into `issues/open/`; machinery left at root; `relocate-issues-open/` moved after its consult edits complete.
-- [ ] Ship `consult-issue` / `seed-issue` / `merge-issue` placement+cleanup prose in the same change (both trees).
+- [x] `activeIssuesRoot` → `path.join(config.issues_root, 'open')`.
+- [x] Relocate `createFixtureRepo` + all hardcoded `runSelfTest`/`addUntrackedSeriesSibling` expected paths to `issues/open/…`; `--self-test` green.
+- [x] `git mv` the active roots + root seeds into `issues/open/`; machinery left at root; `relocate-issues-open/` moved after its consult edits complete.
+- [x] Ship `consult-issue` / `seed-issue` / `merge-issue` placement+cleanup prose in the same change (both trees).
 
 ### Step 4 — delete-on-merge (global trees)
-- [ ] `merge-issue` FINALIZE: folder removal + `git rm` of recorded `seed_path`, bundled; whole-series-only; SWEEP retained as backstop.
+- [x] `merge-issue` FINALIZE: folder removal + `git rm` of recorded `seed_path`, bundled; whole-series-only; SWEEP retained as backstop.
 
 ### Step 5 — vocabulary + payload
-- [ ] `init-issues` prose names `issues/open/` (both trees; no tracked empty dir/`.gitkeep`).
-- [ ] `bun run issues:refresh-init-payload` re-stamps both payloads (byte-identity asserted) + runs copied `--self-test`.
-- [ ] Update `framework-overview.md`, `llm-context.md:112`, `reference-index.md` Root Artifacts rows.
-- [ ] Confirm `.gitignore` unchanged.
+- [x] `init-issues` prose names `issues/open/` (both trees; no tracked empty dir/`.gitkeep`).
+- [x] `bun run issues:refresh-init-payload` re-stamps both payloads (byte-identity asserted) + runs copied `--self-test`.
+- [x] Update `framework-overview.md`, `llm-context.md:112`, `reference-index.md` Root Artifacts rows.
+- [x] Confirm `.gitignore` unchanged.
 
 ### Verification + rollout
-- [ ] `bun run framework:verify` green (lifecycle `--self-test` lane stays fixture-only).
-- [ ] `bun issues/.scripts/lifecycle.ts --audit-bridge` green post-migration (de-pin holds; live series match).
-- [ ] `bun .claude/workflow/scripts/classify-merged-issue-roots.ts` (live) reads `issues/open/`.
+- [x] `bun run framework:verify` green (lifecycle `--self-test` lane stays fixture-only).
+- [x] `bun issues/.scripts/lifecycle.ts --audit-bridge` green post-migration (de-pin holds; live series match).
+- [x] `bun .claude/workflow/scripts/classify-merged-issue-roots.ts` (live) reads `issues/open/`.
 - [ ] Manual: materialize a throwaway issue → lands entirely in `issues/open/`; simulate merge → folder + recorded seed removed; series → whole-series-only; bare repo → flat seed.
 - [ ] Rebase live worktree branch(es) (`worktree-pr-prompt-intake`) onto migrated `main` before further lifecycle ops there.
 
@@ -189,6 +203,8 @@ This brief is the synthesized execution contract; the issue stays at `I-synth` u
 
 - 2026-06-01 — Placeholder implementation brief seeded during issue import. State `P-draft`.
 - 2026-06-02 — Implementation synthesis. Both consultant files reached the same execution independently (Codex's five workstreams ≡ Claude's five steps) and both rebuttals confirmed no directional fork. Merged into this call-site-bound execution contract, folding in the five agreed completions: internal `readConfig` for the two standalone writers (only `createIssueState` grows an optional trailing `seedPath`); empty-active-root existence guards as a step-1 acceptance item; live-worktree rebase as a mandatory rollout item; the coverage-preserving `auditLiveSeries` de-pin (move into `runSelfTest`, not remove); and the verify-boundary proof from `package.json:43`. State remains `I-synth` pending operator approval to advance to `I-ready`.
+- 2026-06-02 — Codex review by GPT-5 Codex (current session). Found one required fix: the Codex global `init-issues` payload lifecycle script is not byte-identical to the repo-owned lifecycle origin, while the Claude payload is. State observed as `I-ready`; merge readiness is not yet merge-ready.
+- 2026-06-02 — Codex fixed the init payload drift found by QA. `bun run issues:refresh-init-payload` restamped both global payload trees; all six payload scripts are byte-identical to the repo-owned origin in both trees; both copied lifecycle self-tests pass.
 
 ## Framework Anchors
 
