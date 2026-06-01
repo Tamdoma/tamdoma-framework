@@ -4,11 +4,11 @@
 > Leaf seed: `issues/issue-state-refactor/07-merge-approval-gate/07s-merge-approval-gate.md`
 > Inherited decision: `issues/issue-state-refactor/07-merge-approval-gate/planning/plan.md` (`## Decision`, gates G1-G5 locked, no surviving fork).
 > Inherited barrier: satisfied. `06-init-issues-skill` is merged to `main` at commit `17b13c75` and is `D-merge` in master `state.yaml`, so this leaf's implementation was allowed to execute.
-> Status: `C-ready`. Implementation code and issue artifacts are reviewed clean; merge remains gated on explicit operator approval.
+> Status: `D-merge`. Implementation code and issue artifacts are reviewed clean; explicit operator approval has advanced this leaf to the merge phase.
 
-Status: Checked
-Review result: merge-ready, awaiting explicit operator approval.
-Next lifecycle action: operator-approved `C-ready -> D-merge` advance, then `merge-issue`.
+Status: Approved for merge
+Review result: merge-ready, operator approval granted.
+Next lifecycle action: `merge-issue`.
 
 ## Inherited Intent Snapshot
 
@@ -123,9 +123,9 @@ Sequenced after leaf 06 merges. Workstream B lands with or before Workstream A (
 - Checked by agent: Codex
 - Checker LLM: GPT-5 Codex session
 - Addendum authored by: Codex
-- Issue state: C-ready
-- Merge readiness: merge-ready, awaiting operator approval
-- Summary: Contract review found no remaining implementation, artifact, grounding, or verification findings. The issue remains in `C-ready`; `D-merge` is reserved for a separate explicit operator approval.
+- Issue state: D-merge
+- Merge readiness: merge-ready, operator approval granted
+- Summary: Contract review found no remaining implementation, artifact, grounding, or verification findings. Explicit operator approval advanced the issue to `D-merge`; `merge-issue` is now unblocked.
 
 ### Fix Checklist
 
@@ -179,7 +179,7 @@ Leaf 07 is mergeable in isolation once leaf 06 has settled: `lifecycle.ts` allow
 
 - `issues/.scripts/lifecycle.ts` — the executable transition law this leaf amends (`allowedTransitions` 65-74, `isAllowedTransition` 76-78, `transitionSeriesLeaf` 399-420, `runSelfTest` 499-568, `runCli` 570-581).
 - `package.json` — the verify scripts (`framework:verify` line 42, `hooks:verify` line 60, `hooks:typecheck` line 55) the regression battery runs.
-- `issues/issue-state-refactor/state.yaml` + `SERIES.md` — the series this leaf joins, and the live corroboration (leaf `init-issues-skill` at `D-merge`; leaf `merge-approval-gate` at `C-ready` after the clean check pass).
+- `issues/issue-state-refactor/state.yaml` + `SERIES.md` — the series this leaf joins, and the live corroboration (leaf `init-issues-skill` at `D-merge`; leaf `merge-approval-gate` at `D-merge` after explicit operator approval).
 - `issue-series-structure.md` — the structural reference this series materialization honors.
 
 ## Doc/Code Tensions
@@ -201,3 +201,4 @@ Leaf 07 is mergeable in isolation once leaf 06 has settled: `lifecycle.ts` allow
 - 2026-06-01: Claude-finding repair pass (Codex, GPT-5 Codex session). Fixed the documentation-truth findings from Claude's review in this brief only: converted the stale blocked/pre-execution header to the executed `C-fix` repair state, refreshed the leaf-06 corroboration to `D-merge`, and replaced stale reviewer-identity line-number references with kind-based agent-name divergence language. No implementation code changed.
 - 2026-06-01: Repair QA pass (Codex subagent Huygens, GPT-5 Codex session). Rechecked the repaired plan copies, lifecycle state, diff cleanliness, and plan-copy text identity. No further corrections were needed; the implementation is again merge-ready awaiting explicit operator approval.
 - 2026-06-01: Contract review clean (Codex, GPT-5 Codex session). Reviewed the implementation against this plan, the configured grounding docs, the worktree diff, the global `check-issue` skill edits, and the refreshed global `init-issues` payloads. No remaining findings; recorded `merge-ready, awaiting operator approval` and kept the leaf at `C-ready`.
+- 2026-06-01: Operator approval granted (Codex, GPT-5 Codex session). Created implementation commit `15518115` on `worktree-merge-approval-gate` so the active worktree branch was ahead of `main`, then advanced `merge-approval-gate` from `C-ready` to `D-merge` through `advanceSeriesLeafForApproval` with the main checkout as execution root. The writer updated both the main checkout and active worktree `state.yaml` copies.
