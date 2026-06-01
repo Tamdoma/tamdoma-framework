@@ -129,13 +129,13 @@ Pending — populated during the checking phase by `check-issue`.
 
 ## Regression Checklist
 
-- [ ] Both trees identical across the edited region except the reviewer-identity lines.
-- [ ] No change to `allowedTransitions` / module writer signatures (`issues/.scripts/lifecycle.ts`).
-- [ ] `implement-issue` repair-checklist read still resolves the literal `## Review Addendum` and its sub-checklists (verify lines that reference the heading and sub-checklists; `~/.claude/skills/implement-issue/SKILL.md`).
-- [ ] `consult-issue` Attach Flow step 11 still preserves `## Review Addendum` on brief rewrite.
-- [ ] No illegal `state.yaml` transition produced by the composition rule: trace `C-ready` / `C-fix` / `D-merge` outcomes against `allowedTransitions` and confirm every same-phase outcome is a no-write hold.
-- [ ] No hidden/zero-width characters in the edited `SKILL.md` regions; plain ASCII fences only.
-- [ ] No `issues:refresh-init-payload` run; no `.scripts/` change in this issue.
+- [x] Both trees identical across the edited region except the reviewer-identity lines.
+- [x] No change to `allowedTransitions` / module writer signatures (`issues/.scripts/lifecycle.ts`).
+- [x] `implement-issue` repair-checklist read still resolves the literal `## Review Addendum` and its sub-checklists (verify lines that reference the heading and sub-checklists; `~/.claude/skills/implement-issue/SKILL.md`).
+- [x] `consult-issue` Attach Flow step 11 still preserves `## Review Addendum` on brief rewrite.
+- [x] No illegal `state.yaml` transition produced by the composition rule: trace `C-ready` / `C-fix` / `D-merge` outcomes against `allowedTransitions` and confirm every same-phase outcome is a no-write hold.
+- [x] No hidden/zero-width characters in the edited `SKILL.md` regions; plain ASCII fences only.
+- [x] No `issues:refresh-init-payload` run; no `.scripts/` change in this issue.
 
 ## Rollout Notes
 

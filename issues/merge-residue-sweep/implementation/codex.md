@@ -56,9 +56,28 @@ A second tempting patch is to keep the seed-coupled `classifyRootSeed` series br
 
 ## Rebuttal Addendum
 
-Pending rebuttal against Claude's independent implementation position.
+Claude's implementation position improves the execution plan in two important ways, and both should be carried into synthesis.
+
+First, I accept the correction that `series-candidate` is not a usable discriminator by itself. In the live classifier, `classifyIssueRootEntry` returns `series-candidate` for any directory that is not handled as a root seed or stranded prefixed root. That includes ordinary slug-only issue roots with standalone `state.yaml`, so routing every `series-candidate` through `parseSeriesState` would be too broad. The implementation plan should replace my earlier "act on `series-candidate`" wording with a direct `discoverSeriesStates(execRoot, config)` loop, because that helper already filters to top-level directories whose `state.yaml` carries a `series:` key. This keeps the series-container path tied to the lifecycle parser rather than re-implementing the discriminator.
+
+Second, I accept the test correction. The current `pendingDeliverablesAbsent` self-test encodes the bug and must be inverted, not merely supplemented. A branch-gone root with `deliverablesPresentInHead: false`, no live worktree, and zero ahead commits is the false-negative regression case; the expected verdict becomes `merged`. The hook-level classifier tests that assert the old deliverable downgrade should be updated in the same implementation pass as well.
+
+I also agree that exporting `discoverSeriesStates` is the right lifecycle edit. It is a narrow visibility change to a read-only discovery helper, not a transition-law change. The framework vocabulary makes lifecycle phase authoritative in `state.yaml`, and `SERIES.md` remains a stateless locator table, so reusing the existing parser/discovery path is the lowest-complexity fit (`.claude/docs/llm-context.md`).
+
+The one place I would not fully adopt Claude's simplification is the proposed series-container verdict with no `unknown` branch. Presence of a live managed leaf worktree can conservatively mean `pending`; we do not need per-leaf ahead counts for that case. But a surviving managed leaf branch that is present and not an ancestor of `HEAD` while no live worktree exists is not the same evidence. `D-merge` says the leaf reached the merge/cleanup lane; it does not, by itself, prove the branch's commits landed on `HEAD`. The classifier contract is to delete only provably merged residue (`.claude/docs/reference-index.md`), so that branch state should be `unknown`, not `merged` and not ordinary `pending`.
+
+The merged direction I would carry forward is:
+
+- enumerate series containers from exported `discoverSeriesStates`, not from `classifyIssueRootEntry`;
+- compute leaf worktree presence from the existing managed worktree slug convention, where series leaf worktree names are leaf keys;
+- classify the container `pending` when any leaf is non-terminal, any residual marker leaf folder remains, or any leaf worktree is live;
+- classify the container `unknown` when all local cleanup evidence looks terminal but a leaf branch still exists and is not an ancestor of `HEAD`;
+- classify the container `merged` only when every leaf is `D-merge`, no residual leaf folder remains, no leaf worktree is live, and every present leaf branch is already an ancestor of `HEAD`.
+
+That keeps Claude's lower-churn enumeration fix while preserving the stop-and-report behavior for the one branch-evidence state that is not actually proven safe.
 
 ## Addendum Log
 
 - Placeholder file created during seed import of `issues/merge-residue-sweep.md`.
 - Codex independent implementation position written from the synthesized planning brief, configured grounding docs, and live classifier/lifecycle/merge-skill surfaces; peer implementation position was not read.
+- Codex rebuttal addendum written against Claude's independent implementation position only; Claude's pending rebuttal placeholder was not treated as debate input.

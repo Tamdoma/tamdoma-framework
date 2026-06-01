@@ -96,9 +96,22 @@ The simplest acceptable implementation is not a sidecar, not a configurable `ope
 
 ## Rebuttal Addendum
 
-Pending rebuttal addendum against Claude's independent implementation position.
+Claude's implementation position usefully sharpens the same route I recommended; I would carry most of its concrete call-site guidance into synthesis. The strongest additions are the identity-first resolver pass, the explicit empty-active-root behavior, and the rollout note for managed worktrees.
+
+The identity-first resolver pass is the right bisect boundary. My initial position said to route helpers before the flip; Claude makes the implementation test sharper by keeping `activeIssuesRoot(config)` as identity first, proving existing fixture behavior, and only then changing it to `path.join(config.issues_root, 'open')`. That matches the synthesized planning requirement that consolidation is a correctness gate, not cleanup.
+
+The empty `issues/open/` point should become part of the execution plan. An absent active root is the desired "no active issues" state after cleanup, not an exceptional filesystem condition. `discoverSeriesStates` and the classifier's active-root scan should therefore return an empty set when `issues/open/` is absent, while `readConfig` still stays pinned to `issues/config.yaml` as the config-grounded activation surface (`.claude/docs/llm-context.md`, `.claude/docs/reference-index.md`). This is not fallback behavior; it is the valid domain state created by the issue's own outcome.
+
+I also agree with preserving public helper signatures where the global skill prose already relies on them. Letting `createIssueState`, `writeIssuePhase`, and likely `createSeriesState` read config internally keeps existing call shapes stable while still centralizing issue-data paths. The one API extension should be the optional trailing `seedPath`, because B1 requires new materializations to record the originating seed without forcing legacy callers to change.
+
+Two cautions should be retained in synthesis. First, do not let internal `readConfig` calls blur the do-not-route guardrail: config loading, `.scripts`, and `worktrees` remain subsystem-root concerns, while only issue data uses the active-root resolver. Second, the worktree rollout note is not optional. A managed worktree already exists for `pr-prompt-intake`; after main flips, any live worktree branch that has not rebased onto the migrated layout can run lifecycle code against the new resolver while its files still live at the old root. The implementation plan should require rebase or equivalent in-worktree relocation before further lifecycle operations.
+
+Claude's proposed `auditLiveSeries` repair is also a better smallest fix than simply "remove the pin." Move the deterministic first-add timestamp assertion into fixture self-test coverage and keep the live audit focused on structural series matching. That preserves the `framework:verify` boundary that permits fixture-only lifecycle self-tests but forbids sourcing mutable live issue data (`.claude/docs/framework-overview.md`).
+
+Net: I accept Claude's refinements and would synthesize them into Codex's original five-workstream plan. The remaining disagreement is not directional; it is just emphasis. The final execution brief should make the empty-active-root behavior, stable call signatures, fixture relocation, and managed-worktree rollout explicit acceptance items.
 
 ## Addendum Log
 
 - 2026-06-01 - Placeholder scaffold created during issue import. State `P-draft`.
 - 2026-06-01 - Added Codex's independent implementation position from the synthesized planning decision and live resolver/state/classifier surfaces. State `I-draft`.
+- 2026-06-01 - Added Codex's implementation rebuttal addendum responding to Claude's independent implementation position. State `I-draft`.
