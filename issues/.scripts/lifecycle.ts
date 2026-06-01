@@ -362,7 +362,7 @@ export interface SeriesLeafByPhase {
   artifactRepoPath: string;
 }
 
-function discoverSeriesStates(execRoot: string, config: IssuesConfig): SeriesState[] {
+export function discoverSeriesStates(execRoot: string, config: IssuesConfig): SeriesState[] {
   const issuesRoot = path.join(execRoot, config.issues_root);
   return fs.readdirSync(issuesRoot, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())

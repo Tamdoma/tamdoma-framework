@@ -114,42 +114,68 @@ Synthesis judged both independent positions plus both rebuttals against the live
 
 No fork remains for the operator to escalate.
 
+### Review - Claude
+
+- Last review date: 2026-06-02
+- Checked by agent: Claude
+- Checker LLM: Claude Opus 4.8
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: No blocking findings. A1–A6, both global `merge-issue` trees, and the reference-index row all match the contract; `--self-test` and `hooks:typecheck` re-run green independently in the worktree; both trees' SWEEP block is byte-identical with the `issues/<series>/` path. Residual risk: the leaf-root residue path was reimplemented as a non-asserting scanner (`seriesLeafArtifactsByPhase`/`collectSeriesLeafArtifacts`/`artifactMarkerSlug`/`markerSlugToLeaf`) instead of `findSeriesLeavesByPhase` — necessary (the latter's `assertSeriesMatchesPhysical` throws `Series materialized leaves mismatch` on a finished container) and faithful to the contract's "keep leaf-root behavior intact" goal, but undocumented in the Addendum Log and covered only by reasoning + typecheck, not a fixture self-test.
+
+#### Fix Checklist
+- [x] No required fixes from Claude review.
+
+### Review - Codex
+
+- Last review date: 2026-06-02
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex
+- Addendum authored by: Codex
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: No blocking findings. The implementation matches the classifier, lifecycle export, global merge-issue prose, and reference-index contract; the remaining unchecked diff-scope checklist item is an evidence-shape limitation caused by global skill edits living outside the worktree diff, not a repair requirement.
+
+#### Fix Checklist
+- [x] No required fixes from Codex review.
+
 ## Regression Checklist
 
 ### Workstream A — classifier (`.claude/workflow/scripts/classify-merged-issue-roots.ts`) + one export
 
-- [ ] A1: drop `&& input.deliverablesPresentInHead` from the merged gate (`:104`) and `|| !input.deliverablesPresentInHead` from the pending gate (`:107`); leave the `unknown` fall-through (`:110`) intact.
-- [ ] A1: keep `deliverablesPresentInHead` in `IssueRootSignals` and `issueRootSignalLabels` (`:95`) as a diagnostic-only label; confirm no verdict function reads it.
-- [ ] A2: remove the `deliverables.paths.length === 0 ⇒ 'unknown'` early return in `gatherIssueRoot` (`:198-209`).
-- [ ] A3: add `export` to `discoverSeriesStates` (`issues/.scripts/lifecycle.ts:365`); import it into the classifier (`:6`).
-- [ ] A4: add `classifySeriesContainer(signals)` pure three-way verdict (precedence `pending` → `unknown` → `merged` as specified above).
-- [ ] A4: add `gatherSeriesContainer` — leaf phases via parsed `SeriesState.leaves[*].phase === 'D-merge'`; per-leaf branch/worktree evidence reusing `branchForSlug` + `merge-base --is-ancestor` + `liveSlugs.has` over the leaf keys; residual-leaf detection by a plain marker-slug (`/^\d{2}[ps]-/`) directory scan; do not reuse `collectPhysicalArtifacts`; do not route through `findSeriesLeavesByPhase`.
-- [ ] A4: add `seriesContainerSignalLabels` mirroring `issueRootSignalLabels`.
-- [ ] A4: enumerate containers via a `for (const seriesState of discoverSeriesStates(...))` loop after the seed loop in `collectIssueRootSignals` (parallel to `:258-260`); leave `classifyIssueRootEntry` and its stranded-dir guard (`:137-138`) untouched.
-- [ ] A5: remove the `if (input.seriesParent)` branch of `classifyRootSeed` (`:114-120`), the `seriesParent`/`anyLeafNonTerminal` fields of `RootSeedSignals` (`:30-31`), and their `gatherRootSeed` computation/pass-through (`:224-226`, `:233-234`); keep standalone root-seed (`:122-133`) and leaf-root behavior intact.
-- [ ] A6: **invert** `pendingDeliverablesAbsent` (`:313-314`) into the Fork-1 regression guard — branch gone + `deliverablesPresentInHead:false` + no live worktree ⇒ `merged`.
-- [ ] A6: verify `merged` (`:304-305`), `mergedAncestor` (`:307-308`), `pendingAhead` (`:310-311`), `unknown` (`:316-317`), and `orphan` (`:322-323`) still hold post-demotion.
-- [ ] A6: add false-positive guard — live worktree ahead + `deliverablesPresentInHead:false` ⇒ `pending`.
-- [ ] A6: add Fork-4 guard — present-but-unmerged branch + `deliverablesPresentInHead:false` ⇒ `unknown`.
-- [ ] A6: container cases — finished (all terminal, all leaf branches gone/ancestor, no residual, no worktree ⇒ `merged`); migrate `seriesKeep` (`:319-320`) onto in-flight (residual leaf folder present, or leaf non-terminal, or live worktree ⇒ `pending`); add container `unknown` (all cleanup terminal but a leaf branch present-and-not-ancestor, no live worktree ⇒ `unknown`).
-- [ ] A6: run `bun .claude/workflow/scripts/classify-merged-issue-roots.ts --self-test` and `bun run hooks:typecheck`.
+- [x] A1: drop `&& input.deliverablesPresentInHead` from the merged gate (`:104`) and `|| !input.deliverablesPresentInHead` from the pending gate (`:107`); leave the `unknown` fall-through (`:110`) intact.
+- [x] A1: keep `deliverablesPresentInHead` in `IssueRootSignals` and `issueRootSignalLabels` (`:95`) as a diagnostic-only label; confirm no verdict function reads it.
+- [x] A2: remove the `deliverables.paths.length === 0 ⇒ 'unknown'` early return in `gatherIssueRoot` (`:198-209`).
+- [x] A3: add `export` to `discoverSeriesStates` (`issues/.scripts/lifecycle.ts:365`); import it into the classifier (`:6`).
+- [x] A4: add `classifySeriesContainer(signals)` pure three-way verdict (precedence `pending` → `unknown` → `merged` as specified above).
+- [x] A4: add `gatherSeriesContainer` — leaf phases via parsed `SeriesState.leaves[*].phase === 'D-merge'`; per-leaf branch/worktree evidence reusing `branchForSlug` + `merge-base --is-ancestor` + `liveSlugs.has` over the leaf keys; residual-leaf detection by a plain marker-slug (`/^\d{2}[ps]-/`) directory scan; do not reuse `collectPhysicalArtifacts`; do not route through `findSeriesLeavesByPhase`.
+- [x] A4: add `seriesContainerSignalLabels` mirroring `issueRootSignalLabels`.
+- [x] A4: enumerate containers via a `for (const seriesState of discoverSeriesStates(...))` loop after the seed loop in `collectIssueRootSignals` (parallel to `:258-260`); leave `classifyIssueRootEntry` and its stranded-dir guard (`:137-138`) untouched.
+- [x] A5: remove the `if (input.seriesParent)` branch of `classifyRootSeed` (`:114-120`), the `seriesParent`/`anyLeafNonTerminal` fields of `RootSeedSignals` (`:30-31`), and their `gatherRootSeed` computation/pass-through (`:224-226`, `:233-234`); keep standalone root-seed (`:122-133`) and leaf-root behavior intact.
+- [x] A6: **invert** `pendingDeliverablesAbsent` (`:313-314`) into the Fork-1 regression guard — branch gone + `deliverablesPresentInHead:false` + no live worktree ⇒ `merged`.
+- [x] A6: verify `merged` (`:304-305`), `mergedAncestor` (`:307-308`), `pendingAhead` (`:310-311`), `unknown` (`:316-317`), and `orphan` (`:322-323`) still hold post-demotion.
+- [x] A6: add false-positive guard — live worktree ahead + `deliverablesPresentInHead:false` ⇒ `pending`.
+- [x] A6: add Fork-4 guard — present-but-unmerged branch + `deliverablesPresentInHead:false` ⇒ `unknown`.
+- [x] A6: container cases — finished (all terminal, all leaf branches gone/ancestor, no residual, no worktree ⇒ `merged`); migrate `seriesKeep` (`:319-320`) onto in-flight (residual leaf folder present, or leaf non-terminal, or live worktree ⇒ `pending`); add container `unknown` (all cleanup terminal but a leaf branch present-and-not-ancestor, no live worktree ⇒ `unknown`).
+- [x] A6: run `bun .claude/workflow/scripts/classify-merged-issue-roots.ts --self-test` and `bun run hooks:typecheck`.
 
 ### Workstream B — `merge-issue` (both trees, in place)
 
-- [ ] Demote the SWEEP MERGED/PENDING prose (`~/.claude/skills/merge-issue/SKILL.md:72`): branch-gone/ancestor + no live worktree ahead is the merge proof; declared-deliverable presence is corroborating only; `PENDING` is a live worktree ahead.
-- [ ] Add the terminal series-container retirement step (FINALIZE/SWEEP region) committed as `chore(<series>): retire merged series container` under the existing stop-and-report-rather-than-guess guard, only after the classifier reports the container `merged`.
-- [ ] Keep and log the container untouched on a `pending` or `unknown` container verdict.
-- [ ] Reconcile `## Edge Cases And References` only if the retirement step needs a referenced partial/failure rule.
-- [ ] Apply both edits to `~/.claude/skills/merge-issue/SKILL.md` and `~/.codex/skills/merge-issue/SKILL.md` in place; per-tree target-diff on the edited blocks; never cross-copy; preserve agent-name divergence.
+- [x] Demote the SWEEP MERGED/PENDING prose (`~/.claude/skills/merge-issue/SKILL.md:72`): branch-gone/ancestor + no live worktree ahead is the merge proof; declared-deliverable presence is corroborating only; `PENDING` is a live worktree ahead.
+- [x] Add the terminal series-container retirement step (FINALIZE/SWEEP region) committed as `chore(<series>): retire merged series container` under the existing stop-and-report-rather-than-guess guard, only after the classifier reports the container `merged`.
+- [x] Keep and log the container untouched on a `pending` or `unknown` container verdict.
+- [x] Reconcile `## Edge Cases And References` only if the retirement step needs a referenced partial/failure rule.
+- [x] Apply both edits to `~/.claude/skills/merge-issue/SKILL.md` and `~/.codex/skills/merge-issue/SKILL.md` in place; per-tree target-diff on the edited blocks; never cross-copy; preserve agent-name divergence.
 
 ### Reference index
 
-- [ ] Update row `:236` (`.claude/docs/reference-index.md`): drop "HEAD-tree deliverable presence" as a verdict input; add the series container as a classified root shape; state "deletes only — and all — provably merged residue".
+- [x] Update row `:236` (`.claude/docs/reference-index.md`): drop "HEAD-tree deliverable presence" as a verdict input; add the series container as a classified root shape; state "deletes only — and all — provably merged residue".
 
 ### Verification
 
-- [ ] `bun .claude/workflow/scripts/classify-merged-issue-roots.ts --self-test` passes.
-- [ ] `bun run hooks:typecheck` passes.
+- [x] `bun .claude/workflow/scripts/classify-merged-issue-roots.ts --self-test` passes.
+- [x] `bun run hooks:typecheck` passes.
 - [ ] `git --no-pager diff` shows changes limited to the classifier, the one lifecycle `export`, both skill trees' edited blocks, and the reference-index row.
 
 ## Rollout Notes
@@ -199,3 +225,6 @@ No fork remains for the operator to escalate.
 
 - Implementation scaffold created during seed import of `issues/merge-residue-sweep.md`.
 - Implementation synthesis: judged both independent implementation positions plus both rebuttal addendums against the live classifier (`classify-merged-issue-roots.ts`), `issues/.scripts/lifecycle.ts`, both `merge-issue` trees, and the grounding docs (`.claude/docs/reference-index.md:236`, `.claude/docs/llm-context.md:112-113`, re-read first-hand this turn). The one fork (container verdict arity) resolved three-way per Codex's position and Claude's concession; `discoverSeriesStates`-loop enumeration and the inverted self-test held; `seriesContainerSignalLabels` adopted; the leaf-branch-slug risk retracted as verified-resolved; the verdict-ignored `deliverablesPresentInHead` resolved to diagnostic-only. No fork outstanding. State held at `I-synth` pending operator approval to mark execution-ready.
+- QA reviewer pass: found and fixed one blocking `merge-issue` prose path typo in both global skill trees (`issues/open/<series>/` -> `issues/<series>/`), reran self-test/typecheck/live classifier smoke, and updated verified checklist items; left the repo-diff scope checkbox open because the global skill trees are outside the worktree's git diff and this QA bookkeeping edits the plan.
+- Review cycle 2026-06-02: checked by agent Codex; checker LLM GPT-5 Codex; addendum authored by Codex. Clean contract review, state held at `C-ready`, merge readiness recorded as `merge-ready, awaiting operator approval`.
+- Review cycle 2026-06-02: checked by agent Claude; checker LLM Claude Opus 4.8; addendum authored by Claude. Independent contract review of the implementation — diff scope, A1–A6, both global `merge-issue` trees (verified out-of-tree), and the reference-index row all match the contract; re-ran `--self-test` and `hooks:typecheck` green. No blocking findings; state held at `C-ready`, merge readiness `merge-ready, awaiting operator approval`. Noted one non-blocking residual risk: the necessary leaf-root scanner replacement is undocumented and fixture-untested.
