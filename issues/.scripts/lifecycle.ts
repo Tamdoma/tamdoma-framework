@@ -69,7 +69,7 @@ export const allowedTransitions: Record<IssuePhase, IssuePhase[]> = {
   'I-synth': ['I-ready'],
   'I-ready': ['C-ready'],
   'C-ready': ['C-fix', 'D-merge'],
-  'C-fix': ['C-ready'],
+  'C-fix': ['C-ready', 'D-merge'],
   'D-merge': []
 };
 
@@ -209,6 +209,12 @@ interface PhysicalArtifact {
   markerSlug: string;
 }
 
+export interface ManagedWorktree {
+  name: string;
+  path: string;
+  branch: string;
+}
+
 function defaultRoot(): string {
   return path.resolve(__dirname, '../..');
 }
@@ -238,6 +244,10 @@ function seriesStateToYamlMap(seriesState: SeriesState): YamlMap {
 
 function normalizeRepoPath(value: string): string {
   return value.replace(/\\/g, '/').replace(/^\/+/, '');
+}
+
+function normalizeAbsolutePath(value: string): string {
+  return value.replace(/\\/g, '/').replace(/\/$/, '');
 }
 
 function markerSlugToLeaf(slug: string): string {
@@ -301,6 +311,24 @@ function resolvePhysicalArtifact(artifacts: PhysicalArtifact[], seriesRoot: stri
     throw new Error(`Expected exactly one physical artifact for ${seriesRoot}:${leaf}, got ${matchingArtifacts.length}`);
   }
   return matchingArtifacts[0];
+}
+
+function resolveSeriesLeafArtifact(execRoot: string, config: IssuesConfig, series: string, leaf: string): PhysicalArtifact {
+  const seriesRoot = normalizeRepoPath(path.join(config.issues_root, series));
+  const seriesPath = path.join(execRoot, seriesRoot, 'SERIES.md');
+  const rows = parseSeriesRows(fs.readFileSync(seriesPath, 'utf8'), `${config.issues_root}/${series}/SERIES.md`);
+  const row = rows.find((candidate) => candidate.leaf === leaf);
+  if (row === undefined) throw new Error(`Expected ${series}:${leaf} to appear in SERIES.md`);
+
+  const repoPath = normalizeRepoPath(path.join(seriesRoot, row.artifact));
+  const absolutePath = path.join(execRoot, repoPath);
+  if (!fs.existsSync(absolutePath)) throw new Error(`Expected ${series}:${leaf} artifact ${repoPath}`);
+
+  const markerSlug = artifactMarkerSlug(path.basename(repoPath));
+  if (markerSlug === null) throw new Error(`Expected marker artifact for ${series}:${leaf}, got ${repoPath}`);
+  const artifact = { leaf: markerSlugToLeaf(markerSlug), repoPath, markerSlug };
+  assert(artifact.leaf === leaf, `Expected ${series}:${leaf} artifact ${repoPath}, got ${artifact.leaf}`);
+  return artifact;
 }
 
 export function assertSeriesMatchesPhysical(execRoot: string, config: IssuesConfig, seriesState: SeriesState): void {
@@ -419,6 +447,72 @@ export function transitionSeriesLeaf(execRoot: string, config: IssuesConfig, ser
   assertSeriesMatchesPhysical(execRoot, config, parseSeriesState(fs.readFileSync(stateFilePath, 'utf8'), stateFileRepoPath));
 }
 
+function advanceSeriesLeafForApprovalRoot(execRoot: string, config: IssuesConfig, series: string, leaf: string, to: IssuePhase): void {
+  const seriesRoot = normalizeRepoPath(path.join(config.issues_root, series));
+  const stateFilePath = path.join(execRoot, seriesRoot, 'state.yaml');
+  const stateFileRepoPath = normalizeRepoPath(path.relative(execRoot, stateFilePath));
+  const seriesState = parseSeriesState(fs.readFileSync(stateFilePath, 'utf8'), stateFileRepoPath);
+  const current = seriesState.leaves[leaf];
+  if (current === undefined) throw new Error(`Expected ${series}:${leaf} in ${stateFileRepoPath}`);
+  resolveSeriesLeafArtifact(execRoot, config, series, leaf);
+  if (to !== 'D-merge' || (current.phase !== to && !isAllowedTransition(current.phase, to))) {
+    throw new Error(`Illegal series transition ${JSON.stringify({ series, leaf, from: current.phase, to, stateFilePath: stateFileRepoPath })}`);
+  }
+  if (current.phase === to) return;
+
+  const nextState: SeriesState = {
+    series: seriesState.series,
+    created: seriesState.created,
+    leaves: {
+      ...seriesState.leaves,
+      [leaf]: { phase: to, created: current.created }
+    }
+  };
+  writeYaml(stateFilePath, seriesStateToYamlMap(nextState));
+  const written = parseSeriesState(fs.readFileSync(stateFilePath, 'utf8'), stateFileRepoPath);
+  assert(written.leaves[leaf].phase === to && written.leaves[leaf].created === current.created, `Series approval write drifted for ${series}:${leaf}`);
+}
+
+export function listManagedWorktrees(execRoot: string, config: IssuesConfig): ManagedWorktree[] {
+  const raw = execFileSync('git', ['worktree', 'list', '--porcelain'], { cwd: execRoot, encoding: 'utf8' });
+  const entries: Array<{ path?: string; branch?: string }> = [];
+  let current: { path?: string; branch?: string } = {};
+  for (const line of raw.split('\n')) {
+    if (line.startsWith('worktree ')) {
+      current = { path: line.slice('worktree '.length).trim() };
+    } else if (line.startsWith('branch ')) {
+      current.branch = line.slice('branch '.length).trim();
+    } else if (line === '') {
+      entries.push(current);
+      current = {};
+    }
+  }
+  entries.push(current);
+
+  const managedRoot = normalizeAbsolutePath(path.resolve(execRoot, config.worktree_root));
+  return entries
+    .filter((entry): entry is { path: string; branch: string } => entry.path !== undefined && entry.branch !== undefined)
+    .filter((entry) => normalizeAbsolutePath(path.resolve(entry.path)).startsWith(`${managedRoot}/`))
+    .filter((entry) => entry.branch.replace('refs/heads/', '').startsWith(config.branch_prefix))
+    .map((entry) => ({
+      name: normalizeAbsolutePath(entry.path).split('/').pop()!,
+      path: normalizeRepoPath(path.relative(execRoot, entry.path)),
+      branch: entry.branch.replace('refs/heads/', '')
+    }));
+}
+
+export function resolveManagedWorktree(execRoot: string, config: IssuesConfig, name: string): ManagedWorktree | undefined {
+  return listManagedWorktrees(execRoot, config).find((candidate) => candidate.name === name);
+}
+
+export function advanceSeriesLeafForApproval(execRoot: string, config: IssuesConfig, series: string, leaf: string, to: IssuePhase): void {
+  advanceSeriesLeafForApprovalRoot(execRoot, config, series, leaf, to);
+  const worktree = resolveManagedWorktree(execRoot, config, leaf);
+  if (worktree === undefined) return;
+  const worktreeRoot = path.join(execRoot, worktree.path);
+  advanceSeriesLeafForApprovalRoot(worktreeRoot, readConfig(worktreeRoot), series, leaf, to);
+}
+
 function assert(condition: boolean, message: string): void {
   if (!condition) throw new Error(message);
 }
@@ -427,10 +521,33 @@ function execGit(root: string, args: string[], env: NodeJS.ProcessEnv = process.
   execFileSync('git', ['-C', root, ...args], { stdio: 'ignore', env });
 }
 
+function execGitText(root: string, args: string[], env: NodeJS.ProcessEnv = process.env): string {
+  return execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', env }).trim();
+}
+
 function writeFixtureFile(root: string, repoPath: string, content: string): void {
   const absolutePath = path.join(root, repoPath);
   fs.mkdirSync(path.dirname(absolutePath), { recursive: true });
   fs.writeFileSync(absolutePath, content, 'utf8');
+}
+
+function addUntrackedSeriesSibling(root: string, created: string): void {
+  const approvalStatePath = path.join(root, 'issues', 'series', 'state.yaml');
+  const approvalState = parseSeriesState(fs.readFileSync(approvalStatePath, 'utf8'), 'issues/series/state.yaml');
+  writeYaml(approvalStatePath, seriesStateToYamlMap({
+    series: approvalState.series,
+    created: approvalState.created,
+    leaves: {
+      ...approvalState.leaves,
+      untracked: { phase: 'P-draft', created }
+    }
+  }));
+  fs.appendFileSync(
+    path.join(root, 'issues', 'series', 'SERIES.md'),
+    '| 03    | s    | untracked | `03-untracked/03s-untracked.md` |\n',
+    'utf8'
+  );
+  writeFixtureFile(root, 'issues/series/03-untracked/03s-untracked.md', '# Untracked\n');
 }
 
 const fixtureConfigYaml = [
@@ -506,7 +623,10 @@ function runSelfTest(): void {
   assert(isAllowedTransition('P-draft', 'P-synth'), 'expected P-draft to advance to P-synth');
   assert(isAllowedTransition('C-ready', 'C-fix'), 'expected C-ready repair transition to C-fix');
   assert(isAllowedTransition('C-fix', 'C-ready'), 'expected C-fix to return to C-ready');
+  assert(isAllowedTransition('C-fix', 'D-merge'), 'expected C-fix to advance to D-merge on approval');
+  assert(isAllowedTransition('C-ready', 'D-merge'), 'expected C-ready to stay mergeable');
   assert(!isAllowedTransition('P-draft', 'I-ready'), 'expected P-draft to reject skipped transition');
+  assert(!isAllowedTransition('I-ready', 'D-merge'), 'expected I-ready to reject skipped merge');
   const config = parseIssuesConfig(fixtureConfigYaml, 'fixture-config.yaml');
   assert(branchForSlug('state-foundation', config) === 'worktree-state-foundation', 'expected branch derivation from slug');
   assert(config.grounding !== 'none' && config.grounding.index === '.claude/docs/reference-index.md', 'expected grounding config round-trip');
@@ -557,7 +677,37 @@ function runSelfTest(): void {
   writeFixtureFile(fixture.root, 'issues/worktrees/phantom/state.yaml', `series: phantom\ncreated: '${fixture.created}'\nleaves:\n  nested: { phase: C-ready, created: '${fixture.created}' }\n`);
   const leaves = findSeriesLeavesByPhase(fixture.root, fixture.config, 'C-ready');
   assert(leaves.length === 1 && leaves[0].artifactRepoPath === 'issues/series/01-sample/01s-sample.md', 'expected discovery helper to return the physical artifact path');
-  assertThrows(() => transitionSeriesLeaf(fixture.root, fixture.config, 'series', 'folder', 'I-ready'), 'Illegal series transition');
+  assertThrows(() => transitionSeriesLeaf(fixture.root, fixture.config, 'series', 'folder', 'D-merge'), 'Illegal series transition');
+
+  const rootApprovalFixture = createFixtureRepo();
+  transitionSeriesLeaf(rootApprovalFixture.root, rootApprovalFixture.config, 'series', 'sample', 'C-ready');
+  addUntrackedSeriesSibling(rootApprovalFixture.root, rootApprovalFixture.created);
+  advanceSeriesLeafForApprovalRoot(rootApprovalFixture.root, rootApprovalFixture.config, 'series', 'sample', 'D-merge');
+  advanceSeriesLeafForApprovalRoot(rootApprovalFixture.root, rootApprovalFixture.config, 'series', 'sample', 'D-merge');
+  const rootApprovalStatePath = path.join(rootApprovalFixture.root, 'issues', 'series', 'state.yaml');
+  const approvalWritten = parseSeriesState(fs.readFileSync(rootApprovalStatePath, 'utf8'), 'issues/series/state.yaml');
+  assert(approvalWritten.leaves.sample.phase === 'D-merge', 'expected approved advance to write D-merge');
+  assertThrows(() => advanceSeriesLeafForApprovalRoot(rootApprovalFixture.root, rootApprovalFixture.config, 'series', 'folder', 'D-merge'), 'Illegal series transition');
+  assertThrows(() => advanceSeriesLeafForApprovalRoot(rootApprovalFixture.root, rootApprovalFixture.config, 'series', 'sample', 'C-ready'), 'Illegal series transition');
+
+  const publicApprovalFixture = createFixtureRepo();
+  execGit(publicApprovalFixture.root, ['worktree', 'add', '-b', 'worktree-sample', 'issues/worktrees/sample', 'HEAD']);
+  const publicApprovalWorktree = resolveManagedWorktree(publicApprovalFixture.root, publicApprovalFixture.config, 'sample');
+  if (publicApprovalWorktree === undefined) throw new Error('expected managed worktree resolution');
+  assert(publicApprovalWorktree.branch === 'worktree-sample', 'expected managed worktree branch');
+  const publicApprovalWorktreeRoot = path.join(publicApprovalFixture.root, publicApprovalWorktree.path);
+  transitionSeriesLeaf(publicApprovalFixture.root, publicApprovalFixture.config, 'series', 'sample', 'C-ready');
+  transitionSeriesLeaf(publicApprovalWorktreeRoot, readConfig(publicApprovalWorktreeRoot), 'series', 'sample', 'C-ready');
+  addUntrackedSeriesSibling(publicApprovalFixture.root, publicApprovalFixture.created);
+  addUntrackedSeriesSibling(publicApprovalWorktreeRoot, publicApprovalFixture.created);
+  runCli(['advance', 'series', 'sample', 'D-merge'], publicApprovalFixture.root, () => undefined);
+  runCli(['advance', 'series', 'sample', 'D-merge'], publicApprovalFixture.root, () => undefined);
+  const publicMainState = parseSeriesState(fs.readFileSync(path.join(publicApprovalFixture.root, 'issues', 'series', 'state.yaml'), 'utf8'), 'issues/series/state.yaml');
+  const publicWorktreeState = parseSeriesState(fs.readFileSync(path.join(publicApprovalWorktreeRoot, 'issues', 'series', 'state.yaml'), 'utf8'), 'issues/series/state.yaml');
+  assert(publicMainState.leaves.sample.phase === 'D-merge', 'expected public approved advance to write main root');
+  assert(publicWorktreeState.leaves.sample.phase === 'D-merge', 'expected public approved advance to write worktree root');
+  assertThrows(() => runCli(['advance', 'series', 'folder', 'D-merge'], publicApprovalFixture.root), 'Illegal series transition');
+  assert(execGitText(publicApprovalFixture.root, ['status', '--short', '--', 'issues/series/02-folder/02p-folder']).length === 0, 'expected illegal approval target not to write folder artifact');
 
   createSeriesState(fixture.root, 'new-series', ['alpha', 'beta'], fixture.created);
   const createdSeries = parseSeriesState(fs.readFileSync(path.join(fixture.root, 'issues', 'new-series', 'state.yaml'), 'utf8'), 'issues/new-series/state.yaml');
@@ -567,17 +717,26 @@ function runSelfTest(): void {
   console.log('issues lifecycle: self-test ok');
 }
 
-function runCli(): void {
-  if (process.argv.slice(2).includes('--self-test')) {
+function runCli(args = process.argv.slice(2), execRoot = defaultRoot(), log: (message: string) => void = console.log): void {
+  if (args.includes('--self-test')) {
     runSelfTest();
     return;
   }
-  if (process.argv.slice(2).includes('--audit-bridge')) {
-    auditLiveSeries(defaultRoot());
-    console.log('issues lifecycle: audit-bridge ok');
+  if (args.includes('--audit-bridge')) {
+    auditLiveSeries(execRoot);
+    log('issues lifecycle: audit-bridge ok');
     return;
   }
-  console.log('issues lifecycle module is inert; run with --self-test to verify fixtures or --audit-bridge to audit live issue state');
+  if (args[0] === 'advance') {
+    const [, series, leaf, toRaw] = args;
+    if (series === undefined || leaf === undefined || toRaw === undefined || !isIssuePhase(toRaw)) {
+      throw new Error('Usage: lifecycle.ts advance <series> <leaf> <to-phase>');
+    }
+    advanceSeriesLeafForApproval(execRoot, readConfig(execRoot), series, leaf, toRaw);
+    log(`issues lifecycle: approved advance ${series}:${leaf} -> ${toRaw}`);
+    return;
+  }
+  log('issues lifecycle module is inert; run with --self-test, --audit-bridge, or advance <series> <leaf> <to-phase>');
 }
 
 if (require.main === module) {
