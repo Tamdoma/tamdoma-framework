@@ -116,19 +116,35 @@ Re-stamp the Codex payload byte-identical to the Claude payload; `diff` the two 
 
 ## Review Addendum
 
+### Review - Claude
+
+- Last review date: 2026-06-02
+- Checked by agent: Claude
+- Checker LLM: Claude Opus 4.8 (claude-opus-4-8)
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Independent contract review against the brief. The `transition` verb, the two captured-output git helpers, the checkout-gated checkpoint with worktree-before-main ordering, the three-case staging self-test, byte-identical payload parity (both hash `b334e05`), and replace-not-stack prose across all six skill files all satisfy the contract. No blocking findings.
+- Verified directly this pass: payload self-test green from a stamped copy; both payload copies byte-identical; `runCli` transition parser rejects missing target/phase/empty message with a `Usage:` throw and no silent default (`lifecycle.ts:983`); worktree commit precedes main and includes a non-`issues/` file while the main mirror excludes unrelated dirt (self-test `:896`-`:920`); message with quotes/`$`/backticks round-trips (`:904`); `pushed`/`blocked` against local bare remotes and `unavailable` via a direct classifier unit check (`:936`-`:944`); empty-message commit fails loudly with captured git output (`:947`); `createFixtureRepo` configures git identity after `git init` (`:728`); no residual `writeIssuePhase`/`transitionSeriesLeaf` instruction in any skill; `merge-issue` and the consumer-mirror `issues/.scripts/lifecycle.ts` untouched.
+- Residual note (non-blocking, not a required fix): in `classifyPushFailure` (`lifecycle.ts:640`) both the transport-marker branch and the fallback return `'unavailable'`, so the `unavailableMarkers` list is currently inert. Behavior is correct (any non-`blocked` push failure resolves to `unavailable` and never fails the transition) and the self-test's `unavailable` assertion still holds; flagged only as optional future cleanup.
+
+#### Fix Checklist
+
+- [x] No required fixes found in this review cycle.
+
 ### Review - Codex
 
 - Last review date: 2026-06-02
 - Checked by agent: Codex
 - Checker LLM: GPT-5 Codex session
 - Addendum authored by: Codex
-- Issue state: I-ready
-- Merge readiness: ready for C-ready after implementer final transition
-- Summary: QA found no blocking findings against the refreshed implementation. The payloads are byte-identical, both self-tests pass, the skill prose routes durable transitions through the verb, and the consumer mirror remains untouched.
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Contract review found no blocking findings. The transition verb, checkpoint commit/push behavior, self-test coverage, and three-skill transition prose satisfy the implementation brief.
 
 #### Fix Checklist
 
-- [x] QA pass found no required fixes in the refreshed implementation.
+- [x] No required fixes found in this review cycle.
 
 ## Regression Checklist
 
@@ -191,6 +207,8 @@ Propagation to already-initialized consumer repos rides the normal framework-upd
 - Scaffolded during seed import. Implementation content was filled after planning synthesis advanced the issue toward `I-ready`.
 - Implementation synthesis: merged both independent implementation positions and both rebuttal addendums into this execution contract. Convergence was near-total (new `transition` verb, guarded writers as sole phase authority, checkout-type staging, four-status push, captured-output commit helper, fixture git identity, replace-not-stack prose, `auto-commit-if-dirty.ts` untouched, byte-identical parity). Resolved the one open fork â€” the "nothing to commit" no-op â€” toward *impossible by construction, raise if it ever occurs* (no recovery mode, no `--allow-empty`), grounded in the writers throwing on `from === to` (`issues/.scripts/lifecycle.ts:396`/`:434`) versus the approval path's early-return (`:461`). Locked the worktree-before-main commit-ordering rule as a deliberate divergence from `advance`. Phase stays `I-synth` until the operator approves advancing to `I-ready`.
 - 2026-06-02 QA review by Codex / GPT-5 Codex session: refreshed after concurrent implementation updates; found no blocking findings, verified byte-identical payloads, green payload self-tests, transition-routed skill prose, and untouched consumer mirror.
+- 2026-06-02 contract review by Codex / GPT-5 Codex session: found no blocking findings, verified both payload self-tests, payload byte identity, transition-routed skill prose, fresh `C-ready` state in both checkouts, and clean issue-folder naming.
+- 2026-06-02 contract review by Claude / Claude Opus 4.8 (claude-opus-4-8): independent verification of the Codex implementation. Confirmed verb logic and checkout-gated checkpoint ordering, both git helpers (captured-output loud commit, four-status best-effort push), green payload self-test from a stamped copy, byte-identical payload hash across both trees, transition-routed prose with no residual module-writer instruction in any of the six skill files, `merge-issue` untouched, consumer mirror unedited. No blocking findings; one non-blocking `classifyPushFailure` dead-marker-list cleanup noted. Composed result merge-ready; held at `C-ready` (no transition call, awaiting operator approval).
 
 ## Framework Anchors
 
