@@ -516,7 +516,7 @@ In the full flow, phase-to-skill execution moves through the canonical spawn lan
 
 Blueprints also carry a `## Phase Contracts` section that classifies phase boundaries as blocking, advisory, or intentionally no-blocking. `framework:verify` scans that section so cross-phase promises name an existing enforcement layer before a downstream phase relies on them.
 
-Scripts wired into `bun run framework:verify` must not source canonical live issue data from `issues/`: live `issues/<slug>/state.yaml`, live issue folders, `SERIES.md` rows, and root seeds are mutable lifecycle surfaces, not fixtures. The registered Root Artifacts `issues/.scripts/lifecycle.ts` and `issues/config.yaml` may be imported/read as durable lifecycle law and configuration; the lifecycle module's `--self-test` lane is fixture-only and verification-safe, while `--audit-bridge` remains an explicit live-issue audit outside `framework:verify`.
+Scripts wired into `bun run framework:verify` must not source canonical live issue data from `issues/open/`: live `issues/open/<slug>/state.yaml`, live issue folders, `SERIES.md` rows, and root seeds are mutable lifecycle surfaces, not fixtures. The registered Root Artifacts `issues/.scripts/lifecycle.ts` and `issues/config.yaml` may be imported/read as durable lifecycle law and configuration; the lifecycle module's `--self-test` lane is fixture-only and verification-safe, while `--audit-bridge` remains an explicit live-issue audit outside `framework:verify`.
 
 ---
 

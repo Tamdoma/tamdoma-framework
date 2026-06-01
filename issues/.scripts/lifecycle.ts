@@ -29,6 +29,7 @@ export interface IssueState {
   phase: IssuePhase;
   // First tracked introduction of the current representative path, not issue conception.
   created: string;
+  seed_path?: string;
 }
 
 export interface SeriesLeafState {
@@ -40,6 +41,7 @@ export interface SeriesLeafState {
 export interface SeriesState {
   series: string;
   created: string;
+  seed_path?: string;
   leaves: Record<string, SeriesLeafState>;
 }
 
@@ -155,7 +157,8 @@ export function parseIssueState(raw: string, filePath = 'state.yaml'): IssueStat
   return {
     slug: asString(record.slug, `${filePath}.slug`),
     phase: asIssuePhase(record.phase, `${filePath}.phase`),
-    created: asString(record.created, `${filePath}.created`)
+    created: asString(record.created, `${filePath}.created`),
+    ...(record.seed_path === undefined ? {} : { seed_path: asString(record.seed_path, `${filePath}.seed_path`) })
   };
 }
 
@@ -179,6 +182,7 @@ export function parseSeriesState(raw: string, filePath = 'state.yaml'): SeriesSt
   return {
     series: asString(record.series, `${filePath}.series`),
     created: asString(record.created, `${filePath}.created`),
+    ...(record.seed_path === undefined ? {} : { seed_path: asString(record.seed_path, `${filePath}.seed_path`) }),
     leaves: Object.fromEntries(
       Object.entries(leaves).map(([slug, leaf]) => [slug, parseSeriesLeaf(leaf, `${filePath}.leaves.${slug}`)])
     )
@@ -224,6 +228,18 @@ export function readConfig(execRoot: string): IssuesConfig {
   return parseIssuesConfig(fs.readFileSync(configPath, 'utf8'), 'issues/config.yaml');
 }
 
+export function activeIssuesRoot(config: IssuesConfig): string {
+  return path.join(config.issues_root, 'open');
+}
+
+export function issueDir(config: IssuesConfig, slug: string): string {
+  return path.join(activeIssuesRoot(config), slug);
+}
+
+export function seriesDir(config: IssuesConfig, series: string): string {
+  return path.join(activeIssuesRoot(config), series);
+}
+
 function formatYaml(value: YamlMap): string {
   return yaml.dump(value, { lineWidth: -1, noRefs: true }).replace(/\r\n/g, '\n');
 }
@@ -236,6 +252,7 @@ function seriesStateToYamlMap(seriesState: SeriesState): YamlMap {
   return {
     series: seriesState.series,
     created: seriesState.created,
+    ...(seriesState.seed_path === undefined ? {} : { seed_path: seriesState.seed_path }),
     leaves: Object.fromEntries(
       Object.entries(seriesState.leaves).map(([leaf, leafState]) => [leaf, { phase: leafState.phase, created: leafState.created }])
     )
@@ -314,9 +331,9 @@ function resolvePhysicalArtifact(artifacts: PhysicalArtifact[], seriesRoot: stri
 }
 
 function resolveSeriesLeafArtifact(execRoot: string, config: IssuesConfig, series: string, leaf: string): PhysicalArtifact {
-  const seriesRoot = normalizeRepoPath(path.join(config.issues_root, series));
+  const seriesRoot = normalizeRepoPath(seriesDir(config, series));
   const seriesPath = path.join(execRoot, seriesRoot, 'SERIES.md');
-  const rows = parseSeriesRows(fs.readFileSync(seriesPath, 'utf8'), `${config.issues_root}/${series}/SERIES.md`);
+  const rows = parseSeriesRows(fs.readFileSync(seriesPath, 'utf8'), `${seriesRoot}/SERIES.md`);
   const row = rows.find((candidate) => candidate.leaf === leaf);
   if (row === undefined) throw new Error(`Expected ${series}:${leaf} to appear in SERIES.md`);
 
@@ -332,9 +349,9 @@ function resolveSeriesLeafArtifact(execRoot: string, config: IssuesConfig, serie
 }
 
 export function assertSeriesMatchesPhysical(execRoot: string, config: IssuesConfig, seriesState: SeriesState): void {
-  const seriesRoot = normalizeRepoPath(path.join(config.issues_root, seriesState.series));
+  const seriesRoot = normalizeRepoPath(seriesDir(config, seriesState.series));
   const seriesPath = path.join(execRoot, seriesRoot, 'SERIES.md');
-  const rows = parseSeriesRows(fs.readFileSync(seriesPath, 'utf8'), `${config.issues_root}/${seriesState.series}/SERIES.md`);
+  const rows = parseSeriesRows(fs.readFileSync(seriesPath, 'utf8'), `${seriesRoot}/SERIES.md`);
   const rowsByLeaf = Object.fromEntries(rows.map((row) => [row.leaf, row]));
   const artifacts: PhysicalArtifact[] = [];
   collectPhysicalArtifacts(execRoot, seriesRoot, artifacts);
@@ -363,7 +380,8 @@ export interface SeriesLeafByPhase {
 }
 
 function discoverSeriesStates(execRoot: string, config: IssuesConfig): SeriesState[] {
-  const issuesRoot = path.join(execRoot, config.issues_root);
+  const issuesRoot = path.join(execRoot, activeIssuesRoot(config));
+  if (!fs.existsSync(issuesRoot)) return [];
   return fs.readdirSync(issuesRoot, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     // Only top-level issue roots can provide canonical live series state.
@@ -376,7 +394,7 @@ function discoverSeriesStates(execRoot: string, config: IssuesConfig): SeriesSta
 export function findSeriesLeavesByPhase(execRoot: string, config: IssuesConfig, phase: IssuePhase): SeriesLeafByPhase[] {
   return discoverSeriesStates(execRoot, config).flatMap((seriesState) => {
     assertSeriesMatchesPhysical(execRoot, config, seriesState);
-    const seriesRoot = normalizeRepoPath(path.join(config.issues_root, seriesState.series));
+    const seriesRoot = normalizeRepoPath(seriesDir(config, seriesState.series));
     const artifacts: PhysicalArtifact[] = [];
     collectPhysicalArtifacts(execRoot, seriesRoot, artifacts);
     return Object.entries(seriesState.leaves)
@@ -391,41 +409,46 @@ export function findSeriesLeavesByPhase(execRoot: string, config: IssuesConfig, 
 }
 
 export function writeIssuePhase(execRoot: string, slug: string, to: IssuePhase): void {
-  const stateFilePath = path.join(execRoot, 'issues', slug, 'state.yaml');
+  const config = readConfig(execRoot);
+  const issueRoot = normalizeRepoPath(issueDir(config, slug));
+  const stateFilePath = path.join(execRoot, issueRoot, 'state.yaml');
   const current = parseIssueState(fs.readFileSync(stateFilePath, 'utf8'), normalizeRepoPath(path.relative(execRoot, stateFilePath)));
   if (!isAllowedTransition(current.phase, to)) {
-    throw new Error(`Illegal issue transition ${JSON.stringify({ artifactPath: `issues/${slug}`, from: current.phase, to, stateFilePath: normalizeRepoPath(path.relative(execRoot, stateFilePath)) })}`);
+    throw new Error(`Illegal issue transition ${JSON.stringify({ artifactPath: issueRoot, from: current.phase, to, stateFilePath: normalizeRepoPath(path.relative(execRoot, stateFilePath)) })}`);
   }
-  writeYaml(stateFilePath, { slug: current.slug, phase: to, created: current.created });
+  writeYaml(stateFilePath, { slug: current.slug, phase: to, created: current.created, ...(current.seed_path === undefined ? {} : { seed_path: current.seed_path }) });
   const written = parseIssueState(fs.readFileSync(stateFilePath, 'utf8'), normalizeRepoPath(path.relative(execRoot, stateFilePath)));
-  assert(written.slug === current.slug && written.phase === to && written.created === current.created, `Issue state write drifted for ${slug}`);
+  assert(written.slug === current.slug && written.phase === to && written.created === current.created && written.seed_path === current.seed_path, `Issue state write drifted for ${slug}`);
 }
 
-export function createIssueState(execRoot: string, slug: string, created: string): void {
-  const stateFilePath = path.join(execRoot, 'issues', slug, 'state.yaml');
+export function createIssueState(execRoot: string, slug: string, created: string, seedPath?: string): void {
+  const config = readConfig(execRoot);
+  const stateFilePath = path.join(execRoot, issueDir(config, slug), 'state.yaml');
   if (fs.existsSync(stateFilePath)) throw new Error(`Refusing to overwrite existing issue state ${normalizeRepoPath(path.relative(execRoot, stateFilePath))}`);
   fs.mkdirSync(path.dirname(stateFilePath), { recursive: true });
-  writeYaml(stateFilePath, { slug, phase: 'P-draft', created });
+  writeYaml(stateFilePath, { slug, phase: 'P-draft', created, ...(seedPath === undefined ? {} : { seed_path: seedPath }) });
   const written = parseIssueState(fs.readFileSync(stateFilePath, 'utf8'), normalizeRepoPath(path.relative(execRoot, stateFilePath)));
-  assert(written.slug === slug && written.phase === 'P-draft' && written.created === created, `Issue state write drifted for ${slug}`);
+  assert(written.slug === slug && written.phase === 'P-draft' && written.created === created && written.seed_path === seedPath, `Issue state write drifted for ${slug}`);
 }
 
-export function createSeriesState(execRoot: string, series: string, leaves: string[], created: string): void {
-  const seriesRoot = normalizeRepoPath(path.join('issues', series));
+export function createSeriesState(execRoot: string, series: string, leaves: string[], created: string, seedPath?: string): void {
+  const config = readConfig(execRoot);
+  const seriesRoot = normalizeRepoPath(seriesDir(config, series));
   const stateFilePath = path.join(execRoot, seriesRoot, 'state.yaml');
   if (fs.existsSync(stateFilePath)) throw new Error(`Refusing to overwrite existing series state ${normalizeRepoPath(path.relative(execRoot, stateFilePath))}`);
   fs.mkdirSync(path.dirname(stateFilePath), { recursive: true });
   writeYaml(stateFilePath, seriesStateToYamlMap({
     series,
     created,
+    ...(seedPath === undefined ? {} : { seed_path: seedPath }),
     leaves: Object.fromEntries(leaves.map((leaf) => [leaf, { phase: 'P-draft', created }]))
   }));
   const written = parseSeriesState(fs.readFileSync(stateFilePath, 'utf8'), normalizeRepoPath(path.relative(execRoot, stateFilePath)));
-  assert(written.series === series && Object.keys(written.leaves).join('\n') === leaves.join('\n'), `Series state write drifted for ${series}`);
+  assert(written.series === series && written.seed_path === seedPath && Object.keys(written.leaves).join('\n') === leaves.join('\n'), `Series state write drifted for ${series}`);
 }
 
 export function transitionSeriesLeaf(execRoot: string, config: IssuesConfig, series: string, leaf: string, to: IssuePhase): void {
-  const seriesRoot = normalizeRepoPath(path.join(config.issues_root, series));
+  const seriesRoot = normalizeRepoPath(seriesDir(config, series));
   const stateFilePath = path.join(execRoot, seriesRoot, 'state.yaml');
   const stateFileRepoPath = normalizeRepoPath(path.relative(execRoot, stateFilePath));
   const seriesState = parseSeriesState(fs.readFileSync(stateFilePath, 'utf8'), stateFileRepoPath);
@@ -438,6 +461,7 @@ export function transitionSeriesLeaf(execRoot: string, config: IssuesConfig, ser
   const nextState: SeriesState = {
     series: seriesState.series,
     created: seriesState.created,
+    ...(seriesState.seed_path === undefined ? {} : { seed_path: seriesState.seed_path }),
     leaves: {
       ...seriesState.leaves,
       [leaf]: { phase: to, created: current.created }
@@ -448,7 +472,7 @@ export function transitionSeriesLeaf(execRoot: string, config: IssuesConfig, ser
 }
 
 function advanceSeriesLeafForApprovalRoot(execRoot: string, config: IssuesConfig, series: string, leaf: string, to: IssuePhase): void {
-  const seriesRoot = normalizeRepoPath(path.join(config.issues_root, series));
+  const seriesRoot = normalizeRepoPath(seriesDir(config, series));
   const stateFilePath = path.join(execRoot, seriesRoot, 'state.yaml');
   const stateFileRepoPath = normalizeRepoPath(path.relative(execRoot, stateFilePath));
   const seriesState = parseSeriesState(fs.readFileSync(stateFilePath, 'utf8'), stateFileRepoPath);
@@ -463,6 +487,7 @@ function advanceSeriesLeafForApprovalRoot(execRoot: string, config: IssuesConfig
   const nextState: SeriesState = {
     series: seriesState.series,
     created: seriesState.created,
+    ...(seriesState.seed_path === undefined ? {} : { seed_path: seriesState.seed_path }),
     leaves: {
       ...seriesState.leaves,
       [leaf]: { phase: to, created: current.created }
@@ -470,7 +495,7 @@ function advanceSeriesLeafForApprovalRoot(execRoot: string, config: IssuesConfig
   };
   writeYaml(stateFilePath, seriesStateToYamlMap(nextState));
   const written = parseSeriesState(fs.readFileSync(stateFilePath, 'utf8'), stateFileRepoPath);
-  assert(written.leaves[leaf].phase === to && written.leaves[leaf].created === current.created, `Series approval write drifted for ${series}:${leaf}`);
+  assert(written.seed_path === seriesState.seed_path && written.leaves[leaf].phase === to && written.leaves[leaf].created === current.created, `Series approval write drifted for ${series}:${leaf}`);
 }
 
 export function listManagedWorktrees(execRoot: string, config: IssuesConfig): ManagedWorktree[] {
@@ -532,8 +557,8 @@ function writeFixtureFile(root: string, repoPath: string, content: string): void
 }
 
 function addUntrackedSeriesSibling(root: string, created: string): void {
-  const approvalStatePath = path.join(root, 'issues', 'series', 'state.yaml');
-  const approvalState = parseSeriesState(fs.readFileSync(approvalStatePath, 'utf8'), 'issues/series/state.yaml');
+  const approvalStatePath = path.join(root, 'issues', 'open', 'series', 'state.yaml');
+  const approvalState = parseSeriesState(fs.readFileSync(approvalStatePath, 'utf8'), 'issues/open/series/state.yaml');
   writeYaml(approvalStatePath, seriesStateToYamlMap({
     series: approvalState.series,
     created: approvalState.created,
@@ -543,11 +568,11 @@ function addUntrackedSeriesSibling(root: string, created: string): void {
     }
   }));
   fs.appendFileSync(
-    path.join(root, 'issues', 'series', 'SERIES.md'),
+    path.join(root, 'issues', 'open', 'series', 'SERIES.md'),
     '| 03    | s    | untracked | `03-untracked/03s-untracked.md` |\n',
     'utf8'
   );
-  writeFixtureFile(root, 'issues/series/03-untracked/03s-untracked.md', '# Untracked\n');
+  writeFixtureFile(root, 'issues/open/series/03-untracked/03s-untracked.md', '# Untracked\n');
 }
 
 const fixtureConfigYaml = [
@@ -568,9 +593,9 @@ function createFixtureRepo(): { root: string; config: IssuesConfig; created: str
   const created = '2026-05-31T08:17:17+02:00';
   const config = parseIssuesConfig(fixtureConfigYaml, 'fixture-config.yaml');
   writeFixtureFile(root, 'issues/config.yaml', fixtureConfigYaml);
-  writeFixtureFile(root, 'issues/sample/state.yaml', `slug: sample\nphase: I-ready\ncreated: '${created}'\n`);
-  writeFixtureFile(root, 'issues/series/state.yaml', `series: series\ncreated: '${created}'\nleaves:\n  sample: { phase: I-ready, created: '${created}' }\n  folder: { phase: P-draft, created: '${created}' }\n`);
-  writeFixtureFile(root, 'issues/series/SERIES.md', [
+  writeFixtureFile(root, 'issues/open/sample/state.yaml', `slug: sample\nphase: I-ready\ncreated: '${created}'\n`);
+  writeFixtureFile(root, 'issues/open/series/state.yaml', `series: series\ncreated: '${created}'\nleaves:\n  sample: { phase: I-ready, created: '${created}' }\n  folder: { phase: P-draft, created: '${created}' }\n`);
+  writeFixtureFile(root, 'issues/open/series/SERIES.md', [
     '# series - Series Index',
     '',
     '| Order | Mode | Leaf   | File                         |',
@@ -579,8 +604,8 @@ function createFixtureRepo(): { root: string; config: IssuesConfig; created: str
     '| 02    | p    | folder | `02-folder/02p-folder/` |',
     ''
   ].join('\n'));
-  writeFixtureFile(root, 'issues/series/01-sample/01s-sample.md', '# Sample\n');
-  writeFixtureFile(root, 'issues/series/02-folder/02p-folder/planning/plan.md', '# Folder\n');
+  writeFixtureFile(root, 'issues/open/series/01-sample/01s-sample.md', '# Sample\n');
+  writeFixtureFile(root, 'issues/open/series/02-folder/02p-folder/planning/plan.md', '# Folder\n');
   execFileSync('git', ['init'], { cwd: root, stdio: 'ignore' });
   execGit(root, ['add', '.']);
   execGit(root, ['commit', '-m', 'fixture'], {
@@ -610,7 +635,6 @@ export function auditLiveSeries(execRoot: string): void {
   for (const liveState of discoverSeriesStates(execRoot, liveConfig)) {
     assertSeriesMatchesPhysical(execRoot, liveConfig, liveState);
   }
-  assert(createdFor('issues/refactor-issues.md', execRoot) === '2026-05-30T00:23:23+02:00', 'expected createdFor to read deterministic git first-add');
 }
 
 function runSelfTest(): void {
@@ -634,10 +658,14 @@ function runSelfTest(): void {
   assertThrows(() => parseIssuesConfig('issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\n', 'missing-config.yaml'), 'missing-config.yaml.grounding');
 
   const issueState = parseIssueState('slug: sample\nphase: I-ready\ncreated: "2026-05-31T08:17:17+02:00"\n', 'fixture-state.yaml');
-  assert(issueState.slug === 'sample' && issueState.phase === 'I-ready', 'expected issue state round-trip');
+  assert(issueState.slug === 'sample' && issueState.phase === 'I-ready' && issueState.seed_path === undefined, 'expected issue state round-trip');
+  const seededIssueState = parseIssueState('slug: sample\nphase: I-ready\ncreated: "2026-05-31T08:17:17+02:00"\nseed_path: issues/open/sample.md\n', 'seeded-fixture-state.yaml');
+  assert(seededIssueState.seed_path === 'issues/open/sample.md', 'expected issue seed path round-trip');
 
   const seriesState = parseSeriesState('series: sample-series\ncreated: "2026-05-31T08:17:17+02:00"\nleaves:\n  sample: { phase: P-draft, created: "2026-05-31T08:17:17+02:00" }\n', 'fixture-series.yaml');
-  assert(seriesState.series === 'sample-series' && seriesState.leaves.sample.phase === 'P-draft', 'expected series state round-trip');
+  assert(seriesState.series === 'sample-series' && seriesState.leaves.sample.phase === 'P-draft' && seriesState.seed_path === undefined, 'expected series state round-trip');
+  const seededSeriesState = parseSeriesState('series: sample-series\ncreated: "2026-05-31T08:17:17+02:00"\nseed_path: issues/open/sample-series.md\nleaves:\n  sample: { phase: P-draft, created: "2026-05-31T08:17:17+02:00" }\n', 'seeded-fixture-series.yaml');
+  assert(seededSeriesState.seed_path === 'issues/open/sample-series.md', 'expected series seed path round-trip');
 
   assert(config.branch_prefix === 'worktree-', 'expected config round-trip');
   assertThrows(
@@ -650,33 +678,42 @@ function runSelfTest(): void {
   );
 
   const fixture = createFixtureRepo();
-  assertSeriesMatchesPhysical(fixture.root, fixture.config, parseSeriesState(fs.readFileSync(path.join(fixture.root, 'issues', 'series', 'state.yaml'), 'utf8'), 'issues/series/state.yaml'));
-  assert(createdFor('issues/series/02-folder/02p-folder', fixture.root) === fixture.created, 'expected marker-only folder created to follow a tracked representative file');
-  const strayPrefixedArtifact = path.join(fixture.root, 'issues', 'series', '03-stray', 'P-draft-03s-stray');
+  assertSeriesMatchesPhysical(fixture.root, fixture.config, parseSeriesState(fs.readFileSync(path.join(fixture.root, 'issues', 'open', 'series', 'state.yaml'), 'utf8'), 'issues/open/series/state.yaml'));
+  assert(createdFor('issues/open/series/02-folder/02p-folder', fixture.root) === fixture.created, 'expected marker-only folder created to follow a tracked representative file');
+  assert(createdFor('issues/open/series/01-sample/01s-sample.md', fixture.root) === fixture.created, 'expected createdFor to read deterministic git first-add');
+  const strayPrefixedArtifact = path.join(fixture.root, 'issues', 'open', 'series', '03-stray', 'P-draft-03s-stray');
   fs.mkdirSync(strayPrefixedArtifact, { recursive: true });
   assertThrows(
-    () => assertSeriesMatchesPhysical(fixture.root, fixture.config, parseSeriesState(fs.readFileSync(path.join(fixture.root, 'issues', 'series', 'state.yaml'), 'utf8'), 'issues/series/state.yaml')),
+    () => assertSeriesMatchesPhysical(fixture.root, fixture.config, parseSeriesState(fs.readFileSync(path.join(fixture.root, 'issues', 'open', 'series', 'state.yaml'), 'utf8'), 'issues/open/series/state.yaml')),
     'Stray prefixed migration artifact'
   );
-  fs.rmSync(path.join(fixture.root, 'issues', 'series', '03-stray'), { recursive: true, force: true });
-  const issueRoot = path.join(fixture.root, 'issues', 'sample');
+  fs.rmSync(path.join(fixture.root, 'issues', 'open', 'series', '03-stray'), { recursive: true, force: true });
+  const issueRoot = path.join(fixture.root, 'issues', 'open', 'sample');
   writeIssuePhase(fixture.root, 'sample', 'C-ready');
-  const writtenIssue = parseIssueState(fs.readFileSync(path.join(issueRoot, 'state.yaml'), 'utf8'), 'issues/sample/state.yaml');
+  const writtenIssue = parseIssueState(fs.readFileSync(path.join(issueRoot, 'state.yaml'), 'utf8'), 'issues/open/sample/state.yaml');
   assert(writtenIssue.phase === 'C-ready' && writtenIssue.created === fixture.created, 'expected issue writer to preserve created while changing phase');
 
   createIssueState(fixture.root, 'new-issue', fixture.created);
-  const createdIssue = parseIssueState(fs.readFileSync(path.join(fixture.root, 'issues', 'new-issue', 'state.yaml'), 'utf8'), 'issues/new-issue/state.yaml');
-  assert(createdIssue.phase === 'P-draft' && createdIssue.created === fixture.created, 'expected createIssueState to write initial state');
+  const createdIssue = parseIssueState(fs.readFileSync(path.join(fixture.root, 'issues', 'open', 'new-issue', 'state.yaml'), 'utf8'), 'issues/open/new-issue/state.yaml');
+  assert(createdIssue.phase === 'P-draft' && createdIssue.created === fixture.created && createdIssue.seed_path === undefined, 'expected createIssueState to write initial state');
+  assert(loadYamlMap(fs.readFileSync(path.join(fixture.root, 'issues', 'open', 'new-issue', 'state.yaml'), 'utf8'), 'issues/open/new-issue/state.yaml').seed_path === undefined, 'expected createIssueState to omit absent seed_path');
   assertThrows(() => createIssueState(fixture.root, 'new-issue', fixture.created), 'Refusing to overwrite existing issue state');
+  createIssueState(fixture.root, 'seeded-issue', fixture.created, 'issues/open/seeded-issue.md');
+  writeIssuePhase(fixture.root, 'seeded-issue', 'P-synth');
+  const seededCreatedIssue = parseIssueState(fs.readFileSync(path.join(fixture.root, 'issues', 'open', 'seeded-issue', 'state.yaml'), 'utf8'), 'issues/open/seeded-issue/state.yaml');
+  assert(seededCreatedIssue.seed_path === 'issues/open/seeded-issue.md' && seededCreatedIssue.phase === 'P-synth', 'expected issue seed_path to survive phase write');
 
+  const seededFixtureSeriesPath = path.join(fixture.root, 'issues', 'open', 'series', 'state.yaml');
+  const fixtureSeriesState = parseSeriesState(fs.readFileSync(seededFixtureSeriesPath, 'utf8'), 'issues/open/series/state.yaml');
+  writeYaml(seededFixtureSeriesPath, seriesStateToYamlMap({ ...fixtureSeriesState, seed_path: 'issues/open/series.md' }));
   transitionSeriesLeaf(fixture.root, fixture.config, 'series', 'sample', 'C-ready');
-  const writtenSeries = parseSeriesState(fs.readFileSync(path.join(fixture.root, 'issues', 'series', 'state.yaml'), 'utf8'), 'issues/series/state.yaml');
-  assert(writtenSeries.leaves.sample.phase === 'C-ready' && writtenSeries.leaves.sample.created === fixture.created, 'expected series writer to preserve created while changing phase');
-  const reparsedCreated = loadYamlMap(fs.readFileSync(path.join(fixture.root, 'issues', 'series', 'state.yaml'), 'utf8'), 'issues/series/state.yaml').leaves;
+  const writtenSeries = parseSeriesState(fs.readFileSync(path.join(fixture.root, 'issues', 'open', 'series', 'state.yaml'), 'utf8'), 'issues/open/series/state.yaml');
+  assert(writtenSeries.leaves.sample.phase === 'C-ready' && writtenSeries.leaves.sample.created === fixture.created && writtenSeries.seed_path === 'issues/open/series.md', 'expected series writer to preserve created while changing phase');
+  const reparsedCreated = loadYamlMap(fs.readFileSync(path.join(fixture.root, 'issues', 'open', 'series', 'state.yaml'), 'utf8'), 'issues/open/series/state.yaml').leaves;
   assert(parseSeriesLeaf(asMap(reparsedCreated, 'leaves').sample, 'sample').created === fixture.created, 'expected created to re-read as a string');
   writeFixtureFile(fixture.root, 'issues/worktrees/phantom/state.yaml', `series: phantom\ncreated: '${fixture.created}'\nleaves:\n  nested: { phase: C-ready, created: '${fixture.created}' }\n`);
   const leaves = findSeriesLeavesByPhase(fixture.root, fixture.config, 'C-ready');
-  assert(leaves.length === 1 && leaves[0].artifactRepoPath === 'issues/series/01-sample/01s-sample.md', 'expected discovery helper to return the physical artifact path');
+  assert(leaves.length === 1 && leaves[0].artifactRepoPath === 'issues/open/series/01-sample/01s-sample.md', 'expected discovery helper to return the physical artifact path');
   assertThrows(() => transitionSeriesLeaf(fixture.root, fixture.config, 'series', 'folder', 'D-merge'), 'Illegal series transition');
 
   const rootApprovalFixture = createFixtureRepo();
@@ -684,8 +721,8 @@ function runSelfTest(): void {
   addUntrackedSeriesSibling(rootApprovalFixture.root, rootApprovalFixture.created);
   advanceSeriesLeafForApprovalRoot(rootApprovalFixture.root, rootApprovalFixture.config, 'series', 'sample', 'D-merge');
   advanceSeriesLeafForApprovalRoot(rootApprovalFixture.root, rootApprovalFixture.config, 'series', 'sample', 'D-merge');
-  const rootApprovalStatePath = path.join(rootApprovalFixture.root, 'issues', 'series', 'state.yaml');
-  const approvalWritten = parseSeriesState(fs.readFileSync(rootApprovalStatePath, 'utf8'), 'issues/series/state.yaml');
+  const rootApprovalStatePath = path.join(rootApprovalFixture.root, 'issues', 'open', 'series', 'state.yaml');
+  const approvalWritten = parseSeriesState(fs.readFileSync(rootApprovalStatePath, 'utf8'), 'issues/open/series/state.yaml');
   assert(approvalWritten.leaves.sample.phase === 'D-merge', 'expected approved advance to write D-merge');
   assertThrows(() => advanceSeriesLeafForApprovalRoot(rootApprovalFixture.root, rootApprovalFixture.config, 'series', 'folder', 'D-merge'), 'Illegal series transition');
   assertThrows(() => advanceSeriesLeafForApprovalRoot(rootApprovalFixture.root, rootApprovalFixture.config, 'series', 'sample', 'C-ready'), 'Illegal series transition');
@@ -702,17 +739,21 @@ function runSelfTest(): void {
   addUntrackedSeriesSibling(publicApprovalWorktreeRoot, publicApprovalFixture.created);
   runCli(['advance', 'series', 'sample', 'D-merge'], publicApprovalFixture.root, () => undefined);
   runCli(['advance', 'series', 'sample', 'D-merge'], publicApprovalFixture.root, () => undefined);
-  const publicMainState = parseSeriesState(fs.readFileSync(path.join(publicApprovalFixture.root, 'issues', 'series', 'state.yaml'), 'utf8'), 'issues/series/state.yaml');
-  const publicWorktreeState = parseSeriesState(fs.readFileSync(path.join(publicApprovalWorktreeRoot, 'issues', 'series', 'state.yaml'), 'utf8'), 'issues/series/state.yaml');
+  const publicMainState = parseSeriesState(fs.readFileSync(path.join(publicApprovalFixture.root, 'issues', 'open', 'series', 'state.yaml'), 'utf8'), 'issues/open/series/state.yaml');
+  const publicWorktreeState = parseSeriesState(fs.readFileSync(path.join(publicApprovalWorktreeRoot, 'issues', 'open', 'series', 'state.yaml'), 'utf8'), 'issues/open/series/state.yaml');
   assert(publicMainState.leaves.sample.phase === 'D-merge', 'expected public approved advance to write main root');
   assert(publicWorktreeState.leaves.sample.phase === 'D-merge', 'expected public approved advance to write worktree root');
   assertThrows(() => runCli(['advance', 'series', 'folder', 'D-merge'], publicApprovalFixture.root), 'Illegal series transition');
-  assert(execGitText(publicApprovalFixture.root, ['status', '--short', '--', 'issues/series/02-folder/02p-folder']).length === 0, 'expected illegal approval target not to write folder artifact');
+  assert(execGitText(publicApprovalFixture.root, ['status', '--short', '--', 'issues/open/series/02-folder/02p-folder']).length === 0, 'expected illegal approval target not to write folder artifact');
 
   createSeriesState(fixture.root, 'new-series', ['alpha', 'beta'], fixture.created);
-  const createdSeries = parseSeriesState(fs.readFileSync(path.join(fixture.root, 'issues', 'new-series', 'state.yaml'), 'utf8'), 'issues/new-series/state.yaml');
-  assert(createdSeries.leaves.alpha.phase === 'P-draft' && createdSeries.leaves.beta.created === fixture.created, 'expected createSeriesState to write initial leaves');
+  const createdSeries = parseSeriesState(fs.readFileSync(path.join(fixture.root, 'issues', 'open', 'new-series', 'state.yaml'), 'utf8'), 'issues/open/new-series/state.yaml');
+  assert(createdSeries.leaves.alpha.phase === 'P-draft' && createdSeries.leaves.beta.created === fixture.created && createdSeries.seed_path === undefined, 'expected createSeriesState to write initial leaves');
+  assert(loadYamlMap(fs.readFileSync(path.join(fixture.root, 'issues', 'open', 'new-series', 'state.yaml'), 'utf8'), 'issues/open/new-series/state.yaml').seed_path === undefined, 'expected createSeriesState to omit absent seed_path');
   assertThrows(() => createSeriesState(fixture.root, 'new-series', ['alpha'], fixture.created), 'Refusing to overwrite existing series state');
+  createSeriesState(fixture.root, 'seeded-series', ['alpha'], fixture.created, 'issues/open/seeded-series.md');
+  const createdSeededSeries = parseSeriesState(fs.readFileSync(path.join(fixture.root, 'issues', 'open', 'seeded-series', 'state.yaml'), 'utf8'), 'issues/open/seeded-series/state.yaml');
+  assert(createdSeededSeries.seed_path === 'issues/open/seeded-series.md', 'expected createSeriesState to write seed_path');
 
   console.log('issues lifecycle: self-test ok');
 }

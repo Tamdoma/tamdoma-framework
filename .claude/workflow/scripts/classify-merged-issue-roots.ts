@@ -3,7 +3,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { execFileSync, spawnSync } from 'child_process';
-import { branchForSlug, findSeriesLeavesByPhase, parseIssueRootName, readConfig, type IssuesConfig } from '../../../issues/.scripts/lifecycle';
+import { activeIssuesRoot, branchForSlug, findSeriesLeavesByPhase, parseIssueRootName, readConfig, seriesDir, type IssuesConfig } from '../../../issues/.scripts/lifecycle';
 
 export type RootVerdict = 'merged' | 'pending' | 'unknown';
 
@@ -219,12 +219,12 @@ function gatherIssueRoot(execRoot: string, config: IssuesConfig, rootPath: strin
   });
 }
 
-function gatherRootSeed(execRoot: string, seedPath: string, slug: string, liveSlugs: Set<string>): RootClassification {
-  const seriesDir = path.join(execRoot, 'issues', slug);
-  const seriesParent = fs.existsSync(path.join(seriesDir, 'SERIES.md'));
-  const anyLeafNonTerminal = seriesParent && fs.readdirSync(seriesDir, { withFileTypes: true })
+function gatherRootSeed(execRoot: string, config: IssuesConfig, seedPath: string, slug: string, liveSlugs: Set<string>): RootClassification {
+  const rootDir = path.join(execRoot, seriesDir(config, slug));
+  const seriesParent = fs.existsSync(path.join(rootDir, 'SERIES.md'));
+  const anyLeafNonTerminal = seriesParent && fs.readdirSync(rootDir, { withFileTypes: true })
     .some((entry) => entry.isDirectory());
-  const folderPresent = fs.existsSync(seriesDir);
+  const folderPresent = fs.existsSync(rootDir);
   const seed = deliverablesPresentInHead(execRoot, path.join(execRoot, seedPath));
 
   return classifyRootSeed({
@@ -239,9 +239,9 @@ function gatherRootSeed(execRoot: string, seedPath: string, slug: string, liveSl
 }
 
 function collectIssueRootSignals(execRoot: string): RootClassification[] {
-  const issuesDir = path.join(execRoot, 'issues');
-  if (!fs.existsSync(issuesDir)) return [];
   const config = readConfig(execRoot);
+  const issuesDir = path.join(execRoot, activeIssuesRoot(config));
+  if (!fs.existsSync(issuesDir)) return [];
   const liveSlugs = worktreeSlugs(execRoot, config);
   const results: RootClassification[] = [];
 
@@ -252,7 +252,7 @@ function collectIssueRootSignals(execRoot: string): RootClassification[] {
       hasStateYaml: entry.isDirectory() && fs.existsSync(path.join(issuesDir, entry.name, 'state.yaml'))
     });
     if (decision.kind === 'root-seed') {
-      results.push(gatherRootSeed(execRoot, `issues/${entry.name}`, decision.slug, liveSlugs));
+      results.push(gatherRootSeed(execRoot, config, normalizeRepoPath(path.join(activeIssuesRoot(config), entry.name)), decision.slug, liveSlugs));
     }
   }
   for (const leaf of findSeriesLeavesByPhase(execRoot, config, 'D-merge')) {
@@ -297,7 +297,7 @@ function assertThrows(callback: () => void, expectedMessage: string): void {
 
 function runSelfTest(): void {
   const baseSignals: Omit<IssueRootSignals, 'branchPresent' | 'branchIsAncestorOfHead' | 'liveWorktreePresent' | 'worktreeAheadCount' | 'deliverablesPresentInHead'> = {
-    path: 'issues/D-merge-foo',
+    path: 'issues/open/D-merge-foo',
     slug: 'foo'
   };
 
@@ -316,23 +316,23 @@ function runSelfTest(): void {
   const unknown = classifyIssueRoot({ ...baseSignals, branchPresent: true, branchIsAncestorOfHead: false, liveWorktreePresent: false, worktreeAheadCount: 0, deliverablesPresentInHead: true });
   assert(unknown.verdict === 'unknown', `expected present-but-unmerged branch to be unknown, got ${unknown.verdict}`);
 
-  const seriesKeep = classifyRootSeed({ path: 'issues/P-draft-bar.md', slug: 'bar', seriesParent: true, anyLeafNonTerminal: true, workPresentInHead: false, folderPresent: true, liveWorktreePresent: false });
+  const seriesKeep = classifyRootSeed({ path: 'issues/open/P-draft-bar.md', slug: 'bar', seriesParent: true, anyLeafNonTerminal: true, workPresentInHead: false, folderPresent: true, liveWorktreePresent: false });
   assert(seriesKeep.verdict === 'pending', `expected active series parent to be pending, got ${seriesKeep.verdict}`);
 
-  const orphan = classifyRootSeed({ path: 'issues/bar.md', slug: 'bar', seriesParent: false, anyLeafNonTerminal: false, workPresentInHead: true, folderPresent: false, liveWorktreePresent: false });
+  const orphan = classifyRootSeed({ path: 'issues/open/bar.md', slug: 'bar', seriesParent: false, anyLeafNonTerminal: false, workPresentInHead: true, folderPresent: false, liveWorktreePresent: false });
   assert(orphan.verdict === 'merged', `expected standalone merged-orphan seed to be merged, got ${orphan.verdict}`);
 
-  const extracted = parseDeliverablePaths('## Deliverables\n\n1. Hardened `.claude/workflow/scripts/audit-reference-index-drift.ts` and `issues/foo/plan.md`.\n');
+  const extracted = parseDeliverablePaths('## Deliverables\n\n1. Hardened `.claude/workflow/scripts/audit-reference-index-drift.ts` and `issues/open/foo/plan.md`.\n');
   assert(extracted.length === 2 && extracted[0] === '.claude/workflow/scripts/audit-reference-index-drift.ts', `expected two deliverable paths, got ${extracted.join(', ')}`);
 
   const prose = parseDeliverablePaths('## Deliverables\n\n1. Harden the audit script and add a classifier.\n');
   assert(prose.length === 0, `expected prose-only deliverables to parse to no paths, got ${prose.join(', ')}`);
 
-  const planCandidates = issuePlanCandidates('issues/D-merge-01p-foo');
-  assert(planCandidates[0] === 'issues/D-merge-01p-foo/implementation/plan.md', `expected canonical implementation plan first, got ${planCandidates[0]}`);
-  assert(!planCandidates.includes('issues/D-merge-01p-foo/plan.md'), `expected no bare root plan candidate, got ${planCandidates.join(', ')}`);
-  const fileArtifactCandidates = issuePlanCandidates('issues/series/02-leaf/D-merge-02s-leaf.md');
-  assert(fileArtifactCandidates[0] === 'issues/series/02-leaf/implementation/plan.md', `expected series file artifact to resolve parent plan, got ${fileArtifactCandidates[0]}`);
+  const planCandidates = issuePlanCandidates('issues/open/D-merge-01p-foo');
+  assert(planCandidates[0] === 'issues/open/D-merge-01p-foo/implementation/plan.md', `expected canonical implementation plan first, got ${planCandidates[0]}`);
+  assert(!planCandidates.includes('issues/open/D-merge-01p-foo/plan.md'), `expected no bare root plan candidate, got ${planCandidates.join(', ')}`);
+  const fileArtifactCandidates = issuePlanCandidates('issues/open/series/02-leaf/D-merge-02s-leaf.md');
+  assert(fileArtifactCandidates[0] === 'issues/open/series/02-leaf/implementation/plan.md', `expected series file artifact to resolve parent plan, got ${fileArtifactCandidates[0]}`);
 
   assert(parseIssueRootName('D-merge-01p-foo')?.slug === '01p-foo', 'expected D-merge prefix stripped to slug');
   assert(parseIssueRootName('pr-blueprint-phasing') === null, 'expected non-prefixed name to parse to null');
