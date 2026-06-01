@@ -136,16 +136,16 @@ Route the issue-data sites; leave the guardrail sites alone.
 - Checked by agent: Codex
 - Checker LLM: GPT-5-based Codex session
 - Addendum authored by: Codex
-- Issue state: C-fix
-- Merge readiness: not yet merge-ready
-- Summary: Contract review found two required fixes in the global surfaces: both global `init-issues` lifecycle payloads are no longer byte-identical to the repo-owned origin, and `merge-issue` SWEEP prose still names the old series root path.
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Re-check found no open required fixes. The prior global `init-issues` payload drift and `merge-issue` SWEEP wording findings remain resolved; repo and global verification lanes are green.
 
 #### Fix Checklist
-- [x] Restamp both global `init-issues` payload lifecycle scripts from the repo-owned `issues/.scripts/lifecycle.ts` origin.
+- [x] Prior finding resolved: restamp both global `init-issues` payload lifecycle scripts from the repo-owned `issues/.scripts/lifecycle.ts` origin.
   - [x] `C:\Users\ijura\.codex\skills\init-issues\payload\issues\.scripts\lifecycle.ts` hash matches `issues/.scripts/lifecycle.ts`.
   - [x] `C:\Users\ijura\.claude\skills\init-issues\payload\issues\.scripts\lifecycle.ts` hash matches `issues/.scripts/lifecycle.ts`.
   - [x] Copied payload self-tests pass after restamping.
-- [x] Update both global `merge-issue` SKILL.md files so SWEEP series-container cleanup names `issues/open/<series>/`, not `issues/<series>/`.
+- [x] Prior finding resolved: update both global `merge-issue` SKILL.md files so SWEEP series-container cleanup names `issues/open/<series>/`, not `issues/<series>/`.
   - [x] `C:\Users\ijura\.codex\skills\merge-issue\SKILL.md` no longer contains stale `issues/<series>/` cleanup wording.
   - [x] `C:\Users\ijura\.claude\skills\merge-issue\SKILL.md` no longer contains stale `issues/<series>/` cleanup wording.
 
@@ -155,13 +155,13 @@ Route the issue-data sites; leave the guardrail sites alone.
 - Checked by agent: Claude
 - Checker LLM: Claude Opus 4.8 (claude-opus-4-8)
 - Addendum authored by: Claude
-- Issue state: C-fix
-- Merge readiness: not yet merge-ready
-- Summary: Repo lane is sound and fully green — `lifecycle.ts` resolver / `seed_path` round-trip / classifier routing / relocated fixtures / docs all pass `bun issues/.scripts/lifecycle.ts --self-test`, the classifier `--self-test`, `bun run hooks:typecheck`, and `bun run framework:verify`; migration layout is correct (6 active folders + 4 flat seeds under `issues/open/`, only `config.yaml` + `.scripts/` at root, `worktrees/` gitignored); the do-not-route guardrail holds and the empty-active-root guards are in place. The two open defects are both in global prose/payload outside this repo's git, and I confirmed both independently.
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Re-check confirms both prior required fixes hold and the repo lane is green again. `merge-issue` SWEEP now retires `issues/open/<series>/` at line 72 in both trees (byte-identical, no stale `issues/<series>/`); all three `lifecycle.ts` copies are byte-identical to origin (`1f5afe04…`, previously payloads `7896dc4f…`). lifecycle + classifier `--self-test`, `bun run hooks:typecheck` (exit 0), and `bun run framework:verify` (21 PASS) are green; migration layout intact (6 active folders + 4 flat seeds under `issues/open/`, only `config.yaml` + `.scripts/` at root). No open required-fix items remain in either reviewer subsection.
 
 #### Fix Checklist
-- [x] `merge-issue` SWEEP prose names a stale series-container retire path. The SWEEP step scans "the active issue root" (`issues/open/`) but instructs retiring `issues/<series>/`; post-flip the container lives at `issues/open/<series>/`. Smallest fix: change `issues/<series>/` → `issues/open/<series>/` at `~/.claude/skills/merge-issue/SKILL.md:72` and `~/.codex/skills/merge-issue/SKILL.md:72`, keeping the two trees byte-identical. (Independent convergence with Codex's fix #2.)
-- [x] `init-issues` payload lifecycle scripts drift from the repo-owned branch origin — independently confirmed by hash: origin `issues/.scripts/lifecycle.ts` = `1f5afe04…`, both `~/.claude` and `~/.codex` payloads = `7896dc4f…`. Owned in Codex's subsection (fix #1); re-stamp via `bun run issues:refresh-init-payload` and re-hash to equality.
+- [x] `merge-issue` SWEEP prose names a stale series-container retire path. Verified resolved: `~/.claude/skills/merge-issue/SKILL.md:72` and `~/.codex/skills/merge-issue/SKILL.md:72` both retire `issues/open/<series>/`, byte-identical, with no stale `issues/<series>/` remaining. (Independent convergence with Codex's fix #2.)
+- [x] `init-issues` payload lifecycle scripts drift from the repo-owned branch origin. Verified resolved by hash: origin and both `~/.claude` / `~/.codex` payloads all `1f5afe04…` (previously payloads `7896dc4f…`). Owned in Codex's subsection (fix #1).
 
 ## Regression Checklist
 
@@ -226,6 +226,8 @@ This brief is the synthesized execution contract; the issue stays at `I-synth` u
 - 2026-06-02 — Codex review by GPT-5-based Codex session. Found two required fixes: both global `init-issues` lifecycle payload copies drift from the repo-owned origin, and both global `merge-issue` SWEEP prose files still name stale `issues/<series>/` cleanup wording. State routed to `C-fix`; merge readiness is not yet merge-ready.
 - 2026-06-02 — Claude contract review by Claude Opus 4.8 (claude-opus-4-8). Verified the repo lane green (lifecycle + classifier `--self-test`, `hooks:typecheck`, `framework:verify` all pass; migration layout correct). Independently found the `merge-issue` SWEEP stale `issues/<series>/` retire path (converges with Codex's fix #2) and independently confirmed the `init-issues` payload drift by hash (origin `1f5afe04…` vs both payloads `7896dc4f…`, Codex's fix #1). Reconciled the worktree issue state `C-ready -> C-fix` to match the composed target and the main checkout, which a concurrent Codex pass had already set to `C-fix`. Merge readiness: not yet merge-ready.
 - 2026-06-02 — Codex QA repair verification. Confirmed both global `init-issues` payload trees match the repo-owned six-script origin, both copied lifecycle self-tests pass, both global `merge-issue` skills use `issues/open/<series>/` with no stale `issues/<series>/` matches, and merge recipe coverage plus lifecycle/classifier self-tests are green. Marked the verified Codex and Claude review checklist items complete; lifecycle state unchanged for the parent pass.
+- 2026-06-02 — Claude re-check by Claude Opus 4.8 (claude-opus-4-8). Independently re-verified both prior required fixes now hold: `merge-issue` SWEEP retires `issues/open/<series>/` at line 72 in both trees (byte-identical, no stale `issues/<series>/`), and all three `lifecycle.ts` copies hash to `1f5afe04…` (origin + both payloads; previously payloads `7896dc4f…`). Repo lane re-confirmed green (lifecycle + classifier `--self-test`, `hooks:typecheck` exit 0, `framework:verify` 21 PASS); migration layout intact. Both reviewer subsections now carry zero open required-fix items; composed verdict is merge-ready, holding at `C-ready` awaiting operator approval. No transition written — `C-ready -> C-ready` is a no-write hold.
+- 2026-06-02 — Codex re-check by GPT-5-based Codex session. Re-verified both prior required fixes remain resolved: both global `init-issues` payload trees match the repo-owned six-script origin, both copied lifecycle self-tests pass, both global `merge-issue` skills use `issues/open/<series>/` with no stale `issues/<series>/` matches, and lifecycle/classifier/docs/typecheck/audit/framework verification lanes are green. Composed verdict is merge-ready, holding at `C-ready` awaiting operator approval. No transition written — `C-ready -> C-ready` is a no-write hold.
 
 ## Framework Anchors
 
