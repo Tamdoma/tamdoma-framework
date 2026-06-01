@@ -86,6 +86,34 @@ Run `implement-issue` only after the issue is at `I-ready`. At `implement-issue`
 
 QA reviewer pass for `implement-issue` completed on 2026-06-02. No implementation findings; the verified checklist below is current for the ten out-of-repo skill edits.
 
+### Review - Claude
+
+- Last review date: 2026-06-02
+- Checked by agent: Claude
+- Checker LLM: Claude Opus 4.8 (claude-opus-4-8)
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Independent contract review of the ten out-of-repo skill edits found no required fixes. The full locked sentence is byte-identical across both trees and matches the approved canonical text; merge-issue is single-site with NORMALIZE intact, explain-issue's step-2 lead is unchanged, and seed-issue/init-issues are exempt.
+
+#### Fix Checklist
+
+- [x] No required fixes from Claude review.
+
+### Review - Codex
+
+- Last review date: 2026-06-02
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex
+- Addendum authored by: Codex
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Contract review found no required fixes. The ten out-of-repo skill edits match the implementation plan and the issue remains `C-ready`.
+
+#### Fix Checklist
+
+- [x] No required fixes from Codex review.
+
 ## Regression Checklist
 
 Edit completeness:
@@ -155,3 +183,6 @@ All five issue-lifecycle skills encode, byte-identically in both trees, a fresh-
 - 2026-06-01 — Implementation brief scaffolded during issue import from `issues/stale-state-read.md`. To be populated after planning synthesis and approval.
 - 2026-06-02 — Implementation synthesis written from both independent positions and both rebuttal addendums. Re-read `state.yaml` fresh this turn (`I-synth`) and re-verified `merge-issue` `## Canonical Input` (line 61) vs. the NORMALIZE `D-merge` sentence (line 65) against the live file. Replaced every "Pending planning synthesis" scaffold section with the concrete ten-edit execution brief. Both consultants converged on the execution shape; the only micro-fork (`merge-issue` placement) is resolved to the single `## Canonical Input` site, and the out-of-repo verification correction (`rg`-ten-hits + per-skill cross-tree diff, not repo git diff) is locked. No evidence-open fork remains; the brief is execution-ready on operator approval to advance to `I-ready`.
 - 2026-06-02 — Operator approved the implementation plan. Re-read `state.yaml` fresh this turn (`I-synth`) before the gate, then advanced `I-synth → I-ready` via `writeIssuePhase` (slug/created preserved, no write drift). Execution is now the active phase; run `implement-issue` to apply the ten skill edits.
+- 2026-06-02 - Review - Codex / GPT-5 Codex: Re-read live `state.yaml` (`C-ready`) and `plan.md` before writing this subsection. Contract review found no required fixes; merge readiness is `merge-ready, awaiting operator approval`, with no phase transition applied.
+- 2026-06-02 - Review - Claude / Claude Opus 4.8 (claude-opus-4-8): Re-read live `state.yaml` (`C-ready`, not the pre-compaction `I-ready` held in context — the fresh read won, exactly the mandate this issue ships) and `plan.md` before writing. Verified ten byte-identical edits via a full-sentence scan (10 hits, both trees, matching canonical line 23), merge-issue single-site at `## Canonical Input` with the NORMALIZE sentence intact, explain-issue step-2 lead unchanged, consult-issue single placement with no Attach Flow duplicate, and seed-issue/init-issues exempt. No required fixes; composition over both present reviewer subsections is merge-ready, awaiting operator approval; no phase transition applied.
+- 2026-06-02 - Review - Codex / GPT-5 Codex: Re-read live `state.yaml` (`C-ready`) and `plan.md` before this re-check log entry. Contract re-check found no required fixes; merge readiness remains `merge-ready, awaiting operator approval`, with no phase transition applied.
