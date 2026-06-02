@@ -339,7 +339,7 @@ const MERGE_SKILL_WITH_NEW_RECIPES = [
   '',
   '## Merge Workflow',
   '',
-  'NORMALIZE: if the primary checkout carries foreign (other-issue) uncommitted changes, stop and print the exact remedy.',
+  'NORMALIZE: if the primary checkout carries foreign (other-issue) uncommitted or untracked changes outside issue-owned paths, ignore the path-disjoint foreign work and proceed; stop only when a foreign change overlaps the full run write set, naming the offending path.',
   'Resolve conflicts by file class: OWNED takes theirs, SHARED-REGISTRY unions by row, SHARED-LOGIC stops.',
   '`git merge -X theirs` is banned.',
   'Finalize ordering: the merge commit, then an optional docs: commit, then chore(<slug>): remove merged issue folder.',
@@ -354,7 +354,8 @@ const NEW_RECIPE_FIXTURE = [
   '',
   '| action | covered_by |',
   '|---|---|',
-  '| stop foreign-dirty | normalize:foreign-dirty-stop |',
+  '| tolerate foreign-dirty main | normalize:foreign-tolerated |',
+  '| stop overlapping foreign work | normalize:overlap-stop |',
   '| resolve by file class | merge:file-class |',
   '| ban blanket strategy | merge:ban-x-theirs |',
   '| inline cleanup | finalize:cleanup-commit |',
@@ -371,7 +372,7 @@ test('recipe coverage rejects new tokens when the skill omits the anchoring pros
   const skill = ['# Skill', '', '## Merge Workflow', '', 'Merge and clean up.'].join('\n');
   const result = checkMergeRecipeCoverageContent('fixture.md', NEW_RECIPE_FIXTURE, skill);
   assert(!result.passed, 'expected fixture to fail against a skill missing the new recipes');
-  assert(result.unmatched_operator_actions.length === 6, `expected all six new tokens unmatched, got ${result.unmatched_operator_actions.length}`);
+  assert(result.unmatched_operator_actions.length === 7, `expected all seven new tokens unmatched, got ${result.unmatched_operator_actions.length}`);
 });
 
 async function finish(): Promise<void> {

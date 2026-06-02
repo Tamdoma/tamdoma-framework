@@ -27,6 +27,9 @@ export interface IssueRootSignals {
 export interface RootSeedSignals {
   path: string;
   slug: string;
+  seriesParent?: boolean;
+  anyLeafNonTerminal?: boolean;
+  anyLeafWorktreeLive?: boolean;
   workPresentInHead: boolean;
   folderPresent: boolean;
   liveWorktreePresent: boolean;
@@ -124,16 +127,35 @@ export function classifyIssueRoot(input: IssueRootSignals): RootClassification {
   const liveAheadWorktree = input.liveWorktreePresent && input.worktreeAheadCount > 0;
   const signals = issueRootSignalLabels(input);
 
-  if (branchMergedOrGone && !liveAheadWorktree) {
-    return { path: input.path, slug: input.slug, verdict: 'merged', signals };
-  }
   if (liveAheadWorktree) {
     return { path: input.path, slug: input.slug, verdict: 'pending', signals };
   }
-  return { path: input.path, slug: input.slug, verdict: 'unknown', signals };
+  if (!branchMergedOrGone) {
+    return { path: input.path, slug: input.slug, verdict: 'unknown', signals };
+  }
+  if (!input.deliverablesPresentInHead) {
+    return { path: input.path, slug: input.slug, verdict: 'pending', signals };
+  }
+  return { path: input.path, slug: input.slug, verdict: 'merged', signals };
 }
 
 export function classifyRootSeed(input: RootSeedSignals): RootClassification {
+  if (input.seriesParent) {
+    return {
+      path: input.path,
+      slug: input.slug,
+      verdict: input.anyLeafNonTerminal || input.anyLeafWorktreeLive || input.liveWorktreePresent ? 'pending' : 'merged',
+      signals: [
+        'series-parent-seed',
+        input.anyLeafNonTerminal ? 'leaves-non-terminal' : 'leaves-all-terminal',
+        input.anyLeafWorktreeLive ? 'leaf-worktree-present' : 'leaf-worktree-absent',
+        input.workPresentInHead ? 'work-in-head' : 'work-absent',
+        input.folderPresent ? 'folder-present' : 'folder-absent',
+        input.liveWorktreePresent ? 'worktree-present' : 'worktree-absent'
+      ]
+    };
+  }
+
   const orphanMerged = input.workPresentInHead && !input.folderPresent && !input.liveWorktreePresent;
   return {
     path: input.path,
@@ -273,7 +295,7 @@ function gatherIssueRoot(execRoot: string, config: IssuesConfig, rootPath: strin
   });
 }
 
-function gatherRootSeed(execRoot: string, config: IssuesConfig, seedPath: string, slug: string, liveSlugs: Set<string>): RootClassification {
+function gatherRootSeed(execRoot: string, config: IssuesConfig, seedPath: string, slug: string, liveSlugs: Set<string>, seriesState?: SeriesState): RootClassification {
   const rootDir = path.join(execRoot, seriesDir(config, slug));
   const folderPresent = fs.existsSync(rootDir);
   const seed = deliverablesPresentInHead(execRoot, path.join(execRoot, seedPath));
@@ -281,6 +303,9 @@ function gatherRootSeed(execRoot: string, config: IssuesConfig, seedPath: string
   return classifyRootSeed({
     path: seedPath,
     slug,
+    seriesParent: seriesState !== undefined,
+    anyLeafNonTerminal: seriesState !== undefined && Object.values(seriesState.leaves).some((leafState) => leafState.phase !== 'D-merge'),
+    anyLeafWorktreeLive: seriesState !== undefined && Object.keys(seriesState.leaves).some((leaf) => liveSlugs.has(leaf)),
     workPresentInHead: seed.allPresent,
     folderPresent,
     liveWorktreePresent: liveSlugs.has(slug)
@@ -313,6 +338,8 @@ function collectIssueRootSignals(execRoot: string): RootClassification[] {
   const issuesDir = path.join(execRoot, activeIssuesRoot(config));
   if (!fs.existsSync(issuesDir)) return [];
   const liveSlugs = worktreeSlugs(execRoot, config);
+  const seriesStates = discoverSeriesStates(execRoot, config);
+  const seriesStatesByName = new Map(seriesStates.map((seriesState) => [seriesState.series, seriesState]));
   const results: RootClassification[] = [];
 
   for (const entry of fs.readdirSync(issuesDir, { withFileTypes: true })) {
@@ -322,10 +349,10 @@ function collectIssueRootSignals(execRoot: string): RootClassification[] {
       hasStateYaml: entry.isDirectory() && fs.existsSync(path.join(issuesDir, entry.name, 'state.yaml'))
     });
     if (decision.kind === 'root-seed') {
-      results.push(gatherRootSeed(execRoot, config, normalizeRepoPath(path.join(activeIssuesRoot(config), entry.name)), decision.slug, liveSlugs));
+      results.push(gatherRootSeed(execRoot, config, normalizeRepoPath(path.join(activeIssuesRoot(config), entry.name)), decision.slug, liveSlugs, seriesStatesByName.get(decision.slug)));
     }
   }
-  for (const seriesState of discoverSeriesStates(execRoot, config)) {
+  for (const seriesState of seriesStates) {
     results.push(gatherSeriesContainer(execRoot, config, seriesState, liveSlugs));
     for (const leaf of seriesLeafArtifactsByPhase(execRoot, config, seriesState, 'D-merge')) {
       results.push(gatherIssueRoot(execRoot, config, leaf.repoPath, leaf.leaf, liveSlugs));
@@ -384,7 +411,7 @@ function runSelfTest(): void {
   assert(pendingAhead.verdict === 'pending', `expected ahead worktree to be pending, got ${pendingAhead.verdict}`);
 
   const pendingDeliverablesAbsent = classifyIssueRoot({ ...baseSignals, branchPresent: false, branchIsAncestorOfHead: false, liveWorktreePresent: false, worktreeAheadCount: 0, deliverablesPresentInHead: false });
-  assert(pendingDeliverablesAbsent.verdict === 'merged', `expected absent deliverables to be merged when branch is gone, got ${pendingDeliverablesAbsent.verdict}`);
+  assert(pendingDeliverablesAbsent.verdict === 'pending', `expected absent deliverables to be pending when branch is gone, got ${pendingDeliverablesAbsent.verdict}`);
 
   const unknown = classifyIssueRoot({ ...baseSignals, branchPresent: true, branchIsAncestorOfHead: false, liveWorktreePresent: false, worktreeAheadCount: 0, deliverablesPresentInHead: true });
   assert(unknown.verdict === 'unknown', `expected present-but-unmerged branch to be unknown, got ${unknown.verdict}`);
@@ -406,6 +433,12 @@ function runSelfTest(): void {
 
   const orphan = classifyRootSeed({ path: 'issues/open/bar.md', slug: 'bar', workPresentInHead: true, folderPresent: false, liveWorktreePresent: false });
   assert(orphan.verdict === 'merged', `expected standalone merged-orphan seed to be merged, got ${orphan.verdict}`);
+
+  const finishedSeriesSeed = classifyRootSeed({ path: 'issues/open/bar.md', slug: 'bar', seriesParent: true, anyLeafNonTerminal: false, workPresentInHead: false, folderPresent: true, liveWorktreePresent: false });
+  assert(finishedSeriesSeed.verdict === 'merged', `expected terminal series seed to be merged, got ${finishedSeriesSeed.verdict}`);
+
+  const liveLeafSeriesSeed = classifyRootSeed({ path: 'issues/open/bar.md', slug: 'bar', seriesParent: true, anyLeafNonTerminal: false, anyLeafWorktreeLive: true, workPresentInHead: false, folderPresent: true, liveWorktreePresent: false });
+  assert(liveLeafSeriesSeed.verdict === 'pending', `expected terminal series seed with live leaf worktree to be pending, got ${liveLeafSeriesSeed.verdict}`);
 
   const extracted = parseDeliverablePaths('## Deliverables\n\n1. Hardened `.claude/workflow/scripts/audit-reference-index-drift.ts` and `issues/open/foo/plan.md`.\n');
   assert(extracted.length === 2 && extracted[0] === '.claude/workflow/scripts/audit-reference-index-drift.ts', `expected two deliverable paths, got ${extracted.join(', ')}`);

@@ -33,7 +33,8 @@ const KNOWN_COVERAGE: Record<string, RegExp[]> = {
   'classify-merge-for-docs-review': [/classify-merge-for-docs-review\.ts/i],
   'pre-merge-audit': [/pre-merge audit/i, /reference-index drift/i],
   'docs-review-trigger': [/documentation-review trigger/i, /docs review/i],
-  'normalize:foreign-dirty-stop': [/foreign \(other-issue\)/i, /\b(stop|halt|refuse)\b/i],
+  'normalize:foreign-tolerated': [/foreign \(other-issue\)/i, /\bignore[sd]?\b/i, /\bproceed/i],
+  'normalize:overlap-stop': [/\boverlap/i, /\bstop\b/i, /offending path/i],
   'merge:file-class': [/OWNED/, /SHARED-REGISTRY/, /SHARED-LOGIC/],
   'merge:ban-x-theirs': [/-X theirs/, /\bbanned\b/i],
   'finalize:cleanup-commit': [/chore\(<slug>\): remove merged issue folder/],
@@ -252,6 +253,38 @@ function runSelfTest(): void {
 
   const incidental = checkMergeRecipeCoverageContent('self-test.md', fixture, '## Edge cases\n\nD6 is not implemented yet.\n');
   assert(!incidental.passed, 'expected incidental D-token mention to fail recipe coverage');
+
+  const normalizeFixture = [
+    '# Normalize fixture',
+    '',
+    '## Operator Actions',
+    '',
+    '| action | covered_by |',
+    '|---|---|',
+    '| tolerate path-disjoint foreign work | normalize:foreign-tolerated |',
+    '| stop on overlapping foreign work | normalize:overlap-stop |'
+  ].join('\n');
+  const rewrittenNormalizeSkill = [
+    '# Skill',
+    '',
+    '## Merge Workflow',
+    '',
+    'If `main` carries foreign (other-issue) uncommitted or untracked changes outside issue-owned paths, ignore that path-disjoint foreign work and proceed.',
+    'Stop only when a foreign change overlaps a path in the full run write set; name the offending path.'
+  ].join('\n');
+  const normalizeResult = checkMergeRecipeCoverageContent('normalize-self-test.md', normalizeFixture, rewrittenNormalizeSkill);
+  assert(normalizeResult.passed, `expected normalize self-test fixture to pass: ${normalizeResult.unmatched_operator_actions.join(', ')}`);
+
+  const oldNormalizeSkill = [
+    '# Skill',
+    '',
+    '## Merge Workflow',
+    '',
+    'If `main` itself carries foreign (other-issue) uncommitted changes this run cannot attribute, **stop** with the exact remedy `git -C <main-checkout> stash push -m "<owning-issue>" -- <paths>`; never auto-commit or auto-stash foreign work.'
+  ].join('\n');
+  const oldNormalizeResult = checkMergeRecipeCoverageContent('normalize-self-test.md', normalizeFixture, oldNormalizeSkill);
+  assert(!oldNormalizeResult.passed, 'expected old NORMALIZE wording to fail new normalize tokens');
+  assert(oldNormalizeResult.unmatched_operator_actions.length === 2, `expected both normalize tokens unmatched, got ${oldNormalizeResult.unmatched_operator_actions.length}`);
 
   console.log('check-merge-recipe-coverage: self-test ok');
 }
