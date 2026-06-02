@@ -379,7 +379,7 @@ export interface SeriesLeafByPhase {
   artifactRepoPath: string;
 }
 
-function discoverSeriesStates(execRoot: string, config: IssuesConfig): SeriesState[] {
+export function discoverSeriesStates(execRoot: string, config: IssuesConfig): SeriesState[] {
   const issuesRoot = path.join(execRoot, activeIssuesRoot(config));
   if (!fs.existsSync(issuesRoot)) return [];
   return fs.readdirSync(issuesRoot, { withFileTypes: true })
