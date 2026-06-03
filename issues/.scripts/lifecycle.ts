@@ -224,6 +224,11 @@ export interface ManagedWorktree {
   branch: string;
 }
 
+export interface WorktreePorcelainEntry {
+  path: string;
+  branch: string;
+}
+
 function defaultRoot(): string {
   return path.resolve(__dirname, '../..');
 }
@@ -264,11 +269,11 @@ function seriesStateToYamlMap(seriesState: SeriesState): YamlMap {
   };
 }
 
-function normalizeRepoPath(value: string): string {
+export function normalizeRepoPath(value: string): string {
   return value.replace(/\\/g, '/').replace(/^\/+/, '');
 }
 
-function normalizeAbsolutePath(value: string): string {
+export function normalizeAbsolutePath(value: string): string {
   return value.replace(/\\/g, '/').replace(/\/$/, '');
 }
 
@@ -503,7 +508,7 @@ function advanceSeriesLeafForApprovalRoot(execRoot: string, config: IssuesConfig
   assert(written.seed_path === seriesState.seed_path && written.leaves[leaf].phase === to && written.leaves[leaf].created === current.created, `Series approval write drifted for ${series}:${leaf}`);
 }
 
-export function listManagedWorktrees(execRoot: string, config: IssuesConfig): ManagedWorktree[] {
+export function parseWorktreePorcelain(execRoot: string): WorktreePorcelainEntry[] {
   const raw = execFileSync('git', ['worktree', 'list', '--porcelain'], { cwd: execRoot, encoding: 'utf8' });
   const entries: Array<{ path?: string; branch?: string }> = [];
   let current: { path?: string; branch?: string } = {};
@@ -519,9 +524,12 @@ export function listManagedWorktrees(execRoot: string, config: IssuesConfig): Ma
   }
   entries.push(current);
 
-  const managedRoot = normalizeAbsolutePath(path.resolve(execRoot, config.worktree_root));
-  return entries
-    .filter((entry): entry is { path: string; branch: string } => entry.path !== undefined && entry.branch !== undefined)
+  return entries.filter((entry): entry is WorktreePorcelainEntry => entry.path !== undefined && entry.branch !== undefined);
+}
+
+export function listManagedWorktrees(execRoot: string, config: IssuesConfig): ManagedWorktree[] {
+  const managedRoot = resolveManagedRoot(execRoot, config);
+  return parseWorktreePorcelain(execRoot)
     .filter((entry) => normalizeAbsolutePath(path.resolve(entry.path)).startsWith(`${managedRoot}/`))
     .filter((entry) => entry.branch.replace('refs/heads/', '').startsWith(config.branch_prefix))
     .map((entry) => ({
@@ -531,16 +539,32 @@ export function listManagedWorktrees(execRoot: string, config: IssuesConfig): Ma
     }));
 }
 
+export function resolveControlRoot(execRoot: string, config: IssuesConfig): string {
+  const managedRoot = resolveManagedRoot(execRoot, config);
+  const candidates = parseWorktreePorcelain(execRoot)
+    .filter((entry) => !normalizeAbsolutePath(path.resolve(entry.path)).startsWith(`${managedRoot}/`));
+  if (candidates.length !== 1) {
+    throw new Error(`Expected exactly one lifecycle control root ${JSON.stringify({ worktree_root: config.worktree_root, candidates })}`);
+  }
+  return path.resolve(candidates[0].path);
+}
+
+function resolveManagedRoot(execRoot: string, config: IssuesConfig): string {
+  const execPath = normalizeAbsolutePath(path.resolve(execRoot));
+  const worktreeRoot = normalizeRepoPath(config.worktree_root);
+  const worktreeMarker = `/${worktreeRoot}/`;
+  const markerIndex = `${execPath}/`.lastIndexOf(worktreeMarker);
+  if (markerIndex === -1) return normalizeAbsolutePath(path.resolve(execRoot, config.worktree_root));
+  return execPath.slice(0, markerIndex + worktreeMarker.length - 1);
+}
+
 export function resolveManagedWorktree(execRoot: string, config: IssuesConfig, name: string): ManagedWorktree | undefined {
   return listManagedWorktrees(execRoot, config).find((candidate) => candidate.name === name);
 }
 
 export function advanceSeriesLeafForApproval(execRoot: string, config: IssuesConfig, series: string, leaf: string, to: IssuePhase): void {
-  advanceSeriesLeafForApprovalRoot(execRoot, config, series, leaf, to);
-  const worktree = resolveManagedWorktree(execRoot, config, leaf);
-  if (worktree === undefined) return;
-  const worktreeRoot = path.join(execRoot, worktree.path);
-  advanceSeriesLeafForApprovalRoot(worktreeRoot, readConfig(worktreeRoot), series, leaf, to);
+  const controlRoot = resolveControlRoot(execRoot, config);
+  advanceSeriesLeafForApprovalRoot(controlRoot, readConfig(controlRoot), series, leaf, to);
 }
 
 function assert(condition: boolean, message: string): void {
@@ -553,6 +577,11 @@ function execGit(root: string, args: string[], env: NodeJS.ProcessEnv = process.
 
 function execGitText(root: string, args: string[], env: NodeJS.ProcessEnv = process.env): string {
   return execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', env }).trim();
+}
+
+function commitStateFile(controlRoot: string, stateFileRepoPath: string, message: string): void {
+  execGit(controlRoot, ['add', '--', stateFileRepoPath]);
+  execGit(controlRoot, ['commit', '-m', message, '--', stateFileRepoPath]);
 }
 
 function writeFixtureFile(root: string, repoPath: string, content: string): void {
@@ -615,6 +644,8 @@ function createFixtureRepo(): { root: string; config: IssuesConfig; created: str
   writeFixtureFile(root, 'issues/open/series/01-sample/01s-sample.md', '# Sample\n');
   writeFixtureFile(root, 'issues/open/series/02-folder/02p-folder/planning/plan.md', '# Folder\n');
   execFileSync('git', ['init'], { cwd: root, stdio: 'ignore' });
+  execGit(root, ['config', 'user.name', 'Fixture']);
+  execGit(root, ['config', 'user.email', 'fixture@example.com']);
   execGit(root, ['add', '.']);
   execGit(root, ['commit', '-m', 'fixture'], {
     ...process.env,
@@ -663,6 +694,7 @@ function runSelfTest(): void {
   assert(branchForSlug('state-foundation', config) === 'worktree-state-foundation', 'expected branch derivation from slug');
   assert(config.grounding !== 'none' && config.grounding.index === '.claude/docs/reference-index.md', 'expected grounding config round-trip');
   assert(config.grounding !== 'none' && config.grounding.surfaces?.join('|') === 'issues/.scripts/lifecycle.ts|issues/config.yaml', 'expected grounding surfaces round-trip');
+  assert(parseWorktreePorcelain(process.cwd()).length >= 1, 'expected porcelain parser to return at least one worktree for current checkout');
   const docsOnlyConfig = parseIssuesConfig('issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding:\n  docs:\n    - .claude/docs/llm-context.md\n', 'docs-only-config.yaml');
   assert(docsOnlyConfig.grounding !== 'none' && docsOnlyConfig.grounding.docs?.join('|') === '.claude/docs/llm-context.md', 'expected grounding docs-only config to parse');
   assert(parseIssuesConfig('issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding:\n  surfaces:\n    - issues/.scripts/lifecycle.ts\n', 'surfaces-config.yaml').grounding !== 'none', 'expected grounding surfaces-only config to parse');
@@ -743,22 +775,54 @@ function runSelfTest(): void {
 
   const publicApprovalFixture = createFixtureRepo();
   execGit(publicApprovalFixture.root, ['worktree', 'add', '-b', 'worktree-sample', 'issues/worktrees/sample', 'HEAD']);
+  assert(normalizeAbsolutePath(resolveControlRoot(publicApprovalFixture.root, publicApprovalFixture.config)) === normalizeAbsolutePath(publicApprovalFixture.root), 'expected control root to resolve from primary checkout');
   const publicApprovalWorktree = resolveManagedWorktree(publicApprovalFixture.root, publicApprovalFixture.config, 'sample');
   if (publicApprovalWorktree === undefined) throw new Error('expected managed worktree resolution');
   assert(publicApprovalWorktree.branch === 'worktree-sample', 'expected managed worktree branch');
   const publicApprovalWorktreeRoot = path.join(publicApprovalFixture.root, publicApprovalWorktree.path);
+  assert(normalizeAbsolutePath(resolveControlRoot(publicApprovalWorktreeRoot, readConfig(publicApprovalWorktreeRoot))) === normalizeAbsolutePath(publicApprovalFixture.root), 'expected control root to resolve from managed worktree');
   transitionSeriesLeaf(publicApprovalFixture.root, publicApprovalFixture.config, 'series', 'sample', 'C-ready');
   transitionSeriesLeaf(publicApprovalWorktreeRoot, readConfig(publicApprovalWorktreeRoot), 'series', 'sample', 'C-ready');
   addUntrackedSeriesSibling(publicApprovalFixture.root, publicApprovalFixture.created);
   addUntrackedSeriesSibling(publicApprovalWorktreeRoot, publicApprovalFixture.created);
+  const publicApprovalInitialCommit = execGitText(publicApprovalFixture.root, ['rev-parse', 'HEAD']);
   runCli(['advance', 'series', 'sample', 'D-merge'], publicApprovalFixture.root, () => undefined);
   runCli(['advance', 'series', 'sample', 'D-merge'], publicApprovalFixture.root, () => undefined);
+  assert(execGitText(publicApprovalFixture.root, ['rev-list', '--count', `${publicApprovalInitialCommit}..HEAD`]) === '0', 'expected advance to remain write-only');
   const publicMainState = parseSeriesState(fs.readFileSync(path.join(publicApprovalFixture.root, 'issues', 'open', 'series', 'state.yaml'), 'utf8'), 'issues/open/series/state.yaml');
   const publicWorktreeState = parseSeriesState(fs.readFileSync(path.join(publicApprovalWorktreeRoot, 'issues', 'open', 'series', 'state.yaml'), 'utf8'), 'issues/open/series/state.yaml');
   assert(publicMainState.leaves.sample.phase === 'D-merge', 'expected public approved advance to write main root');
-  assert(publicWorktreeState.leaves.sample.phase === 'D-merge', 'expected public approved advance to write worktree root');
+  assert(publicWorktreeState.leaves.sample.phase === 'C-ready', 'expected single-ledger advance to leave the worktree copy untouched');
   assertThrows(() => runCli(['advance', 'series', 'folder', 'D-merge'], publicApprovalFixture.root), 'Illegal series transition');
   assert(execGitText(publicApprovalFixture.root, ['status', '--short', '--', 'issues/open/series/02-folder/02p-folder']).length === 0, 'expected illegal approval target not to write folder artifact');
+
+  const transitionFixture = createFixtureRepo();
+  execGit(transitionFixture.root, ['worktree', 'add', '-b', 'worktree-transition', 'issues/worktrees/transition', 'HEAD']);
+  const transitionWorktreeRoot = path.join(transitionFixture.root, 'issues', 'worktrees', 'transition');
+  const transitionInitialCommit = execGitText(transitionFixture.root, ['rev-parse', 'HEAD']);
+  writeFixtureFile(transitionFixture.root, 'unrelated.txt', 'unrelated\n');
+  execGit(transitionFixture.root, ['add', 'unrelated.txt']);
+  runCli(['transition', 'issue', 'sample', 'C-ready', '--message', 'transition issue sample'], transitionWorktreeRoot, () => undefined);
+  const transitionIssueState = parseIssueState(fs.readFileSync(path.join(transitionFixture.root, 'issues', 'open', 'sample', 'state.yaml'), 'utf8'), 'issues/open/sample/state.yaml');
+  const transitionWorktreeIssueState = parseIssueState(fs.readFileSync(path.join(transitionWorktreeRoot, 'issues', 'open', 'sample', 'state.yaml'), 'utf8'), 'issues/open/sample/state.yaml');
+  assert(transitionIssueState.phase === 'C-ready', 'expected transition issue to write control root');
+  assert(transitionWorktreeIssueState.phase === 'I-ready', 'expected transition issue to leave stale worktree copy untouched');
+  assert(execGitText(transitionFixture.root, ['rev-list', '--count', `${transitionInitialCommit}..HEAD`]) === '1', 'expected transition issue to add one control-root commit');
+  assert(execGitText(transitionFixture.root, ['show', '--name-only', '--format=', 'HEAD']) === 'issues/open/sample/state.yaml', 'expected transition issue commit to touch only state.yaml');
+  assert(execGitText(transitionFixture.root, ['status', '--short', '--', 'unrelated.txt']) === 'A  unrelated.txt', 'expected transition issue to leave unrelated staged changes uncommitted');
+  assertThrows(() => runCli(['transition', 'issue', 'sample', 'D-merge'], transitionWorktreeRoot), 'Usage: lifecycle.ts transition issue <slug> <to-phase> --message <message>');
+
+  const transitionSeriesFixture = createFixtureRepo();
+  execGit(transitionSeriesFixture.root, ['worktree', 'add', '-b', 'worktree-transition-series', 'issues/worktrees/transition-series', 'HEAD']);
+  const transitionSeriesWorktreeRoot = path.join(transitionSeriesFixture.root, 'issues', 'worktrees', 'transition-series');
+  const transitionSeriesInitialCommit = execGitText(transitionSeriesFixture.root, ['rev-parse', 'HEAD']);
+  runCli(['transition', 'series', 'series', 'sample', 'C-ready', '--message', 'transition series sample'], transitionSeriesWorktreeRoot, () => undefined);
+  const transitionSeriesState = parseSeriesState(fs.readFileSync(path.join(transitionSeriesFixture.root, 'issues', 'open', 'series', 'state.yaml'), 'utf8'), 'issues/open/series/state.yaml');
+  const transitionSeriesWorktreeState = parseSeriesState(fs.readFileSync(path.join(transitionSeriesWorktreeRoot, 'issues', 'open', 'series', 'state.yaml'), 'utf8'), 'issues/open/series/state.yaml');
+  assert(transitionSeriesState.leaves.sample.phase === 'C-ready', 'expected transition series to write control root');
+  assert(transitionSeriesWorktreeState.leaves.sample.phase === 'I-ready', 'expected transition series to leave stale worktree copy untouched');
+  assert(execGitText(transitionSeriesFixture.root, ['rev-list', '--count', `${transitionSeriesInitialCommit}..HEAD`]) === '1', 'expected transition series to add one control-root commit');
+  assert(execGitText(transitionSeriesFixture.root, ['show', '--name-only', '--format=', 'HEAD']) === 'issues/open/series/state.yaml', 'expected transition series commit to touch only state.yaml');
 
   createSeriesState(fixture.root, 'new-series', ['alpha', 'beta'], fixture.created);
   const createdSeries = parseSeriesState(fs.readFileSync(path.join(fixture.root, 'issues', 'open', 'new-series', 'state.yaml'), 'utf8'), 'issues/open/new-series/state.yaml');
@@ -791,7 +855,46 @@ function runCli(args = process.argv.slice(2), execRoot = defaultRoot(), log: (me
     log(`issues lifecycle: approved advance ${series}:${leaf} -> ${toRaw}`);
     return;
   }
-  log('issues lifecycle module is inert; run with --self-test, --audit-bridge, or advance <series> <leaf> <to-phase>');
+  if (args[0] === 'transition') {
+    const [, target] = args;
+    const config = readConfig(execRoot);
+    const controlRoot = resolveControlRoot(execRoot, config);
+    const controlConfig = readConfig(controlRoot);
+    if (target === 'issue') {
+      const [, , slug, toRaw] = args;
+      const message = parseMessage(args, 'Usage: lifecycle.ts transition issue <slug> <to-phase> --message <message>');
+      if (slug === undefined || toRaw === undefined || !isIssuePhase(toRaw)) {
+        throw new Error('Usage: lifecycle.ts transition issue <slug> <to-phase> --message <message>');
+      }
+      writeIssuePhase(controlRoot, slug, toRaw);
+      const stateFileRepoPath = normalizeRepoPath(path.join(issueDir(controlConfig, slug), 'state.yaml'));
+      commitStateFile(controlRoot, stateFileRepoPath, message);
+      log(`issues lifecycle: transitioned issue ${slug} -> ${toRaw}`);
+      return;
+    }
+    if (target === 'series') {
+      const [, , series, leaf, toRaw] = args;
+      const message = parseMessage(args, 'Usage: lifecycle.ts transition series <series> <leaf> <to-phase> --message <message>');
+      if (series === undefined || leaf === undefined || toRaw === undefined || !isIssuePhase(toRaw)) {
+        throw new Error('Usage: lifecycle.ts transition series <series> <leaf> <to-phase> --message <message>');
+      }
+      transitionSeriesLeaf(controlRoot, controlConfig, series, leaf, toRaw);
+      const stateFileRepoPath = normalizeRepoPath(path.join(seriesDir(controlConfig, series), 'state.yaml'));
+      commitStateFile(controlRoot, stateFileRepoPath, message);
+      log(`issues lifecycle: transitioned series ${series}:${leaf} -> ${toRaw}`);
+      return;
+    }
+    throw new Error('Usage: lifecycle.ts transition issue <slug> <to-phase> --message <message> OR lifecycle.ts transition series <series> <leaf> <to-phase> --message <message>');
+  }
+  log('issues lifecycle module is inert; run with --self-test, --audit-bridge, transition, or advance <series> <leaf> <to-phase>');
+}
+
+function parseMessage(args: string[], usage: string): string {
+  const messageIndex = args.indexOf('--message');
+  if (messageIndex === -1 || messageIndex + 1 >= args.length || messageIndex + 2 !== args.length) {
+    throw new Error(usage);
+  }
+  return args[messageIndex + 1];
 }
 
 if (require.main === module) {
