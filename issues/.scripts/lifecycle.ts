@@ -663,6 +663,8 @@ function runSelfTest(): void {
   assert(branchForSlug('state-foundation', config) === 'worktree-state-foundation', 'expected branch derivation from slug');
   assert(config.grounding !== 'none' && config.grounding.index === '.claude/docs/reference-index.md', 'expected grounding config round-trip');
   assert(config.grounding !== 'none' && config.grounding.surfaces?.join('|') === 'issues/.scripts/lifecycle.ts|issues/config.yaml', 'expected grounding surfaces round-trip');
+  const docsOnlyConfig = parseIssuesConfig('issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding:\n  docs:\n    - .claude/docs/llm-context.md\n', 'docs-only-config.yaml');
+  assert(docsOnlyConfig.grounding !== 'none' && docsOnlyConfig.grounding.docs?.join('|') === '.claude/docs/llm-context.md', 'expected grounding docs-only config to parse');
   assert(parseIssuesConfig('issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding:\n  surfaces:\n    - issues/.scripts/lifecycle.ts\n', 'surfaces-config.yaml').grounding !== 'none', 'expected grounding surfaces-only config to parse');
   assertThrows(() => parseIssuesConfig('issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding:\n  surfaces: []\n', 'empty-surfaces-config.yaml'), 'empty-surfaces-config.yaml.grounding.surfaces');
   assertThrows(() => parseIssuesConfig('issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding: {}\n', 'empty-grounding-config.yaml'), 'empty-grounding-config.yaml.grounding');
