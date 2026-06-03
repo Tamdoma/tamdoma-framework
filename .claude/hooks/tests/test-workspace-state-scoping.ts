@@ -445,6 +445,71 @@ blocked: false`);
     assertEqual(userResult.type, 'user-phase-write', 'global business path should use user-phase block type');
   });
 
+  test('data-led PR prompt-intake runtime pack paths pass spec-path validation under seo workspace', () => {
+    ensureSpecExists();
+    writeRootState(`workspace: seo
+blocked: false
+last_updated: null`);
+    writeWorkspaceState(`mode: blueprint
+blueprint: data-led-pr-campaign
+phase: pr-prompt-intake
+current_phase_index: 1
+active_skill: browser-core
+blocked: false`, 'seo');
+
+    const sourcePromptResult = validateSpecPath('.spec/workspaces/seo/data-led-pr-campaign/acme-health/2026-06/source-prompt.md');
+    assertTrue(sourcePromptResult.allowed, `source-prompt path should validate, got: ${sourcePromptResult.message}`);
+
+    const businessContextResult = validateSpecPath('.spec/workspaces/seo/data-led-pr-campaign/acme-health/2026-06/business-context.md');
+    assertTrue(businessContextResult.allowed, `business-context path should validate, got: ${businessContextResult.message}`);
+
+    const filledPromptResult = validateSpecPath('.spec/workspaces/seo/data-led-pr-campaign/acme-health/2026-06/filled-prompt.md');
+    assertTrue(filledPromptResult.allowed, `filled-prompt path should validate, got: ${filledPromptResult.message}`);
+
+    const browserRunResult = validateSpecPath('.spec/workspaces/seo/browser-automation/runs/2026-06/manifest.json');
+    assertTrue(browserRunResult.allowed, `browser evidence path should validate, got: ${browserRunResult.message}`);
+  });
+
+  test('data-led PR prompt-intake angle-review handoff validates with filled prompt and evidence references', () => {
+    ensureSpecExists();
+    writeRootState(`workspace: seo
+blocked: false
+last_updated: null`);
+    fs.mkdirSync(path.join(tempRoot, '.spec', 'shared', 'business'), { recursive: true });
+
+    const result = validateHandoffSchema({
+      $schema: 'handoff-v1',
+      skill: 'manual',
+      mode: 'blueprint',
+      blueprint: '.claude/workspaces/seo/blueprints/data-led-pr-campaign.md',
+      phase: 'pr-angle-review',
+      objective: 'Review prompt-intake outputs and select or revise the data-led PR angle.',
+      outputs: {
+        log_path: '.spec/workspaces/seo/logs/orchestrator/manual/2026-06-03-pr-angle-review.md',
+        deliverable_dir: '.spec/workspaces/seo/data-led-pr-campaign/acme-health/2026-06/'
+      },
+      inputs: {
+        business_data_path: '.spec/shared/business/',
+        source_prompt_path: '.spec/workspaces/seo/data-led-pr-campaign/acme-health/2026-06/source-prompt.md',
+        business_context_path: '.spec/workspaces/seo/data-led-pr-campaign/acme-health/2026-06/business-context.md',
+        filled_prompt_path: '.spec/workspaces/seo/data-led-pr-campaign/acme-health/2026-06/filled-prompt.md',
+        precondition_evidence_path: '.spec/workspaces/seo/browser-automation/runs/2026-06/manifest.json'
+      },
+      verified_inputs: [
+        'business_data_path',
+        'source_prompt_path',
+        'business_context_path',
+        'filled_prompt_path',
+        'precondition_evidence_path'
+      ],
+      user_confirmation: {
+        proceed: true
+      }
+    }, 'manual');
+
+    assertTrue(result.valid, `prompt-intake handoff should validate, got errors: ${result.errors.join('; ')}`);
+  });
+
   test('spec-path validation blocks traversal-like segments in deliverable paths', () => {
     ensureSpecExists();
     writeRootState(`last_updated: null
