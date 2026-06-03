@@ -112,7 +112,7 @@ After init, the orchestrator runs phases in order.
 - **Issue lifecycle phase** means the authoritative value in `issues/open/<slug>/state.yaml` or `issues/open/<series>/state.yaml`. Issue paths are slug-only or `NN`-marker-only and do not encode lifecycle phase.
 - **Series index** means `SERIES.md` as a stateless locator table: `Order | Mode | Leaf | File`. It does not carry lifecycle phase.
 - **Execution marker** means the `NNp-` or `NNs-` segment on series leaf artifacts. It is separate from lifecycle phase and separate from blueprint phases.
-- **Config-grounded issue skills** means the global issue lifecycle skills read `issues/config.yaml`; `grounding: none` disables framework grounding, while configured `index` and `docs` paths supply grounding surfaces.
+- **Config-grounded issue skills** means the global issue lifecycle skills read `issues/config.yaml`; `grounding: none` disables framework grounding, while configured `index` and `docs` paths are grounding entry points, not the boundary. Grounding is the framework files actually read from those entry points and any configured live surfaces; verification is checking a cited contract against a live surface and recording whether it is `confirmed` or `diverged`.
 
 ## How Things Are Created
 

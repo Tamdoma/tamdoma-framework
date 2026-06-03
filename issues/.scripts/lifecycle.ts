@@ -58,6 +58,7 @@ export type IssuesGrounding = 'none' | IssuesGroundingPaths;
 export interface IssuesGroundingPaths {
   index?: string;
   docs?: string[];
+  surfaces?: string[];
 }
 
 type YamlScalar = string | number | boolean | null;
@@ -167,13 +168,17 @@ function parseGrounding(value: YamlNode, field: string): IssuesGrounding {
   const record = asMap(value, field);
   const index = record.index === undefined ? undefined : asString(record.index, `${field}.index`);
   const docs = record.docs === undefined ? undefined : asStringArray(record.docs, `${field}.docs`);
-  if (index === undefined && docs === undefined) {
-    throw new Error(`Expected ${field} to be none or contain index or docs`);
+  const surfaces = record.surfaces === undefined ? undefined : asStringArray(record.surfaces, `${field}.surfaces`);
+  if (index === undefined && docs === undefined && surfaces === undefined) {
+    throw new Error(`Expected ${field} to be none or contain index, docs, or surfaces`);
   }
   if (docs !== undefined && docs.length === 0) {
     throw new Error(`Expected ${field}.docs to contain at least one path`);
   }
-  return { index, docs };
+  if (surfaces !== undefined && surfaces.length === 0) {
+    throw new Error(`Expected ${field}.surfaces to contain at least one path`);
+  }
+  return { index, docs, surfaces };
 }
 
 export function parseSeriesState(raw: string, filePath = 'state.yaml'): SeriesState {
@@ -585,6 +590,9 @@ const fixtureConfigYaml = [
   '  docs:',
   '    - .claude/docs/llm-context.md',
   '    - .claude/docs/framework-overview.md',
+  '  surfaces:',
+  '    - issues/.scripts/lifecycle.ts',
+  '    - issues/config.yaml',
   ''
 ].join('\n');
 
@@ -654,6 +662,10 @@ function runSelfTest(): void {
   const config = parseIssuesConfig(fixtureConfigYaml, 'fixture-config.yaml');
   assert(branchForSlug('state-foundation', config) === 'worktree-state-foundation', 'expected branch derivation from slug');
   assert(config.grounding !== 'none' && config.grounding.index === '.claude/docs/reference-index.md', 'expected grounding config round-trip');
+  assert(config.grounding !== 'none' && config.grounding.surfaces?.join('|') === 'issues/.scripts/lifecycle.ts|issues/config.yaml', 'expected grounding surfaces round-trip');
+  assert(parseIssuesConfig('issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding:\n  surfaces:\n    - issues/.scripts/lifecycle.ts\n', 'surfaces-config.yaml').grounding !== 'none', 'expected grounding surfaces-only config to parse');
+  assertThrows(() => parseIssuesConfig('issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding:\n  surfaces: []\n', 'empty-surfaces-config.yaml'), 'empty-surfaces-config.yaml.grounding.surfaces');
+  assertThrows(() => parseIssuesConfig('issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding: {}\n', 'empty-grounding-config.yaml'), 'empty-grounding-config.yaml.grounding');
   assert(parseIssuesConfig('issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding: none\n', 'none-config.yaml').grounding === 'none', 'expected grounding none to parse');
   assertThrows(() => parseIssuesConfig('issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\n', 'missing-config.yaml'), 'missing-config.yaml.grounding');
 

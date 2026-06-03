@@ -7,3 +7,6 @@ grounding:
   docs:
     - .claude/docs/llm-context.md
     - .claude/docs/framework-overview.md
+  surfaces:
+    - issues/.scripts/lifecycle.ts
+    - issues/config.yaml
