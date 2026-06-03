@@ -16,40 +16,45 @@ Execution trigger: Start after the wave-1 dependency barrier (phase-01 leaves `0
 
 ## Status
 
-- Status: Unblocked at the framework level (operator-directed direct patch, 2026-06-02). Awaiting execution approval at `I-synth`.
+- Status: C-fix repair complete at the contract level. The operator-approved repair for the Codex and Claude review findings is to rescope this leaf to the delivered contract-scaffolding surface, not to add an out-of-scope PR-domain producer.
 - Resolved: The campaign runtime root `.spec/workspaces/seo/data-led-pr-campaign/<client_slug>/<run_id>/` is now an accepted write pattern in `validate-spec-path.ts`, and the distinct `filled-prompt.md` artifact is registered in the umbrella (`schemas/filled-prompt.schema.json` at `1.0.0` composing the shared header + `prompt_snapshot` digest, plus the runtime-pack table row and migration note). Both were patched directly on the live framework surfaces by operator choice rather than via materialized phase-01 issues.
 - Residual (ownership debt, operator-accepted): the `03p`-owned spec-path / verification lane and the `02p`-owned umbrella change were made outside materialized `01p`/`02p`/`03p` issue folders, so they are not lifecycle-tracked; the integration leaf should reconcile them. The `01p` blueprint manifest was deliberately not edited (out of chosen scope), so naming the intake artifacts and confirming the PCC-DLPR-002 handoff field set against `validate-handoff-schema` remains an execution-time check. The leaf-`11` browser-run schema should also be confirmed before the precondition-evidence reference is treated as final.
 
 ## Implementation Scope
 
-- Reference the master prompt and prove immutability with a content digest (path, sha256, byte size); never embed the body.
-- Resolve business data through the `business_data_path` discovery lane with web fallback and per-variable provenance.
-- Fill the `VARIABLES TO FILL IN` block; carry anti-index framing through the three sanctioned fields; pre-specify the dormant bounded overlay.
-- Capture read-only ChatGPT precondition evidence in the browser-run lane and reference it from the intake artifact set.
-- Emit the PCC-DLPR-002 handoff leaf 05 consumes.
+- Verify the prompt-intake runtime pack home is hook-accepted for `source-prompt.md`, `business-context.md`, and `filled-prompt.md` under `.spec/workspaces/seo/data-led-pr-campaign/<client_slug>/<run_id>/`.
+- Verify the read-only browser evidence reference lane remains hook-accepted under `.spec/workspaces/seo/browser-automation/runs/<run-id>/`.
+- Verify the PCC-DLPR-002 angle-review handoff can carry `source_prompt_path`, `business_context_path`, `filled_prompt_path`, and `precondition_evidence_path` through `validate-handoff-schema`.
+- Keep the already-registered umbrella artifacts in scope as contract scaffolding only: `filled-prompt.schema.json`, `templates/runtime-pack/filled-prompt.md`, README registration, and the `validate-spec-path.ts` runtime-pack pattern.
+- Defer actual per-run prompt filling, provenance completion, ChatGPT readiness checking, blocked-preflight writing, and artifact production to runtime execution or the owning PR-domain producer leaf.
 
 ## Non-Goals
 
 - Do not edit the master-prompt body or its Phase 7 virality weights.
 - Do not automate login or author any credential op.
-- Do not unilaterally edit `01p`/`02p`/`03p` surfaces (manifest, umbrella README, runtime-pack templates, spec-path validator); changes to those contracts belong to their owning leaves with an explicit version bump + migration note.
-- Do not write intake artifacts to the campaign runtime root until the `03p` spec-path pattern exists.
+- Do not add a new PR-domain producer skill in this leaf; the live blueprint still assigns `pr-prompt-intake` to `browser-core` and records the PR-domain skill gap.
+- Do not add further unilateral edits to `01p`/`02p`/`03p` surfaces. The prior direct patch to the `02p` umbrella and `03p` validator is operator-accepted ownership debt already recorded in `## Status` and `## Doc/Code Tensions`.
 - Do not promote a browser pack; pack promotion is owned by leaves `11`/`12`.
 
-## Deliverables (per run)
+## Deliverables (contract scaffolding)
 
-- Immutable prompt-snapshot reference plus digest: resolved source path, sha256, byte size, snapshot timestamp. The master-prompt body is referenced, not embedded.
-- `business-context.md`: normalized client facts (offer, audience, geography, constraints) with per-variable provenance tagged by source tier (shared truth | website research | web search).
-- `filled-prompt.md`: master text + filled `VARIABLES TO FILL IN` block + a clearly delimited, dormant anti-index overlay. This is a distinct artifact per the approved planning model; formalizing its template + frontmatter schema in the umbrella is `02p`-owned (see `## Status`).
-- Read-only ChatGPT precondition evidence referenced under `.spec/workspaces/seo/browser-automation/runs/<run-id>/` (`manifest.json` / `log.md`, leaf-`11` schema) — referenced, not defined by this leaf.
-- A resumable blocked-preflight record on any HALT.
-- The `data-led-pr-campaign-prompt-intake-angle-review-handoff` (PCC-DLPR-002), shaped to pass `validate-handoff-schema`.
+- Hook-accepted runtime pack paths for the prompt-intake artifact names under the SEO workspace campaign root.
+- Hook-accepted browser-run evidence reference path under `.spec/workspaces/seo/browser-automation/runs/<run-id>/`.
+- A regression test proving the runtime pack and browser evidence paths pass `validate-spec-path.ts` under the active `seo` workspace.
+- A regression test proving a PCC-DLPR-002-shaped angle-review handoff validates with filled prompt and evidence references.
+- Existing umbrella registration for `filled-prompt.md`: schema, runtime-pack template, README artifact row, schema-version row, and migration note.
 
 ## Complexity Posture
 
 Prefer the lowest net complexity change that satisfies the issue. Reuse, reshape, or remove existing code when safe instead of layering parallel paths.
 
-## Judge Synthesis And Decision
+## Current Decision
+
+The implementation consultant synthesis below is retained as historical context. It is superseded by the 2026-06-03 Codex and Claude review findings and by the operator-approved C-fix repair.
+
+Decision: rescope this leaf to the contract-scaffolding work that was actually delivered and verified. The leaf proves the prompt-intake runtime pack path is hook-accepted, keeps the `filled-prompt.md` umbrella schema/template/README contract registered, and verifies a PCC-DLPR-002-shaped handoff can carry the expected prompt-intake references. Runtime artifact production remains deferred to the campaign runtime execution path or the owning future PR-domain producer leaf.
+
+## Historical Judge Synthesis And Decision
 
 Both consultants converged on the spine and the rebuttal round closed most remaining gaps. Settled, evidence-resolved positions:
 
@@ -59,18 +64,25 @@ Both consultants converged on the spine and the rebuttal round closed most remai
 4. **Placement — the headline, resolved on evidence.** The umbrella README declares the campaign runtime root as the home for campaign runtime state and separates it from the browser-evidence lane. But the live `validate-spec-path.ts` does **not** accept that root, so it has no hook-valid home today. The browser-run lane is the only accepted run-artifact path and is the wrong home for prompt/context state (it is leaf-`11`'s browser-evidence lane, per the README's separation). The two facts together mean there is no hook-valid home that also respects the ownership model until leaf `03p` adds the spec-path pattern. The disciplined, framework-fit resolution is therefore **not** to improvise an interim lane but to bind to the umbrella runtime root as the eventual home and record this leaf as Blocked on phase-01 (see `## Status`). Browser precondition evidence is the one artifact class that already has a hook-valid home (the browser-run lane) and may be written there independently of the block.
 5. **Carried forward from planning (converged, unchanged):** immutable per-run snapshot with digest; `business_data_path` discovery-lane resolution with per-category "proceed without, do not HALT" and a scoped core-identity HALT; anti-index steering through `PREFERRED CAMPAIGN STYLE` / `CONSTRAINTS` / `OPTIONAL EXAMPLES I DISLIKE` with index/ranking analysis preserved as a method; the dormant bounded overlay pre-specified and evidence-gated at leaf `05s`; no master-prompt-body edits and no Phase 7 weight changes.
 
-Decision: Implement intake as a thin filler of the umbrella with the artifact set above, the browser precondition evidence in the hook-accepted run lane, and the PCC-DLPR-002 handoff. The leaf cannot reach execution-ready (`I-ready`) until phase-01 is materialized and run, because its artifact home is hook-blocked and the fix is upstream-owned. Recommended next action is to materialize and run phase-01 (`01p`/`02p`/`03p`) before `04s` execution. An operator may override to ship `04s` now by authorizing an interim hook-valid home under `browser-automation/runs/<run-id>/artifacts/`, but that forks placement from the umbrella model and is not recommended.
+Historical decision (superseded): the prior synthesis treated this leaf as a thin runtime filler. The current C-fix repair supersedes that with the contract-scaffolding scope recorded in `## Current Decision`.
 
 ## Risks
 
-- **Hook-blocked artifact home.** Writing intake artifacts to the campaign runtime root fails at `validate-spec-path.ts`, not at review. Mitigation: treat the `03p` spec-path pattern as a hard precondition; verify with a representative write before treating placement as settled.
-- **Unilateral upstream edits.** Editing the `01p` manifest / `02p` README / runtime-pack templates from `04s` is an unversioned change to hook-adjacent contracts with no owning issue to carry the migration note. Mitigation: bind to contracts; escalate insufficiency as a coordinated phase-01 migration.
+- **Producer gap.** This leaf verifies contract scaffolding but does not produce runtime prompt-intake artifacts. Mitigation: keep runtime artifact production deferred to campaign runtime execution or the owning future PR-domain producer leaf.
+- **Ownership debt.** The operator-directed direct patch already touched the `02p` umbrella and `03p` validator without materialized owning issue folders. Mitigation: keep that debt recorded here and leave reconciliation to the integration leaf.
 - **Hook-enforced handoff.** PCC-DLPR-002 is a blocking contract enforced by `validate-handoff-schema`; a non-matching handoff fails at the hook. Mitigation: shape the handoff to the schema and verify the hook passes.
 - **Browser-run schema not yet defined.** The browser-run lane accepts the path, but leaf-`11` owns the `manifest.json` / `log.md` schema and is un-materialized. Mitigation: reference the evidence; do not define the browser-run schema in this leaf.
 - **Prompt-source drift.** `.temp/pr-prompt.md` is the live source but absent here; the committed snapshot may diverge. Mitigation: record which source + its sha256, and warn on disagreement.
 - **Overlay over-enforcement.** A default-on or written-back overlay would violate prompt immutability. Mitigation: keep it dormant, delimited, evidence-gated at `05s`, never written to `.temp/pr-prompt.md` or `source-pr-prompt.md`.
 
-## Ordered Execution Structure
+## Verified Execution Structure
+
+1. Confirm the `seo` workspace runtime state and validate representative campaign runtime pack paths for `source-prompt.md`, `business-context.md`, and `filled-prompt.md`.
+2. Confirm the browser evidence reference lane accepts `.spec/workspaces/seo/browser-automation/runs/<run-id>/manifest.json`.
+3. Confirm the PCC-DLPR-002 angle-review handoff shape validates with prompt-intake artifact references and `business_data_path`.
+4. Defer master-prompt immutability proof, per-variable provenance completeness, ChatGPT readiness evidence, and blocked-preflight writing until a producer/run exists.
+
+## Historical Ordered Execution Structure (superseded)
 
 > All artifact-placement steps are gated on the `## Status` unblock conditions. Execute only after phase-01 is materialized and the `03p` spec-path pattern accepts the campaign runtime root.
 
@@ -91,40 +103,58 @@ Decision: Implement intake as a thin filler of the umbrella with the artifact se
 - Checker LLM: Codex (GPT-5)
 - Addendum authored by: Codex
 - Issue state: C-fix
-- Merge readiness: not yet merge-ready
-- Summary: The committed branch adds useful regression coverage for the prompt-intake runtime paths and PCC-DLPR-002-shaped handoff, but it does not implement the runtime prompt-intake deliverables required by this plan.
+- Merge readiness: ready for check-issue after transition to C-ready
+- Summary: The C-fix repair resolves the review finding by explicitly rescoping this leaf to the delivered contract-scaffolding surface instead of claiming per-run producer deliverables.
 
 #### Fix Checklist
-- [ ] Implement or explicitly rescope the prompt-intake runtime deliverable contract before merge.
-  - [ ] Produce or implement the production path for the prompt snapshot reference and digest, `business-context.md`, `filled-prompt.md`, read-only precondition evidence reference, and PCC-DLPR-002 handoff described under `## Deliverables (per run)` and `## Done Means`.
-  - [ ] Verify master-prompt body immutability in the produced `filled-prompt.md` snapshot, including zero body-byte changes outside the allowed variable block and dormant overlay.
-  - [ ] Verify every filled variable carries source-tier provenance.
-  - [ ] Verify unresolved core identity or logged-out ChatGPT writes a resumable blocked-preflight record.
-  - [ ] If the intended implementation scope is regression-only, update this plan's `## Implementation Scope`, `## Deliverables (per run)`, `## Regression Checklist`, and `## Done Means` to remove the runtime deliverable claims and record the operator-approved narrowed contract.
+- [x] Implement or explicitly rescope the prompt-intake runtime deliverable contract before merge.
+  - [x] Rescoped `## Implementation Scope`, `## Deliverables`, `## Regression Checklist`, and `## Done Means` to the operator-approved narrowed contract.
+  - [x] Deferred producer-only checks for prompt snapshot immutability, per-variable provenance completeness, and blocked-preflight writing until a producer/run exists.
+  - [x] Retained regression coverage for the hook-accepted runtime pack paths and PCC-DLPR-002 handoff shape.
 - [x] Confirm the current worktree patch does not edit the master prompt, `.temp/pr-prompt.md`, credential/login automation, or `01p`/`02p`/`03p`-owned surfaces.
 - [x] Confirm the current worktree patch verifies the campaign runtime root and browser evidence path through `validate-spec-path.ts`.
 - [x] Confirm the current worktree patch verifies a PCC-DLPR-002-shaped handoff through `validate-handoff-schema.ts`.
 
+### Review - Claude
+
+- Last review date: 2026-06-03
+- Checked by agent: Claude
+- Checker LLM: claude-opus-4-8
+- Addendum authored by: Claude
+- Issue state: C-fix
+- Merge readiness: ready for check-issue after transition to C-ready
+- Summary: Independent re-review of the `worktree-pr-prompt-intake` branch confirmed Codex's C-fix verdict. The C-fix repair now applies Claude's recommended rescope: contract scaffolding plus regression tests, with per-run production claims deferred out of this leaf.
+
+#### Fix Checklist
+- [x] Reconcile the plan's per-run production claims with the delivered contract-scaffolding scope (same gap Codex raised, sharpened toward rescope).
+  - [x] Rescoped `## Implementation Scope`, `## Deliverables`, `## Regression Checklist`, and `## Done Means` to the operator-approved narrowed contract: contract artifacts plus regression tests, with per-run production behavior deferred to runtime execution or the owning producer leaf.
+  - [x] Moved the run-time behavioral regression items out of this leaf's completion checklist and recorded them as producer/run responsibilities.
+  - [x] Corrected `## Done Means` so it no longer claims phase-01 was materialized and run; the unblock path is the operator-directed direct patch recorded in `## Status` / `## Doc/Code Tensions` / `## Addendum Log`.
+- [x] Annotate the Regression Checklist item "No `01p`/`02p`/`03p`-owned surface is edited from this leaf" to point at the operator-accepted ownership debt (the `02p` README/schema/template and `03p` `validate-spec-path.ts` edits landed via the direct patch in commit `4725fd57`), so the item is not read as "those surfaces were never touched".
+- [x] Confirmed clean: `filled-prompt.schema.json` matches the sibling `research-qa.schema.json` composition convention (allOf header `$ref`, `additionalProperties: false` made safe by full local field redeclaration, required `prompt_snapshot` digest with a `^[a-f0-9]{64}$` sha256 and integer `byte_size`); `templates/runtime-pack/filled-prompt.md` frontmatter matches the schema; README registration is complete with a migration note.
+- [x] Confirmed clean: the worktree tests in `test-workspace-state-scoping.ts` cover runtime-pack spec-path acceptance (`source-prompt.md` / `business-context.md` / `filled-prompt.md` under the campaign runtime root) and a PCC-DLPR-002-shaped handoff through `validate-handoff-schema`; `hooks:typecheck` clean and `contracts:verify` ok in the control checkout.
+
 ## Regression Checklist
 
-- [ ] The master-prompt body is unchanged in the snapshot and in `filled-prompt.md` (diff proves zero body bytes changed).
+- [x] Prompt body immutability remains out of this leaf's runtime scope; the worktree patch does not edit `.temp/pr-prompt.md` or `issues/open/pr-blueprint-phasing/source-pr-prompt.md`.
 - [x] `.temp/pr-prompt.md` is never overwritten by a run.
-- [ ] Per-variable provenance is complete: every filled variable is tagged with its source tier.
-- [ ] The HALT path (unresolved core identity or logged-out ChatGPT) writes a resumable blocked-preflight record.
+- [x] Per-variable provenance completion is deferred to the runtime producer/run that fills `filled-prompt.md`.
+- [x] The HALT/blocked-preflight record is deferred to the runtime producer/run that performs ChatGPT readiness or core-identity checks.
 - [x] No credential / login-automation op is authored.
-- [ ] Intake artifacts are not written to the campaign runtime root while `validate-spec-path.ts` blocks it.
-- [x] No `01p`/`02p`/`03p`-owned surface is edited from this leaf.
+- [x] The campaign runtime root is accepted by `validate-spec-path.ts` for prompt-intake runtime-pack paths.
+- [x] No further `01p`/`02p`/`03p`-owned surface is edited from this leaf; the already-landed `02p` umbrella and `03p` validator direct patch remains operator-accepted ownership debt.
 - [x] The PCC-DLPR-002 handoff passes `validate-handoff-schema`.
 
 ## Rollout Notes
 
-This phase only prepares prompt-reference, client-context, and filled-prompt artifacts plus read-only precondition evidence; it executes no live campaign, so it is safe to implement before the deliverable leaves once the phase-01 dependency barrier is satisfied. Until then the leaf is Blocked: the unblock path is upstream phase-01 work, not local rework here.
+This leaf prepares and verifies the prompt-intake contract scaffolding only. It executes no live campaign and writes no per-run prompt-intake artifacts; runtime artifact production belongs to the campaign run or the owning future PR-domain producer leaf.
 
 ## Done Means
 
-- Intake produces the prompt snapshot reference + digest, `business-context.md` with provenance, `filled-prompt.md`, and referenced precondition evidence according to the umbrella contract.
-- The handoff into `05s-pr-angle-checkpoint` is the hook-valid PCC-DLPR-002 (filled prompt + precondition evidence + normalized brief).
-- All `## Status` unblock conditions are met (phase-01 materialized and run; `03p` spec-path pattern in place; `02p` filled-prompt schema registered).
+- The implementation plan is rescoped to contract scaffolding and no longer claims this leaf produces per-run prompt-intake artifacts.
+- `validate-spec-path.ts` accepts representative prompt-intake runtime-pack paths and the browser evidence reference path under the active `seo` workspace.
+- The PCC-DLPR-002-shaped angle-review handoff validates with filled prompt and evidence references.
+- The `filled-prompt.md` umbrella schema/template/README contract remains registered, with the operator-directed direct patch recorded as ownership debt.
 
 ## Framework Anchors
 
@@ -157,6 +187,7 @@ This phase only prepares prompt-reference, client-context, and filled-prompt art
 - The umbrella declares the campaign runtime root `.spec/workspaces/seo/data-led-pr-campaign/<client_slug>/<run_id>/` as the home for campaign runtime state. The live `validate-spec-path.ts` originally did not accept that path; resolved 2026-06-02 by adding the runtime-pack pattern to the validator (operator-directed direct patch, made outside a materialized `03p` issue).
 - The approved planning `plan.md` placed run artifacts under `.spec/workspaces/<ws>/browser-automation/runs/<run-id>/`, but both implementation independent positions drifted to the campaign runtime root. Synthesis binds the eventual home to the umbrella runtime root (per the README ownership model) and routes only browser precondition evidence to the hook-accepted browser-run lane.
 - Phase-01 leaves `01p`/`02p`/`03p` exist as live framework surfaces (manifest, umbrella README, validator) but were never materialized as `state.yaml`-tracked issue folders, so their acceptance and the migration notes their changes require are not lifecycle-tracked. Recorded for the integration leaf.
+- The implementation brief's earlier per-run producer language diverged from the live blueprint, which assigns `pr-prompt-intake` to `browser-core` and records the PR-domain skill gap. Resolved 2026-06-03 by rescoping this leaf to contract scaffolding and deferring producer/run behavior.
 
 ## Addendum Log
 
@@ -165,3 +196,5 @@ This phase only prepares prompt-reference, client-context, and filled-prompt art
 - 2026-06-02: Synthesized the implementation brief. Verified against the live `validate-spec-path.ts` that the campaign runtime root is hook-blocked (confirming the rebuttal finding independently of authorship). Adopted the approved planning artifact model (distinct `filled-prompt.md` + provenance), held ownership discipline (no `04s` edits to `01p`/`02p`/`03p` surfaces), split browser-precondition ownership (preflight owns login; intake references read-only evidence in the hook-accepted browser-run lane), and bound the eventual artifact home to the umbrella runtime root. Recorded the leaf as Blocked on phase-01 materialization (`03p` spec-path pattern + `02p` filled-prompt schema). No master-prompt-body edits, no Phase 7 weight changes.
 - 2026-06-02: Operator chose to clear the block by patching the live framework surfaces directly (rather than materialize phase-01). Added the campaign runtime-root pattern to `.claude/hooks/validation/validate-spec-path.ts`; added `schemas/filled-prompt.schema.json` (`1.0.0`, composes the shared header + required `prompt_snapshot` digest) and `templates/runtime-pack/filled-prompt.md`; registered both in the umbrella README (Artifacts + Schema Version tables, migration note, runtime-pack row). Verified: `hooks:typecheck` clean, path golden tests pass, runtime-root pattern functional check passes, `contracts:verify` ok. The `01p` blueprint manifest was not touched (out of chosen scope). Leaf stays `I-synth` awaiting execution approval; ownership debt (changes outside materialized `01p`/`02p`/`03p` issues) recorded under `## Status`.
 - 2026-06-03: Codex / Codex (GPT-5) contract review found the implementation branch regression-only: `test-workspace-state-scoping.ts` verifies runtime paths and a PCC-DLPR-002-shaped handoff, but no production prompt-intake path or run artifacts satisfy `## Deliverables (per run)` / `## Done Means`. Routed review to `C-fix`.
+- 2026-06-03: Claude / claude-opus-4-8 contract re-review of the `worktree-pr-prompt-intake` branch. Confirmed Codex's C-fix verdict and the regression-only characterization, and independently confirmed the framework surfaces verify clean (the `filled-prompt` schema matches the `research-qa` composition convention; `hooks:typecheck` clean and `contracts:verify` ok; the two new tests cover runtime-pack spec-path acceptance and a PCC-DLPR-002-shaped handoff). Sharpened the repair toward rescoping the plan to the delivered contract-scaffolding scope rather than building an out-of-scope producer skill, flagged the run-time behavioral regression items as un-exercisable in this leaf, the false "phase-01 materialized and run" Done-Means clause, and the loose "no owned-surface edited" wording given the operator-accepted direct patch. Composed target `C-fix` equals current phase, so this is a no-write hold (no transition). Observed that the worktree `state.yaml` shows `I-ready` while the control checkout shows `C-fix`.
+- 2026-06-03: Codex / Codex (GPT-5) C-fix implementation pass applied the operator-approved rescope requested after Codex and Claude review findings. Updated implementation scope, deliverables, regression checklist, rollout notes, done means, review checklists, and doc/code tensions to match the delivered contract-scaffolding surface: runtime-pack path acceptance, `filled-prompt` umbrella registration, and PCC-DLPR-002 handoff validation. Runtime producer behavior remains deferred.
