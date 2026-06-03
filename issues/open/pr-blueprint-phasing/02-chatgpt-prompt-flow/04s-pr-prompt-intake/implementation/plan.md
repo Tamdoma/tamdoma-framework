@@ -84,9 +84,26 @@ Decision: Implement intake as a thin filler of the umbrella with the artifact se
 
 ## Review Addendum
 
-- Verify the campaign runtime root write succeeds against `validate-spec-path.ts` before treating placement as settled; if blocked, the leaf stays Blocked on `03p`.
-- Confirm `04s` introduces no edit to the `01p` manifest, the `02p` README, or runtime-pack templates; any such need is escalated to the owning leaf.
-- Confirm the master-prompt body is byte-for-byte unchanged in the snapshot (diff against the digest) and that `filled-prompt.md` changes only the variable block plus any evidence-gated overlay.
+### Review - Codex
+
+- Last review date: 2026-06-03
+- Checked by agent: Codex
+- Checker LLM: Codex (GPT-5)
+- Addendum authored by: Codex
+- Issue state: C-fix
+- Merge readiness: not yet merge-ready
+- Summary: The committed branch adds useful regression coverage for the prompt-intake runtime paths and PCC-DLPR-002-shaped handoff, but it does not implement the runtime prompt-intake deliverables required by this plan.
+
+#### Fix Checklist
+- [ ] Implement or explicitly rescope the prompt-intake runtime deliverable contract before merge.
+  - [ ] Produce or implement the production path for the prompt snapshot reference and digest, `business-context.md`, `filled-prompt.md`, read-only precondition evidence reference, and PCC-DLPR-002 handoff described under `## Deliverables (per run)` and `## Done Means`.
+  - [ ] Verify master-prompt body immutability in the produced `filled-prompt.md` snapshot, including zero body-byte changes outside the allowed variable block and dormant overlay.
+  - [ ] Verify every filled variable carries source-tier provenance.
+  - [ ] Verify unresolved core identity or logged-out ChatGPT writes a resumable blocked-preflight record.
+  - [ ] If the intended implementation scope is regression-only, update this plan's `## Implementation Scope`, `## Deliverables (per run)`, `## Regression Checklist`, and `## Done Means` to remove the runtime deliverable claims and record the operator-approved narrowed contract.
+- [x] Confirm the current worktree patch does not edit the master prompt, `.temp/pr-prompt.md`, credential/login automation, or `01p`/`02p`/`03p`-owned surfaces.
+- [x] Confirm the current worktree patch verifies the campaign runtime root and browser evidence path through `validate-spec-path.ts`.
+- [x] Confirm the current worktree patch verifies a PCC-DLPR-002-shaped handoff through `validate-handoff-schema.ts`.
 
 ## Regression Checklist
 
@@ -147,3 +164,4 @@ This phase only prepares prompt-reference, client-context, and filled-prompt art
 - 2026-06-02: Codex implementation pass recorded the live source-prompt path tension discovered during grounding.
 - 2026-06-02: Synthesized the implementation brief. Verified against the live `validate-spec-path.ts` that the campaign runtime root is hook-blocked (confirming the rebuttal finding independently of authorship). Adopted the approved planning artifact model (distinct `filled-prompt.md` + provenance), held ownership discipline (no `04s` edits to `01p`/`02p`/`03p` surfaces), split browser-precondition ownership (preflight owns login; intake references read-only evidence in the hook-accepted browser-run lane), and bound the eventual artifact home to the umbrella runtime root. Recorded the leaf as Blocked on phase-01 materialization (`03p` spec-path pattern + `02p` filled-prompt schema). No master-prompt-body edits, no Phase 7 weight changes.
 - 2026-06-02: Operator chose to clear the block by patching the live framework surfaces directly (rather than materialize phase-01). Added the campaign runtime-root pattern to `.claude/hooks/validation/validate-spec-path.ts`; added `schemas/filled-prompt.schema.json` (`1.0.0`, composes the shared header + required `prompt_snapshot` digest) and `templates/runtime-pack/filled-prompt.md`; registered both in the umbrella README (Artifacts + Schema Version tables, migration note, runtime-pack row). Verified: `hooks:typecheck` clean, path golden tests pass, runtime-root pattern functional check passes, `contracts:verify` ok. The `01p` blueprint manifest was not touched (out of chosen scope). Leaf stays `I-synth` awaiting execution approval; ownership debt (changes outside materialized `01p`/`02p`/`03p` issues) recorded under `## Status`.
+- 2026-06-03: Codex / Codex (GPT-5) contract review found the implementation branch regression-only: `test-workspace-state-scoping.ts` verifies runtime paths and a PCC-DLPR-002-shaped handoff, but no production prompt-intake path or run artifacts satisfy `## Deliverables (per run)` / `## Done Means`. Routed review to `C-fix`.
