@@ -102,9 +102,9 @@ Historical decision (superseded): the prior synthesis treated this leaf as a thi
 - Checked by agent: Codex
 - Checker LLM: Codex (GPT-5)
 - Addendum authored by: Codex
-- Issue state: C-fix
-- Merge readiness: ready for check-issue after transition to C-ready
-- Summary: The C-fix repair resolves the review finding by explicitly rescoping this leaf to the delivered contract-scaffolding surface instead of claiming per-run producer deliverables.
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Clean re-check. The implementation branch and already-landed scaffold surfaces satisfy the rescoped contract-scaffolding plan; runtime producer behavior remains explicitly deferred.
 
 #### Fix Checklist
 - [x] Implement or explicitly rescope the prompt-intake runtime deliverable contract before merge.
@@ -114,6 +114,7 @@ Historical decision (superseded): the prior synthesis treated this leaf as a thi
 - [x] Confirm the current worktree patch does not edit the master prompt, `.temp/pr-prompt.md`, credential/login automation, or `01p`/`02p`/`03p`-owned surfaces.
 - [x] Confirm the current worktree patch verifies the campaign runtime root and browser evidence path through `validate-spec-path.ts`.
 - [x] Confirm the current worktree patch verifies a PCC-DLPR-002-shaped handoff through `validate-handoff-schema.ts`.
+- [x] Re-run verification for the rescoped contract: focused workspace-state tests, hook typecheck, contracts verification, worktree diff check, and lifecycle audit-bridge.
 
 ### Review - Claude
 
@@ -198,3 +199,4 @@ This leaf prepares and verifies the prompt-intake contract scaffolding only. It 
 - 2026-06-03: Codex / Codex (GPT-5) contract review found the implementation branch regression-only: `test-workspace-state-scoping.ts` verifies runtime paths and a PCC-DLPR-002-shaped handoff, but no production prompt-intake path or run artifacts satisfy `## Deliverables (per run)` / `## Done Means`. Routed review to `C-fix`.
 - 2026-06-03: Claude / claude-opus-4-8 contract re-review of the `worktree-pr-prompt-intake` branch. Confirmed Codex's C-fix verdict and the regression-only characterization, and independently confirmed the framework surfaces verify clean (the `filled-prompt` schema matches the `research-qa` composition convention; `hooks:typecheck` clean and `contracts:verify` ok; the two new tests cover runtime-pack spec-path acceptance and a PCC-DLPR-002-shaped handoff). Sharpened the repair toward rescoping the plan to the delivered contract-scaffolding scope rather than building an out-of-scope producer skill, flagged the run-time behavioral regression items as un-exercisable in this leaf, the false "phase-01 materialized and run" Done-Means clause, and the loose "no owned-surface edited" wording given the operator-accepted direct patch. Composed target `C-fix` equals current phase, so this is a no-write hold (no transition). Observed that the worktree `state.yaml` shows `I-ready` while the control checkout shows `C-fix`.
 - 2026-06-03: Codex / Codex (GPT-5) C-fix implementation pass applied the operator-approved rescope requested after Codex and Claude review findings. Updated implementation scope, deliverables, regression checklist, rollout notes, done means, review checklists, and doc/code tensions to match the delivered contract-scaffolding surface: runtime-pack path acceptance, `filled-prompt` umbrella registration, and PCC-DLPR-002 handoff validation. Runtime producer behavior remains deferred.
+- 2026-06-03: Codex / Codex (GPT-5) clean contract re-check found no remaining findings against the rescoped contract-scaffolding plan. Verified the `worktree-pr-prompt-intake` patch adds only regression coverage for hook-accepted prompt-intake runtime pack paths and a PCC-DLPR-002-shaped handoff, with no prompt-body, credential/login, or additional `01p`/`02p`/`03p` surface edits. Verification passed: focused workspace-state tests, `hooks:typecheck`, `contracts:verify` (`contracts: ok` with existing unrelated backlink-portfolio warnings), worktree diff check, and lifecycle audit-bridge. Composed target remains `C-ready`; no transition was run.
