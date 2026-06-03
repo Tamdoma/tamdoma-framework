@@ -182,6 +182,11 @@ function buildValidSpecPatterns(): SpecPatternDef[] {
         pattern: new RegExp(`^${workspacePrefix}browser-automation/(recipes|overrides|runs)/\\.gitkeep$`),
         description: 'workspace browser automation gitkeep placeholder',
         extractAgent: () => null
+      },
+      {
+        pattern: new RegExp(`^${workspacePrefix}data-led-pr-campaign/([a-z0-9](?:[a-z0-9-]*[a-z0-9])?)/([A-Za-z0-9_\\-.:]+)/.+$`),
+        description: 'data-led-pr-campaign runtime pack',
+        extractAgent: () => null
       }
     );
   }
@@ -438,6 +443,7 @@ export function validateSpecPath(filePath: string): SpecPathResult {
       `  - ${workspaceSpecRelative()}/browser-automation/recipes/[recipe-id]/recipe.yaml`,
       `  - ${workspaceSpecRelative()}/browser-automation/overrides/[pack-id].yaml`,
       `  - ${workspaceSpecRelative()}/browser-automation/runs/[run-id]/manifest.json`,
+      `  - ${workspaceSpecRelative()}/data-led-pr-campaign/[client-slug]/[run-id]/[file]`,
       `  - .spec/[category]/deliverables/[skill]/[name].md (no-workspace fallback)`,
     ]
     : [

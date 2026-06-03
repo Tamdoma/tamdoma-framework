@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/seo/data-led-pr-campaign/filled-prompt.schema.json",
+  "title": "Data-Led PR Campaign Filled Prompt Header",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "runtime-artifact-header.schema.json#/$defs/runtime_artifact_header"
+    }
+  ],
+  "additionalProperties": false,
+  "required": [
+    "_schema_version",
+    "status",
+    "source_inputs",
+    "handoff_notes",
+    "client_slug",
+    "run_id",
+    "produced_by_phase",
+    "prompt_snapshot"
+  ],
+  "properties": {
+    "_schema_version": {
+      "const": "1.0.0"
+    },
+    "status": {
+      "$ref": "runtime-artifact-header.schema.json#/$defs/runtime_status"
+    },
+    "source_inputs": {
+      "type": "array",
+      "items": {
+        "$ref": "runtime-artifact-header.schema.json#/$defs/non_empty_string"
+      }
+    },
+    "handoff_notes": {
+      "type": "string"
+    },
+    "client_slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$"
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_by_phase": {
+      "type": "string",
+      "minLength": 1
+    },
+    "prompt_snapshot": {
+      "$ref": "#/$defs/prompt_snapshot"
+    }
+  },
+  "$defs": {
+    "prompt_snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_path",
+        "sha256",
+        "byte_size",
+        "snapshot_timestamp"
+      ],
+      "properties": {
+        "source_path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "byte_size": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "snapshot_timestamp": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

@@ -12,6 +12,7 @@ The contract ships these artifacts:
 |---|---|
 | `schemas/runtime-artifact-header.schema.json` | Draft 2020-12 schema for the shared YAML frontmatter header used by runtime markdown artifacts. |
 | `schemas/research-qa.schema.json` | Draft 2020-12 schema for the `research-qa.md` frontmatter verdict; composes the shared header contract. |
+| `schemas/filled-prompt.schema.json` | Draft 2020-12 schema for the `filled-prompt.md` frontmatter; composes the shared header contract and adds the immutable `prompt_snapshot` digest. |
 | `templates/runtime-pack/` | Read-only markdown skeletons copied or adapted by downstream leaves for each runtime pack artifact. |
 | `examples/angle-options.example.md` | Filled, placeholder-free example for angle selection options. |
 | `examples/research-bundle.example.md` | Filled, placeholder-free example for source-backed research evidence. |
@@ -26,8 +27,11 @@ Contract schema versions are migration boundaries. Current versions:
 |---|---|
 | `schemas/runtime-artifact-header.schema.json` | `1.0.0` |
 | `schemas/research-qa.schema.json` | `1.0.0` |
+| `schemas/filled-prompt.schema.json` | `1.0.0` |
 
 Downstream leaves must treat each schema version as a migration boundary. Changes that reshape field names, enums, path semantics, or required fields require an explicit version bump and a migration note in the owning issue.
+
+Migration note (`filled-prompt` `1.0.0`): the runtime pack adds the required `filled-prompt.md` artifact governed by `schemas/filled-prompt.schema.json`, which composes the shared `runtime-artifact-header` `1.0.0` contract and adds the required `prompt_snapshot` digest. The shared header version is unchanged, so existing artifacts are unaffected.
 
 ## Runtime Roots
 
@@ -60,6 +64,7 @@ The runtime pack contains these required artifacts:
 |---|---|
 | `source-prompt.md` | Captures the operator request and raw brief boundaries. |
 | `business-context.md` | Normalizes client facts, offer, audience, geography, and constraints. |
+| `filled-prompt.md` | Submission-ready prompt: immutable master-prompt reference, filled `VARIABLES TO FILL IN` block, per-variable provenance, anti-index steering, and dormant overlay. Frontmatter also requires the `prompt_snapshot` digest (`source_path`, `sha256`, `byte_size`, `snapshot_timestamp`) per `schemas/filled-prompt.schema.json`. |
 | `angle-options.md` | Lists candidate data-led PR angles with evidence needs and selection rationale. |
 | `selected-angle.md` | Records the chosen angle and the rejected alternatives. |
 | `research-bundle.md` | Records evidence ledger, methods, source links, limitations, and calculation notes without imposing a universal calculation schema. |
