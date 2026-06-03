@@ -91,13 +91,13 @@ Decision: Implement intake as a thin filler of the umbrella with the artifact se
 ## Regression Checklist
 
 - [ ] The master-prompt body is unchanged in the snapshot and in `filled-prompt.md` (diff proves zero body bytes changed).
-- [ ] `.temp/pr-prompt.md` is never overwritten by a run.
+- [x] `.temp/pr-prompt.md` is never overwritten by a run.
 - [ ] Per-variable provenance is complete: every filled variable is tagged with its source tier.
 - [ ] The HALT path (unresolved core identity or logged-out ChatGPT) writes a resumable blocked-preflight record.
-- [ ] No credential / login-automation op is authored.
+- [x] No credential / login-automation op is authored.
 - [ ] Intake artifacts are not written to the campaign runtime root while `validate-spec-path.ts` blocks it.
-- [ ] No `01p`/`02p`/`03p`-owned surface is edited from this leaf.
-- [ ] The PCC-DLPR-002 handoff passes `validate-handoff-schema`.
+- [x] No `01p`/`02p`/`03p`-owned surface is edited from this leaf.
+- [x] The PCC-DLPR-002 handoff passes `validate-handoff-schema`.
 
 ## Rollout Notes
 
