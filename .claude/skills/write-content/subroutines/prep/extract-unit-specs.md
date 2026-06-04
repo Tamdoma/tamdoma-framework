@@ -265,9 +265,17 @@ page_voice_guidance = {
 
 For each page in inventory, generate a **complete** spec using lookups from Steps 1-2.7:
 
+Set top-level `content_origin` on every generated unit spec:
+
+- `authored` for generated writer units produced from IA, SEO, business, brand, product, customer, or research inputs.
+- `preserved` only when prep has an explicit framework-owned preserved-unit source and the page body is carried forward rather than newly written.
+
+Legacy specs without `content_origin` are accepted by validators as `unknown` and use directory fallback. Do not derive this field from app-local `content_mode` unless a framework-owned prep source explicitly maps that unit to preserved content.
+
 ```yaml
 unit_id: "[slug]"
 unit_type: "service-page"     # or location-page, core-homepage, etc.
+content_origin: authored       # authored or preserved
 output_relpath: "service-pages/[slug].md"
 route: "/services/[slug]/"
 
@@ -359,6 +367,7 @@ For national pages (solution, industry, resource, case-study, pricing), use `inp
 ```yaml
 unit_id: "[slug]"
 unit_type: "solution-page"     # or industry-page, resource-page, case-study-page, core-pricing
+content_origin: authored       # authored or preserved
 output_relpath: "solution-pages/[slug].md"
 route: "/solutions/[slug]/"
 
@@ -469,6 +478,7 @@ For ecommerce pages (product, category, buying-guide, comparison, commerce-funct
 ```yaml
 unit_id: "[slug]"
 unit_type: "product-page"      # or category-page, buying-guide, comparison-page, commerce-functional
+content_origin: authored       # authored or preserved
 output_relpath: "product-pages/[slug].md"
 route: "/products/[slug]/"
 

@@ -3,7 +3,7 @@ import { basename, dirname, join, relative } from 'node:path';
 import { validateMarkdownFile } from '../../_shared/libraries/humanizer-validator/scripts/lib/validator-core';
 import { ValidatorHalt, type ValidationReport, type Violation } from '../../_shared/libraries/humanizer-validator/scripts/lib/types';
 import { validateRenderReadyFields } from './render-ready-core';
-import { buildProperNounAllowlist, hasInScopeMarkdown, validateProperNounSources } from './proper-noun-core';
+import { buildProperNounAllowlist, requiresProperNounEvidence, validateProperNounSources } from './proper-noun-core';
 import { buildSpecIndex, validateContentDepth, type Advisory, type UnitSpec } from './content-depth-core';
 import { resolveRepoPathField } from '../../../hooks/infrastructure/paths';
 
@@ -64,15 +64,15 @@ export function runContentQuality(handoff: ContentQualityHandoff): ContentQualit
   mkdirSync(reportDir, { recursive: true });
   mkdirSync(dirname(logPath), { recursive: true });
   const markdownFiles = walkMarkdown(contentRoot);
-  const requiresProperNounEvidence = hasInScopeMarkdown(contentRoot);
-  const properNounEvidencePath = resolveProperNounEvidencePath(handoff, requiresProperNounEvidence);
-  const properNounAllowlist = properNounEvidencePath === null ? [] : buildProperNounAllowlist(properNounEvidencePath);
   const unitSpecsPath = handoff.inputs.unit_specs_path ? resolveRepoPathField(handoff.inputs.unit_specs_path) : null;
   const specIndex = unitSpecsPath === null ? new Map<string, UnitSpec>() : buildSpecIndex(unitSpecsPath);
+  const properNounEvidenceRequired = requiresProperNounEvidence(markdownFiles, contentRoot, specIndex);
+  const properNounEvidencePath = resolveProperNounEvidencePath(handoff, properNounEvidenceRequired);
+  const properNounAllowlist = properNounEvidencePath === null ? [] : buildProperNounAllowlist(properNounEvidencePath);
   const fileReports = markdownFiles.map((file) => {
     const baseReport = validateMarkdownFile(file);
     const renderReadyViolations = validateRenderReadyFields(file, contentRoot);
-    const properNounViolations = validateProperNounSources(file, contentRoot, properNounAllowlist);
+    const properNounViolations = validateProperNounSources(file, contentRoot, properNounAllowlist, specIndex);
     const advisories = validateContentDepth(file, contentRoot, specIndex, unitSpecsPath);
     const violations = [...baseReport.violations, ...renderReadyViolations, ...properNounViolations].sort((a, b) => a.line - b.line || a.rule.localeCompare(b.rule));
     const checked_rules = [...baseReport.checked_rules, 'authoring-label-leak', 'taxonomy-particle-leak', 'proper-noun-source', 'content-depth'];

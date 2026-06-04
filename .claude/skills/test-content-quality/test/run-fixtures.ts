@@ -3,7 +3,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { runContentQuality, type ContentQualityHandoff } from '../scripts/content-quality-core';
-import { buildSpecIndex, validateContentDepth, type UnitSpec } from '../scripts/content-depth-core';
+import { buildSpecIndex, validateContentDepth, type ContentOrigin, type UnitSpec } from '../scripts/content-depth-core';
 import { deriveSourceRecordKey, generateAllowedSurfaceForms, type EvidenceRecord } from '../scripts/proper-noun-core';
 import { loadRules } from '../../_shared/libraries/humanizer-validator/scripts/lib/rule-loader';
 import { ValidatorHalt } from '../../_shared/libraries/humanizer-validator/scripts/lib/types';
@@ -20,10 +20,16 @@ const sharedEvidenceRoot = join(tempRoot, 'shared-evidence');
 function handoff(name: string): ContentQualityHandoff {
   const outputRoot = join(tempRoot, name);
   const fixtureEvidenceRoot = join(fixtureRoot, name, 'business-data');
+  const fixtureUnitSpecsRoot = join(fixtureRoot, name, 'unit-specs');
   mkdirSync(outputRoot, { recursive: true });
+  const inputs: ContentQualityHandoff['inputs'] = {
+    content_root: join(fixtureRoot, name, 'content'),
+    proper_noun_evidence_path: existsSync(fixtureEvidenceRoot) ? fixtureEvidenceRoot : sharedEvidenceRoot,
+    ...(existsSync(fixtureUnitSpecsRoot) ? { unit_specs_path: fixtureUnitSpecsRoot } : {})
+  };
   return {
     $schema: 'handoff-v1',
-    inputs: { content_root: join(fixtureRoot, name, 'content'), proper_noun_evidence_path: existsSync(fixtureEvidenceRoot) ? fixtureEvidenceRoot : sharedEvidenceRoot },
+    inputs,
     outputs: {
       log_path: join(outputRoot, 'content-quality.log.json'),
       report_dir: outputRoot
@@ -52,6 +58,18 @@ function writeUnitSpec(path: string, unitId: string, unitType: string, outputRel
   writeFileSync(path, [
     `unit_id: ${unitId}`,
     `unit_type: ${unitType}`,
+    `output_relpath: ${outputRelpath}`,
+    'inputs:',
+    `  target_word_count: ${targetWordCount === null ? 'null' : targetWordCount}`
+  ].join('\n'));
+}
+
+function writeUnitSpecWithOrigin(path: string, unitId: string, unitType: string, contentOrigin: ContentOrigin, outputRelpath: string, targetWordCount: number | null): void {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, [
+    `unit_id: ${unitId}`,
+    `unit_type: ${unitType}`,
+    `content_origin: ${contentOrigin}`,
     `output_relpath: ${outputRelpath}`,
     'inputs:',
     `  target_word_count: ${targetWordCount === null ? 'null' : targetWordCount}`
@@ -163,6 +181,7 @@ function expectContentDepthCoreFixtures(): CaseResult {
   writeUnitSpec(join(specsRoot, 'unrelated.yaml'), 'unrelated', 'category-page', 'category-pages/unrelated.md', 500);
 
   const specIndex = buildSpecIndex(specsRoot);
+  const belowSpec = specIndex.get('category-pages/below-target.md') ?? null;
   const belowTarget = validateContentDepth(targetPath, contentRoot, specIndex, specsRoot);
   const belowConstant = validateContentDepth(nullTargetPath, contentRoot, specIndex, specsRoot);
   const above = validateContentDepth(abovePath, contentRoot, new Map<string, UnitSpec>());
@@ -171,6 +190,7 @@ function expectContentDepthCoreFixtures(): CaseResult {
   const outOfScope = validateContentDepth(outOfScopePath, contentRoot, new Map<string, UnitSpec>());
   const ok = belowTarget[0]?.floor_source === 'target_word_count'
     && belowTarget[0]?.effective_floor === 300
+    && belowSpec?.content_origin === 'unknown'
     && belowConstant[0]?.floor_fallback_reason === 'null_target_word_count'
     && above.length === 0
     && noUnitSpecsPath[0]?.floor_fallback_reason === 'no_unit_specs_path'
@@ -275,6 +295,78 @@ function expectInvalidUnitSpecsHalt(): CaseResult {
   mkdirSync(specsRoot, { recursive: true });
   writeFileSync(join(specsRoot, 'broken.yaml'), 'unit_id: [');
   return expectHalt('content-depth-invalid-unit-specs-halt', 'INVALID_UNIT_SPECS', () => {
+    runContentQuality({
+      $schema: 'handoff-v1',
+      inputs: { content_root: contentRoot, unit_specs_path: specsRoot },
+      outputs: { log_path: join(root, 'content-quality.log.json'), report_dir: join(root, 'report') }
+    });
+  });
+}
+
+function expectInvalidContentOriginHalt(): CaseResult {
+  const root = join(tempRoot, 'content-depth-invalid-content-origin');
+  const contentRoot = join(root, 'content');
+  const specsRoot = join(root, 'specs');
+  writeMarkdownWords(join(contentRoot, 'resource-pages', 'profile.md'), 100);
+  mkdirSync(specsRoot, { recursive: true });
+  writeFileSync(join(specsRoot, 'profile.yaml'), [
+    'unit_id: profile',
+    'unit_type: resource-page',
+    'content_origin: imported',
+    'output_relpath: resource-pages/profile.md',
+    'inputs:',
+    '  target_word_count: null'
+  ].join('\n'));
+  return expectHalt('content-depth-invalid-content-origin-halt', 'INVALID_UNIT_SPECS', () => {
+    runContentQuality({
+      $schema: 'handoff-v1',
+      inputs: { content_root: contentRoot, unit_specs_path: specsRoot },
+      outputs: { log_path: join(root, 'content-quality.log.json'), report_dir: join(root, 'report') }
+    });
+  });
+}
+
+function expectAuthoredNoCandidateNoEvidencePass(): CaseResult {
+  const root = join(tempRoot, 'proper-noun-authored-no-candidate-no-evidence');
+  const contentRoot = join(root, 'content');
+  const specsRoot = join(root, 'specs');
+  mkdirSync(join(contentRoot, 'resource-pages'), { recursive: true });
+  writeFileSync(join(contentRoot, 'resource-pages', 'dr-sennova.md'), [
+    '---',
+    'title: Dr. Sennova',
+    '---',
+    '',
+    'Dr. Sennova keeps the calibration language attached to the product identity.'
+  ].join('\n'));
+  writeUnitSpecWithOrigin(join(specsRoot, 'dr-sennova.yaml'), 'dr-sennova', 'resource-page', 'authored', 'resource-pages/dr-sennova.md', null);
+  const run = runContentQuality({
+    $schema: 'handoff-v1',
+    inputs: { content_root: contentRoot, unit_specs_path: specsRoot },
+    outputs: { log_path: join(root, 'content-quality.log.json'), report_dir: join(root, 'report') }
+  });
+  const checkedRules = run.file_reports[0]?.checked_rules ?? [];
+  const ok = run.status === 'pass'
+    && existsSync(run.report_json_path)
+    && existsSync(run.report_md_path)
+    && existsSync(join(root, 'content-quality.log.json'))
+    && checkedRules.includes('proper-noun-source');
+  return { name: 'proper-noun-authored-no-candidate-no-evidence', status: ok ? 'pass' : 'fail' };
+}
+
+function expectAuthoredCandidateNoEvidenceHalt(): CaseResult {
+  const root = join(tempRoot, 'proper-noun-authored-candidate-no-evidence');
+  const contentRoot = join(root, 'content');
+  const specsRoot = join(root, 'specs');
+  mkdirSync(join(contentRoot, 'resource-pages'), { recursive: true });
+  writeFileSync(join(contentRoot, 'resource-pages', 'profile.md'), [
+    '---',
+    'title: Profile',
+    '---',
+    '',
+    'Dr. Maya Stone joined the advisory panel for this resource.'
+  ].join('\n'));
+  writeUnitSpecWithOrigin(join(specsRoot, 'profile.yaml'), 'profile', 'resource-page', 'authored', 'resource-pages/profile.md', null);
+  return expectHalt('proper-noun-authored-candidate-no-evidence', 'MISSING_INPUT', () => {
     runContentQuality({
       $schema: 'handoff-v1',
       inputs: { content_root: contentRoot, unit_specs_path: specsRoot },
@@ -399,6 +491,9 @@ const results: CaseResult[] = [
   expectRun('proper-noun-multi-record-pass', 'pass', []),
   expectRun('proper-noun-multi-record-leak', 'fail', ['proper-noun-source']),
   expectRun('proper-noun-esq-pass', 'pass', []),
+  expectRun('proper-noun-brand-honorific-pass', 'pass', []),
+  expectRun('proper-noun-preserved-scope-pass', 'pass', []),
+  expectRun('proper-noun-authored-scope-fail', 'fail', ['proper-noun-source']),
   expectRun('content-table-paragraph-pass', 'pass', []),
   expectRun('integration-content-conventions', 'pass', []),
   expectEsqCredentialNormalization(),
@@ -408,6 +503,9 @@ const results: CaseResult[] = [
   expectNoSpecMatchReport(),
   expectOutOfScopeThinNoAdvisory(),
   expectInvalidUnitSpecsHalt(),
+  expectInvalidContentOriginHalt(),
+  expectAuthoredNoCandidateNoEvidencePass(),
+  expectAuthoredCandidateNoEvidenceHalt(),
   expectCliAdvisoryExit(),
   expectCanonicalContentRootCliPass(),
   expectCliHaltQuarantine('empty-skip-reason', 'EMPTY_SKIP_REASON'),

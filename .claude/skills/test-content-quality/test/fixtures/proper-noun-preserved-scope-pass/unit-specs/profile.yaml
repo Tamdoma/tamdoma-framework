@@ -1,0 +1,6 @@
+unit_id: profile
+unit_type: resource-page
+content_origin: preserved
+output_relpath: resource-pages/profile.md
+inputs:
+  target_word_count: null

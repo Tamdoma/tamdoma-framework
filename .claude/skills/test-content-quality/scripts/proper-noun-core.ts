@@ -4,11 +4,14 @@ import { load } from 'js-yaml';
 import { extractMarkdownBody } from '../../_shared/libraries/humanizer-validator/scripts/lib/markdown-body';
 import { splitParagraphs } from '../../_shared/libraries/humanizer-validator/scripts/lib/paragraph-splitter';
 import { ValidatorHalt, type Violation } from '../../_shared/libraries/humanizer-validator/scripts/lib/types';
+import type { UnitSpec } from './content-depth-core';
 
 const TITLE_PREFIXES = ['Dr.', 'Prof.', 'Mr.', 'Ms.', 'Mrs.'];
 const CREDENTIAL_SUFFIXES = ['MD', 'DDS', 'PhD', 'JD', 'RN', 'Esq.'];
 const CREDENTIAL_SUFFIX_PATTERN = '(?:MD|DDS|PhD|JD|RN|Esq\\.)(?=$|[\\s,.;:)])';
-const TITLE_PATTERN = new RegExp(`\\b(?:Dr\\.|Prof\\.|Mr\\.|Ms\\.|Mrs\\.)\\s+[A-Z][A-Za-z.'-]+(?:\\s+[A-Z][A-Za-z.'-]+){0,3}(?:,\\s*${CREDENTIAL_SUFFIX_PATTERN})?`, 'g');
+const TITLE_PREFIX_PATTERN = '(?:Dr\\.|Prof\\.|Mr\\.|Ms\\.|Mrs\\.)';
+const TITLE_NAME_TOKEN_PATTERN = "[A-Z][A-Za-z.'-]+";
+const TITLE_PATTERN = new RegExp(`\\b(?:${TITLE_PREFIX_PATTERN}\\s+${TITLE_NAME_TOKEN_PATTERN}(?:\\s+${TITLE_NAME_TOKEN_PATTERN}){1,3}(?:,\\s*${CREDENTIAL_SUFFIX_PATTERN})?|${TITLE_PREFIX_PATTERN}\\s+${TITLE_NAME_TOKEN_PATTERN},\\s*${CREDENTIAL_SUFFIX_PATTERN})`, 'g');
 const CREDENTIAL_PATTERN = new RegExp(`\\b[A-Z][A-Za-z.'-]+(?:\\s+[A-Z][A-Za-z.'-]+){1,3},\\s*${CREDENTIAL_SUFFIX_PATTERN}`, 'g');
 const AFFILIATION_PATTERN = /\b(?:at|from|with|joined|leads|founded|serves)\s+([A-Z][A-Za-z&.'-]+(?:\s+(?:[A-Z][A-Za-z&.'-]+|&)){0,6}\s(?:Clinic|Group|Hospital|University|College|Institute|Center|Centre|Partners|Associates|Labs|Studio|Studios|Inc\.|LLC))\b/g;
 const INSCOPE_PATH_PARTS = [
@@ -115,8 +118,8 @@ export function extractCandidatesFromMarkdown(filePath: string): ProperNounCandi
     })));
 }
 
-export function validateProperNounSources(filePath: string, contentRoot: string, allowlist: ProperNounAllowlistEntry[]): Violation[] {
-  if (!isInScope(filePath, contentRoot)) return [];
+export function validateProperNounSources(filePath: string, contentRoot: string, allowlist: ProperNounAllowlistEntry[], specIndex: Map<string, UnitSpec>): Violation[] {
+  if (!isAuthoredInScope(filePath, contentRoot, specIndex)) return [];
   const allowed = new Map(allowlist.flatMap((entry) => entry.allowed_surface_forms.map((form) => [canonicalSurface(form), entry.source_record_key] as const)));
   return extractCandidatesFromMarkdown(filePath)
     .filter((candidate) => !allowed.has(canonicalSurface(candidate.surface)))
@@ -137,8 +140,8 @@ export function buildProperNounAllowlist(evidencePath: string): ProperNounAllowl
   }));
 }
 
-export function hasInScopeMarkdown(contentRoot: string): boolean {
-  return walkMarkdown(contentRoot).some((file) => isInScope(file, contentRoot));
+export function requiresProperNounEvidence(markdownFiles: string[], contentRoot: string, specIndex: Map<string, UnitSpec>): boolean {
+  return markdownFiles.some((file) => isAuthoredInScope(file, contentRoot, specIndex) && extractCandidatesFromMarkdown(file).length > 0);
 }
 
 function recordsFromMarkdown(filePath: string, root: string): EvidenceRecord[] {
@@ -357,8 +360,17 @@ function canonicalSurface(value: string): string {
   return value.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim();
 }
 
+function isAuthoredInScope(filePath: string, contentRoot: string, specIndex: Map<string, UnitSpec>): boolean {
+  const outputRelpath = normalizeRelpath(relative(contentRoot, filePath));
+  const spec = specIndex.get(outputRelpath) ?? null;
+  if (spec === null) return isInScope(filePath, contentRoot);
+  if (spec.content_origin === 'authored') return true;
+  if (spec.content_origin === 'preserved') return false;
+  return isInScope(filePath, contentRoot);
+}
+
 function isInScope(filePath: string, contentRoot: string): boolean {
-  const rel = relative(contentRoot, filePath).replace(/\\/g, '/');
+  const rel = normalizeRelpath(relative(contentRoot, filePath));
   return INSCOPE_PATH_PARTS.some((part) => rel.startsWith(`${part}/`) || rel.includes(`/${part}/`));
 }
 
@@ -372,6 +384,10 @@ function walkMarkdown(root: string): string[] {
 
 function unique(values: string[]): string[] {
   return Array.from(new Set(values));
+}
+
+function normalizeRelpath(path: string): string {
+  return path.replace(/\\/g, '/');
 }
 
 function escapeRegExp(value: string): string {

@@ -2,24 +2,27 @@
 
 ## Purpose
 
-Validate in-scope writer markdown so person names, credentials, and affiliations resolve to the supplied proper-noun evidence.
+Validate authored writer markdown so qualifying person names, credentials, and affiliations resolve to the supplied proper-noun evidence.
 
 ## Inputs
 
 | Field | Required | Description |
 |---|---|---|
 | `deliverable_dir` | Yes | Directory containing writer markdown page deliverables. |
-| `proper_noun_evidence_path` | Conditional | Directory or markdown file containing approved person, credential, alias, and affiliation records. Required when `deliverable_dir` contains in-scope writer page types. |
+| `proper_noun_evidence_path` | Conditional | Directory or markdown file containing approved person, credential, alias, and affiliation records. Required only when authored content contains a qualifying proper-noun candidate. |
+| `unit_specs_path` | No | Directory containing writer unit specs. When present, top-level `content_origin: authored` includes a matched file in scope and `content_origin: preserved` skips it. Missing or absent legacy `content_origin` is treated as `unknown` and uses directory fallback. |
 | `log_path` | Yes | Execution log path from handoff outputs. |
 
 ## Procedure
 
 1. Load and validate the handoff.
 2. Discover `*.md` files recursively under the resolved content root.
-3. Load evidence records from `proper_noun_evidence_path`.
-4. Derive each source-record key and generated allowed surface forms.
-5. Extract person, credential, and affiliation candidates from each paragraph.
-6. Merge `proper-noun-source` findings into the normal per-file `violations[]` array.
+3. Build the optional unit-spec index before resolving proper-noun evidence.
+4. Determine authored scope from `content_origin`: `authored` checks, `preserved` skips, and `unknown` or no spec match uses the existing directory fallback.
+5. Extract qualifying candidates from authored-scope paragraphs. Honorific candidates require either an honorific plus at least two capitalized name tokens or an honorific plus one capitalized token with a credential suffix; bare `Dr. <Word>` product or brand names are not candidates.
+6. Load evidence records from `proper_noun_evidence_path` only when an authored qualifying candidate exists.
+7. Derive each source-record key and generated allowed surface forms.
+8. Merge `proper-noun-source` findings into the normal per-file `violations[]` array.
 
 ## Evidence Formats
 
@@ -34,7 +37,7 @@ Evidence markdown supports the existing heading plus bullet-field record format 
 
 - No proper-noun violations: PASS, exit 0.
 - Candidate not found in the evidence-derived surface forms: FAIL, exit 1.
-- Missing `proper_noun_evidence_path` for in-scope content, unreadable evidence, unreadable content root, or invalid handoff: HALT, exit 2.
+- Missing `proper_noun_evidence_path` when authored qualifying candidates exist, unreadable evidence, unreadable content root, malformed present `content_origin`, unreadable unit specs, or invalid handoff: HALT, exit 2.
 
 ## Fixtures
 

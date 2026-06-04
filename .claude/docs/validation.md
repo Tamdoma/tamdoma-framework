@@ -63,6 +63,12 @@ Use those phases after work that:
 
 `verify/nav-render-coverage` is the render-time verifier for `navigation-spec-v1`; it complements `MISSING_NAV_SPEC`, `NAV_COVERAGE_FAILED`, and `NAV_PARITY_DRIFT` by checking built HTML for typed dropdown and mega-menu panel markers plus sampled nested labels and hrefs.
 
+## Content Quality Proper Nouns
+
+`test-content-quality` validates authored writer markdown for source-backed person names, credentials, and affiliations. When `unit_specs_path` is supplied, top-level unit-spec `content_origin: authored` includes a matched file in proper-noun scope and `content_origin: preserved` skips it; omitted specs and absent legacy `content_origin` remain `unknown` and use directory fallback.
+
+The runner builds the unit-spec index before resolving proper-noun evidence and requires `proper_noun_evidence_path` only when authored-scope content contains a qualifying candidate. Honorific candidates require either an honorific plus at least two capitalized name tokens or an honorific plus one capitalized token with a credential suffix, so bare product or brand forms such as `Dr. <Word>` do not require evidence. A present malformed `content_origin` halts with `INVALID_UNIT_SPECS`.
+
 ## Checkpoint Behavior
 
 Checkpoint gates are stored in `.hook-state.json` as `checkpoint_gate` entries. They enforce mandatory user approval at phase boundaries marked `checkpoint: true` in the blueprint.

@@ -38,9 +38,12 @@ export interface Advisory {
   evidence: string;
 }
 
+export type ContentOrigin = 'authored' | 'preserved' | 'unknown';
+
 export interface UnitSpec {
   unit_id: string;
   unit_type: string;
+  content_origin: ContentOrigin;
   output_relpath: string;
   inputs: {
     target_word_count: number | null;
@@ -50,6 +53,7 @@ export interface UnitSpec {
 interface UnitSpecCandidate {
   unit_id?: string;
   unit_type?: string;
+  content_origin?: string;
   output_relpath?: string;
   inputs?: {
     target_word_count?: number | null;
@@ -149,11 +153,18 @@ function readUnitSpec(filePath: string): UnitSpec {
   return {
     unit_id: parsed.unit_id,
     unit_type: parsed.unit_type,
+    content_origin: parseContentOrigin(parsed.content_origin, filePath),
     output_relpath: parsed.output_relpath,
     inputs: {
       target_word_count: targetWordCount
     }
   };
+}
+
+function parseContentOrigin(value: string | undefined, filePath: string): ContentOrigin {
+  if (value === undefined) return 'unknown';
+  if (value === 'authored' || value === 'preserved') return value;
+  throw new ValidatorHalt('INVALID_UNIT_SPECS', `Unit spec content_origin must be authored or preserved: ${filePath}`);
 }
 
 function parseUnitSpecYaml(filePath: string): UnitSpecCandidate {
