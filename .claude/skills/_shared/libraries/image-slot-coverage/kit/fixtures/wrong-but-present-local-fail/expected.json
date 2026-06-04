@@ -1,0 +1,6 @@
+{
+  "verdict": "FAIL",
+  "approved_authority": "present",
+  "citation_includes": ["FAIL: UNAPPROVED_SRC: /: comp-hero-image: hero: /images/wrong.jpg"],
+  "classification_counts": { "UNAPPROVED_SRC": 1 }
+}

@@ -1,0 +1,7 @@
+{
+  "dist_files": {
+    "index.html": "<main><img src=\"/images/decorative.jpg\" alt=\"Decorative\"></main>"
+  },
+  "assets": ["images/decorative.jpg", "images/approved.jpg"],
+  "approved_image_sources": [{ "src": "/images/approved.jpg" }]
+}

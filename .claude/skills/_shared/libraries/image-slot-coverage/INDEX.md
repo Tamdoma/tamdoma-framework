@@ -10,7 +10,7 @@ Runtime entrypoint:
 bun .claude/skills/_shared/libraries/image-slot-coverage/scripts/run-coverage.ts --handoff <test-verify-handoff-path>
 ```
 
-The handoff path is the `test-verify` handoff. The runner reads `inputs.phase_handoff_path`, optional `inputs.previous_phase_handoff_path`, optional `inputs.known_external_allowlist`, and `outputs.log_path`, then writes the JSON image coverage report to `outputs.log_path`.
+The handoff path is the `test-verify` handoff. The runner reads `inputs.phase_handoff_path`, optional `inputs.previous_phase_handoff_path`, optional `inputs.known_external_allowlist`, optional `inputs.approved_image_sources`, optional `inputs.local_provenance_exceptions`, and `outputs.log_path`, then writes the JSON image coverage report to `outputs.log_path`.
 
 Exit codes:
 - `0`: PASS
@@ -24,8 +24,10 @@ Exit codes:
 4. Enumerate every rendered `.html` page under `dist_path`.
 5. Parse every literal `<img>` with `node-html-parser`.
 6. Resolve each `src` against the built output.
-7. Classify every expected slot and unmatched rendered image.
-8. Emit a stable JSON report with per-page citations.
+7. Fail local stand-in sources such as `placeholder.svg` and boundary-token stand-ins after file existence is proven.
+8. When approved image authority is present, compare slot-bearing local sources against the approved set.
+9. Classify every expected slot, markup fallback slot, and unmatched rendered image.
+10. Emit a stable JSON report with per-page citations and `approved_authority`.
 
 ## Source Precedence
 
@@ -44,6 +46,8 @@ The first source that declares a route/component/slot identity wins. Later sourc
 | `KNOWN_EXTERNAL` | The `src` matches a typed known-external allowlist entry. | PASS |
 | `EMPTY` | An expected image-bearing slot has no rendered `<img>` or an empty `src`. | FAIL |
 | `BROKEN_SRC` | A rendered `src` is unsafe, external and unallowlisted, outside `dist_path`, or missing on disk. | FAIL |
+| `STAND_IN_SRC` | A present local image resolves to a known stand-in source. | FAIL |
+| `UNAPPROVED_SRC` | A slot-bearing local image resolves but is absent from the approved-source set while approved authority is present. | FAIL |
 | `IMAGE_COVERAGE_NO_DIST` | No explicit built output exists and no project build fallback is available. | FAIL |
 
 ## Known External Allowlist
@@ -57,6 +61,16 @@ The verifier accepts entries shaped as:
 
 `host` entries match a parsed URL host exactly. `prefix` entries match when the trimmed `src` begins with the declared value. Prefix entries are the explicit escape hatch for otherwise unsafe forms such as `data:image/`.
 
+## Approved Image Provenance
+
+Approved image provenance means the rendered local image source can trace to an approved design asset. `inputs.approved_image_sources` is the final verifier authority and uses built-output-normalized entries:
+
+```json
+{ "src": "/assets/hero.abc123.jpg" }
+```
+
+When this list is non-empty, the report emits `approved_authority: "present"` and expected slots plus rendered `data-slot="image"` fallback slots must resolve to one of those sources unless `inputs.local_provenance_exceptions` contains the same normalized local source. When the list is empty, the report emits `approved_authority: "absent"` and `UNAPPROVED_SRC` cannot fire. `known_external_allowlist` remains only for external sources.
+
 ## Src Resolution
 
 Allowlist matching runs first. Without an allowlist match:
@@ -64,6 +78,8 @@ Allowlist matching runs first. Without an allowlist match:
 - Absolute site paths resolve under `dist_path`.
 - Relative paths resolve against the rendered HTML file directory.
 - HTTP(S) URLs are `BROKEN_SRC` unless allowlisted.
+- Existing local `placeholder.svg` fails as `STAND_IN_SRC`.
+- Existing local sources with `placeholder`, `stock`, or `generic` as boundary tokens fail as `STAND_IN_SRC` unless locally excepted.
 
 ## Build Output Shape
 

@@ -251,6 +251,7 @@ After mapping is complete, verify that every image path referenced in the manife
    - /images/services/botox/gallery-02.webp
    Run prep/media-asset-preparation subroutine to copy source photos before retrying.
    ```
+4. If manifest-owned paths contain non-specific provenance tokens such as `placeholder`, `stock`, or `generic`, emit a WARN for review. Step 6 remains an existence gate; `test-verify` image coverage is the authoritative render provenance gate.
 
 ### Step 7: Validation Report
 

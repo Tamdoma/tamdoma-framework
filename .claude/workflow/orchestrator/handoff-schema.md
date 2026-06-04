@@ -324,6 +324,7 @@ When `fidelity_sources` is populated for page-assembly scope, use these authorit
 - `intermediate`: earlier variant for reference only; do not use it for validation when a canonical source exists
 - One canonical source per page surface
 - Multiple `canonical` entries for the same surface are a handoff construction error; halt and fix the handoff before page-assembly proceeds
+- For render image provenance, canonical page-assembly `fidelity_sources` are the authority from which `test-verify` `inputs.approved_image_sources` are derived in built-output-normalized source form.
 
 Example handoff:
 

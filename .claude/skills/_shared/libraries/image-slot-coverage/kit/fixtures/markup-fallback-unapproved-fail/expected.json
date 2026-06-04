@@ -1,0 +1,7 @@
+{
+  "verdict": "FAIL",
+  "approved_authority": "present",
+  "citation_includes": ["FAIL: UNAPPROVED_SRC: /: comp-fallback: image: /images/wrong.jpg"],
+  "classification_counts": { "UNAPPROVED_SRC": 1 },
+  "source_includes": ["rendered-markup-data-slot"]
+}

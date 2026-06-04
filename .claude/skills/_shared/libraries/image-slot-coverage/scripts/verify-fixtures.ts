@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { runCoverage } from './lib/coverage-core';
-import type { CoverageStatus, EvidenceSource, ImageCoverageReport, SlotClassification } from './lib/types';
+import type { ApprovedAuthority, CoverageStatus, EvidenceSource, ImageCoverageReport, SlotClassification } from './lib/types';
 
 interface FixtureProjectSpec {
   component_map?: Record<string, { requiresImage?: boolean }>;
@@ -18,6 +18,8 @@ interface FixtureProjectSpec {
 interface FixtureSpec extends FixtureProjectSpec {
   no_project?: boolean;
   allowlist?: Array<{ type: 'host' | 'prefix'; value: string }>;
+  approved_image_sources?: Array<{ src: string }>;
+  local_provenance_exceptions?: Array<{ src: string }>;
   previous_project?: FixtureProjectSpec;
   phase_handoff_dist_only?: boolean;
 }
@@ -26,6 +28,7 @@ interface ExpectedFixture {
   verdict: CoverageStatus;
   fail_code?: 'IMAGE_COVERAGE_NO_DIST';
   runTwice?: boolean;
+  approved_authority?: ApprovedAuthority;
   citation_includes?: string[];
   classification_counts?: Partial<Record<SlotClassification, number>>;
   source_includes?: EvidenceSource[];
@@ -108,6 +111,8 @@ function runFixture(path: string): FixtureResult {
       phase_handoff_path: producerHandoffPath,
       previous_phase_handoff_path: fixture.previous_project === undefined ? undefined : previousProducerHandoffPath,
       known_external_allowlist: fixture.allowlist ?? [],
+      approved_image_sources: fixture.approved_image_sources ?? [],
+      local_provenance_exceptions: fixture.local_provenance_exceptions ?? [],
     },
     outputs: {
       log_path: logPath,
@@ -157,6 +162,9 @@ function expectedMismatch(report: ImageCoverageReport, expected: ExpectedFixture
   const problems: string[] = [];
   if (report.verdict !== expected.verdict) problems.push(`expected verdict ${expected.verdict}, got ${report.verdict}`);
   if (report.fail_code !== expected.fail_code) problems.push(`expected fail_code ${expected.fail_code ?? '(none)'}, got ${report.fail_code ?? '(none)'}`);
+  if (expected.approved_authority !== undefined && report.approved_authority !== expected.approved_authority) {
+    problems.push(`expected approved_authority ${expected.approved_authority}, got ${report.approved_authority}`);
+  }
   for (const needle of expected.citation_includes ?? []) {
     if (!report.citations.some((citation) => citation.includes(needle))) problems.push(`missing citation containing ${needle}`);
   }

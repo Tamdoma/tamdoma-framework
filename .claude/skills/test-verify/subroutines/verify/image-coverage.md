@@ -1,11 +1,13 @@
 # Image Coverage
 
-Render-layer slice: image-slot presence + src resolution.
+Render-layer slice: image-slot presence, src resolution, stand-in provenance, and approved-source provenance when authority is present.
 
 Read:
 - `phase_handoff_path`
 - optional `previous_phase_handoff_path`
 - optional `known_external_allowlist`
+- optional `approved_image_sources`
+- optional `local_provenance_exceptions`
 - the built output directory resolved by `.claude/skills/_shared/libraries/image-slot-coverage/`
 
 Cross-reference:
@@ -13,9 +15,11 @@ Cross-reference:
 2. Consume `.render-coverage-report.json` plus post-wiring data files as the primary slot inventory when present.
 3. Fall back to `_component-map.json` `requiresImage: true`, satellite `image-manifest.json`, then rendered `data-slot="image"` markup.
 4. Enumerate every rendered HTML page and resolve every literal `<img src>` against the build output or typed known-external allowlist.
+5. Fail present local stand-ins.
+6. When approved image authority is present, fail slot-bearing local images that are not approved or locally excepted.
 
 PASS threshold:
-- PASS only when every image-bearing slot resolves to `RESOLVED` or `KNOWN_EXTERNAL`, and every rendered `<img src>` resolves or is allowlisted.
+- PASS only when every image-bearing slot resolves to `RESOLVED` or `KNOWN_EXTERNAL`, no stand-in source appears, and every approved-authority slot traces to an approved or locally excepted source.
 
 FAIL threshold:
-- FAIL with per-page citations for `EMPTY`, `BROKEN_SRC`, or `IMAGE_COVERAGE_NO_DIST`.
+- FAIL with per-page citations for `EMPTY`, `BROKEN_SRC`, `STAND_IN_SRC`, `UNAPPROVED_SRC`, or `IMAGE_COVERAGE_NO_DIST`.

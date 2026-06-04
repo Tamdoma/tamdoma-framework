@@ -1,6 +1,7 @@
 import type { CoverageContext, ImageCoverageFinding, ImageSlot, PageCoverage, RenderedImage, RenderedMarkupSlot } from './types';
+import { isFailClassification } from './types';
 import type { RenderedPageImages } from './rendered-images';
-import { resolveSrc } from './src-resolution';
+import { resolveSrc, type SrcResolution } from './src-resolution';
 import { slotFromMarkup } from './slot-discovery';
 
 export function classifyCoverage(context: CoverageContext, slots: ImageSlot[], renderedPages: RenderedPageImages[]): PageCoverage[] {
@@ -15,7 +16,7 @@ export function classifyCoverage(context: CoverageContext, slots: ImageSlot[], r
       .filter((image) => !usedImageIndexes.has(image.index))
       .map((image) => classifyRenderedImage(context, image));
     const classifications = [...slotFindings, ...markupSlots, ...unmatchedImages].sort(sortFinding);
-    const findings = classifications.filter((finding) => finding.classification === 'EMPTY' || finding.classification === 'BROKEN_SRC');
+    const findings = classifications.filter((finding) => isFailClassification(finding.classification));
     return {
       route: renderedPage.page.route,
       html_file: renderedPage.page.file_path,
@@ -33,18 +34,18 @@ function classifyExpectedSlot(context: CoverageContext, slot: ImageSlot, images:
     return finding(slot.page_route, slot.component_or_section_id, slot.slot_id, '', 'EMPTY', 'Render an img for this required image slot.', slot.source);
   }
   usedImageIndexes.add(image.index);
-  const resolution = resolveSrc(image.src, image.page_file, context.dist_path, context.known_external_allowlist);
+  const resolution = applyApprovedSourceTrace(context, resolveSrc(image.src, image.page_file, context.dist_path, context.known_external_allowlist, context.local_provenance_exceptions));
   return finding(slot.page_route, slot.component_or_section_id, slot.slot_id, image.src, resolution.classification, resolution.remediation_hint, slot.source);
 }
 
 function classifyMarkupSlot(context: CoverageContext, markupSlot: RenderedMarkupSlot): ImageCoverageFinding {
   const slot = slotFromMarkup(markupSlot.page_route, markupSlot.component_id, markupSlot.slot_id);
-  const resolution = resolveSrc(markupSlot.src, markupSlot.page_file, context.dist_path, context.known_external_allowlist);
+  const resolution = applyApprovedSourceTrace(context, resolveSrc(markupSlot.src, markupSlot.page_file, context.dist_path, context.known_external_allowlist, context.local_provenance_exceptions));
   return finding(slot.page_route, slot.component_or_section_id, slot.slot_id, markupSlot.src, resolution.classification, resolution.remediation_hint, slot.source);
 }
 
 function classifyRenderedImage(context: CoverageContext, image: RenderedImage): ImageCoverageFinding {
-  const resolution = resolveSrc(image.src, image.page_file, context.dist_path, context.known_external_allowlist);
+  const resolution = resolveSrc(image.src, image.page_file, context.dist_path, context.known_external_allowlist, context.local_provenance_exceptions);
   return finding(
     image.page_route,
     image.component_id.length === 0 ? 'rendered-img' : image.component_id,
@@ -73,6 +74,19 @@ function matchingImage(slot: ImageSlot, images: RenderedImage[], usedImageIndexe
   return unused.length === 1 ? unused[0] : undefined;
 }
 
+function applyApprovedSourceTrace(context: CoverageContext, resolution: SrcResolution): SrcResolution {
+  if (resolution.classification !== 'RESOLVED') return resolution;
+  if (context.approved_image_sources.length === 0) return resolution;
+  const approved = context.approved_image_sources.some((entry) => entry.normalized_src === resolution.normalized_src);
+  const excepted = context.local_provenance_exceptions.some((entry) => entry.normalized_src === resolution.normalized_src);
+  if (approved || excepted) return resolution;
+  return {
+    classification: 'UNAPPROVED_SRC',
+    remediation_hint: 'Wire this image slot to an approved design asset or add a local provenance exception.',
+    normalized_src: resolution.normalized_src,
+  };
+}
+
 function finding(
   pageRoute: string,
   componentOrSectionId: string,
@@ -83,7 +97,7 @@ function finding(
   source: ImageCoverageFinding['source'],
 ): ImageCoverageFinding {
   const src = observedSrc.length === 0 ? '(empty)' : observedSrc;
-  const citation = classification === 'EMPTY' || classification === 'BROKEN_SRC'
+  const citation = isFailClassification(classification)
     ? `FAIL: ${classification}: ${pageRoute}: ${componentOrSectionId}: ${slotId}: ${src}: ${remediationHint}`
     : `PASS: ${classification}: ${pageRoute}: ${componentOrSectionId}: ${slotId}: ${src}`;
   return {

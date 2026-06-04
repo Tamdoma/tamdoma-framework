@@ -1,8 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import type { BuildAttempt, CoverageContext, KnownExternalAllowlistEntry } from './types';
+import type { ApprovedImageSource, BuildAttempt, CoverageContext, KnownExternalAllowlistEntry, LocalProvenanceException } from './types';
 import { ImageCoverageError } from './types';
+import { normalizeProvenanceSrc } from './src-resolution';
 
 interface TestVerifyHandoff {
   inputs: TestVerifyInputs;
@@ -13,6 +14,8 @@ interface TestVerifyInputs {
   phase_handoff_path: string;
   previous_phase_handoff_path: string;
   known_external_allowlist: KnownExternalAllowlistEntry[];
+  approved_image_sources: ApprovedImageSource[];
+  local_provenance_exceptions: LocalProvenanceException[];
   dist_path: string;
   project_path: string;
   render_coverage_report_path: string;
@@ -115,6 +118,8 @@ export function readCoverageContext(testVerifyHandoffPath: string): CoverageCont
       previousProducerHandoff.inputs.image_slots_path,
     ]),
     known_external_allowlist: testVerifyHandoff.inputs.known_external_allowlist,
+    approved_image_sources: testVerifyHandoff.inputs.approved_image_sources,
+    local_provenance_exceptions: testVerifyHandoff.inputs.local_provenance_exceptions,
     build_attempt: buildResolution.buildAttempt,
   };
 }
@@ -140,6 +145,8 @@ function readTestVerifyHandoff(path: string): TestVerifyHandoff {
       phase_handoff_path: phaseHandoffPath,
       previous_phase_handoff_path: optionalStringField(inputs, 'previous_phase_handoff_path'),
       known_external_allowlist: allowlistField(inputs),
+      approved_image_sources: approvedImageSourcesField(inputs),
+      local_provenance_exceptions: localProvenanceExceptionsField(inputs),
       dist_path: optionalStringField(inputs, 'dist_path'),
       project_path: optionalStringField(inputs, 'project_path'),
       render_coverage_report_path: optionalStringField(inputs, 'render_coverage_report_path'),
@@ -283,6 +290,35 @@ function allowlistField(record: Record<string, unknown>): KnownExternalAllowlist
       throw new ImageCoverageError('INVALID_HANDOFF', 'known_external_allowlist entries must be { type: "host" | "prefix", value: string }');
     }
     return { type, value: entryValue };
+  });
+}
+
+function approvedImageSourcesField(record: Record<string, unknown>): ApprovedImageSource[] {
+  return provenanceSourceField(record, 'approved_image_sources');
+}
+
+function localProvenanceExceptionsField(record: Record<string, unknown>): LocalProvenanceException[] {
+  return provenanceSourceField(record, 'local_provenance_exceptions');
+}
+
+function provenanceSourceField(record: Record<string, unknown>, field: 'approved_image_sources' | 'local_provenance_exceptions'): ApprovedImageSource[] {
+  const value = record[field];
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) {
+    throw new ImageCoverageError('INVALID_HANDOFF', `inputs.${field} must be an array`);
+  }
+  return value.map((entry) => {
+    if (!isRecord(entry)) {
+      throw new ImageCoverageError('INVALID_HANDOFF', `${field} entries must be objects`);
+    }
+    const src = stringField(entry, 'src');
+    if (src.length === 0) {
+      throw new ImageCoverageError('INVALID_HANDOFF', `${field} entries must be { src: string }`);
+    }
+    return {
+      src,
+      normalized_src: normalizeProvenanceSrc(src),
+    };
   });
 }
 

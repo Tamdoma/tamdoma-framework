@@ -1,11 +1,28 @@
 export type CoverageStatus = 'PASS' | 'FAIL';
-export type SlotClassification = 'RESOLVED' | 'EMPTY' | 'BROKEN_SRC' | 'KNOWN_EXTERNAL';
+export type SlotClassification = 'RESOLVED' | 'EMPTY' | 'BROKEN_SRC' | 'KNOWN_EXTERNAL' | 'STAND_IN_SRC' | 'UNAPPROVED_SRC';
 export type HaltCode = 'IMAGE_COVERAGE_NO_DIST' | 'MISSING_INPUT' | 'INVALID_HANDOFF';
 export type EvidenceSource = 'render-report-data-files' | 'component-map-requires-image' | 'satellite-image-manifest' | 'rendered-markup-data-slot';
+export type ApprovedAuthority = 'present' | 'absent';
+
+export const FAIL_CLASSIFICATIONS = ['EMPTY', 'BROKEN_SRC', 'STAND_IN_SRC', 'UNAPPROVED_SRC'] as const satisfies readonly SlotClassification[];
+
+export function isFailClassification(classification: SlotClassification): boolean {
+  return FAIL_CLASSIFICATIONS.includes(classification as (typeof FAIL_CLASSIFICATIONS)[number]);
+}
 
 export interface KnownExternalAllowlistEntry {
   type: 'host' | 'prefix';
   value: string;
+}
+
+export interface ApprovedImageSource {
+  src: string;
+  normalized_src: string;
+}
+
+export interface LocalProvenanceException {
+  src: string;
+  normalized_src: string;
 }
 
 export interface HtmlPage {
@@ -74,6 +91,7 @@ export interface ImageCoverageReport {
   fail_code?: 'IMAGE_COVERAGE_NO_DIST';
   dist_path: string;
   project_path: string;
+  approved_authority: ApprovedAuthority;
   known_external_allowlist: KnownExternalAllowlistEntry[];
   pages: PageCoverage[];
   citations: string[];
@@ -92,6 +110,8 @@ export interface CoverageContext {
   render_coverage_report_path: string;
   image_slots_path: string;
   known_external_allowlist: KnownExternalAllowlistEntry[];
+  approved_image_sources: ApprovedImageSource[];
+  local_provenance_exceptions: LocalProvenanceException[];
   build_attempt: BuildAttempt;
 }
 

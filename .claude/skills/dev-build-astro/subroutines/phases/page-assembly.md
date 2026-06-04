@@ -83,7 +83,7 @@ Before branching on pageType, classify every page and map it to its file path:
 >
 > **PROHIBITED:** Iterating section keys and rendering them all through a single prose/markdown component. This pattern ignores the composition entirely. Each section's `blocks[]` must be rendered through the resolved composition's specified component — spreading typed props directly. Every section is structured (never raw fallback).
 >
-> When handoff-level `fidelity_sources` contains a `canonical` entry, run the mockup fidelity gate before rendering and treat the resulting resolved composition as the sole render-time authority. When `fidelity_sources` is absent, the original composition is the resolved composition.
+> When handoff-level `fidelity_sources` contains a `canonical` entry, run the mockup fidelity gate before rendering and treat the resulting resolved composition as the sole render-time authority. When `fidelity_sources` is absent, the original composition is the resolved composition. The canonical page-assembly source is also the authority used to derive built-output-normalized `approved_image_sources` for render image provenance verification.
 
 See `kit/contracts.md` for the canonical data schema and component-to-parser registry.
 
@@ -334,5 +334,6 @@ Astro page files in `src/pages/` organized by URL structure.
 - [ ] Every render-eligible key in the data file is rendered or explicitly classified (metadata/conditional) — no orphan keys
 - [ ] When handoff-level `fidelity_sources` is present, the mockup fidelity gate ran and all corrections are logged
 - [ ] When handoff-level `fidelity_sources` is present, post-composition verification ran and all discrepancies are logged or halted
+- [ ] When handoff-level `fidelity_sources` is present, render verification receives built-output-normalized `approved_image_sources` derived from the canonical source
 - [ ] All `blocks[]` arrays are iterated fully (not just `blocks[0]`)
 - [ ] Markdown content is parsed before rendering via `set:html` or equivalent

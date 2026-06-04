@@ -96,7 +96,7 @@ FAIL
 | `verify/content-extraction-coverage` |  |  | yes | phase_handoff_path |  |
 | `verify/content-writing-coverage` |  |  | yes | phase_handoff_path, previous_phase_handoff_path |  |
 | `verify/css-output-coverage` |  |  | yes | phase_handoff_path | verdict |
-| `verify/image-coverage` | Checks rendered image-bearing slots and literal img src values against built output or typed known-external allowlist entries. | Render verification must prove image slots are not empty and emitted image sources resolve. | yes | phase_handoff_path, known_external_allowlist | verdict |
+| `verify/image-coverage` | Checks rendered image-bearing slots, literal img src values, local stand-ins, and approved-source provenance when authority is present. | Render verification must prove image slots are not empty, emitted image sources resolve, stand-ins are absent, and approved-authority slots trace to approved image sources. | yes | phase_handoff_path, known_external_allowlist, approved_image_sources, local_provenance_exceptions | verdict |
 | `verify/invariant-adherence` | Verifies operator invariant declarations carried by the phase handoff. | Use when a workspace handoff carries `operator_invariant_refs[]`. | yes | phase_handoff_path, operator_invariant_refs | verdict |
 | `verify/meta-content-coverage` |  |  | yes | phase_handoff_path, previous_phase_handoff_path | verdict |
 | `verify/mockup-content-coverage` | Verifies every writer paragraph appears in the produced mockup HTML files. | A design-create-mockup phase has produced variant or page mockup HTML and content completeness must be confirmed against the writer deliverable. | yes | phase_handoff_path | verdict |

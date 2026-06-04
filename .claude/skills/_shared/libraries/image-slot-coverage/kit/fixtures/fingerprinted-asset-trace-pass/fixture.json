@@ -1,0 +1,22 @@
+{
+  "component_map": {
+    "comp-hero-image": { "requiresImage": true }
+  },
+  "data_files": {
+    "src/data/pages/home.json": {
+      "data": {
+        "sections": {
+          "hero": {
+            "component": "comp-hero-image",
+            "images": [{ "slot": "hero", "src": "/assets/hero.abc123.jpg" }]
+          }
+        }
+      }
+    }
+  },
+  "dist_files": {
+    "index.html": "<img data-component=\"comp-hero-image\" data-slot=\"hero\" src=\"/assets/hero.abc123.jpg?v=1\">"
+  },
+  "assets": ["assets/hero.abc123.jpg"],
+  "approved_image_sources": [{ "src": "/assets/hero.abc123.jpg" }]
+}
