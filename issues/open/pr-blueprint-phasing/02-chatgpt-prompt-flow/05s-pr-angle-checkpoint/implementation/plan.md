@@ -195,7 +195,36 @@ This phase remains checkpointed in every blueprint run; the operator gate is the
 - **Stop-control distinction.** browser-core's `stop` op stops a per-tab daemon; the no-stop invariant means "never `click` the ChatGPT stop control during generation." Recorded so the runbook and recipe do not conflate them.
 - **Enforcement layering.** The `pr-angle-review → pr-research-build` boundary carries both the post-phase `checkpoint_gate` and the blocking `PCC-DLPR-003` handoff-schema contract — two complementary layers, no conflict.
 
+## Review Addendum
+
+### Review - Codex
+
+- Last review date: 2026-06-04
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex
+- Addendum authored by: Codex
+- Issue state: C-fix
+- Merge readiness: not yet merge-ready
+- Summary: The implementation passes the added tests, typecheck, and contracts verification, but it does not match the synthesized implementation contract. It commits `02p`-owned umbrella edits that this leaf was explicitly told to keep provisional, and it omits the stage-1 dry-run/runbook/provisional-working-copy deliverables that make the manual checkpoint usable.
+
+#### Fix Checklist
+- [ ] Remove committed `02p`-owned runtime-pack umbrella edits from this leaf or move them to a provisional issue-owned artifact.
+  - [ ] Restore `.claude/workspaces/seo/data-led-pr-campaign/README.md`, `.claude/workspaces/seo/data-led-pr-campaign/examples/angle-options.example.md`, `.claude/workspaces/seo/data-led-pr-campaign/templates/runtime-pack/angle-options.md`, and `.claude/workspaces/seo/data-led-pr-campaign/templates/runtime-pack/selected-angle.md` to the live `02p` baseline unless explicit operator sanction or `02p` acceptance is recorded.
+  - [ ] Preserve the enriched field proposal as a provisional diff/runbook artifact tied to this issue, with the `02p` gate condition recorded.
+- [ ] Add the missing execution artifacts required by the synthesized plan.
+  - [ ] Verify and record the merged `04s-pr-prompt-intake` ideation-stop precondition.
+  - [ ] Author the stage-1 browser completion-poll recipe under `.spec/workspaces/seo/browser-automation/runs/<run-id>/` with read-only `eval`/`snapshot`, resume-on-stall behavior, conversation URL capture, and no `pack.yaml`.
+  - [ ] Author the operator-checkpoint runbook for approve, approve-with-constraint annotation vs re-angle, and more-ideas paths through the existing `checkpoint_gate`.
+  - [ ] Author provisional `angle-options.md` and `selected-angle.md` working-copies without committing the `02p` umbrella files.
+- [ ] Reconcile the implementation worktree issue-plan snapshot before merge.
+  - [ ] Remove the stale working-tree edit to `issues/open/pr-blueprint-phasing/02-chatgpt-prompt-flow/05s-pr-angle-checkpoint/implementation/plan.md`, or replace it with the control-root synthesized plan plus this review addendum so a future merge cannot carry the brief-only snapshot forward.
+- [ ] Re-run verification after repairs.
+  - [ ] `bun .claude/hooks/tests/test-workspace-state-scoping.ts`
+  - [ ] `bun run hooks:typecheck`
+  - [ ] `bun run contracts:verify`
+
 ## Addendum Log
 
 - 2026-05-27: Implementation brief seeded.
 - 2026-06-04: Synthesized `implementation/plan.md` from both implementation consultant independent positions plus both rebuttal addendums. Both converged on reuse-and-content (no new skill/hook/approval/pack): verify the `04s` ideation-stop precondition first; stage-1 browser dry-run for completion polling (read-only `eval`/`snapshot`, never click the ChatGPT stop control); consume-don't-recompute the Phase 7 score; drive approval through the existing `checkpoint_gate` with the annotation-vs-re-angle split; write `selected-angle.md` only on clean approval; base artifacts on the live runtime-pack templates. Adopted Codex's verification surface — a `pr-angle-review → pr-research-build` regression fixture in `test-workspace-state-scoping.ts` validated through `validateHandoffSchema`/`validateSpecPath`, plus `hooks:typecheck`/`hooks:verify`/`contracts:verify` — as the merged verification contract; confirmed all three surfaces live this pass (the test file already carries the sibling prompt-intake→angle-review fixtures; the validators already carry the campaign runtime-pack and browser-run path patterns). Resolved the one residual fork Merged: author the enriched-template diff here as provisional, but gate the `02p`-owned umbrella commit on `02p` materialization or explicit operator sanction (default gate-on-`02p`), because committing it from `05s` would invert the dependency order and create the parallel contract owner planning warned against. No decision fork remains for the operator to adjudicate. State advances `I-draft → I-synth`; awaits operator approval to advance to `I-ready` (execution).
+- 2026-06-04: Review - Codex (GPT-5 Codex): found the implementation not merge-ready. Required fixes are captured under `### Review - Codex`; state routes to `C-fix`.
