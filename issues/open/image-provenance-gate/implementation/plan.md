@@ -1,50 +1,242 @@
-# Implementation Brief — Image Provenance Gate
+# Implementation Brief - Image Provenance Gate
 
-Status: scaffold. Implementation planning begins only after the planning phase is synthesized and approved (`P-synth` → `I-draft`). The content below is a forward scaffold; it will be rewritten from the approved `planning/plan.md` decision.
+Status: synthesized. This execution brief is written from the approved planning decision plus both implementation consultant positions and rebuttal addendums. The issue remains awaiting explicit execution-ready approval before implementation begins.
 
 ## Inherited Intent Snapshot
 
 **Requested change**
-Teach the image verification gate provenance: a build wiring `placeholder.svg`/a stand-in, or assets not traceable to the approved design, must fail or warn instead of passing green.
+Teach the rendered image verification gate provenance: a production build that wires `placeholder.svg`, another known stand-in, or a local slot image that cannot trace to the approved design must fail instead of passing because the file merely exists.
 
 **Execution outcome sought**
-Pending planning approval. Expected: a provenance-aware assertion in `image-slot-coverage` (and/or `media-asset-integration` Step 6) with fixtures, no regression to existing classifications or the satellite lane.
+Extend `image-slot-coverage` with two machine-readable failing classifications, `STAND_IN_SRC` and `UNAPPROVED_SRC`, plus typed handoff inputs, fixtures, and docs so render verification can distinguish "present image" from "approved image."
 
 **Why this implementation matters now**
-A real production build shipped placeholders and passed green; the QA signal stopped meaning "correct."
+A real production build shipped placeholder images and passed the current image-slot coverage verifier green. A later manual fill used stale exported images and also passed because the verifier checks existence and safety, not design provenance.
 
 **Constraints and exclusions**
-Verification provenance and selection binding only. No image optimization/formats/sizing. No consumer-app remediation. Preserve the narrow `canonical-data-sources.md` meaning. The approved-design authority is the chosen variant HTML path, not a `client_selected` field.
+Keep the change to verification provenance and approved-design selection binding. Do not change image optimization, formats, dimensions, consumer-app assets, or the satellite-network image audit lane. Preserve the existing narrow meaning of "canonical data source"; this issue adds approved-design asset provenance without redefining navigation/data-source vocabulary.
 
 **Complexity posture**
 Prefer the lowest net complexity change that satisfies the issue. Reuse, reshape, or remove existing code when safe instead of layering parallel paths.
 
 **Execution trigger**
-Pending: implementation executes only when the issue is `I-ready`.
+Implementation executes only after the synthesized plan is explicitly approved and the issue advances to `I-ready`.
 
 ## Implementation Scope
 
-Pending planning approval. Anticipated surfaces: `image-slot-coverage/scripts/lib/classifier.ts`, `INDEX.md`, `severity-rules.md`, `resolve-src.md`, `test-verify/subroutines/verify/image-coverage.md`, fixtures under `kit/fixtures/`, and optionally `media-asset-integration.md` Step 6.
+In scope:
 
-## Non-Goals
+- `image-slot-coverage` runtime types, classifier, source resolver, handoff reader, report emitter, fixture harness, and fixtures.
+- `image-slot-coverage` docs: `INDEX.md`, `resolve-src.md`, and `severity-rules.md`.
+- `test-verify` image coverage contract docs, including the subroutine and top-level skill text when needed.
+- `dev-build-astro` `media-asset-integration` Step 6 text for early WARN only.
+- `handoff-schema.md`, page-assembly wording, and website/landing-page blueprint phase-contract rows needed to name `fidelity_sources` as the authority source for approved image provenance.
+- One additive approved-design asset provenance vocabulary note in the most relevant existing doc surface chosen during implementation.
 
-Pending planning approval. Carries forward the planning non-goals (no optimization/formats/sizing, no consumer-app edits, no `canonical-data-sources.md` redefinition, no satellite-lane changes).
+Out of scope:
+
+- No `<picture>`, `<source>`, CSS `background-image`, `<svg><image>`, EXIF, perceptual, dimension, format, or optimization checks.
+- No consumer-app remediation or asset repointing.
+- No scratch-surface policing for `.exports/` or `.temp/`.
+- No silent-zero-slots repair.
+- No satellite-network audit changes.
 
 ## Deliverables
 
-Pending planning approval.
+- Centralized fail-classification helper covering existing and new FAIL states.
+- `STAND_IN_SRC` hard FAIL for present local stand-in sources, broad across expected slots, rendered markup fallback, and unmatched rendered images.
+- `UNAPPROVED_SRC` hard FAIL for present local slot-bearing images that miss the approved-source set when authority is present.
+- Typed optional `approved_image_sources` and `local_provenance_exceptions` handoff inputs parsed in `readCoverageContext`.
+- Explicit `approved_authority: "present" | "absent"` in normal and no-dist image coverage reports.
+- Fixture harness support for provenance inputs, authority assertions, and classification-count assertions.
+- Fixtures proving placeholder fail, token stand-in fail, legitimate pass, markup-fallback placeholder fail, approved-source pass, wrong-but-present local fail, provenance-exception pass, authority-absent sentinel-only behavior, and fingerprinted/built-output normalization behavior.
+- Updated verifier, test-verify, handoff, blueprint, and Step 6 docs.
 
-## Complexity Posture
+## Inputs Reviewed
 
-Prefer the lowest net complexity change that satisfies the issue. Reuse, reshape, or remove existing code when safe instead of layering parallel paths.
+- `issues/open/image-provenance-gate/planning/plan.md`
+- `issues/open/image-provenance-gate/implementation/codex.md`
+- `issues/open/image-provenance-gate/implementation/claude.md`
+- `.claude/docs/reference-index.md`
+- `.claude/docs/llm-context.md`
+- `.claude/docs/framework-overview.md`
+- `.claude/skills/_shared/libraries/image-slot-coverage/INDEX.md`
+- `.claude/skills/_shared/libraries/image-slot-coverage/severity-rules.md`
+- `.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/types.ts`
+- `.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/classifier.ts`
+- `.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/src-resolution.ts`
+- `.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/handoff.ts`
+- `.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/report-emitter.ts`
+- `.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/rendered-images.ts`
+- `.claude/skills/_shared/libraries/image-slot-coverage/scripts/verify-fixtures.ts`
+- `.claude/skills/test-verify/subroutines/verify/image-coverage.md`
+- `.claude/skills/dev-build-astro/subroutines/phases/page-assembly.md`
+- `.claude/skills/dev-build-astro/subroutines/phases/media-asset-integration.md`
+- `.claude/workflow/orchestrator/handoff-schema.md`
+- Website and landing-page blueprint image coverage rows located through targeted search.
+- `package.json` verification scripts.
 
-## Risks
+## Judge Synthesis
 
-Pending planning approval. Anticipated: false positives on stand-in-named legitimate assets, satellite-lane regression, Tier 2 handoff-threading blast radius.
+Both implementation consultants agree on the main execution spine:
+
+- The authoritative enforcement home is `image-slot-coverage`, not `media-asset-integration` Step 6.
+- The fail predicate must be centralized before new classifications are added.
+- Tier 1 belongs at source-resolution time because `resolveSrc` is the shared chokepoint for expected slots, markup fallback slots, and unmatched rendered images.
+- Tier 2 needs a typed approved-source input on `CoverageContext`, derived from canonical `fidelity_sources`, not a new `client_selected` field and not filesystem rediscovery.
+- `known_external_allowlist` must not be reused for local provenance exceptions.
+- Authority absence must be visible in the report.
+
+The remaining implementation forks resolve as follows.
+
+### Fork 1: How broad should Tier 2 be?
+
+Claude argued Tier 2 must not run on every `RESOLVED` local image because `classifyRenderedImage` also resolves unmatched decorative images. Codex accepted that false-positive risk, then refined the scope to all slot-bearing surfaces rather than expected slots only.
+
+Decision: Tier 2 runs only on slot-bearing classifications: upstream expected slots in `classifyExpectedSlot` and rendered `data-slot="image"` fallback slots in `classifyMarkupSlot`. Tier 2 does not run on `classifyRenderedImage` unmatched raw images. This keeps approved-design trace attached to design-owned image slots while preserving the existing existence/safety check for every rendered `<img>`.
+
+### Fork 2: When does the local provenance exception input arrive?
+
+Claude wanted the exception input pulled forward so token sentinels such as `generic` do not create an unescapable false failure. Codex wanted Tier 1 to remain input-light.
+
+Decision: split Tier 1 sequencing. `placeholder.svg` is the zero-input Tier 1 spine and must fail first. Before enabling `placeholder`/`stock`/`generic` token sentinels, add `local_provenance_exceptions` as a typed input. If the token matcher cannot be made precise with boundary anchoring plus exceptions, keep Tier 1 at `placeholder.svg` only and record token sentinels as not safely enabled. Do not allow an unescapable hard FAIL for legitimate token-named local assets.
+
+### Fork 3: Where should the central fail set live?
+
+Codex placed the central primitive in `classifier.ts`; Claude preferred exporting it from `types.ts` beside `SlotClassification`.
+
+Decision: define `FAIL_CLASSIFICATIONS` and `isFailClassification` beside `SlotClassification` in `types.ts`, then consume the helper in `classifier.ts` for both the `findings` filter and the citation prefix. The classification vocabulary and the failure predicate stay in one typed module, while classifier behavior remains DRY.
+
+### Fork 4: What does "normalized approved-source membership" mean?
+
+Both consultants flagged normalization. Claude added the crucial point that a shared path normalizer does not by itself solve Astro fingerprinting if one side is source-form HTML and the other is built-output HTML.
+
+Decision: Tier 2 cannot be accepted until the approved-source input and rendered source comparison use the same declared comparison form. Prefer a handoff input that is already normalized to rendered or built-output source form. If implementation instead compares source-form mockup HTML to built output, it must define and test the fingerprint handling explicitly. Add a fingerprinted/built-output fixture before `UNAPPROVED_SRC` can count as live.
+
+## Decision
+
+Rewrite the verifier in three ordered layers:
+
+1. **Failure plumbing layer.** Centralize FAIL classification semantics with no behavior change, then extend the typed classification vocabulary.
+2. **Tier 1 stand-in layer.** Add broad `STAND_IN_SRC` detection in `resolveSrc` after local file existence and before `RESOLVED`. `placeholder.svg` ships as the zero-input spine. Boundary-anchored `placeholder`/`stock`/`generic` token matching ships only after local exceptions exist.
+3. **Tier 2 approved-source layer.** Add `UNAPPROVED_SRC` as a slot-bearing overlay in `classifyExpectedSlot` and `classifyMarkupSlot`, gated by present approved authority, local source resolution, normalized membership, and local provenance exceptions.
+
+No operator fork remains. After this synthesis, the issue should advance to `I-synth` and wait for explicit execution-ready approval.
 
 ## Ordered Execution Structure
 
-Pending planning approval.
+### Workstream 0 - No-behavior-change failure plumbing
+
+- [ ] In `.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/types.ts`, add:
+  - [ ] `export const FAIL_CLASSIFICATIONS = [...] as const`
+  - [ ] `export function isFailClassification(classification: SlotClassification): boolean`
+  - [ ] Initial fail values: `EMPTY` and `BROKEN_SRC`.
+- [ ] In `.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/classifier.ts`, replace both hardcoded checks:
+  - [ ] `classifications.filter(...)` currently checking `EMPTY || BROKEN_SRC`.
+  - [ ] `finding()` citation prefix currently checking `EMPTY || BROKEN_SRC`.
+- [ ] Verify this refactor alone is behavior-preserving:
+  - [ ] `bun run validators:verify-image-slot-coverage-fixtures`
+  - [ ] Inspect fixture output for unchanged classification counts and verdicts.
+
+### Workstream 1 - Tier 1 `STAND_IN_SRC`
+
+- [ ] In `types.ts`, extend `SlotClassification` with `STAND_IN_SRC`.
+- [ ] Add `STAND_IN_SRC` to `FAIL_CLASSIFICATIONS`.
+- [ ] In `.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/src-resolution.ts`, expose or add narrow local-source helpers:
+  - [ ] Query/hash stripping equivalent to current `stripQueryAndHash`.
+  - [ ] Local path resolution under `dist_path` using the existing traversal containment semantics.
+  - [ ] A normalized representation that sentinel matching, approved-source matching, and exception matching can share.
+- [ ] Add `isStandInSrc(...)` as a small pure predicate:
+  - [ ] `placeholder.svg` basename always matches.
+  - [ ] `placeholder`, `stock`, and `generic` match only as boundary-anchored filename or path-segment tokens.
+  - [ ] Raw substring matches are not allowed.
+- [ ] Insert the sentinel branch in the final local block of `resolveSrc`:
+  - [ ] Unsafe/external/missing behavior stays unchanged.
+  - [ ] Existing file plus sentinel returns `STAND_IN_SRC`.
+  - [ ] Existing file plus non-sentinel still returns `RESOLVED`.
+- [ ] Add a remediation hint specific to stand-ins: remove the stand-in and wire the approved asset.
+- [ ] Add local exception input before enabling token sentinels:
+  - [ ] In `types.ts`, define a typed local provenance exception entry/list shape.
+  - [ ] In `handoff.ts`, parse `inputs.local_provenance_exceptions` with a dedicated parser modeled on `allowlistField`.
+  - [ ] Add the parsed list to `CoverageContext`.
+  - [ ] Do not reuse `known_external_allowlist`.
+  - [ ] Apply exceptions to token sentinel matching. `placeholder.svg` remains a hard stand-in unless implementation evidence proves an exception is necessary and safe.
+- [ ] If token sentinels cannot be made precise with boundary anchoring plus exceptions, leave only `placeholder.svg` enabled and record token sentinels as deferred.
+- [ ] Update docs for Tier 1:
+  - [ ] `INDEX.md`
+  - [ ] `resolve-src.md`
+  - [ ] `severity-rules.md`
+  - [ ] `test-verify/subroutines/verify/image-coverage.md`
+  - [ ] `media-asset-integration.md` Step 6, WARN-only wording for manifest-owned paths.
+- [ ] Add Tier 1 fixtures:
+  - [ ] `placeholder-stand-in-fail`
+  - [ ] `markup-fallback-placeholder-fail`
+  - [ ] `stock-token-fail`
+  - [ ] `legitimate-token-asset-pass` or equivalent exception-backed token case
+  - [ ] `legitimate-asset-pass`
+
+### Workstream 2 - Tier 2 approved-source trace
+
+- [ ] In `types.ts`, extend `SlotClassification` with `UNAPPROVED_SRC`.
+- [ ] Add `UNAPPROVED_SRC` to `FAIL_CLASSIFICATIONS`.
+- [ ] In `types.ts`, add:
+  - [ ] `approved_image_sources` on `CoverageContext`.
+  - [ ] `approved_authority: "present" | "absent"` on `ImageCoverageReport`.
+  - [ ] Any small typed entry/list shape needed for approved image sources.
+- [ ] In `handoff.ts`, add `inputs.approved_image_sources` parsing:
+  - [ ] Optional input defaults to an empty list.
+  - [ ] Non-array or malformed entries raise `ImageCoverageError("INVALID_HANDOFF", ...)`.
+  - [ ] The error names the offending input field.
+  - [ ] `CoverageContext` receives the typed list.
+- [ ] In `report-emitter.ts`, emit `approved_authority` in both:
+  - [ ] `buildReport`
+  - [ ] `buildNoDistReport`
+- [ ] Implement one shared comparison path:
+  - [ ] Rendered slot source, approved image sources, and local exceptions use the same normalized representation.
+  - [ ] The plan must state whether approved inputs are built-output-normalized at the handoff boundary or normalized inside the verifier.
+  - [ ] Astro fingerprint behavior must be explicit and tested before Tier 2 is considered done.
+- [ ] In `classifier.ts`, add the Tier 2 overlay only on slot-bearing paths:
+  - [ ] `classifyExpectedSlot`: after `resolveSrc` returns `RESOLVED`, when approved authority is present and the normalized local source is neither approved nor locally excepted, return or rewrite the finding as `UNAPPROVED_SRC`.
+  - [ ] `classifyMarkupSlot`: apply the same overlay for rendered `data-slot="image"` fallback slots.
+  - [ ] `classifyRenderedImage`: do not apply approved-source tracing to unmatched raw images; keep existence/safety and Tier 1 stand-in behavior only.
+- [ ] Ensure absent authority cannot fire `UNAPPROVED_SRC`:
+  - [ ] `approved_authority: "absent"` is emitted.
+  - [ ] Tier 2 degrades to Tier 1 plus existing existence/safety behavior.
+- [ ] Add Tier 2 fixtures:
+  - [ ] `approved-source-trace-pass`
+  - [ ] `wrong-but-present-local-fail`
+  - [ ] `markup-fallback-unapproved-fail`
+  - [ ] `provenance-exception-pass`
+  - [ ] `authority-absent-degrades-to-sentinel`
+  - [ ] `fingerprinted-asset-trace-pass` or an equivalent built-output-normalization fixture.
+- [ ] Extend `.claude/skills/_shared/libraries/image-slot-coverage/scripts/verify-fixtures.ts`:
+  - [ ] Add fixture spec fields for `approved_image_sources` and `local_provenance_exceptions`.
+  - [ ] Write those fields into the generated test-verify handoff.
+  - [ ] Extend expected assertions for `approved_authority`.
+  - [ ] Keep existing fixture behavior unchanged when new fields are absent.
+
+### Workstream 3 - Handoff and workflow contract docs
+
+- [ ] Update `.claude/workflow/orchestrator/handoff-schema.md` to state that canonical page-assembly `fidelity_sources` are the authority from which approved image sources are derived for render image provenance.
+- [ ] Update `.claude/skills/dev-build-astro/subroutines/phases/page-assembly.md` only where needed to preserve the current authority convention and name the provenance handoff output/input clearly.
+- [ ] Update `.claude/skills/test-verify/subroutines/verify/image-coverage.md` so the advertised contract says image coverage verifies:
+  - [ ] Slot presence.
+  - [ ] Source resolution.
+  - [ ] Stand-in provenance.
+  - [ ] Approved-source provenance when authority is present.
+- [ ] Update `.claude/skills/test-verify/SKILL.md` if its top-level text still describes image coverage as resolution-only.
+- [ ] Update website and landing-page blueprint image coverage rows:
+  - [ ] `.claude/workspaces/website/blueprints/local-business-website.md`
+  - [ ] `.claude/workspaces/website/blueprints/national-brand-website.md`
+  - [ ] `.claude/workspaces/website/blueprints/ecommerce-website.md`
+  - [ ] `.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md`
+- [ ] Keep the satellite-network blueprint untouched.
+
+### Workstream 4 - Additive vocabulary
+
+- [ ] Add one concise approved-design asset provenance concept in the most relevant existing documentation surface.
+- [ ] Do not redefine or broaden `.claude/docs/canonical-data-sources.md`.
+- [ ] Use the new term consistently in updated verifier and test-verify docs.
 
 ## Review Addendum
 
@@ -52,48 +244,91 @@ Pending implementation review.
 
 ## Regression Checklist
 
-Pending planning approval. Anticipated: existing `RESOLVED`/`KNOWN_EXTERNAL`/`EMPTY`/`BROKEN_SRC` classifications unchanged; satellite blueprint path unaffected; `bun run hooks:typecheck` / `hooks:verify` clean; full image-slot-coverage fixture harness green.
+- [ ] Existing fixture cases still pass unchanged:
+  - [ ] `RESOLVED`
+  - [ ] `KNOWN_EXTERNAL`
+  - [ ] `EMPTY`
+  - [ ] `BROKEN_SRC`
+  - [ ] `IMAGE_COVERAGE_NO_DIST`
+- [ ] New fail classifications appear in both `findings` and `citations`.
+- [ ] A `STAND_IN_SRC` citation starts with `FAIL: STAND_IN_SRC`.
+- [ ] A `UNAPPROVED_SRC` citation starts with `FAIL: UNAPPROVED_SRC`.
+- [ ] Top-level report `verdict` is `FAIL` whenever either new failing classification appears.
+- [ ] `approved_authority` appears in normal and no-dist reports.
+- [ ] `UNAPPROVED_SRC` cannot fire when authority is absent.
+- [ ] `UNAPPROVED_SRC` does not run against unmatched raw rendered images.
+- [ ] Rendered `data-slot="image"` fallback slots receive Tier 2 provenance checks when authority is present.
+- [ ] Token sentinel matching does not trip raw substrings such as `restocking-hero.jpg`.
+- [ ] Local provenance exceptions do not affect external allowlist semantics.
+- [ ] `known_external_allowlist` still produces `KNOWN_EXTERNAL` only for its existing external-source purpose.
+- [ ] Step 6 remains WARN-only for provenance tokens and does not become the authoritative gate.
+- [ ] Satellite-network audit lane remains untouched.
+
+## Verification Steps
+
+- [ ] `bun run validators:verify-image-slot-coverage-fixtures`
+- [ ] `bun run hooks:typecheck`
+- [ ] `bun run hooks:verify`
+- [ ] `git --no-pager diff -- issues/open/image-provenance-gate .claude/skills/_shared/libraries/image-slot-coverage .claude/skills/test-verify .claude/skills/dev-build-astro .claude/workflow/orchestrator/handoff-schema.md .claude/workspaces/website/blueprints .claude/workspaces/landing-pages/blueprints`
 
 ## Rollout Notes
 
-Pending planning approval.
+- Tier 1 should be independently verifiable before Tier 2 changes are enabled.
+- Tier 2 should remain dormant and visibly authority-absent until approved sources are present.
+- If fingerprinted/built-output comparison cannot be made correct in this issue without broader pipeline changes, stop before enabling `UNAPPROVED_SRC` and record the blocker in this plan instead of shipping a half-grounded hard FAIL.
+- No migration is required for existing consumers because new provenance inputs are optional and authority absence degrades to sentinel-only behavior.
 
 ## Done Means
 
-Pending planning approval.
+The rendered image-slot coverage gate no longer equates "file exists" with "image is approved." Placeholders and enabled stand-in tokens fail as `STAND_IN_SRC`; slot-bearing local images that miss the approved set fail as `UNAPPROVED_SRC` when authority is present; authority absence is explicit; legitimate assets, external allowlists, markup fallback, existing resolution behavior, and satellite-network auditing do not regress.
 
 ## Framework Anchors
 
 ### Skills
 
-- `.claude/skills/_shared/libraries/image-slot-coverage/INDEX.md`
-- `.claude/skills/dev-build-astro/subroutines/phases/media-asset-integration.md`
-- `.claude/skills/test-verify/subroutines/verify/image-coverage.md`
+- `.claude/skills/_shared/libraries/image-slot-coverage/INDEX.md` - verifier contract, algorithm, classification table, source precedence, markup fallback, V1 limits.
+- `.claude/skills/_shared/libraries/image-slot-coverage/severity-rules.md` - current PASS/FAIL classification table and citation format.
+- `.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/types.ts` - current `SlotClassification`, `CoverageContext`, and report shapes.
+- `.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/classifier.ts` - current expected-slot, markup-slot, unmatched-image, findings, and citation paths.
+- `.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/src-resolution.ts` - source resolution order, allowlist semantics, local path resolution, query/hash stripping.
+- `.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/handoff.ts` - test-verify handoff parsing, optional input pattern, `allowlistField`, context construction.
+- `.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/report-emitter.ts` - binary verdict from citation count and report emission shape.
+- `.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/rendered-images.ts` - literal image and markup fallback extraction.
+- `.claude/skills/_shared/libraries/image-slot-coverage/scripts/verify-fixtures.ts` - fixture harness inputs and classification-count assertions.
+- `.claude/skills/test-verify/subroutines/verify/image-coverage.md` - render verification contract and PASS/FAIL threshold.
+- `.claude/skills/dev-build-astro/subroutines/phases/page-assembly.md` - canonical `fidelity_sources` authority at page assembly.
+- `.claude/skills/dev-build-astro/subroutines/phases/media-asset-integration.md` - Step 6 existence check and early WARN placement.
 
 ### Documentation
 
-- `.claude/docs/reference-index.md`
-- `.claude/docs/llm-context.md`
-- `.claude/docs/framework-overview.md`
-- `.claude/docs/validation.md`
+- `.claude/docs/reference-index.md` - targeted lookup map for verifier, dev-build, test-verify, workflow, package, and lifecycle surfaces.
+- `.claude/docs/llm-context.md` - issue lifecycle and framework vocabulary entry point.
+- `.claude/docs/framework-overview.md` - verification promise and framework vocabulary entry point.
 
 ### Workflow
 
-- None read in full this turn.
+- `.claude/workflow/orchestrator/handoff-schema.md` - `fidelity_sources` authority convention and page-assembly structured entries.
 
 ### Principles
 
-- None consulted this turn.
+- None consulted during this implementation synthesis pass.
 
 ### Root Artifacts
 
-- `issues/config.yaml`
-- `issues/.scripts/lifecycle.ts`
+- `issues/config.yaml` - grounding configuration.
+- `issues/.scripts/lifecycle.ts` - lifecycle state parser and transition contract.
+- `package.json` - verification script names.
 
 ## Doc/Code Tensions
 
-Implementation grounding pass deferred until planning is approved. The planning-phase tensions in `planning/plan.md` (verification promise vs. resolver behavior; seed `client_selected` vs. framework reality; narrow "canonical" vocabulary; zone model vs. scratch surfaces) carry forward as inherited context and will be re-grounded against live code during implementation planning.
+- **Verifier name and workflow placement imply correctness, but live code checks existence.** `image-slot-coverage` currently resolves local files and passes `RESOLVED` when the file exists under built output. It does not know whether the image is an approved design asset.
+- **New fail states require two classifier edit points today.** `classifier.ts` currently filters findings and chooses citation severity with separate hardcoded `EMPTY || BROKEN_SRC` checks. This plan resolves the tension by centralizing the fail predicate before adding `STAND_IN_SRC` and `UNAPPROVED_SRC`.
+- **Approved-source authority exists in workflow docs but not in verifier context.** `fidelity_sources` can carry canonical HTML authority through page assembly, but `TestVerifyInputs` and `CoverageContext` do not carry approved image sources today. This plan adds a typed final-hop verifier input.
+- **`known_external_allowlist` is not a local provenance exception.** The current allowlist matcher is external-source oriented. This plan reuses the parser pattern but adds a separately named local exception input.
+- **Rendered-image enumeration is broader than approved-design ownership.** The verifier intentionally resolves unmatched rendered images for existence/safety. This plan keeps that breadth for Tier 1 and source safety, but restricts Tier 2 to slot-bearing paths.
+- **Normalized source-set membership is underspecified for built output.** A shared path normalizer handles query/hash, slash, and relative path differences, but Astro fingerprinting can still split source-form and built-output forms. This plan requires an explicit comparison form plus a fingerprinted/built-output fixture before Tier 2 is accepted.
 
 ## Addendum Log
 
-- Forward scaffold created during seed import. Will be rewritten from the approved planning decision when the issue advances to `I-draft`.
+- Forward scaffold created during seed import. Rewritten during implementation synthesis after both implementation consultant files contained substantive independent positions and rebuttal addendums.
+- Implementation synthesis resolved the remaining forks: Tier 1 in `resolveSrc`; Tier 2 on slot-bearing paths only (`classifyExpectedSlot` plus `classifyMarkupSlot`), not unmatched raw rendered images; central fail predicate in `types.ts`; local provenance exceptions before token sentinels; explicit built-output/fingerprinting proof before `UNAPPROVED_SRC` goes live. No operator decision fork remains. Issue awaits explicit execution-ready approval.
