@@ -246,14 +246,15 @@ No operator fork remains. The issue is approved to advance from `I-synth` to `I-
 - Checked by agent: Codex
 - Checker LLM: GPT-5 Codex
 - Addendum authored by: Codex
-- Issue state: I-ready
-- Merge readiness: not yet merge-ready
-- Summary: Mandatory implementation QA found no blocking contract findings. The implementation is ready for the parent implement-issue workflow to advance to independent checking after lifecycle transition.
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Independent contract review found no blocking findings. The implementation satisfies the approved plan and remains ready for operator merge approval.
 
 #### Fix Checklist
-- [x] Contract compliance reviewed against implementation scope, deliverables, main risks, regression checklist, and changed implementation/doc surfaces.
-- [x] Added fixture directories reviewed: `unmatched-rendered-image-no-approved-trace` and `no-dist-authority-present`.
-- [x] Verification rerun by Codex QA:
+- [x] Contract compliance reviewed against implementation scope, deliverables, regression checklist, changed implementation surfaces, and changed docs.
+- [x] Tier 1 stand-in detection verified across expected slots, markup fallback, and unmatched rendered images.
+- [x] Tier 2 approved-source tracing verified as slot-bearing only, with authority-absent and unmatched-raw-image cases covered.
+- [x] Verification rerun by Codex review:
   - [x] `bun run validators:verify-image-slot-coverage-fixtures`
   - [x] `bun run hooks:typecheck`
   - [x] `bun run hooks:verify`
@@ -352,3 +353,4 @@ The rendered image-slot coverage gate no longer equates "file exists" with "imag
 - Implementation synthesis resolved the remaining forks: Tier 1 in `resolveSrc`; Tier 2 on slot-bearing paths only (`classifyExpectedSlot` plus `classifyMarkupSlot`), not unmatched raw rendered images; central fail predicate in `types.ts`; local provenance exceptions before token sentinels; explicit built-output/fingerprinting proof before `UNAPPROVED_SRC` goes live. No operator decision fork remained before execution approval.
 - Operator approved the synthesized implementation plan for execution. Issue advanced to `I-ready`.
 - 2026-06-04 - Codex / GPT-5 Codex mandatory implementation QA reviewed the changed implementation and documentation surfaces, including the added unmatched-rendered-image and no-dist-authority-present fixtures. No blocking findings were identified; live verification passed for fixture validation, hook typecheck, and hook verification.
+- 2026-06-04 - Codex / GPT-5 Codex independent check-issue review found no blocking findings. The issue remains `C-ready` and merge-ready pending explicit operator approval.
