@@ -116,15 +116,28 @@ Targets: `.claude/docs/framework-overview.md` (~line 521), `.claude/docs/llm-con
 
 ## Review Addendum
 
+### Review - Claude
+
+- Last review date: 2026-06-04
+- Checked by agent: Claude
+- Checker LLM: claude-opus-4-8
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Reviewed the live implementation on the unmerged `worktree-merge-divergence-tolerance` branch (it carries the code; `main` carries only this issue's lifecycle artifact + `state.yaml` writes). All six contract steps satisfied, all six verification gates rerun clean, no required fixes; two residual risks noted below, neither a fix.
+
+#### Fix Checklist
+- [x] No required fixes from this review.
+
 ### Review - Codex
 
 - Last review date: 2026-06-04
 - Checked by agent: Codex
 - Checker LLM: GPT-5 Codex
 - Addendum authored by: Codex
-- Issue state: I-ready
-- Merge readiness: implementation QA clean; lifecycle handoff still pending
-- Summary: No implementation defects found against the approved plan. The reviewed implementation satisfies the contract and the requested verification gates pass.
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: No contract defects found against the approved plan. The implementation satisfies the requested behavior, keeps the issue folder names in sync, and the required verification gates pass.
 
 #### Fix Checklist
 - [x] No required fixes from this review.
@@ -191,3 +204,5 @@ Implementation synthesis is complete: both implementation consultant files carry
 - 2026-06-04 — Seeded scaffold created during import. Awaiting planning synthesis before population.
 - 2026-06-04 — Implementation synthesis. Judged both independent implementation positions + both rebuttal addendums through host-codebase fit and the six implementation review lenses; authorship not weighted. Re-confirmed live this turn: `merge-branch.ts` flat `worktreeName` arg + throw/ff/self-test (`:45-66`, `:125-147`); `check-merge-recipe-coverage.ts` whole-`skillContent` token scan + `## Operator Actions` parser requirement (`:97-129`); `package.json:14`/`:43` dual `--skill` coverage; `lifecycle.ts:343` `resolveSeriesLeafArtifact` + `:867-877` `transition issue` whole-issue-dir checkpoint. Both positions converged on the shape (split by ownership, scoped `--no-ff --no-commit`, binary cross-issue stop, whole-root restore, two-doc repair); synthesis folded in the verified dual skill-copy requirement (both copies, both edits), the `git rm -r --cached` precedence for branch-added drops, the `## Operator Actions` fixture shape, and the merge-commit-as-ancestor cleanup rationale. The one deferred fork — series-leaf own-folder prefix — resolved to standalone-only scope on evidence (a no-op for series leaves, which hard-stop today and continue to hard-stop), with `resolveSeriesLeafArtifact` named as the follow-up extension point. No user choice outstanding. Phase advanced `I-draft` → `I-synth`, held pending execution approval.
 - 2026-06-04 — Review - Codex. Checked by agent: Codex. Checker LLM: GPT-5 Codex. Addendum authored by: Codex. QA reviewed the implementation worktree diff plus both global merge-skill copies against the plan; verified the own-vs-cross issue artifact split, scoped own-folder reconcile, branch-added own-file drop, clean fast-forward preservation, cross-issue hard stop, prose coverage targets, fixture table shape, and doc boundary repair. Commands rerun clean: `bun issues/.scripts/merge-branch.ts --self-test`; `bun .claude/workflow/scripts/check-merge-recipe-coverage.ts --self-test`; both direct `--fixture-dir` checks against `~/.claude/skills/merge-issue/SKILL.md` and `~/.codex/skills/merge-issue/SKILL.md`; `bun run docs:check-merge-recipe-coverage`; `bun run hooks:typecheck`. No required fixes found.
+- 2026-06-04 — Review - Codex. Checked by agent: Codex. Checker LLM: GPT-5 Codex. Addendum authored by: Codex. Contract review re-checked the implementation branch diff, grounding docs, live merge-skill copies, fixture coverage, and issue-root sync against the approved plan. Commands rerun clean: `bun issues/.scripts/merge-branch.ts --self-test`; `bun .claude/workflow/scripts/check-merge-recipe-coverage.ts --self-test`; both direct `--fixture-dir` checks against `~/.claude/skills/merge-issue/SKILL.md` and `~/.codex/skills/merge-issue/SKILL.md`; `bun run docs:check-merge-recipe-coverage`; `bun run hooks:typecheck`. No required fixes found; issue remains `C-ready` and merge-ready pending explicit operator approval.
+- 2026-06-04 — Review - Claude. Checked by agent: Claude. Checker LLM: claude-opus-4-8. Addendum authored by: Claude. Resolved the review target correctly to the unmerged `worktree-merge-divergence-tolerance` branch (the control-root `main` carries only the `[x]` checkbox flips, the review addendum, and the `I-ready` → `C-ready` `state.yaml` write; the code lives on the worktree branch — the very control-root/worktree split this issue absorbs). Verified on that branch: `merge-branch.ts` `branchIssueArtifactDeltas` own/cross classifier (`:51-60`, renamed + contract comment, keyed on `issues/open/<worktreeName>/`); three-branch `runMerge` (cross → throw `cross-issue artifact deltas`; own → scoped `git merge --no-ff --no-commit` then `restoreOwnIssueRoot` via `git rm -r --cached --ignore-unmatch` + `fs.rmSync` + `git checkout <preMergeHead>` then `git commit --no-edit`, returning `merge-commit`; clean → unchanged ff/merge-commit); own-confined-conflict handling (outside-own conflict → `merge --abort` + `MergeConflictError`); three-way `--self-test` asserting ff preservation, control-root content kept for both `state.yaml` and `plan.md`, branch-added `codex.md` discarded, and the cross-issue throw + current-branch-unchanged. Confirmed both global `SKILL.md` copies carry the NORMALIZE disjoint-commit re-baseline rewrite and the MERGE reconcile sentence; both new fixtures (`disjoint-commit-normalize`, `lifecycle-delta-reconcile`) with `## Operator Actions` tables; three new `KNOWN_COVERAGE` tokens (`normalize:disjoint-commit-rebaseline`, `merge:own-folder-reconcile`, `merge:cross-issue-stop`) plus old-prose-fails self-test cases; both doc repairs (`framework-overview.md:521`, `llm-context.md:112-115`). All six gates rerun clean in the worktree. Confirmed the `branchLifecycleDeltas` → `branchIssueArtifactDeltas` rename and the `unauthorized lifecycle deltas` → `cross-issue artifact deltas` message change have no live consumer (only the issue seed references the old string, as its historical problem statement). Reconciled a peer write: Codex's subsection advanced to `C-ready`/merge-ready mid-review; composed over the now-present subsections rather than overwriting. No required fixes. Residual (non-fix): the NORMALIZE disjoint-commit re-baseline is skill-prose executed by the merge-issue LLM, gated only by coverage-token prose match, not by an executable test; and `restoreOwnIssueRoot` assumes the own folder exists at `preMergeHead` (always true in the real lifecycle, where the control root creates it first). Issue held at `C-ready`, merge-ready pending explicit operator approval; no transition (a normal review never advances to `D-merge`).
