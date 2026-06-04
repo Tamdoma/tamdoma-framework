@@ -85,24 +85,24 @@ Add a `pr-angle-review → pr-research-build` fixture to `.claude/hooks/tests/te
 
 ## Regression Checklist
 
-- [ ] No final drafting, research, or calculation happens in this phase.
+- [x] No final drafting, research, or calculation happens in this phase.
 - [ ] Operator constraints are preserved verbatim where useful (annotation path).
-- [ ] The ChatGPT stop control is never clicked during generation; browser-core's daemon `stop` op is untouched.
-- [ ] Browser-run evidence includes the conversation URL.
-- [ ] No new file under `.claude/skills/` or `.claude/hooks/` for this leaf (the regression fixture extends an existing test file; it is not a new hook).
-- [ ] No `pack.yaml` authored; the recipe stays under `.spec/workspaces/seo/browser-automation/runs/<run-id>/`.
-- [ ] The master-prompt body and the `04s` submission channel are unedited.
-- [ ] The `02p`-owned runtime-pack umbrella files are not committed-to from this leaf (enriched fields stay provisional/gated).
+- [x] The ChatGPT stop control is never clicked during generation; browser-core's daemon `stop` op is untouched.
+- [x] Browser-run evidence includes the conversation URL.
+- [x] No new file under `.claude/skills/` or `.claude/hooks/` for this leaf (the regression fixture extends an existing test file; it is not a new hook).
+- [x] No `pack.yaml` authored; the recipe stays under `.spec/workspaces/seo/browser-automation/runs/<run-id>/`.
+- [x] The master-prompt body and the `04s` submission channel are unedited.
+- [x] The `02p`-owned runtime-pack umbrella files are not committed-to from this leaf (enriched fields stay provisional/gated).
 
 ## Verification
 
-- [ ] `04s` overlay precondition confirmed by reading the merged `04s` implementation artifact (or a cross-leaf gap is opened).
-- [ ] The new `pr-angle-review → pr-research-build` fixture passes inside `.claude/hooks/tests/test-workspace-state-scoping.ts`.
-- [ ] Campaign runtime paths for `angle-options.md` / `selected-angle.md` (`.spec/workspaces/seo/data-led-pr-campaign/<client>/<run>/...`) pass `validateSpecPath`.
-- [ ] The handoff fixture passes `validateHandoffSchema` (`$schema: handoff-v1`, required outputs/inputs/`verified_inputs`/`user_confirmation`).
-- [ ] `bun run hooks:typecheck` is clean.
-- [ ] `bun run hooks:verify` (selftest including this test) passes.
-- [ ] `bun run contracts:verify` is clean.
+- [x] `04s` overlay precondition confirmed by reading the merged `04s` implementation artifact (or a cross-leaf gap is opened).
+- [x] The new `pr-angle-review → pr-research-build` fixture passes inside `.claude/hooks/tests/test-workspace-state-scoping.ts`.
+- [x] Campaign runtime paths for `angle-options.md` / `selected-angle.md` (`.spec/workspaces/seo/data-led-pr-campaign/<client>/<run>/...`) pass `validateSpecPath`.
+- [x] The handoff fixture passes `validateHandoffSchema` (`$schema: handoff-v1`, required outputs/inputs/`verified_inputs`/`user_confirmation`).
+- [x] `bun run hooks:typecheck` is clean.
+- [x] `bun run hooks:verify` (selftest including this test) passes.
+- [x] `bun run contracts:verify` is clean.
 
 ## Rollout Notes
 
@@ -119,45 +119,45 @@ This phase remains checkpointed in every blueprint run; the operator gate is the
 ## Detailed Checklist
 
 ### Upstream handoff verification (do first)
-- [ ] Read the merged `04s-pr-prompt-intake` implementation; confirm its overlay channel can carry an appended, non-mutating ideation-stop instruction (run to Phase 7 scored shortlist, HALT before Phase 8 and all drafting).
+- [x] Read the merged `04s-pr-prompt-intake` implementation; confirm its overlay channel can carry an appended, non-mutating ideation-stop instruction (run to Phase 7 scored shortlist, HALT before Phase 8 and all drafting).
 - [ ] On failure, open a cross-leaf gap to reopen `04s`; do not mutate the master-prompt body in this leaf.
-- [ ] Record the verified handoff requirement so the submitted prompt is checkable before each run.
+- [x] Record the verified handoff requirement so the submitted prompt is checkable before each run.
 
 ### Stage-1 browser completion poll (exploratory dry run)
-- [ ] Home the recipe under `.spec/workspaces/seo/browser-automation/runs/<run-id>/`; author no `pack.yaml`.
-- [ ] Detect completion with read-only `eval`/`snapshot` only; do not depend on `screenshot`.
-- [ ] Forbid `click` on the ChatGPT stop control during generation; document that browser-core's `stop` op (daemon stop) is unrelated.
+- [x] Home the recipe under `.spec/workspaces/seo/browser-automation/runs/<run-id>/`; author no `pack.yaml`.
+- [x] Detect completion with read-only `eval`/`snapshot` only; do not depend on `screenshot`.
+- [x] Forbid `click` on the ChatGPT stop control during generation; document that browser-core's `stop` op (daemon stop) is unrelated.
 - [ ] On a stall, `type` a resume nudge and resubmit; never stop generation.
-- [ ] Capture conversation URL (`eval` of `location.href`) and final response state as evidence for `11p`.
-- [ ] Leave pack promotion to `12s`.
+- [x] Capture conversation URL (`eval` of `location.href`) and final response state as evidence for `11p`.
+- [x] Leave pack promotion to `12s`.
 
 ### angle-options.md (provisional working-copy)
-- [ ] Base on `.claude/workspaces/seo/data-led-pr-campaign/templates/runtime-pack/angle-options.md`.
+- [x] Base on `.claude/workspaces/seo/data-led-pr-campaign/templates/runtime-pack/angle-options.md`.
 - [ ] Extract top three by the Phase 7 weighted virality score; never recompute locally.
-- [ ] Carry the merged per-option fields (headline/concept, virality score, crowding-risk note, data sources + calc/proxy needs, client-fit + media-hook rationale, angle-type label, estimated difficulty, likely journalist category) and rejected directions.
-- [ ] Require at least three options; allow non-index, data-led angles.
-- [ ] Mark every field beyond the skeletal `<FILL>` as net-new for `02p` reconciliation.
+- [x] Carry the merged per-option fields (headline/concept, virality score, crowding-risk note, data sources + calc/proxy needs, client-fit + media-hook rationale, angle-type label, estimated difficulty, likely journalist category) and rejected directions.
+- [x] Require at least three options; allow non-index, data-led angles.
+- [x] Mark every field beyond the skeletal `<FILL>` as net-new for `02p` reconciliation.
 
 ### Operator checkpoint runbook
-- [ ] Document that approval is driven by the existing post-phase `checkpoint_gate` (A/B/C/D), not a custom artifact.
-- [ ] Encode the three paths: approve (A); approve-with-constraint split into annotation (write-through on A) vs re-angle (request-changes C loop); more-ideas (C, append-not-restart, record stated reason).
-- [ ] Require verbatim capture of the operator's anti-crowding wording on the annotation path.
+- [x] Document that approval is driven by the existing post-phase `checkpoint_gate` (A/B/C/D), not a custom artifact.
+- [x] Encode the three paths: approve (A); approve-with-constraint split into annotation (write-through on A) vs re-angle (request-changes C loop); more-ideas (C, append-not-restart, record stated reason).
+- [x] Require verbatim capture of the operator's anti-crowding wording on the annotation path.
 
 ### selected-angle.md and enforcement
 - [ ] Write only after a clean approval; base on the runtime-pack `selected-angle.md` template.
 - [ ] Include approved subject/headline, angle type, exact anti-crowding constraints, controlling research inputs for `06s`, and a pointer to the approval record in `/.spec/orchestrator/checkpoints.md`.
-- [ ] Do not duplicate the approval; rely on `checkpoint_gate` + `PCC-DLPR-003` (`.claude/hooks/validation/validate-handoff-schema.ts`).
+- [x] Do not duplicate the approval; rely on `checkpoint_gate` + `PCC-DLPR-003` (`.claude/hooks/validation/validate-handoff-schema.ts`).
 
 ### Provisional reconciliation against 02p
-- [ ] Author the concrete enriched-template diff (field additions to both artifacts) as a provisional working-copy in this leaf.
-- [ ] Do not commit the write into the `02p`-owned runtime-pack umbrella; gate it on `02p` materialization or explicit operator sanction.
-- [ ] Record the `PCC-DLPR-003` payload proposal (`source_artifact = selected-angle.md`) as an `02p` reconciliation item, not a blueprint edit here.
-- [ ] Flag the durable-artifact placement (browser-run home vs campaign-run pack home) as provisional pending `02p`.
+- [x] Author the concrete enriched-template diff (field additions to both artifacts) as a provisional working-copy in this leaf.
+- [x] Do not commit the write into the `02p`-owned runtime-pack umbrella; gate it on `02p` materialization or explicit operator sanction.
+- [x] Record the `PCC-DLPR-003` payload proposal (`source_artifact = selected-angle.md`) as an `02p` reconciliation item, not a blueprint edit here.
+- [x] Flag the durable-artifact placement (browser-run home vs campaign-run pack home) as provisional pending `02p`.
 
 ### Regression and verification
-- [ ] Add the `pr-angle-review → pr-research-build` handoff fixture to `.claude/hooks/tests/test-workspace-state-scoping.ts`, sibling to the existing prompt-intake→angle-review test.
-- [ ] Assert the handoff validates through `validateHandoffSchema` and the campaign runtime paths pass `validateSpecPath`.
-- [ ] Run `bun run hooks:typecheck`, `bun run hooks:verify`, and `bun run contracts:verify`.
+- [x] Add the `pr-angle-review → pr-research-build` handoff fixture to `.claude/hooks/tests/test-workspace-state-scoping.ts`, sibling to the existing prompt-intake→angle-review test.
+- [x] Assert the handoff validates through `validateHandoffSchema` and the campaign runtime paths pass `validateSpecPath`.
+- [x] Run `bun run hooks:typecheck`, `bun run hooks:verify`, and `bun run contracts:verify`.
 
 ## Framework Anchors
 
@@ -197,6 +197,22 @@ This phase remains checkpointed in every blueprint run; the operator gate is the
 
 ## Review Addendum
 
+### Review - Claude
+
+- Last review date: 2026-06-04
+- Checked by agent: Claude
+- Checker LLM: Claude Opus 4.8 (claude-opus-4-8)
+- Addendum authored by: Claude
+- Issue state: C-fix
+- Merge readiness: not yet merge-ready
+- Summary: Independent re-review. The added handoff fixture and `PCC-DLPR-003` validator are correct and green (targeted suite 15/15, `hooks:typecheck` clean, `contracts:verify` ok), so this is a contract/scope failure, not a correctness one. I concur in full with every fix under `### Review - Codex` and add the items below; do not retire any Codex item against this subsection.
+
+#### Fix Checklist
+- [x] Extend Codex fix 1 to the blueprint: `.claude/workspaces/seo/blueprints/data-led-pr-campaign.md` was also edited (Angle-Review -> Research-Build phase-contract prose, new constraint 7, and a User Checkpoints line). Codex's restore list named the README/example/two templates but not the blueprint; it is upstream campaign-manifest surface and is not a deliverable in the synthesized Ordered Execution Structure.
+  - [x] Revert or gate the blueprint hunks on the same operator-sanction/`02p` condition as the umbrella files.
+- [x] Sharpen Codex fix 1: "uncommitted" does not make the umbrella edits compliant. Plan steps 3/6 require a provisional issue-owned working-copy; these are in-place edits to the live `02p` files, so merging this worktree would commit the gated write. The structure is wrong independent of commit state.
+- [x] Widen Codex fix 3: the worktree drift is broader than a stale `plan.md` edit. The worktree's `implementation/plan.md` is the pre-synthesis thin brief and its `implementation/CLAUDE.md` is still a "Pending independent Claude implementation position" placeholder, so the worktree issue-folder snapshot never synced the control-root synthesis. Reconcile the whole snapshot, or keep control-root as the issue-artifact authority and merge only `.claude/**`.
+
 ### Review - Codex
 
 - Last review date: 2026-06-04
@@ -205,26 +221,34 @@ This phase remains checkpointed in every blueprint run; the operator gate is the
 - Addendum authored by: Codex
 - Issue state: C-fix
 - Merge readiness: not yet merge-ready
-- Summary: The implementation passes the added tests, typecheck, and contracts verification, but it does not match the synthesized implementation contract. It commits `02p`-owned umbrella edits that this leaf was explicitly told to keep provisional, and it omits the stage-1 dry-run/runbook/provisional-working-copy deliverables that make the manual checkpoint usable.
+- Summary: Repair removed the prior `02p`/blueprint overreach, added the issue-owned artifacts, and re-verifies clean. The follow-up QA findings are also resolved: the stage-1 stall branch submits the resume nudge with canonical `press_key` Enter, and the PCC fixture now validates the documented `/.spec/orchestrator/checkpoints.md` approval record.
 
 #### Fix Checklist
-- [ ] Remove committed `02p`-owned runtime-pack umbrella edits from this leaf or move them to a provisional issue-owned artifact.
-  - [ ] Restore `.claude/workspaces/seo/data-led-pr-campaign/README.md`, `.claude/workspaces/seo/data-led-pr-campaign/examples/angle-options.example.md`, `.claude/workspaces/seo/data-led-pr-campaign/templates/runtime-pack/angle-options.md`, and `.claude/workspaces/seo/data-led-pr-campaign/templates/runtime-pack/selected-angle.md` to the live `02p` baseline unless explicit operator sanction or `02p` acceptance is recorded.
-  - [ ] Preserve the enriched field proposal as a provisional diff/runbook artifact tied to this issue, with the `02p` gate condition recorded.
-- [ ] Add the missing execution artifacts required by the synthesized plan.
-  - [ ] Verify and record the merged `04s-pr-prompt-intake` ideation-stop precondition.
-  - [ ] Author the stage-1 browser completion-poll recipe under `.spec/workspaces/seo/browser-automation/runs/<run-id>/` with read-only `eval`/`snapshot`, resume-on-stall behavior, conversation URL capture, and no `pack.yaml`.
-  - [ ] Author the operator-checkpoint runbook for approve, approve-with-constraint annotation vs re-angle, and more-ideas paths through the existing `checkpoint_gate`.
-  - [ ] Author provisional `angle-options.md` and `selected-angle.md` working-copies without committing the `02p` umbrella files.
-- [ ] Reconcile the implementation worktree issue-plan snapshot before merge.
-  - [ ] Remove the stale working-tree edit to `issues/open/pr-blueprint-phasing/02-chatgpt-prompt-flow/05s-pr-angle-checkpoint/implementation/plan.md`, or replace it with the control-root synthesized plan plus this review addendum so a future merge cannot carry the brief-only snapshot forward.
-- [ ] Re-run verification after repairs.
-  - [ ] `bun .claude/hooks/tests/test-workspace-state-scoping.ts`
-  - [ ] `bun run hooks:typecheck`
-  - [ ] `bun run contracts:verify`
+- [x] Remove committed `02p`-owned runtime-pack umbrella edits from this leaf or move them to a provisional issue-owned artifact.
+  - [x] Restore `.claude/workspaces/seo/data-led-pr-campaign/README.md`, `.claude/workspaces/seo/data-led-pr-campaign/examples/angle-options.example.md`, `.claude/workspaces/seo/data-led-pr-campaign/templates/runtime-pack/angle-options.md`, and `.claude/workspaces/seo/data-led-pr-campaign/templates/runtime-pack/selected-angle.md` to the live `02p` baseline unless explicit operator sanction or `02p` acceptance is recorded.
+  - [x] Preserve the enriched field proposal as a provisional diff/runbook artifact tied to this issue, with the `02p` gate condition recorded.
+- [x] Add the missing execution artifacts required by the synthesized plan.
+  - [x] Verify and record the merged `04s-pr-prompt-intake` ideation-stop precondition.
+  - [x] Author the stage-1 browser completion-poll recipe under `.spec/workspaces/seo/browser-automation/runs/<run-id>/` with read-only `eval`/`snapshot`, resume-on-stall behavior, conversation URL capture, and no `pack.yaml`.
+  - [x] Author the operator-checkpoint runbook for approve, approve-with-constraint annotation vs re-angle, and more-ideas paths through the existing `checkpoint_gate`.
+  - [x] Author provisional `angle-options.md` and `selected-angle.md` working-copies without committing the `02p` umbrella files.
+- [x] Reconcile the implementation worktree issue-plan snapshot before merge.
+  - [x] Remove the stale working-tree edit to `issues/open/pr-blueprint-phasing/02-chatgpt-prompt-flow/05s-pr-angle-checkpoint/implementation/plan.md`, or replace it with the control-root synthesized plan plus this review addendum so a future merge cannot carry the brief-only snapshot forward.
+- [x] Re-run verification after repairs.
+  - [x] `bun .claude/hooks/tests/test-workspace-state-scoping.ts`
+  - [x] `bun run hooks:typecheck`
+  - [x] `bun run contracts:verify`
+- [x] Complete the stage-1 stall branch so the recipe can actually resume ChatGPT after typing the nudge.
+  - [x] Add the canonical submit action after the resume nudge in `.spec/workspaces/seo/browser-automation/runs/pr-angle-checkpoint-stage1/manifest.json`, or document the exact browser-core operation used to submit it.
+- [x] Align the checkpoint approval reference used by PCC-DLPR-003 with the runbook and provisional artifacts.
+  - [x] Update `.claude/hooks/tests/test-workspace-state-scoping.ts` to validate the documented `/.spec/orchestrator/checkpoints.md` approval record, or update the runbook/provisional artifacts if a different live checkpoint record is confirmed as canonical.
 
 ## Addendum Log
 
 - 2026-05-27: Implementation brief seeded.
 - 2026-06-04: Synthesized `implementation/plan.md` from both implementation consultant independent positions plus both rebuttal addendums. Both converged on reuse-and-content (no new skill/hook/approval/pack): verify the `04s` ideation-stop precondition first; stage-1 browser dry-run for completion polling (read-only `eval`/`snapshot`, never click the ChatGPT stop control); consume-don't-recompute the Phase 7 score; drive approval through the existing `checkpoint_gate` with the annotation-vs-re-angle split; write `selected-angle.md` only on clean approval; base artifacts on the live runtime-pack templates. Adopted Codex's verification surface — a `pr-angle-review → pr-research-build` regression fixture in `test-workspace-state-scoping.ts` validated through `validateHandoffSchema`/`validateSpecPath`, plus `hooks:typecheck`/`hooks:verify`/`contracts:verify` — as the merged verification contract; confirmed all three surfaces live this pass (the test file already carries the sibling prompt-intake→angle-review fixtures; the validators already carry the campaign runtime-pack and browser-run path patterns). Resolved the one residual fork Merged: author the enriched-template diff here as provisional, but gate the `02p`-owned umbrella commit on `02p` materialization or explicit operator sanction (default gate-on-`02p`), because committing it from `05s` would invert the dependency order and create the parallel contract owner planning warned against. No decision fork remains for the operator to adjudicate. State advances `I-draft → I-synth`; awaits operator approval to advance to `I-ready` (execution).
 - 2026-06-04: Review - Codex (GPT-5 Codex): found the implementation not merge-ready. Required fixes are captured under `### Review - Codex`; state routes to `C-fix`.
+- 2026-06-04: Review - Claude (Claude Opus 4.8): independent re-review confirms the not-merge-ready verdict; code is green (15/15 targeted suite, `hooks:typecheck` clean, `contracts:verify` ok) so the gap is contract/scope, not correctness. Added findings under `### Review - Claude`: the blueprint edit was missing from Codex's restore list; uncommitted umbrella edits still fail the provisional-working-copy requirement; the worktree snapshot never synced the synthesis (thin brief + placeholder `CLAUDE.md`). State holds at `C-fix` (no transition; `C-fix -> C-fix` is a self-loop no-write hold).
+- 2026-06-04: C-fix repair pass: restored the blueprint/runtime-pack umbrella edits to baseline, moved the enriched angle artifact shape into issue-owned provisional artifacts, added the stage-1 browser dry-run evidence under `.spec/workspaces/seo/browser-automation/runs/pr-angle-checkpoint-stage1/`, recorded the `04s` ideation-stop precondition and operator checkpoint runbook, synced the worktree issue snapshot to the synthesized plan/consultant positions, and reran focused hooks, hook typecheck, full hooks verify, run-manifest validation, and contracts verification. Client-run-only extraction/approval steps remain encoded as runbook/template requirements, not exercised against a live client run.
+- 2026-06-04: Review - Codex (GPT-5 Codex): QA repair pass verified the prior `02p` umbrella/blueprint overreach is gone, issue-owned provisional artifacts now exist, the worktree issue snapshot is reconciled, and verification passes (`test-workspace-state-scoping.ts` 15/15, `hooks:typecheck`, `contracts:verify` with pre-existing backlink warnings, and `hooks:verify`). State remains `C-fix` because two required fixes remain under `### Review - Codex`: the stage-1 recipe types the stall-resume nudge without a submit operation, and PCC-DLPR-003's regression fixture validates a workspace manual log path while the runbook/provisional artifacts name `/.spec/orchestrator/checkpoints.md` as the approval record.
+- 2026-06-04: C-fix QA follow-up: resolved both QA findings by adding canonical `press_key` Enter after the stall-resume nudge in the stage-1 run manifest and aligning the PCC-DLPR-003 regression fixture to the documented `/.spec/orchestrator/checkpoints.md` approval record. Re-verified run-manifest validation, `test-workspace-state-scoping.ts` 15/15, `hooks:typecheck`, `contracts:verify` (same pre-existing backlink warnings), and full `hooks:verify`.
