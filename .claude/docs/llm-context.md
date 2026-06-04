@@ -109,10 +109,10 @@ After init, the orchestrator runs phases in order.
 
 ## Issue Lifecycle Vocabulary
 
-- **Issue lifecycle phase** means the authoritative value in `issues/open/<slug>/state.yaml` or `issues/open/<series>/state.yaml`. Issue paths are slug-only or `NN`-marker-only and do not encode lifecycle phase.
-- **Lifecycle control root** means the primary checkout that owns authoritative lifecycle state writes and checkpoint commits for `issues/open/**`.
-- **Implementation root** means a managed issue worktree used for code and artifact edits on its worktree branch; it does not own lifecycle state writes.
-- **Inert issue snapshot** means any `issues/open/**` copy inside a managed worktree. It may be stale or absent, and lifecycle tooling must not require it as an authority.
+- **Issue lifecycle phase** means the authoritative value in control-root `issues/open/<slug>/state.yaml` or `issues/open/<series>/state.yaml`. Issue paths are slug-only or `NN`-marker-only and do not encode lifecycle phase.
+- **Lifecycle control root** means the primary checkout that owns authoritative lifecycle state writes, including standalone `state.yaml` and series state, plus checkpoint commits for `issues/open/**`.
+- **Implementation root** means a managed issue worktree used for code and editable issue artifacts such as `plan.md`, `claude.md`, and `codex.md` on its worktree branch; it does not own lifecycle state writes.
+- **Inert issue snapshot** means any `issues/open/**` copy inside a managed worktree. It may be stale or absent, and lifecycle tooling must not require it as an authority; merge absorbs own issue-artifact drift back to the control-root version.
 - **Series index** means `SERIES.md` as a stateless locator table: `Order | Mode | Leaf | File`. It does not carry lifecycle phase.
 - **Execution marker** means the `NNp-` or `NNs-` segment on series leaf artifacts. It is separate from lifecycle phase and separate from blueprint phases.
 - **Config-grounded issue skills** means the global issue lifecycle skills read `issues/config.yaml`; `grounding: none` disables framework grounding, while configured `index` and `docs` paths are grounding entry points, not the boundary. Grounding is the framework files actually read from those entry points and any configured live surfaces; verification is checking a cited contract against a live surface and recording whether it is `confirmed` or `diverged`.

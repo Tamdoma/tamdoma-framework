@@ -35,8 +35,11 @@ const KNOWN_COVERAGE: Record<string, RegExp[]> = {
   'docs-review-trigger': [/documentation-review trigger/i, /docs review/i],
   'normalize:foreign-tolerated': [/foreign \(other-issue\)/i, /\bignore[sd]?\b/i, /\bproceed/i],
   'normalize:overlap-stop': [/\boverlap/i, /\bstop\b/i, /offending path/i],
+  'normalize:disjoint-commit-rebaseline': [/\bdisjoint\b/i, /\bre-?baselin(?:e|ed|ing)\b|\brebase\b/i, /\bproceed/i],
   'merge:file-class': [/OWNED/, /SHARED-REGISTRY/, /SHARED-LOGIC/],
   'merge:ban-x-theirs': [/-X theirs/, /\bbanned\b/i],
+  'merge:own-folder-reconcile': [/issues\/open\/<slug>\/\*\*|issues\/open\/<slug>/i, /\breconcile/i, /control-root/i],
+  'merge:cross-issue-stop': [/cross-issue|issues\/open\/<other>/i, /\bhard-?stops?|\bstop\b|\bthrow/i],
   'finalize:cleanup-commit': [/chore\(<slug>\): remove merged issue folder/],
   'sweep:merged-residue': [/classify-merged-issue-roots\.ts/, /\bMERGED\b/, /\bPENDING\b/],
   'series:reconcile': [/SERIES\.md/, /\breconcile\b/i]
@@ -262,13 +265,15 @@ function runSelfTest(): void {
     '| action | covered_by |',
     '|---|---|',
     '| tolerate path-disjoint foreign work | normalize:foreign-tolerated |',
-    '| stop on overlapping foreign work | normalize:overlap-stop |'
+    '| stop on overlapping foreign work | normalize:overlap-stop |',
+    '| re-baseline after path-disjoint committed main movement | normalize:disjoint-commit-rebaseline |'
   ].join('\n');
   const rewrittenNormalizeSkill = [
     '# Skill',
     '',
     '## Merge Workflow',
     '',
+    'If `main` changed by merge start, compute changed paths, stop only on overlap with the run write set, and otherwise re-baseline the worktree branch onto current main and proceed.',
     'If `main` carries foreign (other-issue) uncommitted or untracked changes outside issue-owned paths, ignore that path-disjoint foreign work and proceed.',
     'Stop only when a foreign change overlaps a path in the full run write set; name the offending path.'
   ].join('\n');
@@ -284,7 +289,32 @@ function runSelfTest(): void {
   ].join('\n');
   const oldNormalizeResult = checkMergeRecipeCoverageContent('normalize-self-test.md', normalizeFixture, oldNormalizeSkill);
   assert(!oldNormalizeResult.passed, 'expected old NORMALIZE wording to fail new normalize tokens');
-  assert(oldNormalizeResult.unmatched_operator_actions.length === 2, `expected both normalize tokens unmatched, got ${oldNormalizeResult.unmatched_operator_actions.length}`);
+  assert(oldNormalizeResult.unmatched_operator_actions.length === 3, `expected all normalize tokens unmatched, got ${oldNormalizeResult.unmatched_operator_actions.length}`);
+
+  const mergeFixture = [
+    '# Merge fixture',
+    '',
+    '## Operator Actions',
+    '',
+    '| action | covered_by |',
+    '|---|---|',
+    '| reconcile own issue-folder delta to control root | merge:own-folder-reconcile |',
+    '| hard-stop on cross-issue issue-folder delta | merge:cross-issue-stop |'
+  ].join('\n');
+  const rewrittenMergeSkill = [
+    '# Skill',
+    '',
+    '## Merge Workflow',
+    '',
+    '`merge-branch.ts` reconciles the issue\'s own `issues/open/<slug>/**` branch delta to the pre-merge control-root version.',
+    'It hard-stops on any cross-issue `issues/open/<other>/**` delta with the exact paths and a control-root remedy.'
+  ].join('\n');
+  const mergeResult = checkMergeRecipeCoverageContent('merge-self-test.md', mergeFixture, rewrittenMergeSkill);
+  assert(mergeResult.passed, `expected merge self-test fixture to pass: ${mergeResult.unmatched_operator_actions.join(', ')}`);
+
+  const oldMergeResult = checkMergeRecipeCoverageContent('merge-self-test.md', mergeFixture, '## Merge Workflow\n\nRun `merge-branch.ts` and resolve conflicts by file class.\n');
+  assert(!oldMergeResult.passed, 'expected old MERGE wording to fail own-folder and cross-issue tokens');
+  assert(oldMergeResult.unmatched_operator_actions.length === 2, `expected both merge tokens unmatched, got ${oldMergeResult.unmatched_operator_actions.length}`);
 
   console.log('check-merge-recipe-coverage: self-test ok');
 }
