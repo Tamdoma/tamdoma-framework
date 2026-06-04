@@ -810,6 +810,50 @@ function validateOperatorInvariantPropagation(h: HandoffObject, errors: string[]
   }
 }
 
+const DATA_LED_PR_CAMPAIGN_BLUEPRINT = '.claude/workspaces/seo/blueprints/data-led-pr-campaign.md';
+const DATA_LED_PR_RESEARCH_BUILD_REQUIRED_INPUTS: Array<{ key: string; description: string }> = [
+  { key: 'angle_options_path', description: 'angle options reviewed at the checkpoint' },
+  { key: 'selected_angle_path', description: 'operator-approved selected angle artifact' },
+  { key: 'checkpoint_approval_log_path', description: 'manual checkpoint approval log' },
+  { key: 'ideation_evidence_path', description: 'ChatGPT ideation browser evidence' }
+];
+
+function validateDataLedPrResearchBuildHandoff(h: HandoffObject, errors: string[]): void {
+  if (
+    h.mode !== 'blueprint' ||
+    h.blueprint !== DATA_LED_PR_CAMPAIGN_BLUEPRINT ||
+    h.phase !== 'pr-research-build' ||
+    h.skill !== 'browser-core'
+  ) {
+    return;
+  }
+
+  const inputs = h.inputs || {};
+  const verifiedInputs = Array.isArray(h.verified_inputs) ? new Set(h.verified_inputs) : new Set<string>();
+  for (const input of DATA_LED_PR_RESEARCH_BUILD_REQUIRED_INPUTS) {
+    const value = inputs[input.key];
+    if (value === undefined || value === null) {
+      errors.push(`Missing required PCC-DLPR-003 input: ${input.key} (${input.description})`);
+      continue;
+    }
+
+    const pathError = validatePathSecurity(value, input.key);
+    if (pathError) {
+      errors.push(pathError);
+      continue;
+    }
+
+    if (typeof value === 'string' && !fs.existsSync(resolveRepoPathField(value))) {
+      errors.push(`PCC-DLPR-003 input "${input.key}" does not exist: ${value}`);
+      continue;
+    }
+
+    if (!verifiedInputs.has(input.key)) {
+      errors.push(`PCC-DLPR-003 input "${input.key}" is not listed in verified_inputs`);
+    }
+  }
+}
+
 // ============================================================================
 // Main Validator
 // ============================================================================
@@ -1034,6 +1078,7 @@ function validateHandoffSchema(
 
   // Optional: verified_inputs field (verification provenance for path/deliverable inputs)
   validateVerifiedInputs(h, manifest, errors, warnings);
+  validateDataLedPrResearchBuildHandoff(h, errors);
   validateOperatorInvariantPropagation(h, errors, context);
 
   // INPUT MANIFEST VALIDATION (if manifest exists)

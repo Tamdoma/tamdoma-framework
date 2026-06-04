@@ -215,6 +215,12 @@ function readFile(filePath: string): string {
   return fs.readFileSync(filePath, 'utf8');
 }
 
+function writeRepoFile(repoPath: string, content: string): void {
+  const target = path.join(tempRoot, repoPath);
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  fs.writeFileSync(target, content, 'utf8');
+}
+
 function runPosttoolTask(input: Record<string, unknown>): SpawnSyncReturns<string> {
   return spawnSync('bun', [posttoolTaskScript], {
     cwd: tempRoot,
@@ -466,6 +472,12 @@ blocked: false`, 'seo');
     const filledPromptResult = validateSpecPath('.spec/workspaces/seo/data-led-pr-campaign/acme-health/2026-06/filled-prompt.md');
     assertTrue(filledPromptResult.allowed, `filled-prompt path should validate, got: ${filledPromptResult.message}`);
 
+    const angleOptionsResult = validateSpecPath('.spec/workspaces/seo/data-led-pr-campaign/acme-health/2026-06/angle-options.md');
+    assertTrue(angleOptionsResult.allowed, `angle-options path should validate, got: ${angleOptionsResult.message}`);
+
+    const selectedAngleResult = validateSpecPath('.spec/workspaces/seo/data-led-pr-campaign/acme-health/2026-06/selected-angle.md');
+    assertTrue(selectedAngleResult.allowed, `selected-angle path should validate, got: ${selectedAngleResult.message}`);
+
     const browserRunResult = validateSpecPath('.spec/workspaces/seo/browser-automation/runs/2026-06/manifest.json');
     assertTrue(browserRunResult.allowed, `browser evidence path should validate, got: ${browserRunResult.message}`);
   });
@@ -508,6 +520,113 @@ last_updated: null`);
     }, 'manual');
 
     assertTrue(result.valid, `prompt-intake handoff should validate, got errors: ${result.errors.join('; ')}`);
+  });
+
+  test('data-led PR angle-review research-build handoff validates with selected angle and checkpoint references', () => {
+    ensureSpecExists();
+    writeRootState(`workspace: seo
+blocked: false
+last_updated: null`);
+    fs.mkdirSync(path.join(tempRoot, '.spec', 'shared', 'business'), { recursive: true });
+    writeRepoFile('.spec/workspaces/seo/data-led-pr-campaign/acme-health/2026-06/angle-options.md', '# Angle Options\n');
+    writeRepoFile('.spec/workspaces/seo/data-led-pr-campaign/acme-health/2026-06/selected-angle.md', '# Selected Angle\n');
+    writeRepoFile('.spec/orchestrator/checkpoints.md', '# Checkpoints\n');
+    writeRepoFile('.spec/workspaces/seo/browser-automation/runs/2026-06/manifest.json', '{}\n');
+
+    const result = validateHandoffSchema({
+      $schema: 'handoff-v1',
+      skill: 'browser-core',
+      mode: 'blueprint',
+      blueprint: '.claude/workspaces/seo/blueprints/data-led-pr-campaign.md',
+      phase: 'pr-research-build',
+      objective: 'Build source-backed research evidence for the operator-approved data-led PR angle.',
+      outputs: {
+        log_path: '.spec/workspaces/seo/logs/orchestrator/browser-core/2026-06-03-pr-research-build.md',
+        deliverable_dir: '.spec/workspaces/seo/data-led-pr-campaign/acme-health/2026-06/'
+      },
+      inputs: {
+        business_data_path: '.spec/shared/business/',
+        angle_options_path: '.spec/workspaces/seo/data-led-pr-campaign/acme-health/2026-06/angle-options.md',
+        selected_angle_path: '.spec/workspaces/seo/data-led-pr-campaign/acme-health/2026-06/selected-angle.md',
+        checkpoint_approval_log_path: '.spec/orchestrator/checkpoints.md',
+        ideation_evidence_path: '.spec/workspaces/seo/browser-automation/runs/2026-06/manifest.json'
+      },
+      verified_inputs: [
+        'business_data_path',
+        'angle_options_path',
+        'selected_angle_path',
+        'checkpoint_approval_log_path',
+        'ideation_evidence_path'
+      ],
+      user_confirmation: {
+        proceed: true
+      }
+    }, 'browser-core');
+
+    assertTrue(result.valid, `angle-review handoff should validate, got errors: ${result.errors.join('; ')}`);
+  });
+
+  test('data-led PR research-build handoff blocks without selected angle and approval inputs', () => {
+    ensureSpecExists();
+    writeRootState(`workspace: seo
+blocked: false
+last_updated: null`);
+    fs.mkdirSync(path.join(tempRoot, '.spec', 'shared', 'business'), { recursive: true });
+    writeRepoFile('.spec/workspaces/seo/data-led-pr-campaign/acme-health/2026-06/angle-options.md', '# Angle Options\n');
+    writeRepoFile('.spec/workspaces/seo/data-led-pr-campaign/acme-health/2026-06/selected-angle.md', '# Selected Angle\n');
+    writeRepoFile('.spec/orchestrator/checkpoints.md', '# Checkpoints\n');
+    writeRepoFile('.spec/workspaces/seo/browser-automation/runs/2026-06/manifest.json', '{}\n');
+
+    const requiredInputs: Record<string, string> = {
+      business_data_path: '.spec/shared/business/',
+      angle_options_path: '.spec/workspaces/seo/data-led-pr-campaign/acme-health/2026-06/angle-options.md',
+      selected_angle_path: '.spec/workspaces/seo/data-led-pr-campaign/acme-health/2026-06/selected-angle.md',
+      checkpoint_approval_log_path: '.spec/orchestrator/checkpoints.md',
+      ideation_evidence_path: '.spec/workspaces/seo/browser-automation/runs/2026-06/manifest.json'
+    };
+    const baseHandoff: Record<string, unknown> = {
+      $schema: 'handoff-v1',
+      skill: 'browser-core',
+      mode: 'blueprint',
+      blueprint: '.claude/workspaces/seo/blueprints/data-led-pr-campaign.md',
+      phase: 'pr-research-build',
+      objective: 'Build source-backed research evidence for the operator-approved data-led PR angle.',
+      outputs: {
+        log_path: '.spec/workspaces/seo/logs/orchestrator/browser-core/2026-06-03-pr-research-build.md',
+        deliverable_dir: '.spec/workspaces/seo/data-led-pr-campaign/acme-health/2026-06/'
+      },
+      user_confirmation: {
+        proceed: true
+      }
+    };
+
+    for (const missingInput of ['selected_angle_path', 'checkpoint_approval_log_path', 'ideation_evidence_path']) {
+      const inputs = { ...requiredInputs };
+      delete inputs[missingInput];
+      const result = validateHandoffSchema({
+        ...baseHandoff,
+        inputs,
+        verified_inputs: Object.keys(inputs)
+      }, 'browser-core');
+
+      assertFalse(result.valid, `${missingInput} omission should fail validation`);
+      assertTrue(
+        result.errors.some((error: string) => error.includes(`Missing required PCC-DLPR-003 input: ${missingInput}`)),
+        `${missingInput} omission should report PCC-DLPR-003 missing input, got: ${result.errors.join('; ')}`
+      );
+    }
+
+    const unverifiedResult = validateHandoffSchema({
+      ...baseHandoff,
+      inputs: requiredInputs,
+      verified_inputs: ['business_data_path', 'angle_options_path', 'checkpoint_approval_log_path', 'ideation_evidence_path']
+    }, 'browser-core');
+
+    assertFalse(unverifiedResult.valid, 'unverified selected angle should fail validation');
+    assertTrue(
+      unverifiedResult.errors.some((error: string) => error.includes('PCC-DLPR-003 input "selected_angle_path" is not listed in verified_inputs')),
+      `unverified selected angle should report missing verified_inputs entry, got: ${unverifiedResult.errors.join('; ')}`
+    );
   });
 
   test('spec-path validation blocks traversal-like segments in deliverable paths', () => {
