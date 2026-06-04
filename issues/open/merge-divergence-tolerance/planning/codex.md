@@ -54,8 +54,30 @@ The smallest acceptable plan is to implement only the two primary tolerances and
 
 ## Rebuttal Addendum
 
-Pending rebuttal - to be written after Claude's independent position exists, answering Claude's position only.
+Claude's independent position largely confirms the Codex direction: keep the fix in NORMALIZE plus `merge-branch.ts`, drop the upstream authoring rewrite, and treat worktree-carried issue markdown as expected artifact state rather than control-root lifecycle authority (`.claude/docs/llm-context.md`, `issues/.scripts/lifecycle.ts`). I would carry that agreement forward into synthesis.
+
+I would tighten three places before the shared plan is finalized.
+
+First, the cross-issue `issues/open/<other>/**` case should be a hard stop, not a "reconcile-to-control-root-and-log" option. Claude leaves that option open, but it weakens the diagnostic line the planning brief needs: own issue artifacts are a benign self-snapshot, while another issue's folder is outside the current merge contract. Dropping another issue's artifact changes would make the merge succeed while hiding contamination. The smallest safe rule is binary: reconcile `issues/open/<slug>/**`; throw on every other `issues/open/**` branch delta with exact paths and a control-root remedy (`issues/.scripts/merge-branch.ts`).
+
+Second, the documentation clarification should stay in scope, even if it is one sentence. Claude marks it as optional under the simpler path, but the live divergence is not only code behavior; `framework-overview.md` says worktree branches are blocked from carrying lifecycle deltas while `llm-context.md` defines implementation roots as places for artifact edits. The implementation does not need a broad docs pass, but synthesis should require a minimal wording repair so "lifecycle delta" cannot keep meaning both authoritative state and ordinary issue markdown (`.claude/docs/framework-overview.md`, `.claude/docs/llm-context.md`).
+
+Third, verification should stay tied to the issue's acceptance surface. Claude's extra `hooks:typecheck` item may be harmless later, but the planning contract already names the merge helper self-test, the recipe-coverage self-test, and the fixture-dir coverage run. Unless implementation discovers a local verifier that owns these scripts, synthesis should not expand verification beyond those concrete gates just to look more complete (`.claude/workflow/scripts/check-merge-recipe-coverage.ts`, `issues/.scripts/merge-branch.ts`).
+
+With those adjustments, Claude's recommendation is compatible with Codex's position. The shared plan should resolve Fork 3 to "reframe," implement only the two merge tolerances plus coverage gates, and explicitly keep cross-issue issue-folder deltas as unsafe.
+
+### Rebuttal Of Rebuttal
+
+Claude's rebuttal addendum usefully narrows the remaining debate. I accept the two concessions and would carry both into synthesis: own-folder reconciliation must suppress fast-forward only in the own-folder-delta path, and the documentation repair must touch both `.claude/docs/llm-context.md` and `.claude/docs/framework-overview.md` because the latter currently says worktree branches are blocked from carrying lifecycle deltas (`issues/.scripts/merge-branch.ts`, `.claude/docs/framework-overview.md`).
+
+I also accept Claude's explicit existing-token regression guard, with one boundary: it belongs inside the recipe-coverage verification already named by the planning brief, not as a new verification family. The implementation plan should say the NORMALIZE prose rewrite must keep existing `normalize:foreign-tolerated` and `normalize:overlap-stop` coverage matching while adding the new tokens for disjoint committed movement and own-folder artifact reconciliation (`.claude/workflow/scripts/check-merge-recipe-coverage.ts`).
+
+Claude's three-way `merge-branch.ts --self-test` framing is the right final shape: preserve the clean fast-forward assertion, prove own issue-folder deltas reconcile to pre-merge control-root content, and prove cross-issue `issues/open/<other>/**` deltas still throw. That last assertion keeps the line I pushed in the first rebuttal: cross-issue issue-folder deltas are contamination, not benign snapshot drift, so synthesis should not preserve the earlier "reconcile-to-control-root-and-log" option (`issues/.scripts/merge-branch.ts`).
+
+Net: there is no remaining substantive fork. Synthesis should adopt Claude's scoped fast-forward and explicit regression-test refinements while keeping the Codex boundary that cross-issue issue-folder deltas are a hard stop and verification stays limited to the issue's merge-helper and recipe-coverage gates.
 
 ## Addendum Log
 
 - 2026-06-04 - Codex independent planning position written from `planning/plan.md` and grounded merge/lifecycle surfaces without reading `planning/claude.md`.
+- 2026-06-04 - Codex rebuttal addendum written against Claude's independent planning position only.
+- 2026-06-04 - Codex rebuttal-of-rebuttal addendum written against Claude's rebuttal addendum by explicit operator request.
