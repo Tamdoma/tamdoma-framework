@@ -1,6 +1,6 @@
 # Implementation Brief - Image Provenance Gate
 
-Status: synthesized. This execution brief is written from the approved planning decision plus both implementation consultant positions and rebuttal addendums. The issue remains awaiting explicit execution-ready approval before implementation begins.
+Status: execution-ready. This execution brief is written from the approved planning decision plus both implementation consultant positions and rebuttal addendums. The operator has approved implementation execution.
 
 ## Inherited Intent Snapshot
 
@@ -20,7 +20,7 @@ Keep the change to verification provenance and approved-design selection binding
 Prefer the lowest net complexity change that satisfies the issue. Reuse, reshape, or remove existing code when safe instead of layering parallel paths.
 
 **Execution trigger**
-Implementation executes only after the synthesized plan is explicitly approved and the issue advances to `I-ready`.
+Approved. Implementation is next after the issue advances to `I-ready`.
 
 ## Implementation Scope
 
@@ -121,7 +121,7 @@ Rewrite the verifier in three ordered layers:
 2. **Tier 1 stand-in layer.** Add broad `STAND_IN_SRC` detection in `resolveSrc` after local file existence and before `RESOLVED`. `placeholder.svg` ships as the zero-input spine. Boundary-anchored `placeholder`/`stock`/`generic` token matching ships only after local exceptions exist.
 3. **Tier 2 approved-source layer.** Add `UNAPPROVED_SRC` as a slot-bearing overlay in `classifyExpectedSlot` and `classifyMarkupSlot`, gated by present approved authority, local source resolution, normalized membership, and local provenance exceptions.
 
-No operator fork remains. After this synthesis, the issue should advance to `I-synth` and wait for explicit execution-ready approval.
+No operator fork remains. The issue is approved to advance from `I-synth` to `I-ready`.
 
 ## Ordered Execution Structure
 
@@ -331,4 +331,5 @@ The rendered image-slot coverage gate no longer equates "file exists" with "imag
 ## Addendum Log
 
 - Forward scaffold created during seed import. Rewritten during implementation synthesis after both implementation consultant files contained substantive independent positions and rebuttal addendums.
-- Implementation synthesis resolved the remaining forks: Tier 1 in `resolveSrc`; Tier 2 on slot-bearing paths only (`classifyExpectedSlot` plus `classifyMarkupSlot`), not unmatched raw rendered images; central fail predicate in `types.ts`; local provenance exceptions before token sentinels; explicit built-output/fingerprinting proof before `UNAPPROVED_SRC` goes live. No operator decision fork remains. Issue awaits explicit execution-ready approval.
+- Implementation synthesis resolved the remaining forks: Tier 1 in `resolveSrc`; Tier 2 on slot-bearing paths only (`classifyExpectedSlot` plus `classifyMarkupSlot`), not unmatched raw rendered images; central fail predicate in `types.ts`; local provenance exceptions before token sentinels; explicit built-output/fingerprinting proof before `UNAPPROVED_SRC` goes live. No operator decision fork remained before execution approval.
+- Operator approved the synthesized implementation plan for execution. Issue advanced to `I-ready`.
