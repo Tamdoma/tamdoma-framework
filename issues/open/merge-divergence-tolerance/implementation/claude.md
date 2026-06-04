@@ -1,27 +1,109 @@
 # Position
 
-Pending independent implementation position — written after planning is approved (`I-draft`), from `implementation/plan.md` and the inherited `planning/plan.md`, without reading `implementation/codex.md`.
+The approved planning decision is mechanically sound and I would execute it close to as written, with one load-bearing sequencing insight the planning brief states but does not foreground: **the coverage gate scans `SKILL.md` prose, not `merge-branch.ts`** (`.claude/workflow/scripts/check-merge-recipe-coverage.ts:147-156` reads `skillContent` and tests every `KNOWN_COVERAGE` regex against it at lines 123-129). So the new `merge-branch.ts` reconcile behavior is only coverage-gateable if the **MERGE step of `SKILL.md` gains a sentence describing it** — the code change and the prose change are coupled, and the prose is the thing under test. This reframes the work order: the `SKILL.md` edit is not just Workstream A's NORMALIZE rewrite; it must also carry a MERGE-step sentence for Workstream B's behavior, or Workstream C cannot gate it.
+
+The change splits cleanly into one prose surface (`SKILL.md`, two paragraphs touched), one code surface (`merge-branch.ts` `runMerge` + its classifier + its self-test), one acceptance surface (two fixtures + `KNOWN_COVERAGE` tokens + the existing-token regression), and two doc lines. None of it touches consumer-app code, FINALIZE removal, the file-class conflict rules, or the `-X theirs` ban (`~/.claude/skills/merge-issue/SKILL.md` MERGE step, lines 72-75).
+
+The single highest-risk mechanic is the own-folder reconcile in `runMerge`. The live merge is `git merge <branch> --no-edit` with no `--no-ff` (`issues/.scripts/merge-branch.ts:66`), and a descendant branch classifies as `fast-forward` (line 65), so a clean own-folder-delta branch fast-forwards `HEAD` straight to the worktree snapshot before any reconcile can run. The fix is exactly the planning decision: suppress the fast-forward **only** on the own-folder path. The non-obvious execution detail is that taking the control-root side correctly must also drop branch-**added** own-folder files, which a bare `git checkout <pre-merge-HEAD> -- <own-folder>` will not do.
 
 # Recommended Direction
 
-Pending.
+Execute in this order; the `SKILL.md` prose lands before the coverage gate so the gate has something to match.
+
+**Step 1 — `SKILL.md` prose (`~/.claude/skills/merge-issue/SKILL.md`), both NORMALIZE and MERGE.**
+
+NORMALIZE (line 70): replace `record \`git rev-parse main\` at entry and abort if it changed by merge start` with a re-baseline-and-proceed clause gated by the **existing** run-write-set overlap predicate already defined later in the same sentence (merge writes + FINALIZE `docs:` / `chore(<slug>): remove merged issue folder` / `SERIES.md` writes + SWEEP removals). New behavior: on changed `main`, compute `git diff --name-only <recorded-rev> <current-main>`; if disjoint from the run write set, rebase the worktree branch onto current `main`, re-read `main`, and repeat until stable under a bounded attempt count, stopping-with-report on non-convergence or rebase conflict; stop only on run-write-set overlap, naming the offending path exactly as the dirt-overlap case does. Keep the foreign-dirt sentence intact — it is what keeps `normalize:foreign-tolerated` matching (`.claude/workflow/scripts/check-merge-recipe-coverage.ts:36`).
+
+MERGE (lines 72-75): add one sentence stating that `merge-branch.ts` reconciles the issue's own `issues/open/<slug>/**` branch delta to the pre-merge control-root version (the worktree snapshot never wins; the folder is removed at FINALIZE regardless) and hard-stops on any cross-issue `issues/open/<other>/**` delta with the exact paths and a control-root remedy. This sentence is the **regex target** for the new Workstream C token — without it the token cannot pass.
+
+**Step 2 — `merge-branch.ts` (`issues/.scripts/merge-branch.ts`).**
+
+Reshape `branchLifecycleDeltas` (lines 45-49) into a classifier that splits the raw `git diff --name-only <base> <branch> -- issues/open/` result into own-folder vs cross-issue, keyed on the prefix `issues/open/<slug>/` where `slug` is the `worktreeName` already passed to `runMerge` (line 51). Rename it to its narrower meaning (e.g. `branchIssueArtifactDeltas` returning `{ own: string[], cross: string[] }`) so a future reader cannot re-broaden it to the whole subtree. Then make `runMerge` three-branch:
+
+1. `cross.length > 0` → throw `MergeError` with `{ paths: cross, remedy }` (the binary cross-issue hard stop; preserve the existing message shape from lines 59-61).
+2. `own.length > 0` (and no cross) → the reconcile path: record `preMergeHead = git rev-parse HEAD`; `git merge <branch> --no-edit --no-ff --no-commit`; if it reports conflicts, classify them — conflicts confined to `issues/open/<slug>/**` are benign (resolved by the restore below), any conflict outside it is a real conflict → `git merge --abort` and throw `MergeConflictError`; take the control-root side of the own folder by clearing it from the index and restoring it from `preMergeHead` (`git rm -r --cached --ignore-unmatch -- issues/open/<slug>/` then `git checkout <preMergeHead> -- issues/open/<slug>/`, plus the matching worktree filesystem removal of any branch-added paths) so own-folder-added files are dropped, not just modified ones; `git commit --no-edit`. Report `{ type: "merge-commit", commits }` (honest — a merge commit was forced).
+3. `own.length === 0 && cross.length === 0` → the existing clean path unchanged (`git merge <branch> --no-edit`, ff or merge-commit as classified at line 65).
+
+Preserve `branchExists` (line 54), ancestry/merge-type detection for the clean path (line 65), the conflict-detection branch (lines 74-79), and the `commits` count (lines 63-64).
+
+**Step 3 — `merge-branch.ts --self-test`** (lines 125-147): keep the clean fast-forward assertion (line 134) verbatim; keep the blocked `state.yaml` case (lines 136-144) — under the new rule it still throws because `issues/open/sample/` is cross-issue relative to worktree `blocked` **and** because it is true lifecycle state, so the assertion holds unchanged. Add a third case: a `worktree-sample` branch (name matching the fixture's `issues/open/sample/` root) that modifies and adds files under `issues/open/sample/**` while `main` holds the control-root version — assert `runMerge` returns a merge result, that `HEAD` did not fast-forward to the branch tip, and that the merged `issues/open/sample/` content equals the pre-merge control-root content (worktree snapshot discarded). This proves both new sides plus the ff-suppression.
+
+**Step 4 — acceptance surface (Workstream C).** Add `disjoint-commit-normalize.transcript.md` and `lifecycle-delta-reconcile.transcript.md` under `.claude/workflow/fixtures/tamdoma-merge-issue/`, each mirroring `foreign-dirty-normalize.transcript.md`'s shape (a `## Scenario` paragraph and a two-column `| action | covered_by |` table). Add the new tokens to `KNOWN_COVERAGE` (`.claude/workflow/scripts/check-merge-recipe-coverage.ts:22-43`) with regexes that match the Step 1 prose, mirroring the `normalize:foreign-tolerated` / `normalize:overlap-stop` pattern; add `own-folder reconcile` and `cross-issue stop` assertions to the script's `runSelfTest` (lines 209-289) alongside the existing normalize cases so the new tokens are self-tested too. Then assert — as an explicit step, not a side effect — that `normalize:overlap-stop` and `normalize:foreign-tolerated` still match the reworded NORMALIZE prose.
+
+**Step 5 — two-doc repair (Workstream D).** Rewrite the tail of `.claude/docs/framework-overview.md:521` so it no longer says lifecycle tooling "blocks worktree branches from carrying lifecycle deltas"; state instead that it resolves authoritative state writes to the control root and the merge path reconciles worktree-carried issue artifacts to the control-root version, stopping only on cross-issue artifact deltas. Sharpen `.claude/docs/llm-context.md:114-115` (the Implementation-root / Inert-snapshot bullets) so `state.yaml` and series state are named the control-root-only lifecycle state while `plan.md`/`claude.md`/`codex.md` are named worktree-editable artifacts the merge path absorbs.
+
+**Step 6 — verification gate.** `bun issues/.scripts/merge-branch.ts --self-test` (three-way); `bun .claude/workflow/scripts/check-merge-recipe-coverage.ts --self-test`; a `--fixture-dir .claude/workflow/fixtures/tamdoma-merge-issue --skill ~/.claude/skills/merge-issue/SKILL.md` coverage run; `bun run hooks:typecheck` for the `check-merge-recipe-coverage.ts` edit only — it is under the `.claude/workflow/**` include but `merge-branch.ts` under `issues/.scripts/**` is not, so the merge helper's owning gate is its `--self-test`, not the type-check (`tsconfig.hooks.json`).
 
 # Risks
 
-Pending.
+- **Branch-added own-folder files survive a naive restore.** `git checkout <pre-merge-HEAD> -- issues/open/<slug>/` only restores paths present in that tree; a file the branch newly added under its own folder (a new consultant file, an `implementation/` artifact) stays staged and lands on `main`. The reconcile must therefore clear the own folder from the index and worktree first (`git rm -r`), then restore from `pre-merge HEAD`, so the result exactly equals the control-root tree. This is the most likely silent-correctness miss.
+- **Own-folder prefix derivation for series leaves.** `runMerge` only has `worktreeName`; for a standalone issue `issues/open/<worktreeName>/` is the own folder, but a series leaf's real root is nested (`issues/open/<series>/<phase>/<NN-leaf>/`) and would not match that prefix, so every own-folder delta would misclassify as cross-issue and hard-stop. The acceptance criteria are all phrased around `issues/open/<slug>/` (standalone), so standalone is the contract; the series-leaf case should be an explicit decision in synthesis — either accept the standalone scope and document the limit, or pass the resolved issue-root path from the skill into `merge-branch.ts` as a new argument. I lean to the documented standalone scope for this issue (YAGNI), flagged in the brief.
+- **`type` reporting change on the reconcile path.** Forcing `--no-ff` means an own-folder-delta merge reports `merge-commit` where today an equivalent clean branch would report `fast-forward`. Any downstream consumer of that JSON `type` (the `merge-issue` Output Standard line) should be checked; it is descriptive only, so the risk is cosmetic, but it should be named.
+- **Coverage-regex drift on the reworded NORMALIZE prose.** The rewrite edits the exact text `normalize:overlap-stop` (`/\boverlap/`, `/\bstop\b/`, `/offending path/`) and `normalize:foreign-tolerated` (`/foreign \(other-issue\)/`, `/\bignore[sd]?\b/`, `/\bproceed/`) scan (`.claude/workflow/scripts/check-merge-recipe-coverage.ts:36-37`). Preserve those literal tokens in the new prose; the explicit existing-token regression assertion in Step 4 is the guard.
+- **Re-baseline non-convergence under a fast-moving `main`.** A `main` that keeps advancing during the NORMALIZE rebase loop must terminate; the bounded attempt count + stop-with-report (no open loop) is the guard, and a rebase conflict must surface the failing files, not be swallowed.
+- **Guard re-broadening regression.** If `branchIssueArtifactDeltas` is left named or commented as "lifecycle deltas," a later editor may restore the whole-subtree throw. The rename + a one-line comment naming the narrower contract is the cheap mitigation.
 
 # Simpler Alternative
 
-Pending.
+Scope the reconcile to own-folder **modify** deltas only and keep the hard stop for own-folder **add/delete** deltas. This collapses the git mechanic to `git merge --no-ff --no-commit` then a plain `git checkout <pre-merge-HEAD> -- issues/open/<slug>/` + `git commit --no-edit`, with no `git rm` step and no add/delete bookkeeping — markedly less surface to get wrong. It resolves the exact reported defect (a branch carrying an edited `plan.md`). The trade-off is real and should be weighed in synthesis: `implement-issue` and `consult-issue` legitimately **add** files under the own folder (new consultant files, `implementation/` artifacts), so an add-delta branch would still hard-stop and require a manual reset — under-serving the "merges without manual surgery" outcome for those cases. I do not recommend it as the final shape, but it is the lowest-risk first increment if the full add/delete handling proves fragile in practice.
+
+A non-alternative worth ruling out explicitly: doing the normal merge first and restoring the own folder in a follow-up commit. It is simpler to write but **violates the planning decision** — on a fast-forward the worktree snapshot becomes `HEAD` before the restore, exactly the hazard the ff-suppression exists to prevent.
 
 # Checklist
 
-Pending.
+### Step 1 — `SKILL.md` prose
+- [ ] Rewrite NORMALIZE (`~/.claude/skills/merge-issue/SKILL.md:70`): replace the `git rev-parse main` abort with re-baseline-on-disjoint-movement gated by the existing run-write-set overlap predicate; bounded attempts; stop-with-report on non-convergence or rebase conflict; keep `git add -A` / `git commit -a` banned and writes path-scoped.
+- [ ] Preserve the foreign-dirt sentence and the literal tokens the `normalize:*` regexes scan.
+- [ ] Add a MERGE-step sentence (lines 72-75) describing the own-folder reconcile-to-control-root and the binary cross-issue hard stop — this is the Workstream C regex target.
+
+### Step 2 — `merge-branch.ts` reconcile
+- [ ] Reshape `branchLifecycleDeltas` (lines 45-49) into a classifier returning `{ own, cross }` keyed on `issues/open/<worktreeName>/`; rename + comment to the narrower contract.
+- [ ] `runMerge`: throw on `cross` (binary hard stop, preserve the `{ paths, remedy }` message shape from lines 59-61).
+- [ ] `runMerge`: own-folder path — record `pre-merge HEAD`; `git merge --no-edit --no-ff --no-commit`; classify conflicts (own-folder-confined → benign, outside → `git merge --abort` + `MergeConflictError`); `git rm -r --cached --ignore-unmatch` the own folder + restore from `pre-merge HEAD` + worktree cleanup of branch-added paths; `git commit --no-edit`; report `{ type: "merge-commit", commits }`.
+- [ ] Leave the clean no-delta path (ff/merge-commit, line 65-66) unchanged.
+- [ ] Preserve `branchExists`, ancestry detection, conflict detection, and the `commits` count.
+
+### Step 3 — `merge-branch.ts --self-test`
+- [ ] Keep the clean fast-forward assertion (line 134) and the blocked-throw assertion (lines 143-144) unchanged.
+- [ ] Add an own-folder reconcile case (`worktree-sample` editing + adding under `issues/open/sample/**`): assert a merge result, no fast-forward to branch tip, and merged own-folder content equals pre-merge control-root content.
+
+### Step 4 — acceptance surface
+- [ ] Add `disjoint-commit-normalize.transcript.md` and `lifecycle-delta-reconcile.transcript.md` mirroring `foreign-dirty-normalize.transcript.md`'s `## Scenario` + `| action | covered_by |` shape.
+- [ ] Add new `KNOWN_COVERAGE` tokens + regexes (`.claude/workflow/scripts/check-merge-recipe-coverage.ts:22-43`) matching the Step 1 prose; mirror the `normalize:*` pattern.
+- [ ] Add own-folder-reconcile / cross-issue-stop / disjoint-commit cases to `runSelfTest` (lines 209-289).
+- [ ] Explicitly assert `normalize:overlap-stop` and `normalize:foreign-tolerated` still match after the NORMALIZE rewrite (regression guard).
+
+### Step 5 — two-doc repair
+- [ ] Correct `.claude/docs/framework-overview.md:521` so it no longer says lifecycle tooling "blocks worktree branches from carrying lifecycle deltas."
+- [ ] Sharpen `.claude/docs/llm-context.md:114-115` to name `state.yaml`/series state as control-root-only and `plan.md`/`claude.md`/`codex.md` as worktree-editable artifacts the merge absorbs.
+- [ ] Do not touch `implement-issue` / `check-issue` authoring.
+
+### Step 6 — verification
+- [ ] `bun issues/.scripts/merge-branch.ts --self-test` (three-way) passes.
+- [ ] `bun .claude/workflow/scripts/check-merge-recipe-coverage.ts --self-test` passes.
+- [ ] `--fixture-dir .claude/workflow/fixtures/tamdoma-merge-issue --skill ~/.claude/skills/merge-issue/SKILL.md` coverage run passes against the reworked `SKILL.md`.
+- [ ] `bun run hooks:typecheck` clean (covers the `check-merge-recipe-coverage.ts` edit; `merge-branch.ts` is outside the include — its gate is `--self-test`).
+- [ ] Foreign-dirt tolerance, file-class conflict handling, and FINALIZE removal unchanged (existing fixtures still pass).
 
 ## Rebuttal Addendum
 
-Pending.
+This answers Codex's independent implementation position in `implementation/codex.md` (not its rebuttal addendum, which is pending). I re-ran the same live host scan to test its load-bearing claim rather than concede or dismiss it on memory.
+
+**Conceded and adopted — the dual skill-copy gap is real and verified live.** Codex's central addition is correct: `package.json:14` `docs:check-merge-recipe-coverage` runs the coverage check against **both** `~/.claude/skills/merge-issue/SKILL.md` and `~/.codex/skills/merge-issue/SKILL.md`, and `framework:verify` chains it (`package.json:43`). I confirmed the Codex copy carries the identical old clause — `record \`git rev-parse main\` at entry and abort if it changed by merge start` — at `~/.codex/skills/merge-issue/SKILL.md:70`, with the same MERGE file-class block at lines 72-75. My Step 1 named only the Claude copy and is therefore incomplete: the second `--skill ~/.codex/...` invocation scans un-rewritten prose and fails the moment Workstream C adds a new token. Fix is mechanical — apply the same two edits to both copies and run both `--skill` invocations in the Step 6 gate.
+
+**The dual-copy fix must carry my MERGE-sentence point too — and Codex's coverage step is symmetrically incomplete without it.** The coverage gate scans `SKILL.md` prose (`check-merge-recipe-coverage.ts:147-156` reads `skillContent`; tokens are tested against it at lines 123-129). Codex adds an own-root-reconcile fixture + token (its point 5 / checklist) but rewrites only NORMALIZE prose; the reconcile is a MERGE-step behavior, so that token has nothing to match unless the MERGE step gains a describing sentence — the coupling my Step 1 flagged. Net contract, sharper than either position alone: **both copies need both edits** — the NORMALIZE re-baseline rewrite *and* a new MERGE-step reconcile sentence. I had the MERGE sentence on one copy; Codex had both copies for NORMALIZE only; the merged requirement is the cross-product.
+
+**Brief-vs-live scope tension for synthesis.** Planning Deliverable 1 (`planning/plan.md:38`) names only `~/.claude/skills/merge-issue/SKILL.md`, but the live verify command checks both copies. Synthesis should widen Deliverable 1 and the Workstream A checklist to name both copies, or the brief's own named acceptance gate (`docs:check-merge-recipe-coverage`, folded into `framework:verify`) stays red after a correct one-copy edit. This is a wording under-scope in the brief, not a design fork.
+
+**Convergence on whole-root restore — which jointly retires my own Simpler Alternative.** Codex's point 4 (restore the whole own issue root from pre-merge `HEAD`, not path-by-path) and my Step 2 (`git rm -r` the own folder, then `git checkout <preMergeHead> -- issues/open/<slug>/`) are the same shape. That agreement is also the strongest case against my own `# Simpler Alternative` (reconcile modify-only, hard-stop adds): both independent positions land on whole-root restore precisely because `implement-issue`/`consult-issue` legitimately *add* own-folder files, so the modify-only increment under-serves the stated outcome. I withdraw it as anything but a last-resort fallback.
+
+**One place my mechanic stays more precise — and it matters for the add case.** Codex point 3 specifies "restore the whole own issue root from the pre-merge control-root `HEAD`" but names only the merge + restore, not the index clear. Taken literally, `git checkout <pre-merge HEAD> -- issues/open/<slug>/` only touches paths present in that tree; a file the branch newly *added* under its own folder is absent from pre-merge `HEAD`, so it stays staged from the `--no-commit` merge and lands on `main`. The whole-root restore is correct only if the own folder is first cleared from index and worktree (`git rm -r --cached --ignore-unmatch -- issues/open/<slug>/` plus the filesystem removal) and *then* restored. We agree on intent; I am pinning the one step that makes it true for adds — the exact case the whole-root choice exists to serve.
+
+**Unresolved by both positions — carry to synthesis.** Neither of us resolved the series-leaf own-folder prefix. Codex partitions on `issues/open/<slug>/**` vs "every other issue root" (its point 3), which inherits the same standalone assumption my Risk #2 flagged: a series leaf's real root is nested (`issues/open/<series>/<phase>/<NN-leaf>/`) and would misclassify as cross-issue under an `issues/open/<worktreeName>/` prefix, hard-stopping a benign own-leaf delta. The acceptance criteria are all standalone-phrased, so I still lean to documenting the standalone scope (YAGNI) over threading a resolved issue-root path into `merge-branch.ts`; synthesis should make that an explicit decision, not an accident of the prefix derivation.
+
+Everything else in Codex's position matches my independent scan: scoped `--no-ff --no-commit` (not global), the cross-issue binary hard stop, the `branchLifecycleDeltas` rename, the three-way self-test, bounded NORMALIZE re-baseline, and the file-scoped `hooks:typecheck` boundary (`tsconfig.hooks.json` excludes `issues/.scripts/**`).
 
 ## Addendum Log
 
-- 2026-06-04 — Placeholder scaffold created during seed import.
+- 2026-06-04 — Independent implementation position written from `implementation/plan.md` and the inherited `planning/plan.md`, grounded live this turn in `issues/.scripts/merge-branch.ts`, `~/.claude/skills/merge-issue/SKILL.md` (NORMALIZE + MERGE), `.claude/workflow/scripts/check-merge-recipe-coverage.ts`, `foreign-dirty-normalize.transcript.md`, `tsconfig.hooks.json`, `.claude/docs/framework-overview.md:521`, and `.claude/docs/llm-context.md:112-115`. Did not read `implementation/codex.md`.
+- 2026-06-04 — Rebuttal addendum written against Codex's independent position. Verified its dual skill-copy claim live (`package.json:14` and `:43`; `~/.codex/skills/merge-issue/SKILL.md:70`) and conceded it; combined it with the MERGE-sentence coverage coupling (both copies need both edits); surfaced the Deliverable 1 brief-vs-live under-scope; noted whole-root-restore convergence (retiring the modify-only Simpler Alternative) and the index-clear precision the add case needs; carried the series-leaf prefix question to synthesis. Did not read Codex's rebuttal addendum.
