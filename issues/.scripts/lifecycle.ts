@@ -579,9 +579,9 @@ function execGitText(root: string, args: string[], env: NodeJS.ProcessEnv = proc
   return execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', env }).trim();
 }
 
-function commitStateFile(controlRoot: string, stateFileRepoPath: string, message: string): void {
-  execGit(controlRoot, ['add', '--', stateFileRepoPath]);
-  execGit(controlRoot, ['commit', '-m', message, '--', stateFileRepoPath]);
+function commitCheckpoint(controlRoot: string, repoPaths: string[], message: string): void {
+  execGit(controlRoot, ['add', '--', ...repoPaths]);
+  execGit(controlRoot, ['commit', '-m', message, '--', ...repoPaths]);
 }
 
 function writeFixtureFile(root: string, repoPath: string, content: string): void {
@@ -802,13 +802,14 @@ function runSelfTest(): void {
   const transitionInitialCommit = execGitText(transitionFixture.root, ['rev-parse', 'HEAD']);
   writeFixtureFile(transitionFixture.root, 'unrelated.txt', 'unrelated\n');
   execGit(transitionFixture.root, ['add', 'unrelated.txt']);
+  writeFixtureFile(transitionFixture.root, 'issues/open/sample/planning/plan.md', '# Plan\n');
   runCli(['transition', 'issue', 'sample', 'C-ready', '--message', 'transition issue sample'], transitionWorktreeRoot, () => undefined);
   const transitionIssueState = parseIssueState(fs.readFileSync(path.join(transitionFixture.root, 'issues', 'open', 'sample', 'state.yaml'), 'utf8'), 'issues/open/sample/state.yaml');
   const transitionWorktreeIssueState = parseIssueState(fs.readFileSync(path.join(transitionWorktreeRoot, 'issues', 'open', 'sample', 'state.yaml'), 'utf8'), 'issues/open/sample/state.yaml');
   assert(transitionIssueState.phase === 'C-ready', 'expected transition issue to write control root');
   assert(transitionWorktreeIssueState.phase === 'I-ready', 'expected transition issue to leave stale worktree copy untouched');
   assert(execGitText(transitionFixture.root, ['rev-list', '--count', `${transitionInitialCommit}..HEAD`]) === '1', 'expected transition issue to add one control-root commit');
-  assert(execGitText(transitionFixture.root, ['show', '--name-only', '--format=', 'HEAD']) === 'issues/open/sample/state.yaml', 'expected transition issue commit to touch only state.yaml');
+  assert(execGitText(transitionFixture.root, ['show', '--name-only', '--format=', 'HEAD']).split('\n').filter((line) => line.length > 0).sort().join(',') === 'issues/open/sample/planning/plan.md,issues/open/sample/state.yaml', 'expected transition issue commit to checkpoint the dirty issue artifact alongside state.yaml');
   assert(execGitText(transitionFixture.root, ['status', '--short', '--', 'unrelated.txt']) === 'A  unrelated.txt', 'expected transition issue to leave unrelated staged changes uncommitted');
   assertThrows(() => runCli(['transition', 'issue', 'sample', 'D-merge'], transitionWorktreeRoot), 'Usage: lifecycle.ts transition issue <slug> <to-phase> --message <message>');
 
@@ -816,13 +817,16 @@ function runSelfTest(): void {
   execGit(transitionSeriesFixture.root, ['worktree', 'add', '-b', 'worktree-transition-series', 'issues/worktrees/transition-series', 'HEAD']);
   const transitionSeriesWorktreeRoot = path.join(transitionSeriesFixture.root, 'issues', 'worktrees', 'transition-series');
   const transitionSeriesInitialCommit = execGitText(transitionSeriesFixture.root, ['rev-parse', 'HEAD']);
+  writeFixtureFile(transitionSeriesFixture.root, 'issues/open/series/01-sample/01s-sample.md', '# Sample edited\n');
+  writeFixtureFile(transitionSeriesFixture.root, 'issues/open/series/02-folder/02p-folder/planning/plan.md', '# Folder edited\n');
   runCli(['transition', 'series', 'series', 'sample', 'C-ready', '--message', 'transition series sample'], transitionSeriesWorktreeRoot, () => undefined);
   const transitionSeriesState = parseSeriesState(fs.readFileSync(path.join(transitionSeriesFixture.root, 'issues', 'open', 'series', 'state.yaml'), 'utf8'), 'issues/open/series/state.yaml');
   const transitionSeriesWorktreeState = parseSeriesState(fs.readFileSync(path.join(transitionSeriesWorktreeRoot, 'issues', 'open', 'series', 'state.yaml'), 'utf8'), 'issues/open/series/state.yaml');
   assert(transitionSeriesState.leaves.sample.phase === 'C-ready', 'expected transition series to write control root');
   assert(transitionSeriesWorktreeState.leaves.sample.phase === 'I-ready', 'expected transition series to leave stale worktree copy untouched');
   assert(execGitText(transitionSeriesFixture.root, ['rev-list', '--count', `${transitionSeriesInitialCommit}..HEAD`]) === '1', 'expected transition series to add one control-root commit');
-  assert(execGitText(transitionSeriesFixture.root, ['show', '--name-only', '--format=', 'HEAD']) === 'issues/open/series/state.yaml', 'expected transition series commit to touch only state.yaml');
+  assert(execGitText(transitionSeriesFixture.root, ['show', '--name-only', '--format=', 'HEAD']).split('\n').filter((line) => line.length > 0).sort().join(',') === 'issues/open/series/01-sample/01s-sample.md,issues/open/series/state.yaml', 'expected transition series commit to checkpoint the leaf artifact and series state.yaml only');
+  assert(execGitText(transitionSeriesFixture.root, ['status', '--short', '--', 'issues/open/series/02-folder/02p-folder/planning/plan.md']).length > 0, 'expected transition series to leave the sibling leaf uncommitted');
 
   createSeriesState(fixture.root, 'new-series', ['alpha', 'beta'], fixture.created);
   const createdSeries = parseSeriesState(fs.readFileSync(path.join(fixture.root, 'issues', 'open', 'new-series', 'state.yaml'), 'utf8'), 'issues/open/new-series/state.yaml');
@@ -867,8 +871,8 @@ function runCli(args = process.argv.slice(2), execRoot = defaultRoot(), log: (me
         throw new Error('Usage: lifecycle.ts transition issue <slug> <to-phase> --message <message>');
       }
       writeIssuePhase(controlRoot, slug, toRaw);
-      const stateFileRepoPath = normalizeRepoPath(path.join(issueDir(controlConfig, slug), 'state.yaml'));
-      commitStateFile(controlRoot, stateFileRepoPath, message);
+      const issueRepoDir = normalizeRepoPath(issueDir(controlConfig, slug));
+      commitCheckpoint(controlRoot, [issueRepoDir], message);
       log(`issues lifecycle: transitioned issue ${slug} -> ${toRaw}`);
       return;
     }
@@ -879,8 +883,9 @@ function runCli(args = process.argv.slice(2), execRoot = defaultRoot(), log: (me
         throw new Error('Usage: lifecycle.ts transition series <series> <leaf> <to-phase> --message <message>');
       }
       transitionSeriesLeaf(controlRoot, controlConfig, series, leaf, toRaw);
-      const stateFileRepoPath = normalizeRepoPath(path.join(seriesDir(controlConfig, series), 'state.yaml'));
-      commitStateFile(controlRoot, stateFileRepoPath, message);
+      const seriesStateRepoPath = normalizeRepoPath(path.join(seriesDir(controlConfig, series), 'state.yaml'));
+      const leafArtifactRepoPath = resolveSeriesLeafArtifact(controlRoot, controlConfig, series, leaf).repoPath;
+      commitCheckpoint(controlRoot, [leafArtifactRepoPath, seriesStateRepoPath], message);
       log(`issues lifecycle: transitioned series ${series}:${leaf} -> ${toRaw}`);
       return;
     }
