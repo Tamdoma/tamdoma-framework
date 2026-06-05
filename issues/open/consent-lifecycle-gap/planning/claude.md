@@ -131,8 +131,78 @@ the operator wants the framework to own banner generation end-to-end.
 
 ## Rebuttal Addendum
 
-Pending — Codex has not yet written its independent planning position. This
-addendum will respond to that position once it exists.
+Responding to Codex's independent position only (its `# Position` through
+`# Checklist`), not its rebuttal.
+
+**Where Codex is better grounded than my first pass — I adopt it.** My Fork C
+named the right validation layer ("skill-specific verification-gate script,
+layer 10") but only abstractly. Codex names the concrete host artifact: a
+blocking gate registered in `.claude/skills/dev-build-astro/verification-gates.json`
+with a `scripts/verify-consent-lifecycle.js` script and a companion entry in
+`.claude/skills/dev-build-astro/subroutines/phases/verification-gates.md`. I
+re-confirmed that registry this turn — it is a real `verification-gates-v1`
+file whose existing gates (`composition-coverage`, `architecture-compliance`,
+`markdown-leak-dist`, …) are all `blocking: true` development-phase scripts under
+`scripts/verify-*.js` with `${project_path}` arg interpolation
+(`.claude/skills/dev-build-astro/verification-gates.json`). Codex's placement is
+therefore the same conclusion as mine bound to the actual extension point, and I
+defer to its concreteness: the gate should be a new registered entry in that
+JSON, not a free-floating "layer 10 script."
+
+**Codex's dual-input gate is correct and sharpens my own risk.** Codex has the
+gate consume `project_path` **plus** `analytics_config_path` and check the
+generated output against the configured mode. My position had the gate "inspect
+the generated output" alone. Codex is right: output alone cannot tell the gate
+*which* grant path to demand — a `denied` default is correct for
+`simple_banner` and wrong for `none / granted`, and only the config carries the
+mode. Reading the config is what turns my Risk #3 (static detection is
+heuristic) from a guess into a mode-specific assertion. I adopt the two-input
+shape (`.claude/skills/dev-build-astro/verification-gates.json`). I also accept
+Codex's `analytics/consent-lifecycle` name and its "thin, mode-keyed contract
+surface" framing over my barer `analytics/consent`; the providers keep their
+container plumbing and consume the contract, which is what I intended by the
+shared subroutine.
+
+**Where I hold against Codex's independent position — the `granted` mapping.**
+Codex's Recommended Direction item 1 says `default: granted` "must emit granted
+signals" with no signal-class distinction, i.e. all four Consent Mode v2 signals
+flipped to `granted`. That reintroduces the mirror of the bug we are fixing. A
+blanket grant also grants `ad_user_data` and `ad_personalization`, which
+`consent-patterns.md`'s own regulatory table marks as grantable only under
+CCPA/CPRA, not universally
+(`.claude/skills/arch-create-analytics-config/libraries/consent-patterns.md`).
+My Risk #1 stands and is not addressed in Codex's independent take: the mapping
+must be deliberate — default `granted` should grant `analytics_storage` and only
+extend to the ad signals when the config explicitly opts in — or the fix trades
+a silent-suppression bug for a silent-overgrant bug that is worse, because it
+leaks signals the operator never consented to. This belongs in Workstream 1 as
+an explicit mapping decision, not a blanket flip.
+
+**Where I keep a fork open against Codex — banner UI as the *only* closure.**
+Codex's independent Simpler Alternative rejects deferring the banner emitter and
+treats a framework-authored `simple_banner` banner/restore path as mandatory for
+the first pass. I do not think the acceptance shape requires that. The very gate
+Codex proposes is what makes a second closure legal: for `simple_banner`, the
+build may emit the banner *or* the gate may HALT with a missing-grant-path
+failure — both outcomes close the silent-success hole, and the second avoids
+turning the first pass into a banner-UI project (my heaviest-surface risk, #2).
+I am not asserting we must halt; I am asserting the planning decision should keep
+both valid and let the synthesis/operator choose, rather than locking
+framework-authored banner UI as the sole acceptable closure. The seed's Expected
+Behavior — "deliver **or provably require and verify**" — explicitly licenses the
+halt branch.
+
+**Net.** Codex and I converge on Forks A, B, C, and D: one shared
+mode-keyed consent subroutine, mode dispatch from `apply-config.md`, a blocking
+`dev-build-astro` gate registered in `verification-gates.json`, and
+`## Phase Contracts` rows whose canonical enforcement is that gate
+(`.claude/skills/dev-build-astro/subroutines/analytics/apply-config.md`,
+`.claude/skills/dev-build-astro/verification-gates.json`,
+`.claude/docs/framework-overview.md`). The two open items for synthesis are
+narrow: (1) the `default: granted` signal mapping must be deliberate, not a
+blanket four-signal grant; (2) whether framework-authored banner UI is mandatory
+or whether gate-enforced HALT is an accepted `simple_banner` closure for the
+first pass.
 
 ## Addendum Log
 
@@ -140,3 +210,8 @@ addendum will respond to that position once it exists.
   seed and a live scan of the analytics subroutine set, the architecture consent
   library, and the framework verification model. Peer `codex.md` not read
   (still pending).
+- 2026-06-05 — Rebuttal addendum written against Codex's independent planning
+  position (its `# Position`–`# Checklist`); Codex's own rebuttal addendum
+  intentionally not read or answered. Re-confirmed
+  `dev-build-astro/verification-gates.json` as a live blocking-gate registry to
+  ground the Fork C concession.

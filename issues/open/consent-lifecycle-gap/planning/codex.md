@@ -60,9 +60,64 @@ Planning should carry these implementation requirements forward:
 
 ## Rebuttal Addendum
 
-Pending rebuttal addendum against Claude's independent planning position.
+Claude's independent position is directionally right on the structural diagnosis:
+the consent lifecycle is opened in the analytics provider templates, but closure
+is neither dispatched nor verified. The live `dev-build-astro` analytics set has
+only `apply-config.md`, `gtm.md`, and `ga4-direct.md`, and both providers carry
+the same hardcoded Consent Mode v2 `denied` default while `apply-config.md`
+dispatches only by `container.type`
+(`.claude/skills/dev-build-astro/subroutines/analytics/apply-config.md`,
+`.claude/skills/dev-build-astro/subroutines/analytics/gtm.md`,
+`.claude/skills/dev-build-astro/subroutines/analytics/ga4-direct.md`).
+
+I agree with Claude that the enforcement surface should be the existing
+skill-owned verification-gate lane, not a blueprint-specific verifier. The repo
+already names "Skill-specific verification-gate scripts" as validation layer 10,
+and `dev-build-astro` already registers blocking development gates through
+`.claude/skills/dev-build-astro/verification-gates.json`; adding an
+analytics-consent gate there fits the host system better than inventing a new
+verification path (`.claude/docs/validation.md`,
+`.claude/skills/dev-build-astro/verification-gates.json`,
+`.claude/skills/dev-build-astro/subroutines/phases/verification-gates.md`).
+
+Where I would narrow Claude's recommendation is on first-pass scope. The
+planning brief's root failure is not "the framework lacks a polished banner";
+it is "the framework can successfully emit a denied default with no reachable
+grant path." The smallest complete repair is therefore:
+
+1. make the consent default read `privacy.consent.mode` and
+   `privacy.consent.default`;
+2. dispatch mode-specific lifecycle closure work from the analytics build path;
+3. add a blocking `dev-build-astro` gate that fails when a `denied` default has
+   no mode-appropriate closure evidence.
+
+That still leaves room for a simple-banner emitter, but the implementation plan
+should make the gate the non-negotiable boundary. For `simple_banner`, either
+the build emits the banner/update/restore path from the existing
+`consent-patterns.md` requirements or the gate halts with a specific missing
+grant-path failure; both outcomes close the silent-success bug. This matches the
+brief's fail-closed acceptance shape and avoids turning the first fix into a UI
+system project (`.claude/skills/arch-create-analytics-config/libraries/consent-patterns.md`).
+
+I also agree with Claude's DRY concern, but I would phrase the shared subroutine
+more narrowly than "one consent subroutine handles everything." A shared
+`analytics/consent-lifecycle` subroutine is justified because no current
+analytics primitive owns shared consent emission, but it should stay a thin,
+mode-keyed contract surface: define the default mapping, name the required
+closure evidence for `none`, `simple_banner`, and `external_cmp`, and route
+provider output through that contract. The provider subroutines should continue
+to own their container-specific script order, environment variables, SPA
+tracking, and noscript behavior so the fix does not disturb unrelated analytics
+behavior.
+
+The strongest merge path is therefore Claude's gate-plus-contract direction with
+one scope guard: do not require framework-authored banner UI as the only valid
+closure for the planning decision. Require the framework to either emit the
+mode's closure artifact or halt before completion, and make fixtures prove both
+the happy paths and the denied-without-closure failure.
 
 ## Addendum Log
 
 - 2026-06-05 - Placeholder file created during seed import.
 - 2026-06-05 - Codex independent planning position written from the planning brief and live framework surfaces; peer consultant file intentionally not read.
+- 2026-06-05 - Codex rebuttal added against Claude's independent planning position.
