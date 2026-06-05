@@ -1,0 +1,68 @@
+# Position
+
+This is a build-skill ownership gap, not a single-blueprint analytics mistake. The architecture side already names the consent modes and default states, but the build side ignores those fields and always emits a denied Google Consent Mode v2 default. The result is a site that can look fully instrumented while the consent lifecycle is permanently open because no reachable grant path exists. `.claude/skills/arch-create-analytics-config/libraries/consent-patterns.md`; `.claude/skills/dev-build-astro/subroutines/analytics/gtm.md`; `.claude/skills/dev-build-astro/subroutines/analytics/ga4-direct.md`
+
+The planning decision should put runtime ownership inside `dev-build-astro`, with the architecture consent library as vocabulary input and a development skill-gate script as the fail-closed enforcement layer. `framework:verify` should still see the cross-phase promise through blueprint `## Phase Contracts` rows, but the executable behavior should live with the build skill because the defect reproduces anywhere `analytics-config.yaml` is consumed by Astro development. `.claude/docs/framework-overview.md`; `.claude/docs/validation.md`; `.claude/skills/dev-build-astro/verification-gates.json`
+
+I would resolve the forks this way:
+
+- Fork A: introduce one provider-adjacent consent lifecycle subroutine rather than continuing duplicate consent blocks inside `analytics/gtm` and `analytics/ga4-direct`. No existing build subroutine owns consent mode/default mapping, banner restore, or CMP listener wiring, so a new `analytics/consent-lifecycle` surface is justified instead of stretching a provider file into a multi-mode consent engine. `.claude/docs/llm-context.md`; `.claude/skills/dev-build-astro/subroutines/analytics/apply-config.md`
+- Fork B: dispatch lifecycle closure by `privacy.consent.mode` from `analytics/apply-config`, then have both provider subroutines consume the same generated consent default/update contract. Provider subroutines should stay focused on GTM versus GA4 plumbing, while the new lifecycle subroutine owns `none`, `simple_banner`, and `external_cmp` behavior. `.claude/skills/dev-build-astro/subroutines/analytics/apply-config.md`; `.claude/skills/dev-build-astro/subroutines/analytics/gtm.md`; `.claude/skills/dev-build-astro/subroutines/analytics/ga4-direct.md`
+- Fork C: add a blocking `dev-build-astro` skill-gate script, registered in `verification-gates.json`, that reads the analytics config and the generated Astro output. Deterministic deliverable verification only proves files exist, and a blueprint `test-verify` phase would miss blueprints without that explicit phase. `.claude/docs/validation.md`; `.claude/skills/dev-build-astro/verification-gates.json`
+- Fork D: add `## Phase Contracts` rows to analytics-bearing blueprints as framework-visible contract declarations, but treat the skill gate as the canonical executable enforcement. This matches the existing model where blueprint rows name the cross-phase promise and point to an enforcement layer. `.claude/docs/framework-overview.md`; `.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md`; `.claude/workflow/scripts/contracts-verify.ts`
+
+# Recommended Direction
+
+Create a single `dev-build-astro` consent lifecycle path with three responsibilities:
+
+1. Map `privacy.consent.default` into the Consent Mode v2 default block for both providers. `default: granted` must emit granted signals instead of the current all-denied block; `default: denied` must preserve the deny-first posture. `.claude/skills/dev-build-astro/subroutines/analytics/gtm.md`; `.claude/skills/dev-build-astro/subroutines/analytics/ga4-direct.md`
+2. Emit the reachable grant path required by `privacy.consent.mode`: no banner for `none`, banner accept/reject plus persisted restore for `simple_banner`, and CMP `consent_update` bridge/listener wiring for `external_cmp`. `.claude/skills/arch-create-analytics-config/libraries/consent-patterns.md`
+3. Register a blocking `verify-consent-lifecycle.js` gate under `dev-build-astro` that fails when generated output contains a denied default with no reachable grant/update path, or when `mode: none, default: granted` fails to produce a granted default. `.claude/skills/dev-build-astro/verification-gates.json`; `.claude/skills/dev-build-astro/subroutines/phases/verification-gates.md`
+
+The implementation plan should update these framework surfaces:
+
+- `.claude/skills/dev-build-astro/subroutines/analytics/apply-config.md`: make consent mode a dispatched build responsibility, not a note.
+- `.claude/skills/dev-build-astro/subroutines/analytics/gtm.md`: remove the unconditional denied default from the provider body and consume the shared lifecycle contract.
+- `.claude/skills/dev-build-astro/subroutines/analytics/ga4-direct.md`: apply the same shared lifecycle contract.
+- `.claude/skills/dev-build-astro/subroutines/analytics/consent-lifecycle.md`: new subroutine because no existing build primitive owns this complete lifecycle.
+- `.claude/skills/dev-build-astro/scripts/verify-consent-lifecycle.js`: new blocking verifier with fixtures covering `simple_banner/denied`, `external_cmp/denied`, `none/granted`, and `none/denied`.
+- `.claude/skills/dev-build-astro/verification-gates.json` and `.claude/skills/dev-build-astro/subroutines/phases/verification-gates.md`: register and document the new gate.
+- Analytics-bearing blueprint `## Phase Contracts` rows: add the cross-phase contract from analytics config to Astro development/page assembly with `enforced_by: skill-gate-script` and evidence pointing at the new verifier.
+
+Do not change GTM/GA4 apply-mode API behavior, Clarity tag-level gating, or legal policy selection. The fix should only make the framework honor its existing consent configuration and stop successful builds that cannot ever lift a denied default.
+
+# Risks
+
+- The verifier can become a brittle string search if it only looks for `gtag('consent','update')`. It should check enough structure to distinguish a real reachable path from a dead snippet: configured mode, generated component content, and the specific grant/listener artifact expected for that mode.
+- `external_cmp` should not overclaim that every CMP integration is complete. The build contract can require a listener bridge compatible with the documented `consent_update` pattern while leaving vendor-specific CMP script installation outside this issue unless already present in the config.
+- Adding blueprint rows without a skill gate would create documentation comfort without runtime protection. The blueprint rows are useful only if they point to the new executable gate.
+- Continuing duplicate provider consent blocks risks a future GTM/GA4 drift where one provider honors mode/default and the other regresses.
+
+# Simpler Alternative
+
+The tempting smaller patch is to make `gtm.md` and `ga4-direct.md` read `privacy.consent.default`, change `none/granted` to granted, and add checklist text saying denied defaults require an update path.
+
+I do not recommend that as the final plan. It fixes one visible symptom but leaves the original lifecycle gap open for `simple_banner` and `external_cmp`: the build could still emit deny-first analytics with no dispatched grant mechanism and no blocking verification. The smallest complete fix is one shared lifecycle subroutine plus one blocking skill gate.
+
+# Checklist
+
+Planning should carry these implementation requirements forward:
+
+- [ ] Add `analytics/consent-lifecycle` as the build-owned consent lifecycle surface, with explicit sections for default mapping, `none`, `simple_banner`, `external_cmp`, output contract, validation, and HALT conditions.
+- [ ] Update `analytics/apply-config` so provider dispatch and consent-mode dispatch are both required before the analytics build can be marked complete.
+- [ ] Update GTM and GA4-direct provider subroutines to consume the shared lifecycle contract and remove the current unconditional all-denied consent default.
+- [ ] Preserve existing provider behavior for SPA page views, custom-event delegation, dataLayer ordering, environment variables, and GTM noscript fallback.
+- [ ] Add a blocking `verify-consent-lifecycle.js` script that consumes `project_path` plus `analytics_config_path` and reports mode/default specific failures with stable failure codes.
+- [ ] Register the verifier in `dev-build-astro/verification-gates.json` and document it in `subroutines/phases/verification-gates.md`.
+- [ ] Add fixtures for `simple_banner/denied` pass and fail, `external_cmp/denied` pass and fail, `none/granted` pass and fail, and `none/denied` expected behavior.
+- [ ] Add or update blueprint `## Phase Contracts` rows for every blueprint that routes `analytics-config` into Astro development, using `enforced_by: skill-gate-script` and the new verifier evidence path.
+- [ ] Run the new fixture suite, the lifecycle parser check, and the existing framework verification surface relevant to phase-contract rows.
+
+## Rebuttal Addendum
+
+Pending rebuttal addendum against Claude's independent planning position.
+
+## Addendum Log
+
+- 2026-06-05 - Placeholder file created during seed import.
+- 2026-06-05 - Codex independent planning position written from the planning brief and live framework surfaces; peer consultant file intentionally not read.
