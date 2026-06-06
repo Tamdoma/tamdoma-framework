@@ -11,6 +11,10 @@
 
 **Rule of thumb:** When in doubt, default to `denied`.
 
+`regions: []` means the consent rule applies to all regions and must be treated
+as consent-required. Use an explicit region such as `us_ca` for confirmed
+opt-out-only analytics.
+
 ## Consent Mode Options
 
 ### Mode: `none`
@@ -230,7 +234,7 @@ privacy:
   consent:
     mode: none
     default: granted
-    regions: []
+    regions: [us_ca]
 ```
 
 ### Global Site with CMP

@@ -10,6 +10,7 @@ Implements Google Tag Manager container tracking in an Astro project with SPA-sa
 
 - `project_path`: Root path of the Astro project
 - `analytics_config`: Parsed analytics configuration object
+- `analytics/consent-lifecycle` output: Consent default and mode closure
 
 ## Process
 
@@ -57,17 +58,10 @@ const hasGtm = gtmId && gtmId !== 'undefined';
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
 
-      // Default consent state (GDPR-safe: denied until granted)
-      // Consent Mode v2 required for EU compliance
-      gtag('consent', 'default', {
-        'analytics_storage': 'denied',
-        'ad_storage': 'denied',
-        'ad_user_data': 'denied',
-        'ad_personalization': 'denied'
-      });
+      // Insert analytics/consent-lifecycle output here before GTM loads.
 
       if (debug) {
-        console.log('[Analytics] dataLayer initialized with consent denied');
+        console.log('[Analytics] dataLayer initialized with configured consent');
       }
     </script>
 
@@ -310,7 +304,9 @@ Files created/modified:
 - [ ] Component uses environment variable `PUBLIC_GTM_CONTAINER_ID`
 - [ ] No hardcoded GTM IDs in component
 - [ ] dataLayer initialized BEFORE GTM script loads
-- [ ] Consent Mode v2 initialized with all storage types `denied`
+- [ ] Consent Mode v2 initialized through `analytics/consent-lifecycle`
+- [ ] `default: granted` grants `analytics_storage` only
+- [ ] Deny-first modes include reachable grant wiring when consent is required
 - [ ] SPA page view handler uses `astro:page-load` with `{ once: false }`
 - [ ] Custom event handlers use event delegation
 - [ ] Layout imports and renders Analytics component in `<head>`
@@ -336,19 +332,21 @@ This implementation uses GTM as the container. GA4 is configured inside GTM, not
 
 ### Consent Mode v2
 
-Required for EU compliance as of March 2024. The component initializes with all consent types `denied`:
+Required for EU compliance as of March 2024. Consent defaults and opener wiring
+come from `analytics/consent-lifecycle`. When the config allows immediate
+tracking, only analytics storage is granted:
 - `analytics_storage`: GA4 cookies
-- `ad_storage`: Advertising cookies
-- `ad_user_data`: User data for ads
-- `ad_personalization`: Personalized ads
+- `ad_storage`: Advertising cookies, denied unless a future schema field opts in
+- `ad_user_data`: User data for ads, denied unless a future schema field opts in
+- `ad_personalization`: Personalized ads, denied unless a future schema field opts in
 
 Grant consent when user accepts:
 ```javascript
 gtag('consent', 'update', {
   'analytics_storage': 'granted',
-  'ad_storage': 'granted',
-  'ad_user_data': 'granted',
-  'ad_personalization': 'granted'
+  'ad_storage': 'denied',
+  'ad_user_data': 'denied',
+  'ad_personalization': 'denied'
 });
 ```
 

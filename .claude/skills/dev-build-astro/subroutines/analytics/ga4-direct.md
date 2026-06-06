@@ -13,6 +13,7 @@ Implements direct GA4 tracking via gtag.js in an Astro project with SPA-safe pag
 
 - `project_path`: Root path of the Astro project
 - `analytics_config`: Parsed analytics configuration object (with `container.type: ga4-direct`)
+- `analytics/consent-lifecycle` output: Consent default and mode closure
 
 ## Process
 
@@ -63,14 +64,7 @@ const hasGa4 = measurementId && measurementId !== 'undefined';
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
 
-      // Default consent state (GDPR-safe: denied until granted)
-      // Consent Mode v2 required for EU compliance
-      gtag('consent', 'default', {
-        'analytics_storage': 'denied',
-        'ad_storage': 'denied',
-        'ad_user_data': 'denied',
-        'ad_personalization': 'denied'
-      });
+      // Insert analytics/consent-lifecycle output here before GA4 config.
 
       if (debug) {
         console.log('[Analytics] GA4 dataLayer initialized');
@@ -193,7 +187,9 @@ Files created/modified:
 - [ ] Component uses environment variable `PUBLIC_GA4_MEASUREMENT_ID`
 - [ ] No hardcoded GA4 measurement IDs in component
 - [ ] Uses `astro:page-load` event with `{ once: false }` for SPA page views
-- [ ] Consent mode initialized to `denied` by default
+- [ ] Consent Mode v2 initialized through `analytics/consent-lifecycle`
+- [ ] `default: granted` grants `analytics_storage` only
+- [ ] Deny-first modes include reachable grant wiring when consent is required
 - [ ] Custom event handlers use event delegation
 - [ ] Layout imports and renders Analytics component in `<head>`
 - [ ] `.env.example` includes required environment variables
@@ -227,15 +223,16 @@ The `{ once: false }` parameter is critical - ensures the handler fires on every
 
 ### Consent Mode v2
 
-The component initializes with consent `denied` (GDPR-safe default). To grant consent:
+Consent defaults and opener wiring come from `analytics/consent-lifecycle`. To
+grant analytics consent:
 
 ```javascript
 // Call this when user accepts cookies
 gtag('consent', 'update', {
   'analytics_storage': 'granted',
-  'ad_storage': 'granted',
-  'ad_user_data': 'granted',
-  'ad_personalization': 'granted'
+  'ad_storage': 'denied',
+  'ad_user_data': 'denied',
+  'ad_personalization': 'denied'
 });
 ```
 

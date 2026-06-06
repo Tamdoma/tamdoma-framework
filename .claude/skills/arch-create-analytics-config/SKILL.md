@@ -294,9 +294,9 @@ See `kit/contracts.md` for full checklist. Key items:
 
 ## Quality Criteria
 
-**Good:** Plan mode outputs desired state without mutations. Apply mode creates all resources. Consent default is `denied`. GTM is container (not ga4-direct).
+**Good:** Plan mode outputs desired state without mutations. Apply mode creates all resources. Consent default is region-derived. GTM is container (not ga4-direct).
 
-**Bad:** Plan mode makes API calls. Mixed real/placeholder IDs. Consent default is `granted`. Clarity fires without consent.
+**Bad:** Plan mode makes API calls. Mixed real/placeholder IDs. Consent default is `granted` for opt-in or unknown regions. Clarity fires without consent.
 
 ## Handoff Requirements
 

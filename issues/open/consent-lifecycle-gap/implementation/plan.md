@@ -153,100 +153,100 @@ landing before 4's `framework:verify` run.
 
 ### Workstream 1 — Shared `analytics/consent-lifecycle` subroutine
 
-- [ ] Create
+- [x] Create
       `.claude/skills/dev-build-astro/subroutines/analytics/consent-lifecycle.md`
       as a thin, mode-keyed contract surface following the existing analytics
       subroutine shape (Purpose / Inputs / Process / Output / Validation / HALT /
       Notes). New file justified: no existing analytics primitive owns shared
       consent emission.
-- [ ] Inputs: `project_path`, parsed `analytics_config`, `privacy.consent.mode`,
+- [x] Inputs: `project_path`, parsed `analytics_config`, `privacy.consent.mode`,
       `privacy.consent.default`, `privacy.consent.regions`, provider context.
-- [ ] Region gate (precedes the default mapping): compute "consent required" =
+- [x] Region gate (precedes the default mapping): compute "consent required" =
       `regions` is empty (apply to all) OR `regions` contains any opt-in region
       (`eu`, `uk`, `br`). When consent is required, a `granted` default with no
       opener is not emittable — the subroutine HALTs to the closure contract
       (deny-first + opener). A `granted` default is only honored when `regions`
       is non-empty and lists no opt-in region (e.g. `us_ca` opt-out only).
-- [ ] Signal mapping (applied after the region gate): `default: granted` →
+- [x] Signal mapping (applied after the region gate): `default: granted` →
       `analytics_storage: granted`, ad signals (`ad_storage`, `ad_user_data`,
       `ad_personalization`) `denied`; `default: denied` → all four `denied`
       (deny-first preserved).
-- [ ] Record the absent ad-signal opt-in field as a named follow-up; do not
+- [x] Record the absent ad-signal opt-in field as a named follow-up; do not
       invent a schema field or a blanket grant
       (`.claude/skills/arch-create-analytics-config/kit/config-schema.yaml`).
-- [ ] Define per-mode closure obligations for `none`, `simple_banner`,
+- [x] Define per-mode closure obligations for `none`, `simple_banner`,
       `external_cmp`, and the HALT wording for a `denied` default with no
       reachable grant path.
-- [ ] Remove the byte-for-byte duplicated `gtag('consent','default',…)` block
+- [x] Remove the byte-for-byte duplicated `gtag('consent','default',…)` block
       from `analytics/gtm.md` (lines 62-67) and `analytics/ga4-direct.md`
       (lines 68-73); both consume the shared default/update contract.
-- [ ] Preserve provider-specific behavior: GTM dataLayer ordering / load, GA4
+- [x] Preserve provider-specific behavior: GTM dataLayer ordering / load, GA4
       direct load, SPA page-view tracking, custom-event delegation, env vars,
       layout injection, noscript fallback.
-- [ ] Narrow any provider "grant consent" example that shows a full ad-signal
+- [x] Narrow any provider "grant consent" example that shows a full ad-signal
       grant to analytics-only (verify the gtm/ga4 grant blocks rather than
       assuming).
 
 ### Workstream 2 — Mode dispatch from `apply-config.md` §3
 
-- [ ] Extend `analytics/apply-config.md` §3 to dispatch in two dimensions:
+- [x] Extend `analytics/apply-config.md` §3 to dispatch in two dimensions:
       provider by `container.type`, consent closure by `privacy.consent.mode`,
       routing into `analytics/consent-lifecycle`.
-- [ ] `none` → default per `privacy.consent.default`, no banner — valid only
+- [x] `none` → default per `privacy.consent.default`, no banner — valid only
       when the region gate says consent is not required; `mode: none` with a
       consent-required region (or `regions: []`) and a `granted`/unreachable
       default is a misconfiguration the gate fails.
-- [ ] `simple_banner` → deny-first default + banner UI + accept/reject +
+- [x] `simple_banner` → deny-first default + banner UI + accept/reject +
       `gtag('consent','update',…)` + cookie/localStorage restore, at
       `consent-patterns.md`'s minimum (no theming system).
-- [ ] `external_cmp` → dataLayer `consent_update` listener bridge per
+- [x] `external_cmp` → dataLayer `consent_update` listener bridge per
       `consent-patterns.md`.
-- [ ] Convert the §4 "requires additional implementation" caveat into the owned,
+- [x] Convert the §4 "requires additional implementation" caveat into the owned,
       dispatched step.
 
 ### Workstream 3 — Blocking gate `verify-consent-lifecycle.js`
 
-- [ ] Author `.claude/skills/dev-build-astro/scripts/verify-consent-lifecycle.js`
+- [x] Author `.claude/skills/dev-build-astro/scripts/verify-consent-lifecycle.js`
       as Node CommonJS matching the sibling convention (`console.error` findings,
       `console.log` status token, `process.exit(0|1)`, `--self-test`), like
       `scripts/verify-markdown-leak.js`.
-- [ ] Parse args in the fleet convention: `${project_path}` as the bare leading
+- [x] Parse args in the fleet convention: `${project_path}` as the bare leading
       positional, `--analytics-config-path ${analytics_config_path}` as a flag.
       Load the config with the repo's existing `js-yaml`.
-- [ ] Assert against the **shipped `dist/**/*.html`** inline scripts (the
+- [x] Assert against the **shipped `dist/**/*.html`** inline scripts (the
       `is:inline` consent block renders verbatim into the head — the same "what
       shipped" surface markdown-leak and h1-meta scan). Source
       `src/components/Analytics.astro` is a diagnostic aid, not the blocking
       surface.
-- [ ] **Tri-state config contract (merged):**
+- [x] **Tri-state config contract (merged):**
       - empty `analytics_config_path` **and** no Analytics output in `dist` →
         **pass** (no lifecycle to verify; non-analytics build).
       - Analytics output present **but** `analytics_config_path` empty/missing →
         **fail** with a missing-config failure code (do not silently pass an
         instrumented-but-unverifiable build).
       - config present + output present → run the mode/default assertions.
-- [ ] Region-aware assertions (the gate reads `privacy.consent.regions`):
+- [x] Region-aware assertions (the gate reads `privacy.consent.regions`):
       compute "consent required" = `regions` empty OR contains any opt-in region
       (`eu`/`uk`/`br`). When consent is required, a `granted` default OR a
       `denied` default with no reachable opener → **fail** (this is the
       never-opens / over-grant case). When consent is not required (`regions`
       non-empty and opt-out-only, e.g. `us_ca`), `mode: none, default: granted`
       is allowed and must yield `analytics_storage: granted`.
-- [ ] Mode/default assertions: `denied` default with no mode-appropriate grant
+- [x] Mode/default assertions: `denied` default with no mode-appropriate grant
       wiring (no `gtag('consent','update'` for `simple_banner`, no
       `consent_update` listener for `external_cmp`) → **fail**;
       `mode: none, default: granted` not yielding `analytics_storage: granted`
       (where allowed by the region gate) → **fail**. Assert wiring, not cosmetic
       markup.
-- [ ] Register in `verification-gates.json`: `blocking: true`,
+- [x] Register in `verification-gates.json`: `blocking: true`,
       `"phases": ["development"]`, args
       `["${project_path}", "--analytics-config-path", "${analytics_config_path}"]`.
-- [ ] Document the gate and its report row in
+- [x] Document the gate and its report row in
       `subroutines/phases/verification-gates.md`.
-- [ ] Replace the deny-side-only assertions in `apply-config.md` §4 and the
+- [x] Replace the deny-side-only assertions in `apply-config.md` §4 and the
       provider Validation lists with deny-AND-reachable-grant assertions where
       the mode requires it.
-- [ ] Add fixtures under `scripts/fixtures/consent-lifecycle/`:
+- [x] Add fixtures under `scripts/fixtures/consent-lifecycle/`:
       `simple_banner/denied` (pass + fail), `external_cmp/denied` (pass + fail),
       `none/granted` (pass + fail), `none/denied`, plus a no-config/no-analytics
       pass case and an analytics-output/missing-config fail case. Add region
@@ -256,22 +256,22 @@ landing before 4's `framework:verify` run.
 
 ### Workstream 4 — Bind the promise on the four scanned blueprints
 
-- [ ] Read the existing `## Phase Contracts` table of each scanned
+- [x] Read the existing `## Phase Contracts` table of each scanned
       analytics-consuming blueprint before editing:
       - `.claude/workspaces/website/blueprints/national-brand-website.md`
       - `.claude/workspaces/website/blueprints/local-business-website.md`
       - `.claude/workspaces/website/blueprints/ecommerce-website.md`
       - `.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md`
-- [ ] Add one blocking row per blueprint: `enforced_by: skill-gate-script`,
+- [x] Add one blocking row per blueprint: `enforced_by: skill-gate-script`,
       `blocks_at_kind: skill-gate-script`, evidence
       `.claude/skills/dev-build-astro/scripts/verify-consent-lifecycle.js`, a
       **globally unique `failure_code`** in the blueprint's local family (the
       landing-page family is `<CODE>-LAND-0NN`), real `produced_by`/`consumed_by`
       phase names, and resolvable (or `-`/`-`) artifact cells — without
       over-classifying any existing phase.
-- [ ] Map the architecture deliverable's "consent banner displays and functions
+- [x] Map the architecture deliverable's "consent banner displays and functions
       correctly" checklist item to the gate as its enforcement layer.
-- [ ] Run `bun run contracts:verify` and confirm zero new coverage findings.
+- [x] Run `bun run contracts:verify` and confirm zero new coverage findings.
 
 ### Workstream 5 — Reconcile `arch-create-analytics-config` (load-bearing)
 
@@ -285,7 +285,7 @@ already asks the operator a consent question and maps the answer to `regions`
 ships a never-opens config. The reconciliation makes the determination
 business-info-seeded, operator-confirmed, and default-from-region.
 
-- [ ] **Seed the region determination from business info first.** Before the
+- [x] **Seed the region determination from business info first.** Before the
       operator prompt, read the available business signals under
       `/.spec/shared/business/` — `business/info.md`, `goals/audience.md`,
       `customers/segments.md`, and any local service-area/address — to propose a
@@ -293,12 +293,12 @@ business-info-seeded, operator-confirmed, and default-from-region.
       and these signals describe *marketing* audience, not *legal* data
       jurisdiction, so they only pre-fill a suggestion (never auto-decide). Skills
       discover these via `_shared/business-data-discovery.md`.
-- [ ] **Reframe Step 0c to ask where the client operates / which jurisdictions
+- [x] **Reframe Step 0c to ask where the client operates / which jurisdictions
       apply**, pre-filled with the business-info suggestion, and require explicit
       operator confirmation. Consent jurisdiction is a legal determination the
       operator owns; the system advises. Keep using `AskUserQuestion` (the
       existing Step 0c pattern).
-- [ ] **Derive `mode` and `default` from the confirmed region set** in Step 2,
+- [x] **Derive `mode` and `default` from the confirmed region set** in Step 2,
       replacing the hardcoded `consent_default = "denied"`
       (`analyze-requirements.md:214-215`): any opt-in region (`eu`/`uk`/`br`) →
       `mode: simple_banner`/`external_cmp` + `default: denied` + a reachable
@@ -307,64 +307,82 @@ business-info-seeded, operator-confirmed, and default-from-region.
       upstream consistent with `consent-patterns.md`'s "none/granted → analytics
       runs immediately" and stops the framework authoring the config the new gate
       rejects.
-- [ ] **Resolve the `regions: []` overloading fail-closed.** The schema says
+- [x] **Resolve the `regions: []` overloading fail-closed.** The schema says
       `[]` = "apply to all" (`config-schema.yaml:124`) while Step 0c maps the
       "No / US-only" answer to `regions: []` (`analyze-requirements.md:149`) —
       two contradictory meanings. Resolve so an unknown/empty determination is
       treated as **consent-required (deny-first)**, and the no-consent answer
       writes an explicit opt-out/US marker (or `default: granted`) rather than an
       empty array, so the build can tell the two apart.
-- [ ] Update the schema-description text, the validation checklist
+- [x] Update the schema-description text, the validation checklist
       (`Consent default is "denied"`), and the §"Consent default ALWAYS denied"
       comment so they no longer assert always-denied.
-- [ ] In `arch-create-analytics-config/kit/contracts.md`, update the Config File
+- [x] In `arch-create-analytics-config/kit/contracts.md`, update the Config File
       Rules so `privacy.consent.default` may be `granted` only for
       no-consent-required (opt-out-only) analytics, with analytics-only grant
       semantics; keep the deny-first rule for banner/CMP modes and for the
       unknown/empty case.
-- [ ] Leave Clarity consent gating unchanged. Leave ad-signal opt-in schema
+- [x] Leave Clarity consent gating unchanged. Leave ad-signal opt-in schema
       expansion as a named follow-up.
 
 ### Verification / preservation
 
-- [ ] `node .claude/skills/dev-build-astro/scripts/verify-consent-lifecycle.js --self-test`
+- [x] `node .claude/skills/dev-build-astro/scripts/verify-consent-lifecycle.js --self-test`
       — all pass/fail fixtures behave, including the tri-state config cases.
-- [ ] `bun run contracts:verify` — zero new coverage findings from the four rows.
-- [ ] `bun run hooks:typecheck` unaffected (gate is `.js`; verify no TS surface
+- [x] `bun run contracts:verify` — zero new coverage findings from the four rows.
+- [x] `bun run hooks:typecheck` unaffected (gate is `.js`; verify no TS surface
       regressed).
-- [ ] `bun issues/.scripts/lifecycle.ts --self-test`.
-- [ ] Grep proof that `gtm.md` / `ga4-direct.md` no longer hardcode all-denied
+- [x] `bun issues/.scripts/lifecycle.ts --self-test`.
+- [x] Grep proof that `gtm.md` / `ga4-direct.md` no longer hardcode all-denied
       as the only consent default.
-- [ ] Do not alter `container.type` dispatch for non-consent paths; keep the
+- [x] Do not alter `container.type` dispatch for non-consent paths; keep the
       GDPR-safe deny-first default for `simple_banner`.
-- [ ] `git --no-pager diff` touches only issue-approved `.claude` surfaces and
+- [x] `git --no-pager diff` touches only issue-approved `.claude` surfaces and
       the required issue artifacts.
-- [ ] No consumer-app remediation; fixtures only.
+- [x] No consumer-app remediation; fixtures only.
 
 ## Review Addendum
 
-Pending implementation review (populated during the checking phase).
+Implementation QA pass completed on 2026-06-06.
+
+- [x] QA verified the shared `analytics/consent-lifecycle` contract is the
+      provider-owned consent authority; static provider-local default blocks were
+      removed from `analytics/gtm.md` and `analytics/ga4-direct.md`.
+- [x] QA verified the gate's grant-path detector accepts compact and spaced
+      `gtag('consent', 'update', ...)` spellings; pass fixtures cover compact
+      calls.
+- [x] QA reran
+      `node .claude/skills/dev-build-astro/scripts/verify-consent-lifecycle.js --self-test`.
+- [x] QA reran `bun run contracts:verify`; it still fails on pre-existing image
+      artifact rows only. No consent-lifecycle row findings were reported.
+- [x] QA reran `git --no-pager diff --check`; no whitespace errors, only normal
+      LF/CRLF warnings.
+
+Residual risk: `bun run contracts:verify` is not globally green because of
+pre-existing image coverage artifact rows in the four edited blueprints. This
+implementation did not change those rows; the new consent lifecycle rows use
+`-`/`-` artifacts and do not introduce new Phase Contracts findings.
 
 ## Regression Checklist
 
-- [ ] A non-analytics development build (empty `analytics_config_path`, no
+- [x] A non-analytics development build (empty `analytics_config_path`, no
       Analytics output) passes the gate — the no-op-pass guard holds and the gate
       does not block consent-free builds.
-- [ ] An analytics build whose handoff drops the config path fails with the
+- [x] An analytics build whose handoff drops the config path fails with the
       missing-config code rather than silently passing.
-- [ ] Existing `verification-gates.json` gates and their `${project_path}`
+- [x] Existing `verification-gates.json` gates and their `${project_path}`
       interpolation are unchanged in shape.
-- [ ] GTM/GA4 provider behavior (load order, SPA tracking, env vars, noscript)
+- [x] GTM/GA4 provider behavior (load order, SPA tracking, env vars, noscript)
       is byte-identical apart from the consent-default removal.
-- [ ] No existing blueprint phase is moved between contract tables; no duplicate
+- [x] No existing blueprint phase is moved between contract tables; no duplicate
       failure code is introduced.
-- [ ] Framework-authored opt-out-only (e.g. `us_ca`) no-banner builds author a
+- [x] Framework-authored opt-out-only (e.g. `us_ca`) no-banner builds author a
       reachable `default: granted` and pass the gate.
-- [ ] Framework-authored opt-in (`eu`/`uk`/`br`) builds author `mode: simple_banner`
+- [x] Framework-authored opt-in (`eu`/`uk`/`br`) builds author `mode: simple_banner`
       /`external_cmp` + deny-first + opener and pass the gate.
-- [ ] An unknown/empty region determination produces a deny-first config (not a
+- [x] An unknown/empty region determination produces a deny-first config (not a
       silent grant) — fail-closed.
-- [ ] The reframed Step 0c pre-fills from business info but still requires
+- [x] The reframed Step 0c pre-fills from business info but still requires
       explicit operator confirmation; a skipped/unknown answer defaults to
       deny-first rather than guessing a grant.
 

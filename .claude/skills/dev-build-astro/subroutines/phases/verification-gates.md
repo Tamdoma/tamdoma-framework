@@ -138,6 +138,9 @@ bun .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js <project
 3. **Content Safety:**
    - `markdown-leak-dist` finds no raw markdown syntax in built HTML output
    - `h1-meta-content` finds exactly one non-empty H1 in each built HTML route
+   - `consent-lifecycle` finds no analytics Consent Mode lifecycle that can
+     never open, using the shipped `dist/**/*.html` output and
+     `analytics_config_path`
    - No writer metadata in data files (SEO Principles, Handoff Notes)
    - All `set:html` sinks use `md()` or explicit sanitization
 
@@ -176,6 +179,9 @@ bun .claude/skills/dev-build-astro/scripts/verify-markdown-leak.js <project-path
 
 bun .claude/skills/dev-build-astro/scripts/verify-h1-meta-content.js <project-path>
 # Expect: exit 0 - exactly one non-empty H1 in each built HTML route
+
+bun .claude/skills/dev-build-astro/scripts/verify-consent-lifecycle.js <project-path> --analytics-config-path <analytics-config-path>
+# Expect: exit 0 - analytics output has a closed consent lifecycle, or no analytics output exists
 
 grep -rl 'SEO Principles\|Handoff Notes' src/data/ | head -5
 # Expect: empty — writer metadata must not enter data files
@@ -221,6 +227,7 @@ Data Granularity Checks:
 Content Safety Checks:
 - [ ] `markdown-leak-dist` found no raw markdown in HTML output: [PASS/FAIL]
 - [ ] `h1-meta-content` found exactly one non-empty H1 per route: [PASS/FAIL]
+- [ ] `consent-lifecycle` found no permanently closed consent state: [PASS/FAIL]
 - [ ] No writer metadata in data files: [PASS/FAIL]
 - [ ] All set:html sinks use md() or sanitize: [PASS/FAIL]
 
@@ -263,7 +270,7 @@ As of v1.1.0, verification gates are enforced by the posttool-skill hook via `ve
 - **`phases` array matching**: Gates use `"phases": ["development"]` (array) instead of the legacy `"phase"` string. The hook supports both formats for backward compatibility.
 - **Fail-closed**: Missing scripts and malformed JSON set a pending gate (block), rather than silently skipping.
 - **Evidence gates**: In addition to `type: "script"` (default), the hook supports `type: "evidence"` for non-script BLOCKING checks using required evidence assertions from files/logs.
-- **Architecture markdown, font, and layout CSS checks**: `verify-astro-architecture.js` Check 13 and checks 20-22 are part of the architecture-compliance gate. `markdown-leak-dist` is the co-equal built-HTML leak gate.
+- **Architecture markdown, font, layout CSS, and consent checks**: `verify-astro-architecture.js` Check 13 and checks 20-22 are part of the architecture-compliance gate. `markdown-leak-dist`, `h1-meta-content`, and `consent-lifecycle` are co-equal built-output gates.
 
 **TypeScript composition binding (composition-coverage gate):**
 
@@ -300,6 +307,7 @@ The `composition-coverage` gate now covers both JSON and TypeScript composition 
 | Post-build | External font @import | Return to Phase 5, run font-setup subroutine |
 | Post-build | No font delivery evidence | Return to Phase 5, verify Fontsource install succeeded |
 | Post-build | Root-layout CSS import violation | Return to Phase 8, move the stylesheet import to BaseLayout frontmatter per `tailwind-integration.md` |
+| Post-build | Open analytics consent lifecycle | Return to analytics implementation, emit the configured default and mode-appropriate opener |
 
 ## Prohibition Enforcement Commands
 

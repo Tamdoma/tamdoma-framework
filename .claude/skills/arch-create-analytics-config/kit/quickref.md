@@ -164,7 +164,8 @@ Before completing config:
 - [ ] Schema is `analytics-config-v1`
 - [ ] Container type is `gtm`
 - [ ] All IDs use env var NAMES (not values)
-- [ ] Consent default is `denied`
+- [ ] Consent default is `denied` for opt-in or unknown regions
+- [ ] Consent default is `granted` only for confirmed opt-out-only/no-consent-required analytics
 - [ ] SPA mode matches project requirements
 - [ ] CSP hints cover all third-party domains
 - [ ] Custom events use data-attribute selectors

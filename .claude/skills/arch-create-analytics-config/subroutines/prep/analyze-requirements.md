@@ -31,7 +31,7 @@ outputs:
     description: "Consent mode (none, external_cmp, simple_banner)"
   - key: consent.default
     type: enum
-    description: "Consent default state (always 'denied')"
+    description: "Consent default state derived from confirmed regions"
   - key: consent.regions
     type: array
     description: "Regions requiring consent"
@@ -126,27 +126,38 @@ IF derived_goals is empty:
   HALT: NO_GOALS_FOUND: Could not extract goals from conversion.md
 ```
 
-### Step 0c: Consent Prompt
+### Step 0c: Consent Jurisdiction Prompt
 
 ```
+READ available business signals first:
+  - /.spec/shared/business/business/info.md
+  - /.spec/shared/business/goals/audience.md
+  - /.spec/shared/business/customers/segments.md
+  - any service-area or address files discovered through _shared/business-data-discovery.md
+
+Use those signals only to pre-fill a suggested jurisdiction set. They describe
+marketing audience and business context, not legal data jurisdiction, so they
+must not auto-decide consent.
+
 Use AskUserQuestion:
-  Question: "Do you need a cookie consent banner for your website?"
+  Question: "Where will the client operate or receive visitors for analytics consent purposes?"
   Header: "Consent"
   Options:
-    - Label: "Yes - EU visitors (GDPR)"
-      Description: "Required for European visitors"
-    - Label: "Yes - California (CCPA)"
-      Description: "Required for California residents"
-    - Label: "Yes - Both EU and California"
-      Description: "Most comprehensive coverage"
-    - Label: "No consent banner needed"
-      Description: "US-only audience, no special requirements"
+    - Label: "Opt-in regions"
+      Description: "EU, UK, or Brazil visitors require deny-first consent"
+    - Label: "California only"
+      Description: "California/US opt-out model; no banner required by default"
+    - Label: "Global or unknown"
+      Description: "Unknown or mixed audience; fail closed with deny-first consent"
 
 MAP response:
-  - "Yes - EU" → consent: { required: true, regions: [eu] }
-  - "Yes - California" → consent: { required: true, regions: [us_ca] }
-  - "Yes - Both" → consent: { required: true, regions: [eu, us_ca] }
-  - "No" → consent: { required: false, regions: [] }
+  - "Opt-in regions" -> consent: { required: true, regions: [eu] } or confirmed opt-in set
+  - "California only" -> consent: { required: false, regions: [us_ca] }
+  - "Global or unknown" -> consent: { required: true, regions: [] }
+
+Require explicit operator confirmation. If skipped or unknown, use
+{ required: true, regions: [] } so the downstream build treats it as
+consent-required.
 ```
 
 ### Step 0d: Build Derived Requirements
@@ -202,6 +213,10 @@ ELSE:
 # Extract consent settings
 consent_required = analytics_requirements.consent?.required OR false
 consent_regions = analytics_requirements.consent?.regions OR []
+opt_in_regions = ["eu", "uk", "br"]
+has_opt_in_region = consent_regions contains any opt_in_regions
+regions_apply_to_all = consent_regions.length == 0
+consent_required = consent_required OR regions_apply_to_all OR has_opt_in_region
 
 # Determine consent mode
 IF analytics_requirements.consent?.mode:
@@ -211,8 +226,11 @@ ELSE IF consent_required:
 ELSE:
   consent_mode = "none"
 
-# Consent default is ALWAYS denied (GDPR-safe)
-consent_default = "denied"
+# Determine consent default from confirmed regions
+IF consent_required:
+  consent_default = "denied"
+ELSE:
+  consent_default = "granted"
 
 Log: "Consent: mode={consent_mode}, default={consent_default}, regions={consent_regions}"
 ```
@@ -338,7 +356,7 @@ Returns normalized configuration object:
 | `providers.gtm` | boolean | GTM enabled |
 | `providers.clarity` | boolean/undefined | Clarity status |
 | `consent.mode` | enum | none/external_cmp/simple_banner |
-| `consent.default` | enum | Always "denied" |
+| `consent.default` | enum | "denied" when consent is required, "granted" only for confirmed opt-out-only/no-consent-required analytics |
 | `consent.regions` | array | Regions requiring consent |
 | `tracking.spa_mode` | boolean | SPA tracking enabled |
 | `tracking.spa_event` | string | Event name for SPA nav |
@@ -360,7 +378,9 @@ Returns normalized configuration object:
 
 - [ ] Container type is valid (gtm or ga4-direct)
 - [ ] Consent mode is valid enum
-- [ ] Consent default is "denied"
+- [ ] Consent default is derived from confirmed regions
+- [ ] Unknown or empty regions are treated as consent-required and deny-first
+- [ ] Opt-out-only no-banner analytics uses `default: granted`
 - [ ] Clarity + GTM compatibility checked
 - [ ] E-commerce detection complete
 - [ ] All custom events have name and description
