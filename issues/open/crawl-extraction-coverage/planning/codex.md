@@ -62,7 +62,20 @@ For Fork C, Claude's structured-data-specific scope matches the host code and th
 
 Net: I would synthesize Claude and Codex into the same core path: manifest signal first, structured-data ingest gap before the summary handler, no triage change, shared crawl-layer enablement for both `pull` and `resolve`, and a strictly bounded fallback that ships honesty-only only if the Screaming Frog extraction mechanism cannot be verified inside the implementation pass.
 
+### Rebuttal of Claude's Rebuttal
+
+Claude's deeper response is mostly convergence, and I accept its useful tightening: faithful capture belongs in the main workstream, but it is not equally certain at planning time because the decisive surface is the installed Screaming Frog CLI or the remote `.seospiderconfig` profile state, which this repo cannot inspect from the phase brief alone (`integrations/seo-spider/docs/spider-config.md`; `integrations/seo-spider/shared.ts`). That is not a reason to demote capture; it is a reason to make the implementation gate explicit.
+
+I also accept Claude's correction on where the extraction signal must live. The static tier can declare that `full` requests `Structured Data:All`, and a tiny tier metadata extension may help command construction, but the evidence that extraction actually happened must be written on the per-crawl manifest through `CrawlManifest` / `writeManifest` (`integrations/seo-spider/shared.ts`). In other words, tier metadata can express intent or requirements; the manifest expresses observed or verified crawl fact. Ingest should trust only the manifest fact.
+
+The synthesis should therefore avoid a plain boolean that lets unknown collapse into either "enabled" or "disabled." The safer contract is a non-null structured-data extraction state whose enabled value is available only when a verified extraction contract was used; old manifests, bare profile names, missing profiles, or unverified remote config all resolve to "not captured" for ingest purposes (`integrations/seo-spider/shared.ts`; `.claude/skills/test-audit-technical-seo/subroutines/validation/spider-findings-ingest.md`). That preserves the issue's no-false-zero invariant without requiring ingest to know Screaming Frog internals.
+
+Where I still want synthesis to be firm is the acceptance posture. The plan should not present honesty-only as the successful end state for this issue, because the user asked for valid JSON-LD to clear on verification re-crawl. Honesty-only is the correct bounded fallback if the SF extraction mechanism cannot be verified during implementation; otherwise the target plan remains faithful capture plus honest gap, inherited by both `pull` and `resolve` through `executeCrawlAndFetch` (`integrations/seo-spider/commands/pull.ts`; `integrations/seo-spider/commands/resolve.ts`).
+
+Net after the deeper round: no real unresolved fork remains. The implementation plan should encode one rule for the manifest truth source, one ingest rule for present-but-unextracted structured-data exports, no triage rewrite, shared crawl-layer enablement, concrete tests in the existing seo-spider test files, and an explicit implementation gate that falls back to honesty-only only when capture cannot be verified in-pass.
+
 ## Addendum Log
 
 - Codex independent planning position written from the planning brief and live repo surfaces; rebuttal remains pending.
 - Codex planning rebuttal written against Claude's independent position; both planning rebuttals are complete and synthesis is next.
+- Operator-requested deeper round: Codex rebuttal-of-rebuttal written against Claude's rebuttal-of-rebuttal. Codex accepts Claude's verification-gated capture nuance and manifest-evidence tightening, while preserving faithful capture plus honest gap as the target outcome and honesty-only as a bounded fallback.

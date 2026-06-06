@@ -121,7 +121,9 @@ Decision trigger: The plan is ready when implementation has a pitch structure, b
 ## Doc/Code Tensions
 
 - Existing `write-draft-pitch-copy` is for client pitch presentations, not journalist outreach. Resolved contract: journalist pitch belongs in the PR campaign writing skill or a new outreach-specific subroutine, not the pitch workspace presentation skill.
+- Cross-phase library input (forward note, recorded 2026-06-06): the operator-supplied PR library docs carry journalist triggers (JT01–09, especially the JT09 short-pitch / subject-line guidance), beat-fit filters, human-unit framing, a pitch output format, and proof-ledger evidence patterns relevant to this phase's data-proof and personalization fields. The docs currently live in the `06s-pr-research-build/` issue folder (`digital-pr-angle-library.md`, `digital-pr-proof-ledger.md`, `pr-angle-agent-checklist.md`); per the merged `03p-pr-skill-contracts` zero-writers contract no PR-domain skill exists or will be created, so their durable home is `_shared/libraries/digital-pr-angles/`, force-loaded onto this phase's `browser-core` handoff. Because `force_load` injects into the `browser-core` worker fork (not ChatGPT), the worker composes this pitch slice into the ChatGPT pitch steer — the framework authors no copy. The independent planning positions for this phase must account for this pitch slice. The slice files are not yet built; this is a forward note only.
 
 ## Addendum Log
 
 - 2026-05-27: Materialized journalist-pitch leaf with public pitching research.
+- 2026-06-06: Recorded the cross-phase PR-library pitch slice (journalist triggers JT01–09, beat-fit filters, human-unit framing, pitch output format, proof patterns) as input for the independent planning positions. No `_shared/` slice files built; no handoff edits; no state change (`P-draft`).

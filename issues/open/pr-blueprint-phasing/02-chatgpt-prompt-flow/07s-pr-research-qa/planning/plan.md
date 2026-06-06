@@ -123,8 +123,10 @@ Decision trigger: The plan is ready when implementation can prompt ChatGPT to in
 ## Doc/Code Tensions
 
 - The workflow originally bundled research and audit. The operator clarified that QA must happen after research is done in the ChatGPT UI. Resolved contract: `06s-pr-research-build` produces the bundle; `07s-pr-research-qa` double-checks it.
+- Cross-phase library input (forward note, recorded 2026-06-06): the operator-supplied PR library docs carry an angle scoring matrix with a ≥80 approval gate, kill rules, and proof-ledger red flags / source hierarchy that this QA phase should apply as **deterministic mechanical checks** against `research-bundle.md` (score the bundle's angle against the matrix, apply kill rules, flag red-flag sources) — not as new copy or a new scoring algorithm. The docs currently live in the `06s-pr-research-build/` issue folder (`digital-pr-angle-library.md`, `digital-pr-proof-ledger.md`); per the merged `03p-pr-skill-contracts` zero-writers contract no PR-domain skill exists or will be created, so their durable home is `_shared/libraries/digital-pr-angles/`, force-loaded onto this phase's `browser-core` handoff (the same pattern the contract uses for `_shared/libraries/humanizer-validator`). The independent planning positions for this phase must account for this QA slice. The slice files are not yet built; this is a forward note only.
 
 ## Addendum Log
 
 - 2026-05-27: Rewritten after operator requested explicit post-research ChatGPT UI QA phase.
+- 2026-06-06: Recorded the cross-phase PR-library QA slice (angle scoring ≥80 gate, kill rules, proof-ledger red flags / source hierarchy as deterministic checks) as input for the independent planning positions. No `_shared/` slice files built; no handoff edits; no state change (`P-draft`).
 
