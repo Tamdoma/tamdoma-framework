@@ -105,14 +105,30 @@ function findMatchingBrace(content, openBraceIndex) {
   return -1;
 }
 
+function findMatchingParen(content, openParenIndex) {
+  let depth = 0;
+
+  for (let index = openParenIndex; index < content.length; index += 1) {
+    if (content[index] === '(') depth += 1;
+    if (content[index] === ')') depth -= 1;
+    if (depth === 0) return index;
+  }
+
+  return -1;
+}
+
 function hasListenerBlock(htmlFiles, listenerPattern, blockPredicate) {
   return htmlFiles.some(({ content }) => {
     let match;
     listenerPattern.lastIndex = 0;
 
     while ((match = listenerPattern.exec(content)) !== null) {
+      const openParenIndex = content.indexOf('(', match.index);
+      const closeParenIndex = findMatchingParen(content, openParenIndex);
+      if (openParenIndex === -1 || closeParenIndex === -1) continue;
+
       const openBraceIndex = content.indexOf('{', listenerPattern.lastIndex);
-      if (openBraceIndex === -1) continue;
+      if (openBraceIndex === -1 || openBraceIndex > closeParenIndex) continue;
 
       const closeBraceIndex = findMatchingBrace(content, openBraceIndex);
       if (closeBraceIndex === -1) continue;
@@ -276,6 +292,7 @@ function selfTest() {
     ['simple_banner-denied-fail', 1],
     ['simple_banner-cosmetic-marker-fail', 1],
     ['simple_banner-reject-only-fail', 1],
+    ['simple_banner-expression-listener-fail', 1],
     ['external_cmp-denied-pass', 0],
     ['external_cmp-denied-fail', 1],
     ['external_cmp-cosmetic-marker-fail', 1],

@@ -440,15 +440,15 @@ Non-blocking observations (no fix required):
 - Checked by agent: Codex
 - Checker LLM: GPT-5 Codex
 - Addendum authored by: Codex
-- Issue state: C-fix
-- Merge readiness: not yet merge-ready
-- Summary: The reject-only repair is verified, but the `simple_banner` listener
-  matcher can still false-pass an expression-bodied click listener followed by
-  an unrelated granting function body. This leaves the "when the user accepts"
-  reachable-opener contract unenforced for that generated-code shape.
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: The expression-bodied listener repair is verified. The listener
+  matcher now bounds candidate blocks to the `addEventListener(...)` call, so a
+  later unrelated grant function body can no longer satisfy the simple-banner
+  accept predicate.
 
 #### Fix Checklist
-- [ ] `dev-build-astro/scripts/verify-consent-lifecycle.js` must assert the
+- [x] `dev-build-astro/scripts/verify-consent-lifecycle.js` must assert the
       `simple_banner` accept wiring, not only the presence of any
       `gtag('consent', 'update', ...)` call and any persistence token somewhere
       in the shipped HTML.
@@ -462,11 +462,11 @@ Non-blocking observations (no fix required):
   - [x] Preserve the existing positive `simple_banner-denied-pass`,
         `external_cmp-denied-pass`, and `external_cmp-cosmetic-marker-fail`
         coverage.
-  - [ ] Tighten the listener-block extraction so an expression-bodied
+  - [x] Tighten the listener-block extraction so an expression-bodied
         `addEventListener('click', () => ...)` cannot satisfy the banner accept
         predicate by borrowing a later unrelated function body that persists
         `granted` and calls `gtag('consent', 'update', ...)`.
-  - [ ] Add a failing self-test fixture for that expression-bodied false-pass
+  - [x] Add a failing self-test fixture for that expression-bodied false-pass
         shape; it should fail until the grant update is actually wired to the
         click listener or equivalent accept handler.
 
@@ -476,13 +476,12 @@ Non-blocking observations (no fix required):
 - Checked by agent: Codex
 - Checker LLM: GPT-5 Codex
 - Addendum authored by: Codex
-- Issue state: C-fix
-- Merge readiness: ready for independent check
-- Summary: The simple banner verifier now requires one click listener block to
-  contain persistence, `gtag('consent', 'update', ...)`, and
-  `analytics_storage: granted`. The unconditional-update and reject-only
-  false-pass fixtures both fail, while the existing positive simple banner and
-  external CMP fixture behavior is preserved.
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: The simple banner verifier now requires a qualifying listener block
+  inside the matched `addEventListener(...)` call. The expression-bodied
+  false-pass fixture fails, and the existing positive simple-banner and external
+  CMP behavior is preserved.
 
 #### Verification
 
@@ -494,6 +493,11 @@ Non-blocking observations (no fix required):
       behavior.
 - [x] A direct reject-only simple banner fixture fails when a click listener
       persists `denied` and updates all Consent Mode signals to `denied`.
+- [x] `node .claude\skills\dev-build-astro\scripts\verify-consent-lifecycle.js --self-test`
+      passed, including `simple_banner-expression-listener-fail`.
+- [x] Direct `simple_banner-expression-listener-fail` run failed as expected.
+- [x] Direct `simple_banner-denied-pass` and `external_cmp-denied-pass` runs
+      still pass after the listener extraction repair.
 
 ## Regression Checklist
 
@@ -651,15 +655,15 @@ framework fixtures, no consumer-app edits.
    Consent Mode update call, and the cosmetic-marker false-pass fixture fails.
 
 9. **Simple banner accept wiring (contract) vs gate predicate (code) -
-   diverged after re-check.** `analytics/consent-lifecycle.md` requires
+   confirmed after repair.** `analytics/consent-lifecycle.md` requires
    `simple_banner` to emit accept/reject controls, consent persistence, and
    `gtag('consent', 'update', ...)` when the user accepts.
    `verify-consent-lifecycle.js` now requires a click listener block containing
    persistence, the Consent Mode update call, and `analytics_storage: granted`;
-   the unconditional-update and reject-only false-pass fixtures fail. However,
-   the shared listener matcher still locates the next `{` after the listener
-   registration, so an expression-bodied click listener with no callback block
-   can pass by borrowing a later unrelated grant function body.
+   the unconditional-update, reject-only, and expression-bodied listener
+   false-pass fixtures fail. The shared listener matcher now bounds candidate
+   callback blocks to the matched `addEventListener(...)` call, so a later
+   unrelated grant function body cannot satisfy the accept predicate.
 
 ## Addendum Log
 
@@ -782,3 +786,9 @@ framework fixtures, no consumer-app edits.
   listener can be followed by an unrelated granting function body, and the
   listener matcher accepts that later block as if it were the wired accept
   handler. Issue routed to C-fix.
+- 2026-06-06 - QA Repair Review - Codex. Checked by agent: Codex. Checker LLM:
+  GPT-5 Codex. Addendum authored by: Codex. Verified the expression-bodied
+  listener repair. `hasListenerBlock` now bounds candidate callback blocks to
+  the matched `addEventListener(...)` call, `simple_banner-expression-listener-fail`
+  fails as expected, and the positive simple-banner and external-CMP fixtures
+  still pass. All open Codex fix checklist items are verified.
