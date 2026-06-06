@@ -269,10 +269,70 @@ reachable update path.
 
 ## Rebuttal Addendum
 
-Pending rebuttal addendum against Claude's independent implementation position.
+Claude's implementation position is mostly compatible with mine and improves
+the execution brief in three places: it confirms the absent ad-signal opt-in
+field, sharpens the strict `## Phase Contracts` row requirements, and correctly
+flags that the gate runner resolves template args from the skill-level handoff
+inputs (`.claude/skills/arch-create-analytics-config/kit/config-schema.yaml`,
+`.claude/workflow/scripts/contracts-verify.ts`,
+`.claude/hooks/posttool/posttool-skill.ts`). I would adopt those points with
+three corrections before synthesis.
+
+First, the missing ad-signal knob is not a fork anymore. The schema has
+`privacy.consent.mode`, `privacy.consent.default`, and `privacy.consent.regions`,
+with no field that can authorize `ad_storage`, `ad_user_data`, or
+`ad_personalization`, so `default: granted` should mean
+`analytics_storage: granted` and ad signals stay denied in this issue
+(`.claude/skills/arch-create-analytics-config/kit/config-schema.yaml`,
+`.claude/skills/arch-create-analytics-config/libraries/consent-patterns.md`).
+Claude is right that this should be normal execution, not a runtime HALT.
+
+Second, I disagree with the proposed no-op behavior when
+`analytics_config_path` is empty. No analytics output should pass, but an
+`Analytics.astro` component or rendered analytics script with an empty config
+argument should fail with a missing-config failure code. `dev-build-astro`
+declares `analytics_config_path` as a top-level input and as required when
+`analytics/apply-config` is invoked, while the posttool runner drops unresolved
+template values to an empty arg; silently passing an emitted analytics component
+in that state would recreate the original "instrumented but unverifiable"
+failure shape (`.claude/skills/dev-build-astro/SKILL.md`,
+`.claude/hooks/posttool/posttool-skill.ts`). The safer contract is:
+no config plus no analytics output passes; analytics output plus missing config
+fails; config plus output runs the mode/default assertions.
+
+Third, I would not default to the marker-only simpler alternative. A generated
+marker can be useful extra evidence, but if the same subroutine emits both the
+marker and the wiring, the gate may only prove that the generated output is
+self-consistent, not that it honored the upstream analytics config. The
+planning decision's dual-input gate is still the better default because the
+config is the external contract boundary. If implementation proves the handoff
+does not reliably carry `analytics_config_path`, fix that handoff path or add a
+marker as supplemental evidence; do not replace config verification with a
+self-declared marker.
+
+One peer correction should be reversed: the advertising landing-page blueprint
+is inside the scanned blueprint family. `discoverBlueprints` walks every
+`.claude/workspaces/<workspace>/blueprints/*.md`, and
+`.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md` is in
+that set and consumes analytics config, so the implementation target remains
+four blueprints, not only the three website blueprints
+(`.claude/workflow/scripts/contracts-verify.ts`,
+`.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md`).
+Claude is right, however, that every added row must respect the strict coverage
+model: `blocks_at_kind: skill-gate-script`, evidence under the skill scripts
+folder, globally unique `failure_code`, real phase names, valid artifact cells,
+and no overclassified phases (`.claude/workflow/scripts/contracts-verify.ts`).
+
+I would also adopt Claude's suggestion to verify the shipped surface in `dist`
+as the primary gate target, because existing post-build gates already inspect
+rendered output and Consent Mode inline scripts should render into HTML. Source
+inspection of `src/components/Analytics.astro` can remain a fixture or diagnostic
+aid, but the blocking assertion should prove what shipped.
 
 ## Addendum Log
 
 - 2026-06-05 - Placeholder file created during seed import.
 - 2026-06-06 - Codex independent implementation position written from the
   synthesized planning brief and live framework implementation surfaces.
+- 2026-06-06 - Codex rebuttal addendum written against Claude's independent
+  implementation position.

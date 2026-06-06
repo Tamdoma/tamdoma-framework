@@ -270,7 +270,103 @@ lifecycle) is unchanged — this is purely about how the gate learns the mode.
 
 ## Rebuttal Addendum
 
-Pending rebuttal addendum against Codex's independent implementation position.
+This addendum answers Codex's **independent** implementation position only (its
+rebuttal addendum is still pending and was not read). A live-code grounding pass
+this turn forced two concessions to Codex and surfaced one item Codex elevated
+that I now endorse; it also leaves two of my own points standing against Codex's
+plan.
+
+**Concession 1 — Codex's blueprint set is right; my Reality C was wrong twice.**
+My independent Position claimed the advertising landing-page blueprint is outside
+the scanned set and that only the three website blueprints should be bound. Both
+halves are wrong. `discoverBlueprints` reads every directory under
+`.claude/workspaces/`, not a fixed list, and includes each `blueprints/*.md`
+(`.claude/workflow/scripts/contracts-verify.ts`), so
+`.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md` **is**
+scanned — and it genuinely routes `analytics-config` into `dev-build-astro`,
+already carrying a `## Phase Contracts` table
+(`.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md`). I
+misread the planning brief's abbreviated `landing-pages/blueprints/...` path as
+living outside `workspaces`; it does not. Codex's **four**-blueprint bind set
+(three website + advertising landing-page) is correct, and my three-blueprint
+narrowing would have left the landing-page promise unenforced. The live failure
+codes there follow a `<CODE>-LAND-0NN` family convention (e.g. `PCC-LAND-015`,
+`MLP-LAND-001`), which is the concrete shape the unique-`failure_code` rule both
+positions demanded
+(`.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md`).
+
+**Concession 2 / Elevation — Codex's arch-config reconciliation is not scope
+creep; it is load-bearing, and stronger than Codex stated.** Codex's slice 5
+(reconcile `arch-create-analytics-config` so "always denied" is no longer the
+upstream contract) lands a contradiction my position missed entirely. The arch
+skill does not merely *document* "always denied" — it **hardcodes**
+`consent_default = "denied"` regardless of mode
+(`.claude/skills/arch-create-analytics-config/subroutines/prep/analyze-requirements.md`),
+and its "No consent banner needed" branch resolves to `mode: none` with that
+denied default
+(`.claude/skills/arch-create-analytics-config/subroutines/prep/analyze-requirements.md`),
+reasserted as a hard rule in
+`.claude/skills/arch-create-analytics-config/kit/contracts.md`. That is the exact
+`denied`-with-no-reachable-grant config the new gate is designed to fail. So the
+gate and the upstream authoring path are in direct collision: ship the blocking
+gate without changing arch, and **every framework-authored no-banner analytics
+build newly fails the gate** — not a "confusing workflow" (Codex's wording) but a
+hard framework-breaking interaction. This also retires the planning brief's
+deferred implementation-phase check (pinned definition 1): the ad-signal opt-in
+knob does not exist *and* the upstream default is hardcoded denied, so the two
+are coupled. I refine Codex's fix: the minimal correct change is behavioral, not
+just wording — the arch `mode: none` / no-consent-required path should author
+`default: granted` (analytics_storage-only, ad signals denied), which makes
+upstream consistent with `consent-patterns.md`'s "none/granted → analytics runs
+immediately"
+(`.claude/skills/arch-create-analytics-config/libraries/consent-patterns.md`);
+the schema-description, validation-checklist, and contract-rule edits Codex lists
+follow from that behavioral change. This becomes a real fifth workstream the
+synthesis must absorb, and it tightens — does not widen — the issue, because it
+fixes the root (the framework *authoring* the never-opens config) rather than
+only the symptom (the build *emitting* it).
+
+**Hold 1 — Codex's verifier has no no-op-pass branch, and the gate is blocking on
+all development builds.** Codex's verifier contract enumerates only mode-keyed
+fail/pass conditions and omits the empty-`analytics_config_path` /
+no-Analytics-output case
+(`.claude/skills/dev-build-astro/subroutines/analytics/apply-config.md`). But the
+gate registers `"phases": ["development"]` and runs on every `dev-build-astro`
+development build, analytics-bearing or not
+(`.claude/skills/dev-build-astro/verification-gates.json`,
+`.claude/hooks/posttool/posttool-skill.ts`). Without my Reality B no-op-pass
+guard, a non-analytics build hands the gate an empty config path and is blocked.
+This guard is mandatory in any merged plan; Codex's omission would convert the
+fix into a regression for every consent-free build.
+
+**Hold 2 — Codex registers `${analytics_config_path}` without confirming the
+skill handoff carries it.** Codex's slice 4 wires the dual-input gate assuming
+`analytics_config_path` resolves, but `${analytics_config_path}` resolves from
+`handoff.inputs` at the *skill* posttool and falls back to empty string
+(`.claude/hooks/posttool/posttool-skill.ts`); it is documented as an
+`apply-config` *subroutine* input, not a confirmed skill-handoff input
+(`.claude/skills/dev-build-astro/subroutines/analytics/apply-config.md`). My
+marker-based Simpler Alternative removes this dependency; Codex's "build less"
+alternative does not. The arch reconciliation (Concession 2) makes a *reachable*
+default the upstream norm but does not by itself prove the path reaches the skill
+handoff, so this remains the one open grounding item before locking dual-input
+vs. marker.
+
+**Minor — arg convention.** Codex registers `--project-path` as a flag; the
+existing gate fleet passes `${project_path}` as a bare leading positional arg
+(`.claude/skills/dev-build-astro/verification-gates.json`). Align to the
+positional convention at synthesis. Codex's separate catch that provider
+"grant consent" examples may show full ad-signal grants is plausible and folds
+into the Reality A analytics-only sweep; verify the gtm/ga4 grant blocks at
+implementation rather than assuming it
+(`.claude/skills/dev-build-astro/subroutines/analytics/gtm.md`,
+`.claude/skills/dev-build-astro/subroutines/analytics/ga4-direct.md`).
+
+**Net.** The two positions converge on the four core workstreams. The rebuttal
+adds a fifth, load-bearing workstream (arch-config reconciliation, refined to a
+behavioral default change), corrects my blueprint count from three to four, and
+holds the no-op-pass guard and the unverified skill-handoff shape as items
+Codex's plan still must absorb.
 
 ## Addendum Log
 
@@ -288,3 +384,13 @@ Pending rebuttal addendum against Codex's independent implementation position.
   and the blocking-row model is strict. Peer `codex.md` not read (still
   pending). Flagged the skill-handoff shape for `analytics_config_path` as the
   one grounding item to resolve before locking the gate's input design.
+- 2026-06-06 — Rebuttal addendum written against Codex's independent position
+  after a fresh grounding pass over `contracts-verify.ts` (`discoverBlueprints`),
+  the advertising landing-page blueprint, and the `arch-create-analytics-config`
+  authoring surfaces. Conceded Reality C was wrong: `landing-pages` IS scanned
+  and the bind set is four blueprints, not three. Conceded and elevated Codex's
+  arch-config reconciliation: the arch skill hardcodes `consent_default =
+  "denied"` and authors the exact never-opens config the new gate rejects, so it
+  becomes a required fifth workstream (refined to a behavioral default change for
+  `mode: none`). Held the no-op-pass guard and the unverified `analytics_config_path`
+  skill-handoff shape as items Codex's plan must still absorb.
