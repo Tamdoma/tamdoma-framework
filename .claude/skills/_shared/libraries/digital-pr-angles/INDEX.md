@@ -1,10 +1,19 @@
 # Digital PR Angles — Provenance Index
 
 This index maps each research section to the campaign prompt phase it backs and
-the leaf that owns reconciling that phase. The reconciliation rule is **library
-precedence**: where the research conflicts with the prior prompt text, the
-research wins. Reconciliation edits land on the merged per-leaf surfaces
-(Option Y); no separate master prompt is installed, and nothing is `force_load`ed.
+the leaf that owns reconciling that phase.
+
+**Standing reconciliation rule (governs every PR-prompt leaf, now and future):**
+mold, don't destroy. Every prompt that goes into ChatGPT is **shaped by** this
+library — modified only where the prior prompt text genuinely conflicts with or
+is bettered by the research, in which case **the research wins (library
+precedence)**. Everything else from the old master prompt **stays as-is if it
+does not contradict the library**; it is never rewritten or dropped just because
+the leaf is touching that phase. Supersession is scoped to the specific
+conflicting element, never a blanket override. The library is never
+`force_load`ed: reconciliation edits land on the per-leaf runtime-pack surfaces
+(Option Y), and no separate master prompt is installed. This rule applies to all
+leaves below, not only the merged phases.
 
 ## Source files
 
@@ -16,12 +25,12 @@ research wins. Reconciliation edits land on the merged per-leaf surfaces
 
 | Research section | Source file | Backs prompt phase | Reconciled into (surface) | Owning leaf | Status |
 |---|---|---|---|---|---|
-| Reusable formulas F01–F25 | angle-library §3 | Phase 5 Campaign Format Menu | `filled-prompt.md` overlay + `angle-options.md` | `05s-pr-angle-checkpoint` | merged → this issue |
-| High-probability formulas | checklist | Phase 5 Campaign Format Menu | `angle-options.md` | `05s` | merged → this issue |
-| Extraction algorithm Steps A–E | angle-library §2 | Phase 6 Generate Concepts | `filled-prompt.md` `Dormant Overlay` | `05s` | merged → this issue |
-| Angle scoring matrix + pass gate | angle-library §4 / checklist scorecard | Phase 7 Score the Ideas | `angle-options.md` (scoring scaffold) | `05s` | merged → this issue |
-| Kill rules | angle-library §6 / checklist | Phase 7 Score the Ideas | `angle-options.md` / `selected-angle.md` | `05s` | merged → this issue |
-| Present-to-operator rules | angle-library §5 | Phase 8 Choose Winner | `selected-angle.md` | `05s` | merged → this issue |
+| Reusable formulas F01–F25 | angle-library §3 | Phase 5 Campaign Format Menu | `angle-options.md` + `filled-prompt.md` `Anti-Index Steering` framing slice | `05s-pr-angle-checkpoint` | merged - library formula menu supersedes conflicting Phase 5 format-menu framing only where needed |
+| High-probability formulas | checklist | Phase 5 Campaign Format Menu | `angle-options.md` | `05s` | merged - library formulas shape candidate generation |
+| Extraction algorithm Steps A–E | angle-library §2 | Phase 6 Generate Concepts | `angle-options.md` + `filled-prompt.md` `Anti-Index Steering` framing slice | `05s` | merged - generation lives in angle review; `Dormant Overlay` remains evidence-gated only |
+| Angle scoring matrix + pass gate | angle-library §4 / checklist scorecard | Phase 7 Score the Ideas | `angle-options.md` (scorecard scaffold) | `05s` | merged - library criteria and 80+ gate supersede the referenced master prompt's Phase 7 criteria set |
+| Kill rules | angle-library §6 / checklist | Phase 7 Score the Ideas | `angle-options.md` / `selected-angle.md` | `05s` | merged - library kill rules govern angle review and selection |
+| Present-to-operator rules | angle-library §5 | Phase 8 Choose Winner | `selected-angle.md` | `05s` | merged - library pick menu governs final selection rationale |
 | Human-unit conversion (Step D) | angle-library §2 / checklist | Phase 6 / findings framing | research surfaces | `06s-pr-research-build` | open leaf |
 | Source hierarchy + red flags | proof-ledger | Phases 10–11 sourcing/originality | research surfaces | `06s` | open leaf |
 | Scoring matrix as deterministic check | angle-library §4 | Phase 7/11 QA | `research-qa.md` checks | `07s-pr-research-qa` | open leaf |
@@ -34,5 +43,5 @@ research wins. Reconciliation edits land on the merged per-leaf surfaces
 ## Reconciliation status
 
 - **Foundation (done):** the three research docs relocated here; this index + `SKILL.md` written.
-- **Merged angle phases (pending — issue `pr-angle-library`):** reconcile Phases 5/6/7/8 into the `05s` runtime-pack surfaces (`filled-prompt.md` overlay, `angle-options.md`, `selected-angle.md`), library precedence.
+- **Merged angle phases (done — issue `pr-angle-library`):** Phases 5/6/7/8 are reconciled into the `05s` runtime-pack surfaces: `angle-options.md` carries generation, scoring, and kill rules; `filled-prompt.md` `Anti-Index Steering` carries the framing slice; `selected-angle.md` carries selection.
 - **Open phases (each leaf's own planning):** `06s`, `07s`, `10p` (and light touches on `08p`/`09p`) reconcile their phases against this library.
