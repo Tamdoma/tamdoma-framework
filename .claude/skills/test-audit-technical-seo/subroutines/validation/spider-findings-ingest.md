@@ -71,7 +71,7 @@ Invoke after `seo-spider:pull` or `seo-spider:resolve` has produced a crawl mani
 
 ## Process
 
-1. Read `manifest_path` and verify `status` is `complete`.
+1. Read `manifest_path`, verify `manifest.status` is `complete`, and read `manifest.structured_data_extraction`; treat absent or unknown values as `not_captured` at this external-data boundary.
 2. Build the discovered artifact inventory from `manifest.json` plus `raw/`.
 3. Load `Internal:All` first when present and use `Address` as the master URL inventory and join key.
 4. Execute matched handlers in the registry order below.
@@ -82,6 +82,8 @@ Invoke after `seo-spider:pull` or `seo-spider:resolve` has produced a crawl mani
    - when both `Internal:All` and a dedicated export describe the same fact surface, prefer the dedicated export and use `Internal:All` only as join enrichment or fallback context
 6. For conditional handlers, if the export is absent, emit one `category: "data_not_available"` finding naming the missing handler.
 7. Write `findings.json` to `[deliverable_dir]/findings.json`.
+
+If the `structured-data` export is present and `manifest.structured_data_extraction` is `not_captured`, emit one `category: "data_not_available"` finding with handler `structured-data`, reason `structured-data extraction not captured`, and the export's `source_file`, then skip the `structured-data` summary handler for that file. When `manifest.structured_data_extraction` is `enabled`, preserve the existing summary behavior: populated rows emit `structured-data-summary`, while a genuinely empty export may emit the legitimate confirmed-zero coverage note.
 
 ## Handler Registry
 
@@ -104,7 +106,7 @@ Join on `Address` against `Internal:All` when possible.
 | `directives` | `directives_all` | `Address`, `Meta Robots 1` | `X-Robots-Tag 1`, `Indexability`, `Indexability Status` | `directives` | Emit `noindex`, `nofollow`, conflicting directives, and directive-location facts. |
 | `images-missing-alt` | `images_missing_alt_text` | `Address` | `Content Type`, `Size (bytes)`, `IMG Inlinks`, `Indexability`, `Indexability Status`, `Dimensions` | `image-alt` | Preserve current missing-alt handling. This export identifies the affected image URL and crawl context, but not the exact source page using the image, so do not invent page-level placement evidence. |
 | `images-all` | `images_all` | `Address` | `Alt Text`, `Size`, `Size (Bytes)`, `Width`, `Height` | `image-asset`, `image-alt` | Emit oversized-image, missing-dimension, long-alt-text, and asset inventory facts. |
-| `structured-data` | `structured_data_all` | `Address`, `Errors`, `Warnings` | `Rich Result Errors`, `Rich Result Warnings`, `Rich Result Features`, `Feature-1`, `Total Types`, `Unique Types`, `Type-1`, `Indexability`, `Indexability Status` | `structured-data-summary` | Emit schema presence, validation summary counts, and type inventory from the summary export only. Do not invent field-level fixes without a detail export. |
+| `structured-data` | `structured_data_all` | `Address`, `Errors`, `Warnings` | `Rich Result Errors`, `Rich Result Warnings`, `Rich Result Features`, `Feature-1`, `Total Types`, `Unique Types`, `Type-1`, `Indexability`, `Indexability Status` | `structured-data-summary`, `data_not_available` | Gate this handler on `manifest.structured_data_extraction` before summary extraction. Emit schema presence, validation summary counts, and type inventory from the summary export only when extraction is `enabled`. Do not invent field-level fixes without a detail export. |
 | `sitemaps` | `sitemaps_all` | `Address` | `Content Type`, `Status Code`, `Status`, `Indexability`, `Indexability Status` | `sitemap-membership` | Treat presence in this file as evidence that the URL is in the exported sitemap set. Emit non-indexable-in-sitemap and missing-from-sitemap facts by diffing against `Internal:All`, but do not invent sitemap-source details that are not present in the CSV. |
 | `security` | `security_all` | `Address` | `Content Type`, `Status Code`, `Status`, `HTTP Version`, `Indexability`, `Indexability Status`, `Canonical Link Element 1`, `Meta Robots 1`, `X-Robots-Tag 1` | `security-header`, `data_not_available` | Current `Security:All` CSVs may be inventory-thin. Emit security-header findings only when explicit header-evidence columns are present in the export; otherwise emit `data_not_available` for missing header-detail coverage instead of inventing HSTS, CSP, or similar values. |
 | `url` | `url_all` | `Address` | `Content Type`, `Status Code`, `Status`, `Indexability`, `Indexability Status`, `Hash`, `Length`, `Canonical Link Element 1`, `URL Encoded Address` | `url-hygiene`, `amp` | Emit URL-length and encoding facts directly from the CSV. Derive simple hygiene checks such as uppercase letters, underscores, parameters, and obvious AMP URL patterns from `Address` itself rather than assuming dedicated columns. |
@@ -137,7 +139,7 @@ These are not ordinary per-URL tables. Keep their aggregate or chain shape visib
 
 ## Conditional Handler Rules
 
-- Emit `data_not_available` when these handlers are absent: `content`, `pagination`, `hreflang`, `javascript`, `pagespeed`.
+- Emit `data_not_available` when these handlers are absent: `structured-data`, `content`, `pagination`, `hreflang`, `javascript`, `pagespeed`.
 - `data_not_available` is a factual data-gap finding, not an error and not a substitute for a real export.
 - Do not emit `data_not_available` for optional enrichment columns inside a present file.
 

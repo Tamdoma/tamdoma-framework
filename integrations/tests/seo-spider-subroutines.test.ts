@@ -83,10 +83,21 @@ describe('seo-spider blueprint and subroutine contracts', () => {
     const ingest = fs.readFileSync(ingestPath, 'utf8');
     const triage = fs.readFileSync(triagePath, 'utf8');
 
-    expect(ingest).toContain('Emit `data_not_available` when these handlers are absent: `content`, `pagination`, `hreflang`, `javascript`, `pagespeed`.');
+    expect(ingest).toContain('Emit `data_not_available` when these handlers are absent: `structured-data`, `content`, `pagination`, `hreflang`, `javascript`, `pagespeed`.');
     expect(ingest).toContain('Every emitted `category` must be covered by triage severity and fixability rules.');
     expect(triage).toContain('Build a `Data Gaps` section from `data_not_available` findings');
     expect(triage).toContain('emit a visible `unclassified-finding` defect marker in the remediation plan');
+  });
+
+  test('ingest gates structured-data findings on extraction capture evidence', () => {
+    const ingest = fs.readFileSync(ingestPath, 'utf8');
+
+    expect(ingest).toContain('read `manifest.structured_data_extraction`; treat absent or unknown values as `not_captured`');
+    expect(ingest).toContain('handler `structured-data`, reason `structured-data extraction not captured`');
+    expect(ingest).toContain('then skip the `structured-data` summary handler for that file');
+    expect(ingest).toContain('When `manifest.structured_data_extraction` is `enabled`');
+    expect(ingest).toContain('populated rows emit `structured-data-summary`');
+    expect(ingest).toContain('a genuinely empty export may emit the legitimate confirmed-zero coverage note');
   });
 
   test('triage preserves severity expectations for the previously handled finding types', () => {
@@ -102,7 +113,7 @@ describe('seo-spider blueprint and subroutine contracts', () => {
     const ingest = fs.readFileSync(ingestPath, 'utf8');
     const triage = fs.readFileSync(triagePath, 'utf8');
 
-    const allowedMatch = ingest.match(/## Output Coverage Rules[\s\S]*?Allowed category set for this subroutine:[\r\n]+([\s\S]*?)\n\n## Output/);
+    const allowedMatch = ingest.match(/## Output Coverage Rules[\s\S]*?Allowed category set for this subroutine:\s*([\s\S]*?)[\r\n]+## Output/);
     expect(allowedMatch).not.toBeNull();
 
     const ingestCategories = [...allowedMatch![1].matchAll(/`([^`]+)`/g)].map((match) => match[1]).sort();

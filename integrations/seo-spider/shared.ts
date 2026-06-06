@@ -14,6 +14,7 @@ import {
 import type { IntegrationCommandResult, IntegrationContext } from '../_internal/types';
 
 export type ExportTier = 'core' | 'extended' | 'full';
+export type StructuredDataExtractionState = 'enabled' | 'not_captured';
 
 export interface CrawlFileEntry {
   name: string;
@@ -31,6 +32,7 @@ export interface CrawlManifest {
   sf_version: string;
   config_profile: string;
   export_tier: ExportTier;
+  structured_data_extraction: StructuredDataExtractionState;
   export_format: 'csv';
   files: CrawlFileEntry[];
   status: 'complete';
@@ -593,6 +595,7 @@ export async function writeManifest(options: {
   sfVersion: string;
   configProfile: string;
   exportTier: ExportTier;
+  structuredDataExtraction: StructuredDataExtractionState;
 }): Promise<CrawlManifest> {
   const rawDir = path.join(options.dir, 'raw');
   const summary = await summarizeCrawl(rawDir);
@@ -605,6 +608,7 @@ export async function writeManifest(options: {
     sf_version: options.sfVersion,
     config_profile: options.configProfile,
     export_tier: options.exportTier,
+    structured_data_extraction: options.structuredDataExtraction,
     export_format: 'csv',
     files: summary.files,
     status: 'complete',
@@ -691,6 +695,7 @@ export async function executeCrawlAndFetch(options: CrawlExecutionOptions): Prom
   await moveIntoRaw(crawlDir);
   const crawlEnd = formatTimestamp(runtime.now());
   const sfVersion = await readSfVersion(runtime, sshParams, appConfig.sfCliPath);
+  const structuredDataExtraction: StructuredDataExtractionState = 'not_captured';
   const manifest = await writeManifest({
     dir: crawlDir,
     site: url,
@@ -700,7 +705,8 @@ export async function executeCrawlAndFetch(options: CrawlExecutionOptions): Prom
     vpsHostAlias: sshParams.host,
     sfVersion,
     configProfile: parseOptionalString(options.config) ?? 'default',
-    exportTier
+    exportTier,
+    structuredDataExtraction
   });
   const crawlRelPath = path.posix.join('crawls', crawlDirName);
   await writeLatestPointer({

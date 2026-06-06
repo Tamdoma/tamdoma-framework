@@ -104,6 +104,8 @@ describe('seo-spider shared helpers', () => {
   test('counts csv rows without loading the whole file', async () => {
     expect(await countCsvRows(path.join(fixtureRoot, 'internal_all.csv'))).toBe(3);
     expect(await countCsvRows(path.join(fixtureRoot, 'response_codes_client_error_(4xx).csv'))).toBe(1);
+    expect(await countCsvRows(path.join(fixtureRoot, 'structured_data_all.csv'))).toBe(1);
+    expect(await countCsvRows(path.join(fixtureRoot, 'structured_data_all_empty.csv'))).toBe(0);
   });
 
   test('writes manifest and latest pointer from raw crawl files', async () => {
@@ -129,7 +131,8 @@ describe('seo-spider shared helpers', () => {
       vpsHostAlias: 'seo-vps',
       sfVersion: '23.4',
       configProfile: 'default',
-      exportTier: 'extended'
+      exportTier: 'extended',
+      structuredDataExtraction: 'not_captured'
     });
 
     const artifactRoot = makeTempDir();
@@ -141,6 +144,7 @@ describe('seo-spider shared helpers', () => {
 
     expect(manifest.url_count).toBe(3);
     expect(manifest.error_count).toBe(2);
+    expect(manifest.structured_data_extraction).toBe('not_captured');
     expect(fs.existsSync(path.join(crawlDir, 'manifest.json'))).toBe(true);
     expect(fs.readFileSync(path.join(artifactRoot, 'latest.json'), 'utf8')).toContain('"crawls/2026-04-04T12-00-00Z"');
   });

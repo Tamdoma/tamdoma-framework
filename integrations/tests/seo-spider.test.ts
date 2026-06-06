@@ -385,6 +385,7 @@ describe('seo-spider project', () => {
         sf_version: '23.4',
         config_profile: 'default',
         export_tier: 'extended',
+        structured_data_extraction: 'not_captured',
         export_format: 'csv',
         files: [],
         status: 'complete',
@@ -598,6 +599,7 @@ describe('seo-spider pull and resolve', () => {
     expect(result.ok).toBe(true);
     expect(crawl.path).toBe('seo/example-com/crawls/2026-04-04T12-00-00Z');
     expect(fs.existsSync(crawl.manifestPath)).toBe(true);
+    expect(JSON.parse(fs.readFileSync(crawl.manifestPath, 'utf8')).structured_data_extraction).toBe('not_captured');
     expect(fs.existsSync(path.join(siteRoot, 'latest.json'))).toBe(true);
     expect(fs.existsSync(path.join(siteRoot, 'crawls', '2026-04-04T12-00-00Z', 'raw', 'internal_all.csv'))).toBe(true);
     expect(commands.every((command) => command.includes('-EncodedCommand'))).toBe(true);
@@ -647,12 +649,16 @@ describe('seo-spider pull and resolve', () => {
 
     expect(result.ok).toBe(true);
     expect(commands).toHaveLength(3);
+    expect(
+      JSON.parse(fs.readFileSync(path.join(getSeoSiteArtifactRoot('example-com'), 'crawls', '2026-04-04T13-00-00Z', 'manifest.json'), 'utf8'))
+        .structured_data_extraction
+    ).toBe('not_captured');
   });
 
   test('pull preserves full-tier runtime artifacts including URL and hreflang exports', async () => {
     const remoteRoot = makeTempDir();
     const remoteCrawlDir = path.join(remoteRoot, '2026-04-04T14-00-00Z');
-    copyFixtureBundle(remoteCrawlDir, ['url_all.csv', 'hreflang_all.csv']);
+    copyFixtureBundle(remoteCrawlDir, ['url_all.csv', 'hreflang_all.csv', 'structured_data_all.csv']);
     let callIndex = 0;
 
     setSeoSpiderRuntimeForTests({
@@ -694,13 +700,15 @@ describe('seo-spider pull and resolve', () => {
     const crawl = result.crawl as { manifestPath: string };
     const manifest = JSON.parse(fs.readFileSync(crawl.manifestPath, 'utf8')) as {
       export_tier: string;
+      structured_data_extraction: string;
       files: Array<{ name: string }>;
     };
 
     expect(result.ok).toBe(true);
     expect(manifest.export_tier).toBe('full');
+    expect(manifest.structured_data_extraction).toBe('not_captured');
     expect(manifest.files.map((file) => file.name)).toEqual(
-      expect.arrayContaining(['internal_all.csv', 'url_all.csv', 'hreflang_all.csv'])
+      expect.arrayContaining(['internal_all.csv', 'url_all.csv', 'hreflang_all.csv', 'structured_data_all.csv'])
     );
   });
 });
