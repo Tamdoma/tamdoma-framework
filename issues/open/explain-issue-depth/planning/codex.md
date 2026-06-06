@@ -70,9 +70,25 @@ I do not recommend that as the primary path because the current problem is not o
 
 ## Rebuttal Addendum
 
-Pending rebuttal against Claude's independent planning position.
+Claude's position confirms the main Codex recommendation and strengthens the enforcement argument. I agree with Claude that the three moves should not live only as descriptive prose: each one needs a natural descriptive home plus a matching `## Quality Bar` check, because the current skill already uses `## Quality Bar` as the final reader-understanding gate. `C:\Users\ijura\.claude\skills\explain-issue\SKILL.md`
+
+The only adjustment I would make is interpret Claude's "two places each" as an enforcement pattern, not as permission to create duplicate phrasing or new output structure. The implementation should keep the descriptive additions short, then use one-line Quality Bar questions that verify the same obligations without turning them into separate sections or a longer template. That preserves the planning brief's surgical constraint while still making the moves mandatory.
+
+I also accept Claude's preference to edit the Claude copy first, then byte-copy the whole file to the Codex copy. Codex's independent position already preferred edit-one-then-copy over applying a manual patch twice; choosing the Claude copy as the source is consistent with Claude's live-surface read and keeps the two homes byte-identical by construction. The lifecycle docs treat skills as specialist workers with one class of deliverable, so this should remain a contract-strengthening edit to the existing `explain-issue` deliverable rather than a new mode, adapter change, or parity tool. `.claude/docs/llm-context.md`
+
+There is no material disagreement to resolve in synthesis. The merged planning brief should choose the stronger shared path: domain primitives in `## Explanation Rules`, the worked example in `## Default Output Shape`, inline failure markers in `## ASCII Mental Model Standard`, three compact verification bullets in `## Quality Bar`, then edit-one-copy-copy-to-other and verify an empty `git --no-pager diff --no-index`.
+
+### Second-Round Addendum
+
+Claude's rebuttal-of-Codex usefully narrows the remaining details rather than reopening the decision. I accept Claude's concessions and would carry them into synthesis as explicit implementation constraints: use `git --no-pager diff --no-index` as the canonical byte-parity check on this Windows/PowerShell repo, record that `## Anchor Capture Format` is not a home for non-framework domain primitives, and keep the edit-one-then-copy strategy. `issues/.scripts/lifecycle.ts`
+
+Claude's refinement on Move 3 is also better than my earlier wording. The live `## ASCII Mental Model Standard` already decides when a diagram is required, so the new inline-failure rule should not restate that trigger list. The cleanest rule is presence-scoped: when a runtime or before diagram is included, it must mark the exact failure point inline. That keeps the rule conditional without duplicating the existing diagram gate. `C:\Users\ijura\.claude\skills\explain-issue\SKILL.md`
+
+The synthesis should therefore treat the second round as a tightening pass, not a new fork. The final planning decision remains the four-section additive patch: domain primitives in `## Explanation Rules`, worked example in `## Default Output Shape`, inline failure annotation in `## ASCII Mental Model Standard` using the presence-scoped wording above, and three one-line `## Quality Bar` checks. This preserves the skill's single explanation deliverable instead of adding a new mode or parallel contract. `.claude/docs/llm-context.md`
 
 ## Addendum Log
 
 - 2026-06-06: Placeholder file created during seed import.
 - 2026-06-06: Codex independent planning position added after reading the planning brief, configured grounding docs, lifecycle/config surfaces, the seed report, and both live `explain-issue/SKILL.md` copies without reading Claude's planning position.
+- 2026-06-06: Codex rebuttal addendum added after reading the planning brief, Codex's independent position, Claude's independent position, configured grounding docs, lifecycle/config surfaces, and the live `explain-issue/SKILL.md` section layout.
+- 2026-06-06: Codex second-round rebuttal addendum added after the operator explicitly requested a rebuttal-of-rebuttal pass and after reading Claude's rebuttal addendum.
