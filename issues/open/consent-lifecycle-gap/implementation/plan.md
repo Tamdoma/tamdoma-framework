@@ -448,17 +448,18 @@ Non-blocking observations (no fix required):
   unenforced for the banner mode.
 
 #### Fix Checklist
-- [ ] `dev-build-astro/scripts/verify-consent-lifecycle.js` must assert the
+- [x] `dev-build-astro/scripts/verify-consent-lifecycle.js` must assert the
       `simple_banner` accept wiring, not only the presence of any
       `gtag('consent', 'update', ...)` call and any persistence token somewhere
       in the shipped HTML.
-  - [ ] Harden the `simple_banner` predicate so it passes only when a
+  - [x] Harden the `simple_banner` predicate so it passes only when a
         mode-appropriate accept/click handler block, or equivalent banner accept
-        wiring, contains both consent persistence and the Consent Mode update.
-  - [ ] Add a failing self-test fixture where `localStorage`/`analytics_consent`
+        wiring, contains consent persistence and a Consent Mode update that
+        grants `analytics_storage`.
+  - [x] Add a failing self-test fixture where `localStorage`/`analytics_consent`
         appears and an unconditional `gtag('consent', 'update', ...)` call runs
         without accept-handler wiring; the fixture must fail the gate.
-  - [ ] Preserve the existing positive `simple_banner-denied-pass`,
+  - [x] Preserve the existing positive `simple_banner-denied-pass`,
         `external_cmp-denied-pass`, and `external_cmp-cosmetic-marker-fail`
         coverage.
 
@@ -470,26 +471,22 @@ Non-blocking observations (no fix required):
 - Addendum authored by: Codex
 - Issue state: C-fix
 - Merge readiness: ready for independent check
-- Summary: No blocking findings. The repair handles both Claude and Codex review
-  checklists: consent-required authoring now rejects explicit `mode: none`,
-  preserves explicit `external_cmp`, defaults to `simple_banner`, and derives
-  `default` from reachable lifecycle mode; the consent gate's default-signal
-  matcher accepts compact/spaced and quoted/unquoted key forms; and the external
-  CMP bridge matcher now requires a listener block that forwards
-  `consent_update` to `gtag('consent', 'update', ...)`.
+- Summary: The simple banner verifier now requires one click listener block to
+  contain persistence, `gtag('consent', 'update', ...)`, and
+  `analytics_storage: granted`. The unconditional-update and reject-only
+  false-pass fixtures both fail, while the existing positive simple banner and
+  external CMP fixture behavior is preserved.
 
 #### Verification
 
 - [x] `node .claude\skills\dev-build-astro\scripts\verify-consent-lifecycle.js --self-test`
-      passed, including the compact unquoted-key consent default fixture, the
-      positive `external_cmp-denied-pass` fixture, and the new
-      `external_cmp-cosmetic-marker-fail` false-pass regression fixture.
-- [x] `bun run hooks:typecheck` passed.
-- [x] `bun issues\.scripts\lifecycle.ts --self-test` passed.
-- [x] `git --no-pager diff --check` passed with only LF/CRLF normalization
-      warnings.
-- [x] `bun run contracts:verify` produced only the pre-existing image artifact
-      rows in the four blueprints; no consent-lifecycle findings were introduced.
+      passed, including `simple_banner-cosmetic-marker-fail`.
+- [x] Direct `simple_banner-cosmetic-marker-fail` run failed as expected.
+- [x] Direct `simple_banner-denied-pass`, `external_cmp-denied-pass`, and
+      `external_cmp-cosmetic-marker-fail` runs preserve the required pass/fail
+      behavior.
+- [x] A direct reject-only simple banner fixture fails when a click listener
+      persists `denied` and updates all Consent Mode signals to `denied`.
 
 ## Regression Checklist
 
@@ -508,6 +505,8 @@ Non-blocking observations (no fix required):
       reachable `default: granted` and pass the gate.
 - [x] Framework-authored opt-in (`eu`/`uk`/`br`) builds author `mode: simple_banner`
       /`external_cmp` + deny-first + opener and pass the gate.
+- [x] A `simple_banner` handler that only persists a rejected/denied choice and
+      never grants `analytics_storage` fails the gate.
 - [x] An unknown/empty region determination produces a deny-first config (not a
       silent grant) — fail-closed.
 - [x] The reframed Step 0c pre-fills from business info but still requires
@@ -645,12 +644,12 @@ framework fixtures, no consumer-app edits.
    Consent Mode update call, and the cosmetic-marker false-pass fixture fails.
 
 9. **Simple banner accept wiring (contract) vs gate predicate (code) -
-   diverged.** `analytics/consent-lifecycle.md` requires `simple_banner` to emit
-   accept/reject controls, consent persistence, and `gtag('consent', 'update',
-   ...)` when the user accepts. `verify-consent-lifecycle.js` currently checks
-   `hasConsentUpdate` and `hasConsentPersistence` as independent whole-document
-   tokens, so a shipped page with `localStorage` text and an unconditional
-   consent update call passes without any accept-handler wiring.
+   confirmed after repair.** `analytics/consent-lifecycle.md` requires
+   `simple_banner` to emit accept/reject controls, consent persistence, and
+   `gtag('consent', 'update', ...)` when the user accepts.
+   `verify-consent-lifecycle.js` now requires a click listener block containing
+   persistence, the Consent Mode update call, and `analytics_storage: granted`;
+   the unconditional-update and reject-only false-pass fixtures fail.
 
 ## Addendum Log
 
@@ -754,3 +753,16 @@ framework fixtures, no consumer-app edits.
   repair but found one required fix: the `simple_banner` verifier can false-pass
   a persistence token plus an unconditional consent update call without proving
   the update is wired to user acceptance. Issue routed to C-fix.
+- 2026-06-06 - QA Repair Review - Codex. Checked by agent: Codex. Checker LLM:
+  GPT-5 Codex. Addendum authored by: Codex. Verified the simple-banner dirty
+  repair patch. The new unconditional-update fixture fails and existing
+  simple-banner/external-CMP pass/fail fixtures are preserved, but QA found a
+  remaining false-pass: a reject-only click listener with persistence and
+  `gtag('consent', 'update', ...)` setting `analytics_storage: denied` exits 0,
+  so the reachable grant-path contract remains open.
+- 2026-06-06 - QA Follow-up Repair - Codex. Checked by agent: Codex. Checker LLM:
+  GPT-5 Codex. Addendum authored by: Codex. Repaired the QA-found reject-only
+  false-pass by requiring the simple-banner click listener block to include
+  `analytics_storage: granted`; added `simple_banner-reject-only-fail` and
+  verified it fails while the positive simple-banner and external-CMP fixtures
+  remain intact.

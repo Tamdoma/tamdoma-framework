@@ -6,6 +6,7 @@ const yaml = require('js-yaml');
 
 const OPT_IN_REGIONS = new Set(['eu', 'uk', 'br']);
 const CONSENT_UPDATE_PATTERN = /gtag\(\s*['"]consent['"]\s*,\s*['"]update['"]/;
+const BANNER_ACCEPT_LISTENER_PATTERN = /addEventListener\(\s*['"]click['"]\s*,/g;
 const CMP_BRIDGE_LISTENER_PATTERN = /addEventListener\(\s*['"]consent_update['"]\s*,/g;
 
 function parseArgs(args) {
@@ -84,16 +85,12 @@ function blockHasSignal(block, signal, value) {
   return new RegExp(`${signalPattern}\\s*:\\s*${valuePattern}`).test(block);
 }
 
-function hasConsentUpdate(htmlFiles) {
-  return htmlFiles.some(({ content }) => CONSENT_UPDATE_PATTERN.test(content));
-}
-
-function hasConsentPersistence(htmlFiles) {
-  return htmlFiles.some(({ content }) => (
-    content.includes('localStorage')
-    || content.includes('document.cookie')
-    || content.includes('analytics_consent')
-  ));
+function blockHasConsentPersistence(block) {
+  return (
+    block.includes('localStorage')
+    || block.includes('document.cookie')
+    || block.includes('analytics_consent')
+  );
 }
 
 function findMatchingBrace(content, openBraceIndex) {
@@ -108,13 +105,13 @@ function findMatchingBrace(content, openBraceIndex) {
   return -1;
 }
 
-function hasCmpBridge(htmlFiles) {
+function hasListenerBlock(htmlFiles, listenerPattern, blockPredicate) {
   return htmlFiles.some(({ content }) => {
     let match;
-    CMP_BRIDGE_LISTENER_PATTERN.lastIndex = 0;
+    listenerPattern.lastIndex = 0;
 
-    while ((match = CMP_BRIDGE_LISTENER_PATTERN.exec(content)) !== null) {
-      const openBraceIndex = content.indexOf('{', CMP_BRIDGE_LISTENER_PATTERN.lastIndex);
+    while ((match = listenerPattern.exec(content)) !== null) {
+      const openBraceIndex = content.indexOf('{', listenerPattern.lastIndex);
       if (openBraceIndex === -1) continue;
 
       const closeBraceIndex = findMatchingBrace(content, openBraceIndex);
@@ -122,11 +119,31 @@ function hasCmpBridge(htmlFiles) {
 
       const listenerBlock = content.slice(openBraceIndex, closeBraceIndex + 1);
 
-      if (CONSENT_UPDATE_PATTERN.test(listenerBlock)) return true;
+      if (blockPredicate(listenerBlock)) return true;
     }
 
     return false;
   });
+}
+
+function hasCmpBridge(htmlFiles) {
+  return hasListenerBlock(
+    htmlFiles,
+    CMP_BRIDGE_LISTENER_PATTERN,
+    (listenerBlock) => CONSENT_UPDATE_PATTERN.test(listenerBlock)
+  );
+}
+
+function hasSimpleBannerAcceptWiring(htmlFiles) {
+  return hasListenerBlock(
+    htmlFiles,
+    BANNER_ACCEPT_LISTENER_PATTERN,
+    (listenerBlock) => (
+      CONSENT_UPDATE_PATTERN.test(listenerBlock)
+      && blockHasConsentPersistence(listenerBlock)
+      && blockHasSignal(listenerBlock, 'analytics_storage', 'granted')
+    )
+  );
 }
 
 function consentRequired(regions) {
@@ -211,7 +228,7 @@ function verifyConsentLifecycle(projectPath, analyticsConfigPath) {
     if (defaultState !== 'denied') {
       findings.push(`CONSENT_DEFAULT_MISMATCH: ${analyticsConfigPath}: simple_banner must start denied`);
     }
-    if (!hasConsentUpdate(htmlFiles) || !hasConsentPersistence(htmlFiles)) {
+    if (!hasSimpleBannerAcceptWiring(htmlFiles)) {
       findings.push('CONSENT_LIFECYCLE_OPEN: simple_banner lacks consent update and persistence wiring');
     }
   }
@@ -257,6 +274,8 @@ function selfTest() {
   const cases = [
     ['simple_banner-denied-pass', 0],
     ['simple_banner-denied-fail', 1],
+    ['simple_banner-cosmetic-marker-fail', 1],
+    ['simple_banner-reject-only-fail', 1],
     ['external_cmp-denied-pass', 0],
     ['external_cmp-denied-fail', 1],
     ['external_cmp-cosmetic-marker-fail', 1],
