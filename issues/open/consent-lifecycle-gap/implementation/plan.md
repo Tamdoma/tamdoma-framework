@@ -363,6 +363,113 @@ pre-existing image coverage artifact rows in the four edited blueprints. This
 implementation did not change those rows; the new consent lifecycle rows use
 `-`/`-` artifacts and do not introduce new Phase Contracts findings.
 
+### Review - Claude
+
+- Last review date: 2026-06-06
+- Checked by agent: Claude
+- Checker LLM: Claude Opus 4.8 (claude-opus-4-8)
+- Addendum authored by: Claude
+- Issue state: C-fix
+- Merge readiness: not yet merge-ready
+- Summary: Independent contract review confirms both of Codex's findings are real
+  and open against live code; the remaining five workstreams are otherwise sound
+  (self-test passes, zero new `contracts:verify` findings, `hooks:typecheck`
+  clean). Two required fixes block merge.
+
+#### Fix Checklist
+- [x] **Arch can still author the never-opens config via the explicit-mode
+      branch.** `arch-create-analytics-config/subroutines/prep/analyze-requirements.md:222-227`
+      honors `analytics_requirements.consent.mode` unconditionally, so an explicit
+      `mode: none` combined with a consent-required region (any opt-in region or
+      `regions: []`) still derives `default: denied` (`:230-231`) → authors
+      `mode: none, default: denied`, the exact config Workstream 5 exists to stop
+      the framework from writing. The normal Step 0c flow does not set `mode`, and
+      the build gate catches the result fail-closed, but the upstream authoring
+      path is the Workstream 5 contract.
+  - [x] When `consent_required` is true, force a closed mode (`simple_banner`
+        default, `external_cmp` when explicitly selected) or HALT on an explicit
+        `mode: none` conflict, rather than honoring `mode: none`.
+  - [x] Add grep/fixture proof that opt-in and unknown/empty regions cannot
+        author `mode: none, default: denied`.
+- [x] **Default-block signal matcher is cosmetic-spacing fragile.**
+      `dev-build-astro/scripts/verify-consent-lifecycle.js:76-80` (`blockHasSignal`)
+      matches each signal by exact substring (`'signal': 'value'` / `"signal":
+      "value"`), one fixed spacing and quote form only — even though the sibling
+      `CONSENT_UPDATE_PATTERN` (`:8`) was already hardened. A compact,
+      extra-spaced, or unquoted-key consent default object (valid JS the tolerant
+      `findConsentDefaultBlocks` regex at `:67` still locates) would be falsely
+      reported as missing its signals and false-fail a correct build.
+  - [x] Replace the exact substrings in `blockHasSignal` with a per-signal
+        matcher tolerant of arbitrary spacing and quoted/unquoted keys.
+  - [x] Add a self-test fixture covering a compact-formatted consent default
+        block.
+
+Non-blocking observations (no fix required):
+- The Workstream 4 sub-item "map the architecture deliverable's `consent banner
+  displays and functions correctly` checklist item to the gate" references a
+  string that does not exist anywhere in `.claude/`; the real enforcement binding
+  (the four blueprint `## Phase Contracts` rows) is in place, so nothing is lost —
+  the checked box simply has no target.
+- The four consent rows reuse the `analytics-config -> development-data-extraction`
+  boundary (shared with the sibling `*-analytics-data-handoff` row). It is
+  `contracts:verify`-clean and defensible, but the boundary is a proxy for a gate
+  that actually enforces at the `development` phase against shipped `dist`.
+
+### Review - Codex
+
+- Last review date: 2026-06-06
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex
+- Addendum authored by: Codex
+- Issue state: C-fix
+- Merge readiness: not yet merge-ready
+- Summary: Contract review found two required fixes. The main blocker is that
+  the arch authoring path can still preserve `mode: none` for consent-required
+  regions, recreating the never-opens config this issue set out to eliminate.
+
+#### Fix Checklist
+- [x] `arch-create-analytics-config/subroutines/prep/analyze-requirements.md`
+      must not output `mode: none, default: denied` for opt-in or unknown
+      regions.
+  - [x] When `consent_required` is true, force a closed consent mode
+        (`simple_banner` by default, or `external_cmp` when explicitly selected)
+        or HALT on an explicit `mode: none` conflict.
+  - [x] Add/update fixture or grep proof showing opt-in and unknown/empty
+        regions cannot author `mode: none, default: denied`.
+- [x] `dev-build-astro/scripts/verify-consent-lifecycle.js` default-signal
+      assertions must not depend on cosmetic JavaScript spacing or quoted
+      property names.
+  - [x] Replace exact substring checks in `blockHasSignal` with a signal/value
+        matcher that accepts compact, spaced, quoted-key, and unquoted-key
+        consent default objects.
+  - [x] Add a self-test fixture or case covering compact consent default
+        formatting.
+
+### QA Repair Review - Codex
+
+- Last review date: 2026-06-06
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex
+- Addendum authored by: Codex
+- Issue state: C-fix
+- Merge readiness: ready for independent check
+- Summary: No blocking findings. The repair handles both Claude and Codex review
+  checklists: consent-required authoring now rejects explicit `mode: none`,
+  preserves explicit `external_cmp`, defaults to `simple_banner`, and derives
+  `default` from reachable lifecycle mode; the consent gate's default-signal
+  matcher now accepts compact/spaced and quoted/unquoted key forms.
+
+#### Verification
+
+- [x] `node .claude\skills\dev-build-astro\scripts\verify-consent-lifecycle.js --self-test`
+      passed, including the compact unquoted-key consent default fixture.
+- [x] `bun run hooks:typecheck` passed.
+- [x] `bun issues\.scripts\lifecycle.ts --self-test` passed.
+- [x] `git --no-pager diff --check` passed with only LF/CRLF normalization
+      warnings.
+- [x] `bun run contracts:verify` produced only the pre-existing image artifact
+      rows in the four blueprints; no consent-lifecycle findings were introduced.
+
 ## Regression Checklist
 
 - [x] A non-analytics development build (empty `analytics_config_path`, no
@@ -500,6 +607,14 @@ framework fixtures, no consumer-app edits.
    `consent.required` boolean is dropped before the build sees it, so the build
    must infer consent-requirement from `regions` (per the resolved rule above).
 
+7. **Region-derived mode (plan) vs explicit `mode` preservation (code) -
+   confirmed after repair.** Workstream 5 requires any opt-in or unknown/empty
+   region to author `simple_banner`/`external_cmp` plus `default: denied` and a
+   reachable opener. `analyze-requirements.md` now checks `consent_required`
+   before preserving an explicit mode, HALTs on explicit `mode: none`, preserves
+   explicit `external_cmp`, defaults consent-required regions to
+   `simple_banner`, and derives `default: denied` from reachable lifecycle modes.
+
 ## Addendum Log
 
 - 2026-06-05 — Placeholder implementation brief created during seed import.
@@ -536,3 +651,26 @@ framework fixtures, no consumer-app edits.
   suggestion, requires explicit operator confirmation, derives `mode`/`default`
   from the confirmed regions, and resolves the `regions: []` ambiguity
   fail-closed.
+- 2026-06-06 - Review - Codex. Checked by agent: Codex. Checker LLM: GPT-5
+  Codex. Addendum authored by: Codex. Contract review found two required fixes:
+  consent-required regions can still preserve explicit `mode: none`, and the
+  consent gate's default-signal matcher is formatting-sensitive. Issue routed to
+  C-fix.
+- 2026-06-06 - Review - Claude. Checked by agent: Claude. Checker LLM: Claude
+  Opus 4.8 (claude-opus-4-8). Addendum authored by: Claude. Independent contract
+  review against live code (ran the gate `--self-test`, `contracts:verify`, and
+  `hooks:typecheck`; diffed all 40 changed files). Confirmed both of Codex's
+  findings are real and open: the arch explicit-mode branch
+  (`analyze-requirements.md:222-227`) still authors `mode: none, default: denied`
+  for an explicit `mode: none` with a consent-required region, and
+  `verify-consent-lifecycle.js` `blockHasSignal` (`:76-80`) exact-matches signal
+  spacing/quoting while only the update matcher was hardened. The other four
+  workstreams verified sound (provider-drift removal, dispatcher, gate
+  registration, `reference-index` rows, zero new `contracts:verify` findings).
+  Held the composed state at C-fix.
+- 2026-06-06 - QA Repair Review - Codex. Checked by agent: Codex. Checker LLM:
+  GPT-5 Codex. Addendum authored by: Codex. Verified both Claude and Codex
+  C-fix checklists against the dirty repair patch and marked the completed items.
+  Re-ran the consent lifecycle self-test, hooks typecheck, lifecycle self-test,
+  diff check, and contracts verification; only the known pre-existing image
+  artifact rows remain outside this issue.

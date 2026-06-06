@@ -219,15 +219,20 @@ regions_apply_to_all = consent_regions.length == 0
 consent_required = consent_required OR regions_apply_to_all OR has_opt_in_region
 
 # Determine consent mode
-IF analytics_requirements.consent?.mode:
-  consent_mode = analytics_requirements.consent.mode
+explicit_consent_mode = analytics_requirements.consent?.mode
+IF consent_required AND explicit_consent_mode == "none":
+  HALT: INVALID_CONFIG: consent mode "none" is not valid when opt-in or unknown/empty regions apply. Choose "simple_banner" or "external_cmp".
+ELSE IF consent_required AND explicit_consent_mode == "external_cmp":
+  consent_mode = "external_cmp"
 ELSE IF consent_required:
   consent_mode = "simple_banner"
+ELSE IF explicit_consent_mode:
+  consent_mode = explicit_consent_mode
 ELSE:
   consent_mode = "none"
 
-# Determine consent default from confirmed regions
-IF consent_required:
+# Determine consent default from the reachable lifecycle
+IF consent_mode == "simple_banner" OR consent_mode == "external_cmp":
   consent_default = "denied"
 ELSE:
   consent_default = "granted"

@@ -73,10 +73,14 @@ function findConsentDefaultBlocks(htmlFiles) {
   ));
 }
 
+function escapeRegex(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 function blockHasSignal(block, signal, value) {
-  const singleQuoted = `'${signal}': '${value}'`;
-  const doubleQuoted = `"${signal}": "${value}"`;
-  return block.includes(singleQuoted) || block.includes(doubleQuoted);
+  const signalPattern = `(?:^|[\\s,{])['"]?${escapeRegex(signal)}['"]?`;
+  const valuePattern = `['"]${escapeRegex(value)}['"]`;
+  return new RegExp(`${signalPattern}\\s*:\\s*${valuePattern}`).test(block);
 }
 
 function hasConsentUpdate(htmlFiles) {
