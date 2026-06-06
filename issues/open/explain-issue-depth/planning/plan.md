@@ -55,22 +55,33 @@ None — this is a fresh planning phase imported from a seed.
 4. **Move 3 (inline failure annotation) is unrequired.** `## ASCII Mental Model Standard` line 179 says to "Label boxes and arrows in simple language" but never asks the runtime/"before" diagram to mark the failure points inside the diagram. The endorsed run's inline break markers tied the picture directly to the problem list.
 5. **Natural homes already exist for all three rules.** Move 1 fits `## Explanation Rules` (and the `## Quality Bar` checklist). Move 2 fits `## Default Output Shape` plus `## Quality Bar`. Move 3 fits `## ASCII Mental Model Standard`. No new section is needed; each addition is a few lines inside an existing section, matching the seed's surgical-additive constraint.
 
-## Decision Framing
+## Judge Synthesis
 
-The central planning question is **placement and wording**, not whether to make the change. Open sub-questions the consultants must resolve:
+Both consultants ran the placement question independently and converged on the same four-section additive shape without reading each other, which is strong evidence it is the right surgical fit. The rebuttal rounds (one standard round plus an operator-requested deeper round) resolved every sub-question with concessions on both sides; no fork remains for the user to decide.
 
-- **Which exact sections receive each rule.** The seed suggests `## Explanation Rules` and/or `## Anchor Capture Format` for Move 1; `## Default Output Shape` and `## Quality Bar` for Move 2; `## ASCII Mental Model Standard` for Move 3. Consultants should confirm the minimal-surface placement and whether the `## Quality Bar` checklist should also gain a verification bullet for each move so the rules are enforced at the "before finishing" gate, not just stated.
-- **How the byte-parity constraint is operationalized.** Whether the implementation edits one copy then byte-copies it to the other (lowest drift risk) versus applying the same diff twice (higher drift risk), and what the explicit verification command is.
-- **How to avoid duplicating existing guidance.** The seed forbids restating rules already present (e.g. the existing jargon rule); the additions must extend, not echo.
+Where both sides landed:
+
+- **Placement map (shared).** Move 1 → `## Explanation Rules`; Move 2 → `## Default Output Shape` ("Within that structure" list); Move 3 → `## ASCII Mental Model Standard`. Each move also gains one matching `## Quality Bar` verification bullet so the obligation is checked at the finish gate, not only stated.
+- **`## Quality Bar` doubling is an enforcement pattern, not duplication.** The descriptive bullet states the obligation in imperative prose in its home section; the matching `## Quality Bar` bullet is a distinct one-line yes/no reader-check. The two differ in form (rule vs. check) and function (instruct vs. verify), mirroring how the live section already separates `## Explanation Rules` obligations (lines 136-148) from `## Quality Bar` reader questions (lines 195-202). No `## Quality Bar` bullet may be a copy of its descriptive sentence.
+- **Move 1 home is decided.** Domain-primitive grounding goes to `## Explanation Rules`, **not** `## Anchor Capture Format`. `## Anchor Capture Format` governs pulling *framework* term definitions from configured grounding docs; Move 1 is about *non-framework, real-world* primitives (a tracker, consent, an order), so mixing them would blur two different definition acts. This exclusion is now a recorded decision implementation may not reopen.
+- **Move 3 is presence-conditional, not unconditional.** The live `## ASCII Mental Model Standard` already gates whether a diagram exists at all (line 177). The new rule must therefore be scoped to the diagram's presence — "when a before/runtime diagram is included, it must mark the exact failure points inline" — rather than re-listing the existing trigger words, which would duplicate line 177 and risk the two lists drifting apart.
+- **Byte-parity strategy and command.** Edit the `~/.claude/` copy, then byte-copy the whole file to `~/.codex/`; do not hand-apply the same diff twice. Verify with `git --no-pager diff --no-index -- C:\Users\ijura\.claude\skills\explain-issue\SKILL.md C:\Users\ijura\.codex\skills\explain-issue\SKILL.md`, expecting empty output and exit code `0`. This replaces the earlier bare `diff` because POSIX `diff` is not reliably on `PATH` on this win32/PowerShell control root, and it matches the global `git --no-pager diff` terminal rule.
+- **DRY guard on Move 1 wording.** The new domain-primitive bullet must stay distinct from the existing "Define jargon the first time it appears" rule (line 138): jargon = framework/technical terms at first use; domain primitives = real-world concepts the issue is built on, explained from zero. Extend, do not echo.
+
+## Decision
+
+Adopt the four-section additive patch with `## Quality Bar` enforcement, as locked above. The planning phase is decision-complete and awaiting approval to advance to implementation planning. No user choice is outstanding.
 
 ## Detailed Checklist
 
-### Planning resolution
+### Planning resolution (resolved in synthesis)
 
-- [ ] Confirm the exact target sections for each of the three rules and record them as a placement table in the synthesized brief.
-- [ ] Decide whether `## Quality Bar` gains a matching verification bullet per move (enforcement at the finish gate) or whether the output-shape/rules statements suffice.
-- [ ] Decide the byte-parity strategy: single-edit-then-copy vs. apply-twice, and the verification command (`diff <claude> <codex>` expecting empty output).
-- [ ] Confirm no addition restates guidance already present in `SKILL.md`.
+- [x] Target sections locked: Move 1 → `## Explanation Rules`; Move 2 → `## Default Output Shape`; Move 3 → `## ASCII Mental Model Standard`; plus one matching `## Quality Bar` bullet per move.
+- [x] `## Quality Bar` gains a matching verification bullet per move — enforcement at the finish gate, phrased as a one-line yes/no check distinct from the descriptive rule.
+- [x] Byte-parity strategy locked: edit `~/.claude/` copy, byte-copy whole file to `~/.codex/`, verify with `git --no-pager diff --no-index -- C:\Users\ijura\.claude\skills\explain-issue\SKILL.md C:\Users\ijura\.codex\skills\explain-issue\SKILL.md` expecting empty output and exit code `0`.
+- [x] Move 1 home decided: `## Explanation Rules`, not `## Anchor Capture Format`.
+- [x] Move 3 scoped to diagram presence, not a re-listed trigger.
+- [x] No addition restates the existing jargon rule or any existing `## Quality Bar` item (anti-duplication guard recorded).
 
 ### Implementation contract (to be detailed in implementation phase)
 
@@ -92,7 +103,7 @@ The central planning question is **placement and wording**, not whether to make 
 - It requires at least one concrete end-to-end worked example that names the failing step.
 - Its ASCII standard requires inline failure annotation on the runtime/"before" diagram.
 - All additions are integrated into existing sections; no section was removed or reordered and no new top-level section was added.
-- Both skill copies are byte-identical after the change (verifiable with an empty `diff`).
+- Both skill copies are byte-identical after the change (verifiable with an empty `git --no-pager diff --no-index` between the two copies, exit code `0`).
 - Re-running `explain-issue` on an existing issue (e.g. `consent-lifecycle-gap`) visibly exercises all three required moves.
 
 ## Done Means
@@ -132,3 +143,4 @@ The three teaching moves are mandatory, contract-level output elements in both b
 ## Addendum Log
 
 - 2026-06-06: Issue created from seed `issues/open/explain-issue-depth.md` via consult-issue import flow. Single-issue path (no `### Issue Series Breakdown` block; one file-disjoint surgical change). Seed framework anchors re-resolved against live surfaces: byte-parity confirmed, `openai.yaml` confirmed a stub, three "not-required" moves confirmed against the live `SKILL.md`. State at `P-draft`.
+- 2026-06-06: Planning synthesis written after both consultant positions, both first-round rebuttals, and an operator-requested second-round (rebuttal-of-rebuttal) pass. Both sides converged on the four-section additive patch with `## Quality Bar` enforcement; live `SKILL.md` lines 136-148, 161-167, 177, 179-189, 195-202 re-confirmed this turn. `## Decision Framing` open sub-questions resolved into `## Judge Synthesis` and `## Decision`; no fork remains. State stays `P-synth` pending approval to advance to implementation planning.
