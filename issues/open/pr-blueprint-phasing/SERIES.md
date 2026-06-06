@@ -70,7 +70,6 @@ Parallelizable means the planning/implementation work can be developed concurren
 | Order | Mode | Leaf | File |
 |---|---|---|---|
 | 04 | s | pr-prompt-intake | `02-chatgpt-prompt-flow/04s-pr-prompt-intake/` |
-| 05 | s | pr-angle-checkpoint | `02-chatgpt-prompt-flow/05s-pr-angle-checkpoint/` |
 | 06 | s | pr-research-build | `02-chatgpt-prompt-flow/06s-pr-research-build/` |
 | 07 | s | pr-research-qa | `02-chatgpt-prompt-flow/07s-pr-research-qa/` |
 
