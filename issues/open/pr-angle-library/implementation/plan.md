@@ -61,18 +61,20 @@ All targets are blank `<FILL>` templates: reconciliation means rewriting the FIL
 - Checked by agent: Codex
 - Checker LLM: GPT-5 (Codex)
 - Addendum authored by: Codex
-- Issue state: I-ready
-- Merge readiness: implementation QA clean; not a checking-phase merge-ready verdict
-- Summary: No required fixes found. The implementation touches only the four expected markdown surfaces, keeps runtime-pack frontmatter unchanged, places generation/scoring/selection in the planned homes, and preserves the dormant overlay boundary.
+- Issue state: C-fix
+- Merge readiness: not yet merge-ready
+- Summary: One required fix remains. The runtime-pack edits satisfy the method reconciliation contract, but the digital-pr-angles provenance index still labels the merged angle-phases reconciliation as pending.
 
 #### Fix Checklist
-- [x] No required fixes from Codex QA pass.
+- [ ] Update `.claude/skills/_shared/libraries/digital-pr-angles/INDEX.md` `## Reconciliation status` so the merged angle phases are recorded as current/completed state rather than `pending`.
+  - [ ] Confirm the status block no longer contradicts the corrected provenance-map rows for Phases 5/6/7/8.
 
 #### Verification Notes
 - [x] `bun issues/.scripts/lifecycle.ts --audit-bridge` returned `issues lifecycle: audit-bridge ok`.
 - [x] Schema validation is shape-by-convention for these runtime-pack templates; no wired markdown validator for `filled-prompt.schema.json` / `runtime-artifact-header.schema.json` was found. Frontmatter diffs were empty and section headings were verified by reading.
 - [x] Runtime-pack grep found no echoed 15-criterion scorer and no client-specific or library worked-example facts.
 - [x] Diff is limited to the three runtime-pack templates plus `digital-pr-angles/INDEX.md`; no `.ts` files changed, so `bun run hooks:typecheck` was not applicable.
+- [x] `git --no-pager diff --check --` on the four changed files reported no whitespace errors beyond existing LF-to-CRLF warnings.
 
 ## Framework Anchors
 
@@ -107,6 +109,8 @@ All targets are blank `<FILL>` templates: reconciliation means rewriting the FIL
 - **Stale seed brief (re-aligned at this synthesis).** The prior implementation seed routed Phase 6 generation into `Dormant Overlay` and described Phase 7 as "remove the 15-criterion scale." Both contradict `planning/plan.md` (Judge Synthesis points 2–3). Resolution: this brief routes generation to `angle-options.md`, keeps `Dormant Overlay` evidence-gated, and frames Phase 7 as a criteria-set swap + scoped supersession.
 - **`Dormant Overlay` placement vs its live FILL contract.** `filled-prompt.md` line 38 self-describes `Dormant Overlay` as dormant-by-default, evidence-gated framing-diversity. Resolution: never park always-on generation there; `INDEX.md` Steps A–E row corrected to `angle-options.md`.
 
+- **`INDEX.md` current-state drift (found during Codex checking review).** The provenance-map rows now mark Phases 5/6/7/8 as merged into the runtime-pack surfaces, but `INDEX.md` `## Reconciliation status` still says the merged angle phases are pending. Resolution: update that status block to current completed state without changing open-leaf ownership for `06s`, `07s`, and `10p`.
+
 ## Addendum Log
 
 - 2026-06-06: Implementation scaffold seeded; execution deferred to a separate operator session.
@@ -114,3 +118,4 @@ All targets are blank `<FILL>` templates: reconciliation means rewriting the FIL
 - 2026-06-06: Both implementation rebuttal addendums written; full convergence on the execution lane, no surviving fork on path.
 - 2026-06-06: Implementation synthesis. Rewrote this brief to (a) re-align the two stale instructions (Phase 6 generation → `angle-options.md`, not `Dormant Overlay`; Phase 7 → criteria-set swap + scoped runtime-supersession, not scale removal), (b) lock the ≥5-angle floor and per-angle field set, (c) give the scorecard method + 80+ gate + scoped supersession a single dedicated body section (resolving Claude's legibility call and Codex's "no library dump" risk as the same compact-scaffold resolution), (d) keep `Dormant Overlay` to its dormant evidence-gated contract (Codex's narrowing — edit only enough to encode the boundary if touched at all), and (e) adopt honest schema-verification phrasing after confirming no wired validator checks runtime-pack markdown against the JSON schemas. State advances `I-draft → I-synth`; synthesis exists, awaiting operator approval to mark execution-ready.
 - 2026-06-06: Codex / GPT-5 (Codex) implementation QA review. Verified the changed worktree files against the implementation contract and regression checklist; no required fixes found. Recorded schema-by-convention verification honestly, left lifecycle state unchanged at `I-ready`, and did not perform a formal checking-phase merge-readiness transition.
+- 2026-06-06: Codex / GPT-5 (Codex) checking review. Verified the worktree diff against the implementation contract; found one required current-state fix in `digital-pr-angles/INDEX.md` reconciliation status and marked the issue not yet merge-ready.
