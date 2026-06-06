@@ -94,6 +94,32 @@ Synthesis result — both consultants' independent positions and both rebuttal a
 - **Parity command.** `git --no-pager diff --no-index` (POSIX `diff` is not reliably on `PATH` on this win32/PowerShell control root), matching the global terminal rule.
 - **QA reviewer pass.** Independent QA found no blocking contract, parity, structure, scope, duplication, or placement issues. The optional `explain-issue` rerun remains unchecked because it was not executed and is not a blocker.
 
+### Review - Claude
+
+- Last review date: 2026-06-06
+- Checked by agent: Claude
+- Checker LLM: Claude Opus 4.8 (claude-opus-4-8)
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: No required fixes. Both `SKILL.md` copies are byte-identical; all six locked additions are present once, in exact wording, and confined to the four planned sections; structure, section order, and `## Anchor Capture Format` are unchanged. The earlier "seven" miscount is already resolved to six throughout the live plan.
+
+#### Fix Checklist
+- [x] No required fixes.
+
+### Review - Codex
+
+- Last review date: 2026-06-06
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex
+- Addendum authored by: Codex
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Contract review found no required fixes. The six locked skill additions are present once, mirrored byte-identically, and limited to the planned sections.
+
+#### Fix Checklist
+- [x] No required fixes.
+
 ## Regression Checklist
 
 - [x] Pre-edit: both copies exist and are byte-identical (`git --no-pager diff --no-index`, empty, exit `0`).
@@ -120,12 +146,14 @@ Both byte-identical copies of `SKILL.md` carry the three mandatory teaching-move
 
 ### Skills
 
-- `~/.claude/skills/explain-issue/SKILL.md` — primary edit target; lines 134-148 (`## Explanation Rules`), 150-167 (`## Default Output Shape`), 175-189 (`## ASCII Mental Model Standard`), 191-202 (`## Quality Bar`) re-confirmed this synthesis turn as the four insertion homes.
+- `~/.claude/skills/explain-issue/SKILL.md` — primary edit target; lines 134-139 (`## Explanation Rules` insertion), 151-169 (`## Default Output Shape` insertion), 177-190 (`## ASCII Mental Model Standard` insertion), and 194-208 (`## Quality Bar` insertions) re-confirmed during check review as the four insertion homes.
 - `~/.codex/skills/explain-issue/SKILL.md` — Codex copy; byte-copy target.
 
 ### Documentation
 
-- None consulted this turn (placement and wording were settled against the live skill body and the inherited planning decision).
+- `.claude/docs/reference-index.md` — lookup surface consulted for skill, docs, workflow, and root-artifact anchors.
+- `.claude/docs/llm-context.md` — confirmed issue lifecycle vocabulary for control-root state, implementation roots, inert worktree snapshots, and config-grounded issue skills.
+- `.claude/docs/framework-overview.md` — confirmed issue worktree flow and verification-safe lifecycle surfaces.
 
 ### Workflow
 
@@ -138,17 +166,20 @@ Both byte-identical copies of `SKILL.md` carry the three mandatory teaching-move
 ### Root Artifacts
 
 - `issues/config.yaml` — grounding configuration; confirmed initialized issue lifecycle this turn.
-- `issues/.scripts/lifecycle.ts` — lifecycle state authority; control-root `state.yaml` re-read during implementation QA (`I-ready`).
+- `issues/.scripts/lifecycle.ts` — lifecycle parser and transition authority; control-root `state.yaml` re-read during check review (`C-ready`).
 
 ## Doc/Code Tensions
 
 1. **`## Quality Bar` form: planning phrasing vs live preamble — diverged, resolved.** The planning Judge Synthesis described the matching `## Quality Bar` additions as a "yes/no reader-check," but the live `## Quality Bar` preamble (`~/.claude/skills/explain-issue/SKILL.md`, line 193) is "make sure a first-time reader could **answer** all of these," and every existing item is a reader-answerable content question (lines 195-202). Resolved in favor of the live surface: the three additions use content-question form, not yes/no.
 2. **Single skill contract vs duplicated bodies — confirmed latent (carried from planning).** One logical skill exists as two byte-identical `SKILL.md` files with no parity guard; single-source intent is held only by manual lockstep, so the fix is applied once and byte-copied, with pre- and post-edit parity checks standing in for the (out-of-scope) automated guard.
 3. **Additive bullet count wording vs locked content — diverged, resolved.** Some synthesis prose said "seven" additive bullets, but the locked wording, done means, and checklist describe three rule bullets plus three `## Quality Bar` questions. Resolved in favor of the concrete locked content: implementation adds six bullets.
+4. **Lifecycle control root vs worktree snapshot — confirmed.** The configured docs and lifecycle module agree that `issues/open/<slug>/state.yaml` in the primary checkout is authoritative. Check review confirmed the control-root state is `C-ready`; the managed worktree's `I-ready` copy remains an inert snapshot and is not used as the phase gate.
 
 ## Addendum Log
 
 - 2026-06-06: Implementation brief scaffolded during seed import. Awaiting planning approval before implementation planning begins.
 - 2026-06-06: Implementation synthesis written after both independent positions and both rebuttal addendums. Locked exact wording for all six additions, the five-step pre-edit→edit→byte-copy→post-edit→structural-check execution sequence, and the regression checklist. Resolved the single wording fork (`## Quality Bar` form) in favor of the live content-question preamble over the planning brief's "yes/no reader-check" phrasing; folded in Codex's terser Move 1 and `## Anchor Capture Format` negative guard; held Claude's pre-edit parity and structural checks and short Move 2 placement clause. No user-facing fork remains. State stays `I-synth` pending operator approval to advance to `I-ready`.
 - 2026-06-06: Implementation pass applied the six concrete locked additions, byte-copied the Claude skill body to Codex, verified pre/post parity, and confirmed no section heading or `## Anchor Capture Format` change. The stale "seven additions" count in current checklist/contract text was resolved to six because the locked content is three rule bullets plus three quality questions.
+- 2026-06-06: Claude contract review (Claude Opus 4.8). Verified byte-parity (empty `git --no-pager diff --no-index`, exit 0), all six additive bullets against the locked wording, heading/structure integrity (13 headings, none added/removed/reordered), and `## Anchor Capture Format` unchanged. No required fixes; the "seven" miscount was already repaired to six. Composed target merge-ready with the present Codex subsection also clean; held at `C-ready` (no transition).
 - 2026-06-06: QA reviewer pass independently verified the six required bullets, byte parity, unchanged headings, unchanged `## Anchor Capture Format`, no overscoped target edits, and accurate checklist state. Optional sample rerun remains unchecked by design.
+- 2026-06-06: Codex check review found no required fixes and recorded merge-ready status. Checked by agent: Codex. Checker LLM: GPT-5 Codex. Addendum authored by: Codex.
