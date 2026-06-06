@@ -21,7 +21,8 @@ Imported seed: `issues/open/consent-lifecycle-gap.md`
 - **Decision trigger:** Both consultants agree on (a) where the config-driven
   default is read, (b) where the lifecycle-closure emitters live and how they
   dispatch, and (c) which validation layer owns the blueprint-agnostic
-  fail-closed gate.
+  fail-closed gate. **Met** — synthesis below resolves all four forks with no
+  residual planning fork.
 
 ## Scope
 
@@ -53,13 +54,14 @@ In scope (all `.claude/`-owned):
 ## Deliverables
 
 1. Config-driven consent default in the provider subroutines so
-   `none / granted` yields a granted default instead of an unconditional
-   `denied`.
+   `none / granted` yields a granted default (per the signal mapping decided
+   below) instead of an unconditional `denied`.
 2. Mode-driven dispatch of lifecycle closure: `simple_banner` →
    consent-banner + grant/restore emitter; `external_cmp` → CMP-signal listener
    wiring; `none` → honor `privacy.consent.default`.
 3. A fail-closed verification that detects a `denied` consent default with no
-   reachable grant path in the generated output.
+   reachable grant path in the generated output, registered as a blocking
+   `dev-build-astro` gate.
 4. A binding that lifts the consent-lifecycle promise to an enforced contract
    so the build phase cannot silently drop it.
 
@@ -75,17 +77,20 @@ In scope (all `.claude/`-owned):
 - Verification model: `.claude/docs/framework-overview.md` (`## Verification`,
   `framework:verify` / `## Phase Contracts`) and `.claude/docs/validation.md`
   (layered validation, post-skill deterministic verification).
+- Gate registry: `.claude/skills/dev-build-astro/verification-gates.json` (live
+  `verification-gates-v1` registry of blocking development-phase gates) and
+  `.claude/skills/dev-build-astro/subroutines/phases/verification-gates.md`.
 - Blueprint check: `landing-pages/blueprints/advertising-landing-page.md`
   (`consent` appears only as analytics-plan prose, never as a contract row).
 
 ## Inherited Agreements
 
-None — this is a fresh import. Recommended direction below is carried from the
-seed as framing only; sequencing and layer ownership are open planning decisions.
+None at import — this was a fresh seed. The agreements below are the synthesis
+output of the two-consultant planning round, not inherited from upstream.
 
 ## Findings
 
-Confirmed against live surfaces this turn:
+Confirmed against live surfaces during the planning grounding passes:
 
 1. **Config-blind default.** `gtm.md` (the `gtag('consent','default',…)` block)
    and `ga4-direct.md` hardcode all four signals to `denied` and never read
@@ -120,85 +125,194 @@ dataLayer `consent_update` pattern, and cookie-restore patterns. The fix is
 largely a matter of teaching the build path to consume what the architecture
 library already specifies.
 
-## Decision Framing
+## Judge Synthesis
 
-Open planning decisions to resolve before an execution plan:
+Both consultants ran independent positions, one rebuttal round each, and an
+operator-requested second round. By the end of the second round the positions
+**fully converged on shape and on both contested definitions**. Judged on
+host-codebase fit and the six review lenses — not authorship — the four forks
+resolve as follows.
 
-- **Fork A — Where is the config-driven default read?** In each provider
-  subroutine (`gtm.md`, `ga4-direct.md`) independently, or factored into a
-  shared `analytics/consent` subroutine both providers invoke (the default block
-  is currently duplicated)?
-- **Fork B — Where do the lifecycle-closure emitters live and how do they
-  dispatch?** New mode-keyed subroutines (e.g. `analytics/consent-banner`,
-  `analytics/cmp-listener`) dispatched from `apply-config.md` on
-  `privacy.consent.mode`, sourcing patterns from `consent-patterns.md` — versus
-  inlining the closure into the provider subroutines.
-- **Fork C — Which validation layer owns the fail-closed gate, and how is it
-  blueprint-agnostic?** A skill-specific verification-gate script (validation
-  layer 10) bound to `dev-build-astro`, versus deterministic deliverable
-  verification (layer 9), versus a blueprint `test-verify` phase. The seed
-  asserts the gate cannot live in a blueprint because the defect reproduces
-  across all of them — so the enforcement must travel with the build skill.
-- **Fork D — How is the cross-phase promise bound without a blueprint home?**
-  If Fork C lands on a skill-bound gate, does the `## Phase Contracts` binding
-  still get added per blueprint, or is the skill-gate the canonical enforcement
-  with the contract row as documentation only?
+### Fork A — Where is the config-driven default read?
+
+**Resolved: one shared `analytics/consent-lifecycle` subroutine.** The `denied`
+default block is byte-for-byte duplicated across `gtm.md` and `ga4-direct.md`;
+no existing analytics primitive owns consent mode/default mapping, banner
+restore, or CMP wiring. Both consultants independently chose a single new
+provider-adjacent subroutine following the existing
+`subroutines/analytics/<name>.md` layout. Codex's narrowing wins on phrasing: the
+subroutine is a **thin, mode-keyed contract surface** (default mapping + required
+closure evidence per mode), not a multi-mode "consent engine." Providers keep
+their container-specific script order, env vars, SPA tracking, and noscript
+behavior and consume the shared contract. This is the DRY fix and removes the
+GTM/GA4 drift risk Codex flagged.
+
+### Fork B — Where do the lifecycle-closure emitters live and how do they dispatch?
+
+**Resolved: dispatch by `privacy.consent.mode` from `apply-config.md` §3 into
+`analytics/consent-lifecycle`.** §3 gains a consent-mode branch alongside the
+existing `container.type` branch; the shared subroutine owns `none`,
+`simple_banner`, and `external_cmp` behavior, all sourced from
+`consent-patterns.md` rather than reinvented. Both consultants agree. This keeps
+the subroutine set small and avoids near-empty parallel files.
+
+### Fork C — Which validation layer owns the fail-closed gate?
+
+**Resolved: a blocking `verify-consent-lifecycle.js` skill-gate registered in
+`dev-build-astro/verification-gates.json`** (validation layer 10, the existing
+extension point), documented in `subroutines/phases/verification-gates.md`. The
+gate is **dual-input** — it consumes `project_path` **plus**
+`analytics_config_path` — because output alone cannot tell the gate which grant
+path to demand: a `denied` default is correct for `simple_banner` and wrong for
+`none / granted`, and only the config carries the mode. A skill-bound gate is the
+only placement that satisfies the seed's blueprint-agnostic requirement, since
+the defect reproduces anywhere `analytics-config.yaml` is consumed. Both
+consultants converged here; Claude's first-round rebuttal explicitly adopted
+Codex's concrete registry placement after re-confirming the live registry.
+
+### Fork D — How is the cross-phase promise bound without a blueprint home?
+
+**Resolved: the skill-gate is the canonical executable enforcement; add
+`## Phase Contracts` rows as framework-visible declarations that point at it**
+(`enforced_by: skill-gate-script`, evidence pointing at the new verifier). The
+row without the gate is the status quo that failed; the gate without the row
+leaves `framework:verify` blind. Both, anchored to the gate, is the durable fix.
+Both consultants agree.
+
+### Pinned definitions (the two items that survived into the second round)
+
+These were the only live questions after Fork resolution. Codex's second-round
+rebuttal explicitly adopted both of Claude's positions, so neither is an open
+fork — they are settled contract wording for the implementation plan.
+
+1. **`default: granted` signal mapping is deliberate, not a blanket flip.**
+   `default: granted` grants `analytics_storage` for the no-banner analytics
+   path; `ad_storage`, `ad_user_data`, and `ad_personalization` stay `denied`
+   unless an explicit config field authorizes them, because
+   `consent-patterns.md`'s regulatory table licenses broader ad grants only
+   under opt-out regimes (CCPA/CPRA), not universally. A blanket four-signal
+   grant would trade silent suppression for silent over-grant. **If the
+   analytics-config schema has no ad-signal opt-in field, the implementation
+   must not invent a silent blanket grant** — it preserves denied ad signals or
+   surfaces the missing policy knob as a named HALT / follow-up decision. (Whether
+   that knob exists today is an implementation-phase check, not a planning fork.)
+   `default: denied` preserves the deny-first posture unchanged.
+
+2. **Gate HALT means a blocking build failure, not a warning or degraded ship.**
+   The live gate lane already enforces this: `dev-build-astro` gates are
+   `blocking: true`, run before phase advance, the bypass flag was removed, and
+   missing scripts / malformed JSON fail closed. Contract wording: when a
+   `denied` default has no mode-appropriate closure evidence, the gate **blocks
+   progression** until the build either emits the closure artifact or the config
+   changes to a state whose default is intentionally reachable. For
+   `simple_banner`, the build may emit the banner/update/restore path **or** the
+   gate halts — both close the silent-success bug. Framework-authored banner UI
+   is **not** mandatory as the sole closure; that keeps the first pass from
+   becoming a banner-UI project.
+
+## Decision
+
+Implement one build-owned consent lifecycle path inside `dev-build-astro`:
+
+- A new thin, mode-keyed `analytics/consent-lifecycle` subroutine owns the
+  config-driven default mapping and the per-mode closure contract; providers
+  consume it and the duplicated `denied` block is removed from both.
+- `apply-config.md` §3 dispatches consent closure by `privacy.consent.mode`.
+- A blocking `verify-consent-lifecycle.js` gate (dual-input: `project_path` +
+  `analytics_config_path`) registered in `verification-gates.json` fails closed
+  when a `denied` default ships with no mode-appropriate reachable grant path,
+  or when `mode: none, default: granted` fails to produce a granted default.
+- `## Phase Contracts` rows on analytics-bearing blueprints declare the promise
+  and name that gate as the enforcement layer.
+- `default: granted` → grant `analytics_storage`; ad signals stay denied unless
+  explicitly opted in. Gate HALT is a blocking failure.
+
+No residual planning fork requires a user decision. The phase is ready for
+approval to advance to implementation planning.
+
+## Dependencies
+
+- The `analytics/consent-lifecycle` subroutine (Workstream 1/2) is the contract
+  the gate verifies (Workstream 3); the gate's failure codes must match the
+  closure-evidence the subroutine emits per mode.
+- The `## Phase Contracts` rows (Workstream 4) point at the gate, so the gate
+  must be registered before the rows name it as `enforced_by`.
+- The ad-signal opt-in schema check (pinned definition 1) feeds the default
+  mapping; if the knob is absent it becomes a named follow-up rather than a
+  blocker for the `analytics_storage`-only grant.
 
 ## Detailed Checklist
 
-### Workstream 1 — Config-driven consent default
+### Workstream 1 — Config-driven consent default (shared subroutine)
 
-- [ ] Make `analytics/gtm.md`'s consent-default block read
-      `privacy.consent.mode` and `privacy.consent.default` from the parsed
-      config instead of hardcoding four `denied` signals.
-- [ ] Apply the same change to `analytics/ga4-direct.md`.
-- [ ] Decide and record (Fork A) whether the default block is factored into one
-      shared consent subroutine to avoid the current duplication.
-- [ ] Define the mapping: `default: granted` → all four signals `granted`
-      (subject to ad-signal nuance from `consent-patterns.md`); `default: denied`
-      → `denied`.
-- [ ] Preserve the existing GDPR-safe behavior when mode is `simple_banner`
-      with `default: denied` (deny first, then banner grants).
+- [ ] Create `analytics/consent-lifecycle.md` as a thin, mode-keyed contract
+      surface following the existing analytics subroutine structure
+      (Purpose / Inputs / Process / Output / Validation / HALT / Notes).
+- [ ] Move the consent-default block out of `analytics/gtm.md` and
+      `analytics/ga4-direct.md` into the shared subroutine (DRY the duplicated
+      block); providers consume the generated default/update contract.
+- [ ] Read `privacy.consent.mode` and `privacy.consent.default` from the parsed
+      config.
+- [ ] Implement the signal mapping: `default: granted` → `analytics_storage`
+      granted, ad signals (`ad_storage`, `ad_user_data`, `ad_personalization`)
+      denied unless an explicit config field opts them in; `default: denied` →
+      all signals denied (deny-first preserved).
+- [ ] If the analytics-config schema lacks an ad-signal opt-in field, do not
+      emit a blanket grant — preserve denied ad signals and record the missing
+      policy knob as a named HALT / follow-up rather than inventing one.
 
 ### Workstream 2 — Mode-driven lifecycle closure dispatch
 
 - [ ] Extend `apply-config.md` §3 dispatch to branch on `privacy.consent.mode`
-      in addition to `container.type`.
-- [ ] Author the `simple_banner` closure emitter (banner UI + accept/reject +
+      (in addition to `container.type`) and route to `analytics/consent-lifecycle`.
+- [ ] Define the `simple_banner` closure (banner UI + accept/reject +
       `gtag('consent','update',…)` + cookie/localStorage restore), sourcing the
       banner-requirements checklist and cookie-restore pattern from
-      `consent-patterns.md`. Decide its home (Fork B).
-- [ ] Author the `external_cmp` listener wiring (dataLayer `consent_update`
-      bridge) per `consent-patterns.md`'s GTM integration pattern.
+      `consent-patterns.md`. Keep it to the library's minimum — no theming system.
+- [ ] Define the `external_cmp` listener wiring (dataLayer `consent_update`
+      bridge) per `consent-patterns.md`'s GTM integration pattern; the contract
+      requires the listener bridge, not proof an external CMP will grant.
+- [ ] Define the `none` path: emit the default per `privacy.consent.default`,
+      no banner.
 - [ ] Convert the "requires additional implementation" caveat in
       `apply-config.md` into an owned, dispatched step.
-- [ ] Ensure the new subroutines follow the existing analytics subroutine
-      structure (Purpose / Inputs / Process / Output / Validation / HALT / Notes).
+- [ ] Preserve SPA page-view tracking, custom-event delegation, dataLayer
+      ordering, env vars, and the noscript fallback in both providers unchanged.
 
-### Workstream 3 — Fail-closed verification
+### Workstream 3 — Fail-closed verification gate
 
-- [ ] Decide the owning validation layer (Fork C) and the blueprint-agnostic
-      binding to `dev-build-astro`.
-- [ ] Define the failing condition: output contains a `denied` consent default
-      AND no detectable grant path (no `gtag('consent','update',…)`, no banner
-      artifact, no CMP listener) for the configured mode.
-- [ ] Add the matching completeness check to `apply-config.md` §4 and the
-      provider Validation checklists so the deny-side-only assertion is replaced
-      by a deny-AND-reachable-grant assertion where the mode requires it.
-- [ ] Author framework-checkout fixtures: `simple_banner/denied`,
-      `none/granted`, `none/denied`, `external_cmp/denied` configs and their
-      expected pass/fail outcomes.
+- [ ] Author `scripts/verify-consent-lifecycle.js` as a blocking verifier that
+      consumes `project_path` plus `analytics_config_path` and reports
+      mode/default-specific failures with stable failure codes.
+- [ ] Failing condition: generated output contains a `denied` default AND no
+      mode-appropriate reachable grant path (no `gtag('consent','update',…)`
+      call, no banner wiring, no CMP listener) for the configured mode; also fail
+      when `mode: none, default: granted` does not produce a granted default. The
+      gate asserts the *wiring*, not cosmetic banner markup.
+- [ ] Register the gate in `dev-build-astro/verification-gates.json`
+      (`blocking: true`, development phase, `${project_path}` /
+      `${analytics_config_path}` interpolation matching the existing gates).
+- [ ] Document the gate in `subroutines/phases/verification-gates.md`.
+- [ ] Replace the deny-side-only assertions in `apply-config.md` §4 and the
+      provider Validation checklists with deny-AND-reachable-grant assertions
+      where the mode requires it.
+- [ ] Author framework-checkout fixtures with expected pass/fail outcomes:
+      `simple_banner/denied` (pass + fail), `external_cmp/denied` (pass + fail),
+      `none/granted` (pass + fail), `none/denied`.
 
 ### Workstream 4 — Bind the cross-phase promise
 
+- [ ] Add a `## Phase Contracts` row to every blueprint that routes
+      `analytics-config` into Astro development, using
+      `enforced_by: skill-gate-script` and evidence pointing at
+      `verify-consent-lifecycle.js`.
 - [ ] Map the architecture deliverable's "consent banner displays and functions
-      correctly" checklist item to the enforcement layer chosen in Fork C/D.
-- [ ] If a `## Phase Contracts` row is added, place it so `framework:verify`
-      evaluates it for every analytics-bearing blueprint, or record why the
-      skill-gate supersedes per-blueprint rows.
+      correctly" checklist item to the gate as its enforcement layer.
 
-### Preservation constraints
+### Verification / preservation
 
+- [ ] Run the new fixture suite, the lifecycle parser check, and the existing
+      framework verification surface relevant to phase-contract rows.
 - [ ] Do not change SPA page-view tracking, custom-event delegation, dataLayer
       ordering, or the noscript fallback in either provider.
 - [ ] Do not alter the `container.type` dispatch behavior for non-consent paths.
@@ -208,23 +322,27 @@ Open planning decisions to resolve before an execution plan:
 ## Acceptance Criteria
 
 - A config with `mode: simple_banner` yields output containing both a consent
-  default and a reachable consent-grant mechanism, or fails verification.
-- A config with `mode: none, default: granted` yields a `granted` consent
-  default — no permanent suppression.
+  default and a reachable consent-grant mechanism, or fails the gate.
+- A config with `mode: none, default: granted` yields a `granted`
+  `analytics_storage` default (ad signals denied unless explicitly opted in) —
+  no permanent suppression and no silent ad-signal over-grant.
 - A config with `mode: external_cmp` yields CMP-signal listener wiring.
-- A build that sets consent `denied` with no grant path fails a verification
-  gate rather than completing successfully.
-- The provider subroutines demonstrably read `privacy.consent.mode` and
-  `privacy.consent.default` rather than hardcoding `denied`.
+- A build that sets consent `denied` with no reachable grant path fails the
+  blocking gate rather than completing successfully.
+- The provider subroutines demonstrably consume the shared lifecycle contract
+  that reads `privacy.consent.mode` and `privacy.consent.default` rather than
+  hardcoding `denied`.
 - All criteria are verifiable with fixtures inside the framework checkout, with
   no consumer-app edits required.
 
 ## Done Means
 
 The analytics build path can no longer emit a consent gate that is guaranteed
-never to open: the default is config-driven, the closure is dispatched and
-owned, and a blueprint-agnostic verification layer fails closed on an open
-consent lifecycle — all provable with framework fixtures.
+never to open: the default is config-driven with a deliberate signal mapping,
+the closure is dispatched and owned by one shared subroutine, and a blocking
+`dev-build-astro` gate fails closed on an open consent lifecycle — all provable
+with framework fixtures, with the cross-phase promise declared in
+`## Phase Contracts` and enforced by that gate.
 
 ## Framework Anchors
 
@@ -233,6 +351,8 @@ consent lifecycle — all provable with framework fixtures.
 - `.claude/skills/dev-build-astro/subroutines/analytics/apply-config.md`
 - `.claude/skills/dev-build-astro/subroutines/analytics/gtm.md`
 - `.claude/skills/dev-build-astro/subroutines/analytics/ga4-direct.md`
+- `.claude/skills/dev-build-astro/verification-gates.json`
+- `.claude/skills/dev-build-astro/subroutines/phases/verification-gates.md`
 - `.claude/skills/arch-create-analytics-config/libraries/consent-patterns.md`
 
 ### Documentation
@@ -240,11 +360,12 @@ consent lifecycle — all provable with framework fixtures.
 - `.claude/docs/framework-overview.md` (`## Verification`, `framework:verify` /
   `## Phase Contracts`)
 - `.claude/docs/validation.md` (layered validation; post-skill deterministic
-  verification)
+  verification; skill-specific verification-gate scripts as layer 10)
 
 ### Workflow
 
-- None consulted this turn.
+- `.claude/workflow/scripts/contracts-verify.ts` (phase-contract scan surface,
+  cited by Codex; to be confirmed during implementation grounding).
 
 ### Principles
 
@@ -283,3 +404,13 @@ consent lifecycle — all provable with framework fixtures.
 - 2026-06-05 — Imported from seed `issues/open/consent-lifecycle-gap.md`;
   planning brief seeded and all three Doc/Code Tensions re-resolved against live
   framework surfaces (all confirmed diverged).
+- 2026-06-06 — Planning synthesis. Both consultant independent positions, one
+  rebuttal round each, and an operator-requested second round judged together.
+  All four forks (A: shared `analytics/consent-lifecycle` subroutine; B: mode
+  dispatch from `apply-config.md`; C: blocking dual-input gate in
+  `verification-gates.json`; D: `## Phase Contracts` rows enforced by the gate)
+  resolved with no residual planning fork. Two definitions pinned as settled
+  contract wording: the `default: granted` signal mapping (grant
+  `analytics_storage`, ad signals denied unless explicitly opted in; named
+  follow-up if the schema knob is absent) and gate HALT (a blocking build
+  failure, not a degraded ship). Decision finalized; phase awaits approval.

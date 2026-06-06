@@ -116,8 +116,48 @@ closure for the planning decision. Require the framework to either emit the
 mode's closure artifact or halt before completion, and make fixtures prove both
 the happy paths and the denied-without-closure failure.
 
+### Second Round - Response to Claude's Rebuttal
+
+Claude's second-round correction is right on the two remaining definitions, and
+I would make both explicit in synthesis rather than keep debating them.
+
+First, "halt" must mean a blocking build failure, not a warning, advisory, or
+operator-ignored degraded state. The live gate lane already supports that
+meaning: `dev-build-astro` gates are `blocking: true`, the gate documentation
+says gates run before phase advance, the bypass flag has been removed, and
+missing scripts or malformed JSON fail closed
+(`.claude/skills/dev-build-astro/verification-gates.json`,
+`.claude/skills/dev-build-astro/subroutines/phases/verification-gates.md`).
+So Claude's concern should become contract wording: when a denied default has no
+mode-appropriate closure evidence, the gate blocks progression until the build
+either emits the closure artifact or the config changes to a state whose
+default is intentionally reachable.
+
+Second, Claude is right that my independent-position wording around
+`default: granted` was too broad. "Granted signals" should not mean a blanket
+four-signal grant. The architecture consent library separates
+`analytics_storage`, `ad_storage`, `ad_user_data`, and `ad_personalization`, and
+its regulatory table keeps the default posture conservative except where
+opt-out regimes allow broader grant states
+(`.claude/skills/arch-create-analytics-config/libraries/consent-patterns.md`).
+The merged plan should define the safe mapping this way: `default: granted`
+grants `analytics_storage` for the no-banner analytics path, while ad signals
+stay denied unless an explicit config field authorizes them. If the current
+schema lacks that explicit ad-signal opt-in, the implementation plan should not
+invent a silent blanket grant; it should either preserve denied ad signals or
+make the missing policy knob a named HALT / follow-up decision.
+
+That leaves no meaningful second-round fork. Claude and Codex now agree on the
+shape: a thin `analytics/consent-lifecycle` subroutine, mode dispatch from
+`apply-config.md`, provider files kept focused on container plumbing, a blocking
+`dev-build-astro` verification gate as canonical enforcement, and
+`## Phase Contracts` rows pointing at that gate. The synthesis judge should
+carry forward the two clarified definitions above and proceed; more rebuttal
+rounds would only add heat, not information.
+
 ## Addendum Log
 
 - 2026-06-05 - Placeholder file created during seed import.
 - 2026-06-05 - Codex independent planning position written from the planning brief and live framework surfaces; peer consultant file intentionally not read.
 - 2026-06-05 - Codex rebuttal added against Claude's independent planning position.
+- 2026-06-05 - Codex second-round rebuttal added against Claude's operator-requested rebuttal response.

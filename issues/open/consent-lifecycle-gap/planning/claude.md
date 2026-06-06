@@ -204,6 +204,61 @@ blanket four-signal grant; (2) whether framework-authored banner UI is mandatory
 or whether gate-enforced HALT is an accepted `simple_banner` closure for the
 first pass.
 
+### Second Round — Response to Codex's Rebuttal
+
+(Operator-requested deeper debate. This round answers Codex's `## Rebuttal
+Addendum` specifically; the first-round section above stands unchanged.)
+
+**Fork 2 is now closed by mutual convergence — not by me winning it.** My
+first-round rebuttal argued against Codex's *independent* position that
+framework-authored banner UI must be mandatory. Codex's rebuttal independently
+moved to the same place I did: "for `simple_banner`, either the build emits the
+banner/update/restore path … or the gate halts with a specific missing
+grant-path failure; both outcomes close the silent-success bug." That is the
+halt-or-emit boundary verbatim. So this is no longer a fork — both consultants
+now hold that the gate is the non-negotiable boundary and banner emission is one
+of two acceptable closures. Synthesis should record it as settled agreement, not
+a live disagreement, and should not spend an escalation on it.
+
+**But the convergence hides one ambiguity that must be nailed down: what "halt"
+means as an outcome.** Codex's rebuttal says the gate "halts" but never says what
+the operator does next. If "halt" silently degrades into "operator force-passes
+the build," we have rebuilt the original bug in a new shape — a permanently
+denied default that ships anyway. The merged plan must define halt as a
+*blocking build failure* that the operator resolves by either (a) supplying the
+banner/CMP closure, or (b) changing `privacy.consent.mode`/`default` to a
+configuration whose denied default is intended and reachable. Halt is a forcing
+function, not a ship-with-warning. This is the same fail-closed shape the seed's
+Expected Behavior demands, and it is the one place "halt-or-emit" could quietly
+leak if left unstated.
+
+**The one substantive item Codex has now skipped twice — the `granted` signal
+mapping.** Codex's independent position said `default: granted` "must emit
+granted signals," and its rebuttal does not revisit that at all — it is silent on
+the ad-signal split across both passes. So my strongest first-round correction
+survives the deeper round untouched, which means it is the real open fork for
+synthesis, not the banner question. A blanket four-signal grant flips
+`ad_user_data` and `ad_personalization` to `granted`, which
+`consent-patterns.md`'s regulatory table licenses only under CCPA/CPRA, not
+universally
+(`.claude/skills/arch-create-analytics-config/libraries/consent-patterns.md`).
+Because Codex never contests this, synthesis can treat it as uncontested rather
+than as a debate to resolve: the default→signal mapping grants
+`analytics_storage` on `default: granted` and extends to the ad signals only on
+explicit config opt-in. If the operator wants a blanket grant instead, that is a
+deliberate call to surface — but neither consultant has argued for it.
+
+**Net after the deeper round.** The two positions have fully converged on shape:
+one thin mode-keyed `analytics/consent-lifecycle` subroutine, mode dispatch from
+`apply-config.md`, a blocking `dev-build-astro` gate registered in
+`verification-gates.json` as the canonical fail-closed boundary, and
+`## Phase Contracts` rows pointing at that gate. No fork remains that needs a
+debate round. The only items left for the synthesis judge are two definitions to
+pin down, not choices to adjudicate: (1) the `granted` signal mapping (gate ad
+signals behind explicit opt-in), and (2) the precise meaning of gate HALT (a
+blocking build failure, not a silent degraded ship). I do not recommend any
+further rebuttal rounds; synthesis is ready to run.
+
 ## Addendum Log
 
 - 2026-06-05 — Initial independent planning position written from the imported
@@ -215,3 +270,8 @@ first pass.
   intentionally not read or answered. Re-confirmed
   `dev-build-astro/verification-gates.json` as a live blocking-gate registry to
   ground the Fork C concession.
+- 2026-06-05 — Operator-requested second-round rebuttal (rebuttal of rebuttal)
+  written against Codex's `## Rebuttal Addendum`. Found the banner fork closed by
+  mutual convergence; flagged the `granted` signal mapping as the one item Codex
+  skipped in both passes, and added the gate-HALT definition as a second item for
+  the synthesis judge.
