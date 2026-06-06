@@ -15,7 +15,7 @@ Inherited from: `planning/plan.md`
 
 ## Implementation Scope
 
-- `~/.claude/skills/explain-issue/SKILL.md` (`C:\Users\ijura\.claude\skills\explain-issue\SKILL.md`) — primary edit target; add the seven additive bullets to the four agreed sections.
+- `~/.claude/skills/explain-issue/SKILL.md` (`C:\Users\ijura\.claude\skills\explain-issue\SKILL.md`) — primary edit target; add the six additive bullets to the four agreed sections.
 - `~/.codex/skills/explain-issue/SKILL.md` (`C:\Users\ijura\.codex\skills\explain-issue\SKILL.md`) — receives the identical change by wholesale byte-copy, not a second hand-applied diff.
 
 ## Non-Goals
@@ -77,7 +77,7 @@ Execution sequence (one direction only, lowest drift):
 2. **Edit the Claude copy only.** Apply all four insertions to `C:\Users\ijura\.claude\skills\explain-issue\SKILL.md`, anchored on section text.
 3. **Byte-copy the whole file to the Codex home.** `Copy-Item C:\Users\ijura\.claude\skills\explain-issue\SKILL.md C:\Users\ijura\.codex\skills\explain-issue\SKILL.md -Force`. Do not hand-apply the diff twice.
 4. **Post-edit parity check.** Re-run the step-1 command; require empty output and exit code `0`.
-5. **Structural regression check.** Confirm the only delta versus the pre-edit Claude file is the seven added bullets inside the four existing sections: no section heading added, removed, renamed, or reordered, and `## Anchor Capture Format` is unchanged.
+5. **Structural regression check.** Confirm the only delta versus the pre-edit Claude file is the six added bullets inside the four existing sections: no section heading added, removed, renamed, or reordered, and `## Anchor Capture Format` is unchanged.
 
 ## Review Addendum
 
@@ -92,19 +92,20 @@ Synthesis result — both consultants' independent positions and both rebuttal a
 - **`## Anchor Capture Format` negative guard — folded in.** Codex's explicit "confirm `## Anchor Capture Format` was not changed for domain primitives" check is adopted, turning the planning Move-1-home lock into a verification step.
 - **Optional rerun stays optional.** Re-running `explain-issue` on `consent-lifecycle-gap` is useful confidence but is not a blocker for done; both sides agree the acceptance gate is the contract text plus byte parity.
 - **Parity command.** `git --no-pager diff --no-index` (POSIX `diff` is not reliably on `PATH` on this win32/PowerShell control root), matching the global terminal rule.
+- **QA reviewer pass.** Independent QA found no blocking contract, parity, structure, scope, duplication, or placement issues. The optional `explain-issue` rerun remains unchecked because it was not executed and is not a blocker.
 
 ## Regression Checklist
 
-- [ ] Pre-edit: both copies exist and are byte-identical (`git --no-pager diff --no-index`, empty, exit `0`).
-- [ ] Move 1 bullet added in `## Explanation Rules` after the jargon line; does not restate the jargon rule.
-- [ ] Move 2 bullet added at the end of the `## Default Output Shape` "Within that structure" list; content requirement with in-section placement, not a new heading.
-- [ ] Move 3 bullet added at the end of the `## ASCII Mental Model Standard` `Rules:` list; scoped to diagram presence, not a re-listed trigger.
-- [ ] Three content-question bullets added at the end of the `## Quality Bar` list; none copies its descriptive sentence; all match the reader-answerable form.
-- [ ] No existing section removed, reordered, renamed, or added as a new top-level section.
-- [ ] `## Anchor Capture Format` unchanged.
-- [ ] Codex copy produced by wholesale byte-copy, not a second hand-applied diff.
-- [ ] Post-edit parity: `git --no-pager diff --no-index` between the two copies is empty, exit code `0`.
-- [ ] Structural regression: only delta versus baseline is the seven added bullets inside existing sections.
+- [x] Pre-edit: both copies exist and are byte-identical (`git --no-pager diff --no-index`, empty, exit `0`).
+- [x] Move 1 bullet added in `## Explanation Rules` after the jargon line; does not restate the jargon rule.
+- [x] Move 2 bullet added at the end of the `## Default Output Shape` "Within that structure" list; content requirement with in-section placement, not a new heading.
+- [x] Move 3 bullet added at the end of the `## ASCII Mental Model Standard` `Rules:` list; scoped to diagram presence, not a re-listed trigger.
+- [x] Three content-question bullets added at the end of the `## Quality Bar` list; none copies its descriptive sentence; all match the reader-answerable form.
+- [x] No existing section removed, reordered, renamed, or added as a new top-level section.
+- [x] `## Anchor Capture Format` unchanged.
+- [x] Codex copy produced by wholesale byte-copy, not a second hand-applied diff.
+- [x] Post-edit parity: `git --no-pager diff --no-index` between the two copies is empty, exit code `0`.
+- [x] Structural regression: only delta versus baseline is the six added bullets inside existing sections.
 - [ ] Optional acceptance: re-run `explain-issue` on `consent-lifecycle-gap` and confirm all three moves are visibly exercised (confidence, not a blocker).
 
 ## Rollout Notes
@@ -137,14 +138,17 @@ Both byte-identical copies of `SKILL.md` carry the three mandatory teaching-move
 ### Root Artifacts
 
 - `issues/config.yaml` — grounding configuration; confirmed initialized issue lifecycle this turn.
-- `issues/.scripts/lifecycle.ts` — lifecycle state authority; control-root `state.yaml` re-read this turn (`I-synth`).
+- `issues/.scripts/lifecycle.ts` — lifecycle state authority; control-root `state.yaml` re-read during implementation QA (`I-ready`).
 
 ## Doc/Code Tensions
 
 1. **`## Quality Bar` form: planning phrasing vs live preamble — diverged, resolved.** The planning Judge Synthesis described the matching `## Quality Bar` additions as a "yes/no reader-check," but the live `## Quality Bar` preamble (`~/.claude/skills/explain-issue/SKILL.md`, line 193) is "make sure a first-time reader could **answer** all of these," and every existing item is a reader-answerable content question (lines 195-202). Resolved in favor of the live surface: the three additions use content-question form, not yes/no.
 2. **Single skill contract vs duplicated bodies — confirmed latent (carried from planning).** One logical skill exists as two byte-identical `SKILL.md` files with no parity guard; single-source intent is held only by manual lockstep, so the fix is applied once and byte-copied, with pre- and post-edit parity checks standing in for the (out-of-scope) automated guard.
+3. **Additive bullet count wording vs locked content — diverged, resolved.** Some synthesis prose said "seven" additive bullets, but the locked wording, done means, and checklist describe three rule bullets plus three `## Quality Bar` questions. Resolved in favor of the concrete locked content: implementation adds six bullets.
 
 ## Addendum Log
 
 - 2026-06-06: Implementation brief scaffolded during seed import. Awaiting planning approval before implementation planning begins.
-- 2026-06-06: Implementation synthesis written after both independent positions and both rebuttal addendums. Locked exact wording for all seven additions, the five-step pre-edit→edit→byte-copy→post-edit→structural-check execution sequence, and the regression checklist. Resolved the single wording fork (`## Quality Bar` form) in favor of the live content-question preamble over the planning brief's "yes/no reader-check" phrasing; folded in Codex's terser Move 1 and `## Anchor Capture Format` negative guard; held Claude's pre-edit parity and structural checks and short Move 2 placement clause. No user-facing fork remains. State stays `I-synth` pending operator approval to advance to `I-ready`.
+- 2026-06-06: Implementation synthesis written after both independent positions and both rebuttal addendums. Locked exact wording for all six additions, the five-step pre-edit→edit→byte-copy→post-edit→structural-check execution sequence, and the regression checklist. Resolved the single wording fork (`## Quality Bar` form) in favor of the live content-question preamble over the planning brief's "yes/no reader-check" phrasing; folded in Codex's terser Move 1 and `## Anchor Capture Format` negative guard; held Claude's pre-edit parity and structural checks and short Move 2 placement clause. No user-facing fork remains. State stays `I-synth` pending operator approval to advance to `I-ready`.
+- 2026-06-06: Implementation pass applied the six concrete locked additions, byte-copied the Claude skill body to Codex, verified pre/post parity, and confirmed no section heading or `## Anchor Capture Format` change. The stale "seven additions" count in current checklist/contract text was resolved to six because the locked content is three rule bullets plus three quality questions.
+- 2026-06-06: QA reviewer pass independently verified the six required bullets, byte parity, unchanged headings, unchanged `## Anchor Capture Format`, no overscoped target edits, and accurate checklist state. Optional sample rerun remains unchecked by design.
