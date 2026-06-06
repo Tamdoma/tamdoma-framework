@@ -370,11 +370,13 @@ implementation did not change those rows; the new consent lifecycle rows use
 - Checker LLM: Claude Opus 4.8 (claude-opus-4-8)
 - Addendum authored by: Claude
 - Issue state: C-fix
-- Merge readiness: not yet merge-ready
-- Summary: Independent contract review confirms both of Codex's findings are real
-  and open against live code; the remaining five workstreams are otherwise sound
-  (self-test passes, zero new `contracts:verify` findings, `hooks:typecheck`
-  clean). Two required fixes block merge.
+- Merge readiness: ready for independent check
+- Summary: Re-check of the repair commit (`4d65a2b4`) found the two original
+  findings fixed and one new `external_cmp` listener-bridge false-pass. The
+  follow-up repair is now verified: `hasCmpBridge` requires an
+  `addEventListener('consent_update', ...)` listener block containing
+  `gtag('consent', 'update', ...)`, and the cosmetic-marker false-pass fixture
+  fails the gate as expected.
 
 #### Fix Checklist
 - [x] **Arch can still author the never-opens config via the explicit-mode
@@ -402,7 +404,24 @@ implementation did not change those rows; the new consent lifecycle rows use
   - [x] Replace the exact substrings in `blockHasSignal` with a per-signal
         matcher tolerant of arbitrary spacing and quoted/unquoted keys.
   - [x] Add a self-test fixture covering a compact-formatted consent default
-        block.
+        block. (Satisfied by converting `none-granted-us-ca-pass` to the compact
+        unquoted-key form, which false-fails under the old matcher.)
+- [x] **`external_cmp` listener-bridge assertion can false-pass.**
+      `dev-build-astro/scripts/verify-consent-lifecycle.js:98-102` (`hasCmpBridge`)
+      checks two independent tokens over the whole document — `content.includes('consent_update')`
+      AND a `gtag('consent','update',…)` call anywhere — without proving the update
+      call is registered as a listener for the CMP `consent_update` event. A build
+      with a cosmetic `consent_update` mention (comment/string) plus an
+      unconditional `gtag('consent','update',…)` passes the bridge assertion
+      falsely, defeating the `external_cmp` lifecycle gate. Independently confirmed
+      against live code; corroborates Codex's re-check entry in `## Addendum Log`,
+      which logged the finding but did not refresh `### Review - Codex` or transition
+      the state.
+  - [x] Tighten `hasCmpBridge` to require the `gtag` consent update to be wired to
+        a `consent_update` listener registration (e.g. `addEventListener('consent_update', …)`
+        or the equivalent CMP listener form), not two decoupled token checks.
+  - [x] Add a false-pass fixture: cosmetic `consent_update` text plus an unrelated
+        unconditional consent update call must FAIL the gate.
 
 Non-blocking observations (no fix required):
 - The Workstream 4 sub-item "map the architecture deliverable's `consent banner
@@ -422,22 +441,22 @@ Non-blocking observations (no fix required):
 - Checker LLM: GPT-5 Codex
 - Addendum authored by: Codex
 - Issue state: C-fix
-- Merge readiness: not yet merge-ready
-- Summary: Re-check found one remaining required fix. The external CMP gate
-  accepts a cosmetic `consent_update` marker plus any consent update call,
-  without proving a reachable listener bridge.
+- Merge readiness: ready for independent check
+- Summary: The remaining external CMP repair is verified. The gate no longer
+  accepts a cosmetic `consent_update` marker plus an unrelated consent update
+  call, and the positive external CMP bridge fixture still passes.
 
 #### Fix Checklist
-- [ ] `dev-build-astro/scripts/verify-consent-lifecycle.js` must assert the
+- [x] `dev-build-astro/scripts/verify-consent-lifecycle.js` must assert the
       external CMP listener bridge, not only the presence of the
       `consent_update` string and an unrelated `gtag('consent', 'update', ...)`
       call.
-  - [ ] Harden `hasCmpBridge` so `external_cmp` passes only when shipped
+  - [x] Harden `hasCmpBridge` so `external_cmp` passes only when shipped
         `dist/**/*.html` contains a mode-appropriate listener/bridge that
         receives `consent_update` and forwards to `gtag('consent', 'update', ...)`.
-  - [ ] Add a failing self-test fixture/case where `consent_update` appears only
+  - [x] Add a failing self-test fixture/case where `consent_update` appears only
         as cosmetic text near a consent update call with no listener bridge.
-  - [ ] Preserve the existing positive `external_cmp-denied-pass` fixture and
+  - [x] Preserve the existing positive `external_cmp-denied-pass` fixture and
         compact/default-block coverage.
 
 ### QA Repair Review - Codex
@@ -452,12 +471,16 @@ Non-blocking observations (no fix required):
   checklists: consent-required authoring now rejects explicit `mode: none`,
   preserves explicit `external_cmp`, defaults to `simple_banner`, and derives
   `default` from reachable lifecycle mode; the consent gate's default-signal
-  matcher now accepts compact/spaced and quoted/unquoted key forms.
+  matcher accepts compact/spaced and quoted/unquoted key forms; and the external
+  CMP bridge matcher now requires a listener block that forwards
+  `consent_update` to `gtag('consent', 'update', ...)`.
 
 #### Verification
 
 - [x] `node .claude\skills\dev-build-astro\scripts\verify-consent-lifecycle.js --self-test`
-      passed, including the compact unquoted-key consent default fixture.
+      passed, including the compact unquoted-key consent default fixture, the
+      positive `external_cmp-denied-pass` fixture, and the new
+      `external_cmp-cosmetic-marker-fail` false-pass regression fixture.
 - [x] `bun run hooks:typecheck` passed.
 - [x] `bun issues\.scripts\lifecycle.ts --self-test` passed.
 - [x] `git --no-pager diff --check` passed with only LF/CRLF normalization
@@ -611,13 +634,12 @@ framework fixtures, no consumer-app edits.
    `simple_banner`, and derives `default: denied` from reachable lifecycle modes.
 
 8. **External CMP listener bridge (contract) vs gate predicate (code) -
-   diverged.** `analytics/consent-lifecycle.md` requires `external_cmp` to emit
-   a bridge that listens for a CMP/dataLayer `consent_update` event and forwards
-   it to `gtag('consent', 'update', ...)`, but
-   `verify-consent-lifecycle.js` currently checks only that the shipped HTML
-   contains the text `consent_update` and any Consent Mode update call. A probe
-   with `const marker = 'consent_update';` plus a standalone update call, but no
-   listener bridge, returned `consent-lifecycle: ok`.
+   confirmed after repair.** `analytics/consent-lifecycle.md` requires
+   `external_cmp` to emit a bridge that listens for a CMP/dataLayer
+   `consent_update` event and forwards it to `gtag('consent', 'update', ...)`.
+   `verify-consent-lifecycle.js` now requires an
+   `addEventListener('consent_update', ...)` listener block containing the
+   Consent Mode update call, and the cosmetic-marker false-pass fixture fails.
 
 ## Addendum Log
 
@@ -683,3 +705,24 @@ framework fixtures, no consumer-app edits.
   external CMP verifier can false-pass cosmetic `consent_update` text plus an
   unrelated consent update call without proving the listener bridge. Issue
   routed to C-fix.
+- 2026-06-06 - Review - Claude. Checked by agent: Claude. Checker LLM: Claude
+  Opus 4.8 (claude-opus-4-8). Addendum authored by: Claude. Re-checked the repair
+  commit `4d65a2b4`: independently verified both original C-fix findings are fixed
+  (arch HALT on `mode: none` under consent-required + reachable-mode default
+  derivation; spacing/quote-tolerant `blockHasSignal` + compact unquoted-key
+  `us-ca-pass` regression fixture; gate self-test green, `hooks:typecheck` exit 0).
+  Independently confirmed Codex's re-check finding: `hasCmpBridge`
+  (`verify-consent-lifecycle.js:98-102`) asserts the listener bridge with two
+  decoupled token checks and can false-pass. Recorded it as an open item in the
+  Review - Claude subsection. Control-root state is already C-fix (the prior Codex
+  re-check transitioned it but did not refresh its subsection Fix Checklist);
+  composed target C-fix equals current phase, so this is a no-write hold.
+- 2026-06-06 - QA Repair Review - Codex. Checked by agent: Codex. Checker LLM:
+  GPT-5 Codex. Addendum authored by: Codex. Verified the external CMP C-fix repair
+  against both Claude and Codex open checklist items. `hasCmpBridge` now requires
+  an `addEventListener('consent_update', ...)` listener block with a consent update
+  call, `external_cmp-cosmetic-marker-fail` fails as expected, and the existing
+  positive external CMP fixture still passes. Re-ran the consent lifecycle
+  self-test, hooks typecheck, lifecycle self-test, diff check, and contracts
+  verification; only the known pre-existing image artifact rows remain outside
+  this issue.

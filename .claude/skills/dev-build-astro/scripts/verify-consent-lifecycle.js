@@ -6,6 +6,7 @@ const yaml = require('js-yaml');
 
 const OPT_IN_REGIONS = new Set(['eu', 'uk', 'br']);
 const CONSENT_UPDATE_PATTERN = /gtag\(\s*['"]consent['"]\s*,\s*['"]update['"]/;
+const CMP_BRIDGE_LISTENER_PATTERN = /addEventListener\(\s*['"]consent_update['"]\s*,/g;
 
 function parseArgs(args) {
   const parsed = {
@@ -95,10 +96,37 @@ function hasConsentPersistence(htmlFiles) {
   ));
 }
 
+function findMatchingBrace(content, openBraceIndex) {
+  let depth = 0;
+
+  for (let index = openBraceIndex; index < content.length; index += 1) {
+    if (content[index] === '{') depth += 1;
+    if (content[index] === '}') depth -= 1;
+    if (depth === 0) return index;
+  }
+
+  return -1;
+}
+
 function hasCmpBridge(htmlFiles) {
-  return htmlFiles.some(({ content }) => (
-    content.includes('consent_update') && CONSENT_UPDATE_PATTERN.test(content)
-  ));
+  return htmlFiles.some(({ content }) => {
+    let match;
+    CMP_BRIDGE_LISTENER_PATTERN.lastIndex = 0;
+
+    while ((match = CMP_BRIDGE_LISTENER_PATTERN.exec(content)) !== null) {
+      const openBraceIndex = content.indexOf('{', CMP_BRIDGE_LISTENER_PATTERN.lastIndex);
+      if (openBraceIndex === -1) continue;
+
+      const closeBraceIndex = findMatchingBrace(content, openBraceIndex);
+      if (closeBraceIndex === -1) continue;
+
+      const listenerBlock = content.slice(openBraceIndex, closeBraceIndex + 1);
+
+      if (CONSENT_UPDATE_PATTERN.test(listenerBlock)) return true;
+    }
+
+    return false;
+  });
 }
 
 function consentRequired(regions) {
@@ -231,6 +259,7 @@ function selfTest() {
     ['simple_banner-denied-fail', 1],
     ['external_cmp-denied-pass', 0],
     ['external_cmp-denied-fail', 1],
+    ['external_cmp-cosmetic-marker-fail', 1],
     ['none-granted-us-ca-pass', 0],
     ['none-granted-eu-fail', 1],
     ['none-granted-empty-regions-fail', 1],
