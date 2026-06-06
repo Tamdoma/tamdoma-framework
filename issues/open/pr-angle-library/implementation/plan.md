@@ -38,12 +38,12 @@ All targets are blank `<FILL>` templates: reconciliation means rewriting the FIL
 
 ## Regression / Verification Checklist
 
-- [ ] `bun issues/.scripts/lifecycle.ts --audit-bridge` green (issue-lifecycle bridge audit).
-- [ ] **Schema shape verification (honest):** there is no wired validator that checks the runtime-pack markdown against `schemas/filled-prompt.schema.json` / `runtime-artifact-header.schema.json` — `validate-handoff-schema.ts` validates handoff-v1 JSON objects and the blueprint's `pr-research-build` inputs, not these templates, and `--audit-bridge` is the lifecycle bridge audit, not a runtime-pack schema check. So: run any validator that does exist if one is found, **else explicitly record that these schemas govern shape-by-convention with no automated checker** and verify the frontmatter + section shape by reading (frontmatter unchanged → `filled-prompt.md` valid; body-only edits → `angle-options.md` / `selected-angle.md` headers valid).
-- [ ] No second scoring system / formula menu remains; no echoed 15-criterion scale (grep the runtime pack).
-- [ ] No client-specific data in any framework surface (grep for the library's worked-example facts — Fan Fatigue, agency case studies — which are illustrative, not template content).
-- [ ] Mold-don't-destroy check: each supersession sentence names the specific conflicting element (the Phase 7 scorer); the master prompt's non-conflicting phases are left intact.
-- [ ] `bun run hooks:typecheck` only if a `.ts` is touched (none expected).
+- [x] `bun issues/.scripts/lifecycle.ts --audit-bridge` green (issue-lifecycle bridge audit).
+- [x] **Schema shape verification (honest):** there is no wired validator that checks the runtime-pack markdown against `schemas/filled-prompt.schema.json` / `runtime-artifact-header.schema.json` — `validate-handoff-schema.ts` validates handoff-v1 JSON objects and the blueprint's `pr-research-build` inputs, not these templates, and `--audit-bridge` is the lifecycle bridge audit, not a runtime-pack schema check. So: run any validator that does exist if one is found, **else explicitly record that these schemas govern shape-by-convention with no automated checker** and verify the frontmatter + section shape by reading (frontmatter unchanged → `filled-prompt.md` valid; body-only edits → `angle-options.md` / `selected-angle.md` headers valid).
+- [x] No second scoring system / formula menu remains; no echoed 15-criterion scale (grep the runtime pack).
+- [x] No client-specific data in any framework surface (grep for the library's worked-example facts — Fan Fatigue, agency case studies — which are illustrative, not template content).
+- [x] Mold-don't-destroy check: each supersession sentence names the specific conflicting element (the Phase 7 scorer); the master prompt's non-conflicting phases are left intact.
+- [x] `bun run hooks:typecheck` only if a `.ts` is touched (none expected).
 
 ## Rollout Notes
 
@@ -55,7 +55,24 @@ All targets are blank `<FILL>` templates: reconciliation means rewriting the FIL
 
 ## Review Addendum
 
-Pending.
+### Review - Codex
+
+- Last review date: 2026-06-06
+- Checked by agent: Codex
+- Checker LLM: GPT-5 (Codex)
+- Addendum authored by: Codex
+- Issue state: I-ready
+- Merge readiness: implementation QA clean; not a checking-phase merge-ready verdict
+- Summary: No required fixes found. The implementation touches only the four expected markdown surfaces, keeps runtime-pack frontmatter unchanged, places generation/scoring/selection in the planned homes, and preserves the dormant overlay boundary.
+
+#### Fix Checklist
+- [x] No required fixes from Codex QA pass.
+
+#### Verification Notes
+- [x] `bun issues/.scripts/lifecycle.ts --audit-bridge` returned `issues lifecycle: audit-bridge ok`.
+- [x] Schema validation is shape-by-convention for these runtime-pack templates; no wired markdown validator for `filled-prompt.schema.json` / `runtime-artifact-header.schema.json` was found. Frontmatter diffs were empty and section headings were verified by reading.
+- [x] Runtime-pack grep found no echoed 15-criterion scorer and no client-specific or library worked-example facts.
+- [x] Diff is limited to the three runtime-pack templates plus `digital-pr-angles/INDEX.md`; no `.ts` files changed, so `bun run hooks:typecheck` was not applicable.
 
 ## Framework Anchors
 
@@ -96,3 +113,4 @@ Pending.
 - 2026-06-06: Initial independent implementation positions written by both consultants, each grounded against the three live runtime-pack templates, the schema files, and the library method sections; both flagged the same two stale-brief points.
 - 2026-06-06: Both implementation rebuttal addendums written; full convergence on the execution lane, no surviving fork on path.
 - 2026-06-06: Implementation synthesis. Rewrote this brief to (a) re-align the two stale instructions (Phase 6 generation → `angle-options.md`, not `Dormant Overlay`; Phase 7 → criteria-set swap + scoped runtime-supersession, not scale removal), (b) lock the ≥5-angle floor and per-angle field set, (c) give the scorecard method + 80+ gate + scoped supersession a single dedicated body section (resolving Claude's legibility call and Codex's "no library dump" risk as the same compact-scaffold resolution), (d) keep `Dormant Overlay` to its dormant evidence-gated contract (Codex's narrowing — edit only enough to encode the boundary if touched at all), and (e) adopt honest schema-verification phrasing after confirming no wired validator checks runtime-pack markdown against the JSON schemas. State advances `I-draft → I-synth`; synthesis exists, awaiting operator approval to mark execution-ready.
+- 2026-06-06: Codex / GPT-5 (Codex) implementation QA review. Verified the changed worktree files against the implementation contract and regression checklist; no required fixes found. Recorded schema-by-convention verification honestly, left lifecycle state unchanged at `I-ready`, and did not perform a formal checking-phase merge-readiness transition.
