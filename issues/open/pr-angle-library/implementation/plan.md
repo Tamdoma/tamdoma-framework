@@ -4,33 +4,46 @@ Issue root: `issues/open/pr-angle-library/`
 
 ## Inherited Intent Snapshot
 
-- **Requested change:** Reconcile the merged `data-led-pr-campaign` angle phases (04/05) with the `digital-pr-angles` reference library, library precedence on conflict, by editing the merged runtime-pack surfaces (Option Y). The reference library foundation is already built.
-- **Execution outcome sought:** Phases 5/6/7/8 reconciled into `filled-prompt.md` (`Dormant Overlay`, `Anti-Index Steering`), `angle-options.md`, and `selected-angle.md`, with the contradictory 15-criterion scorer removed.
-- **Why this implementation matters now:** Without reconciliation the prompt carries two contradictory angle methodologies.
-- **Constraints and exclusions:** Zero-writers contract; no `force_load`; no installed master prompt; no client-specific data; keep `schemas/filled-prompt.schema.json` valid; do not edit open leaves' design.
-- **Complexity posture:** Prefer the lowest net complexity change that satisfies the issue. Reuse, reshape, or remove existing prompt content when safe instead of layering parallel paths.
+- **Requested change:** Reconcile the merged `data-led-pr-campaign` angle phases (5/6/7/8) with the `digital-pr-angles` reference library, library precedence on genuine conflict, by **additively authoring the library method into the existing `<FILL>` instruction text** of the merged runtime-pack surfaces (Option Y). The reference library foundation is already built.
+- **Execution outcome sought:** Phases 5/6/7/8 reconciled into `angle-options.md` (generation + scorecard + kill rules), `filled-prompt.md` `Anti-Index Steering` (framing slice only), and `selected-angle.md` (selection), with an explicit scoped runtime-supersession instruction that the library scorecard supersedes the referenced master prompt's Phase 7 during angle review. No second methodology survives.
+- **Why this implementation matters now:** Without reconciliation the prompt carries two contradictory angle methodologies (the master prompt's 15-criterion Phase 7 scorer vs the library's 80+ gate), and the angle-generation method has no home on the runtime surfaces.
+- **Constraints and exclusions:** Zero-writers contract; no `force_load`; no installed master prompt; no client-specific data; keep `schemas/filled-prompt.schema.json` valid (frontmatter shape unchanged); do not edit the operator's master prompt; do not edit open leaves' (06s/07s/10p) design. **Mold, don't destroy** — each supersession instruction is scoped to the specific conflicting element (the Phase 7 scorer); the master prompt's non-conflicting phases stay active.
+- **Complexity posture:** Prefer the lowest net complexity change that satisfies the issue. All edits are body-level FILL-text rewrites; add a new body heading only where a distinct method (scoring, kill check) has no existing home. Reuse, reshape, or remove existing prompt content when safe instead of layering parallel paths.
 - **Execution trigger:** Operator starts this in a separate session.
 
 ## Implementation Scope
 
-- Edit merged surfaces under `.claude/workspaces/seo/data-led-pr-campaign/templates/runtime-pack/`: `filled-prompt.md`, `angle-options.md`, `selected-angle.md`.
+- Edit merged surfaces under `.claude/workspaces/seo/data-led-pr-campaign/templates/runtime-pack/`: `angle-options.md`, `filled-prompt.md` (`Anti-Index Steering` body only), `selected-angle.md`.
+- Correct the provenance map in `.claude/skills/_shared/libraries/digital-pr-angles/INDEX.md`.
+- Touch nothing else: no schema, no blueprint, no lifecycle hooks, no `library-injection.ts` / `normalize.ts` / `skill-registry.ts`, no source master prompt, no open-leaf designs.
 
 ## Ordered Execution Structure
 
-1. Read the three library docs in full plus master-prompt Phases 4–8 and 20.
-2. Reconcile Phase 5 (format menu ⟵ F01–F25 + high-probability formulas) into `angle-options.md` + `filled-prompt.md` overlay.
-3. Reconcile Phase 6 (generation ⟵ extraction Steps A–E + human-unit conversion) into `filled-prompt.md` `Dormant Overlay`.
-4. Reconcile Phase 7 (scoring ⟵ ≥80 matrix + kill rules + scorecard) into `angle-options.md`; remove the 15-criterion weighted scale.
-5. Reconcile Phase 8 (selection ⟵ present-to-operator) into `selected-angle.md`.
-6. Record each library-precedence override in `INDEX.md`.
+All targets are blank `<FILL>` templates: reconciliation means rewriting the FILL **instruction text** so every run produces library-faithful artifacts (encoding the *method* generically). It does **not** mean filling client data, and it does **not** mean deleting a competing system — none exists on these surfaces; the 15-criterion scorer lives only in the non-installed master prompt.
+
+1. Read the three library docs in full (`digital-pr-angle-library.md`, `digital-pr-proof-ledger.md`, `pr-angle-agent-checklist.md`) plus master-prompt Phases 4–8 and 20 (`issues/open/pr-blueprint-phasing/source-pr-prompt.md`).
+2. **Phase 5 (format menu) → `angle-options.md` + `Anti-Index Steering` framing slice.** Reference the reusable formula menu F01–F25 and the high-probability formulas as the generation menu in `angle-options.md` (`digital-pr-angle-library.md` §3); author the framing-variety slice into `filled-prompt.md` `Anti-Index Steering`.
+3. **Phase 6 (generation) → `angle-options.md` (always-on).** Encode the extraction algorithm Steps A–E + human-unit conversion as generation guidance in `angle-options.md`, where angles are produced (`digital-pr-angle-library.md` §2). **Do NOT route always-on generation into `Dormant Overlay`** — that section's FILL contract is evidence-gated framing-diversity, dormant by default (`filled-prompt.md` line 38); generation parked there is off-by-default. The framing/steering slice goes into `Anti-Index Steering` (step 2).
+4. **Phase 7 (scoring) → `angle-options.md` as a criteria-set swap.** Author the library scorecard (1–5 weighted criteria, risk control as subtract-up-to-10, explicit 80+ lead gate — `digital-pr-angle-library.md` §4) plus the kill-rule check (`digital-pr-angle-library.md` §6). This is a **criteria-set swap, not a scale removal**: both the library matrix and the master prompt's Phase 7 use 1–5 weighting; the reconciliation replaces the master prompt's 15-criterion set with the library's criteria. Add an explicit scoped runtime-supersession instruction (this scorecard supersedes the referenced master prompt's Phase 7 during angle review; all other master-prompt phases stay active). Do NOT echo the 15-criterion set anywhere; do NOT edit the master prompt.
+5. **Phase 8 (selection) → `selected-angle.md`.** Author `Selected Claim` = the lead angle that survives the kill rules and clears the 80+ gate; `Evidence Requirements` = sources / calculations / exclusions / minimum proof; `Rejected Alternatives` = alternatives plus the present-to-operator pick-menu rationale across the six categories (best lead / best local / best social / best SEO-backlink / safest / most-provocative-defensible — `digital-pr-angle-library.md` §5).
+6. **`INDEX.md` provenance fixes.** Re-route the provenance-map row that maps extraction Steps A–E → `Dormant Overlay` to `angle-options.md` (+ the `Anti-Index Steering` framing slice). Record each library-over-prompt override in the Status column. The standing mold-don't-destroy reconciliation rule already authored at the top of `INDEX.md` stays as-is.
+
+## Structure & Output Conventions (resolved at synthesis)
+
+- **`angle-options.md` candidate count:** expand the option scaffold from three to **≥5 candidate angles** (the library forbids approving a campaign until a dataset yields at least five distinct cuts — `digital-pr-angle-library.md` §2 Step E).
+- **Per-angle field set:** each candidate carries ANGLE / HEADLINE / FORMULA USED / DATA POINT / WHY JOURNALISTS CARE / WHO WOULD COVER IT / WHY READERS CARE / VIRAL TRIGGER / VISUAL ASSET / CLIENT EXPERT LENS / CAVEAT / RISK / weighted score / kill-rule result / WHY THIS SHOULD-OR-SHOULD-NOT LEAD (`digital-pr-angle-library.md` §5).
+- **Scorecard gets a single visible home.** Keep each angle's score + kill-rule result in its per-angle fields **and** state the scorecard method (13 weighted criteria, risk as subtract-up-to-10), the 80+ lead gate, and the scoped Phase-7 supersession line **once** in a dedicated body section. The per-angle number is "every angle shows a score"; the dedicated section is "the prompt has a precedence rule" — only the latter actually retires the two-scorers failure mode. Give the scorecard its own `##` heading; keep the kill-rule check compact (folded or its own short heading). Encode the method as terse scaffold prose, **not** a wholesale paste of library text — that distinction is what keeps `angle-options.md` an operator-usable runtime artifact rather than a library dump.
+- **`Dormant Overlay` discipline.** Do not author generation, scoring, formulas, or any always-on instruction into `Dormant Overlay`. If the slot is edited at all, edit only enough to encode its dormant-by-default, evidence-gated framing-diversity boundary; otherwise leave it intact.
+- **Frontmatter is off-limits.** All edits are below the `---`. `filled-prompt.schema.json` is `additionalProperties: false` and requires `prompt_snapshot`; adding any frontmatter key fails validation. `prompt_snapshot` hashes the external master prompt, not the runtime-pack file, so body edits do not invalidate the digest.
 
 ## Regression / Verification Checklist
 
-- [ ] `bun issues/.scripts/lifecycle.ts --audit-bridge` green.
-- [ ] `schemas/filled-prompt.schema.json` still validates `filled-prompt.md`.
-- [ ] No second scoring system / formula menu remains.
-- [ ] No client-specific data in any framework surface.
-- [ ] `bun run hooks:typecheck` if any `.ts` is touched (none expected).
+- [ ] `bun issues/.scripts/lifecycle.ts --audit-bridge` green (issue-lifecycle bridge audit).
+- [ ] **Schema shape verification (honest):** there is no wired validator that checks the runtime-pack markdown against `schemas/filled-prompt.schema.json` / `runtime-artifact-header.schema.json` — `validate-handoff-schema.ts` validates handoff-v1 JSON objects and the blueprint's `pr-research-build` inputs, not these templates, and `--audit-bridge` is the lifecycle bridge audit, not a runtime-pack schema check. So: run any validator that does exist if one is found, **else explicitly record that these schemas govern shape-by-convention with no automated checker** and verify the frontmatter + section shape by reading (frontmatter unchanged → `filled-prompt.md` valid; body-only edits → `angle-options.md` / `selected-angle.md` headers valid).
+- [ ] No second scoring system / formula menu remains; no echoed 15-criterion scale (grep the runtime pack).
+- [ ] No client-specific data in any framework surface (grep for the library's worked-example facts — Fan Fatigue, agency case studies — which are illustrative, not template content).
+- [ ] Mold-don't-destroy check: each supersession sentence names the specific conflicting element (the Phase 7 scorer); the master prompt's non-conflicting phases are left intact.
+- [ ] `bun run hooks:typecheck` only if a `.ts` is touched (none expected).
 
 ## Rollout Notes
 
@@ -38,12 +51,48 @@ Issue root: `issues/open/pr-angle-library/`
 
 ## Done Means
 
-- Merged Phases 5/6/7/8 reconciled into the 05s surfaces, library precedence, with verification passing.
+- Merged Phases 5/6/7/8 reconciled into the three `05s` runtime-pack surfaces with library precedence enforced by the scoped supersession instruction; `INDEX.md` provenance corrected; verification passing (or schema-by-convention recorded where no validator exists).
 
 ## Review Addendum
 
 Pending.
 
+## Framework Anchors
+
+### Skills
+
+- `.claude/skills/_shared/libraries/digital-pr-angles/digital-pr-angle-library.md` — §2 extraction Steps A–E + human-unit conversion, §3 formulas F01–F25, §4 scoring matrix + 80+ gate, §5 present-to-operator field set + six pick-menu categories, §6 kill rules.
+- `.claude/skills/_shared/libraries/digital-pr-angles/pr-angle-agent-checklist.md` — angle output format, scorecard, kill rules, human-unit conversion.
+- `.claude/skills/_shared/libraries/digital-pr-angles/INDEX.md` — provenance map (Steps A–E row needs the re-route) + standing mold-don't-destroy reconciliation rule.
+
+### Documentation
+
+- `.claude/workspaces/seo/data-led-pr-campaign/templates/runtime-pack/angle-options.md`, `filled-prompt.md`, `selected-angle.md` — the three FILL targets.
+- `.claude/workspaces/seo/data-led-pr-campaign/schemas/filled-prompt.schema.json`, `runtime-artifact-header.schema.json` — frontmatter shape contracts (no wired runtime-pack validator consumes them).
+- `.claude/workspaces/seo/data-led-pr-campaign/README.md` — master prompt referenced, not installed; `prompt_snapshot` digest model.
+
+### Workflow
+
+- None consulted during the implementation grounding pass.
+
+### Principles
+
+- None consulted during the implementation grounding pass.
+
+### Root Artifacts
+
+- `issues/config.yaml`, `issues/.scripts/lifecycle.ts` — lifecycle gate + `--audit-bridge`.
+- `.claude/hooks/validation/validate-handoff-schema.ts` — confirmed it validates handoff JSON / blueprint inputs, not runtime-pack markdown against the JSON schemas.
+
+## Doc/Code Tensions
+
+- **No wired runtime-pack schema validator (confirmed at implementation grounding).** The three JSON schemas under `schemas/` exist, but no validator checks the runtime-pack markdown against them; `validate-handoff-schema.ts` validates handoff-v1 JSON and `pr-research-build` inputs only. Resolution: the verification step uses conditional phrasing — validate if a validator exists, else record schema-by-convention and verify shape by reading.
+- **Stale seed brief (re-aligned at this synthesis).** The prior implementation seed routed Phase 6 generation into `Dormant Overlay` and described Phase 7 as "remove the 15-criterion scale." Both contradict `planning/plan.md` (Judge Synthesis points 2–3). Resolution: this brief routes generation to `angle-options.md`, keeps `Dormant Overlay` evidence-gated, and frames Phase 7 as a criteria-set swap + scoped supersession.
+- **`Dormant Overlay` placement vs its live FILL contract.** `filled-prompt.md` line 38 self-describes `Dormant Overlay` as dormant-by-default, evidence-gated framing-diversity. Resolution: never park always-on generation there; `INDEX.md` Steps A–E row corrected to `angle-options.md`.
+
 ## Addendum Log
 
 - 2026-06-06: Implementation scaffold seeded; execution deferred to a separate operator session.
+- 2026-06-06: Initial independent implementation positions written by both consultants, each grounded against the three live runtime-pack templates, the schema files, and the library method sections; both flagged the same two stale-brief points.
+- 2026-06-06: Both implementation rebuttal addendums written; full convergence on the execution lane, no surviving fork on path.
+- 2026-06-06: Implementation synthesis. Rewrote this brief to (a) re-align the two stale instructions (Phase 6 generation → `angle-options.md`, not `Dormant Overlay`; Phase 7 → criteria-set swap + scoped runtime-supersession, not scale removal), (b) lock the ≥5-angle floor and per-angle field set, (c) give the scorecard method + 80+ gate + scoped supersession a single dedicated body section (resolving Claude's legibility call and Codex's "no library dump" risk as the same compact-scaffold resolution), (d) keep `Dormant Overlay` to its dormant evidence-gated contract (Codex's narrowing — edit only enough to encode the boundary if touched at all), and (e) adopt honest schema-verification phrasing after confirming no wired validator checks runtime-pack markdown against the JSON schemas. State advances `I-draft → I-synth`; synthesis exists, awaiting operator approval to mark execution-ready.
