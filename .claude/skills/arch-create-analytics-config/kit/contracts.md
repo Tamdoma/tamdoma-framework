@@ -255,7 +255,7 @@ Default conversions (mark in GA4 Admin when mode=apply):
 2. `project_slug` MUST match handoff input
 3. Container type SHOULD be `gtm` (recommended); `ga4-direct` supported but limits features (no Clarity, no custom tags)
 4. `mode` and `api_mode` fields MUST reflect actual execution
-5. Consent default MUST be `denied` (GDPR-safe)
+5. Consent default MUST be `denied` when consent is required or jurisdiction is unknown; it MAY be `granted` only for confirmed opt-out-only/no-consent-required analytics, and that grant means `analytics_storage` only
 6. `public_env` fields contain env var NAMES, not actual IDs
 7. Real IDs go in `outputs.json` only
 
@@ -302,6 +302,11 @@ connect_src:
 | `none` | No consent UI, follows `privacy.consent.default` |
 | `external_cmp` | External consent platform (OneTrust, Cookiebot) |
 | `simple_banner` | Built-in cookie consent banner |
+
+`regions: []` means apply to all and is treated as consent-required. A
+confirmed no-consent-required/opt-out-only answer must not use an empty region
+array as its only signal; use an explicit region such as `us_ca` and
+`default: granted`.
 
 ### Consent Gating Requirement
 
@@ -375,6 +380,7 @@ Do NOT include content samples, explanations, or next steps.
 ### Config Quality
 - [ ] `$schema` is `analytics-config-v1`
 - [ ] Container type is `gtm` (or `ga4-direct` if explicitly requested)
-- [ ] Consent default is `denied`
+- [ ] Consent default is `denied` for opt-in or unknown regions
+- [ ] Consent default is `granted` only for confirmed opt-out-only/no-consent-required analytics
 - [ ] CSP hints include all required domains
 - [ ] No placeholder text in deliverables

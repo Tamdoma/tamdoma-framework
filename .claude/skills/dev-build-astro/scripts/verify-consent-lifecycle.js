@@ -1,0 +1,322 @@
+#!/usr/bin/env node
+
+const fs = require('fs');
+const path = require('path');
+const yaml = require('js-yaml');
+
+const OPT_IN_REGIONS = new Set(['eu', 'uk', 'br']);
+const CONSENT_UPDATE_PATTERN = /gtag\(\s*['"]consent['"]\s*,\s*['"]update['"]/;
+const BANNER_ACCEPT_LISTENER_PATTERN = /addEventListener\(\s*['"]click['"]\s*,/g;
+const CMP_BRIDGE_LISTENER_PATTERN = /addEventListener\(\s*['"]consent_update['"]\s*,/g;
+
+function parseArgs(args) {
+  const parsed = {
+    projectPath: null,
+    analyticsConfigPath: null,
+    selfTest: false
+  };
+
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index];
+    if (arg === '--self-test') {
+      parsed.selfTest = true;
+    } else if (arg === '--analytics-config-path') {
+      parsed.analyticsConfigPath = args[index + 1] || '';
+      index += 1;
+    } else if (!arg.startsWith('--') && parsed.projectPath === null) {
+      parsed.projectPath = arg;
+    }
+  }
+
+  return parsed;
+}
+
+function listHtmlFiles(root) {
+  if (!fs.existsSync(root)) return [];
+
+  const entries = fs.readdirSync(root, { withFileTypes: true });
+  return entries.flatMap((entry) => {
+    const entryPath = path.join(root, entry.name);
+    if (entry.isDirectory()) return listHtmlFiles(entryPath);
+    if (entry.isFile() && entry.name.endsWith('.html')) return [entryPath];
+    return [];
+  });
+}
+
+function readDistHtml(projectPath) {
+  const distPath = path.join(projectPath, 'dist');
+  return listHtmlFiles(distPath).map((filePath) => ({
+    filePath,
+    content: fs.readFileSync(filePath, 'utf8')
+  }));
+}
+
+function hasAnalyticsOutput(htmlFiles) {
+  return htmlFiles.some(({ content }) => (
+    content.includes('googletagmanager.com/gtm.js')
+    || content.includes('googletagmanager.com/gtag/js')
+    || content.includes("gtag('consent'")
+    || content.includes('gtag("consent"')
+  ));
+}
+
+function readConfig(configPath) {
+  const content = fs.readFileSync(configPath, 'utf8');
+  return yaml.load(content);
+}
+
+function findConsentDefaultBlocks(htmlFiles) {
+  const blockPattern = /gtag\(\s*['"]consent['"]\s*,\s*['"]default['"]\s*,\s*\{[\s\S]*?\}\s*\)/g;
+  return htmlFiles.flatMap(({ filePath, content }) => (
+    Array.from(content.matchAll(blockPattern)).map((match) => ({
+      filePath,
+      block: match[0]
+    }))
+  ));
+}
+
+function escapeRegex(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function blockHasSignal(block, signal, value) {
+  const signalPattern = `(?:^|[\\s,{])['"]?${escapeRegex(signal)}['"]?`;
+  const valuePattern = `['"]${escapeRegex(value)}['"]`;
+  return new RegExp(`${signalPattern}\\s*:\\s*${valuePattern}`).test(block);
+}
+
+function blockHasConsentPersistence(block) {
+  return (
+    block.includes('localStorage')
+    || block.includes('document.cookie')
+    || block.includes('analytics_consent')
+  );
+}
+
+function findMatchingBrace(content, openBraceIndex) {
+  let depth = 0;
+
+  for (let index = openBraceIndex; index < content.length; index += 1) {
+    if (content[index] === '{') depth += 1;
+    if (content[index] === '}') depth -= 1;
+    if (depth === 0) return index;
+  }
+
+  return -1;
+}
+
+function findMatchingParen(content, openParenIndex) {
+  let depth = 0;
+
+  for (let index = openParenIndex; index < content.length; index += 1) {
+    if (content[index] === '(') depth += 1;
+    if (content[index] === ')') depth -= 1;
+    if (depth === 0) return index;
+  }
+
+  return -1;
+}
+
+function hasListenerBlock(htmlFiles, listenerPattern, blockPredicate) {
+  return htmlFiles.some(({ content }) => {
+    let match;
+    listenerPattern.lastIndex = 0;
+
+    while ((match = listenerPattern.exec(content)) !== null) {
+      const openParenIndex = content.indexOf('(', match.index);
+      const closeParenIndex = findMatchingParen(content, openParenIndex);
+      if (openParenIndex === -1 || closeParenIndex === -1) continue;
+
+      const openBraceIndex = content.indexOf('{', listenerPattern.lastIndex);
+      if (openBraceIndex === -1 || openBraceIndex > closeParenIndex) continue;
+
+      const closeBraceIndex = findMatchingBrace(content, openBraceIndex);
+      if (closeBraceIndex === -1) continue;
+
+      const listenerBlock = content.slice(openBraceIndex, closeBraceIndex + 1);
+
+      if (blockPredicate(listenerBlock)) return true;
+    }
+
+    return false;
+  });
+}
+
+function hasCmpBridge(htmlFiles) {
+  return hasListenerBlock(
+    htmlFiles,
+    CMP_BRIDGE_LISTENER_PATTERN,
+    (listenerBlock) => CONSENT_UPDATE_PATTERN.test(listenerBlock)
+  );
+}
+
+function hasSimpleBannerAcceptWiring(htmlFiles) {
+  return hasListenerBlock(
+    htmlFiles,
+    BANNER_ACCEPT_LISTENER_PATTERN,
+    (listenerBlock) => (
+      CONSENT_UPDATE_PATTERN.test(listenerBlock)
+      && blockHasConsentPersistence(listenerBlock)
+      && blockHasSignal(listenerBlock, 'analytics_storage', 'granted')
+    )
+  );
+}
+
+function consentRequired(regions) {
+  return regions.length === 0 || regions.some((region) => OPT_IN_REGIONS.has(region));
+}
+
+function verifyDefaultBlocks(blocks, expectedDefault) {
+  const findings = [];
+
+  if (blocks.length === 0) {
+    return ['CONSENT_DEFAULT_MISSING: no gtag consent default block found in dist'];
+  }
+
+  for (const { filePath, block } of blocks) {
+    if (expectedDefault === 'granted') {
+      if (!blockHasSignal(block, 'analytics_storage', 'granted')) {
+        findings.push(`CONSENT_ANALYTICS_GRANT_MISSING: ${filePath}`);
+      }
+      for (const signal of ['ad_storage', 'ad_user_data', 'ad_personalization']) {
+        if (!blockHasSignal(block, signal, 'denied')) {
+          findings.push(`CONSENT_AD_SIGNAL_OVERGRANT: ${filePath}: ${signal} must remain denied`);
+        }
+      }
+    }
+
+    if (expectedDefault === 'denied') {
+      for (const signal of ['analytics_storage', 'ad_storage', 'ad_user_data', 'ad_personalization']) {
+        if (!blockHasSignal(block, signal, 'denied')) {
+          findings.push(`CONSENT_DEFAULT_MISMATCH: ${filePath}: ${signal} must be denied`);
+        }
+      }
+    }
+  }
+
+  return findings;
+}
+
+function verifyConsentLifecycle(projectPath, analyticsConfigPath) {
+  const htmlFiles = readDistHtml(projectPath);
+  const analyticsPresent = hasAnalyticsOutput(htmlFiles);
+  const findings = [];
+
+  if (!analyticsPresent && !analyticsConfigPath) {
+    console.log('consent-lifecycle: ok (no analytics output)');
+    return 0;
+  }
+
+  if (analyticsPresent && !analyticsConfigPath) {
+    console.error('CONSENT_MISSING_CONFIG: analytics output exists but analytics_config_path was empty');
+    return 1;
+  }
+
+  if (!fs.existsSync(analyticsConfigPath)) {
+    console.error(`CONSENT_CONFIG_NOT_FOUND: ${analyticsConfigPath}`);
+    return 1;
+  }
+
+  if (!analyticsPresent) {
+    console.log('consent-lifecycle: ok (config present, no analytics output)');
+    return 0;
+  }
+
+  const config = readConfig(analyticsConfigPath);
+  const consent = config.privacy.consent;
+  const mode = consent.mode;
+  const defaultState = consent.default;
+  const regions = consent.regions || [];
+  const required = consentRequired(regions);
+  const defaultBlocks = findConsentDefaultBlocks(htmlFiles);
+
+  findings.push(...verifyDefaultBlocks(defaultBlocks, defaultState));
+
+  if (required && defaultState === 'granted') {
+    findings.push(`CONSENT_DEFAULT_OVERGRANT: ${analyticsConfigPath}: consent-required regions require deny-first consent`);
+  }
+
+  if (mode === 'none' && defaultState === 'denied') {
+    findings.push(`CONSENT_LIFECYCLE_OPEN: ${analyticsConfigPath}: mode none with default denied has no reachable grant path`);
+  }
+
+  if (mode === 'simple_banner') {
+    if (defaultState !== 'denied') {
+      findings.push(`CONSENT_DEFAULT_MISMATCH: ${analyticsConfigPath}: simple_banner must start denied`);
+    }
+    if (!hasSimpleBannerAcceptWiring(htmlFiles)) {
+      findings.push('CONSENT_LIFECYCLE_OPEN: simple_banner lacks consent update and persistence wiring');
+    }
+  }
+
+  if (mode === 'external_cmp') {
+    if (defaultState !== 'denied') {
+      findings.push(`CONSENT_DEFAULT_MISMATCH: ${analyticsConfigPath}: external_cmp must start denied`);
+    }
+    if (!hasCmpBridge(htmlFiles)) {
+      findings.push('CONSENT_LIFECYCLE_OPEN: external_cmp lacks consent_update listener bridge');
+    }
+  }
+
+  for (const finding of findings) {
+    console.error(finding);
+  }
+
+  if (findings.length > 0) {
+    console.log(`CONSENT_LIFECYCLE_FAILED: ${findings.length} findings`);
+    return 1;
+  }
+
+  console.log('consent-lifecycle: ok');
+  return 0;
+}
+
+function expectStatus(name, actual, expected) {
+  if (actual !== expected) {
+    console.error(`fixture ${name} expected exit ${expected}, got ${actual}`);
+    return 1;
+  }
+  return 0;
+}
+
+function runFixture(name, expected) {
+  const fixtureRoot = path.join(__dirname, 'fixtures', 'consent-lifecycle', name);
+  const configPath = path.join(fixtureRoot, 'analytics-config.yaml');
+  const analyticsConfigPath = fs.existsSync(configPath) ? configPath : '';
+  return expectStatus(name, verifyConsentLifecycle(fixtureRoot, analyticsConfigPath), expected);
+}
+
+function selfTest() {
+  const cases = [
+    ['simple_banner-denied-pass', 0],
+    ['simple_banner-denied-fail', 1],
+    ['simple_banner-cosmetic-marker-fail', 1],
+    ['simple_banner-reject-only-fail', 1],
+    ['simple_banner-expression-listener-fail', 1],
+    ['external_cmp-denied-pass', 0],
+    ['external_cmp-denied-fail', 1],
+    ['external_cmp-cosmetic-marker-fail', 1],
+    ['none-granted-us-ca-pass', 0],
+    ['none-granted-eu-fail', 1],
+    ['none-granted-empty-regions-fail', 1],
+    ['none-granted-missing-grant-fail', 1],
+    ['none-denied-fail', 1],
+    ['no-config-no-analytics-pass', 0],
+    ['analytics-missing-config-fail', 1]
+  ];
+
+  for (const [name, expected] of cases) {
+    const result = runFixture(name, expected);
+    if (result !== 0) return result;
+  }
+
+  console.log('[PASS] consent lifecycle fixtures verified');
+  return 0;
+}
+
+const parsed = parseArgs(process.argv.slice(2));
+if (parsed.selfTest) {
+  process.exit(selfTest());
+}
+
+process.exit(verifyConsentLifecycle(path.resolve(parsed.projectPath || '.'), parsed.analyticsConfigPath || ''));

@@ -26,7 +26,13 @@ Confirm Astro project has required structure:
 - `src/layouts/` exists
 - At least one layout file exists (`.astro` extension)
 
-### 3. Dispatch to Provider Subroutine
+### 3. Dispatch to Provider and Consent Subroutines
+
+Dispatch in two dimensions:
+
+1. Provider by `container.type`
+2. Consent lifecycle by `privacy.consent.mode`, through
+   `analytics/consent-lifecycle`
 
 Based on `container.type`:
 
@@ -35,10 +41,18 @@ Based on `container.type`:
 | `gtm` | `analytics/gtm` | GTM container with GA4 inside (recommended) |
 | `ga4-direct` | `analytics/ga4-direct` | Direct gtag.js without GTM |
 
+Based on `privacy.consent.mode`:
+
+| Consent Mode | Lifecycle closure |
+|--------------|-------------------|
+| `none` | Emits the configured default and no UI. Valid with `default: granted` only when `privacy.consent.regions` is non-empty and contains no opt-in region. |
+| `simple_banner` | Emits deny-first default, accept/reject UI, persistence, and `gtag('consent', 'update', ...)` wiring. |
+| `external_cmp` | Emits deny-first default and a dataLayer/CMP `consent_update` listener bridge. |
+
 **GTM (default/recommended):**
 ```
 Invoke: analytics/gtm
-Pass: project_path, analytics_config (parsed)
+Pass: project_path, analytics_config (parsed), analytics/consent-lifecycle output
 ```
 
 GTM is the recommended approach - GA4 runs inside GTM container, providing flexibility for future changes.
@@ -46,7 +60,7 @@ GTM is the recommended approach - GA4 runs inside GTM container, providing flexi
 **GA4 Direct:**
 ```
 Invoke: analytics/ga4-direct
-Pass: project_path, analytics_config (parsed)
+Pass: project_path, analytics_config (parsed), analytics/consent-lifecycle output
 ```
 
 Use only when:
@@ -61,7 +75,9 @@ After provider subroutine completes, verify:
 - [ ] Analytics component created at `src/components/Analytics.astro`
 - [ ] Component imported in layout(s)
 - [ ] dataLayer initialized BEFORE tracking scripts
-- [ ] Consent Mode v2 initialized with storage `denied`
+- [ ] Consent Mode v2 default follows `privacy.consent.default`
+- [ ] `default: granted` grants `analytics_storage` only; ad signals remain `denied`
+- [ ] `default: denied` has a reachable grant path for `simple_banner` or `external_cmp`
 - [ ] SPA page view handler present using `astro:page-load`
 - [ ] Handler uses `{ once: false }` for repeated navigation
 - [ ] Custom event handlers use event delegation
@@ -123,7 +139,8 @@ analytics:
 privacy:
   consent:
     mode: none  # none | external_cmp | simple_banner
-    default: denied
+    default: granted
+    regions: [us_ca]
 
 tracking:
   page_views:
@@ -163,11 +180,14 @@ Want flexibility to add marketing pixels later?
 
 ### Consent Mode v2 Requirements
 
-As of March 2024, Consent Mode v2 is required for EU users. Both subroutines initialize consent as `denied` by default:
+As of March 2024, Consent Mode v2 is required for EU users. Consent lifecycle is
+owned by `analytics/consent-lifecycle` and driven by
+`privacy.consent.mode`, `privacy.consent.default`, and
+`privacy.consent.regions`.
 
 ```javascript
 gtag('consent', 'default', {
-  'analytics_storage': 'denied',
+  'analytics_storage': 'granted',
   'ad_storage': 'denied',
   'ad_user_data': 'denied',
   'ad_personalization': 'denied'
@@ -175,9 +195,9 @@ gtag('consent', 'default', {
 ```
 
 The config's `privacy.consent.mode` determines how consent is managed:
-- `none` - No consent banner; tracking follows `privacy.consent.default`
-- `external_cmp` - External CMP (Cookiebot, OneTrust) handles consent
-- `simple_banner` - Basic consent banner (requires additional implementation)
+- `none` - No consent banner; valid only when the region gate says consent is not required
+- `external_cmp` - External CMP (Cookiebot, OneTrust) handles consent through a listener bridge
+- `simple_banner` - Basic consent banner with accept/reject, persistence, and update wiring
 
 ## References
 

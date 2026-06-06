@@ -107,21 +107,21 @@ privacy:
       enum: [none, external_cmp, simple_banner]
       default: none
       description: |
-        none: No consent UI, analytics always runs
+        none: No consent UI; valid with default: granted only when confirmed regions do not require opt-in consent
         external_cmp: External consent management platform (OneTrust, Cookiebot)
-        simple_banner: Built-in cookie consent banner
+        simple_banner: Built-in cookie consent banner with a reachable grant path
     default:
       type: string
       enum: [granted, denied]
-      default: denied  # GDPR-safe default
-      description: "Initial consent state before user interaction"
+      default: denied  # GDPR-safe fallback
+      description: "Initial consent state; granted is allowed only for confirmed opt-out-only/no-consent-required analytics and grants analytics_storage only"
     regions:
       type: array
       items:
         type: string
         enum: [eu, us_ca, uk, br]  # Supported regulatory regions
       default: []
-      description: "Regions requiring consent (empty = apply to all)"
+      description: "Regions where the consent rule applies (empty = apply to all; treated as consent-required)"
 
 # Tracking configuration
 tracking:
@@ -217,8 +217,8 @@ example:
   privacy:
     consent:
       mode: none
-      default: denied
-      regions: []
+      default: granted
+      regions: [us_ca]
 
   tracking:
     page_views:

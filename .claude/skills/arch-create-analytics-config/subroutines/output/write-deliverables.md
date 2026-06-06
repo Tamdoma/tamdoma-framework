@@ -246,7 +246,7 @@ Files: {file_count}
 | `{clarity_enabled}` | From Clarity decision |
 | `{goals_yaml}` | Mapped goals array |
 | `{consent_mode}` | From config |
-| `{consent_default}` | Always "denied" |
+| `{consent_default}` | "denied" when consent is required or unknown; "granted" only for confirmed opt-out-only/no-consent-required analytics |
 | `{spa_mode}` | From config |
 | `{script_src_yaml}` | From CSP hints |
 | `{connect_src_yaml}` | From CSP hints |

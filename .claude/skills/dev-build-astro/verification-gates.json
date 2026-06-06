@@ -46,6 +46,15 @@
       "args": ["${project_path}"],
       "description": "Verifies every indexable route in the built dist carries exactly one non-empty <h1>. Emits META_H1_EMPTY:<route> and META_H1_DUPLICATE:<route>:<count>. Consumes _shared/libraries/meta-slice/ to keep H1 slice logic single-sourced with the test-verify CLI wrapper.",
       "timeout_ms": 15000
+    },
+    {
+      "id": "consent-lifecycle",
+      "phases": ["development"],
+      "blocking": true,
+      "script": "scripts/verify-consent-lifecycle.js",
+      "args": ["${project_path}", "--analytics-config-path", "${analytics_config_path}"],
+      "description": "Verifies analytics Consent Mode v2 has a closed lifecycle in shipped dist/**/*.html: non-analytics builds pass with empty analytics_config_path, analytics output without config fails, region-required builds deny-first with a reachable opener, and opt-out-only none/granted builds grant analytics_storage only.",
+      "timeout_ms": 15000
     }
   ]
 }
