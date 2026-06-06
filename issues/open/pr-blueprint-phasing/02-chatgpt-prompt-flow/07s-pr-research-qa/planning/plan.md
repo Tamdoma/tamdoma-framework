@@ -129,4 +129,5 @@ Decision trigger: The plan is ready when implementation can prompt ChatGPT to in
 
 - 2026-05-27: Rewritten after operator requested explicit post-research ChatGPT UI QA phase.
 - 2026-06-06: Recorded the cross-phase PR-library QA slice (angle scoring ≥80 gate, kill rules, proof-ledger red flags / source hierarchy as deterministic checks) as input for the independent planning positions. No `_shared/` slice files built; no handoff edits; no state change (`P-draft`).
+- 2026-06-06: SUPERSEDED MECHANISM. The PR-library docs now live at `.claude/skills/_shared/libraries/digital-pr-angles/` (reference library; see issue `pr-angle-library`). The earlier `force_load`-onto-browser-core plan is invalid — `browser-core` is outside the skill registry, so `library-injection.ts` cannot reach it — and is superseded: the angle research is reconciled directly into the prompt surfaces (library precedence). This leaf reconciles its own QA phase against the reference library in its own planning. No state change (`P-draft`).
 
