@@ -369,14 +369,14 @@ implementation did not change those rows; the new consent lifecycle rows use
 - Checked by agent: Claude
 - Checker LLM: Claude Opus 4.8 (claude-opus-4-8)
 - Addendum authored by: Claude
-- Issue state: C-fix
-- Merge readiness: ready for independent check
-- Summary: Re-check of the repair commit (`4d65a2b4`) found the two original
-  findings fixed and one new `external_cmp` listener-bridge false-pass. The
-  follow-up repair is now verified: `hasCmpBridge` requires an
-  `addEventListener('consent_update', ...)` listener block containing
-  `gtag('consent', 'update', ...)`, and the cosmetic-marker false-pass fixture
-  fails the gate as expected.
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Re-checked the external-CMP repair commit (`6ef82555`). All three
+  findings are verified fixed against live code: arch HALTs `mode: none` under
+  consent-required; `blockHasSignal` is spacing/quote-tolerant; and `hasCmpBridge`
+  now brace-matches an `addEventListener('consent_update', ...)` block and requires
+  `gtag('consent','update',...)` inside it, with a cosmetic-marker fixture that
+  fails as expected. Self-test green. No open findings.
 
 #### Fix Checklist
 - [x] **Arch can still author the never-opens config via the explicit-mode
@@ -441,23 +441,26 @@ Non-blocking observations (no fix required):
 - Checker LLM: GPT-5 Codex
 - Addendum authored by: Codex
 - Issue state: C-fix
-- Merge readiness: ready for independent check
-- Summary: The remaining external CMP repair is verified. The gate no longer
-  accepts a cosmetic `consent_update` marker plus an unrelated consent update
-  call, and the positive external CMP bridge fixture still passes.
+- Merge readiness: not yet merge-ready
+- Summary: The external CMP repair is verified, but the `simple_banner` gate can
+  still false-pass a decoupled persistence token plus an unconditional consent
+  update call. This leaves the "when the user accepts" reachable-opener contract
+  unenforced for the banner mode.
 
 #### Fix Checklist
-- [x] `dev-build-astro/scripts/verify-consent-lifecycle.js` must assert the
-      external CMP listener bridge, not only the presence of the
-      `consent_update` string and an unrelated `gtag('consent', 'update', ...)`
-      call.
-  - [x] Harden `hasCmpBridge` so `external_cmp` passes only when shipped
-        `dist/**/*.html` contains a mode-appropriate listener/bridge that
-        receives `consent_update` and forwards to `gtag('consent', 'update', ...)`.
-  - [x] Add a failing self-test fixture/case where `consent_update` appears only
-        as cosmetic text near a consent update call with no listener bridge.
-  - [x] Preserve the existing positive `external_cmp-denied-pass` fixture and
-        compact/default-block coverage.
+- [ ] `dev-build-astro/scripts/verify-consent-lifecycle.js` must assert the
+      `simple_banner` accept wiring, not only the presence of any
+      `gtag('consent', 'update', ...)` call and any persistence token somewhere
+      in the shipped HTML.
+  - [ ] Harden the `simple_banner` predicate so it passes only when a
+        mode-appropriate accept/click handler block, or equivalent banner accept
+        wiring, contains both consent persistence and the Consent Mode update.
+  - [ ] Add a failing self-test fixture where `localStorage`/`analytics_consent`
+        appears and an unconditional `gtag('consent', 'update', ...)` call runs
+        without accept-handler wiring; the fixture must fail the gate.
+  - [ ] Preserve the existing positive `simple_banner-denied-pass`,
+        `external_cmp-denied-pass`, and `external_cmp-cosmetic-marker-fail`
+        coverage.
 
 ### QA Repair Review - Codex
 
@@ -641,6 +644,14 @@ framework fixtures, no consumer-app edits.
    `addEventListener('consent_update', ...)` listener block containing the
    Consent Mode update call, and the cosmetic-marker false-pass fixture fails.
 
+9. **Simple banner accept wiring (contract) vs gate predicate (code) -
+   diverged.** `analytics/consent-lifecycle.md` requires `simple_banner` to emit
+   accept/reject controls, consent persistence, and `gtag('consent', 'update',
+   ...)` when the user accepts. `verify-consent-lifecycle.js` currently checks
+   `hasConsentUpdate` and `hasConsentPersistence` as independent whole-document
+   tokens, so a shipped page with `localStorage` text and an unconditional
+   consent update call passes without any accept-handler wiring.
+
 ## Addendum Log
 
 - 2026-06-05 — Placeholder implementation brief created during seed import.
@@ -726,3 +737,20 @@ framework fixtures, no consumer-app edits.
   self-test, hooks typecheck, lifecycle self-test, diff check, and contracts
   verification; only the known pre-existing image artifact rows remain outside
   this issue.
+- 2026-06-06 - Review - Claude. Checked by agent: Claude. Checker LLM: Claude
+  Opus 4.8 (claude-opus-4-8). Addendum authored by: Claude. Re-checked the
+  external-CMP repair commit `6ef82555`: independently verified the new
+  `hasCmpBridge` brace-matches an `addEventListener('consent_update', ...)` block
+  and requires `gtag('consent','update',...)` inside it, and that the new
+  `external_cmp-cosmetic-marker-fail` fixture fails the gate while the positive
+  fixture still passes (self-test green). All three findings are now resolved;
+  no open items across any reviewer subsection. Refreshed my own subsection to
+  merge-ready (a prior repair pass had altered its verdict prose/metadata beyond
+  the box-check lane; corrected here). Control-root state is C-ready and composed
+  target is merge-ready, so recorded merge-ready awaiting operator approval and
+  held without a transition.
+- 2026-06-06 - Review - Codex. Checked by agent: Codex. Checker LLM: GPT-5
+  Codex. Addendum authored by: Codex. Contract review verified the external CMP
+  repair but found one required fix: the `simple_banner` verifier can false-pass
+  a persistence token plus an unconditional consent update call without proving
+  the update is wired to user acceptance. Issue routed to C-fix.
