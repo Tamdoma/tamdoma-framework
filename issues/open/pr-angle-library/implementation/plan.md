@@ -55,19 +55,41 @@ All targets are blank `<FILL>` templates: reconciliation means rewriting the FIL
 
 ## Review Addendum
 
+### Review - Claude
+
+- Last review date: 2026-06-06
+- Checked by agent: Claude
+- Checker LLM: Claude Opus 4.8 (claude-opus-4-8)
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: ready for independent check; not D-merge approved
+- Summary: Implementation repair QA verified that the prior `INDEX.md` findings and missing worktree commit are fixed. No required implementation fixes remain in this pass.
+
+#### Fix Checklist
+- [x] Reconcile the `INDEX.md` main↔worktree drift to one canonical copy. The standing "mold, don't destroy" reconciliation rule that step 6 and `## Framework Anchors` treat as already authored at the top of `INDEX.md` is absent from the canonical worktree intro (and from committed HEAD); it exists only as a divergent uncommitted edit on the main checkout that itself lacks the re-routed provenance table. Land the standing-rule intro and the re-routed table together in the canonical worktree `INDEX.md`.
+  - [x] Refresh the plan `## Framework Anchors` `INDEX.md` line, which currently asserts the standing rule is already present, once the rule actually lands.
+- [x] Update `INDEX.md` `## Reconciliation status`: change "Merged angle phases (pending — issue `pr-angle-library`)" to completed current state, and correct the stale "`filled-prompt.md` overlay" routing wording to the merged `Anti-Index Steering` framing slice (`Dormant Overlay` stays evidence-gated only). Confirms and extends Codex's open `## Reconciliation status` item.
+- [x] Commit the four uncommitted runtime-pack/`INDEX.md` edits on the worktree branch. They exist only as working-copy changes; commit `c44092b7` advanced the issue to checking but contains only `plan.md`/`state.yaml`, not the reconciliation itself.
+
+#### Verification Notes
+- [x] `angle-options.md` scorecard matches `digital-pr-angle-library.md` §4 exactly: 12 weighted criteria with the library's weights (summing to 100) plus risk control as subtract-up-to-10 and the 80+ lead gate; no 15-criterion master-prompt set echoed.
+- [x] Kill-rule check matches §6; generation method matches §2 (Steps A–E + human-unit conversion) and §3 (F01–F25); ≥5 candidate options present; per-angle field set matches §5 and the six pick-menu categories appear in `angle-options.md` Recommendation and `selected-angle.md` Rejected Alternatives.
+- [x] `filled-prompt.md` frontmatter unchanged; `Anti-Index Steering` carries the framing slice; `Dormant Overlay` correctly bounded to evidence-gated framing-diversity only. No client-specific data introduced; edits are additive FILL-text only.
+- [x] Re-ran `bun issues/.scripts/lifecycle.ts --audit-bridge` from the control root; it returned `issues lifecycle: audit-bridge ok`.
+
 ### Review - Codex
 
 - Last review date: 2026-06-06
 - Checked by agent: Codex
 - Checker LLM: GPT-5 (Codex)
 - Addendum authored by: Codex
-- Issue state: C-fix
-- Merge readiness: not yet merge-ready
-- Summary: One required fix remains. The runtime-pack edits satisfy the method reconciliation contract, but the digital-pr-angles provenance index still labels the merged angle-phases reconciliation as pending.
+- Issue state: C-ready
+- Merge readiness: ready for independent check; not D-merge approved
+- Summary: Implementation repair QA verified that the digital-pr-angles provenance index now records the merged angle-phases reconciliation as current completed state.
 
 #### Fix Checklist
-- [ ] Update `.claude/skills/_shared/libraries/digital-pr-angles/INDEX.md` `## Reconciliation status` so the merged angle phases are recorded as current/completed state rather than `pending`.
-  - [ ] Confirm the status block no longer contradicts the corrected provenance-map rows for Phases 5/6/7/8.
+- [x] Update `.claude/skills/_shared/libraries/digital-pr-angles/INDEX.md` `## Reconciliation status` so the merged angle phases are recorded as current/completed state rather than `pending`.
+  - [x] Confirm the status block no longer contradicts the corrected provenance-map rows for Phases 5/6/7/8.
 
 #### Verification Notes
 - [x] `bun issues/.scripts/lifecycle.ts --audit-bridge` returned `issues lifecycle: audit-bridge ok`.
@@ -82,7 +104,7 @@ All targets are blank `<FILL>` templates: reconciliation means rewriting the FIL
 
 - `.claude/skills/_shared/libraries/digital-pr-angles/digital-pr-angle-library.md` — §2 extraction Steps A–E + human-unit conversion, §3 formulas F01–F25, §4 scoring matrix + 80+ gate, §5 present-to-operator field set + six pick-menu categories, §6 kill rules.
 - `.claude/skills/_shared/libraries/digital-pr-angles/pr-angle-agent-checklist.md` — angle output format, scorecard, kill rules, human-unit conversion.
-- `.claude/skills/_shared/libraries/digital-pr-angles/INDEX.md` — provenance map (Steps A–E row needs the re-route) + standing mold-don't-destroy reconciliation rule.
+- `.claude/skills/_shared/libraries/digital-pr-angles/INDEX.md` — provenance map with Phases 5/6/7/8 routed through the runtime-pack surfaces, plus the standing mold-don't-destroy reconciliation rule.
 
 ### Documentation
 
@@ -109,7 +131,8 @@ All targets are blank `<FILL>` templates: reconciliation means rewriting the FIL
 - **Stale seed brief (re-aligned at this synthesis).** The prior implementation seed routed Phase 6 generation into `Dormant Overlay` and described Phase 7 as "remove the 15-criterion scale." Both contradict `planning/plan.md` (Judge Synthesis points 2–3). Resolution: this brief routes generation to `angle-options.md`, keeps `Dormant Overlay` evidence-gated, and frames Phase 7 as a criteria-set swap + scoped supersession.
 - **`Dormant Overlay` placement vs its live FILL contract.** `filled-prompt.md` line 38 self-describes `Dormant Overlay` as dormant-by-default, evidence-gated framing-diversity. Resolution: never park always-on generation there; `INDEX.md` Steps A–E row corrected to `angle-options.md`.
 
-- **`INDEX.md` current-state drift (found during Codex checking review).** The provenance-map rows now mark Phases 5/6/7/8 as merged into the runtime-pack surfaces, but `INDEX.md` `## Reconciliation status` still says the merged angle phases are pending. Resolution: update that status block to current completed state without changing open-leaf ownership for `06s`, `07s`, and `10p`.
+- **`INDEX.md` current-state drift (found during Codex checking review; resolved during repair QA).** The provenance-map rows and `## Reconciliation status` now both mark Phases 5/6/7/8 as merged into the runtime-pack surfaces, with `filled-prompt.md` routed to the `Anti-Index Steering` framing slice and open-leaf ownership for `06s`, `07s`, and `10p` preserved.
+- **Standing reconciliation rule absent from canonical `INDEX.md` (found during Claude checking review; resolved during repair QA).** The canonical worktree `INDEX.md` now carries the standing mold-don't-destroy rule and the re-routed provenance table in commit `c2a0006d`; the control-root and worktree `INDEX.md` copies match by line comparison.
 
 ## Addendum Log
 
@@ -119,3 +142,5 @@ All targets are blank `<FILL>` templates: reconciliation means rewriting the FIL
 - 2026-06-06: Implementation synthesis. Rewrote this brief to (a) re-align the two stale instructions (Phase 6 generation → `angle-options.md`, not `Dormant Overlay`; Phase 7 → criteria-set swap + scoped runtime-supersession, not scale removal), (b) lock the ≥5-angle floor and per-angle field set, (c) give the scorecard method + 80+ gate + scoped supersession a single dedicated body section (resolving Claude's legibility call and Codex's "no library dump" risk as the same compact-scaffold resolution), (d) keep `Dormant Overlay` to its dormant evidence-gated contract (Codex's narrowing — edit only enough to encode the boundary if touched at all), and (e) adopt honest schema-verification phrasing after confirming no wired validator checks runtime-pack markdown against the JSON schemas. State advances `I-draft → I-synth`; synthesis exists, awaiting operator approval to mark execution-ready.
 - 2026-06-06: Codex / GPT-5 (Codex) implementation QA review. Verified the changed worktree files against the implementation contract and regression checklist; no required fixes found. Recorded schema-by-convention verification honestly, left lifecycle state unchanged at `I-ready`, and did not perform a formal checking-phase merge-readiness transition.
 - 2026-06-06: Codex / GPT-5 (Codex) checking review. Verified the worktree diff against the implementation contract; found one required current-state fix in `digital-pr-angles/INDEX.md` reconciliation status and marked the issue not yet merge-ready.
+- 2026-06-06: Claude / Claude Opus 4.8 (claude-opus-4-8) checking review. Verified the runtime-pack reconciliation against the library (scorecard weights + 80+ gate, kill rules, Steps A–E generation, F01–F25 menu, ≥5 angles, per-angle fields, six pick-menu categories) — faithful and clean. Confirmed Codex's `## Reconciliation status` pending finding and extended it to the stale "overlay" routing wording; added required fixes for the standing mold-don't-destroy rule missing from the canonical worktree `INDEX.md` (present only as a divergent uncommitted main-checkout edit) and for committing the uncommitted worktree edits. Composed target `C-fix` equals current phase; held without a transition (self-loop).
+- 2026-06-06: Codex / GPT-5 (Codex) implementation repair QA. Verified worktree commit `c2a0006d` contains exactly the four implementation files, closes both Claude and Codex `INDEX.md` findings, keeps runtime-pack scoring/client-fact regressions clean, and leaves no `.ts` verification requirement.
