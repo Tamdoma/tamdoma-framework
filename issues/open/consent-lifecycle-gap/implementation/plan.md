@@ -423,27 +423,22 @@ Non-blocking observations (no fix required):
 - Addendum authored by: Codex
 - Issue state: C-fix
 - Merge readiness: not yet merge-ready
-- Summary: Contract review found two required fixes. The main blocker is that
-  the arch authoring path can still preserve `mode: none` for consent-required
-  regions, recreating the never-opens config this issue set out to eliminate.
+- Summary: Re-check found one remaining required fix. The external CMP gate
+  accepts a cosmetic `consent_update` marker plus any consent update call,
+  without proving a reachable listener bridge.
 
 #### Fix Checklist
-- [x] `arch-create-analytics-config/subroutines/prep/analyze-requirements.md`
-      must not output `mode: none, default: denied` for opt-in or unknown
-      regions.
-  - [x] When `consent_required` is true, force a closed consent mode
-        (`simple_banner` by default, or `external_cmp` when explicitly selected)
-        or HALT on an explicit `mode: none` conflict.
-  - [x] Add/update fixture or grep proof showing opt-in and unknown/empty
-        regions cannot author `mode: none, default: denied`.
-- [x] `dev-build-astro/scripts/verify-consent-lifecycle.js` default-signal
-      assertions must not depend on cosmetic JavaScript spacing or quoted
-      property names.
-  - [x] Replace exact substring checks in `blockHasSignal` with a signal/value
-        matcher that accepts compact, spaced, quoted-key, and unquoted-key
-        consent default objects.
-  - [x] Add a self-test fixture or case covering compact consent default
-        formatting.
+- [ ] `dev-build-astro/scripts/verify-consent-lifecycle.js` must assert the
+      external CMP listener bridge, not only the presence of the
+      `consent_update` string and an unrelated `gtag('consent', 'update', ...)`
+      call.
+  - [ ] Harden `hasCmpBridge` so `external_cmp` passes only when shipped
+        `dist/**/*.html` contains a mode-appropriate listener/bridge that
+        receives `consent_update` and forwards to `gtag('consent', 'update', ...)`.
+  - [ ] Add a failing self-test fixture/case where `consent_update` appears only
+        as cosmetic text near a consent update call with no listener bridge.
+  - [ ] Preserve the existing positive `external_cmp-denied-pass` fixture and
+        compact/default-block coverage.
 
 ### QA Repair Review - Codex
 
@@ -615,6 +610,15 @@ framework fixtures, no consumer-app edits.
    explicit `external_cmp`, defaults consent-required regions to
    `simple_banner`, and derives `default: denied` from reachable lifecycle modes.
 
+8. **External CMP listener bridge (contract) vs gate predicate (code) -
+   diverged.** `analytics/consent-lifecycle.md` requires `external_cmp` to emit
+   a bridge that listens for a CMP/dataLayer `consent_update` event and forwards
+   it to `gtag('consent', 'update', ...)`, but
+   `verify-consent-lifecycle.js` currently checks only that the shipped HTML
+   contains the text `consent_update` and any Consent Mode update call. A probe
+   with `const marker = 'consent_update';` plus a standalone update call, but no
+   listener bridge, returned `consent-lifecycle: ok`.
+
 ## Addendum Log
 
 - 2026-06-05 — Placeholder implementation brief created during seed import.
@@ -674,3 +678,8 @@ framework fixtures, no consumer-app edits.
   Re-ran the consent lifecycle self-test, hooks typecheck, lifecycle self-test,
   diff check, and contracts verification; only the known pre-existing image
   artifact rows remain outside this issue.
+- 2026-06-06 - Review - Codex. Checked by agent: Codex. Checker LLM: GPT-5
+  Codex. Addendum authored by: Codex. Re-check found one required fix: the
+  external CMP verifier can false-pass cosmetic `consent_update` text plus an
+  unrelated consent update call without proving the listener bridge. Issue
+  routed to C-fix.
