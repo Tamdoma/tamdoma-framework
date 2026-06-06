@@ -442,10 +442,10 @@ Non-blocking observations (no fix required):
 - Addendum authored by: Codex
 - Issue state: C-ready
 - Merge readiness: merge-ready, awaiting operator approval
-- Summary: The expression-bodied listener repair is verified. The listener
-  matcher now bounds candidate blocks to the `addEventListener(...)` call, so a
-  later unrelated grant function body can no longer satisfy the simple-banner
-  accept predicate.
+- Summary: Independent re-check verified the expression-bodied listener repair.
+  The listener matcher now bounds candidate blocks to the
+  `addEventListener(...)` call, so a later unrelated grant function body cannot
+  satisfy the simple-banner accept predicate. No open findings.
 
 #### Fix Checklist
 - [x] `dev-build-astro/scripts/verify-consent-lifecycle.js` must assert the
@@ -792,3 +792,10 @@ framework fixtures, no consumer-app edits.
   the matched `addEventListener(...)` call, `simple_banner-expression-listener-fail`
   fails as expected, and the positive simple-banner and external-CMP fixtures
   still pass. All open Codex fix checklist items are verified.
+- 2026-06-06 - Review - Codex. Checked by agent: Codex. Checker LLM: GPT-5
+  Codex. Addendum authored by: Codex. Independent contract review of commit
+  `bd61dab7` found no issues. Verified the expression-bodied listener
+  false-pass fixture fails, positive simple-banner and external-CMP fixtures
+  pass, no reviewer subsection has unchecked required-fix items, and the
+  control-root state remains C-ready. Recorded merge-ready awaiting operator
+  approval.
