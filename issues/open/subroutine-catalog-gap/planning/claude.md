@@ -41,8 +41,19 @@ There is no simpler correct alternative than the one-row addition — the surjec
 
 ## Rebuttal Addendum
 
-Pending rebuttal addendum from Claude.
+Responding to Codex's independent position only (not its rebuttal). The two positions converge: both call this a one-row `SKILL.md` catalog repair, both reject any change to subroutine content, dispatch wiring, or `scan-skill-shape.ts`, and both land on an identical recommended row (same `purpose`, `use when`, `ordered-only`, `-`, `see subroutine outputs`). There is no material fork. I concede one point to Codex and add one clarification that should travel into implementation.
+
+**Concede — Codex's placement is more precise than mine, and correct.** My position said "adjacent to rows 199-201, in analytics-partition order," which is vague about *where* in the group. Codex specifies "between `analytics/apply-config` and `analytics/ga4-direct` to preserve grouped alphabetical order." I verified the live table is strictly alphabetical by full id — analytics → batch → finalize → phases → prep → targeted, and within analytics `apply-config` → `ga4-direct` → `gtm` (SKILL.md:199-221). `consent-lifecycle` sorts between `apply-config` and `ga4-direct`, so Codex's exact placement is right and is the better instruction. Adopt it.
+
+**Clarify — placement is a convention nicety, not an acceptance requirement.** The surjection check tests set membership only: `checkIdSurjection` builds a map of catalog ids and flags any catalogued disk subroutine whose id is absent, with no ordering assertion (scan-skill-shape.ts:417-426). So row position cannot make `hooks:verify` green or red; only the row's *presence* and exact `id` string can. Codex's alphabetical placement is the correct convention choice and should be followed for catalog hygiene, but implementation must not treat it as a gate — the gate is "row exists with id `analytics/consent-lifecycle`." Recording this prevents a future reviewer from reading the alphabetical placement as load-bearing.
+
+**Endorse — Codex's verification enumeration strengthens the brief.** Codex names what `bun run hooks:verify` actually exercises (typecheck, hook self-tests, parity checks, library verification, mojibake scan, image-prop wiring). My position treated `hooks:verify` as a single green/red gate; Codex's breakdown is the better acceptance description and explains why a local diff review alone is insufficient. I adopt it.
+
+**Reinforce, not dispute — the `ordered-only` justification.** Codex justifies `ordered-only` by sibling-convention reuse; I justified it by runtime reality (dispatched in fixed order by `apply-config`, not independently selectable). These are the same conclusion reached from two directions and reinforce each other — there is no disagreement, and the double grounding makes the value harder to get wrong than either argument alone.
+
+Net: nothing in Codex's position needs correction. Synthesis should take Codex's exact placement and verification enumeration, keep my note that placement is convention-only, and carry the shared row verbatim.
 
 ## Addendum Log
 
 - 2026-06-07 — Initial independent planning position. Planning-grill signal was present in the invocation; the five-surface fuzz scan (scope, decision triggers, acceptance criteria, non-goals, risk/rollout posture) found no material ambiguity, so the grill terminated with zero questions and this position was written instead.
+- 2026-06-07 — Rebuttal addendum written against Codex's independent position. Positions converge; conceded Codex's more precise alphabetical row placement (verified against live SKILL.md:199-221), clarified that placement is convention-only and not acceptance-bearing (scan-skill-shape.ts:417-426 tests set membership), and endorsed Codex's `hooks:verify` verification enumeration. Codex's rebuttal addendum intentionally not read.
