@@ -47,29 +47,13 @@ Recipe/pack promotion is intentionally separate and should not block run recordi
 - Dry-run evidence is written for PR workflow runs.
 - Verification confirms required fields exist.
 
-## Framework Anchors
-
-### Skills
+## Grounding Anchors
 
 - `browser-core` global skill.
-
-### Documentation
-
 - `.claude/docs/reference-index.md`
 - `.claude/docs/browser-packs.md`
 - `.claude/docs/browser-project-overlays.md`
-
-### Workflow
-
 - `.claude/workflow/orchestrator.md`
-
-### Principles
-
-- None consulted during the implementation grounding pass.
-
-### Root Artifacts
-
-- None.
 
 ## Doc/Code Tensions
 

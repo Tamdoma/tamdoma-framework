@@ -46,6 +46,7 @@
 | dev-cf-domain-purchase | no_libraries | 0 | 0 | - |
 | dev-cf-pages-deploy | no_libraries | 0 | 0 | - |
 | dev-create-pitch | no_libraries | 0 | 0 | - |
+| digital-pr-angles | no_libraries | 0 | 0 | - |
 | dry-run-pool-check | no_libraries | 0 | 0 | - |
 | humanizer-validator | no_libraries | 0 | 0 | - |
 | meta-create-blueprint | legacy_full | 2 | 0 | - |

@@ -153,30 +153,15 @@ No master-prompt-body edits; no Phase 7 weight changes; no bespoke business read
 - Both consultants have written independent positions and owned rebuttal addendums; the one residual fork (the overlay trigger) is resolved as Merged.
 - Phase awaits operator approval to advance to implementation drafting (`I-draft`).
 
-## Framework Anchors
-
-### Skills
+## Grounding Anchors
 
 - `browser-core` global skill, referenced through framework browser docs.
 - `.claude/skills/_shared/business-data-discovery.md` — the structural-then-semantic business-data resolution lane the intake consumes.
-
-### Documentation
-
 - `.claude/docs/reference-index.md`
 - `.claude/docs/architecture.md`
 - `.claude/docs/browser-packs.md`
 - `.claude/docs/browser-pack-authoring.md`
-
-### Workflow
-
 - `.claude/workflow/orchestrator.md`
-
-### Principles
-
-- None consulted during the planning grounding pass.
-
-### Root Artifacts
-
 - `issues/pr-blueprint-phasing/source-pr-prompt.md`
 
 ## Doc/Code Tensions

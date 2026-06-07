@@ -55,29 +55,14 @@ If required skills are still missing, mark the blueprint as specified but not ex
 - Integration mismatches are fixed.
 - The issue can move to check phase.
 
-## Framework Anchors
-
-### Skills
+## Grounding Anchors
 
 - `.claude/skills/meta-create-blueprint/SKILL.md`
-
-### Documentation
-
 - `.claude/docs/reference-index.md`
 - `.claude/docs/framework-overview.md`
 - `.claude/docs/architecture.md`
 - `.claude/docs/browser-packs.md`
-
-### Workflow
-
 - `.claude/workflow/orchestrator.md`
-
-### Principles
-
-- None consulted during the implementation grounding pass.
-
-### Root Artifacts
-
 - `.claude/schemas/blueprint.schema.yaml`
 
 ## Doc/Code Tensions

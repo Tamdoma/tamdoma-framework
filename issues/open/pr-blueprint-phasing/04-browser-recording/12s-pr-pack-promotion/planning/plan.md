@@ -87,29 +87,14 @@ Decision trigger: The plan is ready when implementation can decide which parts a
 - Planning defines recipe and pack promotion boundaries.
 - Codex has written an independent planning position.
 
-## Framework Anchors
-
-### Skills
+## Grounding Anchors
 
 - `browser-core` global skill.
-
-### Documentation
-
 - `.claude/docs/reference-index.md`
 - `.claude/docs/browser-packs.md`
 - `.claude/docs/browser-pack-authoring.md`
 - `.claude/docs/browser-project-overlays.md`
-
-### Workflow
-
 - `.claude/workflow/orchestrator.md`
-
-### Principles
-
-- None consulted during the planning grounding pass.
-
-### Root Artifacts
-
 - `.claude/schemas/browser-pack.schema.yaml`
 
 ## Doc/Code Tensions

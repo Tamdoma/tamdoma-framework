@@ -157,29 +157,14 @@ This leaf prepares and verifies the prompt-intake contract scaffolding only. It 
 - The PCC-DLPR-002-shaped angle-review handoff validates with filled prompt and evidence references.
 - The `filled-prompt.md` umbrella schema/template/README contract remains registered, with the operator-directed direct patch recorded as ownership debt.
 
-## Framework Anchors
-
-### Skills
+## Grounding Anchors
 
 - `browser-core` global skill.
 - `.claude/skills/_shared/business-data-discovery.md` — the business-data resolution lane the intake consumes.
-
-### Documentation
-
 - `.claude/docs/reference-index.md`
 - `.claude/docs/architecture.md`
 - `.claude/docs/browser-packs.md`
-
-### Workflow
-
 - `.claude/workflow/orchestrator.md`
-
-### Principles
-
-- None consulted during the implementation grounding pass.
-
-### Root Artifacts
-
 - `issues/open/pr-blueprint-phasing/source-pr-prompt.md`
 
 ## Doc/Code Tensions

@@ -51,29 +51,13 @@ If no PDF renderer exists yet, this implementation should halt as blocked rather
 - Verification passes.
 - Operator checkpoint is recorded.
 
-## Framework Anchors
-
-### Skills
+## Grounding Anchors
 
 - Proposed `write-draft-pr-campaign`
 - Proposed `dev-build-pr-pdf`
-
-### Documentation
-
 - `.claude/docs/reference-index.md`
 - `.claude/docs/architecture.md`
-
-### Workflow
-
 - `.claude/workflow/orchestrator.md`
-
-### Principles
-
-- None consulted during the implementation grounding pass.
-
-### Root Artifacts
-
-- None.
 
 ## Doc/Code Tensions
 

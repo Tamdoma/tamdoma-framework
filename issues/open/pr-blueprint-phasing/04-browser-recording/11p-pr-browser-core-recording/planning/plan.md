@@ -90,31 +90,15 @@ Decision trigger: The plan is ready when implementation can record an explorator
 - Planning defines recording paths, required fields, and safety rules.
 - Codex has written an independent planning position.
 
-## Framework Anchors
-
-### Skills
+## Grounding Anchors
 
 - `browser-core` global skill.
-
-### Documentation
-
 - `.claude/docs/reference-index.md`
 - `.claude/docs/browser-packs.md`
 - `.claude/docs/browser-pack-authoring.md`
 - `.claude/docs/browser-project-overlays.md`
 - `.claude/docs/architecture.md`
-
-### Workflow
-
 - `.claude/workflow/orchestrator.md`
-
-### Principles
-
-- None consulted during the planning grounding pass.
-
-### Root Artifacts
-
-- None.
 
 ## Doc/Code Tensions
 

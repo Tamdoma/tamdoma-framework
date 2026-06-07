@@ -274,33 +274,18 @@ phases:
 - Browser-run artifacts were recorded manually under the website workspace dry-run structure, demonstrating the right evidence shape but no reusable blueprint phase.
 - The operator explicitly rejected a deterministic universal calculator and instead requested multi-phase prompting with a ChatGPT UI double-check prompt after research is done.
 
-## Framework Context Anchors
-
-### Skills
+## Grounding Anchors
 
 - `.claude/skills/meta-create-blueprint/SKILL.md` (blueprint generation, skill sufficiency analysis, Phase Contracts, pure-manifest convention)
 - `.claude/skills/admin-design-mini-blueprint/` (reference-index row only; distinguishes transient mini-blueprints from permanent blueprint creation)
 - `.claude/skills/admin-select-blueprint/` (reference-index row only; blueprint selection lifecycle)
-
-### Documentation
-
 - `.claude/docs/reference-index.md` (required lookup map; rows for blueprint, browser packs, schemas, issue-series root artifact)
 - `.claude/docs/framework-overview.md` (workspace > blueprint > phase > skill > subroutine hierarchy; blueprint/phase/checkpoint vocabulary)
 - `.claude/docs/architecture.md` (ownership model, deliverable placement, browser-pack layer, browser-core distinction)
 - `.claude/docs/llm-context.md` (agent vocabulary for blueprint, phase, skill, subroutine, meta-create-blueprint)
 - `.claude/docs/browser-packs.md` (dry-run to recipe to candidate/verified pack ladder)
 - `.claude/docs/browser-pack-authoring.md` (flat-ops constraint and pack non-goals)
-
-### Workflow
-
 - `.claude/workflow/orchestrator.md` (Blueprint mode, phase sequencing, canonical spawn lane, verification after phase completion)
-
-### Principles
-
-- None directly consulted.
-
-### Root Artifacts
-
 - `issue-series-structure.md` (referenced by `.claude/docs/reference-index.md` but not present in this checkout)
 - `.claude/schemas/blueprint.schema.yaml` (blueprint frontmatter fields, phase fields, `browser_packs:` field)
 

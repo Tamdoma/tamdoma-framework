@@ -53,30 +53,14 @@ This phase is sequential by design. It depends on research build and gates all f
 - Status is actionable.
 - Downstream final-copy phases require QA approval.
 
-## Framework Anchors
-
-### Skills
+## Grounding Anchors
 
 - Proposed `test-audit-pr-research`
 - `browser-core` global skill
-
-### Documentation
-
 - `.claude/docs/reference-index.md`
 - `.claude/docs/framework-overview.md`
 - `.claude/docs/llm-context.md`
-
-### Workflow
-
 - `.claude/workflow/orchestrator.md`
-
-### Principles
-
-- None consulted during the implementation grounding pass.
-
-### Root Artifacts
-
-- None.
 
 ## Doc/Code Tensions
 

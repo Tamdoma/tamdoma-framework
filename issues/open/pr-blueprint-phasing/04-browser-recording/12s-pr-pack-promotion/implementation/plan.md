@@ -44,28 +44,13 @@ Future pack creation should happen after multiple runs and review signoff.
 - Run evidence contains promotion decision notes.
 - No premature pack is created.
 
-## Framework Anchors
-
-### Skills
+## Grounding Anchors
 
 - `browser-core` global skill.
-
-### Documentation
-
 - `.claude/docs/reference-index.md`
 - `.claude/docs/browser-packs.md`
 - `.claude/docs/browser-pack-authoring.md`
-
-### Workflow
-
 - `.claude/workflow/orchestrator.md`
-
-### Principles
-
-- None consulted during the implementation grounding pass.
-
-### Root Artifacts
-
 - `.claude/schemas/browser-pack.schema.yaml`
 
 ## Doc/Code Tensions

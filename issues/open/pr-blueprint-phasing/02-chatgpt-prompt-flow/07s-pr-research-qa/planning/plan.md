@@ -95,30 +95,14 @@ Decision trigger: The plan is ready when implementation can prompt ChatGPT to in
 - Planning defines the ChatGPT UI QA prompt and blocking artifact contract.
 - Codex has written an independent planning position.
 
-## Framework Anchors
-
-### Skills
+## Grounding Anchors
 
 - Proposed `test-audit-pr-research`
 - `browser-core` global skill
-
-### Documentation
-
 - `.claude/docs/reference-index.md`
 - `.claude/docs/framework-overview.md`
 - `.claude/docs/llm-context.md`
-
-### Workflow
-
 - `.claude/workflow/orchestrator.md`
-
-### Principles
-
-- None consulted during the planning grounding pass.
-
-### Root Artifacts
-
-- None.
 
 ## Doc/Code Tensions
 

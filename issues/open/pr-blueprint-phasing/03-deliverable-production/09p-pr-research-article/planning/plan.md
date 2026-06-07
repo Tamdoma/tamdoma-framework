@@ -87,29 +87,13 @@ Decision trigger: The plan is ready when implementation can write article markdo
 - Planning defines article content, markdown, source, and checkpoint rules.
 - Codex has written an independent planning position.
 
-## Framework Anchors
-
-### Skills
+## Grounding Anchors
 
 - Proposed `write-draft-pr-campaign`
-
-### Documentation
-
 - `.claude/docs/reference-index.md`
 - `.claude/docs/framework-overview.md`
 - `.claude/docs/architecture.md`
-
-### Workflow
-
 - `.claude/workflow/orchestrator.md`
-
-### Principles
-
-- None consulted during the planning grounding pass.
-
-### Root Artifacts
-
-- None.
 
 ## Doc/Code Tensions
 

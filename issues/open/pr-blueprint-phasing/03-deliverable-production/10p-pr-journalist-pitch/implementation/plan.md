@@ -48,28 +48,12 @@ This blueprint version stops at the pitch file. Media-list building remains out 
 - Pitch markdown exists and passes checks.
 - Operator approval is recorded.
 
-## Framework Anchors
-
-### Skills
+## Grounding Anchors
 
 - Proposed `write-draft-pr-campaign`
-
-### Documentation
-
 - `.claude/docs/reference-index.md`
 - `.claude/docs/architecture.md`
-
-### Workflow
-
 - `.claude/workflow/orchestrator.md`
-
-### Principles
-
-- None consulted during the implementation grounding pass.
-
-### Root Artifacts
-
-- None.
 
 ## Doc/Code Tensions
 

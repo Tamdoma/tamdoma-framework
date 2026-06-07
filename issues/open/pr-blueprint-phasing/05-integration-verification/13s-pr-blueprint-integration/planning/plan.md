@@ -109,30 +109,15 @@ Decision trigger: The plan is ready when implementation can integrate accepted l
 - Planning defines the integration verification contract.
 - Codex has written an independent planning position.
 
-## Framework Anchors
-
-### Skills
+## Grounding Anchors
 
 - `.claude/skills/meta-create-blueprint/SKILL.md`
 - `browser-core` global skill.
-
-### Documentation
-
 - `.claude/docs/reference-index.md`
 - `.claude/docs/framework-overview.md`
 - `.claude/docs/architecture.md`
 - `.claude/docs/browser-packs.md`
-
-### Workflow
-
 - `.claude/workflow/orchestrator.md`
-
-### Principles
-
-- None consulted during the planning grounding pass.
-
-### Root Artifacts
-
 - `.claude/schemas/blueprint.schema.yaml`
 - `issue-series-structure.md` - referenced by the framework index but absent in this checkout.
 
