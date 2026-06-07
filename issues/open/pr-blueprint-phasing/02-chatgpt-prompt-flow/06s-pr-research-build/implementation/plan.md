@@ -87,36 +87,19 @@ This phase may produce a blocked research bundle when data is unavailable; a blo
 - The existing hook suite and lifecycle audit stay green; `07s-pr-research-qa` can consume the bundle.
 - Both implementation consultants have written independent positions and rebuttal addendums, and synthesis records one converged decision with no open fork.
 
-## Framework Anchors
-
-### Skills
+## Grounding Anchors
 
 - `browser-core` global skill (mechanical ops; never reads the pack)
-
-### Documentation
-
 - `.claude/docs/reference-index.md` (grounding index)
 - `.claude/docs/llm-context.md`
 - `.claude/docs/framework-overview.md`
-
-### Workflow
-
 - `.claude/workflow/orchestrator.md`
-
 ### Live Framework Surfaces
-
 - `.claude/workspaces/seo/data-led-pr-campaign/templates/runtime-pack/research-bundle.md`
 - `.claude/workspaces/seo/data-led-pr-campaign/templates/runtime-pack/angle-options.md` / `filled-prompt.md` (merged 05s reconciliation pattern mirrored here)
 - `.claude/hooks/validation/validate-handoff-schema.ts`
 - `.claude/hooks/validation/validate-spec-path.ts`
 - `.claude/hooks/tests/test-workspace-state-scoping.ts`
-
-### Principles
-
-- None consulted during the implementation grounding pass.
-
-### Root Artifacts
-
 - `.claude/skills/_shared/libraries/digital-pr-angles/` (reference library: `digital-pr-angle-library.md`, `digital-pr-proof-ledger.md`, `INDEX.md`)
 - `issues/pr-blueprint-phasing/source-pr-prompt.md`
 

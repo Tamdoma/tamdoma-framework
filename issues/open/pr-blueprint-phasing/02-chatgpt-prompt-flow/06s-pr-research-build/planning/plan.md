@@ -161,33 +161,19 @@ The merged `pr-angle-library` issue relocated the PR research to the reference l
 - Planning defines the research-build continuation steer, the two-location artifact contract, the template reuse, the four-input inbound gate, the no-stop monitor-and-harvest recipe, and the in-phase boundary mechanism.
 - Both consultants have written independent positions and rebuttal addendums, the operator-requested deeper round is complete, and synthesis records one converged decision with no open fork.
 
-## Framework Anchors
-
-### Skills
-
-- None consulted during the synthesis grounding pass.
-
-### Documentation
+## Grounding Anchors
 
 - `.claude/docs/reference-index.md` (grounding index)
 - `.claude/docs/llm-context.md`
 - `.claude/docs/framework-overview.md`
-
-### Workflow
-
 - `.claude/workflow/orchestrator.md`
-
 ### Live Framework Surfaces
-
 - `.claude/workspaces/seo/blueprints/data-led-pr-campaign.md`
 - `.claude/workspaces/seo/data-led-pr-campaign/README.md`
 - `.claude/workspaces/seo/data-led-pr-campaign/templates/runtime-pack/research-bundle.md`
 - `.claude/hooks/validation/validate-handoff-schema.ts`
 - `.claude/hooks/validation/validate-spec-path.ts`
 - `.claude/hooks/tests/test-workspace-state-scoping.ts`
-
-### Root Artifacts
-
 - `issues/pr-blueprint-phasing/source-pr-prompt.md`
 - `issues/pr-blueprint-phasing/pr-blueprint-phasing.md`
 
