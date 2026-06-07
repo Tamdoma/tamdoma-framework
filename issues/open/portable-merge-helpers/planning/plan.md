@@ -17,7 +17,7 @@ In scope:
 
 - The two promotable helpers: `classify-merged-issue-roots.ts` (SWEEP classifier) and `audit-reference-index-drift.ts` (reference-index drift audit).
 - Their relationship to the stamped payload: the `PAYLOAD_FILES` list in `refresh-init-issues-payload.ts` and the `init-issues` SKILL "Script Stamp Rules" list.
-- Genericizing `audit-reference-index-drift.ts` off `issues/config.yaml` grounding (index location and indexed-path scopes), gated on `grounding.index` being present.
+- Genericizing `audit-reference-index-drift.ts` off `issues/config.yaml` grounding (index location and indexed-path scopes), gated on both `grounding.index` and `grounding.indexed_scopes` being present.
 - The regression suite `test-merge-docs-scripts.ts` (import-path updates / relocation).
 - `check-merge-recipe-coverage.ts` token regexes and the reference-index rows for the promoted helpers.
 - `merge-issue` SKILL prose in both global trees (`~/.claude/skills/merge-issue/SKILL.md`, `~/.codex/skills/merge-issue/SKILL.md`).
@@ -38,7 +38,8 @@ Out of scope:
 ## Deliverables
 
 - Relocated origin `issues/.scripts/classify-merged-issue-roots.ts` (path-depth fixed, imports rewritten to sibling `./lifecycle`).
-- Relocated + genericized origin `issues/.scripts/audit-reference-index-drift.ts` (index path and indexed scopes sourced from config grounding; gated on `grounding.index`).
+- Relocated + genericized origin `issues/.scripts/audit-reference-index-drift.ts` (index path and indexed scopes sourced from config grounding; gated on both `grounding.index` and `grounding.indexed_scopes`; no `.claude/*` literal in the script).
+- New `grounding.indexed_scopes` field in `issues/.scripts/lifecycle.ts` `parseGrounding` (opt-in to the deterministic audit; `indexed_scopes ⟹ index` invariant) and the framework repo's scopes declared in `issues/config.yaml`.
 - Updated `.claude/workflow/scripts/refresh-init-issues-payload.ts` (`PAYLOAD_FILES` extended; promoted-helper self-tests run post-stamp).
 - Updated `~/.claude/skills/init-issues/SKILL.md` and `~/.codex/skills/init-issues/SKILL.md` "Script Stamp Rules" lists.
 - Relocated/updated `.claude/hooks/tests/test-merge-docs-scripts.ts` import paths.
@@ -69,22 +70,27 @@ Out of scope:
 
 7. **`merge-issue` prose lives in two global trees and frames helpers as optional-per-repo.** Both `~/.claude` and `~/.codex` copies say "this repo ships one at `.claude/workflow/scripts/` ... another codebase may provide its own or none." After promotion the promoted helpers become **always present via payload** (the audit gated on `grounding.index`), so the semantics — not just the path string — change. `docs:check-merge-recipe-coverage` validates both copies, so both must be edited in lock-step.
 
-## Decision Framing
+## Judge Synthesis
 
-### Fork A: How does the genericized audit get its indexed-path scopes?
+Both consultants converged on the spine of the plan and on Forks B and C; after the rebuttal rounds the only live disagreement was the precise shape of Fork A's config field. Judged authorship-neutral against the live code and the consult-issue grounding contract:
 
-- **Option A1 — new config field** (e.g. `grounding.indexed_scopes`), parsed in `lifecycle.ts` `parseGrounding`, defaulting to the current `.claude/*` set when absent. Faithful to the seed ("indexed-path globs sourced from grounding") and preserves exact drift-detection semantics (new files in new in-scope dirs still flagged). Cost: touches `lifecycle.ts` — itself a byte-identity payload file — so the payload must be refreshed to both trees.
-- **Option A2 — derive scopes from the reference index's own rows** (directory prefixes that appear in `grounding.index`). No config/lifecycle change. Cost: changes detection semantics — an added file in a brand-new directory with no sibling/covering row would be filtered out of scope and never flagged, which is exactly the `route-back-required` case the audit exists to catch. A regression in coverage fidelity.
+**Fork A — scopes source.** Both rejected A2 (derive scopes from index rows): a file added in a brand-new directory with no covering row is exactly the `route-back-required` case the audit exists to catch, and A2 silently drops it (`.claude/workflow/scripts/audit-reference-index-drift.ts`). Both also rejected Claude's original A1 default (default `indexed_scopes` to `.claude/*` when absent): baking a `.claude/*` literal into the promoted script re-imports the exact framework coupling this issue removes, and a consumer with `grounding.index` but a non-`.claude` layout would silently scan directories it does not have. The remaining split was the precondition when `grounding.index` is present but `grounding.indexed_scopes` is not — Codex: hard setup error (`index ⟹ indexed_scopes`); Claude (refined): make `indexed_scopes` the explicit opt-in to the deterministic audit (`indexed_scopes ⟹ index`, index-alone valid). Claude's shape wins on evidence: `grounding.index` already has an independent role as the consult-issue grounding lookup surface (`issues/config.yaml`; the skill names it "the first lookup surface"), so coupling `index ⟹ scopes` would force every repo that uses an index for grounding to also configure a merge-time audit it may not want — a portability regression against existing behavior. Codex's anti-silent-fallback principle is honored exactly where it applies: `parseGrounding` treats `indexed_scopes` without `index` as malformed (hard error), per the existing throw-on-malformed style (`issues/.scripts/lifecycle.ts`). Codex's residual concern — an operator who declares `index` expecting the gate and forgets `scopes` quietly gets LLM-native — is mitigated by `merge-issue` prose stating the deterministic audit requires `indexed_scopes` (`~/.claude/skills/merge-issue/SKILL.md`).
 
-### Fork B: reference-index row handling for the relocated helpers
+**Fork B — index rows.** Unanimous B1 (repoint, not remove), consistent with line 335 already indexing `issues/.scripts/lifecycle.ts` (`.claude/docs/reference-index.md`).
 
-- **Option B1 — repoint** rows 237/239 to `issues/.scripts/...` and reword the "Tamdoma merge variants" phrasing. Consistent with line 335, which already indexes `issues/.scripts/lifecycle.ts`.
-- **Option B2 — remove** the rows (the files leave the `.claude/*` tree the index is "about"). Risks losing explain-time discoverability and diverges from the lifecycle.ts precedent.
+**Fork C — promotion scope.** Unanimous C1 (promote both). The Decision trigger names both gates, so C2 satisfies only a subset of stated acceptance; the `lifecycle.ts` ripple that argued for deferral is bounded and SHA-256 byte-identity-asserted, not risky (`.claude/workflow/scripts/refresh-init-issues-payload.ts`). C2 survives only as an operator-elected de-risk fallback.
 
-### Fork C: scope of promotion in this pass
+**Carried-forward risk both surfaced.** Nothing machine-checks the two `init-issues` "Script Stamp Rules" lists against `PAYLOAD_FILES`: `docs:check-merge-recipe-coverage` validates only the two `merge-issue` copies (`package.json`), so a missed stamp edit — most likely the `~/.codex` copy — fails silently in-repo and only surfaces in a fresh consumer repo (`.claude/workflow/scripts/refresh-init-issues-payload.ts`). Carried into the checklist as an explicit manual verification step.
 
-- **Option C1 — promote both** `classify-merged-issue-roots` and `audit-reference-index-drift` now (full seed intent).
-- **Option C2 — promote only `classify-merged-issue-roots`** now (the seed's "strongest candidate", zero coupling, path-depth fixes only); defer the audit genericization (Fork A's lifecycle/config ripple) to a follow-up. Lower blast radius, still a real portability win.
+## Decision
+
+- **Fork A → A1, opt-in shape (no default).** Add `grounding.indexed_scopes` (string array) to `lifecycle.ts` `parseGrounding`. It is the explicit opt-in to the deterministic reference-index drift audit. Parser invariant: `indexed_scopes` present ⟹ `index` present (else hard error); an empty array is malformed. The promoted `audit-reference-index-drift.ts` carries no `.claude/*` literal; it sources both the index path and the scopes from config and runs the deterministic audit only when both `grounding.index` and `grounding.indexed_scopes` are present, otherwise LLM-native. This framework repo declares its current `.claude/*` scopes in `issues/config.yaml`. The `--scope` CLI flag remains the explicit override.
+- **Fork B → B1.** Repoint the reference-index rows to `issues/.scripts/...` and remove the "Tamdoma merge variants" wording.
+- **Fork C → C1.** Promote both helpers this pass. C2 is retained only as an operator-elected scope reduction.
+- **`DiffEntry` import.** Repoint the type-only import in `classify-merge-for-docs-review.ts` to `../../../issues/.scripts/audit-reference-index-drift`. The cross-boundary direction is type-only and the importing file never ships, so no shared-type relocation is needed.
+- **Coverage gap.** Add a manual verification step that both `init-issues` stamp lists include the promoted helpers; optionally extend coverage to assert `PAYLOAD_FILES` membership against both stamp lists.
+
+This phase is ready for approval; no fork remains for the user to decide.
 
 ## Detailed Checklist
 
@@ -96,21 +102,23 @@ Out of scope:
 - [ ] Confirm no other `.claude/*`-relative path or repo-specific token remains.
 - [ ] Run `bun issues/.scripts/classify-merged-issue-roots.ts --self-test`.
 
-### Workstream 2 — Promote + genericize `audit-reference-index-drift` (Fork C1 only)
+### Workstream 2 — Promote + genericize `audit-reference-index-drift`
 
 - [ ] `git mv` to `issues/.scripts/audit-reference-index-drift.ts`; fix import + `defaultRoot()` depth as in WS1.
-- [ ] Source `REFERENCE_INDEX_PATH` from `config.grounding.index`.
-- [ ] Source indexed scopes per Fork A decision (A1: new config field + `lifecycle.ts` parse; A2: derive from index rows).
-- [ ] Gate the deterministic audit on `grounding.index` present; when absent or `grounding: none`, skip (preserve LLM-native fallback).
-- [ ] Resolve the `DiffEntry` import in `classify-merge-for-docs-review.ts` (Fork: repoint to `../../../issues/.scripts/audit-reference-index-drift` vs relocate the shared type).
+- [ ] Add `grounding.indexed_scopes` (string array) to the `IssuesGroundingPaths` type and `parseGrounding` in `lifecycle.ts`; enforce the invariant `indexed_scopes` present ⟹ `index` present (hard error otherwise) and reject an empty array, matching the existing throw-on-malformed style. Update the config template and round-trip self-test in `lifecycle.ts`.
+- [ ] Declare this framework repo's current `.claude/*` scopes under `grounding.indexed_scopes` in `issues/config.yaml`.
+- [ ] Source `REFERENCE_INDEX_PATH` from `config.grounding.index` and the scopes from `config.grounding.indexed_scopes`; remove `DEFAULT_SCOPES` and every `.claude/*` literal from the script. Keep the `--scope` CLI flag as the explicit override.
+- [ ] Run the deterministic audit only when both `grounding.index` and `grounding.indexed_scopes` are present; otherwise skip to LLM-native (preserve the bridge fallback). `grounding: none` and index-only configs both route to LLM-native.
+- [ ] Repoint the type-only `DiffEntry` import in `classify-merge-for-docs-review.ts` to `../../../issues/.scripts/audit-reference-index-drift` (no shared-type relocation).
 - [ ] Run `bun issues/.scripts/audit-reference-index-drift.ts --self-test`.
 
 ### Workstream 3 — Payload + stamp lists
 
-- [ ] Add the promoted helper(s) to `PAYLOAD_FILES` in `refresh-init-issues-payload.ts`.
-- [ ] Run the promoted helpers' `--self-test` in the stamped location post-copy (catches relative-import breakage in the stamped tree, not just byte identity).
-- [ ] Add the promoted helper(s) to the "Script Stamp Rules" list in `~/.claude/skills/init-issues/SKILL.md` and `~/.codex/skills/init-issues/SKILL.md`.
-- [ ] Run `bun run issues:refresh-init-payload`; confirm byte identity to both trees and self-tests pass.
+- [ ] Add both promoted helpers to `PAYLOAD_FILES` in `refresh-init-issues-payload.ts`.
+- [ ] Run both promoted helpers' `--self-test` in the stamped location post-copy (catches relative-import breakage in the stamped tree, not just byte identity).
+- [ ] Add both promoted helpers to the "Script Stamp Rules" list in `~/.claude/skills/init-issues/SKILL.md` and `~/.codex/skills/init-issues/SKILL.md`.
+- [ ] Run `bun run issues:refresh-init-payload`; confirm byte identity to both trees (including the modified `lifecycle.ts`) and that self-tests pass.
+- [ ] Manually verify both `init-issues` stamp lists name the promoted helpers — these lists are not machine-checked (`docs:check-merge-recipe-coverage` covers only the `merge-issue` copies). Optionally extend coverage to assert `PAYLOAD_FILES` membership against both stamp lists; the `~/.codex` copy is the easy miss.
 
 ### Workstream 4 — Verify wiring and consumers
 
@@ -134,10 +142,10 @@ Out of scope:
 
 ## Acceptance Criteria
 
-- A freshly `init-issues`'d repo with `grounding.index` configured runs the reference-index drift audit and the merged-root SWEEP classifier from `issues/.scripts/`, with no `.claude/workflow/scripts/` dependency.
-- `merge-issue` prose (both trees) references the stamped payload paths for the promoted helpers.
-- `hooks:verify` / `framework:verify` is green; the regression suite passes; `issues:refresh-init-payload` asserts byte identity for the promoted scripts in both trees.
-- A repo without `grounding.index` still works: the audit is skipped or runs LLM-native, and the SWEEP classifier still functions (it needs no index).
+- A freshly `init-issues`'d repo that declares both `grounding.index` and `grounding.indexed_scopes` runs the reference-index drift audit and the merged-root SWEEP classifier from `issues/.scripts/`, with no `.claude/workflow/scripts/` dependency.
+- `merge-issue` prose (both trees) references the stamped payload paths for the promoted helpers and states that the deterministic audit requires `grounding.indexed_scopes`.
+- `hooks:verify` / `framework:verify` is green; the regression suite passes; `issues:refresh-init-payload` asserts byte identity for the promoted scripts and the modified `lifecycle.ts` in both trees.
+- A repo that omits `grounding.indexed_scopes` (including `grounding: none` and index-only configs) skips the deterministic audit and uses LLM-native; the SWEEP classifier still functions (it needs no index). A config declaring `indexed_scopes` without `index` is a hard setup error, not a silent skip.
 
 ## Done Means
 
@@ -170,3 +178,4 @@ The promoted helpers ship through the stamped payload, are genericized off confi
 ## Addendum Log
 
 - Imported from seed `issues/open/portable-merge-helpers.md`; canonical planning brief authored. Single-issue import (no `### Issue Series Breakdown`; work is acceptance-coupled around one payload-boundary change, not file-disjoint parallel leaves).
+- Planning synthesis: judged both consultant positions plus both rebuttal addendums (Claude carried an operator-requested second rebuttal round). Resolved Fork A → A1 opt-in shape (`grounding.indexed_scopes` as the explicit audit opt-in, no `.claude/*` default, `indexed_scopes ⟹ index` invariant), Fork B → B1, Fork C → C1; folded the `DiffEntry` repoint and the unenforced `init-issues` stamp-list coverage gap into the checklist. No fork left for the user; phase awaits approval to begin implementation planning.
