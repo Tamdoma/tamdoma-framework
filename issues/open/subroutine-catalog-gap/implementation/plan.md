@@ -26,27 +26,48 @@ Planning brief: `issues/open/subroutine-catalog-gap/planning/plan.md`
 - One added catalog row.
 - Passing `hooks:typecheck`, `hooks:verify`, and `lifecycle.ts --audit-bridge`.
 
+## The Exact Row
+
+Paste this row verbatim — do not regenerate any cell:
+
+```markdown
+| `analytics/consent-lifecycle` | Shared Consent Mode v2 lifecycle contract used by `analytics/gtm` and `analytics/ga4-direct`; owns consent defaults and reachable grant paths. | Analytics implementation or provider configuration is requested. | ordered-only | - | see subroutine outputs |
+```
+
+Placement is anchored by its neighbors, not by a line number: insert it **after the `analytics/apply-config` row and before the `analytics/ga4-direct` row**. Line numbers (currently `analytics/apply-config` at SKILL.md:199, the analytics group at 199-201) are hints only; if the file shifts before execution, the adjacency rule wins. This keeps the catalog strictly alphabetical, which is hygiene — the surjection check tests set membership only, so placement is not acceptance-bearing.
+
+## Risks
+
+- **Co-primary: id typo.** If the `id` cell is not exactly `analytics/consent-lifecycle`, the original `Subroutine missing from catalog` finding stays *and* a fresh `Catalog id missing on disk` finding can appear for the typo. Copy the id from the on-disk subroutine path, not from memory.
+- **Co-primary: cell-content drift.** A paraphrased `purpose`, a `multi-fit` other than `ordered-only`, a non-empty `key inputs`, or altered `key outputs` all pass the membership-only surjection check yet leave the catalog semantically uneven against its siblings. Paste the row verbatim.
+- **Table malformation.** A dropped pipe or wrong column count breaks the markdown grid. Mirror a sibling row's pipe structure; confirm six cells.
+- **Neighbor reflow.** An editor reformat could touch the `apply-config` or `ga4-direct` rows. The post-edit `git diff` must show one `+` line and zero changed context rows.
+- **Scope creep.** Any edit beyond the single `SKILL.md` row is out of bounds — the surjection check is correct; the catalog is the only broken half.
+
 ## Ordered Execution Structure
 
-1. Open `.claude/skills/dev-build-astro/SKILL.md`, locate the `## Subroutines` table and the `analytics/*` rows (199-201).
-2. Insert the `analytics/consent-lifecycle` row in analytics-partition order, matching the sibling rows' column shape (`multi-fit: ordered-only`, `key inputs: -`, `key outputs: see subroutine outputs`).
-3. Set `purpose` faithful to the subroutine's own `## Purpose`.
-4. Run `bun run hooks:typecheck`.
-5. Run `bun run hooks:verify`; confirm the surjection finding is gone and no new findings appear.
+1. Open `.claude/skills/dev-build-astro/SKILL.md`, locate the `## Subroutines` table and the `analytics/apply-config` → `analytics/ga4-direct` neighbor pair (currently SKILL.md:199-200).
+2. Insert the verbatim row from `## The Exact Row` between `analytics/apply-config` and `analytics/ga4-direct`, mirroring the sibling rows' six-column shape exactly.
+3. Run `bun run hooks:typecheck`.
+4. Run `bun run hooks:verify`; confirm the `Subroutine missing from catalog: analytics/consent-lifecycle` finding is gone and no new finding appears anywhere in the suite.
+5. Confirm scope containment with `git --no-pager diff -- .claude/skills/dev-build-astro/SKILL.md`: exactly one added line, no sibling row reflowed.
 6. Run `bun issues/.scripts/lifecycle.ts --audit-bridge`.
 
 ## Regression Checklist
 
+- [ ] `id` cell reads exactly `analytics/consent-lifecycle` (matches the on-disk subroutine id) — guards against both the surjection finding and a `Catalog id missing on disk` finding.
+- [ ] All six cells match the verbatim row in `## The Exact Row` — no paraphrased `purpose`, no changed `multi-fit`/`key inputs`/`key outputs`.
 - [ ] Table column count and pipe alignment match the surrounding rows; markdown table still parses.
 - [ ] No other catalog row changed.
 - [ ] No file other than `SKILL.md` changed.
-- [ ] `scan-skill-shape.ts` emits no `Catalog id missing on disk` finding for the new row (id matches the on-disk subroutine id exactly).
+- [ ] `git --no-pager diff -- .claude/skills/dev-build-astro/SKILL.md` shows exactly one added line and no other row touched.
 - [ ] No new `hooks:verify` findings introduced anywhere.
 
 ## Verification Steps
 
-- `bun run hooks:typecheck`
-- `bun run hooks:verify`
+- `bun run hooks:typecheck` — cheapest first gate; nothing should change since no `.ts` is touched.
+- `bun run hooks:verify` — the acceptance gate. A visual diff proves the row was added but not that the suite is green; only this run proves the surjection finding is cleared with no neighboring regression.
+- `git --no-pager diff -- .claude/skills/dev-build-astro/SKILL.md` — scope containment; exactly one added line.
 - `bun issues/.scripts/lifecycle.ts --audit-bridge`
 
 ## Rollout Notes
@@ -86,8 +107,9 @@ None observed during the planning grounding pass.
 
 ## Review Addendum
 
-Pending implementation phase.
+Implementation phase synthesized. Both consultants wrote identical execution positions and both rebuttals confirmed no material disagreement: one verbatim row, neighbor-anchored between `analytics/apply-config` and `analytics/ga4-direct`, no other surface touched, the same verification order with `bun run hooks:verify` as the acceptance gate. Three refinements were folded into this brief: (1) the exact row is pinned in `## The Exact Row` for verbatim paste; (2) placement is anchored by neighbor rows rather than a fixed line number, since line coordinates drift; (3) id-typo and cell-content drift are recorded as co-primary risks, and the `git diff` containment check is paired with `hooks:verify` because a visual diff alone cannot prove the suite is green. No open fork remains; the brief is execution-ready pending user approval.
 
 ## Addendum Log
 
 - 2026-06-07 — Seeded from import alongside the planning brief.
+- 2026-06-07 — Implementation synthesis. Both implementation positions plus both rebuttals converged with no fork. Added `## The Exact Row` (verbatim paste, neighbor-anchored placement), added `## Risks` (id-typo and cell-drift as co-primary), folded the `git --no-pager diff` containment check alongside `hooks:verify`, and updated the ordered execution and regression checklist accordingly. Awaiting approval to advance to execution-ready.
