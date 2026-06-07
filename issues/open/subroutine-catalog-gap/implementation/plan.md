@@ -55,13 +55,13 @@ Placement is anchored by its neighbors, not by a line number: insert it **after 
 
 ## Regression Checklist
 
-- [ ] `id` cell reads exactly `analytics/consent-lifecycle` (matches the on-disk subroutine id) — guards against both the surjection finding and a `Catalog id missing on disk` finding.
-- [ ] All six cells match the verbatim row in `## The Exact Row` — no paraphrased `purpose`, no changed `multi-fit`/`key inputs`/`key outputs`.
-- [ ] Table column count and pipe alignment match the surrounding rows; markdown table still parses.
-- [ ] No other catalog row changed.
-- [ ] No file other than `SKILL.md` changed.
-- [ ] `git --no-pager diff -- .claude/skills/dev-build-astro/SKILL.md` shows exactly one added line and no other row touched.
-- [ ] No new `hooks:verify` findings introduced anywhere.
+- [x] `id` cell reads exactly `analytics/consent-lifecycle` (matches the on-disk subroutine id) — guards against both the surjection finding and a `Catalog id missing on disk` finding.
+- [x] All six cells match the verbatim row in `## The Exact Row` — no paraphrased `purpose`, no changed `multi-fit`/`key inputs`/`key outputs`.
+- [x] Table column count and pipe alignment match the surrounding rows; markdown table still parses.
+- [x] No other catalog row changed.
+- [x] No file other than `SKILL.md` changed.
+- [x] `git --no-pager diff -- .claude/skills/dev-build-astro/SKILL.md` shows exactly one added line and no other row touched.
+- [x] No new `hooks:verify` findings introduced anywhere.
 
 ## Verification Steps
 
