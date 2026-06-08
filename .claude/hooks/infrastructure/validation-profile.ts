@@ -39,7 +39,6 @@ const PROFILES: Record<string, ProfileDef> = {
       'paragraph-rhythm': 'BLOCK',
       'section-contract': 'BLOCK',
       'yaml-frontmatter': 'BLOCK',
-      'broadcaster': 'BLOCK',
       'log-size': 'BLOCK'
     }
   },
@@ -59,7 +58,6 @@ const PROFILES: Record<string, ProfileDef> = {
       'paragraph-rhythm': 'WARN',
       'section-contract': 'WARN',
       'yaml-frontmatter': 'WARN',
-      'broadcaster': 'WARN',
       'log-size': 'WARN'
     }
   },
@@ -79,7 +77,6 @@ const PROFILES: Record<string, ProfileDef> = {
       'paragraph-rhythm': 'OFF',
       'section-contract': 'OFF',
       'yaml-frontmatter': 'NOTICE',
-      'broadcaster': 'OFF',
       'log-size': 'NOTICE'
     }
   }
@@ -98,7 +95,6 @@ const VALIDATOR_CATEGORIES: Record<string, ValidatorCategory> = {
   'paragraph-rhythm': 'quality',
   'section-contract': 'quality',
   'yaml-frontmatter': 'quality',
-  'broadcaster': 'quality',
   'log-size': 'quality'
 };
 

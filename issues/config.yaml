@@ -18,3 +18,7 @@ grounding:
   surfaces:
     - issues/.scripts/lifecycle.ts
     - issues/config.yaml
+broadcast:
+  discord:
+    webhook_env:
+      - TAMDOMA_FRAMEWORK_DISCORD_WEBHOOK_URL

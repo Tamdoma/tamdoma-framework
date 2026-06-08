@@ -24,7 +24,7 @@ const KNOWN_COVERAGE: Record<string, RegExp[]> = {
   'happy:auto-commit-if-dirty': [/auto-commit-if-dirty\.ts|auto-commit/i],
   'happy:merge': [/merge-branch\.ts|\bgit merge\b|merge workflow/i],
   'happy:push': [/\bgit push\b|\bpush\b/i],
-  'happy:broadcast': [/cast-broadcast-framework-update|\bbroadcast\b/i],
+  'happy:broadcast': [/\bbroadcast\b/i],
   'happy:cleanup': [/worktree remove|branch -d|\bcleanup\b/i],
   'happy:report': [/6-line|happy-path report|final report/i],
   'conflict:stop': [/\bconflict[\s\S]*\b(stop|halt|abort)\b|\b(stop|halt|abort)\b[\s\S]*\bconflict/i],

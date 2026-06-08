@@ -108,19 +108,43 @@ Copy the live `discord-send.js`. Make three functional edits; preserve all send-
 
 ## Review Addendum
 
-To be populated by the checking phase. No review fixes recorded yet.
+QA pass completed on 2026-06-08.
+
+Findings:
+- Fixed: both global `setup-guide.md` copies contained the real Discord webhook URL value. QA replaced those URLs with `https://discord.com/api/webhooks/<id>/<token>` placeholders and verified the setup guides no longer match any URL value in the canonical `.env`.
+- Fixed: the manual `.env` parser used an own-property check that lets Bun-inherited process env values be overwritten by file values. QA changed both global sender copies to preserve any non-`undefined` `process.env[key]` and verified the non-dry-run overlay sentinel fails before send.
+- No repo-scoped residual references were found for `cast-broadcast-framework-update`, `broadcast-framework-update`, `validate-broadcaster`, or `broadcaster-config` outside this issue artifact.
+- `framework:verify` remains blocked by the pre-existing `contracts:verify` image-coverage artifacts failure reported by the implementer; QA did not mark the umbrella check complete.
+
+Verified checklist:
+- [x] Global `SKILL.md`, `setup-guide.md`, and `scripts/discord-send.js` are byte-identical between `~/.claude/skills/broadcast-issue/` and `~/.codex/skills/broadcast-issue/`; `.env` exists only under `~/.claude`.
+- [x] Dry-run from the issue worktree reads `broadcast.discord.webhook_env` and selects `TAMDOMA_FRAMEWORK_DISCORD_WEBHOOK_URL` without printing the webhook URL.
+- [x] Two-name block-list dry-run selects both configured env names and reports `Webhooks: 2`.
+- [x] Missing `issues/config.yaml` defaults to `DISCORD_WEBHOOK_URL`; a present block naming an unset variable hard-errors with the variable name.
+- [x] Process env overlays the canonical `.env` store; an invalid process-env sentinel for `TAMDOMA_FRAMEWORK_DISCORD_WEBHOOK_URL` fails validation before any send.
+- [x] Live broadcast was reported successful with Discord status 204 by the implementer before QA; QA did not send another live broadcast.
+- [x] Post-QA live broadcast succeeded with Discord status 204 after the setup-guide redaction and process-env loader fixes.
+- [x] `bun issues/.scripts/lifecycle.ts --self-test` and `bun run hooks:verify-libraries` pass in the issue worktree.
+
+## Implementation Blocker
+
+Status: Resolved at Stage 3.
+
+Resolved by: `TAMDOMA_FRAMEWORK_DISCORD_WEBHOOK_URL` is now present in the canonical global skill `.env` store and the implementer reported a live Discord broadcast success with status 204.
+
+Remaining umbrella verification note: `framework:verify` is not marked complete because its `contracts:verify` failure reproduces in the clean control checkout and is treated as pre-existing.
 
 ## Regression Checklist
 
-- [ ] `validateWebhookUrl`, `validateInput`, `formatMessage`, `sendToDiscord`, `sendWithRetry`, dry-run, `Promise.allSettled` fan-out, and exit-1-on-any-failure behave identically to the framework sender (`discord-send.js:113-467`).
-- [ ] Single-name list → one server; multi-name list → simultaneous fan-out, unchanged send loop.
-- [ ] Absent `broadcast:` block → silent default `['DISCORD_WEBHOOK_URL']`; present block naming an unset var → hard error that names the variable.
-- [ ] Overlay precedence: process env > `~/.claude` `.env` > `~/.codex` `.env` (sentinel test passes).
-- [ ] `~/.codex` copy resolves the same canonical `~/.claude` secret with no second `.env`.
-- [ ] No Discord webhook value appears in git diff, command output, issue artifacts, or setup docs.
-- [ ] `bun run hooks:typecheck`, `bun run hooks:verify`, `bun run framework:verify` pass after removal.
-- [ ] `parseIssuesConfig` and the lifecycle config round-trip selftest unaffected by the `broadcast:` key.
-- [ ] No unintentional residual `cast-broadcast-framework-update` / `validate-broadcaster` / `broadcaster-config` references.
+- [x] `validateWebhookUrl`, `validateInput`, `formatMessage`, `sendToDiscord`, `sendWithRetry`, dry-run, `Promise.allSettled` fan-out, and exit-1-on-any-failure behave identically to the framework sender (`discord-send.js:113-467`).
+- [x] Single-name list → one server; multi-name list → simultaneous fan-out, unchanged send loop.
+- [x] Absent `broadcast:` block → silent default `['DISCORD_WEBHOOK_URL']`; present block naming an unset var → hard error that names the variable.
+- [x] Overlay precedence: process env > `~/.claude` `.env` > `~/.codex` `.env` (sentinel test passes).
+- [x] `~/.codex` copy resolves the same canonical `~/.claude` secret with no second `.env`.
+- [x] No Discord webhook value appears in git diff, command output, issue artifacts, or setup docs.
+- [ ] `bun run hooks:typecheck`, `bun run hooks:verify`, `bun run framework:verify` pass after removal. (`framework:verify` remains blocked by the pre-existing `contracts:verify` image-coverage artifacts failure; the implementer reported the other listed checks pass.)
+- [x] `parseIssuesConfig` and the lifecycle config round-trip selftest unaffected by the `broadcast:` key.
+- [x] No unintentional residual `cast-broadcast-framework-update` / `validate-broadcaster` / `broadcaster-config` references.
 
 ## Rollout Notes
 
@@ -166,3 +190,5 @@ Broadcasting is portable and framework-independent: the reshaped sender runs fro
 
 - 2026-06-08: Implementation scaffold created during consult-issue create flow. Pending planning approval before authoring.
 - 2026-06-08: Implementation synthesis. Both consultant independent positions plus both rebuttal addendums merged into one execution brief. Full convergence on the build-then-atomic-removal sequence, the three-edit sender reshape (drop framework import, non-overwriting dual-home `loadEnv`, config-driven `collectWebhookUrls`), the narrow config reader with no payload `webhook_url`, and the byte-identical `~/.codex` mirror minus `.env`. Two refinements folded in: (1) the load-bearing fix is the non-overwrite guard on the manual branch (`discord-send.js:103`), proven by a mandatory sentinel-overlay test (Claude's sharpening, accepted by Codex); (2) "preserve behavior, update contracts" replaces "byte-for-byte" so stale operator-facing prose/comments/help/error text is updated to the `broadcast-issue` identity (Codex's correction). One concession carried: no live secret degrades live verification to an explicit `Status: Blocked`, not a forced removal (Codex Risk 6). No residual fork; phase advances to `I-synth` pending approval to execute.
+- 2026-06-08: Implementation pass built the global `broadcast-issue` skill in both `~/.claude` and `~/.codex`, added this repo's non-secret `broadcast.discord.webhook_env` routing block, passed dry-run/config-selection checks, passed the process-env-over-file overlay sentinel check, and stopped before framework removal because no real value is configured for `TAMDOMA_FRAMEWORK_DISCORD_WEBHOOK_URL`.
+- 2026-06-08: QA reviewer pass fixed two global-skill defects discovered during review: setup guides had real webhook URL values instead of placeholders, and the manual `.env` loader's own-property guard let Bun-inherited process env values be overwritten. QA reverified setup-guide redaction, mirror parity, config selection, single/multi env-name dry-runs, absent/default and present/unset config behavior, overlay precedence, lifecycle self-test, and context-loading coverage regeneration. Codex then reran the live sender after those QA fixes and received Discord status 204, and reran the invalid process-env sentinel to confirm it fails validation before send.

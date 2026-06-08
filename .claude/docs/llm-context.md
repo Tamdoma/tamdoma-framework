@@ -79,7 +79,6 @@ Key rule: Local-business projects with `business_scope` `PLB` or `SAB`, supporte
 - `meta-update-skill-subroutines` — Add/update subroutines in existing skills
 
 **cast/** — team communications
-- `cast-broadcast-framework-update` — Post framework updates to Discord
 - `cast-pbn-status-report` — Render a no-JS HTML status report for a satellite network at `seo/satellite-network/<network_id>/STATUS.html`
 
 ## Init Lifecycle

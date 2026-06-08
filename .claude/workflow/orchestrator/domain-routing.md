@@ -53,12 +53,6 @@ Admin skills are intentionally excluded. They are orchestrator tools, not specia
 | Website content writing | `write-content` | service pages, location pages, product/category copy, homepage/about/contact/legal copy | Use for website copy production, not IA or URL structure |
 | Landing page copy drafting | `write-draft-landing-copy` | paid-traffic landing copy, VOC research, Copyhackers-style conversion writing | Use for conversion-focused landing pages rather than general site copy |
 
-## Broadcast Domains
-
-| Domain | Owning Skill(s) | Qualifying Work Signals | Discriminator |
-|--------|------------------|-------------------------|---------------|
-| Framework update broadcasting | `cast-broadcast-framework-update` | Discord update posts, technical and non-technical release summaries, framework changelog broadcasts | Use when the job is to publish framework updates to channels |
-
 ## No-Owner Fallback
 
 If a task reaches this table and no owning skill is listed for its domain, manual work is allowed. Do not invent a specialist owner that does not exist on disk.
