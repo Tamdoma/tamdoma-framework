@@ -3,7 +3,6 @@ version: "1.0.0"
 skill: test-audit-deliverable
 bindings:
   - path: libraries/rules/architecture.md
-  - path: libraries/rules/broadcasting.md
   - path: libraries/rules/design.md
   - path: libraries/rules/development.md
   - path: libraries/rules/improvement.md

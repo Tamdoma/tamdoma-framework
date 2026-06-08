@@ -6,8 +6,7 @@
       "Write",
       "Bash",
       "WebSearch",
-      "WebFetch",
-      "Bash(bun .claude/skills/cast-broadcast-framework-update/scripts/discord-send.js:*)"
+      "WebFetch"
     ],
     "deny": [
       "Read(**/.env)",
@@ -40,8 +39,7 @@
   },
   "autoMode": {
     "allow": [
-      "$defaults",
-      "Running the cast-broadcast-framework-update Discord sender (bun .claude/skills/cast-broadcast-framework-update/scripts/discord-send.js) is operator pre-approved, even though it posts a framework-update announcement to an external Discord channel."
+      "$defaults"
     ]
   },
   "hooks": {

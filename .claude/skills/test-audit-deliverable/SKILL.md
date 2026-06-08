@@ -37,8 +37,6 @@ libraries:
   required:
     - path: libraries/rules/architecture.md
       default_load: true
-    - path: libraries/rules/broadcasting.md
-      default_load: true
     - path: libraries/rules/design.md
       default_load: true
     - path: libraries/rules/development.md

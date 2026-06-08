@@ -39,7 +39,6 @@ const RULE_PRIORITIES: Record<string, number> = {
 
   // Execution rules (30-39)
   'parallel-execution': 30,
-  'broadcaster-config': 31,
   'haiku-model-guard': 32,
 
   // Advisory rules (40-49)

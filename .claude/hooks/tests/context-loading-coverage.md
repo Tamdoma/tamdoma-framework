@@ -33,7 +33,6 @@
 | arch-design-landing-wireframe | legacy_full | 2 | 0 | - |
 | arch-discover-page-schema | no_libraries | 0 | 0 | - |
 | arch-randomize-pbn-anatomy | no_libraries | 0 | 0 | - |
-| cast-broadcast-framework-update | legacy_full | 1 | 0 | - |
 | cast-pbn-status-report | no_libraries | 0 | 0 | - |
 | design-bootstrap-image-slots | no_libraries | 0 | 0 | - |
 | design-create-components | legacy_full | 4 | 0 | - |
@@ -54,7 +53,7 @@
 | meta-update-skill-subroutines | conditional | 2 | 5 | always: libraries/dispatcher-contract.md<br>full: libraries/subroutine-spec-schema.md<br>migration/legacy-structure: []<br>spec/validate-schema: libraries/subroutine-spec-schema.md<br>updater/skill-table: []<br>writer/subroutine-file: libraries/subroutine-spec-schema.md |
 | regenerate-layout-only | no_libraries | 0 | 0 | - |
 | test-audit-backlink-portfolio | legacy_full | 4 | 0 | - |
-| test-audit-deliverable | legacy_full | 8 | 0 | - |
+| test-audit-deliverable | legacy_full | 7 | 0 | - |
 | test-audit-design-impeccable | legacy_full | 1 | 0 | - |
 | test-audit-pbn-network | no_libraries | 0 | 0 | - |
 | test-audit-technical-seo | legacy_full | 8 | 0 | - |
