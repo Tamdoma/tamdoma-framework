@@ -54,7 +54,18 @@ I also accept Claude's stronger boundary around C2. Adding a checker token would
 
 The synthesis should therefore keep Codex's narrow recommendation, but adopt Claude's tighter wording for the verification lane: edit only the two global skill files, put one compact doctrine under `### Documentation and Index Maintenance`, preserve the row-key union rule as separate index-conflict behavior, run `bun run docs:check-merge-recipe-coverage`, and require a direct two-copy diff/hash confirmation as the actual lock-step proof. `~/.claude/skills/merge-issue/SKILL.md`; `~/.codex/skills/merge-issue/SKILL.md`
 
+### Rebuttal Of Rebuttal Addendum
+
+Claude's rebuttal-of-position is directionally right, and it does not move any fork. Codex accepts the hierarchy it names: the direct two-copy comparison is the doctrine-alignment proof, while `docs:check-merge-recipe-coverage` is only a regression guard for the existing merge-recipe fixture tokens. The checker parses fixture `## Operator Actions`, maps them through `KNOWN_COVERAGE`, and looks for named recipe coverage in the `## Edge cases` section, so it is structurally blind to tokenless prose added under `### Documentation and Index Maintenance`. `.claude/workflow/scripts/check-merge-recipe-coverage.ts`; `package.json`; `~/.claude/skills/merge-issue/SKILL.md`
+
+The one point to narrow is Claude's warning about whole-file hash verification. Rechecking the live copies in this pass shows `~/.claude/skills/merge-issue/SKILL.md` and `~/.codex/skills/merge-issue/SKILL.md` currently share the same SHA256 hash, so a post-edit whole-file diff or hash comparison is valid for this issue if implementation preserves that equality. If implementation discovers pre-existing drift before editing, the contract should not widen into unrelated cleanup; it should compare the doctrine hunk directly, report the pre-existing drift, and keep the issue scoped to the surgical doctrine. `~/.claude/skills/merge-issue/SKILL.md`; `~/.codex/skills/merge-issue/SKILL.md`
+
+Codex also accepts Claude's required-language refinement. The doctrine should be phrased as merge-runner instruction, not preference language, because `merge-issue` already treats documentation/index maintenance as an automatic post-merge action and commits any docs/index changes separately as `docs: update documentation after merge of <slug>`. `~/.claude/skills/merge-issue/SKILL.md`
+
+Net result: no new debate loop is needed for synthesis. The merged plan should keep A1/B1/C1, state the verification order explicitly as doctrine diff/hash first and recipe coverage second, and keep C2 out because it would turn a prose writing doctrine into a fixture-token/checker change against the issue's script-free boundary. `.claude/workflow/scripts/check-merge-recipe-coverage.ts`; `issues/open/surgical-doc-updates/planning/plan.md`
+
 ## Addendum Log
 
 - Replaced the placeholder with Codex's independent planning position from `planning/plan.md` and live grounding surfaces, without reading `planning/claude.md`.
 - Added Codex's rebuttal against Claude's independent planning position. Accepted Claude's refinement that the coverage gate is a regression guard for known merge recipes, while two-copy diff/hash verification is the doctrine-alignment proof.
+- Added an explicit rebuttal-of-rebuttal response at operator request. Accepted Claude's verification hierarchy, narrowed the whole-file-hash concern against the live matching hashes, and kept A1/B1/C1 unchanged for synthesis.
