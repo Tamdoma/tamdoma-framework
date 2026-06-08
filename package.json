@@ -9,7 +9,7 @@
     "hooks:parity": "bun .claude/hooks/tests/test-enforcement-parity.ts",
     "hooks:analytics-contracts": "bun .claude/hooks/tests/test-analytics-config-contracts.ts",
     "contracts:verify": "bun .claude/workflow/scripts/contracts-verify.ts",
-    "docs:audit-drift": "bun .claude/workflow/scripts/audit-reference-index-drift.ts --self-test",
+    "docs:audit-drift": "bun issues/.scripts/audit-reference-index-drift.ts --self-test",
     "docs:classify-merge": "bun .claude/workflow/scripts/classify-merge-for-docs-review.ts --self-test",
     "docs:check-merge-recipe-coverage": "bun .claude/workflow/scripts/check-merge-recipe-coverage.ts --self-test && bun .claude/workflow/scripts/check-merge-recipe-coverage.ts --fixture-dir .claude/workflow/fixtures/tamdoma-merge-issue --skill ~/.claude/skills/merge-issue/SKILL.md && bun .claude/workflow/scripts/check-merge-recipe-coverage.ts --fixture-dir .claude/workflow/fixtures/tamdoma-merge-issue --skill ~/.codex/skills/merge-issue/SKILL.md",
     "issues:refresh-init-payload": "bun .claude/workflow/scripts/refresh-init-issues-payload.ts",

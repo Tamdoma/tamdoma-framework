@@ -3,7 +3,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { execFileSync } from 'child_process';
-import { branchForSlug, parseIssuesConfig, readConfig, type IssuesConfig } from '../../../issues/.scripts/lifecycle';
+import { branchForSlug, parseIssuesConfig, readConfig, type IssuesConfig } from './lifecycle';
 
 export type ChangeKind = 'added' | 'modified' | 'deleted' | 'renamed';
 export type ScriptableVerdict = 'inline-repair-eligible' | 'route-back-required' | 'ambiguous';
@@ -33,20 +33,8 @@ export interface ReferenceIndexDriftReport {
   unscriptable_reasons: string[];
 }
 
-const DEFAULT_SCOPES: string[] = [
-  '.claude/docs/',
-  '.claude/skills/',
-  '.claude/workflow/',
-  '.claude/hooks/',
-  '.claude/schemas/',
-  '.claude/shared/',
-  '.claude/workspaces/'
-];
-
-const REFERENCE_INDEX_PATH = '.claude/docs/reference-index.md';
-
 function defaultRoot(): string {
-  return path.resolve(__dirname, '../../..');
+  return path.resolve(__dirname, '../..');
 }
 
 function normalizeRepoPath(value: string): string {
@@ -121,8 +109,6 @@ function rowForChange(entry: DiffEntry, rowsByPath: Map<string, IndexRow>, index
   const currentPathInScope = pathMatchesScope(entry.path, scopes);
   const oldPathInScope = entry.oldPath !== null && pathMatchesScope(entry.oldPath, scopes);
 
-  if (entry.path === REFERENCE_INDEX_PATH) return null;
-
   if (entry.changeKind === 'added') {
     if (currentRow || findCoveringDirectoryRow(indexRows, entry.path)) return null;
     return {
@@ -194,7 +180,7 @@ export function auditReferenceIndexDriftFromInputs(
   headRef: string,
   referenceIndexContent: string,
   diffEntries: DiffEntry[],
-  scopes: string[] = DEFAULT_SCOPES
+  scopes: string[]
 ): ReferenceIndexDriftReport {
   const normalizedScopes = scopes.map(normalizeScope);
   const indexRows = parseReferenceIndexRows(referenceIndexContent);
@@ -303,16 +289,36 @@ interface WorktreeAuditInputs {
   headRef: string;
   repoRoot: string;
   referenceIndexContent: string;
+  scopes: string[];
 }
 
-function resolveWorktreeAuditInputs(slug: string, execRoot: string): WorktreeAuditInputs {
+interface AuditConfig {
+  referenceIndexPath: string;
+  scopes: string[];
+}
+
+function resolveAuditConfig(config: IssuesConfig, scopeOverrides: string[]): AuditConfig {
+  if (config.grounding === 'none' || config.grounding.index === undefined) {
+    throw new Error('Reference index audit requires grounding.index');
+  }
+  if (scopeOverrides.length > 0) {
+    return { referenceIndexPath: config.grounding.index, scopes: scopeOverrides };
+  }
+  if (config.grounding.indexed_scopes === undefined) {
+    throw new Error('Reference index audit requires --scope or grounding.indexed_scopes');
+  }
+  return { referenceIndexPath: config.grounding.index, scopes: config.grounding.indexed_scopes };
+}
+
+function resolveWorktreeAuditInputs(slug: string, execRoot: string, scopeOverrides: string[]): WorktreeAuditInputs {
   const config = readConfig(execRoot);
+  const auditConfig = resolveAuditConfig(config, scopeOverrides);
   const plan = buildWorktreeAuditPlan(slug, config);
   const baseRef = execFileSync('git', ['-C', execRoot, ...plan.mergeBaseArgs], { encoding: 'utf8' }).trim();
   const porcelain = execFileSync('git', ['-C', execRoot, 'worktree', 'list', '--porcelain'], { encoding: 'utf8' });
   const repoRoot = selectWorktreeRoot(parseWorktreeList(porcelain, config), slug, config);
-  const referenceIndexContent = fs.readFileSync(path.join(repoRoot, REFERENCE_INDEX_PATH), 'utf8');
-  return { baseRef, headRef: plan.headRef, repoRoot, referenceIndexContent };
+  const referenceIndexContent = fs.readFileSync(path.join(repoRoot, auditConfig.referenceIndexPath), 'utf8');
+  return { baseRef, headRef: plan.headRef, repoRoot, referenceIndexContent, scopes: auditConfig.scopes };
 }
 
 interface CliOptions {
@@ -320,7 +326,7 @@ interface CliOptions {
   baseRef: string;
   headRef: string;
   worktreeSlug: string;
-  scopes: string[];
+  scopeOverrides: string[];
   selfTest: boolean;
 }
 
@@ -330,11 +336,10 @@ function parseArgs(argv: string[]): CliOptions {
     baseRef: '',
     headRef: '',
     worktreeSlug: '',
-    scopes: DEFAULT_SCOPES,
+    scopeOverrides: [],
     selfTest: false
   };
   const positional: string[] = [];
-  const scopes: string[] = [];
 
   for (let index = 0; index < argv.length; index++) {
     const arg = argv[index];
@@ -347,7 +352,7 @@ function parseArgs(argv: string[]): CliOptions {
       options.worktreeSlug = argv[index + 1];
       index++;
     } else if (arg === '--scope') {
-      scopes.push(argv[index + 1]);
+      options.scopeOverrides.push(argv[index + 1]);
       index++;
     } else {
       positional.push(arg);
@@ -356,7 +361,6 @@ function parseArgs(argv: string[]): CliOptions {
 
   options.baseRef = positional[0] || '';
   options.headRef = positional[1] || '';
-  options.scopes = scopes.length > 0 ? scopes : DEFAULT_SCOPES;
   return options;
 }
 
@@ -364,41 +368,58 @@ function assert(condition: boolean, message: string): void {
   if (!condition) throw new Error(message);
 }
 
+function assertThrows(callback: () => void, expectedMessage: string): void {
+  try {
+    callback();
+  } catch (error) {
+    assert(error instanceof Error && error.message.includes(expectedMessage), `Expected throw containing ${expectedMessage}`);
+    return;
+  }
+  throw new Error(`Expected throw containing ${expectedMessage}`);
+}
+
 function runSelfTest(): void {
   const fixtureConfig = parseIssuesConfig('issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding: none\n', 'fixture-config.yaml');
+  const scopedConfig = parseIssuesConfig('issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding:\n  index: docs/reference-index.md\n  indexed_scopes:\n    - workflow/scripts/\n    - shared/\n', 'scoped-config.yaml');
+  const resolvedConfig = resolveAuditConfig(scopedConfig, []);
+  assert(resolvedConfig.referenceIndexPath === 'docs/reference-index.md', 'expected audit index path sourced from config');
+  assert(resolvedConfig.scopes.join('|') === 'workflow/scripts/|shared/', 'expected audit scopes sourced from config');
+  const overrideConfig = resolveAuditConfig(scopedConfig, ['hooks/']);
+  assert(overrideConfig.scopes.join('|') === 'hooks/', 'expected explicit audit scope override to win');
+  assertThrows(() => resolveAuditConfig(fixtureConfig, []), 'Reference index audit requires grounding.index');
   const referenceIndex = [
     '| Path | Purpose | Related Docs |',
     '|---|---|---|',
-    '| `.claude/workflow/scripts/` | Workflow scripts. | `---` |',
-    '| `.claude/workflow/scripts/contracts-verify.ts` | Verifies contracts. | `.claude/docs/validation.md` |',
-    '| `.claude/workflow/fixtures/tamdoma-merge-issue/` | Merge fixtures. | `.claude/docs/validation.md` |',
-    '| `.claude/docs/reference-index.md` | Lookup map. | `---` |'
+    '| `workflow/scripts/` | Workflow scripts. | `---` |',
+    '| `workflow/scripts/contracts-verify.ts` | Verifies contracts. | `docs/validation.md` |',
+    '| `workflow/fixtures/merge-issue/` | Merge fixtures. | `docs/validation.md` |',
+    '| `docs/reference-index.md` | Lookup map. | `---` |'
   ].join('\n');
 
   const inline = auditReferenceIndexDriftFromInputs('base', 'head', referenceIndex, [
-    { changeKind: 'added', path: '.claude/workflow/scripts/new-check.ts', oldPath: null }
-  ]);
+    { changeKind: 'added', path: 'workflow/scripts/new-check.ts', oldPath: null }
+  ], ['workflow/', 'shared/', 'hooks/']);
   assert(inline.rows[0].scriptable_verdict === 'inline-repair-eligible', 'expected sibling-backed addition to be inline repair eligible');
 
   const routeBack = auditReferenceIndexDriftFromInputs('base', 'head', referenceIndex, [
-    { changeKind: 'added', path: '.claude/shared/new-kind/file.md', oldPath: null }
-  ]);
+    { changeKind: 'added', path: 'shared/new-kind/file.md', oldPath: null }
+  ], ['workflow/', 'shared/', 'hooks/']);
   assert(routeBack.rows[0].scriptable_verdict === 'route-back-required', 'expected new area without sibling precedent to route back');
 
   const indexedDirectoryDescendant = auditReferenceIndexDriftFromInputs('base', 'head', referenceIndex, [
-    { changeKind: 'added', path: '.claude/workflow/fixtures/tamdoma-merge-issue/new.transcript.md', oldPath: null }
-  ]);
+    { changeKind: 'added', path: 'workflow/fixtures/merge-issue/new.transcript.md', oldPath: null }
+  ], ['workflow/', 'shared/', 'hooks/']);
   assert(indexedDirectoryDescendant.rows.length === 0, 'expected indexed directory row to cover added descendants');
 
   const ambiguous = auditReferenceIndexDriftFromInputs('base', 'head', referenceIndex, [
-    { changeKind: 'renamed', path: '.claude/hooks/tests/new.ts', oldPath: '.claude/hooks/tests/old.ts' }
-  ]);
+    { changeKind: 'renamed', path: 'hooks/tests/new.ts', oldPath: 'hooks/tests/old.ts' }
+  ], ['workflow/', 'shared/', 'hooks/']);
   assert(ambiguous.rows[0].scriptable_verdict === 'ambiguous', 'expected unindexed rename to remain ambiguous');
 
   const frameworkOriginRename = auditReferenceIndexDriftFromInputs('base', 'head', referenceIndex, [
-    { changeKind: 'renamed', path: 'archive/contracts-verify.ts', oldPath: '.claude/workflow/scripts/contracts-verify.ts' }
-  ]);
-  assert(frameworkOriginRename.rows[0].path === '.claude/workflow/scripts/contracts-verify.ts', 'expected rename out of framework to report the old indexed path');
+    { changeKind: 'renamed', path: 'archive/contracts-verify.ts', oldPath: 'workflow/scripts/contracts-verify.ts' }
+  ], ['workflow/', 'shared/', 'hooks/']);
+  assert(frameworkOriginRename.rows[0].path === 'workflow/scripts/contracts-verify.ts', 'expected rename out of indexed scope to report the old indexed path');
   assert(frameworkOriginRename.rows[0].scriptable_verdict === 'inline-repair-eligible', 'expected rename out of framework to be an inline index-row removal');
 
   const auditPlan = buildWorktreeAuditPlan('fix-merge-skills', fixtureConfig);
@@ -428,13 +449,13 @@ function runCli(): void {
   }
 
   if (options.worktreeSlug !== '') {
-    const inputs = resolveWorktreeAuditInputs(options.worktreeSlug, options.repoRoot);
+    const inputs = resolveWorktreeAuditInputs(options.worktreeSlug, options.repoRoot, options.scopeOverrides);
     const report = auditReferenceIndexDriftFromInputs(
       inputs.baseRef,
       inputs.headRef,
       inputs.referenceIndexContent,
-      gitDiffEntries(inputs.repoRoot, inputs.baseRef, inputs.headRef, options.scopes),
-      options.scopes
+      gitDiffEntries(inputs.repoRoot, inputs.baseRef, inputs.headRef, inputs.scopes),
+      inputs.scopes
     );
     console.log(JSON.stringify(report, null, 2));
     return;
@@ -444,13 +465,14 @@ function runCli(): void {
     throw new Error('Usage: audit-reference-index-drift.ts (<base-ref> <head-ref> | --worktree <slug>) [--repo <path>] [--scope <repo-prefix>]');
   }
 
-  const referenceIndexContent = fs.readFileSync(path.join(options.repoRoot, REFERENCE_INDEX_PATH), 'utf8');
+  const auditConfig = resolveAuditConfig(readConfig(options.repoRoot), options.scopeOverrides);
+  const referenceIndexContent = fs.readFileSync(path.join(options.repoRoot, auditConfig.referenceIndexPath), 'utf8');
   const report = auditReferenceIndexDriftFromInputs(
     options.baseRef,
     options.headRef,
     referenceIndexContent,
-    gitDiffEntries(options.repoRoot, options.baseRef, options.headRef, options.scopes),
-    options.scopes
+    gitDiffEntries(options.repoRoot, options.baseRef, options.headRef, auditConfig.scopes),
+    auditConfig.scopes
   );
   console.log(JSON.stringify(report, null, 2));
 }

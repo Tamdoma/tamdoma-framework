@@ -3,7 +3,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { execFileSync, spawnSync } from 'child_process';
-import { activeIssuesRoot, branchForSlug, discoverSeriesStates, parseIssueRootName, readConfig, seriesDir, type IssuePhase, type IssuesConfig, type SeriesState } from '../../../issues/.scripts/lifecycle';
+import { activeIssuesRoot, branchForSlug, discoverSeriesStates, parseIssueRootName, readConfig, seriesDir, type IssuePhase, type IssuesConfig, type SeriesState } from './lifecycle';
 
 export type RootVerdict = 'merged' | 'pending' | 'unknown';
 
@@ -192,7 +192,7 @@ export function classifyIssueRootEntry(input: IssueRootEntryInput): IssueRootEnt
 }
 
 function defaultRoot(): string {
-  return path.resolve(__dirname, '../../..');
+  return path.resolve(__dirname, '../..');
 }
 
 function gitExitOk(execRoot: string, args: string[]): boolean {

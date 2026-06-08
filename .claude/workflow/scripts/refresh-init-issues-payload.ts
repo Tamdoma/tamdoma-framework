@@ -12,7 +12,9 @@ const PAYLOAD_FILES: string[] = [
   'merge-branch.ts',
   'auto-commit-if-dirty.ts',
   'create-worktree.ts',
-  'prune-worktree.ts'
+  'prune-worktree.ts',
+  'classify-merged-issue-roots.ts',
+  'audit-reference-index-drift.ts'
 ];
 
 interface PayloadTarget {
@@ -47,7 +49,14 @@ function copyPayload(originDir: string, target: PayloadTarget): void {
 }
 
 function runSelfTest(target: PayloadTarget): void {
-  execFileSync('bun', [path.join(target.scriptsDir, 'lifecycle.ts'), '--self-test'], { stdio: 'inherit' });
+  const selfTestFiles = [
+    'lifecycle.ts',
+    'classify-merged-issue-roots.ts',
+    'audit-reference-index-drift.ts'
+  ];
+  for (const fileName of selfTestFiles) {
+    execFileSync('bun', [path.join(target.scriptsDir, fileName), '--self-test'], { stdio: 'inherit' });
+  }
 }
 
 function main(): void {

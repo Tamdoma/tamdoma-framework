@@ -2,10 +2,10 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { auditReferenceIndexDriftFromInputs, buildWorktreeAuditPlan, parseWorktreeList, selectWorktreeRoot, type DiffEntry } from '../../workflow/scripts/audit-reference-index-drift';
+import { auditReferenceIndexDriftFromInputs, buildWorktreeAuditPlan, parseWorktreeList, selectWorktreeRoot, type DiffEntry } from '../../../issues/.scripts/audit-reference-index-drift';
 import { classifyMergeForDocsReview } from '../../workflow/scripts/classify-merge-for-docs-review';
 import { checkMergeRecipeCoverageContent } from '../../workflow/scripts/check-merge-recipe-coverage';
-import { classifyIssueRoot, classifyIssueRootEntry, classifyRootSeed, issuePlanCandidates, parseDeliverablePaths } from '../../workflow/scripts/classify-merged-issue-roots';
+import { classifyIssueRoot, classifyIssueRootEntry, classifyRootSeed, issuePlanCandidates, parseDeliverablePaths } from '../../../issues/.scripts/classify-merged-issue-roots';
 
 let passed = 0;
 let failed = 0;
@@ -55,7 +55,7 @@ function readRepoFile(repoPath: string): string {
 test('audit drift marks sibling-backed added workflow script as inline repair eligible', () => {
   const report = auditReferenceIndexDriftFromInputs('base', 'head', referenceIndex(), [
     { changeKind: 'added', path: '.claude/workflow/scripts/audit-reference-index-drift.ts', oldPath: null }
-  ]);
+  ], ['.claude/workflow/', '.claude/shared/', '.claude/hooks/', '.claude/docs/']);
   assert(report.rows.length === 1, `expected 1 drift row, got ${report.rows.length}`);
   assert(report.rows[0].scriptable_verdict === 'inline-repair-eligible', `unexpected verdict ${report.rows[0].scriptable_verdict}`);
   assert(report.unscriptable_reasons.length === 0, 'inline rows must not create unscriptable reasons');
@@ -64,21 +64,21 @@ test('audit drift marks sibling-backed added workflow script as inline repair el
 test('audit drift skips reference-index self changes', () => {
   const report = auditReferenceIndexDriftFromInputs('base', 'head', referenceIndex(), [
     { changeKind: 'modified', path: '.claude/docs/reference-index.md', oldPath: null }
-  ]);
+  ], ['.claude/workflow/', '.claude/shared/', '.claude/hooks/', '.claude/docs/']);
   assert(report.rows.length === 0, `expected no drift rows, got ${report.rows.length}`);
 });
 
 test('audit drift treats indexed directory row as descendant coverage', () => {
   const report = auditReferenceIndexDriftFromInputs('base', 'head', referenceIndex(), [
     { changeKind: 'added', path: '.claude/workflow/fixtures/tamdoma-merge-issue/new.transcript.md', oldPath: null }
-  ]);
+  ], ['.claude/workflow/', '.claude/shared/', '.claude/hooks/', '.claude/docs/']);
   assert(report.rows.length === 0, `expected indexed directory row to cover descendant, got ${report.rows.length}`);
 });
 
 test('audit drift keeps unindexed rename ambiguous for LLM judgement', () => {
   const report = auditReferenceIndexDriftFromInputs('base', 'head', referenceIndex(), [
     { changeKind: 'renamed', path: '.claude/shared/new/file.md', oldPath: '.claude/shared/old/file.md' }
-  ]);
+  ], ['.claude/workflow/', '.claude/shared/', '.claude/hooks/', '.claude/docs/']);
   assert(report.rows.length === 1, `expected 1 drift row, got ${report.rows.length}`);
   assert(report.rows[0].scriptable_verdict === 'ambiguous', `unexpected verdict ${report.rows[0].scriptable_verdict}`);
   assert(report.unscriptable_reasons.length === 1, 'ambiguous rows must be summarized');
@@ -87,7 +87,7 @@ test('audit drift keeps unindexed rename ambiguous for LLM judgement', () => {
 test('audit drift handles rename from framework path to non-framework path', () => {
   const report = auditReferenceIndexDriftFromInputs('base', 'head', referenceIndex(), [
     { changeKind: 'renamed', path: 'archive/contracts-verify.ts', oldPath: '.claude/workflow/scripts/contracts-verify.ts' }
-  ]);
+  ], ['.claude/workflow/', '.claude/shared/', '.claude/hooks/', '.claude/docs/']);
   assert(report.rows.length === 1, `expected 1 drift row, got ${report.rows.length}`);
   assert(report.rows[0].path === '.claude/workflow/scripts/contracts-verify.ts', `unexpected path ${report.rows[0].path}`);
   assert(report.rows[0].scriptable_verdict === 'inline-repair-eligible', `unexpected verdict ${report.rows[0].scriptable_verdict}`);
@@ -96,7 +96,7 @@ test('audit drift handles rename from framework path to non-framework path', () 
 test('verify-wired scripts do not read live issue data', () => {
   const verifyWiredScripts = [
     '.claude/workflow/scripts/contracts-verify.ts',
-    '.claude/workflow/scripts/audit-reference-index-drift.ts',
+    'issues/.scripts/audit-reference-index-drift.ts',
     '.claude/workflow/scripts/classify-merge-for-docs-review.ts',
     '.claude/workflow/scripts/check-merge-recipe-coverage.ts'
   ];
@@ -111,8 +111,8 @@ test('verify-wired scripts do not read live issue data', () => {
 
 test('workflow scripts do not derive lifecycle state from issue names', () => {
   const workflowScripts = [
-    '.claude/workflow/scripts/classify-merged-issue-roots.ts',
-    '.claude/workflow/scripts/audit-reference-index-drift.ts',
+    'issues/.scripts/classify-merged-issue-roots.ts',
+    'issues/.scripts/audit-reference-index-drift.ts',
     '.claude/workflow/scripts/contracts-verify.ts',
     '.claude/workflow/scripts/classify-merge-for-docs-review.ts',
     '.claude/workflow/scripts/check-merge-recipe-coverage.ts'

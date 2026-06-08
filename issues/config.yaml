@@ -4,6 +4,14 @@ worktree_root: issues/worktrees
 branch_prefix: worktree-
 grounding:
   index: .claude/docs/reference-index.md
+  indexed_scopes:
+    - .claude/docs/
+    - .claude/skills/
+    - .claude/workflow/
+    - .claude/hooks/
+    - .claude/schemas/
+    - .claude/shared/
+    - .claude/workspaces/
   docs:
     - .claude/docs/llm-context.md
     - .claude/docs/framework-overview.md

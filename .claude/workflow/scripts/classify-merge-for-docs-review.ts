@@ -2,7 +2,7 @@
 
 import * as path from 'path';
 import { execFileSync } from 'child_process';
-import type { DiffEntry } from './audit-reference-index-drift';
+import type { DiffEntry } from '../../../issues/.scripts/audit-reference-index-drift';
 
 export interface DocsReviewClassification {
   trigger: boolean;
