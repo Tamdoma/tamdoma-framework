@@ -66,17 +66,24 @@ The execution contract is the invariant, not a specific editor: apply byte-ident
 
 ## Review Addendum
 
-Pending implementation review.
+QA reviewer pass: pass.
+
+- [x] Contract compliance: the doctrine paragraph is present in both global `merge-issue/SKILL.md` copies, byte-identical by SHA256 and raw-content comparison, and matches the approved paragraph.
+- [x] Placement and scope: the doctrine is after the post-merge docs-update paragraph and before `### Stale Managed Cleanup`; the row-key union rule, FINALIZE text, separate-`docs:` convention, checker, fixtures, `package.json`, and lifecycle script remained untouched.
+- [x] Verification: inspected the main-agent pre-edit hash evidence, reran post-edit SHA256, reran `bun run docs:check-merge-recipe-coverage`, and checked that the doctrine paragraph carries no fixture token or D-token literal.
+- [x] Duplication and placement drift: no new redundant surface, helper, subheading, fixture, or naming/placement deviation was introduced.
+
+Open findings: none.
 
 ## Regression Checklist
 
-- [ ] Pre-edit `Get-FileHash -Algorithm SHA256` on both copies matches (shared-EOL/identity precondition). `~/.claude/skills/merge-issue/SKILL.md`; `~/.codex/skills/merge-issue/SKILL.md`
-- [ ] Doctrine appended after the line-110 when-to-update sentence, inside `### Documentation and Index Maintenance`, before `### Stale Managed Cleanup` (line 112) — not after line 108. `~/.claude/skills/merge-issue/SKILL.md`
-- [ ] Identical text applied to `~/.codex/skills/merge-issue/SKILL.md`. `~/.codex/skills/merge-issue/SKILL.md`
-- [ ] Post-edit `Get-FileHash -Algorithm SHA256` on both copies equal (identity proof); hard-stop on mismatch.
-- [ ] `bun run docs:check-merge-recipe-coverage` green against both copies. `package.json`
-- [ ] Untouched: line 74 row-key union rule, line 76 FINALIZE, line 86 separate-`docs:`-commit convention, the checker, `package.json`, and `.claude/workflow/fixtures/tamdoma-merge-issue/`. `~/.claude/skills/merge-issue/SKILL.md`
-- [ ] Doctrine carries no fixture token / D-token literal the coverage scanner could read.
+- [x] Pre-edit `Get-FileHash -Algorithm SHA256` on both copies matches (shared-EOL/identity precondition). `~/.claude/skills/merge-issue/SKILL.md`; `~/.codex/skills/merge-issue/SKILL.md`
+- [x] Doctrine appended after the line-110 when-to-update sentence, inside `### Documentation and Index Maintenance`, before `### Stale Managed Cleanup` (line 112) — not after line 108. `~/.claude/skills/merge-issue/SKILL.md`
+- [x] Identical text applied to `~/.codex/skills/merge-issue/SKILL.md`. `~/.codex/skills/merge-issue/SKILL.md`
+- [x] Post-edit `Get-FileHash -Algorithm SHA256` on both copies equal (identity proof); hard-stop on mismatch.
+- [x] `bun run docs:check-merge-recipe-coverage` green against both copies. `package.json`
+- [x] Untouched: line 74 row-key union rule, line 76 FINALIZE, line 86 separate-`docs:`-commit convention, the checker, `package.json`, and `.claude/workflow/fixtures/tamdoma-merge-issue/`. `~/.claude/skills/merge-issue/SKILL.md`
+- [x] Doctrine carries no fixture token / D-token literal the coverage scanner could read.
 
 ## Rollout Notes
 
@@ -103,3 +110,4 @@ The doctrine is documentation prose with no runtime or gate behavior; rollout ri
 
 - Placeholder scaffold created during issue creation; awaiting planning approval before implementation planning begins.
 - Implementation synthesis: both consultants converged with no fork. Rewrote this brief from placeholder into an execution contract carrying the exact doctrine text, the line-110 landing site, the pre-edit/post-edit SHA256 checks (hard-stop on mismatch), the coverage-gate regression guard, and the no-script/no-fixture boundary. Resolved the one precision tension by making the execution contract tool-agnostic (the invariant is byte-identical text + clean identity check) while recording two `Edit` calls sharing one `old_string`/`new_string` as the concrete recommended path. Folded in Claude's two corrections (discrete appended paragraph, not a line-110 rewrite; pre-edit EOL/hash precondition) and Codex's tool-agnostic and row-key-fence corrections.
+- QA reviewer pass: verified the implemented doctrine against the brief, checked the cross-copy identity proof and coverage gate, confirmed the excluded repo surfaces remain untouched, and found no open implementation issues.
