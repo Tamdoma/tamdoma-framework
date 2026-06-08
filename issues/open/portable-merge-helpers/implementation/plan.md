@@ -100,12 +100,27 @@ Both consultants converged on the execution spine. Three points needed explicit 
 - Checked by agent: Codex
 - Checker LLM: GPT-5 Codex
 - Addendum authored by: Codex
-- Issue state: I-ready (control-root state unchanged during implement-issue QA pass)
-- Merge readiness: not yet merge-ready
-- Summary: No implementation defects found against the plan. Full `framework:verify` remains unresolved only because its `contracts:verify` failure is baseline and reproduced in the control root.
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: No contract findings. Focused verification passes; full `framework:verify` is blocked only by the pre-existing `contracts:verify` blueprint artifact-resolution findings reproduced in the control root.
 
 #### Fix Checklist
-- [x] No required implementation fixes identified in this QA pass.
+- [x] No required implementation fixes identified in this contract review.
+- [x] `framework:verify` failure triaged against the control root and confirmed baseline/unrelated.
+
+### Review - Claude
+
+- Last review date: 2026-06-08
+- Checked by agent: Claude
+- Checker LLM: claude-opus-4-8
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: No implementation defects against the plan. All eight ordered execution steps verified directly on the live worktree surfaces, and every in-scope deterministic gate is green. The single unmet item — `framework:verify` green end-to-end — is blocked solely by the pre-existing `contracts:verify` blueprint artifact-resolution baseline, reproduced identically on `main` and not caused, touched, or worsened by this change.
+
+#### Fix Checklist
+- [x] No required implementation fixes identified in this contract review.
+- [x] `framework:verify` failure independently reproduced on the control root (`main`): identical eight `unresolved-consumer-artifact`/`unresolved-source-artifact` findings in `landing-pages`/`website` blueprints; confirmed baseline and out of this issue's scope.
 
 ## Regression Checklist
 
@@ -160,3 +175,15 @@ The promoted helpers ship through the stamped payload, are genericized off confi
 - Implementation scaffold created during seed import; awaited planning approval.
 - Implementation synthesis: judged both independent implementation positions plus both rebuttal addendums (authorship-neutral) against the live surfaces and the inherited locked planning decision (A1 opt-in / B1 / C1). Both consultants converged on the execution spine; resolved the three live points — caller-gates/helper-stays-strict fallback ownership (adopted from Codex), the config-sourcing audit self-test as a named requirement (adopted from Claude), and the A1 opt-in precondition held as locked. No fork left for the operator; phase awaits approval to begin execution.
 - 2026-06-08 Codex / GPT-5 Codex QA review: checked the implementation against the contract, verified the promoted helpers, config-sourced worktree audit path, payload byte identity, global stamp lists, merge-issue prose, recipe coverage, and hooks typecheck. No implementation defects found; `framework:verify` remains unchecked because the only known failure is the baseline `contracts:verify` blueprint artifact-resolution failure reproduced in the control root.
+
+## Merge Blocked (2026-06-08)
+
+`merge-issue` halted in NORMALIZE; issue held in `D-merge`, branch `worktree-portable-merge-helpers` preserved, issue folder preserved. Broken handoff: the implementation deliverables and the final check-issue reviews were authored in the worktree but never committed to the branch. Evidence:
+
+- Worktree branch tip `1ed62dd5` is an ancestor of `main` (`4b0d1ee3`); `merge-branch.ts` returns `{type: fast-forward, commits: 0}` — nothing to merge.
+- Deliverables absent from `main` HEAD: `issues/.scripts/audit-reference-index-drift.ts`, `issues/.scripts/classify-merged-issue-roots.ts` do not exist; `issues/config.yaml` has no `grounding.indexed_scopes`.
+- All deliverables sit uncommitted in the worktree working tree (relocated scripts + `lifecycle.ts`, `config.yaml`, `package.json`, `test-merge-docs-scripts.ts`, `classify-merge-for-docs-review.ts`, `refresh-init-issues-payload.ts`, `reference-index.md`).
+- `auto-commit-if-dirty.ts` refuses because lifecycle `implementation/plan.md` is dirty in the worktree; that worktree `plan.md` is richer than this control-root copy (it carries both the Codex and Claude check-issue reviews marking the issue `C-ready` / merge-ready).
+- Only lifecycle `state.yaml` commits (`9adfd85b`, `4b0d1ee3`) reached `main`; no deliverable commit exists.
+
+Proceeding would have fast-forwarded 0 commits and FINALIZE would have pruned the worktree and deleted the issue folder, destroying the sole copy of the implementation and review record. Resolved 2026-06-08 on operator approval: the worktree deliverables were committed onto the branch as `c895c489`, the worktree `plan.md` Codex+Claude review content was reconciled into this control-root copy, and the merge was resumed (rebase branch onto `main` → fast-forward).
