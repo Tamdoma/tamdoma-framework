@@ -6,7 +6,10 @@
       "Write",
       "Bash",
       "WebSearch",
-      "WebFetch"
+      "WebFetch",
+      "Bash(bun ~/.claude/skills/broadcast-issue/scripts/discord-send.js:*)",
+      "Bash(bun C:/Users/ijura/.claude/skills/broadcast-issue/scripts/discord-send.js:*)",
+      "Bash(bun C:\\Users\\ijura\\.claude\\skills\\broadcast-issue\\scripts\\discord-send.js:*)"
     ],
     "deny": [
       "Read(**/.env)",
@@ -28,7 +31,9 @@
       "Bash(*sudo *)",
       "Bash(*passwd*)",
       "Bash(*ssh-keygen*)",
-      "Bash(*.env*)",
+      "Bash(* .env*)",
+      "Bash(*\\.env*)",
+      "Bash(*/.env*)",
       "Bash(*secrets/*)",
       "Bash(*credentials.json*)"
     ]
@@ -39,7 +44,8 @@
   },
   "autoMode": {
     "allow": [
-      "$defaults"
+      "$defaults",
+      "Running the broadcast-issue Discord sender (bun ~/.claude/skills/broadcast-issue/scripts/discord-send.js) is operator pre-approved, even though it posts an issue lifecycle announcement to an external Discord channel."
     ]
   },
   "hooks": {

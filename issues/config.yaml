@@ -21,4 +21,5 @@ grounding:
 broadcast:
   discord:
     webhook_env:
-      - TAMDOMA_FRAMEWORK_DISCORD_WEBHOOK_URL
+      - DISCORD_WEBHOOK_URL_1
+      - DISCORD_WEBHOOK_URL_2
