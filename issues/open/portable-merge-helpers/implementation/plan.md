@@ -94,18 +94,31 @@ Both consultants converged on the execution spine. Three points needed explicit 
 - **Config-sourcing audit self-test is a named requirement, not an implied item.** Parser self-tests in `lifecycle.ts` and stamped-location `--self-test` runs are both necessary but neither exercises the audit's resolution-and-routing path (read config → index from `grounding.index`, scopes from `grounding.indexed_scopes` → run-vs-error). The new self-test in Step 4 closes it. (Codex accepted this from Claude in rebuttal.)
 - **A1 opt-in precondition held exactly as the planning decision locked it.** The parser enforces `indexed_scopes ⟹ index` (scopes-without-index is malformed → hard error). The *absence* of `indexed_scopes` is the clean opt-out: `merge-issue` routes to LLM-native. Codex's "specific invocation error" is confined to the invoked-to-audit-but-unusable case; it must not become a hard error on the normal opt-out path. `grounding.index` keeps its independent role as the consult-issue grounding lookup surface, so coupling `index ⟹ scopes` would force every index-using repo into a merge-time audit it may not want — a portability regression.
 
+### Review - Codex
+
+- Last review date: 2026-06-08
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex
+- Addendum authored by: Codex
+- Issue state: I-ready (control-root state unchanged during implement-issue QA pass)
+- Merge readiness: not yet merge-ready
+- Summary: No implementation defects found against the plan. Full `framework:verify` remains unresolved only because its `contracts:verify` failure is baseline and reproduced in the control root.
+
+#### Fix Checklist
+- [x] No required implementation fixes identified in this QA pass.
+
 ## Regression Checklist
 
-- [ ] `bun issues/.scripts/lifecycle.ts --self-test` — new `indexed_scopes` parser cases pass (positive round-trip; `indexed_scopes` without `index` throws; empty `indexed_scopes` throws).
-- [ ] `bun issues/.scripts/classify-merged-issue-roots.ts --self-test` from the new origin path.
-- [ ] `bun issues/.scripts/audit-reference-index-drift.ts --self-test` from the new origin path — including the new config-sourcing routing case.
-- [ ] All three audit scope-default sites cleared (lines 197, 333, 359); no `.claude/*` literal and no `DEFAULT_SCOPES`/`REFERENCE_INDEX_PATH` remain in the promoted audit.
-- [ ] In `test-merge-docs-scripts.ts`, only imports (5, 8) and the `readRepoFile` path lists (96-119) changed; test-data strings (57, 287, 289) untouched.
-- [ ] `bun run issues:refresh-init-payload` — byte identity asserted for `lifecycle.ts` and both helpers in both trees; stamped-tree `--self-test` passes for both promoted helpers.
-- [ ] Both `init-issues` "Script Stamp Rules" lists name the promoted helpers (manual — not machine-checked; the `~/.codex` copy is the easy miss).
-- [ ] `bun run docs:check-merge-recipe-coverage` green against both `merge-issue` copies.
-- [ ] `bun run hooks:typecheck`.
-- [ ] `bun run framework:verify` green end-to-end.
+- [x] `bun issues/.scripts/lifecycle.ts --self-test` — new `indexed_scopes` parser cases pass (positive round-trip; `indexed_scopes` without `index` throws; empty `indexed_scopes` throws).
+- [x] `bun issues/.scripts/classify-merged-issue-roots.ts --self-test` from the new origin path.
+- [x] `bun issues/.scripts/audit-reference-index-drift.ts --self-test` from the new origin path — including the new config-sourcing routing case.
+- [x] All three audit scope-default sites cleared (lines 197, 333, 359); no `.claude/*` literal and no `DEFAULT_SCOPES`/`REFERENCE_INDEX_PATH` remain in the promoted audit.
+- [x] In `test-merge-docs-scripts.ts`, only imports (5, 8) and the `readRepoFile` path lists (96-119) changed; test-data strings (57, 287, 289) untouched.
+- [x] `bun run issues:refresh-init-payload` — byte identity asserted for `lifecycle.ts` and both helpers in both trees; stamped-tree `--self-test` passes for both promoted helpers.
+- [x] Both `init-issues` "Script Stamp Rules" lists name the promoted helpers (manual — not machine-checked; the `~/.codex` copy is the easy miss).
+- [x] `bun run docs:check-merge-recipe-coverage` green against both `merge-issue` copies.
+- [x] `bun run hooks:typecheck`.
+- [ ] `bun run framework:verify` green end-to-end. QA note: left unchecked because this still fails at baseline `contracts:verify` blueprint artifact-resolution findings, reproduced in the control root and unrelated to this implementation.
 
 ## Rollout Notes
 
@@ -121,15 +134,17 @@ The promoted helpers ship through the stamped payload, are genericized off confi
 
 - `issues/config.yaml`
 - `issues/.scripts/lifecycle.ts`
-- `.claude/workflow/scripts/classify-merged-issue-roots.ts`
-- `.claude/workflow/scripts/audit-reference-index-drift.ts`
+- `issues/.scripts/classify-merged-issue-roots.ts`
+- `issues/.scripts/audit-reference-index-drift.ts`
 - `.claude/workflow/scripts/classify-merge-for-docs-review.ts`
 - `.claude/workflow/scripts/refresh-init-issues-payload.ts`
 - `.claude/hooks/tests/test-merge-docs-scripts.ts`
 - `.claude/docs/reference-index.md`
 - `package.json`
 - `~/.claude/skills/init-issues/SKILL.md`
+- `~/.codex/skills/init-issues/SKILL.md`
 - `~/.claude/skills/merge-issue/SKILL.md`
+- `~/.codex/skills/merge-issue/SKILL.md`
 
 ## Doc/Code Tensions
 
@@ -144,3 +159,4 @@ The promoted helpers ship through the stamped payload, are genericized off confi
 
 - Implementation scaffold created during seed import; awaited planning approval.
 - Implementation synthesis: judged both independent implementation positions plus both rebuttal addendums (authorship-neutral) against the live surfaces and the inherited locked planning decision (A1 opt-in / B1 / C1). Both consultants converged on the execution spine; resolved the three live points — caller-gates/helper-stays-strict fallback ownership (adopted from Codex), the config-sourcing audit self-test as a named requirement (adopted from Claude), and the A1 opt-in precondition held as locked. No fork left for the operator; phase awaits approval to begin execution.
+- 2026-06-08 Codex / GPT-5 Codex QA review: checked the implementation against the contract, verified the promoted helpers, config-sourced worktree audit path, payload byte identity, global stamp lists, merge-issue prose, recipe coverage, and hooks typecheck. No implementation defects found; `framework:verify` remains unchecked because the only known failure is the baseline `contracts:verify` blueprint artifact-resolution failure reproduced in the control root.
