@@ -108,6 +108,19 @@ Copy the live `discord-send.js`. Make three functional edits; preserve all send-
 
 ## Review Addendum
 
+### Review - Codex
+
+- Last review date: 2026-06-08
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex
+- Addendum authored by: Codex
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: No blocking findings. The implementation satisfies the contract; the only umbrella verification failure is the pre-existing `contracts:verify` image-coverage artifact issue reproduced in the clean control checkout.
+
+#### Fix Checklist
+- [x] No required fixes from this review.
+
 QA pass completed on 2026-06-08.
 
 Findings:
@@ -192,3 +205,4 @@ Broadcasting is portable and framework-independent: the reshaped sender runs fro
 - 2026-06-08: Implementation synthesis. Both consultant independent positions plus both rebuttal addendums merged into one execution brief. Full convergence on the build-then-atomic-removal sequence, the three-edit sender reshape (drop framework import, non-overwriting dual-home `loadEnv`, config-driven `collectWebhookUrls`), the narrow config reader with no payload `webhook_url`, and the byte-identical `~/.codex` mirror minus `.env`. Two refinements folded in: (1) the load-bearing fix is the non-overwrite guard on the manual branch (`discord-send.js:103`), proven by a mandatory sentinel-overlay test (Claude's sharpening, accepted by Codex); (2) "preserve behavior, update contracts" replaces "byte-for-byte" so stale operator-facing prose/comments/help/error text is updated to the `broadcast-issue` identity (Codex's correction). One concession carried: no live secret degrades live verification to an explicit `Status: Blocked`, not a forced removal (Codex Risk 6). No residual fork; phase advances to `I-synth` pending approval to execute.
 - 2026-06-08: Implementation pass built the global `broadcast-issue` skill in both `~/.claude` and `~/.codex`, added this repo's non-secret `broadcast.discord.webhook_env` routing block, passed dry-run/config-selection checks, passed the process-env-over-file overlay sentinel check, and stopped before framework removal because no real value is configured for `TAMDOMA_FRAMEWORK_DISCORD_WEBHOOK_URL`.
 - 2026-06-08: QA reviewer pass fixed two global-skill defects discovered during review: setup guides had real webhook URL values instead of placeholders, and the manual `.env` loader's own-property guard let Bun-inherited process env values be overwritten. QA reverified setup-guide redaction, mirror parity, config selection, single/multi env-name dry-runs, absent/default and present/unset config behavior, overlay precedence, lifecycle self-test, and context-loading coverage regeneration. Codex then reran the live sender after those QA fixes and received Discord status 204, and reran the invalid process-env sentinel to confirm it fails validation before send.
+- 2026-06-08: Review - Codex. Checked by agent: Codex. Checker LLM: GPT-5 Codex. Addendum authored by: Codex. Contract review found no blocking findings, confirmed merge readiness at `C-ready`, and left state unchanged awaiting explicit operator approval for the merge phase. `framework:verify` still fails only at the pre-existing `contracts:verify` image-coverage artifact findings reproduced in the clean control checkout.
