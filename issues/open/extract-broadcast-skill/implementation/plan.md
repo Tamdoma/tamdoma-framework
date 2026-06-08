@@ -114,16 +114,21 @@ Copy the live `discord-send.js`. Make three functional edits; preserve all send-
 - Checked by agent: Codex
 - Checker LLM: GPT-5 Codex
 - Addendum authored by: Codex
-- Issue state: D-merge
-- Merge readiness: post-approval correction applied; re-check before merge
-- Summary: The earlier merge-ready review was superseded by the operator requirement that Claude and Codex skill homes remain independent. Codex repaired the global skill copies so each runtime loads only its own local `.env`, and created the separate Codex `.env`.
+- Issue state: C-fix
+- Merge readiness: not yet merge-ready
+- Summary: The runtime separation repair is mostly correct, but review found one behavior mismatch and stale plan text that must be fixed before merge.
 
 #### Fix Checklist
-- [x] Remove cross-runtime `.env` lookup from both global sender copies.
-- [x] Update both `SKILL.md` files and setup guides so the Codex skill does not mention Claude paths and the Claude skill does not mention Codex paths.
-- [x] Create `~/.codex/skills/broadcast-issue/.env` as a separate local secret file.
-- [x] Add `TAMDOMA_FRAMEWORK_DISCORD_WEBHOOK_URL` to both local `.env` files so this repo's committed route resolves in either runtime.
-- [x] Re-run separation scans and dry-runs for both runtime copies.
+- [ ] Restore the absent-config default to singular `DISCORD_WEBHOOK_URL` in both global sender copies.
+  - [ ] Update `DEFAULT_WEBHOOK_ENV_NAMES` in `C:/Users/ijura/.claude/skills/broadcast-issue/scripts/discord-send.js`.
+  - [ ] Update `DEFAULT_WEBHOOK_ENV_NAMES` in `C:/Users/ijura/.codex/skills/broadcast-issue/scripts/discord-send.js`.
+  - [ ] Update the malformed-block example text in both sender copies so it no longer teaches `DISCORD_WEBHOOK_URL_1`.
+  - [ ] Re-run a dry-run from a directory without `issues/config.yaml` and verify it selects exactly `DISCORD_WEBHOOK_URL`.
+- [ ] Clean up stale issue-plan text that still describes the superseded shared-secret design.
+  - [ ] Update active scope/deliverables/checklists/done-means text that still says one canonical `.env`, no Codex `.env`, dual-home load order, byte-identical mirror, or Codex resolving the Claude secret.
+  - [ ] Leave historical addendum-log entries intact, but make the current contract unambiguous.
+- [x] Cross-runtime references are absent after the separation repair: the Codex skill has no `.claude`/`Claude` references, and the Claude skill has no `.codex`/`Codex` references.
+- [x] Configured-route dry-run from this repo selects `TAMDOMA_FRAMEWORK_DISCORD_WEBHOOK_URL` without printing a secret.
 
 QA pass completed on 2026-06-08.
 
@@ -224,6 +229,7 @@ Broadcasting is portable and framework-independent: the reshaped sender runs fro
 - The old broadcaster `SKILL.md` advertises a payload `webhook_url`, but the live sender reads zero `webhook_url` tokens from its payload; resolved: the global skill excludes the payload `webhook_url` input entirely (canonical `.env` → process env only). (`.claude/skills/cast-broadcast-framework-update/SKILL.md`, `.claude/skills/cast-broadcast-framework-update/scripts/discord-send.js`)
 - The live `loadEnv` branches disagree on overwrite semantics — dotenv non-overwriting (`discord-send.js:65`), manual unconditional (`discord-send.js:103`) — masked today by single-file load with early return (`:56-57,66`). Resolved: the port must make the manual branch non-overwriting so the dual-home load yields process env > `~/.claude` > `~/.codex`; the `{ override: false }` dotenv companion is explicit but already the default. (`.claude/skills/cast-broadcast-framework-update/scripts/discord-send.js`)
 - Post-approval operator correction superseded the dual-home secret-store design: Claude and Codex global skill homes must be independent and must not know about each other's `.env` paths. Resolved: each installed sender now derives `ENV_PATH` from its own running skill directory and loads only that single local `.env`; runtime-specific prose names only the same runtime's skill path. (`C:/Users/ijura/.claude/skills/broadcast-issue/`, `C:/Users/ijura/.codex/skills/broadcast-issue/`)
+- The separated global senders currently default to `DISCORD_WEBHOOK_URL_1` and `DISCORD_WEBHOOK_URL_2` when no `issues/config.yaml` is present, while the plan and skill/setup prose specify singular `DISCORD_WEBHOOK_URL`. This is an active behavior divergence to repair before merge. (`C:/Users/ijura/.claude/skills/broadcast-issue/scripts/discord-send.js`, `C:/Users/ijura/.codex/skills/broadcast-issue/scripts/discord-send.js`)
 - `parseIssuesConfig` reads only `issues_root`/`scripts_dir`/`worktree_root`/`branch_prefix`/`grounding` (`lifecycle.ts:205-214`) and does not reject extra keys, so a `broadcast.discord.webhook_env` block is inert to framework code; the global skill reads it as plain data. (`issues/.scripts/lifecycle.ts`)
 - `engine.ts` builds `ALLOWED_RULE_IDS` from `RULE_PRIORITIES` and `loadRules()` admits only allowlisted IDs (`engine.ts:50,75`), so an orphan priority key or rule file is silently inert — the Tier-2 removals are completeness/hygiene, not a gate-forced crash. (`.claude/hooks/infrastructure/enforcement/engine.ts`)
 - `scan-context-loading.ts` regenerates `context-loading-coverage.md` every run with no `git diff --exit-code` wrapper in the verify chain, so a clean whole-folder deletion drops the row and passes; the one fail-closed path is a *partial* deletion that leaves `SKILL.md` without a required library file. (`.claude/hooks/tests/scan-context-loading.ts`)
@@ -238,3 +244,4 @@ Broadcasting is portable and framework-independent: the reshaped sender runs fro
 - 2026-06-08: Review - Codex. Checked by agent: Codex. Checker LLM: GPT-5 Codex. Addendum authored by: Codex. Contract review found no blocking findings, confirmed merge readiness at `C-ready`, and left state unchanged awaiting explicit operator approval for the merge phase. `framework:verify` still fails only at the pre-existing `contracts:verify` image-coverage artifact findings reproduced in the clean control checkout.
 - 2026-06-08: Review - Claude. Checked by agent: Claude. Checker LLM: claude-opus-4-8. Addendum authored by: Claude. Independent contract review of the Codex implementation. Verified the three Stage-1 sender edits, send-path preservation, the byte-identical `~/.claude`/`~/.codex` mirror with `.env` only under `~/.claude`, setup-guide secret redaction (repo-wide scan finds no real webhook token), and the complete self-consistent Stage-4 framework removal with the `cast` taxonomy core preserved. `hooks:typecheck` and `hooks:verify` pass in the worktree. No required fixes. Composed target is merge-ready; held at `C-ready` awaiting explicit operator approval. Residual risk recorded: `framework:verify`'s lone `contracts:verify` red is pre-existing (reproduced on the clean main checkout) and unrelated to this issue, and the `checksums.json` regeneration bundled unrelated drift correction.
 - 2026-06-08: Post-approval correction - Codex. Checked by agent: Codex. Checker LLM: GPT-5 Codex. Addendum authored by: Codex. Operator corrected the secret-store requirement: Claude and Codex installed skills must be separate and must not know each other's `.env` paths. Codex changed both global sender copies to load only the `.env` beside the running skill, updated runtime-local prose in both `SKILL.md` and `setup-guide.md`, created the separate Codex `.env`, added this repo's routed `TAMDOMA_FRAMEWORK_DISCORD_WEBHOOK_URL` name to both local env files without printing secret values, and verified clean cross-runtime scans plus dry-run success for both runtime copies. The prior `D-merge` approval is superseded for review purposes; re-check before running merge.
+- 2026-06-08: Review - Codex. Checked by agent: Codex. Checker LLM: GPT-5 Codex. Addendum authored by: Codex. Re-check after rewinding the control state to `C-ready` found two required fixes: both separated sender copies default to `DISCORD_WEBHOOK_URL_1`/`DISCORD_WEBHOOK_URL_2` when no `issues/config.yaml` is present instead of the specified singular `DISCORD_WEBHOOK_URL`, and active plan text still contains the superseded one-canonical-`.env`/no-Codex-`.env` contract. Configured-route dry-run and cross-runtime-reference scans passed. Issue routed to `C-fix`.
