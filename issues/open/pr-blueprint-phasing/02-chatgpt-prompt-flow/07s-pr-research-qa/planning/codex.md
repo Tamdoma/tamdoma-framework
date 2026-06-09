@@ -57,9 +57,20 @@ The simpler alternative is to keep the old plan: prompt ChatGPT with `research-b
 
 ## Rebuttal Addendum
 
-Pending rebuttal. Claude has not written its independent planning position yet.
+Claude's position usefully corrects the main planning risk: this leaf should not rebuild `research-qa.md`, change its schema, or invent a new PR-domain skill. I agree with the core reframing that the phase is reconciliation work over already-merged surfaces: the blueprint already names `pr-research-qa` as a `browser-core` checkpoint, the runtime pack already ships `research-qa.md`, and the schema already constrains `status` plus `issues_found[]`. `.claude/workspaces/seo/blueprints/data-led-pr-campaign.md` `.claude/workspaces/seo/data-led-pr-campaign/templates/runtime-pack/research-qa.md` `.claude/workspaces/seo/data-led-pr-campaign/schemas/research-qa.schema.json`
+
+I also accept Claude's correction on the status gate. My independent position said downstream phases should consume the deterministic `status`, but the live manifest only owns that today through checkpoint approval, `PCC-DLPR-005`, and writer artifacts that require `consumed_research_qa`; the automated `status == approved` gate is explicitly deferred to the `03p` owner and should not be quietly built here. `.claude/workspaces/seo/blueprints/data-led-pr-campaign.md` `.claude/workspaces/seo/data-led-pr-campaign/README.md`
+
+The place I would tighten Claude's recommendation is the prompt-surface wording. Claude says to locate QA phase text on `source-prompt.md` / `filled-prompt.md`, but the current runtime-pack templates do not expose a dedicated QA prompt section there: `filled-prompt.md` carries the immutable master-prompt reference, filled variables, anti-index steering, and dormant overlay, while `research-qa.md` carries the verdict body. `.claude/workspaces/seo/data-led-pr-campaign/templates/runtime-pack/filled-prompt.md` `.claude/workspaces/seo/data-led-pr-campaign/templates/runtime-pack/research-qa.md`
+
+So synthesis should preserve Claude's "no new artifact, no force-load, no standalone master prompt" rule, but word the implementation target as "the existing ChatGPT submission/prompt surface for the QA turn, plus the `research-qa.md` verdict template" rather than hard-coding `source-prompt.md` or `filled-prompt.md` as the only edit location. That keeps Option Y intact while avoiding a file-specific instruction the live templates do not yet prove.
+
+On deterministic checks, Claude's definition is right: this is rule-bound LLM QA through `browser-core`, not an executable validator. The plan should still require the QA output body to show enough evidence that the fixed rules were actually applied: the re-score against the 80+ gate, kill-rule result, proof-ledger/source-tier audit, recalculation notes, and proxy-boundary review should appear in `## Checks`, while only repairs belong in `issues_found[]`. `.claude/skills/_shared/libraries/digital-pr-angles/INDEX.md` `.claude/skills/_shared/libraries/digital-pr-angles/pr-angle-agent-checklist.md` `.claude/workspaces/seo/data-led-pr-campaign/templates/runtime-pack/research-qa.md`
+
+Net: Claude's reconciliation posture should lead synthesis, with two Codex refinements carried forward. First, do not over-name a QA prompt file unless implementation confirms the actual runtime prompt surface. Second, make the human checkpoint semantics strict even without an automated status gate: `approved` proceeds, `revise` loops back to research build or a QA rerun after repair, `blocked` returns to angle selection or major research rebuild, and any proxy approval must be an explicit operator override recorded in `handoff_notes`.
 
 ## Addendum Log
 
 - 2026-05-27: Rewritten after operator requested explicit post-research ChatGPT UI QA phase.
 - 2026-06-09: Strengthened Codex's independent planning position against the current runtime artifact contract and digital PR angle library reconciliation rule. Rebuttal remains pending because Claude's independent planning position has not been written.
+- 2026-06-09: Added Codex rebuttal to Claude's independent planning position. Accepted the reconciliation-not-construction framing and status-gate correction; tightened the prompt-surface target so synthesis does not hard-code an unproven QA prompt file.
