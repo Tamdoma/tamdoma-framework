@@ -94,34 +94,34 @@ Follow the host precedent literally: `cf-rest-mock.ts` swaps `globalThis.fetch` 
 
 Shared library (`.claude/skills/_shared/libraries/secret-env/`):
 
-- [ ] `registerSecret`/`redact`/`redactRecord` lifted verbatim; identical masking behavior confirmed.
-- [ ] Non-throwing read-and-register primitive returns the value and signals absence without throwing.
-- [ ] Throwing `resolveSecret` composes the primitive and throws `SecretHalt("MISSING_ENV", …)` naming `.env`/the var; framework-neutral; single code `MISSING_ENV` (no `MISSING_SECRET`).
-- [ ] Unit verifier (halt-on-missing names `.env`/var; `redact` masks the value in success + error strings) wired into `framework:verify` beside the `validators:*` scripts in `package.json`.
+- [x] `registerSecret`/`redact`/`redactRecord` lifted verbatim; identical masking behavior confirmed.
+- [x] Non-throwing read-and-register primitive returns the value and signals absence without throwing.
+- [x] Throwing `resolveSecret` composes the primitive and throws `SecretHalt("MISSING_ENV", …)` naming `.env`/the var; framework-neutral; single code `MISSING_ENV` (no `MISSING_SECRET`).
+- [x] Unit verifier (halt-on-missing names `.env`/var; `redact` masks the value in success + error strings) wired into `framework:verify` beside the `validators:*` scripts in `package.json`.
 
 Deploy migration (`dev-cf-pages-deploy`):
 
-- [ ] `resolveAccount` (`env-resolver.ts`) composes the shared non-throwing primitive with its own `DeployHalt("MISSING_ENV", …)`; imports the shared `redact`; local `redact.ts` deleted.
-- [ ] `MISSING_ENV` left intact in `halt-codes.ts`, the deploy error schema enum, and `kit/quickref.md`.
-- [ ] `ResolvedCloudflareAccount` return shape unchanged (`contracts.ts`).
-- [ ] Regression gate: `bun test .claude/skills/dev-cf-pages-deploy/test/deploy-core.test.ts` passes unchanged (redaction + schema-enum + missing-env); opt-in `test/smoke/real-cloudflare.test.ts` holds.
+- [x] `resolveAccount` (`env-resolver.ts`) composes the shared non-throwing primitive with its own `DeployHalt("MISSING_ENV", …)`; imports the shared `redact`; local `redact.ts` deleted.
+- [x] `MISSING_ENV` left intact in `halt-codes.ts`, the deploy error schema enum, and `kit/quickref.md`.
+- [x] `ResolvedCloudflareAccount` return shape unchanged (`contracts.ts`).
+- [x] Regression gate: `bun test .claude/skills/dev-cf-pages-deploy/test/deploy-core.test.ts` passes unchanged (redaction + schema-enum + missing-env); opt-in `test/smoke/real-cloudflare.test.ts` holds.
 
 Ahrefs library + runner (`test-audit-backlink-portfolio`):
 
-- [ ] `scripts/libraries/ahrefs-rest.ts`: `request<T>` (global `fetch` + retry/backoff + `redact` on every body), bearer auth, base `https://api.ahrefs.com/v3`; one typed method per endpoint family, each returning `{ rows, costUnits }`.
-- [ ] `AHREFS_API_KEY` resolved once via shared `resolveSecret`; registered; every response/error body redacted at the single `request<T>` choke point.
-- [ ] One bun runner (sibling of `scripts/smoke-promotion.ts`) exposing `credentials-doctor`/`anchors`/`backlinks`/`referring-domains`/`competitor-pull`/`competitor-discovery`; each preserves canonical CSV headers, cost capture (incl. null → `cost_warning`), temp-file + atomic-rename manifest mutation, competitor-context branching, per-competitor failure accounting.
-- [ ] All six leaf markdowns invoke the runner operation; each `MISSING_API_KEY` halt re-pointed at `.env`/`AHREFS_API_KEY`; no authenticated `curl`/`Authorization: Bearer`/"Read `AHREFS_API_KEY`" prose remains.
+- [x] `scripts/libraries/ahrefs-rest.ts`: `request<T>` (global `fetch` + retry/backoff + `redact` on every body), bearer auth, base `https://api.ahrefs.com/v3`; one typed method per endpoint family, each returning `{ rows, costUnits }`.
+- [x] `AHREFS_API_KEY` resolved once via shared `resolveSecret`; registered; every response/error body redacted at the single `request<T>` choke point.
+- [x] One bun runner (sibling of `scripts/smoke-promotion.ts`) exposing `credentials-doctor`/`anchors`/`backlinks`/`referring-domains`/`competitor-pull`/`competitor-discovery`; each preserves canonical CSV headers, cost capture (incl. null → `cost_warning`), temp-file + atomic-rename manifest mutation, competitor-context branching, per-competitor failure accounting.
+- [x] All six leaf markdowns invoke the runner operation; each `MISSING_API_KEY` halt re-pointed at `.env`/`AHREFS_API_KEY`; no authenticated `curl`/`Authorization: Bearer`/"Read `AHREFS_API_KEY`" prose remains.
 
 Convention, docs, runtime:
 
-- [ ] Tracked `.env.example` with `AHREFS_API_KEY=`; `.env`/`.env.local`/`.env.*.local` gitignore confirmed.
-- [ ] Each converted operation `bun`-invoked from a `.env`-discoverable CWD; assertion that no `node`-invoked Ahrefs path exists.
-- [ ] `.claude/docs/secret-env-operator-setup.md` updated for the agent-execution bun-`.env` transport; no contradiction with the new contract.
+- [x] Tracked `.env.example` with `AHREFS_API_KEY=`; `.env`/`.env.local`/`.env.*.local` gitignore confirmed.
+- [x] Each converted operation `bun`-invoked from a `.env`-discoverable CWD; assertion that no `node`-invoked Ahrefs path exists.
+- [x] `.claude/docs/secret-env-operator-setup.md` updated for the agent-execution bun-`.env` transport; no contradiction with the new contract.
 
 Verification:
 
-- [ ] Offline unit lane: library `bun:test` (halt-on-missing, redaction masks key in success/error bodies, request shape, status/body error propagation, cost-header parse incl. absent → `cost: null` + warning) via global-`fetch` swap (`_helpers/ahrefs-rest-mock.ts`); runner operation tests for CSV headers, manifest mutation, competitor failure accounting.
+- [x] Offline unit lane: library `bun:test` (halt-on-missing, redaction masks key in success/error bodies, request shape, status/body error propagation, cost-header parse incl. absent → `cost: null` + warning) via global-`fetch` swap (`_helpers/ahrefs-rest-mock.ts`); runner operation tests for CSV headers, manifest mutation, competitor failure accounting.
 - [ ] Live acceptance: real `AHREFS_API_KEY` in `.env`, run the affected blueprint preflight in API mode, reach the credentials/quota check with no shell export/`setx`/restart; missing-key halt fires and names `.env`/`AHREFS_API_KEY`; secret never echoes to logs/manifest/output even live.
 - [ ] Regression: no sibling leaf reads ambient shell env for the secret; deploy resolver still works; `framework:verify` passes with the new `_shared` import edge.
 
@@ -169,7 +169,10 @@ All six Ahrefs external-API leaves resolve `AHREFS_API_KEY` from `.env` via bun/
 - Planning brief's halt type carried `MISSING_ENV`/`MISSING_SECRET`. With deploy owning its own `DeployHalt`, the neutral halt only serves Ahrefs remediation. **Resolved:** single code `MISSING_ENV`, matching the value already in the deploy schema enum and quickref; `MISSING_SECRET` dropped. (diverged → resolved)
 - Planning verification grouped "deploy core tests, and `framework:verify`," which can read as if `deploy-core.test.ts` runs under verify. It does not — no `test:deploy` script exists (`package.json`). **Resolved:** the deploy gate is an explicit direct `bun test … deploy-core.test.ts` as its own step. (diverged → resolved)
 
+- Bun on this Windows checkout treats `.claude/...` script and test arguments as package/filter names unless they are prefixed with `./`. **Resolved:** package scripts and local verification use explicit `./.claude/...` paths while preserving the same target files. (diverged -> resolved)
+
 ## Addendum Log
 
+- 2026-06-09: Implementation QA pass fixed the runner's discovery quota accounting. `competitor-discovery` now records each SERP call in `manifest.pulls[]` as `analysis/competitor-discovery@cluster:<cluster_id>` and adds the returned cost into `manifest.quota_cost`; the focused Ahrefs runner test asserts this.
 - 2026-06-09: Implementation synthesis. Both consultants converged; no operator escalation. Locked the rebuttal-round refinements over the planning decision: single bun runner with operations (not six per-leaf executors, not prose-around-a-thin-client); global-`fetch`-swap test seam (the "injectable transport" wording corrected); shared non-throwing read-and-register primitive + thin throwing `resolveSecret`, with `resolveAccount` owning its own `DeployHalt`; single `MISSING_ENV` code (dropped `MISSING_SECRET`); explicit direct `bun test … deploy-core.test.ts` as the deploy gate since it is absent from `framework:verify`.
 - 2026-06-08: Scaffold created during seed import.
