@@ -1,6 +1,6 @@
 import { NetworkConfig, ResolvedCloudflareAccount } from "./contracts";
 import { halt } from "./halt-codes";
-import { redact } from "./redact";
+import { redact } from "../../../_shared/libraries/secret-env";
 
 export type CfRestClient = {
   attachDomain(projectName: string, domain: string): Promise<void>;

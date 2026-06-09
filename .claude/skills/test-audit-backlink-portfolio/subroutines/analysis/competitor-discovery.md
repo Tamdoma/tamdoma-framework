@@ -34,7 +34,7 @@ Discover the top SERP competitors for the audit target's highest-refdomain exact
 |-------|------|-------------|
 | `manifest_path` | path | Path to the per-run backlink audit manifest. |
 | `clustered_anchors` | `ClusteredAnchorSummaryRow[]` | Exact-match clustered anchors from [06]. |
-| `AHREFS_API_KEY` | env | Ahrefs API key used as a bearer token for the chosen SERP endpoint. |
+| `AHREFS_API_KEY` | env | Ahrefs API key resolved by the bun runner from the project `.env` for the chosen SERP endpoint. |
 
 ## Locked Types
 
@@ -126,7 +126,7 @@ Per-call quota cost is `per_endpoint_cost` from the API response header `x-api-u
 3. Read `manifest.filter_overrides[]`; default to `[]` when absent.
 4. Filter `clustered_anchors` to exact-match rows, group by `cluster_id`, sum `refdomains`, sort descending, tie-break by `cluster_id` ascending, and take the top five clusters.
 5. For each selected cluster, choose the highest-frequency anchor token as `queried_keyword`; tie-break lexicographically.
-6. Query `GET https://api.ahrefs.com/v3/keywords-explorer/serp-overview` for each keyword with `select=position,url,title` and `limit=3`; take the top three organic candidates per cluster. Pre-dedupe discovery cap is fixed at `5 * 3 = 15`.
+6. Invoke `bun .claude/skills/test-audit-backlink-portfolio/scripts/run-ahrefs.ts competitor-discovery --manifest <manifest_path> --clustered-anchors-json <clustered_anchors_json>` from the project root. The runner resolves `AHREFS_API_KEY` from `.env` via bun/`process.env`, queries `GET https://api.ahrefs.com/v3/keywords-explorer/serp-overview` for each keyword with `select=position,url,title` and `limit=3`, and takes the top three organic candidates per cluster. Pre-dedupe discovery cap is fixed at `5 * 3 = 15`.
 7. Normalise each candidate host through the slug derivation rule, then apply self/subdomain, domain, aggregator, and override filters. Record every dropped candidate in `exclusions[]`.
 8. Dedupe remaining candidates by `competitor_slug`; merge all `source_clusters[]` entries into the surviving competitor record in cluster order.
 9. Persist `manifest.competitors[]`, `manifest.discovery.realised_count: 0`, `manifest.discovery.discovery_cap: 15`, `manifest.discovery.exclusions[]`, and any multi-segment-TLD notes through temp-file plus atomic rename.
@@ -156,6 +156,6 @@ After completion, verify:
 
 - `HALT: MISSING_INPUT: [manifest_path, clustered_anchors]` - Required input missing.
 - `HALT: INPUT_SOURCE_MISMATCH: expected ahrefs-api` - Manifest input source is not API mode.
-- `HALT: MISSING_API_KEY: AHREFS_API_KEY` - SERP endpoint requires Ahrefs credentials and the key is missing.
+- `HALT: MISSING_ENV: AHREFS_API_KEY must be present in .env` - SERP endpoint requires Ahrefs credentials and the key is missing from the bun-loaded project `.env`.
 - `HALT: SERP_API_ERROR: [status, response_body]` - SERP endpoint request failed.
 - `HALT: API_ERROR: [status, response_body]` - Ahrefs response is malformed or not parseable.

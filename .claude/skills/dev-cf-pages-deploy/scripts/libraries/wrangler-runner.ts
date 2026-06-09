@@ -1,6 +1,6 @@
 import { ResolvedCloudflareAccount, WranglerInvocation } from "./contracts";
 import { HaltCode, halt } from "./halt-codes";
-import { redact } from "./redact";
+import { redact } from "../../../_shared/libraries/secret-env";
 
 export type WranglerRunner = {
   invocations: WranglerInvocation[];

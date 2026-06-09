@@ -1,0 +1,37 @@
+export type RecordedRequest = {
+  url: string;
+  authorization: string | null;
+};
+
+export type AhrefsMockRoute = (url: string) => Response | undefined;
+
+export const jsonResponse = (body: object, cost?: string, status = 200): Response =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: cost === undefined ? {} : { "x-api-units-cost-total-actual": cost },
+  });
+
+const authorizationHeader = (headers: HeadersInit | undefined): string | null => {
+  if (headers instanceof Headers) return headers.get("Authorization");
+  if (Array.isArray(headers)) return headers.find(([key]) => key.toLowerCase() === "authorization")?.[1] ?? null;
+  return headers?.Authorization ?? headers?.authorization ?? null;
+};
+
+export const installAhrefsFetchMock = (requests: RecordedRequest[], route?: AhrefsMockRoute): void => {
+  globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const url = String(input);
+    requests.push({ url, authorization: authorizationHeader(init?.headers) });
+    const routed = route?.(url);
+    if (routed !== undefined) return routed;
+    if (url.includes("limits-and-usage")) return jsonResponse({ rows: [{ remaining_units: 100 }] });
+    if (url.includes("anchors")) return jsonResponse({ rows: [{ anchor: "repair", links_to_target: 4, refdomains: 3, refpages: 2, dofollow_links: 1, top_domain_rating: 40, first_seen: "2026-01-01", last_seen: "2026-01-02", is_spam: false }] }, "3");
+    if (url.includes("refdomains")) return jsonResponse({ rows: [{ domain: "source.test", domain_rating: 20, links_to_target: 2, first_seen: "2026-01-01", last_seen: "2026-01-02", traffic_domain: 10, is_spam: null }] }, "5");
+    if (url.includes("all-backlinks")) return jsonResponse({ rows: [{ url_from: "https://source.test/a", url_to: "https://fixture.test/", anchor: "repair", link_type: "text", domain_rating_source: 20, url_rating_source: 10, first_seen_link: "2026-01-01", last_visited: "2026-01-02", is_dofollow: true, is_nofollow: false, is_ugc: false, is_sponsored: false, is_redirect: false, is_spam: false, traffic: 1, last_seen: "2026-01-03", snippet_left: "left", snippet_right: "right" }] }, "7");
+    if (url.includes("serp-overview")) return jsonResponse({ rows: [
+      { position: 1, url: "https://fixture.test/service", title: "self" },
+      { position: 2, url: "https://www.acme.test/service", title: "Acme" },
+      { position: 3, url: "https://news.acme.test/service", title: "Acme News" },
+    ] }, "2");
+    return jsonResponse({ error: "missing route ahrefs-secret" }, undefined, 500);
+  };
+};

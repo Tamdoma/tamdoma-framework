@@ -29,6 +29,13 @@ vars will raise `missing_secret_env` with `{ pack_id, op_index, op,
 field }` context, and resolved values must never be cached, persisted,
 or written into artifacts.
 
+Agent-executed Bun scripts may also read secrets from `process.env` when
+the skill owns an explicit executable credential boundary. Bun loads a
+project-root `.env` automatically for those invocations, so local API
+leaves such as the Ahrefs backlink-audit runner use `.env` as the
+transport into `process.env` and still redact the resolved value before
+logging or writing artifacts.
+
 ## Local Development
 
 - `direnv` (macOS, Linux, WSL): keep project-local shell setup in
@@ -98,6 +105,8 @@ framework only reads env at dispatch time.
 ## Anti-Patterns
 
 - Committing `.env` files or other secret-bearing files with real values.
+- Invoking credentialed Bun leaves through `node`, shell `curl`, or
+  another path that bypasses Bun's project `.env` loading.
 - Pasting secrets into shell history, CI command lines, or chat logs.
 - Using `setx` to persist framework secrets on Windows when a session
   variable is enough.

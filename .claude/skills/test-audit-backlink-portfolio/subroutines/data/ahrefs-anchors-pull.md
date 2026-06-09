@@ -38,7 +38,7 @@ Pull aggregate anchor rows from Ahrefs v3 for the audit target and write `raw/an
 | Input | Type | Description |
 |-------|------|-------------|
 | `manifest_path` | path | Path to the per-run backlink audit manifest. |
-| `AHREFS_API_KEY` | env | Ahrefs API key used as a bearer token. |
+| `AHREFS_API_KEY` | env | Ahrefs API key resolved by the bun runner from the project `.env`. |
 
 ## Optional Inputs
 
@@ -56,7 +56,7 @@ When `competitor_context` is absent, use `manifest.target_url`, write `raw/ancho
 
 1. Validate `manifest_path`; otherwise HALT `MISSING_INPUT`.
 2. Read the manifest and HALT `INPUT_SOURCE_MISMATCH` unless `manifest.input_source == "ahrefs-api"`.
-3. Read `AHREFS_API_KEY`; HALT `MISSING_API_KEY` if absent.
+3. Invoke `bun .claude/skills/test-audit-backlink-portfolio/scripts/run-ahrefs.ts anchors --manifest <manifest_path>` from the project root. The runner resolves `AHREFS_API_KEY` from `.env` via bun/`process.env` and HALTs `MISSING_ENV` when absent.
 4. Resolve pull context:
    - Default target context: `target = manifest.target_url`, `output_dir = seo/<site_slug>/backlink-pulls/<run_id>/raw/`, `endpoint = data/ahrefs-anchors-pull`.
    - Competitor context: `target = competitor_context.target_override`, `output_dir = competitor_context.output_dir_override`, `endpoint = data/ahrefs-anchors-pull@competitor:<slug>`.
@@ -88,6 +88,6 @@ After completion, verify:
 
 - `HALT: MISSING_INPUT: manifest_path` - Required input missing.
 - `HALT: INPUT_SOURCE_MISMATCH: expected ahrefs-api` - Manifest input source is not API mode.
-- `HALT: MISSING_API_KEY: AHREFS_API_KEY` - API key missing.
+- `HALT: MISSING_ENV: AHREFS_API_KEY must be present in .env` - API key missing from the bun-loaded project `.env`.
 - `HALT: WORKSPACE_NOT_FOUND: [raw_dir]` - Raw workspace is absent.
 - `HALT: API_ERROR: [status, response_body]` - Ahrefs request failed.

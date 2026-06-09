@@ -36,7 +36,7 @@ Pull the three canonical Ahrefs raw CSV files for each discovered competitor wit
 | Input | Type | Description |
 |-------|------|-------------|
 | `manifest_path` | path | Path to the per-run backlink audit manifest containing `manifest.competitors[]`. |
-| `AHREFS_API_KEY` | env | Ahrefs API key used by the endpoint leaves. |
+| `AHREFS_API_KEY` | env | Ahrefs API key resolved by the bun runner from the project `.env`. |
 
 ## Invocation Context
 
@@ -57,7 +57,7 @@ Pass this bundle as `competitor_context` to each endpoint leaf. Do not pass targ
 3. Read `manifest.competitors[]`; if absent or empty, set `manifest.discovery.realised_count = 0`, preserve `manifest.discovery.discovery_cap`, write the manifest through temp-file plus atomic rename, and return.
 4. For each `DiscoveredCompetitor` in manifest order, create `raw/competitors/<competitor_slug>/`.
 5. Build `CompetitorInvocationContext` with `target_override = host`, `output_dir_override = raw/competitors/<competitor_slug>/`, and `pull_scope = "competitor"`.
-6. Execute `data/ahrefs-anchors-pull`, `data/ahrefs-referring-domains-pull`, and `data/ahrefs-backlinks-pull` inline with `manifest_path` plus the bundled context.
+6. Invoke `bun .claude/skills/test-audit-backlink-portfolio/scripts/run-ahrefs.ts competitor-pull --manifest <manifest_path>` from the project root. The runner resolves `AHREFS_API_KEY` from `.env` via bun/`process.env` and executes the anchors, referring-domains, and backlinks operations with the bundled competitor context.
 7. Each endpoint records quota in `manifest.pulls[]` using `endpoint = "<endpoint_name>@competitor:<slug>"` and the same `cost` / `cost_warning` semantics as target pulls.
 8. If one competitor leaf HALTs, record `manifest.discovery.competitor_pull_failures[]` with slug, endpoint, and halt reason. Continue to the next competitor; do not raise a top-level HALT for per-competitor failures.
 9. Count a competitor as realised only when all three CSVs were written. Update `manifest.discovery.realised_count` to that completed count.
@@ -87,6 +87,6 @@ After completion, verify:
 
 - `HALT: MISSING_INPUT: manifest_path` - Required input missing.
 - `HALT: INPUT_SOURCE_MISMATCH: expected ahrefs-api` - Manifest input source is not API mode.
-- `HALT: MISSING_API_KEY: AHREFS_API_KEY` - API key missing before endpoint dispatch.
+- `HALT: MISSING_ENV: AHREFS_API_KEY must be present in .env` - API key missing from the bun-loaded project `.env`.
 - `HALT: WORKSPACE_NOT_FOUND: [raw_dir]` - Raw workspace is absent.
 - `HALT: INVALID_COMPETITOR_RECORD: [slug]` - A manifest competitor lacks required host or slug fields.

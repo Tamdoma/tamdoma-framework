@@ -51,8 +51,8 @@ This doctor checks only the supplied threshold against Ahrefs limits-and-usage. 
 1. Validate inputs. Confirm `manifest_path` and `min_quota_threshold` are present; otherwise HALT with the matching condition.
 2. Read the manifest and HALT `INPUT_SOURCE_MISMATCH` unless `manifest.input_source == ahrefs-api`.
 3. HALT `MISSING_QUOTA_THRESHOLD` if `min_quota_threshold` is absent, null, or not numeric. Do not substitute a default.
-4. Read `AHREFS_API_KEY` from the environment. HALT `MISSING_API_KEY` when it is absent.
-5. Request only the Ahrefs v3 limits-and-usage endpoint with `Authorization: Bearer $AHREFS_API_KEY`.
+4. Invoke `bun .claude/skills/test-audit-backlink-portfolio/scripts/run-ahrefs.ts credentials-doctor --manifest <manifest_path> --min-quota-threshold <min_quota_threshold>` from the project root. The runner resolves `AHREFS_API_KEY` from `.env` via bun/`process.env`.
+5. The runner requests only the Ahrefs v3 limits-and-usage endpoint.
 6. HALT `INVALID_API_KEY` on HTTP 401 or 403. HALT `API_ERROR` on any other non-200 status and include status code plus response body in the halt reason.
 7. Parse the remaining API-unit balance from the response. HALT `API_ERROR` if the response does not expose a remaining-unit value.
 8. HALT `QUOTA_BELOW_THRESHOLD` when remaining units are lower than `min_quota_threshold`.
@@ -81,7 +81,7 @@ After completion, verify:
 - `HALT: MISSING_INPUT: [manifest_path, min_quota_threshold]` - Required input missing.
 - `HALT: INPUT_SOURCE_MISMATCH: expected ahrefs-api` - Manifest input source is not API mode.
 - `HALT: MISSING_QUOTA_THRESHOLD: min_quota_threshold is required for API mode` - Threshold absent or invalid.
-- `HALT: MISSING_API_KEY: AHREFS_API_KEY` - API key environment variable missing.
+- `HALT: MISSING_ENV: AHREFS_API_KEY must be present in .env` - API key missing from the bun-loaded project `.env`.
 - `HALT: INVALID_API_KEY: [status, response_body]` - Ahrefs returns 401 or 403.
 - `HALT: QUOTA_BELOW_THRESHOLD: [remaining, threshold]` - Remaining quota is below the configured threshold.
 - `HALT: API_ERROR: [status, response_body]` - Ahrefs quota request failed or returned an unparsable body.
