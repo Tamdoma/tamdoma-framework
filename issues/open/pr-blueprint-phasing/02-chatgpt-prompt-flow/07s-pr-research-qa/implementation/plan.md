@@ -67,6 +67,19 @@ Implementation synthesis (2026-06-09) merged both substantive independent positi
 
 Implementation correction (2026-06-09): a prior Codex implementation attempt treated the absent run-root artifacts as an issue-implementation blocker. That was wrong. The missing `.spec/workspaces/seo/data-led-pr-campaign/<client_slug>/<run_id>/` files are a precondition for the later campaign QA run, not for landing this framework reconciliation leaf.
 
+### Review - Codex
+
+- Last review date: 2026-06-09
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex (current session)
+- Addendum authored by: Codex
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: No required fixes. The implementation lands the framework-side `pr-research-qa` contract in the blueprint, preserves the corrected campaign-runtime distinction in this plan, and does not introduce a QA prompt artifact, schema change, code gate, or browser-run artifact.
+
+#### Fix Checklist
+- [x] No required fixes.
+
 ## Regression Checklist
 
 ### Preconditions
@@ -159,3 +172,4 @@ This phase is sequential by design in the live campaign: it depends on the resea
 - 2026-06-09: Codex wrote its `## Rebuttal Addendum` (`implementation/codex.md`) against Claude's independent implementation position. Adopted Claude's browser-lane correction (route the QA submission through `connectors/browser-automation`, not a direct global browser-core call); agreed on Option (a) (ephemeral QA prompt, only `research-qa.md` durable); and kept synthesis careful about the word "execute" (this pass repairs the plan; the live run happens later). With both substantive independent positions and both substantive rebuttal addendums on disk, the rebuttal round is complete.
 - 2026-06-09: Implementation synthesis pass — merged both independent positions and both rebuttal addendums into this brief. Reconciled the stale "add/build the QA prompt" body to the approved planning decision (no new prompt file; rules applied at the turn); bound the browser lane to the Tier-1 connector `connectors/browser-automation` (raw/global browser-core is the Tier-3 forbidden lane, confirmed against `.claude/docs/browser-default.md`); locked the carried-forward open item to Option (a); adopted the plan-first deliverable framing (this phase outputs the reconciled plan; the live campaign run happens later when an operator runs a real campaign). No unresolved fork. State advanced `I-draft -> I-synth` pending operator approval to mark execution-ready.
 - 2026-06-09: Codex implementation correction removed the mistaken blocker framing from the prior implementation attempt. `implement-issue` lands this framework reconciliation leaf's durable contract; absent `.spec/workspaces/seo/data-led-pr-campaign/<client_slug>/<run_id>/` artifacts are a precondition for the future live campaign QA run, not for completing this issue.
+- 2026-06-09: Codex performed contract review with GPT-5 Codex (current session). No required fixes found; review result is merge-ready, awaiting operator approval. State held at `C-ready`.
