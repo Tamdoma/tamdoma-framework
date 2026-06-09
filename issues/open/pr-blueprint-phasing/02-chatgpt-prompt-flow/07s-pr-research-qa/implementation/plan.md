@@ -4,7 +4,7 @@
 
 Requested change: Reconcile this leaf's execution brief so the post-research ChatGPT-UI QA phase drives `browser-core` to apply the `digital-pr-angles` rule set to the already-built research and emits one `research-qa.md` verdict — reusing every merged contract verbatim.
 
-Execution outcome sought: A precise, execution-grade `implementation/plan.md` that a later `implement-issue` pass can run without inventing a new prompt file, schema, skill, or code gate; the runtime QA submission then produces only the existing `research-qa.md` verdict under the run root.
+Execution outcome sought: A precise, execution-grade `implementation/plan.md` that `implement-issue` lands as this reconciliation leaf's durable framework contract without inventing a new prompt file, schema, skill, or code gate; the later campaign runtime QA submission then produces only the existing `research-qa.md` verdict under the run root.
 
 Why this implementation matters now: The workflow needs a separate quality gate that re-checks numbers, sources, and methodology after first-pass research is done. The seeded brief predated planning synthesis and still reads as if a QA-prompt artifact is being authored; executed literally it would create exactly the standalone prompt file the planning non-goals forbid.
 
@@ -12,11 +12,11 @@ Constraints and exclusions: Do not gather first-pass research (`06s`). Do not re
 
 Complexity posture: Prefer the lowest net complexity change that satisfies the issue. Reuse, reshape, or remove existing code when safe instead of layering parallel paths. The lowest-complexity path here is zero new files: the QA rules live durably in the `digital-pr-angles` library and the QA prompt is composed at the phase turn.
 
-Execution trigger: This phase produces the reconciled plan now. The live QA run starts later, at `implement-issue` after the issue is marked execution-ready, and only once `research-bundle.md`, `selected-angle.md`, and `angle-options.md` exist under the run root.
+Execution trigger: This phase produces the reconciled plan now. The live QA run starts later when an operator runs a real campaign, and only once `research-bundle.md`, `selected-angle.md`, and `angle-options.md` exist under that campaign run root.
 
 ## Implementation Scope
 
-This is a **reconciliation leaf**, not a build leaf. The deliverable of this phase is the corrected execution plan below; the browser-core run it describes happens at the later `implement-issue` pass.
+This is a **reconciliation leaf**, not a build leaf. The deliverable of this phase is the corrected execution plan below; the browser-core run it describes happens during a later live campaign run, not during issue implementation.
 
 - Reconcile this brief's stale "add/build the QA prompt" wording to the approved planning decision: no new prompt artifact; QA rules are applied at the ChatGPT-UI turn from the `digital-pr-angles` library.
 - Specify how the `pr-research-qa` phase drives the ChatGPT-UI QA submission through the Tier-1 connector `connectors/browser-automation`.
@@ -37,7 +37,7 @@ This is a **reconciliation leaf**, not a build leaf. The deliverable of this pha
 ## Deliverables
 
 - This reconciled `implementation/plan.md` (the phase output) describing the ephemeral QA prompt, the connector-driven submission, and the verbatim verdict binding.
-- The execution contract for the later run: the `pr-research-qa` phase, driven through `connectors/browser-automation`, composes the QA prompt at the turn and writes one filled `research-qa.md` verdict under the run root.
+- The execution contract for the later campaign run: the `pr-research-qa` phase, driven through `connectors/browser-automation`, composes the QA prompt at the turn and writes one filled `research-qa.md` verdict under the run root.
 - An honest blocking-gate description: live enforcement = operator checkpoint #3 + `PCC-DLPR-005` + writers' `consumed_research_qa`; the strict `status` field is the future automated-gate seam, currently unconsumed.
 
 ## Browser Lane (Tier-1 connector, not raw browser-core)
@@ -46,7 +46,7 @@ The ChatGPT-UI QA submission is framework browser work and must route through th
 
 ## Ordered Execution Structure
 
-This is the contract the later `implement-issue` pass executes; it is not performed during this synthesis pass.
+This is the contract the later live campaign run executes; it is not performed during this framework implementation pass.
 
 1. **Precondition.** Confirm `research-bundle.md` (from `06s`), `selected-angle.md`, and `angle-options.md` (from `05s`) exist under `.spec/workspaces/seo/data-led-pr-campaign/<client_slug>/<run_id>/`. All three are hard inputs — QA cannot re-score the *selected* angle from the bundle alone.
 2. **Compose the QA prompt at the turn (ephemeral).** Build the prompt from the library rules: re-score the selected angle's evidence against the scoring matrix + 80+ gate and apply the kill rules as disqualifiers (`digital-pr-angle-library.md`); audit the evidence ledger against the source hierarchy, tiers, access notes, unresolved markers, and red flags (`digital-pr-proof-ledger.md`); recalculate or sanity-check every number, denominator, ranking, formula, weight, proxy boundary, and human-unit conversion. The prompt is never loaded from a runtime-pack file and is not persisted.
@@ -60,10 +60,12 @@ This is the contract the later `implement-issue` pass executes; it is not perfor
 
 Implementation synthesis (2026-06-09) merged both substantive independent positions and both rebuttal addendums. The two consultants converged on the execution shape; synthesis locked three points and finalized the decision with no operator fork:
 
-- **Plan-first deliverable (both landed).** This phase produces the reconciled `implementation/plan.md`, not a performed QA run. The live browser-core submission happens later at `implement-issue` after the issue is execution-ready. Claude's execution-grade checklist is adopted as this plan's contract, not a same-pass action (Claude conceded this framing to Codex; Codex stated it directly).
+- **Plan-first deliverable (both landed, with implementation correction).** This phase produces the reconciled `implementation/plan.md`, not a performed QA run. The live browser-core submission happens later during a real campaign run after upstream campaign phases have produced run-root inputs. Claude's execution-grade checklist is adopted as this plan's runtime contract, not a same-pass action.
 - **Browser lane bound to the Tier-1 connector (both landed after rebuttal).** Codex's independent position used "global `browser-core` skill" shorthand citing the out-of-repo `.codex` skills tree; against the host codebase that names the Tier-3 forbidden lane. The plan binds the QA submission to `connectors/browser-automation` (Tier 1); the connector exposes the same canonical operations, so mechanics are identical and only the entrypoint label is corrected (`.claude/docs/browser-default.md`). Codex adopted this correction in its rebuttal.
 - **Option (a) locked (both landed).** The QA prompt is composed ephemerally at the ChatGPT-UI turn; only `research-qa.md` is durable; the QA-check instructions live in this leaf's phase plan / browser-core handoff. Option (b) — a QA-prompt surface owned by `11p`/blueprint — is ruled out by the live runtime pack (no template exposes a QA-prompt section; `research-qa.md` is verdict-only). Both positions' evidence supports (a); neither argued (b).
 - **Reuse contract (both landed).** Wider four-artifact inputs (`research-bundle.md` + `selected-angle.md` + `angle-options.md` + the `digital-pr-angles` library), strict `approved`/`revise`/`blocked` status, evidence shown in `## Checks`, and the honest gate (checkpoint #3 + `PCC-DLPR-005` + `consumed_research_qa`, automated gate deferred to `03p`) all match the planning synthesis and are carried verbatim.
+
+Implementation correction (2026-06-09): a prior Codex implementation attempt treated the absent run-root artifacts as an issue-implementation blocker. That was wrong. The missing `.spec/workspaces/seo/data-led-pr-campaign/<client_slug>/<run_id>/` files are a precondition for the later campaign QA run, not for landing this framework reconciliation leaf.
 
 ## Regression Checklist
 
@@ -113,13 +115,13 @@ Implementation synthesis (2026-06-09) merged both substantive independent positi
 
 ## Rollout Notes
 
-This phase is sequential by design: it depends on the research build (`06s`) and angle selection (`05s`) and gates all final-copy phases (`08p`/`09p`/`10p`). The change is plan-only at this stage — no runtime artifact is written until `implement-issue` runs the contract above. The single durable runtime output of the later run is `research-qa.md`; the QA prompt itself is ephemeral by design, so the durable proof of what was checked is the verdict's `## Checks` body plus its `source_inputs` frontmatter.
+This phase is sequential by design in the live campaign: it depends on the research build (`06s`) and angle selection (`05s`) and gates all final-copy phases (`08p`/`09p`/`10p`). The framework change is plan-only at this stage; no campaign runtime artifact is written by issue implementation. The single durable runtime output of the later campaign run is `research-qa.md`; the QA prompt itself is ephemeral by design, so the durable proof of what was checked is the verdict's `## Checks` body plus its `source_inputs` frontmatter.
 
 ## Done Means
 
 - The reconciled `implementation/plan.md` (this file) describes the ephemeral QA prompt, the Tier-1 connector submission, and the verbatim verdict binding, with no instruction that authorizes a new prompt file, schema bump, code gate, or browser-run artifact.
-- The later run's contract is execution-grade: preconditions, compose/submit, verbatim verdict, honest gate, and loopbacks are all specified.
-- `research-qa.md` (when produced by the later run) validates against `schemas/research-qa.schema.json` and its `status` is actionable.
+- The later campaign run's contract is execution-grade: preconditions, compose/submit, verbatim verdict, honest gate, and loopbacks are all specified.
+- `research-qa.md` (when produced by the later campaign run) validates against `schemas/research-qa.schema.json` and its `status` is actionable.
 - Downstream final-copy phases require QA approval at operator checkpoint #3.
 
 ## Grounding Anchors
@@ -147,6 +149,7 @@ This phase is sequential by design: it depends on the research build (`06s`) and
 
 - Stale seeded brief vs approved planning decision (resolved at this synthesis): the prior body's scope line "Add or update the QA prompt/subroutine" and ordered step "Build QA prompt" predated planning synthesis and read as authorizing a standalone prompt artifact. Resolved contract: no new prompt file; the QA rules are composed at the ChatGPT-UI turn from the `digital-pr-angles` library, and only `research-qa.md` is durable.
 - Browser lane wording vs host precedence (resolved at this synthesis): the prior anchor "`browser-core` global skill" and Codex's "global browser-core skill" shorthand name the Tier-3 forbidden lane under the host policy. Resolved contract: the QA submission routes through the Tier-1 connector `connectors/browser-automation`; the blueprint's `skill: browser-core` field names the engine the connector resolves to, confirmed against `.claude/docs/browser-default.md` (Tier-1 connector, Tier-3 forbidden raw calls, shared canonical operation surface).
+- Framework implementation vs campaign QA run (resolved at implementation): the phrase "later run" was too ambiguous and incorrectly led Codex to treat absent run-root campaign artifacts as an issue blocker. Resolved contract: `implement-issue` lands this reconciliation leaf's durable plan; the live `pr-research-qa` browser submission happens only when an operator runs a real data-led PR campaign with run-root artifacts.
 
 ## Addendum Log
 
@@ -154,4 +157,5 @@ This phase is sequential by design: it depends on the research build (`06s`) and
 - 2026-06-09: Claude wrote its initial independent implementation position (`implementation/claude.md`), grounded against the live `browser-core` connector contract, the merged blueprint manifest, and the `02p` runtime-pack umbrella. Resolved the planning open item toward Option (a): the reconciled QA-check text is composed at the ChatGPT-UI turn from the `digital-pr-angles` library, with only `research-qa.md` durable — no new prompt file, schema bump, code gate, or browser-run artifact. Flagged this seeded brief's "build the QA prompt" wording for reconciliation at implementation synthesis. No state change (`I-draft`); Codex independent implementation position still pending.
 - 2026-06-09: Claude wrote its `## Rebuttal Addendum` (`implementation/claude.md`) against Codex's independent implementation position. Affirmed the shared reconciliation shape; contested one host-grounded divergence (Codex's "global browser-core skill" lane is the Tier-3 forbidden path — bind the QA submission to the Tier-1 connector `connectors/browser-automation` per `.claude/docs/browser-default.md`); conceded Codex's plan-first deliverable framing (this phase produces the reconciled `implementation/plan.md`, not a performed run); locked the carried-forward open item to Option (a). No state change (`I-draft`); Codex rebuttal addendum still pending.
 - 2026-06-09: Codex wrote its `## Rebuttal Addendum` (`implementation/codex.md`) against Claude's independent implementation position. Adopted Claude's browser-lane correction (route the QA submission through `connectors/browser-automation`, not a direct global browser-core call); agreed on Option (a) (ephemeral QA prompt, only `research-qa.md` durable); and kept synthesis careful about the word "execute" (this pass repairs the plan; the live run happens later). With both substantive independent positions and both substantive rebuttal addendums on disk, the rebuttal round is complete.
-- 2026-06-09: Implementation synthesis pass — merged both independent positions and both rebuttal addendums into this brief. Reconciled the stale "add/build the QA prompt" body to the approved planning decision (no new prompt file; rules applied at the turn); bound the browser lane to the Tier-1 connector `connectors/browser-automation` (raw/global browser-core is the Tier-3 forbidden lane, confirmed against `.claude/docs/browser-default.md`); locked the carried-forward open item to Option (a); adopted the plan-first deliverable framing (this phase outputs the reconciled plan; the run happens at `implement-issue`). No unresolved fork. State advanced `I-draft -> I-synth` pending operator approval to mark execution-ready.
+- 2026-06-09: Implementation synthesis pass — merged both independent positions and both rebuttal addendums into this brief. Reconciled the stale "add/build the QA prompt" body to the approved planning decision (no new prompt file; rules applied at the turn); bound the browser lane to the Tier-1 connector `connectors/browser-automation` (raw/global browser-core is the Tier-3 forbidden lane, confirmed against `.claude/docs/browser-default.md`); locked the carried-forward open item to Option (a); adopted the plan-first deliverable framing (this phase outputs the reconciled plan; the live campaign run happens later when an operator runs a real campaign). No unresolved fork. State advanced `I-draft -> I-synth` pending operator approval to mark execution-ready.
+- 2026-06-09: Codex implementation correction removed the mistaken blocker framing from the prior implementation attempt. `implement-issue` lands this framework reconciliation leaf's durable contract; absent `.spec/workspaces/seo/data-led-pr-campaign/<client_slug>/<run_id>/` artifacts are a precondition for the future live campaign QA run, not for completing this issue.
