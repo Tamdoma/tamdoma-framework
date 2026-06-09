@@ -16,9 +16,10 @@ Execution trigger: This phase produces the reconciled plan now. The live QA run 
 
 ## Implementation Scope
 
-This is a **reconciliation leaf**, not a build leaf. The deliverable of this phase is the corrected execution plan below; the browser-core run it describes happens during a later live campaign run, not during issue implementation.
+This is a **reconciliation leaf**, not a build leaf. The deliverables of this phase are the corrected execution plan below and the durable framework contract landed in `.claude/workspaces/seo/blueprints/data-led-pr-campaign.md` `## Constraints` #1; the browser-core run it describes happens during a later live campaign run, not during issue implementation.
 
 - Reconcile this brief's stale "add/build the QA prompt" wording to the approved planning decision: no new prompt artifact; QA rules are applied at the ChatGPT-UI turn from the `digital-pr-angles` library.
+- Land the durable framework QA-check contract in `.claude/workspaces/seo/blueprints/data-led-pr-campaign.md` `## Constraints` #1.
 - Specify how the `pr-research-qa` phase drives the ChatGPT-UI QA submission through the Tier-1 connector `connectors/browser-automation`.
 - Specify the QA prompt composed ephemerally at the turn from `research-bundle.md`, `selected-angle.md`, `angle-options.md`, and the `digital-pr-angles` library rules.
 - Specify the single durable output: a filled `research-qa.md` verdict bound verbatim to the merged template and schema.
@@ -37,6 +38,7 @@ This is a **reconciliation leaf**, not a build leaf. The deliverable of this pha
 ## Deliverables
 
 - This reconciled `implementation/plan.md` (the phase output) describing the ephemeral QA prompt, the connector-driven submission, and the verbatim verdict binding.
+- The durable framework contract written into `.claude/workspaces/seo/blueprints/data-led-pr-campaign.md` `## Constraints` #1.
 - The execution contract for the later campaign run: the `pr-research-qa` phase, driven through `connectors/browser-automation`, composes the QA prompt at the turn and writes one filled `research-qa.md` verdict under the run root.
 - An honest blocking-gate description: live enforcement = operator checkpoint #3 + `PCC-DLPR-005` + writers' `consumed_research_qa`; the strict `status` field is the future automated-gate seam, currently unconsumed.
 
@@ -62,7 +64,7 @@ Implementation synthesis (2026-06-09) merged both substantive independent positi
 
 - **Plan-first deliverable (both landed, with implementation correction).** This phase produces the reconciled `implementation/plan.md`, not a performed QA run. The live browser-core submission happens later during a real campaign run after upstream campaign phases have produced run-root inputs. Claude's execution-grade checklist is adopted as this plan's runtime contract, not a same-pass action.
 - **Browser lane bound to the Tier-1 connector (both landed after rebuttal).** Codex's independent position used "global `browser-core` skill" shorthand citing the out-of-repo `.codex` skills tree; against the host codebase that names the Tier-3 forbidden lane. The plan binds the QA submission to `connectors/browser-automation` (Tier 1); the connector exposes the same canonical operations, so mechanics are identical and only the entrypoint label is corrected (`.claude/docs/browser-default.md`). Codex adopted this correction in its rebuttal.
-- **Option (a) locked (both landed).** The QA prompt is composed ephemerally at the ChatGPT-UI turn; only `research-qa.md` is durable; the QA-check instructions live in this leaf's phase plan / browser-core handoff. Option (b) — a QA-prompt surface owned by `11p`/blueprint — is ruled out by the live runtime pack (no template exposes a QA-prompt section; `research-qa.md` is verdict-only). Both positions' evidence supports (a); neither argued (b).
+- **Option (a) locked (both landed).** The QA prompt is composed ephemerally at the ChatGPT-UI turn; only `research-qa.md` is durable at campaign runtime; the durable framework QA-check contract lives in `.claude/workspaces/seo/blueprints/data-led-pr-campaign.md` `## Constraints` #1, with this phase plan as the runtime reference. Option (b) — a QA-prompt surface owned by `11p`/blueprint — is ruled out by the live runtime pack (no template exposes a QA-prompt section; `research-qa.md` is verdict-only). Both positions' evidence supports (a); neither argued (b).
 - **Reuse contract (both landed).** Wider four-artifact inputs (`research-bundle.md` + `selected-angle.md` + `angle-options.md` + the `digital-pr-angles` library), strict `approved`/`revise`/`blocked` status, evidence shown in `## Checks`, and the honest gate (checkpoint #3 + `PCC-DLPR-005` + `consumed_research_qa`, automated gate deferred to `03p`) all match the planning synthesis and are carried verbatim.
 
 Implementation correction (2026-06-09): a prior Codex implementation attempt treated the absent run-root artifacts as an issue-implementation blocker. That was wrong. The missing `.spec/workspaces/seo/data-led-pr-campaign/<client_slug>/<run_id>/` files are a precondition for the later campaign QA run, not for landing this framework reconciliation leaf.
@@ -78,12 +80,12 @@ Implementation correction (2026-06-09): a prior Codex implementation attempt tre
 - Summary: Implementation is substantively correct — it lands the QA-check contract in the blueprint, reuses the merged `research-qa` template/schema verbatim, adds no prompt artifact/schema bump/code gate, and passes the browser-default policy gates. Two documentation-coherence fixes are required before merge: the plan does not record the blueprint as the deliverable's home, and the new blueprint constraint contradicts constraint 3 on "lane" wording.
 
 #### Fix Checklist
-- [ ] Plan must record where the durable QA-check contract actually landed. The deliverable is the contract written into `.claude/workspaces/seo/blueprints/data-led-pr-campaign.md` `## Constraints` #1, but `Implementation Scope`, `Deliverables`, `Done Means`, and the Option (a) bullet (which still says the QA-check instructions "live in this leaf's phase plan / browser-core handoff") never name the blueprint landing. The canonical reconciliation brief is inaccurate about its own durable output.
-  - [ ] Add a `Deliverables` line naming the blueprint `## Constraints` #1 landing as the durable framework contract.
-  - [ ] Add an `Implementation Scope` bullet for the blueprint-constraint edit.
-  - [ ] Correct the Option (a) bullet and `Done Means` so the contract's home reads as the blueprint constraint (phase plan / handoff being the runtime reference), so plan and implementation agree.
-- [ ] Resolve the "lane" contradiction the new blueprint constraint #1 introduces against constraint #3. Constraint #1 routes QA "through the `connectors/browser-automation` lane" while constraint #3 says "`browser-core` is the only browser automation lane; no alternate browser MCP lane is used"; on the manifest surface this reads as a second, forbidden lane. The plan's `## Browser Lane` section + Doc/Code Tension already resolve it (connector is the Tier-1 entrypoint to the `browser-core` engine), but the blueprint does not carry that reconciliation.
-  - [ ] Rephrase blueprint constraint #1 so the connector reads as the Tier-1 entrypoint that resolves to the `browser-core` engine named in constraint #3, removing the second-"lane" reading.
+- [x] Plan records where the durable QA-check contract actually landed. The deliverable is the contract written into `.claude/workspaces/seo/blueprints/data-led-pr-campaign.md` `## Constraints` #1; `Implementation Scope`, `Deliverables`, `Done Means`, and the Option (a) bullet now name the blueprint landing with this phase plan as the runtime reference.
+  - [x] Add a `Deliverables` line naming the blueprint `## Constraints` #1 landing as the durable framework contract.
+  - [x] Add an `Implementation Scope` bullet for the blueprint-constraint edit.
+  - [x] Correct the Option (a) bullet and `Done Means` so the contract's home reads as the blueprint constraint (phase plan / handoff being the runtime reference), so plan and implementation agree.
+- [x] Resolve the "lane" contradiction the new blueprint constraint #1 introduced against constraint #3. Constraint #1 now routes QA through the Tier-1 `connectors/browser-automation` entrypoint to the `browser-core` engine named in constraint #3, removing the second-lane reading.
+  - [x] Rephrase blueprint constraint #1 so the connector reads as the Tier-1 entrypoint that resolves to the `browser-core` engine named in constraint #3, removing the second-"lane" reading.
 
 ### Review - Codex
 
@@ -150,7 +152,7 @@ This phase is sequential by design in the live campaign: it depends on the resea
 
 ## Done Means
 
-- The reconciled `implementation/plan.md` (this file) describes the ephemeral QA prompt, the Tier-1 connector submission, and the verbatim verdict binding, with no instruction that authorizes a new prompt file, schema bump, code gate, or browser-run artifact.
+- The reconciled `implementation/plan.md` (this file) describes the ephemeral QA prompt, the Tier-1 connector submission, the verbatim verdict binding, and `.claude/workspaces/seo/blueprints/data-led-pr-campaign.md` `## Constraints` #1 as the durable framework contract home, with no instruction that authorizes a new prompt file, schema bump, code gate, or browser-run artifact.
 - The later campaign run's contract is execution-grade: preconditions, compose/submit, verbatim verdict, honest gate, and loopbacks are all specified.
 - `research-qa.md` (when produced by the later campaign run) validates against `schemas/research-qa.schema.json` and its `status` is actionable.
 - Downstream final-copy phases require QA approval at operator checkpoint #3.
@@ -192,3 +194,4 @@ This phase is sequential by design in the live campaign: it depends on the resea
 - 2026-06-09: Codex implementation correction removed the mistaken blocker framing from the prior implementation attempt. `implement-issue` lands this framework reconciliation leaf's durable contract; absent `.spec/workspaces/seo/data-led-pr-campaign/<client_slug>/<run_id>/` artifacts are a precondition for the future live campaign QA run, not for completing this issue.
 - 2026-06-09: Codex performed contract review with GPT-5 Codex (current session). No required fixes found; review result is merge-ready, awaiting operator approval. State held at `C-ready`.
 - 2026-06-09: Claude performed contract review with Claude Opus 4.8 (claude-opus-4-8, current session). Confirmed the implementation lands the QA-check contract in the blueprint, reuses the merged `research-qa` template/schema verbatim, adds no prompt/schema/code-gate artifact, and passes `default-browser-policy` (0/968) and `browser-default-chain` (3/3); `contracts:verify` fails only on pre-existing unrelated `landing-pages`/`website` image-coverage findings (none touch `data-led-pr-campaign.md`). Raised two required documentation-coherence fixes: the plan never records the blueprint `## Constraints` #1 as the deliverable's home, and blueprint constraint #1 contradicts constraint #3 on "lane" wording. State advanced `C-ready -> C-fix`.
+- 2026-06-09: Codex repaired Claude's two `C-fix` findings. The plan now records `.claude/workspaces/seo/blueprints/data-led-pr-campaign.md` `## Constraints` #1 as the durable framework contract home across scope, deliverables, Option (a), and Done Means; the blueprint now names `connectors/browser-automation` as the Tier-1 entrypoint to the `browser-core` engine rather than a second browser lane. QA reviewer pass found no remaining issues.
