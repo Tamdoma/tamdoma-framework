@@ -1,27 +1,111 @@
 # Position
 
-Pending independent planning position — held until the planning grill resolves Forks A–C in `plan.md`, per the grill gate (the grill replaces the first independent position for this invocation).
+The brief's contract direction is correct and well-grounded: external-API secrets must resolve from `.env` through `process.env` inside a bun execution context, with shared redaction and a structured missing-key halt, and no ambient-shell fallback. The seed's root-cause analysis (a non-interactive, non-login Bash subshell inherits only the agent process environment) is accurate, and the `process.env` pattern it points to is real — `process.env[entry.api_token_env] ?? halt("MISSING_ENV", ...)` plus `registerSecret` (`.claude/skills/dev-cf-pages-deploy/scripts/libraries/env-resolver.ts`, `.claude/skills/dev-cf-pages-deploy/scripts/libraries/redact.ts`).
+
+Where my independent grounding pass diverges from the brief is on three load-bearing implementation facts that the planning brief still states loosely, and each one changes the implementation plan:
+
+1. **The shared-resolver destination named in the brief is wrong against the host codebase.** The brief says "likely `.claude/shared/`." `.claude/shared/` is an asset directory — it contains only `background-patterns/`, `logo-templates/`, and `section-catalogs/`, with zero `.ts` files. The actual established home for framework-shared TypeScript libraries that multiple skills consume is `.claude/skills/_shared/libraries/<name>/`, where `humanizer-validator/`, `image-slot-coverage/`, `mockup-paragraph-coverage/`, `markdown-leak-walker/`, and `meta-slice/` live, each wired into the root verify graph (`package.json` `validators:*` scripts). Putting the resolver in `.claude/shared/` would invent a new code-placement convention in an asset-only folder; `.claude/skills/_shared/libraries/` is the absence-of-primitive-correct location.
+
+2. **There is no cross-skill TypeScript import precedent yet, and there are already three secret surfaces, not one.** No skill today imports another skill's `scripts/libraries`. The secret-handling primitives are scattered across three unrelated surfaces: the deploy resolver (`.claude/skills/dev-cf-pages-deploy/scripts/libraries/env-resolver.ts`), a declarative `{ secret_env: "<UPPER_SNAKE>" }` binding + `redactSecretBindings` convention used by the browser-pack/recipe manifest layer (`.claude/hooks/infrastructure/pack-manifest-shared.ts`, `.claude/hooks/infrastructure/secret-field-registry.ts`), and the backlink leaves' prose `MISSING_API_KEY` halts. "Extract a shared resolver" therefore establishes a genuinely new framework primitive and a new cross-consumer import edge — it is not a relocation.
+
+3. **The bun `.env` auto-load is conditional on the runner being `bun`, and the repo defaults to a mixed runtime.** `package.json` is `"type": "commonjs"`, ships `dotenv` as a dependency, and invokes some verifiers through `node` (e.g. `test:canonical-section-coherence`, `test:image-prop-wiring`). bun auto-loads `.env` from its working directory; `node` does not unless `dotenv` is explicitly configured. So the contract "drop the key in `.env` and it just works" holds only when each converted leaf's authenticated call runs through `bun <script>` from a CWD where the project `.env` is discoverable — and that invariant must be explicit in every converted leaf, not assumed.
+
+The operator's grill already resolved the three planning forks (all six leaves convert now; extract a framework-shared resolver and migrate `dev-cf-pages-deploy` onto it; verify via a live `.env` preflight). I do not relitigate those. My position accepts them and sharpens the implementation shape they imply, and offers one risk-reducing sequencing alternative under Simpler Alternative.
 
 # Recommended Direction
 
-Pending independent planning position.
+Adopt the brief's resolved contract with these grounded placement and shape decisions:
+
+1. **Place the shared resolver at `.claude/skills/_shared/libraries/secret-resolver/`**, matching the established shared-library home (`.claude/skills/_shared/libraries/`). Export three small, framework-neutral primitives:
+   - `resolveSecret(envVar, remediationSurface)` → reads `process.env[envVar]`, registers it for redaction, and throws a structured neutral halt naming `.env`/the var when absent. This is the decoupled generalization of `resolveAccount` (`.claude/skills/dev-cf-pages-deploy/scripts/libraries/env-resolver.ts`).
+   - the redaction set primitive (`registerSecret`/`redact`), lifted verbatim from `.claude/skills/dev-cf-pages-deploy/scripts/libraries/redact.ts` — it is already Cloudflare-agnostic, so it moves cleanly.
+   - a neutral structured-halt type. The current `DeployHalt`/`MISSING_ENV` taxonomy is deploy-named (`name = "DeployHalt"`, Cloudflare phase strings) (`.claude/skills/dev-cf-pages-deploy/scripts/libraries/halt-codes.ts`); the shared module needs a halt that is not branded to either consumer, with `MISSING_ENV` (or a neutral `MISSING_SECRET`) as the code and a remediation field that names `.env`/`AHREFS_API_KEY`.
+
+2. **Migrate `dev-cf-pages-deploy` onto the shared primitive** by re-pointing `resolveAccount` and its `redact` callers at the `_shared` module, deleting the now-duplicated skill-local copies, and keeping the Cloudflare-specific `DeployHalt` codes that are unrelated to secret resolution where they are. The migration must preserve the deploy skill's existing behavior exactly — `env-resolver.ts` is consumed by the live deploy path, so the regression surface is real.
+
+3. **Build a single bun Ahrefs HTTP client under the backlink skill** (e.g. `.claude/skills/test-audit-backlink-portfolio/scripts/libraries/ahrefs-rest.ts`), modeled on the fetch + retry + `redact(body)` shape of `.claude/skills/dev-cf-pages-deploy/scripts/libraries/cf-rest.ts`, but Ahrefs-bearer-authenticated and decoupled from Cloudflare contracts. It resolves `AHREFS_API_KEY` via the shared resolver once and exposes one typed call per endpoint family the six leaves use: limits-and-usage (doctor), site-explorer/anchors, backlinks, referring-domains, competitor, and keywords-explorer/serp-overview (competitor-discovery). This is net-new infrastructure for the skill — the only `.ts` there today is `scripts/smoke-promotion.ts`.
+
+4. **Convert the six leaves from prose `curl` to the bun client.** Each leaf's "Read `AHREFS_API_KEY` from the environment" wording (`.claude/skills/test-audit-backlink-portfolio/subroutines/prep/ahrefs-credentials-doctor.md` step 4; `.claude/skills/test-audit-backlink-portfolio/subroutines/data/ahrefs-anchors-pull.md` step 3; `.claude/skills/test-audit-backlink-portfolio/subroutines/analysis/competitor-discovery.md` step 6) becomes "resolved from `.env` via bun/`process.env` through the shared resolver," and each `MISSING_API_KEY` HALT condition is re-pointed at `.env`/`AHREFS_API_KEY`. Preserve every other contract these leaves already encode (canonical CSV headers, manifest temp-file + atomic rename, the `x-api-units-cost-total-actual` cost capture, competitor-context branching).
+
+5. **Make the `.env` convention first-class:** add a tracked `.env.example` with `AHREFS_API_KEY=`; `.env` is already gitignored (`.gitignore` lines 10-14), so confirm-only there. Pin each converted leaf to a `bun`-invoked call from a `.env`-discoverable CWD so the auto-load actually fires.
+
+6. **Verify with the operator's live `.env` preflight** plus a non-live unit pass: unit tests assert resolver halt-on-missing and that `redact` masks the key in a simulated response body; the live gate runs the real limits-and-usage endpoint with a real key in `.env` and confirms the secret never appears in logs/manifest output even on the live run.
 
 # Risks
 
-Pending independent planning position.
+- **Deploy regression (highest).** `dev-cf-pages-deploy`'s `env-resolver.ts` is on the live deploy path; re-pointing it at a shared module risks breaking Cloudflare secret resolution if the extraction changes the halt type or the `process.env` lookup shape (`.claude/skills/dev-cf-pages-deploy/scripts/libraries/env-resolver.ts`). Mitigation: keep `resolveAccount` as a thin Cloudflare-specific wrapper over `resolveSecret`, change only the import source, and run the deploy skill's existing checks after migration.
+- **New cross-skill import edge.** No skill imports another skill's libraries today; `.claude/skills/_shared/libraries/` is the precedent for shared code, but the resolver introduces the first runtime import of `_shared` code from inside `dev-cf-pages-deploy` and the backlink skill. If the framework verify graph or any path-security pretool hook constrains cross-skill imports, that constraint surfaces here. Mitigation: confirm against `framework:verify` and the pretool path rules before committing to the import edge.
+- **Runtime drift (`node` vs `bun`).** If any converted leaf call is ever executed via `node` rather than `bun`, `.env` will not auto-load and the contract silently regresses to "missing key" (`package.json` `type: commonjs`, `dotenv` dependency). Mitigation: every converted leaf names `bun` explicitly and the regression checklist asserts no `node`-invoked Ahrefs path exists.
+- **Conversion scope is larger than the seed framed.** Six leaves plus a net-new HTTP client plus a shared-module extraction plus a deploy migration is a multi-surface change, not a relocation. Underestimating it risks a half-converted skill where some leaves still emit prose `curl`. Mitigation: treat "no authenticated `curl` prose remains in any of the six leaves" as an explicit acceptance line.
+- **Redaction completeness.** `redact` only masks values passed through it; any leaf path that writes a raw response or error without routing it through `redact(body)` can leak the key (`.claude/skills/dev-cf-pages-deploy/scripts/libraries/redact.ts`). The cost-header read and `API_ERROR` halt bodies are the likely leak points. Mitigation: the client redacts all bodies (success and error) before they reach logs/halt messages, mirroring `cf-rest.ts` lines 40-41 (`.claude/skills/dev-cf-pages-deploy/scripts/libraries/cf-rest.ts`).
+- **Cross-issue sequencing.** `ahrefs-cost-contract` rewrites the request shape inside the same six leaves (plan.md addendum, 2026-06-09). If that issue lands first, this conversion rebases onto a moving target. Mitigation: hold the documented "do this issue first" ordering so the cost trims land on the bun form.
 
 # Simpler Alternative
 
-Pending independent planning position.
+Split the resolved scope along its real blast-radius seam: **do the shared-resolver extraction + the six-leaf bun conversion in this issue, but defer the `dev-cf-pages-deploy` migration to an immediate follow-up.** The operator chose "extract shared + migrate deploy" in Fork B, and I am not reopening that — but the deploy migration is the only part of this plan that mutates a working, live deploy path for zero new behavior, purely to de-duplicate. Landing the shared module first (consumed only by the new backlink client), proving the credential contract end-to-end, and then re-pointing the deploy skill in a tight, isolated follow-up keeps the regression surface of *this* issue entirely inside the backlink skill while still reaching the one-canonical-resolver end state. If the operator wants the single-issue all-in path for atomicity, that is a legitimate call — but the de-dup migration carries different risk than the credential fix and benefits from being a separately verifiable step.
+
+A genuinely lighter option exists if "one canonical resolver" is reframed as "one canonical *pattern*": skip the extraction, build the bun Ahrefs client with its own three-line `resolveSecret` + the lifted `redact` set, and leave `dev-cf-pages-deploy` untouched. This avoids the new cross-skill import edge and the deploy-regression risk entirely. I do not recommend it, because it re-creates the exact duplication the brief is trying to retire — but it is the lowest-net-complexity path and worth naming honestly.
 
 # Checklist
 
-Pending independent planning position.
+Shared resolver extraction (`.claude/skills/_shared/libraries/secret-resolver/`):
+
+- [ ] Create `.claude/skills/_shared/libraries/secret-resolver/` with `resolveSecret(envVar, remediationSurface)`, the lifted `registerSecret`/`redact` set primitive, and a framework-neutral structured halt carrying a `MISSING_ENV`/`MISSING_SECRET` code plus a `.env`-naming remediation field.
+- [ ] Confirm the redaction primitive moves verbatim from `.claude/skills/dev-cf-pages-deploy/scripts/libraries/redact.ts` (it is already Cloudflare-agnostic).
+- [ ] Decouple the halt type from `DeployHalt`'s name and Cloudflare phase strings (`.claude/skills/dev-cf-pages-deploy/scripts/libraries/halt-codes.ts`); do not drag Cloudflare halt codes into `_shared`.
+- [ ] Add a focused unit verifier for the resolver (halt-on-missing + redaction masks the value) and wire it into the root verify graph alongside the existing `validators:*` scripts in `package.json`.
+
+Deploy migration (`dev-cf-pages-deploy`):
+
+- [ ] Re-point `resolveAccount` (`.claude/skills/dev-cf-pages-deploy/scripts/libraries/env-resolver.ts`) and all `redact` callers at the `_shared` module; keep `resolveAccount` as a thin Cloudflare-specific wrapper over `resolveSecret`.
+- [ ] Delete the now-duplicated skill-local `redact.ts`/resolver code so exactly one resolver and one redaction set exist.
+- [ ] Run the deploy skill's existing checks and confirm Cloudflare secret resolution is unchanged (regression gate).
+
+Bun Ahrefs HTTP client (net-new):
+
+- [ ] Build `.claude/skills/test-audit-backlink-portfolio/scripts/libraries/ahrefs-rest.ts` modeled on the fetch + retry + `redact(body)` shape of `.claude/skills/dev-cf-pages-deploy/scripts/libraries/cf-rest.ts`, Ahrefs-bearer-authenticated, decoupled from Cloudflare contracts.
+- [ ] Expose one typed call per endpoint family: limits-and-usage, site-explorer/anchors, backlinks, referring-domains, competitor, keywords-explorer/serp-overview.
+- [ ] Resolve `AHREFS_API_KEY` once via the shared resolver; register it; route every response and error body through `redact` before it reaches logs or halt messages.
+
+Six-leaf conversion (preserve existing contracts):
+
+- [ ] `prep/ahrefs-credentials-doctor.md`: replace step 4 "Read `AHREFS_API_KEY` from the environment" + step 5 inline call with a bun-client limits-and-usage call; re-point `MISSING_API_KEY` HALT at `.env`/`AHREFS_API_KEY`.
+- [ ] `data/ahrefs-anchors-pull.md`, `data/ahrefs-backlinks-pull.md`, `data/ahrefs-referring-domains-pull.md`, `data/ahrefs-competitor-pull.md`: route each authenticated call through the bun client; preserve canonical CSV headers, the `x-api-units-cost-total-actual` cost capture, manifest temp-file + atomic rename, and competitor-context branching.
+- [ ] `analysis/competitor-discovery.md`: route the keywords-explorer/serp-overview call through the bun client; preserve discovery cap, filters, exclusions, dedupe, and manifest writes.
+- [ ] Rewrite every "read from the environment" line to "resolved from `.env` via bun/`process.env`"; confirm no authenticated `curl` prose remains in any of the six leaves.
+
+Convention + runtime:
+
+- [ ] Add a tracked `.env.example` documenting `AHREFS_API_KEY=`; confirm `.env` gitignore coverage (already present, `.gitignore` lines 10-14).
+- [ ] Pin each converted leaf to a `bun`-invoked call from a `.env`-discoverable CWD; assert no `node`-invoked Ahrefs path exists (auto-load only fires under bun; `package.json` is `type: commonjs` and ships `dotenv`).
+
+Verification (live + unit):
+
+- [ ] Live acceptance: with a real `AHREFS_API_KEY` in `.env`, run the affected blueprint preflight in API mode and reach the credentials/quota check with no shell export, `setx`, or restart.
+- [ ] Prove the missing-key halt fires (no key) and names `.env`/`AHREFS_API_KEY`; confirm the secret never echoes into logs, manifest writes, or worker output even on the live run.
+- [ ] Regression: no sibling leaf still reads ambient shell environment for the secret; `dev-cf-pages-deploy` still resolves Cloudflare secrets; `framework:verify` (and any path-security/pretool hook governing cross-skill imports) passes with the new `_shared` import edge.
 
 ## Rebuttal Addendum
 
-Pending rebuttal — written after the peer's independent position exists.
+Codex's independent position and mine converge on the load-bearing decisions, so this rebuttal concedes where Codex is better-grounded and pushes only where its grounding pass left a gap.
+
+**Where we independently agree (no fork).** Both positions reached the same conclusions from separate grounding passes: the contract direction (`.env` → `process.env` via bun, shared redaction, structured halt, no ambient fallback); all-six-leaves scope; extract the shared resolver before converting; build one bun Ahrefs client rather than leaving authenticated calls in prose; offline-default verification with an opt-in live lane; and "this issue before `ahrefs-cost-contract`." Most notably, Codex independently reached the same placement correction I did — `.claude/skills/_shared/libraries/` over the brief's "likely `.claude/shared/`", on the same evidence that `.claude/shared/` is asset-only (`.claude/skills/_shared/libraries/`, `.claude/shared/`). When both consultants correct the brief the same way from independent passes, that placement should be treated as settled going into synthesis.
+
+**Concede 1 — Codex's named regression gates are real and I should adopt them.** My position said "run the deploy skill's existing checks" generically; Codex named `.claude/skills/dev-cf-pages-deploy/test/deploy-core.test.ts` and `.claude/skills/dev-cf-pages-deploy/test/smoke/real-cloudflare.test.ts` as the migration gates. Both files exist (confirmed this pass: `.claude/skills/dev-cf-pages-deploy/test/deploy-core.test.ts`, `.claude/skills/dev-cf-pages-deploy/test/smoke/real-cloudflare.test.ts`). Codex's specificity is the better contract — the deploy migration's acceptance gate should be "`deploy-core.test.ts` passes unchanged" (token redaction + `MISSING_ENV` halt taxonomy), not a vague "existing checks."
+
+**Concede 2 — injectable transport for the bun client.** Codex's checklist calls for the Ahrefs client to have "injectable/offline HTTP behavior for tests." This is a real refinement my position implied but did not name, and the framework already has the precedent: the deploy skill's tests inject a mock REST transport (`.claude/skills/dev-cf-pages-deploy/test/_helpers/cf-rest-mock.ts`). The shared/Ahrefs clients should follow that same injectable-transport shape so the offline unit lane (halt-on-missing, redaction, status/body error propagation) is testable without a live call.
+
+**Concede 3 — and this weakens my own Simpler Alternative.** My deferral of the deploy migration to a follow-up rested on "the migration mutates a live path for zero new behavior." Codex's grounded counter is that the deploy skill carries `deploy-core.test.ts` as a real regression net, so the migration can be verified in-issue rather than deferred — and that leaving two divergent resolvers even transiently is the exact duplication the issue exists to retire. With the test net confirmed, the deferral buys less safety than I claimed. I withdraw the deferral as a recommendation; the only fork worth surfacing to synthesis is atomicity-vs-isolation, and the evidence now leans Codex's way (migrate in-issue, gated by `deploy-core.test.ts`).
+
+**Push 1 — Codex underweights the runner-conditionality fact.** Codex flags bun CWD fragility (correct) but does not address that the repo runs some verifiers through `node`, and `node` does not auto-load `.env` (`package.json` is `type: commonjs` and ships `dotenv`). bun CWD is necessary but not sufficient: the contract also requires that no converted Ahrefs call is ever invoked via `node`. My checklist line "assert no `node`-invoked Ahrefs path exists" should survive synthesis as a distinct acceptance item, separate from the CWD contract Codex names.
+
+**Push 2 — "two implementations" undercounts; there are three secret surfaces, and only two should merge.** Codex frames the DRY target as two resolvers (deploy + new backlink). My grounding found a third secret surface: the hook-layer declarative `{ secret_env: "<UPPER_SNAKE>" }` binding + `redactSecretBindings` convention (`.claude/hooks/infrastructure/pack-manifest-shared.ts`, `.claude/hooks/infrastructure/secret-field-registry.ts`). This matters as a *boundary*, not a merge target: synthesis should state explicitly that the shared resolver unifies the two **executable** resolvers (deploy + Ahrefs) and deliberately leaves the hook-layer manifest-redaction convention alone. Without that boundary, "extract a shared secret primitive" risks scope-creeping into a third, differently-shaped subsystem.
+
+**Self-correction grounded in this pass — the import-edge risk is half-wrong.** My independent position hedged that "any path-security pretool hook constraining cross-skill imports" could surface here. Having read the pretool inventory this pass, no such hook exists — `pretool-read.ts` gates only `.spec/.../deliverables/` reads by size, and the other pretool hooks govern skill/task/grep/bash, not TypeScript import topology (`.claude/hooks/pretool/pretool-read.ts`). So the cross-skill import edge is genuinely novel (no skill imports another skill's libraries today) but **unblocked** by any hook. I withdraw the "a hook might block it" half of that risk; the remaining, valid half is that this is the first runtime `_shared`-import edge and should be smoke-checked against `framework:verify`, not gated by a hook that does not exist.
+
+**Residual fork for synthesis.** One genuine choice remains: migrate `dev-cf-pages-deploy` in this issue (Codex; now also my updated lean, given the confirmed test net) versus defer it to a tight follow-up (my original Simpler Alternative). Naming (`secret-resolver/` vs Codex's `secret-env/`) is cosmetic and should be settled in synthesis, not escalated.
 
 ## Addendum Log
 
-- 2026-06-08: Scaffold created during seed import. Planning grill invoked in place of the first independent position.
+- 2026-06-09: Initial independent planning position. Grounded against live surfaces: shared-library home is `.claude/skills/_shared/libraries/` (not `.claude/shared/`, which is asset-only); three pre-existing secret surfaces identified (deploy `env-resolver.ts`/`redact.ts`/`halt-codes.ts`, hook `pack-manifest-shared.ts` `{secret_env}` convention, backlink prose `MISSING_API_KEY` halts); `package.json` `type: commonjs` + `dotenv` dependency makes the `.env` auto-load bun-runner-conditional. Accepted the operator's resolved Forks A–C; offered deploy-migration deferral as a risk-reducing sequencing alternative.
+- 2026-06-09: Rebuttal addendum vs Codex's independent position. Conceded Codex's named deploy regression gates (`deploy-core.test.ts`, `real-cloudflare.test.ts` — both confirmed to exist) and injectable transport (`cf-rest-mock.ts` precedent); withdrew the deploy-migration deferral as a recommendation given the confirmed test net. Pushed back that Codex underweights `node`-vs-`bun` runner-conditionality and undercounts the secret surfaces (three, not two — hook-layer `{secret_env}` is a boundary, not a merge target). Self-corrected my own import-edge risk: no pretool hook constrains cross-skill imports (`pretool-read.ts` gates only `.spec` deliverable reads), so the edge is novel but unblocked. One residual fork left for synthesis: migrate deploy in-issue vs defer.
