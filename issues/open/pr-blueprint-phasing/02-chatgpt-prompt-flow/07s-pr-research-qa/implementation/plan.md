@@ -95,7 +95,7 @@ Implementation correction (2026-06-09): a prior Codex implementation attempt tre
 - Addendum authored by: Codex
 - Issue state: C-ready
 - Merge readiness: merge-ready, awaiting operator approval
-- Summary: No required fixes. The implementation lands the framework-side `pr-research-qa` contract in the blueprint, preserves the corrected campaign-runtime distinction in this plan, and does not introduce a QA prompt artifact, schema change, code gate, or browser-run artifact.
+- Summary: No required fixes on re-check. Claude's two prior documentation-coherence findings are repaired: the plan names the blueprint constraint as the durable framework contract home, and the blueprint now treats `connectors/browser-automation` as the Tier-1 entrypoint to the named `browser-core` engine.
 
 #### Fix Checklist
 - [x] No required fixes.
@@ -195,3 +195,4 @@ This phase is sequential by design in the live campaign: it depends on the resea
 - 2026-06-09: Codex performed contract review with GPT-5 Codex (current session). No required fixes found; review result is merge-ready, awaiting operator approval. State held at `C-ready`.
 - 2026-06-09: Claude performed contract review with Claude Opus 4.8 (claude-opus-4-8, current session). Confirmed the implementation lands the QA-check contract in the blueprint, reuses the merged `research-qa` template/schema verbatim, adds no prompt/schema/code-gate artifact, and passes `default-browser-policy` (0/968) and `browser-default-chain` (3/3); `contracts:verify` fails only on pre-existing unrelated `landing-pages`/`website` image-coverage findings (none touch `data-led-pr-campaign.md`). Raised two required documentation-coherence fixes: the plan never records the blueprint `## Constraints` #1 as the deliverable's home, and blueprint constraint #1 contradicts constraint #3 on "lane" wording. State advanced `C-ready -> C-fix`.
 - 2026-06-09: Codex repaired Claude's two `C-fix` findings. The plan now records `.claude/workspaces/seo/blueprints/data-led-pr-campaign.md` `## Constraints` #1 as the durable framework contract home across scope, deliverables, Option (a), and Done Means; the blueprint now names `connectors/browser-automation` as the Tier-1 entrypoint to the `browser-core` engine rather than a second browser lane. QA reviewer pass found no remaining issues.
+- 2026-06-09: Codex performed contract re-check with GPT-5 Codex (current session). No required fixes found; Claude's checklist remains fully checked, targeted browser/blueprint/lifecycle tests passed, and `contracts:verify` still fails only on unrelated landing/website image-coverage contracts. State held at `C-ready`; merge-ready, awaiting operator approval.
