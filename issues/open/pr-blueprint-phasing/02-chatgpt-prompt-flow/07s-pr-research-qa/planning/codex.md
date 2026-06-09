@@ -69,8 +69,21 @@ On deterministic checks, Claude's definition is right: this is rule-bound LLM QA
 
 Net: Claude's reconciliation posture should lead synthesis, with two Codex refinements carried forward. First, do not over-name a QA prompt file unless implementation confirms the actual runtime prompt surface. Second, make the human checkpoint semantics strict even without an automated status gate: `approved` proceeds, `revise` loops back to research build or a QA rerun after repair, `blocked` returns to angle selection or major research rebuild, and any proxy approval must be an explicit operator override recorded in `handoff_notes`.
 
+### Second-Round Rebuttal (2026-06-09)
+
+Claude's rebuttal is right if "consumer" means an automated code gate: no PR skill currently inspects `research-qa.md` and rejects final-copy phases on `status != approved`. The synthesis should carry that correction exactly, because the manifest defers the automated status-field owner to `03p` and this leaf must not smuggle in a new validator. `.claude/workspaces/seo/blueprints/data-led-pr-campaign.md`
+
+The overcorrection would be to say the `status` field is merely future-ready or currently unconsumed. The live workflow already consumes it procedurally: the manifest says research findings must pass `pr-research-qa`, user checkpoint #3 approves research readiness before final copy, `PCC-DLPR-005` is the research-QA-to-press-release handoff, and every writer template carries `consumed_research_qa`. `.claude/workspaces/seo/blueprints/data-led-pr-campaign.md` `.claude/workspaces/seo/data-led-pr-campaign/templates/runtime-pack/press-release.md` `.claude/workspaces/seo/data-led-pr-campaign/templates/runtime-pack/research-article.md` `.claude/workspaces/seo/data-led-pr-campaign/templates/runtime-pack/journalist-pitch.md`
+
+So the synthesis wording should split the distinction cleanly: `status` is the authoritative QA verdict presented at checkpoint #3 and carried through handoff/writer frontmatter today; automated status inspection remains deferred and unowned. That wording prevents an implementer from building the deferred gate here without making the verdict sound decorative.
+
+One earlier Codex caveat still needs to survive Claude's rebuttal. Claude adopted the broader source-input set and strict status mapping, but did not correct its independent checklist's hard-coded `source-prompt.md` / `filled-prompt.md` prompt target. The runtime pack proves `filled-prompt.md` is the original submission-ready prompt/reference artifact, while `research-qa.md` owns the verdict body; it does not prove a dedicated QA prompt section inside `source-prompt.md` or `filled-prompt.md`. `.claude/workspaces/seo/data-led-pr-campaign/README.md` `.claude/workspaces/seo/data-led-pr-campaign/templates/runtime-pack/filled-prompt.md` `.claude/workspaces/seo/data-led-pr-campaign/templates/runtime-pack/research-qa.md`
+
+Net for the deeper round: adopt Claude's automated-gate correction, keep `status` operationally authoritative at the checkpoint, and preserve the prompt-surface caveat until implementation identifies the actual QA ChatGPT submission surface.
+
 ## Addendum Log
 
 - 2026-05-27: Rewritten after operator requested explicit post-research ChatGPT UI QA phase.
 - 2026-06-09: Strengthened Codex's independent planning position against the current runtime artifact contract and digital PR angle library reconciliation rule. Rebuttal remains pending because Claude's independent planning position has not been written.
 - 2026-06-09: Added Codex rebuttal to Claude's independent planning position. Accepted the reconciliation-not-construction framing and status-gate correction; tightened the prompt-surface target so synthesis does not hard-code an unproven QA prompt file.
+- 2026-06-09: Added Codex second-round rebuttal after Claude's rebuttal. Clarified that `status` is operationally consumed by checkpoint and handoff flow today, while automated status inspection remains deferred and unowned.
