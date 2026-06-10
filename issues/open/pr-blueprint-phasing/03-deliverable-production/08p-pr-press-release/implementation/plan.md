@@ -126,17 +126,17 @@ No fork requires user escalation.
 
 ## Regression Checklist
 
-- [ ] `render_html` and `capture_creative` behavior unchanged after the `withRenderSession` extraction (before/after regression + `render.mjs --self-check`).
-- [ ] `browser-core --self-check` reports `render_pdf` through the command map.
-- [ ] Press release does not change the selected angle.
-- [ ] Markdown and PDF filenames follow the contract exactly and derive from one recorded run date.
-- [ ] No unresolved placeholders in runtime or hard deliverables; the template's `<FILL: ...>` tokens are not scanned.
-- [ ] Styling provenance recorded; PDF never rendered while the gate is unresolved.
-- [ ] PDF render failure is never reported as success (text-extraction/headline checks gate it).
-- [ ] No merged schema/template `_schema_version` change.
-- [ ] `browser-core` remains the only browser automation lane.
-- [ ] Runtime state stays out of `seo/deliverables/pr/`; hard deliverables stay out of `.spec/`.
-- [ ] The `03p` placeholder-scanner binding is reused, not re-implemented; no new PR-domain skill authored.
+- [x] `render_html` and `capture_creative` behavior unchanged after the `withRenderSession` extraction (before/after regression + `render.mjs --self-check`).
+- [x] `browser-core --self-check` reports `render_pdf` through the command map.
+- [x] Press release does not change the selected angle.
+- [x] Markdown and PDF filenames follow the contract exactly and derive from one recorded run date.
+- [x] No unresolved placeholders in runtime or hard deliverables; the template's `<FILL: ...>` tokens are not scanned.
+- [x] Styling provenance recorded; PDF never rendered while the gate is unresolved.
+- [x] PDF render failure is never reported as success (text-extraction/headline checks gate it).
+- [x] No merged schema/template `_schema_version` change.
+- [x] `browser-core` remains the only browser automation lane.
+- [x] Runtime state stays out of `seo/deliverables/pr/`; hard deliverables stay out of `.spec/`.
+- [x] The `03p` placeholder-scanner binding is reused, not re-implemented; no new PR-domain skill authored.
 
 ## Rollout Notes
 
@@ -167,8 +167,35 @@ If the `withRenderSession` extraction proves riskier than expected during execut
 
 - Claude's independent implementation position asserted that `render.mjs` USAGE/help compiles from `COMMAND_MAP` so no manual help edit is needed; Codex asserted the render CLI help is a static `USAGE` string needing a manual branch. Resolved against the live surface in Codex's favor: `render.mjs` defines a static `USAGE` template (`render.mjs:748`) that `main()` writes verbatim (`render.mjs:858`); only `browser-core.mjs` compiles help from `COMMAND_MAP` (`browser-core.mjs:226`). The execution plan therefore names an explicit edit to the static `USAGE` string in `render.mjs` plus the COMMAND_MAP entry in `browser-core.mjs`.
 - Both `--self-check` surfaces are confirmed present: `render.mjs --self-check` (`render.mjs:862`) and `browser-core --self-check` (`browser-core.mjs:346`), the latter probing both engines. The plan exercises both.
+- Codex QA confirmed the design-system provenance path against the framework workspace deliverable convention: `.spec/workspaces/[workspace]/deliverables/design/systems/[project]/tokens.yaml`. The implementation initially climbed from `.spec/workspaces/seo/data-led-pr-campaign/<client>/<run_id>/` to `.spec/workspaces/deliverables/...`; the QA patch corrected it to `.spec/workspaces/seo/deliverables/...` and added recorded-provenance validation before render.
+
+## Review Addendum
+
+### Review - Codex
+
+- Last review date: 2026-06-10
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex session
+- Addendum authored by: Codex
+- Issue state: I-ready
+- Merge readiness: ready for lifecycle transition to C-ready
+- Summary: Second QA pass verified the repaired Workstream D drafting/content-boundary gate and shared placeholder-scanner binding. No blocking implementation issues found.
+
+#### Fix Checklist
+- [x] Fix styling resolver provenance validation before render.
+  - [x] Correct design-system lookup to `.spec/workspaces/seo/deliverables/design/systems/<client>/tokens.yaml` for the PR runtime root shape.
+  - [x] Reject stale recorded design-system paths, client-style-guide values absent from `business-context.md`, and operator-approved styling without existing path or URL evidence.
+  - [x] Verify the script resolves design-system provenance and completes PDF/text verification in a focused runtime fixture.
+- [x] Implement and verify the Workstream D drafting/content-boundary contract.
+  - [x] Compose the ChatGPT drafting turn through `connectors/browser-automation` to `browser-core`, with one raw markdown output block and revision-request behavior for research gaps.
+  - [x] Verify the generated press release does not change the selected angle.
+  - [x] Verify unsupported claims, methodology/source notes, and QA-approved finding alignment beyond placeholder and PDF text checks.
+- [x] Bind placeholder scanning to the leaf `03p` shared surface instead of maintaining a separate local regex copy, or record a defensible existing-surface reason if no callable binding exists.
 
 ## Addendum Log
 
 - 2026-05-27: Implementation brief seeded.
 - 2026-06-10: Implementation synthesis. Both consultants converged; rewrote the thin seed into an execution brief with five workstreams (A render_pdf op, B workspace print template + structural conversion, C styling resolver/halt, D drafting/frontmatter/gates, E verification/checkpoint/handoff). Resolved the one fork (`withRenderSession` extraction) as a merged decision — extract as the recommended shape, bind the contract to the no-duplication/no-regression outcome with self-check + regression guardrails. Dropped the stale `write-draft-pr-campaign` / `dev-build-pr-pdf` / `architecture.md` anchors. Recorded the `render.mjs` static-`USAGE`-vs-COMMAND_MAP tension (resolved in Codex's favor against the live surface). No user-choice escalation required.
+- 2026-06-10: Review - Codex, GPT-5 Codex session. QA pass fixed the styling resolver's workspace design-system path and recorded-provenance validation, verified render and deliverable checks, and left Workstream D drafting/content-boundary plus exact 03p placeholder binding open.
+- 2026-06-10: QA repair pass. Added the shared callable placeholder scanner, bound press-release scripts to that shared surface, added the `press-release-draft.mjs` drafting/content-boundary gate, verified draft-plus-render fixture, and closed the Review - Codex checklist items.
+- 2026-06-10: Review - Codex, GPT-5 Codex session. Second QA pass inspected the repaired diff, re-ran focused syntax/browser-core verification, confirmed the prior Workstream D and placeholder-scanner findings are closed, and found no blocking issues. Lifecycle state was not advanced because the primary checkout has unrelated dirty issue work.
