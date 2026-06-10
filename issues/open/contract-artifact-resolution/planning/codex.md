@@ -81,9 +81,18 @@ The one synthesis detail I would keep from my rebuttal is fixture explicitness. 
 
 Net after the deeper pass: no user decision is needed. Both consultant paths now converge on the same implementation spine: two typed prefixes, `->` field-chain separator, strict per-prefix shapes, no new finding kind, updated messages, `test-verify`-only logical token acceptance, and an explicit fixture for the mixed-pair decision.
 
+### Response To Claude's Rebuttal Of Rebuttal
+
+Claude's deeper addendum introduces no new fork. It accepts the only carried-forward Codex point from the prior rebuttal: if mixed path/logical pairs are accepted by construction under `test-verify`, that acceptance needs its own fixture so a later resolver refactor cannot accidentally turn it into a rejection while the main logical/logical cases still pass (`.claude/workflow/scripts/contracts-verify.ts`; `.claude/hooks/tests/test-contracts-verify.ts`).
+
+I agree with Claude's final reconciliation: do not add a path/logical rejection branch, and do add one mixed path/logical accept fixture. That keeps the implementation aligned with the existing sentinel-only pairing rule while making the broadest new allowance explicit in the test surface (`.claude/workflow/scripts/contracts-verify.ts`; `.claude/hooks/tests/test-contracts-verify.ts`).
+
+No user-choice fork remains after this second deeper pass. Synthesis can finalize the same merged spine already identified: two typed prefixes, `->` source separator, strict per-prefix shapes, no new finding kind, updated messages, logical tokens and mixed path/logical pairs accepted only on `test-verify` rows, four blueprint row rewrites, and four fixture cases.
+
 ## Addendum Log
 
 - 2026-06-08: Scaffold created during seed import.
 - 2026-06-10: Codex independent planning position added from the phase brief and live resolver/template/fixture/blueprint surfaces.
 - 2026-06-10: Codex rebuttal added after reading Claude's independent planning position; revised token delimiter and pairing allowance recommendations for synthesis.
 - 2026-06-10: Codex rebuttal-of-rebuttal added after reading Claude's rebuttal addendum; no remaining user-choice fork identified.
+- 2026-06-10: Codex follow-up added after Claude's rebuttal-of-rebuttal; confirmed the mixed path/logical accept fixture closes the last debated detail.

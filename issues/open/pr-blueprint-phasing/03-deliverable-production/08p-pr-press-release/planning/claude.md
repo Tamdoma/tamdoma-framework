@@ -1,28 +1,77 @@
 # Position
 
-Pending independent Claude planning position.
+This leaf should be planned as a thin execution layer over contracts that already shipped, not as new framework surface. Waves 1 and 2 merged the blueprint manifest, the artifact contract umbrella, the runtime-pack templates, and the research QA schema, so the press release phase already has its file names, frontmatter obligations, runtime root, and gate enum fixed (`.claude/workspaces/seo/data-led-pr-campaign/README.md`). The only genuinely new machinery this leaf needs is (a) one PDF operation in the browser-core render engine and (b) the styling-gate halt mechanics this leaf explicitly owns per the artifact-contract ownership table (`.claude/workspaces/seo/data-led-pr-campaign/README.md`). Everything else — drafting rules, placeholder gate, checkpoint — is reuse of merged or shared surfaces.
+
+The two anchors the original brief proposed (`write-draft-pr-campaign`, `dev-build-pr-pdf`) do not exist and should not be created in this leaf: the merged manifest binds the `pr-press-release` phase to `browser-core` with checkpoint ownership already in place, and the manifest's own gap analysis defers PR-domain skills to later owners (`.claude/workspaces/seo/blueprints/data-led-pr-campaign.md`). Spawning two new skills to wrap one phase would be parallel-path machinery the host codebase did not ask for.
 
 # Recommended Direction
 
-Pending.
+Fork-by-fork, against the brief's `## Decision Framing`:
+
+1. PDF render lane — extend the browser-core render engine with one `render_pdf` operation. The render engine already manages headless Chromium for `render_html` and `capture_creative`; CDP `Page.printToPDF` is a sibling call on the same managed path, keeps blueprint constraint 3 intact ("browser-core is the only browser automation lane"), and adds zero new dependencies (`.claude/browser-core/scripts/browser-core.mjs`). No PDF primitive exists anywhere in the framework today, so this is an absence-of-primitive addition, shaped to the existing op-table convention (engine `render`, signature, summary) of the same file (`.claude/browser-core/scripts/browser-core.mjs`).
+2. Markdown-to-HTML path — keep it out of browser-core. Ship one deterministic print-styled HTML template plus a small conversion script under the workspace package (beside `templates/runtime-pack/`), parameterized by the resolved styling tokens. Browser-core stays domain-agnostic (its package carries no markdown dependency today) and the workspace package already exists as the contract umbrella for this campaign's artifacts (`.claude/workspaces/seo/data-led-pr-campaign/README.md`).
+3. Styling gate mechanics — deterministic three-step precedence: (1) project design-system deliverable produced by `design-create-design-system` in the active project's `.spec` deliverables; (2) client style guide referenced from `business-context.md`; (3) halt for operator choice between a design-system pass and approved agent-derived styling with recorded branding evidence. The checkable surface is the runtime `press-release.md` frontmatter: `styling_source` must resolve to an existing referenced source, which is exactly the deterministic surface blueprint constraint 2 says must exist before its prose rule can be promoted to a blocking contract (`.claude/workspaces/seo/blueprints/data-led-pr-campaign.md`). Important vocabulary correction the gate must honor: `.claude/shared/design-systems/` does not exist on disk and its only planned occupant is the framework-internal operator-tooling DS, which is the wrong styling source for client-facing deliverables (`.claude/skills/admin-bootstrap-operator-ds/SKILL.md`).
+4. Deliverable markdown shape — the hard `.md` is the runtime `press-release.md` body with frontmatter stripped: clean, client-facing, copy-pasteable; provenance (`consumed_research_qa`, `placeholder_scan`, `styling_source`) stays in the runtime pack where the schema requires it (`.claude/workspaces/seo/data-led-pr-campaign/templates/runtime-pack/press-release.md`). PHASE 16's 14 sections nest inside the template's `Headline / Body / Boilerplate` headings as body-internal structure, so no template `_schema_version` bump is needed.
+
+Gate the drafting turn on `research-qa.md` `status: approved` exactly as the enum allows — `approved`/`revise`/`blocked`, no proxy value — with proxy-based findings counting only when documented inside the approved verdict (`.claude/workspaces/seo/data-led-pr-campaign/schemas/research-qa.schema.json`).
 
 # Risks
 
-Pending.
+- Print fidelity: `Page.printToPDF` uses print CSS, not screen CSS; the HTML template must be authored print-first (page size, margins, footer) or the PDF will not look like the styled preview.
+- Font availability: design-system Google Fonts need network access in headless Chromium at render time; the template needs a system-font fallback stack so a fenced environment degrades gracefully instead of silently swapping to default serif.
+- Date determinism: `mm-dd-yyyy` in the deliverable name must come from one recorded run date in the runtime pack, not from whenever the render re-runs, or re-renders fork the deliverable name.
+- Gate theater: if `styling_source` accepts free prose, the gate is decorative. The check must require a resolvable reference (path or recorded operator approval), else halt.
+- Scope creep: turning this leaf into skill-authoring (`write-draft-pr-campaign`, `dev-build-pr-pdf`) would duplicate ownership the merged manifest already assigns and stall wave 3A.
 
 # Simpler Alternative
 
-Pending.
+Defer the browser-core extension entirely: the phase produces the styled HTML plus the markdown deliverable, and the operator prints the HTML to PDF manually at checkpoint 4, with the framework verifying only that the PDF file exists at the contract path afterward. This ships with zero engine changes but makes the one hard distribution artifact a manual step, weakens reproducibility (the brief's stated outcome), and leaves constraint 2 without a deterministic render lane. I would not take it; it is the fallback if the `render_pdf` extension proves larger than expected during implementation planning.
 
 # Checklist
 
-- [ ] Pending Claude planning checklist.
+- [ ] Specify `render_pdf` op contract for the browser-core render engine (signature, output path, page size/margins defaults) following the existing op-table shape.
+- [ ] Specify the print-styled HTML template + conversion script home under the workspace package, with styling-token parameters and system-font fallback.
+- [ ] Specify styling-gate precedence, halt presentation at checkpoint, and the `styling_source` resolvability check as the deterministic surface for blueprint constraint 2 promotion.
+- [ ] Specify frontmatter-strip rule producing the hard `.md` from the runtime artifact, and the PHASE 16 body-internal section mapping.
+- [ ] Specify the QA gate check (`status: approved`) and the placeholder gate binding via `.claude/skills/_shared/subroutines/detection/placeholder-scanning.md`.
+- [ ] Specify render-notes content (inputs, styling provenance, render command, verification result) in the runtime pack.
+- [ ] Specify PDF verification: file exists at contract name, opens, contains headline and body sample text.
+- [ ] Preserve: merged schema/template versions untouched; runtime state out of `seo/deliverables/pr/`; browser-core as the only browser lane.
 
 ## Rebuttal Addendum
 
-Pending rebuttal.
+Responding to Codex's independent position, measured against the same host-codebase scan.
+
+We agree on the shape, and Codex sharpens it in three places I adopt:
+
+- **Strict input boundary.** Codex's rule that the writer returns a revision request against the research bundle rather than filling a gap with prose is stronger than my checklist's bare "consume QA-approved findings" and should be carried into synthesis. It keeps the no-new-facts non-goal enforceable at the turn, not just stated.
+- **Dual content + binary verification.** Codex's split — content checks (placeholder text, unsupported claims, missing methodology/source notes, QA mismatch) plus binary checks (existence, size, openability, text extraction, title/client match, and a rendered-page inspection when tooling exists) — is more complete than my "opens, contains headline and body sample." Synthesis should take Codex's fuller verification list. The screenshot inspection is free here because the render path already exposes `capture_creative` for exactly that (`.claude/browser-core/scripts/browser-core.mjs`).
+- **Methodology and source notes as defensibility.** Agreed and already in the brief's PHASE 16 structure; Codex's framing of *why* (journalist/distribution inspection) is worth preserving in the rationale.
+
+Two real forks where Codex's recommendation diverges from host-codebase reality:
+
+1. **Render lane — reject "`dev-build-pr-pdf` or equivalent."** Codex routes the PDF through `dev-build-pr-pdf` or an equivalent. That skill does not exist in `.claude/skills/`, and the merged manifest binds the `pr-press-release` phase to `browser-core` and pins it as the only browser automation lane (constraint 3) (`.claude/workspaces/seo/blueprints/data-led-pr-campaign.md`). A separate render skill is the parallel-path machinery the manifest's own gap analysis defers to later owners — spawning it here duplicates ownership and stalls wave 3A. The render engine (`render.mjs`) already hosts `render_html` and `capture_creative` on a managed-CDP path, and the op table is a single `COMMAND_MAP` entry (engine/internal/signature/summary); CDP `Page.printToPDF` is a sibling on that same path (`.claude/browser-core/scripts/browser-core.mjs`). The fork should close on one `render_pdf` browser-core op, not a new skill. "or equivalent" is too loose to be a decision.
+
+2. **Styling source — reject "global shared design system when present."** Codex gates on a global shared design system. There is no such surface: `.claude/shared/` holds `background-patterns/`, `logo-templates/`, and `section-catalogs/` only — no `design-systems/` directory exists on disk (`.claude/shared/`). The single planned shared-DS occupant is the framework-internal operator-tooling DS, which is the wrong source for a client-facing press release (`.claude/skills/admin-bootstrap-operator-ds/SKILL.md`). The gate must resolve against the project/client styling surface — the design-system deliverable produced by `design-create-design-system` into the active project's `.spec` deliverables, then the client style guide from `business-context.md`, then halt for operator choice (`.claude/workspaces/seo/data-led-pr-campaign/README.md`). Codex's "that choice must be recorded" is right but underspecified: synthesis should require `styling_source` to resolve to an existing reference (path or recorded operator approval), not free prose, which is the deterministic checkable surface blueprint constraint 2 needs before its rule can be promoted to a blocking contract (`.claude/workspaces/seo/blueprints/data-led-pr-campaign.md`). Codex's cited `.claude/docs/architecture.md` does exist and its runtime-vs-root split holds; only the styling-source vocabulary needs correcting.
+
+Gaps Codex's position leaves open that the brief and my position already close, and that synthesis should keep: the QA gate is `status: approved` with no `proxy-approved` enum value (`.claude/workspaces/seo/data-led-pr-campaign/schemas/research-qa.schema.json`); the hard `.md` is the runtime `press-release.md` body with frontmatter stripped while provenance stays in the pack (`.claude/workspaces/seo/data-led-pr-campaign/templates/runtime-pack/press-release.md`); PHASE 16's 14 sections nest inside the template's `Headline / Body / Boilerplate` headings with no `_schema_version` bump; the deliverable date must come from one recorded run date, not the re-render clock; and the print-styled HTML template needs a system-font fallback for fenced headless Chromium. Codex's bespoke "client quote / media contact" policy should bind to the shared placeholder gate (`.claude/skills/_shared/subroutines/detection/placeholder-scanning.md`) and the merged artifact contract rather than restate a one-off rule.
+
+Net: we converge on the deliverable shape; the two decisions for synthesis are render-lane (browser-core `render_pdf`, my position) and styling-source (project/client DS with halt, my position), while adopting Codex's input boundary and verification depth.
+
+## Second-Round Rebuttal
+
+Operator-requested deeper round, answering Codex's `## Rebuttal Addendum` (not its independent position). The short version: the debate has converged — there is no live fork left for synthesis to escalate.
+
+- **Both forks are now closed by agreement, not by insistence.** Codex's rebuttal accepts the `browser-core render_pdf` lane on the managed render path and retires its `dev-build-pr-pdf` / global-shared-design-system wording as stale, on the same contracts I cited (`.claude/workspaces/seo/blueprints/data-led-pr-campaign.md`; `.claude/browser-core/scripts/render.mjs`). Judged on evidence rather than authorship, the render-lane and styling-source forks resolve the same way both consultants now land.
+- **I accept Codex's one genuine refinement.** Codex asks the styling gate to name its checkable *states*, not just the source *order*. That is a real improvement over my "resolvable reference" phrasing, and synthesis should adopt it verbatim: a resolved `styling_source` is exactly one of — a project design-system reference, a client style-guide reference from runtime context, or a recorded operator approval for agent-derived styling with evidence; if none resolves, implementation halts before the PDF render. This makes the gate's accept-states enumerable and checkable, which is what blueprint constraint 2 needs to be promotable from prose to a blocking contract (`.claude/workspaces/seo/blueprints/data-led-pr-campaign.md`).
+- **Verification depth: no conflict, already merged.** My first-round rebuttal already adopted Codex's content+binary verification list, so there is nothing to re-litigate; the synthesized plan should carry the union (source markdown saved, placeholder absence via the shared scanner, PDF existence/openability/extracted-headline checks, and operator checkpoint approval) (`.claude/skills/_shared/subroutines/detection/placeholder-scanning.md`).
+- **One residual wording cleanup, not a fork.** Codex's "client quote / media-contact" handling should still bind to the shared placeholder gate and the merged artifact contract rather than read as a bespoke per-leaf policy; that is editorial tightening for the synthesis rewrite, not a decision in dispute.
+
+Conclusion: every fork the brief framed is resolved and both consultants agree on the resolution. Synthesis can finalize the four fork decisions plus the merged verification list and present the phase for approval without a user-choice escalation. No third rebuttal round is warranted.
 
 ## Addendum Log
 
 - 2026-05-27: Placeholder file created during series materialization.
-
+- 2026-06-10: Independent planning position written against the strengthened brief and merged wave-1/2 contracts.
+- 2026-06-10: Rebuttal addendum written against Codex's independent position; adopts Codex's input boundary and verification depth, contests render-lane and styling-source forks.
+- 2026-06-10: Operator-requested second-round rebuttal against Codex's rebuttal addendum; registered convergence on both forks, accepted Codex's enumerated styling-gate checkable states, confirmed no live fork remains for synthesis.

@@ -70,41 +70,44 @@ Out of scope: editing the four rows as a one-off without the grammar change; run
 
 9. **Fixture harness shape is ready.** `test-contracts-verify.ts` builds in-memory blueprints via a `contracts([blocking], [advisory], [noBlocking])` helper with T-numbered cases; T17-T20 already cover the four artifact-cell finding kinds. Accept and reject fixtures for the new state slot in as new T-cases with no new harness machinery.
 
-## Decision Framing
+## Judge Synthesis
 
-### Fork A: Extend the grammar vs normalize to `-`/`-`
+The grill resolved the direction (extend the grammar, shape-only, `test-verify`-gated). The two consultants then resolved every remaining design question — independently first, and identically — and each conceded its one divergent point to the other across two rebuttal rounds. No fork reaches the operator.
 
-Resolved by the grill pass. The operator confirmed the authored provenance must be preserved, which excludes normalizing to `-`/`-`. The direction is to **extend the grammar** with a third artifact-cell state for logical/runtime artifacts (e.g. `handoff:<field>` / `runtime:<name>`, or a dedicated sentinel distinct from `-`), validated structurally rather than by path existence. The discarded alternative (collapse the four rows to `-`/`-`, matching the framework's existing `test-verify` convention) was rejected only because it loses the `fidelity_sources -> approved_image_sources` and report signal the operator wants kept.
+**The shared spine (both consultants, by the rebuttal-of-rebuttal round):**
 
-### Sub-fork (validation strictness)
+- **Two typed prefixes, not one generic.** `handoff:<field-chain>` for the source cell, `runtime:<name>` for the consumer cell. Both consultants preferred the typed split over a single `logical:` prefix because the operator's locked constraint is that *provenance* survive: the source cell is a handoff field the verifier consumes and the consumer cell is a report the verifier emits, and the typed prefix keeps that class distinction machine-visible without any cross-check.
+- **Strict per-side shapes.** Source `^handoff:[a-z][a-z0-9_]*(->[a-z][a-z0-9_]*)*$` (snake_case chain, matching the handoff-field naming `image-coverage.md` reads `approved_image_sources` by). Consumer `^runtime:[a-z][a-z0-9]*(-[a-z0-9]+)*$` (kebab-case deliverable name). Codex's independent position floated a single permissive regex; its rebuttal conceded the stricter per-side shapes are the cheaper insurance against the escape-hatch creep both ranked as the #1 risk.
+- **`->` field-chain separator, not `.`.** Codex's independent position wrote `handoff:fidelity_sources.approved_image_sources`; both rebuttals settled on `->` because the authored prose is literally `fidelity_sources -> approved_image_sources`, so the arrow preserves the provenance verbatim (minus spaces) rather than re-encoding it. `normalizeReportPath` touches neither `.` nor `>` (contracts-verify.ts:253-255), so this is purely about literal preservation.
+- **No new `CoverageFindingKind`.** A malformed token on a `test-verify` row, and any logical token on a non-`test-verify` row, fall through to the existing `unresolved-source-artifact` / `unresolved-consumer-artifact` checks (contracts-verify.ts:797-802). The gate locks itself with no extra code.
+- **Messages updated in lockstep.** The two `unresolved-*` strings and the `paired-artifact-mismatch` string (contracts-verify.ts:795) are reworded to name the accepted states, so a malformed token gets an honest diagnosis instead of a bare "does not resolve."
+- **Mixed path/logical pairs accepted by construction, gated to `test-verify`.** This was the one genuine fork. Codex's independent position wanted tri-modal pairing (`-`/`-`, path/path, or logical/logical only) and a `paired-artifact-mismatch` on a path/logical mix. The live pairing check fires on exactly one condition — sentinel asymmetry (contracts-verify.ts:794) — so a path cell and a logical cell are both non-sentinel and already pass; Codex's rule would require a net-new cell-classifier plus a reject branch guarding a row shape none of the four rewrites produce. Codex conceded this in its rebuttal: accept by construction is the lower-complexity, host-faithful path. **But** Codex pressed one carried-forward point that strengthens the plan rather than reopening the fork — the accept-by-construction behavior exists only because both cells happen to be non-sentinel, and no fixture asserts it, so a later refactor could silently flip it to a rejection. The resolution both sides reached: **no rejection branch, plus one fixture pinning the mixed-pair acceptance.** Fixture count moves three → four.
 
-Resolved: **shape-only**. The resolver validates that the cell matches the new state's structural shape; it does not cross-check the value against the `test-verify` subroutine's declared inputs/outputs. This avoids adding `inputs`/`outputs_written` frontmatter to `image-coverage.md` (see Finding 5).
+## Decision
 
-### Sub-fork (applicability)
+Extend the `## Phase Contracts` artifact-cell grammar with a third state — typed logical/runtime tokens — implemented as a gated branch inside `checkArtifactPair`, with these resolved answers to the five design questions:
 
-Resolved: **`test-verify` rows only**. The new state is gated to `test-verify` boundaries — the only place the problem occurs today — keeping the verifier change and fixtures narrow.
+1. **Token syntax**: typed prefixes — `handoff:<snake_case>(-><snake_case>)*` (source) and `runtime:<kebab-case>` (consumer).
+2. **One prefix or two**: **two**, to keep the source/consumer provenance classes machine-visible.
+3. **Finding-kind posture**: **no new `CoverageFindingKind`** — malformed and out-of-gate tokens fall through to `unresolved-*`.
+4. **Pairing allowance**: **accept** mixed path/logical pairs on `test-verify` rows by construction (no new reject branch); pin the allowance with a dedicated accept fixture.
+5. **Message wording**: **update** the two `unresolved-*` strings and the `paired-artifact-mismatch` string in lockstep to name the accepted states.
 
-### Remaining design questions for the consultants
-
-1. **Token syntax**: exact shape of the third state — typed prefixes (e.g. `handoff:<field-chain>` / `runtime:<name>`), a single generic prefix (e.g. `logical:<token>`), or a distinct sentinel-plus-annotation form.
-2. **One prefix or two**: whether source-side (handoff field) and consumer-side (runtime deliverable) provenance classes deserve distinct prefixes.
-3. **Finding-kind posture**: whether a malformed or out-of-gate logical token fires a new `CoverageFindingKind` or falls through to the existing `unresolved-*` kinds (Finding 7-8 show fall-through is mechanically clean).
-4. **Pairing allowance**: whether a mixed pair (one path cell, one logical cell) is accepted or rejected; the current pairing check accepts it by construction (Finding 7).
-5. **Message wording**: whether `paired-artifact-mismatch` / `unresolved-*` message text is updated to name the accepted states.
+Field-chain separator is `->`. The four blueprint rows rewrite to `handoff:fidelity_sources->approved_image_sources` / `runtime:image-coverage-report`. Validation stays shape-only and gated on `row.enforced_by === 'test-verify'`; everything for non-`test-verify` rows is byte-identical. The fixture set is four cases: logical/logical accept, malformed reject, non-`test-verify` gate-lock reject, and mixed path/logical accept.
 
 ## Detailed Checklist
 
-### Workstream 1 — Grammar direction (resolved by grill)
+### Workstream 1 — Grammar direction (resolved)
 - [x] Fork A resolved: extend the grammar (provenance must be preserved).
 - [x] Validation strictness resolved: shape-only, no subroutine cross-check.
 - [x] Applicability resolved: `test-verify` rows only.
-- [ ] Consultants resolve the five remaining design questions (syntax, prefix count, finding-kind posture, pairing allowance, message wording) and record the answers in synthesis.
+- [x] Five design questions resolved in synthesis: two typed prefixes (`handoff:` / `runtime:`), `->` separator, strict per-side shapes, no new finding kind, accept mixed pairs, update messages in lockstep (see `## Decision`).
 
 ### Workstream 2 — Align the resolver (implementation)
-- [ ] Add the gated branch inside `checkArtifactPair` (`.claude/workflow/scripts/contracts-verify.ts:779-805`), keyed on `row.enforced_by === 'test-verify'` — no parser, column, or call-site change (Finding 6).
+- [ ] Add `isLogicalSource` / `isLogicalConsumer` shape predicates — source `^handoff:[a-z][a-z0-9_]*(->[a-z][a-z0-9_]*)*$`, consumer `^runtime:[a-z][a-z0-9]*(-[a-z0-9]+)*$` — and the gated skip inside `checkArtifactPair` (`.claude/workflow/scripts/contracts-verify.ts:779-805`), keyed on `row.enforced_by === 'test-verify'` — no parser, column, or call-site change (Finding 6).
 - [ ] Place the shape check ahead of the `pathExists` resolution checks (lines 797-802) so accepted logical tokens never reach disk resolution on gated rows.
-- [ ] Preserve `empty-artifact-cell`, `paired-artifact-mismatch`, and path resolution for all existing conforming rows; logical tokens on non-`test-verify` rows must keep failing via the resolution checks (gate lock).
-- [ ] Apply the synthesis decision on finding-kind posture and message wording (design questions 3 and 5).
+- [ ] Preserve `empty-artifact-cell` and path resolution for all existing conforming rows; logical tokens on non-`test-verify` rows must keep failing via the resolution checks (gate lock); mixed path/logical pairs pass the unchanged sentinel-only `paired-artifact-mismatch` check (line 794) by construction.
+- [ ] No new `CoverageFindingKind`: malformed and out-of-gate tokens fall through to `unresolved-*`. Update the two `unresolved-*` strings (lines 798, 801) and the `paired-artifact-mismatch` string (line 795) in lockstep to name the accepted states.
 
 ### Workstream 3 — Align authoring grammar (implementation)
 - [ ] Update the `_template.md:143` authoring note to document all accepted artifact-cell states, including that the logical state is valid only on `test-verify` rows and is a shape-validated label, not a resolved path.
@@ -118,7 +121,7 @@ Resolved: **`test-verify` rows only**. The new state is gated to `test-verify` b
 - [ ] Re-grep `image-slot-coverage` across `.claude/workspaces/` after the rewrite to confirm exactly four rows changed and none were missed.
 
 ### Workstream 5 — Lock with fixtures and verify (implementation)
-- [ ] Add new T-numbered cases to `test-contracts-verify.ts` via the existing `contracts()` helper (Finding 9): an accept-case (`test-verify` row with the new state in both cells → zero findings), a reject-case for a malformed cell on a `test-verify` row, and a reject-case for the new state on a non-`test-verify` row (gate lock).
+- [ ] Add four new T-numbered cases to `test-contracts-verify.ts` via the existing `contracts()` helper (Finding 9): (a) accept — `test-verify` row with logical tokens in both cells → zero findings; (b) reject — malformed cell on a `test-verify` row → `unresolved-*`; (c) reject — logical token on a non-`test-verify` row (gate lock) → `unresolved-*`; (d) accept — `test-verify` row with a real path source and a `runtime:` consumer (mixed pair) → zero findings, pinning the accept-by-construction allowance against a future refactor.
 - [ ] Confirm existing artifact-cell cases T17-T20 still pass unchanged.
 - [ ] `bun run contracts:verify` exits 0.
 - [ ] `bun run framework:verify` is green end-to-end.
@@ -155,10 +158,11 @@ The grammar decision is recorded, the resolver / template / four rows / fixture 
 - **`image-coverage.md` — confirmed, with a new tension.** The subroutine does read optional `approved_image_sources` and emits a coverage report at runtime, so the authored labels describe real things. But the subroutine file has **no** machine-readable `inputs`/`outputs_written` frontmatter — it is prose. Any Option-1 design that cross-checks the new state against declared subroutine inputs/outputs must first add that frontmatter; this is a scope dependency the seed did not flag.
 - **`test-contracts-verify.ts` — confirmed divergence.** The framework's own `test-verify` fixtures (lines 195-197) all use `-`/`-`. The four production rows are the only `test-verify` rows naming artifacts, so they diverge from the framework's own established convention.
 - **`concepts.md` — confirmed.** The Phase-Boundary Contract Coverage section frames `## Phase Contracts` as an authoring coverage discipline, consistent with the seed.
-- **`paired-artifact-mismatch` message — minor tension introduced by this issue's direction.** The live message text says cells "must both be paths or both be `-`" (contracts-verify.ts:795). Once a third state lands, that wording is incomplete; design question 5 decides whether the message is updated in lockstep or left as-is.
+- **`paired-artifact-mismatch` message — resolved.** The live message text says cells "must both be paths or both be `-`" (contracts-verify.ts:795). Once the third state lands that wording is incomplete; synthesis resolved design question 5 to **update** that string plus the two `unresolved-*` strings in lockstep to name the accepted states.
 
 ## Addendum Log
 
 - 2026-06-08: Imported from seed `issues/open/contract-artifact-resolution.md`. Planning grill signal present; grill pass run in place of the first independent planning position.
 - 2026-06-08: Grill round 1 — operator answers integrated: preserve provenance (extend grammar, exclude `-`/`-`), shape-only validation, `test-verify`-gated state.
 - 2026-06-10: Brief strengthened during Claude's grounding pass: Findings 6-9 (gating mechanics, pairing-check behavior, normalization safety, fixture harness shape), the five remaining design questions, and execution-grade checklist detail added.
+- 2026-06-10: Planning synthesis. Both consultants converged through two rebuttal rounds with no surviving fork. Resolved all five design questions (two typed prefixes, `->` separator, strict per-side shapes, no new finding kind, accept mixed pairs, update messages); fixture count three → four (added mixed path/logical accept). `## Decision Framing` rewritten into `## Judge Synthesis` + `## Decision`.

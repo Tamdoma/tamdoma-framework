@@ -1,0 +1,28 @@
+series: extension-system
+created: '2026-06-10'
+seed_path: issues/open/extension-system.md
+leaves:
+  01p-extension-schema:
+    phase: P-draft
+    created: '2026-06-10'
+  02p-blueprint-attach-fields:
+    phase: P-draft
+    created: '2026-06-10'
+  03p-state-selection-fields:
+    phase: P-draft
+    created: '2026-06-10'
+  04p-selection-flow:
+    phase: P-draft
+    created: '2026-06-10'
+  05p-walk-composition:
+    phase: P-draft
+    created: '2026-06-10'
+  06s-verify-gates:
+    phase: P-draft
+    created: '2026-06-10'
+  07s-fixture-extension:
+    phase: P-draft
+    created: '2026-06-10'
+  08s-meta-create-extension:
+    phase: P-draft
+    created: '2026-06-10'
