@@ -80,8 +80,19 @@ Codex does not agree that the import flow needs even a small structural acknowle
 
 The synthesized plan should therefore keep the shared agreement, add Claude's double-collision requirement, and refine the operator confirmation rule to two cases: explicit series request proceeds after validation; skill-proposed series from an ordinary create asks for confirmation before writing. That gives the implementation a low-complexity path while preserving the user's stated goal of no hand-authored seed detour. `issues/open/fix-series-create/planning/plan.md`
 
+Operator-requested deeper loop: Codex accepts Claude's strongest rebuttal correction. The generated seed must re-enter at Portable Seed Report Import Flow step 1, not by jumping directly to the Complex Series Issue Materialization Sub-Flow. Codex's intended phrase was "through the seed-import lane," but the synthesis should spell out the exact entry point so the generated `### Issue Series Breakdown` is re-read, parsed against the Locked Breakdown Schema, and allowed to structured-halt before any scaffold exists. This preserves the existing validation contract instead of creating a privileged path for machine-authored breakdowns. `C:/Users/ijura/.codex/skills/consult-issue/SKILL.md`
+
+Codex also accepts tightening the slug rule. For conversation-born series, synthesis should settle one `<series-slug>` before any write, use it as the generated seed filename `issues/open/<series-slug>.md`, and put the same value in the breakdown's `series_slug`. Claude is right that Codex's earlier "shorter or clearer" exception leaves room for silent drift between the parent seed pointer and the series folder. If a future flow needs systemic slug and series slug to diverge, that should require explicit operator confirmation and is not necessary for this issue. `C:/Users/ijura/.codex/skills/consult-issue/SKILL.md`
+
+Codex now accepts one narrow import-flow acknowledgement sentence, with a boundary: it should say skill-authored generated seeds enter the same Portable Seed Report Import Flow as user-referenced seeds, not define a new seed subtype or alternate branch. That fixes the prose honesty gap Claude identified while keeping the import flow structurally unchanged. `C:/Users/ijura/.codex/skills/consult-issue/SKILL.md`
+
+Codex still keeps its split on operator confirmation. If the operator explicitly asks for a complex or series issue, the skill should not insert a mandatory extra round trip before writing the generated seed; the validation gate and the durable generated seed are the reviewable record. If the skill is upgrading an ordinary create request into a series, Claude's confirmation requirement applies before writing because the artifact shape would be surprising. `issues/open/fix-series-create/planning/plan.md`
+
+Net for synthesis after the deeper loop: generate the seed, run both seed-file and series-folder collision checks before any write, enter Portable Seed Report Import Flow at step 1, lock generated seed filename and breakdown `series_slug` to the same value, add one acknowledgement sentence for skill-authored seeds, and keep the materialization sub-flow seed-based with no lifecycle-script change. `issues/.scripts/lifecycle.ts`
+
 ## Addendum Log
 
 - 2026-06-10: Placeholder file created during issue creation.
 - 2026-06-10: Codex independent planning position written from the phase brief and grounded lifecycle/skill surfaces without reading `planning/claude.md`.
 - 2026-06-10: Codex rebuttal addendum written against Claude's independent planning position only.
+- 2026-06-10: Codex deeper rebuttal response written against Claude's rebuttal addendum after explicit operator request.
