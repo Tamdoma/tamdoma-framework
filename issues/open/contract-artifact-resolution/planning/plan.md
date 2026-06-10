@@ -62,6 +62,14 @@ Out of scope: editing the four rows as a one-off without the grammar change; run
 
 5. **A cross-check landmine for option 1.** The seed suggests a new state could "cross-check against the `test-verify` subroutine's declared inputs/outputs." But `image-coverage.md` has no machine-readable `inputs`/`outputs_written` frontmatter — it is prose. A cross-check against declared inputs/outputs would require first *adding* that frontmatter to the subroutine(s), a real scope expansion. A purely structural validation (shape regex, no subroutine cross-reference) avoids that expansion — and the grill resolved on exactly that shape-only path, so this landmine is defused and `image-coverage.md` frontmatter stays out of scope.
 
+6. **Gating is structurally free.** `BlockingRow` already carries `enforced_by` (contracts-verify.ts:52-64) and `checkArtifactPair` receives the whole row, so a `test-verify`-gated branch needs no parser change, no new column, and no call-site change — only a condition inside the function.
+
+7. **The pairing check survives a third state unchanged.** `paired-artifact-mismatch` (contracts-verify.ts:794-796) only distinguishes the `-` sentinel from non-sentinel cells. Two logical-token cells are both non-sentinel and already pass pairing; a half-filled `-`/logical row keeps firing `paired-artifact-mismatch`, which is the desired guard. Only the per-cell resolution checks (lines 797-802) need the new branch. The check's message text ("must both be paths or both be `-`") becomes slightly stale wording once a third state exists.
+
+8. **Cell normalization is token-safe.** `normalizeReportPath` (contracts-verify.ts:253-255) only trims, strips leading slashes, and flips backslashes, so a prefixed token such as `handoff:...` survives intact. The four live rows already prove non-path cells flow through `pathExists` without crashing — they produce findings on clean `main`, not exceptions.
+
+9. **Fixture harness shape is ready.** `test-contracts-verify.ts` builds in-memory blueprints via a `contracts([blocking], [advisory], [noBlocking])` helper with T-numbered cases; T17-T20 already cover the four artifact-cell finding kinds. Accept and reject fixtures for the new state slot in as new T-cases with no new harness machinery.
+
 ## Decision Framing
 
 ### Fork A: Extend the grammar vs normalize to `-`/`-`
@@ -76,30 +84,42 @@ Resolved: **shape-only**. The resolver validates that the cell matches the new s
 
 Resolved: **`test-verify` rows only**. The new state is gated to `test-verify` boundaries — the only place the problem occurs today — keeping the verifier change and fixtures narrow.
 
+### Remaining design questions for the consultants
+
+1. **Token syntax**: exact shape of the third state — typed prefixes (e.g. `handoff:<field-chain>` / `runtime:<name>`), a single generic prefix (e.g. `logical:<token>`), or a distinct sentinel-plus-annotation form.
+2. **One prefix or two**: whether source-side (handoff field) and consumer-side (runtime deliverable) provenance classes deserve distinct prefixes.
+3. **Finding-kind posture**: whether a malformed or out-of-gate logical token fires a new `CoverageFindingKind` or falls through to the existing `unresolved-*` kinds (Finding 7-8 show fall-through is mechanically clean).
+4. **Pairing allowance**: whether a mixed pair (one path cell, one logical cell) is accepted or rejected; the current pairing check accepts it by construction (Finding 7).
+5. **Message wording**: whether `paired-artifact-mismatch` / `unresolved-*` message text is updated to name the accepted states.
+
 ## Detailed Checklist
 
 ### Workstream 1 — Grammar direction (resolved by grill)
 - [x] Fork A resolved: extend the grammar (provenance must be preserved).
 - [x] Validation strictness resolved: shape-only, no subroutine cross-check.
 - [x] Applicability resolved: `test-verify` rows only.
-- [ ] Consultants design the concrete new-state syntax and resolver branch and record it in synthesis.
+- [ ] Consultants resolve the five remaining design questions (syntax, prefix count, finding-kind posture, pairing allowance, message wording) and record the answers in synthesis.
 
 ### Workstream 2 — Align the resolver (implementation)
-- [ ] Update `checkArtifactPair` in `.claude/workflow/scripts/contracts-verify.ts` per the decision.
-- [ ] Preserve `empty-artifact-cell`, `paired-artifact-mismatch`, and path resolution for all existing conforming rows.
+- [ ] Add the gated branch inside `checkArtifactPair` (`.claude/workflow/scripts/contracts-verify.ts:779-805`), keyed on `row.enforced_by === 'test-verify'` — no parser, column, or call-site change (Finding 6).
+- [ ] Place the shape check ahead of the `pathExists` resolution checks (lines 797-802) so accepted logical tokens never reach disk resolution on gated rows.
+- [ ] Preserve `empty-artifact-cell`, `paired-artifact-mismatch`, and path resolution for all existing conforming rows; logical tokens on non-`test-verify` rows must keep failing via the resolution checks (gate lock).
+- [ ] Apply the synthesis decision on finding-kind posture and message wording (design questions 3 and 5).
 
 ### Workstream 3 — Align authoring grammar (implementation)
-- [ ] Update the `_template.md:143` authoring note to document the accepted artifact-cell states.
-- [ ] Keep `_template.md`'s own rows valid under the updated rule.
+- [ ] Update the `_template.md:143` authoring note to document all accepted artifact-cell states, including that the logical state is valid only on `test-verify` rows and is a shape-validated label, not a resolved path.
+- [ ] Keep `_template.md`'s own rows valid under the updated rule (its five blocking rows are all `-`/`-` today and stay untouched).
 
 ### Workstream 4 — Align the four blueprint rows (implementation, lockstep)
-- [ ] `.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md:1046`
-- [ ] `.claude/workspaces/website/blueprints/national-brand-website.md:1207`
-- [ ] `.claude/workspaces/website/blueprints/local-business-website.md:1128`
-- [ ] `.claude/workspaces/website/blueprints/ecommerce-website.md:1144`
+- [ ] `.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md:1046` (`landing-image-slot-coverage`, PCC-LAND-027)
+- [ ] `.claude/workspaces/website/blueprints/national-brand-website.md:1207` (`national-brand-image-slot-coverage`, PCC-NBW-033)
+- [ ] `.claude/workspaces/website/blueprints/local-business-website.md:1128` (`local-business-image-slot-coverage`, PCC-LBW-911)
+- [ ] `.claude/workspaces/website/blueprints/ecommerce-website.md:1144` (`ecommerce-image-slot-coverage`, PCC-ECOM-033)
+- [ ] Re-grep `image-slot-coverage` across `.claude/workspaces/` after the rewrite to confirm exactly four rows changed and none were missed.
 
 ### Workstream 5 — Lock with fixtures and verify (implementation)
-- [ ] Add a `test-contracts-verify.ts` fixture covering the new logical/runtime artifact-cell state (accept-case) plus a reject-case for a malformed cell.
+- [ ] Add new T-numbered cases to `test-contracts-verify.ts` via the existing `contracts()` helper (Finding 9): an accept-case (`test-verify` row with the new state in both cells → zero findings), a reject-case for a malformed cell on a `test-verify` row, and a reject-case for the new state on a non-`test-verify` row (gate lock).
+- [ ] Confirm existing artifact-cell cases T17-T20 still pass unchanged.
 - [ ] `bun run contracts:verify` exits 0.
 - [ ] `bun run framework:verify` is green end-to-end.
 - [ ] Confirm no new finding kinds appear for any other blueprint row.
@@ -135,8 +155,10 @@ The grammar decision is recorded, the resolver / template / four rows / fixture 
 - **`image-coverage.md` — confirmed, with a new tension.** The subroutine does read optional `approved_image_sources` and emits a coverage report at runtime, so the authored labels describe real things. But the subroutine file has **no** machine-readable `inputs`/`outputs_written` frontmatter — it is prose. Any Option-1 design that cross-checks the new state against declared subroutine inputs/outputs must first add that frontmatter; this is a scope dependency the seed did not flag.
 - **`test-contracts-verify.ts` — confirmed divergence.** The framework's own `test-verify` fixtures (lines 195-197) all use `-`/`-`. The four production rows are the only `test-verify` rows naming artifacts, so they diverge from the framework's own established convention.
 - **`concepts.md` — confirmed.** The Phase-Boundary Contract Coverage section frames `## Phase Contracts` as an authoring coverage discipline, consistent with the seed.
+- **`paired-artifact-mismatch` message — minor tension introduced by this issue's direction.** The live message text says cells "must both be paths or both be `-`" (contracts-verify.ts:795). Once a third state lands, that wording is incomplete; design question 5 decides whether the message is updated in lockstep or left as-is.
 
 ## Addendum Log
 
 - 2026-06-08: Imported from seed `issues/open/contract-artifact-resolution.md`. Planning grill signal present; grill pass run in place of the first independent planning position.
 - 2026-06-08: Grill round 1 — operator answers integrated: preserve provenance (extend grammar, exclude `-`/`-`), shape-only validation, `test-verify`-gated state.
+- 2026-06-10: Brief strengthened during Claude's grounding pass: Findings 6-9 (gating mechanics, pairing-check behavior, normalization safety, fixture harness shape), the five remaining design questions, and execution-grade checklist detail added.
