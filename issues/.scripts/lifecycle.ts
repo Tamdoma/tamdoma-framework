@@ -51,6 +51,15 @@ export interface IssuesConfig {
   worktree_root: string;
   branch_prefix: string;
   grounding: IssuesGrounding;
+  broadcast?: IssuesBroadcast;
+}
+
+export interface IssuesBroadcast {
+  discord: IssuesBroadcastDiscord;
+}
+
+export interface IssuesBroadcastDiscord {
+  webhook_env: string[];
 }
 
 export type IssuesGrounding = 'none' | IssuesGroundingPaths;
@@ -189,6 +198,16 @@ function parseGrounding(value: YamlNode, field: string): IssuesGrounding {
   return { index, indexed_scopes: indexedScopes, docs, surfaces };
 }
 
+function parseBroadcast(value: YamlNode, field: string): IssuesBroadcast {
+  const record = asMap(value, field);
+  const discord = asMap(record.discord, `${field}.discord`);
+  const webhookEnv = asStringArray(discord.webhook_env, `${field}.discord.webhook_env`);
+  if (webhookEnv.length === 0) {
+    throw new Error(`Expected ${field}.discord.webhook_env to contain at least one environment variable name`);
+  }
+  return { discord: { webhook_env: webhookEnv } };
+}
+
 export function parseSeriesState(raw: string, filePath = 'state.yaml'): SeriesState {
   const record = loadYamlMap(raw, filePath);
   const leaves = asMap(record.leaves, `${filePath}.leaves`);
@@ -209,7 +228,8 @@ export function parseIssuesConfig(raw: string, filePath = 'config.yaml'): Issues
     scripts_dir: asString(record.scripts_dir, `${filePath}.scripts_dir`),
     worktree_root: asString(record.worktree_root, `${filePath}.worktree_root`),
     branch_prefix: asString(record.branch_prefix, `${filePath}.branch_prefix`),
-    grounding: parseGrounding(record.grounding, `${filePath}.grounding`)
+    grounding: parseGrounding(record.grounding, `${filePath}.grounding`),
+    ...(record.broadcast === undefined ? {} : { broadcast: parseBroadcast(record.broadcast, `${filePath}.broadcast`) })
   };
 }
 
@@ -622,6 +642,10 @@ const fixtureConfigYaml = [
   'scripts_dir: issues/.scripts',
   'worktree_root: issues/worktrees',
   'branch_prefix: worktree-',
+  'broadcast:',
+  '  discord:',
+  '    webhook_env:',
+  '      - DISCORD_WEBHOOK_URL',
   'grounding:',
   '  index: .claude/docs/reference-index.md',
   '  docs:',
@@ -702,6 +726,7 @@ function runSelfTest(): void {
   assert(branchForSlug('state-foundation', config) === 'worktree-state-foundation', 'expected branch derivation from slug');
   assert(config.grounding !== 'none' && config.grounding.index === '.claude/docs/reference-index.md', 'expected grounding config round-trip');
   assert(config.grounding !== 'none' && config.grounding.surfaces?.join('|') === 'issues/.scripts/lifecycle.ts|issues/config.yaml', 'expected grounding surfaces round-trip');
+  assert(config.broadcast?.discord.webhook_env.join('|') === 'DISCORD_WEBHOOK_URL', 'expected broadcast webhook env round-trip');
   assert(parseWorktreePorcelain(process.cwd()).length >= 1, 'expected porcelain parser to return at least one worktree for current checkout');
   const docsOnlyConfig = parseIssuesConfig('issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding:\n  docs:\n    - .claude/docs/llm-context.md\n', 'docs-only-config.yaml');
   assert(docsOnlyConfig.grounding !== 'none' && docsOnlyConfig.grounding.docs?.join('|') === '.claude/docs/llm-context.md', 'expected grounding docs-only config to parse');
@@ -714,6 +739,12 @@ function runSelfTest(): void {
   assertThrows(() => parseIssuesConfig('issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding: {}\n', 'empty-grounding-config.yaml'), 'empty-grounding-config.yaml.grounding');
   assert(parseIssuesConfig('issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding: none\n', 'none-config.yaml').grounding === 'none', 'expected grounding none to parse');
   assertThrows(() => parseIssuesConfig('issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\n', 'missing-config.yaml'), 'missing-config.yaml.grounding');
+  assert(parseIssuesConfig('issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding: none\n', 'no-broadcast-config.yaml').broadcast === undefined, 'expected absent broadcast to parse as undefined');
+  const multiWebhookConfig = parseIssuesConfig('issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding: none\nbroadcast:\n  discord:\n    webhook_env:\n      - DISCORD_WEBHOOK_URL_1\n      - DISCORD_WEBHOOK_URL_2\n', 'multi-webhook-config.yaml');
+  assert(multiWebhookConfig.broadcast?.discord.webhook_env.join('|') === 'DISCORD_WEBHOOK_URL_1|DISCORD_WEBHOOK_URL_2', 'expected multi-webhook broadcast config to parse in order');
+  assertThrows(() => parseIssuesConfig('issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding: none\nbroadcast: {}\n', 'missing-discord-config.yaml'), 'missing-discord-config.yaml.broadcast.discord');
+  assertThrows(() => parseIssuesConfig('issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding: none\nbroadcast:\n  discord:\n    webhook_env: []\n', 'empty-webhook-env-config.yaml'), 'empty-webhook-env-config.yaml.broadcast.discord.webhook_env');
+  assertThrows(() => parseIssuesConfig('issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding: none\nbroadcast:\n  discord:\n    webhook_env: DISCORD_WEBHOOK_URL\n', 'scalar-webhook-env-config.yaml'), 'scalar-webhook-env-config.yaml.broadcast.discord.webhook_env');
 
   const issueState = parseIssueState('slug: sample\nphase: I-ready\ncreated: "2026-05-31T08:17:17+02:00"\n', 'fixture-state.yaml');
   assert(issueState.slug === 'sample' && issueState.phase === 'I-ready' && issueState.seed_path === undefined, 'expected issue state round-trip');
