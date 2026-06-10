@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import {
   normalizeRenderOptions,
+  normalizePdfOptions,
   detectSourceKind,
   renderHtml,
   captureCreative,
@@ -76,6 +77,62 @@ test('normalizeRenderOptions rejects nonpositive deviceScaleFactor', () => {
     e instanceof RenderFailedError && e.code === 'invalid_options');
 });
 
+test('normalizePdfOptions defaults', () => {
+  const n = normalizePdfOptions();
+  assert.equal(n.paperWidth, 8.5);
+  assert.equal(n.paperHeight, 11);
+  assert.equal(n.marginTop, 0.5);
+  assert.equal(n.marginBottom, 0.5);
+  assert.equal(n.marginLeft, 0.5);
+  assert.equal(n.marginRight, 0.5);
+  assert.equal(n.printBackground, true);
+  assert.equal(n.preferCSSPageSize, false);
+  assert.equal(n.scale, 1);
+  assert.equal(n.waitForNetworkIdle, true);
+  assert.equal(n.waitForFonts, true);
+  assert.equal(n.channel, 'chrome');
+});
+
+test('normalizePdfOptions honors explicit overrides', () => {
+  const n = normalizePdfOptions({
+    paperWidth: 8.27,
+    paperHeight: 11.69,
+    marginTop: 0.25,
+    marginBottom: 0.3,
+    marginLeft: 0.35,
+    marginRight: 0.4,
+    printBackground: false,
+    preferCSSPageSize: true,
+    scale: 0.85,
+    waitForNetworkIdle: false,
+    waitForFonts: false,
+    timeout: 5000,
+    channel: 'msedge',
+  });
+  assert.equal(n.paperWidth, 8.27);
+  assert.equal(n.paperHeight, 11.69);
+  assert.equal(n.marginTop, 0.25);
+  assert.equal(n.marginBottom, 0.3);
+  assert.equal(n.marginLeft, 0.35);
+  assert.equal(n.marginRight, 0.4);
+  assert.equal(n.printBackground, false);
+  assert.equal(n.preferCSSPageSize, true);
+  assert.equal(n.scale, 0.85);
+  assert.equal(n.waitForNetworkIdle, false);
+  assert.equal(n.waitForFonts, false);
+  assert.equal(n.timeout, 5000);
+  assert.equal(n.channel, 'msedge');
+});
+
+test('normalizePdfOptions rejects invalid paper, margins, and scale', () => {
+  assert.throws(() => normalizePdfOptions({ paperWidth: 0 }), (e) =>
+    e instanceof RenderFailedError && e.code === 'invalid_options');
+  assert.throws(() => normalizePdfOptions({ marginTop: -1 }), (e) =>
+    e instanceof RenderFailedError && e.code === 'invalid_options');
+  assert.throws(() => normalizePdfOptions({ scale: 3 }), (e) =>
+    e instanceof RenderFailedError && e.code === 'invalid_options');
+});
+
 test('detectSourceKind classifies common source forms', () => {
   assert.equal(detectSourceKind('<html><body></body></html>'), 'html');
   assert.equal(detectSourceKind('https://example.com'), 'url');
@@ -130,5 +187,6 @@ test('render self-check reports chrome discovery status with no playwright field
   assert.equal(payload.module, 'render');
   assert.ok(['found', 'not_found'].includes(payload.chrome));
   assert.ok('chromePath' in payload);
+  assert.ok(payload.commands.includes('render_pdf'));
   assert.ok(!('playwright' in payload));
 });

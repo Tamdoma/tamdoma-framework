@@ -1,6 +1,6 @@
 ---
 name: browser-core
-description: Shared browser-automation core for Claude Code and Codex. One unified adapter entrypoint, CDP-first browser control, and an internal managed-CDP rendering path. Framework consumers should call the canonical operation surface (navigate, click, type, eval, snapshot, screenshot, render_html, capture_creative, …) via scripts/browser-core.mjs.
+description: Shared browser-automation core for Claude Code and Codex. One unified adapter entrypoint, CDP-first browser control, and an internal managed-CDP rendering path. Framework consumers should call the canonical operation surface (navigate, click, type, eval, snapshot, screenshot, render_html, capture_creative, render_pdf, ...) via scripts/browser-core.mjs.
 ---
 
 # Browser Core
@@ -11,9 +11,9 @@ Shared browser-automation capability used by Claude Code and Codex via parallel 
 
 **Phase B landed.** CDP-first control path (`scripts/cdp-core.mjs`): DevToolsActivePort discovery, WebSocket attach, per-tab daemon, and control primitives (list/open/navigate/eval/click/type/snapshot/screenshot/html/net/clickxy/set_geolocation). Typed errors with `code` / `retryable` / `toJSON()` serialize cleanly across tool-call boundaries. Attaches emit a structured NDJSON event on stderr; silence with `BROWSER_CORE_QUIET=1`.
 
-**Phase C landed.** Internal CDP render path (`scripts/render.mjs`): synthetic HTML/CSS rendering at exact viewport dimensions (`renderHtml`), creative-sized screenshot capture to disk (`captureCreative`), and an isolated managed headless Chrome lifecycle owned by the render module. `CHROME_PATH` can override discovery. `render.start` / `render.ok` NDJSON lines emit on stderr alongside the CDP observable log.
+**Phase C landed.** Internal CDP render path (`scripts/render.mjs`): synthetic HTML/CSS rendering at exact viewport dimensions (`renderHtml`), creative-sized screenshot capture to disk (`captureCreative`), PDF printing through `Page.printToPDF` (`renderPdf`), and an isolated managed headless Chrome lifecycle owned by the render module. `CHROME_PATH` can override discovery. `render.start` / `render.ok` NDJSON lines emit on stderr alongside the CDP observable log.
 
-**Phase D landed.** Unified adapter entrypoint (`scripts/browser-core.mjs`): one CLI surface used by both Claude Code and Codex, with canonical operation names that match the framework contract (`list_tabs`, `open_tab`, `navigate`, `click`, `click_xy`, `type`, `eval`, `snapshot`, `screenshot`, `html`, `network`, `stop`, `set_geolocation`, `render_html`, `capture_creative`). Render and control stay internal to the adapter — callers never pick an engine. The framework connector subroutine is rewritten against this surface.
+**Phase D landed.** Unified adapter entrypoint (`scripts/browser-core.mjs`): one CLI surface used by both Claude Code and Codex, with canonical operation names that match the framework contract (`list_tabs`, `open_tab`, `navigate`, `click`, `click_xy`, `type`, `eval`, `snapshot`, `screenshot`, `html`, `network`, `stop`, `set_geolocation`, `render_html`, `capture_creative`, `render_pdf`). Render and control stay internal to the adapter — callers never pick an engine. The framework connector subroutine is rewritten against this surface.
 
 **Phase E landed.** The old relay stack (`.claude/services/browser-automation/` — ~3,800 LOC of Hono server + `tamdoma-relay` Chrome extension + token auth + test suite) is deleted. The root `browser:verify` npm script, the MCP `infrastructure.browser-automation` registry entry, and the `.claude/docs/browser-automation.md` relay docs file are gone. Downstream validation subroutines (`above-the-fold`, `mobile-first`, `form-integration`, `page-speed`, `build-check`, both `visual-validation` files, and `page-section-intelligence`) migrate to canonical `browser-core` operations. `BROWSER_AUTOMATION_*` env vars, `x-browser-automation-token` headers, and the `localhost:9222` relay endpoint no longer exist anywhere outside historical `issues/` notes.
 
@@ -58,6 +58,7 @@ Call these through the unified adapter. Engine selection is internal.
 | `set_geolocation`  | `<target> <latitude> <longitude> [accuracy]` | CDP | Override target geolocation; clears on `stop` and daemon teardown |
 | `render_html`      | `<html-file\|url\|-> [--output ...] [--width N] [--height N] [--dpr N] [--format png\|jpeg] [--quality N] [--full-page] [--channel chrome]` | CDP | Render HTML/URL at exact viewport dimensions |
 | `capture_creative` | `<html-file\|url\|-> --output <path> --width N --height N [...]` | CDP | Exact-size creative screenshot to disk |
+| `render_pdf`       | `<html-file\|url\|-> --output <path> [--paper-width N] [--paper-height N] [--margin-* N] [--prefer-css-page-size]` | CDP | Print HTML/URL to PDF |
 
 `<target>` is a targetId or an unambiguous prefix, usually discovered via `list_tabs`. Prefixes are case-insensitive.
 
@@ -75,6 +76,7 @@ node ~/.claude/skills/browser-core/scripts/browser-core.mjs snapshot <target-pre
 # Render (managed CDP):
 node ~/.claude/skills/browser-core/scripts/browser-core.mjs render_html ./page.html --output shot.png --width 1200 --height 628
 node ~/.claude/skills/browser-core/scripts/browser-core.mjs capture_creative ./creative.html --output creative.png --width 1080 --height 1080 --format jpeg --quality 85
+node ~/.claude/skills/browser-core/scripts/browser-core.mjs render_pdf ./page.html --output page.pdf --prefer-css-page-size
 
 # Raw HTML via stdin:
 echo '<html><body style="background:#0af">hi</body></html>' | \

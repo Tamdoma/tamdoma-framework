@@ -20,7 +20,7 @@ test('COMMAND_MAP covers the canonical framework contract', () => {
     'set_geolocation', 'set_viewport', 'set_user_agent', 'emulate_device',
     'press_key', 'scroll', 'select_option', 'wait_for_selector',
     'upload_file', 'back', 'reload',
-    'render_html', 'capture_creative',
+    'render_html', 'capture_creative', 'render_pdf',
   ];
   for (const name of expected) {
     assert.ok(name in COMMAND_MAP, `missing canonical op: ${name}`);
@@ -39,7 +39,7 @@ test('control ops route to cdp and render ops route to render', () => {
     'upload_file', 'back', 'reload'];
   for (const op of controlOps) assert.equal(COMMAND_MAP[op].engine, 'cdp', op);
 
-  const renderOps = ['render_html', 'capture_creative'];
+  const renderOps = ['render_html', 'capture_creative', 'render_pdf'];
   for (const op of renderOps) assert.equal(COMMAND_MAP[op].engine, 'render', op);
 });
 
@@ -52,6 +52,10 @@ test('resolveCommand returns binding for known ops and null for unknown', () => 
   const render = resolveCommand('render_html');
   assert.ok(render);
   assert.equal(render.engine, 'render');
+
+  const pdf = resolveCommand('render_pdf');
+  assert.ok(pdf);
+  assert.equal(pdf.engine, 'render');
 
   assert.equal(resolveCommand('does_not_exist'), null);
   assert.equal(resolveCommand(''), null);
@@ -88,6 +92,7 @@ test('CLI: --help prints usage with canonical ops', () => {
   assert.equal(r.status, 0);
   assert.ok(r.stdout.includes('list_tabs'));
   assert.ok(r.stdout.includes('render_html'));
+  assert.ok(r.stdout.includes('render_pdf'));
 });
 
 test('CLI: unknown command exits non-zero with usage on stderr', () => {
@@ -104,6 +109,7 @@ test('CLI: --self-check reports unified + per-engine status', () => {
   assert.equal(payload.adapter, 'unified');
   assert.ok(Array.isArray(payload.commands));
   assert.ok(payload.commands.includes('navigate'));
+  assert.ok(payload.commands.includes('render_pdf'));
   assert.ok(payload.engines.cdp);
   assert.ok(payload.engines.render);
 });

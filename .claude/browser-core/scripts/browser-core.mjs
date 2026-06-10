@@ -18,7 +18,7 @@
  *     reload
  *
  *   Render (managed CDP)           → scripts/render.mjs
- *     render_html, capture_creative
+ *     render_html, capture_creative, render_pdf
  *
  * Positional and flag arguments pass through unchanged — the canonical name
  * is translated to the engine's internal name and the rest of argv is handed
@@ -203,6 +203,12 @@ export const COMMAND_MAP = {
     internal: 'capture_creative',
     signature: '<html-file|url|-> --output <path> --width N --height N [--dpr N] [--format png|jpeg] [--quality N]',
     summary: 'Exact-size creative screenshot written to disk (managed CDP, internal)',
+  },
+  render_pdf: {
+    engine: 'render',
+    internal: 'render_pdf',
+    signature: '<html-file|url|-> --output <path> [--paper-width N] [--paper-height N] [--margin-* N] [--prefer-css-page-size]',
+    summary: 'Print HTML/URL to PDF through managed CDP Page.printToPDF',
   },
 };
 

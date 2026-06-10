@@ -17,6 +17,10 @@ The contract ships these artifacts:
 | `examples/angle-options.example.md` | Filled, placeholder-free example for angle selection options. |
 | `examples/research-bundle.example.md` | Filled, placeholder-free example for source-backed research evidence. |
 | `examples/research-qa.example.md` | Filled, placeholder-free example for the research QA verdict. |
+| `templates/print/press-release.html` | Print-first HTML shell for press release PDF rendering. |
+| `scripts/press-release-draft.mjs` | Press-release drafting gate: composes the ChatGPT prompt through `connectors/browser-automation`, imports one raw markdown block, and verifies selected-angle/evidence continuity before writing runtime `press-release.md`. |
+| `scripts/press-release-deliverables.mjs` | Press-release render gate: strips runtime frontmatter for hard markdown, resolves styling provenance, renders PDF through `browser-core render_pdf`, and records checkpoint/handoff notes. |
+| `tests/press-release-scripts.test.mjs` | Regression coverage for the press-release draft boundary, PHASE 16 structure, supported-claim checks, QA alignment, and draft-time deliverable date reuse. |
 | `README.md` | Canonical prose contract for paths, required artifacts, field ownership, and cross-leaf boundaries. |
 
 ## Schema Version
@@ -86,7 +90,11 @@ The hard deliverable root is `seo/deliverables/pr/`. The data-led PR campaign co
 | `seo/deliverables/pr/{client}-research-article-mm-dd-yyyy.md` | Client-facing research article. |
 | `seo/deliverables/pr/{client}-journalist-pitch-mm-dd-yyyy.md` | Client-facing journalist pitch. |
 
-This leaf names the deliverables only. It does not render, extract, publish, or generate them.
+The `pr-press-release` execution leaf renders the press release PDF and extracts the hard markdown deliverable from the runtime `press-release.md` artifact after research QA approval and styling provenance resolution.
+
+The press release draft step records `deliverable_run_date` in runtime `press-release.md`. The hard `.md` and `.pdf` filenames derive from that draft-time date; render reruns must reuse it and fail if an existing render note or requested `--run-date` conflicts.
+
+PDF text verification shells out to `pdftotext` from Poppler. Install Poppler in fenced environments before running `scripts/press-release-deliverables.mjs`; absence fails the verification step after PDF rendering and before success is reported.
 
 ## Placeholder Gate
 
@@ -103,7 +111,7 @@ Examples under `examples/`, runtime artifacts under `.spec/workspaces/seo/data-l
 | Placeholder scanner binding and runtime verification lane | Leaf `03p`. |
 | Press-release `styling_source` provenance field | Named here; halt mechanics are leaf `08p`. |
 | Browser-run manifest and log schema | Leaf 11. |
-| Final deliverable generation, rendering, extraction, or publishing | Downstream execution leaves, not this contract leaf. |
+| Final press-release deliverable generation, rendering, extraction, and verification | Leaf `08p`. |
 
 ## Design-System Provenance
 

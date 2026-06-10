@@ -11,6 +11,7 @@ produced_by_phase: "<FILL: phase-id>"
 consumed_research_qa: "<FILL: research-qa.md path>"
 placeholder_scan: clear
 styling_source: "<FILL: design system, client style guide, or operator-approved source>"
+deliverable_run_date: "<FILL: yyyy-mm-dd captured at draft time>"
 ---
 
 # Press Release

@@ -29,8 +29,10 @@ Prevents deliverables from being marked complete with unfinished content.
 ## Regex Pattern
 
 ```regex
-\[[A-Z][A-Z0-9\s_-]*\]|\[\.\.\.\]|\[TBD\]|\[TODO\]|\[FIXME\]
+<FILL:[^>]+>|\[[A-Z][A-Z0-9\s_-]*\]|\[\.\.\.\]|\[TBD\]|\[TODO\]|\[FIXME\]
 ```
+
+Callable scanner: `placeholder-scanning.mjs` exports `scanPlaceholders(text)` and `assertNoPlaceholders(text, label)` for script-owned gates that need the shared detection surface instead of a local regex copy.
 
 ## Process
 

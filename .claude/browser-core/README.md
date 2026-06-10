@@ -26,7 +26,7 @@ All shipped code is plain `.mjs` (ES Modules). No TypeScript, no bundler, no com
 ## Managed render model
 
 - **CDP path** — pure `.mjs`, zero npm dependencies at the install site. Runs on stock Node 22+ via built-in `WebSocket`. This is the default path.
-- **Render path** — also CDP-backed. `render.mjs` discovers a local Chrome binary (override with `CHROME_PATH`), launches an isolated headless instance, attaches over CDP, renders the requested source, captures, and tears down.
+- **Render path** — also CDP-backed. `render.mjs` discovers a local Chrome binary (override with `CHROME_PATH`), launches an isolated headless instance, attaches over CDP, renders the requested source, captures screenshots or prints PDF, and tears down.
 
 The shipped skill now tells one engine story: live-tab control and synthetic rendering both run through CDP, but render owns its own isolated headless Chrome lifecycle.
 

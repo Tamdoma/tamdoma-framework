@@ -68,14 +68,15 @@ One contract, two engines, routed internally. Every operation is invoked through
 |--------------------|-------------------------------------|-------|
 | `render_html`      | `<html-file\|url\|->`               | `--output <path>` `--width N` `--height N` `--dpr N` `--format png\|jpeg` `--quality N` `--full-page` `--channel chrome` |
 | `capture_creative` | `<html-file\|url\|->` `--output <path>` `--width N` `--height N` | `--dpr N` `--format png\|jpeg` `--quality N` `--channel chrome` |
+| `render_pdf`       | `<html-file\|url\|->` `--output <path>` | `--paper-width N` `--paper-height N` `--margin-top N` `--margin-bottom N` `--margin-left N` `--margin-right N` `--scale N` `--prefer-css-page-size` `--no-print-background` `--channel chrome` |
 
-Source forms for both render ops:
+Source forms for render ops:
 
 - Path to an HTML file (read and rendered as raw HTML).
 - `https://…` / `http://…` / `file://…` / `data:…` URL (navigated by the isolated render browser).
 - `-` reads raw HTML from stdin.
 
-`capture_creative` always writes to disk and returns a JSON summary (`{ output, width, height, deviceScaleFactor, format, bytes, durationMs }`). `render_html` prints the summary to stdout when `--output` is given, or pipes the raw image bytes to stdout otherwise.
+`capture_creative` and `render_pdf` always write to disk and return a JSON summary. `render_html` prints the summary to stdout when `--output` is given, or pipes the raw image bytes to stdout otherwise.
 
 ## Invocation
 
@@ -128,6 +129,10 @@ node "$ENTRY" capture_creative ./creative.html \
 # Raw HTML from stdin rendered at Meta feed size:
 echo '<!doctype html><body style="background:#0af">hi</body>' | \
   node "$ENTRY" render_html - --output meta.png --width 1200 --height 628
+
+# Print-first PDF from a local HTML file:
+node "$ENTRY" render_pdf ./page.html \
+  --output page.pdf --prefer-css-page-size
 ```
 
 ## Response shapes

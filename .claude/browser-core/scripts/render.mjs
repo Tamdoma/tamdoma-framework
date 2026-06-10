@@ -79,6 +79,24 @@ const sleep = (ms) => new Promise((resolvePromise) => setTimeout(resolvePromise,
  */
 
 /**
+ * @typedef {Object} PdfOptions
+ * @property {number} [paperWidth]
+ * @property {number} [paperHeight]
+ * @property {number} [marginTop]
+ * @property {number} [marginBottom]
+ * @property {number} [marginLeft]
+ * @property {number} [marginRight]
+ * @property {boolean} [printBackground]
+ * @property {boolean} [preferCSSPageSize]
+ * @property {number} [scale]
+ * @property {boolean} [waitForNetworkIdle]
+ * @property {boolean} [waitForFonts]
+ * @property {number} [timeout]
+ * @property {string} [channel]
+ * @property {'html'|'url'} [sourceKind]
+ */
+
+/**
  * Normalize + validate render options. Pure.
  * @param {RenderOptions} [options]
  * @returns {Required<Pick<RenderOptions,'width'|'height'|'deviceScaleFactor'|'format'|'waitForNetworkIdle'|'waitForFonts'|'timeout'|'channel'|'fullPage'>> & { quality: number | undefined }}
@@ -116,6 +134,58 @@ export function normalizeRenderOptions(options = {}) {
     timeout: Number.isFinite(options.timeout) ? /** @type {number} */ (options.timeout) : DEFAULT_TIMEOUT,
     channel: typeof options.channel === 'string' && options.channel ? options.channel : DEFAULT_CHANNEL,
     fullPage: options.fullPage === true,
+  };
+}
+
+/**
+ * Normalize + validate PDF print options. Paper and margins are inches,
+ * matching CDP Page.printToPDF.
+ * @param {PdfOptions} [options]
+ * @returns {Required<Pick<PdfOptions,'paperWidth'|'paperHeight'|'marginTop'|'marginBottom'|'marginLeft'|'marginRight'|'printBackground'|'preferCSSPageSize'|'scale'|'waitForNetworkIdle'|'waitForFonts'|'timeout'|'channel'>>}
+ */
+export function normalizePdfOptions(options = {}) {
+  const paperWidth = Number.isFinite(options.paperWidth) ? /** @type {number} */ (options.paperWidth) : 8.5;
+  const paperHeight = Number.isFinite(options.paperHeight) ? /** @type {number} */ (options.paperHeight) : 11;
+  if (paperWidth <= 0 || paperHeight <= 0) {
+    throw new RenderFailedError(`Invalid paper size: paperWidth=${paperWidth} paperHeight=${paperHeight}`, {
+      code: 'invalid_options',
+      context: { paperWidth, paperHeight },
+    });
+  }
+
+  const marginTop = Number.isFinite(options.marginTop) ? /** @type {number} */ (options.marginTop) : 0.5;
+  const marginBottom = Number.isFinite(options.marginBottom) ? /** @type {number} */ (options.marginBottom) : 0.5;
+  const marginLeft = Number.isFinite(options.marginLeft) ? /** @type {number} */ (options.marginLeft) : 0.5;
+  const marginRight = Number.isFinite(options.marginRight) ? /** @type {number} */ (options.marginRight) : 0.5;
+  if (marginTop < 0 || marginBottom < 0 || marginLeft < 0 || marginRight < 0) {
+    throw new RenderFailedError('Invalid PDF margins: margins must be non-negative', {
+      code: 'invalid_options',
+      context: { marginTop, marginBottom, marginLeft, marginRight },
+    });
+  }
+
+  const scale = Number.isFinite(options.scale) ? /** @type {number} */ (options.scale) : 1;
+  if (scale < 0.1 || scale > 2) {
+    throw new RenderFailedError(`Invalid PDF scale: ${scale}`, {
+      code: 'invalid_options',
+      context: { scale },
+    });
+  }
+
+  return {
+    paperWidth,
+    paperHeight,
+    marginTop,
+    marginBottom,
+    marginLeft,
+    marginRight,
+    printBackground: options.printBackground !== false,
+    preferCSSPageSize: options.preferCSSPageSize === true,
+    scale,
+    waitForNetworkIdle: options.waitForNetworkIdle !== false,
+    waitForFonts: options.waitForFonts !== false,
+    timeout: Number.isFinite(options.timeout) ? /** @type {number} */ (options.timeout) : DEFAULT_TIMEOUT,
+    channel: typeof options.channel === 'string' && options.channel ? options.channel : DEFAULT_CHANNEL,
   };
 }
 
@@ -546,20 +616,19 @@ async function navigateRenderSource(cdp, sessionId, source, sourceKind, timeoutM
 }
 
 /**
- * Render HTML or a URL at an exact viewport and return a screenshot buffer.
- *
  * @param {string} source
- * @param {RenderOptions} [options]
- * @returns {Promise<{ buffer: Buffer, width: number, height: number, deviceScaleFactor: number, format: 'png'|'jpeg', durationMs: number }>}
+ * @param {{ waitForNetworkIdle: boolean, waitForFonts: boolean, timeout: number, channel: string, sourceKind?: 'html'|'url', logContext: Record<string, unknown> }} options
+ * @param {(session: { cdp: CDP, sessionId: string }) => Promise<void>} prepare
+ * @param {(session: { cdp: CDP, sessionId: string, sourceKind: 'html'|'url', chromePath: string, started: number }) => Promise<{ buffer: Buffer, durationMs: number, logContext?: Record<string, unknown> }>} capture
+ * @returns {Promise<{ buffer: Buffer, durationMs: number, logContext?: Record<string, unknown> }>}
  */
-export async function renderHtml(source, options = {}) {
+async function withRenderSession(source, options, prepare, capture) {
   if (typeof source !== 'string' || source.length === 0) {
     throw new RenderFailedError('render source must be a non-empty string (raw HTML or URL)', {
       code: 'invalid_options',
     });
   }
 
-  const opts = normalizeRenderOptions(options);
   const sourceKind = options.sourceKind ?? detectSourceKind(source);
   const started = Date.now();
 
@@ -602,30 +671,21 @@ export async function renderHtml(source, options = {}) {
 
       logObservable('render.start', {
         sourceKind,
-        width: opts.width,
-        height: opts.height,
-        deviceScaleFactor: opts.deviceScaleFactor,
-        format: opts.format,
-        channel: opts.channel,
+        channel: options.channel,
+        ...options.logContext,
       });
-
-      await cdp.send('Emulation.setDeviceMetricsOverride', {
-        width: opts.width,
-        height: opts.height,
-        deviceScaleFactor: opts.deviceScaleFactor,
-        mobile: false,
-      }, sessionId);
 
       const networkTracker = createNetworkIdleTracker(cdp, sessionId);
       try {
         try {
-          const loadWaiters = createLoadWaiters(cdp, sessionId, opts.timeout);
-          await navigateRenderSource(cdp, sessionId, source, sourceKind, opts.timeout);
-          await waitForLoadComplete(cdp, sessionId, loadWaiters, opts.timeout);
-          if (opts.waitForNetworkIdle) {
-            await networkTracker.waitForIdle(opts.timeout);
+          await prepare({ cdp, sessionId });
+          const loadWaiters = createLoadWaiters(cdp, sessionId, options.timeout);
+          await navigateRenderSource(cdp, sessionId, source, sourceKind, options.timeout);
+          await waitForLoadComplete(cdp, sessionId, loadWaiters, options.timeout);
+          if (options.waitForNetworkIdle) {
+            await networkTracker.waitForIdle(options.timeout);
           }
-          if (opts.waitForFonts) {
+          if (options.waitForFonts) {
             await waitForFontsReady(cdp, sessionId);
           }
         } catch (err) {
@@ -635,50 +695,19 @@ export async function renderHtml(source, options = {}) {
             context: {
               sourceKind,
               chromePath,
-              timeout: opts.timeout,
+              timeout: options.timeout,
             },
             err,
           });
         }
 
-        try {
-          const clip = await computeCaptureClip(cdp, sessionId, opts.width, opts.height, opts.fullPage);
-          const { data } = await cdp.send('Page.captureScreenshot', {
-            format: opts.format,
-            quality: opts.format === 'jpeg' ? opts.quality : undefined,
-            clip,
-            captureBeyondViewport: opts.fullPage,
-            fromSurface: true,
-          }, sessionId);
-          const buffer = Buffer.from(data, 'base64');
-          const durationMs = Date.now() - started;
-          logObservable('render.ok', {
-            durationMs,
-            bytes: buffer.length,
-            width: opts.width,
-            height: opts.height,
-          });
-          return {
-            buffer,
-            width: opts.width,
-            height: opts.height,
-            deviceScaleFactor: opts.deviceScaleFactor,
-            format: opts.format,
-            durationMs,
-          };
-        } catch (err) {
-          throw wrapRenderFailure('Screenshot capture failed', {
-            code: 'screenshot_failed',
-            retryable: false,
-            context: {
-              sourceKind,
-              chromePath,
-              fullPage: opts.fullPage,
-              format: opts.format,
-            },
-            err,
-          });
-        }
+        const result = await capture({ cdp, sessionId, sourceKind, chromePath, started });
+        logObservable('render.ok', {
+          durationMs: result.durationMs,
+          bytes: result.buffer.length,
+          ...result.logContext,
+        });
+        return result;
       } finally {
         networkTracker.close();
       }
@@ -697,6 +726,143 @@ export async function renderHtml(source, options = {}) {
   } finally {
     await teardownRenderSession({ cdp, targetId, child, userDataDir });
   }
+}
+
+/**
+ * Render HTML or a URL at an exact viewport and return a screenshot buffer.
+ *
+ * @param {string} source
+ * @param {RenderOptions} [options]
+ * @returns {Promise<{ buffer: Buffer, width: number, height: number, deviceScaleFactor: number, format: 'png'|'jpeg', durationMs: number }>}
+ */
+export async function renderHtml(source, options = {}) {
+  const opts = normalizeRenderOptions(options);
+  const result = await withRenderSession(
+    source,
+    {
+      ...opts,
+      sourceKind: options.sourceKind,
+      logContext: {
+        width: opts.width,
+        height: opts.height,
+        deviceScaleFactor: opts.deviceScaleFactor,
+        format: opts.format,
+      },
+    },
+    async ({ cdp, sessionId }) => {
+      await cdp.send('Emulation.setDeviceMetricsOverride', {
+        width: opts.width,
+        height: opts.height,
+        deviceScaleFactor: opts.deviceScaleFactor,
+        mobile: false,
+      }, sessionId);
+    },
+    async ({ cdp, sessionId, sourceKind, chromePath, started }) => {
+      try {
+        const clip = await computeCaptureClip(cdp, sessionId, opts.width, opts.height, opts.fullPage);
+        const { data } = await cdp.send('Page.captureScreenshot', {
+          format: opts.format,
+          quality: opts.format === 'jpeg' ? opts.quality : undefined,
+          clip,
+          captureBeyondViewport: opts.fullPage,
+          fromSurface: true,
+        }, sessionId);
+        const buffer = Buffer.from(data, 'base64');
+        return {
+          buffer,
+          width: opts.width,
+          height: opts.height,
+          deviceScaleFactor: opts.deviceScaleFactor,
+          format: opts.format,
+          durationMs: Date.now() - started,
+          logContext: {
+            width: opts.width,
+            height: opts.height,
+          },
+        };
+      } catch (err) {
+        throw wrapRenderFailure('Screenshot capture failed', {
+          code: 'screenshot_failed',
+          retryable: false,
+          context: {
+            sourceKind,
+            chromePath,
+            fullPage: opts.fullPage,
+            format: opts.format,
+          },
+          err,
+        });
+      }
+    }
+  );
+  return /** @type {{ buffer: Buffer, width: number, height: number, deviceScaleFactor: number, format: 'png'|'jpeg', durationMs: number }} */ (result);
+}
+
+/**
+ * Render HTML or a URL through CDP Page.printToPDF and return a PDF buffer.
+ *
+ * @param {string} source
+ * @param {PdfOptions} [options]
+ * @returns {Promise<{ buffer: Buffer, paperWidth: number, paperHeight: number, bytes: number, durationMs: number }>}
+ */
+export async function renderPdf(source, options = {}) {
+  const opts = normalizePdfOptions(options);
+  const result = await withRenderSession(
+    source,
+    {
+      ...opts,
+      sourceKind: options.sourceKind,
+      logContext: {
+        paperWidth: opts.paperWidth,
+        paperHeight: opts.paperHeight,
+        printBackground: opts.printBackground,
+        preferCSSPageSize: opts.preferCSSPageSize,
+        scale: opts.scale,
+        format: 'pdf',
+      },
+    },
+    async () => {},
+    async ({ cdp, sessionId, sourceKind, chromePath, started }) => {
+      try {
+        const { data } = await cdp.send('Page.printToPDF', {
+          paperWidth: opts.paperWidth,
+          paperHeight: opts.paperHeight,
+          marginTop: opts.marginTop,
+          marginBottom: opts.marginBottom,
+          marginLeft: opts.marginLeft,
+          marginRight: opts.marginRight,
+          printBackground: opts.printBackground,
+          preferCSSPageSize: opts.preferCSSPageSize,
+          scale: opts.scale,
+        }, sessionId);
+        const buffer = Buffer.from(data, 'base64');
+        return {
+          buffer,
+          paperWidth: opts.paperWidth,
+          paperHeight: opts.paperHeight,
+          bytes: buffer.length,
+          durationMs: Date.now() - started,
+          logContext: {
+            paperWidth: opts.paperWidth,
+            paperHeight: opts.paperHeight,
+          },
+        };
+      } catch (err) {
+        throw wrapRenderFailure('PDF capture failed', {
+          code: 'pdf_failed',
+          retryable: false,
+          context: {
+            sourceKind,
+            chromePath,
+            paperWidth: opts.paperWidth,
+            paperHeight: opts.paperHeight,
+          },
+          err,
+        });
+      }
+    }
+  );
+  return /** @type {{ buffer: Buffer, paperWidth: number, paperHeight: number, bytes: number, durationMs: number }} */ (result);
 }
 
 /**
@@ -751,6 +917,7 @@ Usage:
   render.mjs --self-check
   render.mjs render_html  <html-file|url|-> --output <path> [--width N] [--height N] [--dpr N] [--format png|jpeg] [--quality N] [--full-page] [--channel chrome]
   render.mjs capture_creative <html-file|url|-> --output <path> --width N --height N [--dpr N] [--format png|jpeg] [--quality N] [--channel chrome]
+  render.mjs render_pdf <html-file|url|-> --output <path> [--paper-width N] [--paper-height N] [--margin-top N] [--margin-bottom N] [--margin-left N] [--margin-right N] [--scale N] [--prefer-css-page-size] [--no-print-background] [--channel chrome]
 
 Input forms for the source argument:
   path/to/file.html        - read file, treat contents as raw HTML
@@ -824,6 +991,24 @@ function flagsToOptions(flags) {
   return out;
 }
 
+/** @param {Record<string, string|boolean>} flags */
+function flagsToPdfOptions(flags) {
+  /** @type {PdfOptions & { output?: string }} */
+  const out = {};
+  if (typeof flags['paper-width'] === 'string') out.paperWidth = Number(flags['paper-width']);
+  if (typeof flags['paper-height'] === 'string') out.paperHeight = Number(flags['paper-height']);
+  if (typeof flags['margin-top'] === 'string') out.marginTop = Number(flags['margin-top']);
+  if (typeof flags['margin-bottom'] === 'string') out.marginBottom = Number(flags['margin-bottom']);
+  if (typeof flags['margin-left'] === 'string') out.marginLeft = Number(flags['margin-left']);
+  if (typeof flags['margin-right'] === 'string') out.marginRight = Number(flags['margin-right']);
+  if (typeof flags.scale === 'string') out.scale = Number(flags.scale);
+  if (flags['prefer-css-page-size'] === true) out.preferCSSPageSize = true;
+  if (flags['no-print-background'] === true) out.printBackground = false;
+  if (typeof flags.channel === 'string') out.channel = flags.channel;
+  if (typeof flags.output === 'string') out.output = flags.output;
+  return out;
+}
+
 function buildSelfCheckPayload() {
   try {
     const chromePath = resolveChromeBinary();
@@ -832,6 +1017,7 @@ function buildSelfCheckPayload() {
       module: 'render',
       version: BROWSER_CORE_VERSION,
       phase: PHASE,
+      commands: ['render_html', 'capture_creative', 'render_pdf'],
       chrome: 'found',
       chromePath,
     };
@@ -842,6 +1028,7 @@ function buildSelfCheckPayload() {
         module: 'render',
         version: BROWSER_CORE_VERSION,
         phase: PHASE,
+        commands: ['render_html', 'capture_creative', 'render_pdf'],
         chrome: 'not_found',
         chromePath: null,
       };
@@ -864,21 +1051,20 @@ async function main() {
     process.exit(0);
   }
 
-  if (cmd === 'render_html' || cmd === 'capture_creative') {
+  if (cmd === 'render_html' || cmd === 'capture_creative' || cmd === 'render_pdf') {
     const { flags, positional } = parseFlags(argv.slice(1));
     const sourceArg = positional[0];
     if (!sourceArg) {
       process.stderr.write(`${cmd}: missing source argument\n\n${USAGE}`);
       process.exit(2);
     }
-    const options = flagsToOptions(flags);
-    const output = /** @type {string|undefined} */ (/** @type {any} */ (options).output);
-    delete (/** @type {any} */ (options)).output;
-
     const { source, kind } = await resolveSource(sourceArg);
 
     try {
       if (cmd === 'capture_creative') {
+        const options = flagsToOptions(flags);
+        const output = /** @type {string|undefined} */ (/** @type {any} */ (options).output);
+        delete (/** @type {any} */ (options)).output;
         if (!output) {
           process.stderr.write('capture_creative: --output <path> is required\n');
           process.exit(2);
@@ -887,7 +1073,27 @@ async function main() {
           ? await captureCreative({ ...options, url: source, output })
           : await captureCreative({ ...options, html: source, output });
         console.log(JSON.stringify(result));
+      } else if (cmd === 'render_pdf') {
+        const options = flagsToPdfOptions(flags);
+        const output = options.output;
+        delete options.output;
+        if (!output) {
+          process.stderr.write('render_pdf: --output <path> is required\n');
+          process.exit(2);
+        }
+        const result = await renderPdf(source, { ...options, sourceKind: kind });
+        writeFileSync(resolve(output), result.buffer);
+        console.log(JSON.stringify({
+          output: resolve(output),
+          paperWidth: result.paperWidth,
+          paperHeight: result.paperHeight,
+          bytes: result.buffer.length,
+          durationMs: result.durationMs,
+        }));
       } else {
+        const options = flagsToOptions(flags);
+        const output = /** @type {string|undefined} */ (/** @type {any} */ (options).output);
+        delete (/** @type {any} */ (options)).output;
         const result = await renderHtml(source, { ...options, sourceKind: kind });
         if (output) {
           writeFileSync(resolve(output), result.buffer);

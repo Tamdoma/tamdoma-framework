@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{title}}</title>
+  <style>
+    @page {
+      size: Letter;
+      margin: 0.65in 0.72in 0.72in;
+    }
+
+    :root {
+      --pr-accent: {{accent_color}};
+      --pr-ink: #1f2933;
+      --pr-muted: #5f6b7a;
+      --pr-rule: #d7dee8;
+      --pr-bg: #ffffff;
+      --pr-soft: #f5f7fa;
+      --pr-font: {{font_stack}};
+    }
+
+    html,
+    body {
+      background: var(--pr-bg);
+      color: var(--pr-ink);
+      font-family: var(--pr-font);
+      font-size: 10.5pt;
+      line-height: 1.52;
+      margin: 0;
+    }
+
+    body {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .release {
+      max-width: 7.05in;
+      margin: 0 auto;
+    }
+
+    .eyebrow {
+      color: var(--pr-accent);
+      font-size: 8.5pt;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      margin: 0 0 0.18in;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      color: var(--pr-ink);
+      font-size: 23pt;
+      line-height: 1.12;
+      margin: 0 0 0.2in;
+    }
+
+    h2 {
+      border-top: 1px solid var(--pr-rule);
+      color: var(--pr-ink);
+      font-size: 13pt;
+      margin: 0.28in 0 0.1in;
+      padding-top: 0.16in;
+    }
+
+    h3 {
+      color: var(--pr-ink);
+      font-size: 11pt;
+      margin: 0.18in 0 0.06in;
+    }
+
+    p {
+      margin: 0 0 0.11in;
+    }
+
+    a {
+      color: var(--pr-accent);
+      text-decoration: none;
+    }
+
+    ul,
+    ol {
+      margin: 0 0 0.13in 0.2in;
+      padding-left: 0.16in;
+    }
+
+    li {
+      margin: 0 0 0.04in;
+    }
+
+    table {
+      border-collapse: collapse;
+      font-size: 9pt;
+      margin: 0.12in 0 0.18in;
+      width: 100%;
+    }
+
+    th,
+    td {
+      border-bottom: 1px solid var(--pr-rule);
+      padding: 0.06in 0.05in;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--pr-soft);
+      color: var(--pr-ink);
+      font-weight: 700;
+    }
+
+    blockquote {
+      border-left: 0.08in solid var(--pr-accent);
+      color: var(--pr-ink);
+      margin: 0.16in 0;
+      padding: 0.02in 0 0.02in 0.16in;
+    }
+
+    code {
+      background: var(--pr-soft);
+      border-radius: 2px;
+      font-family: Consolas, "Liberation Mono", monospace;
+      font-size: 9pt;
+      padding: 0.01in 0.03in;
+    }
+
+    .meta {
+      border-top: 2px solid var(--pr-accent);
+      color: var(--pr-muted);
+      font-size: 8.5pt;
+      margin-top: 0.3in;
+      padding-top: 0.12in;
+    }
+  </style>
+</head>
+<body>
+  <main class="release">
+    <p class="eyebrow">Press release</p>
+    <h1>{{headline}}</h1>
+    <section aria-label="Press release body">
+{{body_html}}
+    </section>
+    <section aria-label="Boilerplate">
+      <h2>Boilerplate</h2>
+{{boilerplate_html}}
+    </section>
+    <p class="meta">Styling source: {{styling_source}}</p>
+  </main>
+</body>
+</html>
