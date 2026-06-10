@@ -65,14 +65,21 @@ Decision trigger: The plan is ready when implementation can generate, validate, 
 - The shared placeholder scanning surface is `.claude/skills/_shared/subroutines/detection/placeholder-scanning.md`; the placeholder gate for runtime artifacts and hard deliverables is already mandated by the artifact contract.
 - The source prompt's PHASE 16 fixes a 14-section press release structure and editorial rules (no client name in headline unless necessary, lead with strongest finding, straight quotes, no emojis, sources footer, methodology summary, media contact placeholder).
 
-## Decision Framing
+## Decisions
 
-Open forks the consultant positions must argue and synthesis must close:
+Both consultants wrote independent positions, one rebuttal round each, and — at operator request — a second rebuttal round. The debate converged: Codex retired its stale `dev-build-pr-pdf` / global-shared-design-system wording and adopted the same render lane and styling source Claude grounded, while Claude adopted Codex's strict input boundary and fuller content+binary verification. No decision fork remains open; the four forks resolve as follows.
 
-1. PDF render lane: extend the `browser-core` render engine with a PDF operation (managed CDP `Page.printToPDF` beside `render_html`), or adopt a non-browser converter dependency. Constraint 3 and host-codebase fit weigh on this choice.
-2. Markdown-to-HTML path: how the markdown source becomes styled HTML before PDF rendering (deterministic template under the workspace package vs ad-hoc conversion at the turn).
-3. Styling gate mechanics: exact resolution precedence (project design-system deliverable, client style guide, operator-approved agent-derived styling), the deterministic checkable surface for `styling_source`, and where the halt is recorded.
-4. Deliverable markdown shape: whether the hard `.md` deliverable is the runtime `press-release.md` body with frontmatter stripped (clean copy/paste) while provenance stays in the runtime pack, and how the 14-section PHASE 16 structure nests inside the template's `Headline / Body / Boilerplate` headings without a template version bump.
+1. PDF render lane — **extend the `browser-core` render engine with one `render_pdf` operation** (managed CDP `Page.printToPDF`, a sibling of `render_html`/`capture_creative` on the same managed-Chromium path), shaped to the existing `COMMAND_MAP` op-table convention (engine `render`, internal, signature, summary). No PDF primitive exists anywhere in the framework today, so this is an absence-of-primitive addition; it adds zero new dependencies and keeps blueprint constraint 3 (`browser-core` is the only browser automation lane) intact. Reject any `dev-build-pr-pdf`-style skill or non-browser converter: the merged manifest binds the `pr-press-release` phase to `browser-core` and defers PR-domain skills to later owners (`.claude/browser-core/scripts/browser-core.mjs`; `.claude/browser-core/scripts/render.mjs`; `.claude/workspaces/seo/blueprints/data-led-pr-campaign.md`).
+2. Markdown-to-HTML path — **keep it out of `browser-core`.** Ship one deterministic print-styled HTML template plus a small conversion script under the workspace package (beside `templates/runtime-pack/`), parameterized by the resolved styling tokens. `browser-core` stays domain-agnostic and renders supplied HTML/URL only; it never learns data-led-PR markdown semantics. The workspace package already owns this campaign's artifact contracts, so the print template and conversion helper belong there (`.claude/workspaces/seo/data-led-pr-campaign/README.md`).
+3. Styling gate mechanics — **deterministic precedence with enumerated checkable states.** A resolved `styling_source` is exactly one of: (a) a project design-system reference produced by `design-create-design-system` into the active project's `.spec` deliverables; (b) a client style-guide reference from runtime context (`business-context.md`); or (c) a recorded operator approval for agent-derived styling with branding evidence. If none resolves, implementation halts before the PDF render. `styling_source` is the resolver's recorded *output*, not a free-prose field and not itself the resolver — implementation defines the resolver and halt rule around it. This enumerable accept-state set is the deterministic checkable surface blueprint constraint 2 needs before its prose rule can be promoted to a blocking contract. `.claude/shared/design-systems/` does not exist on disk and its only planned occupant is the framework-internal operator-tooling DS — the wrong source for client deliverables (`.claude/workspaces/seo/blueprints/data-led-pr-campaign.md`; `.claude/workspaces/seo/data-led-pr-campaign/README.md`; `.claude/skills/admin-bootstrap-operator-ds/SKILL.md`).
+4. Deliverable markdown shape — **the hard `.md` is the runtime `press-release.md` body with frontmatter stripped**: clean, client-facing, copy-pasteable, while provenance (`consumed_research_qa`, `placeholder_scan`, `styling_source`) stays in the runtime pack where the schema requires it. PHASE 16's 14 sections nest inside the template's `Headline / Body / Boilerplate` headings as body-internal structure, so no template `_schema_version` bump is needed (`.claude/workspaces/seo/data-led-pr-campaign/templates/runtime-pack/press-release.md`).
+
+Adopted from Codex's position and carried into the checklist below:
+
+- **Strict input boundary.** The drafting turn consumes the selected angle, research bundle, and approved research QA only. If the writer sees a gap, it returns a revision request against the research bundle rather than filling it with prose — keeping the no-new-facts non-goal enforceable at the turn, not just stated.
+- **Dual content + binary verification.** Content checks (placeholder text, unsupported claims, missing methodology/source notes, mismatch with QA-approved findings) plus binary checks (file existence at the contract name, size, openability, text extraction, expected headline/client-name presence). Visual inspection of the print HTML or first rendered PDF page is required only where it can be done through existing `browser-core`/render tooling (`capture_creative`) without adding a second PDF stack.
+
+The QA drafting gate is `status: approved` exactly as the enum allows (`approved`/`revise`/`blocked`, no `proxy-approved` value); proxy-based findings count only when documented inside the approved verdict.
 
 ## Detailed Checklist
 
@@ -80,6 +87,7 @@ Open forks the consultant positions must argue and synthesis must close:
 
 - [ ] Read runtime pack inputs: `research-bundle.md`, `research-qa.md`, `selected-angle.md`, `business-context.md` from `.spec/workspaces/seo/data-led-pr-campaign/<client_slug>/<run_id>/`.
 - [ ] Block unless `research-qa.md` frontmatter `status` is `approved` (enum per `schemas/research-qa.schema.json`); proxy-based findings count only when the approved QA verdict documents them.
+- [ ] Enforce the strict input boundary: consume the selected angle, research bundle, and approved QA only; on a content gap, return a revision request against the research bundle rather than inventing prose.
 - [ ] Compose the drafting prompt from the QA-approved findings and PHASE 16 editorial rules from `source-pr-prompt.md`; require one pure raw markdown output block.
 - [ ] Enforce the PHASE 16 structure inside the body: headline, subheadline, dateline, opening paragraph with strongest finding, study explanation, top findings, summary table, expert quote, why-now, additional findings, methodology summary, about-the-client boilerplate, media contact placeholder only if client data provides it, sources footer.
 - [ ] Use factual, distribution-safe language; include limitations and caveats without undermining the story.
@@ -89,17 +97,20 @@ Open forks the consultant positions must argue and synthesis must close:
 
 ### Styling Gate
 
-- [ ] Resolve `styling_source` deterministically: project design-system deliverable if present; else halt for operator choice.
-- [ ] On halt, offer the operator: run a design-system pass (mini-blueprint lane) or approve agent-derived styling from website logo/colors.
+- [ ] Resolve `styling_source` to exactly one enumerated checkable state: (a) a project design-system reference from `design-create-design-system` in the active project's `.spec` deliverables; (b) a client style-guide reference from `business-context.md`; or (c) a recorded operator approval for agent-derived styling with branding evidence.
+- [ ] Treat `styling_source` as the resolver's recorded output, not the resolver and not free prose; define the resolver and halt rule around it.
+- [ ] If none of the three states resolves, halt before the PDF render and offer the operator: run a design-system pass (mini-blueprint lane) or approve agent-derived styling from website logo/colors.
 - [ ] If agent-derived styling is approved, record branding source evidence in the runtime pack and in `styling_source`.
 - [ ] Never render the final PDF while the gate is unresolved (blueprint constraint 2).
-- [ ] Specify the deterministic checkable surface so the manifest constraint can later be promoted from prose to a blocking contract.
+- [ ] Keep the enumerated accept-states as the deterministic checkable surface so the manifest constraint can later be promoted from prose to a blocking contract.
 
 ### PDF Rendering
 
-- [ ] Convert the markdown deliverable to styled HTML using the decided markdown-to-HTML path and the resolved styling source (typography, color, logo, spacing, footer).
-- [ ] Render `seo/deliverables/pr/{client}-press-release-mm-dd-yyyy.pdf` through the decided browser-core PDF lane.
-- [ ] Verify the PDF opens and contains the expected headline and body text.
+- [ ] Convert the markdown deliverable to styled HTML using the workspace-owned print-styled template + conversion script and the resolved styling source (typography, color, logo, spacing, footer); author it print-first (page size, margins, footer) so `Page.printToPDF` print CSS matches the preview.
+- [ ] Render `seo/deliverables/pr/{client}-press-release-mm-dd-yyyy.pdf` through the new `browser-core` `render_pdf` operation; derive `mm-dd-yyyy` from one recorded run date in the runtime pack, not the re-render clock.
+- [ ] Run content checks: no placeholders, no unsupported claims, methodology/source notes present, copy matches QA-approved findings.
+- [ ] Run binary checks: file exists at the contract name, non-zero size, opens, text extracts, and the expected headline and client name appear.
+- [ ] Perform a visual inspection of the print HTML or first rendered page only via existing `capture_creative`/render tooling — do not add a second PDF stack for it.
 - [ ] Write render notes (inputs, styling source, render command, verification result) into the runtime pack.
 
 ### Operator Checkpoint
@@ -126,7 +137,7 @@ Open forks the consultant positions must argue and synthesis must close:
 ## Done Means
 
 - Planning defines drafting, frontmatter, styling-gate halt mechanics, PDF render lane, verification, and checkpoint rules grounded in the merged contracts.
-- Both consultants have written independent positions plus rebuttal addendums, and synthesis has closed the four decision forks.
+- Both consultants have written independent positions plus rebuttal addendums, and synthesis has closed the four decision forks: `render_pdf` browser-core op, workspace-owned print template + conversion script, enumerated styling-gate states with halt, and the frontmatter-stripped deliverable markdown with PHASE 16 body-internal nesting.
 
 ## Grounding Anchors
 
@@ -154,3 +165,4 @@ Open forks the consultant positions must argue and synthesis must close:
 
 - 2026-05-27: Materialized press-release leaf.
 - 2026-06-10: Strengthened brief against merged wave-1/2 contracts: fixed runtime root, QA enum gate, styling-gate vocabulary, dropped nonexistent proposed-skill anchors, added decision forks (PDF lane, md-to-HTML path, gate mechanics, deliverable shape) and execution-grade checklist.
+- 2026-06-10: Planning synthesis. Both consultants converged across two rebuttal rounds; closed the four forks (browser-core `render_pdf` op, workspace-owned print template + conversion script, enumerated styling-gate accept-states with halt, frontmatter-stripped deliverable markdown), adopted the strict input boundary and dual content+binary verification, and folded the enumerated `styling_source` states into the checklist. No user-choice escalation required.
