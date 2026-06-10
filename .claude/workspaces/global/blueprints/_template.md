@@ -140,7 +140,7 @@ Typical subroutines:
 
 ## Phase Contracts
 
-Declare every cross-phase promise here before a downstream phase relies on it. Use `-` in both artifact columns when the contract is not tied to a framework-owned artifact path. Advisory rows that wait on sibling-owned runtime work must include `owner created by issue <slug>` and `Promotion criterion: ...`.
+Declare every cross-phase promise here before a downstream phase relies on it. Use `-` in both artifact columns when the contract is not tied to a framework-owned artifact path. `test-verify` rows may instead use a shape-validated `handoff:<snake_case_chain>` source and `runtime:<kebab-name>` consumer as labels rather than resolved paths; that form is rejected on non-`test-verify` rows. Advisory rows that wait on sibling-owned runtime work must include `owner created by issue <slug>` and `Promotion criterion: ...`.
 
 ### Blocking
 

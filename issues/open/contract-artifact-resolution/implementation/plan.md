@@ -117,20 +117,36 @@ Model both accept rows on the T04 valid `test-verify` rows (lines 195-197) so th
 
 ## Review Addendum
 
-Pending implementation review.
+### Review - Codex
+
+- Last review date: 2026-06-10
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex session
+- Addendum authored by: Codex
+- Issue state: I-ready
+- Merge readiness: implementation QA clean; awaiting independent check-issue review
+- Summary: QA found no blocking contract, regression, overscope, duplication, or placement/naming drift issues. Verification passed in the active implementation worktree.
+
+#### Verified Checklist
+
+- [x] Resolver change is limited to two logical artifact regex constants, two `test-verify`-gated booleans, and the existing source/consumer resolution guards.
+- [x] Logical token acceptance is gated to `test-verify` rows only; T27 confirms mixed path/logical pairs remain accepted without a new pairing branch.
+- [x] No parser change, no new finding kind, no classifier enum, and no image-coverage frontmatter change were introduced.
+- [x] Four blueprint rows were rewritten and only the artifact cells changed.
+- [x] Verification passed: `bun run hooks:typecheck`, `bun .claude/hooks/tests/test-contracts-verify.ts`, `bun run contracts:verify`, and `bun run framework:verify`.
 
 ## Regression Checklist
 
-- [ ] `bun run contracts:verify` exits 0 on clean `main`.
-- [ ] `bun run framework:verify` green end-to-end.
-- [ ] `bun run hooks:typecheck` clean.
-- [ ] T17-T20 pass unchanged; the four new fixtures pass.
-- [ ] No new finding kinds for any other blueprint row.
-- [ ] All existing conforming non-`test-verify` rows still pass unchanged (path-or-`-` behavior preserved).
-- [ ] `paired-artifact-mismatch` still fires on a half-filled `-`/named row.
-- [ ] Re-grep `image-slot-coverage` across `.claude/workspaces/` → exactly four rows changed, none missed.
-- [ ] Broad collision grep for any `handoff:`/`runtime:` artifact cell → only the four intended rows match.
-- [ ] Each rewritten source cell matches `^handoff:[a-z][a-z0-9_]*(->[a-z][a-z0-9_]*)*$` (arrow spaces dropped).
+- [x] `bun run contracts:verify` exits 0 on clean `main`.
+- [x] `bun run framework:verify` green end-to-end.
+- [x] `bun run hooks:typecheck` clean.
+- [x] T17-T20 pass unchanged; the four new fixtures pass.
+- [x] No new finding kinds for any other blueprint row.
+- [x] All existing conforming non-`test-verify` rows still pass unchanged (path-or-`-` behavior preserved).
+- [x] `paired-artifact-mismatch` still fires on a half-filled `-`/named row.
+- [x] Re-grep `image-slot-coverage` across `.claude/workspaces/` → exactly four rows changed, none missed.
+- [x] Broad collision grep for any `handoff:`/`runtime:` artifact cell → only the four intended rows match.
+- [x] Each rewritten source cell matches `^handoff:[a-z][a-z0-9_]*(->[a-z][a-z0-9_]*)*$` (arrow spaces dropped).
 
 ## Rollout Notes
 
@@ -163,3 +179,4 @@ The resolver accepts typed logical tokens on `test-verify` rows by shape, gated;
 
 - 2026-06-08: Scaffold created during seed import.
 - 2026-06-10: Implementation synthesis. Both consultant positions and both rebuttal addendums converged with no surviving fork. Rewrote this brief from scaffold into the execution contract: five-edit lockstep spine (resolver guards + three messages + template note + four rows + four fixtures), plus the two execution constraints Claude's position grounded (drop the arrow spaces on the row rewrite; build the accept fixtures as valid `test-verify` rows) and the broader `handoff:`/`runtime:` collision grep Claude preferred. Helpers-vs-inline recorded as a free style call (direct constants recommended). Resolver contracts re-confirmed against live `contracts-verify.ts` (797/800/794, 253-255, 228-230).
+- 2026-06-10: Codex QA reviewer pass. Checked the implementation against the active plan, changed-file list, and regression checklist. Verified the resolver gate, mixed path/logical acceptance, four blueprint row rewrites, absence of parser/finding-kind/classifier/frontmatter drift, and green verification (`hooks:typecheck`, focused contracts fixture test, `contracts:verify`, `framework:verify`).
