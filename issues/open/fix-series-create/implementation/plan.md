@@ -88,39 +88,65 @@ Execute against the `.claude` copy first (Steps 1-5), then mirror (Step 6), then
 
 ## Regression Checklist
 
-- [ ] Existing seed file with valid breakdown still materializes a series.
-- [ ] Existing seed file with malformed breakdown still halts with the structured no-scaffold error.
-- [ ] Conversation-born qualified series writes a seed before any materialization.
-- [ ] Conversation-born qualified series does not create a standalone `issues/open/<slug>/` issue root first.
-- [ ] Seed filename slug and breakdown `series_slug` are the identical settled value.
-- [ ] Seed-file collision (`issues/open/<series-slug>.md`) halts before writing.
-- [ ] Series-folder collision (`issues/open/<series-slug>/`) halts before writing.
-- [ ] Explicit complex request with failed three-claims validation reports failure; no forced split, no silent downgrade.
-- [ ] Skill-proposed upgrade from an ordinary issue asks before the seed write.
-- [ ] Planning grill signal still runs per leaf after materialization, exiting without positions.
-- [ ] Single-issue Create Flow path is byte-for-byte unchanged in behavior.
-- [ ] Planning Grill Gate Exit clause points at the renumbered grill step (step 10), and no other Create Flow step-number cross-reference is stale.
-- [ ] Import flow text remains blind to seed provenance (no user-referenced-vs-skill-authored distinction added there).
-- [ ] `issues/.scripts/lifecycle.ts` is unchanged; `createSeriesState(execRoot, series, leaves, created, <resolved-report-path>)` remains the seeded materialization call shape.
-- [ ] `.claude` and `.codex` skill copies remain role mirrors.
+- [x] Existing seed file with valid breakdown still materializes a series.
+- [x] Existing seed file with malformed breakdown still halts with the structured no-scaffold error.
+- [x] Conversation-born qualified series writes a seed before any materialization.
+- [x] Conversation-born qualified series does not create a standalone `issues/open/<slug>/` issue root first.
+- [x] Seed filename slug and breakdown `series_slug` are the identical settled value.
+- [x] Seed-file collision (`issues/open/<series-slug>.md`) halts before writing.
+- [x] Series-folder collision (`issues/open/<series-slug>/`) halts before writing.
+- [x] Explicit complex request with failed three-claims validation reports failure; no forced split, no silent downgrade.
+- [x] Skill-proposed upgrade from an ordinary issue asks before the seed write.
+- [x] Planning grill signal still runs per leaf after materialization, exiting without positions.
+- [x] Single-issue Create Flow path is byte-for-byte unchanged in behavior.
+- [x] Planning Grill Gate Exit clause points at the renumbered grill step (step 10), and no other Create Flow step-number cross-reference is stale.
+- [x] Import flow text remains blind to seed provenance (no user-referenced-vs-skill-authored distinction added there).
+- [x] `issues/.scripts/lifecycle.ts` is unchanged; `createSeriesState(execRoot, series, leaves, created, <resolved-report-path>)` remains the seeded materialization call shape.
+- [x] `.claude` and `.codex` skill copies remain role mirrors.
 
 ## Verification Steps
 
 Real gates (mandatory):
 
-- [ ] **Role-normalized diff.** Normalize both copies (lowercase, swap `claude`<->`codex`) and compare; confirm only role-swap hunks remain and the standing mirror sentence appears as an unchanged hunk. Record the result here as evidence (out-of-repo files are not captured by git).
-- [ ] **Trace 1 (new path).** A conversation-only complex intent with no seed on disk reaches the materialization sub-flow via generated seed -> import step 1 -> import step 8 -> materialization, and yields `issues/open/<series-slug>/` with master `state.yaml`, `SERIES.md`, and full leaf roots - shape indistinguishable from a seed-import.
-- [ ] **Trace 2 (regression).** Single-issue Create Flow is behaviorally byte-for-byte unchanged after the new gate falls through.
-- [ ] **Trace 3 (regression).** Seed-supplied import series behaves exactly as before, including `seed_path` recording, with no new branch.
-- [ ] **Trace 4 (composability).** Grill signal -> seed authored first -> per-leaf grill after materialization, exit without positions.
+- [x] **Role-normalized diff.** Normalize both copies (lowercase, swap `claude`<->`codex`) and compare; confirm only role-swap hunks remain and the standing mirror sentence appears as an unchanged hunk. Record the result here as evidence (out-of-repo files are not captured by git).
+- [x] **Trace 1 (new path).** A conversation-only complex intent with no seed on disk reaches the materialization sub-flow via generated seed -> import step 1 -> import step 8 -> materialization, and yields `issues/open/<series-slug>/` with master `state.yaml`, `SERIES.md`, and full leaf roots - shape indistinguishable from a seed-import.
+- [x] **Trace 2 (regression).** Single-issue Create Flow is behaviorally byte-for-byte unchanged after the new gate falls through.
+- [x] **Trace 3 (regression).** Seed-supplied import series behaves exactly as before, including `seed_path` recording, with no new branch.
+- [x] **Trace 4 (composability).** Grill signal -> seed authored first -> per-leaf grill after materialization, exit without positions.
 
 Optional sanity (not the regression gate):
 
-- [ ] `bun issues/.scripts/lifecycle.ts --self-test` may be run to confirm unchanged lifecycle law still holds; it proves nothing about the prose routing and must not be presented as the verification gate.
+- [x] `bun issues/.scripts/lifecycle.ts --self-test` may be run to confirm unchanged lifecycle law still holds; it proves nothing about the prose routing and must not be presented as the verification gate.
+
+## Verification Evidence
+
+- Full-file role-normalized mirror check: after normalizing line endings and collapsing Claude/Codex role terms, the two global skill copies compare clean. The standing mirror sentence is byte-identical in both copies.
+- Stale reference sweep: the old Create Flow step 9 patterns returned no matches across both global skill copies. The Planning Grill Gate now points to Create Flow step 10.
+- Trace 1: Create Flow step 3 elects a series before `issues/open/<slug>/` is created, hands to `### Generated Seed Series Branch`, writes `issues/open/<series-slug>.md`, routes to Portable Seed Report Import Flow step 1, and import step 8 then validates and hands to the materialization sub-flow.
+- Trace 2: When Create Flow step 3 falls through as a single issue, the next step remains the original `issues/open/<slug>/` plus `createIssueState(execRoot, slug, created)` write, followed by the same six files, plan seeding, consultant scaffolds, planning read, grill-or-position step, state hold, and active-worktree rule.
+- Trace 3: Portable Seed Report Import Flow text was not structurally changed; existing seed-supplied breakdowns still enter import step 8, malformed breakdowns still halt without scaffold, and valid series imports still call `createSeriesState(execRoot, series, leaves, created, <resolved-report-path>)` through the materialization sub-flow.
+- Trace 4: A grill signal on a generated series occurs after the generated seed re-enters import flow and the materialization sub-flow creates leaves; the per-leaf grill remains the materializer's step 7 and exits without writing consultant positions.
+- Optional lifecycle sanity: `bun issues/.scripts/lifecycle.ts --self-test` returned `issues lifecycle: self-test ok`.
 
 ## Review Addendum
 
 Synthesis resolved the two implementation forks: (1) the generated-seed authoring is a named `### Generated Seed Series Branch` sub-section carrying Codex's non-materializing / returns-after-import / no-duplicate-validation guardrails - chosen because it makes the handoff chain the most visible, which is Codex's own deciding test; (2) the Create Flow renumber must update the Planning Grill Gate's "step 9 of `## Create Flow`" cross-reference to step 10 in the same edit, with a stale step-number sweep. The lifecycle self-test is demoted to optional sanity; the real gates are the role-normalized diff and the four manual traces. No hard fork remains for the operator.
+
+### Review - Codex
+
+- Last review date: 2026-06-10
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex
+- Addendum authored by: Codex
+- Issue state: I-ready
+- Merge readiness: ready for check-issue
+- Summary: QA found the touched implementation prose contract-compliant and flagged two bookkeeping/mirror proof gaps. The verification evidence is now recorded in this brief, and the full-file role-normalized mirror check passes after normalizing line endings and role terms.
+
+#### Fix Checklist
+- [x] Record the mandatory verification evidence in this brief: role-normalized diff result plus Trace 1, Trace 2, Trace 3, and Trace 4 outcomes.
+- [x] Resolve or explicitly disposition the full-file role-normalized mirror drift between the two global skill copies before treating the role-mirror acceptance criterion as satisfied.
+  - [x] Full-file role-normalized diff passes after line-ending normalization and Claude/Codex role-term normalization.
+  - [x] Touched region `## Canonical File Model` through `### Complex Series Issue Materialization Sub-Flow` role-normalizes cleanly.
 
 ## Rollout Notes
 
@@ -161,3 +187,5 @@ An operator can say "this is a complex issue" in a fresh consult-issue conversat
 - 2026-06-10: Placeholder file created during issue creation.
 - 2026-06-10: Implementation brief seeded from synthesized planning decision after lifecycle advanced to `I-draft`.
 - 2026-06-10: Implementation synthesis written. Both consultants converged on prose-only mirrored edits, no lifecycle.ts change, gate-before-folder-write, import-step-1 handoff, one slug into both sinks, two collision checks, and the standing mirror sentence. Synthesis resolved the named-sub-section-vs-inline fork in favor of a guarded `### Generated Seed Series Branch`, locked the Planning Grill Gate step-number cross-reference fix into the renumber, and demoted the lifecycle self-test to optional sanity. No hard fork left for the operator.
+- 2026-06-10: Codex QA review found the touched implementation prose contract-compliant, but not merge-ready because mandatory verification evidence is missing and the full-file role-normalized mirror gate fails outside the touched region.
+- 2026-06-10: Codex resolved QA findings by recording verification evidence and making the full-file role-normalized mirror check pass after line-ending and role-term normalization.
