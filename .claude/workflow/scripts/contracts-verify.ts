@@ -202,6 +202,9 @@ export const CANONICAL_EVIDENCE: Partial<Record<EnforcedBy, string>> = {
   'deterministic-deliverable-verification': '.claude/workflow/orchestrator/verification.md'
 };
 
+const LOGICAL_SOURCE_ARTIFACT = /^handoff:[a-z][a-z0-9_]*(->[a-z][a-z0-9_]*)*$/;
+const LOGICAL_CONSUMER_ARTIFACT = /^runtime:[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
+
 export const CROSS_CHECK_MATRIX: Record<EnforcedBy, {
   blocksAtKinds: BlocksAtKind[];
   evidencePredicate: (repoRoot: string, evidence: string) => boolean;
@@ -784,6 +787,8 @@ function checkArtifactPair(root: string, filePath: string, row: BlockingRow): Co
   const consumerEmpty = consumer === '';
   const sourceSentinel = source === '-';
   const consumerSentinel = consumer === '-';
+  const sourceLogical = row.enforced_by === 'test-verify' && LOGICAL_SOURCE_ARTIFACT.test(source);
+  const consumerLogical = row.enforced_by === 'test-verify' && LOGICAL_CONSUMER_ARTIFACT.test(consumer);
 
   if (sourceEmpty) {
     findings.push(makeCoverageFinding(root, filePath, 'empty-artifact-cell', `source_artifact is empty for ${row.id}`, row.sourceLine));
@@ -792,13 +797,13 @@ function checkArtifactPair(root: string, filePath: string, row: BlockingRow): Co
     findings.push(makeCoverageFinding(root, filePath, 'empty-artifact-cell', `consumer_artifact is empty for ${row.id}`, row.sourceLine));
   }
   if ((sourceSentinel && !consumerSentinel) || (!sourceSentinel && consumerSentinel)) {
-    findings.push(makeCoverageFinding(root, filePath, 'paired-artifact-mismatch', `source_artifact and consumer_artifact must both be paths or both be - for ${row.id}`, row.sourceLine));
+    findings.push(makeCoverageFinding(root, filePath, 'paired-artifact-mismatch', `source_artifact and consumer_artifact must both be non-empty paired states for ${row.id}: '-' must pair with '-', otherwise use repo paths or, on test-verify rows, handoff:/runtime: tokens`, row.sourceLine));
   }
-  if (!sourceEmpty && !sourceSentinel && !pathExists(root, source)) {
-    findings.push(makeCoverageFinding(root, filePath, 'unresolved-source-artifact', `source_artifact does not resolve: ${source}`, row.sourceLine));
+  if (!sourceEmpty && !sourceSentinel && !sourceLogical && !pathExists(root, source)) {
+    findings.push(makeCoverageFinding(root, filePath, 'unresolved-source-artifact', `source_artifact must be a repo path, '-', or a test-verify handoff: token; does not resolve: ${source}`, row.sourceLine));
   }
-  if (!consumerEmpty && !consumerSentinel && !pathExists(root, consumer)) {
-    findings.push(makeCoverageFinding(root, filePath, 'unresolved-consumer-artifact', `consumer_artifact does not resolve: ${consumer}`, row.sourceLine));
+  if (!consumerEmpty && !consumerSentinel && !consumerLogical && !pathExists(root, consumer)) {
+    findings.push(makeCoverageFinding(root, filePath, 'unresolved-consumer-artifact', `consumer_artifact must be a repo path, '-', or a test-verify runtime: token; does not resolve: ${consumer}`, row.sourceLine));
   }
 
   return findings;

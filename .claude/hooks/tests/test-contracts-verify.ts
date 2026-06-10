@@ -348,6 +348,39 @@ test('T25 parallel-barrier-missing fires when barrier target is not downstream',
   assert(hasKind(report, 'parallel-barrier-missing'), `Expected parallel-barrier-missing, got ${report.coverageFindings.map((finding) => finding.kind).join(', ')}`);
 });
 
+test('T26 test-verify logical artifact pair exits 0', () => {
+  assertClean(reportFor(contracts([
+    '| `logical-image-slot-coverage` | development-page-assembly | development-render-verify | handoff:fidelity_sources->approved_image_sources | runtime:image-coverage-report | test-verify | verification-phase | development-render-verify | PCC-TST-027 | .claude/skills/test-verify/subroutines/verify/content-extraction-coverage.md |'
+  ]), [
+    'development-page-assembly',
+    'development-render-verify'
+  ]));
+});
+
+test('T27 test-verify mixed path and logical artifact pair exits 0', () => {
+  assertClean(reportFor(contracts([
+    '| `mixed-image-slot-coverage` | development-page-assembly | development-render-verify | .claude/skills/test-verify/subroutines/verify/content-extraction-coverage.md | runtime:image-coverage-report | test-verify | verification-phase | development-render-verify | PCC-TST-028 | .claude/skills/test-verify/subroutines/verify/content-extraction-coverage.md |'
+  ]), [
+    'development-page-assembly',
+    'development-render-verify'
+  ]));
+});
+
+test('T28 malformed test-verify source logical artifact fires', () => {
+  assertFinding(contracts([
+    '| `malformed-logical-source` | development-page-assembly | development-render-verify | handoff:Bad Token | runtime:image-coverage-report | test-verify | verification-phase | development-render-verify | PCC-TST-029 | .claude/skills/test-verify/subroutines/verify/content-extraction-coverage.md |'
+  ]), 'unresolved-source-artifact', [
+    'development-page-assembly',
+    'development-render-verify'
+  ]);
+});
+
+test('T29 non-test-verify logical artifact gate lock fires', () => {
+  assertFinding(contracts([
+    '| `non-test-logical-consumer` | alpha | beta | .claude/hooks/validation/validate-handoff-schema.ts | runtime:image-coverage-report | handoff-schema | hook | validate-handoff-schema | PCC-TST-030 | .claude/hooks/validation/validate-handoff-schema.ts |'
+  ]), 'unresolved-consumer-artifact');
+});
+
 async function finish(): Promise<void> {
   await Promise.all(testPromises);
   for (const cleanupPath of cleanupPaths) {
