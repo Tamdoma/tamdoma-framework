@@ -132,21 +132,42 @@ Optional sanity (not the regression gate):
 
 Synthesis resolved the two implementation forks: (1) the generated-seed authoring is a named `### Generated Seed Series Branch` sub-section carrying Codex's non-materializing / returns-after-import / no-duplicate-validation guardrails - chosen because it makes the handoff chain the most visible, which is Codex's own deciding test; (2) the Create Flow renumber must update the Planning Grill Gate's "step 9 of `## Create Flow`" cross-reference to step 10 in the same edit, with a stale step-number sweep. The lifecycle self-test is demoted to optional sanity; the real gates are the role-normalized diff and the four manual traces. No hard fork remains for the operator.
 
+### Review - Claude
+
+- Last review date: 2026-06-10
+- Checked by agent: Claude
+- Checker LLM: Claude Opus 4.8
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Independent contract review of both global skill copies against the execution brief. Every contract item is present, the Create Flow renumber and grill-gate cross-reference are correct, `lifecycle.ts` is untouched, and the two copies are role mirrors with the standing mirror sentence byte-identical. No required fixes; one pre-existing, out-of-scope cross-reference nit recorded as residual risk.
+
+#### Fix Checklist
+- [x] Standing mirror sentence present under `## Canonical File Model` (line 67) and byte-identical in both copies (unchanged hunk, not role-swapped).
+- [x] Start Gate series-intent sub-bullet present (line 233), three-word rule and create/import/attach triage preserved.
+- [x] Create Flow series decision inserted as step 3 before the folder/`createIssueState` write; old steps 3-11 renumbered 4-12 (folder write now step 4, grill now step 10).
+- [x] Grill gate Exit clause and the step-10/step-16 cross-reference updated to "step 10" (lines 205, 221); stale `step 9` sweep clean; remaining `Create Flow step 3` references (lines 304, 306, 311) intentionally name the new decision step.
+- [x] `### Generated Seed Series Branch` present (lines 302-315): slug reuse, two pre-write collision checks (folder guard + seed-file existence), two-case authorization with named failure branch, seed authoring with identical `series_slug` into both sinks, route to import step 1, explicit non-materialization.
+- [x] `.codex` copy carries equivalent hunks with roles swapped (Standard Review Sequence order, Create Flow step 10, materialization step 7, Attach Flow, Output Standard, Synthesis Rule); grep of both copies returns identical step-number results.
+- [x] `issues/.scripts/lifecycle.ts` unchanged (clean `git status`/`git diff HEAD` in the worktree).
+- Residual risk (no fix required this issue): the grill gate names "step 16 of `## Portable Seed Report Import Flow`", but the import flow's grill/write step is step 17 (step 16 is the `Read the new planning/plan.md first` step). The import flow was not renumbered by this change, so this off-by-one is pre-existing and outside this issue's declared Create-Flow-scoped sweep; flagged for a future cleanup, not blocking.
+
 ### Review - Codex
 
 - Last review date: 2026-06-10
 - Checked by agent: Codex
 - Checker LLM: GPT-5 Codex
 - Addendum authored by: Codex
-- Issue state: I-ready
-- Merge readiness: ready for check-issue
-- Summary: QA found the touched implementation prose contract-compliant and flagged two bookkeeping/mirror proof gaps. The verification evidence is now recorded in this brief, and the full-file role-normalized mirror check passes after normalizing line endings and role terms.
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Check-issue review found the implementation matches the brief. The generated-seed path, role mirror, step renumber, seed-import preservation, and unchanged lifecycle surface all verified cleanly.
 
 #### Fix Checklist
-- [x] Record the mandatory verification evidence in this brief: role-normalized diff result plus Trace 1, Trace 2, Trace 3, and Trace 4 outcomes.
-- [x] Resolve or explicitly disposition the full-file role-normalized mirror drift between the two global skill copies before treating the role-mirror acceptance criterion as satisfied.
+- [x] No required fixes from check-issue review.
   - [x] Full-file role-normalized diff passes after line-ending normalization and Claude/Codex role-term normalization.
-  - [x] Touched region `## Canonical File Model` through `### Complex Series Issue Materialization Sub-Flow` role-normalizes cleanly.
+  - [x] Old Create Flow step 9 reference sweep returns no matches across both global skill copies.
+  - [x] `issues/.scripts/lifecycle.ts` has no diff and lifecycle self-test passes.
+  - [x] Main checkout and active worktree each have exactly one live `issues/open/fix-series-create` root.
 
 ## Rollout Notes
 
@@ -189,3 +210,5 @@ An operator can say "this is a complex issue" in a fresh consult-issue conversat
 - 2026-06-10: Implementation synthesis written. Both consultants converged on prose-only mirrored edits, no lifecycle.ts change, gate-before-folder-write, import-step-1 handoff, one slug into both sinks, two collision checks, and the standing mirror sentence. Synthesis resolved the named-sub-section-vs-inline fork in favor of a guarded `### Generated Seed Series Branch`, locked the Planning Grill Gate step-number cross-reference fix into the renumber, and demoted the lifecycle self-test to optional sanity. No hard fork left for the operator.
 - 2026-06-10: Codex QA review found the touched implementation prose contract-compliant, but not merge-ready because mandatory verification evidence is missing and the full-file role-normalized mirror gate fails outside the touched region.
 - 2026-06-10: Codex resolved QA findings by recording verification evidence and making the full-file role-normalized mirror check pass after line-ending and role-term normalization.
+- 2026-06-10: Codex check-issue review found no required fixes; issue remains `C-ready` and is merge-ready awaiting explicit operator approval.
+- 2026-06-10: Claude independent contract review (check-issue). Verified both global skill copies contain every contract item, the Create Flow renumber and grill-gate cross-reference are correct, the stale `step 9` sweep is clean, `lifecycle.ts` is unchanged, and the two copies are role mirrors with the standing mirror sentence byte-identical. No required fixes; noted one pre-existing, out-of-scope import-flow cross-reference nit (grill gate "step 16" vs actual step 17) as residual risk. Both reviewer subsections clean; issue holds at `C-ready`, merge-ready awaiting operator approval. Checker LLM: Claude Opus 4.8.
