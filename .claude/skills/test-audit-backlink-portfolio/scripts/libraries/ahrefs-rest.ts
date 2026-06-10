@@ -1,4 +1,5 @@
 import { redact, resolveSecret } from "../../../_shared/libraries/secret-env";
+import { PullBoundHit, PullEndpoint, PullScope, QueryProfile, queryProfilesFor } from "./ahrefs-cost";
 
 export type AhrefsHaltCode =
   | "INVALID_API_KEY"
@@ -13,13 +14,14 @@ export type AhrefsResult<T extends AhrefsRow> = {
   rows: T[];
   costUnits: number | null;
   costWarning?: string;
+  boundHits?: PullBoundHit[];
 };
 
 export type AhrefsRestClient = {
   limitsAndUsage(): Promise<AhrefsResult<AhrefsRow>>;
-  anchors(target: string): Promise<AhrefsResult<AhrefsRow>>;
-  backlinks(target: string): Promise<AhrefsResult<AhrefsRow>>;
-  referringDomains(target: string): Promise<AhrefsResult<AhrefsRow>>;
+  anchors(target: string, scope?: PullScope): Promise<AhrefsResult<AhrefsRow>>;
+  backlinks(target: string, scope?: PullScope): Promise<AhrefsResult<AhrefsRow>>;
+  referringDomains(target: string, scope?: PullScope): Promise<AhrefsResult<AhrefsRow>>;
   serpOverview(keyword: string, country: string): Promise<AhrefsResult<AhrefsRow>>;
 };
 
@@ -95,6 +97,36 @@ const parseCostUnits = (headers: Headers): Pick<AhrefsResult<AhrefsRow>, "costUn
 
 const shouldRetry = (status: number): boolean => status === 429 || status >= 500;
 
+const endpointPath: Record<PullEndpoint, string> = {
+  anchors: "/site-explorer/anchors",
+  backlinks: "/site-explorer/all-backlinks",
+  "referring-domains": "/site-explorer/refdomains",
+};
+
+const paramsForProfile = (target: string, profile: QueryProfile): URLSearchParams =>
+  new URLSearchParams(Object.entries({
+    target,
+    mode: profile.mode,
+    select: profile.select.join(","),
+    limit: String(profile.limit),
+    ...(profile.aggregation === undefined ? {} : { aggregation: profile.aggregation }),
+    ...(profile.order_by === undefined ? {} : { order_by: profile.order_by }),
+    ...(profile.where === undefined ? {} : { where: profile.where }),
+  }));
+
+const linkIdentity = (row: AhrefsRow): string =>
+  `${String(row.url_from)}|${String(row.url_to)}|${String(row.anchor)}`;
+
+const dedupeBacklinkRows = (rows: AhrefsRow[]): AhrefsRow[] => {
+  const seen = new Set<string>();
+  return rows.filter((row) => {
+    const key = linkIdentity(row);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+};
+
 export const createAhrefsRestClient = (retries = 2): AhrefsRestClient => {
   const apiKey = resolveSecret("AHREFS_API_KEY", ".env");
 
@@ -139,31 +171,46 @@ export const createAhrefsRestClient = (retries = 2): AhrefsRestClient => {
     throw new AhrefsHalt(code, lastStatus, lastBody);
   };
 
+  const pullEndpoint = async (endpoint: PullEndpoint, target: string, scope: PullScope): Promise<AhrefsResult<AhrefsRow>> => {
+    const results: Array<{ profile: QueryProfile; result: AhrefsResult<AhrefsRow> }> = [];
+    for (const profile of queryProfilesFor(endpoint, scope)) {
+      results.push({ profile, result: await request(endpointPath[endpoint], paramsForProfile(target, profile), "API_ERROR") });
+    }
+    const costUnits = results.some(({ result }) => result.costUnits === null)
+      ? null
+      : results.reduce((sum, { result }) => sum + Number(result.costUnits), 0);
+    const warnings = results.flatMap(({ result }) => result.costWarning === undefined ? [] : [result.costWarning]);
+    const boundHits = results
+      .filter(({ profile, result }) => result.rows.length >= profile.limit)
+      .map(({ profile, result }) => ({
+        query_id: profile.query_id,
+        endpoint: profile.endpoint,
+        scope: profile.scope,
+        row_count: result.rows.length,
+        row_cap: profile.limit,
+      }));
+    return {
+      rows: endpoint === "backlinks"
+        ? dedupeBacklinkRows(results.flatMap(({ result }) => result.rows))
+        : results.flatMap(({ result }) => result.rows),
+      costUnits,
+      ...(warnings.length === 0 ? {} : { costWarning: warnings.join("; ") }),
+      ...(boundHits.length === 0 ? {} : { boundHits }),
+    };
+  };
+
   return {
     limitsAndUsage(): Promise<AhrefsResult<AhrefsRow>> {
       return request("/subscription-info/limits-and-usage", new URLSearchParams(), "API_ERROR");
     },
-    anchors(target: string): Promise<AhrefsResult<AhrefsRow>> {
-      return request("/site-explorer/anchors", new URLSearchParams({
-        target,
-        mode: "subdomains",
-        select: "anchor,links_to_target,refdomains,refpages,dofollow_links,top_domain_rating,first_seen,last_seen,is_spam",
-      }), "API_ERROR");
+    anchors(target: string, scope: PullScope = "target"): Promise<AhrefsResult<AhrefsRow>> {
+      return pullEndpoint("anchors", target, scope);
     },
-    backlinks(target: string): Promise<AhrefsResult<AhrefsRow>> {
-      return request("/site-explorer/all-backlinks", new URLSearchParams({
-        target,
-        mode: "subdomains",
-        aggregation: "all",
-        select: "url_from,url_to,anchor,link_type,is_nofollow,is_ugc,is_sponsored,is_redirect,is_dofollow,is_spam,domain_rating_source,url_rating_source,traffic,first_seen_link,last_visited,last_seen,snippet_left,snippet_right",
-      }), "API_ERROR");
+    backlinks(target: string, scope: PullScope = "target"): Promise<AhrefsResult<AhrefsRow>> {
+      return pullEndpoint("backlinks", target, scope);
     },
-    referringDomains(target: string): Promise<AhrefsResult<AhrefsRow>> {
-      return request("/site-explorer/refdomains", new URLSearchParams({
-        target,
-        mode: "subdomains",
-        select: "domain,domain_rating,links_to_target,first_seen,last_seen,traffic_domain,is_spam",
-      }), "API_ERROR");
+    referringDomains(target: string, scope: PullScope = "target"): Promise<AhrefsResult<AhrefsRow>> {
+      return pullEndpoint("referring-domains", target, scope);
     },
     serpOverview(keyword: string, country: string): Promise<AhrefsResult<AhrefsRow>> {
       return request("/keywords-explorer/serp-overview", new URLSearchParams({

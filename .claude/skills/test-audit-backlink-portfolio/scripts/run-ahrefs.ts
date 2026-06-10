@@ -2,6 +2,7 @@
 
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
+import { DEFAULT_COMPETITOR_PULL_CAP, DISCOVERY_CANDIDATE_CAP, ProjectedPull, PullBoundHit, PullScope, projectAhrefsRunCost } from "./libraries/ahrefs-cost";
 import { AhrefsHalt, AhrefsRestClient, AhrefsRow, AhrefsResult, createAhrefsRestClient, JsonValue } from "./libraries/ahrefs-rest";
 
 type Operation =
@@ -10,7 +11,8 @@ type Operation =
   | "backlinks"
   | "referring-domains"
   | "competitor-pull"
-  | "competitor-discovery";
+  | "competitor-discovery"
+  | "project-cost";
 
 type PullEndpoint = "anchors" | "backlinks" | "referring-domains";
 
@@ -23,6 +25,10 @@ type Manifest = Record<string, JsonValue> & {
   pulls?: PullLineItem[];
   competitors?: DiscoveredCompetitor[];
   discovery?: DiscoveryState;
+  projected_quota_cost?: number;
+  projected_pulls?: ProjectedPull[];
+  cost_reconciliation?: CostReconciliation;
+  pull_bounds?: PullBoundHitRecord[];
   target_site_tokens?: TargetSiteTokens;
   filter_overrides?: FilterOverrideRecord[];
 };
@@ -33,16 +39,21 @@ type PullLineItem = {
   cost_warning?: string;
 };
 
+type PullBoundHitRecord = PullBoundHit & {
+  endpoint_line_item: string;
+};
+
 type CompetitorInvocationContext = {
   target_override: string;
   output_dir_override: string;
-  pull_scope: "target" | "competitor";
+  pull_scope: PullScope;
 };
 
 type DiscoveredCompetitor = {
   competitor_slug: string;
   host: string;
   registrable_domain: string;
+  discovery_rank: number;
   source_clusters: SourceCluster[];
 };
 
@@ -86,10 +97,25 @@ type EffectiveFilters = {
 type DiscoveryState = {
   realised_count: number;
   discovery_cap: number;
+  competitor_pull_cap?: number;
   exclusions?: SerpExclusionRecord[];
   competitor_pull_failures?: CompetitorPullFailure[];
+  pull_excluded?: CompetitorPullExclusion[];
   notes?: string[];
   country?: string;
+};
+
+type CostReconciliation = {
+  projected_quota_cost: number;
+  actual_quota_cost: number;
+  variance: number;
+  status: "within_projection" | "over_projection";
+};
+
+type CompetitorPullExclusion = {
+  competitor_slug: string;
+  discovery_rank: number;
+  reason: "competitor_pull_cap";
 };
 
 type CompetitorPullFailure = {
@@ -200,6 +226,25 @@ const recordCost = (manifest: Manifest, endpoint: string, result: AhrefsResult<A
   if (result.costUnits !== null) {
     manifest.quota_cost = (manifest.quota_cost ?? 0) + result.costUnits;
   }
+  if (result.boundHits !== undefined) {
+    manifest.pull_bounds = [
+      ...(manifest.pull_bounds ?? []),
+      ...result.boundHits.map((boundHit) => ({ ...boundHit, endpoint_line_item: endpoint })),
+    ];
+  }
+  updateCostReconciliation(manifest);
+};
+
+const updateCostReconciliation = (manifest: Manifest): void => {
+  if (manifest.projected_quota_cost === undefined) return;
+  const actualQuotaCost = manifest.quota_cost ?? 0;
+  const variance = actualQuotaCost - manifest.projected_quota_cost;
+  manifest.cost_reconciliation = {
+    projected_quota_cost: manifest.projected_quota_cost,
+    actual_quota_cost: actualQuotaCost,
+    variance,
+    status: variance > 0 ? "over_projection" : "within_projection",
+  };
 };
 
 const pullEndpoint = async (client: AhrefsRestClient, context: PullContext): Promise<void> => {
@@ -207,11 +252,12 @@ const pullEndpoint = async (client: AhrefsRestClient, context: PullContext): Pro
   const config = endpointConfig[context.endpoint];
   const target = context.competitorContext?.target_override ?? context.manifest.target_url;
   const outputDir = context.competitorContext?.output_dir_override ?? rawDir(context.manifestPath);
+  const pullScope = context.competitorContext?.pull_scope ?? "target";
   if (!existsSync(outputDir)) throw new RunnerHalt("WORKSPACE_NOT_FOUND", outputDir);
   const result = await ({
-    anchors: () => client.anchors(target),
-    backlinks: () => client.backlinks(target),
-    "referring-domains": () => client.referringDomains(target),
+    anchors: () => client.anchors(target, pullScope),
+    backlinks: () => client.backlinks(target, pullScope),
+    "referring-domains": () => client.referringDomains(target, pullScope),
   }[context.endpoint])();
   writeCsvAtomic(join(outputDir, config.file), config.headers, result.rows);
   const endpoint = context.competitorContext === undefined
@@ -242,6 +288,23 @@ const credentialsDoctor = async (client: AhrefsRestClient, manifestPath: string,
   writeJsonAtomic(manifestPath, manifest);
 };
 
+const projectCost = (manifestPath: string, competitorPullCapOverride?: number): void => {
+  const manifest = readJsonFile<Manifest>(manifestPath);
+  assertApiMode(manifest);
+  const competitorPullCap = competitorPullCapOverride ?? manifest.discovery?.competitor_pull_cap ?? DEFAULT_COMPETITOR_PULL_CAP;
+  const projection = projectAhrefsRunCost(competitorPullCap);
+  manifest.projected_quota_cost = projection.projected_quota_cost;
+  manifest.projected_pulls = projection.projected_pulls;
+  manifest.discovery = {
+    ...(manifest.discovery ?? { realised_count: 0, discovery_cap: DISCOVERY_CANDIDATE_CAP }),
+    realised_count: manifest.discovery?.realised_count ?? 0,
+    discovery_cap: manifest.discovery?.discovery_cap ?? DISCOVERY_CANDIDATE_CAP,
+    competitor_pull_cap: competitorPullCap,
+  };
+  updateCostReconciliation(manifest);
+  writeJsonAtomic(manifestPath, manifest);
+};
+
 const competitorPull = async (client: AhrefsRestClient, manifestPath: string): Promise<void> => {
   const manifest = readJsonFile<Manifest>(manifestPath);
   assertApiMode(manifest);
@@ -250,14 +313,23 @@ const competitorPull = async (client: AhrefsRestClient, manifestPath: string): P
     ...(manifest.discovery ?? { discovery_cap: 15 }),
     realised_count: 0,
     discovery_cap: manifest.discovery?.discovery_cap ?? 15,
+    competitor_pull_cap: manifest.discovery?.competitor_pull_cap ?? DEFAULT_COMPETITOR_PULL_CAP,
   };
   if (competitors.length === 0) {
     writeJsonAtomic(manifestPath, manifest);
     return;
   }
+  const rankedCompetitors = [...competitors].sort((left, right) =>
+    left.discovery_rank - right.discovery_rank || left.competitor_slug.localeCompare(right.competitor_slug));
+  const selectedCompetitors = rankedCompetitors.slice(0, manifest.discovery.competitor_pull_cap);
+  manifest.discovery.pull_excluded = rankedCompetitors.slice(manifest.discovery.competitor_pull_cap).map((competitor) => ({
+    competitor_slug: competitor.competitor_slug,
+    discovery_rank: competitor.discovery_rank,
+    reason: "competitor_pull_cap",
+  }));
   const failures = manifest.discovery.competitor_pull_failures ?? [];
   let realisedCount = 0;
-  for (const competitor of competitors) {
+  for (const competitor of selectedCompetitors) {
     const outputDir = join(rawDir(manifestPath), "competitors", competitor.competitor_slug);
     mkdirSync(outputDir, { recursive: true });
     const competitorContext: CompetitorInvocationContext = {
@@ -357,6 +429,10 @@ const competitorDiscovery = async (client: AhrefsRestClient, manifestPath: strin
   const manifest = readJsonFile<Manifest>(manifestPath);
   assertApiMode(manifest);
   const clusters = groupedTopClusters(readJsonFile<ClusteredAnchorRow[]>(clusteredAnchorsPath));
+  const clusterOrder = clusters.reduce<Record<string, number>>(
+    (record, cluster, index) => ({ ...record, [cluster.cluster_id]: index }),
+    {},
+  );
   const country = manifest.discovery?.country ?? manifest.target_site_tokens?.location_tokens?.[0] ?? "us";
   const filters = effectiveFilters(manifest);
   const competitors = new Map<string, DiscoveredCompetitor>();
@@ -393,16 +469,24 @@ const competitorDiscovery = async (client: AhrefsRestClient, manifestPath: strin
         };
         const existing = competitors.get(competitorSlug);
         competitors.set(competitorSlug, existing === undefined
-          ? { competitor_slug: competitorSlug, host: candidateDomain, registrable_domain: candidateDomain, source_clusters: [sourceCluster] }
+          ? { competitor_slug: competitorSlug, host: candidateDomain, registrable_domain: candidateDomain, discovery_rank: 0, source_clusters: [sourceCluster] }
           : { ...existing, source_clusters: [...existing.source_clusters, sourceCluster] });
       }
     }
   }
-  manifest.competitors = [...competitors.values()];
+  manifest.competitors = [...competitors.values()]
+    .map((competitor) => ({
+      ...competitor,
+      discovery_rank: Math.min(...competitor.source_clusters.map((cluster) =>
+        (clusterOrder[cluster.cluster_id] * 100) + cluster.serp_rank_at_discovery)),
+    }))
+    .sort((left, right) => left.discovery_rank - right.discovery_rank || left.competitor_slug.localeCompare(right.competitor_slug))
+    .map((competitor, index) => ({ ...competitor, discovery_rank: index + 1 }));
   manifest.discovery = {
     ...(manifest.discovery ?? {}),
     realised_count: 0,
-    discovery_cap: 15,
+    discovery_cap: DISCOVERY_CANDIDATE_CAP,
+    competitor_pull_cap: manifest.discovery?.competitor_pull_cap ?? DEFAULT_COMPETITOR_PULL_CAP,
     exclusions,
     ...(
       discoveryNotes.size === 0
@@ -419,11 +503,24 @@ const argValue = (args: string[], flag: string): string => {
   return args[index + 1];
 };
 
+const optionalNonNegativeIntegerArg = (args: string[], flag: string): number | undefined => {
+  const index = args.indexOf(flag);
+  if (index === -1) return undefined;
+  if (args[index + 1] === undefined) throw new RunnerHalt("MISSING_INPUT", flag);
+  const value = Number(args[index + 1]);
+  if (!Number.isInteger(value) || value < 0) throw new RunnerHalt("INVALID_INPUT", `${flag} must be a non-negative integer`);
+  return value;
+};
+
 export const runOperation = async (
   operation: Operation,
   manifestPath: string,
   args: string[],
 ): Promise<void> => {
+  if (operation === "project-cost") {
+    projectCost(manifestPath, optionalNonNegativeIntegerArg(args, "--competitor-pull-cap"));
+    return;
+  }
   const client = createAhrefsRestClient();
   if (operation === "credentials-doctor") {
     await credentialsDoctor(client, manifestPath, Number(argValue(args, "--min-quota-threshold")));
@@ -444,7 +541,7 @@ export const runOperation = async (
 const main = async (): Promise<void> => {
   const [, , operationRaw, ...args] = process.argv;
   const operation = operationRaw as Operation | undefined;
-  if (operation === undefined || !["credentials-doctor", "anchors", "backlinks", "referring-domains", "competitor-pull", "competitor-discovery"].includes(operation)) {
+  if (operation === undefined || !["credentials-doctor", "anchors", "backlinks", "referring-domains", "competitor-pull", "competitor-discovery", "project-cost"].includes(operation)) {
     throw new RunnerHalt("MISSING_INPUT", "operation");
   }
   await runOperation(operation, argValue(args, "--manifest"), args);

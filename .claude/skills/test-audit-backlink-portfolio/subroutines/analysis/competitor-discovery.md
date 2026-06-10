@@ -43,6 +43,7 @@ interface DiscoveredCompetitor {
   competitor_slug: string;
   host: string;
   registrable_domain: string;
+  discovery_rank: number;
   source_clusters: {
     cluster_id: string;
     queried_keyword: string;
@@ -55,6 +56,7 @@ interface DiscoveryArtifact {
   exclusions: SerpExclusionRecord[];
   realised_count: number;
   discovery_cap: number;
+  competitor_pull_cap: number;
 }
 
 interface SerpExclusionRecord {
@@ -129,8 +131,9 @@ Per-call quota cost is `per_endpoint_cost` from the API response header `x-api-u
 6. Invoke `bun .claude/skills/test-audit-backlink-portfolio/scripts/run-ahrefs.ts competitor-discovery --manifest <manifest_path> --clustered-anchors-json <clustered_anchors_json>` from the project root. The runner resolves `AHREFS_API_KEY` from `.env` via bun/`process.env`, queries `GET https://api.ahrefs.com/v3/keywords-explorer/serp-overview` for each keyword with `select=position,url,title` and `limit=3`, and takes the top three organic candidates per cluster. Pre-dedupe discovery cap is fixed at `5 * 3 = 15`.
 7. Normalise each candidate host through the slug derivation rule, then apply self/subdomain, domain, aggregator, and override filters. Record every dropped candidate in `exclusions[]`.
 8. Dedupe remaining candidates by `competitor_slug`; merge all `source_clusters[]` entries into the surviving competitor record in cluster order.
-9. Persist `manifest.competitors[]`, `manifest.discovery.realised_count: 0`, `manifest.discovery.discovery_cap: 15`, `manifest.discovery.exclusions[]`, and any multi-segment-TLD notes through temp-file plus atomic rename.
-10. Return `DiscoveryArtifact` with `competitors`, `exclusions`, `realised_count: 0`, and `discovery_cap: 15`.
+9. Assign deterministic `discovery_rank` after dedupe by selected-cluster order, then `serp_rank_at_discovery`, then `competitor_slug`.
+10. Persist `manifest.competitors[]`, `manifest.discovery.realised_count: 0`, `manifest.discovery.discovery_cap: 15`, `manifest.discovery.competitor_pull_cap` (default 3), `manifest.discovery.exclusions[]`, and any multi-segment-TLD notes through temp-file plus atomic rename.
+11. Return `DiscoveryArtifact` with `competitors`, `exclusions`, `realised_count: 0`, `discovery_cap: 15`, and `competitor_pull_cap`.
 
 ## Outputs
 
@@ -149,6 +152,8 @@ After completion, verify:
 - [ ] Self-filter drops the audit target every run.
 - [ ] Filter exclusions include `matched_filter_rule` and `filter_source`.
 - [ ] Dedupe collapses `news.acme.com` and `www.acme.com` into `acme-com` with merged `source_clusters[]`.
+- [ ] Dedupe happens before pull selection; each surviving competitor has a stable `discovery_rank`.
+- [ ] `manifest.discovery.competitor_pull_cap` defaults to 3 and is distinct from `discovery_cap`.
 - [ ] `manifest.filter_overrides[]` and `DiscoveryArtifact.exclusions[]` remain distinct audit record types.
 - [ ] No live Ahrefs calls are made by tests or examples.
 

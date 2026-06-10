@@ -114,7 +114,7 @@ Every emitted rule hit cites keys from `kit/ahrefs-signal-reference/INDEX.md`:
 Evaluation is top-to-bottom, first-match-wins. Rule order is part of the contract.
 
 1. `critical-is-spam-corroborated`
-   - When: `is_spam === true` and any of `url_rating_source < 10`, `domain_rating_source < 10`, or `traffic === 0`.
+   - When: `is_spam === true` and any of `url_rating_source < 10`, `domain_rating_source < 10`, or `traffic !== null && traffic === 0`.
    - Grade: `critical`.
    - Citation chain: `ahrefs-is-spam-field`, `ahrefs-url-rating`, `ahrefs-domain-rating`, `ahrefs-traffic`.
    - Recommendation seed: `disavow-candidate`.
@@ -126,13 +126,13 @@ Evaluation is top-to-bottom, first-match-wins. Rule order is part of the contrac
    - Recommendation seed: `consider-disavow`.
 
 3. `high-multi-weak-source-followed`
-   - When: `is_spam !== true`, `rel_attributes.nofollow === false`, `url_rating_source < 10`, `domain_rating_source < 20`, and `traffic < 50`.
+   - When: `is_spam !== true`, `rel_attributes.nofollow === false`, `url_rating_source < 10`, `domain_rating_source < 20`, and `traffic !== null && traffic < 50`.
    - Grade: `high`.
    - Citation chain: `ahrefs-url-rating`, `ahrefs-domain-rating`, `ahrefs-traffic`, `ahrefs-link-attributes`.
    - Recommendation seed: `consider-disavow`.
 
 4. `medium-weak-source-followed`
-   - When: `is_spam !== true`, `rel_attributes.nofollow === false`, and any of `url_rating_source < 15`, `domain_rating_source < 20`, or `traffic === 0`.
+   - When: `is_spam !== true`, `rel_attributes.nofollow === false`, and any of `url_rating_source < 15`, `domain_rating_source < 20`, or `traffic !== null && traffic === 0`.
    - Grade: `medium`.
    - Citation chain: `ahrefs-url-rating`, `ahrefs-domain-rating`, `ahrefs-traffic`.
    - Recommendation seed: `monitor`.
@@ -150,13 +150,13 @@ Evaluation is top-to-bottom, first-match-wins. Rule order is part of the contrac
    - Recommendation seed: `preserve`.
 
 7. `clean-editorial-supported`
-   - When: `is_spam !== true`, `rel_attributes.nofollow === false`, `rel_attributes.sponsored === false`, `rel_attributes.ugc === false`, `domain_rating_source >= 30`, and `traffic >= 100`.
+   - When: `is_spam !== true`, `rel_attributes.nofollow === false`, `rel_attributes.sponsored === false`, `rel_attributes.ugc === false`, `domain_rating_source >= 30`, and `traffic !== null && traffic >= 100`.
    - Grade: `clean`.
    - Citation chain: `ahrefs-is-spam-field`, `ahrefs-domain-rating`, `ahrefs-traffic`.
    - Recommendation seed: `preserve`.
 
 8. `ungraded-missing-required-fields`
-   - When: any of `is_spam === null`, `domain_rating_source === null`, or `url_rating_source === null`.
+   - When: any of `is_spam === null`, `domain_rating_source === null`, `url_rating_source === null`, or a traffic-dependent rule would otherwise be the decisive rule but `traffic === null`.
    - Grade: `ungraded`.
    - Citation chain: `ahrefs-no-spam-score-note`.
    - Recommendation seed: `monitor`.
@@ -174,7 +174,7 @@ Default fallback: `low` with rule id `default-low-no-affirmative-quality-marker`
 | sponsored or UGC link with `is_spam !== true` | `low-sponsored-or-ugc-not-spam` | `low` |
 | DR 15-29 and UR at least 5 | `low-modest-authority` | `low` |
 | followed editorial-looking link with DR at least 30 and traffic at least 100 | `clean-editorial-supported` | `clean` |
-| missing `is_spam`, DR, or UR after normalization | `ungraded-missing-required-fields` | `ungraded` |
+| missing `is_spam`, DR, UR, or required traffic after normalization | `ungraded-missing-required-fields` | `ungraded` |
 | non-spam link that matches no affirmative clean or weak-source rule | `default-low-no-affirmative-quality-marker` | `low` |
 
 ## Procedure
@@ -215,6 +215,7 @@ After completion, verify:
 - [ ] Single-signal `is_spam === true` emits `high`, not `critical`.
 - [ ] Sponsored or UGC links with `is_spam !== true` emit `low`.
 - [ ] Missing `is_spam`, DR, or UR emits `ungraded`.
+- [ ] Missing competitor `traffic` emits `ungraded` when a traffic-dependent rule would otherwise decide the grade.
 - [ ] Competitor findings retain `scope: "competitor"` and never enter [11]'s candidate-pool contract.
 - [ ] No rule predicate reads `spam_score_raw` or any non-API enrichment field.
 

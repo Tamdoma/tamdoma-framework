@@ -33,18 +33,15 @@ Validate Ahrefs API credentials and quota readiness without running backlink dat
 | Input | Type | Description |
 |-------|------|-------------|
 | `manifest_path` | path | Path to the per-run backlink audit manifest. |
-| `min_quota_threshold` | number | Minimum remaining Ahrefs API units required before API-mode pulls may proceed, including the competitor discovery cap. |
+| `min_quota_threshold` | number | Minimum remaining Ahrefs API units required before API-mode pulls may proceed; supplied from `manifest.projected_quota_cost`. |
 
-For competitor-aware API mode, the caller supplies:
+For API mode, setup first dispatches:
 
 ```text
-required_quota = target_pull_cost
-               + (discovery_cap * per_competitor_endpoint_count * per_endpoint_cost)
-where discovery_cap = 5 * 3 = 15 pre-dedupe
-      per_competitor_endpoint_count = 3
+bun .claude/skills/test-audit-backlink-portfolio/scripts/run-ahrefs.ts project-cost --manifest <manifest_path>
 ```
 
-This doctor checks only the supplied threshold against Ahrefs limits-and-usage. It does not compute clusters, discover competitors, or call anchors, referring-domains, backlinks, competitor, SERP, or Site Explorer data-pull endpoints.
+The runner writes `manifest.projected_quota_cost` from `scripts/libraries/ahrefs-cost.ts`. This doctor checks only the supplied threshold against Ahrefs limits-and-usage. It does not compute the projection, discover competitors, or call anchors, referring-domains, backlinks, competitor, SERP, or Site Explorer data-pull endpoints.
 
 ## Procedure
 
@@ -72,7 +69,7 @@ After completion, verify:
 - [ ] `preflight_doctor_status` is `ok` on success.
 - [ ] `preflight_doctor_notes` includes the remaining quota, threshold, and `mode=ahrefs-api`.
 - [ ] No anchors, referring-domains, backlinks, competitor, SERP, or Site Explorer data-pull endpoint was called.
-- [ ] `min_quota_threshold` is documented as competitor-aware and supplied by the caller.
+- [ ] `min_quota_threshold` is documented as the projected run cost and supplied by the caller.
 - [ ] Missing `min_quota_threshold` HALTs instead of defaulting.
 - [ ] Manifest mutation used temp-file write plus atomic rename.
 

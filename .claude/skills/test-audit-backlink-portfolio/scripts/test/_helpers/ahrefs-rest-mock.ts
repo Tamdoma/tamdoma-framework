@@ -18,7 +18,7 @@ const authorizationHeader = (headers: HeadersInit | undefined): string | null =>
 };
 
 export const installAhrefsFetchMock = (requests: RecordedRequest[], route?: AhrefsMockRoute): void => {
-  globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+  const fetchMock = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const url = String(input);
     requests.push({ url, authorization: authorizationHeader(init?.headers) });
     const routed = route?.(url);
@@ -34,4 +34,5 @@ export const installAhrefsFetchMock = (requests: RecordedRequest[], route?: Ahre
     ] }, "2");
     return jsonResponse({ error: "missing route ahrefs-secret" }, undefined, 500);
   };
+  globalThis.fetch = Object.assign(fetchMock, { preconnect: globalThis.fetch.preconnect });
 };

@@ -23,7 +23,7 @@ inputs:
       description: "Website URL or domain for setup preflight."
     - key: min_quota_threshold
       type: number
-      description: "API-mode quota threshold passed to prep/ahrefs-credentials-doctor when input_source is ahrefs-api; setup computes the competitor-aware threshold as target_pull_cost + (15 * 3 * per_endpoint_cost). Not required for CSV mode."
+      description: "API-mode quota threshold passed to prep/ahrefs-credentials-doctor when input_source is ahrefs-api; setup supplies manifest.projected_quota_cost from the project-cost runner operation. Not required for CSV mode."
     - key: manifest_path
       type: path
       description: "Per-run backlink audit manifest produced by setup; required when scope is pull, analysis, or review."
@@ -137,7 +137,7 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 
 ### Optional Inputs (from handoff)
 - `handoff.subroutines` - optional ordered subroutine targets to execute exactly. Omit or pass `[]` for Direct Mode local planning.
-- `min_quota_threshold` - API-mode quota threshold passed only to `prep/ahrefs-credentials-doctor`. Setup computes the competitor-aware threshold as `target_pull_cost + (15 * 3 * per_endpoint_cost)`. CSV mode does not require or use this value.
+- `min_quota_threshold` - API-mode quota threshold passed only to `prep/ahrefs-credentials-doctor`. Setup supplies `manifest.projected_quota_cost` from the `project-cost` runner operation. CSV mode does not require or use this value.
 - `manifest_path` - per-run backlink audit manifest; required when `scope == pull`, `scope == analysis`, or `scope == review`.
 - `backlink_pull_result` - canonical target plus optional competitor pulls; required when `scope == analysis`.
 

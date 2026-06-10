@@ -702,18 +702,33 @@ def assert_quota_simulation():
 
 
 def assert_quota_threshold():
-    target_pull_cost = 250
-    discovery_cap = 15
-    per_competitor_endpoint_count = 3
-    per_endpoint_cost = 50
-    required = target_pull_cost + (discovery_cap * per_competitor_endpoint_count * per_endpoint_cost)
-    if required != 2500:
-        fail(f"competitor-aware quota threshold formula changed: {required}")
+    projected_pulls = [
+        ("target-anchors-authority", 1, 50, 9),
+        ("target-backlinks-safety-tail", 1, 80, 28),
+        ("target-backlinks-authority-context", 1, 40, 27),
+        ("target-refdomains-authority", 1, 50, 16),
+        ("competitor-discovery-serp-overview", 5, 1, 50),
+        ("competitor-anchors-authority", 3, 25, 9),
+        ("competitor-backlinks-domain-authority", 3, 40, 15),
+        ("competitor-refdomains-authority", 3, 25, 6),
+    ]
+    required = sum(requests * max(50, row_cap * per_row_cost) for _, requests, row_cap, per_row_cost in projected_pulls)
+    if required != 7745:
+        fail(f"projected quota threshold formula changed: {required}")
     quota_ready = lambda remaining: remaining >= required
     if quota_ready(required - 1):
         fail("quota-threshold rejection simulation failed")
     if not quota_ready(required):
         fail("quota-threshold acceptance simulation failed")
+
+
+def assert_trimmed_competitor_fields_are_empty():
+    overrides = {
+        "backlinks.csv": "url_from,url_to,anchor,link_type,domain_rating_source,url_rating_source,first_seen_link,last_visited,is_dofollow,url_from_domain,is_nofollow,is_ugc,is_sponsored,is_redirect,is_spam,traffic,last_seen,link_status,snippet_left,snippet_right\nhttps://lean.ref.test/a,https://fixture-serviceco.test/,lean,text,33,22,2026-01-01T00:00:00Z,2026-02-01T00:00:00Z,true,lean.ref.test,false,false,false,false,false,,2026-02-01T00:00:00Z,live,,\n",
+    }
+    link = normalise_pull(RAW_ROOT, json.loads((FIXTURE_ROOT / "manifest.json").read_text(encoding="utf-8")), "lean-ref-test", overrides)["links"][0]
+    if link["traffic"] is not None or link["snippet_left"] != "" or link["snippet_right"] != "":
+        fail("trimmed competitor backlink fields did not normalise to empty/unavailable values")
 
 
 def assert_endpoint_default_context_docs():
@@ -730,6 +745,30 @@ def assert_endpoint_default_context_docs():
         competitor_endpoint = f"{endpoint}@competitor:<slug>"
         if competitor_endpoint not in text:
             fail(f"endpoint competitor-context contract missing {competitor_endpoint} in {filename}")
+
+
+def assert_bounded_api_contract_docs():
+    pricing = SKILL_ROOT / "kit" / "ahrefs-signal-reference" / "ahrefs-pricing.md"
+    if not pricing.exists():
+        fail("missing Ahrefs pricing reference")
+    setup = (SKILL_ROOT / "subroutines" / "phases" / "whole-skill-setup.md").read_text(encoding="utf-8")
+    doctor = (SKILL_ROOT / "subroutines" / "prep" / "ahrefs-credentials-doctor.md").read_text(encoding="utf-8")
+    backlinks = (SKILL_ROOT / "subroutines" / "data" / "ahrefs-backlinks-pull.md").read_text(encoding="utf-8")
+    discovery = (SKILL_ROOT / "subroutines" / "analysis" / "competitor-discovery.md").read_text(encoding="utf-8")
+    spam_signals = (SKILL_ROOT / "subroutines" / "analysis" / "ahrefs-spam-signals.md").read_text(encoding="utf-8")
+    for required in ["project-cost", "manifest.projected_quota_cost", "scripts/libraries/ahrefs-cost.ts"]:
+        if required not in setup:
+            fail(f"setup projected-cost contract missing {required}")
+    if "does not compute the projection" not in doctor:
+        fail("doctor still owns projection instead of limits-and-usage only")
+    for required in ["limit=40", "aggregation=1_per_domain", "omits `traffic`, `snippet_left`, and `snippet_right`", "manifest.pull_bounds[]"]:
+        if required not in backlinks:
+            fail(f"backlinks bounded competitor contract missing {required}")
+    for required in ["discovery_rank", "competitor_pull_cap"]:
+        if required not in discovery:
+            fail(f"discovery rank/cap contract missing {required}")
+    if "Missing competitor `traffic` emits `ungraded`" not in spam_signals:
+        fail("spam-signal traffic-unavailable contract missing")
 
 
 def assert_pull_phase_analysis_handoff_docs():
@@ -787,9 +826,11 @@ def main():
     assert_missing_column_rejection()
     assert_alias_resolution()
     assert_contract_examples()
+    assert_trimmed_competitor_fields_are_empty()
     assert_quota_simulation()
     assert_quota_threshold()
     assert_endpoint_default_context_docs()
+    assert_bounded_api_contract_docs()
     assert_pull_phase_analysis_handoff_docs()
     assert_benchmark_input_contract_docs()
     assert_static_doc_hygiene()
