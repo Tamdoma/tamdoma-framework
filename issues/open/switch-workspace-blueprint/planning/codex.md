@@ -126,8 +126,23 @@ I am not convinced the first application should collapse the return gate into `s
 
 My revised synthesis recommendation is therefore: **go**, adopt Claude's root-sentinel `blueprint_call` frame and no-`workflow_state` extension, keep the feature framed as an explicit orchestrator runbook plus verifier coverage, and decide the phase-tail shape by visibility versus phase count. The manual fallback remains only a no-go fallback; Claude is right that it cannot provide true mid-walk re-entry because `admin-select-blueprint technical-seo-fix` would overwrite the website builder's runtime without a frame. `.claude/skills/admin-activate-workspace/SKILL.md`, `.claude/skills/admin-select-blueprint/SKILL.md`, `.claude/workspaces/website/blueprints/technical-seo-fix.md`
 
+### Rebuttal Of Rebuttal
+
+This extra round mostly closes the engineering forks rather than opening new ones. I accept Claude's clarification that my "phase advancement logic" wording should not be implemented as a change to `hook-state.ts`; the call-return rule should live in the new runbook, with deterministic hook advancement left intact for ordinary skill phases and checkpoint approvals. `.claude/hooks/infrastructure/hook-state.ts`, `.claude/hooks/posttool/posttool-core.ts`
+
+I also accept the v1 string shape for `invokes_blueprint`. My object-shaped sketch was trying to make input threading visible, but Claude's validator point is decisive for lowest net complexity: nested phase item objects are only shallow-checked today, while a package-qualified string can be pattern-checked immediately and target-resolved by `framework:verify`. The synthesis should keep input/default threading in ordinary `inputs` plus root-frame `call_context`, and reserve a structured object for a later issue only if a called blueprint lacks its own input checkpoint. `.claude/hooks/validation/validate-yaml-frontmatter.ts`, `.claude/workflow/scripts/contracts-verify.ts`, `.claude/schemas/blueprint.schema.yaml`
+
+I accept "no hook enforcement changes" only in that narrow sense. The implementation still needs explicit verifier work, startup/runbook rules, and Phase Contracts rows; otherwise `invokes_blueprint` becomes ignored metadata. This is not a disagreement with Claude's position so much as a wording guard for synthesis. `.claude/workflow/scripts/contracts-verify.ts`, `.claude/hooks/infrastructure/phase-actor.ts`, `.claude/workflow/orchestrator/startup.md`
+
+On the return gate, I no longer think the fourth phase should block synthesis. Claude's three-phase tail is the lower-complexity v1 if the `seo-fix-call` checkpoint is named and presented as the builder return gate after the callee has completed, and if the Phase Contracts row makes that boundary explicit. If synthesis cannot make that visibility clear, the explicit `technical-seo-return-finalize` phase remains the safer fallback; but I would now choose the three-phase tail first. `.claude/hooks/infrastructure/hook-state.ts`, `.claude/workflow/scripts/contracts-verify.ts`
+
+Claude's new git-signal finding should become an implementation acceptance criterion. A called blueprint finishing is still a real blueprint completion, so the runbook must let existing final-phase commit/merge signal handling settle before restoring the caller and clearing `blueprint_call`; otherwise the return could race the callee's normal completion machinery. `.claude/hooks/infrastructure/hook-state.ts`, `.claude/hooks/posttool/posttool-core.ts`
+
+My final recommendation after the extra debate is: go with root-sentinel `blueprint_call`, string `invokes_blueprint`, no workspace-state frame, no `workflow_state` extension, no `hook-state.ts` advancement changes, a `blueprint-call.md` runbook, hard `framework:verify` coverage, and the three-phase builder tail with explicit return-gate wording. `.claude/docs/llm-context.md`, `.claude/docs/framework-overview.md`, `.claude/skills/admin-select-blueprint/SKILL.md`, `.claude/schemas/state-root.schema.yaml`
+
 ## Addendum Log
 
 - 2026-06-11: Placeholder created during issue scaffold.
 - 2026-06-11: Codex wrote an independent detailed planning position from `planning/plan.md` and configured live grounding, without reading the peer consultant file.
 - 2026-06-11: Codex wrote the planning rebuttal addendum after reading Claude's independent position only, conceding the root-sentinel frame and preserving the remaining synthesis forks.
+- 2026-06-11: Codex wrote the explicit rebuttal-of-rebuttal addendum, accepting the narrowed v1 shape and leaving synthesis to codify the remaining return-gate wording.

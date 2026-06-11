@@ -1,12 +1,12 @@
-# Planning Brief — switch-workspace-blueprint
+# Planning Decision — switch-workspace-blueprint (blueprint call/return)
 
 ## User Intent Snapshot
 
-- **Requested change:** Let a website-building blueprint, after deployment, run the **Technical SEO Audit** (a blueprint that lives in the separate **SEO** workspace) and then continue in the website workspace to consume the audit's results. Decide whether the framework should grow a *general* "a blueprint phase invokes another blueprint and returns" mechanism — where the called blueprint may be in the same or a different workspace — with the Technical SEO Audit flow as its first real application.
-- **Outcome sought:** A grounded go/no-go on the general blueprint-call/return mechanism, plus (if go) an implementation-ready design; (if no-go) a minimal operator-driven fallback plan. Either way, the three website builders gain an opt-in post-deploy flow that runs `technical-seo-audit` (SEO workspace) and then `technical-seo-fix` (website workspace) and returns.
-- **Why this matters now:** Website builders already contain lighter SEO phases (`seo-planning`, `seo-validation` via `test-audit-technical-seo`), but the *full* Technical SEO Audit (remote Screaming Frog crawl → triage → remediation pack) is a heavier standalone SEO-workspace blueprint. Today nothing connects the end of a website build to it except manual operator re-activation — `technical-seo-fix` literally documents "the operator switches back to the SEO workspace manually." The operator wants this stitched into the builder walk.
-- **Constraints and exclusions:** Lowest net complexity that satisfies the issue. Must not materially degrade the mental model (workspace → blueprint → phase → skill). Keep the Technical SEO Audit where it is (an SEO-workspace blueprint) — do not relocate or duplicate it into the website workspace. Reuse the existing `technical-seo-fix` blueprint for consumption rather than duplicating fix logic. Keep this distinct from the in-flight `extension-system` (extensions stay intra-workspace phase bundles). Compose existing primitives with additive state only — **no net-new phase-kind / no new orchestrator phase semantics** (this is the go/kill bar).
-- **Decision trigger:** **Decide-first, then build.** Planning resolves whether a phase-driven blueprint-call/return mechanism can be built within the bar above. **Go** if it composes `admin-activate-workspace` + the resume/park primitive + shared-deliverable handoff using only additive state fields and the existing phase item shape. **Kill → fallback** to the manual operator switch + auto re-entry path if it would require a new phase-kind or new orchestrator semantics.
+- **Requested change:** Let a website-building blueprint, after deployment, run the **Technical SEO Audit** (a blueprint in the separate **SEO** workspace) and then continue in the website workspace to consume the audit's results. Decide whether the framework grows a *general* "a blueprint phase invokes another blueprint and returns" mechanism — same- or cross-workspace — with the Technical SEO Audit flow as its first application.
+- **Outcome sought:** A grounded go/no-go on the general blueprint-call/return mechanism, plus (if go) an implementation-ready design. Either way, the three website builders gain an opt-in post-deploy flow that runs `seo/technical-seo-audit` and then `website/technical-seo-fix` and returns.
+- **Why this matters now:** The full Technical SEO Audit (remote Screaming Frog crawl → triage → remediation pack) is a heavier standalone SEO-workspace blueprint; today nothing connects the end of a website build to it except manual operator re-activation — `technical-seo-fix` literally documents "the operator switches back to the SEO workspace manually."
+- **Constraints and exclusions:** Lowest net complexity. Must not degrade the mental model (workspace → blueprint → phase → skill). Audit stays an SEO-workspace blueprint; reuse `technical-seo-fix`; distinct from `extension-system`. Compose existing primitives with additive state only — no new phase-kind, no new execution model for existing phases, no rewritten walk semantics (the go/kill bar, canonical wording in `## Decision`).
+- **Decision trigger:** Resolved. Both consultants independently reached **go**, exchanged one rebuttal round plus an operator-requested second round, and converged on a single design. This brief records the merged decision; it awaits operator approval to advance to implementation planning.
 
 ## Complexity Posture
 
@@ -16,159 +16,249 @@ Prefer the lowest net complexity change that satisfies the issue. Reuse, reshape
 
 A **phase-driven blueprint call/return** capability and its first application:
 
-- **Mechanism (subject to the go/kill bar):** a blueprint phase can invoke another blueprint and resume the caller afterward. The called blueprint may be in the **same** workspace (e.g. `technical-seo-fix`) or a **different** workspace (e.g. `seo/technical-seo-audit`). The orchestrator parks the caller (return frame: origin workspace, origin blueprint, resume index), activates/selects the callee, runs it to completion, then re-activates the caller and resumes at its next phase. Built only from: `admin-activate-workspace`, the resume/park primitive (`admin-create-resume-state` + `workflow_state` + `resume-state.md`), shared-deliverable handoff, and **additive** state fields on the existing per-workspace runtime state and/or root sentinel. One level of call/return; multiple sequential calls allowed (audit then fix).
-- **First application — opt-in post-deploy SEO flow** appended to the tail of the three website builders (`national-brand-website`, `local-business-website`, `ecommerce-website`), after `analytics-apply-execute`:
-  1. An **opt-in checkpoint** at the excursion point (run the technical SEO audit now, or skip).
-  2. **Call `seo/technical-seo-audit`** against the deployed URL → its `seo-review` checkpoint → auto-promotes the remediation pack to `/.spec/shared/deliverables/seo/technical-seo-audit/<site-slug>/`.
-  3. **Call `website/technical-seo-fix`** (same workspace) → consumes the shared pack → its `review-and-plan` checkpoint → applies approved fixes → verifies → finalizes.
-  4. **Return gate** back in the builder, operator-confirmed.
+- **Mechanism:** a blueprint phase can invoke another blueprint (same or different workspace) and resume the caller afterward. The orchestrator writes a return frame, activates/selects the callee, walks it to completion under all existing rules, then restores the caller and resumes at its next phase. Built from `admin-activate-workspace` + `admin-select-blueprint` + the normal blueprint walk + two additive surfaces (one optional blueprint frontmatter field, one nullable root-sentinel field) + one new runbook. One level of call/return; multiple sequential calls; no nesting.
+- **First application:** an opt-in post-deploy SEO tail appended to `national-brand-website`, `local-business-website`, and `ecommerce-website` after `analytics-apply-execute` — opt-in checkpoint → call `seo/technical-seo-audit` (cross-workspace) → call `website/technical-seo-fix` (same-workspace, its checkpoint doubling as the return gate).
 
-State/orchestrator surfaces in scope: per-workspace runtime state `/.spec/workspaces/<name>/orchestrator/state.md`, root sentinel `/.spec/orchestrator/state.md`, config `/.spec/config.md`, and orchestrator runbooks under `.claude/workflow/orchestrator/` (state-and-modes, startup, compact-boundary-resume). Authoring/validation surfaces: `blueprint.schema.yaml`, `state-workspace.schema.yaml`, and `framework:verify` coverage for the new additive fields. The three builder blueprints. The two called blueprints are **referenced**, not modified.
+Surfaces in scope: `blueprint.schema.yaml`, `state-root.schema.yaml` (1.0.0 → 1.1.0), new runbook `.claude/workflow/orchestrator/blueprint-call.md` + Runbook Trigger Map row, one startup consistency rule, `framework:verify` coverage, and the three builder blueprints. The two called blueprints are **referenced, not modified**.
 
 ## Non-Goals
 
-- No relocation or duplication of the Technical SEO Audit into the website workspace; no change to how the audit works internally.
+- No relocation or duplication of the Technical SEO Audit; no change to how the audit works internally.
 - No duplication of fix-application logic — reuse `technical-seo-fix`.
-- No nesting / full call stack and no divergent-branch forking in v1 (one level, sequential calls only; deeper nesting documented as a future seam).
+- No nesting / call stack and no divergent-branch forking in v1 (one level, sequential calls; deeper nesting is a documented seam).
 - No merge with `extension-system`; extensions stay intra-workspace phase bundles.
-- No re-running or changing the lighter in-blueprint SEO phases (`seo-planning`, `seo-validation`).
-- No changes to `shared-promotion.ts` or the called blueprints' own checkpoints (beyond adding the one return gate).
-- Not forcing the audit on every build (it is opt-in).
-- `advertising-landing-page` (landing-pages workspace) and `technical-seo-fix` (a consumer, not a builder) are out of the builder set.
+- No changes to `shared-promotion.ts` or the called blueprints' own checkpoints.
+- Not forcing the audit on every build (opt-in).
+- `advertising-landing-page` and `technical-seo-fix` are out of the builder set.
+- **No changes to `hook-state.ts` advancement paths or any hook enforcement code** (pinned constraint from the consult rounds).
+- **No `workflow_state` enum extension and no reuse of `awaiting_operator_resume`** for the excursion (frame-only posture).
+- **No `state-workspace.schema.yaml` change** — the return frame does not live in workspace runtime state.
+- No new skill; no structured `invokes_blueprint` object shape in v1 (string only; see Decision §2).
 
 ## Deliverables
 
-Planning phase delivers:
+This planning decision delivers (all recorded below):
 
-1. A go/no-go decision on the phase-driven mechanism against the go/kill bar, with the concrete feasibility argument (does invoking a blueprint as a phase require a new phase-kind, or can it ride additive frontmatter fields + existing primitives?).
-2. If **go**: an implementation-ready design — the additive blueprint frontmatter field(s) for a blueprint-call phase, the additive workspace/root state fields for the return frame, the orchestrator walk-composition + park/return rule, the opt-in and return-gate checkpoint placement, input flow (deployed URL → audit target; Astro project path → fix), and the `framework:verify` checks for the new fields.
-3. If **no-go**: the manual fallback design — a builder checkpoint that hands off to a manual audit run, with auto re-entry to the consume step on website re-activation.
-4. The mapping of the new tail phases onto all three builder blueprints.
+1. **Go**, with the feasibility argument grounded in the orchestrator runbooks, schemas, validator, and hooks.
+2. The implementation-ready design: additive `invokes_blueprint:` phase field, root-sentinel `blueprint_call:` frame, the 8-step runbook drive rule, the startup consistency rule, checkpoint placement, input threading, skip/abort paths, and `framework:verify` coverage.
+3. The fallback design, recorded and rejected (status quo plus one instructional checkpoint; cannot provide mid-walk return).
+4. The identical 3-phase tail mapped onto all three builders.
 
 ## Inputs Reviewed
 
-- `.claude/docs/reference-index.md`, `.claude/docs/framework-overview.md`
-- `.claude/workflow/orchestrator.md`, `.claude/workflow/orchestrator/state-and-modes.md`, `.claude/workflow/orchestrator/compact-boundary-resume.md`
-- `.claude/skills/admin-activate-workspace/SKILL.md`, `.claude/skills/admin-select-blueprint/SKILL.md`
-- `.claude/workspaces/{website,seo}/manifest.yaml`
-- `.claude/workspaces/seo/blueprints/technical-seo-audit.md`
-- `.claude/workspaces/website/blueprints/{technical-seo-fix,national-brand-website,local-business-website,ecommerce-website}.md`
-- `.claude/hooks/infrastructure/shared-promotion.ts`, `.claude/skills/test-audit-technical-seo/subroutines/validation/spider-findings-triage.md`
-- `issues/.scripts/lifecycle.ts`, `issues/config.yaml`
-- In-flight sibling: `issues/open/extension-system.md` (+ its leaf series)
+- `.claude/docs/reference-index.md`, `.claude/docs/framework-overview.md`, `.claude/docs/llm-context.md`
+- `.claude/workflow/orchestrator.md`, `orchestrator/state-and-modes.md`, `orchestrator/startup.md`, `orchestrator/compact-boundary-resume.md`, `orchestrator/mini-blueprint-plan.md`
+- `.claude/skills/admin-activate-workspace/SKILL.md`, `admin-select-blueprint/SKILL.md`, `admin-create-resume-state/SKILL.md`
+- `.claude/workspaces/{website,seo}/manifest.yaml`; `seo/blueprints/technical-seo-audit.md`; `website/blueprints/{technical-seo-fix,national-brand-website,local-business-website,ecommerce-website}.md`
+- `.claude/schemas/{blueprint,state-root,state-workspace,resume-state}.schema.yaml`
+- `.claude/hooks/infrastructure/{hook-state.ts,phase-actor.ts,shared-promotion.ts}`, `.claude/hooks/posttool/posttool-core.ts`, `.claude/hooks/validation/validate-yaml-frontmatter.ts`, `.claude/workflow/scripts/contracts-verify.ts`
+- `.claude/skills/test-audit-technical-seo/subroutines/validation/spider-findings-triage.md`
+- `issues/.scripts/lifecycle.ts`, `issues/config.yaml`; sibling `issues/open/extension-system.md`
+- Both consultant positions, both rebuttal addendums, and both operator-requested second-round addendums (`planning/claude.md`, `planning/codex.md`)
 
 ## Findings
 
-1. **The "two states" are real and already separated.** Root sentinel `/.spec/orchestrator/state.md` carries `workspace:` only; `mode:` lives in `/.spec/config.md`; per-workspace runtime (blueprint, phase, index, `workflow_state`) lives in its own folder `/.spec/workspaces/<name>/orchestrator/state.md`. Because each workspace's runtime is a separate folder, switching the active-workspace pointer does **not** destroy the original workspace's progress — it persists. A large part of "switch away and come back" already works at the storage layer; the missing pieces are the return frame and the orchestrator drive.
+1. **The state layers are real and already separated.** Root sentinel `/.spec/orchestrator/state.md` carries activation (`workspace:`) only — `state-root.schema.yaml` 1.0.0 declares exactly that; per-workspace runtime (blueprint, phase, index, `workflow_state`) lives in `/.spec/workspaces/<name>/orchestrator/state.md`. Switching the activation pointer does not destroy the caller's progress.
+2. **Deterministic phase advancement is hook-owned.** `advancePhase()` in `hook-state.ts` rewrites `phase`/`current_phase_index`, called from `resolveCheckpointGate('approve')` for checkpoint phases and from posttool for non-checkpoint skill phases; it is idempotent (no-op unless state matches the indexed phase). **Manual-shaped phases have no hook advancement path** — their completion is orchestrator-written. This is the seam the design rides.
+3. **Callee completion fires real completion machinery.** `resolveCheckpointGate('approve')` enqueues a git **merge signal** when the approved phase is the blueprint's last (`hook-state.ts:1257`) before calling `advancePhase()`. A mid-excursion callee completing is a real blueprint completion; the runbook's restore step must sequence after that signal handling.
+4. **Cross-workspace handoff already exists.** The audit's triage deliverable declares `ownership: shared`; generic promotion (`shared-promotion.ts`) auto-promotes the remediation pack to `/.spec/shared/deliverables/seo/technical-seo-audit/<site-slug>/`. The fix blueprint discovers and consumes promoted packs natively.
+5. **The callees already collect their own inputs.** Audit preflight collects the target URL at a checkpoint; fix discovery enumerates promoted packs and `review-and-plan` gathers `output_path`/`project_name`. Threading is "present known values as defaults," not a new interpreter.
+6. **The frontmatter validator validates string item fields fully (pattern) but object item fields only shallowly** ("must be an object", no nested-key recursion) — documented in-schema ("the validator does not recurse into nested `items:`"). The package-qualified pattern `^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$` already exists on the `subroutines` item field.
+7. **Phase Contracts classification is verifier-enforced.** `contracts-verify.ts` fails `unclassified-phase`/`unknown-phase`/`overclassified-phase` — every appended tail phase must be classified or `framework:verify` fails. Hard gate, not style.
+8. **`admin-select-blueprint` overwrites the active workspace's runtime** (resets `current_phase_index: 0`) and does not write the root sentinel. For the same-workspace fix call, the caller's runtime file *is* the callee's active runtime — any frame stored there sits in the blast radius of the write it must survive.
+9. **Parking the caller with the resume/park primitive is actively wrong.** `workflow_state: awaiting_operator_resume` blocks normal phase dispatch in the active workspace; in a same-workspace call that would block the callee's own walk. The frame is the park; `admin-create-resume-state` stays a compaction primitive that composes orthogonally mid-excursion.
+10. **The runbook lane is the proven extension lane for suspend/run/resume.** The mini-blueprint runbook already suspends the main walk, runs a transient plan, and resumes, and is classified as adding "no state-machine mode, schema field, gate type, or persistent plan artifact"; `resume-state.schema.yaml` carries `mini_blueprints_completed`, proving mid-walk excursions survive compaction.
+11. **All three builders share an identical tail** ending `… → deployment → analytics-apply-preflight → analytics-apply-execute`; the new tail appends identically to all three.
+12. **The mechanism generalizes beyond workspace-switching** — reusing `technical-seo-fix` requires a same-workspace call, so the primitive is "invoke a blueprint and return"; workspace-crossing is one variant. The first application exercises both variants.
 
-2. **Cross-workspace handoff already exists via shared deliverables.** `technical-seo-audit` (SEO) promotes a remediation pack; `technical-seo-fix` (website) consumes it. The audit's design is to "hand that plan off to other workspaces without mixing diagnosis and code changes."
+## Judge Synthesis
 
-3. **Park-and-resume already exists.** `admin-create-resume-state` parks one next-phase handoff and sets `workflow_state: awaiting_operator_resume`; startup reads `resume-state.md` and resumes after explicit authorization. Built for compaction, but structurally "suspend a workspace's next step, do something else, resume." Closest existing primitive to the return frame.
+Both consultants reached **go** independently with the same skeleton (additive phase metadata, a return frame, orchestrator-composed activate/select/walk/restore, callees unmodified, identical builder tail). Five real forks emerged across the rounds; all five closed on live-surface evidence, none by authorship:
 
-4. **Mini-blueprint** (`admin-design-mini-blueprint`) is an existing transient one-off plan primitive (the `extension-system` "escape hatch") — an alternative worth weighing.
+1. **Bar wording (Codex's kill threat):** Codex would flip to kill if "no new orchestrator phase semantics" were read as "no new orchestrator behavior." Fork G locked the excursion as phase-driven orchestrator suspend/resume, so the bar's teeth are phase-kind/execution-model/walk-semantics, not behavior. Resolved by adopting Codex's honesty demand and Claude's hook-untouchability constraint as one canonical sentence (Decision, opening). Wording fork only; no go/kill consequence.
+2. **Frame home (Claude: root sentinel; Codex initially: workspace runtime):** Resolved for the **root sentinel** — Codex conceded after the same-workspace clobbering evidence (Finding 8). The sentinel has one writer today; a single nullable slot structurally enforces one-level/no-nesting; startup reads the sentinel before any workspace state.
+3. **String vs. object `invokes_blueprint` (Codex initially: structured object):** Resolved for the **pattern-locked string** — Codex conceded on the validator evidence (Finding 6) and its own stated condition: threading stays in the existing object-typed `inputs:` phase item field (statically visible at the call site) plus frame `call_context` (runtime values). `return_to: next` was dead configuration under the one-level lock; the `handoff:` mapping needed an interpreter nothing provides. A structured object is a documented seam if a future callee lacks a native input checkpoint.
+4. **Hook advancement (Codex's "update phase advancement logic"):** Resolved as **runbook-owned** — Codex accepted that no `hook-state.ts` change is needed or wanted; manual-shaped phases have no hook advancement path, so the runbook owns the excursion while deterministic advancement stays untouched (Finding 2). Pinned in Non-Goals.
+5. **Builder tail shape (Claude: 3-phase folded gate; Codex initially: 4-phase with `technical-seo-return-finalize`):** Resolved for the **3-phase tail** — Codex now chooses it too, conditional on the return gate being explicit, which this brief codifies: `checkpoint: true` on `seo-fix-call` is machine-enforced frontmatter riding `resolveCheckpointGate('approve') → advancePhase()`, the phase's Phase Contracts row names the boundary, and the checkpoint's presentation content is the excursion summary. The 4-phase shape would also have required one extra orchestrator-manual advancement — the drift class both sides flagged.
 
-5. **Shared promotion of the audit pack is real and wired (verified).** `spider-findings-triage.md` declares `ownership: shared` (line 24); the framework auto-promotes `[deliverable_dir]` to `/.spec/shared/deliverables/seo/technical-seo-audit/<site-slug>/` after review. Promotion is generic (`outputs.ownership: shared` in `shared-promotion.ts`), not a per-skill registry. The operator's Fork-D assumption holds.
+Cross-checked against the six planning lenses: QA (regression surface is additive-only; the highest-leverage test is field-preserving sentinel writes), Systems (one new composition rule, no new state machine), Security (no new execution surface; callee walks under existing gates), Scale (single slot caps excursion depth by construction), Intent (mid-walk return is exactly Fork C's locked semantics; fallback fails it), DRY (reuses activate/select/walk/promotion/checkpoint machinery; adds no parallel path).
 
-6. **All three builders share an identical tail:** `... seo-validation → deployment → analytics-apply-preflight → analytics-apply-execute`. The new opt-in excursion + consume phases append after this in all three.
+## Decision
 
-7. **The mechanism generalizes beyond workspace-switching.** Reusing `technical-seo-fix` means a builder must invoke another blueprint **in the same workspace** too. So the true primitive is "a blueprint phase invokes another blueprint and returns" — workspace-crossing is one variant, not the defining trait. The SEO flow exercises both variants (cross-workspace audit, same-workspace fix), which strengthens the case for one general mechanism. (Slug `switch-workspace-blueprint` is kept as the headline handle; consider a rename like `invoke-blueprint-return` at synthesis.)
+**Go.** Canonical bar statement: *the mechanism adds exactly one new orchestrator composition rule, delivered as a runbook (`blueprint-call.md`) plus one startup consistency rule; it changes zero hook advancement code, zero existing phase semantics, and introduces no phase-kind, gate class, or mode.*
 
-8. **The excursion is mid-walk, not terminal.** A consume step follows the audit, so the builder is not finished when the audit runs and must resume afterward — `deployment → [call technical-seo-audit] → [call technical-seo-fix] → done`. This is the mid-walk case of Fork C.
+### 1. Blueprint surface
 
-9. **`extension-system` is a distinct sibling.** It inserts optional phase *bundles* into one blueprint's walk, same workspace, registry-resident, up-front selection — explicitly intra-workspace. This issue is the cross-/same-workspace whole-blueprint round-trip cousin. Keep distinct; cross-reference.
+Declare in `blueprint.schema.yaml` phase `item_fields`:
 
-10. **Input flow to confirm in design:** the audit needs the deployed URL (captured at the `deployment` phase); `technical-seo-fix` needs the Astro project path and the promoted pack path. These must thread through the call phases' handoffs.
+```yaml
+invokes_blueprint:
+  type: string
+  required: false
+  pattern: "^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$"
+  description: "Package-qualified blueprint this phase invokes (<package>/<blueprint>). The orchestrator drives the call per workflow/orchestrator/blueprint-call.md."
+```
 
-## Decision Framing
+Package-qualified form matches `admin-activate-workspace`'s input contract and removes duplicate-slug ambiguity. Call phases are ordinary manual-shaped phases (`skill: manual`, explicit `actor:`); no `skill:` overload, no new phase-kind. Static input threading, when needed, uses the existing object-typed `inputs:` item field.
 
-### Resolved by grill (2026-06-11)
+### 2. State surface
 
-- **A — Issue identity:** decide-first, then build.
-- **B — vs `extension-system`:** distinct mechanism.
-- **C — Return semantics:** support both finished and mid-walk (SEO case is mid-walk).
-- **D — Data flow:** audit promotes to shared (verified); each builder gains a consuming step.
-- **E/Optionality:** operator opt-in at the excursion point (not forced, not up-front-only).
-- **F — Consuming phase:** reuse the existing `technical-seo-fix` blueprint (revealing the same-workspace blueprint-call need → general mechanism).
-- **G — Excursion trigger:** phase-driven (orchestrator suspends & resumes).
-- **H — Go/kill bar:** greenlight only if it composes existing primitives with additive state and **no new phase-kind**; else manual fallback.
-- **I — Builder set:** `national-brand-website`, `local-business-website`, `ecommerce-website`.
-- **J — Checkpoints:** keep each called blueprint's own checkpoints; add one operator-confirmed return gate.
-- **Recursion:** one level, multiple sequential calls; no nesting in v1.
-- **Planning acceptance:** go/no-go + build plan if greenlit.
+Add to `state-root.schema.yaml` (version 1.0.0 → 1.1.0) a nullable `blueprint_call:` object: `caller_workspace`, `caller_blueprint`, `caller_phase`, `caller_phase_index`, `callee_workspace`, `callee_blueprint`, `opened_at`, optional `call_context` (e.g. deployed URL). No change to `state-workspace.schema.yaml`; no `workflow_state` extension. The single nullable slot is the structural one-level/no-nesting lock.
 
-### The one genuine decision left for the consultants
+### 3. Drive rule — runbook `.claude/workflow/orchestrator/blueprint-call.md`
 
-**Can a phase-driven blueprint call/return be expressed within the go/kill bar (additive state, existing phase shape, no new phase-kind, no new orchestrator semantics)?**
+Registered in the Runbook Trigger Map; trigger: "current phase carries `invokes_blueprint:`".
 
-- If a blueprint-call phase can be modeled as an existing phase shape carrying an additive field (e.g. an optional `invokes_blueprint:` + return marker) that the orchestrator handles by *composing* activate-workspace + park/resume + the existing checkpoint machinery — then **go**.
-- If driving it requires a new phase execution model, a new phase-kind concept, or rewriting the walk semantics — then **kill** and adopt the manual operator switch + auto re-entry fallback.
+1. Verify `blueprint_call` is null; if non-null, HALT via the standard halt envelope (`BLUEPRINT_CALL_ALREADY_OPEN`).
+2. Write the frame (before any callee state write — ordering rule), populating `call_context` from named caller artifacts.
+3. If callee workspace ≠ active workspace: run `admin-activate-workspace <callee-ws>`.
+4. Run `admin-select-blueprint <callee-blueprint>`.
+5. Walk the callee exactly per existing runbooks — its checkpoints, verification gates, and promotions apply unmodified.
+6. On callee completion: **let the existing final-phase git signal handling settle first** (merge signal enqueues on last-phase approval, Finding 3); then if caller workspace ≠ active workspace, re-activate the caller; restore `blueprint`/`phase`/`current_phase_index` from the frame into the caller's runtime (do **not** re-run `admin-select-blueprint`, which resets the index); re-derive `/.spec/schema.md` from the caller's canonical blueprint; mark the call phase complete; clear the frame; record a Recent-Actions row.
+7. The caller's next step proceeds under normal walk rules — if the call phase carries `checkpoint: true`, the checkpoint gate fires now and **is the return gate**.
+8. Abort rule: on explicit operator abandonment mid-excursion, restore the caller per step 6, record the excursion as aborted, and leave the callee workspace parked where it stopped (durable, independently finishable).
 
-This is the fork Claude and Codex must argue from the host codebase, each grounding feasibility in the actual orchestrator runbooks, schema shape, and state machinery. It is not operator fuzz; it is an engineering judgment the dual-consult is for.
+### 4. Startup consistency rule
+
+One addition to the startup resume gate: if the root sentinel carries a non-null `blueprint_call`, verify the callee workspace's active blueprint matches `callee_blueprint` and the caller fields still resolve; on mismatch, halt-and-repair before spawning — same posture as the existing state/blueprint disagreement repair rule.
+
+### 5. `framework:verify` coverage
+
+- `invokes_blueprint` declaration + pattern (rides the frontmatter validator once declared).
+- Call-target resolution: every value resolves to `.claude/workspaces/<pkg>/blueprints/<name>.md` (browser-pack-id resolution precedent).
+- Static no-nesting: a blueprint referenced by any `invokes_blueprint` must not itself contain `invokes_blueprint` phases (both current callees are clean).
+- Parallel exclusion: `invokes_blueprint` must not combine with `parallelizable: true` or `parallel-with`.
+- Phase Contracts classification of all appended phases (already enforced by `contracts-verify.ts`; hard gate).
+
+### 6. First application — identical tail on all three builders, after `analytics-apply-execute`
+
+```yaml
+  - name: seo-audit-offer          # opt-in checkpoint at the excursion point
+    skill: manual
+    checkpoint: true
+    actor: user
+  - name: seo-audit-call           # cross-workspace call
+    skill: manual
+    checkpoint: false
+    actor: system
+    invokes_blueprint: seo/technical-seo-audit
+  - name: seo-fix-call             # same-workspace call; checkpoint = the return gate
+    skill: manual
+    checkpoint: true
+    actor: system
+    invokes_blueprint: website/technical-seo-fix
+```
+
+- **Return gate (explicit, per the merged fork 5 conditions):** the `checkpoint: true` on `seo-fix-call` fires after the callee returns; its Phase Contracts row names the boundary; its presentation content is the excursion summary (applied/deferred fixes, consumer record). Both callees keep all their own checkpoints (audit `seo-review`; fix `deliverable-discovery` + `review-and-plan`).
+- **Input threading:** `call_context.target_url` from the `deployment` checkpoint → offered as default at audit preflight; just-promoted pack slug → offered at fix discovery; Astro `output_path`/`project_name` gathered by fix `review-and-plan` as today. Callees unmodified.
+- **Skip path:** decline at `seo-audit-offer` → orchestrator records the decline and advances through both call phases as skipped manual phases in Recent-Actions → builder completes normally.
+- Each builder gains three Phase Contracts rows (PCC pattern).
+
+### 7. Fallback (recorded, not taken)
+
+Status quo plus one terminal instructional checkpoint. It cannot provide mid-walk return: running `technical-seo-fix` requires selecting it in the website workspace, which overwrites the builder's runtime with no frame to restore from. It fails Fork C's locked mid-walk semantics; this asymmetry is the strongest evidence the frame carries its weight.
+
+### 8. Issue identity
+
+Slug stays `switch-workspace-blueprint` (lifecycle state, transition history, and checkpoint commits already reference it; a rename buys no function). The mechanism's canonical name in all design artifacts is **blueprint call/return**.
+
+## Dependencies
+
+- **Field-preserving root-sentinel writes:** `admin-activate-workspace` sets `workspace:` mid-excursion; its write must preserve the `blueprint_call` frame. Highest-leverage single regression test in the design.
+- **Merge-signal sequencing:** restore must follow final-phase git signal handling (Decision §3.6).
+- `extension-system` (in flight) stays disjoint: intra-workspace phase bundles vs whole-blueprint round-trip; cross-reference only.
+- Operator visibility (`admin-project-status` reporting "in excursion for <caller>") is an optional non-blocking follow-up.
 
 ## Detailed Checklist
 
-### Workstream 1 — Feasibility / go-kill determination
-- [ ] Map exactly which existing primitives cover each step of call/return (activate-workspace = switch; resume/park = return frame; shared deliverables = data handoff; config/sentinel/runtime = the three states).
-- [ ] Determine whether a blueprint-call phase fits the existing phase item shape with additive fields, or demands a new phase-kind / new orchestrator semantics (the go/kill test).
-- [ ] Decide whether the return frame lives on the root sentinel (global) or the caller's workspace runtime state (workspace) — name the additive field(s).
-- [ ] Confirm `workflow_state` can carry an excursion-pending posture additively (vs. `awaiting_operator_resume`).
+### Workstream 1 — Feasibility (closed by this decision)
+- [x] Primitive map: switch = `admin-activate-workspace`; callee selection = `admin-select-blueprint`; data handoff = shared promotion + fix-side discovery; persistence = per-workspace runtime folders; visibility = root sentinel + startup gate; suspend/resume precedent = mini-blueprint runbook.
+- [x] Phase shape: call phase = manual-shaped phase + additive optional `invokes_blueprint` string — no new phase-kind.
+- [x] Return frame home: root sentinel `blueprint_call:` nullable object (survives same-workspace selection writes; structural one-level lock).
+- [x] `workflow_state`: untouched; `awaiting_operator_resume` rejected (dispatch-gate collision in same-workspace calls).
 
-### Workstream 2 — Walk composition & checkpoints (if go)
-- [ ] Define the orchestrator park → activate callee → select callee blueprint → run → re-activate caller → resume rule, deterministically reconstructable at a session boundary.
-- [ ] Place the opt-in checkpoint, preserve both called blueprints' checkpoints, and add the single return gate.
-- [ ] Specify input threading: deployed URL → audit; Astro project path + promoted pack path → fix.
-- [ ] Specify the skip path (operator declines the audit → builder finishes normally).
+### Workstream 2 — Schema & validation surfaces
+- [ ] Declare `invokes_blueprint` in `blueprint.schema.yaml` phase `item_fields` (optional, pattern-locked string per Decision §1).
+- [ ] Add `blueprint_call:` nullable object to `state-root.schema.yaml`; bump 1.0.0 → 1.1.0; confirm compatibility-mode warnings for older sentinels.
+- [ ] `framework:verify`: call-target resolution, static no-nesting, parallel-exclusion (Decision §5).
+- [ ] Prove all existing blueprints validate unchanged.
 
-### Workstream 3 — Builder blueprint edits
-- [ ] Append the opt-in excursion + two sequential calls (audit, then fix) to `national-brand-website`, `local-business-website`, `ecommerce-website` after `analytics-apply-execute`.
-- [ ] Add the corresponding Phase Contracts rows for the new boundaries.
+### Workstream 3 — Runbook & startup
+- [ ] Author `.claude/workflow/orchestrator/blueprint-call.md` with the 8-step drive rule (Decision §3); register in the Runbook Trigger Map.
+- [ ] Add the startup consistency rule to the resume gate (Decision §4).
+- [ ] Document the abort rule and the merge-signal sequencing constraint inside the runbook.
+- [ ] Cross-reference the mini-blueprint runbook (sibling suspend/resume lane) and `extension-system` boundary.
 
-### Workstream 4 — Validation & regression (if go)
-- [ ] Add `framework:verify` coverage for the new additive blueprint/state fields and call-target resolution.
-- [ ] Prove all existing blueprints validate unchanged; new fields are additive.
-- [ ] Prove the return frame survives resume/compaction.
+### Workstream 4 — Builder blueprint edits
+- [ ] Append the identical 3-phase tail (Decision §6) to `national-brand-website`, `local-business-website`, `ecommerce-website` after `analytics-apply-execute`.
+- [ ] Add three Phase Contracts rows per builder (PCC pattern); `seo-fix-call`'s row names the return-gate boundary explicitly.
+- [ ] Specify the `seo-fix-call` checkpoint presentation content (excursion summary).
 
-### Workstream 5 — Fallback design (if no-go)
-- [ ] Specify the manual operator switch + auto re-entry path and where its checkpoint sits.
+### Workstream 5 — Verification & regression
+- [ ] Regression test: root-sentinel writes are field-preserving across `admin-activate-workspace` (frame survives activation), beside the existing workspace-state tests.
+- [ ] Prove the frame survives a simulated compaction + startup cycle (resume-state composes orthogonally).
+- [ ] Prove restore sequences after callee final-phase merge-signal handling.
+- [ ] Test matrix: skip path; cross-workspace call; same-workspace call (caller runtime restored after `admin-select-blueprint` overwrite); callee checkpoint preservation; shared-pack handoff; nested-call halt (`BLUEPRINT_CALL_ALREADY_OPEN`); abort mid-excursion.
+- [ ] `bun run framework:verify` green across the repo.
 
 ## Acceptance Criteria
 
 Planning is accepted when:
-- [ ] A go/no-go decision is recorded with a feasibility argument grounded in the orchestrator runbooks, `blueprint.schema.yaml`, and the state machinery.
-- [ ] If go: the additive blueprint field(s), the additive return-frame state field(s), the walk-composition/park-resume rule, checkpoint placement (opt-in + preserved sub-checkpoints + one return gate), input threading, and `framework:verify` coverage are all specified to implementation-ready detail.
-- [ ] If no-go: the manual fallback path is specified to the same readiness.
-- [ ] The new tail is mapped onto all three builders, with existing blueprints proven to stay valid (additive only).
-- [ ] The boundary against `extension-system` and the one-level no-nesting limit are stated.
+- [x] A go/no-go decision is recorded with a feasibility argument grounded in the orchestrator runbooks, `blueprint.schema.yaml`, and the state machinery.
+- [x] The additive blueprint field, the return-frame state field, the walk-composition/park-resume rule, checkpoint placement (opt-in + preserved sub-checkpoints + one return gate), input threading, and `framework:verify` coverage are specified to implementation-ready detail.
+- [x] The fallback path is specified and its inadequacy for mid-walk return recorded.
+- [x] The new tail is mapped onto all three builders, additive-only.
+- [x] The `extension-system` boundary and the one-level no-nesting limit are stated.
+- [ ] Operator approves this decision (gate for `P-synth → I-draft`).
 
 ## Done Means
 
-A grounded, approved planning decision: whether the framework adopts a phase-driven blueprint call/return mechanism (within the additive/no-new-phase-kind bar) or the manual fallback — and, for the chosen path, an implementation-ready design that lets the three website builders optionally run the Technical SEO Audit after deploy and then consume its shared remediation pack via `technical-seo-fix`, returning to finish.
+An approved planning decision adopting the blueprint call/return mechanism — one optional `invokes_blueprint:` string field, one nullable root-sentinel `blueprint_call:` frame, one `blueprint-call.md` runbook plus startup consistency rule, verifier coverage — letting the three website builders optionally run the Technical SEO Audit after deploy, consume its shared remediation pack via `technical-seo-fix`, and return to finish, with zero hook-code changes and all existing blueprints valid unchanged.
 
 ## Grounding Anchors
 
 - `.claude/docs/reference-index.md`
 - `.claude/docs/framework-overview.md`
+- `.claude/docs/llm-context.md`
+- `.claude/workflow/orchestrator.md`
 - `.claude/workflow/orchestrator/state-and-modes.md`
+- `.claude/workflow/orchestrator/startup.md`
 - `.claude/workflow/orchestrator/compact-boundary-resume.md`
+- `.claude/workflow/orchestrator/mini-blueprint-plan.md`
 - `.claude/skills/admin-activate-workspace/SKILL.md`
 - `.claude/skills/admin-select-blueprint/SKILL.md`
+- `.claude/skills/admin-create-resume-state/SKILL.md`
+- `.claude/schemas/blueprint.schema.yaml`
+- `.claude/schemas/state-root.schema.yaml`
+- `.claude/schemas/state-workspace.schema.yaml`
+- `.claude/schemas/resume-state.schema.yaml`
+- `.claude/hooks/infrastructure/hook-state.ts`
+- `.claude/hooks/infrastructure/phase-actor.ts`
+- `.claude/hooks/infrastructure/shared-promotion.ts`
+- `.claude/hooks/posttool/posttool-core.ts`
+- `.claude/hooks/validation/validate-yaml-frontmatter.ts`
+- `.claude/workflow/scripts/contracts-verify.ts`
 - `.claude/workspaces/seo/blueprints/technical-seo-audit.md`
 - `.claude/workspaces/website/blueprints/technical-seo-fix.md`
 - `.claude/workspaces/website/blueprints/national-brand-website.md`
-- `.claude/hooks/infrastructure/shared-promotion.ts`
+- `.claude/workspaces/website/blueprints/local-business-website.md`
+- `.claude/workspaces/website/blueprints/ecommerce-website.md`
 - `.claude/skills/test-audit-technical-seo/subroutines/validation/spider-findings-triage.md`
 - `issues/open/extension-system.md`
 
 ## Doc/Code Tensions
 
-- **Vocabulary / slug:** "switch to a different workspace... go back" has no existing codebase term. Closest constructs: `admin-activate-workspace` (the switch) and `admin-create-resume-state`/`awaiting_operator_resume` (park/resume). The grill revealed the mechanism generalizes to *same-workspace* blueprint calls (Finding 7), so the working slug `switch-workspace-blueprint` undersells it; a rename such as `invoke-blueprint-return` is flagged for synthesis. No "excursion," "return frame," or "blueprint call/return" construct exists today.
-- **Sibling overlap (resolved):** `extension-system` (intra-workspace phase bundles) vs this issue (cross-/same-workspace whole-blueprint round-trip) — kept distinct per operator decision.
-- **Go/kill tension to resolve in positions:** Fork G (phase-driven excursion) vs Fork H (no new phase-kind) may be in tension; the feasibility of expressing a blueprint-call phase additively is the central engineering judgment for the consultants.
-- No live-surface contract was found to be violated during the planning grounding pass; the shared-promotion contract was checked against `shared-promotion.ts` + `spider-findings-triage.md` and confirmed.
+- **Vocabulary / slug (resolved):** no existing codebase term covers "invoke a blueprint and return"; the slug `switch-workspace-blueprint` undersells the same-workspace variant. Resolution: slug retained as the lifecycle handle (Decision §8); canonical mechanism name **blueprint call/return**; the rename flag is closed.
+- **Fork G vs Fork H tension (resolved):** "phase-driven orchestrator suspend/resume" vs "no new orchestrator semantics" coexist under the canonical bar wording in `## Decision` — one composition rule, zero hook-code changes, no phase-kind/gate-class/mode.
+- **Orchestrator docs vs hook code (recorded for implementation):** `orchestrator.md` narrates the orchestrator "advancing state," but deterministic advancement for checkpoint and skill phases is hook-owned (`advancePhase()` in `hook-state.ts`); only manual-shaped phases are orchestrator-written. The runbook must be authored against the hook-owned reality.
+- **Validator depth (consistent, load-bearing):** the frontmatter validator does not recurse into nested item objects — documented in-schema — which is why `invokes_blueprint` ships as a fully-pattern-validated string, not an object.
+- No live-surface contract was found to be violated during the planning passes; shared promotion, checkpoint gating, merge-signal enqueueing, and `inputs:` item-field shape were all checked against the live surfaces and confirmed.
 
 ## Addendum Log
 
-- 2026-06-11: Issue created with planning-grill signal ("Interview and grill me relentlessly until we both come to a mutual understanding"). Grill pass run in place of the first independent Claude position.
+- 2026-06-11: Issue created with planning-grill signal. Grill pass run in place of the first independent Claude position.
 - 2026-06-11 (grill round 1): Resolved Forks A–D; verified shared promotion is wired; opened Forks F–J.
-- 2026-06-11 (grill round 2): Resolved F (reuse technical-seo-fix → mechanism generalizes to same-workspace blueprint calls), G (phase-driven), H (compose existing primitives + additive state, no new phase-kind), I (three builders).
-- 2026-06-11 (grill round 3): Resolved optionality (operator opt-in at excursion), J (keep called-blueprint checkpoints + one return gate), recursion (one level, sequential calls), planning acceptance (go/no-go + build plan if greenlit). Grill complete; brief sharpened across all five consequence surfaces.
+- 2026-06-11 (grill round 2): Resolved F (reuse technical-seo-fix → mechanism generalizes to same-workspace calls), G (phase-driven), H (compose existing primitives + additive state, no new phase-kind), I (three builders).
+- 2026-06-11 (grill round 3): Resolved optionality (opt-in at excursion), J (called-blueprint checkpoints + one return gate), recursion (one level, sequential), planning acceptance. Grill complete.
+- 2026-06-11: Both independent positions, both rebuttal addendums, and both operator-requested rebuttal-of-rebuttal addendums completed; issue transitioned to P-synth.
+- 2026-06-11 (synthesis): Brief rewritten as the merged planning decision. All five consult forks closed on live-surface evidence (bar wording; root-sentinel frame; string field + existing `inputs:`; runbook-owned drive with zero hook changes; 3-phase tail with explicit return gate). Slug-rename flag closed. Awaiting operator approval for `P-synth → I-draft`.
