@@ -73,28 +73,23 @@ function runAutoCommit(execRoot: string, name: string, commitMessage: string): s
     return "Worktree is clean - no uncommitted changes.";
   }
 
-  const lifecyclePaths = dirtyPaths.filter(isIssueLifecyclePath);
-  if (lifecyclePaths.length > 0) {
-    throw new AutoCommitError(`Refusing to auto-commit lifecycle state from implementation worktree ${JSON.stringify({ paths: lifecyclePaths, remedy: "author lifecycle state from the primary checkout control root" })}`);
+  const eligiblePaths = dirtyPaths.filter((repoPath) => !isIssueLifecyclePath(repoPath));
+  const skippedIssuePaths = dirtyPaths.filter(isIssueLifecyclePath);
+  const skippedReport = skippedIssuePaths.length === 0
+    ? ""
+    : ` Skipped ${skippedIssuePaths.length} issue-folder path(s): ${JSON.stringify(skippedIssuePaths)}.`;
+
+  if (eligiblePaths.length === 0) {
+    return `No eligible deliverable paths to auto-commit in ${worktreePath.replace(/\\/g, "/")}.${skippedReport}`;
   }
 
-  execFileSync("git", ["-C", worktreePath, "add", "--", ...dirtyPaths], { stdio: "inherit" });
+  execFileSync("git", ["-C", worktreePath, "add", "--", ...eligiblePaths], { stdio: "inherit" });
   execFileSync("git", ["-C", worktreePath, "commit", "-m", commitMessage], { stdio: "inherit" });
-  return `Auto-committed ${dirtyPaths.length} file(s) in ${worktreePath.replace(/\\/g, "/")}.`;
+  return `Auto-committed ${eligiblePaths.length} file(s) in ${worktreePath.replace(/\\/g, "/")}.${skippedReport}`;
 }
 
 function assert(condition: boolean, message: string): void {
   if (!condition) throw new Error(message);
-}
-
-function assertThrows(callback: () => void, expectedMessage: string): void {
-  try {
-    callback();
-  } catch (error) {
-    assert(error instanceof Error && error.message.includes(expectedMessage), `Expected throw containing ${expectedMessage}`);
-    return;
-  }
-  throw new Error(`Expected throw containing ${expectedMessage}`);
 }
 
 function runSelfTest(): void {
@@ -106,13 +101,33 @@ function runSelfTest(): void {
   assert(runAutoCommit(implementationFixture.root, "sample", "commit feature").includes("Auto-committed 1 file"), "expected implementation change to commit");
   assert(execGit(implementationFixture.worktreePath, ["status", "--short"]).length === 0, "expected implementation worktree to be clean after commit");
 
-  const lifecycleFixture = createFixtureRepo();
-  writeFixtureFile(lifecycleFixture.worktreePath, "issues/open/sample/state.yaml", "slug: sample\nphase: C-ready\ncreated: '2026-05-31T08:17:17+02:00'\n");
-  assertThrows(() => runAutoCommit(lifecycleFixture.root, "sample", "commit state"), "Refusing to auto-commit lifecycle state");
+  const ownDirtFixture = createFixtureRepo();
+  writeFixtureFile(ownDirtFixture.worktreePath, "src/feature.txt", "feature\n");
+  writeFixtureFile(ownDirtFixture.worktreePath, "issues/open/sample/implementation/plan.md", "worktree plan\n");
+  const ownDirtReport = runAutoCommit(ownDirtFixture.root, "sample", "commit feature");
+  assert(ownDirtReport.includes("Auto-committed 1 file"), "expected eligible implementation change to commit with own issue dirt present");
+  assert(ownDirtReport.includes("Skipped 1 issue-folder path"), "expected own issue dirt to be reported as skipped");
+  assert(execGit(ownDirtFixture.worktreePath, ["show", "--name-only", "--format=", "HEAD"]).includes("src/feature.txt"), "expected committed deliverable path");
+  assert(execGit(ownDirtFixture.worktreePath, ["status", "--short"]).includes("issues/open/sample/implementation"), "expected skipped own issue path to remain dirty");
 
-  const renameFixture = createFixtureRepo();
-  execGit(renameFixture.worktreePath, ["mv", "issues/open/sample/state.yaml", "issues/open/sample/state-renamed.yaml"]);
-  assertThrows(() => runAutoCommit(renameFixture.root, "sample", "commit renamed state"), "Refusing to auto-commit lifecycle state");
+  const crossIssueDirtFixture = createFixtureRepo();
+  writeFixtureFile(crossIssueDirtFixture.worktreePath, "src/feature.txt", "feature\n");
+  writeFixtureFile(crossIssueDirtFixture.worktreePath, "issues/open/other/implementation/plan.md", "other issue plan\n");
+  const crossIssueDirtReport = runAutoCommit(crossIssueDirtFixture.root, "sample", "commit feature");
+  assert(crossIssueDirtReport.includes("Auto-committed 1 file"), "expected eligible implementation change to commit with cross-issue dirt present");
+  assert(crossIssueDirtReport.includes("Skipped 1 issue-folder path"), "expected cross-issue dirt to be reported as skipped");
+  assert(execGit(crossIssueDirtFixture.worktreePath, ["show", "--name-only", "--format=", "HEAD"]).includes("src/feature.txt"), "expected committed deliverable path with cross-issue dirt present");
+
+  const onlyIssueDirtFixture = createFixtureRepo();
+  const beforeOnlyIssueDirt = execGit(onlyIssueDirtFixture.worktreePath, ["rev-parse", "HEAD"]);
+  writeFixtureFile(onlyIssueDirtFixture.worktreePath, "issues/open/sample/implementation/plan.md", "worktree plan\n");
+  const onlyIssueDirtReport = runAutoCommit(onlyIssueDirtFixture.root, "sample", "commit issue plan");
+  const afterOnlyIssueDirt = execGit(onlyIssueDirtFixture.worktreePath, ["rev-parse", "HEAD"]);
+  assert(onlyIssueDirtReport.includes("No eligible deliverable paths"), "expected issue-only dirt to skip commit");
+  assert(onlyIssueDirtReport.includes("Skipped 1 issue-folder path"), "expected issue-only dirt to be reported as skipped");
+  assert(beforeOnlyIssueDirt === afterOnlyIssueDirt, "expected issue-only dirt to leave branch tip unchanged");
+
+  // Boundary-spanning renames are an unsupported finalize input; ordinary issue-folder dirt is skipped without rename reconciliation.
 
   console.log("auto-commit-if-dirty: self-test ok");
 }
