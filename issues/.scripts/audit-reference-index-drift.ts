@@ -202,7 +202,7 @@ export function auditReferenceIndexDriftFromInputs(
     rows,
     unscriptable_reasons: rows
       .filter((row) => row.scriptable_verdict === 'ambiguous')
-      .map((row) => `${row.path}: changed framework path lacks an exact index row and a scriptable source-row relationship`)
+      .map((row) => `${row.path}: changed indexed path lacks an exact index row and a scriptable source-row relationship`)
   };
 }
 
@@ -416,11 +416,11 @@ function runSelfTest(): void {
   ], ['workflow/', 'shared/', 'hooks/']);
   assert(ambiguous.rows[0].scriptable_verdict === 'ambiguous', 'expected unindexed rename to remain ambiguous');
 
-  const frameworkOriginRename = auditReferenceIndexDriftFromInputs('base', 'head', referenceIndex, [
+  const outOfScopeRename = auditReferenceIndexDriftFromInputs('base', 'head', referenceIndex, [
     { changeKind: 'renamed', path: 'archive/contracts-verify.ts', oldPath: 'workflow/scripts/contracts-verify.ts' }
   ], ['workflow/', 'shared/', 'hooks/']);
-  assert(frameworkOriginRename.rows[0].path === 'workflow/scripts/contracts-verify.ts', 'expected rename out of indexed scope to report the old indexed path');
-  assert(frameworkOriginRename.rows[0].scriptable_verdict === 'inline-repair-eligible', 'expected rename out of framework to be an inline index-row removal');
+  assert(outOfScopeRename.rows[0].path === 'workflow/scripts/contracts-verify.ts', 'expected rename out of indexed scope to report the old indexed path');
+  assert(outOfScopeRename.rows[0].scriptable_verdict === 'inline-repair-eligible', 'expected rename out of indexed scope to be an inline index-row removal');
 
   const auditPlan = buildWorktreeAuditPlan('fix-merge-skills', fixtureConfig);
   assert(auditPlan.headRef === 'worktree-fix-merge-skills', 'expected head ref derived from slug');

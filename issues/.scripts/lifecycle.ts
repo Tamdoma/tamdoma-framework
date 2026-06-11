@@ -650,7 +650,7 @@ const fixtureConfigYaml = [
   '  index: .claude/docs/reference-index.md',
   '  docs:',
   '    - .claude/docs/llm-context.md',
-  '    - .claude/docs/framework-overview.md',
+  '    - .claude/docs/project-overview.md',
   '  surfaces:',
   '    - issues/.scripts/lifecycle.ts',
   '    - issues/config.yaml',
