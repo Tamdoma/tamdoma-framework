@@ -51,25 +51,41 @@ Issue root: `issues/open/commit-worktree-deliverables/`
 7. Fix-surface map: three SKILL.md pairs (`implement-issue`, `check-issue`, `merge-issue` × `.claude`/`.codex`), the script payload origin `C:/Users/ijura/.claude/skills/init-issues/payload/issues/.scripts/` plus its `.codex` mirror, and stamped repo copies synced via `init-issues/scripts/sync-payload.ts --into <repo-root>` (origin → repo direction, byte-identity asserted).
 8. Precedent that the merge-time-only design can work when nothing trips it: `single-cohort-benchmark` merged cleanly with `feat(single-cohort-benchmark): finalize changes` (`0ddfa95e`) authored at merge time. The defect is not that auto-commit never works; it is that the commit point is too late and the refusal makes the late point fail for contract-following issues.
 
-## Decision Framing
+## Judge Synthesis
 
-- Fork A — where does the durable worktree commit happen? Options: (a) end of every `implement-issue` pass (before/with the `C-ready` transition); (b) the `check-issue` `D-merge` approval invocation (the operator's explicitly requested floor); (c) both (a) and (b); (d) keep merge-time-only but repair the refusal. The operator's request fixes the floor at (b); whether to also commit at (a) is open.
-- Fork B — `auto-commit-if-dirty.ts` lifecycle-path handling: keep refuse-all (current), or exclude `issues/open/**` paths from the commit and report them as left-behind, or refuse only `state.yaml` paths while committing other issue artifacts. The state-authoring protection (no lifecycle state authored from worktrees) must survive whichever option lands.
-- Fork C — commit mechanism: extend the `lifecycle.ts` `transition` verb to also finalize-commit the worktree when one exists, or keep `transition` control-root-pure and have the skills invoke `auto-commit-if-dirty.ts` at the new call points. The second option reuses the existing primitive and keeps `transition`'s contract unchanged.
+Both consultants converged on the spine after one rebuttal round plus an operator-requested rebuttal-of-rebuttal. The only fork that survived to synthesis was Fork B's handling of **cross-issue** dirt in `auto-commit-if-dirty.ts`. It resolves on live-script evidence.
+
+- The cross-issue contamination gate already lives at the right layer. `merge-branch.ts:51-60` computes own-vs-cross from the **committed branch delta** (`diff merge-base..branch`), and `runMerge` throws only when that committed set is non-empty (`:89-92`, exercised by the `blocked` fixture at `:207-215`, which commits a cross-issue `state.yaml` onto the branch before the merge refuses it).
+- A skip-and-report `auto-commit-if-dirty.ts` stages, by construction, only paths outside `issues/open/**` (the `isIssueLifecyclePath` boundary at `:28-30`). It therefore **cannot** commit a cross-issue path onto the branch. Codex's proposed cross-issue throw guards a leak the primitive structurally cannot produce.
+- What the throw would produce is the exact failure this issue exists to remove (`:76-79`), one notch narrower: a single unrelated dirty `issues/open/<other>/**` file would block the deliverable commit — the deliverable being the whole point of the issue. That inverts the floor's purpose (make the reviewed deliverable durable) to enforce worktree tidiness.
+- Codex's legitimate concern — the `D-merge` approval floor should surface anomalous cross-issue residue rather than swallow it — is fully served by a prominent report line, not a thrown error. Uncommitted cross-issue dirt is discarded at worktree cleanup and never reaches `main`; the committed-delta gate in `merge-branch.ts` remains the hard stop for anything that did get committed.
+
+Decision: adopt Claude's skip-and-report for the whole `issues/open/**` set (own and cross alike), with Codex's visibility requirement grafted in — the skipped-path report is prominent and `check-issue`'s `D-merge` approval output surfaces it so cross-issue residue is operator-visible, just non-blocking. Every other fork was settled by both sides before synthesis.
+
+## Decision
+
+- **Fork A — both commit points (option c).** `implement-issue` runs the finalize commit immediately before its `I-ready -> C-ready` transition (closes the loss window the moment work is complete and gives `check-issue` a pinned commit to review); `check-issue`'s `D-merge` approval invocation runs it again (the operator's explicitly requested floor, and the only gate every path — including `C-fix` repair re-checks — is guaranteed to cross).
+- **Fork B — exclude-and-report the entire `issues/open/**` set; never throw on issue-folder dirt.** `auto-commit-if-dirty.ts` computes eligible deliverable paths (everything outside `issues/open/**`) and skipped issue-folder paths (everything under `issues/open/**`, own and cross alike). It stages and commits only eligible deliverables, reports every skipped issue-folder path on a prominent output line, and creates no commit when the eligible set is empty (no empty finalize commit). The current refuse-all on `issues/open/**` (`:76-79`) is removed; no `state.yaml` carve-out replaces it. The state-authoring invariant is preserved structurally — auto-commit never stages any `issues/open/**` path — and `merge-branch.ts` stays the single hard gate for committed cross-issue deltas.
+- **Fork C — keep `transition` control-root-pure.** Skills invoke `auto-commit-if-dirty.ts` as a separate step at the new commit points. `transition` keeps committing only control-root `issues/open/<slug>` paths; its single-commit fixture contract (`lifecycle.ts:850-856`) is unchanged. This reuses the existing primitive and keeps state authority and content finalization decoupled.
+- **`merge-issue` NORMALIZE keeps its auto-commit as a residual safety net,** reworded so a clean (already-committed upstream) worktree is the expected case rather than the exception.
 
 ## Detailed Checklist
 
-### Workstream 1 — script change: auto-commit lifecycle-path handling
+### Workstream 1 — script change: auto-commit exclude-and-report
 
-- [ ] Decide Fork B and implement in `init-issues/payload/issues/.scripts/auto-commit-if-dirty.ts` (origin), preserving the protection against authoring lifecycle `state.yaml` from a worktree.
-- [ ] Extend the script's self-test with a mixed-dirt fixture: deliverable file + dirty `issues/open/<slug>/implementation/plan.md`; assert deliverables commit and the chosen lifecycle-path behavior holds.
+- [ ] In `init-issues/payload/issues/.scripts/auto-commit-if-dirty.ts` (origin): replace the refuse-all on `issues/open/**` (`:76-79`) with a path split — eligible deliverable paths (outside `issues/open/**`) and skipped issue-folder paths (under `issues/open/**`, own and cross alike). Stage and commit only eligible deliverables; report skipped issue-folder paths on a prominent output line; create no commit when the eligible set is empty. No `state.yaml` carve-out; no cross-issue throw.
+- [ ] Extend the script's self-test:
+  - deliverable + dirty own `issues/open/<slug>/implementation/plan.md` → commits the deliverable only, reports the skip;
+  - deliverable + dirty cross-issue `issues/open/<other>/**` path → commits the deliverable, reports the skip, no throw;
+  - only-issue-folder dirt (no eligible deliverable) → no commit, "no eligible deliverable paths" report;
+  - preserve the existing clean-worktree, implementation-only-commit, and rename/copy porcelain cases (the current `state.yaml` refusal fixtures at `:109-115` are replaced by the skip-and-report assertions).
 - [ ] Mirror the payload change to `C:/Users/ijura/.codex/skills/init-issues/payload/issues/.scripts/auto-commit-if-dirty.ts`.
 - [ ] Stamp into this repo via `bun C:/Users/ijura/.claude/skills/init-issues/scripts/sync-payload.ts --into D:/Code/Tamdoma/tamdoma-framework`; verify byte-identity report.
 
-### Workstream 2 — commit-point contract changes (per Fork A decision)
+### Workstream 2 — commit-point contract changes (both commit points)
 
-- [ ] `check-issue/SKILL.md` (`.claude` + `.codex`): the `D-merge` approval invocation runs the worktree finalize commit (auto-commit primitive with the standard finalize message) before or atomically with the state advance, and reports the commit result in the approval output.
-- [ ] If Fork A includes implement-time commit: `implement-issue/SKILL.md` (`.claude` + `.codex`): after QA pass and before/with the `C-ready` transition, run the worktree finalize commit; report the committed file count.
+- [ ] `implement-issue/SKILL.md` (`.claude` + `.codex`): after the QA pass and before/with the `C-ready` transition, run the worktree finalize commit (auto-commit primitive, standard finalize message); report the committed file count.
+- [ ] `check-issue/SKILL.md` (`.claude` + `.codex`): the `D-merge` approval invocation runs the worktree finalize commit before or atomically with the state advance, reports the commit result, surfaces any skipped issue-folder (including cross-issue) paths in the approval output, and refuses to advance to `D-merge` on commit failure.
 - [ ] `merge-issue/SKILL.md` (`.claude` + `.codex`): keep NORMALIZE's auto-commit as the residual safety net; reword so a clean (already-committed) worktree is the expected case, not the exception.
 - [ ] Keep all three skill pairs differing only by Claude<->Codex role swaps.
 
@@ -87,9 +103,9 @@ Issue root: `issues/open/commit-worktree-deliverables/`
 
 ## Acceptance Criteria
 
-- After the operator approves `D-merge` for any issue with a managed worktree, the worktree branch tip contains the implementation deliverables; `git status` in that worktree is clean or shows only deliberately-left lifecycle-path dirt per the Fork B decision.
+- After the operator approves `D-merge` for any issue with a managed worktree, the worktree branch tip contains the implementation deliverables; `git status` in that worktree is clean or shows only skipped `issues/open/**` issue-folder dirt (own or cross), which the approval output reports.
 - `bun issues/.scripts/merge-branch.ts <worktree-name>` on an approved issue reports a non-zero commit count and never classifies an unmerged-with-deliverables issue as fast-forward/0-commits.
-- `auto-commit-if-dirty.ts` no longer fails outright when the worktree carries dirty `issues/open/<slug>/**` bookkeeping alongside deliverables; its self-test covers this case.
+- `auto-commit-if-dirty.ts` no longer fails outright when the worktree carries dirty `issues/open/<slug>/**` bookkeeping (own or cross-issue) alongside deliverables; it commits the deliverables and reports the skipped issue-folder paths. Its self-test covers own-dirt, cross-issue-dirt, and only-issue-folder-dirt (no empty commit) cases.
 - The three lifecycle skill pairs (`implement-issue`, `check-issue`, `merge-issue`) carry the same commit-point contract in `.claude` and `.codex` copies.
 - Payload origin, `.codex` payload mirror, and this repo's stamped `issues/.scripts/` copies are byte-identical after sync.
 - The live `automate-pages-deploy` issue merges cleanly through the repaired flow with its deliverables present in `HEAD`.
@@ -118,3 +134,4 @@ An approved issue's implementation is durably committed on its worktree branch n
 ## Addendum Log
 
 - 2026-06-11: Issue created from operator-reported recurring merge-issue failure with live evidence from the stuck `automate-pages-deploy` merge.
+- 2026-06-11: Planning synthesis written. Forks A (both commit points) and C (transition stays control-root-pure) were settled by both consultants pre-synthesis. Fork B resolved on `merge-branch.ts`/`auto-commit-if-dirty.ts` evidence in favor of Claude's exclude-and-report for the whole `issues/open/**` set — Codex's cross-issue throw guards a leak auto-commit structurally cannot produce and would re-introduce a narrower refuse-all that starves the deliverable. Codex's visibility concern grafted in as a prominent skip-report surfaced at `D-merge` approval. `## Decision` finalized; no user choice required.
