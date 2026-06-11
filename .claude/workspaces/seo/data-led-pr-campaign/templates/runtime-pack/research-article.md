@@ -10,6 +10,7 @@ run_id: "<FILL: run-id>"
 produced_by_phase: "<FILL: phase-id>"
 consumed_research_qa: "<FILL: research-qa.md path>"
 placeholder_scan: clear
+deliverable_run_date: "<FILL: yyyy-mm-dd captured at draft time>"
 ---
 
 # Research Article
