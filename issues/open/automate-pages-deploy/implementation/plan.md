@@ -120,7 +120,7 @@ Severity-ordered, each with the smallest safe mitigation:
 
 ## Review Addendum
 
-None yet.
+- 2026-06-11 (merge-issue, BLOCKED — held in `D-merge`): Merge cannot proceed safely. The managed branch `worktree-automate-pages-deploy` sits at `34289f99` (the `I-ready` advance), which is an ancestor of `main` and behind it — `merge-branch.ts` reports `fast-forward, 0 commits`. Every post-`I-ready` lifecycle advance on `main` (`implement`/`check`/`review-smoke`/`approve`, commits `f8da8f39`→`c1892e50`) was a one-line `state.yaml` phase bump that committed **no implementation**. All real deliverables exist only as **uncommitted working-tree changes inside the worktree** and are absent from `main` HEAD: new skill `.claude/skills/dev-cf-workers-deploy/` (full tree), `.spec/shared/infrastructure/deploy-accounts.yaml`, the four blueprint edits (local-business / national-brand / ecommerce / advertising-landing-page), `.claude/docs/{reference-index,secret-env-operator-setup}.md`, three `.claude/hooks/tests/*.ts`, and `.gitignore`. `auto-commit-if-dirty.ts` refused because the worktree dirty set also carries a lifecycle artifact (`issues/open/automate-pages-deploy/implementation/plan.md`); its remedy is to author lifecycle state from the control root, not the worktree. A blind merge would merge nothing and then prune the worktree, destroying the work. No push, no broadcast, worktree preserved (NOT pruned). Awaiting operator decision on the recovery path.
 
 ## Regression Checklist
 
