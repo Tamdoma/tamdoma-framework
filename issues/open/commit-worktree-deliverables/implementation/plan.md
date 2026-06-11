@@ -84,14 +84,27 @@ Diff each `SKILL.md` pair (`.claude` vs `.codex`): differs only by Claude<->Code
 
 - **Self-deliverable verification caveat (this issue).** The worktree diff for *this* issue contains only the stamped `issues/.scripts/auto-commit-if-dirty.ts`. The three `SKILL.md` deliverables and the payload origin live outside the repo under `C:/Users/ijura/.claude` and `.codex` and are invisible to the worktree diff and to `merge-branch.ts`. Whoever checks this issue must inspect those global files directly and must not read a one-file worktree delta as "implementation missing." This caveat belongs in the implementation summary as well.
 
+### Review - Codex
+
+- Last review date: 2026-06-12
+- Checked by agent: Codex
+- Checker LLM: Codex (GPT-5)
+- Addendum authored by: Codex
+- Issue state: I-ready
+- Merge readiness: implementation QA clean; ready for finalize commit and C-ready transition
+- Summary: No required fixes. Verified contract compliance across global skill mirrors, payload/stamped script propagation, required self-tests, and live main-HEAD deliverable evidence.
+
+#### Fix Checklist
+- [x] No required fixes from Codex QA.
+
 ## Regression Checklist
 
-- [ ] `lifecycle.ts --self-test` passes; `transition` single-commit fixtures unchanged (Fork C keeps `transition` control-root-pure).
-- [ ] `merge-branch.ts` own-folder reconciliation and committed cross-issue-delta gate unchanged (it remains the single hard gate for committed cross-issue deltas).
-- [ ] `auto-commit-if-dirty.ts --self-test` passes (run explicitly after stamping).
-- [ ] No `SKILL.md` introduces `git add -A` / `git commit -a` against the main checkout (NORMALIZE ban preserved).
-- [ ] Byte-identity: payload origin = `.codex` payload mirror = repo stamped copy (sync report clean).
-- [ ] Each `SKILL.md` pair differs only by Claude<->Codex role swaps.
+- [x] `lifecycle.ts --self-test` passes; `transition` single-commit fixtures unchanged (Fork C keeps `transition` control-root-pure).
+- [x] `merge-branch.ts` own-folder reconciliation and committed cross-issue-delta gate unchanged (it remains the single hard gate for committed cross-issue deltas).
+- [x] `auto-commit-if-dirty.ts --self-test` passes (run explicitly after stamping).
+- [x] No `SKILL.md` introduces `git add -A` / `git commit -a` against the main checkout (NORMALIZE ban preserved).
+- [x] Byte-identity: payload origin = `.codex` payload mirror = repo stamped copy (sync report clean).
+- [x] Each `SKILL.md` pair differs only by Claude<->Codex role swaps.
 
 ## Rollout Notes
 
@@ -122,3 +135,4 @@ An approved issue's implementation is durably committed on its worktree branch n
 
 - 2026-06-11: Scaffold created at issue creation; awaiting planning synthesis.
 - 2026-06-12: Implementation synthesis written. Both consultants converged on the full execution spine (script-first exclude-and-report, eligible/skipped split, no empty commit, `AutoCommitError` kept for worktree-not-found, `lifecycle.ts`/`merge-branch.ts` untouched, both commit points, NORMALIZE demoted to safety net, propagation via `sync-payload.ts`). No fork survived. Folded in the four resolved refinements: check-issue as a three-site reword, self-deliverable verification caveat, boundary-spanning rename named as a known limitation, and exit-status (not stdout-parse) gating on the approval auto-commit. Plan names stable surfaces/behavior; line numbers are locator hints only. State stays `I-synth` pending operator execution approval.
+- 2026-06-12: Review - Codex (Codex / Codex (GPT-5)): QA pass found no required fixes. Confirmed SHA256 script identity across origin/mirror/worktree, normalized `.claude`/`.codex` parity for implement/check/merge skills, passing auto-commit/lifecycle/merge-branch self-tests, and `.claude/skills/dev-cf-workers-deploy/` present in local `main` HEAD.
