@@ -5,7 +5,7 @@ leaves:
     phase: D-merge
     created: '2026-05-28T11:27:34+02:00'
   pr-journalist-pitch:
-    phase: C-ready
+    phase: D-merge
     created: '2026-05-28T11:27:34+02:00'
   pr-browser-core-recording:
     phase: P-draft
