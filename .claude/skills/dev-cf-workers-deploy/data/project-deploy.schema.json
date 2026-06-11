@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/dev-cf-workers-deploy/project-deploy.schema.json",
+  "type": "object",
+  "required": ["_schema_version", "account_label", "repo", "worker", "builds", "go_live"],
+  "properties": {
+    "_schema_version": { "const": "1.0.0" },
+    "account_label": { "type": "string" },
+    "repo": {
+      "type": "object",
+      "required": ["owner", "name", "id"],
+      "properties": {
+        "owner": { "type": "string" },
+        "name": { "type": "string" },
+        "id": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "worker": {
+      "type": "object",
+      "required": ["name", "production_branch", "compatibility_date", "build_command", "output_dir", "root_directory", "workers_dev_url", "zone_id", "custom_domains", "canonical_host", "workers_dev_post_go_live"],
+      "properties": {
+        "name": { "type": "string" },
+        "production_branch": { "type": "string" },
+        "compatibility_date": { "type": "string" },
+        "build_command": { "type": "string" },
+        "output_dir": { "type": "string" },
+        "root_directory": { "type": "string" },
+        "workers_dev_url": { "type": "string" },
+        "zone_id": { "type": "string" },
+        "custom_domains": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "canonical_host": { "type": "string" },
+        "workers_dev_post_go_live": { "enum": ["keep_enabled", "disable_after_config_sync"] },
+        "build_poll_budget_seconds": { "type": "integer", "minimum": 15 }
+      },
+      "additionalProperties": false
+    },
+    "builds": {
+      "type": "object",
+      "properties": {
+        "production_trigger_uuid": { "type": "string" },
+        "preview_trigger_uuid": { "type": "string" },
+        "build_token_uuid": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "go_live": {
+      "type": "object",
+      "required": ["durability_model"],
+      "properties": {
+        "durability_model": { "enum": ["api_preserved", "config_declared"] },
+        "config_sync_smoke": {
+          "type": "object",
+          "required": ["durability_model", "workers_dev_post_go_live", "smoke_target", "observed_at"],
+          "properties": {
+            "durability_model": { "enum": ["api_preserved", "config_declared"] },
+            "workers_dev_post_go_live": { "enum": ["keep_enabled", "disable_after_config_sync"] },
+            "smoke_target": { "type": "string" },
+            "observed_at": { "type": "string" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

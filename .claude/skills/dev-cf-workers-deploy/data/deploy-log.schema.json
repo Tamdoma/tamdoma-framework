@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/dev-cf-workers-deploy/deploy-log.schema.json",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": ["_schema_version", "_deploy_run_id", "deploy_action", "dry_run", "wrangler_config_path", "project_config_path", "worker_name", "forbidden_routing_keys_present", "iso_timestamp"],
+      "properties": {
+        "_schema_version": { "const": "1.0.0" },
+        "_deploy_run_id": { "type": "string" },
+        "deploy_action": { "const": "prep" },
+        "dry_run": { "type": "boolean" },
+        "wrangler_config_path": { "type": "string" },
+        "project_config_path": { "type": "string" },
+        "worker_name": { "type": "string" },
+        "forbidden_routing_keys_present": { "type": "array", "items": { "type": "string" } },
+        "iso_timestamp": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": ["_schema_version", "_deploy_run_id", "deploy_action", "dry_run", "_wrangler_version", "account_label", "cf_account_id", "worker_name", "worker_tag", "repo_connection_uuid", "production_trigger_uuid", "preview_trigger_uuid", "first_build_uuid", "first_build_status", "workers_dev_url", "liveness_check", "wrangler_invocations", "iso_timestamp"],
+      "properties": {
+        "_schema_version": { "const": "1.0.0" },
+        "_deploy_run_id": { "type": "string" },
+        "deploy_action": { "const": "bring_up" },
+        "dry_run": { "type": "boolean" },
+        "_wrangler_version": { "type": "string" },
+        "account_label": { "type": "string" },
+        "cf_account_id": { "type": "string" },
+        "worker_name": { "type": "string" },
+        "worker_tag": { "type": "string" },
+        "repo_connection_uuid": { "type": "string" },
+        "production_trigger_uuid": { "type": "string" },
+        "preview_trigger_uuid": { "type": "string" },
+        "first_build_uuid": { "type": "string" },
+        "first_build_status": { "type": "string" },
+        "workers_dev_url": { "type": "string" },
+        "liveness_check": { "$ref": "#/$defs/liveness" },
+        "wrangler_invocations": { "type": "array", "items": { "$ref": "#/$defs/wranglerInvocation" } },
+        "iso_timestamp": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": ["_schema_version", "_deploy_run_id", "deploy_action", "dry_run", "durability_model", "worker_name", "custom_domains", "canonical_host", "dns_preview", "custom_domain_results", "canonical_redirect_status", "liveness_check", "iso_timestamp"],
+      "properties": {
+        "_schema_version": { "const": "1.0.0" },
+        "_deploy_run_id": { "type": "string" },
+        "deploy_action": { "const": "go_live" },
+        "dry_run": { "type": "boolean" },
+        "durability_model": { "enum": ["api_preserved", "config_declared"] },
+        "worker_name": { "type": "string" },
+        "wrangler_config_path": { "type": "string" },
+        "custom_domains": { "type": "array", "items": { "type": "string" } },
+        "canonical_host": { "type": "string" },
+        "dns_preview": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["hostname", "zone_id", "action"],
+            "properties": {
+              "hostname": { "type": "string" },
+              "zone_id": { "type": "string" },
+              "action": { "const": "attach_worker_custom_domain" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "custom_domain_results": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["hostname", "status"],
+            "properties": {
+              "hostname": { "type": "string" },
+              "status": { "type": "string" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "canonical_redirect_status": { "type": "string" },
+        "liveness_check": { "$ref": "#/$defs/liveness" },
+        "wrangler_invocations": { "type": "array", "items": { "$ref": "#/$defs/wranglerInvocation" } },
+        "iso_timestamp": { "type": "string" }
+      },
+      "additionalProperties": false
+    }
+  ],
+  "$defs": {
+    "liveness": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["skipped", "attempts", "status_code", "url", "title", "duration_seconds"],
+          "properties": {
+            "skipped": { "const": false },
+            "attempts": { "type": "integer" },
+            "status_code": { "type": "integer" },
+            "url": { "type": "string" },
+            "title": { "type": "string" },
+            "duration_seconds": { "type": "number" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["skipped", "reason"],
+          "properties": {
+            "skipped": { "const": true },
+            "reason": { "type": "string" }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "wranglerInvocation": {
+      "type": "object",
+      "required": ["args", "exit_code", "stdout", "stderr", "env_vars_used", "duration_seconds", "retry_index"],
+      "properties": {
+        "args": { "type": "array", "items": { "type": "string" } },
+        "exit_code": { "type": "integer" },
+        "stdout": { "type": "string" },
+        "stderr": { "type": "string" },
+        "env_vars_used": { "type": "array", "items": { "type": "string" } },
+        "duration_seconds": { "type": "number" },
+        "retry_index": { "type": "integer" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

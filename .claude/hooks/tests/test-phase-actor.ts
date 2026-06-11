@@ -217,7 +217,7 @@ test('parses local-business-website blueprint', () => {
   assertNotNull(phases, 'Should parse real blueprint');
   if (!phases) throw new Error('unreachable');
 
-  assertEqual(phases.length, 28, 'Phase count');
+  assertEqual(phases.length, 30, 'Phase count');
   assertEqual(phases[0].name, 'project-init', 'Phase 0 name');
   assertEqual(phases[0].skill, 'manual', 'Phase 0 skill');
   assertEqual(phases[0].checkpoint, false, 'Phase 0 checkpoint');
@@ -250,6 +250,12 @@ test('parses local-business-website blueprint', () => {
   if (renderVerify) {
     assertEqual(renderVerify.skill, 'test-verify', 'development-render-verify skill');
   }
+
+  const deploymentGoLive = phases.find(p => p.name === 'deployment-go-live');
+  assertNotNull(deploymentGoLive, 'deployment-go-live phase exists');
+  if (deploymentGoLive) {
+    assertEqual(deploymentGoLive.skill, 'dev-cf-workers-deploy', 'deployment-go-live skill');
+  }
 });
 
 test('parses advertising-landing-page blueprint', () => {
@@ -257,13 +263,19 @@ test('parses advertising-landing-page blueprint', () => {
   assertNotNull(phases, 'Should parse real blueprint');
   if (!phases) throw new Error('unreachable');
 
-  assertEqual(phases.length, 24, 'Phase count');
+  assertEqual(phases.length, 26, 'Phase count');
 
-  const deployment = phases.find(p => p.name === 'deployment');
-  assertNotNull(deployment, 'Deployment phase exists');
-  if (!deployment) throw new Error('unreachable');
-  assertEqual(deployment.name, 'deployment', 'Last phase name');
-  assertEqual(deployment.actor, 'user', 'Deployment explicit actor');
+  const deploymentPrep = phases.find(p => p.name === 'deployment-prep');
+  assertNotNull(deploymentPrep, 'Deployment prep phase exists');
+  if (!deploymentPrep) throw new Error('unreachable');
+  assertEqual(deploymentPrep.skill, 'dev-cf-workers-deploy', 'Deployment prep skill');
+  assertEqual(deploymentPrep.scope, 'prep', 'Deployment prep scope');
+
+  const deploymentGoLive = phases.find(p => p.name === 'deployment-go-live');
+  assertNotNull(deploymentGoLive, 'Deployment go-live phase exists');
+  if (!deploymentGoLive) throw new Error('unreachable');
+  assertEqual(deploymentGoLive.skill, 'dev-cf-workers-deploy', 'Deployment go-live skill');
+  assertEqual(deploymentGoLive.scope, 'go_live', 'Deployment go-live scope');
 });
 
 test('returns null for non-existent blueprint', () => {

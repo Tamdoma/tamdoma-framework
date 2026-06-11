@@ -245,18 +245,18 @@ blocked: false`);
   test('advancePhase transitions final phase to completed', () => {
     writeWorkspaceStateMd(`mode: blueprint
 blueprint: local-business-website
-phase: analytics-apply-execute
-current_phase_index: 27
-active_skill: arch-create-analytics-config
+phase: deployment-go-live
+current_phase_index: 29
+active_skill: dev-cf-workers-deploy
 blocked: false`);
 
     const result = hookState.advancePhase();
     assertNotNull(result, 'advancePhase should return result');
-    assertEqual(result.from, 'analytics-apply-execute', 'from phase');
+    assertEqual(result.from, 'deployment-go-live', 'from phase');
     assertEqual(result.to, 'completed', 'to phase');
 
     const fm = readFrontmatter();
-    assertEqual(getIntField(fm, 'current_phase_index'), 28, 'current_phase_index');
+    assertEqual(getIntField(fm, 'current_phase_index'), 30, 'current_phase_index');
     assertEqual(getStringField(fm, 'phase'), 'completed', 'phase');
   });
 

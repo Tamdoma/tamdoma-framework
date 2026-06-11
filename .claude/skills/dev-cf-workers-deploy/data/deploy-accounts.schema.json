@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/dev-cf-workers-deploy/deploy-accounts.schema.json",
+  "type": "object",
+  "required": ["_schema_version", "accounts"],
+  "properties": {
+    "_schema_version": { "const": "1.0.0" },
+    "accounts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["label", "cf_account_id_env", "cf_api_token_env", "github_owner", "github_provider_account_id", "workers_dev_subdomain"],
+        "properties": {
+          "label": { "type": "string" },
+          "cf_account_id_env": { "type": "string" },
+          "cf_api_token_env": { "type": "string" },
+          "github_owner": { "type": "string" },
+          "github_provider_account_id": { "type": "string" },
+          "workers_dev_subdomain": { "type": "string" },
+          "build_token_uuid_env": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

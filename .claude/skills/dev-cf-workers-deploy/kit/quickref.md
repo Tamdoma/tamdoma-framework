@@ -1,0 +1,54 @@
+# dev-cf-workers-deploy Quick Reference
+
+## Actions
+
+- `prep`: write `.spec/workspaces/<workspace>/infrastructure/deploy.yaml` and preview-safe `wrangler.jsonc`.
+- `bring_up`: `wrangler deploy`, Workers Builds connection, first build poll, `workers.dev` liveness.
+- `go_live`: confirmed DNS preview, durability-model cutover, canonical redirect, canonical-host liveness.
+
+## Required Shared Config
+
+`.spec/shared/infrastructure/deploy-accounts.yaml`:
+
+```yaml
+_schema_version: "1.0.0"
+accounts:
+  - label: tamdoma-primary
+    cf_account_id_env: TAMDOMA_CF_ACCOUNT_ID
+    cf_api_token_env: TAMDOMA_CF_WORKERS_BUILDS_TOKEN
+    build_token_uuid_env: TAMDOMA_CF_WORKERS_BUILD_TOKEN_UUID
+    github_owner: tamdoma
+    github_provider_account_id: "123456"
+    workers_dev_subdomain: tamdoma
+```
+
+## Halt Codes
+
+- `INVALID_HANDOFF`
+- `INVALID_CONFIG`
+- `MISSING_ENV`
+- `WRANGLER_VERSION_MISMATCH`
+- `WORKER_ESTABLISH_FAILED`
+- `WRANGLER_DEPLOY_FAILED`
+- `GITHUB_APP_NOT_CONNECTED`
+- `BUILDS_CONNECTION_FAILED`
+- `BUILDS_TOKEN_MISSING`
+- `BUILDS_TRIGGER_FAILED`
+- `BUILD_POLL_FAILED`
+- `CF_API_RATE_LIMIT_EXCEEDED`
+- `CF_ACCOUNT_QUOTA_EXHAUSTED`
+- `WORKERS_DEV_LIVENESS_FAILED`
+- `CUTOVER_NOT_CONFIRMED`
+- `DNS_CUTOVER_BLOCKED`
+- `CF_CUSTOM_DOMAIN_FAILED`
+- `CANONICAL_REDIRECT_FAILED`
+- `LIVENESS_HTTP_ERROR`
+- `CONFIG_SYNC_SMOKE_REQUIRED`
+
+## Non-Mutation Preview
+
+Pass `dry_run: true` to any action to produce shaped evidence without invoking Wrangler mutation or Cloudflare REST mutation.
+
+`worker.build_poll_budget_seconds` defaults to 1200 when omitted.
+
+Non-dry-run `go_live` requires `go_live.config_sync_smoke` evidence matching the configured durability model and `workers_dev_post_go_live` policy. `go_live.durability_model: api_preserved` uses REST custom-domain attach. `go_live.durability_model: config_declared` writes domain routes into `wrangler.jsonc` and deploys that config.

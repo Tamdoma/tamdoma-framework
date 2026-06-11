@@ -186,17 +186,18 @@ test('returns null when workspace state.md is missing and would allow', () => {
   assertNull(phaseInfo, 'Should return null');
 });
 
-test('detects user phase in advertising-landing-page deployment', () => {
+test('detects skill phase in advertising-landing-page deployment prep', () => {
   writeWorkspaceState(`---
 mode: blueprint
 blueprint: advertising-landing-page
 current_phase_index: 21
-phase: deployment
+phase: deployment-prep
 ---
 `);
   const phaseInfo = getCurrentPhaseActor();
   assertTrue(phaseInfo !== null, 'Should detect phase');
-  assertEqual(phaseInfo!.actor, 'user', 'Deployment actor should be user');
+  assertEqual(phaseInfo!.actor, 'skill', 'Deployment prep actor should be skill');
+  assertEqual(phaseInfo!.phase, 'deployment-prep', 'Phase name');
   assertEqual(phaseInfo!.blueprint, 'advertising-landing-page', 'Blueprint name');
 });
 

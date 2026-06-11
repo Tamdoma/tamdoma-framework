@@ -1,0 +1,212 @@
+import { HaltCode } from "./halt-codes";
+
+export type DeployAction = "prep" | "bring_up" | "go_live";
+
+export type DeployAccount = {
+  label: string;
+  cf_account_id_env: string;
+  cf_api_token_env: string;
+  github_owner: string;
+  github_provider_account_id: string;
+  workers_dev_subdomain: string;
+  build_token_uuid_env?: string;
+};
+
+export type DeployAccountsRegistry = {
+  _schema_version: "1.0.0";
+  accounts: DeployAccount[];
+};
+
+export type ProjectDeployConfig = {
+  _schema_version: "1.0.0";
+  account_label: string;
+  repo: {
+    owner: string;
+    name: string;
+    id: string;
+  };
+  worker: {
+    name: string;
+    production_branch: string;
+    compatibility_date: string;
+    build_command: string;
+    output_dir: string;
+    root_directory: string;
+    workers_dev_url: string;
+    zone_id: string;
+    custom_domains: string[];
+    canonical_host: string;
+    workers_dev_post_go_live: "keep_enabled" | "disable_after_config_sync";
+    build_poll_budget_seconds?: number;
+  };
+  builds: {
+    production_trigger_uuid?: string;
+    preview_trigger_uuid?: string;
+    build_token_uuid?: string;
+  };
+  go_live: {
+    durability_model: "api_preserved" | "config_declared";
+    config_sync_smoke?: {
+      durability_model: "api_preserved" | "config_declared";
+      workers_dev_post_go_live: "keep_enabled" | "disable_after_config_sync";
+      smoke_target: string;
+      observed_at: string;
+    };
+  };
+};
+
+export type BaseHandoff = {
+  $schema: "handoff-v1";
+  objective?: string;
+  outputs: {
+    log_path: string;
+  };
+  subroutines?: string[];
+};
+
+export type PrepHandoff = BaseHandoff & {
+  inputs: {
+    deploy_action: "prep";
+    project_root: string;
+    project_config_path: string;
+    workspace: string;
+    account_label: string;
+    repo_owner: string;
+    repo_name: string;
+    repo_id: string;
+    worker_name: string;
+    production_branch: string;
+    compatibility_date: string;
+    build_command: string;
+    output_dir: string;
+    root_directory: string;
+    workers_dev_url: string;
+    zone_id: string;
+    custom_domains: string[];
+    canonical_host: string;
+    build_poll_budget_seconds?: number;
+    dry_run?: boolean;
+  };
+};
+
+export type BringUpHandoff = BaseHandoff & {
+  inputs: {
+    deploy_action: "bring_up";
+    project_root: string;
+    project_config_path: string;
+    registry_path: string;
+    dry_run?: boolean;
+  };
+};
+
+export type GoLiveHandoff = BaseHandoff & {
+  inputs: {
+    deploy_action: "go_live";
+    project_root: string;
+    project_config_path: string;
+    registry_path: string;
+    confirm_cutover: boolean;
+    dry_run?: boolean;
+  };
+};
+
+export type Handoff = PrepHandoff | BringUpHandoff | GoLiveHandoff;
+
+export type ResolvedCloudflareAccount = DeployAccount & {
+  resolved_account_id: string;
+  resolved_api_token: string;
+  resolved_build_token_uuid: string | null;
+};
+
+export type WranglerInvocation = {
+  args: string[];
+  exit_code: number;
+  stdout: string;
+  stderr: string;
+  env_vars_used: string[];
+  duration_seconds: number;
+  retry_index: number;
+};
+
+export type HttpLivenessCheck =
+  | {
+    skipped: false;
+    attempts: number;
+    status_code: number;
+    url: string;
+    title: string;
+    duration_seconds: number;
+  }
+  | {
+    skipped: true;
+    reason: string;
+  };
+
+export type PrepEvidence = {
+  _schema_version: "1.0.0";
+  _deploy_run_id: string;
+  deploy_action: "prep";
+  dry_run: boolean;
+  wrangler_config_path: string;
+  project_config_path: string;
+  worker_name: string;
+  forbidden_routing_keys_present: string[];
+  iso_timestamp: string;
+};
+
+export type BringUpEvidence = {
+  _schema_version: "1.0.0";
+  _deploy_run_id: string;
+  deploy_action: "bring_up";
+  dry_run: boolean;
+  _wrangler_version: string;
+  account_label: string;
+  cf_account_id: string;
+  worker_name: string;
+  worker_tag: string;
+  repo_connection_uuid: string;
+  production_trigger_uuid: string;
+  preview_trigger_uuid: string;
+  first_build_uuid: string;
+  first_build_status: string;
+  workers_dev_url: string;
+  liveness_check: HttpLivenessCheck;
+  wrangler_invocations: WranglerInvocation[];
+  iso_timestamp: string;
+};
+
+export type GoLiveEvidence = {
+  _schema_version: "1.0.0";
+  _deploy_run_id: string;
+  deploy_action: "go_live";
+  dry_run: boolean;
+  durability_model: "api_preserved" | "config_declared";
+  worker_name: string;
+  wrangler_config_path?: string;
+  custom_domains: string[];
+  canonical_host: string;
+  dns_preview: Array<{
+    hostname: string;
+    zone_id: string;
+    action: "attach_worker_custom_domain";
+  }>;
+  custom_domain_results: Array<{
+    hostname: string;
+    status: string;
+  }>;
+  canonical_redirect_status: string;
+  liveness_check: HttpLivenessCheck;
+  wrangler_invocations?: WranglerInvocation[];
+  iso_timestamp: string;
+};
+
+export type DeployError = {
+  _schema_version: "1.0.0";
+  error_code: HaltCode;
+  error_message: string;
+  phase: string;
+  _deploy_run_id: string;
+  iso_timestamp: string;
+};
+
+export type DeployEvidence = PrepEvidence | BringUpEvidence | GoLiveEvidence;

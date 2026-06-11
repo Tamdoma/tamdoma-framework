@@ -132,10 +132,18 @@ phases:
       - validation/page-speed
       - validation/form-integration
       - validation/build-check
-  - name: deployment
-    skill: manual
+  - name: deployment-prep
+    skill: dev-cf-workers-deploy
     checkpoint: true
-    actor: user
+    scope: prep
+    subroutines:
+      - prep/emit-deploy-config
+  - name: deployment-bringup
+    skill: dev-cf-workers-deploy
+    checkpoint: true
+    scope: bring_up
+    subroutines:
+      - phases/bring-up
   - name: analytics-apply-preflight
     skill: arch-create-analytics-config
     checkpoint: false
@@ -144,6 +152,12 @@ phases:
     skill: arch-create-analytics-config
     checkpoint: true
     scope: execute
+  - name: deployment-go-live
+    skill: dev-cf-workers-deploy
+    checkpoint: true
+    scope: go_live
+    subroutines:
+      - phases/go-live
 ---
 
 # Advertising Landing Page
@@ -214,7 +228,8 @@ DESIGN GROUP
 Phase 5  Pre-Deploy Validation [checkpoint]
                     |
                     v
-Phase 6  Deployment [checkpoint]
+Phase 6-prep  Deployment Prep [checkpoint]
+Phase 6-bringup  Deployment Bring-Up [checkpoint]
                     |
                     v
 ANALYTICS APPLY
@@ -253,7 +268,7 @@ Every skill phase receives deterministic deliverable verification before the orc
 
 - **Explicit verification phases:** `copy-verify`, `design-system-impeccable-audit`, `mockups-content-verify`, `mockups-impeccable-audit`, `design-components-impeccable-audit`, `composition-maps-impeccable-audit`, `development-foundation-verify`, `development-render-verify`
 - **Hook-only verification:** prep, analytics planning, analytics preflight, and execution phases without an adjacent `test-verify`
-- **Excluded from adjacent verification phases:** `project-init`, `info-gathering`, `pre-deploy-validation`, `deployment`
+- **Excluded from adjacent verification phases:** `project-init`, `info-gathering`, `pre-deploy-validation`, `deployment-prep`, `deployment-bringup`, `deployment-go-live`
 
 ## Phases
 
@@ -282,9 +297,11 @@ Every skill phase receives deterministic deliverable verification before the orc
 | 18 | `development-page-assembly` | dev-build-astro | page-assembly | Yes | No |
 | 19 | `development-render-verify` | test-verify | verification | No | No |
 | 20 | `pre-deploy-validation` | internal | system | Yes | No |
-| 21 | `deployment` | manual | user | Yes | No |
-| 22 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | No | No |
-| 23 | `analytics-apply-execute` | arch-create-analytics-config | execute | Yes | No |
+| 21 | `deployment-prep` | dev-cf-workers-deploy | prep | Yes | No |
+| 22 | `deployment-bringup` | dev-cf-workers-deploy | bring_up | Yes | No |
+| 23 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | No | No |
+| 24 | `analytics-apply-execute` | arch-create-analytics-config | execute | Yes | No |
+| 25 | `deployment-go-live` | dev-cf-workers-deploy | go_live | Yes | No |
 
 ### Phase 0: Project Init
 - **Skill:** Manual
@@ -685,17 +702,46 @@ All development sub-phases must use the shared execution-log convention at `/.cl
 5. Verify page-speed readiness and variant drift against `variant-manifest.json`.
 6. Block deployment until all validation checks pass or are resolved.
 
-### Phase 6: Deployment
-- **Skill:** Manual
-- **Type:** user
+### Phase 6-prep: Deployment Prep
+- **Skill:** dev-cf-workers-deploy
+- **Type:** artifact
 - **Checkpoint:** Yes
-- **Purpose:** Deploy the static landing package and confirm the live site before analytics resources are applied.
+- **Purpose:** Emit preview-safe Cloudflare Workers deploy config, then pause for the operator to push the repository.
 
 **Actions:**
-1. Deploy the built Astro project to the chosen static host.
-2. Configure required environment variables such as `FORM_ACCESS_KEY`.
-3. Test the live landing page, legal pages, and form flow.
-4. Confirm the production URL for analytics apply.
+1. Skill writes `wrangler.jsonc` with Workers static assets config only.
+2. Skill writes `.spec/workspaces/[workspace]/infrastructure/deploy.yaml`.
+3. Operator reviews the generated config, confirms required form env such as `FORM_ACCESS_KEY`, and pushes the repository to GitHub.
+
+**Hard gate:** Operator confirms the repo push before deployment bring-up.
+
+### Phase 6-bringup: Deployment Bring-Up
+- **Skill:** dev-cf-workers-deploy
+- **Type:** artifact
+- **Checkpoint:** Yes
+- **Purpose:** Establish the Worker, wire Workers Builds, poll the first build, and verify `workers.dev`.
+
+**Actions:**
+1. Skill validates env, registry, deploy config, and Wrangler version.
+2. Skill runs `wrangler deploy` with explicit Cloudflare env.
+3. Skill connects the pushed GitHub repository to Workers Builds.
+4. Skill triggers and polls the first production build.
+5. Skill verifies the `workers.dev` preview URL.
+
+**Output:** `website_url` for Analytics Apply is the verified `workers.dev` URL.
+
+### Phase 6-go-live: Deployment Go-Live
+- **Skill:** dev-cf-workers-deploy
+- **Type:** artifact
+- **Checkpoint:** Yes
+- **Purpose:** Operator-invoked custom-domain cutover after the config-sync durability model is settled.
+
+**Actions:**
+1. Skill previews DNS and custom-domain actions.
+2. Operator confirms cutover intent.
+3. Skill attaches Worker custom domains, creates the canonical redirect, and verifies the canonical host.
+
+**Hard gate:** Go-live is blocked until the config-sync smoke chooses the durability model.
 
 ### Analytics Apply Group (Phases 6a-6b)
 
@@ -710,7 +756,7 @@ These two phases are a continuous post-build handoff. Preflight validates the li
 
 **Input:**
 - `project_slug` from project context
-- Live `website_url` confirmed in Phase 6
+- Verified `website_url` produced by `deployment-bringup`
 - `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml`
 - `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/gtm-desired-state.json`
 - `/.spec/shared/business/integrations/google-analytics.yaml`
@@ -720,7 +766,7 @@ These two phases are a continuous post-build handoff. Preflight validates the li
 
 **Actions:**
 1. Validate OAuth and integration prerequisites.
-2. Confirm the live URL is reachable and matches the intended landing package.
+2. Confirm the verified `workers.dev` URL is reachable and matches the intended landing package.
 3. Confirm the desired-state files from Phase 3e are present and internally coherent.
 
 #### Phase 6b: Analytics Apply Execute
@@ -765,9 +811,11 @@ These two phases are a continuous post-build handoff. Preflight validates the li
 | 4b | dev-build-astro (`component-build`) | log | Astro components + execution log |
 | 4c | dev-build-astro (`page-assembly`) | log | built Astro package + variant manifest + execution log |
 | 5 | (internal) | system | pre-deploy validation report |
-| 6 | (manual) | user | live URL confirmation |
+| 6-prep | dev-cf-workers-deploy (`prep`) | artifact | deploy config + preview-safe wrangler.jsonc |
+| 6-bringup | dev-cf-workers-deploy (`bring_up`) | log | verified workers.dev URL |
 | 6a | arch-create-analytics-config (`preflight`) | artifact | preflight report |
 | 6b | arch-create-analytics-config (`execute`) | artifact | outputs.json + api-log.md |
+| 6-go-live | dev-cf-workers-deploy (`go_live`) | log | custom-domain cutover evidence |
 
 ## Handoffs
 
@@ -927,7 +975,7 @@ These two phases are a continuous post-build handoff. Preflight validates the li
 
 **Failure action:** block
 
-### Handoff 12: Phase 5 -> Phase 6
+### Handoff 12: Phase 5 -> Phase 6-prep
 **Context to pass:**
 - Validation report
 - Deployment instructions
@@ -940,7 +988,7 @@ These two phases are a continuous post-build handoff. Preflight validates the li
 
 **Failure action:** block
 
-### Handoff 13: Phase 6 -> Phase 6a
+### Handoff 13: Phase 6-bringup -> Phase 6a
 **Context to pass:**
 - Live production URL
 - Existing desired-state analytics files from Phase 3e
@@ -948,7 +996,7 @@ These two phases are a continuous post-build handoff. Preflight validates the li
 
 **Validation criteria:**
 - User confirmed the site is live
-- Live URL is available for analytics apply
+- Verified `workers.dev` URL is available for analytics apply
 - `analytics-config.yaml` still matches the deployed landing package
 
 **Failure action:** block
@@ -1037,9 +1085,11 @@ These two phases are a continuous post-build handoff. Preflight validates the li
 | `landing-foundation-page-handoff` | development-foundation-verify | development-page-assembly | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-018 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `landing-page-render-handoff` | development-page-assembly | development-render-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-019 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `landing-render-predeploy-handoff` | development-render-verify | pre-deploy-validation | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-020 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `landing-predeploy-deployment-handoff` | pre-deploy-validation | deployment | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-021 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `landing-deployment-analytics-preflight-handoff` | deployment | analytics-apply-preflight | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-022 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `landing-predeploy-deployment-handoff` | pre-deploy-validation | deployment-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-021 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `landing-deployment-prep-bringup-handoff` | deployment-prep | deployment-bringup | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-928 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `landing-deployment-analytics-preflight-handoff` | deployment-bringup | analytics-apply-preflight | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-022 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `landing-analytics-preflight-execute-handoff` | analytics-apply-preflight | analytics-apply-execute | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-023 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `landing-analytics-deployment-golive-handoff` | analytics-apply-execute | deployment-go-live | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-929 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `landing-data-foundation-barrier` | development-data-extraction | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-LAND-024 | .claude/workflow/orchestrator/verification.md |
 | `landing-component-foundation-barrier` | development-component-build | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-LAND-025 | .claude/workflow/orchestrator/verification.md |
 | `landing-canonical-data-source-coverage` | composition-maps | development-data-extraction | - | - | skill-gate-script | skill-gate-script | development-data-extraction | PCC-LAND-026 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
@@ -1075,7 +1125,7 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 6. **After Phase 3c:** Approve the component library before composition mapping.
 7. **After Phase 4c:** Review the built landing package before validation closes.
 8. **After Phase 5:** Review validation results and confirm deployment readiness.
-9. **After Phase 6:** Confirm the live production URL for analytics apply.
+9. **After Phase 6-bringup:** Confirm the verified `workers.dev` URL for analytics apply.
 10. **After Phase 6b:** Review analytics resource outputs and confirm activation.
 
 ## Constraints

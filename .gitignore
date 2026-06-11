@@ -1,6 +1,13 @@
 # Framework state
 # .spec/ is tracked in consumer projects - ignored here because framework has no deployed state
 .spec/
+!.spec/
+.spec/*
+# Track the Workers deploy account registry: it stores env var names only, never secret values.
+!.spec/shared/
+.spec/shared/*
+!.spec/shared/infrastructure/
+!.spec/shared/infrastructure/deploy-accounts.yaml
 .temp/
 #issues/
 
