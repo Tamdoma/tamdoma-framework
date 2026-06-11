@@ -1,9 +1,6 @@
 series: pr-blueprint-phasing
 created: '2026-05-28T11:27:34+02:00'
 leaves:
-  pr-research-article:
-    phase: D-merge
-    created: '2026-05-28T11:27:34+02:00'
   pr-journalist-pitch:
     phase: D-merge
     created: '2026-05-28T11:27:34+02:00'
