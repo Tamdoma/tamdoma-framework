@@ -168,11 +168,17 @@ test("runner projects cost without resolving Ahrefs credentials", async () => {
     await runOperation("project-cost", manifestPath, ["--manifest", manifestPath]);
     const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
       projected_quota_cost: number;
-      projected_pulls: object[];
+      projected_pulls: Array<{ query_id: string; request_count: number; projected_cost: number }>;
       discovery: { competitor_pull_cap: number; discovery_cap: number };
       cost_reconciliation: { projected_quota_cost: number; actual_quota_cost: number; variance: number; status: string };
     };
+    expect(manifest.projected_quota_cost).toBe(7665);
     expect(manifest.projected_quota_cost).toBe(projectAhrefsRunCost(DEFAULT_COMPETITOR_PULL_CAP).projected_quota_cost);
+    expect(manifest.projected_pulls).toContainEqual(expect.objectContaining({
+      query_id: "competitor-discovery-serp-overview",
+      request_count: 5,
+      projected_cost: 250,
+    }));
     expect(manifest.projected_pulls.length).toBeGreaterThan(0);
     expect(manifest.discovery.competitor_pull_cap).toBe(DEFAULT_COMPETITOR_PULL_CAP);
     expect(manifest.discovery.discovery_cap).toBe(15);
@@ -316,6 +322,116 @@ test("project-cost competitor pull cap option drives projection and later exclus
   }
 });
 
+test("segmented project-cost multiplies pull projection by active cohorts", async () => {
+  const root = mkdtempSync(join(tmpdir(), "ahrefs-segmented-project-cost-"));
+  try {
+    const manifestPath = manifestFor(root);
+    await runOperation("project-cost", manifestPath, [
+      "--manifest",
+      manifestPath,
+      "--competitor-pull-cap",
+      "2",
+      "--competitive-lines",
+      "repair,inspection",
+      "--serp-depth",
+      "3",
+    ]);
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
+      projected_quota_cost: number;
+      discovery: { competitor_pull_cap: number; competitive_lines: string[]; serp_depth: number };
+    };
+    expect(manifest.projected_quota_cost).toBe(projectAhrefsRunCost(2, { active_cohort_count: 2, serp_sourced_cohort_count: 2, serp_depth: 3 }).projected_quota_cost);
+    expect(manifest.discovery.competitor_pull_cap).toBe(2);
+    expect(manifest.discovery.competitive_lines).toEqual(["repair", "inspection"]);
+    expect(manifest.discovery.serp_depth).toBe(3);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("segmented project-cost excludes declared-only cohorts from SERP discovery projection", async () => {
+  const root = mkdtempSync(join(tmpdir(), "ahrefs-declared-project-cost-"));
+  try {
+    const manifestPath = manifestFor(root);
+    await runOperation("project-cost", manifestPath, [
+      "--manifest",
+      manifestPath,
+      "--competitor-pull-cap",
+      "2",
+      "--declared-competitors-json",
+      JSON.stringify({ repair: [{ host: "https://local-repair.test/service" }] }),
+    ]);
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
+      projected_quota_cost: number;
+      projected_pulls: Array<{ query_id: string; request_count: number; projected_cost: number }>;
+    };
+    expect(manifest.projected_quota_cost).toBe(projectAhrefsRunCost(2, { active_cohort_count: 1, serp_sourced_cohort_count: 0, serp_depth: 3 }).projected_quota_cost);
+    expect(manifest.projected_pulls.find((pull) => pull.query_id === "competitor-discovery-serp-overview")).toMatchObject({
+      request_count: 0,
+      projected_cost: 0,
+    });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("segmented project-cost halts above max discovery units", async () => {
+  const root = mkdtempSync(join(tmpdir(), "ahrefs-max-discovery-units-"));
+  try {
+    const manifestPath = manifestFor(root);
+    await expect(runOperation("project-cost", manifestPath, [
+      "--manifest",
+      manifestPath,
+      "--competitive-lines",
+      "repair,inspection",
+      "--max-discovery-units",
+      "1",
+    ])).rejects.toThrow("DISCOVERY_UNITS_ABOVE_CEILING");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("segmented competitor pull applies the cap within each cohort", async () => {
+  const root = mkdtempSync(join(tmpdir(), "ahrefs-segmented-competitor-cap-"));
+  try {
+    const manifestPath = manifestFor(root);
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as Record<string, object>;
+    writeFileSync(manifestPath, `${JSON.stringify({
+      ...manifest,
+      discovery: {
+        competitor_pull_cap: 1,
+        cohorts: {
+          inspection: { cluster_id: "inspection", cohort_source: "operator", members: ["third-test", "fourth-test"] },
+          repair: { cluster_id: "repair", cohort_source: "operator", members: ["first-test", "second-test"] },
+        },
+      },
+      competitors: [
+        { competitor_slug: "third-test", host: "third.test", registrable_domain: "third.test", discovery_rank: 3, source_clusters: [] },
+        { competitor_slug: "first-test", host: "first.test", registrable_domain: "first.test", discovery_rank: 1, source_clusters: [] },
+        { competitor_slug: "second-test", host: "second.test", registrable_domain: "second.test", discovery_rank: 2, source_clusters: [] },
+        { competitor_slug: "fourth-test", host: "fourth.test", registrable_domain: "fourth.test", discovery_rank: 4, source_clusters: [] },
+      ],
+    }, null, 2)}\n`, "utf8");
+    await runOperation("competitor-pull", manifestPath, ["--manifest", manifestPath]);
+    const updated = JSON.parse(readFileSync(manifestPath, "utf8")) as {
+      discovery: { realised_count: number; pull_excluded: Array<{ competitor_slug: string; source_cluster_id?: string; reason: string }> };
+      pulls: Array<{ endpoint: string; cost: number }>;
+    };
+    expect(updated.discovery.realised_count).toBe(2);
+    expect(updated.discovery.pull_excluded).toEqual([
+      { competitor_slug: "fourth-test", discovery_rank: 4, source_cluster_id: "inspection", reason: "competitor_pull_cap" },
+      { competitor_slug: "second-test", discovery_rank: 2, source_cluster_id: "repair", reason: "competitor_pull_cap" },
+    ]);
+    expect(updated.pulls.map((pull) => pull.endpoint)).toContain("data/ahrefs-anchors-pull@competitor:first-test");
+    expect(updated.pulls.map((pull) => pull.endpoint)).toContain("data/ahrefs-anchors-pull@competitor:third-test");
+    expect(updated.pulls.map((pull) => pull.endpoint)).not.toContain("data/ahrefs-anchors-pull@competitor:second-test");
+    expect(updated.pulls.map((pull) => pull.endpoint)).not.toContain("data/ahrefs-anchors-pull@competitor:fourth-test");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("runner halts API_ERROR for malformed SERP rows", async () => {
   const root = mkdtempSync(join(tmpdir(), "ahrefs-discovery-malformed-"));
   try {
@@ -359,6 +475,109 @@ test("runner discovers competitors with self filtering and slug dedupe", async (
     expect(manifest.discovery.competitor_pull_cap).toBe(DEFAULT_COMPETITOR_PULL_CAP);
     expect(manifest.quota_cost).toBe(2);
     expect(manifest.pulls).toContainEqual({ endpoint: "analysis/competitor-discovery@cluster:repair", cost: 2 });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("runner persists declared competitor cohorts and skips SERP for declared lines", async () => {
+  const root = mkdtempSync(join(tmpdir(), "ahrefs-declared-cohorts-"));
+  try {
+    const manifestPath = manifestFor(root);
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as Record<string, object>;
+    writeFileSync(manifestPath, `${JSON.stringify({
+      ...manifest,
+      discovery: {
+        competitor_pull_cap: 1,
+        declared_competitors: {
+          repair: [
+            { host: "https://local-repair.test/service" },
+            { host: "https://local-repair.co.uk/service", registrable_domain: "local-repair.co.uk" },
+          ],
+        },
+      },
+    }, null, 2)}\n`, "utf8");
+    const clusteredAnchorsPath = join(root, "clusters.json");
+    writeFileSync(clusteredAnchorsPath, `${JSON.stringify([
+      { anchor: "repair service", bucket: "exact-match", cluster_id: "repair", refdomains: 30, links_to_target: 10 },
+      { anchor: "inspection service", bucket: "exact-match", cluster_id: "inspection", refdomains: 20, links_to_target: 8 },
+    ], null, 2)}\n`, "utf8");
+    await runOperation("competitor-discovery", manifestPath, ["--manifest", manifestPath, "--clustered-anchors-json", clusteredAnchorsPath]);
+    const updated = JSON.parse(readFileSync(manifestPath, "utf8")) as {
+      competitors: Array<{ competitor_slug: string; source_clusters: object[] }>;
+      discovery: { cohorts: Record<string, { cohort_source: string; members: string[]; queried_keyword?: string }> };
+    };
+    expect(requests.filter((request) => request.url.includes("serp-overview"))).toHaveLength(1);
+    expect(updated.competitors.map((competitor) => competitor.competitor_slug)).toContain("local-repair-test");
+    expect(updated.competitors.map((competitor) => competitor.competitor_slug)).toContain("local-repair-co-uk");
+    expect(updated.discovery.cohorts.repair).toEqual({
+      cluster_id: "repair",
+      cohort_source: "operator",
+      members: ["local-repair-test", "local-repair-co-uk"],
+    });
+    expect(Object.keys(updated.discovery.cohorts)).toEqual(["repair"]);
+    await runOperation("competitor-pull", manifestPath, ["--manifest", manifestPath]);
+    const pulled = JSON.parse(readFileSync(manifestPath, "utf8")) as {
+      discovery: { realised_count: number };
+      pulls: Array<{ endpoint: string }>;
+    };
+    expect(pulled.discovery.realised_count).toBeLessThanOrEqual(1);
+    expect(pulled.pulls.map((pull) => pull.endpoint)).not.toContain("data/ahrefs-anchors-pull@competitor:acme-test");
+    expect(pulled.pulls.map((pull) => pull.endpoint)).not.toContain("data/ahrefs-anchors-pull@competitor:local-repair-co-uk");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("runner persists empty SERP cohort for targeted line outside selected clusters", async () => {
+  const root = mkdtempSync(join(tmpdir(), "ahrefs-empty-targeted-cohort-"));
+  try {
+    const manifestPath = manifestFor(root);
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as Record<string, object>;
+    writeFileSync(manifestPath, `${JSON.stringify({
+      ...manifest,
+      discovery: { competitive_lines: ["emergency"] },
+    }, null, 2)}\n`, "utf8");
+    const clusteredAnchorsPath = join(root, "clusters.json");
+    writeFileSync(clusteredAnchorsPath, `${JSON.stringify([
+      { anchor: "repair service", bucket: "exact-match", cluster_id: "repair", refdomains: 30, links_to_target: 10 },
+    ], null, 2)}\n`, "utf8");
+    await runOperation("competitor-discovery", manifestPath, ["--manifest", manifestPath, "--clustered-anchors-json", clusteredAnchorsPath]);
+    const updated = JSON.parse(readFileSync(manifestPath, "utf8")) as {
+      discovery: { cohorts: Record<string, { cluster_id: string; cohort_source: string; members: string[]; queried_keyword?: string }> };
+    };
+    expect(updated.discovery.cohorts).toEqual({
+      emergency: { cluster_id: "emergency", cohort_source: "serp", members: [] },
+    });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("runner records national-brand default filter exclusions", async () => {
+  const root = mkdtempSync(join(tmpdir(), "ahrefs-discovery-national-brand-"));
+  try {
+    const manifestPath = manifestFor(root);
+    const clusteredAnchorsPath = join(root, "clusters.json");
+    writeFileSync(clusteredAnchorsPath, `${JSON.stringify([
+      { anchor: "repair service", bucket: "exact-match", cluster_id: "repair", refdomains: 30, links_to_target: 10 },
+    ], null, 2)}\n`, "utf8");
+    installAhrefsFetchMock(requests, (url) =>
+      url.includes("serp-overview")
+        ? jsonResponse({ rows: [{ position: 1, url: "https://www.homedepot.com/services/repair", title: "Home Depot" }] }, "2")
+        : undefined);
+    await runOperation("competitor-discovery", manifestPath, ["--manifest", manifestPath, "--clustered-anchors-json", clusteredAnchorsPath]);
+    const updated = JSON.parse(readFileSync(manifestPath, "utf8")) as {
+      discovery: { exclusions: SerpExclusion[] };
+    };
+    expect(updated.discovery.exclusions).toContainEqual({
+      candidate_host: "homedepot.com",
+      registrable_domain: "homedepot.com",
+      source_cluster_id: "repair",
+      serp_rank_at_discovery: 1,
+      matched_filter_rule: "filter_national_brands",
+      filter_source: "default",
+    });
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

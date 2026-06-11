@@ -27,6 +27,11 @@ def read_csv(path):
         return list(csv.DictReader(handle))
 
 
+def csv_headers(path):
+    with path.open(newline="", encoding="utf-8") as handle:
+        return next(csv.reader(handle))
+
+
 def canonical_json(value):
     return json.dumps(value, indent=2, sort_keys=True) + "\n"
 
@@ -128,6 +133,18 @@ def build_baseline(current):
     }
 
 
+def benchmark_is_segmented(path):
+    return "cluster_id" in csv_headers(path)
+
+
+def build_migration_baseline(current):
+    baseline = build_baseline(current)
+    baseline["migration_baseline"] = {
+        "reason": "prior competitor-benchmark.csv is blended and current run is segmented"
+    }
+    return baseline
+
+
 def verify_current(current):
     missing = [artifact for artifact in CURRENT_REQUIRED if not (current / artifact).exists()]
     if missing:
@@ -138,10 +155,14 @@ def verify_current(current):
     return findings
 
 
-def verify_prior(prior):
+def verify_prior_artifacts(prior):
     for artifact in PRIOR_REQUIRED:
         if not (prior / artifact).exists():
             raise ValueError(f"prior pack incomplete; missing {artifact}")
+
+
+def verify_prior(prior):
+    verify_prior_artifacts(prior)
     findings = read_json(prior / "findings.json")
     schema_version = findings.get("schema_version", 0)
     if schema_version != EXPECTED_SCHEMA_VERSION:
@@ -153,6 +174,10 @@ def build_diff(current, prior):
     current_findings = verify_current(current)
     if not prior.exists():
         return build_baseline(current)
+
+    verify_prior_artifacts(prior)
+    if benchmark_is_segmented(current / "competitor-benchmark.csv") and not benchmark_is_segmented(prior / "competitor-benchmark.csv"):
+        return build_migration_baseline(current)
 
     prior_findings = verify_prior(prior)
     current_buckets = bucket_distribution(current / "classification.csv")
@@ -241,8 +266,8 @@ def verify_case(case_dir):
 
 def main():
     cases = [path for path in sorted(FIXTURE_ROOT.iterdir()) if path.is_dir()]
-    if len(cases) != 8:
-        fail(f"expected eight diff fixture cases, found {len(cases)}")
+    if len(cases) != 9:
+        fail(f"expected nine diff fixture cases, found {len(cases)}")
     for case_dir in cases:
         verify_case(case_dir)
     print("diff-vs-prior-run fixture verification passed")

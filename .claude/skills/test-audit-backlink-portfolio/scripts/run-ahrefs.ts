@@ -72,15 +72,27 @@ type SerpExclusionRecord = {
   filter_source: "default" | "override";
 };
 
+type DeclaredCompetitorInput = {
+  host: string;
+  registrable_domain?: string;
+};
+
+type DiscoveryCohort = {
+  cluster_id: string;
+  cohort_source: "operator" | "serp";
+  members: string[];
+  queried_keyword?: string;
+};
+
 type FilterOverrideRecord = {
-  filter_id: string;
+  filter_id: FilterRuleId;
   action: "disable" | "extend" | "remove_entry";
   reason: string;
   affected_patterns: string[];
   override_source: "manifest";
 };
 
-type FilterRuleId = "filter_self_and_subdomains" | "filter_domains" | "filter_aggregators";
+type FilterRuleId = "filter_self_and_subdomains" | "filter_domains" | "filter_aggregators" | "filter_national_brands";
 
 type FilterRule = {
   pattern: string;
@@ -91,6 +103,7 @@ type FilterRule = {
 type EffectiveFilters = {
   domains: FilterRule[];
   aggregators: FilterRule[];
+  nationalBrands: FilterRule[];
   selfEnabled: boolean;
 };
 
@@ -98,6 +111,11 @@ type DiscoveryState = {
   realised_count: number;
   discovery_cap: number;
   competitor_pull_cap?: number;
+  competitive_lines?: string[];
+  declared_competitors?: Record<string, DeclaredCompetitorInput[]>;
+  serp_depth?: number;
+  max_discovery_units?: number;
+  cohorts?: Record<string, DiscoveryCohort>;
   exclusions?: SerpExclusionRecord[];
   competitor_pull_failures?: CompetitorPullFailure[];
   pull_excluded?: CompetitorPullExclusion[];
@@ -115,6 +133,7 @@ type CostReconciliation = {
 type CompetitorPullExclusion = {
   competitor_slug: string;
   discovery_rank: number;
+  source_cluster_id?: string;
   reason: "competitor_pull_cap";
 };
 
@@ -173,6 +192,7 @@ const endpointConfig: Record<PullEndpoint, { id: string; file: string; headers: 
 
 const defaultFilterDomains = ["wikipedia.org", "en.wikipedia.org", "*.gov", "*.edu"];
 const defaultAggregators = ["yelp.com", "bbb.org", "yellowpages.com", "manta.com", "thumbtack.com"];
+const defaultNationalBrands = ["amazon.com", "homedepot.com", "lowes.com", "walmart.com"];
 
 const readJsonFile = <T>(path: string): T => JSON.parse(readFileSync(path, "utf8")) as T;
 
@@ -288,21 +308,102 @@ const credentialsDoctor = async (client: AhrefsRestClient, manifestPath: string,
   writeJsonAtomic(manifestPath, manifest);
 };
 
-const projectCost = (manifestPath: string, competitorPullCapOverride?: number): void => {
+const sortedUnique = (values: string[]): string[] => [...new Set(values)].sort((left, right) => left.localeCompare(right));
+
+const segmentedDiscoveryInputPresent = (discovery: DiscoveryState | undefined): boolean =>
+  discovery?.competitive_lines !== undefined || discovery?.declared_competitors !== undefined;
+
+const activeCohortIds = (discovery: DiscoveryState): string[] =>
+  sortedUnique([
+    ...(discovery.competitive_lines ?? []),
+    ...Object.keys(discovery.declared_competitors ?? {}),
+  ]);
+
+const serpSourcedCohortIds = (discovery: DiscoveryState): string[] =>
+  activeCohortIds(discovery).filter((clusterId) => discovery.declared_competitors?.[clusterId] === undefined);
+
+const projectCost = (
+  manifestPath: string,
+  competitorPullCapOverride?: number,
+  competitiveLinesOverride?: string[],
+  declaredCompetitorsOverride?: Record<string, DeclaredCompetitorInput[]>,
+  serpDepthOverride?: number,
+  maxDiscoveryUnitsOverride?: number,
+): void => {
   const manifest = readJsonFile<Manifest>(manifestPath);
   assertApiMode(manifest);
   const competitorPullCap = competitorPullCapOverride ?? manifest.discovery?.competitor_pull_cap ?? DEFAULT_COMPETITOR_PULL_CAP;
-  const projection = projectAhrefsRunCost(competitorPullCap);
-  manifest.projected_quota_cost = projection.projected_quota_cost;
-  manifest.projected_pulls = projection.projected_pulls;
-  manifest.discovery = {
+  const discovery = {
     ...(manifest.discovery ?? { realised_count: 0, discovery_cap: DISCOVERY_CANDIDATE_CAP }),
+    ...(competitiveLinesOverride === undefined ? {} : { competitive_lines: competitiveLinesOverride }),
+    ...(declaredCompetitorsOverride === undefined ? {} : { declared_competitors: declaredCompetitorsOverride }),
+    ...(serpDepthOverride === undefined ? {} : { serp_depth: serpDepthOverride }),
+    ...(maxDiscoveryUnitsOverride === undefined ? {} : { max_discovery_units: maxDiscoveryUnitsOverride }),
     realised_count: manifest.discovery?.realised_count ?? 0,
     discovery_cap: manifest.discovery?.discovery_cap ?? DISCOVERY_CANDIDATE_CAP,
     competitor_pull_cap: competitorPullCap,
   };
+  const cohortIds = activeCohortIds(discovery);
+  const serpCohortIds = serpSourcedCohortIds(discovery);
+  const projection = projectAhrefsRunCost(
+    competitorPullCap,
+    segmentedDiscoveryInputPresent(discovery)
+      ? { active_cohort_count: cohortIds.length, serp_sourced_cohort_count: serpCohortIds.length, serp_depth: discovery.serp_depth ?? 3 }
+      : undefined,
+  );
+  manifest.projected_quota_cost = projection.projected_quota_cost;
+  manifest.projected_pulls = projection.projected_pulls;
+  manifest.discovery = discovery;
   updateCostReconciliation(manifest);
   writeJsonAtomic(manifestPath, manifest);
+  if (discovery.max_discovery_units !== undefined && projection.projected_quota_cost > discovery.max_discovery_units) {
+    throw new RunnerHalt("DISCOVERY_UNITS_ABOVE_CEILING", `projected_quota_cost=${projection.projected_quota_cost}; max_discovery_units=${discovery.max_discovery_units}`);
+  }
+};
+
+const rankedCompetitors = (competitors: DiscoveredCompetitor[]): DiscoveredCompetitor[] =>
+  [...competitors].sort((left, right) =>
+    left.discovery_rank - right.discovery_rank || left.competitor_slug.localeCompare(right.competitor_slug));
+
+const selectedLegacyCompetitors = (
+  competitors: DiscoveredCompetitor[],
+  competitorPullCap: number,
+): { selected: DiscoveredCompetitor[]; excluded: CompetitorPullExclusion[] } => {
+  const ranked = rankedCompetitors(competitors);
+  return {
+    selected: ranked.slice(0, competitorPullCap),
+    excluded: ranked.slice(competitorPullCap).map((competitor) => ({
+      competitor_slug: competitor.competitor_slug,
+      discovery_rank: competitor.discovery_rank,
+      reason: "competitor_pull_cap",
+    })),
+  };
+};
+
+const selectedSegmentedCompetitors = (
+  competitors: DiscoveredCompetitor[],
+  cohorts: Record<string, DiscoveryCohort>,
+  competitorPullCap: number,
+): { selected: DiscoveredCompetitor[]; excluded: CompetitorPullExclusion[] } => {
+  const bySlug = new Map(competitors.map((competitor) => [competitor.competitor_slug, competitor]));
+  const selectedSlugs = new Set<string>();
+  const excluded: CompetitorPullExclusion[] = [];
+  for (const clusterId of Object.keys(cohorts).sort((left, right) => left.localeCompare(right))) {
+    const members = cohorts[clusterId].members
+      .map((member) => bySlug.get(member)!)
+      .sort((left, right) => left.discovery_rank - right.discovery_rank || left.competitor_slug.localeCompare(right.competitor_slug));
+    for (const competitor of members.slice(0, competitorPullCap)) selectedSlugs.add(competitor.competitor_slug);
+    excluded.push(...members.slice(competitorPullCap).map((competitor) => ({
+      competitor_slug: competitor.competitor_slug,
+      discovery_rank: competitor.discovery_rank,
+      source_cluster_id: clusterId,
+      reason: "competitor_pull_cap" as const,
+    })));
+  }
+  return {
+    selected: rankedCompetitors(competitors.filter((competitor) => selectedSlugs.has(competitor.competitor_slug))),
+    excluded,
+  };
 };
 
 const competitorPull = async (client: AhrefsRestClient, manifestPath: string): Promise<void> => {
@@ -319,14 +420,11 @@ const competitorPull = async (client: AhrefsRestClient, manifestPath: string): P
     writeJsonAtomic(manifestPath, manifest);
     return;
   }
-  const rankedCompetitors = [...competitors].sort((left, right) =>
-    left.discovery_rank - right.discovery_rank || left.competitor_slug.localeCompare(right.competitor_slug));
-  const selectedCompetitors = rankedCompetitors.slice(0, manifest.discovery.competitor_pull_cap);
-  manifest.discovery.pull_excluded = rankedCompetitors.slice(manifest.discovery.competitor_pull_cap).map((competitor) => ({
-    competitor_slug: competitor.competitor_slug,
-    discovery_rank: competitor.discovery_rank,
-    reason: "competitor_pull_cap",
-  }));
+  const selection = manifest.discovery.cohorts === undefined
+    ? selectedLegacyCompetitors(competitors, manifest.discovery.competitor_pull_cap)
+    : selectedSegmentedCompetitors(competitors, manifest.discovery.cohorts, manifest.discovery.competitor_pull_cap);
+  const selectedCompetitors = selection.selected;
+  manifest.discovery.pull_excluded = selection.excluded;
   const failures = manifest.discovery.competitor_pull_failures ?? [];
   let realisedCount = 0;
   for (const competitor of selectedCompetitors) {
@@ -366,6 +464,9 @@ const registrableDomain = (host: string): string => {
 const slugForHost = (host: string): string =>
   registrableDomain(host).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 
+const slugForDomain = (domain: string): string =>
+  domain.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+
 const multiSegmentPublicSuffixLeadLabels = new Set(["ac", "co", "com", "gov", "net", "org"]);
 
 const multiSegmentTldNote = (host: string, domain: string): string | undefined => {
@@ -388,6 +489,7 @@ const effectiveFilters = (manifest: Manifest): EffectiveFilters => {
   const filters: EffectiveFilters = {
     domains: filterRules(defaultFilterDomains, "filter_domains", "default"),
     aggregators: filterRules(defaultAggregators, "filter_aggregators", "default"),
+    nationalBrands: filterRules(defaultNationalBrands, "filter_national_brands", "default"),
     selfEnabled: true,
   };
   for (const override of manifest.filter_overrides ?? []) {
@@ -398,11 +500,17 @@ const effectiveFilters = (manifest: Manifest): EffectiveFilters => {
     if (override.filter_id === "filter_aggregators" && override.action === "extend") {
       filters.aggregators.push(...filterRules(override.affected_patterns, "filter_aggregators", "override"));
     }
+    if (override.filter_id === "filter_national_brands" && override.action === "extend") {
+      filters.nationalBrands.push(...filterRules(override.affected_patterns, "filter_national_brands", "override"));
+    }
     if (override.filter_id === "filter_domains" && override.action === "remove_entry") {
       filters.domains = removeAffectedPatterns(filters.domains, override.affected_patterns);
     }
     if (override.filter_id === "filter_aggregators" && override.action === "remove_entry") {
       filters.aggregators = removeAffectedPatterns(filters.aggregators, override.affected_patterns);
+    }
+    if (override.filter_id === "filter_national_brands" && override.action === "remove_entry") {
+      filters.nationalBrands = removeAffectedPatterns(filters.nationalBrands, override.affected_patterns);
     }
   }
   return filters;
@@ -436,10 +544,13 @@ const competitorDiscovery = async (client: AhrefsRestClient, manifestPath: strin
   const country = manifest.discovery?.country ?? manifest.target_site_tokens?.location_tokens?.[0] ?? "us";
   const filters = effectiveFilters(manifest);
   const competitors = new Map<string, DiscoveredCompetitor>();
+  const declaredCompetitors = manifest.discovery?.declared_competitors ?? {};
+  const declaredClusterIds = new Set(Object.keys(declaredCompetitors));
   const exclusions: SerpExclusionRecord[] = [];
   const discoveryNotes = new Set(manifest.discovery?.notes ?? []);
   const targetDomain = registrableDomain(hostFromUrl(manifest.target_url));
   for (const cluster of clusters) {
+    if (declaredClusterIds.has(cluster.cluster_id)) continue;
     const result = await client.serpOverview(cluster.queried_keyword, country);
     recordCost(manifest, `analysis/competitor-discovery@cluster:${cluster.cluster_id}`, result);
     for (const row of result.rows) {
@@ -448,7 +559,7 @@ const competitorDiscovery = async (client: AhrefsRestClient, manifestPath: strin
       const rank = Number(row.position ?? row.rank ?? 0);
       const matchedFilter = filters.selfEnabled && candidateDomain === targetDomain
         ? { matched_filter_rule: "filter_self_and_subdomains", filter_source: "default" } as const
-        : [...filters.domains, ...filters.aggregators].find((rule) => matchesPattern(candidateHost, rule.pattern));
+        : [...filters.domains, ...filters.aggregators, ...filters.nationalBrands].find((rule) => matchesPattern(candidateHost, rule.pattern));
       if (matchedFilter !== undefined) {
         exclusions.push({
           candidate_host: candidateHost,
@@ -474,20 +585,62 @@ const competitorDiscovery = async (client: AhrefsRestClient, manifestPath: strin
       }
     }
   }
+  let declaredRank = 10000;
+  for (const clusterId of Object.keys(declaredCompetitors).sort((left, right) => left.localeCompare(right))) {
+    for (const competitor of declaredCompetitors[clusterId]) {
+      const host = hostFromUrl(competitor.host);
+      const domain = competitor.registrable_domain ?? registrableDomain(host);
+      const slug = slugForDomain(domain);
+      const existing = competitors.get(slug);
+      competitors.set(slug, existing === undefined
+        ? { competitor_slug: slug, host: domain, registrable_domain: domain, discovery_rank: declaredRank, source_clusters: [] }
+        : { ...existing, discovery_rank: Math.min(existing.discovery_rank, declaredRank) });
+      declaredRank += 1;
+    }
+  }
   manifest.competitors = [...competitors.values()]
     .map((competitor) => ({
       ...competitor,
-      discovery_rank: Math.min(...competitor.source_clusters.map((cluster) =>
-        (clusterOrder[cluster.cluster_id] * 100) + cluster.serp_rank_at_discovery)),
+      discovery_rank: competitor.source_clusters.length === 0
+        ? competitor.discovery_rank
+        : Math.min(...competitor.source_clusters.map((cluster) =>
+          (clusterOrder[cluster.cluster_id] * 100) + cluster.serp_rank_at_discovery)),
     }))
     .sort((left, right) => left.discovery_rank - right.discovery_rank || left.competitor_slug.localeCompare(right.competitor_slug))
     .map((competitor, index) => ({ ...competitor, discovery_rank: index + 1 }));
+  const segmentedInput = segmentedDiscoveryInputPresent(manifest.discovery);
+  const competitorByCluster = new Map(manifest.competitors.map((competitor) => [competitor.competitor_slug, competitor]));
+  const clusterById = new Map(clusters.map((cluster) => [cluster.cluster_id, cluster]));
+  const cohortClusterIds = activeCohortIds(manifest.discovery ?? { realised_count: 0, discovery_cap: DISCOVERY_CANDIDATE_CAP });
+  const cohorts = cohortClusterIds.reduce<Record<string, DiscoveryCohort>>((record, clusterId) => {
+    const declared = declaredCompetitors[clusterId];
+    if (declared !== undefined) {
+      const members = declared.map((competitor) =>
+        slugForDomain(competitor.registrable_domain ?? registrableDomain(hostFromUrl(competitor.host))));
+      return {
+        ...record,
+        [clusterId]: { cluster_id: clusterId, cohort_source: "operator", members },
+      };
+    }
+    const cluster = clusterById.get(clusterId);
+    const members = [...competitorByCluster.values()]
+      .filter((competitor) => competitor.source_clusters.some((sourceCluster) => sourceCluster.cluster_id === clusterId))
+      .sort((left, right) => left.discovery_rank - right.discovery_rank || left.competitor_slug.localeCompare(right.competitor_slug))
+      .map((competitor) => competitor.competitor_slug);
+    return {
+      ...record,
+      [clusterId]: cluster === undefined
+        ? { cluster_id: clusterId, cohort_source: "serp", members }
+        : { cluster_id: clusterId, cohort_source: "serp", members, queried_keyword: cluster.queried_keyword },
+    };
+  }, {});
   manifest.discovery = {
     ...(manifest.discovery ?? {}),
     realised_count: 0,
     discovery_cap: DISCOVERY_CANDIDATE_CAP,
     competitor_pull_cap: manifest.discovery?.competitor_pull_cap ?? DEFAULT_COMPETITOR_PULL_CAP,
     exclusions,
+    ...(segmentedInput ? { cohorts } : {}),
     ...(
       discoveryNotes.size === 0
         ? {}
@@ -512,13 +665,34 @@ const optionalNonNegativeIntegerArg = (args: string[], flag: string): number | u
   return value;
 };
 
+const optionalStringArrayArg = (args: string[], flag: string): string[] | undefined => {
+  const index = args.indexOf(flag);
+  if (index === -1) return undefined;
+  if (args[index + 1] === undefined) throw new RunnerHalt("MISSING_INPUT", flag);
+  return args[index + 1].split(",").map((value) => value.trim()).filter((value) => value !== "");
+};
+
+const optionalDeclaredCompetitorsArg = (args: string[], flag: string): Record<string, DeclaredCompetitorInput[]> | undefined => {
+  const index = args.indexOf(flag);
+  if (index === -1) return undefined;
+  if (args[index + 1] === undefined) throw new RunnerHalt("MISSING_INPUT", flag);
+  return JSON.parse(args[index + 1]) as Record<string, DeclaredCompetitorInput[]>;
+};
+
 export const runOperation = async (
   operation: Operation,
   manifestPath: string,
   args: string[],
 ): Promise<void> => {
   if (operation === "project-cost") {
-    projectCost(manifestPath, optionalNonNegativeIntegerArg(args, "--competitor-pull-cap"));
+    projectCost(
+      manifestPath,
+      optionalNonNegativeIntegerArg(args, "--competitor-pull-cap"),
+      optionalStringArrayArg(args, "--competitive-lines"),
+      optionalDeclaredCompetitorsArg(args, "--declared-competitors-json"),
+      optionalNonNegativeIntegerArg(args, "--serp-depth"),
+      optionalNonNegativeIntegerArg(args, "--max-discovery-units"),
+    );
     return;
   }
   const client = createAhrefsRestClient();

@@ -48,7 +48,7 @@ Run the analysis phase in one canonical order so the reports, disavow artifacts,
 3. Consume target-side classified and clustered anchor rows from the pull handoff when present. Execute `analysis/anchor-classification` and `analysis/anchor-cluster-keywords` for competitor pulls.
 4. When the pull handoff is CSV-mode and has no cached target-side classified or clustered anchor rows, execute `analysis/anchor-classification` and `analysis/anchor-cluster-keywords` once for the target pull before competitor analysis.
 5. Execute `analysis/toxicity-tiering` on the target pull only.
-6. Execute `analysis/competitor-benchmark` with the target pull, target clustered anchors, and competitor pulls.
+6. Execute `analysis/competitor-benchmark` with the target pull, target clustered anchors, competitor pulls, and manifest discovery state; legacy runs emit `CompetitorBenchmark`, segmented runs emit `SegmentedCompetitorBenchmark` plus `competitor-benchmark.csv`.
 7. Execute `analysis/patent-surge-detection` for target and competitors.
 8. Execute `analysis/patent-context-fingerprint` for target and competitors.
 9. Execute `analysis/patent-source-topicality` for target and competitors.
@@ -84,5 +84,6 @@ After completion, verify:
 - [ ] `analysis/toxicity-tiering` runs before `analysis/disavow-tail-build`.
 - [ ] `analysis/ahrefs-spam-signals` runs before `analysis/disavow-tail-build`.
 - [ ] `analysis/findings-consolidate` writes `findings.json` before report rendering.
+- [ ] Segmented competitor benchmarks are passed unchanged to both report renderers and `analysis/diff-vs-prior-run`.
 - [ ] Both validators clear before the phase returns `analysis_summary`.
 - [ ] No competitor toxic-link CSV or competitor disavow file is produced.

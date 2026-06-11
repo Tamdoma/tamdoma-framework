@@ -1,0 +1,123 @@
+{
+  "run_id": "2026-04-29T12-00-00Z",
+  "site_slug": "fixture-serviceco.test",
+  "target_url": "https://fixture-serviceco.test/",
+  "pulled_at": "2026-04-29T12:00:00Z",
+  "input_source": "user-csv",
+  "quota_cost": null,
+  "target_site_tokens": {
+    "domain_tokens": [
+      "fixture-serviceco.test",
+      "serviceco.test",
+      "service pro"
+    ],
+    "brand_tokens": [
+      "Fixture ServiceCo",
+      "ServiceCo",
+      "ServiceCo"
+    ],
+    "location_tokens": [
+      "Metro",
+      "RG",
+      "Region",
+      "Riverside",
+      "Northfield",
+      "Eastgate",
+      "Westhaven"
+    ],
+    "service_tokens": [
+      "core service",
+      "service provider",
+      "service work",
+      "repair",
+      "installation service",
+      "inspection",
+      "maintenance",
+      "maintenance",
+      "maintenance",
+      "support",
+      "consulting",
+      "assessment",
+      "scheduling",
+      "planning",
+      "follow-up",
+      "urgent service"
+    ],
+    "competitor_domain_tokens": [
+      "competitor-a.test"
+    ],
+    "body_scrape_sentinels": [
+      "allergen-reducing",
+      "fumigation services",
+      "property managers rely",
+      "monitoring that catches"
+    ],
+    "cluster_taxonomy": {
+      "Repair": [
+        "repair"
+      ],
+      "Installation Service": [
+        "installation service",
+        "installation",
+        "install service"
+      ],
+      "Inspection": [
+        "inspection service",
+        "inspection provider",
+        "inspections",
+        "inspection"
+      ],
+      "Maintenance": [
+        "maintenance",
+        "maintenance service",
+        "recurring service"
+      ],
+      "Support": [
+        "support"
+      ],
+      "Consulting": [
+        "consulting"
+      ],
+      "Assessment": [
+        "assessment"
+      ],
+      "Scheduling": [
+        "scheduling"
+      ],
+      "Planning": [
+        "planning"
+      ],
+      "Follow-up": [
+        "follow-up",
+        "follow-up"
+      ],
+      "Urgent Service": [
+        "urgent service",
+        "urgent services"
+      ],
+      "Service Provider (general)": [
+        "service provider",
+        "service work"
+      ],
+      "Core Service (general)": [
+        "core service"
+      ]
+    }
+  },
+  "unknown_headers": {
+    "anchors": [],
+    "referring_domains": [],
+    "backlinks": []
+  },
+  "filter_overrides": [
+    {
+      "filter_id": "filter_aggregators",
+      "action": "remove_entry",
+      "reason": "Local benchmark includes one aggregator-like directory for this test market.",
+      "affected_patterns": [
+        "thumbtack.com"
+      ],
+      "override_source": "manifest"
+    }
+  ]
+}

@@ -100,7 +100,7 @@ Render the client-facing markdown audit report. This subroutine composes already
    14. Recommended Actions
    15. Limitations
    16. Sources
-8. Select findings from upstream `recommendation_seed`, coverage findings, disavow summary, and citation-bound rule provenance. Do not invent recommendations or paraphrase finding text beyond the client voice required for readability.
+8. Select findings from upstream `recommendation_seed`, coverage findings, disavow summary, citation-bound rule provenance, and competitor benchmark observations. For `SegmentedCompetitorBenchmark`, choose benchmark observations by round-robin across targeted lines in ascending `cluster_id`, then the existing selection order within each line, until the five `### Finding N` slots are filled. Do not invent recommendations or paraphrase finding text beyond the client voice required for readability.
 9. Block unsupported prescription language: `should be at`, `industry standard of`, `target range`, `recommended distribution`, `ideal mix`, and unsupported numeric thresholds.
 10. In `Link Quality and Toxicity`, render a `Link quality reference frame` paragraph using counts only from `link_grade_summary`: total graded links, clean, low, medium, high, critical, and ungraded. Do not render percentages, Ahrefs spam-score wording, ideal ranges, or target ranges in this paragraph.
 11. Keep [15] link-quality counts separate from [16] toxic-link 4-tier counts and from [11] disavow upload counts.
@@ -120,6 +120,7 @@ Render the client-facing markdown audit report. This subroutine composes already
 - [ ] Exactly five `### Finding N` headings render in every successful report.
 - [ ] `Link quality reference frame` uses counts only and keeps [15] grades separate from [16] tiers and [11] disavow output.
 - [ ] Forbidden prescription language scan returns zero hits.
+- [ ] Segmented benchmark findings interleave round-robin across ascending `cluster_id` values before falling back to the existing selection order within each line.
 - [ ] Empty toxicity renders `No disavow candidates identified this run.`.
 - [ ] The client section sequence matches the canonical sequence in this subroutine.
 

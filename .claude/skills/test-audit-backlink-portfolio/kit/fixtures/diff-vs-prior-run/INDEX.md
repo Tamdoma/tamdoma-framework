@@ -1,6 +1,6 @@
 # Diff vs Prior Run Fixture
 
-Eight deterministic cases for `analysis/diff-vs-prior-run`. Each case contains a `current-run/` folder, and non-baseline cases contain a `prior-pack/` folder shaped like the promoted canonical pack.
+Nine deterministic cases for `analysis/diff-vs-prior-run`. Each case contains a `current-run/` folder, and non-baseline cases contain a `prior-pack/` folder shaped like the promoted canonical pack.
 
 | case | expected result |
 |---|---|
@@ -12,5 +12,6 @@ Eight deterministic cases for `analysis/diff-vs-prior-run`. Each case contains a
 | `06-new-and-resolved-surge` | Current-only and prior-only signatures split into `new_surges` and `resolved_surges`. |
 | `07-toxic-tail-changes` | Toxic-tail set diff produces new, resolved, and persistent domains. |
 | `08-missing-current-run-id` | `current findings.json missing run_id` |
+| `09-segmented-benchmark-migration` | Segmented current benchmark against blended prior benchmark returns a migration baseline. |
 
 Fixture JSON and CSV values are synthetic `.test` examples only.

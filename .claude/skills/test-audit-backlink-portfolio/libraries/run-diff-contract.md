@@ -11,6 +11,9 @@ interface RunDiff {
   baseline: boolean;
   prior_run_id: string | null;
   current_run_id: string;
+  migration_baseline?: {
+    reason: string;
+  };
   bucket_distribution: {
     target: { current: BucketDistribution; prior: BucketDistribution; delta: BucketDelta };
   };
@@ -107,6 +110,12 @@ On first run, return a `RunDiff` with:
 - Current bucket and brand-share values where available, with prior values set to zero
 
 Renderers check `baseline` before rendering per-dimension detail.
+
+## Segmented Competitor Benchmark Migration
+
+When the current run carries segmented `competitor-benchmark.csv` rows (leading `cluster_id`) and the prior pack carries the old blended CSV shape, return a baseline sentinel with `migration_baseline.reason = "prior competitor-benchmark.csv is blended and current run is segmented"`. This check runs after prior-pack presence is known and before schema-version hard-fails, so the first segmented run against an old blended pack does not half-parse incompatible benchmark rows.
+
+Segmented-to-segmented competitor benchmark comparisons key rows on the composite `(cluster_id, existing row key)`. Legacy-to-legacy comparisons keep the existing row key.
 
 ## Hard-fail Conditions
 

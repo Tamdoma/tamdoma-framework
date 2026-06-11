@@ -57,6 +57,14 @@ interface DiscoveryArtifact {
   realised_count: number;
   discovery_cap: number;
   competitor_pull_cap: number;
+  cohorts?: Record<string, DiscoveryCohort>;
+}
+
+interface DiscoveryCohort {
+  cluster_id: string;
+  cohort_source: "serp" | "operator";
+  members: string[];
+  queried_keyword?: string;
 }
 
 interface SerpExclusionRecord {
@@ -92,6 +100,11 @@ filter_aggregators:
   - yellowpages.com
   - manta.com
   - thumbtack.com
+filter_national_brands:
+  - amazon.com
+  - homedepot.com
+  - lowes.com
+  - walmart.com
 ```
 
 `manifest.filter_overrides[]` carries analyst-authored `FilterOverrideRecord` entries and is read once at run start. `DiscoveryArtifact.exclusions[]` carries `SerpExclusionRecord` entries for candidates dropped during discovery. Keep these records separate: overrides explain analyst configuration; exclusions explain actual SERP filtering.
@@ -126,14 +139,16 @@ Per-call quota cost is `per_endpoint_cost` from the API response header `x-api-u
 1. Validate `manifest_path` and `clustered_anchors`; otherwise HALT `MISSING_INPUT: <key>`.
 2. Read the manifest and HALT `INPUT_SOURCE_MISMATCH: expected ahrefs-api` unless `manifest.input_source == "ahrefs-api"`.
 3. Read `manifest.filter_overrides[]`; default to `[]` when absent.
-4. Filter `clustered_anchors` to exact-match rows, group by `cluster_id`, sum `refdomains`, sort descending, tie-break by `cluster_id` ascending, and take the top five clusters.
+4. Filter `clustered_anchors` to exact-match rows, group by `cluster_id`, sum `refdomains`, sort descending, tie-break by `cluster_id` ascending, and take the top five clusters. Until `serp-discovery-contract` lands, do not change the SERP endpoint, query parser, or depth call surface.
 5. For each selected cluster, choose the highest-frequency anchor token as `queried_keyword`; tie-break lexicographically.
 6. Invoke `bun .claude/skills/test-audit-backlink-portfolio/scripts/run-ahrefs.ts competitor-discovery --manifest <manifest_path> --clustered-anchors-json <clustered_anchors_json>` from the project root. The runner resolves `AHREFS_API_KEY` from `.env` via bun/`process.env`, queries `GET https://api.ahrefs.com/v3/keywords-explorer/serp-overview` for each keyword with `select=position,url,title` and `limit=3`, and takes the top three organic candidates per cluster. Pre-dedupe discovery cap is fixed at `5 * 3 = 15`.
-7. Normalise each candidate host through the slug derivation rule, then apply self/subdomain, domain, aggregator, and override filters. Record every dropped candidate in `exclusions[]`.
-8. Dedupe remaining candidates by `competitor_slug`; merge all `source_clusters[]` entries into the surviving competitor record in cluster order.
-9. Assign deterministic `discovery_rank` after dedupe by selected-cluster order, then `serp_rank_at_discovery`, then `competitor_slug`.
-10. Persist `manifest.competitors[]`, `manifest.discovery.realised_count: 0`, `manifest.discovery.discovery_cap: 15`, `manifest.discovery.competitor_pull_cap` (default 3), `manifest.discovery.exclusions[]`, and any multi-segment-TLD notes through temp-file plus atomic rename.
-11. Return `DiscoveryArtifact` with `competitors`, `exclusions`, `realised_count: 0`, `discovery_cap: 15`, and `competitor_pull_cap`.
+7. If `manifest.discovery.declared_competitors[cluster_id]` exists for a selected cluster, skip SERP for that cluster and normalize the declared hosts through the same slug derivation rule; use `registrable_domain` override when supplied for multi-segment-TLD cases.
+8. Normalise each candidate host through the slug derivation rule, then apply self/subdomain, domain, aggregator, national-brand, and override filters. Record every dropped candidate in `exclusions[]`.
+9. Dedupe remaining candidates by `competitor_slug`; merge all SERP `source_clusters[]` entries into the surviving competitor record in cluster order. Operator-declared competitors may have empty `source_clusters[]`; their membership authority is `manifest.discovery.cohorts`.
+10. Assign deterministic `discovery_rank` after dedupe by selected-cluster order, then `serp_rank_at_discovery`, then `competitor_slug`; operator-declared competitors sort after SERP competitors by declared `cluster_id`, then declaration order.
+11. When `manifest.discovery.competitive_lines` or `manifest.discovery.declared_competitors` is present, persist `manifest.discovery.cohorts` as an ascending `cluster_id` map built only from `competitive_lines` plus `declared_competitors` keys. Untargeted selected-cluster SERP hits keep `source_clusters[]` provenance only and do not create cohort records. Each cohort record carries `cluster_id`, `cohort_source`, and `members[]`; SERP records also carry `queried_keyword` when the targeted line was among the selected clusters, while a targeted line absent from selected clusters persists an empty SERP cohort. After this write, `cohorts` is the benchmark authority and `source_clusters[]` is provenance only.
+12. Persist `manifest.competitors[]`, `manifest.discovery.realised_count: 0`, `manifest.discovery.discovery_cap: 15`, `manifest.discovery.competitor_pull_cap` (default 3), `manifest.discovery.exclusions[]`, optional `manifest.discovery.cohorts`, and any multi-segment-TLD notes through temp-file plus atomic rename.
+13. Return `DiscoveryArtifact` with `competitors`, `exclusions`, `realised_count: 0`, `discovery_cap: 15`, `competitor_pull_cap`, and optional `cohorts`.
 
 ## Outputs
 
@@ -151,9 +166,12 @@ After completion, verify:
 - [ ] Refdomain ranking selects the expected top-five clusters in the fixture.
 - [ ] Self-filter drops the audit target every run.
 - [ ] Filter exclusions include `matched_filter_rule` and `filter_source`.
+- [ ] National-brand drops record `matched_filter_rule: filter_national_brands` and `filter_source: default` unless overridden.
 - [ ] Dedupe collapses `news.acme.com` and `www.acme.com` into `acme-com` with merged `source_clusters[]`.
 - [ ] Dedupe happens before pull selection; each surviving competitor has a stable `discovery_rank`.
 - [ ] `manifest.discovery.competitor_pull_cap` defaults to 3 and is distinct from `discovery_cap`.
+- [ ] Declared competitors skip SERP for their cluster and persist operator-sourced cohort members.
+- [ ] Segmented runs write `manifest.discovery.cohorts` keyed by ascending `cluster_id`; legacy runs omit it.
 - [ ] `manifest.filter_overrides[]` and `DiscoveryArtifact.exclusions[]` remain distinct audit record types.
 - [ ] No live Ahrefs calls are made by tests or examples.
 

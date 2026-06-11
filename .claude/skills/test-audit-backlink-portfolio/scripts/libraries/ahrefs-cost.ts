@@ -42,6 +42,12 @@ export type CostProjection = {
   projected_pulls: ProjectedPull[];
 };
 
+export type SegmentedDiscoveryProjection = {
+  active_cohort_count: number;
+  serp_sourced_cohort_count: number;
+  serp_depth: number;
+};
+
 const fieldUnitCost: Record<string, number> = {
   traffic: 10,
   traffic_domain: 10,
@@ -234,24 +240,35 @@ export const projectPullCost = (profile: QueryProfile): ProjectedPull => {
   };
 };
 
-export const projectAhrefsRunCost = (competitorPullCap = DEFAULT_COMPETITOR_PULL_CAP): CostProjection => {
+export const projectAhrefsRunCost = (
+  competitorPullCap = DEFAULT_COMPETITOR_PULL_CAP,
+  segmentedDiscovery?: SegmentedDiscoveryProjection,
+): CostProjection => {
   const targetPulls = (Object.keys(QUERY_PROFILES) as PullEndpoint[])
     .flatMap((endpoint) => QUERY_PROFILES[endpoint].target.map(projectPullCost));
+  const competitorRequestCount = segmentedDiscovery === undefined
+    ? competitorPullCap
+    : segmentedDiscovery.active_cohort_count * competitorPullCap;
   const competitorPulls = (Object.keys(QUERY_PROFILES) as PullEndpoint[])
     .flatMap((endpoint) => QUERY_PROFILES[endpoint].competitor.map(projectPullCost))
     .map((pull) => ({
       ...pull,
-      request_count: competitorPullCap,
-      projected_cost: pull.projected_cost * competitorPullCap,
+      request_count: competitorRequestCount,
+      projected_cost: pull.projected_cost * competitorRequestCount,
     }));
+  const discoveryRequestCount = segmentedDiscovery?.serp_sourced_cohort_count ?? DISCOVERY_SERP_REQUEST_CAP;
+  const discoveryRowCap = segmentedDiscovery?.serp_depth ?? 3;
+  const discoveryPerRowCost = segmentedDiscovery === undefined ? REQUEST_MINIMUM : 1;
   const discoveryPull: ProjectedPull = {
     query_id: "competitor-discovery-serp-overview",
     endpoint: "analysis/competitor-discovery",
     scope: "discovery",
-    request_count: DISCOVERY_SERP_REQUEST_CAP,
-    row_cap: 3,
-    per_row_cost: REQUEST_MINIMUM,
-    projected_cost: DISCOVERY_SERP_REQUEST_CAP * REQUEST_MINIMUM,
+    request_count: discoveryRequestCount,
+    row_cap: discoveryRowCap,
+    per_row_cost: discoveryPerRowCost,
+    projected_cost: segmentedDiscovery === undefined
+      ? discoveryRequestCount * REQUEST_MINIMUM
+      : discoveryRequestCount * Math.max(REQUEST_MINIMUM, discoveryRowCap * discoveryPerRowCost),
   };
   const projectedPulls = [...targetPulls, discoveryPull, ...competitorPulls];
   return {
