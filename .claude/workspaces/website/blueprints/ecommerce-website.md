@@ -149,10 +149,18 @@ phases:
       - validation/crawling-analysis
       - validation/security-audit
       - validation/ecommerce-seo-validation
-  - name: deployment
-    skill: manual
+  - name: deployment-prep
+    skill: dev-cf-workers-deploy
     checkpoint: true
-    actor: user
+    scope: prep
+    subroutines:
+      - prep/emit-deploy-config
+  - name: deployment-bringup
+    skill: dev-cf-workers-deploy
+    checkpoint: true
+    scope: bring_up
+    subroutines:
+      - phases/bring-up
   - name: analytics-apply-preflight
     skill: arch-create-analytics-config
     checkpoint: false
@@ -161,6 +169,12 @@ phases:
     skill: arch-create-analytics-config
     checkpoint: true
     scope: execute
+  - name: deployment-go-live
+    skill: dev-cf-workers-deploy
+    checkpoint: true
+    scope: go_live
+    subroutines:
+      - phases/go-live
 ---
 
 # E-Commerce Website
@@ -320,7 +334,7 @@ End-to-end workflow for creating an e-commerce website: online stores, product c
                               ▼
 ┌─────────────────────────────────────────────────────────────────┐
 │                   PHASE 6: DEPLOYMENT                            │
-│  • User deploys built website to hosting platform                │
+│  • Worker deploy skill brings site up on workers.dev             │
 │  • User confirms website is live and accessible                  │
 │  • CHECKPOINT: User confirms deployment                          │
 └─────────────────────────────────────────────────────────────────┘
@@ -388,9 +402,11 @@ content-writing-execution (no checkpoint)
 | 5b | development-component-build | dev-build-astro (component-build) | single dispatch | deliverable | No |
 | 5c | development-page-assembly | dev-build-astro (page-assembly) | lifecycle | deliverable + checkpoint | Yes |
 | 5d | seo-validation | test-audit-technical-seo (validation) | — | deliverable + checkpoint | Yes |
-| 6 | deployment | manual | — | — | Yes |
+| 6-prep | deployment-prep | dev-cf-workers-deploy (prep) | single dispatch | deliverable + checkpoint | Yes |
+| 6-bringup | deployment-bringup | dev-cf-workers-deploy (bring_up) | single dispatch | deliverable + checkpoint | Yes |
 | 6a | analytics-apply-preflight | arch-create-analytics-config (preflight) | single dispatch | deliverable | No |
 | 6b | analytics-apply-execute | arch-create-analytics-config (execute) | single dispatch | deliverable + checkpoint | Yes |
+| 6-go-live | deployment-go-live | dev-cf-workers-deploy (go_live) | single dispatch | deliverable + checkpoint | Yes |
 
 ## Architecture
 
@@ -819,19 +835,46 @@ All skill phases still receive deterministic deliverable verification in the hoo
 
 ---
 
-### Phase 6: Deployment
-- **Skill:** Manual
-- **Type:** user
+### Phase 6-prep: Deployment Prep
+- **Skill:** dev-cf-workers-deploy
+- **Type:** artifact
 - **Checkpoint:** Yes
-- **Purpose:** User deploys the built website to their chosen hosting platform and confirms it is live
+- **Purpose:** Emit preview-safe Cloudflare Workers deploy config, then pause for the operator to push the repository
 
 **Actions:**
-1. Orchestrator presents deployment instructions and built website location
-2. User deploys to hosting platform (Cloudflare Pages, Netlify, Vercel, or other)
-3. User confirms the website is live and publicly accessible at the production URL
-4. User provides the live URL for Analytics Apply phase
+1. Skill writes `wrangler.jsonc` with Workers static assets config only
+2. Skill writes `.spec/workspaces/[workspace]/infrastructure/deploy.yaml`
+3. Operator reviews the generated config and pushes the repository to GitHub
 
-**Note:** Deployment is entirely user-managed. The orchestrator does not deploy.
+**Hard gate:** Operator confirms the repo push before deployment bring-up.
+
+### Phase 6-bringup: Deployment Bring-Up
+- **Skill:** dev-cf-workers-deploy
+- **Type:** artifact
+- **Checkpoint:** Yes
+- **Purpose:** Establish the Worker, wire Workers Builds, poll the first build, and verify `workers.dev`
+
+**Actions:**
+1. Skill validates env, registry, deploy config, and Wrangler version
+2. Skill runs `wrangler deploy` with explicit Cloudflare env
+3. Skill connects the pushed GitHub repository to Workers Builds
+4. Skill triggers and polls the first production build
+5. Skill verifies the `workers.dev` preview URL
+
+**Output:** `website_url` for Analytics Apply is the verified `workers.dev` URL.
+
+### Phase 6-go-live: Deployment Go-Live
+- **Skill:** dev-cf-workers-deploy
+- **Type:** artifact
+- **Checkpoint:** Yes
+- **Purpose:** Operator-invoked custom-domain cutover after the config-sync durability model is settled
+
+**Actions:**
+1. Skill previews DNS and custom-domain actions
+2. Operator confirms cutover intent
+3. Skill attaches Worker custom domains, creates the canonical redirect, and verifies the canonical host
+
+**Hard gate:** Go-live is blocked until the config-sync smoke chooses the durability model.
 
 ---
 
@@ -844,7 +887,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 
 **Input:**
 - `project_slug` from project context
-- `website_url` (live URL provided by user in Phase 6)
+- `website_url` (verified `workers.dev` URL produced by `deployment-bringup`)
 - `mode: apply` (must be set explicitly in handoff `inputs.mode` — `scope: apply` is for phase disambiguation only)
 - `analytics_config_path` from Phase 4h (re-uses existing desired state)
 - `deliverable_dir` from Phase 4h (writes `outputs.json` alongside existing files)
@@ -892,8 +935,10 @@ All skill phases still receive deterministic deliverable verification in the hoo
 | 4h | arch-create-analytics-config (plan) | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/ |
 | 5 | dev-build-astro | log | Project folder |
 | 5a | test-audit-technical-seo (validation) | artifact | /.spec/workspaces/[workspace]/deliverables/testing/seo-audits/ |
-| 6  | (manual)                              | user     | Live URL |
+| 6-prep | dev-cf-workers-deploy (prep) | artifact | Deploy config + preview-safe wrangler.jsonc |
+| 6-bringup | dev-cf-workers-deploy (bring_up) | log | Verified workers.dev URL |
 | 6a | arch-create-analytics-config (apply)  | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/ |
+| 6-go-live | dev-cf-workers-deploy (go_live) | log | Custom-domain cutover evidence |
 
 ## Handoffs
 
@@ -1076,7 +1121,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 
 **Failure action:** retry
 
-### Phase 5a → Phase 6 (Deployment)
+### Phase 5a → Phase 6-prep (Deployment Prep)
 **Context to pass:**
 - Built website location (codebase path)
 - Deployment instructions (hosting platform)
@@ -1088,10 +1133,10 @@ All skill phases still receive deterministic deliverable verification in the hoo
 
 **Failure action:** block
 
-### Phase 6 → Phase 6a (Analytics Apply)
+### Phase 6-bringup → Phase 6a (Analytics Apply)
 **Context to pass:**
 - `project_slug` from project context
-- `website_url` (live production URL confirmed by user)
+- `website_url` (verified `workers.dev` URL from `deployment-bringup`)
 - `inputs.mode: apply` (explicit — required because the skill defaults to plan mode; `scope: apply` is only for phase disambiguation)
 - `analytics_config_path`: `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml`
 - `deliverable_dir`: `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/`
@@ -1135,9 +1180,11 @@ All skill phases still receive deterministic deliverable verification in the hoo
 | `ecommerce-foundation-page-handoff` | development-foundation-verify | development-page-assembly | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-022 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `ecommerce-page-render-handoff` | development-page-assembly | development-render-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-023 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `ecommerce-render-seo-validation-handoff` | development-render-verify | seo-validation | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-024 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `ecommerce-seo-deployment-handoff` | seo-validation | deployment | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-025 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `ecommerce-deployment-analytics-preflight-handoff` | deployment | analytics-apply-preflight | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-026 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-seo-deployment-handoff` | seo-validation | deployment-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-025 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-deployment-prep-bringup-handoff` | deployment-prep | deployment-bringup | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-928 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-deployment-analytics-preflight-handoff` | deployment-bringup | analytics-apply-preflight | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-026 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `ecommerce-analytics-preflight-execute-handoff` | analytics-apply-preflight | analytics-apply-execute | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-027 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-analytics-deployment-golive-handoff` | analytics-apply-execute | deployment-go-live | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-929 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `ecommerce-data-foundation-barrier` | development-data-extraction | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-ECOM-028 | .claude/workflow/orchestrator/verification.md |
 | `ecommerce-component-foundation-barrier` | development-component-build | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-ECOM-029 | .claude/workflow/orchestrator/verification.md |
 | `ecommerce-canonical-data-source-coverage` | composition-maps | development-data-extraction | - | - | skill-gate-script | skill-gate-script | development-data-extraction | PCC-ECOM-030 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
@@ -1174,7 +1221,7 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 5. **After Phase 4e (Mockups):** Pick preferred variant from 7-10 options
 6. **After Phase 4f (Design Components):** Approve component library before development
 7. **After Phase 5a (SEO Validation):** Review audit findings, ready for deployment
-8. **After Phase 6 (Deployment):** Confirm website is live and accessible at production URL
+8. **After Phase 6-bringup:** Confirm the verified `workers.dev` URL for analytics apply.
 9. **After Phase 6a (Analytics Apply):** Review created GTM/GA4 resources and verify tag firing
 
 **Note:** Phase 2b (SEO Planning), Phase 4b (Content Writing Execution), Phase 4b-v (Content Writing Verify), Phase 4g (Composition Maps), and Phase 4h (Analytics Config) have no user checkpoints — these are technical artifacts that do not require user approval.
@@ -1241,5 +1288,5 @@ This blueprint covers the e-commerce website workflow through deployment and ana
 9. **Commerce functional pages need micro-copy** - Cart, checkout, account pages require concise, trust-building copy
 10. **Analytics tracks the full purchase funnel** - Browse -> add-to-cart -> checkout steps -> purchase; cart abandonment and AOV are primary KPIs
 11. **SEO validation includes e-commerce specifics** — Product schema validity, canonical variant handling, faceted navigation SEO, category pagination
-12. **Deployment is manual** — After SEO validation passes, deploy via preferred hosting method
+12. **Deployment is automated through Workers** — After SEO validation passes, run prep, operator push, bring-up, and optional go-live
 13. **Analytics apply is post-deployment** — Phase 6a creates real GTM/GA4 resources via API after the website is live. Requires OAuth credentials. The live URL is passed to the skill for GSC site verification. `inputs.mode: apply` must be set explicitly in the handoff (not inferred from `scope`)

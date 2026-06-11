@@ -1,0 +1,207 @@
+---
+name: dev-cf-workers-deploy
+version: "1.0.0"
+_schema_version: "3.0.0"
+description: |
+  Automates Cloudflare Workers static-assets deployment for website projects after the operator has created and pushed the GitHub repository. It emits preview-safe Wrangler config, establishes the Worker, wires Workers Builds, verifies workers.dev, and runs a separate confirmed custom-domain go-live with DNS and redirect evidence.
+model: opus
+output-type: artifact
+workspace: development
+context: fork
+allowed-tools: [Read, Write, Glob, Grep, Bash, WebFetch]
+disable-model-invocation: true
+argument-hint: "[handoff-json-path]"
+inputs:
+  required:
+    - key: deploy_action
+      type: enum
+      values: [prep, bring_up, go_live]
+      description: "Deployment action to execute. Required; no default."
+  variants:
+    - when:
+        deploy_action: prep
+      required:
+        - key: project_root
+          type: path
+          description: "Repository root where wrangler.jsonc is written."
+        - key: project_config_path
+          type: path
+          description: ".spec/workspaces/<workspace>/infrastructure/deploy.yaml."
+        - key: workspace
+          type: string
+          description: "Workspace package name."
+        - key: account_label
+          type: string
+          description: "Label from .spec/shared/infrastructure/deploy-accounts.yaml."
+        - key: repo_owner
+          type: string
+          description: "GitHub owner already pushed by the operator."
+        - key: repo_name
+          type: string
+          description: "GitHub repository name already pushed by the operator."
+        - key: repo_id
+          type: string
+          description: "GitHub numeric repository id as a string for Workers Builds."
+        - key: worker_name
+          type: string
+          description: "Cloudflare Worker name."
+        - key: production_branch
+          type: string
+          description: "Branch that triggers production builds."
+        - key: compatibility_date
+          type: string
+          description: "Wrangler compatibility date."
+        - key: build_command
+          type: string
+          description: "Workers Builds command."
+        - key: output_dir
+          type: path
+          description: "Static assets directory for Wrangler assets.directory."
+        - key: root_directory
+          type: path
+          description: "Repository root directory for Workers Builds."
+        - key: workers_dev_url
+          type: string
+          description: "Expected workers.dev URL."
+        - key: zone_id
+          type: string
+          description: "Cloudflare zone id for go-live DNS and redirect calls."
+        - key: custom_domains
+          type: array
+          description: "Hostnames to attach during go-live."
+        - key: canonical_host
+          type: string
+          description: "Canonical production hostname."
+    - when:
+        deploy_action: bring_up
+      required:
+        - key: project_root
+          type: path
+          description: "Repository root containing wrangler.jsonc."
+        - key: project_config_path
+          type: path
+          description: "Project deploy config emitted by prep."
+        - key: registry_path
+          type: path
+          description: "Shared deploy accounts registry."
+    - when:
+        deploy_action: go_live
+      required:
+        - key: project_root
+          type: path
+          description: "Repository root containing wrangler.jsonc."
+        - key: project_config_path
+          type: path
+          description: "Project deploy config emitted by prep."
+        - key: registry_path
+          type: path
+          description: "Shared deploy accounts registry."
+        - key: confirm_cutover
+          type: boolean
+          description: "Explicit operator confirmation for DNS/domain mutation."
+  optional:
+    - key: dry_run
+      type: boolean
+      description: "Write shaped evidence without external mutation."
+    - key: build_poll_budget_seconds
+      type: integer
+      description: "Prep-only first-build poll budget; defaults to 1200 seconds."
+    - key: subroutines
+      type: array
+      description: "Optional ordered subroutine targets to execute exactly."
+kit:
+  quickref: kit/quickref.md
+libraries:
+  required: []
+---
+
+# Cloudflare Workers Deployer
+
+## Purpose
+
+Deploy a built website to Cloudflare Workers static assets through three explicit operator touchpoints. `prep` writes the preview-safe `wrangler.jsonc` and project deploy config. `bring_up` runs `wrangler deploy`, wires Workers Builds to the already-pushed GitHub repository, triggers the first production build, and verifies `workers.dev`. `go_live` is separate, requires explicit cutover confirmation, previews DNS/domain actions, applies the settled durability model (`api_preserved` REST attach or `config_declared` Wrangler config), writes the canonical redirect, and verifies the canonical host.
+
+## Subroutines
+
+| id | purpose | use when | multi-fit | key inputs | key outputs |
+|---|---|---|---|---|---|
+| `prep/resolve-deploy-target` | Resolve the account label, GitHub repo identity, Worker name, and deploy paths. | Before prep writes config. | yes | prep handoff | deploy target inputs |
+| `prep/emit-deploy-config` | Emit `.spec/workspaces/<workspace>/infrastructure/deploy.yaml` and preview-safe `wrangler.jsonc`. | The operator is about to push deploy config. | yes | prep handoff | prep evidence |
+| `validation/preflight` | Validate env, registry, config schema, Wrangler version, and prerequisite tokens. | Before bring-up or go-live mutation. | yes | registry/config paths | typed halt or preflight pass |
+| `connectors/worker-establish` | Establish the Worker with Wrangler using explicit env. | Bring-up begins after the operator push. | yes | project config | Worker tag |
+| `connectors/builds-wiring` | Connect GitHub repository, create production/preview Workers Builds triggers, and trigger the first build. | Worker exists and repo was pushed. | yes | repo + Worker tag | trigger/build ids |
+| `validation/build-poll` | Poll the first Workers Build until terminal success. | After Builds trigger creation. | yes | build id | build status |
+| `validation/workers-dev-liveness` | Fetch the workers.dev URL and require HTML 200. | After first build success. | yes | workers_dev_url | liveness evidence |
+| `phases/bring-up` | Run the full bring-up pipeline. | A project is ready for Cloudflare preview. | ordered-only | bring_up handoff | bring-up evidence |
+| `connectors/zone-resolve` | Read zone DNS state for planned hostnames. | Before go-live mutation. | yes | zone id/domains | DNS preview |
+| `validation/dns-cutover-preview` | Present the cutover diff and require confirmation. | Before custom-domain attach. | yes | go_live handoff | confirmed preview |
+| `connectors/custom-domain-attach` | Attach Worker custom domains through Cloudflare REST. | DNS cutover was confirmed. | yes | domains | domain statuses |
+| `connectors/canonical-redirect` | Create the canonical host redirect rule. | Custom domains are attached. | yes | canonical host | redirect evidence |
+| `validation/custom-domain-liveness` | Fetch the canonical host and require HTML 200. | After domain attach and redirect. | yes | canonical host | liveness evidence |
+| `phases/go-live` | Run the full confirmed go-live pipeline. | The operator invokes production domain cutover. | ordered-only | go_live handoff | go-live evidence |
+
+When `handoff.subroutines` is omitted or empty, use the resolved `deploy_action` to choose `prep/emit-deploy-config`, `phases/bring-up`, or `phases/go-live`. Halt with `INVALID_HANDOFF` when the action cannot be mapped safely.
+
+## Dispatch
+
+Run startup before dispatch. Non-empty `handoff.subroutines` arrays execute exact targets in order; never reorder, skip, substitute, or use a singular target field. Omitted targets delegate local planning to this skill body.
+
+## Startup
+
+1. Read handoff JSON from `$ARGUMENTS`.
+2. Require `$schema: handoff-v1`.
+3. Resolve required `handoff.inputs.deploy_action`.
+4. Resolve the branch-specific required inputs listed in frontmatter.
+5. Resolve `handoff.outputs.log_path`.
+6. Halt with `INVALID_HANDOFF` before mutation if any required field is missing.
+
+## Process
+
+For `prep`, run:
+
+```bash
+bun .claude/skills/dev-cf-workers-deploy/scripts/run-prep.ts "$ARGUMENTS"
+```
+
+For `bring_up`, run:
+
+```bash
+bun .claude/skills/dev-cf-workers-deploy/scripts/run-bring-up.ts "$ARGUMENTS"
+```
+
+For `go_live`, run:
+
+```bash
+bun .claude/skills/dev-cf-workers-deploy/scripts/run-go-live.ts "$ARGUMENTS"
+```
+
+Targeted subroutine invocations use the matching `subroutines/<partition>/<name>.md` procedure for inspection and repair planning. The `index.ts` leaves are phase aliases by design: `validation/preflight` aliases the bring-up pipeline, while go-live preflight is owned by `phases/go-live`. Production deployment stays owned by `scripts/deploy-core.ts` so Wrangler calls, REST calls, atomic evidence writes, halt codes, and redaction pass through one implementation.
+
+## Invariants
+
+- The skill never creates the GitHub repository, initializes git, or performs the first push.
+- Cloudflare authentication uses explicit process env passed to `Bun.spawn`; cached Wrangler login state is omitted.
+- `prep` must not emit `routes`, `custom_domains`, or `workers_dev` in Phase A `wrangler.jsonc`.
+- `go_live` is operator-invoked and requires `confirm_cutover: true`.
+- Non-dry-run `go_live` requires recorded config-sync smoke evidence, then follows the project config's settled durability model: `api_preserved` attaches custom domains through REST, while `config_declared` writes domain routes into `wrangler.jsonc` and deploys that config.
+- Workers Builds API calls use a user-scoped API token; build-token UUID resolution is separate.
+- Token values registered during env resolution are redacted from captured stdout, stderr, and REST error bodies.
+
+## Validation Checklist
+
+- [ ] Handoff is loaded before dispatch.
+- [ ] `deploy_action` branch is explicit.
+- [ ] Project deploy config and shared account registry validate against schema.
+- [ ] Wrangler config contains no premature `routes`, `custom_domains`, or `workers_dev`.
+- [ ] Wrangler version matches `data/wrangler-version.txt`.
+- [ ] Dry run writes shaped evidence and performs zero external mutation.
+- [ ] Go-live refuses to run without cutover confirmation, blocks external mutation until config-sync smoke evidence is recorded, and follows the settled durability model.
+
+## Handoff Requirements
+
+Return only:
+
+```text
+DONE
+Log: [handoff.outputs.log_path]
+```

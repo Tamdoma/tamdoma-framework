@@ -1,0 +1,405 @@
+import { mkdir, readFile, writeFile } from "fs/promises";
+import path from "path";
+import { dump, load } from "js-yaml";
+import deployErrorSchema from "../data/deploy-error.schema.json";
+import deployLogSchema from "../data/deploy-log.schema.json";
+import { readJsonFile, writeJsonAtomic } from "./libraries/atomic-write";
+import { assertValidSchema } from "./libraries/json-schema";
+import { BRING_UP_EVIDENCE_NAME, DEPLOY_ERROR_NAME, GO_LIVE_EVIDENCE_NAME, PREP_EVIDENCE_NAME, WRANGLER_CONFIG_NAME } from "./libraries/paths";
+import {
+  BringUpEvidence,
+  BringUpHandoff,
+  DeployAccountsRegistry,
+  DeployError,
+  GoLiveEvidence,
+  GoLiveHandoff,
+  Handoff,
+  PrepEvidence,
+  PrepHandoff,
+  ProjectDeployConfig,
+} from "./libraries/contracts";
+import { createCfRestClient } from "./libraries/cf-rest";
+import { resolveAccount } from "./libraries/env-resolver";
+import { DeployHalt, halt } from "./libraries/halt-codes";
+import { assertWranglerVersion, createWranglerRunner } from "./libraries/wrangler-runner";
+import registrySchema from "../data/deploy-accounts.schema.json";
+import projectDeploySchema from "../data/project-deploy.schema.json";
+
+type WranglerStaticAssetsConfig = {
+  name: string;
+  compatibility_date: string;
+  assets: {
+    directory: string;
+    not_found_handling: "404-page";
+  };
+};
+
+type WranglerGoLiveConfig = WranglerStaticAssetsConfig & {
+  routes: Array<{
+    pattern: string;
+    custom_domain: true;
+  }>;
+  workers_dev: boolean;
+};
+
+const requiredWranglerVersion = async (): Promise<string> =>
+  (await readFile(new URL("../data/wrangler-version.txt", import.meta.url), "utf8")).trim();
+
+const deployRunId = (action: string): string => `${action}-${Date.now()}-${process.pid}`;
+
+const defaultBuildPollBudgetSeconds = 20 * 60;
+const buildPollIntervalSeconds = 15;
+
+const parseHandoff = async (handoffPath: string): Promise<Handoff> => {
+  const handoff = await readJsonFile<Handoff>(handoffPath);
+  if (handoff.$schema !== "handoff-v1") halt("INVALID_HANDOFF", "expected handoff-v1", "validation/preflight");
+  if (!handoff.outputs.log_path) halt("INVALID_HANDOFF", "missing outputs.log_path", "validation/preflight");
+  return handoff;
+};
+
+const requirePrepHandoff = async (handoffPath: string): Promise<PrepHandoff> => {
+  const handoff = await parseHandoff(handoffPath);
+  if (handoff.inputs.deploy_action !== "prep") halt("INVALID_HANDOFF", "expected deploy_action prep", "prep/emit-deploy-config");
+  return handoff;
+};
+
+const requireBringUpHandoff = async (handoffPath: string): Promise<BringUpHandoff> => {
+  const handoff = await parseHandoff(handoffPath);
+  if (handoff.inputs.deploy_action !== "bring_up") halt("INVALID_HANDOFF", "expected deploy_action bring_up", "phases/bring-up");
+  return handoff;
+};
+
+const requireGoLiveHandoff = async (handoffPath: string): Promise<GoLiveHandoff> => {
+  const handoff = await parseHandoff(handoffPath);
+  if (handoff.inputs.deploy_action !== "go_live") halt("INVALID_HANDOFF", "expected deploy_action go_live", "phases/go-live");
+  return handoff;
+};
+
+const writeDone = async (logPath: string, evidencePath: string): Promise<void> => {
+  await mkdir(path.dirname(logPath), { recursive: true });
+  await writeFile(logPath, `DONE\nLog: ${evidencePath}\n`);
+};
+
+const writeFailure = async (logPath: string, runId: string, error: DeployHalt): Promise<void> => {
+  const payload: DeployError = {
+    _schema_version: "1.0.0",
+    error_code: error.code,
+    error_message: error.message,
+    phase: error.phase,
+    _deploy_run_id: runId,
+    iso_timestamp: new Date().toISOString(),
+  };
+  const errorPath = path.join(path.dirname(logPath), DEPLOY_ERROR_NAME);
+  await writeJsonAtomic(errorPath, payload, deployErrorSchema);
+};
+
+const writeYaml = async (filePath: string, value: object): Promise<void> => {
+  await mkdir(path.dirname(filePath), { recursive: true });
+  await writeFile(filePath, dump(value, { lineWidth: 120, noRefs: true }));
+};
+
+const readYaml = async <T>(filePath: string, schema: object): Promise<T> => {
+  const value = load(await readFile(filePath, "utf8"));
+  assertValidSchema(schema, value, filePath);
+  return value as T;
+};
+
+const projectConfigFromPrep = (handoff: PrepHandoff): ProjectDeployConfig => ({
+  _schema_version: "1.0.0",
+  account_label: handoff.inputs.account_label,
+  repo: {
+    owner: handoff.inputs.repo_owner,
+    name: handoff.inputs.repo_name,
+    id: handoff.inputs.repo_id,
+  },
+  worker: {
+    name: handoff.inputs.worker_name,
+    production_branch: handoff.inputs.production_branch,
+    compatibility_date: handoff.inputs.compatibility_date,
+    build_command: handoff.inputs.build_command,
+    output_dir: handoff.inputs.output_dir,
+    root_directory: handoff.inputs.root_directory,
+    workers_dev_url: handoff.inputs.workers_dev_url,
+    zone_id: handoff.inputs.zone_id,
+    custom_domains: handoff.inputs.custom_domains,
+    canonical_host: handoff.inputs.canonical_host,
+    workers_dev_post_go_live: "disable_after_config_sync",
+    ...(handoff.inputs.build_poll_budget_seconds === undefined ? {} : { build_poll_budget_seconds: handoff.inputs.build_poll_budget_seconds }),
+  },
+  builds: {},
+  go_live: {
+    durability_model: "config_declared",
+  },
+});
+
+const wranglerConfigFromProject = (config: ProjectDeployConfig): WranglerStaticAssetsConfig => ({
+  name: config.worker.name,
+  compatibility_date: config.worker.compatibility_date,
+  assets: {
+    directory: config.worker.output_dir,
+    not_found_handling: "404-page",
+  },
+});
+
+const wranglerGoLiveConfigFromProject = (config: ProjectDeployConfig): WranglerGoLiveConfig => ({
+  ...wranglerConfigFromProject(config),
+  routes: config.worker.custom_domains.map((hostname) => ({
+    pattern: hostname,
+    custom_domain: true,
+  })),
+  workers_dev: config.worker.workers_dev_post_go_live === "keep_enabled",
+});
+
+const forbiddenRoutingKeys = (value: object): string[] =>
+  ["routes", "custom_domains", "workers_dev"].filter((key) => Object.prototype.hasOwnProperty.call(value, key));
+
+const readProjectConfig = async (configPath: string): Promise<ProjectDeployConfig> =>
+  await readYaml<ProjectDeployConfig>(configPath, projectDeploySchema);
+
+const readRegistry = async (registryPath: string): Promise<DeployAccountsRegistry> =>
+  await readYaml<DeployAccountsRegistry>(registryPath, registrySchema);
+
+const workerTagFor = (scripts: Array<{ id: string; tag: string }>, workerName: string): string =>
+  scripts.find((script) => script.id === workerName)?.tag ?? halt("WORKER_ESTABLISH_FAILED", "worker was not found after wrangler deploy", "connectors/worker-establish", { worker_name: workerName });
+
+const firstBuildToken = async (client: ReturnType<typeof createCfRestClient>, accountToken: string | null): Promise<string> => {
+  if (accountToken !== null) return accountToken;
+  const tokens = await client.listBuildTokens();
+  return tokens[0]?.build_token_uuid ?? halt("BUILDS_TOKEN_MISSING", "no Workers Builds token available", "validation/preflight");
+};
+
+const pollBuild = async (client: ReturnType<typeof createCfRestClient>, buildUuid: string, budgetSeconds: number): Promise<string> => {
+  const attempts = Math.ceil(budgetSeconds / buildPollIntervalSeconds);
+  let lastStatus = "pending";
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    const status = await client.buildStatus(buildUuid);
+    lastStatus = status;
+    if (["success", "failed", "canceled"].includes(status)) return status;
+    await Bun.sleep(buildPollIntervalSeconds * 1000);
+  }
+  halt("BUILD_POLL_FAILED", "first build did not reach a terminal state before the poll budget elapsed", "validation/build-poll", {
+    build_uuid: buildUuid,
+    budget_seconds: budgetSeconds,
+    last_status: lastStatus,
+  });
+};
+
+const assertConfigSyncSmokeSettled = (config: ProjectDeployConfig, dryRun: boolean): void => {
+  if (dryRun) return;
+  const smoke = config.go_live.config_sync_smoke;
+  if (smoke === undefined) {
+    halt("CONFIG_SYNC_SMOKE_REQUIRED", "go_live requires recorded config-sync smoke evidence before external mutation", "validation/preflight");
+  }
+  if (smoke.durability_model !== config.go_live.durability_model) {
+    halt("CONFIG_SYNC_SMOKE_REQUIRED", "config-sync smoke durability model does not match project go_live model", "validation/preflight", {
+      smoke_durability_model: smoke.durability_model,
+      configured_durability_model: config.go_live.durability_model,
+    });
+  }
+  if (smoke.workers_dev_post_go_live !== config.worker.workers_dev_post_go_live) {
+    halt("CONFIG_SYNC_SMOKE_REQUIRED", "config-sync smoke workers.dev policy does not match project config", "validation/preflight", {
+      smoke_workers_dev_post_go_live: smoke.workers_dev_post_go_live,
+      configured_workers_dev_post_go_live: config.worker.workers_dev_post_go_live,
+    });
+  }
+};
+
+const checkLiveness = async (url: string, phase: string): Promise<BringUpEvidence["liveness_check"]> => {
+  for (let attempt = 1; attempt <= 5; attempt += 1) {
+    const started = performance.now();
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(30000) });
+      const contentType = response.headers.get("content-type") ?? "";
+      if (response.status !== 200) halt("LIVENESS_HTTP_ERROR", `expected HTTP 200 from ${url}, got ${response.status}`, phase, { status_code: response.status });
+      if (!contentType.toLowerCase().includes("text/html")) halt("LIVENESS_HTTP_ERROR", `expected text/html from ${url}`, phase, { status_code: response.status });
+      return {
+        skipped: false,
+        attempts: attempt,
+        status_code: response.status,
+        url,
+        title: "ok",
+        duration_seconds: Math.max(0, (performance.now() - started) / 1000),
+      };
+    } catch (error) {
+      if (error instanceof DeployHalt) throw error;
+      if (attempt < 5) await Bun.sleep(15000);
+    }
+  }
+  halt("WORKERS_DEV_LIVENESS_FAILED", `failed to fetch ${url}`, phase, { url });
+};
+
+export const runPrep = async (handoffPath: string): Promise<PrepEvidence> => {
+  const runId = deployRunId("prep");
+  const handoff = await requirePrepHandoff(handoffPath);
+  try {
+    const projectConfig = projectConfigFromPrep(handoff);
+    const wranglerConfig = wranglerConfigFromProject(projectConfig);
+    assertValidSchema(projectDeploySchema, projectConfig, handoff.inputs.project_config_path);
+    const forbiddenKeys = forbiddenRoutingKeys(wranglerConfig);
+    const wranglerConfigPath = path.join(handoff.inputs.project_root, WRANGLER_CONFIG_NAME);
+    await writeFile(wranglerConfigPath, `${JSON.stringify(wranglerConfig, null, 2)}\n`);
+    await writeYaml(handoff.inputs.project_config_path, projectConfig);
+    const evidence: PrepEvidence = {
+      _schema_version: "1.0.0",
+      _deploy_run_id: runId,
+      deploy_action: "prep",
+      dry_run: handoff.inputs.dry_run === true,
+      wrangler_config_path: wranglerConfigPath,
+      project_config_path: handoff.inputs.project_config_path,
+      worker_name: projectConfig.worker.name,
+      forbidden_routing_keys_present: forbiddenKeys,
+      iso_timestamp: new Date().toISOString(),
+    };
+    const evidencePath = path.join(path.dirname(handoff.outputs.log_path), PREP_EVIDENCE_NAME);
+    await writeJsonAtomic(evidencePath, evidence, deployLogSchema);
+    await writeDone(handoff.outputs.log_path, evidencePath);
+    return evidence;
+  } catch (error) {
+    if (error instanceof DeployHalt) await writeFailure(handoff.outputs.log_path, runId, error);
+    throw error;
+  }
+};
+
+export const runBringUp = async (handoffPath: string): Promise<BringUpEvidence> => {
+  const runId = deployRunId("bring-up");
+  const handoff = await requireBringUpHandoff(handoffPath);
+  try {
+    const config = await readProjectConfig(handoff.inputs.project_config_path);
+    const registry = await readRegistry(handoff.inputs.registry_path);
+    const account = resolveAccount(registry, config);
+    const dryRun = handoff.inputs.dry_run === true;
+    const wranglerVersion = await requiredWranglerVersion();
+    if (!dryRun) await assertWranglerVersion(wranglerVersion);
+    const wrangler = createWranglerRunner(account, dryRun);
+    await wrangler.text(["deploy", "--config", path.join(handoff.inputs.project_root, WRANGLER_CONFIG_NAME)], "connectors/worker-establish", "WRANGLER_DEPLOY_FAILED");
+    const client = createCfRestClient(account, dryRun);
+    const workerTag = dryRun ? "dry-run-worker-tag" : workerTagFor(await client.listWorkerScripts(), config.worker.name);
+    const repoConnectionUuid = await client.connectRepository(config);
+    const buildTokenUuid = await firstBuildToken(client, account.resolved_build_token_uuid ?? config.builds.build_token_uuid ?? null);
+    const productionTriggerUuid = await client.createBuildTrigger({
+      external_script_id: workerTag,
+      repo_connection_uuid: repoConnectionUuid,
+      build_token_uuid: buildTokenUuid,
+      trigger_name: "Deploy production",
+      build_command: config.worker.build_command,
+      deploy_command: "npx wrangler deploy",
+      root_directory: config.worker.root_directory,
+      branch_includes: [config.worker.production_branch],
+      branch_excludes: [],
+      path_includes: ["*"],
+      path_excludes: [],
+    });
+    const previewTriggerUuid = await client.createBuildTrigger({
+      external_script_id: workerTag,
+      repo_connection_uuid: repoConnectionUuid,
+      build_token_uuid: buildTokenUuid,
+      trigger_name: "Deploy preview branches",
+      build_command: config.worker.build_command,
+      deploy_command: "npx wrangler versions upload",
+      root_directory: config.worker.root_directory,
+      branch_includes: ["*"],
+      branch_excludes: [config.worker.production_branch],
+      path_includes: ["*"],
+      path_excludes: [],
+    });
+    const firstBuildUuid = await client.triggerBuild(productionTriggerUuid, config.worker.production_branch);
+    const firstBuildStatus = await pollBuild(client, firstBuildUuid, config.worker.build_poll_budget_seconds ?? defaultBuildPollBudgetSeconds);
+    if (firstBuildStatus !== "success") halt("BUILD_POLL_FAILED", "first Workers Build reached a non-success terminal state", "validation/build-poll", { build_uuid: firstBuildUuid, status: firstBuildStatus });
+    const livenessCheck = dryRun ? { skipped: true as const, reason: "dry_run" } : await checkLiveness(config.worker.workers_dev_url, "validation/workers-dev-liveness");
+    const evidence: BringUpEvidence = {
+      _schema_version: "1.0.0",
+      _deploy_run_id: runId,
+      deploy_action: "bring_up",
+      dry_run: dryRun,
+      _wrangler_version: wranglerVersion,
+      account_label: account.label,
+      cf_account_id: account.resolved_account_id,
+      worker_name: config.worker.name,
+      worker_tag: workerTag,
+      repo_connection_uuid: repoConnectionUuid,
+      production_trigger_uuid: productionTriggerUuid,
+      preview_trigger_uuid: previewTriggerUuid,
+      first_build_uuid: firstBuildUuid,
+      first_build_status: firstBuildStatus,
+      workers_dev_url: config.worker.workers_dev_url,
+      liveness_check: livenessCheck,
+      wrangler_invocations: wrangler.invocations,
+      iso_timestamp: new Date().toISOString(),
+    };
+    const evidencePath = path.join(path.dirname(handoff.outputs.log_path), BRING_UP_EVIDENCE_NAME);
+    await writeJsonAtomic(evidencePath, evidence, deployLogSchema);
+    await writeDone(handoff.outputs.log_path, evidencePath);
+    return evidence;
+  } catch (error) {
+    if (error instanceof DeployHalt) await writeFailure(handoff.outputs.log_path, runId, error);
+    throw error;
+  }
+};
+
+export const runGoLive = async (handoffPath: string): Promise<GoLiveEvidence> => {
+  const runId = deployRunId("go-live");
+  const handoff = await requireGoLiveHandoff(handoffPath);
+  try {
+    if (handoff.inputs.confirm_cutover !== true) halt("CUTOVER_NOT_CONFIRMED", "go_live requires explicit cutover confirmation", "validation/dns-cutover-preview");
+    const config = await readProjectConfig(handoff.inputs.project_config_path);
+    const dryRun = handoff.inputs.dry_run === true;
+    assertConfigSyncSmokeSettled(config, dryRun);
+    const registry = await readRegistry(handoff.inputs.registry_path);
+    const account = resolveAccount(registry, config);
+    const client = createCfRestClient(account, dryRun);
+    const wranglerConfigPath = path.join(handoff.inputs.project_root, WRANGLER_CONFIG_NAME);
+    const dnsPreview = await Promise.all(config.worker.custom_domains.map(async (hostname) => {
+      const records = await client.dnsRecords(config.worker.zone_id, hostname);
+      if (records.some((record) => record.type !== "A" && record.type !== "AAAA" && record.type !== "CNAME")) {
+        halt("DNS_CUTOVER_BLOCKED", "unexpected DNS record type at cutover hostname", "validation/dns-cutover-preview", { hostname });
+      }
+      return { hostname, zone_id: config.worker.zone_id, action: "attach_worker_custom_domain" as const };
+    }));
+    const wranglerInvocations: BringUpEvidence["wrangler_invocations"] = [];
+    const customDomainResults = config.go_live.durability_model === "config_declared"
+      ? config.worker.custom_domains.map((hostname) => ({
+        hostname,
+        status: dryRun ? "dry_run_config_declared" : "declared_in_wrangler_config",
+      }))
+      : await Promise.all(config.worker.custom_domains.map(async (hostname) => ({
+        hostname,
+        status: await client.attachCustomDomain(config, hostname),
+      })));
+    if (config.go_live.durability_model === "config_declared") {
+      if (!dryRun) {
+        await writeFile(wranglerConfigPath, `${JSON.stringify(wranglerGoLiveConfigFromProject(config), null, 2)}\n`);
+        const wranglerVersion = await requiredWranglerVersion();
+        await assertWranglerVersion(wranglerVersion);
+        const wrangler = createWranglerRunner(account, dryRun);
+        await wrangler.text(["deploy", "--config", wranglerConfigPath], "connectors/custom-domain-attach", "WRANGLER_DEPLOY_FAILED");
+        wranglerInvocations.push(...wrangler.invocations);
+      }
+    }
+    const canonicalRedirectStatus = await client.createCanonicalRedirect(config);
+    const livenessCheck = dryRun ? { skipped: true as const, reason: "dry_run" } : await checkLiveness(`https://${config.worker.canonical_host}/`, "validation/custom-domain-liveness");
+    const evidence: GoLiveEvidence = {
+      _schema_version: "1.0.0",
+      _deploy_run_id: runId,
+      deploy_action: "go_live",
+      dry_run: dryRun,
+      durability_model: config.go_live.durability_model,
+      worker_name: config.worker.name,
+      wrangler_config_path: config.go_live.durability_model === "config_declared" ? wranglerConfigPath : undefined,
+      custom_domains: config.worker.custom_domains,
+      canonical_host: config.worker.canonical_host,
+      dns_preview: dnsPreview,
+      custom_domain_results: customDomainResults,
+      canonical_redirect_status: canonicalRedirectStatus,
+      liveness_check: livenessCheck,
+      wrangler_invocations: wranglerInvocations.length > 0 ? wranglerInvocations : undefined,
+      iso_timestamp: new Date().toISOString(),
+    };
+    const evidencePath = path.join(path.dirname(handoff.outputs.log_path), GO_LIVE_EVIDENCE_NAME);
+    await writeJsonAtomic(evidencePath, evidence, deployLogSchema);
+    await writeDone(handoff.outputs.log_path, evidencePath);
+    return evidence;
+  } catch (error) {
+    if (error instanceof DeployHalt) await writeFailure(handoff.outputs.log_path, runId, error);
+    throw error;
+  }
+};

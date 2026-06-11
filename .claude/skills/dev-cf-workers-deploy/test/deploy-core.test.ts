@@ -1,0 +1,386 @@
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import { existsSync } from "fs";
+import { mkdir, readFile, rm, writeFile } from "fs/promises";
+import path from "path";
+import { dump, load } from "js-yaml";
+import deployErrorSchema from "../data/deploy-error.schema.json";
+import { runBringUp, runGoLive, runPrep } from "../scripts/deploy-core";
+import { createCfRestClient } from "../scripts/libraries/cf-rest";
+import { validateWithSchema } from "../scripts/libraries/json-schema";
+
+const originalEnv = { ...process.env };
+const originalFetch = globalThis.fetch;
+
+type Fixture = {
+  root: string;
+  projectRoot: string;
+  registryPath: string;
+  projectConfigPath: string;
+  prepHandoffPath: string;
+  bringUpHandoffPath: string;
+  goLiveHandoffPath: string;
+  logsDir: string;
+};
+
+const writeJson = async (filePath: string, value: object): Promise<void> => {
+  await mkdir(path.dirname(filePath), { recursive: true });
+  await writeFile(filePath, `${JSON.stringify(value, null, 2)}\n`);
+};
+
+const writeYaml = async (filePath: string, value: object): Promise<void> => {
+  await mkdir(path.dirname(filePath), { recursive: true });
+  await writeFile(filePath, dump(value, { lineWidth: 120, noRefs: true }));
+};
+
+const createFixture = async (name: string): Promise<Fixture> => {
+  const root = path.join(".temp", "dev-cf-workers-deploy-tests", `${name}-${process.pid}-${Date.now()}`);
+  const projectRoot = path.join(root, "project");
+  const logsDir = path.join(root, "logs");
+  const registryPath = path.join(root, ".spec", "shared", "infrastructure", "deploy-accounts.yaml");
+  const projectConfigPath = path.join(root, ".spec", "workspaces", "website", "infrastructure", "deploy.yaml");
+  const prepHandoffPath = path.join(root, "prep-handoff.json");
+  const bringUpHandoffPath = path.join(root, "bring-up-handoff.json");
+  const goLiveHandoffPath = path.join(root, "go-live-handoff.json");
+  await rm(root, { recursive: true, force: true });
+  await mkdir(projectRoot, { recursive: true });
+  await writeYaml(registryPath, {
+    _schema_version: "1.0.0",
+    accounts: [
+      {
+        label: "primary",
+        cf_account_id_env: "CF_WORKERS_ACCOUNT_ID",
+        cf_api_token_env: "CF_WORKERS_API_TOKEN",
+        build_token_uuid_env: "CF_WORKERS_BUILD_TOKEN_UUID",
+        github_owner: "tamdoma",
+        github_provider_account_id: "123456",
+        workers_dev_subdomain: "tamdoma",
+      },
+    ],
+  });
+  await writeJson(prepHandoffPath, {
+    $schema: "handoff-v1",
+    objective: "emit Workers deploy config",
+    inputs: {
+      deploy_action: "prep",
+      project_root: projectRoot,
+      project_config_path: projectConfigPath,
+      workspace: "website",
+      account_label: "primary",
+      repo_owner: "tamdoma",
+      repo_name: "fixture-site",
+      repo_id: "987654",
+      worker_name: "fixture-site",
+      production_branch: "main",
+      compatibility_date: "2026-06-11",
+      build_command: "bun run build",
+      output_dir: "./dist",
+      root_directory: "/",
+      workers_dev_url: "https://fixture-site.tamdoma.workers.dev/",
+      zone_id: "zone-1",
+      custom_domains: ["www.example.test", "example.test"],
+      canonical_host: "www.example.test",
+      dry_run: true,
+    },
+    outputs: { log_path: path.join(logsDir, "prep.log") },
+  });
+  await writeJson(bringUpHandoffPath, {
+    $schema: "handoff-v1",
+    objective: "bring up Workers deploy",
+    inputs: {
+      deploy_action: "bring_up",
+      project_root: projectRoot,
+      project_config_path: projectConfigPath,
+      registry_path: registryPath,
+      dry_run: true,
+    },
+    outputs: { log_path: path.join(logsDir, "bring-up.log") },
+  });
+  await writeJson(goLiveHandoffPath, {
+    $schema: "handoff-v1",
+    objective: "go live on custom domain",
+    inputs: {
+      deploy_action: "go_live",
+      project_root: projectRoot,
+      project_config_path: projectConfigPath,
+      registry_path: registryPath,
+      confirm_cutover: true,
+      dry_run: true,
+    },
+    outputs: { log_path: path.join(logsDir, "go-live.log") },
+  });
+  return { root, projectRoot, registryPath, projectConfigPath, prepHandoffPath, bringUpHandoffPath, goLiveHandoffPath, logsDir };
+};
+
+beforeEach(() => {
+  process.env.CF_WORKERS_ACCOUNT_ID = "account-1";
+  process.env.CF_WORKERS_API_TOKEN = "super-secret-workers-token";
+  process.env.CF_WORKERS_BUILD_TOKEN_UUID = "build-token-1";
+  globalThis.fetch = (async () => {
+    throw new Error("unexpected fetch in dry-run fixture");
+  }) as unknown as typeof fetch;
+});
+
+afterEach(() => {
+  process.env = { ...originalEnv };
+  globalThis.fetch = originalFetch;
+});
+
+test("prep writes preview-safe wrangler config and project deploy config", async () => {
+  const fixture = await createFixture("prep");
+  const evidence = await runPrep(fixture.prepHandoffPath);
+  const wranglerConfig = JSON.parse(await readFile(path.join(fixture.projectRoot, "wrangler.jsonc"), "utf8")) as Record<string, unknown>;
+  expect(evidence.deploy_action).toBe("prep");
+  expect(evidence.forbidden_routing_keys_present).toEqual([]);
+  expect(Object.keys(wranglerConfig)).not.toContain("routes");
+  expect(Object.keys(wranglerConfig)).not.toContain("custom_domains");
+  expect(Object.keys(wranglerConfig)).not.toContain("workers_dev");
+  expect(await readFile(fixture.projectConfigPath, "utf8")).toContain("account_label: primary");
+  expect(existsSync(path.join(fixture.logsDir, "workers-prep.json"))).toBe(true);
+});
+
+test("prep persists optional build poll budget", async () => {
+  const fixture = await createFixture("poll-budget");
+  const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { build_poll_budget_seconds?: number } };
+  handoff.inputs.build_poll_budget_seconds = 1800;
+  await writeJson(fixture.prepHandoffPath, handoff);
+  await runPrep(fixture.prepHandoffPath);
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as { worker: { build_poll_budget_seconds?: number } };
+  expect(config.worker.build_poll_budget_seconds).toBe(1800);
+});
+
+test("bring_up dry run writes build evidence with redacted wrangler invocation surface", async () => {
+  const fixture = await createFixture("bring-up");
+  await runPrep(fixture.prepHandoffPath);
+  const evidence = await runBringUp(fixture.bringUpHandoffPath);
+  expect(evidence.deploy_action).toBe("bring_up");
+  expect(evidence.dry_run).toBe(true);
+  expect(evidence.production_trigger_uuid).toBe("dry-run-deploy-production");
+  expect(evidence.preview_trigger_uuid).toBe("dry-run-deploy-preview-branches");
+  expect(evidence.wrangler_invocations[0].args).toEqual(["deploy", "--config", path.join(fixture.projectRoot, "wrangler.jsonc")]);
+  expect(JSON.stringify(evidence)).not.toContain("super-secret-workers-token");
+});
+
+test("go_live dry run previews domain actions without requiring config-sync completion", async () => {
+  const fixture = await createFixture("go-live-dry-run");
+  await runPrep(fixture.prepHandoffPath);
+  const evidence = await runGoLive(fixture.goLiveHandoffPath);
+  expect(evidence.deploy_action).toBe("go_live");
+  expect(evidence.durability_model).toBe("config_declared");
+  expect(evidence.dns_preview.map((entry) => entry.hostname)).toEqual(["www.example.test", "example.test"]);
+  expect(evidence.custom_domain_results.every((entry) => entry.status === "dry_run_config_declared")).toBe(true);
+  expect(evidence.liveness_check.skipped).toBe(true);
+});
+
+test("go_live live mode halts until config-sync smoke evidence is recorded", async () => {
+  const fixture = await createFixture("go-live-smoke-gate");
+  await runPrep(fixture.prepHandoffPath);
+  const handoff = JSON.parse(await readFile(fixture.goLiveHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
+  delete handoff.inputs.dry_run;
+  await writeJson(fixture.goLiveHandoffPath, handoff);
+  await expect(runGoLive(fixture.goLiveHandoffPath)).rejects.toThrow("CONFIG_SYNC_SMOKE_REQUIRED");
+});
+
+test("go_live dry run supports api-preserved domain attach", async () => {
+  const fixture = await createFixture("go-live-api-preserved");
+  await runPrep(fixture.prepHandoffPath);
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as { go_live: { durability_model: string } };
+  config.go_live.durability_model = "api_preserved";
+  await writeYaml(fixture.projectConfigPath, config);
+  const evidence = await runGoLive(fixture.goLiveHandoffPath);
+  expect(evidence.deploy_action).toBe("go_live");
+  expect(evidence.durability_model).toBe("api_preserved");
+  expect(evidence.custom_domain_results.every((entry) => entry.status === "active")).toBe(true);
+});
+
+test("missing account token halts before external mutation", async () => {
+  const fixture = await createFixture("missing-env");
+  await runPrep(fixture.prepHandoffPath);
+  delete process.env.CF_WORKERS_API_TOKEN;
+  await expect(runBringUp(fixture.bringUpHandoffPath)).rejects.toThrow("MISSING_ENV");
+});
+
+test("REST dry run performs no fetch for mutating methods", async () => {
+  let fetches = 0;
+  globalThis.fetch = (async () => {
+    fetches += 1;
+    return new Response("{}", { status: 500 });
+  }) as unknown as typeof fetch;
+  const client = createCfRestClient({
+    label: "primary",
+    cf_account_id_env: "CF_WORKERS_ACCOUNT_ID",
+    cf_api_token_env: "CF_WORKERS_API_TOKEN",
+    github_owner: "tamdoma",
+    github_provider_account_id: "123456",
+    workers_dev_subdomain: "tamdoma",
+    resolved_account_id: "account-1",
+    resolved_api_token: "super-secret-workers-token",
+    resolved_build_token_uuid: "build-token-1",
+  }, true);
+  const status = await client.attachCustomDomain({
+    _schema_version: "1.0.0",
+    account_label: "primary",
+    repo: { owner: "tamdoma", name: "fixture-site", id: "987654" },
+    worker: {
+      name: "fixture-site",
+      production_branch: "main",
+      compatibility_date: "2026-06-11",
+      build_command: "bun run build",
+      output_dir: "./dist",
+      root_directory: "/",
+      workers_dev_url: "https://fixture-site.tamdoma.workers.dev/",
+      zone_id: "zone-1",
+      custom_domains: ["www.example.test"],
+      canonical_host: "www.example.test",
+      workers_dev_post_go_live: "disable_after_config_sync",
+    },
+    builds: {},
+    go_live: { durability_model: "api_preserved" },
+  }, "www.example.test");
+  expect(status).toBe("active");
+  expect(fetches).toBe(0);
+});
+
+test("REST canonical redirect skips mutation when only the canonical host exists", async () => {
+  let fetches = 0;
+  globalThis.fetch = (async () => {
+    fetches += 1;
+    return new Response("{}", { status: 500 });
+  }) as unknown as typeof fetch;
+  const client = createCfRestClient({
+    label: "primary",
+    cf_account_id_env: "CF_WORKERS_ACCOUNT_ID",
+    cf_api_token_env: "CF_WORKERS_API_TOKEN",
+    github_owner: "tamdoma",
+    github_provider_account_id: "123456",
+    workers_dev_subdomain: "tamdoma",
+    resolved_account_id: "account-1",
+    resolved_api_token: "super-secret-workers-token",
+    resolved_build_token_uuid: "build-token-1",
+  }, false);
+  const status = await client.createCanonicalRedirect({
+    _schema_version: "1.0.0",
+    account_label: "primary",
+    repo: { owner: "tamdoma", name: "fixture-site", id: "987654" },
+    worker: {
+      name: "fixture-site",
+      production_branch: "main",
+      compatibility_date: "2026-06-11",
+      build_command: "bun run build",
+      output_dir: "./dist",
+      root_directory: "/",
+      workers_dev_url: "https://fixture-site.tamdoma.workers.dev/",
+      zone_id: "zone-1",
+      custom_domains: ["www.example.test"],
+      canonical_host: "www.example.test",
+      workers_dev_post_go_live: "disable_after_config_sync",
+    },
+    builds: {},
+    go_live: { durability_model: "api_preserved" },
+  });
+  expect(status).toBe("skipped_no_redirect_hosts");
+  expect(fetches).toBe(0);
+});
+
+test("REST live mode maps missing GitHub App setup to a prerequisite halt", async () => {
+  globalThis.fetch = (async () =>
+    new Response(JSON.stringify({
+      success: false,
+      result: {},
+      errors: [{ code: 1000, message: "repository not connected" }],
+    }), { status: 200 })) as unknown as typeof fetch;
+  const client = createCfRestClient({
+    label: "primary",
+    cf_account_id_env: "CF_WORKERS_ACCOUNT_ID",
+    cf_api_token_env: "CF_WORKERS_API_TOKEN",
+    github_owner: "tamdoma",
+    github_provider_account_id: "123456",
+    workers_dev_subdomain: "tamdoma",
+    resolved_account_id: "account-1",
+    resolved_api_token: "super-secret-workers-token",
+    resolved_build_token_uuid: "build-token-1",
+  }, false);
+  await expect(client.connectRepository({
+    _schema_version: "1.0.0",
+    account_label: "primary",
+    repo: { owner: "tamdoma", name: "fixture-site", id: "987654" },
+    worker: {
+      name: "fixture-site",
+      production_branch: "main",
+      compatibility_date: "2026-06-11",
+      build_command: "bun run build",
+      output_dir: "./dist",
+      root_directory: "/",
+      workers_dev_url: "https://fixture-site.tamdoma.workers.dev/",
+      zone_id: "zone-1",
+      custom_domains: ["www.example.test"],
+      canonical_host: "www.example.test",
+      workers_dev_post_go_live: "disable_after_config_sync",
+    },
+    builds: {},
+    go_live: { durability_model: "api_preserved" },
+  })).rejects.toThrow("GITHUB_APP_NOT_CONNECTED");
+});
+
+test("REST trigger failures use the Builds trigger halt", async () => {
+  globalThis.fetch = (async () =>
+    new Response(JSON.stringify({
+      success: false,
+      result: {},
+      errors: [{ code: 2000, message: "trigger failed" }],
+    }), { status: 200 })) as unknown as typeof fetch;
+  const client = createCfRestClient({
+    label: "primary",
+    cf_account_id_env: "CF_WORKERS_ACCOUNT_ID",
+    cf_api_token_env: "CF_WORKERS_API_TOKEN",
+    github_owner: "tamdoma",
+    github_provider_account_id: "123456",
+    workers_dev_subdomain: "tamdoma",
+    resolved_account_id: "account-1",
+    resolved_api_token: "super-secret-workers-token",
+    resolved_build_token_uuid: "build-token-1",
+  }, false);
+  await expect(client.triggerBuild("trigger-1", "main")).rejects.toThrow("BUILDS_TRIGGER_FAILED");
+});
+
+test("REST build polling normalizes Cloudflare build_outcome", async () => {
+  const bodies = [
+    { success: true, result: { status: "initializing", build_outcome: null } },
+    { success: true, result: { status: "running", build_outcome: null } },
+    { success: true, result: { status: "stopped", build_outcome: "success" } },
+    { success: true, result: { status: "stopped", build_outcome: "fail" } },
+    { success: true, result: { status: "stopped", build_outcome: "cancelled" } },
+  ];
+  globalThis.fetch = (async () =>
+    new Response(JSON.stringify(bodies.shift()), { status: 200 })) as unknown as typeof fetch;
+  const client = createCfRestClient({
+    label: "primary",
+    cf_account_id_env: "CF_WORKERS_ACCOUNT_ID",
+    cf_api_token_env: "CF_WORKERS_API_TOKEN",
+    github_owner: "tamdoma",
+    github_provider_account_id: "123456",
+    workers_dev_subdomain: "tamdoma",
+    resolved_account_id: "account-1",
+    resolved_api_token: "super-secret-workers-token",
+    resolved_build_token_uuid: "build-token-1",
+  }, false);
+  await expect(client.buildStatus("build-1")).resolves.toBe("pending");
+  await expect(client.buildStatus("build-1")).resolves.toBe("pending");
+  await expect(client.buildStatus("build-1")).resolves.toBe("success");
+  await expect(client.buildStatus("build-1")).resolves.toBe("failed");
+  await expect(client.buildStatus("build-1")).resolves.toBe("canceled");
+});
+
+test("deploy error schema halt enum matches runtime halt codes", async () => {
+  const { HALT_CODES } = await import("../scripts/libraries/halt-codes");
+  const quickref = await readFile(path.join(".claude", "skills", "dev-cf-workers-deploy", "kit", "quickref.md"), "utf8");
+  expect(deployErrorSchema.properties.error_code.enum.sort()).toEqual([...HALT_CODES].sort());
+  for (const code of HALT_CODES) expect(quickref).toContain(code);
+  expect(validateWithSchema(deployErrorSchema, {
+    _schema_version: "1.0.0",
+    error_code: "CUTOVER_NOT_CONFIRMED",
+    error_message: "CUTOVER_NOT_CONFIRMED: go_live requires explicit cutover confirmation",
+    phase: "validation/dns-cutover-preview",
+    _deploy_run_id: "go-live-1",
+    iso_timestamp: "2026-06-11T00:00:00.000Z",
+  })).toBe(true);
+});

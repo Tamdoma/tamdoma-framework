@@ -36,6 +36,33 @@ leaves such as the Ahrefs backlink-audit runner use `.env` as the
 transport into `process.env` and still redact the resolved value before
 logging or writing artifacts.
 
+## Cloudflare Workers Deploy Accounts
+
+`dev-cf-workers-deploy` reads account labels from
+`.spec/shared/infrastructure/deploy-accounts.yaml`. The registry stores
+env var names only: `cf_account_id_env`, `cf_api_token_env`, and
+optionally `build_token_uuid_env`. The resolved Cloudflare API token
+must be user-scoped for Workers Builds, because Cloudflare's Builds API
+does not accept account-scoped tokens for that surface.
+
+The one-time account setup is operator-owned:
+
+- Install the Cloudflare GitHub App for the GitHub owner that will hold
+  generated site repositories.
+- Create or choose the Workers Builds API token and expose it through the
+  env var named by `cf_api_token_env`. The same token is passed to local
+  `wrangler deploy` during go-live, so it also needs permission to edit
+  the Worker route/custom-domain state for the target zone.
+- Create or choose the Worker build token UUID and expose it through the
+  env var named by `build_token_uuid_env`, or let the skill read it from
+  `GET /builds/tokens` during preflight.
+- Record the GitHub owner id as `github_provider_account_id`; repository
+  creation and the first push remain outside the deploy skill.
+
+When several account labels share the same human login, rotate the
+user-scoped Workers Builds token deliberately: one rotation can affect
+every label using that env var name.
+
 ## Local Development
 
 - `direnv` (macOS, Linux, WSL): keep project-local shell setup in

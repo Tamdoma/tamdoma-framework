@@ -1,0 +1,47 @@
+export const HALT_CODES = [
+  "INVALID_HANDOFF",
+  "INVALID_CONFIG",
+  "MISSING_ENV",
+  "WRANGLER_VERSION_MISMATCH",
+  "WORKER_ESTABLISH_FAILED",
+  "WRANGLER_DEPLOY_FAILED",
+  "GITHUB_APP_NOT_CONNECTED",
+  "BUILDS_CONNECTION_FAILED",
+  "BUILDS_TOKEN_MISSING",
+  "BUILDS_TRIGGER_FAILED",
+  "BUILD_POLL_FAILED",
+  "CF_API_RATE_LIMIT_EXCEEDED",
+  "CF_ACCOUNT_QUOTA_EXHAUSTED",
+  "WORKERS_DEV_LIVENESS_FAILED",
+  "CUTOVER_NOT_CONFIRMED",
+  "DNS_CUTOVER_BLOCKED",
+  "CF_CUSTOM_DOMAIN_FAILED",
+  "CANONICAL_REDIRECT_FAILED",
+  "LIVENESS_HTTP_ERROR",
+  "CONFIG_SYNC_SMOKE_REQUIRED",
+] as const;
+
+export type HaltCode = (typeof HALT_CODES)[number];
+
+export class DeployHalt extends Error {
+  readonly code: HaltCode;
+  readonly phase: string;
+  readonly context: Record<string, string | number | boolean | null>;
+
+  constructor(code: HaltCode, message: string, phase: string, context: Record<string, string | number | boolean | null> = {}) {
+    super(`${code}: ${message}`);
+    this.name = "DeployHalt";
+    this.code = code;
+    this.phase = phase;
+    this.context = context;
+  }
+}
+
+export const halt = (
+  code: HaltCode,
+  message: string,
+  phase: string,
+  context: Record<string, string | number | boolean | null> = {},
+): never => {
+  throw new DeployHalt(code, message, phase, context);
+};
