@@ -34,9 +34,9 @@ leaves below, not only the merged phases.
 | Human-unit conversion (Step D) | angle-library §2 / checklist | Phase 6 / findings framing | research surfaces | `06s-pr-research-build` | open leaf |
 | Source hierarchy + red flags | proof-ledger | Phases 10–11 sourcing/originality | research surfaces | `06s` | open leaf |
 | Scoring matrix as deterministic check | angle-library §4 | Phase 7/11 QA | `research-qa.md` checks | `07s-pr-research-qa` | open leaf |
-| JT01–JT09 triggers | angle-library §1 | Phase 20 Journalist Pitch | `journalist-pitch.md` | `10p-pr-journalist-pitch` | open leaf |
-| Journalist filters + pitch output format | checklist | Phase 20 Journalist Pitch | `journalist-pitch.md` | `10p` | open leaf |
-| Proof patterns | angle-library §7 | Phases 16–18, 20 | deliverable surfaces | `08p`/`09p`/`10p` | open leaves |
+| JT01–JT09 triggers | angle-library §1 | Phase 20 Journalist Pitch | `journalist-pitch.md` | `10p-pr-journalist-pitch` | merged - pitch drafting gate reconciles beat relevance, non-promotional framing, original data, visual/data asset offer, localizable hooks, and 100-200 word pitch discipline |
+| Journalist filters + pitch output format | checklist | Phase 20 Journalist Pitch | `journalist-pitch.md` | `10p` | merged - journalist-pitch template and script gate enforce one reusable pitch, 3-5 subject lines, beat-category hooks, and no targeting/contact artifacts |
+| Proof patterns | angle-library §7 | Phases 16–18, 20 | deliverable surfaces | `08p`/`09p`/`10p` | merged for `10p` - journalist pitch requires approved-corpus evidence and campaign consistency while prior copy leaves retain their existing ownership |
 | Agency case studies + cross-case conclusions | proof-ledger | reference only | — | — | provenance |
 | Source IDs | angle-library §9 | reference only | — | — | provenance |
 
@@ -44,4 +44,4 @@ leaves below, not only the merged phases.
 
 - **Foundation (done):** the three research docs relocated here; this index + `SKILL.md` written.
 - **Merged angle phases (done — issue `pr-angle-library`):** Phases 5/6/7/8 are reconciled into the `05s` runtime-pack surfaces: `angle-options.md` carries generation, scoring, and kill rules; `filled-prompt.md` `Anti-Index Steering` carries the framing slice; `selected-angle.md` carries selection.
-- **Open phases (each leaf's own planning):** `06s`, `07s`, `10p` (and light touches on `08p`/`09p`) reconcile their phases against this library.
+- **Open phases (each leaf's own planning):** `06s`, `07s` (and light touches on `08p`/`09p`) reconcile their phases against this library. `10p` is merged for journalist-pitch scope.

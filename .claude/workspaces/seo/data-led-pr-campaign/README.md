@@ -21,6 +21,9 @@ The contract ships these artifacts:
 | `scripts/press-release-draft.mjs` | Press-release drafting gate: composes the ChatGPT prompt through `connectors/browser-automation`, imports one raw markdown block, and verifies selected-angle/evidence continuity before writing runtime `press-release.md`. |
 | `scripts/press-release-deliverables.mjs` | Press-release render gate: strips runtime frontmatter for hard markdown, resolves styling provenance, renders PDF through `browser-core render_pdf`, and records checkpoint/handoff notes. |
 | `tests/press-release-scripts.test.mjs` | Regression coverage for the press-release draft boundary, PHASE 16 structure, supported-claim checks, QA alignment, and draft-time deliverable date reuse. |
+| `scripts/journalist-pitch-draft.mjs` | Journalist-pitch drafting gate: composes the PHASE 20 prompt, imports one raw markdown block, verifies approved-QA evidence, personalization tokens, and pitch shape, then writes runtime `journalist-pitch.md`. |
+| `scripts/journalist-pitch-deliverables.mjs` | Journalist-pitch delivery gate: strips runtime frontmatter into the hard markdown deliverable, reuses the draft-time run date, and records checkpoint-6 handoff notes. |
+| `tests/journalist-pitch-scripts.test.mjs` | Regression coverage for the journalist-pitch draft boundary, PHASE 20 structure, evidence and token checks, and hard-deliverable date reuse. |
 | `README.md` | Canonical prose contract for paths, required artifacts, field ownership, and cross-leaf boundaries. |
 
 ## Schema Version
@@ -36,6 +39,8 @@ Contract schema versions are migration boundaries. Current versions:
 Downstream leaves must treat each schema version as a migration boundary. Changes that reshape field names, enums, path semantics, or required fields require an explicit version bump and a migration note in the owning issue.
 
 Migration note (`filled-prompt` `1.0.0`): the runtime pack adds the required `filled-prompt.md` artifact governed by `schemas/filled-prompt.schema.json`, which composes the shared `runtime-artifact-header` `1.0.0` contract and adds the required `prompt_snapshot` digest. The shared header version is unchanged, so existing artifacts are unaffected.
+
+Migration note (`journalist-pitch` body scaffold, shared header `1.0.0` unchanged): the runtime-pack template expands only the markdown body under the existing `# Journalist Pitch`, `## Subject Line`, `## Pitch`, and `## Supporting Links` headings. The frontmatter contract and schema version remain unchanged, so existing runtime artifacts are unaffected.
 
 ## Runtime Roots
 
