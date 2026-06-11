@@ -176,6 +176,20 @@ phases:
     scope: go_live
     subroutines:
       - phases/go-live
+  - name: seo-audit-offer
+    skill: manual
+    checkpoint: true
+    actor: user
+  - name: seo-audit-call
+    skill: manual
+    checkpoint: false
+    actor: system
+    invokes_blueprint: seo/technical-seo-audit
+  - name: seo-fix-call
+    skill: manual
+    checkpoint: true
+    actor: system
+    invokes_blueprint: website/technical-seo-fix
 ---
 
 # National Brand Website
@@ -185,7 +199,7 @@ End-to-end workflow for creating a website for a national brand: SaaS, e-commerc
 ## Metadata
 - **Name:** national-brand-website
 - **Version:** 2.0.0
-- **Complexity:** 27 phases (sequential with parallel sub-phases and explicit verification phases)
+- **Complexity:** 33 phases (sequential with parallel sub-phases, explicit verification phases, and optional SEO excursion tail)
 - **Business Models:** B2B, B2C, B2B2C, D2C
 
 ## Workflow Diagram
@@ -408,6 +422,9 @@ content-writing-execution (no checkpoint)
 | 27 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | No |
 | 28 | `analytics-apply-execute` | arch-create-analytics-config | execute | Yes |
 | 29 | `deployment-go-live` | dev-cf-workers-deploy | go_live | Yes |
+| 30 | `seo-audit-offer` | manual | user | Yes |
+| 31 | `seo-audit-call` | manual | system | No |
+| 32 | `seo-fix-call` | manual | system | Yes |
 
 ## Architecture
 
@@ -1248,6 +1265,9 @@ All skill phases still receive deterministic deliverable verification in the hoo
 | `national-brand-deployment-analytics-preflight-handoff` | deployment-bringup | analytics-apply-preflight | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-026 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `national-brand-analytics-preflight-execute-handoff` | analytics-apply-preflight | analytics-apply-execute | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-027 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `national-brand-analytics-deployment-golive-handoff` | analytics-apply-execute | deployment-go-live | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-929 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `national-brand-golive-seo-offer-handoff` | deployment-go-live | seo-audit-offer | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-034 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `national-brand-seo-offer-audit-call-handoff` | seo-audit-offer | seo-audit-call | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-035 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `national-brand-seo-fix-return-gate` | seo-fix-call | seo-fix-call | - | - | deterministic-deliverable-verification | checkpoint | seo-fix-call | PCC-NBW-036 | .claude/workflow/orchestrator/verification.md |
 | `national-brand-data-foundation-barrier` | development-data-extraction | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-NBW-028 | .claude/workflow/orchestrator/verification.md |
 | `national-brand-component-foundation-barrier` | development-component-build | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-NBW-029 | .claude/workflow/orchestrator/verification.md |
 | `national-brand-canonical-data-source-coverage` | composition-maps | development-data-extraction | - | - | skill-gate-script | skill-gate-script | development-data-extraction | PCC-NBW-030 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
@@ -1288,6 +1308,8 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 9. **After Phase 5d (SEO Validation):** Review audit findings, ready for deployment
 10. **After Phase 6-bringup:** Confirm the verified `workers.dev` URL for analytics apply.
 11. **After Phase 6a-ii (Analytics Apply — Execute):** Review created GTM/GA4 resources and verify tag firing
+12. **After Phase 30 (SEO Audit Offer):** Decide whether to run the Technical SEO Audit excursion
+13. **After Phase 32 (SEO Fix Return):** Review applied/deferred fixes and consumer record
 
 **Note:** Phase 2c (SEO Planning), Phase 3a (Content Writing — Prep), Phase 4d (Composition Maps), Phase 4e (Analytics Config), Phase 5a (Data Extraction), Phase 5b (Component Build), and Phase 6a-i (Analytics Apply — Preflight) have no user checkpoints - these are technical artifacts with deterministic deliverable verification.
 

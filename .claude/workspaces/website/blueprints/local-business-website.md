@@ -174,6 +174,20 @@ phases:
     scope: go_live
     subroutines:
       - phases/go-live
+  - name: seo-audit-offer
+    skill: manual
+    checkpoint: true
+    actor: user
+  - name: seo-audit-call
+    skill: manual
+    checkpoint: false
+    actor: system
+    invokes_blueprint: seo/technical-seo-audit
+  - name: seo-fix-call
+    skill: manual
+    checkpoint: true
+    actor: system
+    invokes_blueprint: website/technical-seo-fix
 ---
 
 # Local Business Website
@@ -183,7 +197,7 @@ End-to-end workflow for creating a website for a local business with physical lo
 ## Metadata
 - **Name:** local-business-website
 - **Version:** 5.0.0
-- **Complexity:** 27 phases (3 phase groups with explicit verification sub-phases, 2 parallel cohorts)
+- **Complexity:** 33 phases (3 phase groups with explicit verification sub-phases, 2 parallel cohorts, and optional SEO excursion tail)
 - **Business Types:** PLB (Physical Location Business), SAB (Service Area Business)
 
 ## Workflow Diagram
@@ -397,6 +411,9 @@ content-writing-execution (no checkpoint)
 | 27 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | No |
 | 28 | `analytics-apply-execute` | arch-create-analytics-config | execute | Yes |
 | 29 | `deployment-go-live` | dev-cf-workers-deploy | go_live | Yes |
+| 30 | `seo-audit-offer` | manual | user | Yes |
+| 31 | `seo-audit-call` | manual | system | No |
+| 32 | `seo-fix-call` | manual | system | Yes |
 
 ## Architecture
 
@@ -1167,6 +1184,9 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 | `local-business-deployment-analytics-preflight-handoff` | deployment-bringup | analytics-apply-preflight | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-026 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-analytics-preflight-execute-handoff` | analytics-apply-preflight | analytics-apply-execute | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-027 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-analytics-deployment-golive-handoff` | analytics-apply-execute | deployment-go-live | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-929 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-golive-seo-offer-handoff` | deployment-go-live | seo-audit-offer | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-912 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-seo-offer-audit-call-handoff` | seo-audit-offer | seo-audit-call | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-913 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-seo-fix-return-gate` | seo-fix-call | seo-fix-call | - | - | deterministic-deliverable-verification | checkpoint | seo-fix-call | PCC-LBW-914 | .claude/workflow/orchestrator/verification.md |
 | `local-business-data-foundation-barrier` | development-data-extraction | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-LBW-905 | .claude/workflow/orchestrator/verification.md |
 | `local-business-component-foundation-barrier` | development-component-build | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-LBW-906 | .claude/workflow/orchestrator/verification.md |
 | `local-business-data-shape-mismatch-example` | development-data-extraction | development-foundation-verify | - | - | test-verify | verification-phase | development-foundation-verify | PCC-LBW-902 | .claude/skills/test-verify/subroutines/verify/content-extraction-coverage.md |
@@ -1212,6 +1232,8 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 9. **After Phase 5d (SEO Validation):** Review audit findings, ready for deployment
 10. **After Phase 6-bringup:** Confirm the verified `workers.dev` URL for analytics apply.
 11. **After Phase 6b (Analytics Apply Execute):** Review created GTM/GA4 resources and verify tag firing
+12. **After Phase 30 (SEO Audit Offer):** Decide whether to run the Technical SEO Audit excursion
+13. **After Phase 32 (SEO Fix Return):** Review applied/deferred fixes and consumer record
 
 **Note:** Phase 2c (SEO Planning), Phase 3a (Content Writing Prep), Phase 3b (Content Writing Execution), Phase 4d (Composition Maps), Phase 4e (Analytics Configuration), Phase 5a/5b (Development Data Extraction/Component Build), and Phase 6a (Analytics Apply Preflight) have no user checkpoints - these are intermediate sub-phases or technical artifacts for downstream phases.
 

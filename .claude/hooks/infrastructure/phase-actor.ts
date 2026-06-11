@@ -36,6 +36,7 @@ export interface ParsedPhase {
   inputs?: Record<string, unknown>; // optional handoff inputs for this phase
   subroutines?: string[];    // optional callable subroutines for this phase
   browser_packs?: string[];  // optional browser pack ids the phase may invoke
+  invokes_blueprint?: string; // optional package-qualified blueprint call target
 }
 
 /**
@@ -149,7 +150,8 @@ export function parseBlueprintPhases(blueprintName: string): ParsedPhase[] | nul
       parallel_with: typeof phase['parallel-with'] === 'string' ? phase['parallel-with'] : null,
       inputs: Object.keys(inputs).length > 0 ? inputs : undefined,
       subroutines: subroutines.length > 0 ? subroutines : undefined,
-      browser_packs: browserPacks.length > 0 ? browserPacks : undefined
+      browser_packs: browserPacks.length > 0 ? browserPacks : undefined,
+      invokes_blueprint: typeof phase.invokes_blueprint === 'string' ? phase.invokes_blueprint : undefined
     });
   }
 

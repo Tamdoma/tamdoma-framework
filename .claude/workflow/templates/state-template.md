@@ -13,8 +13,11 @@
 
 ```yaml
 ---
+_schema_version: "1.1.0"
+_created_with: "tamdoma-framework/1.0.0"
 workspace: null
 last_updated: null
+blueprint_call: null
 ---
 ```
 

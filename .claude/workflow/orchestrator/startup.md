@@ -140,7 +140,8 @@ After any context clear or session restart in blueprint mode:
    - `phase` exists in `blueprint.phases[*].name`
    - `current_phase_index` points at the same phase
    - any stated next action still matches the blueprint progression
-5. If state and blueprint disagree, repair `state.md` before spawning anything.
+5. If root `blueprint_call` is non-null, verify the active workspace and resolved blueprint match `callee_workspace` and `callee_blueprint`, and verify the caller fields still resolve to an existing caller phase. If any check fails, halt and repair before spawning anything.
+6. If state and blueprint disagree, repair `state.md` before spawning anything.
 
 ## Session Resume Protocol
 

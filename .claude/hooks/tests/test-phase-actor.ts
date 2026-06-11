@@ -217,7 +217,7 @@ test('parses local-business-website blueprint', () => {
   assertNotNull(phases, 'Should parse real blueprint');
   if (!phases) throw new Error('unreachable');
 
-  assertEqual(phases.length, 30, 'Phase count');
+  assertEqual(phases.length, 33, 'Phase count');
   assertEqual(phases[0].name, 'project-init', 'Phase 0 name');
   assertEqual(phases[0].skill, 'manual', 'Phase 0 skill');
   assertEqual(phases[0].checkpoint, false, 'Phase 0 checkpoint');
@@ -255,6 +255,13 @@ test('parses local-business-website blueprint', () => {
   assertNotNull(deploymentGoLive, 'deployment-go-live phase exists');
   if (deploymentGoLive) {
     assertEqual(deploymentGoLive.skill, 'dev-cf-workers-deploy', 'deployment-go-live skill');
+  }
+
+  const seoAuditCall = phases.find(p => p.name === 'seo-audit-call');
+  assertNotNull(seoAuditCall, 'seo-audit-call phase exists');
+  if (seoAuditCall) {
+    assertEqual(seoAuditCall.skill, 'manual', 'seo-audit-call skill');
+    assertEqual(seoAuditCall.invokes_blueprint, 'seo/technical-seo-audit', 'seo-audit-call blueprint target');
   }
 });
 

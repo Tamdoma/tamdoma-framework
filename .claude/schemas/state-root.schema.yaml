@@ -1,5 +1,5 @@
 name: state-schema
-version: "1.0.0"
+version: "1.1.0"
 description: Validates root activation sentinel state.md frontmatter
 
 required_fields:
@@ -27,3 +27,8 @@ fields:
     nullable: true
     pattern: "^[a-zA-Z0-9._-]+$|^null$"
     description: "Active workspace name, resolves to `/.spec/workspaces/<name>/` for runtime state"
+
+  blueprint_call:
+    type: object
+    nullable: true
+    description: "Nullable one-level blueprint excursion frame. When non-null, the shallow object records caller_workspace, caller_blueprint, caller_phase, caller_phase_index, callee_workspace, callee_blueprint, opened_at, and optional call_context; nested frame validation is handled by the blueprint-call runbook."

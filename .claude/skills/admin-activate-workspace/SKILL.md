@@ -31,6 +31,8 @@ Owns:
 - Workspace runtime directories under `/.spec/workspaces/<name>/`
 - `workspace:` in `/.spec/orchestrator/state.md`
 
+When rewriting `/.spec/orchestrator/state.md`, preserve unrelated root-sentinel fields, including `blueprint_call:`.
+
 Does not write:
 - `mode:` to `/.spec/orchestrator/state.md`
 - `mode:` to `/.spec/config.md`

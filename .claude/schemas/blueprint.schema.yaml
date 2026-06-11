@@ -79,3 +79,8 @@ fields:
         items:
           type: string
           pattern: "^[a-z][a-z0-9-]*$"
+      invokes_blueprint:
+        type: string
+        required: false
+        pattern: "^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$"
+        description: "Optional package-qualified blueprint call target. Drive via workflow/orchestrator/blueprint-call.md."

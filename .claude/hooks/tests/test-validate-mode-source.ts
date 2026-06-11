@@ -32,9 +32,22 @@ function assertTrue(actual: unknown, message: string): void {
   }
 }
 
+function assertContains(actual: string, expected: string, message: string): void {
+  if (!actual.includes(expected)) {
+    throw new Error(`${message}: expected ${JSON.stringify(actual)} to include ${JSON.stringify(expected)}`);
+  }
+}
+
 const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'validate-mode-source-'));
 process.env.CLAUDE_PROJECT_DIR = tempRoot;
+fs.mkdirSync(path.join(tempRoot, '.claude', 'schemas'), { recursive: true });
+for (const schemaName of ['state-root.schema.yaml', 'state-workspace.schema.yaml']) {
+  fs.copyFileSync(
+    path.join(__dirname, '..', '..', 'schemas', schemaName),
+    path.join(tempRoot, '.claude', 'schemas', schemaName)
+  );
+}
 
 const pathsModule = require(path.join(__dirname, '..', 'infrastructure', 'paths.ts')) as {
   resetWorkspaceCache: () => void;
@@ -144,6 +157,77 @@ workspace: null
     );
 
     assertTrue(result.allowed, result.message);
+  });
+
+  test('root state schema accepts current blueprint_call frame', () => {
+    const result = yamlFrontmatterModule.validateYamlFrontmatter(
+      path.join(tempRoot, '.spec', 'orchestrator', 'state.md'),
+      `---
+_schema_version: "1.1.0"
+_created_with: "tamdoma-framework/1.0.0"
+last_updated: null
+workspace: website
+blueprint_call:
+  caller_workspace: website
+  caller_blueprint: local-business-website
+  caller_phase: seo-audit-call
+  caller_phase_index: 28
+  callee_workspace: seo
+  callee_blueprint: technical-seo-audit
+  opened_at: "2026-06-11T00:00:00.000Z"
+---
+
+# Root State
+`
+    );
+
+    assertTrue(result.allowed, result.message);
+    assertEqual(result.message, 'Frontmatter valid', 'current frame should fully validate');
+  });
+
+  test('root state schema leaves legacy blueprint_call frame in compatibility mode', () => {
+    const result = yamlFrontmatterModule.validateYamlFrontmatter(
+      path.join(tempRoot, '.spec', 'orchestrator', 'state.md'),
+      `---
+_schema_version: "1.0.0"
+_created_with: "tamdoma-framework/1.0.0"
+last_updated: null
+workspace: website
+blueprint_call:
+  caller_workspace: website
+  caller_blueprint: local-business-website
+  caller_phase: seo-audit-call
+  caller_phase_index: 28
+  callee_workspace: seo
+  callee_blueprint: technical-seo-audit
+  opened_at: "2026-06-11T00:00:00.000Z"
+---
+
+# Root State
+`
+    );
+
+    assertTrue(result.allowed, result.message);
+    assertContains(result.message, '[COMPATIBILITY]', 'legacy frame should warn');
+  });
+
+  test('root state schema blocks malformed current blueprint_call frame', () => {
+    const result = yamlFrontmatterModule.validateYamlFrontmatter(
+      path.join(tempRoot, '.spec', 'orchestrator', 'state.md'),
+      `---
+_schema_version: "1.1.0"
+_created_with: "tamdoma-framework/1.0.0"
+last_updated: null
+workspace: website
+blueprint_call: "not an object"
+---
+
+# Root State
+`
+    );
+
+    assertEqual(result.allowed, false, 'malformed frame should block');
+    assertContains(result.message, 'blueprint_call: must be an object', 'malformed frame message');
   });
 
   test('workspace state template validates against the workspace schema', () => {
