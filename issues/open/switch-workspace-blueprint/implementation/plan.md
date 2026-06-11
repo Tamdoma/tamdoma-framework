@@ -67,70 +67,72 @@ Schema first so every later artifact validates as it lands; verify lane before b
 
 ### Step 1 — Schema surfaces
 
-- [ ] `blueprint.schema.yaml`: declare `invokes_blueprint` in phase `item_fields` exactly per Decision §1 — `type: string`, `required: false`, `pattern: "^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$"`, description referencing `workflow/orchestrator/blueprint-call.md`. The existing validator enforces patterns on string item fields with no code change.
-- [ ] `state-root.schema.yaml`: add `blueprint_call:` as `type: object`, `nullable: true`; bump `version: "1.1.0"`; document the eight frame fields (`caller_workspace`, `caller_blueprint`, `caller_phase`, `caller_phase_index`, `callee_workspace`, `callee_blueprint`, `opened_at`, optional `call_context`) and the validator's shallow-object limit in the field description, mirroring the in-schema documentation precedent.
+- [x] `blueprint.schema.yaml`: declare `invokes_blueprint` in phase `item_fields` exactly per Decision §1 — `type: string`, `required: false`, `pattern: "^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$"`, description referencing `workflow/orchestrator/blueprint-call.md`. The existing validator enforces patterns on string item fields with no code change.
+- [x] `state-root.schema.yaml`: add `blueprint_call:` as `type: object`, `nullable: true`; bump `version: "1.1.0"`; document the eight frame fields (`caller_workspace`, `caller_blueprint`, `caller_phase`, `caller_phase_index`, `callee_workspace`, `callee_blueprint`, `opened_at`, optional `call_context`) and the validator's shallow-object limit in the field description, mirroring the in-schema documentation precedent.
 
 ### Step 2 — Sentinel seed + doc touch
 
-- [ ] `.spec-template/orchestrator/state.md`: frontmatter becomes `_schema_version: "1.1.0"` and gains `blueprint_call: null` (currently stamps `"1.0.0"` with no frame field).
-- [ ] `templates/state-template.md`: extend the root-activation example to show `blueprint_call: null` so the format documentation matches the seed. Documentation touch only — this file seeds nothing.
+- [x] `.spec-template/orchestrator/state.md`: frontmatter becomes `_schema_version: "1.1.0"` and gains `blueprint_call: null` (currently stamps `"1.0.0"` with no frame field).
+- [x] `templates/state-template.md`: extend the root-activation example to show `blueprint_call: null` so the format documentation matches the seed. Documentation touch only — this file seeds nothing.
 
 ### Step 3 — Parser carry-through + parser tests
 
-- [ ] `phase-actor.ts`: add optional `invokes_blueprint?: string` to `ParsedPhase` and carry it through the `parseBlueprintPhases()` object literal. Two additive lines; no runtime reader (scope ruling above).
-- [ ] Parser-field tests modeled on `test-browser-packs-phase-field.ts`: carry-through when present, absence behavior, non-string handling. These live in `test-blueprint-call-refs.ts` (step 4) unless splitting them beside the browser-pack test proves cleaner during authoring.
+- [x] `phase-actor.ts`: add optional `invokes_blueprint?: string` to `ParsedPhase` and carry it through the `parseBlueprintPhases()` object literal. Two additive lines; no runtime reader (scope ruling above).
+- [x] Parser-field tests modeled on `test-browser-packs-phase-field.ts`: carry-through when present, absence behavior, non-string handling. These live in `test-blueprint-call-refs.ts` (step 4) unless splitting them beside the browser-pack test proves cleaner during authoring.
 
 ### Step 4 — Call-reference verify lane
 
-- [ ] Author `.claude/hooks/tests/test-blueprint-call-refs.ts` mirroring `test-blueprint-pack-refs.ts`'s unit-plus-production shape (synthetic cases + enumeration of all production blueprints via `listAvailableBlueprints()`/`parseBlueprintPhases()`):
-  - [ ] Pattern conformance of every `invokes_blueprint` value.
-  - [ ] Target resolution: every value resolves to `.claude/workspaces/<pkg>/blueprints/<name>.md`.
-  - [ ] Static no-nesting: no blueprint referenced by any `invokes_blueprint` itself contains `invokes_blueprint` phases.
-  - [ ] Parallel exclusion: `invokes_blueprint` never combines with `parallelizable: true` or `parallel_with`.
-  - [ ] Manual-shape: every `invokes_blueprint` phase carries `skill: manual`.
-- [ ] Wire into the `hooks:selftest` chain in `package.json`.
+- [x] Author `.claude/hooks/tests/test-blueprint-call-refs.ts` mirroring `test-blueprint-pack-refs.ts`'s unit-plus-production shape (synthetic cases + enumeration of all production blueprints via `listAvailableBlueprints()`/`parseBlueprintPhases()`):
+  - [x] Pattern conformance of every `invokes_blueprint` value.
+  - [x] Target resolution: every value resolves to `.claude/workspaces/<pkg>/blueprints/<name>.md`.
+  - [x] Static no-nesting: no blueprint referenced by any `invokes_blueprint` itself contains `invokes_blueprint` phases.
+  - [x] Parallel exclusion: `invokes_blueprint` never combines with `parallelizable: true` or `parallel_with`.
+  - [x] Manual-shape: every `invokes_blueprint` phase carries `skill: manual`.
+- [x] Wire into the `hooks:selftest` chain in `package.json`.
 
 ### Step 5 — Runbook + Trigger Map + startup
 
-- [ ] Author `.claude/workflow/orchestrator/blueprint-call.md` with the 8-step drive rule from Decision §3, hardened with: the frame write stamps `_schema_version: "1.1.0"` in the same operation; the cross-workspace activation step re-verifies the frame immediately after `admin-activate-workspace` returns; the merge-signal sequencing constraint (restore only after final-phase git signal handling settles); the abort rule; the skip path; cross-references to the mini-blueprint runbook (sibling suspend/resume lane) and the `extension-system` boundary.
-- [ ] Add the Runbook Trigger Map row in `orchestrator.md`: trigger "current phase carries `invokes_blueprint:`".
-- [ ] Add the startup consistency rule as a numbered Resume Gate step in `startup.md`: on non-null `blueprint_call`, verify the callee workspace's active blueprint matches `callee_blueprint` and the caller fields resolve; halt-and-repair on mismatch, same posture as the existing state/blueprint disagreement rule.
+- [x] Author `.claude/workflow/orchestrator/blueprint-call.md` with the 8-step drive rule from Decision §3, hardened with: the frame write stamps `_schema_version: "1.1.0"` in the same operation; the cross-workspace activation step re-verifies the frame immediately after `admin-activate-workspace` returns; the merge-signal sequencing constraint (restore only after final-phase git signal handling settles); the abort rule; the skip path; cross-references to the mini-blueprint runbook (sibling suspend/resume lane) and the `extension-system` boundary.
+- [x] Add the Runbook Trigger Map row in `orchestrator.md`: trigger "current phase carries `invokes_blueprint:`".
+- [x] Add the startup consistency rule as a numbered Resume Gate step in `startup.md`: on non-null `blueprint_call`, verify the callee workspace's active blueprint matches `callee_blueprint` and the caller fields resolve; halt-and-repair on mismatch, same posture as the existing state/blueprint disagreement rule.
 
 ### Step 6 — Preservation sentence
 
-- [ ] `admin-activate-workspace/SKILL.md`: one sentence in the skill's owned-fields/must-not wording requiring preservation of unrelated root-sentinel fields, including `blueprint_call:`, when rewriting `/.spec/orchestrator/state.md`.
+- [x] `admin-activate-workspace/SKILL.md`: one sentence in the skill's owned-fields/must-not wording requiring preservation of unrelated root-sentinel fields, including `blueprint_call:`, when rewriting `/.spec/orchestrator/state.md`.
 
 ### Step 7 — Builder tails (three coordinated touches per builder)
 
 For each of `national-brand-website.md`, `local-business-website.md`, `ecommerce-website.md`:
 
-- [ ] Frontmatter: append the identical 3-phase tail from Decision §6 after `analytics-apply-execute` — `seo-audit-offer` (manual, checkpoint, actor user), `seo-audit-call` (manual, no checkpoint, actor system, `invokes_blueprint: seo/technical-seo-audit`), `seo-fix-call` (manual, checkpoint, actor system, `invokes_blueprint: website/technical-seo-fix`).
-- [ ] Numbered phase table in the body: three rows continuing each builder's numbering — offer manual/user/Yes, audit-call manual/system/No, fix-call manual/system/Yes.
-- [ ] Phase Contracts: three rows per builder; `seo-fix-call`'s row is a blocking row with `blocks_at_kind: checkpoint` naming the return gate; its checkpoint presentation content is the excursion summary (applied/deferred fixes, consumer record).
-- [ ] Run `bun run contracts:verify` after each builder before moving to the next.
+- [x] Frontmatter: append the identical 3-phase tail from Decision §6 after `analytics-apply-execute` — `seo-audit-offer` (manual, checkpoint, actor user), `seo-audit-call` (manual, no checkpoint, actor system, `invokes_blueprint: seo/technical-seo-audit`), `seo-fix-call` (manual, checkpoint, actor system, `invokes_blueprint: website/technical-seo-fix`).
+- [x] Numbered phase table in the body: three rows continuing each builder's numbering — offer manual/user/Yes, audit-call manual/system/No, fix-call manual/system/Yes.
+- [x] Phase Contracts: three rows per builder; `seo-fix-call`'s row is a blocking row with `blocks_at_kind: checkpoint` naming the return gate; its checkpoint presentation content is the excursion summary (applied/deferred fixes, consumer record).
+- [x] Run `bun run contracts:verify` after the builder edits.
 
 ### Step 8 — Full verification
 
-- [ ] `bun run hooks:typecheck` clean after the `phase-actor.ts` touch.
-- [ ] `bun run contracts:verify`, `bun run hooks:verify`, `bun run framework:verify` all green.
-- [ ] Confirm both callees and all pre-existing blueprints validate unchanged (the field is `required: false`; the validator checks only declared fields).
+- [x] `bun run hooks:typecheck` clean after the `phase-actor.ts` touch.
+- [x] `bun run contracts:verify` clean, with existing backlink-portfolio warnings.
+- [ ] `bun run hooks:verify` and `bun run framework:verify` all green. Both currently fail at the unrelated browser-pack doc parity error documented in the Review Addendum.
+- [x] Confirm both callees and all pre-existing blueprints validate unchanged (the field is `required: false`; the validator checks only declared fields).
 
 ## Review Addendum
 
-None. Populated during the checking phase (`C-ready` / `C-fix`).
+- 2026-06-11 implementation QA pass: Carson reviewed the diff against this plan and found no code-contract blockers. Process findings were that the two new deliverable files were untracked and lifecycle state was still `I-ready`; the new files are now staged/tracked in the implementation worktree, and lifecycle advancement is handled by the final transition.
+- Verification gap: focused implementation checks pass, but `bun run hooks:verify` and `bun run framework:verify` still stop at an unrelated browser-pack doc parity failure in `.claude/skills/_shared/subroutines/connectors/browser-automation.md:71` (`render_pdf` is published as an unknown canonical op). The failing surface is outside this issue diff.
 
 ## Regression Checklist
 
-- [ ] Fixture: a 1.1.0-stamped sentinel with an open `blueprint_call` frame passes validation.
-- [ ] Fixture: a 1.0.0-stamped sentinel carrying a frame yields the compatibility-mode warning, not a pass (proves the masking risk and the stamp rule's necessity).
-- [ ] Fixture: a malformed frame (non-object `blueprint_call`) on a 1.1.0 sentinel fails validation.
-- [ ] Fixture: a blueprint whose call target itself contains `invokes_blueprint` fails no-nesting.
-- [ ] Fixture: an `invokes_blueprint` phase without `skill: manual` fails manual-shape.
-- [ ] Fixture: an `invokes_blueprint` phase with `parallelizable: true` or `parallel_with` fails exclusion.
-- [ ] Fixture: an unresolved call target (no such `<pkg>/<blueprint>.md`) fails resolution.
-- [ ] Parser: `invokes_blueprint` carries through `parseBlueprintPhases()`; absent field stays absent; existing parsed fields unchanged (`test-phase-actor.ts` still green).
-- [ ] All pre-existing blueprints and both callees validate unchanged; no Phase Contracts regressions in unedited blueprints.
-- [ ] `seo-fix-call` checkpoint rides the existing `resolveCheckpointGate('approve') → advancePhase()` path untouched — no hook test deltas outside the new file.
+- [x] Fixture: a 1.1.0-stamped sentinel with an open `blueprint_call` frame passes validation.
+- [x] Fixture: a 1.0.0-stamped sentinel carrying a frame yields the compatibility-mode warning, not a pass (proves the masking risk and the stamp rule's necessity).
+- [x] Fixture: a malformed frame (non-object `blueprint_call`) on a 1.1.0 sentinel fails validation.
+- [x] Fixture: a blueprint whose call target itself contains `invokes_blueprint` fails no-nesting.
+- [x] Fixture: an `invokes_blueprint` phase without `skill: manual` fails manual-shape.
+- [x] Fixture: an `invokes_blueprint` phase with `parallelizable: true` or `parallel_with` fails exclusion.
+- [x] Fixture: an unresolved call target (no such `<pkg>/<blueprint>.md`) fails resolution.
+- [x] Parser: `invokes_blueprint` carries through `parseBlueprintPhases()`; absent field stays absent; existing parsed fields unchanged (`test-phase-actor.ts` still green).
+- [x] All pre-existing blueprints and both callees validate unchanged; no Phase Contracts regressions in unedited blueprints.
+- [x] `seo-fix-call` checkpoint rides the existing `resolveCheckpointGate('approve') -> advancePhase()` path; `test-phase-advancement.ts` now points the final-phase case at the new final phase and remains green.
 
 What is deliberately *not* claimed testable: LLM write behavior in `admin-activate-workspace` is prose-disciplined, not deterministically testable. The testable surface is the validator (frame-bearing sentinel accepted/rejected correctly) plus the static call-refs checks; the preservation guarantee rests on the protection stack in Risk 2.
 
