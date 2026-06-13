@@ -518,6 +518,7 @@ def assert_discovery_fixture():
     manifest = json.loads((FIXTURE_ROOT / "manifest.json").read_text(encoding="utf-8"))
     fixture = json.loads(SERP_MOCK.read_text(encoding="utf-8"))
     overrides = manifest.get("filter_overrides", [])
+    query_location = manifest["discovery"]["query_location"]
     if not overrides:
         fail("manifest fixture must include filter_overrides")
     if len(fixture["clusters"]) != 5:
@@ -525,6 +526,8 @@ def assert_discovery_fixture():
     ranked = [cluster["cluster_id"] for cluster in sorted(fixture["clusters"], key=lambda cluster: (-cluster["refdomains"], cluster["cluster_id"]))]
     if ranked != ["repair", "service provider", "core-service", "maintenance", "inspection"]:
         fail(f"discovery top-five cluster ranking changed: {ranked}")
+    if not all(cluster["queried_keyword"].endswith(f" {query_location}") for cluster in fixture["clusters"]):
+        fail("SERP fixture queried_keyword values must include discovery.query_location")
     override_removed = {
         pattern
         for override in overrides
@@ -621,6 +624,30 @@ def assert_target_site_tokens_shape():
     for key in required.difference({"cluster_taxonomy"}):
         if not isinstance(tokens[key], list):
             fail(f"target_site_tokens.{key} must be an array")
+
+
+def assert_cluster_taxonomy_determinism():
+    taxonomy = normalise()["manifest"]["target_site_tokens"]["cluster_taxonomy"]
+    samples = {"repair service provider": "Repair", "core service": "Core Service (general)"}
+    derived_clusters = {
+        anchor: next(
+            cluster
+            for cluster, keywords in taxonomy.items()
+            if any(keyword in anchor for keyword in sorted(keywords, key=lambda value: -len(value.split())))
+        )
+        for anchor in samples
+    }
+    toxicity_clusters = {
+        row["Anchor"]: row["Cluster"]
+        for row in read_csv(FIXTURE_ROOT / "raw" / "toxic-links.csv")
+        if row["Anchor"] in samples
+    }
+    service_coverage = (SKILL_ROOT / "subroutines" / "analysis" / "service-page-coverage.md").read_text(encoding="utf-8")
+    toxicity_tiering = (SKILL_ROOT / "subroutines" / "analysis" / "toxicity-tiering.md").read_text(encoding="utf-8")
+    if derived_clusters != samples or toxicity_clusters != samples:
+        fail("cluster taxonomy assignments diverged across anchor, coverage, and toxicity consumers")
+    if "analysis/anchor-cluster-keywords" not in service_coverage or "analysis/anchor-cluster-keywords" not in toxicity_tiering:
+        fail("cluster taxonomy consumers must cite analysis/anchor-cluster-keywords as owner")
 
 
 def assert_missing_column_rejection():
@@ -823,6 +850,7 @@ def main():
     assert_competitor_quota_line_items()
     assert_competitor_classifier_tokens()
     assert_target_site_tokens_shape()
+    assert_cluster_taxonomy_determinism()
     assert_missing_column_rejection()
     assert_alias_resolution()
     assert_contract_examples()

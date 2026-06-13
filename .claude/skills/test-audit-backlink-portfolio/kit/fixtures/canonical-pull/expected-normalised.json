@@ -8032,6 +8032,9 @@
     }
   ],
   "manifest": {
+    "discovery": {
+      "query_location": "Riverside"
+    },
     "input_source": "user-csv",
     "pulled_at": "2026-04-29T12:00:00Z",
     "quota_cost": null,

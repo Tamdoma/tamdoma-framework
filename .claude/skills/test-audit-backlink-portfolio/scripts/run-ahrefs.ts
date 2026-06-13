@@ -121,6 +121,7 @@ type DiscoveryState = {
   pull_excluded?: CompetitorPullExclusion[];
   notes?: string[];
   country?: string;
+  query_location?: string;
 };
 
 type CostReconciliation = {
@@ -536,12 +537,14 @@ const groupedTopClusters = (rows: ClusteredAnchorRow[]): Array<{ cluster_id: str
 const competitorDiscovery = async (client: AhrefsRestClient, manifestPath: string, clusteredAnchorsPath: string): Promise<void> => {
   const manifest = readJsonFile<Manifest>(manifestPath);
   assertApiMode(manifest);
-  const clusters = groupedTopClusters(readJsonFile<ClusteredAnchorRow[]>(clusteredAnchorsPath));
+  const country = manifest.discovery?.country ?? "us";
+  const queryLocation = manifest.discovery?.query_location ?? manifest.target_site_tokens?.location_tokens?.[0] ?? country;
+  const clusters = groupedTopClusters(readJsonFile<ClusteredAnchorRow[]>(clusteredAnchorsPath))
+    .map((cluster) => ({ ...cluster, queried_keyword: `${cluster.queried_keyword} ${queryLocation}` }));
   const clusterOrder = clusters.reduce<Record<string, number>>(
     (record, cluster, index) => ({ ...record, [cluster.cluster_id]: index }),
     {},
   );
-  const country = manifest.discovery?.country ?? "us";
   const filters = effectiveFilters(manifest);
   const competitors = new Map<string, DiscoveredCompetitor>();
   const declaredCompetitors = manifest.discovery?.declared_competitors ?? {};

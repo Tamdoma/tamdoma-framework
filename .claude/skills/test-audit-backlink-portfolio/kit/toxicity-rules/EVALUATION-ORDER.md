@@ -24,7 +24,8 @@ The tiering pass is first-match-wins:
    - every in-window row that does not match Tier 1, Tier 2, or Tier 3.
 6. Cluster lookup:
    - apply after tier selection;
-   - if `target_site_tokens.cluster_taxonomy` is empty, emit `Cluster: null` for every row.
+   - resolve `target_site_tokens.cluster_taxonomy` through `analysis/anchor-cluster-keywords`;
+   - only explicit `cluster_taxonomy: {}` emits `Cluster: null` for every row.
 
 ## Worked examples
 

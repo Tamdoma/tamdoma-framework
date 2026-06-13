@@ -42,6 +42,7 @@ Resolve cluster vocabulary in this order:
 3. `cluster_taxonomy: {}` present: no clusters are declared for this run; return every row with `cluster_id` absent.
 
 An empty object is not equivalent to omission. Defaults must not fire when the manifest explicitly declares no cluster vocabulary.
+Before applying this order, normalize any non-object collection value for `cluster_taxonomy` (notably `[]`) to omitted, then use the documented default fallback taxonomy.
 
 ## Default Fallback Taxonomy
 
@@ -124,6 +125,7 @@ After completion, verify:
 
 - [ ] Manifest `cluster_taxonomy` with Title Case keys passes through declared casing.
 - [ ] Omitted `cluster_taxonomy` triggers the default Title Case fallback taxonomy.
+- [ ] Non-object collection `cluster_taxonomy` values, including `[]`, normalize to omission and trigger the default Title Case fallback taxonomy.
 - [ ] Present empty `cluster_taxonomy: {}` produces no `cluster_id` assignments.
 - [ ] `cluster_id` is populated only on `bucket === "exact-match"` rows.
 - [ ] Non-exact-match rows pass through unchanged.

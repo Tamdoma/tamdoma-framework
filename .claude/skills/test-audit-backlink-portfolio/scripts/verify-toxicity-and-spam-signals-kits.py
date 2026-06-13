@@ -295,6 +295,9 @@ def assert_fixture_outputs() -> None:
     swap = next(item for item in fixture["cases"] if item["case_id"] == "vocabulary-swap-plumbing")
     if "competitor_domain_tokens" not in swap["expected_optional_noop_fields"]:
         fail("vocabulary swap does not exercise optional competitor token gating")
+    explicit_empty = next(item for item in fixture["cases"] if item["case_id"] == "explicit-empty-cluster-taxonomy")
+    if explicit_empty["tokens"]["cluster_taxonomy"] != {} or explicit_empty["expected_cluster"] is not None:
+        fail("explicit empty cluster_taxonomy fixture does not pin Cluster: null")
 
 
 def assert_citation_resolution() -> None:

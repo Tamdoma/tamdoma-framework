@@ -2,7 +2,7 @@
   "clusters": [
     {
       "cluster_id": "repair",
-      "queried_keyword": "repair service",
+      "queried_keyword": "repair service Riverside",
       "refdomains": 30,
       "serp": [
         { "rank": 1, "host": "www.acme-services.test", "title": "Acme Services repair service" },
@@ -12,7 +12,7 @@
     },
     {
       "cluster_id": "service provider",
-      "queried_keyword": "service provider",
+      "queried_keyword": "service provider Riverside",
       "refdomains": 26,
       "serp": [
         { "rank": 1, "host": "thumbtack.com", "title": "Thumbtack service provider marketplace" },
@@ -22,7 +22,7 @@
     },
     {
       "cluster_id": "core-service",
-      "queried_keyword": "core service",
+      "queried_keyword": "core service Riverside",
       "refdomains": 24,
       "serp": [
         { "rank": 1, "host": "northside-services.test", "title": "Riverside core service" },
@@ -32,7 +32,7 @@
     },
     {
       "cluster_id": "maintenance",
-      "queried_keyword": "maintenance service",
+      "queried_keyword": "maintenance service Riverside",
       "refdomains": 20,
       "serp": [
         { "rank": 1, "host": "maintenance-shield.test", "title": "Maintenance Shield service" },
@@ -42,7 +42,7 @@
     },
     {
       "cluster_id": "inspection",
-      "queried_keyword": "inspection service",
+      "queried_keyword": "inspection service Riverside",
       "refdomains": 18,
       "serp": [
         { "rank": 1, "host": "northside-services.test", "title": "Northside Services inspection service" },

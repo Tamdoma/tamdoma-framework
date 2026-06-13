@@ -120,6 +120,13 @@
         "cluster": "Drain Cleaning",
         "tier": "Tier 2"
       }
+    },
+    {
+      "case_id": "explicit-empty-cluster-taxonomy",
+      "tokens": {
+        "cluster_taxonomy": {}
+      },
+      "expected_cluster": null
     }
   ]
 }

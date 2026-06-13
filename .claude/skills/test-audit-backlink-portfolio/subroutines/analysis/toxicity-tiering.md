@@ -123,7 +123,7 @@ Do not add patent keys to the CSV. Consumers resolve patent support by translati
    5. Tier 2 programmatic concatenation when the residual combines multiple service, location, or commercial tokens.
    6. Tier 1 exact-match keyword when the residual matches one `service_tokens` entry.
    7. Tier 0 residual clean.
-8. Assign `Cluster` after tier selection. If `target_site_tokens.cluster_taxonomy` is empty, emit `null` for every row; otherwise use the first matching cluster key in deterministic key order.
+8. Assign `Cluster` after tier selection by resolving `target_site_tokens.cluster_taxonomy` through `analysis/anchor-cluster-keywords`; only explicit `cluster_taxonomy: {}` emits `null` for every row.
 9. Sort rows by Tier 1, Tier 2, Tier 3, Tier 0, then by `First seen` ascending.
 10. Aggregate once from `ToxicLinkRow[]` into one `ToxicLinkSummary`.
 11. Write `raw/toxic-links.csv`.

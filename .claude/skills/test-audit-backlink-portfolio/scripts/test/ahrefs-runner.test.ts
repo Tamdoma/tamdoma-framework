@@ -476,6 +476,11 @@ test("runner discovers competitors with self filtering and slug dedupe", async (
   const root = mkdtempSync(join(tmpdir(), "ahrefs-discovery-"));
   try {
     const manifestPath = manifestFor(root);
+    const baseManifest = JSON.parse(readFileSync(manifestPath, "utf8")) as Record<string, object>;
+    writeFileSync(manifestPath, `${JSON.stringify({
+      ...baseManifest,
+      discovery: { query_location: "Riverside" },
+    }, null, 2)}\n`, "utf8");
     const clusteredAnchorsPath = join(root, "clusters.json");
     writeFileSync(clusteredAnchorsPath, `${JSON.stringify([
       { anchor: "repair service", bucket: "exact-match", cluster_id: "repair", refdomains: 30, links_to_target: 10 },
@@ -491,13 +496,16 @@ test("runner discovers competitors with self filtering and slug dedupe", async (
     expect(manifest.competitors[0].competitor_slug).toBe("acme-test");
     expect(manifest.competitors[0].discovery_rank).toBe(1);
     expect(manifest.competitors[0].source_clusters).toHaveLength(2);
+    expect(manifest.competitors[0].source_clusters[0]).toMatchObject({ queried_keyword: "repair service Riverside" });
     expect(manifest.discovery.exclusions).toHaveLength(1);
     expect(manifest.discovery.discovery_cap).toBe(15);
     expect(manifest.discovery.competitor_pull_cap).toBe(DEFAULT_COMPETITOR_PULL_CAP);
     expect(manifest.quota_cost).toBe(2);
     expect(manifest.pulls).toContainEqual({ endpoint: "analysis/competitor-discovery@cluster:repair", cost: 2 });
-    const serpUrl = new URL(requests.filter((request) => request.url.includes("serp-overview"))[0].url);
+    const serpRequests = requests.filter((request) => request.url.includes("serp-overview"));
+    const serpUrl = new URL(serpRequests[0].url);
     expect(serpUrl.searchParams.get("country")).toBe("us");
+    expect(serpUrl.searchParams.get("keyword")).toBe("repair service Riverside");
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
