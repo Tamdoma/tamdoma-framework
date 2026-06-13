@@ -80,78 +80,78 @@ Execution trigger: Implementation synthesis is complete and both consultant rebu
 
 ### 1. Refresh the blueprint phase contract
 
-- [ ] Open `.claude/workspaces/seo/blueprints/data-led-pr-campaign.md`.
-- [ ] Keep frontmatter phase `pr-browser-core-recording` unchanged: `skill: browser-core`, `checkpoint: false`, `scope: recording`.
-- [ ] In `## Phase Intent`, expand the `pr-browser-core-recording` row so it names schema-valid run evidence, the no-stop attestation, and durable PR output references.
-- [ ] In `## Handoffs`, update `Journalist Pitch -> Browser Core Recording` to require stable final PR outputs before recording.
-- [ ] In `## Handoffs`, update `Browser Core Recording -> Final Review` to require references to `manifest.json`, `log.md`, `artifacts/`, and all durable `seo/deliverables/pr/` materialized files.
-- [ ] In `## Constraints`, add the approved no-stop invariant language as a new numbered item scoped to the ChatGPT-driving phases, without changing the browser-pack promotion boundary (Constraint 4) or the deliverable/evidence residency rule (Constraint 6).
-- [ ] Rewrite Constraint 3 from "`browser-core` is the only browser automation lane; no alternate browser MCP lane is used." to route framework browser work through the Tier-1 `connectors/browser-automation` lane to the `browser-core` engine, preserving the `no alternate browser MCP lane is used` clause verbatim.
-- [ ] Keep `PCC-DLPR-009` and `PCC-DLPR-013` row ids and canonical verifier evidence in the existing blocking contract table; do not add a new contract id for the same final-review evidence gate.
-- [ ] Add blueprint prose requiring the runtime `PCC-DLPR-009` handoff to carry the concrete resolved `manifest.json` and `log.md` paths for the run that just completed.
-- [ ] State explicitly that the blueprint names the evidence kinds and residency template, while the runtime handoff supplies concrete `runs/<run-id>/` paths for the verifier.
+- [x] Open `.claude/workspaces/seo/blueprints/data-led-pr-campaign.md`.
+- [x] Keep frontmatter phase `pr-browser-core-recording` unchanged: `skill: browser-core`, `checkpoint: false`, `scope: recording`.
+- [x] In `## Phase Intent`, expand the `pr-browser-core-recording` row so it names schema-valid run evidence, the no-stop attestation, and durable PR output references.
+- [x] In `## Handoffs`, update `Journalist Pitch -> Browser Core Recording` to require stable final PR outputs before recording.
+- [x] In `## Handoffs`, update `Browser Core Recording -> Final Review` to require references to `manifest.json`, `log.md`, `artifacts/`, and all durable `seo/deliverables/pr/` materialized files.
+- [x] In `## Constraints`, add the approved no-stop invariant language as a new numbered item scoped to the ChatGPT-driving phases, without changing the browser-pack promotion boundary (Constraint 4) or the deliverable/evidence residency rule (Constraint 6).
+- [x] Rewrite Constraint 3 from "`browser-core` is the only browser automation lane; no alternate browser MCP lane is used." to route framework browser work through the Tier-1 `connectors/browser-automation` lane to the `browser-core` engine, preserving the `no alternate browser MCP lane is used` clause verbatim.
+- [x] Keep `PCC-DLPR-009` and `PCC-DLPR-013` row ids and canonical verifier evidence in the existing blocking contract table; do not add a new contract id for the same final-review evidence gate.
+- [x] Add blueprint prose requiring the runtime `PCC-DLPR-009` handoff to carry the concrete resolved `manifest.json` and `log.md` paths for the run that just completed.
+- [x] State explicitly that the blueprint names the evidence kinds and residency template, while the runtime handoff supplies concrete `runs/<run-id>/` paths for the verifier.
 
 ### 2. Specify the manifest contract in the blueprint
 
-- [ ] State residency as `.spec/workspaces/seo/browser-automation/runs/<run-id>/manifest.json`.
-- [ ] Bind validation to `.claude/schemas/browser-run-manifest.schema.yaml`.
-- [ ] Require top-level `workspace: "seo"`.
-- [ ] Require `phase` to identify the live blueprint phase, e.g. `data-led-pr-campaign:pr-browser-core-recording`.
-- [ ] Require `pack_id: null` and `recipe_id: null` for the exploratory dry run.
-- [ ] Specify `inputs.chatgpt_target`, `inputs.model_selection`, `inputs.prompt_source`, client or campaign reference fields, and optional `inputs.workspace_selection_note` only when no active sentinel resolves the workspace.
-- [ ] Specify the required `outputs` floor: `status`, `conversation_url` when available, `materialized_files`, `quality_check`, and `notes`.
-- [ ] Specify conditional `outputs.selected_campaign` and `outputs.shortlist[]` only when the run includes angle-selection evidence.
-- [ ] Require `outputs.materialized_files[]` to point at durable `seo/deliverables/pr/` paths, not `.temp/` files.
-- [ ] Require `ops[]` entries to record canonical operation names, target identifiers, selectors or operation purpose, and no forbidden control-flow keys.
-- [ ] Add one inline, clearly-labeled-synthetic worked example in the blueprint's recording-evidence prose that shows the PR `inputs`/`outputs` floor (and references the schema for the rest); reference prompt/response content by provenance path only, never embedded text.
-- [ ] Hand-check the inline example against the required and forbidden fields of `.claude/schemas/browser-run-manifest.schema.yaml`; do not author it as a standalone `.spec/` file.
+- [x] State residency as `.spec/workspaces/seo/browser-automation/runs/<run-id>/manifest.json`.
+- [x] Bind validation to `.claude/schemas/browser-run-manifest.schema.yaml`.
+- [x] Require top-level `workspace: "seo"`.
+- [x] Require `phase` to identify the live blueprint phase, e.g. `data-led-pr-campaign:pr-browser-core-recording`.
+- [x] Require `pack_id: null` and `recipe_id: null` for the exploratory dry run.
+- [x] Specify `inputs.chatgpt_target`, `inputs.model_selection`, `inputs.prompt_source`, client or campaign reference fields, and optional `inputs.workspace_selection_note` only when no active sentinel resolves the workspace.
+- [x] Specify the required `outputs` floor: `status`, `conversation_url` when available, `materialized_files`, `quality_check`, and `notes`.
+- [x] Specify conditional `outputs.selected_campaign` and `outputs.shortlist[]` only when the run includes angle-selection evidence.
+- [x] Require `outputs.materialized_files[]` to point at durable `seo/deliverables/pr/` paths, not `.temp/` files.
+- [x] Require `ops[]` entries to record canonical operation names, target identifiers, selectors or operation purpose, and no forbidden control-flow keys.
+- [x] Add one inline, clearly-labeled-synthetic worked example in the blueprint's recording-evidence prose that shows the PR `inputs`/`outputs` floor (and references the schema for the rest); reference prompt/response content by provenance path only, never embedded text.
+- [x] Hand-check the inline example against the required and forbidden fields of `.claude/schemas/browser-run-manifest.schema.yaml`; do not author it as a standalone `.spec/` file.
 
 ### 3. Specify the run log contract
 
-- [ ] State residency as `.spec/workspaces/seo/browser-automation/runs/<run-id>/log.md`.
-- [ ] Require sections for operator constraints, actions recorded, checkpoint or selection state, completion, materialized files, verification notes, and no-stop attestation.
-- [ ] Require the no-stop attestation to state whether generation was interrupted and, if interrupted, how the run recovered.
-- [ ] Require the log to reference prompt and response provenance paths instead of embedding full private prompt or transcript content.
-- [ ] Require `artifacts/` to contain only purposeful evidence such as model/state confirmation, completion state, extraction proof, or materialization proof.
+- [x] State residency as `.spec/workspaces/seo/browser-automation/runs/<run-id>/log.md`.
+- [x] Require sections for operator constraints, actions recorded, checkpoint or selection state, completion, materialized files, verification notes, and no-stop attestation.
+- [x] Require the no-stop attestation to state whether generation was interrupted and, if interrupted, how the run recovered.
+- [x] Require the log to reference prompt and response provenance paths instead of embedding full private prompt or transcript content.
+- [x] Require `artifacts/` to contain only purposeful evidence such as model/state confirmation, completion state, extraction proof, or materialization proof.
 
 ### 4. Add the canonical no-stop invariant text
 
-- [ ] Add this text to the blueprint/phase contract for ChatGPT-driving phases:
+- [x] Add this text to the blueprint/phase contract for ChatGPT-driving phases:
 
 ```text
 While a ChatGPT response is generating, never interrupt the stream: do not click ChatGPT's Stop-generating control, press Escape in the compose box, navigate/reload/close the tab, or submit a new message that cancels the in-flight response. Observe generation state with wait_for_selector, snapshot, html, or eval polling only. Do not run the browser-core stop operation on the watched tab's daemon until the run is complete; stop ends observation and recording even though it does not halt ChatGPT. If the response stalls, type a resume instruction only after active generation has ceased, and keep watching.
 ```
 
-- [ ] Keep `INV-N.md` out of the mandatory path; mention it only as optional hardening for a later integration pass.
-- [ ] Use `wait_for_selector` as the preferred non-destructive completion primitive when available through `connectors/browser-automation`.
+- [x] Keep `INV-N.md` out of the mandatory path; mention it only as optional hardening for a later integration pass.
+- [x] Use `wait_for_selector` as the preferred non-destructive completion primitive when available through `connectors/browser-automation`.
 
 ### 5. Check the inline worked example against the contract
 
-- [ ] Confirm the inline example demonstrates the residency template `.spec/workspaces/seo/browser-automation/runs/<run-id>/` in prose without authoring standalone files there.
-- [ ] Confirm the example's manifest fields satisfy every required top-level field of `.claude/schemas/browser-run-manifest.schema.yaml` and carry `pack_id`/`recipe_id` = `null`.
-- [ ] Confirm the example `ops[]` use connector-supported browser-core operations and contain no `if`, `when`, `loop`, `retry`, `wait`, or `assert` keys.
-- [ ] Confirm the example `outputs.materialized_files[]` reference durable `seo/deliverables/pr/` paths, not `.temp/`.
-- [ ] Confirm the example log section shows a no-stop attestation and contains no credentials, secrets, full transcript text, or embedded prompt bodies.
+- [x] Confirm the inline example demonstrates the residency template `.spec/workspaces/seo/browser-automation/runs/<run-id>/` in prose without authoring standalone files there.
+- [x] Confirm the example's manifest fields satisfy every required top-level field of `.claude/schemas/browser-run-manifest.schema.yaml` and carry `pack_id`/`recipe_id` = `null`.
+- [x] Confirm the example `ops[]` use connector-supported browser-core operations and contain no `if`, `when`, `loop`, `retry`, `wait`, or `assert` keys.
+- [x] Confirm the example `outputs.materialized_files[]` reference durable `seo/deliverables/pr/` paths, not `.temp/`.
+- [x] Confirm the example log section shows a no-stop attestation and contains no credentials, secrets, full transcript text, or embedded prompt bodies.
 
 ### 6. Run repository verification
 
-- [ ] Run `bun .claude/hooks/tests/test-browser-run-manifest-schema.ts`.
-- [ ] Run `bun run contracts:verify`.
-- [ ] Run `bun run framework:verify` if the implementation changes any framework contract beyond the SEO blueprint.
-- [ ] Run `git --no-pager diff --check`.
+- [x] Run `bun .claude/hooks/tests/test-browser-run-manifest-schema.ts`.
+- [x] Run `bun run contracts:verify`.
+- [x] Run `bun run framework:verify` if the implementation changes any framework contract beyond the SEO blueprint. Not required: QA verified the scope stayed to the SEO blueprint.
+- [x] Run `git --no-pager diff --check`.
 
 ## Regression Checklist
 
-- [ ] `connectors/browser-automation` remains the lane and `browser-core` remains the engine.
-- [ ] No raw browser-core lane, Claude-in-Chrome MCP lane, or parallel browser launcher is introduced.
-- [ ] The blueprint remains named-scope `seo`; no runtime workspace fallback replaces the pinned workspace.
-- [ ] `PCC-DLPR-009` and `PCC-DLPR-013` remain the handoff and final-review enforcement handles, kept as distinct rows.
-- [ ] Constraint 3's rewrite preserves the `no alternate browser MCP lane` payload; the no-MCP rule is not narrowed.
-- [ ] No standalone `.spec/` run files are authored and no live ChatGPT run is executed; the worked example is inline in the blueprint.
-- [ ] The implementation does not require a pack, recipe, writer, or new invariant file.
-- [ ] Dynamic run paths are not placed in phase-contract table artifact cells as unresolved placeholders.
-- [ ] Prompt source and response content are referenced by provenance path, not copied into manifest or log.
-- [ ] The manifest remains schema-valid and privacy-safe.
+- [x] `connectors/browser-automation` remains the lane and `browser-core` remains the engine.
+- [x] No raw browser-core lane, Claude-in-Chrome MCP lane, or parallel browser launcher is introduced.
+- [x] The blueprint remains named-scope `seo`; no runtime workspace fallback replaces the pinned workspace.
+- [x] `PCC-DLPR-009` and `PCC-DLPR-013` remain the handoff and final-review enforcement handles, kept as distinct rows.
+- [x] Constraint 3's rewrite preserves the `no alternate browser MCP lane` payload; the no-MCP rule is not narrowed.
+- [x] No standalone `.spec/` run files are authored and no live ChatGPT run is executed; the worked example is inline in the blueprint.
+- [x] The implementation does not require a pack, recipe, writer, or new invariant file.
+- [x] Dynamic run paths are not placed in phase-contract table artifact cells as unresolved placeholders.
+- [x] Prompt source and response content are referenced by provenance path, not copied into manifest or log.
+- [x] The manifest remains schema-valid and privacy-safe.
 
 ## Rollout Notes
 
