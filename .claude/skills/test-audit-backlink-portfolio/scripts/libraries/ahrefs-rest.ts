@@ -17,6 +17,8 @@ export type AhrefsResult<T extends AhrefsRow> = {
   boundHits?: PullBoundHit[];
 };
 
+type RowExtractor = (value: JsonValue, context: string, status: number, body: string) => AhrefsRow[];
+
 export type AhrefsRestClient = {
   limitsAndUsage(): Promise<AhrefsResult<AhrefsRow>>;
   anchors(target: string, scope?: PullScope): Promise<AhrefsResult<AhrefsRow>>;
@@ -63,6 +65,29 @@ const toScalarRecord = (value: JsonValue, context: string, status: number, body:
   return Object.fromEntries(
     Object.entries(record).filter(([, entry]) => entry === null || ["string", "number", "boolean"].includes(typeof entry)),
   ) as AhrefsRow;
+};
+
+const isStringArray = (value: JsonValue): value is string[] =>
+  Array.isArray(value) && value.every((entry): entry is string => typeof entry === "string");
+
+const extractSerpRows: RowExtractor = (value, context, status, body) => {
+  const record = toRecord(value, context, status, body);
+  if (!Array.isArray(record.positions)) {
+    throw new AhrefsHalt("API_ERROR", status, apiErrorBody(`${context}.positions`, "expected array", body));
+  }
+  return record.positions.flatMap((row, index) => {
+    const rowContext = `${context}.positions[${index}]`;
+    const rowRecord = toRecord(row, rowContext, status, body);
+    if (!isStringArray(rowRecord.type)) {
+      throw new AhrefsHalt("API_ERROR", status, apiErrorBody(`${rowContext}.type`, "expected string array", body));
+    }
+    if (!rowRecord.type.includes("organic")) return [];
+    const scalarRow = toScalarRecord(row, rowContext, status, body);
+    if (typeof scalarRow.position !== "number") {
+      throw new AhrefsHalt("API_ERROR", status, apiErrorBody(`${rowContext}.position`, "expected number", body));
+    }
+    return [{ position: scalarRow.position, url: scalarRow.url }];
+  });
 };
 
 const parseJsonBody = (body: string, status: number, context: string): JsonValue => {
@@ -135,6 +160,7 @@ export const createAhrefsRestClient = (retries = 2): AhrefsRestClient => {
     params: URLSearchParams,
     code: AhrefsHaltCode,
     validateRows: (rows: AhrefsRow[], status: number, body: string, context: string) => void = () => undefined,
+    extractRows: RowExtractor = toRows,
   ): Promise<AhrefsResult<T>> => {
     let lastBody = "";
     let lastStatus: number | null = null;
@@ -153,7 +179,7 @@ export const createAhrefsRestClient = (retries = 2): AhrefsRestClient => {
       lastStatus = response.status;
       if (response.ok) {
         const parsed = parseJsonBody(redactedBody, response.status, path);
-        const rows = toRows(parsed, path, response.status, redactedBody);
+        const rows = extractRows(parsed, path, response.status, redactedBody);
         validateRows(rows, response.status, redactedBody, path);
         return {
           rows: rows as T[],
@@ -213,14 +239,14 @@ export const createAhrefsRestClient = (retries = 2): AhrefsRestClient => {
       return pullEndpoint("referring-domains", target, scope);
     },
     serpOverview(keyword: string, country: string): Promise<AhrefsResult<AhrefsRow>> {
-      return request("/keywords-explorer/serp-overview", new URLSearchParams({
+      return request("/serp-overview/serp-overview", new URLSearchParams({
         keyword,
         country,
-        select: "position,url,title",
-        limit: "3",
+        select: "position,url,type",
+        top_positions: "3",
       }), "SERP_API_ERROR", (rows, status, body, context) => {
         rows.forEach((row, index) => requireUrlField(row, index, status, body, context));
-      });
+      }, extractSerpRows);
     },
   };
 };

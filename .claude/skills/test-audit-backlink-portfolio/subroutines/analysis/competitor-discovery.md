@@ -119,18 +119,21 @@ When a multi-segment-TLD competitor is discovered without an override, append a 
 
 ## SERP Endpoint Contract
 
-Use the Ahrefs v3 keyword SERP endpoint:
+Use the Ahrefs v3 SERP Overview endpoint:
 
 ```text
-GET https://api.ahrefs.com/v3/keywords-explorer/serp-overview
+GET https://api.ahrefs.com/v3/serp-overview/serp-overview
 ```
 
 Required request fields:
 
 - `keyword=<queried_keyword>`
-- `country=<manifest.discovery.country || manifest.target_site_tokens.location_tokens[0] || "us">`
-- `select=position,url,title`
-- `limit=3`
+- `country=<manifest.discovery.country || "us">`
+- `select=position,url,type`
+- `top_positions=3`
+- `Accept: application/json`
+
+Read the response from top-level `positions[]`. Validate every row's `type` as `string[]` before filtering, keep rows whose `type` includes `organic`, then validate the surviving rows have numeric `position` and parseable `url`. Map `position` to `serp_rank_at_discovery`.
 
 Per-call quota cost is `per_endpoint_cost` from the API response header `x-api-units-cost-total-actual`; preflight uses the conservative planning value supplied by setup. Discovery makes at most five calls, one for each selected exact-match cluster.
 
@@ -139,9 +142,9 @@ Per-call quota cost is `per_endpoint_cost` from the API response header `x-api-u
 1. Validate `manifest_path` and `clustered_anchors`; otherwise HALT `MISSING_INPUT: <key>`.
 2. Read the manifest and HALT `INPUT_SOURCE_MISMATCH: expected ahrefs-api` unless `manifest.input_source == "ahrefs-api"`.
 3. Read `manifest.filter_overrides[]`; default to `[]` when absent.
-4. Filter `clustered_anchors` to exact-match rows, group by `cluster_id`, sum `refdomains`, sort descending, tie-break by `cluster_id` ascending, and take the top five clusters. Until `serp-discovery-contract` lands, do not change the SERP endpoint, query parser, or depth call surface.
+4. Filter `clustered_anchors` to exact-match rows, group by `cluster_id`, sum `refdomains`, sort descending, tie-break by `cluster_id` ascending, and take the top five clusters.
 5. For each selected cluster, choose the highest-frequency anchor token as `queried_keyword`; tie-break lexicographically.
-6. Invoke `bun .claude/skills/test-audit-backlink-portfolio/scripts/run-ahrefs.ts competitor-discovery --manifest <manifest_path> --clustered-anchors-json <clustered_anchors_json>` from the project root. The runner resolves `AHREFS_API_KEY` from `.env` via bun/`process.env`, queries `GET https://api.ahrefs.com/v3/keywords-explorer/serp-overview` for each keyword with `select=position,url,title` and `limit=3`, and takes the top three organic candidates per cluster. Pre-dedupe discovery cap is fixed at `5 * 3 = 15`.
+6. Invoke `bun .claude/skills/test-audit-backlink-portfolio/scripts/run-ahrefs.ts competitor-discovery --manifest <manifest_path> --clustered-anchors-json <clustered_anchors_json>` from the project root. The runner resolves `AHREFS_API_KEY` from `.env` via bun/`process.env`, queries `GET https://api.ahrefs.com/v3/serp-overview/serp-overview` for each keyword with `select=position,url,type` and `top_positions=3`, reads `positions[]`, and takes the organic candidates whose `type` includes `organic`. Pre-dedupe discovery cap is fixed at `5 * 3 = 15`.
 7. If `manifest.discovery.declared_competitors[cluster_id]` exists for a selected cluster, skip SERP for that cluster and normalize the declared hosts through the same slug derivation rule; use `registrable_domain` override when supplied for multi-segment-TLD cases.
 8. Normalise each candidate host through the slug derivation rule, then apply self/subdomain, domain, aggregator, national-brand, and override filters. Record every dropped candidate in `exclusions[]`.
 9. Dedupe remaining candidates by `competitor_slug`; merge all SERP `source_clusters[]` entries into the surviving competitor record in cluster order. Operator-declared competitors may have empty `source_clusters[]`; their membership authority is `manifest.discovery.cohorts`.
@@ -173,6 +176,8 @@ After completion, verify:
 - [ ] Declared competitors skip SERP for their cluster and persist operator-sourced cohort members.
 - [ ] Segmented runs write `manifest.discovery.cohorts` keyed by ascending `cluster_id`; legacy runs omit it.
 - [ ] `manifest.filter_overrides[]` and `DiscoveryArtifact.exclusions[]` remain distinct audit record types.
+- [ ] SERP requests use `/serp-overview/serp-overview`, `select=position,url,type`, `top_positions=3`, and `country=<manifest.discovery.country || "us">`.
+- [ ] SERP responses are parsed from `positions[]`; non-organic `type` rows are excluded, and surviving rows require numeric `position` plus parseable `url`.
 - [ ] No live Ahrefs calls are made by tests or examples.
 
 ## HALT Conditions

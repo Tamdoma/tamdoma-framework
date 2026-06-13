@@ -30,7 +30,7 @@ const manifestFor = (root: string): string => {
     target_url: "https://fixture.test/",
     input_source: "ahrefs-api",
     quota_cost: null,
-    target_site_tokens: { location_tokens: ["us"] },
+    target_site_tokens: { location_tokens: ["local repair"] },
   }, null, 2)}\n`, "utf8");
   return manifestPath;
 };
@@ -131,6 +131,27 @@ test("Ahrefs REST builds bounded target and competitor profile params", async ()
   expect(competitorSelect).not.toContain("traffic");
   expect(competitorSelect).not.toContain("snippet_left");
   expect(competitorSelect).not.toContain("snippet_right");
+});
+
+test("Ahrefs REST SERP overview uses v3 contract and filters organic positions", async () => {
+  installAhrefsFetchMock(requests, (url) =>
+    url.includes("serp-overview")
+      ? jsonResponse({ positions: [
+        { position: 1, url: "https://paid.test/ad", type: ["paid"] },
+        { position: 2, url: "https://organic.test/service", type: ["organic"] },
+      ] }, "4")
+      : undefined);
+  const client = createAhrefsRestClient(0);
+  const result = await client.serpOverview("repair service", "us");
+  const url = new URL(requests[0].url);
+  expect(url.pathname).toBe("/v3/serp-overview/serp-overview");
+  expect(url.searchParams.get("keyword")).toBe("repair service");
+  expect(url.searchParams.get("country")).toBe("us");
+  expect(url.searchParams.get("select")).toBe("position,url,type");
+  expect(url.searchParams.get("top_positions")).toBe("3");
+  expect(url.searchParams.has("limit")).toBe(false);
+  expect(result.rows).toEqual([{ position: 2, url: "https://organic.test/service" }]);
+  expect(result.costUnits).toBe(4);
 });
 
 test("runner records profile bound hits in the manifest", async () => {
@@ -442,7 +463,7 @@ test("runner halts API_ERROR for malformed SERP rows", async () => {
     ], null, 2)}\n`, "utf8");
     installAhrefsFetchMock(requests, (url) =>
       url.includes("serp-overview")
-        ? jsonResponse({ rows: [{ position: 1, title: "missing url" }] }, "2")
+        ? jsonResponse({ positions: [{ position: 1, type: ["organic"] }] }, "2")
         : undefined);
     await expect(runOperation("competitor-discovery", manifestPath, ["--manifest", manifestPath, "--clustered-anchors-json", clusteredAnchorsPath]))
       .rejects.toThrow("API_ERROR: status=200");
@@ -475,6 +496,8 @@ test("runner discovers competitors with self filtering and slug dedupe", async (
     expect(manifest.discovery.competitor_pull_cap).toBe(DEFAULT_COMPETITOR_PULL_CAP);
     expect(manifest.quota_cost).toBe(2);
     expect(manifest.pulls).toContainEqual({ endpoint: "analysis/competitor-discovery@cluster:repair", cost: 2 });
+    const serpUrl = new URL(requests.filter((request) => request.url.includes("serp-overview"))[0].url);
+    expect(serpUrl.searchParams.get("country")).toBe("us");
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -564,7 +587,7 @@ test("runner records national-brand default filter exclusions", async () => {
     ], null, 2)}\n`, "utf8");
     installAhrefsFetchMock(requests, (url) =>
       url.includes("serp-overview")
-        ? jsonResponse({ rows: [{ position: 1, url: "https://www.homedepot.com/services/repair", title: "Home Depot" }] }, "2")
+        ? jsonResponse({ positions: [{ position: 1, url: "https://www.homedepot.com/services/repair", type: ["organic"] }] }, "2")
         : undefined);
     await runOperation("competitor-discovery", manifestPath, ["--manifest", manifestPath, "--clustered-anchors-json", clusteredAnchorsPath]);
     const updated = JSON.parse(readFileSync(manifestPath, "utf8")) as {
@@ -604,7 +627,7 @@ test("runner records override filter provenance", async () => {
     ], null, 2)}\n`, "utf8");
     installAhrefsFetchMock(requests, (url) =>
       url.includes("serp-overview")
-        ? jsonResponse({ rows: [{ position: 1, url: "https://override.test/service", title: "override" }] }, "2")
+        ? jsonResponse({ positions: [{ position: 1, url: "https://override.test/service", type: ["organic"] }] }, "2")
         : undefined);
     await runOperation("competitor-discovery", manifestPath, ["--manifest", manifestPath, "--clustered-anchors-json", clusteredAnchorsPath]);
     const updated = JSON.parse(readFileSync(manifestPath, "utf8")) as {
@@ -638,7 +661,7 @@ test("runner preserves notes and records multi-segment TLD discovery notes", asy
     ], null, 2)}\n`, "utf8");
     installAhrefsFetchMock(requests, (url) =>
       url.includes("serp-overview")
-        ? jsonResponse({ rows: [{ position: 1, url: "https://www.acme.co.uk/service", title: "Acme" }] }, "2")
+        ? jsonResponse({ positions: [{ position: 1, url: "https://www.acme.co.uk/service", type: ["organic"] }] }, "2")
         : undefined);
     await runOperation("competitor-discovery", manifestPath, ["--manifest", manifestPath, "--clustered-anchors-json", clusteredAnchorsPath]);
     const updated = JSON.parse(readFileSync(manifestPath, "utf8")) as {

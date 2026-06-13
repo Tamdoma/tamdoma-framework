@@ -541,7 +541,7 @@ const competitorDiscovery = async (client: AhrefsRestClient, manifestPath: strin
     (record, cluster, index) => ({ ...record, [cluster.cluster_id]: index }),
     {},
   );
-  const country = manifest.discovery?.country ?? manifest.target_site_tokens?.location_tokens?.[0] ?? "us";
+  const country = manifest.discovery?.country ?? "us";
   const filters = effectiveFilters(manifest);
   const competitors = new Map<string, DiscoveredCompetitor>();
   const declaredCompetitors = manifest.discovery?.declared_competitors ?? {};
