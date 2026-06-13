@@ -1,6 +1,6 @@
 # Implementation Brief
 
-Status: Synthesized — awaiting execution-ready approval (`I-synth -> I-ready`).
+Status: Implemented and verified; advanced to `C-ready` for independent review.
 
 ## Inherited Intent Snapshot
 
@@ -61,19 +61,26 @@ The patch is additive: the schema field is optional and absent from `required_fi
 
 ## Review Addendum
 
-None yet — populated by the checking phase (`C-ready`/`C-fix`).
+### QA Reviewer Pass - 2026-06-13
+
+Findings:
+- No blocking contract findings in the implementation diff. `extension_points:` is optional and top-level under `fields:`, the template guidance is fenced body prose only, and the validator-targeted test is wired next to the browser-packs phase-field test.
+- Scope matches the plan: production blueprint files are untouched, validator/parser/verifier code is untouched, and the word `plugin` does not appear in the new schema, template, or test surfaces.
+- The operator-requested baseline browser-pack test failure is fixed: the canonical op allowlist, browser-pack schema enum, connector docs, and browser docs now agree on the documented operation surface, and the stale future-op negative fixture now uses an actually unknown op.
+- The worktree-only parity crash is fixed by tightening `activeWorkspace()` frontmatter parsing so a blank `workspace:` value cannot capture the next key.
+- Verification is green: `bun run contracts:verify`, `bun run hooks:verify`, and full `bun run framework:verify` pass with existing contract warnings only.
 
 ## Regression Checklist
 
-- [ ] Every existing blueprint validates unchanged — proven by running the existing validation lane (`hooks:selftest`) over the live blueprint set with zero blueprint edits.
-- [ ] `git --no-pager diff --name-only` lists only `.claude/schemas/blueprint.schema.yaml`, `.claude/workspaces/global/blueprints/_template.md`, `.claude/hooks/tests/test-blueprint-extension-points.ts`, and `package.json`.
-- [ ] No existing blueprint file is edited.
-- [ ] No change to `phases:`, `browser_packs:`, `subroutines:`, `parallel-with`, or any other existing schema field.
-- [ ] No change to `validate-yaml-frontmatter.ts`, `phase-actor.ts`, or `contracts-verify.ts`.
-- [ ] `extension_points` is under `fields:` (top level), **not** under `phases.item_fields`.
-- [ ] `extension_points` is absent from `required_fields` (a blueprint without it still validates).
-- [ ] The word "plugin" appears nowhere in the new field, its description, or the template guidance.
-- [ ] `bun run hooks:verify` and `bun run contracts:verify` green; full `bun run framework:verify` green before `I-ready`.
+- [x] Every existing production blueprint validates unchanged; the explicit blueprint validation sweep checked 10 production blueprint files with zero failures, and the blueprint pack/call reference suites passed.
+- [x] Issue-owned changes are limited to `.claude/docs/reference-index.md`, `.claude/schemas/blueprint.schema.yaml`, `.claude/workspaces/global/blueprints/_template.md`, `.claude/hooks/tests/test-blueprint-extension-points.ts`, and `package.json`. Additional browser-pack and workspace-path fixes are present because the operator requested the unrelated baseline test failure be fixed first.
+- [x] No production blueprint file is edited; only `.claude/workspaces/global/blueprints/_template.md` changed under `.claude/workspaces`.
+- [x] No change to `phases:`, `browser_packs:`, `subroutines:`, `parallel-with`, or any other existing blueprint schema field.
+- [x] No change to `validate-yaml-frontmatter.ts`, `phase-actor.ts`, or `contracts-verify.ts`.
+- [x] `extension_points` is under `fields:` (top level), **not** under `phases.item_fields`.
+- [x] `extension_points` is absent from `required_fields` (a blueprint without it still validates).
+- [x] The word "plugin" appears nowhere in the new field, its description, or the template guidance.
+- [x] `bun run hooks:verify`, `bun run contracts:verify`, and full `bun run framework:verify` are green with existing contract warnings only.
 
 ## Rollout Notes
 
@@ -102,3 +109,4 @@ None observed during the implementation grounding pass. Every contract the consu
 
 - 2026-06-10: Scaffold created during series materialization.
 - 2026-06-13: Implementation synthesis written from the approved `planning/plan.md` `## Decision`, both implementation consultant positions, and both implementation rebuttal addendums. Converged shape adopted: schema + template patch, top-level `extension_points` (sibling of `phases`), required `after_phase` string + `extension_ids` array with kebab pattern, `framework:verify` delegation, no validator/parser/verifier code change, fenced template example, no production blueprint edits. Adopted Codex's "rewrite the scaffold before execution" precondition (this rewrite). Resolved the one residual fork — the committed test's shape — in Codex's favor on host evidence: the test targets `validateYamlFrontmatter` with inline strings only (additive validity, well-formed validity, presence enforcement); the `parseBlueprintPhases` parser-invisibility assertion is dropped because it would require the synthetic-workspace fixture machinery (`test-browser-packs-phase-field.ts:42-109`) around an unchanged surface to prove an absence the parser code already guarantees (`phase-actor.ts:112`). Deep id-resolution/existence/duplicate/empty-list cases pushed to `06s`. Confirmed all cited contracts against live surfaces; no divergence.
+- 2026-06-13: Implementation completed in the `blueprint-attach-fields` worktree and QA-reviewed. The operator requested the unrelated baseline `test-browser-pack-schema.ts` failure be fixed first; the fix reconciled documented browser-core operations with the runtime allowlist/schema/docs, corrected the stale future-op negative fixture, accepted the regenerated context-loading coverage row, and tightened blank-workspace parsing in `activeWorkspace()` for worktree parity. Auto-commit created implementation commit `8219a3ed` with 13 files and intentionally skipped this issue-folder plan path. The series leaf was advanced to `C-ready`.
