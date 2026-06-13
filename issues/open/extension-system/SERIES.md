@@ -19,7 +19,6 @@ Parent seed: `issues/open/extension-system.md`
 
 | Order | Mode | Leaf                    | File                                              |
 |-------|------|-------------------------|---------------------------------------------------|
-| 02    | p    | blueprint-attach-fields | `01-contracts/02p-blueprint-attach-fields/`       |
 
 ### 02-runtime
 

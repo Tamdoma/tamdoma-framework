@@ -2,9 +2,6 @@ series: extension-system
 created: '2026-06-10'
 seed_path: issues/open/extension-system.md
 leaves:
-  blueprint-attach-fields:
-    phase: D-merge
-    created: '2026-06-10T08:25:33+02:00'
   selection-flow:
     phase: P-draft
     created: '2026-06-10T08:25:33+02:00'
