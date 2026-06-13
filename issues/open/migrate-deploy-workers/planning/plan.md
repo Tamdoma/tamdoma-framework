@@ -77,58 +77,64 @@ The deployment-primitive layer hardcodes "Cloudflare Pages project" as the unit 
 8. **Teardown's delete-Worker operation is genuinely net-new.** The live Workers REST client exposes only GET/POST/PUT leaves and carries no DELETE method and no delete-Worker operation (`.claude/skills/dev-cf-workers-deploy/scripts/libraries/cf-rest.ts`). So the chosen delete-after-snapshot end-state cannot assume idempotency from REST semantics — the deletion connector must be authored and its idempotency proven against the live API before deletion is made the only allowed end-state.
 9. **Fixture surface is substantial and layered.** The deploy skill ships unit/subroutine tests, a concurrent-ledger-write regression test, and a real-Cloudflare smoke test (`.claude/skills/dev-cf-pages-deploy/test/`); the teardown skill ships fixture-driven safety-gate and contract-shape smoke tiers (per `.claude/docs/reference-index.md`). Both must gain Workers-lane coverage without losing Pages-era coverage while the fleet policy keeps Pages sites alive.
 
-## Recommended Direction
+## Judge Synthesis
 
-1. Reuse the Workers primitives produced by `automate-pages-deploy` (Workers deploy connector, Workers custom-domain attach, Workers liveness) as the foundation; this issue is mostly adaptation plus the satellite-specific decisions. Feed this issue's adoption preference into that issue's fork 1 so the primitives land in a shape the satellite/pitch lanes can consume.
-2. Rework the platform-specific connectors: per-site generated Workers configuration (deploy-time, outside immutable `dist/`), `wrangler deploy` upload, Workers custom-domains attach, Workers-host liveness with an explicit satellite exposure policy.
-3. Redefine the teardown end-state for Workers explicitly (for example: delete the Worker after snapshot, or disable serving) — a behavioral decision to settle in planning, not a rename. The snapshot/manifest machinery and the ledger's terminal `archived` state survive; the connector handoff mode and report shape change.
-4. Version the affected schemas (ledger, network config, deploy evidence, teardown report) so Pages-era and Workers-era site records coexist legibly.
-5. Resolve the live-fleet policy fork during planning — the genuinely hard part, preserved as an explicit operator decision:
-   - **Natural attrition (suggested default):** new satellite sites deploy on Workers; existing live sites stay on Pages until their normal teardown. Both connector paths coexist; teardown handles both platforms for the fleet's remaining lifetime.
-   - **Forced migration:** re-deploy and re-attach domains across the entire live network. Technically routine per site, but it changes the hosting fingerprint of every site simultaneously — a correlated infrastructure event of exactly the kind the satellite tooling otherwise avoids; treat as an SEO risk decision, not a convenience decision.
-6. Keep the host-agnostic deploy core (account selection, secrets, redaction, liveness retry engine, atomic evidence writes, halt codes, ledger transitions) intact; confine the migration to connectors, schemas, fixtures, and the teardown end-state.
+Both consultants ran independent positions, one rebuttal round each, and an operator-requested rebuttal-of-rebuttal round. They converged on every technical fork; the only decision left to a human is the operator-owned fleet policy, where both recommend the same default. The five planning forks resolve as follows, weighed through the host-codebase fit and the QA/Systems/Security/Scale/Intent/DRY lenses.
 
-## Decision Framing
+- **Fork 1 — Live-fleet policy → natural attrition (operator sign-off required).** New satellite/pitch sites deploy on Workers once the direct-upload connector exists; existing live Pages sites stay on Pages until their normal teardown. Forced migration would re-deploy and re-attach domains across the whole live network at once — a single correlated hosting-fingerprint change of exactly the kind the satellite tooling engineers around (Security/Intent lenses). Natural attrition's cost is bounded and mechanical: teardown dispatches per site on a platform discriminator, and the ledger's terminal states are already platform-neutral (`.claude/workspaces/seo/satellite-network/schemas/ledger.schema.json`). The decision remains the operator's; this is the recommendation presented for sign-off.
+- **Fork 2 — Teardown Workers end-state → delete-after-snapshot, behind a verification gate.** Stage 1 already snapshots the deliverables tree to an immutable hashed archive before any destructive step, and the report/ledger machinery (`tear_down_archive_path`, terminal `archived`) is platform-agnostic (`.claude/skills/admin-pbn-network-teardown/scripts/teardown-core.ts`). The Workers end-state is: retire the domain, detach/remove custom-domain routing, then delete the Worker script. Grounding correction both sides accepted in the deeper round: the live Workers REST client has **no DELETE method and no delete-Worker operation** (`.claude/skills/dev-cf-workers-deploy/scripts/libraries/cf-rest.ts`), so deletion is net-new code whose idempotency must be proven against the live API before it becomes the only allowed end-state. Route-removal + `workers_dev: false` is retained as an acceptance-preserving **implementation contingency** if deletion idempotency cannot be verified — not an operator-facing co-equal fork. "Detach domains only" is rejected as insufficient because `archived` must mean "no longer publicly served by the framework-owned hosting unit."
+- **Fork 3 — Schema evolution → additive platform discriminator, not parallel versions.** Add `hosting_platform: cloudflare_pages | cloudflare_workers` (absent ⇒ legacy `cloudflare_pages`) plus Workers fields (`cf_worker_name`, compatibility date) alongside the existing Pages fields, with conditional requirements keyed on the discriminator, and bump `_schema_version`. One schema validating both generations beats side-by-side versions because every ledger consumer (audit, drip cadence, status report, teardown) reads one shape and mixed-platform networks under natural attrition are representable in a single document (DRY/Systems lenses). The state enums need no change (`.claude/workspaces/seo/satellite-network/schemas/ledger.schema.json`).
+- **Fork 4 — Connector adoption → reuse `dev-cf-workers-deploy` at the library-leaf boundary.** The phantom `automate-pages-deploy` dependency is replaced by the live surface. Reuse the REST client, static-assets config renderer, Wrangler runner, liveness helpers, quota detector, and redaction/retry pattern — but **not** the website orchestration (`prep | bring_up | go_live`), GitHub repo identity, Workers Builds wiring, or the `config_sync_smoke` gate, which would violate the locked direct-upload / no-Builds constraint (`.claude/skills/dev-cf-workers-deploy/SKILL.md`, `.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts`). The website lane's `connectors/custom-domain-attach` is itself wired to the go-live durability model and cannot be imported wholesale — only the REST client beneath it.
+- **Fork 5 — Satellite host exposure → emit `workers_dev: false` from the single deploy, verify on the custom domain only.** The mechanism already exists in code (`dev-cf-workers-deploy` writes `workers_dev: false` from `disable_after_config_sync`; `.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts`, `.claude/skills/dev-cf-workers-deploy/data/project-deploy.schema.json`). The satellite lane has no preview/go-live split, so it disables the public `workers.dev` host from its first and only deploy rather than via a post-cutover toggle. Pitch mode keeps its own host semantics (pitch artifacts serve on an operator-chosen `target_host`). Cloudflare Access is left out of scope as heavier than an anonymity-oriented fleet needs. The remaining empirical item is narrowed to first-deploy/domain timing, not whether route-disable works.
+- **Quota (the "hidden sixth surface") → discriminate config, reuse the existing detector.** The Workers-shaped quota detector already exists and raises the platform-neutral `CF_ACCOUNT_QUOTA_EXHAUSTED` (`.claude/skills/dev-cf-workers-deploy/scripts/libraries/cf-rest.ts` lines 44–45). The work is to discriminate the Pages-named pool limit `cf_account_project_hard_limit` by platform and wire it to that detector, with a smoke-pass check on the live Workers error string — not to author a detector.
+
+Grounded reusable-primitive inventory after this synthesis: static-assets config renderer, Wrangler runner, custom-domain REST attach client, liveness helpers, redaction/retry, and the Workers quota detector — all already present at the library level in `dev-cf-workers-deploy`. The single genuinely net-new connector is the teardown delete-Worker operation. The host-agnostic deploy core (account selection, secrets, redaction, liveness retry engine, atomic evidence writes, halt codes, ledger transitions) stays intact; the migration is confined to connectors, schemas, fixtures, and the teardown end-state.
+
+## Decision
+
+Migrate the satellite and pitch deployment lanes — and satellite teardown stage 2 — from Cloudflare Pages to Workers static assets by reshaping the platform-coupled connector leaves while preserving the host-agnostic deploy core. Concretely:
+
+1. Factor the direct-upload-compatible Workers library leaves out of `dev-cf-workers-deploy` (REST client, static-assets config renderer, Wrangler runner, liveness helpers, quota detector, redaction/retry) into an importable boundary both lanes share; exclude the website orchestration, GitHub identity, Workers Builds, and the go-live durability model.
+2. Replace the Pages connector leaves in the satellite/pitch lane: per-site Workers config generated at deploy time outside immutable `dist/`, `wrangler deploy` upload, Workers custom-domain attach, custom-domain liveness with `workers_dev: false` from the single deploy, and Workers-discriminated quota handling.
+3. Define teardown stage 2 as delete-after-snapshot (retire domain → detach routing → delete Worker), authoring and smoke-verifying an idempotent deletion connector; retain route-removal + `workers_dev: false` as the implementation contingency if idempotency cannot be verified.
+4. Evolve the affected schemas with an additive `hosting_platform` discriminator so Pages-era and Workers-era records coexist and validate in one model.
+5. Adopt **natural attrition** as the fleet policy, with a self-terminating dual-platform window (last Pages site reaching `archived` triggers a follow-up cleanup issue that removes the Pages connector path and Pages-era fixtures) — **pending operator sign-off**.
 
 Inherited operator-locked decisions (settled, not re-opened): Workers static assets is the target platform; direct upload stays the model (no git integration / Workers Builds); the website lane is excluded; no forced migration before the operator's fleet-policy call.
 
-Open forks for the consultant passes:
-
-1. **Live-fleet policy (operator decision):** natural attrition vs forced migration. Seed suggests natural attrition as default. Consequence space: dual-platform connector + teardown coexistence duration vs a one-time correlated infrastructure event across the live network.
-2. **Teardown Workers end-state:** delete the Worker after snapshot vs disable serving (e.g., remove routes/custom domains and leave the script) vs detach-domains-only. What does "archived" mean operationally on Workers, and what does abort/restore look like across the cooldown window?
-3. **Schema evolution shape:** additive platform discriminator (e.g., `hosting_platform: cloudflare_pages | cloudflare_workers` with conditional per-platform fields) inside the existing schemas vs new schema versions with side-by-side validation. Both generations of site records must validate either way.
-4. **Connector adoption path:** consume `automate-pages-deploy`'s connectors as shared libraries vs porting them into the satellite skill — coupled to that issue's fork 1 (new skill vs extension); this issue should state the consumer-side preference.
-5. **Workers host exposure policy for satellites:** keep `workers.dev` serving enabled vs disable it post-domain-attach and verify liveness exclusively on the custom domain; pitch mode may legitimately differ (pitch artifacts serve on `target_host`, sometimes subfolder-scoped).
+**Status: awaiting operator approval of the fleet policy (natural attrition) and of this synthesis to advance to implementation planning.** Every technical fork is resolved; no fork remains where evidence is balanced between paths.
 
 ## Detailed Checklist
 
-### Workstream 1 — Dependency coordination
-- [ ] Record this issue's consumer requirements against `automate-pages-deploy` fork 1: which connector primitives (Workers deploy, custom-domain attach, liveness) must be importable by the satellite/pitch lanes, and in what module shape.
-- [ ] Confirm the dependency barrier: implementation here starts only after `automate-pages-deploy` delivers its Workers connectors; planning proceeds now.
-- [ ] Verify the `workers.dev` account-subdomain host shape and the per-Worker route-disable capability against live Cloudflare behavior before freezing the liveness contract.
+### Workstream 1 — Library-leaf factoring (dependency)
+- [ ] Factor the direct-upload-compatible Workers leaves out of `dev-cf-workers-deploy` into an importable boundary: REST client, static-assets config renderer, Wrangler runner, liveness helpers, quota detector, redaction/retry (`.claude/skills/dev-cf-workers-deploy/scripts/libraries/cf-rest.ts`, `.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts`).
+- [ ] Explicitly exclude from reuse: the `prep | bring_up | go_live` orchestration, GitHub repo identity (`repo_owner`/`repo_name`/`repo_id`), Workers Builds wiring (`connectors/builds-wiring`), the `config_sync_smoke` gate, and `connectors/custom-domain-attach`'s go-live durability model (import only the REST client beneath it).
+- [ ] Dependency barrier: implementation starts only once those leaves exist as importable code (the closest source today is `dev-cf-workers-deploy`, to be factored — not the absent `automate-pages-deploy` issue); planning proceeds now.
+- [ ] Verify first-deploy/domain timing against live Cloudflare: whether a Worker with `workers_dev: false` is attachable, reachable, and verifiable through the same-account-zone custom domain without any transient `workers.dev` first-liveness fallback.
 
 ### Workstream 2 — Connector rework (satellite + pitch)
-- [ ] Per-site Workers configuration generator: worker name (replacing `project-name.ts` Pages naming from `cf_pages_project_name_template`), assets block over `07-build/dist/`, compatibility date — generated at deploy time, never written into `dist/`.
+- [ ] Per-site Workers configuration generator: worker name (replacing `project-name.ts` Pages naming from `cf_pages_project_name_template`), assets block over `07-build/dist/`, compatibility date, `workers_dev: false` — generated at deploy time, never written into `dist/`.
 - [ ] Replace `connectors/wrangler-project` (Pages project create) with Worker-establishment semantics; replace `wrangler pages deploy` with `wrangler deploy` in `wrangler-runner.ts` usage.
-- [ ] Replace the Pages domains REST calls in `cf-rest.ts` with Workers custom-domains attach/status; preserve the retry/backoff, redaction, and halt-code contract.
-- [ ] Rework the quota detector and `cf_account_project_hard_limit` semantics for Workers per-account limits.
-- [ ] Pitch mode adaptation: map `target_project_name`/`pitch_deploy_mode` (subfolder | subdomain) onto Workers (worker + custom domain or route); preserve the pitch evidence contract and the no-satellite-ledger-transition rule.
-- [ ] Liveness: implement the chosen exposure policy (fork 5); keep the bounded-retry engine unchanged.
+- [ ] Replace the Pages domains REST calls in `cf-rest.ts` with the factored Workers custom-domains attach/status; preserve the retry/backoff, redaction, and halt-code contract.
+- [ ] Quota: discriminate `cf_account_project_hard_limit` by platform and wire it to the existing Workers detector (`.claude/skills/dev-cf-workers-deploy/scripts/libraries/cf-rest.ts` lines 44–45) — no new detector; smoke-pass sanity check on the live Workers error string.
+- [ ] Pitch mode adaptation: map `target_project_name`/`pitch_deploy_mode` (subfolder | subdomain) onto Workers (worker + custom domain or route); preserve the pitch evidence contract, the no-satellite-ledger-transition rule, and pitch's own host semantics (`target_host`).
+- [ ] Liveness: emit `workers_dev: false` and verify on the custom domain only for satellites; keep the bounded-retry engine unchanged.
 
-### Workstream 3 — Teardown end-state
-- [ ] Resolve fork 2 and document the stage-2 Workers semantics: end-state operation, idempotency, abort/restore behavior across cooldown.
-- [ ] Rework the `archive-project` handoff mode, `cf_pages_project` field, `TAMDOMA_TEARDOWN_CF_PAGES_ARCHIVE_ENTRYPOINT` entrypoint, and `cf_pages_projects[]` report rows into platform-correct equivalents — versioned per fork 3 so Pages-era teardown reports remain parseable.
-- [ ] If natural attrition is chosen: stage 2 must dispatch per site on the platform discriminator and handle mixed-platform networks in one run.
+### Workstream 3 — Teardown end-state (delete-after-snapshot)
+- [ ] Author an idempotent Worker-deletion connector (none exists today — the live REST client has no DELETE leaf) and smoke-verify against the live API: delete-of-absent is a no-op, and whether deleting a script with bound custom domains auto-releases them or requires explicit detach first.
+- [ ] Document stage-2 Workers semantics: retire domain → detach/remove custom-domain routing → delete Worker; abort boundary and cooldown behavior; `archived` means "no longer publicly served by the framework-owned hosting unit."
+- [ ] Encode route-removal + `workers_dev: false` as the acceptance-preserving contingency if deletion idempotency cannot be verified — an implementation fallback, not an operator-facing co-equal fork.
+- [ ] Rework the `archive-project` handoff mode, `cf_pages_project` field, `TAMDOMA_TEARDOWN_CF_PAGES_ARCHIVE_ENTRYPOINT` entrypoint, and `cf_pages_projects[]` report rows into platform-correct equivalents — discriminated so Pages-era teardown reports remain parseable.
+- [ ] Stage 2 dispatches per site on the platform discriminator and handles mixed-platform networks in one run (natural attrition).
 
-### Workstream 4 — Schema versioning
-- [ ] Resolve fork 3; apply to: `ledger.schema.json` (site `cf_pages_project_name` → platform-discriminated hosting fields), `pbn-network-config.schema.json` (provider enum, naming template, compatibility date, hard limit), deploy log/deploy index evidence shapes (generated via `generate-schemas.ts`), and the teardown report/handoff schemas.
-- [ ] Both platform generations of site records validate; fixtures cover a mixed-generation ledger.
+### Workstream 4 — Schema evolution (additive discriminator)
+- [ ] Add `hosting_platform: cloudflare_pages | cloudflare_workers` (absent ⇒ legacy `cloudflare_pages`) plus Workers fields (`cf_worker_name`, compatibility date) with conditional requirements; bump `_schema_version`. Apply to: `ledger.schema.json`, `pbn-network-config.schema.json` (provider enum, naming template, compatibility date, hard limit), deploy log/deploy index evidence shapes (generated via `generate-schemas.ts`), and the teardown report/handoff schemas.
+- [ ] Both platform generations of site records validate; fixtures cover a mixed-generation ledger; every ledger consumer (audit, drip cadence, status report, teardown) gets a regression pass against it.
 - [ ] Domain purchase lane: field-compatibility check only (`08-domain/purchase_log.json` propagation stays untouched).
 
-### Workstream 5 — Fleet policy and rollout
-- [ ] Present fork 1 to the operator with consequences stated; record the decision in this brief and in the rollout notes of the implementation plan.
-- [ ] If natural attrition: define how long dual-platform support is retained and what retires it (last Pages site torn down).
-- [ ] If forced migration: define per-site migration order, pacing to avoid a correlated event, and rollback posture.
+### Workstream 5 — Fleet policy and rollout (natural attrition)
+- [ ] Operator sign-off on natural attrition recorded here and in the implementation plan's rollout notes; state explicit pacing rules forbidding batch re-deploys that would recreate a correlated fingerprint event.
+- [ ] Self-terminating dual-platform window: the last Pages site reaching `archived` triggers a follow-up cleanup issue that removes the Pages connector path and Pages-era fixtures.
 
 ### Workstream 6 — Fixtures, smoke, and regression
 - [ ] Workers-lane unit/contract fixtures mirroring the existing Pages coverage (deploy-core, subroutines, concurrent-ledger-write).
@@ -138,7 +144,7 @@ Open forks for the consultant passes:
 - [ ] `bun run hooks:typecheck` and the affected `test:*` framework scripts pass.
 
 ### Workstream 7 — Documentation supersession
-- [ ] Rewrite `dev-cf-pages-deploy` SKILL.md purpose/invariants (currently Pages-shaped); decide whether the skill name itself migrates (coupled to fork 4 / sibling fork 1).
+- [ ] Rewrite `dev-cf-pages-deploy` SKILL.md purpose/invariants (currently Pages-shaped); decide whether the skill name itself migrates (coupled to the library-leaf factoring in Workstream 1).
 - [ ] Update `.claude/docs/reference-index.md` rows for the affected skills at merge time.
 
 ## Acceptance Criteria
@@ -162,6 +168,12 @@ A new satellite site or pitch artifact deploys, serves, and tears down entirely 
 - `.claude/docs/framework-overview.md`
 - `.claude/skills/dev-cf-pages-deploy/SKILL.md`
 - `.claude/skills/dev-cf-pages-deploy/scripts/libraries/cf-rest.ts`
+- `.claude/skills/dev-cf-workers-deploy/SKILL.md`
+- `.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts`
+- `.claude/skills/dev-cf-workers-deploy/scripts/libraries/cf-rest.ts`
+- `.claude/skills/dev-cf-workers-deploy/scripts/libraries/wrangler-runner.ts`
+- `.claude/skills/dev-cf-workers-deploy/scripts/libraries/halt-codes.ts`
+- `.claude/skills/dev-cf-workers-deploy/data/project-deploy.schema.json`
 - `.claude/skills/admin-pbn-network-teardown/scripts/teardown-core.ts`
 - `.claude/workspaces/seo/satellite-network/schemas/ledger.schema.json`
 - `.claude/workspaces/seo/satellite-network/schemas/pbn-network-config.schema.json`
@@ -173,9 +185,13 @@ A new satellite site or pitch artifact deploys, serves, and tears down entirely 
 - Seed anchor `teardown-core.ts` — **confirmed**: stage-2 `archive-project` handoff, `cf_pages_project` ledger field, Pages-named connector entrypoint env var, and `cf_pages_projects[]` report rows; Workers has no archive equivalent, so the end-state contract must be redefined (expected planning work).
 - Seed claim "four-plus schema surfaces" — **confirmed and sharpened**: `ledger.schema.json` (`cf_pages_project_name`), `pbn-network-config.schema.json` (provider enum `cloudflare_pages`, `cf_pages_project_name_template`, `cf_pages_compatibility_date`, `cf_account_project_hard_limit`), plus the deploy evidence shapes generated by the skill's `generate-schemas.ts` and the teardown report/handoff shapes in `teardown-core.ts`.
 - Vocabulary: the seed says "satellite-network (PBN)"; the codebase uses both ("satellite network" in prose, `pbn` in skill prefixes and schema filenames). Resolved term for this issue's artifacts: **satellite**, with `pbn`-prefixed paths cited verbatim.
-- Planning dependency anchor `issues/open/automate-pages-deploy/planning/plan.md` — **diverged**: no `issues/open/automate-pages-deploy/` issue root exists in this checkout; the live Workers deployment surface is `.claude/skills/dev-cf-workers-deploy/`, whose current workflow is GitHub/Workers-Builds shaped rather than the direct-upload satellite/pitch lane this issue requires. Synthesis should either point at the real issue once created or restate the dependency as an importable direct-upload Workers primitive contract.
+- Planning dependency anchor `issues/open/automate-pages-deploy/planning/plan.md` — **diverged (resolved at synthesis)**: no `issues/open/automate-pages-deploy/` issue root exists in this checkout. The dependency is restated as a contract — importable direct-upload Workers static-assets primitives with halt/redaction/retry parity — whose live source today is `.claude/skills/dev-cf-workers-deploy/`, to be factored at the library-leaf level (its `prep | bring_up | go_live` orchestration, GitHub identity, and Workers Builds wiring are website-shaped and excluded).
+- Workers REST surface `dev-cf-workers-deploy/scripts/libraries/cf-rest.ts` — **confirmed**: exposes only GET/POST/PUT leaves (PUT at 127/238, GET at 146/157/191/202, POST at 168/179/214) with no DELETE method and no delete-Worker operation, so teardown's delete-after-snapshot end-state needs a net-new, idempotency-verified deletion connector.
+- Workers quota detector `dev-cf-workers-deploy/scripts/libraries/cf-rest.ts` (lines 44–45) and `wrangler-runner.ts` — **confirmed**: a Workers-shaped detector (`/quota|too many workers|worker limit|script limit/i`) already raises the platform-neutral `CF_ACCOUNT_QUOTA_EXHAUSTED` (`.claude/skills/dev-cf-workers-deploy/scripts/libraries/halt-codes.ts`); the quota work is config discrimination plus wiring, not authoring a detector.
+- `workers_dev: false` precedent `dev-cf-workers-deploy/scripts/deploy-core.ts` + `data/project-deploy.schema.json` — **confirmed**: the `workers_dev_post_go_live: disable_after_config_sync` option writes `workers_dev: false`, so satellite host-disable is an existing config mechanism, narrowing fork 5's empirical item to first-deploy/domain timing.
 
 ## Addendum Log
 
 - 2026-06-11: Issue imported from portable seed `issues/open/migrate-deploy-workers.md`; planning brief translated from the seed with all five seed anchors re-resolved against live surfaces (all confirmed); single-issue import (acceptance-coupled contract migration; no qualifying series split).
 - 2026-06-13: Codex planning position pass recorded the missing `automate-pages-deploy` artifact versus the live `dev-cf-workers-deploy` surface as a doc/code tension.
+- 2026-06-13: Planning synthesis written — both consultant positions plus both rebuttal addendums and the operator-requested rebuttal-of-rebuttal round merged into one decision brief; all five forks resolved or converged (natural attrition, delete-after-snapshot behind a verification gate, additive discriminator, library-leaf reuse of `dev-cf-workers-deploy`, `workers_dev: false` from the single deploy); awaiting operator sign-off on the fleet policy to advance to implementation planning.
