@@ -83,7 +83,7 @@ CAMPAIGN INPUT
 | pr-press-release | Produce the press release deliverable under `seo/deliverables/pr/`. |
 | pr-research-article | Produce the research article deliverable under `seo/deliverables/pr/`. |
 | pr-journalist-pitch | Produce the journalist pitch deliverable under `seo/deliverables/pr/`. |
-| pr-browser-core-recording | Record browser evidence; maps leaf `11p-pr-browser-core-recording` to the live evidence phase. |
+| pr-browser-core-recording | Record schema-valid browser run evidence, no-stop attestation, and durable `seo/deliverables/pr/` output references; maps leaf `11p-pr-browser-core-recording` to the live evidence phase. |
 | pr-final-review | System-handled manual review verifies hard deliverables plus browser evidence; leaf `13s-pr-blueprint-integration` is not a live campaign phase. |
 
 ## Handoffs
@@ -118,20 +118,135 @@ CAMPAIGN INPUT
 
 ### Journalist Pitch -> Browser Core Recording
 - Pitch output is available for evidence capture.
-- Final copy artifacts are stable enough to record.
+- Final press release, research article, and journalist pitch artifacts under `seo/deliverables/pr/` are stable enough to record.
 
 ### Browser Core Recording -> Final Review
 - Browser evidence exists for the completed PR workflow.
+- The runtime `PCC-DLPR-009` handoff declares the concrete resolved paths for the completed run's `manifest.json`, `log.md`, purposeful `artifacts/`, and every materialized `seo/deliverables/pr/` file.
 - Final review receives references to all hard deliverables and recording evidence.
 
 ## Constraints
 
 1. Research findings must pass `pr-research-qa` before `pr-press-release`, `pr-research-article`, or `pr-journalist-pitch` writes final copy. The QA turn consumes `research-bundle.md` (from `pr-research-build`), `selected-angle.md` and `angle-options.md` (from `pr-angle-review`), and the `digital-pr-angles` reference library (`.claude/skills/_shared/libraries/digital-pr-angles/`); it composes the ChatGPT-UI QA prompt at the turn through the Tier-1 `connectors/browser-automation` entrypoint to the `browser-core` engine named below (no standalone QA-prompt file) and applies the library rules as rule-bound checks: re-score the selected angle's evidence against the scoring matrix + 80+ gate, apply the kill rules as disqualifiers, audit the proof-ledger source hierarchy / tiers / red flags, and recalculate every number, denominator, ranking, formula, weight, and proxy boundary. The verdict is written to the merged `research-qa.md` template and schema verbatim (`templates/runtime-pack/research-qa.md`, `schemas/research-qa.schema.json`) — one `status` of `approved`/`revise`/`blocked`, rule-application evidence in `## Checks`, repairs in `issues_found[]` — with no new artifact, field, or version bump. Live blocking is operator checkpoint #3 plus handoff `PCC-DLPR-005` plus the writers' required `consumed_research_qa` frontmatter. Owner for a status-field gate is created by `03p-pr-skill-contracts`; promotion criterion: move this from prose to a blocking contract only after that owner can inspect the QA verdict artifact.
 2. Press-release PDF styling must resolve before the final PDF is accepted. Owner for the concrete artifact shape is created by `02p-pr-artifact-contracts`; promotion criterion: move this from prose to a blocking contract only after the artifact contract exposes a deterministic checkable surface.
-3. `browser-core` is the only browser automation lane; no alternate browser MCP lane is used.
+3. Framework browser work routes through the Tier-1 `connectors/browser-automation` lane to the `browser-core` engine; no alternate browser MCP lane is used.
 4. Browser-pack promotion is a later note for `12s-pr-pack-promotion`, not a phase or frontmatter pack entry in this manifest.
 5. The source prompt is referenced as source material and future umbrella input, never embedded inline in the manifest body.
 6. Hard client-facing outputs live under `seo/deliverables/pr/`; runtime state and evidence live under `.spec/workspaces/seo/`.
+7. For ChatGPT-driving phases, while a ChatGPT response is generating, never interrupt the stream: do not click ChatGPT's Stop-generating control, press Escape in the compose box, navigate/reload/close the tab, or submit a new message that cancels the in-flight response. Observe generation state with wait_for_selector, snapshot, html, or eval polling only. Do not run the browser-core stop operation on the watched tab's daemon until the run is complete; stop ends observation and recording even though it does not halt ChatGPT. If the response stalls, type a resume instruction only after active generation has ceased, and keep watching. An `INV-N.md` operator invariant may restate this as optional hardening in a later integration pass, but it is not mandatory for this blueprint.
+
+## Browser Run Recording Evidence
+
+The `pr-browser-core-recording` phase names the evidence kinds and residency template. The runtime `PCC-DLPR-009` handoff supplies concrete resolved `.spec/workspaces/seo/browser-automation/runs/<run-id>/` paths for the deterministic final-review verifier; do not place unresolved `<run-id>` templates in Phase Contracts artifact cells.
+
+The run manifest lives at `.spec/workspaces/seo/browser-automation/runs/<run-id>/manifest.json` and validates against `.claude/schemas/browser-run-manifest.schema.yaml`. It must include `workspace: "seo"`, `phase: "data-led-pr-campaign:pr-browser-core-recording"`, `pack_id: null`, `recipe_id: null`, `inputs`, `ops`, `outputs`, `started_at`, and `ended_at`.
+
+The `inputs` object must include `chatgpt_target`, `model_selection`, `prompt_source`, and client or campaign reference fields. Include `workspace_selection_note` only when no active sentinel resolves the workspace. The `outputs` object must include `status`, `materialized_files`, `quality_check`, and `notes`, plus `conversation_url` when available. Include `selected_campaign` and `shortlist[]` only when the run captures angle-selection evidence. Every `outputs.materialized_files[]` entry points to a durable `seo/deliverables/pr/` path, never `.temp/`.
+
+Each `ops[]` entry records a canonical operation name plus target identifiers, selectors, input references, or operation purpose as applicable. Operation entries use only `op` and `with`; they do not include control-flow keys such as `if`, `when`, `loop`, `retry`, `wait`, or `assert`. Prefer `wait_for_selector` for non-destructive completion checks when the connector exposes a stable selector.
+
+The run log lives at `.spec/workspaces/seo/browser-automation/runs/<run-id>/log.md`. It records operator constraints, actions recorded, checkpoint or selection state, completion state, materialized files, verification notes, and a no-stop attestation stating whether generation was interrupted and, if interrupted, how the run recovered. The log references prompt and response provenance paths instead of embedding full private prompt text or transcript content. The run's `artifacts/` directory contains only purposeful evidence such as model/state confirmation, completion state, extraction proof, or materialization proof.
+
+Clearly synthetic manifest floor example:
+
+```json
+{
+  "workspace": "seo",
+  "phase": "data-led-pr-campaign:pr-browser-core-recording",
+  "pack_id": null,
+  "recipe_id": null,
+  "inputs": {
+    "chatgpt_target": "https://chatgpt.com/",
+    "model_selection": "operator-approved model label",
+    "prompt_source": ".spec/workspaces/seo/data-led-pr-campaign/<client-slug>/<run-id>/prompt-source.md",
+    "client_reference": ".spec/shared/business/client.md",
+    "campaign_reference": ".spec/workspaces/seo/data-led-pr-campaign/<client-slug>/<run-id>/campaign-brief.md"
+  },
+  "ops": [
+    {
+      "op": "list_tabs",
+      "with": {}
+    },
+    {
+      "op": "open_tab",
+      "with": {
+        "url": "https://chatgpt.com/"
+      }
+    },
+    {
+      "op": "snapshot",
+      "with": {
+        "target": "<target-id>",
+        "purpose": "Confirm ChatGPT state and selected model without exposing account data."
+      }
+    },
+    {
+      "op": "wait_for_selector",
+      "with": {
+        "target": "<target-id>",
+        "selector": "<completion-selector>",
+        "state": "present"
+      }
+    },
+    {
+      "op": "eval",
+      "with": {
+        "target": "<target-id>",
+        "purpose": "Extract final response provenance and materialization-ready blocks after generation has ceased."
+      }
+    }
+  ],
+  "outputs": {
+    "status": "complete_outputs_saved",
+    "conversation_url": "https://chatgpt.com/c/<conversation-id>",
+    "materialized_files": [
+      "seo/deliverables/pr/<client-slug>-press-release-<mm-dd-yyyy>.md",
+      "seo/deliverables/pr/<client-slug>-research-article-<mm-dd-yyyy>.md",
+      "seo/deliverables/pr/<client-slug>-journalist-pitch-<mm-dd-yyyy>.md"
+    ],
+    "quality_check": {
+      "placeholder_scan": "pass",
+      "durable_files_verified": true,
+      "no_stop_attestation_present": true
+    },
+    "notes": "Prompt and response content are referenced by provenance paths only."
+  },
+  "started_at": "2026-06-13T10:00:00+02:00",
+  "ended_at": "2026-06-13T10:15:00+02:00"
+}
+```
+
+Clearly synthetic `log.md` skeleton:
+
+```markdown
+## Operator constraints
+
+- Use `connectors/browser-automation` to drive ChatGPT through the `browser-core` engine.
+- Do not stop or cancel active ChatGPT generation.
+- Reference prompt and response provenance paths; do not embed full private text.
+
+## Actions recorded
+
+- Listed or opened the ChatGPT tab.
+- Confirmed model/state evidence.
+- Submitted or observed the approved PR workflow.
+- Watched completion with non-destructive polling.
+
+## Completion
+
+- ChatGPT generation completed.
+- Durable files under `seo/deliverables/pr/` were materialized.
+
+## Verification notes
+
+- `manifest.json` validates against `.claude/schemas/browser-run-manifest.schema.yaml`.
+- `outputs.materialized_files[]` resolve to durable PR deliverables.
+- Purposeful evidence is stored under `artifacts/`.
+
+## No-stop attestation
+
+Generation was not interrupted. No Stop-generating control, Escape key, navigation, reload, tab close, new canceling prompt, or browser-core `stop` operation was used before completion.
+```
 
 ## Phase Contracts
 
