@@ -21,7 +21,6 @@ Parent seed: `issues/open/extension-system.md`
 |-------|------|-------------------------|---------------------------------------------------|
 | 01    | p    | extension-schema        | `01-contracts/01p-extension-schema/`              |
 | 02    | p    | blueprint-attach-fields | `01-contracts/02p-blueprint-attach-fields/`       |
-| 03    | p    | state-selection-fields  | `01-contracts/03p-state-selection-fields/`        |
 
 ### 02-runtime
 
