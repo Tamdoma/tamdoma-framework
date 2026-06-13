@@ -1,49 +1,68 @@
 # Position
 
-The browser layer should be implemented as browser-core dry-run recording first, not as a global pack. ChatGPT PR generation is highly stateful: login state, model picker state, long thinking, operator checkpoints, and variable response shapes all make it unsuitable for a flat pack on day one (`.claude/docs/browser-packs.md`).
+This leaf should plan browser evidence as workspace-local dry-run recording through the framework browser lane, not as a global pack and not as raw Chrome/MCP automation. Framework browser work defaults to `connectors/browser-automation`, with `browser_packs:` only when a registered reusable recipe already matches the workflow; raw browser-core calls and alternate browser launchers are explicitly forbidden alternatives (`.claude/docs/browser-default.md`; `.claude/skills/_shared/subroutines/connectors/browser-automation.md`).
+
+The ChatGPT PR workflow is not pack-shaped yet. It has login preconditions, model-state checks, long generation windows, operator checkpoints, branching resume behavior, output extraction judgment, and final deliverable linkage. Browser packs are deliberately flat ordered lists of canonical browser-core operations with no conditional, loop, retry, wait, or assert keys, so forcing this live workflow into a pack would either erase the branching or hide control flow where the pack contract forbids it (`.claude/docs/browser-packs.md`; `.claude/docs/browser-pack-authoring.md`; `.claude/schemas/browser-pack.schema.yaml`).
+
+The correct planning posture is: record one or more exploratory dry runs under the SEO workspace, prove the stable operation/evidence shape, and only let the sibling pack-promotion issue decide whether any subset deserves project-recipe or global-pack promotion. The project overlay contract already defines dry-run residency at `.spec/workspaces/<workspace>/browser-automation/runs/<run-id>/`, with `manifest.json`, `log.md`, and an `artifacts/` folder as the local proving surface (`.claude/docs/browser-project-overlays.md`).
 
 # Recommended Direction
 
-Record every run under `.spec/workspaces/seo/browser-automation/runs/<run-id>/` with `manifest.json` and `log.md`. The run log should capture the exact actions, the no-stop invariant, checkpoint outcomes, and the final files written. This gives the framework evidence without pretending the workflow is deterministic.
+Plan the first implementation around a schema-valid exploratory run folder:
 
-The no-stop rule should be carried as a run-scoped invariant: while ChatGPT is actively generating, do not press stop. If it stops prematurely or loses context, ask it to resume and continue watching.
+- `manifest.json` records `workspace`, `phase`, `inputs`, `ops`, `outputs`, `started_at`, and `ended_at`, matching the existing browser-run manifest schema; `pack_id` and `recipe_id` stay omitted or null unless a later phase truly invokes a registered pack or workspace recipe (`.claude/schemas/browser-run-manifest.schema.yaml`).
+- `ops` records the actual canonical browser operations used through the connector, not prose-only action summaries; the allowed operation vocabulary comes from browser-core and includes navigation, click, type, eval, snapshot, screenshot, html, network, waits, keyboard, scroll, upload, back, reload, and render/capture operations (`.claude/skills/_shared/subroutines/connectors/browser-automation.md`; `.claude/browser-core/SKILL.md`).
+- `log.md` records the human-readable trace: target URL, ChatGPT conversation URL when available, login/model-state confirmation, submitted prompt artifact, active-generation checks, checkpoint decisions, resume prompts, extraction notes, and final hard deliverable paths.
+- `artifacts/` stores only purposeful evidence: prompt snapshots, selected response excerpts or extraction notes, completion-state screenshots/snapshots, and output materialization evidence. It should not become a full private transcript archive unless a later artifact contract explicitly requires that.
+
+The no-stop rule needs to be stronger than a note in the prose. While ChatGPT is actively generating, the workflow must not issue the browser-core `stop` operation and must not click, keypress, or script any UI control that stops generation. The implementation should poll for completion with non-destructive state reads (`snapshot`, `html`, `eval`, screenshots when needed), and when the response ends early or loses continuity, the next recorded action should be a resume instruction typed into ChatGPT after active generation has ceased (`.claude/skills/_shared/subroutines/connectors/browser-automation.md`; `.claude/browser-core/SKILL.md`).
+
+Treat credentials and account state as redaction boundaries. Existing pack guidance keeps literal credentials out of manifests, docs, recipes, overrides, and run manifests, and the same standard should bind this dry-run evidence even though it is not a pack (`.claude/docs/browser-pack-authoring.md`; `.claude/skills/_shared/subroutines/invoke/browser-pack.md`).
 
 # Risks
 
-- Promoting too early to a browser pack will either lose branching behavior or smuggle control flow into a flat ops recipe.
-- Not recording the no-stop invariant risks repeating the prior stop mistake.
-- Recording too much account data can leak private browser state.
+- **Control-flow leakage:** If implementation tries to encode ChatGPT branching as a pack, it will violate the flat-ops contract or silently under-specify the real workflow (`.claude/docs/browser-pack-authoring.md`; `.claude/schemas/browser-pack.schema.yaml`).
+- **False evidence:** A manifest that only says "used browser-core" without listing actual operations, timestamps, inputs, outputs, and deliverable links will not prove reproducibility against the existing dry-run schema (`.claude/schemas/browser-run-manifest.schema.yaml`).
+- **No-stop regression:** Browser-core has a canonical `stop` operation, so the plan must explicitly distinguish "available primitive" from "forbidden during active ChatGPT generation" for this workflow (`.claude/skills/_shared/subroutines/connectors/browser-automation.md`; `.claude/browser-core/SKILL.md`).
+- **Privacy leakage:** Screenshots, snapshots, or logs can capture account chrome, email addresses, hidden prompts, or private transcript text if the evidence contract is not bounded.
+- **Premature promotion coupling:** If this leaf tries to solve global pack status, reviewer signoff, soak windows, or deprecation policy, it will absorb the sibling `pr-pack-promotion` leaf instead of producing the evidence that leaf depends on (`issues/open/pr-blueprint-phasing/SERIES.md`; `.claude/docs/browser-packs.md`).
 
 # Simpler Alternative
 
-Only save final files and skip browser evidence. I reject this because the user explicitly asked for browser actions and packs according to the framework mechanism.
+Only save the three final PR deliverables and skip browser evidence. I reject this because the parent series requires browser action evidence before integration can claim the workflow is reproducible, and the browser overlay docs already define a workspace-local dry-run home for exactly this proving stage (`issues/open/pr-blueprint-phasing/SERIES.md`; `.claude/docs/browser-project-overlays.md`).
+
+Another possible simplification is to write a one-off `log.md` without a structured manifest. I also reject that because the repo already has a browser-run manifest schema; using it is lower complexity than inventing a parallel evidence format (`.claude/schemas/browser-run-manifest.schema.yaml`).
 
 # Checklist
 
-- [ ] Use browser-core only.
-- [ ] Record run manifest and log.
-- [ ] Preserve no-stop invariant.
-- [ ] Link browser evidence to final deliverables.
-- [ ] Keep credentials out of logs.
-
-## Detailed Planning Notes
-
-The browser recording issue should be treated as an auditability issue, not a convenience feature. This workflow uses an external, stateful UI at `chatgpt.com`; without run evidence, it is difficult to know what prompt was submitted, whether ChatGPT was still thinking, which output was copied, and which files came from which conversation. The browser run folder is the framework's memory for that external interaction.
-
-The no-stop invariant must be explicit. The live run included an accidental stop, then the operator corrected the process: do not stop ChatGPT under any circumstance while it is thinking. That should become a run-scoped browser rule. "Wait longer" and "tell it to resume" are acceptable. Pressing stop is not, unless a future operator instruction explicitly supersedes the invariant for a specific run.
-
-The run manifest should be structured enough for later review: workspace, blueprint name, run id, target URL, ChatGPT conversation URL, prompt snapshot path, selected angle path, research QA path, final deliverable paths, start/end timestamps, browser-core operation summary, checkpoint outcomes, and promotion status. The log can be more narrative, but the manifest should be predictable.
-
-The browser evidence should not become a transcript dump by default. It should capture enough to prove process and extraction without storing unnecessary private account data. If screenshots or snapshots are captured, they should be purposeful: login/model confirmation, response completion state, and output extraction evidence.
-
-The workflow should make completion detection conservative. ChatGPT can stream for a long time, pause, or show controls that look like stop buttons. The browser worker should poll for stable completion indicators and avoid treating slow generation as failure. If the model stops early or an answer is truncated, the next action is a resume prompt, not a stop or restart.
-
-This issue should start after the prompt and artifact contracts are known, because run evidence needs to reference those artifacts. It can be implemented before final deliverable generation, but its manifest fields should already know what final paths will be linked.
+- [ ] Keep the implementation lane on `connectors/browser-automation` / browser-core canonical operations; exclude raw MCP, Chrome extension, relay-era, Puppeteer, and Playwright alternatives for framework-driven browser work (`.claude/docs/browser-default.md`; `.claude/skills/_shared/subroutines/connectors/browser-automation.md`).
+- [ ] Define `.spec/workspaces/seo/browser-automation/runs/<run-id>/` with `manifest.json`, `log.md`, and `artifacts/` as the only required new recording surface for this leaf (`.claude/docs/browser-project-overlays.md`).
+- [ ] Make `manifest.json` conform to `.claude/schemas/browser-run-manifest.schema.yaml`: `workspace`, `phase`, `inputs`, `ops`, `outputs`, `started_at`, and `ended_at`; leave `pack_id` and `recipe_id` unset unless a future recipe or pack is actually invoked (`.claude/schemas/browser-run-manifest.schema.yaml`).
+- [ ] Require each manifest `ops` entry to use the same flat op-entry contract as packs and recipes, with no `if`, `when`, `loop`, `retry`, `wait`, or `assert` control-flow keys (`.claude/schemas/browser-run-manifest.schema.yaml`; `.claude/schemas/browser-pack.schema.yaml`).
+- [ ] Record actual connector/browser-core operations in `ops`, including target URL, prompt submission, page-state reads, completion checks, screenshots/snapshots, output extraction, and final path materialization where applicable (`.claude/skills/_shared/subroutines/connectors/browser-automation.md`; `.claude/browser-core/SKILL.md`).
+- [ ] Encode the no-stop invariant as a validation expectation: no `stop` op and no UI action that activates ChatGPT's stop-generation control while active generation is observed (`.claude/skills/_shared/subroutines/connectors/browser-automation.md`; `.claude/browser-core/SKILL.md`).
+- [ ] Define conservative completion evidence: use repeated non-destructive state checks to establish that ChatGPT is done, then record the completion signal before extraction.
+- [ ] Define resume evidence: when ChatGPT stops early or truncates, record the observed condition, type a resume instruction after active generation has ended, and continue watching instead of stopping or restarting.
+- [ ] Bound screenshot/snapshot storage to purposeful evidence: model/state confirmation, completion state, output extraction, and final materialization; avoid account chrome and unnecessary private transcript capture.
+- [ ] Keep literal credentials, secret values, and private login material out of `manifest.json`, `log.md`, screenshots, snapshots, and extracted artifacts (`.claude/docs/browser-pack-authoring.md`; `.claude/skills/_shared/subroutines/invoke/browser-pack.md`).
+- [ ] Link run outputs to the final hard deliverables under `seo/deliverables/pr/` so integration can trace which browser run produced which press release, research article, and journalist pitch (`issues/open/pr-blueprint-phasing/SERIES.md`).
+- [ ] Leave global pack creation, pack `status`, reviewer signoff, soak windows, and promotion/deprecation policy to `12s-pr-pack-promotion`; this leaf should produce the evidence that makes that decision possible (`issues/open/pr-blueprint-phasing/SERIES.md`; `.claude/docs/browser-packs.md`).
+- [ ] Add verification that a sample or fixture run manifest is schema-shaped, references real output paths, omits credentials, and contains no forbidden control-flow keys.
 
 ## Rebuttal Addendum
 
-Pending rebuttal. Claude has not written its independent planning position yet.
+Claude's position materially improves the plan on three points, and Codex should adopt them during synthesis. First, `manifest.json` must be bound to `.claude/schemas/browser-run-manifest.schema.yaml`, not to the looser field list in the current brief; `blueprint` and a top-level `target URL` field should not be introduced, and the ChatGPT URL belongs inside `inputs` as the live prior run already demonstrates (`.claude/schemas/browser-run-manifest.schema.yaml`; `.spec/workspaces/website/browser-automation/runs/2026-05-27-goodgene-pr-codex/manifest.json`). Second, the prior Good Gene run is valuable evidence because it is already shaped as a dry run under the browser overlay residency tree, with `manifest.json` and `log.md` in `.spec/workspaces/<workspace>/browser-automation/runs/<run-id>/` (`.claude/docs/browser-project-overlays.md`; `.spec/workspaces/website/browser-automation/runs/2026-05-27-goodgene-pr-codex/log.md`). Third, the no-stop invariant needs Claude's disambiguation: ChatGPT UI interruption and browser-core daemon `stop` are different hazards, and the contract should forbid interrupting active generation while also avoiding daemon `stop` before the run has finished recording (`.claude/browser-core/SKILL.md`; `.claude/skills/_shared/subroutines/connectors/browser-automation.md`).
+
+I would not adopt Claude's "reuse the live run's outputs shape verbatim" wording without narrowing it. The schema intentionally leaves `outputs` open, so the live run should be a worked example and fixture candidate, not a mandate that every future PR campaign carry the exact Good Gene field set. The reusable PR contract should require the stable evidence keys that integration needs: `conversation_url` when available, `materialized_files` pointing to durable deliverables, `quality_check` or equivalent verification summary, and run notes. Campaign-specific fields such as `shortlist[]` and `selected_campaign` are appropriate when the angle-selection phase produced them, but the contract should not freeze one historical campaign's payload as the only valid output object (`.claude/schemas/browser-run-manifest.schema.yaml`; `.spec/workspaces/website/browser-automation/runs/2026-05-27-goodgene-pr-codex/manifest.json`).
+
+I also think Claude's operator-invariant proposal should be treated as optional hardening, not the minimum contract for this leaf. The architecture does support workspace-scoped `INV-N.md` files under `.spec/workspaces/<workspace>/orchestrator/invariants/`, and the schema supports an `artifact-presence` verify recipe (`.claude/docs/architecture.md`; `.claude/schemas/operator-invariant.schema.yaml`). But this planning leaf's deliverables are the browser run manifest contract, run log contract, no-stop text, and output extraction evidence contract. Requiring a new workspace invariant file could pull runtime orchestration state into a contract leaf before implementation has established the active workspace and run path. The lower-complexity synthesis is: put the canonical no-stop text in the blueprint or phase contract, require the log to attest whether interruption occurred, and allow an `INV-N.md` declaration when an active workspace run wants machine-carried operator enforcement.
+
+On the workspace divergence, Claude is right that browser evidence should live under the active workspace runtime path, not a hardcoded historical `website` path (`.claude/docs/architecture.md`; `.claude/docs/browser-project-overlays.md`). But for this SEO blueprint, the current live blueprint and series both still define the hard client-facing outputs under `seo/deliverables/pr/`; the historical `website` run explains why the example landed elsewhere, not why the new contract should loosen the blueprint's final deliverable root (`.claude/workspaces/seo/blueprints/data-led-pr-campaign.md`; `issues/open/pr-blueprint-phasing/SERIES.md`). Synthesis should therefore separate the two paths: browser evidence under `.spec/workspaces/<active-workspace>/browser-automation/runs/<run-id>/`, and `outputs.materialized_files` resolving to the durable PR deliverables required by the active SEO blueprint.
+
+The final merged stance should be close to Claude's R1, R2, R3 wording with these scope edits: use the existing schema, use the live run as evidence and a sample, clarify both stop hazards, keep pack promotion in `12s`, require durable deliverable paths instead of `.temp/`, and avoid adding a manifest writer or mandatory invariant machinery in this leaf (`.claude/docs/browser-packs.md`; `.claude/docs/browser-project-overlays.md`; `.claude/workspaces/seo/blueprints/data-led-pr-campaign.md`).
 
 ## Addendum Log
 
 - 2026-05-27: Initial Codex planning position written.
+- 2026-06-13: Strengthened Codex planning position with browser default-path, dry-run manifest, no-stop, and pack-boundary grounding.
+- 2026-06-13: Added Codex rebuttal against Claude's browser recording planning position.
