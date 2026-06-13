@@ -538,7 +538,7 @@ const competitorDiscovery = async (client: AhrefsRestClient, manifestPath: strin
   const manifest = readJsonFile<Manifest>(manifestPath);
   assertApiMode(manifest);
   const country = manifest.discovery?.country ?? "us";
-  const queryLocation = manifest.discovery?.query_location ?? manifest.target_site_tokens?.location_tokens?.[0] ?? country;
+  const queryLocation = manifest.discovery?.query_location ?? manifest.target_site_tokens?.location_tokens?.[0];
   const clusters = groupedTopClusters(readJsonFile<ClusteredAnchorRow[]>(clusteredAnchorsPath))
     .map((cluster) => ({ ...cluster, queried_keyword: `${cluster.queried_keyword} ${queryLocation}` }));
   const clusterOrder = clusters.reduce<Record<string, number>>(

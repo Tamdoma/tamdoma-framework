@@ -511,6 +511,35 @@ test("runner discovers competitors with self filtering and slug dedupe", async (
   }
 });
 
+test("runner falls back to location token when query location is absent", async () => {
+  const root = mkdtempSync(join(tmpdir(), "ahrefs-discovery-location-token-"));
+  try {
+    const manifestPath = manifestFor(root);
+    const baseManifest = JSON.parse(readFileSync(manifestPath, "utf8")) as Record<string, object>;
+    writeFileSync(manifestPath, `${JSON.stringify({
+      ...baseManifest,
+      target_site_tokens: { location_tokens: ["Metro"] },
+      discovery: { country: "us" },
+    }, null, 2)}\n`, "utf8");
+    const clusteredAnchorsPath = join(root, "clusters.json");
+    writeFileSync(clusteredAnchorsPath, `${JSON.stringify([
+      { anchor: "repair service", bucket: "exact-match", cluster_id: "repair", refdomains: 30, links_to_target: 10 },
+    ], null, 2)}\n`, "utf8");
+    await runOperation("competitor-discovery", manifestPath, ["--manifest", manifestPath, "--clustered-anchors-json", clusteredAnchorsPath]);
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
+      competitors: Array<{ source_clusters: object[] }>;
+    };
+    expect(manifest.competitors[0].source_clusters[0]).toMatchObject({ queried_keyword: "repair service Metro" });
+    const serpRequests = requests.filter((request) => request.url.includes("serp-overview"));
+    const serpUrl = new URL(serpRequests[0].url);
+    expect(serpUrl.searchParams.get("keyword")).toBe("repair service Metro");
+    expect(serpUrl.searchParams.get("keyword")).not.toBe("repair service us");
+    expect(serpUrl.searchParams.get("country")).toBe("us");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("runner persists declared competitor cohorts and skips SERP for declared lines", async () => {
   const root = mkdtempSync(join(tmpdir(), "ahrefs-declared-cohorts-"));
   try {
