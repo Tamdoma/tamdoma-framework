@@ -1,0 +1,115 @@
+name: extension-schema
+version: "1.0.0"
+description: Validates extension manifests. An extension is a named, declarative blueprint composition unit with ordinary phase entries and explicit target-phase contributions.
+
+required_fields:
+  - id
+  - version
+  - description
+  - activation_mode
+  - nesting
+  - phases
+  - contributions
+
+fields:
+  id:
+    type: string
+    pattern: "^[a-z][a-z0-9-]*$"
+    description: "Globally unique extension id (kebab-case). Must match the containing directory name."
+
+  version:
+    type: string
+    pattern: "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    description: "Semantic version (e.g., 1.0.0)."
+
+  description:
+    type: string
+    max_length: 200
+    description: "Single-line description of what this extension declares."
+
+  activation_mode:
+    type: enum
+    values: ["insert-or-skip"]
+    description: "Activation behavior. v1 only supports inserting the extension when referenced and skipping it when absent."
+
+  nesting:
+    type: enum
+    values: ["forbidden"]
+    description: "Extension nesting policy. v1 extensions cannot invoke or activate other extensions."
+
+  phases:
+    type: array
+    min_items: 1
+    description: "Ordered phase entries declared by this extension. Fields mirror blueprint phase shape."
+    item_fields:
+      name:
+        type: string
+        description: "Phase name"
+      skill:
+        type: string
+        description: "Skill assignment ([prefix]-[name], e.g., dev-build-astro)."
+      checkpoint:
+        type: boolean
+        description: "Whether this phase requires user approval before proceeding"
+      actor:
+        type: enum
+        values: ["user", "system", "skill"]
+        required: false
+        description: "Who performs this phase. Inferred from skill+checkpoint if omitted."
+      scope:
+        type: string
+        required: false
+        description: "Duplicate-skill disambiguation. When multiple phases use the same skill, scope identifies which sub-phase this is (e.g., data-extraction, component-build, page-assembly)."
+      parallelizable:
+        type: boolean
+        required: false
+        description: "Whether this phase supports parallel execution of its work items. Requires skill to have unit_execution or parallel_mode configured."
+      parallel-with:
+        type: string
+        required: false
+        description: "Name of another phase to run concurrently. Both phases form a cohort (slot) and must complete before the next sequential phase starts. See workflow/phase-decomposition-rules.md."
+      inputs:
+        type: object
+        required: false
+        description: "Optional handoff.inputs mapping declared for this extension phase."
+      subroutines:
+        type: array
+        required: false
+        description: "Ordered allowlist of callable subroutines for this phase. Format: [partition]/[name]. Array order is execution order; the spawned handoff must carry the same ordered array verbatim."
+        items:
+          type: string
+          pattern: "^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$"
+      browser_packs:
+        type: array
+        required: false
+        description: >
+          Optional list of browser pack ids declared by this extension phase.
+          Resolution is handled by extension-aware verification, not by this
+          documentary schema alone.
+        items:
+          type: string
+          pattern: "^[a-z][a-z0-9-]*$"
+      invokes_blueprint:
+        type: string
+        required: false
+        pattern: "^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$"
+        description: "Optional package-qualified blueprint call target. Drive via workflow/orchestrator/blueprint-call.md."
+
+  contributions:
+    type: array
+    description: "Target-phase additions merged after the extension's inserted phases."
+    item_fields:
+      target_phase:
+        type: string
+        description: "Name of the composed blueprint phase receiving this contribution."
+      subroutines:
+        type: array
+        required: false
+        description: "Ordered subroutine entries appended after the target phase's own subroutines."
+        items:
+          type: string
+          pattern: "^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$"
+      inputs:
+        type: object
+        required: false
+        description: "Additional handoff.inputs keys merged into the target phase with collision rejection."
