@@ -274,6 +274,30 @@ blocked: false`);
     const after = fs.readFileSync(WORKSPACE_STATE_PATH, 'utf8');
     assertEqual(after, before, 'state.md should be unchanged');
   });
+
+  test('advancePhase preserves extension selection fields', () => {
+    writeWorkspaceStateMd(`mode: blueprint
+blueprint: local-business-website
+phase: seo-planning
+current_phase_index: 4
+active_skill: test-audit-technical-seo
+blocked: false
+selected_extension_ids: ["ext-alpha"]
+extension_selection_log: [{action: add, extension_id: ext-alpha, recorded_at: "2026-06-13T10:00:00Z"}]`);
+
+    const result = hookState.advancePhase();
+    assertNotNull(result, 'advancePhase should return result');
+    assertEqual(result.from, 'seo-planning', 'from phase');
+    assertEqual(result.to, 'content-writing-prep', 'to phase');
+
+    const fm = readFrontmatter();
+    assertEqual(getStringField(fm, 'selected_extension_ids'), '["ext-alpha"]', 'selected_extension_ids');
+    assertEqual(
+      getStringField(fm, 'extension_selection_log'),
+      '[{action: add, extension_id: ext-alpha, recorded_at: "2026-06-13T10:00:00Z"}]',
+      'extension_selection_log'
+    );
+  });
 } finally {
   restoreFiles();
 }

@@ -239,6 +239,83 @@ blueprint_call: "not an object"
 
     assertTrue(result.allowed, result.message);
   });
+
+  test('workspace state schema allows current-version state without extension selection fields', () => {
+    const result = yamlFrontmatterModule.validateYamlFrontmatter(
+      path.join(tempRoot, '.spec', 'workspaces', 'website', 'orchestrator', 'state.md'),
+      `---
+_schema_version: "1.1.0"
+_created_with: "tamdoma-framework/1.0.0"
+mode: blueprint
+workflow_state: ready
+phase: planning
+active_agent: null
+blocked: false
+last_updated: "2026-06-13T10:00:00Z"
+---
+
+# Workspace State
+`
+    );
+
+    assertTrue(result.allowed, result.message);
+  });
+
+  test('workspace state schema allows current-version extension selection fields', () => {
+    const result = yamlFrontmatterModule.validateYamlFrontmatter(
+      path.join(tempRoot, '.spec', 'workspaces', 'website', 'orchestrator', 'state.md'),
+      `---
+_schema_version: "1.1.0"
+_created_with: "tamdoma-framework/1.0.0"
+mode: blueprint
+workflow_state: ready
+phase: planning
+active_agent: null
+blocked: false
+last_updated: "2026-06-13T10:00:00Z"
+selected_extension_ids: ["ext-alpha"]
+extension_selection_log:
+  - action: add
+    extension_id: ext-alpha
+    recorded_at: "2026-06-13T10:00:00Z"
+  - action: remove
+    extension_id: ext-alpha
+    recorded_at: "2026-06-13T10:01:00Z"
+---
+
+# Workspace State
+`
+    );
+
+    assertTrue(result.allowed, result.message);
+  });
+
+  test('workspace state schema blocks malformed extension selection action', () => {
+    const result = yamlFrontmatterModule.validateYamlFrontmatter(
+      path.join(tempRoot, '.spec', 'workspaces', 'website', 'orchestrator', 'state.md'),
+      `---
+_schema_version: "1.1.0"
+_created_with: "tamdoma-framework/1.0.0"
+mode: blueprint
+workflow_state: ready
+phase: planning
+active_agent: null
+blocked: false
+last_updated: "2026-06-13T10:00:00Z"
+selected_extension_ids: ["ext-alpha"]
+extension_selection_log:
+  - action: toggle
+    extension_id: ext-alpha
+    recorded_at: "2026-06-13T10:00:00Z"
+---
+
+# Workspace State
+`
+    );
+
+    assertEqual(result.allowed, false, 'malformed extension selection action should block');
+    assertContains(result.message, 'extension_selection_log[0].action: must be one of [add, remove]', 'malformed action message');
+  });
 } finally {
   if (originalProjectDir === undefined) {
     delete process.env.CLAUDE_PROJECT_DIR;

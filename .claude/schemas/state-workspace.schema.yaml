@@ -27,6 +27,26 @@ fields:
     pattern: "^\\.spec/workspaces/[a-zA-Z0-9._-]+/orchestrator/resume-state\\.md$|^null$"
     description: "Workspace Resume State artifact path when parked for operator-authorized resume"
 
+  # Extension selection
+  selected_extension_ids:
+    type: array
+    nullable: true
+    description: "Selected extension ids for the active blueprint walk; absent or empty means no extensions selected. Writer-owned current-selection list; per-id format and dangling-id resolution are verified by 06s-verify-gates, not by this validator lane."
+
+  extension_selection_log:
+    type: array
+    nullable: true
+    description: "Append-only pre-attach extension selection changes (decision 6); not a general event stream or composed-walk history"
+    item_fields:
+      action:
+        type: enum
+        values: ["add", "remove"]
+      extension_id:
+        type: string
+      recorded_at:
+        type: datetime
+        format: "ISO8601"
+
   workspace:
     type: string
     nullable: true
