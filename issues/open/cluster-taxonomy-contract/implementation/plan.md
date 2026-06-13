@@ -67,56 +67,67 @@ Prefer the lowest net complexity change that satisfies the issue. Reuse, reshape
 
 **WS1 — Owner contract (`analysis/anchor-cluster-keywords.md`).**
 
-- [ ] Preserve the three semantic states and the "an empty object is not equivalent to omission" assertion verbatim (`:36-44`).
-- [ ] Add one normalization line to the precedence list: any non-object collection (notably `[]`) normalizes to "omitted" → fallback taxonomy.
-- [ ] Confirm the procedure (step 3) and the Verification block stay consistent with three states.
+- [x] Preserve the three semantic states and the "an empty object is not equivalent to omission" assertion verbatim (`:36-44`).
+- [x] Add one normalization line to the precedence list: any non-object collection (notably `[]`) normalizes to "omitted" → fallback taxonomy.
+- [x] Confirm the procedure (step 3) and the Verification block stay consistent with three states.
 
 **WS2 — Producer template (`prep/target-resolution.md` steps 7/9).**
 
-- [ ] Lift `cluster_taxonomy` out of the empty-array-grouped token-field list in step 7's template write.
-- [ ] Scaffold it as the populated Default Fallback Taxonomy object **by reference** to the WS1 owner — do not paste a third verbatim copy.
-- [ ] Leave step 9 ("preserve analyst-provided values") intact.
-- [ ] Confirm the resulting manifest value is a `dict` per `verify-canonical-pull-fixture.py:619-620` and produces clusters out of the box.
+- [x] Lift `cluster_taxonomy` out of the empty-array-grouped token-field list in step 7's template write.
+- [x] Scaffold it as the populated Default Fallback Taxonomy object **by reference** to the WS1 owner — do not paste a third verbatim copy.
+- [x] Leave step 9 ("preserve analyst-provided values") intact.
+- [x] Confirm the resulting manifest value is a `dict` per `verify-canonical-pull-fixture.py:619-620` and produces clusters out of the box.
 
 **WS3 — Consumer reconciliation (single owner).**
 
-- [ ] Rewrite `toxicity-tiering.md:126` and `kit/toxicity-rules/EVALUATION-ORDER.md:27` from their own "if empty, emit `null`" phrasing to "resolve through the canonical owner; `null` follows only from explicit `{}` no-clusters."
-- [ ] Confirming read only of `service-page-coverage.md` (already cites the owner) and of the inheritance path in `data/csv-normalise.md:163` / `competitor-benchmark.md:36-40`.
-- [ ] Add a `{}` → `Cluster: null` lock case to the toxicity fixtures/assertions.
-- [ ] Do **not** re-author the canonical toxicity fixtures (already populated, already green). Diff canonical `toxic-links.csv` Cluster values to prove no regression.
+- [x] Rewrite `toxicity-tiering.md:126` and `kit/toxicity-rules/EVALUATION-ORDER.md:27` from their own "if empty, emit `null`" phrasing to "resolve through the canonical owner; `null` follows only from explicit `{}` no-clusters."
+- [x] Confirming read only of `service-page-coverage.md` (already cites the owner) and of the inheritance path in `data/csv-normalise.md:163` / `competitor-benchmark.md:36-40`.
+- [x] Add a `{}` → `Cluster: null` lock case to the toxicity fixtures/assertions.
+- [x] Do **not** re-author the canonical toxicity fixtures (already populated, already green). Diff canonical `toxic-links.csv` Cluster values to prove no regression.
 
 **WS4 — Discovery derivation (markdown + executable).**
 
-- [ ] Rewrite `competitor-discovery.md` step 5 (`:143`): describe the real `links_to_target` anchor derivation, the `discovery.query_location` selection rule and fallback, and the final `queried_keyword` format (service phrase + location qualifier). Retire the stale "highest-frequency single token" wording.
-- [ ] In `run-ahrefs.ts`: resolve `queryLocation` from `discovery.query_location` with the `location_tokens[0]` fallback (kept distinct from the `country` argument at `:544`); compose the location-bearing `queried_keyword` so the persisted cohort/`source_clusters` value (`:578`, `:634`) and the `serpOverview` keyword (`:554`) both carry it.
-- [ ] Keep the `country` argument derivation (`:544`) unchanged.
+- [x] Rewrite `competitor-discovery.md` step 5 (`:143`): describe the real `links_to_target` anchor derivation, the `discovery.query_location` selection rule and fallback, and the final `queried_keyword` format (service phrase + location qualifier). Retire the stale "highest-frequency single token" wording.
+- [x] In `run-ahrefs.ts`: resolve `queryLocation` from `discovery.query_location` with the `location_tokens[0]` fallback (kept distinct from the `country` argument at `:544`); compose the location-bearing `queried_keyword` so the persisted cohort/`source_clusters` value (`:578`, `:634`) and the `serpOverview` keyword (`:554`) both carry it.
+- [x] Keep the `country` argument derivation (`:544`) unchanged.
 
 **WS5 — Fixtures + guard/test.**
 
-- [ ] Author `discovery.query_location` in the canonical `manifest.json` with a real place token so the canonical run is correct.
-- [ ] Update the five `queried_keyword` values in `serp-mocks/top-clusters.json` (`:5,15,25,35,45`) to the reconciled phrase+location form (cluster-keyed match — safe).
-- [ ] Add the cross-phase determinism guard: same `cluster_taxonomy` value → identical cluster assignments across `anchor-cluster-keywords`, `service-page-coverage`, `toxicity-tiering`.
-- [ ] Add a runner-test assertion that the **sent** SERP keyword carries both the multi-word service phrase and the location qualifier (inspect the recorded `serpOverview` keyword argument).
-- [ ] Wire the WS3 `{}` → null lock case into `verify-toxicity-and-spam-signals-kits.py`'s fixture set or its sibling fixture.
+- [x] Author `discovery.query_location` in the canonical `manifest.json` with a real place token so the canonical run is correct.
+- [x] Update the five `queried_keyword` values in `serp-mocks/top-clusters.json` (`:5,15,25,35,45`) to the reconciled phrase+location form (cluster-keyed match — safe).
+- [x] Add the cross-phase determinism guard: same `cluster_taxonomy` value → identical cluster assignments across `anchor-cluster-keywords`, `service-page-coverage`, `toxicity-tiering`.
+- [x] Add a runner-test assertion that the **sent** SERP keyword carries both the multi-word service phrase and the location qualifier (inspect the recorded `serpOverview` keyword argument).
+- [x] Wire the WS3 `{}` → null lock case into `verify-toxicity-and-spam-signals-kits.py`'s fixture set or its sibling fixture.
 
 **WS6 — Preservation checks.**
 
-- [ ] Confirm filtering/dedupe/ranking/cap (`competitor-discovery.md:142,144,146-150`) untouched.
-- [ ] Confirm SERP-endpoint independence from `serp-discovery-contract`.
-- [ ] Confirm multi-segment-TLD handling (`:116-118`) untouched.
+- [x] Confirm filtering/dedupe/ranking/cap (`competitor-discovery.md:142,144,146-150`) untouched.
+- [x] Confirm SERP-endpoint independence from `serp-discovery-contract`.
+- [x] Confirm multi-segment-TLD handling (`:116-118`) untouched.
 
 ## Review Addendum
 
-No review fixes recorded yet. This section is the repair-checklist source of truth once checking (`C-*`) begins.
+### Review - Codex
+
+- Last review date: 2026-06-13
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex session
+- Addendum authored by: Codex
+- Issue state: I-ready (control-root state at review time)
+- Merge readiness: not yet merge-ready
+- Summary: Initial QA found the determinism guard too hardcoded; the guard now derives assignments from the canonical taxonomy, compares them to toxicity CSV clusters, and confirms the consumer docs cite `analysis/anchor-cluster-keywords` as owner.
+
+#### Fix Checklist
+- [x] Strengthen the cross-phase determinism guard in `verify-canonical-pull-fixture.py` so it derives or compares assignments through the actual `anchor-cluster-keywords`, `service-page-coverage`, and `toxicity-tiering` contract surfaces, rather than comparing two hardcoded maps to the existing toxicity CSV rows.
 
 ## Regression Checklist
 
-- [ ] `bun run test:ahrefs-env-runner` green (the Bun runner test exercises the `run-ahrefs.ts` edit directly; `package.json:43`). Note: `hooks:typecheck` targets the hooks project (`tsc -p tsconfig.hooks.json`, `package.json:58`) and is **not** the guard for the skill executable.
-- [ ] `python .claude/skills/test-audit-backlink-portfolio/scripts/verify-canonical-pull-fixture.py` green (object-shape `dict` contract + discovery ranking).
-- [ ] `python .claude/skills/test-audit-backlink-portfolio/scripts/verify-toxicity-and-spam-signals-kits.py` green (CSV `Cluster` ↔ summary `by_cluster` consistency).
-- [ ] Canonical `toxic-links.csv` Cluster values unchanged (no-regression diff).
-- [ ] Cohort `toEqual` assertions in `ahrefs-runner.test.ts` (`:513`, `:549`) still pass after baking location into `queried_keyword`.
-- [ ] Cross-phase determinism guard green; sent-query phrase+location assertion green.
+- [x] `bun run test:ahrefs-env-runner` green (the Bun runner test exercises the `run-ahrefs.ts` edit directly; `package.json:43`). Note: `hooks:typecheck` targets the hooks project (`tsc -p tsconfig.hooks.json`, `package.json:58`) and is **not** the guard for the skill executable.
+- [x] `python .claude/skills/test-audit-backlink-portfolio/scripts/verify-canonical-pull-fixture.py` green (object-shape `dict` contract + discovery ranking).
+- [x] `python .claude/skills/test-audit-backlink-portfolio/scripts/verify-toxicity-and-spam-signals-kits.py` green (CSV `Cluster` ↔ summary `by_cluster` consistency).
+- [x] Canonical `toxic-links.csv` Cluster values unchanged (no-regression diff).
+- [x] Cohort `toEqual` assertions in `ahrefs-runner.test.ts` (`:513`, `:549`) still pass after baking location into `queried_keyword`.
+- [x] Cross-phase determinism guard green; sent-query phrase+location assertion green.
 
 ## Rollout Notes
 
@@ -161,3 +172,5 @@ Execution is done when one coherent green change lands: the same declared `clust
 
 - 2026-06-08 — Scaffold created during seed import. Held pending planning approval.
 - 2026-06-13 — Implementation synthesis: merged both implementation consultant independent positions plus both rebuttal addendums into this execution brief. Both consultants converged on owner-first ordering, populated-default producer by reference, toxicity as a doc behavior change with already-correct canonical fixtures, top-anchor service phrase, and reuse of the existing runner test + Python verifiers. Judge-resolved the one genuine fork (location placement) to bake-into-`queried_keyword` on evidence (no test asserts a `queried_keyword` value; the consultants crossed positions in rebuttal, so resolved authorship-blind). Resolved the deferred location-selection mechanism to an explicit `discovery.query_location` field after confirming `run-ahrefs.ts:544` binds `location_tokens[0]` to the `country` fallback. Closed the SERP-mock match-key item (cluster-keyed) and corrected the toxicity "flip" framing (canonical fixtures stay populated; add a `{}`→null lock case). No operator-level fork remained.
+- 2026-06-13 — Review - Codex; checked by agent: Codex; checker LLM: GPT-5 Codex session; addendum authored by: Codex. QA review found the implementation mostly compliant and all listed verification commands green, but kept WS5/review open because `assert_cluster_taxonomy_determinism` compares hardcoded expected maps instead of proving identical assignments through the actual consumer paths.
+- 2026-06-13 — Codex fixed the QA finding by strengthening `assert_cluster_taxonomy_determinism` and rerunning the affected verification lanes.
