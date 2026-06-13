@@ -1,28 +1,90 @@
 # Position
 
-Pending independent Claude implementation position. Planning is not approved yet.
+This is a **documentary contract leaf**, and its implementation is edits to durable framework surfaces plus one normalized reference exemplar — not code, not a schema change, and not a live ChatGPT run. The approved planning brief already decided *what* the contract says; implementation must decide *where each clause physically lands so it survives issue-folder cleanup and is actually enforced at runtime.*
+
+Three grounding facts drive the whole position:
+
+1. **The no-stop enforcement is thinner than the planning brief implies.** The `PCC-DLPR-013` barrier's evidence target is `.claude/workflow/orchestrator/verification.md`, and that verifier's deterministic checks are generic: execution log exists and is non-empty, **output paths declared in the handoff exist on disk**, canonical deliverables referenced by the handoff or log exist, and no placeholder text (`.claude/workflow/orchestrator/verification.md`). The barrier does **not** today know about `manifest.json`, `log.md`, or a no-stop attestation. So "evidence-presence rides the existing barrier" only becomes true once the **`PCC-DLPR-009` handoff declares the manifest and log as its source artifacts** — that handoff's `source_artifact`/`consumer_artifact` cells are presently `-` (`.claude/workspaces/seo/blueprints/data-led-pr-campaign.md`). The handoff declaration is the real wiring; the barrier is the generic engine that reads it.
+
+2. **The global manifest schema must not change.** `.claude/schemas/browser-run-manifest.schema.yaml` is workspace-agnostic and deliberately types `inputs`/`outputs` as open `object`s with no key list (`.claude/schemas/browser-run-manifest.schema.yaml`). Encoding PR-campaign keys into that global schema would pollute a shared primitive for one blueprint. The PR `inputs`/`outputs` floor therefore belongs in the **blueprint** and is demonstrated by the **exemplar**, never in the global schema.
+
+3. **The website run is a structural exemplar but a hygiene counter-example.** `.spec/workspaces/website/browser-automation/runs/2026-05-27-goodgene-pr-codex/manifest.json` materializes outputs to `.temp/codex-pr.md` / `.temp/codex-research.md` — exactly the ephemeral root the planning brief forbids — and its `type` ops embed literal instruction text (`.spec/workspaces/website/browser-automation/runs/2026-05-27-goodgene-pr-codex/manifest.json`). Normalizing it into a `seo` exemplar is not a copy; it is a corrective rewrite: rehome `materialized_files` to `seo/deliverables/pr/`, replace embedded `type` text with `prompt_source` provenance references, and prefer `wait_for_selector`/`snapshot` polling over the run's raw `eval` polling.
+
+Because issue folders are deleted on merge (recent history shows `remove merged issue folder` commits), every contract clause must land in a **durable** surface — the blueprint or the exemplar under `.spec/workspaces/seo/` — not in this leaf's `plan.md`.
 
 # Recommended Direction
 
-Pending.
+Implement in four ordered edits, lowest-complexity placement first, each into an existing primitive.
+
+**A. No-stop invariant → a new blueprint Constraint.** Add the canonical no-stop text from the planning decision verbatim as the next numbered item under `## Constraints` in `.claude/workspaces/seo/blueprints/data-led-pr-campaign.md`, scoped to every ChatGPT-driving phase (`pr-prompt-intake`, `pr-research-build`, `pr-research-qa`, `pr-press-release`, `pr-research-article`, `pr-journalist-pitch`, `pr-browser-core-recording`). `## Constraints` is the blueprint's established home for cross-phase rules (`.claude/workspaces/seo/blueprints/data-led-pr-campaign.md`), so this reuses an existing primitive rather than inventing a phase-notes section. Do **not** rewrite existing Constraint 3 ("`browser-core` is the only browser automation lane") — it correctly forbids an alternate MCP lane and is consistent with Constraint 1's "Tier-1 `connectors/browser-automation` entrypoint to the `browser-core` engine" once engine and lane are read as distinct (`.claude/workspaces/seo/blueprints/data-led-pr-campaign.md`).
+
+**B. Inputs/outputs floor → blueprint recording-phase contract text + exemplar.** Record the `inputs` floor (`chatgpt_target`, `model_selection`, `prompt_source` as provenance path only, client/campaign reference fields, `workspace_selection_note` reserved for the floating-scope fallback) and the `outputs` floor (`status`, `conversation_url` when available, `materialized_files` resolving under `seo/deliverables/pr/`, a `quality_check` summary, `notes`; `selected_campaign`/`shortlist[]` campaign-conditional) as a short recording-evidence subsection of the blueprint, and demonstrate it by example in the normalized exemplar. Keep it out of `browser-run-manifest.schema.yaml`.
+
+**C. Enforcement wiring → the `PCC-DLPR-009` handoff.** Make the recording→final-review handoff declare the run's `manifest.json` and `log.md` as its source artifacts so the generic deterministic verifier resolves their presence (`.claude/workflow/orchestrator/verification.md`). Because the concrete path carries a dynamic `runs/<run-id>/` segment, the blueprint table cell names the **contract** (the evidence kinds and their residency template), and the runtime handoff artifact the recording phase emits declares the **concrete** resolved run path — the verifier checks the concrete one. State this split explicitly so no one expects a literal `<run-id>` path to resolve on disk. Add the no-stop attestation as a required `log.md` section whose presence is part of the same handoff-declared evidence.
+
+**D. Reference exemplar → normalized `seo` run.** Author `.spec/workspaces/seo/browser-automation/runs/<sample-run-id>/manifest.json` and `log.md` as a clearly-labeled reference fixture (synthetic/sanitized, not a live capture), derived from the website run with the three corrections above and with `pack_id`/`recipe_id` = `null`. The `log.md` carries the operator-constraints, actions, checkpoint/awaiting-selection, completion, verification, and the required no-stop attestation sections. This is the durable, self-documenting contract-by-example that outlives the issue folder.
+
+No writer, no subroutine, no schema bump, no live ChatGPT session. Manifests stay agent-authored.
 
 # Risks
 
-Pending.
+- **Scope fork — exemplar vs. live dry run (highest).** Acceptance criterion "a completed PR run leaves a schema-valid `manifest.json` + `log.md`" reads as if a real run must be executed. But login cannot be automated and this is a contract leaf, so I read it as satisfied by the durable contract + a normalized reference exemplar that future real runs follow — the live run happens during an actual campaign, not inside this leaf. If the operator wants an executed `seo` dry run recorded before this leaf closes, that is a different, heavier task requiring an operator-driven ChatGPT session. Flag for synthesis; I recommend exemplar-now, live-run-during-campaign.
+- **Over-claimed barrier (high).** If implementation trusts the planning brief's "barrier already gates recorded evidence" without adding the `PCC-DLPR-009` handoff declaration, the manifest/log/attestation are never actually checked — the gate silently passes on missing evidence. The handoff edit is load-bearing, not optional polish.
+- **Dynamic-path verifier mismatch (medium).** The deterministic verifier resolves concrete declared paths; `runs/<run-id>/` is templated. If the blueprint table is made to carry a literal templated path, the verifier will fail to resolve it. The contract-vs-runtime split in edit C must be explicit or the gate breaks.
+- **Exemplar mistaken for a real client run (medium).** A `seo` exemplar carrying realistic client facts could be read as a real deliverable record or leak client specifics. Keep it synthetic/sanitized and label it a reference fixture in the `log.md` header.
+- **Constraint 3 vocabulary friction (low).** The blueprint says "`browser-core` is the only lane" while the planning decision frames the connector as the lane over the browser-core engine. Adding the no-stop text near Constraint 3 invites someone to "fix" Constraint 3 and accidentally narrow the no-MCP rule. Leave Constraint 3 alone; record the reconciliation in `## Doc/Code Tensions` only.
 
 # Simpler Alternative
 
-Pending.
+If the operator wants the absolute minimum durable footprint: collapse edits A–C into **one** new blueprint constraint that (i) embeds the canonical no-stop text, (ii) names the `inputs`/`outputs` floor by reference to `browser-run-manifest.schema.yaml`, and (iii) states that the recording→final-review handoff must declare `manifest.json` and `log.md`. Then ship the normalized exemplar (edit D) as the only worked example. This trades a little discoverability (one dense constraint instead of a constraint plus a recording-evidence subsection) for the smallest possible diff to the blueprint, and still lands every clause in a durable surface and still wires the real enforcement through the handoff. I prefer the four-edit version for readability, but this one-constraint-plus-exemplar shape is defensible and strictly smaller.
 
 # Checklist
 
-- [ ] Pending implementation checklist.
+### Blueprint: no-stop invariant
+- [ ] Add the canonical no-stop text verbatim from `planning/plan.md` `## Decision` as the next `## Constraints` item in `.claude/workspaces/seo/blueprints/data-led-pr-campaign.md`, scoped to the seven ChatGPT-driving phases.
+- [ ] Confirm the four-way interrupt enumeration (Stop control, Escape via `press_key`, navigate/reload/close, canceling submit) and the daemon-`stop` clause are intact.
+- [ ] Leave Constraint 3 unchanged; do not narrow the no-alternate-MCP-lane rule.
+
+### Blueprint: inputs/outputs floor
+- [ ] Record the `inputs` floor and `outputs` floor as a recording-evidence subsection of the blueprint (or the consolidated single constraint in the simpler alternative).
+- [ ] Reference `browser-run-manifest.schema.yaml` as the structural contract; do not add PR keys to that global schema.
+- [ ] Require `outputs.materialized_files` to resolve under `seo/deliverables/pr/`, never `.temp/`.
+- [ ] Mark `selected_campaign`/`shortlist[]` campaign-conditional; mark `conversation_url` when-available.
+
+### Blueprint: enforcement wiring
+- [ ] Declare `manifest.json` and `log.md` as the `PCC-DLPR-009` handoff source artifacts so the generic verifier resolves their presence (`.claude/workflow/orchestrator/verification.md`).
+- [ ] State the contract-vs-runtime path split: the blueprint names the evidence kinds + residency template; the runtime handoff declares the concrete resolved `runs/<run-id>/` path the verifier checks.
+- [ ] Add the no-stop attestation as a required `log.md` section included in the handoff-declared evidence.
+- [ ] Confirm `PCC-DLPR-013` needs no new machinery (it reuses the generic deterministic verifier).
+
+### Reference exemplar
+- [ ] Author `.spec/workspaces/seo/browser-automation/runs/<sample-run-id>/manifest.json` validating against `browser-run-manifest.schema.yaml`, `workspace=seo`, `phase` = recording-phase identity, `pack_id`/`recipe_id` = `null`.
+- [ ] Rehome `materialized_files` to `seo/deliverables/pr/`; replace embedded `type` text with `prompt_source` provenance references; prefer `wait_for_selector`/`snapshot` polling over `eval`.
+- [ ] Author the sibling `log.md` with operator-constraints, actions, checkpoint/awaiting-selection, completion, verification, and the no-stop attestation sections, labeled a synthetic reference fixture.
+- [ ] Keep credentials, secrets, and full transcript text out of both files; reference prompt/response content by provenance path only.
+
+### Verification + regression
+- [ ] Confirm the exemplar manifest passes the `browser-run-manifest.schema.yaml` required/forbidden-field contract (no `if`/`when`/`loop`/`retry`/`wait`/`assert`).
+- [ ] Confirm `connectors/browser-automation` is the recorded lane; no Claude-in-Chrome MCP, no raw browser-core in the exemplar narrative.
+- [ ] Confirm the contract does not duplicate `12s-pr-pack-promotion` criteria.
+- [ ] Confirm every clause lands in a durable surface (blueprint or `.spec/workspaces/seo/...`), nothing load-bearing left only in this leaf's `plan.md`.
 
 ## Rebuttal Addendum
 
-Pending rebuttal.
+Codex's independent position and mine converge on the spine — blueprint contract patch, no global schema change, the PR floor inside the open `inputs`/`outputs` objects, no mandatory `INV-N.md`, pack promotion deferred to `12s`. So this rebuttal is narrow: I concede one framing where Codex is more host-accurate than my edit C, and I hold two real forks for synthesis.
+
+**Conceded — the enforcement mechanism. Codex is more precise; my edit C mis-attributes it.** I wrote that the `PCC-DLPR-009` handoff should "declare the manifest and log as its source artifacts." Grounding the actual rows retires that phrasing: `PCC-DLPR-009` is a `handoff-schema` row whose `source_artifact`/`consumer_artifact` cells are `-`/`-` and whose evidence is `validate-handoff-schema.ts`, while the deterministic verifier I was pointing at lives on the separate `PCC-DLPR-013` barrier row (`deterministic-deliverable-verification`, evidence `.claude/workflow/orchestrator/verification.md`) (`.claude/workspaces/seo/blueprints/data-led-pr-campaign.md`). And `checkArtifactPair` would reject any attempt to put a `runs/<run-id>/manifest.json` string in those cells: a non-`-`, non-`test-verify` cell must resolve on disk or it fails `unresolved-source-artifact`, and `-` may pair only with `-` (`.claude/workflow/scripts/contracts-verify.ts`). So Codex's rule — keep both rows verifier-compatible, push concrete run paths into blueprint prose and the runtime handoff evidence, never the table cell — is the correct mechanism, and I adopt it over my "edit the 009 cell" wording.
+
+**Held — the wiring is still load-bearing, and Codex's position is silent on it.** Conceding the mechanism does not concede the risk. The deterministic verifier checks "output paths declared in the handoff exist on disk" and "canonical deliverables referenced by the handoff or log exist" (`.claude/workflow/orchestrator/verification.md`) — it reads the *runtime* handoff the recording phase emits, not the blueprint table. Nothing in the repo today makes that runtime handoff declare `manifest.json` + `log.md`, so absent a blueprint clause requiring it, `PCC-DLPR-013` passes on an empty run and the no-stop attestation is never checked. Codex's "keep `PCC-DLPR-009`/`PCC-DLPR-013` as the enforcement handles" is true but incomplete: the handles bite only once blueprint prose requires the recording handoff to declare those two concrete output paths. That clause — not a schema change, not a table-cell edit — is the real enforcement edit, and synthesis must keep it explicit.
+
+**Fork 1 (highest stakes) — physical exemplar now, or blueprint-only?** This is the one genuine disagreement. Codex would ship blueprint prose only and leave the `manifest.json`/`log.md` exemplar for the real exploratory run or for synthesis to elect; I author a synthetic normalized exemplar under `.spec/workspaces/seo/browser-automation/runs/<sample-run-id>/` now. Codex's strongest point is that the repo already owns the run-dir convention, the manifest schema, and the barrier, so prose plus the schema test plus `contracts:verify` already encodes the contract — and a realistic exemplar risks reading as a real client run (a risk we both raised). My counter is durability: issue folders are deleted on merge, so a contract-by-example that lives only in prose has no worked reference once `11p` is gone, and the website run a future author would otherwise copy is a hygiene counter-example — `.temp/` outputs, embedded `type` text (`.spec/workspaces/website/browser-automation/runs/2026-05-27-goodgene-pr-codex/manifest.json`). I still recommend exemplar-now, clearly labeled synthetic, but I accept this is a real fork and not a defect in Codex's position — synthesis should decide on durability-vs-minimalism, not on authorship.
+
+**Fork 2 (low stakes) — rewrite Constraint 3, or leave it and annotate?** Codex would rewrite "`browser-core` is the only browser automation lane" into explicit lane-vs-engine wording. Grounding the blueprint, Constraint 1 already says "the Tier-1 `connectors/browser-automation` entrypoint to the `browser-core` engine," so the distinction is already present and Constraint 3's real payload is "no alternate browser MCP lane" (`.claude/workspaces/seo/blueprints/data-led-pr-campaign.md`). I hold that rewriting Constraint 3 is cosmetic and risks narrowing the no-MCP rule, and that recording the reconciliation in `## Doc/Code Tensions` is the lower-risk fix. I concede Codex's readability point for a reader who does not cross-reference Constraint 1, so if synthesis takes the rewrite it must preserve the "no alternate browser MCP lane" clause verbatim.
+
+**Adopted from Codex.** Its concrete verification set is sharper than my generic "confirm schema-valid" checklist items: run `bun .claude/hooks/tests/test-browser-run-manifest-schema.ts`, `bun run contracts:verify`, and `git --no-pager diff --check`, with `framework:verify` only if the edit touches framework-wide contracts (`.claude/hooks/tests/test-browser-run-manifest-schema.ts`, `.claude/workflow/scripts/contracts-verify.ts`). I fold those exact commands into the verification checklist.
 
 ## Addendum Log
 
 - 2026-05-27: Placeholder file created during series materialization.
-
+- 2026-06-13: Independent implementation position written. Grounded against the host blueprint, the manifest schema, the `PCC-DLPR-013` verifier target, and the website run exemplar. Position: documentary contract leaf executed as four durable edits (no-stop constraint, inputs/outputs floor, `PCC-DLPR-009` handoff wiring, normalized `seo` exemplar); no schema change, no live run. Surfaced that barrier enforcement requires the handoff to declare manifest/log, and that the website exemplar violates the durable-path and content-hygiene rules.
+- 2026-06-13: Rebuttal addendum written against Codex's independent implementation position. Grounded the two enforcement layers fresh: conceded that `PCC-DLPR-009` (`handoff-schema`, `-`/`-` cells) and `PCC-DLPR-013` (`deterministic-deliverable-verification`) are distinct rows and that `contracts-verify.ts` forces table cells to stay verifier-compatible, so concrete run paths ride the runtime handoff + prose, not the 009 cell. Held that the recording-handoff output-path clause is still load-bearing for the deterministic verifier, grafted Codex's concrete verification commands, and left two synthesis forks open: physical exemplar now vs. blueprint-only (highest stakes), and rewrite Constraint 3 vs. leave-and-annotate.
