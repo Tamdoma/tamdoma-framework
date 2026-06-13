@@ -9,7 +9,7 @@ leaves:
     phase: I-ready
     created: '2026-06-10T08:25:33+02:00'
   state-selection-fields:
-    phase: I-synth
+    phase: I-ready
     created: '2026-06-10T08:25:33+02:00'
   selection-flow:
     phase: P-draft
