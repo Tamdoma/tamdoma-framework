@@ -110,6 +110,20 @@ Typical subroutines:
 - `verify/render-coverage`
 - `verify/image-coverage`
 
+## Extension Points
+
+Declare `extension_points:` only when this blueprint exposes extension attachment boundaries. Extension ids come from the extension registry and follow the `01p-extension-schema` kebab-case id format.
+
+```yaml
+extension_points:
+  - after_phase: development-render-verify
+    extension_ids:
+      - analytics-audit
+      - search-console-review
+```
+
+`extension_ids` order is insertion order for selected extension phases. `after_phase` may name the final phase to append selected work. Before-first attachment is out of scope for this wave.
+
 ## Phases
 
 ### Phase 1: [Name]

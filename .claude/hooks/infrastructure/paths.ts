@@ -260,7 +260,7 @@ export function activeWorkspace(): string | null {
     return _cachedWorkspace;
   }
 
-  const workspaceMatch = fmMatch[1].match(/^workspace:\s*(.*?)\s*$/m);
+  const workspaceMatch = fmMatch[1].match(/^workspace:[^\S\r\n]*([^\r\n]*)[^\S\r\n]*$/m);
   const workspaceValue = workspaceMatch?.[1]?.trim() || '';
   _cachedWorkspace = workspaceValue && workspaceValue !== 'null'
     ? workspaceValue.replace(/^["']|["']$/g, '')

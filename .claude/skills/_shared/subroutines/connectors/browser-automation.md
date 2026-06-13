@@ -52,6 +52,9 @@ One contract, two engines, routed internally. Every operation is invoked through
 | `network`    | `<target>`                       | Prints recent network performance entries. |
 | `stop`       | `[target]`                       | Stops one or all per-tab daemons. |
 | `set_geolocation` | `<target> <latitude> <longitude> [accuracy]` | Overrides the active target's geolocation via CDP; `accuracy` defaults to 100 meters and the override clears on `stop` / daemon teardown. |
+| `set_viewport` | `<target> <width> <height> [dpr] [mobile]` | Overrides viewport/device metrics until `stop` / daemon teardown. |
+| `set_user_agent` | `<target> <user-agent-string>` | Overrides `navigator.userAgent` and client hints until `stop` / daemon teardown. |
+| `emulate_device` | `<target> <device-spec>`       | Applies a JSON device spec across metrics, user agent, and touch surfaces. |
 | `press_key`  | `<target> <key> [modifiers]`     | Presses a key on the currently focused element; modifiers are `alt`, `ctrl`, `meta`, and/or `shift`. |
 | `scroll`     | `<target> <selector\|x,y>`       | Scrolls an element into view by selector, or scrolls the page by CSS-pixel delta. |
 | `select_option` | `<target> <selector> <value\|label>` | Selects an option in a `<select>` by value or visible label. |

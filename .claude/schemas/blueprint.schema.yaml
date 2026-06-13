@@ -84,3 +84,24 @@ fields:
         required: false
         pattern: "^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$"
         description: "Optional package-qualified blueprint call target. Drive via workflow/orchestrator/blueprint-call.md."
+
+  extension_points:
+    type: array
+    required: false
+    description: >
+      Optional attachment boundaries for blueprint extensions. Each entry names
+      an existing phase and the extension ids that may attach after it. Extension
+      ids resolve against the extension registry. Id-pattern, registry,
+      after_phase existence, duplicate after_phase, and non-empty extension_ids
+      checks are delivered by `bun run framework:verify`; the validator does
+      not recurse into nested `items:`.
+    item_fields:
+      after_phase:
+        type: string
+        description: "Existing phase name after which the listed extension ids may attach."
+      extension_ids:
+        type: array
+        description: "Ordered allowlist of extension ids for this attachment boundary."
+        items:
+          type: string
+          pattern: "^[a-z][a-z0-9-]*$"

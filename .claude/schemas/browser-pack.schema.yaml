@@ -120,6 +120,7 @@ fields:
           - reload
           - render_html
           - capture_creative
+          - render_pdf
           - set_viewport
           - set_user_agent
           - emulate_device

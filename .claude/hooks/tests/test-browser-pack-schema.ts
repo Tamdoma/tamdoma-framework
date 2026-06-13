@@ -626,7 +626,7 @@ test('schema enum contains every declared browser-pack op', () => {
 });
 
 test('future non-canonical ops still fail', () => {
-  const data = { ...minimalValid(), ops: [{ op: 'set_viewport', with: {} }] };
+  const data = { ...minimalValid(), ops: [{ op: 'hover', with: {} }] };
   const result = validateManifest(data, 'test:fixture');
   assert(!result.valid, 'expected invalid');
   assert(result.errors.some(e => e.field.includes('ops[0].op')), 'expected unknown-op error');

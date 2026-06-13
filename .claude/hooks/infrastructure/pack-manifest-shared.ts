@@ -20,6 +20,9 @@ export const CANONICAL_BROWSER_OPS = [
   'network',
   'stop',
   'set_geolocation',
+  'set_viewport',
+  'set_user_agent',
+  'emulate_device',
   'press_key',
   'scroll',
   'select_option',
@@ -29,6 +32,7 @@ export const CANONICAL_BROWSER_OPS = [
   'reload',
   'render_html',
   'capture_creative',
+  'render_pdf',
 ] as const;
 export type CanonicalBrowserOp = (typeof CANONICAL_BROWSER_OPS)[number];
 export const RESERVED_INTERCEPTION_OPS = ['block_request', 'intercept_request'] as const;

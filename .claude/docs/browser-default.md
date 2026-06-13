@@ -35,8 +35,10 @@ This policy does not apply to:
 
 The connector keeps the framework on one canonical operation surface:
 `list_tabs`, `open_tab`, `navigate`, `click`, `click_xy`, `type`, `eval`,
-`snapshot`, `screenshot`, `html`, `network`, `stop`, `render_html`, and
-`capture_creative`.
+`snapshot`, `screenshot`, `html`, `network`, `stop`, `set_geolocation`,
+`set_viewport`, `set_user_agent`, `emulate_device`, `press_key`, `scroll`,
+`select_option`, `wait_for_selector`, `upload_file`, `back`, `reload`,
+`render_html`, `capture_creative`, and `render_pdf`.
 
 ## Exceptions
 
