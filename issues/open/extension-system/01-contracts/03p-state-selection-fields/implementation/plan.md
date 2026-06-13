@@ -1,6 +1,6 @@
 # Implementation Brief
 
-Status: Implementation synthesized; awaiting operator approval to execute (`I-synth` -> `I-ready`).
+Status: Implementation complete in the worktree; QA reviewer pass complete; awaiting lifecycle transition to `C-ready`.
 
 ## Inherited Intent Snapshot
 
@@ -120,35 +120,42 @@ Call `advancePhase()`, assert it returned non-null and advanced, then read the r
 
 ## Review Addendum
 
-None yet.
+2026-06-13 QA reviewer pass:
+
+- [x] Confirmed the implementation stayed scoped to the four planned files and did not modify validator/runtime code.
+- [x] Confirmed schema/template changes match the synthesized contract: optional top-level extension fields, empty template seeds, no version bump, no issue-numbered schema comment, and extension vocabulary only.
+- [x] Checked for existing `.spec/**/state.md` files in the implementation worktree; none were present, and the workspace-state template validation remains green.
+- [x] Reran the focused validation and phase-advancement tests in the implementation worktree.
+- [x] Reran hook typecheck in the implementation worktree.
+- [ ] Full `bun run hooks:selftest` remains red because of an unrelated ambient browser-pack documentation/schema parity failure: `.claude/skills/_shared/subroutines/connectors/browser-automation.md` publishes `render_pdf`, while the browser-pack schema/test surfaces are unchanged by this issue.
 
 ## Regression Checklist
 
 ### Workstream A - Schema fields
-- [ ] `selected_extension_ids` added after `resume_state_path`: `type: array`, `nullable: true`, writer-owned description, **no** `items:`, **no** `item_fields`.
-- [ ] `extension_selection_log` added: `type: array`, `nullable: true`, `item_fields` = `action` (enum `["add","remove"]`), `extension_id` (string), `recorded_at` (datetime, ISO8601).
-- [ ] Neither field added to `required_fields`; `version:` left at `1.1.0`; no validator `items:`/format code path added.
-- [ ] Domain-only `# Extension selection` comment; no issue number embedded.
-- [ ] "extension" vocabulary only; "plugin" appears in neither field name nor description.
+- [x] `selected_extension_ids` added after `resume_state_path`: `type: array`, `nullable: true`, writer-owned description, **no** `items:`, **no** `item_fields`.
+- [x] `extension_selection_log` added: `type: array`, `nullable: true`, `item_fields` = `action` (enum `["add","remove"]`), `extension_id` (string), `recorded_at` (datetime, ISO8601).
+- [x] Neither field added to `required_fields`; `version:` left at `1.1.0`; no validator `items:`/format code path added.
+- [x] Domain-only `# Extension selection` comment; no issue number embedded.
+- [x] "extension" vocabulary only; "plugin" appears in neither field name nor description.
 
 ### Workstream B - Seed template
-- [ ] `selected_extension_ids: []` and `extension_selection_log: []` added after `resume_state_path: null`.
-- [ ] `_schema_version: "1.0.0"` left unchanged.
+- [x] `selected_extension_ids: []` and `extension_selection_log: []` added after `resume_state_path: null`.
+- [x] `_schema_version: "1.0.0"` left unchanged.
 
 ### Workstream C - Validation proof
-- [ ] without-fields fixture at `1.1.0` with required base fields -> allowed.
-- [ ] with-fields fixture at `1.1.0` (ids + complete add/remove entries) -> allowed.
-- [ ] malformed-`action` fixture at `1.1.0` -> rejected; message asserts the enum error.
-- [ ] No malformed-`selected_extension_ids` fixture.
+- [x] without-fields fixture at `1.1.0` with required base fields -> allowed.
+- [x] with-fields fixture at `1.1.0` (ids + complete add/remove entries) -> allowed.
+- [x] malformed-`action` fixture at `1.1.0` -> rejected; message asserts the enum error.
+- [x] No malformed-`selected_extension_ids` fixture.
 
 ### Workstream D - Preservation proof
-- [ ] Blueprint-mode state carrying both new fields (flow style) survives `advancePhase()` verbatim; test asserts `advancePhase()` returned non-null first.
+- [x] Blueprint-mode state carrying both new fields (flow style) survives `advancePhase()` verbatim; test asserts `advancePhase()` returned non-null first.
 
 ### Preservation constraints
-- [ ] Every existing workspace state validates unchanged.
-- [ ] No new persistence surface and no new state file.
-- [ ] No sequence-shaped field added.
-- [ ] `advancePhase()` and hook runtime behavior unchanged.
+- [x] Every existing workspace state validates unchanged.
+- [x] No new persistence surface and no new state file.
+- [x] No sequence-shaped field added.
+- [x] `advancePhase()` and hook runtime behavior unchanged.
 - [ ] `bun run hooks:selftest` and `bun run hooks:typecheck` pass.
 
 ## Rollout Notes
@@ -178,3 +185,4 @@ The workspace-state schema carries two additive optional top-level fields and th
 
 - 2026-06-10: Scaffold created during series materialization.
 - 2026-06-13: Implementation synthesis written from the approved `planning/plan.md` decision plus both implementation consultant positions and rebuttals. Both consultants converged on the full execution shape; synthesis resolved three cosmetic micro-forks on evidence (domain-only `# Extension selection` comment with no issue number; placement immediately after `resume_state_path`; verification proof set = targeted tests + `hooks:selftest`, with `hooks:typecheck` as additional). Carried Claude's three rebuttal points: malformed fixture rejects on the `action` enum (not `recorded_at`, since `Date.parse` is lenient), positive log entries must be complete, and this brief is synthesized before execution. Line citations re-confirmed against the live validator and `advancePhase` this turn.
+- 2026-06-13: QA reviewer pass completed in the implementation worktree. Focused validation, phase-advancement, and typecheck verification passed; full `hooks:selftest` remains blocked by an unrelated browser-pack documentation/schema parity failure outside this issue's changed files.
