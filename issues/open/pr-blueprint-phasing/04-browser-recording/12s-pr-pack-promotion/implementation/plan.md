@@ -57,14 +57,14 @@ Both implementation consultants converged after one rebuttal round; no operator 
 
 ## Regression Checklist
 
-- [ ] Pack promotion remains evidence-based; gates are future-tense and recorded as unmet in this checkout.
-- [ ] Dynamic ChatGPT logic (branching, checkpoints, monitoring, extraction) stays out of any manifest; the flat-op contract (`op` + optional `with`) is preserved in every example.
-- [ ] No secrets, account state, or login automation appear in any recipe, pack, override, log, or manifest field.
-- [ ] Browser-core remains the runtime primitive; the pack layer is not turned into a second orchestrator.
-- [ ] The run-manifest validator and schema are untouched; the synthetic manifest's top-level keys stay within `ALLOWED_RUN_KEYS`.
-- [ ] No new `outputs` member key; the ledger lives inside `outputs.notes`.
-- [ ] The no-stop attestation and the existing browser-core connector lane in the blueprint are preserved.
-- [ ] Ladder-stage vocabulary and the pack `status:` enum stay separate.
+- [x] Pack promotion remains evidence-based; gates are future-tense and recorded as unmet in this checkout.
+- [x] Dynamic ChatGPT logic (branching, checkpoints, monitoring, extraction) stays out of any manifest; the flat-op contract (`op` + optional `with`) is preserved in every example.
+- [x] No secrets, account state, or login automation appear in any recipe, pack, override, log, or manifest field.
+- [x] Browser-core remains the runtime primitive; the pack layer is not turned into a second orchestrator.
+- [x] The run-manifest validator and schema are untouched; the synthetic manifest's top-level keys stay within `ALLOWED_RUN_KEYS`.
+- [x] No new `outputs` member key; the ledger lives inside `outputs.notes`.
+- [x] The no-stop attestation and the existing browser-core connector lane in the blueprint are preserved.
+- [x] Ladder-stage vocabulary and the pack `status:` enum stay separate.
 
 ## Rollout Notes
 
@@ -98,7 +98,23 @@ This leaf authors the contract `11p-pr-browser-core-recording` must satisfy; it 
 - The sibling recording leaf `11p-pr-browser-core-recording` is not materialized in this checkout, so no live run directory exists. Resolved contract: this leaf authors the contract (buildable now via the blueprint's synthetic examples); only live ledger population waits on `11p`. The slice is not marked Blocked.
 - The model-select step does not reduce cleanly to a canonical op: ChatGPT's model picker is a custom div dropdown, while `select_option` drives only native `<select>` (`.claude/docs/browser-pack-authoring.md`). Resolved contract: it is the optional, droppable, selector-brittle node of the eligible seam.
 
+## Review Addendum
+
+### Review - Codex
+
+- Last review date: 2026-06-14
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex
+- Addendum authored by: Codex
+- Issue state: series leaf was `I-ready` at review; lifecycle transition not yet applied
+- Merge readiness: merge-ready, awaiting lifecycle transition
+- Summary: QA found no contract violations. The implementation is scoped to the blueprint recording contract, preserves the schema/validator and connector constraints, and the synthetic manifest validates through `validateRunManifest`.
+
+#### Fix Checklist
+- [x] No required fixes from this review.
+
 ## Addendum Log
 
 - 2026-05-27: Implementation brief seeded.
 - 2026-06-14: Implementation synthesis. Merged both implementation consultant positions (full convergence after one rebuttal round) into one execution brief. Primary deliverable is a contract edit to `.claude/workspaces/seo/blueprints/data-led-pr-campaign.md` `## Browser Run Recording Evidence` (promotion ledger as a future-tense, schema-valid requirement inside `outputs.notes` + a `## Promotion notes` log section), with the candidates-inventory entry optional. Adopted the agreed guardrails (no writer, no top-level `promotion_status`, no pack/recipe/schema edit), Codex's blueprint-primary surface (Constraint #4 names this leaf), and the joint resolutions (ledger inside `outputs.notes`, slice not Blocked, normative classification in prose). No operator decision fork remains. State advances `I-draft -> I-synth` pending approval to execute.
+- 2026-06-14: Codex QA review. Checked the implementation plan, the changed blueprint recording section, the browser-pack ladder docs, the run-manifest schema and validator, and the current worktree diff. Marked the regression checklist items complete after validating the synthetic manifest with `validateRunManifest` and rerunning `bun run framework:verify`; no required fixes were found.
