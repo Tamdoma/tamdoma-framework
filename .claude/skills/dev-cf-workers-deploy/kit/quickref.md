@@ -8,6 +8,8 @@
 
 ## Required Shared Config
 
+Run `dev-cf-workers-setup` first when account env names, GitHub App access, Cloudflare token permissions, zone discovery, or disposable smoke handoffs are not already verified.
+
 `.spec/shared/infrastructure/deploy-accounts.yaml`:
 
 ```yaml

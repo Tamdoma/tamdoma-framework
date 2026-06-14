@@ -63,6 +63,12 @@ When several account labels share the same human login, rotate the
 user-scoped Workers Builds token deliberately: one rotation can affect
 every label using that env var name.
 
+`dev-cf-workers-setup` is the operator-facing setup wizard for this
+registry. Its doctor action reads the registry env-var names, writes a
+local-only env template with blank values, proves which names are visible
+to the Bun process, checks Cloudflare/GitHub prerequisites, and generates
+disposable smoke handoffs only after explicit hostname approval.
+
 ## Local Development
 
 - `direnv` (macOS, Linux, WSL): keep project-local shell setup in

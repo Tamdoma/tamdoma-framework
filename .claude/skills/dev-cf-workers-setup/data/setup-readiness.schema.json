@@ -12,7 +12,7 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "class", "status", "derived_value", "ask_reason", "doc_anchor_key", "next_command"],
+        "required": ["id", "class", "status", "derived_value", "ask_reason", "doc_anchor_key", "doc_anchor_url", "doc_anchor_status", "next_command"],
         "properties": {
           "id": { "type": "string", "minLength": 1 },
           "class": {
@@ -22,6 +22,8 @@
           "derived_value": { "type": ["string", "null"] },
           "ask_reason": { "type": ["string", "null"] },
           "doc_anchor_key": { "type": "string", "minLength": 1 },
+          "doc_anchor_url": { "type": "string", "format": "uri" },
+          "doc_anchor_status": { "const": "official_url_configured" },
           "next_command": { "type": ["string", "null"] }
         },
         "additionalProperties": false

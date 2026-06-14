@@ -2,7 +2,7 @@
 
 ## Actions
 
-- `doctor`: read-only readiness report for Cloudflare, GitHub, env visibility, and smoke prerequisites.
+- `doctor`: read-only readiness report for Cloudflare, GitHub, env visibility, doc anchors, zone discovery, and smoke prerequisites.
 - `repair_registry`: write non-secret account identity fields to `.spec/shared/infrastructure/deploy-accounts.yaml`.
 - `smoke_handoff`: generate schema-valid deploy project config plus `prep` and `bring_up` handoffs.
 - `guarded_smoke`: dispatch only deploy `prep` or `bring_up`; refuse `go_live`.
@@ -19,6 +19,8 @@
 
 Registry files store env var names only. Never write Cloudflare API tokens, build token values, GitHub tokens, or copied secrets into framework files, logs, handoffs, or evidence.
 
+`doctor` and `repair_registry` write a local-only env template with blank values and log which required names are visible to the Bun process.
+
 ## Smoke Rule
 
-Setup can generate and run `prep` plus `bring_up` smoke handoffs. It must not run `go_live`.
+Setup can generate and run `prep` plus `bring_up` smoke handoffs. `smoke_handoff` requires `inputs.approved_public_hostname` to match `inputs.smoke.canonical_host`. It must not run `go_live`.

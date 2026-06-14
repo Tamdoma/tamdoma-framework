@@ -16,6 +16,8 @@ export type SetupReadinessItem = {
   derived_value: string | null;
   ask_reason: string | null;
   doc_anchor_key: string;
+  doc_anchor_url: string;
+  doc_anchor_status: "official_url_configured";
   next_command: string | null;
 };
 
@@ -78,10 +80,13 @@ export type SetupHandoff = {
     account?: DeployAccountInput;
     smoke?: SmokeProjectInput;
     deploy_handoff_path?: string;
+    approved_public_hostname?: string;
   };
   outputs: {
     log_path: string;
     readiness_path?: string;
+    env_template_path?: string;
+    operator_guidance_path?: string;
   };
 };
 

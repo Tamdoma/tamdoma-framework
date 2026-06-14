@@ -2,9 +2,11 @@
   "_schema_version": "1.0.0",
   "anchors": {
     "cloudflare-api-tokens": "https://developers.cloudflare.com/fundamentals/api/get-started/create-token/",
+    "cloudflare-token-permissions": "https://developers.cloudflare.com/fundamentals/api/reference/permissions/",
     "cloudflare-workers-builds": "https://developers.cloudflare.com/workers/ci-cd/builds/",
     "cloudflare-github-app": "https://developers.cloudflare.com/workers/ci-cd/builds/#connect-a-git-repository",
     "cloudflare-workers-domains": "https://developers.cloudflare.com/workers/configuration/routing/custom-domains/",
+    "cloudflare-rulesets-api": "https://developers.cloudflare.com/ruleset-engine/rulesets-api/create/",
     "github-api-auth": "https://docs.github.com/en/rest/users/users"
   }
 }
