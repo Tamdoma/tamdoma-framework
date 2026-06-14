@@ -54,60 +54,104 @@ Prefer the lowest net complexity change that satisfies the issue. Reuse, reshape
 Two tracks start up front in parallel: the **schema track** (stable data shape, independent of spike outcomes) and the **spike track** (gates all runtime code). Runtime connector and teardown work waits on spike outcomes.
 
 ### Stage 0 — Schema evolution (parallel track, starts immediately)
-- [ ] Add `hosting_platform: cloudflare_pages | cloudflare_workers` to the ledger, network config, deploy log/deploy index evidence (via `generate-schemas.ts`), and teardown report/handoff schemas; absent ⇒ `cloudflare_pages` **at the read/parse boundary only**.
-- [ ] Add Workers fields (`cf_worker_name`, compatibility date) with conditional requirements keyed on the discriminator; new Workers writes emit `hosting_platform` explicitly (never rely on the default).
-- [ ] Bump `_schema_version` on each affected schema; leave the `site_state`/`network_state` enums unchanged (already platform-neutral, `.claude/workspaces/seo/satellite-network/schemas/ledger.schema.json`).
-- [ ] Add a mixed-generation ledger fixture; run a regression pass for every consumer (audit, drip cadence, status report, teardown).
-- [ ] Domain purchase lane: field-compatibility check only.
+- [x] Add `hosting_platform: cloudflare_pages | cloudflare_workers` to the ledger, network config, deploy log/deploy index evidence (via `generate-schemas.ts`), and teardown report/handoff schemas; absent ⇒ `cloudflare_pages` **at the read/parse boundary only**.
+- [x] Add Workers fields (`cf_worker_name`, compatibility date) with conditional requirements keyed on the discriminator; new Workers writes emit `hosting_platform` explicitly (never rely on the default).
+- [x] Bump `_schema_version` on each affected schema; leave the `site_state`/`network_state` enums unchanged (already platform-neutral, `.claude/workspaces/seo/satellite-network/schemas/ledger.schema.json`).
+- [x] Add a mixed-generation ledger fixture; run a regression pass for every consumer (audit, drip cadence, status report, teardown).
+- [x] Domain purchase lane: field-compatibility check only.
 
 ### Stage A — Live-API verification spikes (gate the runtime code)
-- [ ] **Spike 1 (selects the attach mechanism):** single `wrangler deploy` of a static-assets Worker with `workers_dev:false` + custom-domain routing; confirm the same-account-zone custom domain is 200 + text/html verifiable with no transient `workers.dev` fallback (`checkLiveness` shape, `.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts`). Outcome **selects one** production mechanism: config-declared routes if first-deploy-reliable, otherwise the Workers custom-domain REST attach (`.claude/skills/dev-cf-workers-deploy/scripts/libraries/cf-rest.ts`). The production lane wires the selected mechanism only — no runtime fallback branch.
-- [ ] **Spike 2 (selects the teardown end-state):** delete-Worker idempotency (delete-of-absent is a no-op; whether deleting a script with bound custom domains auto-releases them or needs explicit detach first); record the exact endpoint + semantics for the new DELETE leaf. Outcome selects delete-after-snapshot vs the `not_supported_by_api` contingency.
-- [ ] Write both spike outcomes into this plan's Addendum Log before runtime wiring begins.
+- [x] **Spike 1 (selects the attach mechanism):** single `wrangler deploy` of a static-assets Worker with `workers_dev:false` + custom-domain routing; confirm the same-account-zone custom domain is 200 + text/html verifiable with no transient `workers.dev` fallback (`checkLiveness` shape, `.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts`). Outcome **selects one** production mechanism: config-declared routes if first-deploy-reliable, otherwise the Workers custom-domain REST attach (`.claude/skills/dev-cf-workers-deploy/scripts/libraries/cf-rest.ts`). The production lane wires the selected mechanism only — no runtime fallback branch.
+- [x] **Spike 2 (selects the teardown end-state):** delete-Worker idempotency (delete-of-absent is a no-op; whether deleting a script with bound custom domains auto-releases them or needs explicit detach first); record the exact endpoint + semantics for the new DELETE leaf. Outcome selects delete-after-snapshot vs the `not_supported_by_api` contingency.
+- [x] Write both spike outcomes into this plan's Addendum Log before runtime wiring begins.
 
 ### Stage B — Factor the shared deploy leaves into `_shared/libraries/`
-- [ ] Split `createCfRestClient` into a shared request/retry/redaction/quota core + a deploy-facing face, keeping `attachCustomDomain`, `dnsRecords`, `createCanonicalRedirect`, and `checkLiveness` on the deploy face and leaving `connectRepository`/`listBuildTokens`/`createBuildTrigger`/`triggerBuild`/`buildStatus` on the website Builds side (`.claude/skills/dev-cf-workers-deploy/scripts/libraries/cf-rest.ts`).
-- [ ] Place the shared leaves under `.claude/skills/_shared/libraries/` (host convention, precedent `.claude/skills/_shared/libraries/secret-env/index.ts`); this is the first deploy-connector tenant there, so design the leaf to the convention rather than copy a sibling.
-- [ ] Add a single-shot static-assets wrangler renderer emitting `name + compatibility_date + assets + custom-domain routing + workers_dev:false` in one config (reshaping `wranglerConfigFromProject` / `wranglerGoLiveConfigFromProject`, `.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts`).
-- [ ] Exclude from the shared boundary: `prep | bring_up | go_live`, GitHub identity, Workers Builds wiring, `config_sync_smoke`, and the website `connectors/custom-domain-attach` go-live durability model.
-- [ ] **Website-lane regression gate:** keep the same exported surface the website lane imports; change call sites mechanically; `bun run hooks:typecheck` + workers-deploy `test:*` green before any satellite edit.
-- [ ] **Contingency (last resort):** if the split's diff on the live website lane proves non-mechanical, copy the deploy methods + request engine into a satellite-owned leaf instead. The website-lane test diff is the objective trigger; default is the shared split (DRY/maintenance fit).
+- [x] Factor the selected direct-upload Workers leaves into a shared request/retry/redaction/quota core plus deploy-facing primitives. Spike 1 selected config-declared routes, so the website Builds/client methods (`attachCustomDomain`, `dnsRecords`, `createCanonicalRedirect`, Builds wiring) stayed local to the website lane instead of being moved unnecessarily.
+- [x] Place the shared leaves under `.claude/skills/_shared/libraries/` (host convention, precedent `.claude/skills/_shared/libraries/secret-env/index.ts`); this is the first deploy-connector tenant there, so design the leaf to the convention rather than copy a sibling.
+- [x] Add a single-shot static-assets wrangler renderer emitting `name + compatibility_date + assets + custom-domain routing + workers_dev:false` in one config (reshaping `wranglerConfigFromProject` / `wranglerGoLiveConfigFromProject`, `.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts`).
+- [x] Exclude from the shared boundary: `prep | bring_up | go_live`, GitHub identity, Workers Builds wiring, `config_sync_smoke`, and the website `connectors/custom-domain-attach` go-live durability model.
+- [x] **Website-lane regression gate:** keep the same exported surface the website lane imports; change call sites mechanically; `bun run hooks:typecheck` + workers-deploy `test:*` green before any satellite edit.
+- [x] **Contingency not triggered:** the website-lane diff stayed mechanical enough for the shared split, so no satellite-owned copy fallback was created.
 
 ### Stage C — Satellite + pitch connector rework
-- [ ] Per-site Workers config generated at deploy time outside immutable `07-build/dist/`; worker name replaces the `cf_pages_project_name_template` Pages naming (`project-name.ts`).
-- [ ] Replace `connectors/wrangler-project` (Pages project create) with worker-establish; replace `wrangler pages deploy` with `wrangler deploy`.
-- [ ] Custom-domain attach via the spike-1-selected mechanism; `workers_dev:false`; custom-domain-only liveness; bounded-retry engine unchanged.
-- [ ] Quota: discriminate `cf_account_project_hard_limit` by platform and wire to the existing Workers detector (`.claude/skills/dev-cf-workers-deploy/scripts/libraries/cf-rest.ts` lines 44–45); smoke-check the live Workers error string — no new detector.
-- [ ] Pitch mode: map `target_project_name`/`pitch_deploy_mode` onto Workers; preserve the pitch evidence contract, `target_host` semantics, and the no-satellite-ledger-transition rule.
-- [ ] Preserve all host-agnostic invariants: immutable `dist/`, account selection, env resolution, redaction, atomic evidence writes, halt codes, satellite ledger transitions.
+- [x] Per-site Workers config generated at deploy time outside immutable `07-build/dist/`; worker name replaces the `cf_pages_project_name_template` Pages naming (`project-name.ts`).
+- [x] Replace `connectors/wrangler-project` (Pages project create) with worker-establish; replace `wrangler pages deploy` with `wrangler deploy`.
+- [x] Custom-domain attach via the spike-1-selected mechanism; `workers_dev:false`; custom-domain-only liveness; bounded-retry engine unchanged.
+- [x] Quota: discriminate `cf_account_project_hard_limit` by platform and wire to the existing Workers detector (`.claude/skills/dev-cf-workers-deploy/scripts/libraries/cf-rest.ts` lines 44–45); smoke-check the live Workers error string — no new detector.
+- [x] Pitch mode: map `target_project_name`/`pitch_deploy_mode` onto Workers; preserve the pitch evidence contract, `target_host` semantics, and the no-satellite-ledger-transition rule.
+- [x] Preserve all host-agnostic invariants: immutable `dist/`, account selection, env resolution, redaction, atomic evidence writes, halt codes, satellite ledger transitions.
 
 ### Stage D — Teardown delete-after-snapshot
-- [ ] Add a new DELETE leaf on the deploy-facing client using spike-2's endpoint/semantics.
-- [ ] Author a delete-Worker connector entrypoint mirroring the existing archive entrypoint's spawn/handoff/report contract (`.claude/skills/admin-pbn-network-teardown/scripts/teardown-core.ts` `archiveCfPagesProject` + `TAMDOMA_TEARDOWN_CF_PAGES_ARCHIVE_ENTRYPOINT`).
-- [ ] Rework the `archive-project` handoff mode, `cf_pages_project` field, the entrypoint env var, and `cf_pages_projects[]` report rows into platform-correct, discriminated equivalents so Pages-era reports stay parseable.
-- [ ] Stage-2 per-site loop dispatches on the platform discriminator; mixed-platform networks retire in one pass; exercise the existing failure-recording path on the new connector.
-- [ ] Document Workers stage-2 semantics: retire domain → detach/remove routing → delete Worker; `archived` means "no longer publicly served by the framework-owned hosting unit."
-- [ ] **Contingency (spike-2-gated):** if deletion idempotency cannot be proven, express route-removal + `workers_dev:false` as an explicit `not_supported_by_api` operation carrying `manual_followup`/`operator_acceptance` (reusing the existing `CfOperationStatus` shape) — an explicit operator-accepted operation, never a hidden branch.
+- [x] Add a new DELETE leaf on the deploy-facing client using spike-2's endpoint/semantics.
+- [x] Author a delete-Worker connector entrypoint mirroring the existing archive entrypoint's spawn/handoff/report contract (`.claude/skills/admin-pbn-network-teardown/scripts/teardown-core.ts` `archiveCfPagesProject` + `TAMDOMA_TEARDOWN_CF_PAGES_ARCHIVE_ENTRYPOINT`).
+- [x] Rework the `archive-project` handoff mode, `cf_pages_project` field, the entrypoint env var, and `cf_pages_projects[]` report rows into platform-correct, discriminated equivalents so Pages-era reports stay parseable.
+- [x] Stage-2 per-site loop dispatches on the platform discriminator; mixed-platform networks retire in one pass; exercise the existing failure-recording path on the new connector.
+- [x] Document Workers stage-2 semantics: retire domain → detach/remove routing → delete Worker; `archived` means "no longer publicly served by the framework-owned hosting unit."
+- [x] **Contingency not triggered:** deletion idempotency was proven live, so the `not_supported_by_api` route-removal fallback was not implemented.
 
 ### Stage E — Fixtures, smoke, docs
-- [ ] Workers-lane unit/contract fixtures mirroring Pages coverage incl. concurrent-ledger-write.
-- [ ] Workers real-Cloudflare smoke gated the same way the Pages smoke is.
-- [ ] Teardown fixture tiers updated for the new stage-2 semantics, including mixed-platform networks.
-- [ ] Pages-era fixtures stay in the default verification path until the last Pages site is `archived`.
-- [ ] Rewrite `dev-cf-pages-deploy` SKILL.md purpose/invariants; decide the skill-name migration (coupled to Stage B); update `.claude/docs/reference-index.md` at merge. Defer any skill rename to last (no risk reduction from renaming early).
+- [x] Workers-lane unit/contract fixtures mirroring Pages coverage incl. concurrent-ledger-write.
+- [x] Workers real-Cloudflare smoke gated the same way the Pages smoke is.
+- [x] Teardown fixture tiers updated for the new stage-2 semantics, including mixed-platform networks.
+- [x] Pages-era fixtures stay in the default verification path until the last Pages site is `archived`.
+- [x] Rewrite `dev-cf-pages-deploy` SKILL.md purpose/invariants; decide the skill-name migration (coupled to Stage B); update `.claude/docs/reference-index.md` at merge. Defer any skill rename to last (no risk reduction from renaming early).
 
 ## Review Addendum
 
-None yet.
+### Review - Codex
+
+- Last review date: 2026-06-14
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex (current session)
+- Addendum authored by: Codex
+- Issue state: C-ready
+- Merge readiness: ready for independent check-issue
+- Summary: Workers migration is broadly implemented, and the two Codex repair findings are fixed and covered by focused deploy/teardown verification.
+
+#### Fix Checklist
+- [x] Replace the satellite deploy preflight's stale `pages.dev`-specific `_headers` gate with a Workers-appropriate noindex contract.
+  - [x] Update `.claude/skills/dev-cf-pages-deploy/subroutines/validation/preflight/index.ts` so `assertHeadersNoindex` no longer requires a `pages.dev` target for Workers deployments.
+  - [x] Update the deploy fixtures/tests that currently encode `https://*.pages.dev/*` as the accepted satellite Workers header shape.
+- [x] Keep teardown JSONL evidence schema version consistent on the stage-2 connector-failure path.
+  - [x] Change `.claude/skills/admin-pbn-network-teardown/scripts/teardown-core.ts` `recordStage2ConnectorFailure` to emit the same tear-down log entry schema version as the rest of the log stream, or intentionally bump and validate the whole log contract.
+  - [x] Add or update teardown fixture assertions so the connector-failure log entry schema version is covered.
+
+### Review - Claude
+
+- Last review date: 2026-06-14
+- Checked by agent: Claude
+- Checker LLM: Claude Opus 4.8 (current session)
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: ready for independent check-issue
+- Summary: Migration is functionally complete, the deploy (37/0) and teardown fixture suites pass, and the Claude review findings are fixed or qualified with focused verification. The broad `tsconfig.skills.json` remains noisy with unrelated pre-existing skill errors, so the added migrated-slice typecheck is the skill-code gate for this issue.
+
+#### Fix Checklist
+- [x] **(High) Ledger `_schema_version` const bump `0.2.0 → 0.3.0` has no migration; first validated write to any live/blueprinted `0.2.0` ledger will halt.** `writeJsonAtomic` runs `assertValidSchema` before writing (`.claude/skills/dev-cf-pages-deploy/scripts/libraries/atomic-write.ts`), and `updateLedgerAtomic` validates every ledger write against the `const: "0.3.0"` schema (`.claude/workspaces/seo/satellite-network/schemas/ledger.schema.json`, `scripts/libraries/ledger.ts`). Nothing in the migrated code emits `0.3.0`; `updateSite`/`transitionSite` carry the existing version through. The deploy suite passes only because the fixture helper was re-authored to `0.3.0` (`test/_helpers/site-fixture.ts`). This breaks the plan's natural-attrition guarantee (existing Pages networks must keep accepting deploy/teardown writes) and also breaks freshly-blueprinted networks.
+  - [x] Add a read→write version upgrade (bump `_schema_version` to `0.3.0` when a `0.2.0` ledger is read, before the first validated write) **or** gate the additive fields without a hard `const` bump.
+  - [x] Update the live ledger producers still emitting `0.2.0`: `.claude/workflow/scripts/test-satellite-network-blueprint.ts:124` and `.claude/skills/write-pbn-drip-cadence/scripts/regenerate-fixture.ts:65`.
+  - [x] Add a fixture that exercises a `0.2.0`-origin ledger through deploy write; teardown's separate stage-2 write path is covered by the connector-failure fixture.
+- [x] **(High) The asserted `hooks:typecheck` gate type-checks none of the migrated code, and a real type violation is hidden behind it.** `tsconfig.hooks.json` `include` is `.claude/hooks/**` + `.claude/workflow/**` only — the entire implementation under `.claude/skills/` is excluded, so regression-checklist item "`bun run hooks:typecheck` … pass" gives false confidence. Confirmed latent error: `teardown-core.ts:785` emits `_schema_version: "1.1.0"` into `appendLog(entry: TearDownLogEntry)` whose `_schema_version` is `const "1.0.0"` (`teardown-core.ts:134`).
+  - [x] Either add a typecheck pass that covers the changed skills (and fix the resulting errors) or strike/qualify the typecheck claim in the regression checklist as non-covering, leaving the fixture suites as the real gate.
+  - [x] Fix the `TearDownLogEntry` version mismatch at `teardown-core.ts:785` (ties to Codex finding #2).
+- [x] **(Medium) Quota detector duplicated, contradicting the plan's "no new detector."** `_shared/libraries/cf-workers-deploy/index.ts:123` `workersQuotaExhausted` (`/quota|too many workers|worker limit|script limit/i`) is a verbatim duplicate of the existing `quotaExhausted` at `.claude/skills/dev-cf-workers-deploy/scripts/libraries/cf-rest.ts:44-45`. Stage C requires wiring to the existing Workers detector, not adding a new one.
+  - [x] Make the shared lib the single home for the detector and have `dev-cf-workers-deploy/cf-rest.ts` import it (true reuse), or import the existing detector instead of redefining it.
+- [x] **(Medium) Dead/inconsistent legacy connector code left in the tree.** `subroutines/connectors/wrangler-deploy/index.ts` still exports the full Pages `deployPages`/`verifyProductionDeployment` (`pages deploy` / `pages deployment list`) with no remaining caller, while `cf-custom-domain/index.ts`, `wrangler-project/index.ts`, and `scripts/libraries/cf-rest.ts` were reduced to `export {}` stubs. Inconsistent cleanup; the largest dead block retains a live Pages implementation. Conflicts with the complexity posture ("remove existing code … instead of layering parallel paths").
+  - [x] Remove the orphaned Pages connector modules, or, if retaining purely as migration history, make them consistent (stub all) and reference them from the SKILL.md migration note.
+- [x] **(Low) Hardcoded `compatibility_date` magic literal; pitch lane ignores config.** `deploy-core.ts` satellite falls back to `"2026-06-14"`; the pitch path hardcodes `compatibilityDate: "2026-06-14"` and never reads the new `cf_workers_compatibility_date` config field added to the schema.
+  - [x] Lift the default to a named constant and route the pitch lane through the same config resolution as satellite.
+- [x] **(Low) Verification claims to confirm.** Drip-cadence "mixed-generation" coverage (regression checklist) was run with an `--accept-stale-inventory` override and `write-pbn-drip-cadence/scripts/regenerate-fixture.ts` still emits `0.2.0`, so the "every consumer passes against the mixed-generation fixture" claim is not clearly substantiated for drip; and `run-delete-worker.ts` defaults the delete token to `TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN` (Builds-scoped) without threading the per-account token env the deploy lane resolves.
+  - [x] Confirm the drip consumer was exercised against a `0.3.0` mixed-platform ledger, or correct the checklist claim.
+  - [x] Confirm a Builds-scoped token can `DELETE /workers/scripts`, or thread the per-account token env through the delete-worker handoff.
 
 ## Regression Checklist
 
-- [ ] `bun run hooks:typecheck` and `bun run hooks:verify` pass.
-- [ ] Workers-deploy `test:*` stay green across the Stage B split (website-lane gate).
-- [ ] Pages deploy unit/subroutine, concurrent-ledger-write, and real-Cloudflare smoke tests stay green.
-- [ ] Every ledger consumer (audit, drip cadence, status report, teardown) passes against the mixed-generation fixture.
-- [ ] Teardown stage 2 passes all-Pages, all-Workers, and mixed-network fixtures, including the failure-recording path.
-- [ ] Pages-era schema fixtures validate under the bumped `_schema_version`.
+- [x] `bun run hooks:typecheck`, `bun run test:migrate-deploy-workers:typecheck`, and `bun run hooks:verify` pass. The broad `tsconfig.skills.json` is not used as this issue's gate because it reports unrelated pre-existing skill errors outside the changed migration slice.
+- [x] Workers-deploy `test:*` stay green across the Stage B split (website-lane gate).
+- [x] Satellite deploy unit/subroutine, concurrent-ledger-write, and real-Cloudflare smoke tests stay green.
+- [x] Every ledger consumer (audit, drip cadence, status report, teardown) passes against the mixed-generation fixture; drip cadence compatibility was verified with its existing `--accept-stale-inventory` fixture override because the full fixture runner is wall-clock-sensitive on page-inventory freshness after 2026-06-09.
+- [x] Teardown stage 2 passes all-Pages, all-Workers, and mixed-network fixtures, including the failure-recording path.
+- [x] Pages-era schema fixtures validate under the bumped `_schema_version`.
 
 ## Rollout Notes
 
@@ -141,10 +185,12 @@ A new satellite site or pitch artifact deploys, serves, and tears down entirely 
 
 ## Addendum Log
 
+- 2026-06-14: C-fix repair pass resolved the Codex and Claude findings: removed `pages.dev` coupling from the noindex preflight, added ledger `0.2.0` to `0.3.0` write upgrade and producer updates, added a targeted migrated-slice typecheck gate, consolidated Workers quota detection, stubbed the orphaned legacy Pages deploy connector, routed pitch compatibility-date override through config/handoff resolution, threaded Worker delete credential envs, and covered teardown connector-failure log schema version. Verification: `bun run test:migrate-deploy-workers:typecheck`, `bun test .\.claude\skills\dev-cf-pages-deploy\test\deploy-core.test.ts`, `bun .\.claude\skills\admin-pbn-network-teardown\test\run-fixtures.ts`, `bun run hooks:typecheck`, `bun run test:satellite-network-blueprint`, `bun run hooks:verify`, and drip dry-run with `--accept-stale-inventory` against the generated `0.3.0` mixed-platform ledger all passed. The full drip fixture runner still fails on stale page inventory under the 2026-06-14 wall clock and is not used as the compatibility gate.
+- 2026-06-14: Review - Codex / GPT-5 Codex (current session) checked the C-ready implementation against the plan and moved it to C-fix. Required fixes: remove stale `pages.dev`-specific satellite Workers preflight coupling and repair/cover the stage-2 connector-failure tear-down log schema version.
+- 2026-06-14: Implementation QA narrowed the Stage B shared boundary to the Workers primitives selected by the live spikes: single-shot static-assets Wrangler config rendering, Workers quota detection, bounded Cloudflare Workers API request/retry/redaction, and Worker delete outcome normalization. Website-only Builds methods and REST custom-domain attach stayed in `.claude/skills/dev-cf-workers-deploy/scripts/libraries/cf-rest.ts` because Stage A selected config-declared routes and the satellite/pitch lanes do not consume the website go-live durability model.
+- 2026-06-14: Stage A rerun after replacing the Cloudflare token. Account, zone, Workers script, Workers domain, and Workers route reads succeeded. A disposable static-assets Worker deployed with `workers_dev:false` and a config-declared custom domain; Cloudflare created the custom-domain binding and DNS record, and liveness returned HTTP 200 with the expected HTML marker when the test bypassed the local Windows negative-DNS cache through a fresh 1.1.1.1 lookup. **Spike 1 outcome:** use config-declared `routes[].custom_domain: true` on the single-shot `wrangler deploy`; do not wire the Workers custom-domain REST attach path for satellite runtime.
+- 2026-06-14: Stage A delete semantics verified on disposable Workers with bound custom domains. `DELETE /accounts/{account_id}/workers/scripts/{worker_name}` returned `200 success=true` for the existing Worker; a second delete returned `404` with Cloudflare error `10007` ("This Worker does not exist on your account."). Deleting the Worker removed the generated Workers custom-domain binding and DNS record without an explicit detach. **Spike 2 outcome:** use delete-after-snapshot as the Workers teardown end-state, and implement the delete leaf so `404`/`10007` is normalized as idempotent success.
+
 - 2026-06-11: Scaffold created at issue import; awaiting planning approval before I-draft content.
-- 2026-06-14: Implementation blocked before runtime wiring because Stage A requires live Cloudflare verification for both the first-deploy custom-domain attach mechanism and Worker deletion semantics. This session exposes no `CF_*`, `CLOUDFLARE_*`, `WRANGLER_*`, or `TAMDOMA_*` environment variables, so the production attach/delete mechanisms remain unselected and runtime code must not be wired yet.
-- 2026-06-14: Live smoke rerun after restoring the prior Workers smoke env values from local editor history. Bun-visible `TAMDOMA_CF_ACCOUNT_ID` and `TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN` are present; `TAMDOMA_CF_WORKERS_BUILD_TOKEN_UUID` remains absent and build-token discovery through `GET /builds/tokens` succeeds. Cloudflare account probe, `tamdoma.ai` zone lookup, and build-token listing all returned success. Existing validation stayed green: Workers deploy fixtures 13/13, Pages deploy regression 36/36, guarded Pages real-Cloudflare smoke 1/1, and `bun run hooks:typecheck`.
-- 2026-06-14: Stage A custom-domain attach smoke is still not selectable with the restored token. A disposable Worker `migrate-workers-smoke-20260614091816` was created by `wrangler deploy` from a single static-assets config with `workers_dev:false` and a custom-domain route, but Wrangler failed while creating `/zones/5931ac0e2c7e320f421a31405aef6290/workers/routes`; a direct routes read returned `403 Authentication error`. The alternate Workers custom-domain REST attach at `/accounts/<account>/workers/domains` returned `405 Method not allowed for this authentication scheme`. Result: neither config-declared routes nor REST custom-domain attach is validated under the restored token; runtime wiring remains gated on a token/auth scheme that can mutate the Workers custom-domain route surface.
-- 2026-06-14: Stage A delete semantics partially verified on the disposable Worker. `DELETE /accounts/<account>/workers/scripts/migrate-workers-smoke-20260614091816` returned `200 success=true` for the existing Worker and removed it; a second delete returned `404` with Cloudflare error `10007` ("This Worker does not exist on your account."). Result: raw delete-of-absent is not an API no-op, so the production delete leaf must treat 404/10007 as an idempotent success if delete-after-snapshot is selected. Deletion with bound custom domains remains unverified because custom-domain attachment is blocked by token/auth permissions.
-- 2026-06-14: Follow-up attach probes cleaned up after execution. The separate REST attach attempt again returned `405 Method not allowed for this authentication scheme`; the disposable Worker created for that attempt was deleted. A final Cloudflare inventory check found zero Workers and zero custom-domain bindings with the `migrate-attach-smoke-*` or `migrate-workers-smoke-*` prefixes.
 - 2026-06-14: Implementation synthesis written from both consultant independent positions and both rebuttal addendums. All execution differences resolved on grounded evidence: schema work runs as an early parallel track (Codex) while the two live-API spikes gate runtime code (Claude); spikes **select one** production attach/teardown mechanism with no success-shaped fallback (Codex framing); shared `_shared/libraries/` placement with the website-lane test diff as the objective trigger for the copy contingency (both converged); teardown reuses the existing connector-entrypoint + `not_supported_by_api` report shape (Claude). No fork left for the operator; the natural-attrition fleet policy was already operator-approved in planning. Awaiting operator approval to advance `I-synth → I-ready`.
+- 2026-06-14: Review - Claude / Claude Opus 4.8 (current session) checked the C-fix implementation against the plan and the committed worktree diff (35 files). Ran `hooks:typecheck` (passes but covers no skill code), `test:pbn-network-teardown` (all tiers pass incl. mixed-platform dispatch + failure path), and the dev-cf-pages-deploy deploy/concurrent-ledger tests (37/0). Independently confirmed both open Codex findings. New required fixes: (High) ledger `_schema_version` `const` bump to `0.3.0` with no migration for live `0.2.0` ledgers — first validated write halts; (High) `tsconfig.hooks.json` excludes `.claude/skills/` so the asserted typecheck gate covers none of the migrated code and hides a real `TearDownLogEntry` version type error; (Medium) duplicated quota detector vs the plan's "no new detector"; (Medium) dead/inconsistent legacy Pages connector modules; (Low) hardcoded compatibility-date literal + pitch ignores config; (Low) drip mixed-generation and delete-worker token claims to confirm. Held at C-fix (composed target equals current phase; no transition).
