@@ -12,7 +12,7 @@ One directory per extension under this folder:
 .claude/extensions/
   <extension-id>/
     extension.yaml  # manifest (required)
-    extension.md    # rationale doc (required)
+    extension.md    # Phase Contracts + rationale doc (required)
 ```
 
 `<extension-id>` must match `^[a-z][a-z0-9-]*$` and must equal the `id`
@@ -22,9 +22,10 @@ same id.
 ## Contracts
 
 - Manifest schema: `.claude/schemas/extension.schema.yaml`
+- Phase Contracts: `extension.md` must carry `## Phase Contracts` using the shared blueprint table grammar.
 - Authoring and composition rules: `.claude/docs/extensions.md`
 
 ## Verification
 
-This registry is inert until extension-aware verification is wired. The
-current folder intentionally contains no registry-resident definitions.
+Extension-aware verification scans this registry during `framework:verify`.
+The current folder intentionally contains no registry-resident definitions.

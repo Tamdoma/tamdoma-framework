@@ -10,7 +10,8 @@ Each definition uses two files:
 
 - `extension.yaml` - raw YAML manifest validated against
   `.claude/schemas/extension.schema.yaml`.
-- `extension.md` - human rationale for the definition.
+- `extension.md` - required `## Phase Contracts` coverage using the shared
+  blueprint table grammar, plus human rationale for the definition.
 
 Definitions live under `.claude/extensions/<extension-id>/`. The registry
 README owns layout and id-equality rules.
@@ -61,9 +62,9 @@ The composition walk is defined by
 [extension-composition.md](../workflow/orchestrator/extension-composition.md).
 A real registry fixture is defined by the fixture-extension leaf.
 
-This schema is documentary until verify-gates wires extension manifest
-validation into `framework:verify`. Adding the schema file alone does not
-make `.claude/extensions/<id>/extension.yaml` auto-discovered or enforced.
+`framework:verify` auto-discovers registry definitions, validates
+`extension.yaml`, and checks `extension.md` Phase Contracts coverage for
+extension-internal phase boundaries.
 
 ## Illustrative Example
 
