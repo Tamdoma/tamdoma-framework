@@ -120,6 +120,11 @@ const NO_BLOCKING_HEADERS = [
   'reason_no_blocking_contract'
 ];
 
+const COVERAGE_ONLY_HEADERS = [
+  'produced_by',
+  'consumed_by'
+];
+
 export function normalizePathForReport(root: string, filePath: string): string {
   return path.relative(root, filePath).replace(/\\/g, '/');
 }
@@ -292,6 +297,61 @@ export function parsePhaseContractsCoverage(
       ...advisoryTable.findings,
       ...noBlockingTable.findings
     ]
+  };
+}
+
+export function parseCoverageOnlyPhaseContracts(
+  sourcePath: string,
+  repoRoot: string,
+  markdownBody: string,
+  phases: PhaseInfo[]
+): ParsedPhaseContractsCoverage {
+  const root = path.resolve(repoRoot);
+  const content = normalizeNewlines(markdownBody);
+  const lines = content.split('\n').map((text, index) => ({ text, line: index + 1 }));
+  const phaseNames = new Set(phases.map((phase) => phase.name));
+  const section = findPhaseContractsSection(lines);
+  const emptyReport: PhaseContractsCoverageReport = {
+    blueprintPath: normalizePathForReport(root, sourcePath),
+    phases,
+    phaseNames,
+    blocking: [],
+    advisory: [],
+    noBlocking: []
+  };
+
+  if (!section) {
+    return {
+      report: emptyReport,
+      findings: [makeCoverageFinding(root, sourcePath, 'missing-section', 'Missing ## Phase Contracts section', null)]
+    };
+  }
+
+  const coverageTable = parseTable(root, sourcePath, section, 'Coverage', COVERAGE_ONLY_HEADERS);
+  const blocking = coverageTable.rows.map((row, index): BlockingRow => ({
+    id: `coverage-${index + 1}`,
+    produced_by: row[0],
+    consumed_by: row[1],
+    source_artifact: '-',
+    consumer_artifact: '-',
+    enforced_by: '',
+    blocks_at_kind: '',
+    blocks_at_target: '',
+    failure_code: '',
+    evidence: '',
+    sourceLine: coverageTable.lines[index]
+  }));
+
+  return {
+    report: {
+      blueprintPath: normalizePathForReport(root, sourcePath),
+      phases,
+      phaseNames,
+      blocking,
+      advisory: [],
+      noBlocking: []
+    },
+    findings: coverageTable.findings
   };
 }
 

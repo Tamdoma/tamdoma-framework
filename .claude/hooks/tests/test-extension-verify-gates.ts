@@ -5,7 +5,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { extractFrontmatter, isFrontmatterError } from '../infrastructure/frontmatter-utils';
 import { readExtensionRegistry, type ExtensionDefinition, type ExtensionPhase } from '../infrastructure/extension-registry';
-import { parsePhaseContractsCoverage, runPhaseContractsCoverageChecks, type CoverageFinding } from '../infrastructure/phase-contracts-coverage';
+import { parseCoverageOnlyPhaseContracts, runPhaseContractsCoverageChecks, type CoverageFinding } from '../infrastructure/phase-contracts-coverage';
 import { resolveSubroutinePath, subroutineFileExists } from '../infrastructure/subroutine-registry';
 
 interface BlueprintPhase {
@@ -231,7 +231,7 @@ function phaseContractFindings(root: string, extension: ExtensionDefinition): Ex
     name: phase.name,
     parallelWith: typeof phase['parallel-with'] === 'string' ? phase['parallel-with'] : null
   }));
-  const parsed = parsePhaseContractsCoverage(docPath, root, markdownBody, phases);
+  const parsed = parseCoverageOnlyPhaseContracts(docPath, root, markdownBody, phases);
   const coverageFindings = [
     ...parsed.findings,
     ...runPhaseContractsCoverageChecks(root, docPath, parsed.report)
@@ -389,6 +389,18 @@ test('schema fixture proves manifest validation is blocking', () => {
   const findings = fixtureFindings('fail-schema');
   assert(hasCheck(findings, 'extension-schema'), `expected schema findings, got ${JSON.stringify(findings, null, 2)}`);
   assert(findings.some((finding) => finding.field === 'version'), 'expected version schema finding');
+});
+
+test('missing doc fixture reports structured schema finding without phase-contract read', () => {
+  const findings = fixtureFindings('fail-missing-doc');
+  assert(hasCheck(findings, 'extension-schema'), `expected schema findings, got ${JSON.stringify(findings, null, 2)}`);
+  assert(!hasCheck(findings, 'phase-contracts'), `expected no phase-contracts findings, got ${JSON.stringify(findings, null, 2)}`);
+  assert(findings.some((finding) => (
+    finding.extension_id === 'quality-audit'
+    && finding.file.endsWith('.claude/extensions/quality-audit/extension.md')
+    && finding.field === 'extension.md'
+    && finding.reason.includes('extension.md doc is required')
+  )), 'expected structured missing extension.md finding');
 });
 
 test('phase contracts fixture proves missing extension-internal coverage is blocking', () => {

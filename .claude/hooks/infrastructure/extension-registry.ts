@@ -374,7 +374,7 @@ export function readExtensionRegistry(rootDir: string = defaultRoot()): Extensio
     if (isRecord(parsed.data) && typeof parsed.data.id === 'string' && parsed.data.id !== extensionId) {
       findings.push(finding(root, extensionId, manifestPath, 'id', `manifest id "${parsed.data.id}" does not match directory name "${extensionId}"`));
     }
-    if (manifestFindings.length > 0 || !isRecord(parsed.data) || typeof parsed.data.id !== 'string' || parsed.data.id !== extensionId) {
+    if (manifestFindings.length > 0 || !entry.docExists || !isRecord(parsed.data) || typeof parsed.data.id !== 'string' || parsed.data.id !== extensionId) {
       continue;
     }
 

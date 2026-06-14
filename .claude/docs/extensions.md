@@ -10,8 +10,8 @@ Each definition uses two files:
 
 - `extension.yaml` - raw YAML manifest validated against
   `.claude/schemas/extension.schema.yaml`.
-- `extension.md` - required `## Phase Contracts` coverage using the shared
-  blueprint table grammar, plus human rationale for the definition.
+- `extension.md` - required `## Phase Contracts` coverage using the extension
+  `### Coverage` table grammar, plus human rationale for the definition.
 
 Definitions live under `.claude/extensions/<extension-id>/`. The registry
 README owns layout and id-equality rules.
@@ -64,7 +64,8 @@ A real registry fixture is defined by the fixture-extension leaf.
 
 `framework:verify` auto-discovers registry definitions, validates
 `extension.yaml`, and checks `extension.md` Phase Contracts coverage for
-extension-internal phase boundaries.
+extension-internal phase boundaries. Extension coverage uses a
+`### Coverage` table with `produced_by` and `consumed_by` columns.
 
 ## Illustrative Example
 

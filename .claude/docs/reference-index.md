@@ -188,7 +188,7 @@ Read this section when an issue changes reused contracts, shared helper patterns
 | `.claude/workspaces/seo/satellite-network/lib/origin.ts` | Neutral shared origin-normalization helper (`scheme + host + port` extraction from `client.primary_site`) consumed by Leaf 3 templates, content-weaver `injectClientLink`, and audit `CLIENT_ORIGIN_VIOLATION` checks. | `.claude/skills/test-audit-pbn-network/`; `.claude/skills/write-pbn-content/` |
 | `.claude/browser-core/` | Dev home for the shared `browser-core` global skill: CDP-first browser control, internal managed-CDP render path, one unified adapter shared by Claude Code and Codex. | `.claude/docs/architecture.md`; `.claude/docs/getting-started.md` |
 | `.claude/browser-packs/` | Authored browser packs invokable by id on top of `browser-core`. Each pack ships a `pack.yaml` manifest plus a `pack.md` doc with purpose, inputs, outputs, non-goals, and the append-only `## Signoffs` section. | `.claude/docs/browser-packs.md`; `.claude/docs/browser-pack-authoring.md`; `.claude/docs/browser-pack-review.md` |
-| `.claude/extensions/` | Authored extension registry. Each extension ships an `extension.yaml` manifest plus an `extension.md` rationale doc. | `.claude/docs/extensions.md`; `.claude/schemas/extension.schema.yaml` |
+| `.claude/extensions/` | Authored extension registry. Each extension ships an `extension.yaml` manifest plus an `extension.md` Phase Contracts + rationale doc. | `.claude/docs/extensions.md`; `.claude/schemas/extension.schema.yaml` |
 
 ## Documentation
 

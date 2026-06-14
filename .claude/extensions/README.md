@@ -22,7 +22,7 @@ same id.
 ## Contracts
 
 - Manifest schema: `.claude/schemas/extension.schema.yaml`
-- Phase Contracts: `extension.md` must carry `## Phase Contracts` using the shared blueprint table grammar.
+- Phase Contracts: `extension.md` must carry `## Phase Contracts` with a `### Coverage` table using `produced_by` and `consumed_by` columns.
 - Authoring and composition rules: `.claude/docs/extensions.md`
 
 ## Verification
