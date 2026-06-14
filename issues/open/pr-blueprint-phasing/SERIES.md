@@ -97,7 +97,6 @@ Parallelizable means the planning/implementation work can be developed concurren
 
 | Order | Mode | Leaf | File |
 |---|---|---|---|
-| 12 | s | pr-pack-promotion | `04-browser-recording/12s-pr-pack-promotion/` |
 
 ### 05-integration-verification
 
