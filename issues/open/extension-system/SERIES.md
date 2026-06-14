@@ -31,7 +31,6 @@ Parent seed: `issues/open/extension-system.md`
 | Order | Mode | Leaf             | File                                  |
 |-------|------|------------------|----------------------------------------|
 | 04    | p    | selection-flow   | `02-runtime/04p-selection-flow/`      |
-| 05    | p    | walk-composition | `02-runtime/05p-walk-composition/`    |
 
 ### 03-verification
 
