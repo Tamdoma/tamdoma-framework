@@ -19,7 +19,7 @@
     "warnings"
   ],
   "properties": {
-    "_schema_version": { "const": "1.0.0" },
+    "_schema_version": { "enum": ["1.0.0", "1.1.0"] },
     "network_id": { "type": "string", "minLength": 1 },
     "stage": { "enum": ["stage_1", "stage_2", "abort", "cancel_pending"] },
     "status": { "enum": ["cooldown", "archived", "aborted", "stage_2_failed"] },
@@ -75,7 +75,9 @@
         "required": ["site_id", "project_name", "operations"],
         "properties": {
           "site_id": { "type": "string" },
-          "project_name": { "type": "string" },
+          "hosting_platform": { "enum": ["cloudflare_pages", "cloudflare_workers"] },
+          "project_name": { "type": ["string", "null"] },
+          "worker_name": { "type": ["string", "null"] },
           "operations": {
             "type": "array",
             "items": {
@@ -83,7 +85,7 @@
               "additionalProperties": false,
               "required": ["operation", "status", "manual_followup", "operator_acceptance"],
               "properties": {
-                "operation": { "enum": ["unbind_custom_domain", "suspend_deploy_hooks", "rename_project"] },
+                "operation": { "enum": ["unbind_custom_domain", "suspend_deploy_hooks", "rename_project", "delete_worker"] },
                 "status": { "enum": ["succeeded", "failed", "not_supported_by_api"] },
                 "manual_followup": {
                   "type": ["object", "null"],
@@ -112,6 +114,34 @@
       }
     },
     "warnings": { "type": "array", "items": { "type": "string" } }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "_schema_version": { "const": "1.1.0" }
+        },
+        "required": ["_schema_version"]
+      },
+      "then": {
+        "properties": {
+          "cf_pages_projects": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "site_id": { "type": "string" },
+                "hosting_platform": { "enum": ["cloudflare_pages", "cloudflare_workers"] },
+                "project_name": { "type": ["string", "null"] },
+                "worker_name": { "type": ["string", "null"] },
+                "operations": { "type": "array" }
+              },
+              "required": ["site_id", "hosting_platform", "project_name", "worker_name", "operations"]
+            }
+          }
+        }
+      }
+    }
+  ]
 }
 

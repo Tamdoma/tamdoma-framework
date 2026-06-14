@@ -31,7 +31,7 @@ export const createFixture = async (name: string, options: { dryRun?: boolean; s
   await rm(root, { recursive: true, force: true });
   await mkdir(dist, { recursive: true });
   await writeFile(path.join(dist, "index.html"), "<!doctype html><title>ok</title>");
-  await writeFile(path.join(dist, "_headers"), "https://*.pages.dev/*\n  X-Robots-Tag: noindex\n");
+  await writeFile(path.join(dist, "_headers"), "/*\n  X-Robots-Tag: noindex\n");
   const distHash = await treeHash(dist);
   await writeJson(path.join(siteRoot, "07-build", "anonymizer-summary.json"), {
     _schema_version: "1.0.0",
@@ -74,11 +74,13 @@ export const createFixture = async (name: string, options: { dryRun?: boolean; s
       liveness_check_backoff_seconds: 0,
       liveness_check_required: true,
       cf_account_project_hard_limit: 25,
+      cf_worker_name_template: "<network_id>-<site_id>",
+      cf_workers_compatibility_date: "2026-06-14",
     },
     per_site_overrides: [],
   });
   await writeJson(ledgerPath, {
-    _schema_version: "0.2.0",
+    _schema_version: "0.3.0",
     network_id: "test-network-2026-q2",
     config_hash: "hash",
     current_state: "approved",

@@ -20,7 +20,7 @@
   ],
   "properties": {
     "_schema_version": {
-      "const": "0.2.0"
+      "const": "0.3.0"
     },
     "network_id": {
       "type": "string",
@@ -255,8 +255,25 @@
           "type": "string",
           "pattern": "^[A-Z_][A-Z0-9_]*$"
         },
-        "cf_pages_project_name": {
+        "hosting_platform": {
           "type": "string",
+          "enum": [
+            "cloudflare_pages",
+            "cloudflare_workers"
+          ]
+        },
+        "cf_pages_project_name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "cf_worker_name": {
+          "type": [
+            "string",
+            "null"
+          ],
           "minLength": 1
         },
         "_deployed_dist_tree_hash": {
@@ -272,7 +289,61 @@
           "type": "string",
           "minLength": 1
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "hosting_platform": {
+                "const": "cloudflare_workers"
+              }
+            },
+            "required": [
+              "hosting_platform"
+            ]
+          },
+          "then": {
+            "required": [
+              "cf_worker_name"
+            ],
+            "properties": {
+              "cf_pages_project_name": {
+                "type": "null"
+              },
+              "cf_worker_name": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "hosting_platform": {
+                "const": "cloudflare_pages"
+              }
+            },
+            "required": [
+              "hosting_platform"
+            ]
+          },
+          "then": {
+            "required": [
+              "cf_pages_project_name"
+            ],
+            "properties": {
+              "cf_pages_project_name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "cf_worker_name": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
     },
     "drip_state": {
       "type": "string",

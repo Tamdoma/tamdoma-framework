@@ -42,7 +42,7 @@ export type CfRequestInput<T> = {
   sleep?: (milliseconds: number) => Promise<void>;
 };
 
-const quotaExhausted = (value: string): boolean =>
+export const quotaExhausted = (value: string): boolean =>
   /quota|too many workers|worker limit|script limit/i.test(value);
 
 const defaultSleep = async (milliseconds: number): Promise<void> => {

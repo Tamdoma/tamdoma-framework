@@ -31,8 +31,8 @@ const now = "2026-05-10T00:00:00Z";
 const oldRun = "2026-01-01T00:00:00Z";
 const recentRun = "2026-05-01T00:00:00Z";
 const siteRows = [
-  { site_id: "site-1", current_state: "live", drip_state: "pending", drip_last_run_ts: null },
-  { site_id: "site-2", current_state: "live", drip_state: "active", drip_last_run_ts: oldRun },
+  { site_id: "site-1", current_state: "live", drip_state: "pending", drip_last_run_ts: null, hosting_platform: "cloudflare_pages", cf_pages_project_name: "fixture-drip-2026-q2-site-1", cf_worker_name: null },
+  { site_id: "site-2", current_state: "live", drip_state: "active", drip_last_run_ts: oldRun, hosting_platform: "cloudflare_workers", cf_pages_project_name: null, cf_worker_name: "fixture-drip-2026-q2-site-2" },
   { site_id: "site-3", current_state: "live", drip_state: "paused", drip_last_run_ts: recentRun },
   { site_id: "site-4", current_state: "live", drip_state: "archived", drip_last_run_ts: recentRun },
   { site_id: "site-5", current_state: "halted", drip_state: "active", drip_last_run_ts: recentRun },
@@ -62,7 +62,7 @@ writeJson(`${networkRoot}/network-config.json`, {
 });
 
 writeJson(`${networkRoot}/ledger.json`, {
-  _schema_version: "0.2.0",
+  _schema_version: "0.3.0",
   network_id: "fixture-drip-2026-q2",
   current_state: "live",
   updated_at: now,
@@ -74,7 +74,12 @@ writeJson(`${networkRoot}/ledger.json`, {
     domain: { mode: "new", name: `${site.site_id}.example`, status: "configured" },
     drip_state: site.drip_state,
     drip_last_run_ts: site.drip_last_run_ts,
-    last_updated_at: now
+    last_updated_at: now,
+    ...(site.hosting_platform === undefined ? {} : {
+      hosting_platform: site.hosting_platform,
+      cf_pages_project_name: site.cf_pages_project_name,
+      cf_worker_name: site.cf_worker_name
+    })
   })),
   phase_log: []
 });

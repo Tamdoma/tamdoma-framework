@@ -1,5 +1,5 @@
 {
-  "_schema_version": "0.4.0",
+  "_schema_version": "0.5.0",
   "network_id": "chicago-hvac-qa-2026-q2",
   "package": {
     "size": 5,
@@ -96,7 +96,7 @@
   ],
   "infrastructure": {
     "registrar": "cloudflare",
-    "hosting": "cloudflare_pages",
+    "hosting": "cloudflare_workers",
     "rotation_strategy": "balanced",
     "cf_hosting_pool": [
       {
@@ -117,6 +117,8 @@
     "cf_api_initial_backoff_seconds": 2,
     "cf_api_max_backoff_seconds": 60,
     "cf_pages_project_name_template": "<network_id>-<site_id>",
+    "cf_worker_name_template": "<network_id>-<site_id>",
+    "cf_workers_compatibility_date": "2026-06-14",
     "cf_pages_compatibility_date": "2026-05-09",
     "liveness_check_timeout_seconds": 30,
     "liveness_check_backoff_seconds": 30,
@@ -141,8 +143,8 @@
     "submission_mode": "after_live"
   },
   "deployment": {
-    "strategy": "cloudflare_pages",
-    "hosting_provider": "cloudflare_pages",
+    "strategy": "cloudflare_workers",
+    "hosting_provider": "cloudflare_workers",
     "domain_mode": "new_domains"
   },
   "pool_exhaustion_strategy": "block_at_network_planning",

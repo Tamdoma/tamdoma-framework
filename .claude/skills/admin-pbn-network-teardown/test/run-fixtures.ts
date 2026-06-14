@@ -2,7 +2,10 @@
 
 import { cp, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
+import Ajv2020 from "ajv/dist/2020";
+import addFormats from "ajv-formats";
 import { runTeardown, TeardownHalt } from "../scripts/teardown-core";
+import tearDownReportSchema from "../kit/tear-down-report.schema.json";
 
 interface CaseResult {
   readonly name: string;
@@ -17,6 +20,8 @@ const peerMockRoot = path.resolve(".spec", "workspaces", "seo", "fixtures", "pee
 const tempRoot = path.resolve(".temp", "admin-pbn-network-teardown");
 const fixtureNow = "2026-05-09T12:00:00.000Z";
 const fixtureLater = "2026-06-10T12:00:00.000Z";
+const ajv = new Ajv2020({ allErrors: true, strict: true, strictSchema: false });
+addFormats(ajv);
 
 const assert = (condition: boolean, message: string): void => {
   if (!condition) throw new Error(message);
@@ -115,6 +120,16 @@ const removeDeployLogs = async (networkRoot: string): Promise<void> => {
 const readLedger = async (networkRoot: string): Promise<{ readonly tear_down_state: string; readonly tear_down_archive_path: string }> =>
   readJson<{ readonly tear_down_state: string; readonly tear_down_archive_path: string }>(path.join(networkRoot, "ledger.json"));
 
+const writeWorkerDeployCredentials = async (networkRoot: string, siteId: string): Promise<void> => {
+  const deployLogPath = path.join(networkRoot, "sites", siteId, "09-deploy", "deploy_log.json");
+  const deployLog = await readJson<Record<string, unknown>>(deployLogPath);
+  await writeJson(deployLogPath, {
+    ...deployLog,
+    cf_account_id_env: "CF_TEST_ACCOUNT_ID",
+    cf_api_token_env: "CF_TEST_API_TOKEN",
+  });
+};
+
 const run = async (): Promise<readonly CaseResult[]> => {
   await rm(tempRoot, { recursive: true, force: true });
   await mkdir(tempRoot, { recursive: true });
@@ -122,9 +137,50 @@ const run = async (): Promise<readonly CaseResult[]> => {
   process.env.TAMDOMA_TEARDOWN_DEPLOYER_ENTRYPOINT = path.join(peerMockRoot, "deployer-mock.ts");
   process.env.TAMDOMA_TEARDOWN_DOMAIN_PURCHASER_ENTRYPOINT = path.join(peerMockRoot, "domain-purchaser-mock.ts");
   process.env.TAMDOMA_TEARDOWN_CF_PAGES_ARCHIVE_ENTRYPOINT = path.join(peerMockRoot, "cf-pages-archive-mock.ts");
+  process.env.TAMDOMA_TEARDOWN_CF_WORKERS_DELETE_ENTRYPOINT = path.join(peerMockRoot, "cf-workers-delete-mock.ts");
   process.env.TAMDOMA_TEARDOWN_BROWSER_CORE_ENTRYPOINT = path.join(peerMockRoot, "browser-core-mock.ts");
   process.env.TAMDOMA_TEARDOWN_BROWSER_CORE_LOG = path.join(tempRoot, "browser-core.jsonl");
   const results: CaseResult[] = [];
+
+  results.push(await pass("legacy Pages tear-down report schema remains valid", "tier1", async () => {
+    const valid = ajv.validate(tearDownReportSchema, {
+      _schema_version: "1.0.0",
+      network_id: "teardown-fixture",
+      stage: "stage_2",
+      status: "archived",
+      archive_path: "/archives/teardown-fixture",
+      snapshot_manifest_path: "/archives/teardown-fixture/manifest.snapshot.sha256",
+      started_at: fixtureNow,
+      completed_at: fixtureLater,
+      expected_ranking_impact_window_days: { value: 45, source: "research_default" },
+      sites: [{
+        site_id: "site-a",
+        link_removed: true,
+        link_removed_at: fixtureNow,
+        deploy_log_path: "sites/site-a/09-deploy/deploy_log.json",
+      }],
+      domains: [{
+        site_id: "site-a",
+        domain: "site-a.example.test",
+        purchase_id: "purchase-site-a",
+        retirement_mode: "let_expire",
+        auto_renew_status: "unknown",
+        warning: null,
+      }],
+      cf_pages_projects: [{
+        site_id: "site-a",
+        project_name: "teardown-fixture-site-a",
+        operations: [{
+          operation: "rename_project",
+          status: "succeeded",
+          manual_followup: null,
+          operator_acceptance: null,
+        }],
+      }],
+      warnings: [],
+    }) as boolean;
+    assert(valid, ajv.errorsText());
+  }));
 
   results.push(await expectHalt("missing handoff path", "MISSING_INPUT", async () => {
     await runTeardown(undefined);
@@ -230,7 +286,27 @@ const run = async (): Promise<readonly CaseResult[]> => {
     const archiveHandoff = await readJson<{ readonly inputs: { readonly mode: string; readonly project_name: string } }>(path.join(handoffRoot, "archive-cf-pages-project__site-a.json"));
     assert(deployHandoff.inputs.mode === "link-removal-only" && deployHandoff.inputs.public_path.endsWith(path.join("public", "index.html")), "deployer handoff should use link-removal-only mode");
     assert(domainHandoff.inputs.mode === "retire-domain" && domainHandoff.inputs.purchase_log_path.endsWith(path.join("08-domain", "purchase_log.json")), "domain handoff should reference purchase log");
-    assert(archiveHandoff.inputs.mode === "archive-project" && archiveHandoff.inputs.project_name.length > 0, "archive handoff should name the Pages project");
+    assert(archiveHandoff.inputs.mode === "archive-project" && archiveHandoff.inputs.project_name.length > 0, "archive handoff should name the legacy Pages project");
+  }));
+
+  results.push(await pass("mixed platform stage 2 dispatch", "tier2", async () => {
+    const paths = await stage1("mixed-platform-stage2");
+    const configPath = path.join(paths.networkRoot, "network-config.json");
+    const config = await readJson<{ sites: Array<Record<string, unknown>> }>(configPath);
+    config.sites[1] = {
+      ...config.sites[1],
+      hosting_platform: "cloudflare_workers",
+      cf_worker_name: "teardown-fixture-site-b-worker",
+    };
+    await writeJson(configPath, config);
+    await writeWorkerDeployCredentials(paths.networkRoot, "site-b");
+    await stage2("mixed-platform-stage2", paths.networkRoot, paths.archiveRoot, paths.logPath);
+    const ledger = await readLedger(paths.networkRoot);
+    const report = await readJson<{ cf_pages_projects: Array<{ hosting_platform: string; worker_name: string | null; project_name: string | null }> }>(path.join(ledger.tear_down_archive_path, "tear-down-report.json"));
+    const handoff = await readJson<{ inputs: { cf_account_id_env: string; cf_api_token_env: string } }>(path.join(ledger.tear_down_archive_path, "_handoffs", "delete-cf-worker__site-b.json"));
+    assert(report.cf_pages_projects.some((entry) => entry.hosting_platform === "cloudflare_workers" && entry.worker_name === "teardown-fixture-site-b-worker"), "report should include Worker deletion row");
+    assert(await fileExists(path.join(ledger.tear_down_archive_path, "_handoffs", "delete-cf-worker__site-b.json")), "stage 2 should write Worker delete handoff");
+    assert(handoff.inputs.cf_account_id_env === "CF_TEST_ACCOUNT_ID" && handoff.inputs.cf_api_token_env === "CF_TEST_API_TOKEN", "Worker delete handoff should carry deploy credential env names");
   }));
 
   results.push(await pass("browser-core invocation-shape lane", "tier2", async () => {
@@ -298,6 +374,9 @@ const run = async (): Promise<readonly CaseResult[]> => {
     }
     const ledger = await readLedger(paths.networkRoot);
     assert(ledger.tear_down_state === "stage_2_failed", "bad connector entrypoint should leave ledger retryable in stage_2_failed");
+    const logLines = (await readFile(path.join(ledger.tear_down_archive_path, "tear-down.log.jsonl"), "utf8")).trim().split(/\r?\n/);
+    const failureEntry = logLines.map((line) => JSON.parse(line) as { _schema_version: string; event: string }).find((entry) => entry.event === "stage_2_connector_failed");
+    assert(failureEntry?._schema_version === "1.0.0", "stage 2 connector failure log should keep tear-down log schema version 1.0.0");
     throw stage2Error ?? new Error("stage 2 should fail with bad connector entrypoint");
   }, "tier2"));
 

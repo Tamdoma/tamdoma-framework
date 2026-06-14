@@ -10,13 +10,62 @@ import { DEPLOY_INDEX_PATH } from "../../../scripts/libraries/paths";
 
 const sha256 = (value: string): string => createHash("sha256").update(value).digest("hex");
 
-const parseDeployIndex = (original: string, indexPath: string): DeployIndex => {
+type LegacyDeployIndex = {
+  _schema_version: "1.0.0";
+  network_id: string;
+  updated_at: string;
+  sites: Array<{
+    site_id: string;
+    state: string;
+    cf_hosting_label: string;
+    cf_account_id: string;
+    cf_pages_project_name: string;
+    live_url: string;
+    deploy_log_path: string;
+  }>;
+};
+
+type RawDeployIndex = {
+  _schema_version: string;
+  network_id: string;
+  updated_at: string;
+  sites: Array<LegacyDeployIndex["sites"][number] | DeployIndex["sites"][number]>;
+};
+
+type ParsedDeployIndex =
+  | { kind: "current"; index: DeployIndex }
+  | { kind: "legacy"; index: LegacyDeployIndex }
+  | { kind: "unsupported"; schemaVersion: string };
+
+const parseDeployIndex = (original: string, indexPath: string): ParsedDeployIndex => {
   try {
-    return JSON.parse(original) as DeployIndex;
+    const index = JSON.parse(original) as RawDeployIndex;
+    if (index._schema_version === "1.1.0") return { kind: "current", index: index as DeployIndex };
+    if (index._schema_version === "1.0.0") return { kind: "legacy", index: index as LegacyDeployIndex };
+    return { kind: "unsupported", schemaVersion: index._schema_version };
   } catch {
     halt("DEPLOY_INDEX_CORRUPTED", "deploy-index is not valid JSON", "validation/post-deploy", { index_path: indexPath });
     throw new Error("unreachable");
   }
+};
+
+const upgradeDeployIndexForWrite = (parsed: ParsedDeployIndex): DeployIndex => {
+  if (parsed.kind === "current") return parsed.index;
+  if (parsed.kind === "unsupported") {
+    halt("DEPLOY_INDEX_CORRUPTED", "deploy-index has unsupported schema version", "validation/post-deploy", {
+      schema_version: parsed.schemaVersion,
+    });
+    throw new Error("unreachable");
+  }
+  return {
+    ...parsed.index,
+    _schema_version: "1.1.0",
+    sites: parsed.index.sites.map((site) => ({
+      ...site,
+      hosting_platform: "cloudflare_pages",
+      cf_worker_name: null,
+    })),
+  };
 };
 
 const withIndexLock = async (indexPath: string, work: () => Promise<void>): Promise<void> => {
@@ -45,7 +94,7 @@ export const makeDeployLog = (
   distHash: string,
   livenessCheck: DeployLog["liveness_check"],
 ): DeployLog => ({
-  _schema_version: "1.0.0",
+  _schema_version: "1.1.0",
   _deploy_run_id: run.deployRunId,
   _deployer_skill_version: "1.0.0",
   _wrangler_version: run.wranglerVersion,
@@ -57,9 +106,11 @@ export const makeDeployLog = (
   cf_account_id: run.account.resolved_account_id,
   cf_account_id_env: run.account.account_id_env,
   cf_api_token_env: run.account.api_token_env,
-  cf_pages_project_name: run.projectName,
+  hosting_platform: "cloudflare_workers",
+  cf_pages_project_name: null,
+  cf_worker_name: run.projectName,
   _deployment_id: deploymentId,
-  cf_pages_preview_url: deploymentId ? `https://${deploymentId}.${run.projectName}.pages.dev/` : null,
+  cf_pages_preview_url: null,
   domain: run.domain,
   live_url: `https://${run.domain}/`,
   _deployed_dist_tree_hash: distHash,
@@ -80,19 +131,21 @@ export const updateDeployIndex = async (run: DeploymentRun, deployLogPath: strin
     });
     const existing: DeployIndex = original === ""
       ? {
-        _schema_version: "1.0.0" as const,
+        _schema_version: "1.1.0" as const,
         network_id: run.config.network_id,
         updated_at: run.startedAt,
         sites: [],
       }
-      : parseDeployIndex(original, indexPath);
+      : upgradeDeployIndexForWrite(parseDeployIndex(original, indexPath));
     const version = sha256(original);
     const siteEntry = {
       site_id: run.handoff.inputs.site_id,
       state: "live",
       cf_hosting_label: log.cf_hosting_label,
       cf_account_id: log.cf_account_id,
+      hosting_platform: log.hosting_platform,
       cf_pages_project_name: log.cf_pages_project_name,
+      cf_worker_name: log.cf_worker_name,
       live_url: log.live_url,
       deploy_log_path: deployLogPath,
     };
@@ -139,7 +192,9 @@ export const transitionToLive = async (run: DeploymentRun, log: DeployLog, deplo
       cf_account_id: log.cf_account_id,
       cf_account_id_env: log.cf_account_id_env,
       cf_api_token_env: log.cf_api_token_env,
+      hosting_platform: log.hosting_platform,
       cf_pages_project_name: log.cf_pages_project_name,
+      cf_worker_name: log.cf_worker_name,
       _deployed_dist_tree_hash: log._deployed_dist_tree_hash,
       live_url: log.live_url,
       deploy_log: deployLogPath,

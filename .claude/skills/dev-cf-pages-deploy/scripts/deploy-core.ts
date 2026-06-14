@@ -5,22 +5,21 @@ import deployErrorSchema from "../data/deploy-error.schema.json";
 import deployLogSchema from "../data/deploy-log.schema.json";
 import { readJsonFile, writeJsonAtomic } from "./libraries/atomic-write";
 import { DeploymentRun, DeployError, DeployLog, Handoff, NetworkConfig, PitchDeployLog, PitchDeploymentRun, PitchHandoff, ResolvedCloudflareAccount, SatelliteHandoff, WranglerInvocation } from "./libraries/contracts";
-import { createCfRestClient } from "./libraries/cf-rest";
 import { resolveAccount } from "./libraries/env-resolver";
 import { DeployHalt, halt } from "./libraries/halt-codes";
 import { readLedger } from "./libraries/ledger";
 import { BUILD_DIST_PATH, DEPLOY_DIR_PATH, DEPLOY_ERROR_PATH, DEPLOY_LOG_PATH } from "./libraries/paths";
 import { renderProjectName } from "./libraries/project-name";
 import { createWranglerRunner } from "./libraries/wrangler-runner";
-import { pollDomainActive } from "../subroutines/connectors/cf-custom-domain";
-import { deployPages, verifyProductionDeployment } from "../subroutines/connectors/wrangler-deploy";
-import { ensureProject } from "../subroutines/connectors/wrangler-project";
+import { renderWorkersStaticAssetsConfig } from "../../_shared/libraries/cf-workers-deploy";
 import { pickHostingAccount } from "../subroutines/prep/pick-hosting-account";
 import { checkLiveness } from "../subroutines/validation/liveness";
 import { existingSkippedDeployLog, readDomainPurchaseLog, runPreflight } from "../subroutines/validation/preflight";
 import { makeDeployLog, recordDeployFailure, transitionToDeploying, transitionToLive, updateDeployIndex } from "../subroutines/validation/post-deploy";
 
 export { updateDeployIndex } from "../subroutines/validation/post-deploy";
+
+const DEFAULT_WORKERS_COMPATIBILITY_DATE = "2026-06-14";
 
 const emptyQuotaCheck = (): DeployLog["quota_check"] => ({
   project_count: null,
@@ -50,6 +49,9 @@ const pitchNetworkConfig = (pitchId: string): NetworkConfig => ({
   },
 });
 
+const resolveWorkersCompatibilityDate = (config: NetworkConfig): string =>
+  config.infrastructure.cf_workers_compatibility_date ?? config.infrastructure.cf_pages_compatibility_date ?? DEFAULT_WORKERS_COMPATIBILITY_DATE;
+
 const normalizePitchTargetPath = (handoff: PitchHandoff): string => {
   if (handoff.inputs.pitch_deploy_mode === "subdomain") return "/";
   const rawPath = handoff.inputs.target_path ?? halt("INVALID_HANDOFF", "subfolder pitch deploy requires target_path", "phases/per-pitch");
@@ -65,9 +67,10 @@ const normalizePitchTargetPath = (handoff: PitchHandoff): string => {
 };
 
 const pitchLiveUrl = (domain: string, targetPath: string): string => `https://${domain}${targetPath}`;
+const wranglerConfigPath = (deployDir: string): string => path.join(deployDir, "wrangler.jsonc");
 
 const parseHandoff = async (handoffPath: string): Promise<SatelliteHandoff> => {
-  const handoff = await readJsonFile<Handoff>(handoffPath);
+  const handoff = await readJsonFile<SatelliteHandoff>(handoffPath);
   if (handoff.$schema !== "handoff-v1") halt("INVALID_HANDOFF", "expected handoff-v1", "phases/per-site");
   if (handoff.inputs.deploy_mode !== "satellite") halt("INVALID_HANDOFF", "expected deploy_mode satellite", "phases/per-site");
   if (!handoff.inputs.site_id || !handoff.inputs.site_root || !handoff.inputs.network_config_path || !handoff.inputs.ledger_path) {
@@ -78,7 +81,7 @@ const parseHandoff = async (handoffPath: string): Promise<SatelliteHandoff> => {
 };
 
 const parsePitchHandoff = async (handoffPath: string): Promise<PitchHandoff> => {
-  const handoff = await readJsonFile<Handoff>(handoffPath);
+  const handoff = await readJsonFile<PitchHandoff>(handoffPath);
   if (handoff.$schema !== "handoff-v1") halt("INVALID_HANDOFF", "expected handoff-v1", "phases/per-pitch");
   if (handoff.inputs.deploy_mode !== "pitch") halt("INVALID_HANDOFF", "expected deploy_mode pitch", "phases/per-pitch");
   if (
@@ -140,7 +143,7 @@ const prepareRun = async (handoffPath: string): Promise<DeploymentRun> => {
   const picked = pickHostingAccount(config, ledger, handoff.inputs.site_id);
   const account = resolveAccount(picked);
   const distPath = path.join(handoff.inputs.site_root, BUILD_DIST_PATH);
-  const projectName = renderProjectName(config.infrastructure.cf_pages_project_name_template ?? "<network_id>-<site_id>", config.network_id, handoff.inputs.site_id);
+  const projectName = renderProjectName(config.infrastructure.cf_worker_name_template ?? config.infrastructure.cf_pages_project_name_template ?? "<network_id>-<site_id>", config.network_id, handoff.inputs.site_id);
   const purchase = await readDomainPurchaseLog(handoff.inputs.site_root);
   if (purchase.cf_assigned_hosting_account_id !== account.resolved_account_id) {
     halt("DOMAIN_NOT_READY", "domain purchase log account differs from deploy account", "validation/preflight", {
@@ -162,6 +165,7 @@ const prepareRun = async (handoffPath: string): Promise<DeploymentRun> => {
     skipLiveness: handoff.inputs.skip_liveness_check === true,
     wrangler: createWranglerRunner(account, handoff.inputs.dry_run === true),
     wranglerVersion: await requiredWranglerVersion(),
+    compatibilityDate: resolveWorkersCompatibilityDate(config),
     quotaCheck: emptyQuotaCheck(),
   };
 };
@@ -193,6 +197,7 @@ const preparePitchRun = async (handoffPath: string): Promise<PitchDeploymentRun>
   await verifyPitchArtifact(handoff.inputs.pitch_root, targetPath);
   const account = resolvePitchAccount(handoff);
   const config = pitchNetworkConfig(handoff.inputs.pitch_id);
+  const compatibilityDate = handoff.inputs.cf_workers_compatibility_date ?? resolveWorkersCompatibilityDate(config);
   return {
     handoff,
     config,
@@ -205,69 +210,33 @@ const preparePitchRun = async (handoffPath: string): Promise<PitchDeploymentRun>
     startedAt: new Date().toISOString(),
     wrangler: createWranglerRunner(account, false),
     wranglerVersion: await requiredWranglerVersion(),
+    compatibilityDate,
   };
 };
 
-type ProjectRecord = {
-  name?: string;
+const writeWorkersWranglerConfig = async (
+  outputPath: string,
+  input: { workerName: string; compatibilityDate: string; assetsDirectory: string; customDomains: string[] },
+): Promise<void> => {
+  await mkdir(path.dirname(outputPath), { recursive: true });
+  await writeFile(outputPath, `${JSON.stringify(renderWorkersStaticAssetsConfig({
+    workerName: input.workerName,
+    compatibilityDate: input.compatibilityDate,
+    assetsDirectory: input.assetsDirectory,
+    customDomains: input.customDomains,
+    workersDev: false,
+  }), null, 2)}\n`);
 };
 
-type DeploymentRecord = {
-  id?: string;
-};
-
-const ensurePitchProject = async (run: PitchDeploymentRun): Promise<void> => {
-  const projects = await run.wrangler.json<ProjectRecord[] | { result?: ProjectRecord[] }>(["pages", "project", "list", "--json"], "connectors/wrangler-project");
-  const projectList = Array.isArray(projects) ? projects : projects.result ?? [];
-  if (projectList.some((project) => project.name === run.projectName)) return;
-  await run.wrangler.text(["pages", "project", "create", run.projectName, "--production-branch", "main"], "connectors/wrangler-project", "PROJECT_CREATE_FAILED");
-};
-
-const deployPitchPages = async (run: PitchDeploymentRun): Promise<string> => {
-  const output = await run.wrangler.text([
-    "pages",
-    "deploy",
-    run.distPath,
-    "--project-name",
-    run.projectName,
-    "--branch",
-    "main",
-    "--commit-dirty=true",
-  ], "connectors/wrangler-deploy", "WRANGLER_DEPLOY_FAILED", {
+const deployWorker = async (
+  run: DeploymentRun | PitchDeploymentRun,
+  configPath: string,
+): Promise<void> => {
+  await run.wrangler.text(["deploy", "--config", configPath], "connectors/wrangler-deploy", "WRANGLER_DEPLOY_FAILED", {
     retries: run.config.infrastructure.cf_api_max_retries ?? 5,
     initialBackoffSeconds: run.config.infrastructure.cf_api_initial_backoff_seconds ?? 2,
     maxBackoffSeconds: run.config.infrastructure.cf_api_max_backoff_seconds ?? 60,
   });
-  const match = output.match(/deployment(?:\s+id)?:\s*([a-zA-Z0-9_-]+)/i);
-  return match?.[1] ?? halt("DEPLOYMENT_PROMOTION_FAILED", "wrangler deploy output did not include a deployment id", "connectors/wrangler-deploy");
-};
-
-const verifyPitchProductionDeployment = async (run: PitchDeploymentRun, deploymentId: string): Promise<void> => {
-  const deployments = await run.wrangler.json<DeploymentRecord[] | { result?: DeploymentRecord[] }>([
-    "pages",
-    "deployment",
-    "list",
-    "--project-name",
-    run.projectName,
-    "--environment=production",
-    "--json",
-  ], "connectors/wrangler-deploy", "DEPLOYMENT_PROMOTION_FAILED");
-  const records = Array.isArray(deployments) ? deployments : deployments.result ?? [];
-  if (!records.some((deployment) => deployment.id === deploymentId)) {
-    halt("DEPLOYMENT_PROMOTION_FAILED", "fresh deployment id was not found in production deployment list", "connectors/wrangler-deploy", { deployment_id: deploymentId });
-  }
-};
-
-const pollPitchDomainActive = async (run: PitchDeploymentRun): Promise<void> => {
-  const client = createCfRestClient(run.account, run.config, false);
-  await client.attachDomain(run.projectName, run.domain);
-  const deadline = Date.now() + (run.config.infrastructure.liveness_check_timeout_seconds ?? 30) * 5 * 1000;
-  do {
-    const status = await client.domainStatus(run.projectName, run.domain);
-    if (status === "active") return;
-    await Bun.sleep(15000);
-  } while (Date.now() < deadline);
-  halt("CF_CUSTOM_DOMAIN_FAILED", "custom domain did not become active", "connectors/cf-custom-domain", { domain: run.domain });
 };
 
 const titleFromHtml = (html: string): string | null => {
@@ -289,8 +258,8 @@ const checkPitchLiveness = async (run: PitchDeploymentRun): Promise<DeployLog["l
       if (response.status !== 200) halt("LIVENESS_HTTP_ERROR", `expected HTTP 200 from ${url}, got ${response.status}`, "validation/liveness", { status_code: response.status });
       if (!contentType.toLowerCase().includes("text/html")) halt("LIVENESS_HTTP_ERROR", `expected text/html from ${url}`, "validation/liveness", { status_code: response.status });
       const title = titleFromHtml(await response.text());
-      if (title === null) halt("LIVENESS_HTTP_ERROR", `missing non-empty title from ${url}`, "validation/liveness", { status_code: response.status });
-      return { skipped: false, attempts: attempt, status_code: response.status, url, title, duration_seconds: duration };
+      if (title !== null) return { skipped: false, attempts: attempt, status_code: response.status, url, title, duration_seconds: duration };
+      halt("LIVENESS_HTTP_ERROR", `missing non-empty title from ${url}`, "validation/liveness", { status_code: response.status });
     } catch (error) {
       if (error instanceof Error && error.message.startsWith("LIVENESS_HTTP_ERROR")) throw error;
       if (attempt < attempts) await Bun.sleep(backoffSeconds * 1000);
@@ -300,8 +269,8 @@ const checkPitchLiveness = async (run: PitchDeploymentRun): Promise<DeployLog["l
   throw new Error("unreachable");
 };
 
-const makePitchDeployLog = (run: PitchDeploymentRun, deploymentId: string, livenessCheck: DeployLog["liveness_check"]): PitchDeployLog => ({
-  _schema_version: "1.0.0",
+const makePitchDeployLog = (run: PitchDeploymentRun, deploymentId: string | null, livenessCheck: DeployLog["liveness_check"]): PitchDeployLog => ({
+  _schema_version: "1.1.0",
   _deploy_run_id: run.deployRunId,
   _deployer_skill_version: "1.0.0",
   _wrangler_version: run.wranglerVersion,
@@ -311,7 +280,9 @@ const makePitchDeployLog = (run: PitchDeploymentRun, deploymentId: string, liven
   cf_account_id: run.account.resolved_account_id,
   cf_account_id_env: run.account.account_id_env,
   cf_api_token_env: run.account.api_token_env,
-  cf_pages_project_name: run.projectName,
+  hosting_platform: "cloudflare_workers",
+  cf_pages_project_name: null,
+  cf_worker_name: run.projectName,
   _deployment_id: deploymentId,
   target_host: run.domain,
   target_path: run.targetPath,
@@ -394,12 +365,16 @@ export const runPerSiteDeploy = async (handoffPath: string): Promise<DeployLog> 
     const preflight = await runPreflight(run, run.wranglerVersion);
     run.quotaCheck = preflight.quotaCheck;
     await transitionToDeploying(run);
-    await ensureProject(run);
-    const deploymentId = await deployPages(run);
-    await verifyProductionDeployment(run, deploymentId);
-    await pollDomainActive(run);
+    const configPath = wranglerConfigPath(run.deployDir);
+    await writeWorkersWranglerConfig(configPath, {
+      workerName: run.projectName,
+      compatibilityDate: run.compatibilityDate,
+      assetsDirectory: run.distPath,
+      customDomains: [run.domain],
+    });
+    await deployWorker(run, configPath);
     const livenessCheck = await checkLiveness(run);
-    const log = makeDeployLog(run, deploymentId, preflight.distHash, livenessCheck);
+    const log = makeDeployLog(run, null, preflight.distHash, livenessCheck);
     const deployLogPath = path.join(run.handoff.inputs.site_root, DEPLOY_LOG_PATH);
     await writeJsonAtomic(deployLogPath, log, deployLogSchema);
     if (run.skipLiveness) halt("LIVENESS_SKIPPED", "operator requested liveness follow-up", "validation/liveness", { deploy_log_path: deployLogPath });
@@ -423,12 +398,17 @@ export const runPerSiteDeploy = async (handoffPath: string): Promise<DeployLog> 
 
 export const runPerPitchDeploy = async (handoffPath: string): Promise<PitchDeployLog> => {
   const run = await preparePitchRun(handoffPath);
-  await ensurePitchProject(run);
-  const deploymentId = await deployPitchPages(run);
-  await verifyPitchProductionDeployment(run, deploymentId);
-  await pollPitchDomainActive(run);
+  const deployDir = path.join(run.handoff.inputs.pitch_root, "deploy");
+  const configPath = wranglerConfigPath(deployDir);
+  await writeWorkersWranglerConfig(configPath, {
+    workerName: run.projectName,
+    compatibilityDate: run.compatibilityDate,
+    assetsDirectory: run.distPath,
+    customDomains: [run.domain],
+  });
+  await deployWorker(run, configPath);
   const livenessCheck = await checkPitchLiveness(run);
-  const log = makePitchDeployLog(run, deploymentId, livenessCheck);
+  const log = makePitchDeployLog(run, null, livenessCheck);
   const deployLogPath = path.join(run.handoff.inputs.pitch_root, "deploy", "pitch-deploy-log.json");
   await mkdir(path.dirname(deployLogPath), { recursive: true });
   await writeFile(deployLogPath, `${JSON.stringify(log, null, 2)}\n`);

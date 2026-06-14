@@ -121,7 +121,7 @@ function validatesAgainstSchema(schemaPath: string, document: object): boolean {
 
 function sampleLedger(currentState: string, siteState = 'building'): object {
   return {
-    _schema_version: '0.2.0',
+    _schema_version: '0.3.0',
     network_id: 'fixture-network-2026-q2',
     config_hash: 'hash',
     current_state: currentState,

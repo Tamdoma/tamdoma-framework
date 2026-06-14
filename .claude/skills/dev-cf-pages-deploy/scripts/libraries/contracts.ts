@@ -23,6 +23,8 @@ export type NetworkConfig = {
     cf_deploy_max_concurrent_per_account?: number;
     cf_account_quota_warn_threshold_pct?: number;
     cf_account_project_hard_limit?: number;
+    cf_worker_name_template?: string;
+    cf_workers_compatibility_date?: string;
   };
   deployment?: {
     jitter_min_hours?: number;
@@ -50,13 +52,16 @@ export type SiteLedger = {
   cf_account_id?: string;
   cf_account_id_env?: string;
   cf_api_token_env?: string;
-  cf_pages_project_name?: string;
+  cf_pages_project_name?: string | null;
+  hosting_platform?: "cloudflare_pages" | "cloudflare_workers";
+  cf_worker_name?: string | null;
   _deployed_dist_tree_hash?: string;
   live_url?: string;
   deploy_log?: string;
 };
 
 export type Ledger = {
+  _schema_version: "0.2.0" | "0.3.0";
   current_state: string;
   updated_at: string;
   sites: SiteLedger[];
@@ -99,6 +104,7 @@ export type PitchHandoff = BaseHandoff & {
     target_host: string;
     target_path?: string;
     pitch_ledger_path?: string;
+    cf_workers_compatibility_date?: string;
   };
 };
 
@@ -134,7 +140,7 @@ export type LivenessCheck =
   };
 
 export type DeployLog = {
-  _schema_version: "1.0.0";
+  _schema_version: "1.1.0";
   _deploy_run_id: string;
   _deployer_skill_version: string;
   _wrangler_version: string;
@@ -146,7 +152,9 @@ export type DeployLog = {
   cf_account_id: string;
   cf_account_id_env: string;
   cf_api_token_env: string;
-  cf_pages_project_name: string;
+  hosting_platform: "cloudflare_pages" | "cloudflare_workers";
+  cf_pages_project_name: string | null;
+  cf_worker_name: string | null;
   _deployment_id: string | null;
   cf_pages_preview_url: string | null;
   domain: string;
@@ -166,7 +174,7 @@ export type DeployLog = {
 };
 
 export type PitchDeployLog = {
-  _schema_version: "1.0.0";
+  _schema_version: "1.1.0";
   _deploy_run_id: string;
   _deployer_skill_version: string;
   _wrangler_version: string;
@@ -176,7 +184,9 @@ export type PitchDeployLog = {
   cf_account_id: string;
   cf_account_id_env: string;
   cf_api_token_env: string;
-  cf_pages_project_name: string;
+  hosting_platform: "cloudflare_pages" | "cloudflare_workers";
+  cf_pages_project_name: string | null;
+  cf_worker_name: string | null;
   _deployment_id: string | null;
   target_host: string;
   target_path: string;
@@ -203,6 +213,7 @@ export type PitchDeploymentRun = {
     text(args: string[], phase: string, failureCode?: HaltCode, retry?: { retries: number; initialBackoffSeconds: number; maxBackoffSeconds: number }): Promise<string>;
   };
   wranglerVersion: string;
+  compatibilityDate: string;
 };
 
 export type DeploymentRun = {
@@ -223,6 +234,7 @@ export type DeploymentRun = {
     text(args: string[], phase: string, failureCode?: HaltCode, retry?: { retries: number; initialBackoffSeconds: number; maxBackoffSeconds: number }): Promise<string>;
   };
   wranglerVersion: string;
+  compatibilityDate: string;
   quotaCheck: DeployLog["quota_check"];
 };
 
@@ -239,7 +251,7 @@ export type DeployError = {
 };
 
 export type DeployIndex = {
-  _schema_version: "1.0.0";
+  _schema_version: "1.1.0";
   network_id: string;
   updated_at: string;
   sites: Array<{
@@ -247,7 +259,9 @@ export type DeployIndex = {
     state: string;
     cf_hosting_label: string;
     cf_account_id: string;
-    cf_pages_project_name: string;
+    hosting_platform: "cloudflare_pages" | "cloudflare_workers";
+    cf_pages_project_name: string | null;
+    cf_worker_name: string | null;
     live_url: string;
     deploy_log_path: string;
   }>;

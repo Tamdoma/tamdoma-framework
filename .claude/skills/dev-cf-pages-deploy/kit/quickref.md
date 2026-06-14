@@ -1,14 +1,14 @@
 skill: dev-cf-pages-deploy
 
-# Cloudflare Pages Deploy Quickref
+# Cloudflare Workers Deploy Quickref
 
 Use this skill after build, anonymization, audit, approval, and domain purchase have completed for satellite mode, or after pitch assembly for pitch mode. Every handoff passes `deploy_mode`; there is no default.
 
 Satellite handoffs pass `deploy_mode: satellite`, `site_id`, `site_root`, `network_config_path`, `ledger_path`, and `outputs.log_path`.
 
-Pitch handoffs pass `deploy_mode: pitch`, `pitch_id`, `pitch_root`, `pitch_deploy_mode`, `target_project_name`, `hosting_account_label`, `cf_account_id_env`, `cf_api_token_env`, `target_host`, `target_path` when `pitch_deploy_mode: subfolder`, optional `pitch_ledger_path`, and `outputs.log_path`.
+Pitch handoffs pass `deploy_mode: pitch`, `pitch_id`, `pitch_root`, `pitch_deploy_mode`, `target_project_name`, `hosting_account_label`, `cf_account_id_env`, `cf_api_token_env`, `target_host`, `target_path` when `pitch_deploy_mode: subfolder`, optional `pitch_ledger_path`, optional `cf_workers_compatibility_date`, and `outputs.log_path`.
 
-Required config lives under `infrastructure.*`: `cf_hosting_pool[]`, `cf_deploy_rotation_strategy`, retry/backoff fields, project name template, liveness timeout, per-account concurrency, and project quota hard limit. The existing `infrastructure.rotation_strategy` is not the deploy picker.
+Required config lives under `infrastructure.*`: `cf_hosting_pool[]`, `cf_deploy_rotation_strategy`, retry/backoff fields, worker name template, Workers compatibility date, liveness timeout, per-account concurrency, and project quota hard limit. The existing `infrastructure.rotation_strategy` is not the deploy picker.
 
 Cloudflare auth is token-based. Each hosting pool entry names an account id env var and an API token env var. Do not rely on `wrangler login`; production code passes an explicit env object containing only `PATH`, `CLOUDFLARE_API_TOKEN`, and `CLOUDFLARE_ACCOUNT_ID`.
 
@@ -20,16 +20,16 @@ built -> deploying -> live
 
 `handed_off` is downstream operator intent. `--skip-liveness-check` halts with `LIVENESS_SKIPPED`, preserves `09-deploy/`, and leaves the site in `deploying` so the next non-skip invocation can finish liveness and post-deploy.
 
-Dry run writes a fully shaped deploy log with `dry_run: true`, skips Wrangler/REST mutations, and does not advance the ledger.
+Dry run writes a fully shaped deploy log with `dry_run: true`, skips Wrangler/API mutations, and does not advance the ledger.
 
-Pitch mode runs `scripts/run-per-pitch.ts`, deploys `pitch_root` to `target_project_name`, attaches `target_host`, verifies liveness at `/` for subdomain mode or `target_path` for subfolder mode, and writes `pitch_root/deploy/pitch-deploy-log.json` plus the terminal `outputs.log_path`. It does not mutate satellite ledgers.
+Pitch mode runs `scripts/run-per-pitch.ts`, deploys `pitch_root` to a Worker named by `target_project_name`, routes `target_host` through the generated Workers config, verifies liveness at `/` for subdomain mode or `target_path` for subfolder mode, and writes `pitch_root/deploy/pitch-deploy-log.json` plus the terminal `outputs.log_path`. It does not mutate satellite ledgers.
 
 Evidence:
 
 - `09-deploy/deploy_log.json`
 - `09-deploy/deploy_error.json`
 - `09-network/deploy-index.json`
-- ledger site fields: `cf_hosting_label`, `cf_account_id`, env var names, `cf_pages_project_name`, `_deployed_dist_tree_hash`, `live_url`, `deploy_log`
+- ledger site fields: `hosting_platform`, `cf_hosting_label`, `cf_account_id`, env var names, `cf_worker_name`, `_deployed_dist_tree_hash`, `live_url`, `deploy_log`
 
 Halt codes:
 

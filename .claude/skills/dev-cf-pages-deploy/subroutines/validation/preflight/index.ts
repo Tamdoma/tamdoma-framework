@@ -7,6 +7,8 @@ import { halt } from "../../../scripts/libraries/halt-codes";
 import { findLedgerSite, readLedger } from "../../../scripts/libraries/ledger";
 import { BUILD_DIST_PATH, BUILD_REPORT_PATH, BUILD_SUMMARY_PATH, DEPLOY_LOG_PATH, DOMAIN_PURCHASE_LOG_PATH } from "../../../scripts/libraries/paths";
 import { assertWranglerVersion } from "../../../scripts/libraries/wrangler-runner";
+import { redact } from "../../../../_shared/libraries/secret-env";
+import { requestCloudflareWorkersApi, workersQuotaExhausted } from "../../../../_shared/libraries/cf-workers-deploy";
 
 type BuildReport = {
   output_dist_hash?: string;
@@ -26,8 +28,8 @@ export type DomainPurchaseLog = {
   };
 };
 
-type ProjectRecord = {
-  name?: string;
+type WorkerScriptRecord = {
+  id?: string;
 };
 
 export const readDomainPurchaseLog = async (siteRoot: string): Promise<DomainPurchaseLog> => {
@@ -58,16 +60,16 @@ export const assertHeadersNoindex = async (siteRoot: string): Promise<void> => {
   const headers = await readFile(headersPath, "utf8").catch(() =>
     halt("MISSING_HEADERS_NOINDEX_RULE", "missing dist/_headers", "validation/preflight", { path: headersPath }),
   );
-  let target = "";
+  let inHeaderRule = false;
   for (const line of headers.split(/\r?\n/)) {
     if (line.trim() === "") continue;
     if (!/^\s/.test(line)) {
-      target = line.trim();
-    } else if (/pages\.dev/i.test(target) && /^X-Robots-Tag:\s*noindex\b/i.test(line.trim())) {
+      inHeaderRule = true;
+    } else if (inHeaderRule && /^X-Robots-Tag:\s*noindex\b/i.test(line.trim())) {
       return;
     }
   }
-  halt("MISSING_HEADERS_NOINDEX_RULE", "dist/_headers lacks pages.dev scoped X-Robots-Tag noindex", "validation/preflight", { path: headersPath });
+  halt("MISSING_HEADERS_NOINDEX_RULE", "dist/_headers lacks X-Robots-Tag noindex", "validation/preflight", { path: headersPath });
 };
 
 export const assertWhoami = async (run: DeploymentRun, account: ResolvedCloudflareAccount): Promise<void> => {
@@ -82,11 +84,24 @@ export const assertWhoami = async (run: DeploymentRun, account: ResolvedCloudfla
 };
 
 export const assertProjectQuota = async (run: DeploymentRun): Promise<DeployLog["quota_check"]> => {
-  const projects = await run.wrangler.json<ProjectRecord[] | { result?: ProjectRecord[] }>(["pages", "project", "list", "--json"], "validation/preflight");
-  const projectList = Array.isArray(projects) ? projects : projects.result ?? [];
+  const response = await requestCloudflareWorkersApi<{ result?: WorkerScriptRecord[] }>({
+    url: `https://api.cloudflare.com/client/v4/accounts/${run.account.resolved_account_id}/workers/scripts`,
+    apiToken: run.account.resolved_api_token,
+    method: "GET",
+    retries: run.config.infrastructure.cf_api_max_retries ?? 5,
+    initialBackoffSeconds: run.config.infrastructure.cf_api_initial_backoff_seconds ?? 2,
+    maxBackoffSeconds: run.config.infrastructure.cf_api_max_backoff_seconds ?? 60,
+  });
+  if (!response.ok) {
+    const redactedBody = redact(response.bodyText);
+    if (workersQuotaExhausted(response.bodyText)) halt("CF_ACCOUNT_QUOTA_EXHAUSTED", redactedBody, "validation/preflight", { status: response.status });
+    halt("WRANGLER_PROJECT_FAILED", redactedBody, "validation/preflight", { status: response.status });
+  }
+  const scripts = response.payload;
+  const projectList = Array.isArray(scripts.result) ? scripts.result : [];
   const hardLimit = run.config.infrastructure.cf_account_project_hard_limit ?? 25;
   const warningThreshold = run.config.infrastructure.cf_account_quota_warn_threshold_pct ?? 80;
-  const existing = projectList.some((project) => project.name === run.projectName);
+  const existing = projectList.some((project) => project.id === run.projectName);
   const projected = existing ? projectList.length : projectList.length + 1;
   if (!existing && projected > hardLimit) halt("CF_ACCOUNT_PROJECT_LIMIT_PROJECTED", "project hard limit would be exceeded", "validation/preflight", { hard_limit: hardLimit });
   const pct = hardLimit === 0 ? 100 : (projected / hardLimit) * 100;
@@ -121,7 +136,7 @@ export const existingSkippedDeployLog = async (run: DeploymentRun): Promise<Depl
   const lastPhase = ledger.phase_log.at(-1);
   if (!log?.liveness_check.skipped) return null;
   if (log.site_id !== run.handoff.inputs.site_id || log.cf_account_id !== run.account.resolved_account_id) return null;
-  if (!log.cf_pages_project_name || !log.live_url) return null;
+  if (!log.cf_worker_name || !log.live_url) return null;
   if (lastPhase?.phase !== "09-deploy" || lastPhase.status !== "failed" || lastPhase.error !== "LIVENESS_SKIPPED") return null;
   return log;
 };

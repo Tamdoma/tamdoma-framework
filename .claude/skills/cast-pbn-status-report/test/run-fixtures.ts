@@ -112,7 +112,7 @@ function writeDs(version: string): void {
 
 function writeConfig(siteCount: number): void {
   writeJson(join(networkRoot, 'network-config.json'), {
-    _schema_version: '0.4.0',
+    _schema_version: '0.5.0',
     network_id: networkId,
     package: { size: siteCount <= 5 ? 5 : siteCount <= 10 ? 10 : 15, tier: 'standard' },
     client: { name: 'Fixture Client', industry: 'roofing', source: 'manual', primary_site: 'https://client.example/', target_offer: 'roof repair' },
@@ -158,7 +158,7 @@ function writeConfig(siteCount: number): void {
 
 function writeLedger(siteCount: number): void {
   writeJson(join(networkRoot, 'ledger.json'), {
-      _schema_version: '0.2.0',
+      _schema_version: '0.3.0',
     network_id: networkId,
     config_hash: 'hash',
     current_state: 'building',

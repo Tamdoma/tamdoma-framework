@@ -30,7 +30,7 @@
     "iso_timestamp"
   ],
   "properties": {
-    "_schema_version": { "const": "1.0.0" },
+    "_schema_version": { "enum": ["1.0.0", "1.1.0"] },
     "_deploy_run_id": { "type": "string", "minLength": 1 },
     "_deployer_skill_version": { "type": "string", "minLength": 1 },
     "_wrangler_version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
@@ -42,7 +42,9 @@
     "cf_account_id": { "type": "string", "minLength": 1 },
     "cf_account_id_env": { "type": "string", "pattern": "^[A-Z_][A-Z0-9_]*$" },
     "cf_api_token_env": { "type": "string", "pattern": "^[A-Z_][A-Z0-9_]*$" },
-    "cf_pages_project_name": { "type": "string", "minLength": 1, "maxLength": 58 },
+    "hosting_platform": { "type": "string", "enum": ["cloudflare_pages", "cloudflare_workers"] },
+    "cf_pages_project_name": { "type": ["string", "null"], "minLength": 1, "maxLength": 58 },
+    "cf_worker_name": { "type": ["string", "null"], "minLength": 1, "maxLength": 63 },
     "_deployment_id": { "type": ["string", "null"] },
     "cf_pages_preview_url": { "type": ["string", "null"], "format": "uri" },
     "domain": { "type": "string", "minLength": 1 },
@@ -97,9 +99,51 @@
     {
       "if": {
         "properties": {
+          "dry_run": { "const": false },
+          "hosting_platform": { "const": "cloudflare_pages" }
+        },
+        "required": ["dry_run", "hosting_platform"]
+      },
+      "then": {
+        "properties": {
+          "_deployment_id": { "type": "string", "minLength": 1 },
+          "cf_pages_preview_url": { "type": "string", "format": "uri" }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "hosting_platform": { "const": "cloudflare_workers" }
+        },
+        "required": ["hosting_platform"]
+      },
+      "then": {
+        "properties": {
+          "cf_pages_project_name": { "type": "null" },
+          "cf_worker_name": { "type": "string", "minLength": 1 },
+          "cf_pages_preview_url": { "type": "null" }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "_schema_version": { "const": "1.1.0" }
+        },
+        "required": ["_schema_version"]
+      },
+      "then": {
+        "required": ["hosting_platform", "cf_worker_name"]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "_schema_version": { "const": "1.0.0" },
           "dry_run": { "const": false }
         },
-        "required": ["dry_run"]
+        "required": ["_schema_version", "dry_run"]
       },
       "then": {
         "properties": {

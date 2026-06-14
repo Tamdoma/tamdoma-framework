@@ -1,7 +1,7 @@
 import { ProjectDeployConfig, ResolvedCloudflareAccount } from "./contracts";
 import { halt } from "./halt-codes";
 import { redact } from "../../../_shared/libraries/secret-env";
-import { CfTransportError, requestCf } from "../../../_shared/libraries/cf-transport";
+import { CfTransportError, quotaExhausted, requestCf } from "../../../_shared/libraries/cf-transport";
 
 export type CfRestClient = {
   connectRepository(config: ProjectDeployConfig): Promise<string>;
@@ -42,9 +42,6 @@ type BuildGetResponse = {
   status?: string | null;
 };
 
-const quotaExhausted = (value: string): boolean =>
-  /quota|too many workers|worker limit|script limit/i.test(value);
-
 const haltCodeForPhase = (phase: string): "BUILDS_CONNECTION_FAILED" | "CF_CUSTOM_DOMAIN_FAILED" | "CANONICAL_REDIRECT_FAILED" =>
   phase === "connectors/canonical-redirect"
     ? "CANONICAL_REDIRECT_FAILED"
@@ -59,9 +56,9 @@ const githubAppDisconnected = (value: string): boolean =>
 
 const haltRestFailure = (failureCode: RestFailureCode, body: string, phase: string, status?: number): never => {
   if (failureCode === "BUILDS_CONNECTION_FAILED" && githubAppDisconnected(body)) {
-    halt("GITHUB_APP_NOT_CONNECTED", body, phase, status === undefined ? {} : { status });
+    return halt("GITHUB_APP_NOT_CONNECTED", body, phase, status === undefined ? {} : { status });
   }
-  halt(failureCode, body, phase, status === undefined ? {} : { status });
+  return halt(failureCode, body, phase, status === undefined ? {} : { status });
 };
 
 const normalizeBuildStatus = (build: BuildGetResponse, buildUuid: string): BuildPollStatus => {
@@ -69,7 +66,7 @@ const normalizeBuildStatus = (build: BuildGetResponse, buildUuid: string): Build
   if (build.build_outcome === "fail") return "failed";
   if (build.build_outcome === "skipped" || build.build_outcome === "cancelled" || build.build_outcome === "terminated") return "canceled";
   if (build.status === "initializing" || build.status === "queued" || build.status === "running" || build.status === "stopped") return "pending";
-  halt("BUILD_POLL_FAILED", "Cloudflare response missing build outcome and queue status", "validation/build-poll", { build_uuid: buildUuid });
+  return halt("BUILD_POLL_FAILED", "Cloudflare response missing build outcome and queue status", "validation/build-poll", { build_uuid: buildUuid });
 };
 
 export const createCfRestClient = (
@@ -93,7 +90,7 @@ export const createCfRestClient = (
       if (!(error instanceof CfTransportError)) throw error;
       if (error.kind === "quota") halt("CF_ACCOUNT_QUOTA_EXHAUSTED", error.body, phase, error.status === null ? {} : { status: error.status });
       if (error.kind === "rate_limit") halt("CF_API_RATE_LIMIT_EXCEEDED", error.body, phase, error.status === null ? {} : { status: error.status });
-      haltRestFailure(failureCode, error.body, phase, error.status === null ? undefined : error.status);
+      return haltRestFailure(failureCode, error.body, phase, error.status === null ? undefined : error.status);
     }
   };
 

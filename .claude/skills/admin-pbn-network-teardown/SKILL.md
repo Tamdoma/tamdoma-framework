@@ -2,7 +2,7 @@
 name: admin-pbn-network-teardown
 _schema_version: "3.0.0"
 description: |
-  Decommissions a satellite network in two operator-triggered stages with a cooldown window in between. Stage 1 snapshots ledger and deliverables to a timestamped immutable archive, deploys a surgical-edit graceful-decay build that removes the client link from every site, and live-verifies the link is gone. Stage 2 retires domains and archives CF Pages projects after the cooldown elapses. Reversible before stage 2 starts.
+  Decommissions a satellite network in two operator-triggered stages with a cooldown window in between. Stage 1 snapshots ledger and deliverables to a timestamped immutable archive, deploys a surgical-edit graceful-decay build that removes the client link from every site, and live-verifies the link is gone. Stage 2 retires domains and retires hosting by platform after the cooldown elapses: legacy CF Pages projects are archived and CF Workers scripts are deleted. Reversible before stage 2 starts.
 model: sonnet
 output-type: artifact
 workspace: admin
@@ -18,7 +18,7 @@ disable-model-invocation: true
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
 | `analytics/summarize-stage` | Print one structured transition summary. | A phase changes ledger state. | yes | ledger state, report path | one stdout summary |
-| `connectors/archive-cf-pages-project` | Archive CF Pages projects with per-operation status. | Stage 2 retires hosted sites. | yes | deploy log, archive contract | operation status rows |
+| `connectors/archive-cf-pages-project` | Archive legacy CF Pages projects with per-operation status. | Stage 2 retires Pages-hosted sites. | yes | deploy log, archive contract | operation status rows |
 | `connectors/deploy-link-removed` | Build peer deploy handoffs for surgical link removal. | Stage 1 handles live or prior-deployed sites. | yes | link plan, deploy log | link removal deploy log |
 | `connectors/retire-domain` | Record domain retirement decisions without auto-renew mutation. | Stage 2 processes purchased domains. | yes | purchase log, retirement mode | retirement evidence |
 | `connectors/snapshot-to-archive` | Copy deliverables into immutable snapshot and manifest. | Stage 1 or cancel-pending starts. | no | network root, archive root | snapshot, manifest |
@@ -29,7 +29,7 @@ disable-model-invocation: true
 | `phases/cancel-pending` | Archive a never-deployed pending network. | Every site lacks deploy evidence. | no | network root | archived pending record |
 | `phases/full-teardown` | Route between fresh stage 1, stage 2, retry, abort, and pending paths. | Handoff omits a specific phase. | no | ledger state, action | selected phase |
 | `phases/stage-1` | Snapshot, deploy link removal, verify, and enter cooldown. | Fresh live, paused, or halted networks. | no | network root, confirm | cooldown ledger |
-| `phases/stage-2` | Enforce cooldown, retire domains, archive projects, and finish. | Cooldown elapsed or retrying stage 2. | no | ledger, confirm | archived or failed ledger |
+| `phases/stage-2` | Enforce cooldown, retire domains, retire hosting units, and finish. | Cooldown elapsed or retrying stage 2. | no | ledger, confirm | archived or failed ledger |
 | `prep/check-cooldown` | Enforce stage 2 timing and fixture clock gate. | Stage 2 starts. | yes | initiated_at, now | elapsed decision |
 | `prep/enumerate-deliverables` | Enumerate required and optional snapshot artifacts. | Snapshot planning starts. | yes | network config | artifact list |
 | `prep/load-defaults` | Load cooldown, retirement, and archive defaults. | Any phase needs defaults. | yes | defaults file | resolved defaults |
@@ -55,7 +55,7 @@ The runtime enforces stable boundary halt codes: `MISSING_INPUT`, `INVALID_HANDO
 
 ## Purpose
 
-This skill gives the operator a bounded, auditable way to retire a satellite network without sudden link disappearance. Stage 1 preserves evidence and removes the client link from deployed sites; stage 2 waits for the cooldown before recording domain retirement and CF Pages archive outcomes.
+This skill gives the operator a bounded, auditable way to retire a satellite network without sudden link disappearance. Stage 1 preserves evidence and removes the client link from deployed sites; stage 2 waits for the cooldown before recording domain retirement and platform-specific hosting retirement outcomes.
 
 ## Inputs
 

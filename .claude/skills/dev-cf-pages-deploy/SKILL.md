@@ -3,7 +3,7 @@ name: dev-cf-pages-deploy
 version: "1.0.0"
 _schema_version: "3.0.0"
 description: |
-  Deploys satellite-network sites and pitch presentation artifacts to Cloudflare Pages on configured hosting accounts. It keeps sticky account assignment for satellite mode, validates build and domain readiness, uses non-interactive Wrangler plus narrow Cloudflare REST calls, writes deploy evidence, verifies liveness, and preserves deploy-mode-specific handoff contracts.
+  Deploys satellite-network sites and pitch presentation artifacts to Cloudflare Workers static assets on configured hosting accounts. It keeps sticky account assignment for satellite mode, validates build and domain readiness, uses non-interactive Wrangler plus narrow Cloudflare REST calls, writes deploy evidence, verifies liveness, and preserves deploy-mode-specific handoff contracts.
 model: opus
 output-type: artifact
 workspace: development
@@ -48,7 +48,7 @@ inputs:
           description: "Pitch hosting shape selected during setup."
         - key: target_project_name
           type: string
-          description: "Cloudflare Pages project name for the pitch deploy."
+          description: "Cloudflare Worker name for the pitch deploy."
         - key: hosting_account_label
           type: string
           description: "Operator-facing hosting account label selected for the pitch deploy."
@@ -68,6 +68,9 @@ inputs:
     - key: pitch_ledger_path
       type: path
       description: "Optional pitch deployment ledger path."
+    - key: cf_workers_compatibility_date
+      type: string
+      description: "Optional Workers compatibility date override for pitch mode."
     - key: network_root
       type: path
       description: "Network root used for 09-network/deploy-index.json."
@@ -86,11 +89,11 @@ libraries:
   required: []
 ---
 
-# Cloudflare Pages Deployer
+# Cloudflare Workers Deployer
 
 ## Purpose
 
-Deploy either one satellite-network site or one assembled pitch presentation to Cloudflare Pages without browser OAuth or GitHub integration. `deploy_mode` is required. Satellite mode treats `07-build/dist/` as immutable input, checks Leaf 12 domain readiness, picks a Cloudflare account from `infrastructure.cf_hosting_pool[]`, deploys through Wrangler, attaches the custom domain with the Cloudflare REST API, verifies liveness, and writes deploy evidence. Pitch mode consumes a pitch handoff with `pitch_id` and `pitch_root`.
+Deploy either one satellite-network site or one assembled pitch presentation to Cloudflare Workers static assets without browser OAuth or GitHub integration. `deploy_mode` is required. Satellite mode treats `07-build/dist/` as immutable input, checks Leaf 12 domain readiness, picks a Cloudflare account from `infrastructure.cf_hosting_pool[]`, deploys through Wrangler with a generated per-site config, verifies custom-domain liveness, and writes deploy evidence. Pitch mode consumes a pitch handoff with `pitch_id` and `pitch_root`.
 
 ## Subroutines
 
@@ -102,9 +105,9 @@ Deploy either one satellite-network site or one assembled pitch presentation to 
 | `prep/pick-pitch-hosting-account` | Select the Cloudflare hosting account for a pitch artifact. | Pitch mode needs account resolution before deploy. | yes | pitch handoff | account label/account id |
 | `validation/preflight` | Validate env, Wrangler account, build freshness, headers, domain, quota, and ledger state. | Before any external mutation. | yes | site_root, config, ledger | preflight evidence or typed halt |
 | `validation/pitch-preflight` | Validate pitch artifact readiness, noindex headers, and hosting inputs. | Before pitch deploy mutation. | yes | pitch_root | preflight evidence or typed halt |
-| `connectors/wrangler-project` | List and create the Pages project when absent. | Project existence is not yet guaranteed. | yes | project name, account env | Pages project |
-| `connectors/wrangler-deploy` | Upload `dist/` and verify the production deployment id. | Project exists and build is ready. | yes | dist path, project name | deployment id |
-| `connectors/cf-custom-domain` | Attach and poll the custom domain through Cloudflare REST. | Pages deployment exists. | yes | project name, domain | active custom domain |
+| `connectors/wrangler-deploy` | Upload static assets with a generated Workers config. | Build is ready. | yes | dist path, worker name, custom domain | Worker deploy evidence |
+| `connectors/wrangler-project` | Retired legacy Pages project connector retained only as migration history. | Do not invoke for Workers deploys. | no | n/a | n/a |
+| `connectors/cf-custom-domain` | Retired legacy Pages custom-domain connector retained only as migration history. | Do not invoke for Workers deploys. | no | n/a | n/a |
 | `validation/liveness` | Fetch the custom domain with bounded retries. | Domain is attached and should be reachable. | yes | live URL | liveness result |
 | `validation/post-deploy` | Write deploy logs, deploy index, and final ledger fields. | Deploy and liveness succeeded. | yes | deploy result | deploy artifacts |
 

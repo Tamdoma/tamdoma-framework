@@ -35,7 +35,7 @@
   ],
   "properties": {
     "_schema_version": {
-      "const": "0.4.0"
+      "const": "0.5.0"
     },
     "network_id": {
       "type": "string",
@@ -473,6 +473,7 @@
           "type": "string",
           "enum": [
             "cloudflare_pages",
+            "cloudflare_workers",
             "static_export",
             "manual"
           ]
@@ -549,6 +550,16 @@
           "type": "string",
           "format": "date",
           "default": "2026-05-09"
+        },
+        "cf_worker_name_template": {
+          "type": "string",
+          "minLength": 1,
+          "default": "<network_id>-<site_id>"
+        },
+        "cf_workers_compatibility_date": {
+          "type": "string",
+          "format": "date",
+          "default": "2026-06-14"
         },
         "liveness_check_timeout_seconds": {
           "type": "integer",
@@ -692,6 +703,7 @@
           "type": "string",
           "enum": [
             "cloudflare_pages",
+            "cloudflare_workers",
             "manual_static",
             "deferred"
           ]
@@ -700,6 +712,7 @@
           "type": "string",
           "enum": [
             "cloudflare_pages",
+            "cloudflare_workers",
             "manual"
           ]
         },

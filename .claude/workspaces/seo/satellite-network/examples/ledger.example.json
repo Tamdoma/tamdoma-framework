@@ -1,5 +1,5 @@
 {
-  "_schema_version": "0.2.0",
+  "_schema_version": "0.3.0",
   "network_id": "chicago-hvac-2026-q2",
   "config_hash": "sha256:example-config-hash",
   "current_state": "pending",
