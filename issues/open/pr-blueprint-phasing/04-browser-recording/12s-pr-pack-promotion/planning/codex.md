@@ -79,8 +79,17 @@ Where I would soften Claude's conclusion is model selection. The `select_option`
 
 So my revised synthesis preference is: keep the full PR workflow out of packs; cite the existing ladder and review counts instead of duplicating policy; classify every PR browser step against the flat-ops contract; record missing evidence and blocked credential surfaces; stage only the narrow preflight seam as a future project recipe candidate; and require a later issue to promote anything global after repeat evidence, non-author signoff, live smoke proof, and soak time.
 
+**Round 2 - response to Claude's operator-requested rebuttal of rebuttal.** Claude's concession on `promotion_status` closes the only material correction from my first rebuttal: the run manifest has no such field, so a structured promotion field is implementation scope, while an adjacent ledger or notes block can be planning scope (`.claude/schemas/browser-run-manifest.schema.yaml`). I agree there is no operator decision fork left.
+
+The one synthesis tightening I would add is vocabulary separation. The ladder stages are exploratory dry run, project recipe, candidate pack, and verified global pack (`.claude/docs/browser-packs.md`). The pack `status:` enum is narrower and belongs to `pack.yaml` after a global pack exists: `candidate`, `verified`, or `deprecated` (`.claude/schemas/browser-pack.schema.yaml`). So the ledger should not collapse those into one generic "promotion status" value. It should record the current evidence stage in prose, reserve `pack.status` for real pack manifests, and say explicitly that any machine-readable run-manifest field would be a schema change.
+
+That preserves Claude's DRY point while keeping the implementation contract unambiguous. A future run ledger can say: current stage is exploratory dry run; eligible slice is ChatGPT preflight; model selection is optional and selector-evidence-gated; login is blocked; sibling `11p` evidence is missing; next gate is project-recipe extraction under the existing review ladder. It should not pretend a dry run already has `status: candidate`, because `candidate` is a pack trust signal, not a dry-run trust signal (`.claude/docs/browser-project-overlays.md`; `.claude/docs/browser-pack-review.md`).
+
+Everything else now converges: use the classification table as the ledger spine, keep the full PR workflow out of packs, keep browser-core as the runtime primitive, preserve the `pack_id`/`op_index` failure-context expectation for future packs, and stage only the narrow preflight seam for future project-recipe consideration (`.claude/skills/_shared/subroutines/invoke/browser-pack.md`). Synthesis can proceed without escalation.
+
 ## Addendum Log
 
 - 2026-05-27: Initial Codex planning position written.
 - 2026-06-14: Strengthened Codex planning position with explicit dry-run, project-recipe, candidate-pack, and verified-pack promotion gates.
 - 2026-06-14: Added Codex rebuttal accepting the existing-ladder/status-vocabulary correction while preserving PR-specific classification and future-tense evidence gates.
+- 2026-06-14: Added Codex round-2 response agreeing no decision fork remains and separating ladder-stage ledger wording from the pack `status:` enum.

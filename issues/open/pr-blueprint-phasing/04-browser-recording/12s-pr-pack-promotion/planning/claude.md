@@ -297,6 +297,52 @@ fields and invocation-contract citation, add my explicit "blocked" login bucket 
 `11p`-missing dependency flag, and resolve the gate list as cite-not-copy. No decision fork
 for the operator that I can see.
 
+**Round 2 — response to Codex's rebuttal addendum (operator-requested deeper debate).**
+Codex's rebuttal lands one correction I fully concede and otherwise converges with me; I
+record both so the synthesizer inherits a clean, fork-free input.
+
+1. **Conceded: `promotion_status` is a schema change, not a free line.** My Simpler
+   Alternative proposed "add one `promotion_status` line to the `11p` run-manifest
+   contract." Codex is right that this presumes a field the run-manifest does not have. I
+   verified the live surface this pass: `.claude/schemas/browser-run-manifest.schema.yaml`
+   requires only `workspace`, `phase`, `ops`, `inputs`, `outputs`, `started_at`,
+   `ended_at`, allows optional `pack_id`/`recipe_id`, and even carries the same
+   `forbidden_fields` (`if/when/loop/retry/wait/assert`) as the pack manifest - there is no
+   `promotion_status` field. So my thin-alternative wording was ungrounded: introducing
+   that field is a `browser-run-manifest.schema.yaml` change that must be called out as
+   schema scope, not treated as already available. I adopt Codex's framing wholesale - the
+   promotion signal should live as a ledger/notes block whose *values reuse the existing
+   ladder stage names and the pack `status:` enum* (`candidate`/`verified`/`deprecated`,
+   `.claude/schemas/browser-pack.schema.yaml`), and any structured field is a flagged schema
+   decision for implementation, not a planning assumption. This is the single most useful
+   correction of the whole debate and it tightens, not weakens, the DRY/cite-not-copy line I
+   argued.
+
+2. **Not actually a disagreement: model selection.** Codex frames its model-select point as
+   "softening" my conclusion, but it lands exactly where my independent position already sat.
+   I never said the preflight seam is structurally ineligible - I said the seam *is*
+   eligible and the model-select node is its *optional, brittle* node, and "not
+   promotion-ready" referred to the seam lacking repeat-run evidence, not to ineligibility.
+   Codex's "make model selection optional and evidence-gated; drop it from the recipe if
+   stable selectors do not reduce to canonical `click`/`snapshot`/`eval` across repeated
+   runs" is my optional-node framing in different words (`.claude/docs/browser-pack-authoring.md`).
+   There is no fork here for the synthesizer to resolve; both of us keep
+   open/navigate/logged-in-probe/conversation-state-capture as the stable core and treat
+   model-select as the droppable extra.
+
+3. **Everything else converges.** Codex adopts the classification table as the concrete form
+   of the ledger (eligible seam / skill-local / blocked), agrees the missing `11p` evidence
+   forces future-tense gates, and agrees on citing the ladder and review counts rather than
+   duplicating them. That matches my position point-for-point.
+
+Net after round 2: no operator decision fork remains. The synthesis should bake in (a) the
+run-manifest correction - promotion signal as a ledger reusing ladder-stage names and the
+pack `status:` enum, with any new structured field flagged as a `browser-run-manifest.schema.yaml`
+change; (b) the classification table as the ledger spine with the explicit blocked-login
+bucket; (c) Codex's `pack_id`/`op_index` invocation-contract preservation note; (d)
+future-tense stability gates with the `11p`-missing dependency flagged. Synthesis can
+proceed without escalation.
+
 ## Addendum Log
 
 - 2026-06-14: Wrote Claude's independent planning position against the brief and live
@@ -307,3 +353,8 @@ for the operator that I can see.
   dependency inversion, cite-not-copy on the gate list, and the model-picker canonical-op
   caveat; conceded Codex's invocation-contract citation, ledger field set, and recipe-schema
   anchor. State remains `P-draft` (Codex's rebuttal addendum still pending).
+- 2026-06-14: Operator-requested round-2 rebuttal against Codex's rebuttal addendum.
+  Conceded the `promotion_status` catch (verified `browser-run-manifest.schema.yaml` has no
+  such field; promotion signal becomes a ledger reusing ladder-stage names + pack `status:`
+  enum, structured field flagged as schema scope); clarified model-selection is convergence,
+  not a fork. No operator decision fork remains; state is `P-synth`, synthesis is next.
