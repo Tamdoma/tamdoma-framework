@@ -77,41 +77,41 @@ Build in dependency order so the shared contract exists before either consumer, 
 
 ### Step 1 — Shared selection procedure (WS3), first
 
-- [ ] Create `.claude/skills/_shared/subroutines/mapping/extension-selection.md`.
-- [ ] It owns only the common core: resolve the active blueprint via `resolveBlueprint` (`.claude/hooks/infrastructure/blueprint-resolution.ts`); read `extension_points[]` (`.claude/schemas/blueprint.schema.yaml`); resolve each offered id's manifest `description` prompt-natively from `.claude/extensions/<id>/extension.yaml` (`.claude/schemas/extension.schema.yaml`); restrict candidates to the blueprint's allowlist; define the one validated state-write recipe (coherent `state.md` frontmatter rewrite, never per-field string surgery).
-- [ ] It carries **no** initial/delta mode switch and **no** caller-branching write semantics.
-- [ ] Confirm flat-skill consumption against `scan-skill-shape.ts` (Risk 1); keep this as the only shared home (no `.claude/shared/` location).
+- [x] Create `.claude/skills/_shared/subroutines/mapping/extension-selection.md`.
+- [x] It owns only the common core: resolve the active blueprint via `resolveBlueprint` (`.claude/hooks/infrastructure/blueprint-resolution.ts`); read `extension_points[]` (`.claude/schemas/blueprint.schema.yaml`); resolve each offered id's manifest `description` prompt-natively from `.claude/extensions/<id>/extension.yaml` (`.claude/schemas/extension.schema.yaml`); restrict candidates to the blueprint's allowlist; define the one validated state-write recipe (coherent `state.md` frontmatter rewrite, never per-field string surgery).
+- [x] It carries **no** initial/delta mode switch and **no** caller-branching write semantics.
+- [x] Confirm flat-skill consumption against `scan-skill-shape.ts` (Risk 1); keep this as the only shared home (no `.claude/shared/` location).
 
 ### Step 2 — Up-front ask in `admin-select-blueprint` (WS1)
 
-- [ ] After the existing blueprint-binding steps (copy blueprint -> `/.spec/schema.md`, flip `/.spec/config.md` to `mode: blueprint`, write execution state), append the ask section invoking the Step-1 procedure.
-- [ ] Present offers grouped by `after_phase`, each showing id + manifest `description`; accept yes/no per offer, default no; never offer an id absent from `extension_points[]`.
-- [ ] Write accepted ids to `selected_extension_ids` in the schema-governed workspace `state.md`; write **no** `extension_selection_log` rows here (Decision 5).
-- [ ] Preserve every existing guarantee in the skill's `## Must Not` / `## Ownership`: no workspace activation/switching, no duplicate-slug guessing, no root-sentinel `mode:` writes, blueprint-copy/config-flip/phase-init unchanged.
-- [ ] Confirm the state-write target matches the validator (Risk 3); minimal touch to the write recipe only if its illustrative block is stale (`active_skill` vs `active_agent`/`blocked`/`last_updated`).
+- [x] After the existing blueprint-binding steps (copy blueprint -> `/.spec/schema.md`, flip `/.spec/config.md` to `mode: blueprint`, write execution state), append the ask section invoking the Step-1 procedure.
+- [x] Present offers grouped by `after_phase`, each showing id + manifest `description`; accept yes/no per offer, default no; never offer an id absent from `extension_points[]`.
+- [x] Write accepted ids to `selected_extension_ids` in the schema-governed workspace `state.md`; write **no** `extension_selection_log` rows here (Decision 5).
+- [x] Preserve every existing guarantee in the skill's `## Must Not` / `## Ownership`: no workspace activation/switching, no duplicate-slug guessing, no root-sentinel `mode:` writes, blueprint-copy/config-flip/phase-init unchanged.
+- [x] Confirm the state-write target matches the validator (Risk 3); minimal touch to the write recipe only if its illustrative block is stale (`active_skill` vs `active_agent`/`blocked`/`last_updated`).
 
 ### Step 3 — New `admin-select-extensions` skill (WS2)
 
-- [ ] Author a flat user-invocable admin skill (`disable-model-invocation: true`, `user-invocable: true`), mirroring `admin-select-blueprint`'s front-matter and Step-0 guard shape; no `## Subroutines` catalog.
-- [ ] Step 0: require an active workspace and an already-bound blueprint; stop with a clear message otherwise.
-- [ ] Call the Step-1 procedure to resolve the blueprint and restrict candidates to its `extension_points[]` ids.
-- [ ] `add`: append id to `selected_extension_ids` if absent, then append one `extension_selection_log` row `{action: add, extension_id, recorded_at}`.
-- [ ] `remove`: drop id from `selected_extension_ids`, then append one row `{action: remove, extension_id, recorded_at}`.
-- [ ] Name the real ISO8601 `recorded_at` timestamp source (Risk 5).
-- [ ] `## Must Not`: never copy a blueprint, never write `/.spec/schema.md`, never flip `/.spec/config.md` mode, never move the active phase.
+- [x] Author a flat user-invocable admin skill (`disable-model-invocation: true`, `user-invocable: true`), mirroring `admin-select-blueprint`'s front-matter and Step-0 guard shape; no `## Subroutines` catalog.
+- [x] Step 0: require an active workspace and an already-bound blueprint; stop with a clear message otherwise.
+- [x] Call the Step-1 procedure to resolve the blueprint and restrict candidates to its `extension_points[]` ids.
+- [x] `add`: append id to `selected_extension_ids` if absent, then append one `extension_selection_log` row `{action: add, extension_id, recorded_at}`.
+- [x] `remove`: drop id from `selected_extension_ids`, then append one row `{action: remove, extension_id, recorded_at}`.
+- [x] Name the real ISO8601 `recorded_at` timestamp source (Risk 5).
+- [x] `## Must Not`: never copy a blueprint, never write `/.spec/schema.md`, never flip `/.spec/config.md` mode, never move the active phase.
 
 ### Step 4 — Boundary predicate + refusal gate (WS4/WS5)
 
-- [ ] In `admin-select-extensions`, re-read `state.md` and re-resolve the blueprint immediately before the write; evaluate the 05p predicate against freshly-read state (write-time, never prompt-time).
-- [ ] Quote the 05p predicate verbatim into both the execution plan and the skill: `after_phase` passed = log registered + deterministic verification passed + required shared-output promotion done + checkpoint-gate approval when the anchor phase is checkpointed (`issues/open/extension-system/02-runtime/05p-walk-composition/planning/plan.md`; `.claude/workflow/orchestrator/state-and-modes.md`).
-- [ ] Pin the exact consumed signature at execution-planning time and record it identically in both 04p and 05p implementation plans before final wiring.
-- [ ] At/after the boundary: terminal refusal message naming `admin-design-mini-blueprint` as the post-attach-point upgrade path; verify `mini-blueprint-plan.md` is unmodified.
+- [x] In `admin-select-extensions`, re-read `state.md` and re-resolve the blueprint immediately before the write; evaluate the 05p predicate against freshly-read state (write-time, never prompt-time).
+- [x] Quote the 05p predicate verbatim into both the execution plan and the skill: An attach point is passed when its `after_phase` is phase-complete under the normal phase lifecycle: execution log registered, deterministic deliverable verification passed, required shared-output promotion done, and checkpoint-gate approved when the anchor phase carries `checkpoint: true`. (`issues/open/extension-system/02-runtime/05p-walk-composition/planning/plan.md`; `.claude/workflow/orchestrator/state-and-modes.md`).
+- [x] Pin the exact consumed signature at execution-planning time and record it identically in both 04p and 05p implementation plans before final wiring.
+- [x] At/after the boundary: terminal refusal message naming `admin-design-mini-blueprint` as the post-attach-point upgrade path; verify `mini-blueprint-plan.md` is unmodified.
 
 ### Step 5 — Cross-leaf coordination records (WS7)
 
-- [ ] Record the duplicate-`extension_id` v1 requirement for `06s`/`framework:verify` (the blueprint validator covers duplicate `after_phase`, not duplicate `extension_id`, per `.claude/schemas/blueprint.schema.yaml`).
-- [ ] Record the delta-only log semantics so `06s` expects no initial-selection log row.
-- [ ] Record the one agreed manifest-read convention so 04p/05p prose and 06s's check do not drift (Risk 7).
+- [x] Record the duplicate-`extension_id` v1 requirement for `06s`/`framework:verify` (the blueprint validator covers duplicate `after_phase`, not duplicate `extension_id`, per `.claude/schemas/blueprint.schema.yaml`).
+- [x] Record the delta-only log semantics so `06s` expects no initial-selection log row.
+- [x] Record the one agreed manifest-read convention so 04p/05p prose and 06s's check do not drift (Risk 7).
 
 ### Step 6 — Resume proof, fixture-gated (WS6)
 
@@ -120,29 +120,40 @@ Build in dependency order so the shared contract exists before either consumer, 
 
 ### Step 7 — Targeted verification
 
-- [ ] `bun .claude/hooks/tests/test-blueprint-extension-points.ts`
-- [ ] `bun .claude/hooks/tests/test-validate-mode-source.ts`
-- [ ] `bun .claude/hooks/tests/test-phase-advancement.ts` (selection fields preserved across phase advancement)
-- [ ] `bun .claude/hooks/scripts/scan-skill-shape.ts` (new skill + shared procedure)
-- [ ] `bun issues/.scripts/lifecycle.ts --self-test`
-- [ ] `bun run hooks:typecheck` and `bun run hooks:verify` if any `.ts` is touched (none planned).
-- [ ] Add/extend tests for delta-only log semantics (initial yes answers produce no log row; each pre-attach delta produces exactly one row).
+- [x] `bun .claude/hooks/tests/test-blueprint-extension-points.ts`
+- [x] `bun .claude/hooks/tests/test-validate-mode-source.ts`
+- [x] `bun .claude/hooks/tests/test-phase-advancement.ts` (selection fields preserved across phase advancement)
+- [x] `bun .claude/hooks/scripts/scan-skill-shape.ts` (new skill + shared procedure)
+- [x] `bun issues/.scripts/lifecycle.ts --self-test`
+- [x] `bun run hooks:typecheck` and `bun run hooks:verify` if any `.ts` is touched (none planned).
+- [x] Add/extend tests for delta-only log semantics (initial yes answers produce no log row; each pre-attach delta produces exactly one row).
 
 ## Review Addendum
 
-None yet.
+### Review - Codex
+
+- Last review date: 2026-06-14
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex session
+- Addendum authored by: Codex
+- Issue state: I-ready (control-root state at review time; no lifecycle transition applied during implement-issue QA pass)
+- Merge readiness: ready for independent check; not D-merge-ready before check-issue.
+- Summary: QA's required cross-leaf predicate pin is complete; no required fix item remains open.
+
+#### Fix Checklist
+- [x] Record the exact consumed attach-point predicate string identically in both the 04p and 05p implementation plans before treating final refusal wiring as complete.
 
 ## Regression Checklist
 
-- [ ] `admin-select-blueprint`'s one-time effects (copy blueprint -> `/.spec/schema.md`, flip `/.spec/config.md` mode, write execution state) are unchanged and still run exactly once.
-- [ ] No new workspace activation/switching, duplicate-slug guessing, or root-sentinel `mode:` writes introduced.
-- [ ] Initial selection writes `selected_extension_ids` only; no `extension_selection_log` rows at initial ask.
-- [ ] Each pre-attach delta appends exactly one log row; no duplicate or missing rows.
-- [ ] Neither surface ever offers an id absent from the active blueprint's `extension_points[]`.
-- [ ] Post-boundary add/remove refuses terminally and names `admin-design-mini-blueprint`; `mini-blueprint-plan.md` byte-unchanged.
-- [ ] Phase advancement preserves `selected_extension_ids`/`extension_selection_log`.
-- [ ] The shared procedure is the single home; no duplicated resolve/read/write block in either skill and no `.claude/shared/` placement.
-- [ ] All state writes pass `state-workspace.schema.yaml` validation via the existing validated write path.
+- [x] `admin-select-blueprint`'s one-time effects (copy blueprint -> `/.spec/schema.md`, flip `/.spec/config.md` mode, write execution state) are unchanged and still run exactly once.
+- [x] No new workspace activation/switching, duplicate-slug guessing, or root-sentinel `mode:` writes introduced.
+- [x] Initial selection writes `selected_extension_ids` only; no `extension_selection_log` rows at initial ask.
+- [x] Each pre-attach delta appends exactly one log row; no duplicate or missing rows.
+- [x] Neither surface ever offers an id absent from the active blueprint's `extension_points[]`.
+- [x] Post-boundary add/remove refuses terminally and names `admin-design-mini-blueprint`; `mini-blueprint-plan.md` byte-unchanged.
+- [x] Phase advancement preserves `selected_extension_ids`/`extension_selection_log`.
+- [x] The shared procedure is the single home; no duplicated resolve/read/write block in either skill and no `.claude/shared/` placement.
+- [x] All state writes pass `state-workspace.schema.yaml` validation via the existing validated write path.
 
 ## Rollout Notes
 
@@ -181,3 +192,4 @@ Blueprint selection asks the extension questions up front and records the answer
 - 2026-06-10: Scaffold created during series materialization.
 - 2026-06-14: Both implementation consultant files written (independent positions + rebuttal addendums); leaf reached `I-synth`.
 - 2026-06-14: Implementation synthesis written. No decision fork: shared home resolved to `_shared/subroutines/mapping/extension-selection.md` (common-core only, no mode switch); manifest read prompt-native (no new TS); 05p checkpoint-inclusive predicate consumed verbatim; acceptance split mechanism-complete/07s; verification adopts Codex's concrete test list. Open confirmation items recorded (flat-skill `_shared` consumption; state-write surface; predicate-signature pin). State stays `I-synth` pending operator approval to execute.
+- 2026-06-14: Codex QA review found one required cross-leaf coordination fix; Codex recorded the exact consumed attach-point predicate string identically in the selection skill plus 04p and 05p implementation plans, then re-verified the shared procedure home, flat-skill consumption, state-write field names, offered-extensions-only wording, delta-only logs, terminal post-boundary refusal naming `admin-design-mini-blueprint`, timestamp source, reference-index coverage, and no mini-blueprint behavior changes.
