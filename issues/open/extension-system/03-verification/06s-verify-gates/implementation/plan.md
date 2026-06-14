@@ -93,66 +93,80 @@ Sequenced so the highest-regression-risk change lands green and isolated first.
 
 ### Step 1 - Extract the coverage engine, prove blueprint output unchanged (planning Workstream B)
 
-- [ ] Create `.claude/hooks/infrastructure/phase-contracts-coverage.ts` exporting the coverage engine `(phaseNames, markdownBody, sourcePath) -> CoverageFinding[]` plus the `findPhaseContractsSection` / `parseTable` / `makeCoverageFinding` primitives and the `NumberedLine` / `MarkdownTable` / `CoverageFinding` types it needs.
-- [ ] Keep blueprint-dialect row semantics (blocking-row `produced_by`/`consumed_by` validation, advisory/no-blocking classification, parallel barriers, duplicate failure codes) in `contracts-verify.ts`, layered on the shared parse output.
-- [ ] Refactor `.claude/workflow/scripts/contracts-verify.ts` to import the engine downward (matching its existing `frontmatter-utils` import direction); keep `verifyContracts()`, CLI rendering, script-evidence checks, blueprint discovery, and exit behavior owned there.
-- [ ] Run `bun run contracts:verify` and `bun .claude/hooks/tests/test-contracts-verify.ts` before and after; confirm blueprint findings are byte-identical. This is a hard gate before Step 4.
-- [ ] Extend `.claude/hooks/tests/test-contracts-verify.ts` so the refactor is regression-pinned.
+- [x] Create `.claude/hooks/infrastructure/phase-contracts-coverage.ts` exporting the coverage engine `(phaseNames, markdownBody, sourcePath) -> CoverageFinding[]` plus the `findPhaseContractsSection` / `parseTable` / `makeCoverageFinding` primitives and the `NumberedLine` / `MarkdownTable` / `CoverageFinding` types it needs.
+- [x] Keep blueprint-dialect row semantics (blocking-row `produced_by`/`consumed_by` validation, advisory/no-blocking classification, parallel barriers, duplicate failure codes) in `contracts-verify.ts`, layered on the shared parse output.
+- [x] Refactor `.claude/workflow/scripts/contracts-verify.ts` to import the engine downward (matching its existing `frontmatter-utils` import direction); keep `verifyContracts()`, CLI rendering, script-evidence checks, blueprint discovery, and exit behavior owned there.
+- [x] Run `bun run contracts:verify` and `bun .claude/hooks/tests/test-contracts-verify.ts` before and after; confirm blueprint findings are byte-identical. This is a hard gate before Step 4.
+- [x] Extend `.claude/hooks/tests/test-contracts-verify.ts` so the refactor is regression-pinned.
 
 ### Step 2 - Registry helper with injectable root (planning Workstream A)
 
-- [ ] Create `.claude/hooks/infrastructure/extension-registry.ts` enumerating `.claude/extensions/<id>/` under an injectable root; tolerate an empty registry without error.
-- [ ] Require `extension.yaml` + `extension.md`; parse the manifest with the repo's existing `js-yaml`; schema-validate against `.claude/schemas/extension.schema.yaml` (required fields, enum values, nested `phases`/`contributions` item shapes including the `^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$` subroutine pattern).
-- [ ] Enforce directory name == manifest `id` and id-pattern `^[a-z][a-z0-9-]*$`.
-- [ ] Return structured findings (`extension_id`, `file`, `field`, reason); no string printing from helper code. Preserve `phases[]` and `contributions[]` arrays with their source context for downstream checks.
+- [x] Create `.claude/hooks/infrastructure/extension-registry.ts` enumerating `.claude/extensions/<id>/` under an injectable root; tolerate an empty registry without error.
+- [x] Require `extension.yaml` + `extension.md`; parse the manifest with the repo's existing `js-yaml`; schema-validate against `.claude/schemas/extension.schema.yaml` (required fields, enum values, nested `phases`/`contributions` item shapes including the `^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$` subroutine pattern).
+- [x] Enforce directory name == manifest `id` and id-pattern `^[a-z][a-z0-9-]*$`.
+- [x] Return structured findings (`extension_id`, `file`, `field`, reason); no string printing from helper code. Preserve `phases[]` and `contributions[]` arrays with their source context for downstream checks.
 
 ### Step 3 - Subroutine resolver root seam (enabling change)
 
-- [ ] Add an optional resolution-root parameter to `resolveSubroutinePath` / `subroutineFileExists` in `.claude/hooks/infrastructure/subroutine-registry.ts`, defaulting to the live `.claude` tree so every existing caller behaves identically.
-- [ ] Confirm via `bun run hooks:typecheck` and the existing selftest lane that no current caller changes behavior.
+- [x] Add an optional resolution-root parameter to `resolveSubroutinePath` / `subroutineFileExists` in `.claude/hooks/infrastructure/subroutine-registry.ts`, defaulting to the live `.claude` tree so every existing caller behaves identically.
+- [x] Confirm via `bun run hooks:typecheck` and the existing selftest lane that no current caller changes behavior.
 
 ### Step 4 - Extension verifier test + four checks + wiring (planning Workstream C)
 
-- [ ] Create `.claude/hooks/tests/test-extension-verify-gates.ts` running checks (a)/(b)/(c)/(d) over the fixture corpus and over live enumeration.
-- [ ] Check (a): id-pattern; registry directory + manifest-id + directory-name agreement; `after_phase` exists in the declaring blueprint's `phases[]`; no duplicate `after_phase`; non-empty `extension_ids`. No re-test of key presence.
-- [ ] Check (b): schema validity via the Step 2 helper.
-- [ ] Check (c): build the phase-name set from `extension.yaml phases[]`, read `extension.md`'s `## Phase Contracts` body, run the Step 1 engine; scope coverage to extension-internal boundaries; exclude the runtime-composed extension-terminal-to-resumed-blueprint seam.
-- [ ] Check (d): resolve `contributions[].subroutines` against each attaching blueprint's `target_phase` skill (per-blueprint loop) and `phases[].subroutines` against that manifest phase's own skill, via `resolveSubroutinePath` / `subroutineFileExists` under the fixture root.
-- [ ] Findings honor the four-part contract: attach-point (blueprint, `extension_points[index]`, `after_phase`/`extension_ids[index]`, extension id); schema (`extension.yaml`, field, extension/dir id); Phase Contracts (`extension.md`, row or missing section, extension id, referenced phase); subroutine (blueprint, target phase, target skill, extension id, `subroutines[index]`, resolved missing path).
-- [ ] Append `bun .claude/hooks/tests/test-extension-verify-gates.ts` to the explicit `hooks:selftest` `&&` chain in `package.json`.
-- [ ] Keep production enumeration empty-safe (vacuous on day one) while still failing on any real malformed registry entry.
+- [x] Create `.claude/hooks/tests/test-extension-verify-gates.ts` running checks (a)/(b)/(c)/(d) over the fixture corpus and over live enumeration.
+- [x] Check (a): id-pattern; registry directory + manifest-id + directory-name agreement; `after_phase` exists in the declaring blueprint's `phases[]`; no duplicate `after_phase`; non-empty `extension_ids`. No re-test of key presence.
+- [x] Check (b): schema validity via the Step 2 helper.
+- [x] Check (c): build the phase-name set from `extension.yaml phases[]`, read `extension.md`'s `## Phase Contracts` body, run the Step 1 engine; scope coverage to extension-internal boundaries; exclude the runtime-composed extension-terminal-to-resumed-blueprint seam.
+- [x] Check (d): resolve `contributions[].subroutines` against each attaching blueprint's `target_phase` skill (per-blueprint loop) and `phases[].subroutines` against that manifest phase's own skill, via `resolveSubroutinePath` / `subroutineFileExists` under the fixture root.
+- [x] Findings honor the four-part contract: attach-point (blueprint, `extension_points[index]`, `after_phase`/`extension_ids[index]`, extension id); schema (`extension.yaml`, field, extension/dir id); Phase Contracts (`extension.md`, row or missing section, extension id, referenced phase); subroutine (blueprint, target phase, target skill, extension id, `subroutines[index]`, resolved missing path).
+- [x] Append `bun .claude/hooks/tests/test-extension-verify-gates.ts` to the explicit `hooks:selftest` `&&` chain in `package.json`.
+- [x] Keep production enumeration empty-safe (vacuous on day one) while still failing on any real malformed registry entry.
 
 ### Step 5 - Fixtures (planning Workstream D, interleaved with Step 4)
 
-- [ ] Pass corpus: a miniature blueprint + extension all four checks accept, with `## Phase Contracts` authored in the ratified shared grammar.
-- [ ] Fail fixture (a): unresolvable / duplicate / empty-list attach id.
-- [ ] Fail fixture (b): schema-invalid manifest.
-- [ ] Fail fixture (c): an extension-internal phase boundary with no `## Phase Contracts` row.
-- [ ] Fail fixture (d): a contribution subroutine and a phase-level subroutine missing on disk under the resolved skill.
-- [ ] Fixtures self-contained and miniature under a dedicated fixtures directory; no live `issues/open/` data read by any check or fixture.
+- [x] Pass corpus: a miniature blueprint + extension all four checks accept, with `## Phase Contracts` authored in the ratified shared grammar.
+- [x] Fail fixture (a): unresolvable / duplicate / empty-list attach id.
+- [x] Fail fixture (b): schema-invalid manifest.
+- [x] Fail fixture (c): an extension-internal phase boundary with no `## Phase Contracts` row.
+- [x] Fail fixture (d): a contribution subroutine and a phase-level subroutine missing on disk under the resolved skill.
+- [x] Fixtures self-contained and miniature under a dedicated fixtures directory; no live `issues/open/` data read by any check or fixture.
 
 ### Step 6 - Docs ratification (planning Workstream E)
 
-- [ ] `.claude/extensions/README.md`: describe `extension.md` as carrying a required machine-read `## Phase Contracts` section, not rationale only (currently line 15: `extension.md    # rationale doc (required)`).
-- [ ] `.claude/docs/extensions.md`: match, pointing at the shared `## Phase Contracts` authoring grammar (currently line 13: "human rationale for the definition").
+- [x] `.claude/extensions/README.md`: describe `extension.md` as carrying a required machine-read `## Phase Contracts` section, not rationale only (currently line 15: `extension.md    # rationale doc (required)`).
+- [x] `.claude/docs/extensions.md`: match, pointing at the shared `## Phase Contracts` authoring grammar (currently line 13: "human rationale for the definition").
 
 ## Review Addendum
 
-None yet. (Populated by the checking phase if `C-fix` rework is found.)
+### Review - Codex
+
+- Last review date: 2026-06-14
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex
+- Addendum authored by: Codex
+- Issue state: I-ready (control-root still reports `I-ready`; review finding targets `C-fix` once the lifecycle is advanced into checking)
+- Merge readiness: not yet merge-ready
+- Summary: Implementation reaches the verifier lane and focused tests pass, but live production failure output does not yet satisfy the required finding-detail contract for extension verification failures.
+
+#### Fix Checklist
+- [x] Live extension verification findings include the required named context in the blocking output.
+  - [x] Render `extension_id` for all production findings emitted by `test-extension-verify-gates.ts`.
+  - [x] Render blueprint, target phase, target skill, subroutine id, and resolved missing path for subroutine findings.
+  - [x] Add fixture assertions that fail if the subroutine finding payload/output omits the required resolved path and target context.
 
 ## Regression Checklist
 
-- [ ] `contracts-verify.ts` blueprint coverage output is byte-identical before and after the extraction (hard gate after Step 1).
-- [ ] `bun .claude/hooks/tests/test-contracts-verify.ts` passes with the new regression cases.
-- [ ] Every existing `resolveSubroutinePath` / `subroutineFileExists` caller is unchanged (root defaults to live `.claude`).
-- [ ] `bun run hooks:typecheck` clean.
-- [ ] `bun .claude/hooks/tests/test-extension-verify-gates.ts` passes (green corpus) and fails on each red fixture.
-- [ ] `bun run contracts:verify` passes.
-- [ ] `bun run framework:verify` passes and now reaches the new check through `hooks:verify -> hooks:selftest`.
-- [ ] Production registry enumeration passes vacuously (empty registry) without masking a malformed entry.
-- [ ] No advisory mode anywhere; every finding blocks.
-- [ ] No runtime composition change; no persisted composed-sequence state; no runtime mutation of skill folders.
-- [ ] Runtime-merge checks (duplicate merged `subroutines`, contributed `inputs` collisions) remain unimplemented Decision-8 non-goals.
+- [x] `contracts-verify.ts` blueprint coverage output is byte-identical before and after the extraction (hard gate after Step 1).
+- [x] `bun .claude/hooks/tests/test-contracts-verify.ts` passes with the new regression cases.
+- [x] Every existing `resolveSubroutinePath` / `subroutineFileExists` caller is unchanged (root defaults to live `.claude`).
+- [x] `bun run hooks:typecheck` clean.
+- [x] `bun .claude/hooks/tests/test-extension-verify-gates.ts` passes (green corpus) and fails on each red fixture.
+- [x] `bun run contracts:verify` passes.
+- [x] `bun run framework:verify` passes and now reaches the new check through `hooks:verify -> hooks:selftest`.
+- [x] Production registry enumeration passes vacuously (empty registry) without masking a malformed entry.
+- [x] No advisory mode anywhere; every finding blocks.
+- [x] No runtime composition change; no persisted composed-sequence state; no runtime mutation of skill folders.
+- [x] Runtime-merge checks (duplicate merged `subroutines`, contributed `inputs` collisions) remain unimplemented Decision-8 non-goals.
 
 ## Rollout Notes
 
@@ -189,3 +203,4 @@ Production enumeration is vacuous on day one - the registry is intentionally emp
 
 - 2026-06-10: Scaffold created during series materialization.
 - 2026-06-14: Implementation synthesis - both consultant independent positions plus both rebuttal addendums merged into this execution brief. Resolved the one real fork (extraction boundary width) to the narrow parse+coverage seam with blueprint-dialect row semantics retained in `contracts-verify.ts`; recorded all agreed items (hook-test lane, infrastructure engine placement, explicit `hooks:selftest` registration, check (a) five sub-checks, check (d) per-blueprint vs manifest-phase resolution, composed-seam exclusion, fixture-root injection, docs ratification, extraction-first ordering). Rewrote this brief from scaffold to merged decision.
+- 2026-06-14: Review - Codex (GPT-5 Codex) found one required fix: live extension verification failure output must include the finding-detail contract fields, especially extension id and subroutine resolved missing path/target context. Focused verification run during review passed for `bun .claude/hooks/tests/test-extension-verify-gates.ts`, `bun .claude/hooks/tests/test-contracts-verify.ts`, and `bun run hooks:typecheck`.
