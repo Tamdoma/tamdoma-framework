@@ -3,7 +3,7 @@ created: '2026-06-10'
 seed_path: issues/open/extension-system.md
 leaves:
   selection-flow:
-    phase: I-draft
+    phase: I-synth
     created: '2026-06-10T08:25:33+02:00'
   walk-composition:
     phase: I-draft
