@@ -30,7 +30,6 @@ Parent seed: `issues/open/extension-system.md`
 
 | Order | Mode | Leaf             | File                                  |
 |-------|------|------------------|----------------------------------------|
-| 04    | p    | selection-flow   | `02-runtime/04p-selection-flow/`      |
 
 ### 03-verification
 
