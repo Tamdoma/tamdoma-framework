@@ -77,9 +77,28 @@ test('reference index covers new selection surfaces', () => {
   assertContains(content, '.claude/hooks/tests/test-extension-selection-flow.ts', 'index should cover selection-flow test');
 });
 
+test('startup and compact resume re-read extension selections from workspace state', () => {
+  const startup = read('.claude/workflow/orchestrator/startup.md');
+  assertContains(startup, 'selected_extension_ids', 'startup should recover selected ids');
+  assertContains(startup, 'extension_selection_log', 'startup should recover selection log');
+  assertContains(startup, 'freshly-read workspace runtime `state.md`', 'startup should name fresh workspace state source');
+  assertContains(startup, 'Do not reconstruct selected', 'startup should reject summary reconstruction');
+
+  const stateAndModes = read('.claude/workflow/orchestrator/state-and-modes.md');
+  assertContains(stateAndModes, "specPath('orchestrator', 'state.md')", 'state-and-modes should name specPath source');
+  assertContains(stateAndModes, 'conversation summaries and `resume-state.md` never become their source of truth', 'state-and-modes should exclude resume summaries as source');
+
+  const template = read('.claude/workflow/templates/workspace-state-template.md');
+  assertContains(template, 'selected_extension_ids: []', 'workspace state template should seed selected ids');
+  assertContains(template, 'extension_selection_log: []', 'workspace state template should seed selection log');
+  assertContains(template, 'Startup and resume recover selected extensions', 'workspace state template should document resume path');
+
+  const compactResume = read('.claude/workflow/orchestrator/compact-boundary-resume.md');
+  assertContains(compactResume, 'Keep `selected_extension_ids` and `extension_selection_log` from the freshly-read workspace runtime `state.md`', 'compact resume should preserve workspace-state source');
+});
+
 console.log(`\nResults: ${passed} passed, ${failed} failed\n`);
 
 if (failed > 0) {
   process.exit(1);
 }
-

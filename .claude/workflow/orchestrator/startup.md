@@ -24,7 +24,7 @@ After that staged setup succeeds:
 
 1. Read `/.spec/config.md` - the authoritative source of truth for mode - and confirm `mode: blueprint`.
 2. Read the root activation sentinel at `/.spec/orchestrator/state.md`.
-3. Read the workspace-aware execution state at `specPath('orchestrator', 'state.md')` to recover `blueprint`, `phase`, and `current_phase_index`.
+3. Read the workspace-aware execution state at `specPath('orchestrator', 'state.md')` to recover `blueprint`, `phase`, `current_phase_index`, `selected_extension_ids`, and `extension_selection_log`.
 4. If a workspace is active, enumerate `/.spec/workspaces/<workspace>/orchestrator/invariants/` through `loadActiveInvariants`.
 5. Read `/.spec/learnings/corrections.md`.
 6. Resolve the active blueprint through the workspace-package model:
@@ -142,6 +142,11 @@ After any context clear or session restart in blueprint mode:
    - any stated next action still matches the blueprint progression
 5. If root `blueprint_call` is non-null, verify the active workspace and resolved blueprint match `callee_workspace` and `callee_blueprint`, and verify the caller fields still resolve to an existing caller phase. If any check fails, halt and repair before spawning anything.
 6. If state and blueprint disagree, repair `state.md` before spawning anything.
+
+`selected_extension_ids` and `extension_selection_log` are recovered only from
+the freshly-read workspace runtime `state.md`. Do not reconstruct selected
+extensions or their delta log from conversation summary, handoff prose, or
+`resume-state.md`.
 
 ## Session Resume Protocol
 

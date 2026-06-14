@@ -15,7 +15,7 @@
 
 `workflow_state:` is separate from `mode:`. It tracks state-machine posture such as `ready`, `phase_active`, and `awaiting_operator_resume`. When the workspace is parked for a context boundary, `resume_state_path:` points at `/.spec/workspaces/<name>/orchestrator/resume-state.md`; `mode:` remains `blueprint`.
 
-`selected_extension_ids:` and `extension_selection_log:` are optional workspace runtime fields for extension selection. Absent or empty selected ids mean no extensions are selected; the log records pre-attach add/remove selection changes.
+`selected_extension_ids:` and `extension_selection_log:` are optional workspace runtime fields for extension selection. Absent or empty selected ids mean no extensions are selected; the log records pre-attach add/remove selection changes. Session startup and resume re-read both fields from `/.spec/workspaces/<name>/orchestrator/state.md` through `specPath('orchestrator', 'state.md')`; conversation summaries and `resume-state.md` never become their source of truth.
 
 ## Phase Completion State
 
