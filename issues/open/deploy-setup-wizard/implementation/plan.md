@@ -2,7 +2,7 @@
 
 Seed: `issues/open/deploy-setup-wizard.md`
 Phase: `implementation`
-Status: Synthesized; awaiting execution approval (`I-synth`). On approval the lifecycle advances `I-synth → I-ready` and execution begins at Stage 0.
+Status: Implemented in managed worktree; QA findings fixed; awaiting lifecycle finalization to `C-ready`.
 
 ## Inherited Intent Snapshot
 
@@ -76,51 +76,58 @@ Prefer the lowest net complexity change that satisfies the issue. Reuse, reshape
 
 ## Ordered Execution Structure
 
+Implementation note: Stage 0 is complete in the worktree; the direct `cf-transport` tests, unchanged deploy regression suite, boundary scan, `hooks:verify`, and `framework:verify` passed after the QA fixes.
+
 ### Stage 0 — Shared transport extraction + deploy migration (hard gate; lands first, green tests)
-- [ ] Create `.claude/skills/_shared/libraries/cf-transport/index.ts`: a `request`-style core keyed off `{ apiToken, baseUrl }` plus a typed `CfTransportError` carrying `kind` (`rate_limit | quota | api_error | http`), `status`, already-`redact`ed body, and a caller-supplied opaque operation/phase label for diagnostics only. Imports `redact`/`registerSecret` from `_shared/libraries/secret-env`; imports nothing from deploy.
-- [ ] Move only auth + `redact` + 429/`Retry-After` + capped 5xx backoff + Cloudflare-envelope parse + caller-supplied dry-run shaping into the core. No `ProjectDeployConfig`, no `ResolvedCloudflareAccount`, no `HaltCode`, no deploy/setup phase strings.
-- [ ] Refactor `cf-rest.ts` so `createCfRestClient(account: ResolvedCloudflareAccount, dryRun)` keeps its exact signature and method set, adapts the account to `{ apiToken, baseUrl }`, delegates each method to the shared core, and re-halts via a single specific `instanceof CfTransportError` catch preserving today's mappings (`quotaExhausted` → `CF_ACCOUNT_QUOTA_EXHAUSTED`, 429 → `CF_API_RATE_LIMIT_EXCEEDED`, `githubAppDisconnected` → `GITHUB_APP_NOT_CONNECTED`, `haltCodeForPhase` defaults).
-- [ ] Add direct `cf-transport` unit tests (retry/backoff, redaction, envelope-failure → typed error, dry-run no-fetch) as the failure-localization net.
-- [ ] Run `bun run hooks:typecheck` clean and `deploy-core.test.ts` **unchanged** (its five client constructions). Verify behavioral parity: identical halt codes + phase strings, identical dry-run no-fetch, identical redacted bodies, identical evidence field-schema (NOT byte-identical evidence). This is the migration's acceptance proof.
+- [x] Create `.claude/skills/_shared/libraries/cf-transport/index.ts`: a `request`-style core keyed off `{ apiToken, baseUrl }` plus a typed `CfTransportError` carrying `kind` (`rate_limit | quota | api_error | http`), `status`, already-`redact`ed body, and a caller-supplied opaque operation/phase label for diagnostics only. Imports `redact`/`registerSecret` from `_shared/libraries/secret-env`; imports nothing from deploy.
+- [x] Move only auth + `redact` + 429/`Retry-After` + capped 5xx backoff + Cloudflare-envelope parse + caller-supplied dry-run shaping into the core. No `ProjectDeployConfig`, no `ResolvedCloudflareAccount`, no `HaltCode`, no deploy/setup phase strings.
+- [x] Refactor `cf-rest.ts` so `createCfRestClient(account: ResolvedCloudflareAccount, dryRun)` keeps its exact signature and method set, adapts the account to `{ apiToken, baseUrl }`, delegates each method to the shared core, and re-halts via a single specific `instanceof CfTransportError` catch preserving today's mappings (`quotaExhausted` → `CF_ACCOUNT_QUOTA_EXHAUSTED`, 429 → `CF_API_RATE_LIMIT_EXCEEDED`, `githubAppDisconnected` → `GITHUB_APP_NOT_CONNECTED`, `haltCodeForPhase` defaults).
+- [x] Add direct `cf-transport` unit tests (retry/backoff, redaction, envelope-failure → typed error, dry-run no-fetch) as the failure-localization net.
+- [x] Run `bun run hooks:typecheck` clean and `deploy-core.test.ts` **unchanged** (its five client constructions). Verify behavioral parity: identical halt codes + phase strings, identical dry-run no-fetch, identical redacted bodies, identical evidence field-schema (NOT byte-identical evidence). This is the migration's acceptance proof.
 
 ### Stage 1 — Setup skill scaffold + readiness classifier (read-only doctor)
-- [ ] Scaffold `.claude/skills/dev-cf-workers-setup/` per `.claude/guides/creating-skills.md`; frontmatter mirrors `dev-cf-domain-purchase` (`disable-model-invocation: true`, `context: fork`, `workspace: development`, `output-type: artifact`, `allowed-tools` incl. `AskUserQuestion`, `WebFetch`, `Bash`; handoff-v1 entrypoint with a read-only default doctor mode).
-- [ ] Author `data/setup-readiness.schema.json` (`additionalProperties: false`, `_schema_version` const), five item classes, each item: id, class, status, non-secret `derived_value | null`, `ask_reason`, `doc_anchor_key`, `next_command`. Modeled on the strict posture of `operator-readiness.schema.json`, not a clone.
-- [ ] Setup-owned `scripts/libraries/setup-contracts.ts` (readiness item, doc-anchor, smoke-config types) and `setup-halt-codes.ts` (setup-owned vocabulary: missing secret / missing approval / provider access / local tool / dashboard action / provider UI-API drift).
-- [ ] Doctor mode (no mutation): env presence via `secret-env.readSecret` (names from the registry, never values); setup CF probe wrappers over `cf-transport` carrying **setup** phase strings (account list, zone list, `workers/scripts`, `builds/tokens`); GitHub owner + private-repo numeric IDs and App-access via authenticated `gh api`; emit the readiness artifact + narrow doc-grounded asks.
-- [ ] Classifier keeps automatable fields out of the manual-ask path (regression-tested).
+- [x] Scaffold `.claude/skills/dev-cf-workers-setup/` per `.claude/guides/creating-skills.md`; frontmatter mirrors `dev-cf-domain-purchase` (`disable-model-invocation: true`, `context: fork`, `workspace: development`, `output-type: artifact`, `allowed-tools` incl. `AskUserQuestion`, `WebFetch`, `Bash`; handoff-v1 entrypoint with a read-only default doctor mode).
+- [x] Author `data/setup-readiness.schema.json` (`additionalProperties: false`, `_schema_version` const), five item classes, each item: id, class, status, non-secret `derived_value | null`, `ask_reason`, `doc_anchor_key`, `next_command`. Modeled on the strict posture of `operator-readiness.schema.json`, not a clone.
+- [x] Setup-owned `scripts/libraries/setup-contracts.ts` (readiness item, doc-anchor, smoke-config types) and `setup-halt-codes.ts` (setup-owned vocabulary: missing secret / missing approval / provider access / local tool / dashboard action / provider UI-API drift).
+- [x] Doctor mode (no mutation): env presence via `secret-env.readSecret` (names from the registry, never values); setup CF probe wrappers over `cf-transport` carrying **setup** phase strings (account list, zone list, `workers/scripts`, `builds/tokens`); GitHub owner + private-repo numeric IDs and App-access via authenticated `gh api`; emit the readiness artifact + narrow doc-grounded asks.
+- [x] Classifier keeps automatable fields out of the manual-ask path (regression-tested).
 
 ### Stage 2 — Writes + probes
-- [ ] Decide the durable-write primitive explicitly: promote the generic schema-checked atomic JSON writer to `_shared/libraries/` (default; migrate deploy's use behavior-neutrally) or author a setup-owned writer if formats diverge. No cross-skill import of deploy's `atomic-write.ts`.
-- [ ] Registry verify-and-repair on `.spec/shared/infrastructure/deploy-accounts.yaml`, non-secret fields only, respecting `deploy-accounts.schema.json` `additionalProperties: false`.
+- [x] Decide the durable-write primitive explicitly: promote the generic schema-checked atomic JSON writer to `_shared/libraries/` (default; migrate deploy's use behavior-neutrally) or author a setup-owned writer if formats diverge. No cross-skill import of deploy's `atomic-write.ts`.
+- [x] Registry verify-and-repair on `.spec/shared/infrastructure/deploy-accounts.yaml`, non-secret fields only, respecting `deploy-accounts.schema.json` `additionalProperties: false`.
 - [ ] Local-only env template (no secret values) + Bun-process visibility check of required env names; repair the stale quickref token-env line as a tied doc fix.
 - [ ] `data/doc-anchors.*` seeded from the seed's External Documentation Anchors; optional `WebFetch` freshness probe before showing provider-UI prose; map Cloudflare permission-name drift (Rulesets vs. Config/Transform/Origin Rules) into operator guidance.
 - [ ] Zone discovery + disposable hostname proposal; operator approval before any public hostname mutation. Dashboard-only actions route through `connectors/browser-automation`.
 
 ### Stage 3 — Smoke handoff + guarded smoke
-- [ ] Generate a smoke project config valid against `project-deploy.schema.json` (a complete schema-valid object incl. `go_live`/`custom_domains`/`canonical_host` with a disposable approved-hostname shape; zone/host/repo are project-scoped fields, never written to the account registry).
-- [ ] Generate a `handoff-v1` matching the `PrepHandoff`/`BringUpHandoff` input shapes in `contracts.ts`.
-- [ ] Guarded smoke entrypoint: `prep` + `bring_up` only; refuse `go_live`/cutover as a separate, independently tested assertion; record redacted evidence.
+- [x] Generate a smoke project config valid against `project-deploy.schema.json` (a complete schema-valid object incl. `go_live`/`custom_domains`/`canonical_host` with a disposable approved-hostname shape; zone/host/repo are project-scoped fields, never written to the account registry).
+- [x] Generate a `handoff-v1` matching the `PrepHandoff`/`BringUpHandoff` input shapes in `contracts.ts`.
+- [x] Guarded smoke entrypoint: `prep` + `bring_up` only; refuse `go_live`/cutover as a separate, independently tested assertion; record redacted evidence.
 - [ ] Optional disposable smoke repo creation/validation behind explicit operator approval (mirrors the deploy invariant: never auto-create the client repo or first push).
 
 ### Stage 4 — Tests, registration, docs
 - [ ] Fixtures for each blocking case: missing env, placeholder/missing registry value, private-repo 404, App-not-connected, missing token permission, missing zone, permission-name drift; plus the classifier no-regression case and the `go_live`-refused assertion.
 - [ ] `.claude/docs/reference-index.md` Skills-table row (drift-audited by `issues/.scripts/audit-reference-index-drift.ts`); cross-links from `dev-cf-workers-deploy` and `secret-env-operator-setup.md`.
-- [ ] Run targeted setup tests, the deploy regression suite, `bun run hooks:verify`, and `framework:verify`.
+- [x] Run targeted setup tests, the deploy regression suite, `bun run hooks:verify`, and `framework:verify`.
 
 ## Review Addendum
 
-Pending implementation review.
+QA pass 2026-06-14:
+
+- [x] `dev-cf-workers-setup` performs authenticated `gh api` probes for owner id, private smoke repo id/access, and the `cloudflare-workers-and-pages` GitHub App installation/repository access when smoke context is supplied. Missing `gh` auth/access is represented as a readiness item instead of a false pass.
+- [x] `_shared/libraries/cf-transport` converts malformed successful Cloudflare response bodies into typed `CfTransportError` instances, covered by `malformed success JSON raises a typed transport error`.
+- Verified during QA: shared `cf-transport` has no deploy/setup contract imports or halt vocabularies; the deploy `createCfRestClient` facade keeps the same method set and maps `CfTransportError` specifically; setup does not import `dev-cf-workers-deploy/scripts/libraries/*`; the readiness schema uses all five required classes; smoke handoff generation writes schema-valid project config and only `prep`/`bring_up` handoffs; guarded smoke refuses `go_live`; reference-index and context-loading coverage include the new skill/shared paths.
+- Main implementer reran affected tests after fixing QA findings; open items remain unchecked where env-template/permission-drift guidance, full blocking-case fixtures, or documentation cross-links were not implemented.
 
 ## Regression Checklist
 
-- [ ] `dev-cf-workers-deploy` behavior and library contracts unchanged: `deploy-core.test.ts` passes unchanged; deploy `bring_up` dry-run halt codes/phase strings identical before/after; redaction and evidence field-schema preserved.
-- [ ] Shared `cf-transport` core imports only `_shared/libraries/secret-env`; no `ResolvedCloudflareAccount`/`ProjectDeployConfig`/`HaltCode`/phase strings leak into it.
+- [x] `dev-cf-workers-deploy` behavior and library contracts unchanged: `deploy-core.test.ts` passes unchanged; deploy `bring_up` dry-run halt codes/phase strings identical before/after; redaction and evidence field-schema preserved.
+- [x] Shared `cf-transport` core imports only `_shared/libraries/secret-env`; no `ResolvedCloudflareAccount`/`ProjectDeployConfig`/`HaltCode`/phase strings leak into it.
 - [ ] If `atomic-write` is promoted to `_shared`, deploy's atomic-write usage migrates without evidence-shape drift.
-- [ ] `deploy-accounts.schema.json` shape preserved unless a justified account-scoped field is added.
-- [ ] No secret values in any tracked file, log, handoff, or evidence artifact.
-- [ ] No cross-skill import from `dev-cf-workers-deploy/scripts/libraries/` into the setup skill.
-- [ ] `bun run hooks:typecheck`, `bun run hooks:verify`, and `framework:verify` pass.
+- [x] `deploy-accounts.schema.json` shape preserved unless a justified account-scoped field is added.
+- [x] No secret values in any tracked file, log, handoff, or evidence artifact.
+- [x] No cross-skill import from `dev-cf-workers-deploy/scripts/libraries/` into the setup skill.
+- [x] `bun run hooks:typecheck`, `bun run hooks:verify`, and `framework:verify` pass.
 
 ## Rollout Notes
 
@@ -164,3 +171,4 @@ A tested, registered `dev-cf-workers-setup` skill lets a beginner reach a guarde
 
 - Implementation scaffold created during seed import of `issues/open/deploy-setup-wizard.md`. Awaiting planning synthesis/approval before drafting consultant positions.
 - Implementation synthesis: judged both independent positions and both rebuttal addendums. The two consultants converged on the whole execution shape (extraction-as-gate, narrow shared transport via typed `CfTransportError`, `secret-env` bound directly, `dev-cf-domain-purchase` precedent, five-class classifier, `prep`+`bring_up`-only smoke, `gh api` identity, classifier token-scope honesty). Resolved three evidence-based forks: shared-core keys off minimal `{ apiToken, baseUrl }` (not `ResolvedCloudflareAccount`); migration acceptance is behavioral parity via the unchanged `deploy-core.test.ts` (not byte-identical evidence); `atomic-write` is promoted to `_shared` or setup-owned, never cross-imported. Rewrote the brief into a four-stage execution contract with Stage 0 as a hard gate. No unresolved fork; phase awaiting execution approval at `I-synth`.
+- Implementation QA follow-up: fixed the reviewer-found gaps by typing malformed Cloudflare success JSON as `CfTransportError` and adding authenticated `gh api` probes for owner id, private smoke repo access, and Cloudflare Workers and Pages GitHub App installation/repository access.
