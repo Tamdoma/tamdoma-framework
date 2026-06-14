@@ -1,4 +1,5 @@
 import * as fs from 'fs';
+import * as path from 'path';
 import { extractFrontmatter, isFrontmatterError } from './frontmatter-utils';
 import { resolveInClaude } from './paths';
 import type { InputManifest } from '../types/contracts';
@@ -9,12 +10,15 @@ export interface CanonicalSubroutines {
   errors: string[];
 }
 
-export function resolveSubroutinePath(skillName: string, subroutineId: string): string {
+export function resolveSubroutinePath(skillName: string, subroutineId: string, resolutionRoot?: string): string {
+  if (resolutionRoot) {
+    return path.join(resolutionRoot, '.claude', 'skills', skillName, 'subroutines', `${subroutineId}.md`);
+  }
   return resolveInClaude('skills', skillName, 'subroutines', `${subroutineId}.md`);
 }
 
-export function subroutineFileExists(skillName: string, subroutineId: string): boolean {
-  return fs.existsSync(resolveSubroutinePath(skillName, subroutineId));
+export function subroutineFileExists(skillName: string, subroutineId: string, resolutionRoot?: string): boolean {
+  return fs.existsSync(resolveSubroutinePath(skillName, subroutineId, resolutionRoot));
 }
 
 export function getCanonicalSubroutines(handoff: { subroutines?: unknown } | null | undefined): CanonicalSubroutines {

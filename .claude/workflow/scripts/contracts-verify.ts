@@ -13,7 +13,21 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as yaml from 'js-yaml';
-import { extractFrontmatter, isFrontmatterError, normalizeNewlines } from '../../hooks/infrastructure/frontmatter-utils';
+import { extractFrontmatter, isFrontmatterError } from '../../hooks/infrastructure/frontmatter-utils';
+import {
+  makeCoverageFinding,
+  normalizePathForReport,
+  parsePhaseContractsCoverage,
+  runPhaseContractsCoverageChecks,
+  type AdvisoryRow,
+  type BlockingRow,
+  type CoverageFinding,
+  type CoverageFindingKind,
+  type NoBlockingRow,
+  type ParsedPhaseContractsCoverage,
+  type PhaseContractsCoverageReport,
+  type PhaseInfo
+} from '../../hooks/infrastructure/phase-contracts-coverage';
 import { collectSkillContracts, generateYaml } from './generate-skill-deps';
 
 interface ExistingProducerEntry {
@@ -49,76 +63,9 @@ export type BlocksAtKind =
   | 'skill-gate-script'
   | 'framework-verify-script';
 
-export interface BlockingRow {
-  id: string;
-  produced_by: string;
-  consumed_by: string;
-  source_artifact: string;
-  consumer_artifact: string;
-  enforced_by: string;
-  blocks_at_kind: string;
-  blocks_at_target: string;
-  failure_code: string;
-  evidence: string;
-  sourceLine: number;
-}
-
-export interface AdvisoryRow {
-  id: string;
-  produced_by: string;
-  consumed_by: string;
-  reason_blocking_not_owned: string;
-  sourceLine: number;
-}
-
-export interface NoBlockingRow {
-  phase: string;
-  reason_no_blocking_contract: string;
-  sourceLine: number;
-}
-
-export interface BlueprintPhaseInfo {
-  name: string;
-  parallelWith: string | null;
-}
-
-export interface BlueprintCoverageReport {
-  blueprintPath: string;
-  phases: BlueprintPhaseInfo[];
-  phaseNames: Set<string>;
-  blocking: BlockingRow[];
-  advisory: AdvisoryRow[];
-  noBlocking: NoBlockingRow[];
-}
-
-export type CoverageFindingKind =
-  | 'missing-section'
-  | 'malformed-row'
-  | 'unknown-phase'
-  | 'unclassified-phase'
-  | 'overclassified-phase'
-  | 'unknown-enforced-by'
-  | 'unknown-blocks-at-kind'
-  | 'enforced-by-mismatch'
-  | 'evidence-not-on-disk'
-  | 'evidence-predicate-fail'
-  | 'non-canonical-canonical-evidence'
-  | 'duplicate-failure-code'
-  | 'unresolved-source-artifact'
-  | 'unresolved-consumer-artifact'
-  | 'paired-artifact-mismatch'
-  | 'empty-artifact-cell'
-  | 'sibling-advisory-missing-issue-slug'
-  | 'sibling-advisory-missing-promotion-criterion'
-  | 'no-blocking-row-missing-reason'
-  | 'parallel-barrier-missing';
-
-export interface CoverageFinding {
-  kind: CoverageFindingKind;
-  message: string;
-  path: string;
-  line: number | null;
-}
+export type { AdvisoryRow, BlockingRow, CoverageFinding, CoverageFindingKind, NoBlockingRow };
+export type BlueprintPhaseInfo = PhaseInfo;
+export type BlueprintCoverageReport = PhaseContractsCoverageReport;
 
 export interface ContractsReport {
   skillDependencies: {
@@ -129,29 +76,6 @@ export interface ContractsReport {
   subroutineWarnings: string[];
   singularReferenceHits: string[];
   coverageFindings: CoverageFinding[];
-}
-
-interface NumberedLine {
-  text: string;
-  line: number;
-}
-
-interface ParsedCoverage {
-  report: BlueprintCoverageReport;
-  findings: CoverageFinding[];
-}
-
-type PhaseContractClassification = 'blocking' | 'advisory' | 'no-blocking';
-
-interface PhaseClassificationEntry {
-  category: PhaseContractClassification;
-  sourceLine: number;
-}
-
-interface MarkdownTable {
-  rows: string[][];
-  lines: number[];
-  findings: CoverageFinding[];
 }
 
 const ENFORCED_BY_VALUES: EnforcedBy[] = [
@@ -170,31 +94,6 @@ const BLOCKS_AT_KIND_VALUES: BlocksAtKind[] = [
   'verification-phase',
   'skill-gate-script',
   'framework-verify-script'
-];
-
-const BLOCKING_HEADERS = [
-  'id',
-  'produced_by',
-  'consumed_by',
-  'source_artifact',
-  'consumer_artifact',
-  'enforced_by',
-  'blocks_at_kind',
-  'blocks_at_target',
-  'failure_code',
-  'evidence'
-];
-
-const ADVISORY_HEADERS = [
-  'id',
-  'produced_by',
-  'consumed_by',
-  'reason_blocking_not_owned'
-];
-
-const NO_BLOCKING_HEADERS = [
-  'phase',
-  'reason_no_blocking_contract'
 ];
 
 export const CANONICAL_EVIDENCE: Partial<Record<EnforcedBy, string>> = {
@@ -243,10 +142,6 @@ export const CROSS_CHECK_MATRIX: Record<EnforcedBy, {
 
 function defaultRoot(): string {
   return path.resolve(__dirname, '../../..');
-}
-
-function normalizePathForReport(root: string, filePath: string): string {
-  return path.relative(root, filePath).replace(/\\/g, '/');
 }
 
 function nativePathForWarning(root: string, filePath: string): string {
@@ -406,37 +301,6 @@ function collectLiveSingularSubroutineReferences(root: string): string[] {
   return hits.sort((a, b) => a.localeCompare(b));
 }
 
-function stripCellMarkup(value: string): string {
-  return value.trim().replace(/^`|`$/g, '');
-}
-
-function splitMarkdownRow(line: string): string[] {
-  const trimmed = line.trim();
-  const withoutLeading = trimmed.startsWith('|') ? trimmed.slice(1) : trimmed;
-  const withoutTrailing = withoutLeading.endsWith('|') ? withoutLeading.slice(0, -1) : withoutLeading;
-  return withoutTrailing.split('|').map((cell) => cell.trim());
-}
-
-function isSeparatorRow(line: string): boolean {
-  const cells = splitMarkdownRow(line);
-  return cells.length > 0 && cells.every((cell) => /^:?-{3,}:?$/.test(cell));
-}
-
-function makeCoverageFinding(
-  root: string,
-  filePath: string,
-  kind: CoverageFindingKind,
-  message: string,
-  line: number | null
-): CoverageFinding {
-  return {
-    kind,
-    message,
-    path: normalizePathForReport(root, filePath),
-    line
-  };
-}
-
 function readPhaseInfo(content: string): BlueprintPhaseInfo[] {
   const fm = extractFrontmatter(content);
   if (!fm || isFrontmatterError(fm) || !Array.isArray(fm.phases)) {
@@ -477,140 +341,9 @@ export function discoverBlueprints(repoRoot: string = defaultRoot()): string[] {
     .sort((a, b) => normalizePathForReport(root, a).localeCompare(normalizePathForReport(root, b)));
 }
 
-function findPhaseContractsSection(lines: NumberedLine[]): NumberedLine[] | null {
-  const sectionStart = lines.findIndex((line) => /^##\s+Phase Contracts\s*$/.test(line.text.trim()));
-  if (sectionStart < 0) return null;
-  const nextSection = lines.findIndex((line, index) => index > sectionStart && /^##\s+/.test(line.text.trim()));
-  const sectionEnd = nextSection < 0 ? lines.length : nextSection;
-  return lines.slice(sectionStart + 1, sectionEnd);
-}
-
-function parseTable(
-  root: string,
-  filePath: string,
-  section: NumberedLine[],
-  heading: string,
-  expectedHeaders: string[]
-): MarkdownTable {
-  const headingPattern = new RegExp(`^###\\s+${heading.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`);
-  const headingIndex = section.findIndex((line) => headingPattern.test(line.text.trim()));
-  if (headingIndex < 0) {
-    return {
-      rows: [],
-      lines: [],
-      findings: [makeCoverageFinding(root, filePath, 'malformed-row', `Missing ### ${heading} table`, null)]
-    };
-  }
-
-  const nextHeading = section.findIndex((line, index) => index > headingIndex && /^###\s+/.test(line.text.trim()));
-  const subsection = section.slice(headingIndex + 1, nextHeading < 0 ? section.length : nextHeading);
-  const headerIndex = subsection.findIndex((line) => line.text.trim().startsWith('|'));
-  if (headerIndex < 0 || headerIndex + 1 >= subsection.length || !isSeparatorRow(subsection[headerIndex + 1].text)) {
-    return {
-      rows: [],
-      lines: [],
-      findings: [makeCoverageFinding(root, filePath, 'malformed-row', `Missing markdown table under ### ${heading}`, section[headingIndex].line)]
-    };
-  }
-
-  const headerLine = subsection[headerIndex];
-  const headers = splitMarkdownRow(headerLine.text).map((cell) => stripCellMarkup(cell).toLowerCase());
-  if (headers.length !== expectedHeaders.length || headers.some((header, index) => header !== expectedHeaders[index])) {
-    return {
-      rows: [],
-      lines: [],
-      findings: [makeCoverageFinding(root, filePath, 'malformed-row', `Expected headers: ${expectedHeaders.join(', ')}`, headerLine.line)]
-    };
-  }
-
-  const rows: string[][] = [];
-  const rowLines: number[] = [];
-  const findings: CoverageFinding[] = [];
-  for (let index = headerIndex + 2; index < subsection.length; index++) {
-    const line = subsection[index];
-    if (line.text.trim() === '') break;
-    if (!line.text.trim().startsWith('|')) break;
-
-    const cells = splitMarkdownRow(line.text).map(stripCellMarkup);
-    if (cells.length !== expectedHeaders.length) {
-      findings.push(makeCoverageFinding(root, filePath, 'malformed-row', `Expected ${expectedHeaders.length} cells, got ${cells.length}`, line.line));
-      continue;
-    }
-    rows.push(cells);
-    rowLines.push(line.line);
-  }
-
-  return { rows, lines: rowLines, findings };
-}
-
-function parseBlueprintCoverageWithFindings(blueprintPath: string, repoRoot: string): ParsedCoverage {
-  const root = path.resolve(repoRoot);
-  const content = normalizeNewlines(fs.readFileSync(blueprintPath, 'utf8'));
-  const lines = content.split('\n').map((text, index) => ({ text, line: index + 1 }));
-  const phases = readPhaseInfo(content);
-  const phaseNames = new Set(phases.map((phase) => phase.name));
-  const section = findPhaseContractsSection(lines);
-  const emptyReport: BlueprintCoverageReport = {
-    blueprintPath: normalizePathForReport(root, blueprintPath),
-    phases,
-    phaseNames,
-    blocking: [],
-    advisory: [],
-    noBlocking: []
-  };
-
-  if (!section) {
-    return {
-      report: emptyReport,
-      findings: [makeCoverageFinding(root, blueprintPath, 'missing-section', 'Missing ## Phase Contracts section', null)]
-    };
-  }
-
-  const blockingTable = parseTable(root, blueprintPath, section, 'Blocking', BLOCKING_HEADERS);
-  const advisoryTable = parseTable(root, blueprintPath, section, 'Advisory', ADVISORY_HEADERS);
-  const noBlockingTable = parseTable(root, blueprintPath, section, 'No Blocking Cross-Phase Contract', NO_BLOCKING_HEADERS);
-
-  const blocking = blockingTable.rows.map((row, index): BlockingRow => ({
-    id: row[0],
-    produced_by: row[1],
-    consumed_by: row[2],
-    source_artifact: row[3],
-    consumer_artifact: row[4],
-    enforced_by: row[5],
-    blocks_at_kind: row[6],
-    blocks_at_target: row[7],
-    failure_code: row[8],
-    evidence: row[9],
-    sourceLine: blockingTable.lines[index]
-  }));
-  const advisory = advisoryTable.rows.map((row, index): AdvisoryRow => ({
-    id: row[0],
-    produced_by: row[1],
-    consumed_by: row[2],
-    reason_blocking_not_owned: row[3],
-    sourceLine: advisoryTable.lines[index]
-  }));
-  const noBlocking = noBlockingTable.rows.map((row, index): NoBlockingRow => ({
-    phase: row[0],
-    reason_no_blocking_contract: row[1],
-    sourceLine: noBlockingTable.lines[index]
-  }));
-
-  return {
-    report: {
-      blueprintPath: normalizePathForReport(root, blueprintPath),
-      phases,
-      phaseNames,
-      blocking,
-      advisory,
-      noBlocking
-    },
-    findings: [
-      ...blockingTable.findings,
-      ...advisoryTable.findings,
-      ...noBlockingTable.findings
-    ]
-  };
+function parseBlueprintCoverageWithFindings(blueprintPath: string, repoRoot: string): ParsedPhaseContractsCoverage {
+  const content = fs.readFileSync(blueprintPath, 'utf8');
+  return parsePhaseContractsCoverage(blueprintPath, repoRoot, content, readPhaseInfo(content));
 }
 
 export function parseBlueprintCoverage(blueprintPath: string, repoRoot: string = defaultRoot()): BlueprintCoverageReport {
@@ -676,76 +409,6 @@ function collectFrameworkVerifyEvidence(repoRoot: string): Set<string> {
 
   visit('framework:verify');
   return evidence;
-}
-
-function checkUnknownPhases(root: string, filePath: string, report: BlueprintCoverageReport): CoverageFinding[] {
-  const findings: CoverageFinding[] = [];
-  for (const row of report.blocking) {
-    for (const [field, value] of [['produced_by', row.produced_by], ['consumed_by', row.consumed_by]] as const) {
-      if (!report.phaseNames.has(value)) {
-        findings.push(makeCoverageFinding(root, filePath, 'unknown-phase', `${field} references unknown phase: ${value}`, row.sourceLine));
-      }
-    }
-    if ((row.blocks_at_kind === 'phase' || row.blocks_at_kind === 'checkpoint' || row.blocks_at_kind === 'verification-phase') && !report.phaseNames.has(row.blocks_at_target)) {
-      findings.push(makeCoverageFinding(root, filePath, 'unknown-phase', `blocks_at_target references unknown phase: ${row.blocks_at_target}`, row.sourceLine));
-    }
-  }
-
-  for (const row of report.advisory) {
-    for (const [field, value] of [['produced_by', row.produced_by], ['consumed_by', row.consumed_by]] as const) {
-      if (!report.phaseNames.has(value)) {
-        findings.push(makeCoverageFinding(root, filePath, 'unknown-phase', `${field} references unknown phase: ${value}`, row.sourceLine));
-      }
-    }
-  }
-
-  for (const row of report.noBlocking) {
-    if (!report.phaseNames.has(row.phase)) {
-      findings.push(makeCoverageFinding(root, filePath, 'unknown-phase', `phase references unknown phase: ${row.phase}`, row.sourceLine));
-    }
-  }
-
-  return findings;
-}
-
-function checkUnclassifiedPhases(root: string, filePath: string, report: BlueprintCoverageReport): CoverageFinding[] {
-  const classified = new Map<string, PhaseClassificationEntry[]>();
-  const addClassification = (phase: string, category: PhaseContractClassification, sourceLine: number): void => {
-    const entries = classified.get(phase) ?? [];
-    if (!entries.some((entry) => entry.category === category)) {
-      entries.push({ category, sourceLine });
-    }
-    classified.set(phase, entries);
-  };
-
-  for (const row of report.blocking) {
-    addClassification(row.produced_by, 'blocking', row.sourceLine);
-    addClassification(row.consumed_by, 'blocking', row.sourceLine);
-  }
-  for (const row of report.advisory) {
-    addClassification(row.produced_by, 'advisory', row.sourceLine);
-    addClassification(row.consumed_by, 'advisory', row.sourceLine);
-  }
-  for (const row of report.noBlocking) {
-    addClassification(row.phase, 'no-blocking', row.sourceLine);
-  }
-
-  const unclassifiedFindings = Array.from(report.phaseNames)
-    .filter((phase) => !classified.has(phase))
-    .map((phase) => makeCoverageFinding(root, filePath, 'unclassified-phase', `Phase is not classified in Phase Contracts: ${phase}`, null));
-
-  const overclassifiedFindings = Array.from(report.phaseNames)
-    .map((phase): { phase: string; entries: PhaseClassificationEntry[] } => ({ phase, entries: classified.get(phase) ?? [] }))
-    .filter(({ entries }) => entries.length > 1)
-    .map(({ phase, entries }) => makeCoverageFinding(
-      root,
-      filePath,
-      'overclassified-phase',
-      `Phase is classified in multiple Phase Contracts tables: ${phase} (${entries.map((entry) => entry.category).join(', ')})`,
-      entries[1].sourceLine
-    ));
-
-  return [...unclassifiedFindings, ...overclassifiedFindings];
 }
 
 function checkBlockingRows(root: string, filePath: string, report: BlueprintCoverageReport): CoverageFinding[] {
@@ -901,8 +564,7 @@ export function runBlueprintCoverageChecks(repoRoot: string = defaultRoot()): Co
 
   const findings = parsed.flatMap((entry) => [
     ...entry.parsed.findings,
-    ...checkUnknownPhases(root, entry.filePath, entry.parsed.report),
-    ...checkUnclassifiedPhases(root, entry.filePath, entry.parsed.report),
+    ...runPhaseContractsCoverageChecks(root, entry.filePath, entry.parsed.report),
     ...checkBlockingRows(root, entry.filePath, entry.parsed.report),
     ...checkAdvisoryRows(root, entry.filePath, entry.parsed.report),
     ...checkNoBlockingRows(root, entry.filePath, entry.parsed.report),

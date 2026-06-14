@@ -1,0 +1,7 @@
+id: broken-schema
+version: "1.0"
+description: Adds invalid manifest fields for schema verification.
+activation_mode: maybe
+nesting: forbidden
+phases: []
+contributions: []
