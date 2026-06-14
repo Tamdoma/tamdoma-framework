@@ -38,6 +38,7 @@ Subroutines are techniques loaded inside a skill. They pass their own gates: sin
 - `admin-project-init` — Initialize root control-plane state
 - `admin-activate-workspace` — Activate or reuse workspace runtime state
 - `admin-select-blueprint` — Select a blueprint to start a guided workflow
+- `admin-select-extensions` — Add or remove an allowed extension before its attach point in the active blueprint walk
 - `admin-project-status` — Display current project status
 - `admin-review-handoff` — Cross-check deliverables before spawning the next phase
 - `admin-schema-sync` — Check for and apply schema updates
