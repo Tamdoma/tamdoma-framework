@@ -125,6 +125,21 @@ If `contracts:verify` is green and a surface is merely "improvable," it is out o
 - Merge readiness after repair: merge-ready, awaiting operator approval
 - Summary: Rebased `worktree-pr-blueprint-integration` onto the control-root checkpoint so the branch tree contains the four implementation artifacts, current `plan.md`, `state.yaml`, and the README boundary edit. Removed only duplicate inert worktree issue-snapshot dirt after confirming it matched the control-root artifacts.
 
+### QA Re-check - Codex
+
+- Last review date: 2026-06-14
+- Checked by agent: Codex QA reviewer
+- Checker LLM: Codex (GPT-5)
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: QA found no contract/content regression and confirmed the merge result changes only the README boundary rows. QA caught that `main` advanced after the first repair rebase; Codex refreshed `worktree-pr-blueprint-integration` onto the then-current `main` before final sign-off.
+
+#### Fix Checklist
+- [x] Refresh `worktree-pr-blueprint-integration` onto current `main` and rerun the branch-composition checks.
+  - [x] `git merge-base --is-ancestor main worktree-pr-blueprint-integration` passes against current `main`.
+  - [x] `main...worktree-pr-blueprint-integration` diff shows only `.claude/workspaces/seo/data-led-pr-campaign/README.md`.
+  - [x] Leaf issue-artifact diff against `main...worktree-pr-blueprint-integration` is empty; the four implementation artifacts and state are not branch deltas.
+
 ## Regression Checklist
 
 - [x] Existing SEO blueprints still verify (`contracts:verify` global verdict unchanged except for any logged boundary-test fix).
@@ -180,3 +195,4 @@ This leaf changes no runtime behavior; its output is verification evidence plus 
 - 2026-06-14: Review by Codex using Codex (GPT-5). Checked the active worktree implementation against the verification-only contract, reran `contracts:verify`, the five blueprint-binding hook tests, and the three data-led PR script suites. No required fixes were found; issue remained C-ready and merge-ready pending operator approval.
 - 2026-06-14: Review by Claude using Claude Opus 4.8 (claude-opus-4-8). Independently re-confirmed the verification content (contracts:verify green, boundary-test README edit minimal/contract-restoring, research-article files present, pack-refs and run-manifest-schema hook tests pass) and opened one orthogonal git-state blocker: product README change on the worktree branch while issue artifacts/state lived only in the control-root checkpoint.
 - 2026-06-14: Repair by Codex using Codex (GPT-5). Reconciled the branch composition by clearing duplicate inert issue-snapshot dirt from the worktree, rebasing `worktree-pr-blueprint-integration` onto the control-root checkpoint, confirming `main` is an ancestor of the branch, confirming `main...worktree-pr-blueprint-integration` contains only the README boundary edit, and re-running the core static gates. Claude's C-fix checklist is resolved.
+- 2026-06-14: QA re-check by Codex using Codex (GPT-5). Fresh contract gates still passed and the merge result still changed only the README boundary row repair. QA found current `main` had advanced after the first repair checkpoint; Codex refreshed the branch onto current `main` and reran branch-composition checks before final sign-off.
