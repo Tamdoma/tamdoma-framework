@@ -99,34 +99,45 @@ Execute Option B in two ordered parts, engine first.
 5. Update the inert usage message to list `phase`.
 
 ### Workstream E-test — Self-test
-- [ ] Standalone issue read: fresh `createIssueState`, assert the full `{ target:'issue', slug, phase:'P-draft', stateFilePath:'issues/open/<slug>/state.yaml' }` object shape.
-- [ ] Series leaf read: assert `target:'series'`, `phase:'P-draft'` for the seeded `folder` leaf.
-- [ ] Control-root-vs-stale-worktree (the crux): reuse the `transitionFixture` pattern (`git worktree add`), transition the control-root issue so it differs from the worktree snapshot, then **from the worktree root** assert that **both** `readIssuePhase(worktreeRoot, slug)` **and** `runCli(['phase','issue',slug], worktreeRoot, capture)` return the control-root phase, not the stale worktree value.
-- [ ] Negatives: `runCli(['phase','issue'], root)` throws the Usage error; `readSeriesLeafPhase(root, 'series', 'missing')` throws `Expected series:missing in ...`.
-- [ ] `bun run hooks:typecheck` clean; `bun issues/.scripts/lifecycle.ts --self-test` green.
+- [x] Standalone issue read: fresh `createIssueState`, assert the full `{ target:'issue', slug, phase:'P-draft', stateFilePath:'issues/open/<slug>/state.yaml' }` object shape.
+- [x] Series leaf read: assert `target:'series'`, `phase:'P-draft'` for the seeded `folder` leaf.
+- [x] Control-root-vs-stale-worktree (the crux): reuse the `transitionFixture` pattern (`git worktree add`), transition the control-root issue so it differs from the worktree snapshot, then **from the worktree root** assert that **both** `readIssuePhase(worktreeRoot, slug)` **and** `runCli(['phase','issue',slug], worktreeRoot, capture)` return the control-root phase, not the stale worktree value.
+- [x] Negatives: `runCli(['phase','issue'], root)` throws the Usage error; `readSeriesLeafPhase(root, 'series', 'missing')` throws `Expected series:missing in ...`.
+- [x] `bun run hooks:typecheck` clean; `bun issues/.scripts/lifecycle.ts --self-test` green.
 
 ### Workstream W — Carrier sentence (ten global files) — AFTER Workstream E is green
-- [ ] Re-grep the exact current sentence in all ten carriers; record any drift.
-- [ ] Apply the locked replacement verbatim per file (no leading newline; indentation preserved for explain-issue).
-- [ ] Confirm standalone-paragraph rendering (consult-issue, check-issue, implement-issue, merge-issue) and indented step-2 continuation (explain-issue).
+- [x] Re-grep the exact current sentence in all ten carriers; record any drift.
+- [x] Apply the locked replacement verbatim per file (no leading newline; indentation preserved for explain-issue).
+- [x] Confirm standalone-paragraph rendering (consult-issue, check-issue, implement-issue, merge-issue) and indented step-2 continuation (explain-issue).
 
 ### Workstream V — Verification
-- [ ] Per-skill `.claude` vs `.codex` diff → only role-swap differences; the contract sentence itself byte-identical across both mirrors.
-- [ ] Completeness re-grep: the new distinctive phrase appears in exactly the ten carriers and nowhere new; the old fragile wording (`re-read the control-root ... as untrusted until that fresh read completes`) is gone everywhere.
-- [ ] Live sanity-run: `bun issues/.scripts/lifecycle.ts phase issue stale-state-read` returns JSON reporting the control-root phase and the repo-relative `stateFilePath`.
+- [x] Per-skill `.claude` vs `.codex` diff → only role-swap differences; the contract sentence itself byte-identical across both mirrors.
+- [x] Completeness re-grep: the new distinctive phrase appears in exactly the ten carriers and nowhere new; the old fragile wording (`re-read the control-root ... as untrusted until that fresh read completes`) is gone everywhere.
+- [x] Live sanity-run: `bun issues/.scripts/lifecycle.ts phase issue stale-state-read` returns JSON reporting the control-root phase and the repo-relative `stateFilePath`.
 
 ## Review Addendum
 
-Synthesis result (this pass): both positions merged with no conflict. The only sub-decision (`stateFilePath` form) resolved to repo-relative by mutual rebuttal agreement. The scaffold's `status`/single-helper wording is removed. No operator decision fork remains; the brief is ready for execution approval.
+### Review - Codex
+
+- Last review date: 2026-06-14
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex (current session)
+- Addendum authored by: Codex
+- Issue state: I-ready
+- Merge readiness: not yet merge-ready
+- Summary: Contract implementation is clean for the engine read path and locked carrier sentence. Whole-file mirror parity was verified after the QA pass: merge-issue and explain-issue are identical; consult-issue, check-issue, and implement-issue differ only by expected Claude/Codex role and tool-name wording.
+
+#### Fix Checklist
+- [x] Verification gap: prove full `.claude` vs `.codex` per-skill file diffs are only intended role-swap differences, or narrow this checklist item to the locked sentence parity already verified.
 
 ## Regression Checklist
 
-- [ ] `.claude` vs `.codex` per-skill diff shows only intended role-swap differences (contract sentence identical).
-- [ ] New phrase appears in exactly the ten carriers, nowhere new; old fragile wording gone everywhere.
-- [ ] Each skill's surrounding structure preserved (`## Issue Root State` heading for four skills; explain-issue list step 2 intact).
-- [ ] `stale-state-read` contract concept and mirror discipline preserved.
-- [ ] `lifecycle.ts --self-test` passes; `hooks:typecheck` clean; `transition`/`advance` behavior unchanged.
-- [ ] State machine and `state.yaml` schema unchanged.
+- [x] `.claude` vs `.codex` per-skill diff shows only intended role-swap differences (contract sentence identical).
+- [x] New phrase appears in exactly the ten carriers, nowhere new; old fragile wording gone everywhere.
+- [x] Each skill's surrounding structure preserved (`## Issue Root State` heading for four skills; explain-issue list step 2 intact).
+- [x] `stale-state-read` contract concept and mirror discipline preserved.
+- [x] `lifecycle.ts --self-test` passes; `hooks:typecheck` clean; `transition`/`advance` behavior unchanged.
+- [x] State machine and `state.yaml` schema unchanged.
 
 ## Rollout Notes
 
@@ -162,3 +173,5 @@ All ten carriers carry the identical hardened sentence; the read-only `phase` ve
 
 - 2026-06-14 — Seeded scaffold created during import. Awaiting planning approval and Fork 1 resolution before implementation consultant passes.
 - 2026-06-14 — Implementation synthesis. Both independent positions + both rebuttal addendums merged into this execution brief. Full convergence: engine-first sequencing; safe-by-construction internal control-root resolution (raw `execRoot` into helpers; from-worktree self-test as the lock); repo-relative `stateFilePath` (sub-decision resolved by mutual rebuttal agreement); `status`/single-helper scaffold wording removed; carrier verbatim-replace + verification preserved. No operator fork remains. State advances `I-draft → I-synth` pending approval to execute.
+- 2026-06-14 - Codex / GPT-5 Codex (current session) review: verified the engine read helpers and CLI are read-only, resolve the control root internally, emit repo-relative `stateFilePath`, and pass self-test/typecheck/live sanity. Verified ten carrier sentence occurrences, one unique locked sentence, no old wording, and explain-issue indent 3 in both mirrors.
+- 2026-06-14 - Codex follow-up verification: resolved the remaining full mirror-diff gap. `merge-issue` and `explain-issue` mirrors are identical; `consult-issue`, `check-issue`, and `implement-issue` mirrors differ only by expected Claude/Codex role and tool-name wording.
