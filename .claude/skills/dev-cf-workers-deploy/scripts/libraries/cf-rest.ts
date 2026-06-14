@@ -1,6 +1,7 @@
 import { ProjectDeployConfig, ResolvedCloudflareAccount } from "./contracts";
 import { halt } from "./halt-codes";
 import { redact } from "../../../_shared/libraries/secret-env";
+import { CfTransportError, requestCf } from "../../../_shared/libraries/cf-transport";
 
 export type CfRestClient = {
   connectRepository(config: ProjectDeployConfig): Promise<string>;
@@ -75,47 +76,25 @@ export const createCfRestClient = (
   account: ResolvedCloudflareAccount,
   dryRun: boolean,
 ): CfRestClient => {
-  const retries = 5;
-  const initialBackoff = 2;
-  const maxBackoff = 60;
   const accountBase = `https://api.cloudflare.com/client/v4/accounts/${account.resolved_account_id}`;
   const zoneBase = (zoneId: string): string => `https://api.cloudflare.com/client/v4/zones/${zoneId}`;
 
   const request = async <T>(base: string, path: string, init: RequestInit, phase: string, dryRunResult: T, failureCode: RestFailureCode = haltCodeForPhase(phase)): Promise<CfResponse<T>> => {
-    if (dryRun) return { success: true, result: dryRunResult };
-    let lastBody = "";
-    for (let attempt = 0; attempt <= retries; attempt += 1) {
-      const response = await fetch(`${base}${path}`, {
-        ...init,
-        headers: {
-          Authorization: `Bearer ${account.resolved_api_token}`,
-          "Content-Type": "application/json",
-        },
+    try {
+      return await requestCf<T>({
+        auth: { apiToken: account.resolved_api_token, baseUrl: base },
+        path,
+        init,
+        operation: phase,
+        dryRun,
+        dryRunResult,
       });
-      const body = await response.text();
-      lastBody = redact(body);
-      if (response.ok) {
-        const payload = JSON.parse(body) as CfResponse<T>;
-        if (!payload.success) {
-          const errors = redact(JSON.stringify(payload.errors ?? []));
-          if (quotaExhausted(errors)) halt("CF_ACCOUNT_QUOTA_EXHAUSTED", errors, phase, { status: response.status });
-          haltRestFailure(failureCode, errors, phase, response.status);
-        }
-        return payload;
-      }
-      if (quotaExhausted(body)) halt("CF_ACCOUNT_QUOTA_EXHAUSTED", lastBody, phase, { status: response.status });
-      if (response.status === 429) {
-        if (attempt === retries) halt("CF_API_RATE_LIMIT_EXCEEDED", lastBody, phase, { status: response.status });
-        const retryAfter = Number(response.headers.get("Retry-After") ?? initialBackoff);
-        await Bun.sleep(Math.min(retryAfter, maxBackoff) * 1000);
-      } else if (response.status >= 500 && attempt < retries) {
-        await Bun.sleep(Math.min(initialBackoff * 2 ** attempt, maxBackoff) * 1000);
-      } else {
-        haltRestFailure(failureCode, lastBody, phase, response.status);
-      }
+    } catch (error) {
+      if (!(error instanceof CfTransportError)) throw error;
+      if (error.kind === "quota") halt("CF_ACCOUNT_QUOTA_EXHAUSTED", error.body, phase, error.status === null ? {} : { status: error.status });
+      if (error.kind === "rate_limit") halt("CF_API_RATE_LIMIT_EXCEEDED", error.body, phase, error.status === null ? {} : { status: error.status });
+      haltRestFailure(failureCode, error.body, phase, error.status === null ? undefined : error.status);
     }
-    haltRestFailure(failureCode, lastBody, phase);
-    throw new Error("unreachable");
   };
 
   return {
