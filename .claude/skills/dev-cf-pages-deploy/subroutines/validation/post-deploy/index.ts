@@ -45,7 +45,7 @@ export const makeDeployLog = (
   distHash: string,
   livenessCheck: DeployLog["liveness_check"],
 ): DeployLog => ({
-  _schema_version: "1.0.0",
+  _schema_version: "1.1.0",
   _deploy_run_id: run.deployRunId,
   _deployer_skill_version: "1.0.0",
   _wrangler_version: run.wranglerVersion,
@@ -57,9 +57,11 @@ export const makeDeployLog = (
   cf_account_id: run.account.resolved_account_id,
   cf_account_id_env: run.account.account_id_env,
   cf_api_token_env: run.account.api_token_env,
-  cf_pages_project_name: run.projectName,
+  hosting_platform: "cloudflare_workers",
+  cf_pages_project_name: null,
+  cf_worker_name: run.projectName,
   _deployment_id: deploymentId,
-  cf_pages_preview_url: deploymentId ? `https://${deploymentId}.${run.projectName}.pages.dev/` : null,
+  cf_pages_preview_url: null,
   domain: run.domain,
   live_url: `https://${run.domain}/`,
   _deployed_dist_tree_hash: distHash,
@@ -80,7 +82,7 @@ export const updateDeployIndex = async (run: DeploymentRun, deployLogPath: strin
     });
     const existing: DeployIndex = original === ""
       ? {
-        _schema_version: "1.0.0" as const,
+        _schema_version: "1.1.0" as const,
         network_id: run.config.network_id,
         updated_at: run.startedAt,
         sites: [],
@@ -92,7 +94,9 @@ export const updateDeployIndex = async (run: DeploymentRun, deployLogPath: strin
       state: "live",
       cf_hosting_label: log.cf_hosting_label,
       cf_account_id: log.cf_account_id,
+      hosting_platform: log.hosting_platform,
       cf_pages_project_name: log.cf_pages_project_name,
+      cf_worker_name: log.cf_worker_name,
       live_url: log.live_url,
       deploy_log_path: deployLogPath,
     };
@@ -139,7 +143,9 @@ export const transitionToLive = async (run: DeploymentRun, log: DeployLog, deplo
       cf_account_id: log.cf_account_id,
       cf_account_id_env: log.cf_account_id_env,
       cf_api_token_env: log.cf_api_token_env,
+      hosting_platform: log.hosting_platform,
       cf_pages_project_name: log.cf_pages_project_name,
+      cf_worker_name: log.cf_worker_name,
       _deployed_dist_tree_hash: log._deployed_dist_tree_hash,
       live_url: log.live_url,
       deploy_log: deployLogPath,

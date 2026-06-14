@@ -10,7 +10,8 @@ type JsonPrimitive = string | number | boolean | null;
 type JsonValue = JsonPrimitive | JsonValue[] | { readonly [key: string]: JsonValue };
 type JsonObject = { readonly [key: string]: JsonValue };
 type LedgerState = "none" | "stage_1_running" | "cooldown" | "stage_2_running" | "stage_2_failed" | "archived" | "aborted";
-type CfOperationName = "unbind_custom_domain" | "suspend_deploy_hooks" | "rename_project";
+type HostingPlatform = "cloudflare_pages" | "cloudflare_workers";
+type CfOperationName = "unbind_custom_domain" | "suspend_deploy_hooks" | "rename_project" | "delete_worker";
 type CfOperationStatus = "succeeded" | "failed" | "not_supported_by_api";
 type Stage = "stage_1" | "stage_2" | "abort" | "cancel_pending";
 
@@ -24,6 +25,8 @@ interface SiteConfig {
   readonly status: string;
   readonly domain?: string;
   readonly cf_pages_project?: string;
+  readonly hosting_platform?: HostingPlatform;
+  readonly cf_worker_name?: string;
 }
 
 interface Ledger {
@@ -101,12 +104,14 @@ interface CfOperationReport {
 
 interface CfProjectReport {
   readonly site_id: string;
-  readonly project_name: string;
+  readonly hosting_platform: HostingPlatform;
+  readonly project_name: string | null;
+  readonly worker_name: string | null;
   readonly operations: readonly CfOperationReport[];
 }
 
 interface TearDownReport {
-  readonly _schema_version: "1.0.0";
+  readonly _schema_version: "1.1.0";
   readonly network_id: string;
   readonly stage: Stage;
   readonly status: "cooldown" | "archived" | "aborted" | "stage_2_failed";
@@ -212,6 +217,20 @@ interface CfPagesArchiveHandoff {
     readonly mode: "archive-project";
     readonly site_id: string;
     readonly project_name: string;
+    readonly simulate_stage2_failure: boolean;
+    readonly simulate_archive_partial_failure: boolean;
+  };
+  readonly outputs: {
+    readonly log_path: string;
+  };
+}
+
+interface CfWorkerDeleteHandoff {
+  readonly $schema: "handoff-v1";
+  readonly inputs: {
+    readonly mode: "delete-worker";
+    readonly site_id: string;
+    readonly worker_name: string;
     readonly simulate_stage2_failure: boolean;
     readonly simulate_archive_partial_failure: boolean;
   };
@@ -536,7 +555,7 @@ const writeReport = async (archivePath: string, report: TearDownReport): Promise
 };
 
 const stageReportBase = (context: RuntimeContext, stage: Stage, statusValue: TearDownReport["status"], snapshot: SnapshotResult, sites: readonly SiteReport[], domains: readonly DomainReport[], projects: readonly CfProjectReport[], warnings: readonly string[]): TearDownReport => ({
-  _schema_version: "1.0.0",
+  _schema_version: "1.1.0",
   network_id: context.config.network_id,
   stage,
   status: statusValue,
@@ -632,6 +651,21 @@ export const buildCfPagesArchiveHandoff = (context: RuntimeContext, site: SiteCo
   outputs: { log_path: paths.logPath },
 });
 
+const workerNameForSite = (context: RuntimeContext, site: SiteConfig): string =>
+  site.cf_worker_name ?? `${context.config.network_id}-${site.site_id}`;
+
+export const buildCfWorkerDeleteHandoff = (context: RuntimeContext, site: SiteConfig, paths: ConnectorPaths): CfWorkerDeleteHandoff => ({
+  $schema: "handoff-v1",
+  inputs: {
+    mode: "delete-worker",
+    site_id: site.site_id,
+    worker_name: workerNameForSite(context, site),
+    simulate_stage2_failure: context.handoff.inputs.simulate_stage2_failure === true,
+    simulate_archive_partial_failure: context.handoff.inputs.simulate_archive_partial_failure === true,
+  },
+  outputs: { log_path: paths.logPath },
+});
+
 const removeClientPayload = async (context: RuntimeContext, snapshot: SnapshotResult, site: SiteConfig, linkPlan: LinkPlan, entryPoint: string): Promise<SiteReport> => {
   const version = linkPlan.link_plan_schema_version ?? linkPlan.schema_version;
   if (version !== recognizedLinkPlanSchemaVersion) {
@@ -721,6 +755,17 @@ const archiveCfPagesProject = async (context: RuntimeContext, archivePath: strin
   return readConnectorJson<CfProjectReport>(paths.logPath, "archive_cf_pages_project", site);
 };
 
+const deleteCfWorker = async (context: RuntimeContext, archivePath: string, site: SiteConfig, entryPoint: string): Promise<CfProjectReport> => {
+  const paths = await connectorPaths(archivePath, `delete-cf-worker__${site.site_id}`);
+  const handoff = buildCfWorkerDeleteHandoff(context, site, paths);
+  await writeJson(paths.handoffPath, handoff);
+  await runEntryPoint(entryPoint, [paths.handoffPath]);
+  return readConnectorJson<CfProjectReport>(paths.logPath, "delete_cf_worker", site);
+};
+
+const hostingPlatformForSite = (site: SiteConfig): HostingPlatform =>
+  site.hosting_platform ?? "cloudflare_pages";
+
 const recordStage2ConnectorFailure = async (
   context: RuntimeContext,
   snapshot: SnapshotResult,
@@ -737,7 +782,7 @@ const recordStage2ConnectorFailure = async (
   ];
   await writeReport(snapshot.archivePath, stageReportBase(context, "stage_2", "stage_2_failed", snapshot, [], domains, projects, warnings));
   await appendLog(snapshot.archivePath, {
-    _schema_version: "1.0.0",
+    _schema_version: "1.1.0",
     network_id: context.config.network_id,
     stage: "stage_2",
     event: "stage_2_connector_failed",
@@ -761,7 +806,10 @@ const runStage2 = async (context: RuntimeContext): Promise<SnapshotResult> => {
   await assertSnapshotUnchanged(archivePath);
   const retirementMode = context.handoff.inputs.retirement_mode ?? context.defaults.retirement_mode_default;
   const domainRetirementEntryPoint = await requiredEntryPoint("TAMDOMA_TEARDOWN_DOMAIN_PURCHASER_ENTRYPOINT");
-  const cfPagesArchiveEntryPoint = await requiredEntryPoint("TAMDOMA_TEARDOWN_CF_PAGES_ARCHIVE_ENTRYPOINT");
+  const hasPagesSites = context.config.sites.some((site) => hostingPlatformForSite(site) === "cloudflare_pages");
+  const hasWorkerSites = context.config.sites.some((site) => hostingPlatformForSite(site) === "cloudflare_workers");
+  const cfPagesArchiveEntryPoint = hasPagesSites ? await requiredEntryPoint("TAMDOMA_TEARDOWN_CF_PAGES_ARCHIVE_ENTRYPOINT") : "";
+  const cfWorkerDeleteEntryPoint = hasWorkerSites ? await requiredEntryPoint("TAMDOMA_TEARDOWN_CF_WORKERS_DELETE_ENTRYPOINT") : "";
   const snapshot = await snapshotFromArchive(archivePath);
   await updateLedger(context, { tear_down_state: "stage_2_running" });
   const domains: DomainReport[] = [];
@@ -776,9 +824,11 @@ const runStage2 = async (context: RuntimeContext): Promise<SnapshotResult> => {
   }
   for (const site of context.config.sites) {
     try {
-      projects.push(await archiveCfPagesProject(context, archivePath, site, cfPagesArchiveEntryPoint));
+      projects.push(hostingPlatformForSite(site) === "cloudflare_workers"
+        ? await deleteCfWorker(context, archivePath, site, cfWorkerDeleteEntryPoint)
+        : await archiveCfPagesProject(context, archivePath, site, cfPagesArchiveEntryPoint));
     } catch (error) {
-      if (error instanceof TeardownHalt && error.code === "CONNECTOR_FAILED") await recordStage2ConnectorFailure(context, snapshot, domains, projects, site, "archive_cf_pages_project", error);
+      if (error instanceof TeardownHalt && error.code === "CONNECTOR_FAILED") await recordStage2ConnectorFailure(context, snapshot, domains, projects, site, hostingPlatformForSite(site) === "cloudflare_workers" ? "delete_cf_worker" : "archive_cf_pages_project", error);
       throw error;
     }
   }
@@ -792,7 +842,7 @@ const runStage2 = async (context: RuntimeContext): Promise<SnapshotResult> => {
     tear_down_state: statusValue,
     stage_2_progress: domains.map((domain) => ({ site_id: domain.site_id, domain: domain.domain, status: statusValue })),
   });
-  if (hasFailure) halt("STAGE_2_FAILED", "one or more CF Pages archive operations failed", { archive_path: archivePath });
+  if (hasFailure) halt("STAGE_2_FAILED", "one or more hosting retirement operations failed", { archive_path: archivePath });
   return snapshot;
 };
 

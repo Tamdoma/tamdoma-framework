@@ -1,3 +1,3 @@
-# Wrangler Project
+# Retired Legacy Pages Project
 
-Use `wrangler pages project list --json` to find the project. If absent, create it with `wrangler pages project create <name> --production-branch main`. All invocations go through `scripts/libraries/wrangler-runner.ts`.
+This connector is retained only as migration history for legacy Cloudflare Pages support. The active satellite and pitch deploy paths deploy Workers directly with generated Wrangler config.

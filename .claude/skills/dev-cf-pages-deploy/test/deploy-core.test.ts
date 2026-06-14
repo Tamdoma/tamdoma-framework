@@ -12,7 +12,7 @@ import { renderProjectName } from "../scripts/libraries/project-name";
 import { validateWithSchema } from "../scripts/libraries/json-schema";
 import { parseWranglerVersion } from "../scripts/libraries/wrangler-runner";
 import { runPerPitchDeploy, runPerSiteDeploy, updateDeployIndex } from "../scripts/deploy-core";
-import { createCfRestClient } from "../scripts/libraries/cf-rest";
+import { requestCloudflareWorkersApi } from "../../_shared/libraries/cf-workers-deploy";
 import { createFixture } from "./_helpers/site-fixture";
 
 const originalEnv = { ...process.env };
@@ -37,6 +37,10 @@ beforeEach(() => {
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     const url = String(input);
     if (url.includes("api.cloudflare.com")) {
+      if (url.includes("/workers/scripts")) {
+        const count = Number(process.env.WRANGLER_PROJECT_COUNT ?? "0");
+        return new Response(JSON.stringify({ success: true, result: Array.from({ length: count }, (_, index) => ({ id: `existing-${index}` })) }), { status: 200 });
+      }
       return new Response(JSON.stringify({ success: true, result: { status: "active" } }), { status: 200 });
     }
     return new Response("<!doctype html><title>ok</title>", { status: 200, headers: { "content-type": "text/html" } });
@@ -89,6 +93,8 @@ test("successful deploy redacts token output and advances ledger live", async ()
   const serialized = JSON.stringify(log);
   expect(serialized).not.toContain("super-secret-token");
   expect(serialized).toContain("<redacted>");
+  expect(log.hosting_platform).toBe("cloudflare_workers");
+  expect(log.cf_worker_name).toBe("test-network-2026-q2-site-1");
   expect(ledger.sites[0].current_state).toBe("live");
   expect(ledger.sites[0].live_url).toBe("https://site-1.example.test/");
   expect(ledger.phase_log.some((entry) => entry.status === "completed")).toBe(true);
@@ -123,9 +129,10 @@ test("pitch deploy writes evidence without satellite ledger mutation", async () 
   const log = await runPerPitchDeploy(handoffPath);
   const ledger = JSON.parse(await readFile(fixture.ledgerPath, "utf8")) as { sites: Array<{ current_state: string }> };
   expect(log.pitch_id).toBe("audit");
-  expect(log.cf_pages_project_name).toBe("tamdoma-audit-pitch");
+  expect(log.hosting_platform).toBe("cloudflare_workers");
+  expect(log.cf_worker_name).toBe("tamdoma-audit-pitch");
   expect(log.live_url).toBe("https://reports.example.test/");
-  expect(log.wrangler_invocations.some((invocation) => invocation.args[0] === "pages" && invocation.args[1] === "deploy")).toBe(true);
+  expect(log.wrangler_invocations.some((invocation) => invocation.args[0] === "deploy" && invocation.args[1] === "--config")).toBe(true);
   expect(existsSync(path.join(pitchRoot, "deploy", "pitch-deploy-log.json"))).toBe(true);
   expect(ledger.sites[0].current_state).toBe("built");
 });
@@ -242,7 +249,9 @@ test("liveness follow-up rejects non-liveness-skipped deploying state", async ()
     cf_account_id: "acc-1",
     cf_account_id_env: "CF_TEST_ACCOUNT_ID",
     cf_api_token_env: "CF_TEST_API_TOKEN",
-    cf_pages_project_name: "test-network-2026-q2-site-1",
+    hosting_platform: "cloudflare_workers",
+    cf_pages_project_name: null,
+    cf_worker_name: "test-network-2026-q2-site-1",
     _deployment_id: "dep-1",
     cf_pages_preview_url: "https://dep-1.test-network-2026-q2-site-1.pages.dev/",
     domain: "site-1.example.test",
@@ -261,7 +270,7 @@ test("liveness follow-up rejects non-liveness-skipped deploying state", async ()
 
 test("liveness follow-up boundary rejects wrong account and incomplete prior log", async () => {
   const baseLog = {
-    _schema_version: "1.0.0",
+    _schema_version: "1.1.0",
     _deploy_run_id: "deploy-prior",
     _deployer_skill_version: "1.0.0",
     _wrangler_version: "4.54.0",
@@ -273,7 +282,9 @@ test("liveness follow-up boundary rejects wrong account and incomplete prior log
     cf_account_id: "acc-1",
     cf_account_id_env: "CF_TEST_ACCOUNT_ID",
     cf_api_token_env: "CF_TEST_API_TOKEN",
-    cf_pages_project_name: "test-network-2026-q2-site-1",
+    hosting_platform: "cloudflare_workers",
+    cf_pages_project_name: null,
+    cf_worker_name: "test-network-2026-q2-site-1",
     _deployment_id: "dep-1",
     cf_pages_preview_url: "https://dep-1.test-network-2026-q2-site-1.pages.dev/",
     domain: "site-1.example.test",
@@ -321,7 +332,7 @@ test("schema halt enum matches runtime halt codes", async () => {
 
 test("skill contract preserves deploy-mode implementation fields", async () => {
   const skill = await readFile(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../SKILL.md"), "utf8");
-  expect(skill).toContain("Deploys satellite-network sites and pitch presentation artifacts to Cloudflare Pages");
+  expect(skill).toContain("Deploys satellite-network sites and pitch presentation artifacts to Cloudflare Workers");
   expect(skill).toContain("key: deploy_mode");
   expect(skill).toContain("values: [satellite, pitch]");
   expect(skill).toContain("deploy_mode: satellite");
@@ -369,7 +380,7 @@ test("deploy error schema accepts liveness skip evidence", () => {
 
 test("deploy log schema rejects non-dry run without deployment evidence", () => {
   expect(validateWithSchema(deployLogSchema, {
-    _schema_version: "1.0.0",
+    _schema_version: "1.1.0",
     _deploy_run_id: "deploy-1",
     _deployer_skill_version: "1.0.0",
     _wrangler_version: "4.54.0",
@@ -381,7 +392,9 @@ test("deploy log schema rejects non-dry run without deployment evidence", () => 
     cf_account_id: "acc-1",
     cf_account_id_env: "CF_TEST_ACCOUNT_ID",
     cf_api_token_env: "CF_TEST_API_TOKEN",
+    hosting_platform: "cloudflare_pages",
     cf_pages_project_name: "test-network-2026-q2-site-1",
+    cf_worker_name: null,
     _deployment_id: null,
     cf_pages_preview_url: null,
     domain: "site-1.example.test",
@@ -433,7 +446,7 @@ test("wrangler deploy retries transient failure then succeeds", async () => {
     WRANGLER_SHIM_STATE: path.join(fixture.root, "shim-count.txt"),
   });
   const log = await runPerSiteDeploy(fixture.handoffPath);
-  const deployInvocations = log.wrangler_invocations.filter((invocation) => invocation.args[0] === "pages" && invocation.args[1] === "deploy");
+  const deployInvocations = log.wrangler_invocations.filter((invocation) => invocation.args[0] === "deploy" && invocation.args[1] === "--config");
   expect(deployInvocations.map((invocation) => invocation.retry_index)).toEqual([0, 1]);
 });
 
@@ -454,24 +467,27 @@ test("wrangler quota exhaustion uses quota halt code", async () => {
 test("project quota projection halts before mutation", async () => {
   const fixture = await createFixture("project-quota-projected");
   process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
-  await writeWranglerWrapper(fixture, { WRANGLER_PROJECT_COUNT: "25" });
+  process.env.WRANGLER_PROJECT_COUNT = "25";
   await expect(runPerSiteDeploy(fixture.handoffPath)).rejects.toThrow("CF_ACCOUNT_PROJECT_LIMIT_PROJECTED");
 });
 
-test("promotion mismatch halts with deployment promotion code", async () => {
-  const fixture = await createFixture("promotion-mismatch");
+test("worker deploy writes wrangler config outside immutable dist", async () => {
+  const fixture = await createFixture("worker-config-path");
   process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
-  await writeWranglerWrapper(fixture, { WRANGLER_PROMOTION_MISMATCH: "1" });
-  await expect(runPerSiteDeploy(fixture.handoffPath)).rejects.toThrow("DEPLOYMENT_PROMOTION_FAILED");
+  const log = await runPerSiteDeploy(fixture.handoffPath);
+  const deployInvocation = log.wrangler_invocations.find((invocation) => invocation.args[0] === "deploy");
+  expect(deployInvocation?.args[2]).toContain("09-deploy");
+  expect(deployInvocation?.args[2]).not.toContain("07-build");
 });
 
-test("deploy output without deployment id halts before live", async () => {
+test("worker deploy does not require deployment id evidence", async () => {
   const fixture = await createFixture("deploy-no-id");
   process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
   await writeWranglerWrapper(fixture, { WRANGLER_DEPLOY_NO_ID: "1" });
-  await expect(runPerSiteDeploy(fixture.handoffPath)).rejects.toThrow("DEPLOYMENT_PROMOTION_FAILED");
+  const log = await runPerSiteDeploy(fixture.handoffPath);
   const ledger = JSON.parse(await readFile(fixture.ledgerPath, "utf8")) as { sites: Array<{ current_state: string }> };
-  expect(ledger.sites[0].current_state).toBe("built");
+  expect(log._deployment_id).toBe(null);
+  expect(ledger.sites[0].current_state).toBe("live");
 });
 
 test("stale build and missing headers halt during preflight", async () => {
@@ -528,7 +544,7 @@ test("domain readiness variants halt during preflight", async () => {
   await expect(runPerSiteDeploy(wrongAccount.handoffPath)).rejects.toThrow("DOMAIN_NOT_READY");
 });
 
-test("cf rest rate limit honors retry-after and then succeeds", async () => {
+test("workers api helper retries rate limit then succeeds", async () => {
   const original = globalThis.fetch;
   let attempts = 0;
   globalThis.fetch = (async () => {
@@ -542,18 +558,14 @@ test("cf rest rate limit honors retry-after and then succeeds", async () => {
     return new Response(JSON.stringify({ success: true, result: { status: "active" } }), { status: 200 });
   }) as unknown as typeof fetch;
   try {
-    const client = createCfRestClient({
-      cf_hosting_label: "pool-a",
-      account_id: "acc-1",
-      account_id_env: "CF_TEST_ACCOUNT_ID",
-      api_token_env: "CF_TEST_API_TOKEN",
-      resolved_account_id: "acc-1",
-      resolved_api_token: "super-secret-token",
-    }, {
-      network_id: "test-network-2026-q2",
-      infrastructure: { cf_hosting_pool: [], cf_api_max_retries: 1, cf_api_initial_backoff_seconds: 1, cf_api_max_backoff_seconds: 0 },
-    }, false);
-    await client.attachDomain("project", "site-1.example.test");
+    await requestCloudflareWorkersApi<{ result?: { status?: string } }>({
+      url: "https://api.cloudflare.com/client/v4/accounts/acc-1/workers/scripts",
+      apiToken: "super-secret-token",
+      method: "GET",
+      retries: 1,
+      initialBackoffSeconds: 1,
+      maxBackoffSeconds: 0,
+    });
     expect(attempts).toBe(2);
   } finally {
     globalThis.fetch = original;
@@ -588,7 +600,9 @@ test("corrupt deploy-index halts with deploy-index code", async () => {
   const log = {
     cf_hosting_label: "pool-a",
     cf_account_id: "acc-1",
+    hosting_platform: "cloudflare_workers",
     cf_pages_project_name: "project-site-1",
+    cf_worker_name: "project-site-1",
     live_url: "https://site-1.example.test/",
   } as Parameters<typeof updateDeployIndex>[2];
   await expect(updateDeployIndex(run, "site-1/09-deploy/deploy_log.json", log)).rejects.toThrow("DEPLOY_INDEX_CORRUPTED");
@@ -641,7 +655,9 @@ test("deploy-index updates preserve concurrent site entries", async () => {
   const makeLog = (siteId: string) => ({
     cf_hosting_label: "pool-a",
     cf_account_id: "acc-1",
+    hosting_platform: "cloudflare_workers",
     cf_pages_project_name: `project-${siteId}`,
+    cf_worker_name: `project-${siteId}`,
     live_url: `https://${siteId}.example.test/`,
   }) as Parameters<typeof updateDeployIndex>[2];
   await Promise.all([

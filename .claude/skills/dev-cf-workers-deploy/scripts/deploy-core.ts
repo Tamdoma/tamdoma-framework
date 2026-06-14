@@ -24,23 +24,10 @@ import { DeployHalt, halt } from "./libraries/halt-codes";
 import { assertWranglerVersion, createWranglerRunner } from "./libraries/wrangler-runner";
 import registrySchema from "../data/deploy-accounts.schema.json";
 import projectDeploySchema from "../data/project-deploy.schema.json";
+import { renderWorkersStaticAssetsConfig, WorkersStaticAssetsConfig } from "../../_shared/libraries/cf-workers-deploy";
 
-type WranglerStaticAssetsConfig = {
-  name: string;
-  compatibility_date: string;
-  assets: {
-    directory: string;
-    not_found_handling: "404-page";
-  };
-};
-
-type WranglerGoLiveConfig = WranglerStaticAssetsConfig & {
-  routes: Array<{
-    pattern: string;
-    custom_domain: true;
-  }>;
-  workers_dev: boolean;
-};
+type WranglerStaticAssetsConfig = Omit<WorkersStaticAssetsConfig, "routes" | "workers_dev">;
+type WranglerGoLiveConfig = WorkersStaticAssetsConfig;
 
 const requiredWranglerVersion = async (): Promise<string> =>
   (await readFile(new URL("../data/wrangler-version.txt", import.meta.url), "utf8")).trim();
@@ -132,22 +119,29 @@ const projectConfigFromPrep = (handoff: PrepHandoff): ProjectDeployConfig => ({
   },
 });
 
-const wranglerConfigFromProject = (config: ProjectDeployConfig): WranglerStaticAssetsConfig => ({
-  name: config.worker.name,
-  compatibility_date: config.worker.compatibility_date,
-  assets: {
-    directory: config.worker.output_dir,
-    not_found_handling: "404-page",
-  },
-});
+const wranglerConfigFromProject = (config: ProjectDeployConfig): WranglerStaticAssetsConfig => {
+  const rendered = renderWorkersStaticAssetsConfig({
+    workerName: config.worker.name,
+    compatibilityDate: config.worker.compatibility_date,
+    assetsDirectory: config.worker.output_dir,
+    customDomains: [],
+    workersDev: false,
+  });
+  return {
+    name: rendered.name,
+    compatibility_date: rendered.compatibility_date,
+    assets: rendered.assets,
+  };
+};
 
 const wranglerGoLiveConfigFromProject = (config: ProjectDeployConfig): WranglerGoLiveConfig => ({
-  ...wranglerConfigFromProject(config),
-  routes: config.worker.custom_domains.map((hostname) => ({
-    pattern: hostname,
-    custom_domain: true,
-  })),
-  workers_dev: config.worker.workers_dev_post_go_live === "keep_enabled",
+  ...renderWorkersStaticAssetsConfig({
+    workerName: config.worker.name,
+    compatibilityDate: config.worker.compatibility_date,
+    assetsDirectory: config.worker.output_dir,
+    customDomains: config.worker.custom_domains,
+    workersDev: config.worker.workers_dev_post_go_live === "keep_enabled",
+  }),
 });
 
 const forbiddenRoutingKeys = (value: object): string[] =>

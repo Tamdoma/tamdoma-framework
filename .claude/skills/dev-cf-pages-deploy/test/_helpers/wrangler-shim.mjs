@@ -18,6 +18,18 @@ if (args.join(" ") === "--version") {
 } else if (args[0] === "pages" && args[1] === "project" && args[2] === "create") {
   console.log(JSON.stringify({ name: args[3] }));
 } else if (args[0] === "pages" && args[1] === "deploy") {
+  handleDeploy();
+} else if (args[0] === "deploy" && args[1] === "--config") {
+  handleDeploy();
+} else if (args[0] === "pages" && args[1] === "deployment" && args[2] === "list") {
+  const id = process.env.WRANGLER_PROMOTION_MISMATCH === "1" ? "dep-other" : "dep-1";
+  console.log(JSON.stringify([{ id, environment: "production" }]));
+} else {
+  console.error(`unexpected wrangler args: ${args.join(" ")}`);
+  process.exit(2);
+}
+
+function handleDeploy() {
   if (process.env.WRANGLER_DEPLOY_QUOTA === "1") {
     console.error("Cloudflare Pages project limit quota exceeded");
     process.exit(1);
@@ -40,10 +52,4 @@ if (args.join(" ") === "--version") {
     process.exit(0);
   }
   console.log("deployment id: dep-1");
-} else if (args[0] === "pages" && args[1] === "deployment" && args[2] === "list") {
-  const id = process.env.WRANGLER_PROMOTION_MISMATCH === "1" ? "dep-other" : "dep-1";
-  console.log(JSON.stringify([{ id, environment: "production" }]));
-} else {
-  console.error(`unexpected wrangler args: ${args.join(" ")}`);
-  process.exit(2);
 }

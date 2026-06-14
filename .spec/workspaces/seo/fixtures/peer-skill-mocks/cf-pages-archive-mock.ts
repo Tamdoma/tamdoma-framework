@@ -58,6 +58,8 @@ const operations = handoff.inputs.simulate_stage2_failure
 
 await Bun.write(handoff.outputs.log_path, `${JSON.stringify({
   site_id: handoff.inputs.site_id,
+  hosting_platform: "cloudflare_pages",
   project_name: handoff.inputs.project_name,
+  worker_name: null,
   operations,
 }, null, 2)}\n`);
