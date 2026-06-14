@@ -57,7 +57,16 @@ I would refine one point in Claude's recommendation: verification-only does not 
 
 So my rebuttal outcome is agreement with Claude's reframing plus a guardrail: synthesize the plan as a verification-and-residual-risk issue over the already-built blueprint, with defect-driven edits only. Do not use integration to add PR features, promote browser packs, require live `seo/deliverables/pr/` files before a campaign run, or claim production readiness before the manual ChatGPT smoke and PR-domain skill gap are honestly accounted for.
 
+### Second-Round Rebuttal
+
+Claude's rebuttal of my original position is correct on the main correction: synthesis should delete the old "wait for phase-01 and assemble" shape, because the live blueprint and umbrella already exist. The merged planning brief should walk the actual ten-phase manifest spine from `pr-campaign-preflight` through `pr-final-review`, not my earlier idealized wording, and it should treat `bun run contracts:verify` as the primary Phase Contracts coherence signal while recording any broader `framework:verify` drift separately (`.claude/workspaces/seo/blueprints/data-led-pr-campaign.md`, `package.json`).
+
+The one place I want synthesis to avoid overcorrecting is the phrase "verification-only." It should mean no speculative new framework surfaces and no reopening accepted leaves. It should not mean "documentation-only" or "never edit anything." If verification finds a concrete mismatch in the manifest, umbrella contract, scripts, schemas, or tests, the implementation plan should allow the smallest exact fix in the mismatched surface. The existing final-copy scripts already enforce approved `research-qa.md` status and carry `consumed_research_qa`, so integration should verify those gates as live contract surfaces, not merely restate them as prose (`.claude/workspaces/seo/data-led-pr-campaign/README.md`, `.claude/workspaces/seo/data-led-pr-campaign/scripts/press-release-draft.mjs`, `.claude/workspaces/seo/data-led-pr-campaign/scripts/press-release-deliverables.mjs`, `.claude/workspaces/seo/data-led-pr-campaign/scripts/research-article-draft.mjs`, `.claude/workspaces/seo/data-led-pr-campaign/scripts/research-article-deliverables.mjs`, `.claude/workspaces/seo/data-led-pr-campaign/scripts/journalist-pitch-draft.mjs`, `.claude/workspaces/seo/data-led-pr-campaign/scripts/journalist-pitch-deliverables.mjs`).
+
+So the second-round outcome is tighter than my first rebuttal: accept Claude's "verification-only over an already-merged system" correction, make the live ten-phase manifest and `contracts:verify` the spine of synthesis, keep the PR-domain skill gap and manual ChatGPT smoke as residual readiness risks, and preserve defect-driven edits only when a named verification failure proves them necessary. No further rebuttal loop is needed; the next useful artifact is the synthesized planning brief.
+
 ## Addendum Log
 
 - 2026-05-27: Initial Codex planning position written.
 - 2026-06-14: Rebuttal addendum written against Claude's independent planning position.
+- 2026-06-14: Second-round rebuttal added after explicit operator request for rebuttal-of-rebuttal.
