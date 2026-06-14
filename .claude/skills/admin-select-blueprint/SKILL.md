@@ -15,6 +15,7 @@ Owns:
 - `mode: blueprint` in `/.spec/config.md`
 - Blueprint execution state at `specPath('orchestrator', 'state.md')`, including workspace runtime `mode: blueprint`
 - `/.spec/schema.md` derived from the selected blueprint
+- Initial `selected_extension_ids` answers for extension offers declared by the selected blueprint
 
 Does not write:
 - `mode:` to `/.spec/orchestrator/state.md`
@@ -61,14 +62,30 @@ This command assumes you're running Claude Code from inside the `tamdoma-framewo
 5. Write blueprint execution state to `specPath('orchestrator', 'state.md')`, which resolves to the active workspace runtime state when a workspace is active:
    ```yaml
    ---
+   _schema_version: "1.1.0"
+   _created_with: "tamdoma-framework/1.0.0"
    mode: blueprint
    blueprint: <blueprint-name>
+   workflow_state: ready
+   resume_state_path: null
    phase: <first-phase-name>
    current_phase_index: 0
-   active_skill: null
+   active_agent: null
+   blocked: false
+   last_updated: <current-utc-iso8601>
+   selected_extension_ids: []
+   extension_selection_log: []
    ---
    ```
-6. Report next steps
+6. Read `/.claude/skills/_shared/subroutines/mapping/extension-selection.md` and run its common resolution procedure.
+7. If the selected blueprint declares `extension_points[]`, ask the operator about each offered extension:
+   - Group offers by `after_phase` in blueprint declaration order.
+   - Show each offer as extension id plus manifest `description`.
+   - Ask yes/no per offer.
+   - Default every unanswered offer to no.
+   - Never offer an id absent from the selected blueprint's `extension_points[]`.
+8. Write accepted ids to `selected_extension_ids` in the workspace runtime `state.md` through the shared state write recipe. Do not append `extension_selection_log` rows during initial blueprint selection.
+9. Report next steps
 
 ## Must Not
 
@@ -76,6 +93,8 @@ This command assumes you're running Claude Code from inside the `tamdoma-framewo
 - Create workspace folders or workspace runtime state
 - Run the blueprint
 - Guess between duplicate blueprint slugs
+- Offer extension ids absent from the selected blueprint's `extension_points[]`
+- Append `extension_selection_log` rows during initial blueprint selection
 
 ## Acceptance Criteria
 
@@ -85,3 +104,6 @@ This command assumes you're running Claude Code from inside the `tamdoma-framewo
 - [ ] Writes `/.spec/schema.md` from the selected blueprint
 - [ ] Flips `/.spec/config.md` to `mode: blueprint`
 - [ ] Writes blueprint execution state through `specPath('orchestrator', 'state.md')`
+- [ ] Presents offered extensions grouped by `after_phase` with manifest descriptions
+- [ ] Writes initial accepted extension ids to `selected_extension_ids`
+- [ ] Writes no `extension_selection_log` rows during initial selection

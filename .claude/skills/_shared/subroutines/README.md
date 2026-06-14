@@ -33,6 +33,7 @@ When invoking `validation/blocking-input`:
 | `connectors/ga4-admin-api` | Authenticated GA4 Admin API calls (OAuth 2.0) | Analytics config skills |
 | `connectors/gsc-api` | Authenticated GSC API calls (OAuth 2.0) | Analytics config skills |
 | `invoke/browser-pack` | Invoke a browser pack by id — resolves from the pack registry at `.claude/browser-packs/`, validates caller inputs, expands the flat ops list into `connectors/browser-automation` calls | Any skill that needs a reusable browser workflow |
+| `mapping/extension-selection` | Resolve active blueprint extension offers and the shared workspace state write recipe for selection fields | admin-select-blueprint, admin-select-extensions |
 | `targeted/apply-change` | Focused-change subroutine - apply one bounded edit to the parent skill's artifact class via the canonical shared skeleton | arch-create-ia, arch-create-wireframe, arch-create-analytics-config, design-create-design-system, design-create-components, design-create-compositions, design-create-mockup, write-content, write-draft-landing-copy, dev-build-astro |
 
 ## Composition Partition
