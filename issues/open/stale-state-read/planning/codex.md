@@ -55,7 +55,12 @@ I would tighten two details from Claude's recommendation before synthesis. First
 
 Claude is right that scope creep is the risk to police. The guardrail is to keep the engine addition deliberately boring: two explicit read helpers, two explicit CLI shapes, no transition behavior, no checkpoint commits, no `git show HEAD:`, and no managed-worktree snapshot read. The self-test should cover exactly the standalone issue read, the series leaf read, and the control-root-vs-worktree stale-snapshot case, because those are the contracts this issue is about. (`issues/.scripts/lifecycle.ts`, `.claude/docs/framework-overview.md`)
 
+Operator-requested second-order response: Claude's rebuttal removes most of the technical disagreement. I accept Claude's scope-boundary point: the consultants can recommend Option B, but the seed deliberately marks engine work as optional, so synthesis should not treat consultant convergence as operator authorization to cross the documentation-only line. The clean synthesis posture is therefore: Option B is the technically recommended lane and its implementation details are settled enough to execute, but Fork 1 remains an operator choice unless the user explicitly approves the engine-code addition. (`issues/open/stale-state-read/planning/plan.md`, `issues/.scripts/lifecycle.ts`)
+
+That does not weaken the Codex recommendation. It separates two questions that were previously entangled: "What is the better engineering shape?" and "May this issue spend the optional engine diff?" The better engineering shape is still the parser-validated JSON phase command, because it reuses lifecycle authority instead of repeating platform-specific shell prose. The authorization question belongs in synthesis as the remaining user-facing fork, with Option A documented as the lowest-diff fallback if the operator chooses strict doc-only scope. (`issues/.scripts/lifecycle.ts`, `issues/config.yaml`)
+
 ## Addendum Log
 
 - 2026-06-14 - Codex independent planning position written from `planning/plan.md` and grounded live lifecycle/docs surfaces, without reading `planning/claude.md`.
 - 2026-06-14 - Codex rebuttal addendum written against Claude's independent planning position only; Claude's rebuttal addendum was not answered.
+- 2026-06-14 - Operator-requested second-order Codex response added after reading Claude's rebuttal addendum; no lifecycle state transition performed.
