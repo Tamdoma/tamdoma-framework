@@ -26,6 +26,7 @@
 | admin-review-handoff | no_libraries | 0 | 0 | - |
 | admin-schema-sync | no_libraries | 0 | 0 | - |
 | admin-select-blueprint | no_libraries | 0 | 0 | - |
+| admin-select-extensions | no_libraries | 0 | 0 | - |
 | arch-create-analytics-config | legacy_full | 3 | 0 | - |
 | arch-create-ia | legacy_full | 7 | 0 | - |
 | arch-create-wireframe | legacy_full | 3 | 0 | - |

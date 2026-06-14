@@ -22,9 +22,10 @@ The compact-boundary warning is advisory and literal. It fires for compact-class
 
 1. Run the startup resume gate.
 2. If workspace state is `awaiting_operator_resume`, read `resume-state.md` before reconstructing phase intent from the conversation summary.
-3. Verify the parked handoff path, digest, timestamp, and `user_confirmation.proceed: false`.
-4. Present the recorded dispatch cue to the operator.
-5. Dispatch only after explicit operator authorization in the new session.
+3. Keep `selected_extension_ids` and `extension_selection_log` from the freshly-read workspace runtime `state.md`; do not derive them from `resume-state.md`.
+4. Verify the parked handoff path, digest, timestamp, and `user_confirmation.proceed: false`.
+5. Present the recorded dispatch cue to the operator.
+6. Dispatch only after explicit operator authorization in the new session.
 
 ## Refresh Stale Resume State
 

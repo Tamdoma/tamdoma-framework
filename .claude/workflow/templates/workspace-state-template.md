@@ -22,3 +22,9 @@ Workspace activated.
 ## Next Action
 
 Ready for blueprint selection.
+
+## Resume Notes
+
+Startup and resume recover selected extensions from the frontmatter fields
+above by re-reading this workspace runtime `state.md`; `resume-state.md` carries
+the parked dispatch cue, not extension-selection truth.
