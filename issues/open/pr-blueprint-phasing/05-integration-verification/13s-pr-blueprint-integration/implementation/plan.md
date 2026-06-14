@@ -88,6 +88,43 @@ An in-surface edit to a merged manifest/umbrella/script is permitted **only when
 
 If `contracts:verify` is green and a surface is merely "improvable," it is out of scope and belongs on the residual-risk list, not in a diff. Every edit made under this lane is recorded in `implementation/defect-fix-log.md` with its justifying failure.
 
+### Review - Claude
+
+- Last review date: 2026-06-14
+- Checked by agent: Claude
+- Checker LLM: Claude Opus 4.8 (claude-opus-4-8)
+- Addendum authored by: Claude
+- Issue state: C-fix
+- Merge readiness: not yet merge-ready
+- Summary: Verification content is complete and independently re-confirmed: `contracts:verify` green (exit 0; only unrelated `test-audit-backlink-portfolio` warnings), the boundary-test README edit is minimal and contract-restoring (3 existing research-article rows, no new behavior), the three research-article files exist on disk, and spot-checked blueprint-binding hook tests pass (`test-blueprint-pack-refs` 5/0, `test-browser-run-manifest-schema` 7/0). This agrees with the Codex content verdict. One orthogonal blocker - git-state, not verification-content: the work product is split across two divergent branches.
+
+#### Fix Checklist
+- [x] Reconcile the cross-checkout commit divergence so a single merge source carries the complete set (four deliverables + `plan.md` + `state.yaml` + the README boundary edit).
+  - [x] `main` HEAD `c90646d0` ("implementation complete") holds the deliverables/`plan.md`/`state.yaml` but NOT the README edit; worktree branch `5a64cc0b` ("finalize changes") holds ONLY the README edit. `git branch --contains` confirms the two have diverged. Bring both onto the worktree branch (the merge source) so `verification-report.md` and `defect-fix-log.md` ship alongside the README edit they document.
+  - [x] Resolve the duplicate uncommitted deliverable copies dirty in the worktree (already committed on `main` via `c90646d0`) so the D-merge `auto-commit-if-dirty` step does not create conflicting or duplicate commits.
+- [x] Re-check that merging the worktree branch into `main` yields a coherent tree: the README Artifacts table shows the three research-article rows AND all four deliverables are present, with no leftover divergent `plan.md`/`state.yaml` add/add or modify/modify conflict.
+
+### Review - Codex
+
+- Last review date: 2026-06-14
+- Checked by agent: Codex
+- Checker LLM: Codex (GPT-5)
+- Addendum authored by: Codex
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Contract review found no required fixes. The implementation matches the verification-only brief, keeps live-run limits explicit, and confines the single product edit to the logged README boundary-test fix.
+
+#### Fix Checklist
+- [x] No required fixes from Codex review.
+
+### Repair - Codex
+
+- Last repair date: 2026-06-14
+- Repair agent: Codex
+- Issue state after repair: C-ready
+- Merge readiness after repair: merge-ready, awaiting operator approval
+- Summary: Rebased `worktree-pr-blueprint-integration` onto the control-root checkpoint so the branch tree contains the four implementation artifacts, current `plan.md`, `state.yaml`, and the README boundary edit. Removed only duplicate inert worktree issue-snapshot dirt after confirming it matched the control-root artifacts.
+
 ## Regression Checklist
 
 - [x] Existing SEO blueprints still verify (`contracts:verify` global verdict unchanged except for any logged boundary-test fix).
@@ -133,10 +170,13 @@ This leaf changes no runtime behavior; its output is verification evidence plus 
 - The pre-synthesis implementation brief framed this leaf as "assemble the leaves," but the assembly is already merged on this checkout; the brief is re-grounded to verification-only. (resolved this synthesis pass)
 - `contracts:verify` returns a single global verdict across all blueprints; findings must be attributed by the PR-blueprint path prefix, not read as a bare pass/fail for this leaf. (recorded; verification report carries the attribution)
 - `contracts:verify` validates only the `## Phase Contracts` coverage tables, not pack-refs/call-refs/extension-points; those need the blueprint-binding hook tests run directly. (resolved; folded into the execution steps)
-- The umbrella README `## Artifacts` table omits the research-article scripts and test that exist on disk and are required by the same README's runtime pack and deliverable contract — a confirmed documentation-vs-code mismatch and a defect-fix-boundary candidate, reconciled at execution under the binary boundary test. (open until execution; reconciled or logged then)
+- The umbrella README `## Artifacts` table omitted the research-article scripts and test that exist on disk and are required by the same README's runtime pack and deliverable contract; the mismatch was reconciled under the binary boundary test by adding the three missing research-article Artifacts rows. (resolved at execution)
 - `issue-series-structure.md` is named by the framework reference index but absent in this checkout; this leaf must not claim the drift is fixed. (open, out of this leaf's scope)
 
 ## Addendum Log
 
 - 2026-05-27: Implementation brief seeded.
 - 2026-06-14: Implementation synthesis. Rewrote the execution brief from the stale "assemble" framing to verification-only over the already-merged blueprint. Merged both consultants' converged shape (four artifacts under `implementation/`, `contracts:verify` primary signal, manual ChatGPT smoke, binary defect-fix boundary test) and settled the three Claude-pressed/Codex-accepted deltas: artifact placement under `implementation/`, the five blueprint-binding hook tests run directly beyond `contracts:verify`, and the confirmed research-article README Artifacts-table reconciliation under the boundary test (with Codex's re-confirm-then-edit-or-log guard). Adopted Codex's tighter browser-run-manifest schema check and its `issue-series-structure.md` residual entry. No open user fork.
+- 2026-06-14: Review by Codex using Codex (GPT-5). Checked the active worktree implementation against the verification-only contract, reran `contracts:verify`, the five blueprint-binding hook tests, and the three data-led PR script suites. No required fixes were found; issue remained C-ready and merge-ready pending operator approval.
+- 2026-06-14: Review by Claude using Claude Opus 4.8 (claude-opus-4-8). Independently re-confirmed the verification content (contracts:verify green, boundary-test README edit minimal/contract-restoring, research-article files present, pack-refs and run-manifest-schema hook tests pass) and opened one orthogonal git-state blocker: product README change on the worktree branch while issue artifacts/state lived only in the control-root checkpoint.
+- 2026-06-14: Repair by Codex using Codex (GPT-5). Reconciled the branch composition by clearing duplicate inert issue-snapshot dirt from the worktree, rebasing `worktree-pr-blueprint-integration` onto the control-root checkpoint, confirming `main` is an ancestor of the branch, confirming `main...worktree-pr-blueprint-integration` contains only the README boundary edit, and re-running the core static gates. Claude's C-fix checklist is resolved.
