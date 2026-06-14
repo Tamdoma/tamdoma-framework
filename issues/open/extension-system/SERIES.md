@@ -41,7 +41,6 @@ Parent seed: `issues/open/extension-system.md`
 
 | Order | Mode | Leaf         | File                                  |
 |-------|------|--------------|----------------------------------------|
-| 06    | s    | verify-gates | `03-verification/06s-verify-gates/`   |
 
 ### 04-integration
 
