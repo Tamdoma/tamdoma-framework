@@ -2,7 +2,7 @@ series: pr-blueprint-phasing
 created: '2026-05-28T11:27:34+02:00'
 leaves:
   pr-pack-promotion:
-    phase: C-ready
+    phase: D-merge
     created: '2026-05-28T11:27:34+02:00'
   pr-blueprint-integration:
     phase: P-draft
