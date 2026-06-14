@@ -54,7 +54,8 @@ The missing automation-first setup layer for Cloudflare Workers deploy accounts 
 - Imported seed: `issues/open/deploy-setup-wizard.md`.
 - `issues/config.yaml` (grounding config), `issues/.scripts/lifecycle.ts` (lifecycle/state model).
 - `.claude/docs/framework-overview.md`, `.claude/docs/secret-env-operator-setup.md`, `.claude/docs/reference-index.md`, `.claude/guides/creating-skills.md`.
-- `.claude/skills/dev-cf-workers-deploy/` (SKILL.md, kit/quickref.md, validation/preflight, scripts/libraries/{env-resolver,cf-rest,halt-codes}.ts, data/deploy-accounts.schema.json).
+- `.claude/skills/dev-cf-workers-deploy/` (SKILL.md, kit/quickref.md, validation/preflight, scripts/libraries/{env-resolver,cf-rest,halt-codes}.ts, data/{deploy-accounts,project-deploy}.schema.json).
+- `.claude/skills/_shared/libraries/secret-env/index.ts` (already-shared redaction/presence boundary; `cf-rest.ts` imports `redact` from it).
 - `.claude/skills/dev-cf-domain-purchase/` (SKILL.md, data/operator-readiness.schema.json, data/account-status-report.schema.json) — closest operator-facing CF analog.
 - `.claude/skills/_shared/subroutines/connectors/browser-automation.md`.
 - `.spec/shared/infrastructure/deploy-accounts.yaml` (live registry state).
@@ -70,13 +71,35 @@ The missing automation-first setup layer for Cloudflare Workers deploy accounts 
 7. **Secret discipline is already framework law.** `secret-env-operator-setup.md` documents env-var-name-only registry storage, Bun `.env` transport, and `redactSecretBindings`. The wizard's "check env without printing values" and "never store secrets in tracked files" requirements are extensions of an existing contract, not new policy.
 8. **Skill shape + registration are enforced.** New skills need the standard `SKILL.md`/`kit`/`subroutines` shape (`.claude/guides/creating-skills.md`), a reference-index entry (drift-audited by `issues/.scripts/audit-reference-index-drift.ts`), and must pass `bun run hooks:verify` / `framework:verify`.
 
-## Decision Framing
+## Judge Synthesis
 
-- **Fork A — Skill placement and name.** Options: (1) new `dev-cf-workers-setup` skill; (2) seed's `admin-cf-workers-setup`; (3) new `setup` action on `dev-cf-workers-deploy`. Recommended: **(1)**, optionally with a thin `admin-` alias later if operator-command ergonomics demand it. Grounds: host convention (`dev-cf-*`), the project/account scope split, and the seed's no-setup-in-project-config constraint.
-- **Fork B — Automation-boundary classifier shape.** Options: (1) extend/copy the `operator-readiness.schema.json` pattern into a Workers-setup-specific schema with the five seed classes; (2) invent a fresh unrelated shape. Recommended: **(1)** — reuse the proven readiness/account/missing/manual-actions shape, retargeted to Workers items and the five classes, kept in the new skill's `data/`.
-- **Fork C — Doc-anchor strategy.** Options: (1) maintain a doc-anchor map in `data/` (seeded from the report's External Documentation Anchors) plus an optional WebFetch freshness probe before showing provider-UI instructions; (2) hardcode dashboard prose inline; (3) always live-fetch. Recommended: **(1)** — deterministic anchors with an optional freshness check, avoiding stale hardcoded prose without making every run network-dependent.
-- **Fork D — Smoke entrypoint guard.** Options: (1) smoke = `prep` + `bring_up` only (workers.dev liveness), never `go_live`; (2) allow go_live behind confirmation. Recommended: **(1)** — go-live needs `confirm_cutover` and mutates public DNS, which the seed excludes from setup.
-- **Fork E — GitHub identity + repo handling.** Use authenticated `gh` for owner-id and private-repo-id derivation and GitHub App access verification; keep smoke repo creation/first push behind operator approval (mirrors deploy invariant). No fork expected; confirm with peer.
+Both consultants ran independent positions, one rebuttal each, and an operator-requested deeper (round-2) rebuttal. The two positions agreed on the load-bearing shape from the start; the rebuttal rounds narrowed the single real fork — the library-sharing seam — to one timing question, and round 2 closed even that. Judged through all six planning lenses (QA, Systems, Security, Scale, Intent, DRY), every fork resolves on evidence, not authorship.
+
+- **Forks A, B, C, D, E — settled by agreement.** Placement/name (`dev-cf-workers-setup`, `admin-` alias deferred), classifier shape (five-class `data/setup-readiness.schema.json` modeled on `operator-readiness.schema.json`), doc-anchor strategy (`data/` anchor map + optional `WebFetch` freshness probe), smoke guard (`prep` + `bring_up` only, never `go_live`), and GitHub identity handling (authenticated `gh` derivation; repo creation/first push behind operator approval) drew no disagreement across either consultant or either rebuttal. They are adopted as written.
+
+- **The library seam — the one fork — resolved to a `_shared` transport extraction.** Claude's independent position offered "import across skills vs. promote to `_shared`" as an open choice and pointed reuse at deploy's `env-resolver.ts`. Codex sharpened two things: the genuinely-shared secret boundary is `.claude/skills/_shared/libraries/secret-env`, which the live `cf-rest.ts` already imports `redact` from directly, so setup should bind there (not to `env-resolver.ts`); and direct import of `cf-rest.ts` as-is is wrong because its methods carry deploy-only phase strings (`"validation/preflight"`, `"connectors/builds-wiring"`) and its mutating methods take `ProjectDeployConfig`. The grounding pass confirmed both claims and located the precise seam: the factory `createCfRestClient(account: ResolvedCloudflareAccount, dryRun)` is account-scoped, the read-only probes (`listBuildTokens`, `listWorkerScripts`, `dnsRecords`) take no `ProjectDeployConfig`, and the reusable unit is the `request()` closure carrying auth + `redact` + 429/`Retry-After` + capped 5xx backoff. Round 2 dismissed Codex's own "setup-owned functions that reuse the same pattern" branch as a false binary: re-implementing that closure means a second copy of security-relevant redaction/retry logic (a DRY + redaction-drift hazard), so it collapses into either the lazy import or a forbidden fork. **Resolution: extract only the account-scoped transport core into `_shared`; each skill owns thin, phase-tagged method wrappers on top.** The wrappers carry the phase strings and arg types (so setup never inherits deploy's phases or `ProjectDeployConfig`), and the dangerous transport exists exactly once.
+
+- **Timing — extract-now, by independent agreement.** Claude leaned extract-now and flagged timing as the one place to confirm with the operator. Codex's round 2 independently closed it: deferral yields only bad interim states (a coupled import that leaks deploy phase labels into setup halts, or a setup-local copy that duplicates redaction/retry), the extraction is small (it moves only the transport core; `connectRepository`/`attachCustomDomain`/`createCanonicalRedirect` stay deploy-owned), and under the current acceptance criteria there is no doctor-only split to justify waiting. Because both consultants reached extract-now on the merits without reading each other's round-2 text, no operator escalation is warranted.
+
+- **Acceptance stays broader than doctor-only.** Both rebuttals explicitly guard against synthesis quietly shrinking "done" to a read-only report. Doctor-first is staging *inside one issue*, not a redefinition of acceptance. The merged plan keeps safe writes, non-secret registry repair, smoke handoff generation, and the guarded smoke in scope.
+
+- **Token-scope honesty is a first-class classifier requirement.** Non-mutating probes prove a token can read Workers/builds but cannot prove every future mutating permission without mutating. The classifier must represent that honestly — derived facts are `automated`; unprovable-without-mutation steps become `operator_approval`/`blocked_external_state` — and must never turn "not fully provable" into a success-shaped pass.
+
+## Decision
+
+Build a new operator-invocable **`dev-cf-workers-setup`** skill beside `dev-cf-workers-deploy`, shaped after `dev-cf-domain-purchase`, with:
+
+1. **Placement/name** `dev-cf-workers-setup` under `.claude/skills/`; `admin-` alias deferred to a later ergonomics issue.
+2. **Classifier** `data/setup-readiness.schema.json` (`additionalProperties: false`), five classes `automated` / `operator_secret` / `operator_approval` / `operator_dashboard_action` / `blocked_external_state`, each item carrying id, class, status, non-secret derived value or `null`, ask-reason, doc-anchor key, and next agent command — modeled on `operator-readiness.schema.json`, honest about token-scope unprovability.
+3. **Library seam (extract-now)**: extract the account-scoped Cloudflare transport core (`request()` = auth + `redact` + retry + capped backoff + envelope parse, keyed off `ResolvedCloudflareAccount`) from `cf-rest.ts` into `.claude/skills/_shared/libraries/`; migrate `dev-cf-workers-deploy` onto it with no behavior drift; bind secret presence/redaction directly to `_shared/libraries/secret-env`. Deploy-specific methods (`connectRepository`, `attachCustomDomain`, `createCanonicalRedirect`) stay deploy-owned; setup account/zone/GitHub-App probes are setup-owned wrappers carrying setup phase strings.
+4. **Persisted-state boundary**: account identity → `.spec/shared/infrastructure/deploy-accounts.yaml` (`deploy-accounts.schema.json`, non-secret fields only, verify-and-repair); zone/host/repo identity → generated smoke project config valid against `project-deploy.schema.json`.
+5. **Doc anchors** in `data/` + optional `WebFetch` freshness probe; every operator ask paired with why-not-automatable, exact value/action, exact location, official doc link, next agent command.
+6. **Smoke guard**: `prep` + `bring_up` only via a generated `handoff-v1`; `go_live`/cutover refused.
+7. **GitHub identity** via authenticated `gh api` (owner + private-repo numeric IDs, private-repo-404 handling, App-access verification); repo creation/first push behind operator approval.
+8. **Halts setup-owned** (the phase string is the ownership unit); `MISSING_ENV` / `GITHUB_APP_NOT_CONNECTED` / `BUILDS_TOKEN_MISSING` are precedents, with clearer setup classes for missing secret / approval / provider access / local tool / provider UI-API drift.
+9. **Register and verify**: reference-index Skills-table row, cross-links from `dev-cf-workers-deploy` and `secret-env-operator-setup.md`, `bun run hooks:verify` / `framework:verify`.
+
+Staging inside this one issue: (1) read-only doctor + classifier, (2) the `_shared` transport extraction + deploy migration + non-secret registry/env writes + probes, (3) smoke handoff + guarded smoke. Staging does not narrow acceptance.
 
 ## Detailed Checklist
 
@@ -91,8 +114,11 @@ The missing automation-first setup layer for Cloudflare Workers deploy accounts 
 - [ ] Each item records: id, class, status, derived value (non-secret) or `null`, the reason an ask is required, the doc anchor key, and the next agent command.
 - [ ] Classifier must keep automatable fields out of the manual-ask path (regression-tested).
 
-### Workstream 3 — Cloudflare discovery + non-mutating probes
-- [ ] Reuse `cf-rest.ts`/`env-resolver.ts` for token presence + scope probes (`listWorkerScripts`, `listBuildTokens`) and zone listing; add zone-list if not already exposed.
+### Workstream 3 — Shared transport extraction + Cloudflare discovery probes
+- [ ] Extract the account-scoped transport core (`request()` = auth + `redact` + retry + capped backoff + envelope parse, keyed off `ResolvedCloudflareAccount`) from `dev-cf-workers-deploy/scripts/libraries/cf-rest.ts` into `.claude/skills/_shared/libraries/` as a setup-and-deploy-neutral primitive (no `ProjectDeployConfig`, no deploy phase strings).
+- [ ] Migrate `dev-cf-workers-deploy` onto the shared transport core with no behavior drift; keep `connectRepository`/`attachCustomDomain`/`createCanonicalRedirect` deploy-owned as thin phase-tagged wrappers.
+- [ ] Bind setup secret presence + redaction directly to `_shared/libraries/secret-env` (not deploy's `env-resolver.ts`).
+- [ ] Build setup-owned, setup-phase-tagged probe wrappers over the shared core: token presence/scope (`listWorkerScripts`, `listBuildTokens`), account listing, zone listing.
 - [ ] Account ID discovery via API once token context exists; manual ask + explainer before that boundary.
 - [ ] Zone discovery + disposable hostname proposal; operator approval before any public hostname mutation.
 - [ ] Map Cloudflare permission-name drift (e.g. Rulesets vs. Config/Transform/Origin Rules) into operator guidance.
@@ -105,7 +131,7 @@ The missing automation-first setup layer for Cloudflare Workers deploy accounts 
 ### Workstream 5 — Persisted state boundary
 - [ ] Verify/repair non-secret fields in `.spec/shared/infrastructure/deploy-accounts.yaml` against `deploy-accounts.schema.json` (no secrets, additionalProperties:false respected).
 - [ ] Generate/update local-only env template (e.g. `.env.example`-style or operator-doc snippet) without secret values; verify Bun process visibility of required env vars.
-- [ ] Write zone/hostname/repo identity into the smoke handoff/project config, NOT the account registry.
+- [ ] Write zone/hostname/repo identity into generated smoke project config valid against `project-deploy.schema.json`, NOT the account registry.
 
 ### Workstream 6 — Smoke handoff + guarded smoke run
 - [ ] Generate a valid `handoff-v1` + project deploy config consumable by `dev-cf-workers-deploy` for the disposable smoke.
@@ -123,8 +149,9 @@ The missing automation-first setup layer for Cloudflare Workers deploy accounts 
 - [ ] Cross-link the wizard from `dev-cf-workers-deploy` (SKILL.md/quickref), `secret-env-operator-setup.md`, and add the `.claude/docs/reference-index.md` Skills-table entry; run `bun run hooks:verify` and `framework:verify`.
 
 ### Preservation constraints
-- [ ] Do not regress `dev-cf-workers-deploy` behavior or its libraries' contracts.
+- [ ] Do not regress `dev-cf-workers-deploy` behavior; the transport extraction must move the `request()` core into `_shared` with deploy methods producing byte-identical halts/evidence (same phase strings) after migration.
 - [ ] Do not alter the `deploy-accounts.schema.json` shape unless a new account-scoped field is genuinely required and justified.
+- [ ] Keep the shared transport core free of `ProjectDeployConfig`, deploy phase strings, setup phase strings, and smoke policy — those live in skill-owned wrappers.
 - [ ] Keep the deploy invariant that the skill does not create the client repo or first push.
 
 ## Acceptance Criteria
@@ -163,6 +190,8 @@ A beginner with a GitHub repo and a Cloudflare account can run one operator comm
 - `.claude/skills/dev-cf-workers-deploy/scripts/libraries/cf-rest.ts`
 - `.claude/skills/dev-cf-workers-deploy/scripts/libraries/halt-codes.ts`
 - `.claude/skills/dev-cf-workers-deploy/data/deploy-accounts.schema.json`
+- `.claude/skills/dev-cf-workers-deploy/data/project-deploy.schema.json`
+- `.claude/skills/_shared/libraries/secret-env/index.ts`
 - `.claude/skills/dev-cf-domain-purchase/SKILL.md`
 - `.claude/skills/dev-cf-domain-purchase/data/operator-readiness.schema.json`
 - `.claude/skills/_shared/subroutines/connectors/browser-automation.md`
@@ -179,3 +208,4 @@ A beginner with a GitHub repo and a Cloudflare account can run one operator comm
 ## Addendum Log
 
 - Imported portable seed `issues/open/deploy-setup-wizard.md` into the canonical planning brief; created issue at `P-draft` with `seed_path` recorded. Re-resolved seed grounding anchors against live surfaces and recorded divergences in `## Doc/Code Tensions`.
+- Planning synthesis: judged both independent positions and both rebuttal rounds (including the operator-requested round 2). Folded the resolved forks into `## Judge Synthesis` + `## Decision`; settled the library seam as an extract-now `_shared` transport-core extraction with skill-owned phase-tagged wrappers, named `project-deploy.schema.json` as the project-side persisted-state surface, and updated Workstream 3 + preservation constraints accordingly. No unresolved fork; phase awaiting approval at `P-synth`.
