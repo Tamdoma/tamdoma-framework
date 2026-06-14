@@ -15,7 +15,7 @@ _schema_version: "1.0.0"
 accounts:
   - label: tamdoma-primary
     cf_account_id_env: TAMDOMA_CF_ACCOUNT_ID
-    cf_api_token_env: TAMDOMA_CF_WORKERS_BUILDS_TOKEN
+    cf_api_token_env: TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN
     build_token_uuid_env: TAMDOMA_CF_WORKERS_BUILD_TOKEN_UUID
     github_owner: tamdoma
     github_provider_account_id: "123456"

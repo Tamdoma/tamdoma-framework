@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/dev-cf-workers-setup/setup-readiness.schema.json",
+  "type": "object",
+  "required": ["_schema_version", "status", "generated_at", "registry_path", "items", "summary"],
+  "properties": {
+    "_schema_version": { "const": "1.0.0" },
+    "status": { "enum": ["ready", "needs_operator", "blocked"] },
+    "generated_at": { "type": "string" },
+    "registry_path": { "type": "string" },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "class", "status", "derived_value", "ask_reason", "doc_anchor_key", "next_command"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "class": {
+            "enum": ["automated", "operator_secret", "operator_approval", "operator_dashboard_action", "blocked_external_state"]
+          },
+          "status": { "enum": ["pass", "action_required", "blocked"] },
+          "derived_value": { "type": ["string", "null"] },
+          "ask_reason": { "type": ["string", "null"] },
+          "doc_anchor_key": { "type": "string", "minLength": 1 },
+          "next_command": { "type": ["string", "null"] }
+        },
+        "additionalProperties": false
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": ["automated", "operator_secret", "operator_approval", "operator_dashboard_action", "blocked_external_state"],
+      "properties": {
+        "automated": { "type": "integer", "minimum": 0 },
+        "operator_secret": { "type": "integer", "minimum": 0 },
+        "operator_approval": { "type": "integer", "minimum": 0 },
+        "operator_dashboard_action": { "type": "integer", "minimum": 0 },
+        "blocked_external_state": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

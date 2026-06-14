@@ -1,0 +1,24 @@
+# dev-cf-workers-setup Quick Reference
+
+## Actions
+
+- `doctor`: read-only readiness report for Cloudflare, GitHub, env visibility, and smoke prerequisites.
+- `repair_registry`: write non-secret account identity fields to `.spec/shared/infrastructure/deploy-accounts.yaml`.
+- `smoke_handoff`: generate schema-valid deploy project config plus `prep` and `bring_up` handoffs.
+- `guarded_smoke`: dispatch only deploy `prep` or `bring_up`; refuse `go_live`.
+
+## Readiness Classes
+
+- `automated`: the wizard can derive, verify, or write the item safely.
+- `operator_secret`: the operator must expose a secret through the named env var.
+- `operator_approval`: the operator must approve a mutation or durable choice.
+- `operator_dashboard_action`: the provider requires dashboard/UI action.
+- `blocked_external_state`: safe automation cannot prove the state without a future mutation or provider-side change.
+
+## Secret Rule
+
+Registry files store env var names only. Never write Cloudflare API tokens, build token values, GitHub tokens, or copied secrets into framework files, logs, handoffs, or evidence.
+
+## Smoke Rule
+
+Setup can generate and run `prep` plus `bring_up` smoke handoffs. It must not run `go_live`.
