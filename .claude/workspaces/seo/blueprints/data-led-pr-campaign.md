@@ -143,6 +143,8 @@ The run manifest lives at `.spec/workspaces/seo/browser-automation/runs/<run-id>
 
 The `inputs` object must include `chatgpt_target`, `model_selection`, `prompt_source`, and client or campaign reference fields. Include `workspace_selection_note` only when no active sentinel resolves the workspace. The `outputs` object must include `status`, `materialized_files`, `quality_check`, and `notes`, plus `conversation_url` when available. Include `selected_campaign` and `shortlist[]` only when the run captures angle-selection evidence. Every `outputs.materialized_files[]` entry points to a durable `seo/deliverables/pr/` path, never `.temp/`.
 
+The `outputs.notes` member records the promotion ledger for the run. The ledger classifies stable setup actions as the pack-eligible seam, dynamic/non-pack actions as skill-local run evidence, and excluded actions with a blocked reason. It names the current ladder stage in promotion-ladder vocabulary (`exploratory dry run`, `project recipe`, `candidate pack`, `verified pack`) without reusing the pack `status:` enum (`candidate`, `verified`, `deprecated`), which applies only to a real `pack.yaml`. Until `11p-pr-browser-core-recording` produces repeat-run evidence, the current stage is `exploratory dry run` and every later promotion gate is unmet: selectors must survive the default two repeat runs, inputs must be typed and secret-free, conversation-URL capture must be deterministic, and promotion must receive non-author signoff plus one live smoke.
+
 Each `ops[]` entry records a canonical operation name plus target identifiers, selectors, input references, or operation purpose as applicable. Operation entries use only `op` and `with`; they do not include control-flow keys such as `if`, `when`, `loop`, `retry`, `wait`, or `assert`. Prefer `wait_for_selector` for non-destructive completion checks when the connector exposes a stable selector.
 
 The run log lives at `.spec/workspaces/seo/browser-automation/runs/<run-id>/log.md`. It records operator constraints, actions recorded, checkpoint or selection state, completion state, materialized files, verification notes, and a no-stop attestation stating whether generation was interrupted and, if interrupted, how the run recovered. The log references prompt and response provenance paths instead of embedding full private prompt text or transcript content. The run's `artifacts/` directory contains only purposeful evidence such as model/state confirmation, completion state, extraction proof, or materialization proof.
@@ -209,7 +211,38 @@ Clearly synthetic manifest floor example:
       "durable_files_verified": true,
       "no_stop_attestation_present": true
     },
-    "notes": "Prompt and response content are referenced by provenance paths only."
+    "notes": {
+      "provenance": "Prompt and response content are referenced by provenance paths only.",
+      "promotion_ledger": {
+        "current_ladder_stage": "exploratory dry run",
+        "pack_eligible_seam": [
+          "open_tab",
+          "navigate",
+          "logged-in snapshot/eval probe",
+          "optional model-select click",
+          "conversation-url/page-state capture"
+        ],
+        "skill_local_run_evidence": [
+          "prompt assembly",
+          "no-stop submission and long-response monitoring",
+          "angle checkpoint",
+          "research-QA approve/revise/block",
+          "format-dependent extraction"
+        ],
+        "blocked": [
+          {
+            "action": "login or credential entry",
+            "reason": "credentials and account state are operator-owned and are never automated or recorded"
+          }
+        ],
+        "unmet_future_gates": [
+          "selectors survive the default two repeat runs",
+          "inputs are typed and secret-free",
+          "conversation-URL capture is deterministic",
+          "non-author signoff plus one live smoke are recorded"
+        ]
+      }
+    }
   },
   "started_at": "2026-06-13T10:00:00+02:00",
   "ended_at": "2026-06-13T10:15:00+02:00"
@@ -236,6 +269,14 @@ Clearly synthetic `log.md` skeleton:
 
 - ChatGPT generation completed.
 - Durable files under `seo/deliverables/pr/` were materialized.
+
+## Promotion notes
+
+- Current ladder stage: exploratory dry run.
+- Pack-eligible seam: `open_tab` -> `navigate` -> logged-in `snapshot`/`eval` probe -> optional model-select `click` -> conversation-URL/page-state capture.
+- Skill-local/run-evidence actions: prompt assembly, no-stop submission, long-response monitoring, angle checkpoint, research-QA approve/revise/block, and format-dependent extraction.
+- Blocked actions: login or credential entry; credentials and account state are operator-owned and never automated or recorded.
+- The model-select node is optional and selector-brittle; no project recipe or candidate pack exists until repeat-run evidence satisfies the future promotion gates.
 
 ## Verification notes
 
