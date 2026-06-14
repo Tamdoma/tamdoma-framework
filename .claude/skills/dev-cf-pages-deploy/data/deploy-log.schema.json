@@ -16,9 +16,7 @@
     "cf_account_id",
     "cf_account_id_env",
     "cf_api_token_env",
-    "hosting_platform",
     "cf_pages_project_name",
-    "cf_worker_name",
     "_deployment_id",
     "cf_pages_preview_url",
     "domain",
@@ -32,7 +30,7 @@
     "iso_timestamp"
   ],
   "properties": {
-    "_schema_version": { "const": "1.1.0" },
+    "_schema_version": { "enum": ["1.0.0", "1.1.0"] },
     "_deploy_run_id": { "type": "string", "minLength": 1 },
     "_deployer_skill_version": { "type": "string", "minLength": 1 },
     "_wrangler_version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
@@ -125,6 +123,32 @@
           "cf_pages_project_name": { "type": "null" },
           "cf_worker_name": { "type": "string", "minLength": 1 },
           "cf_pages_preview_url": { "type": "null" }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "_schema_version": { "const": "1.1.0" }
+        },
+        "required": ["_schema_version"]
+      },
+      "then": {
+        "required": ["hosting_platform", "cf_worker_name"]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "_schema_version": { "const": "1.0.0" },
+          "dry_run": { "const": false }
+        },
+        "required": ["_schema_version", "dry_run"]
+      },
+      "then": {
+        "properties": {
+          "_deployment_id": { "type": "string", "minLength": 1 },
+          "cf_pages_preview_url": { "type": "string", "format": "uri" }
         }
       }
     }

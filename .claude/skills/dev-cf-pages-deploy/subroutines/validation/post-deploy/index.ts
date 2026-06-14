@@ -10,13 +10,41 @@ import { DEPLOY_INDEX_PATH } from "../../../scripts/libraries/paths";
 
 const sha256 = (value: string): string => createHash("sha256").update(value).digest("hex");
 
-const parseDeployIndex = (original: string, indexPath: string): DeployIndex => {
+type LegacyDeployIndex = {
+  _schema_version: "1.0.0";
+  network_id: string;
+  updated_at: string;
+  sites: Array<{
+    site_id: string;
+    state: string;
+    cf_hosting_label: string;
+    cf_account_id: string;
+    cf_pages_project_name: string;
+    live_url: string;
+    deploy_log_path: string;
+  }>;
+};
+
+const parseDeployIndex = (original: string, indexPath: string): DeployIndex | LegacyDeployIndex => {
   try {
-    return JSON.parse(original) as DeployIndex;
+    return JSON.parse(original) as DeployIndex | LegacyDeployIndex;
   } catch {
     halt("DEPLOY_INDEX_CORRUPTED", "deploy-index is not valid JSON", "validation/post-deploy", { index_path: indexPath });
     throw new Error("unreachable");
   }
+};
+
+const upgradeDeployIndexForWrite = (index: DeployIndex | LegacyDeployIndex): DeployIndex => {
+  if (index._schema_version === "1.1.0") return index;
+  return {
+    ...index,
+    _schema_version: "1.1.0",
+    sites: index.sites.map((site) => ({
+      ...site,
+      hosting_platform: "cloudflare_pages",
+      cf_worker_name: null,
+    })),
+  };
 };
 
 const withIndexLock = async (indexPath: string, work: () => Promise<void>): Promise<void> => {
@@ -87,7 +115,7 @@ export const updateDeployIndex = async (run: DeploymentRun, deployLogPath: strin
         updated_at: run.startedAt,
         sites: [],
       }
-      : parseDeployIndex(original, indexPath);
+      : upgradeDeployIndexForWrite(parseDeployIndex(original, indexPath));
     const version = sha256(original);
     const siteEntry = {
       site_id: run.handoff.inputs.site_id,

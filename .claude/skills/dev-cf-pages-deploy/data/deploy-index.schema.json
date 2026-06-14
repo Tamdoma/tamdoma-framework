@@ -5,7 +5,7 @@
   "additionalProperties": false,
   "required": ["_schema_version", "network_id", "updated_at", "sites"],
   "properties": {
-    "_schema_version": { "const": "1.1.0" },
+    "_schema_version": { "enum": ["1.0.0", "1.1.0"] },
     "network_id": { "type": "string", "minLength": 1 },
     "updated_at": { "type": "string", "format": "date-time" },
     "sites": {
@@ -18,9 +18,7 @@
           "state",
           "cf_hosting_label",
           "cf_account_id",
-          "hosting_platform",
           "cf_pages_project_name",
-          "cf_worker_name",
           "live_url",
           "deploy_log_path"
         ],
@@ -37,5 +35,47 @@
         }
       }
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "_schema_version": { "const": "1.1.0" }
+        },
+        "required": ["_schema_version"]
+      },
+      "then": {
+        "properties": {
+          "sites": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "site_id": { "type": "string", "pattern": "^site-[1-9][0-9]*$" },
+                "state": { "type": "string", "enum": ["live"] },
+                "cf_hosting_label": { "type": "string", "minLength": 1 },
+                "cf_account_id": { "type": "string", "minLength": 1 },
+                "hosting_platform": { "type": "string", "enum": ["cloudflare_pages", "cloudflare_workers"] },
+                "cf_pages_project_name": { "type": ["string", "null"], "minLength": 1 },
+                "cf_worker_name": { "type": ["string", "null"], "minLength": 1 },
+                "live_url": { "type": "string", "format": "uri" },
+                "deploy_log_path": { "type": "string", "minLength": 1 }
+              },
+              "required": [
+                "site_id",
+                "state",
+                "cf_hosting_label",
+                "cf_account_id",
+                "hosting_platform",
+                "cf_pages_project_name",
+                "cf_worker_name",
+                "live_url",
+                "deploy_log_path"
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
 }

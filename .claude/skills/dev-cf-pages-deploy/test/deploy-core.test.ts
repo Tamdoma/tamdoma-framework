@@ -4,6 +4,7 @@ import { mkdir, readFile, rm, writeFile } from "fs/promises";
 import path from "path";
 import { fileURLToPath } from "url";
 import deployLogSchema from "../data/deploy-log.schema.json";
+import deployIndexSchema from "../data/deploy-index.schema.json";
 import deployErrorSchema from "../data/deploy-error.schema.json";
 import { treeHash } from "../scripts/libraries/dist-tree-hash";
 import { DeployHalt } from "../scripts/libraries/halt-codes";
@@ -412,6 +413,49 @@ test("deploy log schema rejects non-dry run without deployment evidence", () => 
   })).toBe(false);
 });
 
+test("legacy Pages deploy evidence schemas remain valid", () => {
+  expect(validateWithSchema(deployLogSchema, {
+    _schema_version: "1.0.0",
+    _deploy_run_id: "deploy-1",
+    _deployer_skill_version: "1.0.0",
+    _wrangler_version: "4.54.0",
+    _deploy_log_parser_version: "1.0.0",
+    site_id: "site-1",
+    network_id: "test-network-2026-q2",
+    dry_run: false,
+    cf_hosting_label: "pool-a",
+    cf_account_id: "acc-1",
+    cf_account_id_env: "CF_TEST_ACCOUNT_ID",
+    cf_api_token_env: "CF_TEST_API_TOKEN",
+    cf_pages_project_name: "test-network-2026-q2-site-1",
+    _deployment_id: "deployment-1",
+    cf_pages_preview_url: "https://deployment-1.test-network-2026-q2-site-1.pages.dev/",
+    domain: "site-1.example.test",
+    live_url: "https://site-1.example.test/",
+    _deployed_dist_tree_hash: "0".repeat(64),
+    deploy_at_planned: null,
+    deploy_at_actual: "2026-05-09T00:00:00.000Z",
+    quota_check: { project_count: 1, hard_limit: 25, warn_threshold_pct: 80, warning: null },
+    liveness_check: { skipped: false, attempts: 1, status_code: 200, url: "https://site-1.example.test/", title: "ok", duration_seconds: 0 },
+    wrangler_invocations: [],
+    iso_timestamp: "2026-05-09T00:00:00.000Z",
+  })).toBe(true);
+  expect(validateWithSchema(deployIndexSchema, {
+    _schema_version: "1.0.0",
+    network_id: "test-network-2026-q2",
+    updated_at: "2026-05-09T00:00:00.000Z",
+    sites: [{
+      site_id: "site-1",
+      state: "live",
+      cf_hosting_label: "pool-a",
+      cf_account_id: "acc-1",
+      cf_pages_project_name: "test-network-2026-q2-site-1",
+      live_url: "https://site-1.example.test/",
+      deploy_log_path: "site-1/09-deploy/deploy_log.json",
+    }],
+  })).toBe(true);
+});
+
 test("sticky strategy requires a configured hosting label", async () => {
   const fixture = await createFixture("sticky-missing-label", { strategy: "sticky" });
   process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
@@ -684,4 +728,61 @@ test("deploy-index updates preserve concurrent site entries", async () => {
   ]);
   const index = JSON.parse(await readFile(path.join(fixture.networkRoot, "09-network", "deploy-index.json"), "utf8")) as { sites: Array<{ site_id: string }> };
   expect(index.sites.map((site) => site.site_id).sort()).toEqual(["site-1", "site-2"]);
+});
+
+test("deploy-index update upgrades legacy Pages rows before Workers write", async () => {
+  const fixture = await createFixture("deploy-index-legacy-pages-upgrade");
+  await mkdir(path.join(fixture.networkRoot, "09-network"), { recursive: true });
+  await writeFile(path.join(fixture.networkRoot, "09-network", "deploy-index.json"), `${JSON.stringify({
+    _schema_version: "1.0.0",
+    network_id: "test-network-2026-q2",
+    updated_at: "2026-05-09T00:00:00.000Z",
+    sites: [{
+      site_id: "site-1",
+      state: "live",
+      cf_hosting_label: "pool-a",
+      cf_account_id: "acc-1",
+      cf_pages_project_name: "test-network-2026-q2-site-1",
+      live_url: "https://site-1.example.test/",
+      deploy_log_path: "site-1/09-deploy/deploy_log.json",
+    }],
+  }, null, 2)}\n`);
+  const run = {
+    handoff: {
+      inputs: {
+        site_id: "site-2",
+        network_root: fixture.networkRoot,
+        ledger_path: fixture.ledgerPath,
+      },
+    },
+    config: { network_id: "test-network-2026-q2" },
+    startedAt: "2026-05-09T00:00:01.000Z",
+  } as Parameters<typeof updateDeployIndex>[0];
+  const log = {
+    cf_hosting_label: "pool-a",
+    cf_account_id: "acc-1",
+    hosting_platform: "cloudflare_workers",
+    cf_pages_project_name: null,
+    cf_worker_name: "test-network-2026-q2-site-2",
+    live_url: "https://site-2.example.test/",
+  } as Parameters<typeof updateDeployIndex>[2];
+
+  await updateDeployIndex(run, "site-2/09-deploy/deploy_log.json", log);
+
+  const index = JSON.parse(await readFile(path.join(fixture.networkRoot, "09-network", "deploy-index.json"), "utf8")) as {
+    _schema_version: string;
+    sites: Array<{ site_id: string; hosting_platform: string; cf_pages_project_name: string | null; cf_worker_name: string | null }>;
+  };
+  expect(index._schema_version).toBe("1.1.0");
+  expect(index.sites.find((site) => site.site_id === "site-1")).toMatchObject({
+    hosting_platform: "cloudflare_pages",
+    cf_pages_project_name: "test-network-2026-q2-site-1",
+    cf_worker_name: null,
+  });
+  expect(index.sites.find((site) => site.site_id === "site-2")).toMatchObject({
+    hosting_platform: "cloudflare_workers",
+    cf_pages_project_name: null,
+    cf_worker_name: "test-network-2026-q2-site-2",
+  });
+  expect(validateWithSchema(deployIndexSchema, index)).toBe(true);
 });

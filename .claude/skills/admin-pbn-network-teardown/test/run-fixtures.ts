@@ -2,7 +2,10 @@
 
 import { cp, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
+import Ajv2020 from "ajv/dist/2020";
+import addFormats from "ajv-formats";
 import { runTeardown, TeardownHalt } from "../scripts/teardown-core";
+import tearDownReportSchema from "../kit/tear-down-report.schema.json";
 
 interface CaseResult {
   readonly name: string;
@@ -17,6 +20,8 @@ const peerMockRoot = path.resolve(".spec", "workspaces", "seo", "fixtures", "pee
 const tempRoot = path.resolve(".temp", "admin-pbn-network-teardown");
 const fixtureNow = "2026-05-09T12:00:00.000Z";
 const fixtureLater = "2026-06-10T12:00:00.000Z";
+const ajv = new Ajv2020({ allErrors: true, strict: true, strictSchema: false });
+addFormats(ajv);
 
 const assert = (condition: boolean, message: string): void => {
   if (!condition) throw new Error(message);
@@ -136,6 +141,46 @@ const run = async (): Promise<readonly CaseResult[]> => {
   process.env.TAMDOMA_TEARDOWN_BROWSER_CORE_ENTRYPOINT = path.join(peerMockRoot, "browser-core-mock.ts");
   process.env.TAMDOMA_TEARDOWN_BROWSER_CORE_LOG = path.join(tempRoot, "browser-core.jsonl");
   const results: CaseResult[] = [];
+
+  results.push(await pass("legacy Pages tear-down report schema remains valid", "tier1", async () => {
+    const valid = ajv.validate(tearDownReportSchema, {
+      _schema_version: "1.0.0",
+      network_id: "teardown-fixture",
+      stage: "stage_2",
+      status: "archived",
+      archive_path: "/archives/teardown-fixture",
+      snapshot_manifest_path: "/archives/teardown-fixture/manifest.snapshot.sha256",
+      started_at: fixtureNow,
+      completed_at: fixtureLater,
+      expected_ranking_impact_window_days: { value: 45, source: "research_default" },
+      sites: [{
+        site_id: "site-a",
+        link_removed: true,
+        link_removed_at: fixtureNow,
+        deploy_log_path: "sites/site-a/09-deploy/deploy_log.json",
+      }],
+      domains: [{
+        site_id: "site-a",
+        domain: "site-a.example.test",
+        purchase_id: "purchase-site-a",
+        retirement_mode: "let_expire",
+        auto_renew_status: "unknown",
+        warning: null,
+      }],
+      cf_pages_projects: [{
+        site_id: "site-a",
+        project_name: "teardown-fixture-site-a",
+        operations: [{
+          operation: "rename_project",
+          status: "succeeded",
+          manual_followup: null,
+          operator_acceptance: null,
+        }],
+      }],
+      warnings: [],
+    }) as boolean;
+    assert(valid, ajv.errorsText());
+  }));
 
   results.push(await expectHalt("missing handoff path", "MISSING_INPUT", async () => {
     await runTeardown(undefined);
