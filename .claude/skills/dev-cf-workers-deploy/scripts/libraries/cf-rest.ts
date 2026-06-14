@@ -90,7 +90,7 @@ export const createCfRestClient = (
       if (!(error instanceof CfTransportError)) throw error;
       if (error.kind === "quota") halt("CF_ACCOUNT_QUOTA_EXHAUSTED", error.body, phase, error.status === null ? {} : { status: error.status });
       if (error.kind === "rate_limit") halt("CF_API_RATE_LIMIT_EXCEEDED", error.body, phase, error.status === null ? {} : { status: error.status });
-      haltRestFailure(failureCode, error.body, phase, error.status === null ? undefined : error.status);
+      return haltRestFailure(failureCode, error.body, phase, error.status === null ? undefined : error.status);
     }
   };
 
