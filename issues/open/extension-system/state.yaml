@@ -6,7 +6,7 @@ leaves:
     phase: P-synth
     created: '2026-06-10T08:25:33+02:00'
   walk-composition:
-    phase: P-draft
+    phase: P-synth
     created: '2026-06-10T08:25:33+02:00'
   verify-gates:
     phase: P-draft
