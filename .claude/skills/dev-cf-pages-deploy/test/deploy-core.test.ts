@@ -786,3 +786,43 @@ test("deploy-index update upgrades legacy Pages rows before Workers write", asyn
   });
   expect(validateWithSchema(deployIndexSchema, index)).toBe(true);
 });
+
+test("deploy-index update rejects unsupported schema versions", async () => {
+  const fixture = await createFixture("deploy-index-unsupported-version");
+  await mkdir(path.join(fixture.networkRoot, "09-network"), { recursive: true });
+  await writeFile(path.join(fixture.networkRoot, "09-network", "deploy-index.json"), `${JSON.stringify({
+    _schema_version: "9.9.9",
+    network_id: "test-network-2026-q2",
+    updated_at: "2026-05-09T00:00:00.000Z",
+    sites: [{
+      site_id: "site-1",
+      state: "live",
+      cf_hosting_label: "pool-a",
+      cf_account_id: "acc-1",
+      cf_pages_project_name: "test-network-2026-q2-site-1",
+      live_url: "https://site-1.example.test/",
+      deploy_log_path: "site-1/09-deploy/deploy_log.json",
+    }],
+  }, null, 2)}\n`);
+  const run = {
+    handoff: {
+      inputs: {
+        site_id: "site-2",
+        network_root: fixture.networkRoot,
+        ledger_path: fixture.ledgerPath,
+      },
+    },
+    config: { network_id: "test-network-2026-q2" },
+    startedAt: "2026-05-09T00:00:01.000Z",
+  } as Parameters<typeof updateDeployIndex>[0];
+  const log = {
+    cf_hosting_label: "pool-a",
+    cf_account_id: "acc-1",
+    hosting_platform: "cloudflare_workers",
+    cf_pages_project_name: null,
+    cf_worker_name: "test-network-2026-q2-site-2",
+    live_url: "https://site-2.example.test/",
+  } as Parameters<typeof updateDeployIndex>[2];
+
+  await expect(updateDeployIndex(run, "site-2/09-deploy/deploy_log.json", log)).rejects.toThrow("DEPLOY_INDEX_CORRUPTED");
+});

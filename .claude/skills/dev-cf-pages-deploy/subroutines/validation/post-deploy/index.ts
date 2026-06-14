@@ -25,21 +25,42 @@ type LegacyDeployIndex = {
   }>;
 };
 
-const parseDeployIndex = (original: string, indexPath: string): DeployIndex | LegacyDeployIndex => {
+type RawDeployIndex = {
+  _schema_version: string;
+  network_id: string;
+  updated_at: string;
+  sites: Array<LegacyDeployIndex["sites"][number] | DeployIndex["sites"][number]>;
+};
+
+type ParsedDeployIndex =
+  | { kind: "current"; index: DeployIndex }
+  | { kind: "legacy"; index: LegacyDeployIndex }
+  | { kind: "unsupported"; schemaVersion: string };
+
+const parseDeployIndex = (original: string, indexPath: string): ParsedDeployIndex => {
   try {
-    return JSON.parse(original) as DeployIndex | LegacyDeployIndex;
+    const index = JSON.parse(original) as RawDeployIndex;
+    if (index._schema_version === "1.1.0") return { kind: "current", index: index as DeployIndex };
+    if (index._schema_version === "1.0.0") return { kind: "legacy", index: index as LegacyDeployIndex };
+    return { kind: "unsupported", schemaVersion: index._schema_version };
   } catch {
     halt("DEPLOY_INDEX_CORRUPTED", "deploy-index is not valid JSON", "validation/post-deploy", { index_path: indexPath });
     throw new Error("unreachable");
   }
 };
 
-const upgradeDeployIndexForWrite = (index: DeployIndex | LegacyDeployIndex): DeployIndex => {
-  if (index._schema_version === "1.1.0") return index;
+const upgradeDeployIndexForWrite = (parsed: ParsedDeployIndex): DeployIndex => {
+  if (parsed.kind === "current") return parsed.index;
+  if (parsed.kind === "unsupported") {
+    halt("DEPLOY_INDEX_CORRUPTED", "deploy-index has unsupported schema version", "validation/post-deploy", {
+      schema_version: parsed.schemaVersion,
+    });
+    throw new Error("unreachable");
+  }
   return {
-    ...index,
+    ...parsed.index,
     _schema_version: "1.1.0",
-    sites: index.sites.map((site) => ({
+    sites: parsed.index.sites.map((site) => ({
       ...site,
       hosting_platform: "cloudflare_pages",
       cf_worker_name: null,
