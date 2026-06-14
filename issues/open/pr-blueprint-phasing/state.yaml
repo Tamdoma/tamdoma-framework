@@ -2,5 +2,5 @@ series: pr-blueprint-phasing
 created: '2026-05-28T11:27:34+02:00'
 leaves:
   pr-blueprint-integration:
-    phase: I-ready
+    phase: C-ready
     created: '2026-05-28T11:27:34+02:00'

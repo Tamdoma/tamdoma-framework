@@ -90,13 +90,13 @@ If `contracts:verify` is green and a surface is merely "improvable," it is out o
 
 ## Regression Checklist
 
-- [ ] Existing SEO blueprints still verify (`contracts:verify` global verdict unchanged except for any logged boundary-test fix).
-- [ ] The merged manifest remains pure markdown; prompt templates are not embedded in the manifest body.
-- [ ] Media-list / outreach artifacts remain absent from production contracts.
-- [ ] No ChatGPT credential or account data is recorded anywhere in the artifacts.
-- [ ] The dynamic ChatGPT flow is not promoted to a flat browser pack.
-- [ ] No merged manifest/umbrella/script surface is edited except under a satisfied, logged boundary-test fix.
-- [ ] The research-QA code gate is preserved and tested, not reimplemented.
+- [x] Existing SEO blueprints still verify (`contracts:verify` global verdict unchanged except for any logged boundary-test fix).
+- [x] The merged manifest remains pure markdown; prompt templates are not embedded in the manifest body.
+- [x] Media-list / outreach artifacts remain absent from production contracts.
+- [x] No ChatGPT credential or account data is recorded anywhere in the artifacts.
+- [x] The dynamic ChatGPT flow is not promoted to a flat browser pack.
+- [x] No merged manifest/umbrella/script surface is edited except under a satisfied, logged boundary-test fix.
+- [x] The research-QA code gate is preserved and tested, not reimplemented.
 
 ## Rollout Notes
 
