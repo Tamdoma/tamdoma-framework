@@ -43,8 +43,21 @@ Declare the series done once each leaf creates its files. I reject this because 
 
 ## Rebuttal Addendum
 
-Pending rebuttal. Claude has not written its independent planning position yet.
+Claude's live-surface correction is material, and I accept it. My independent position assumed integration would assemble accepted leaves into the final blueprint. The checkout now shows the integrated blueprint manifest and umbrella contract already exist, so the planning decision should shift from "assemble the system" to "verify the assembled system and document residual readiness truth." The manifest is present at `.claude/workspaces/seo/blueprints/data-led-pr-campaign.md`, the umbrella contract is present at `.claude/workspaces/seo/data-led-pr-campaign/README.md`, and the phase spine already names `browser-core` or `manual` for every phase (`.claude/workspaces/seo/blueprints/data-led-pr-campaign.md`).
+
+I agree with Claude that this leaf should not reopen merged leaf surfaces by default. Integration should be read-only unless a verification step finds a concrete defect. That keeps the issue aligned with the brief's non-goal of avoiding new feature scope, while still preserving the original false-readiness concern: a green contract check proves framework coherence, not a successful live ChatGPT campaign.
+
+The merged planning direction should therefore keep three parts from Claude's recommendation:
+
+- Verify the existing framework contracts with the repo-owned commands and targeted scans. `contracts:verify` is an explicit package script, while `framework:verify` is a broad suite that includes many unrelated checks; the implementation plan should record narrow blueprint-binding results separately from unrelated suite drift (`package.json`).
+- Treat the live ChatGPT run as a manual dry-run contract, not CI proof. The manifest requires `connectors/browser-automation` through `browser-core`, no alternate browser lane, and a no-stop invariant for ChatGPT-driving phases; those are verifiable as contract text and run-evidence requirements before a real operator-authenticated run exists (`.claude/workspaces/seo/blueprints/data-led-pr-campaign.md`).
+- Record the PR-domain skill gap as a residual risk instead of hiding it. The manifest self-rates most content phases as Medium confidence with `PR-domain skill missing`, so final wording should be "framework-contract-verified, live-run pending" unless later implementation supplies the missing promotion path (`.claude/workspaces/seo/blueprints/data-led-pr-campaign.md`).
+
+I would refine one point in Claude's recommendation: verification-only does not mean documentation-only. If the verification pass finds a concrete mismatch between manifest, umbrella contract, scripts, schemas, or tests, the smallest safe fix should be allowed in that exact surface. For example, final-copy scripts already hard-fail when `research-qa.md` is not approved, and the umbrella requires `consumed_research_qa` on final draft artifacts; integration should preserve and test those existing gates instead of adding parallel checks (`.claude/workspaces/seo/data-led-pr-campaign/README.md`, `.claude/workspaces/seo/data-led-pr-campaign/scripts/press-release-draft.mjs`, `.claude/workspaces/seo/data-led-pr-campaign/scripts/research-article-draft.mjs`, `.claude/workspaces/seo/data-led-pr-campaign/scripts/journalist-pitch-draft.mjs`).
+
+So my rebuttal outcome is agreement with Claude's reframing plus a guardrail: synthesize the plan as a verification-and-residual-risk issue over the already-built blueprint, with defect-driven edits only. Do not use integration to add PR features, promote browser packs, require live `seo/deliverables/pr/` files before a campaign run, or claim production readiness before the manual ChatGPT smoke and PR-domain skill gap are honestly accounted for.
 
 ## Addendum Log
 
 - 2026-05-27: Initial Codex planning position written.
+- 2026-06-14: Rebuttal addendum written against Claude's independent planning position.
