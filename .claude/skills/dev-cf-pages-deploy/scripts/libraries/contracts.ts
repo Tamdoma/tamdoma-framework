@@ -52,15 +52,16 @@ export type SiteLedger = {
   cf_account_id?: string;
   cf_account_id_env?: string;
   cf_api_token_env?: string;
-  cf_pages_project_name?: string;
+  cf_pages_project_name?: string | null;
   hosting_platform?: "cloudflare_pages" | "cloudflare_workers";
-  cf_worker_name?: string;
+  cf_worker_name?: string | null;
   _deployed_dist_tree_hash?: string;
   live_url?: string;
   deploy_log?: string;
 };
 
 export type Ledger = {
+  _schema_version: "0.2.0" | "0.3.0";
   current_state: string;
   updated_at: string;
   sites: SiteLedger[];
@@ -103,6 +104,7 @@ export type PitchHandoff = BaseHandoff & {
     target_host: string;
     target_path?: string;
     pitch_ledger_path?: string;
+    cf_workers_compatibility_date?: string;
   };
 };
 

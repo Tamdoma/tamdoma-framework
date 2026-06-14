@@ -6,7 +6,7 @@ Use this skill after build, anonymization, audit, approval, and domain purchase 
 
 Satellite handoffs pass `deploy_mode: satellite`, `site_id`, `site_root`, `network_config_path`, `ledger_path`, and `outputs.log_path`.
 
-Pitch handoffs pass `deploy_mode: pitch`, `pitch_id`, `pitch_root`, `pitch_deploy_mode`, `target_project_name`, `hosting_account_label`, `cf_account_id_env`, `cf_api_token_env`, `target_host`, `target_path` when `pitch_deploy_mode: subfolder`, optional `pitch_ledger_path`, and `outputs.log_path`.
+Pitch handoffs pass `deploy_mode: pitch`, `pitch_id`, `pitch_root`, `pitch_deploy_mode`, `target_project_name`, `hosting_account_label`, `cf_account_id_env`, `cf_api_token_env`, `target_host`, `target_path` when `pitch_deploy_mode: subfolder`, optional `pitch_ledger_path`, optional `cf_workers_compatibility_date`, and `outputs.log_path`.
 
 Required config lives under `infrastructure.*`: `cf_hosting_pool[]`, `cf_deploy_rotation_strategy`, retry/backoff fields, worker name template, Workers compatibility date, liveness timeout, per-account concurrency, and project quota hard limit. The existing `infrastructure.rotation_strategy` is not the deploy picker.
 

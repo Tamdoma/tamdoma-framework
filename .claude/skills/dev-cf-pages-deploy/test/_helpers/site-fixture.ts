@@ -31,7 +31,7 @@ export const createFixture = async (name: string, options: { dryRun?: boolean; s
   await rm(root, { recursive: true, force: true });
   await mkdir(dist, { recursive: true });
   await writeFile(path.join(dist, "index.html"), "<!doctype html><title>ok</title>");
-  await writeFile(path.join(dist, "_headers"), "https://*.pages.dev/*\n  X-Robots-Tag: noindex\n");
+  await writeFile(path.join(dist, "_headers"), "/*\n  X-Robots-Tag: noindex\n");
   const distHash = await treeHash(dist);
   await writeJson(path.join(siteRoot, "07-build", "anonymizer-summary.json"), {
     _schema_version: "1.0.0",

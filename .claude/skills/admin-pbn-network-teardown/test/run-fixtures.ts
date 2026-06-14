@@ -115,6 +115,16 @@ const removeDeployLogs = async (networkRoot: string): Promise<void> => {
 const readLedger = async (networkRoot: string): Promise<{ readonly tear_down_state: string; readonly tear_down_archive_path: string }> =>
   readJson<{ readonly tear_down_state: string; readonly tear_down_archive_path: string }>(path.join(networkRoot, "ledger.json"));
 
+const writeWorkerDeployCredentials = async (networkRoot: string, siteId: string): Promise<void> => {
+  const deployLogPath = path.join(networkRoot, "sites", siteId, "09-deploy", "deploy_log.json");
+  const deployLog = await readJson<Record<string, unknown>>(deployLogPath);
+  await writeJson(deployLogPath, {
+    ...deployLog,
+    cf_account_id_env: "CF_TEST_ACCOUNT_ID",
+    cf_api_token_env: "CF_TEST_API_TOKEN",
+  });
+};
+
 const run = async (): Promise<readonly CaseResult[]> => {
   await rm(tempRoot, { recursive: true, force: true });
   await mkdir(tempRoot, { recursive: true });
@@ -244,11 +254,14 @@ const run = async (): Promise<readonly CaseResult[]> => {
       cf_worker_name: "teardown-fixture-site-b-worker",
     };
     await writeJson(configPath, config);
+    await writeWorkerDeployCredentials(paths.networkRoot, "site-b");
     await stage2("mixed-platform-stage2", paths.networkRoot, paths.archiveRoot, paths.logPath);
     const ledger = await readLedger(paths.networkRoot);
     const report = await readJson<{ cf_pages_projects: Array<{ hosting_platform: string; worker_name: string | null; project_name: string | null }> }>(path.join(ledger.tear_down_archive_path, "tear-down-report.json"));
+    const handoff = await readJson<{ inputs: { cf_account_id_env: string; cf_api_token_env: string } }>(path.join(ledger.tear_down_archive_path, "_handoffs", "delete-cf-worker__site-b.json"));
     assert(report.cf_pages_projects.some((entry) => entry.hosting_platform === "cloudflare_workers" && entry.worker_name === "teardown-fixture-site-b-worker"), "report should include Worker deletion row");
     assert(await fileExists(path.join(ledger.tear_down_archive_path, "_handoffs", "delete-cf-worker__site-b.json")), "stage 2 should write Worker delete handoff");
+    assert(handoff.inputs.cf_account_id_env === "CF_TEST_ACCOUNT_ID" && handoff.inputs.cf_api_token_env === "CF_TEST_API_TOKEN", "Worker delete handoff should carry deploy credential env names");
   }));
 
   results.push(await pass("browser-core invocation-shape lane", "tier2", async () => {
@@ -316,6 +329,9 @@ const run = async (): Promise<readonly CaseResult[]> => {
     }
     const ledger = await readLedger(paths.networkRoot);
     assert(ledger.tear_down_state === "stage_2_failed", "bad connector entrypoint should leave ledger retryable in stage_2_failed");
+    const logLines = (await readFile(path.join(ledger.tear_down_archive_path, "tear-down.log.jsonl"), "utf8")).trim().split(/\r?\n/);
+    const failureEntry = logLines.map((line) => JSON.parse(line) as { _schema_version: string; event: string }).find((entry) => entry.event === "stage_2_connector_failed");
+    assert(failureEntry?._schema_version === "1.0.0", "stage 2 connector failure log should keep tear-down log schema version 1.0.0");
     throw stage2Error ?? new Error("stage 2 should fail with bad connector entrypoint");
   }, "tier2"));
 

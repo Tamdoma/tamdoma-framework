@@ -68,6 +68,9 @@ inputs:
     - key: pitch_ledger_path
       type: path
       description: "Optional pitch deployment ledger path."
+    - key: cf_workers_compatibility_date
+      type: string
+      description: "Optional Workers compatibility date override for pitch mode."
     - key: network_root
       type: path
       description: "Network root used for 09-network/deploy-index.json."

@@ -1,4 +1,5 @@
 import { redact } from "../secret-env";
+export { quotaExhausted as workersQuotaExhausted } from "../cf-transport";
 
 export type WorkersStaticAssetsConfig = {
   name: string;
@@ -119,6 +120,3 @@ export const workerScriptDeleteOutcome = (
   if (status === 404 && errors.some((error) => error.code === 10007)) return "already_absent";
   return null;
 };
-
-export const workersQuotaExhausted = (value: string): boolean =>
-  /quota|too many workers|worker limit|script limit/i.test(value);

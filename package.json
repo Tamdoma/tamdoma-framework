@@ -61,6 +61,7 @@
     "hooks:test-git": "bun .claude/hooks/tests/test-git-ops.ts && bun .claude/hooks/tests/test-git-messages.ts && bun .claude/hooks/tests/test-git-signal-queue.ts && bun .claude/hooks/tests/test-git-executor.ts",
     "hooks:git-drain": "bun .claude/workflow/scripts/git-executor.ts",
     "hooks:verify": "bun run hooks:typecheck && bun run hooks:selftest && bun run hooks:parity && bun run hooks:verify-libraries && bun run hooks:verify-mojibake && bun run test:image-prop-wiring",
+    "test:migrate-deploy-workers:typecheck": "tsc --noEmit --strict --target ES2022 --module ESNext --moduleResolution bundler --skipLibCheck --esModuleInterop --resolveJsonModule --types bun .claude/skills/_shared/libraries/cf-workers-deploy/index.ts .claude/skills/dev-cf-pages-deploy/scripts/deploy-core.ts .claude/skills/dev-cf-pages-deploy/subroutines/validation/preflight/index.ts .claude/skills/dev-cf-pages-deploy/subroutines/validation/post-deploy/index.ts .claude/skills/dev-cf-workers-deploy/scripts/libraries/cf-rest.ts .claude/skills/admin-pbn-network-teardown/scripts/teardown-core.ts .claude/skills/admin-pbn-network-teardown/scripts/run-delete-worker.ts",
     "test:satellite-network-blueprint": "bun .claude/workflow/scripts/test-satellite-network-blueprint.ts"
   },
   "dependencies": {

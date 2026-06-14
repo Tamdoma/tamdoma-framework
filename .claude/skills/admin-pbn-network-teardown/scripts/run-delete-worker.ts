@@ -11,8 +11,8 @@ type DeleteWorkerHandoff = {
     mode: "delete-worker";
     site_id: string;
     worker_name: string;
-    cf_account_id_env?: string;
-    cf_api_token_env?: string;
+    cf_account_id_env: string;
+    cf_api_token_env: string;
   };
   outputs: {
     log_path: string;
@@ -41,8 +41,8 @@ const handoff = JSON.parse(await readFile(handoffPath, "utf8")) as DeleteWorkerH
 if (handoff.$schema !== "handoff-v1") throw new Error("expected handoff-v1");
 if (handoff.inputs.mode !== "delete-worker") throw new Error("expected delete-worker mode");
 
-const accountId = envValue(handoff.inputs.cf_account_id_env ?? "TAMDOMA_CF_ACCOUNT_ID");
-const apiToken = envValue(handoff.inputs.cf_api_token_env ?? "TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN");
+const accountId = envValue(handoff.inputs.cf_account_id_env);
+const apiToken = envValue(handoff.inputs.cf_api_token_env);
 const response = await requestCloudflareWorkersApi<CfResponse>({
   url: `https://api.cloudflare.com/client/v4/accounts/${accountId}/workers/scripts/${handoff.inputs.worker_name}`,
   apiToken,

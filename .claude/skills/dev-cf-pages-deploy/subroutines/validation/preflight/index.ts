@@ -60,16 +60,16 @@ export const assertHeadersNoindex = async (siteRoot: string): Promise<void> => {
   const headers = await readFile(headersPath, "utf8").catch(() =>
     halt("MISSING_HEADERS_NOINDEX_RULE", "missing dist/_headers", "validation/preflight", { path: headersPath }),
   );
-  let target = "";
+  let inHeaderRule = false;
   for (const line of headers.split(/\r?\n/)) {
     if (line.trim() === "") continue;
     if (!/^\s/.test(line)) {
-      target = line.trim();
-    } else if (/pages\.dev/i.test(target) && /^X-Robots-Tag:\s*noindex\b/i.test(line.trim())) {
+      inHeaderRule = true;
+    } else if (inHeaderRule && /^X-Robots-Tag:\s*noindex\b/i.test(line.trim())) {
       return;
     }
   }
-  halt("MISSING_HEADERS_NOINDEX_RULE", "dist/_headers lacks pages.dev scoped X-Robots-Tag noindex", "validation/preflight", { path: headersPath });
+  halt("MISSING_HEADERS_NOINDEX_RULE", "dist/_headers lacks X-Robots-Tag noindex", "validation/preflight", { path: headersPath });
 };
 
 export const assertWhoami = async (run: DeploymentRun, account: ResolvedCloudflareAccount): Promise<void> => {

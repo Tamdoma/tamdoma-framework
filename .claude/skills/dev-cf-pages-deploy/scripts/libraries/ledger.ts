@@ -5,6 +5,7 @@ import { halt } from "./halt-codes";
 import { readJsonFile, writeJsonAtomic } from "./atomic-write";
 
 export const readLedger = async (ledgerPath: string): Promise<Ledger> => readJsonFile<Ledger>(ledgerPath);
+const upgradeLedgerForWrite = (ledger: Ledger): Ledger => ({ ...ledger, _schema_version: "0.3.0" });
 
 export const findLedgerSite = (ledger: Ledger, siteId: string): SiteLedger => {
   const site = ledger.sites.find((candidate) => candidate.site_id === siteId);
@@ -97,7 +98,7 @@ export const updateLedgerAtomic = async (
   mutate: (ledger: Ledger) => Ledger,
 ): Promise<Ledger> =>
   withLedgerLock(ledgerPath, async () => {
-    const next = mutate(await readLedger(ledgerPath));
+    const next = upgradeLedgerForWrite(mutate(upgradeLedgerForWrite(await readLedger(ledgerPath))));
     await writeJsonAtomic(ledgerPath, next, ledgerSchema);
     return next;
   });

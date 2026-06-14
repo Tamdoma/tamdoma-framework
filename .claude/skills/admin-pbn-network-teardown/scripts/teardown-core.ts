@@ -231,6 +231,8 @@ interface CfWorkerDeleteHandoff {
     readonly mode: "delete-worker";
     readonly site_id: string;
     readonly worker_name: string;
+    readonly cf_account_id_env: string;
+    readonly cf_api_token_env: string;
     readonly simulate_stage2_failure: boolean;
     readonly simulate_archive_partial_failure: boolean;
   };
@@ -654,17 +656,33 @@ export const buildCfPagesArchiveHandoff = (context: RuntimeContext, site: SiteCo
 const workerNameForSite = (context: RuntimeContext, site: SiteConfig): string =>
   site.cf_worker_name ?? `${context.config.network_id}-${site.site_id}`;
 
-export const buildCfWorkerDeleteHandoff = (context: RuntimeContext, site: SiteConfig, paths: ConnectorPaths): CfWorkerDeleteHandoff => ({
+const workerDeployCredentialsForSite = async (context: RuntimeContext, site: SiteConfig): Promise<{ readonly cfAccountIdEnv: string; readonly cfApiTokenEnv: string }> => {
+  const deployLog = await readJson<JsonObject>(path.join(siteRoot(context, site), "09-deploy", "deploy_log.json"));
+  const cfAccountIdEnv = deployLog.cf_account_id_env;
+  const cfApiTokenEnv = deployLog.cf_api_token_env;
+  if (isString(cfAccountIdEnv) && isString(cfApiTokenEnv)) {
+    return { cfAccountIdEnv, cfApiTokenEnv };
+  }
+  halt("CONNECTOR_FAILED", "worker deploy log is missing Cloudflare credential env names", { site_id: site.site_id });
+  throw new Error("unreachable");
+};
+
+export const buildCfWorkerDeleteHandoff = async (context: RuntimeContext, site: SiteConfig, paths: ConnectorPaths): Promise<CfWorkerDeleteHandoff> => {
+  const credentials = await workerDeployCredentialsForSite(context, site);
+  return {
   $schema: "handoff-v1",
   inputs: {
     mode: "delete-worker",
     site_id: site.site_id,
     worker_name: workerNameForSite(context, site),
+    cf_account_id_env: credentials.cfAccountIdEnv,
+    cf_api_token_env: credentials.cfApiTokenEnv,
     simulate_stage2_failure: context.handoff.inputs.simulate_stage2_failure === true,
     simulate_archive_partial_failure: context.handoff.inputs.simulate_archive_partial_failure === true,
   },
   outputs: { log_path: paths.logPath },
-});
+  };
+};
 
 const removeClientPayload = async (context: RuntimeContext, snapshot: SnapshotResult, site: SiteConfig, linkPlan: LinkPlan, entryPoint: string): Promise<SiteReport> => {
   const version = linkPlan.link_plan_schema_version ?? linkPlan.schema_version;
@@ -757,7 +775,7 @@ const archiveCfPagesProject = async (context: RuntimeContext, archivePath: strin
 
 const deleteCfWorker = async (context: RuntimeContext, archivePath: string, site: SiteConfig, entryPoint: string): Promise<CfProjectReport> => {
   const paths = await connectorPaths(archivePath, `delete-cf-worker__${site.site_id}`);
-  const handoff = buildCfWorkerDeleteHandoff(context, site, paths);
+  const handoff = await buildCfWorkerDeleteHandoff(context, site, paths);
   await writeJson(paths.handoffPath, handoff);
   await runEntryPoint(entryPoint, [paths.handoffPath]);
   return readConnectorJson<CfProjectReport>(paths.logPath, "delete_cf_worker", site);
@@ -782,7 +800,7 @@ const recordStage2ConnectorFailure = async (
   ];
   await writeReport(snapshot.archivePath, stageReportBase(context, "stage_2", "stage_2_failed", snapshot, [], domains, projects, warnings));
   await appendLog(snapshot.archivePath, {
-    _schema_version: "1.1.0",
+    _schema_version: "1.0.0",
     network_id: context.config.network_id,
     stage: "stage_2",
     event: "stage_2_connector_failed",

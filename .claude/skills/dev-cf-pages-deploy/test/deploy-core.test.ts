@@ -120,6 +120,7 @@ test("pitch deploy writes evidence without satellite ledger mutation", async () 
       cf_account_id_env: "CF_TEST_ACCOUNT_ID",
       cf_api_token_env: "CF_TEST_API_TOKEN",
       target_host: "reports.example.test",
+      cf_workers_compatibility_date: "2026-07-01",
     },
     outputs: {
       log_path: path.join(pitchRoot, "deploy", "done.log"),
@@ -133,6 +134,8 @@ test("pitch deploy writes evidence without satellite ledger mutation", async () 
   expect(log.cf_worker_name).toBe("tamdoma-audit-pitch");
   expect(log.live_url).toBe("https://reports.example.test/");
   expect(log.wrangler_invocations.some((invocation) => invocation.args[0] === "deploy" && invocation.args[1] === "--config")).toBe(true);
+  const wranglerConfig = JSON.parse(await readFile(path.join(pitchRoot, "deploy", "wrangler.jsonc"), "utf8")) as { compatibility_date: string };
+  expect(wranglerConfig.compatibility_date).toBe("2026-07-01");
   expect(existsSync(path.join(pitchRoot, "deploy", "pitch-deploy-log.json"))).toBe(true);
   expect(ledger.sites[0].current_state).toBe("built");
 });
@@ -505,10 +508,25 @@ test("stale build and missing headers halt during preflight", async () => {
 
   const splitHeaders = await createFixture("split-headers");
   process.env.PATH = `${splitHeaders.binDir}${path.delimiter}${process.env.PATH}`;
-  await writeFile(path.join(splitHeaders.siteRoot, "07-build", "dist", "_headers"), "https://*.pages.dev/*\n  X-Test: true\n\nhttps://example.test/*\n  X-Robots-Tag: noindex\n");
+  await writeFile(path.join(splitHeaders.siteRoot, "07-build", "dist", "_headers"), "/*\n  X-Test: true\n\nhttps://example.test/*\n  X-Test-Other: true\n");
   const splitHash = await treeHash(path.join(splitHeaders.siteRoot, "07-build", "dist"));
   await writeFile(path.join(splitHeaders.siteRoot, "07-build", "anonymizer-report.json"), JSON.stringify({ output_dist_hash: splitHash }, null, 2));
   await expect(runPerSiteDeploy(splitHeaders.handoffPath)).rejects.toThrow("MISSING_HEADERS_NOINDEX_RULE");
+});
+
+test("deploy write upgrades legacy ledger schema version", async () => {
+  const fixture = await createFixture("legacy-ledger-version");
+  const ledger = JSON.parse(await readFile(fixture.ledgerPath, "utf8")) as { _schema_version: string };
+  ledger._schema_version = "0.2.0";
+  await writeFile(fixture.ledgerPath, `${JSON.stringify(ledger, null, 2)}\n`);
+  process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
+
+  await runPerSiteDeploy(fixture.handoffPath);
+
+  const updated = JSON.parse(await readFile(fixture.ledgerPath, "utf8")) as { _schema_version: string; sites: Array<{ hosting_platform?: string; cf_worker_name?: string }> };
+  expect(updated._schema_version).toBe("0.3.0");
+  expect(updated.sites[0].hosting_platform).toBe("cloudflare_workers");
+  expect(updated.sites[0].cf_worker_name).toBe("test-network-2026-q2-site-1");
 });
 
 test("invalid handoff missing site root preserves invalid handoff halt", async () => {

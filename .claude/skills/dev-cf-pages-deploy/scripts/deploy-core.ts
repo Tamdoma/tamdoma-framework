@@ -19,6 +19,8 @@ import { makeDeployLog, recordDeployFailure, transitionToDeploying, transitionTo
 
 export { updateDeployIndex } from "../subroutines/validation/post-deploy";
 
+const DEFAULT_WORKERS_COMPATIBILITY_DATE = "2026-06-14";
+
 const emptyQuotaCheck = (): DeployLog["quota_check"] => ({
   project_count: null,
   hard_limit: null,
@@ -47,6 +49,9 @@ const pitchNetworkConfig = (pitchId: string): NetworkConfig => ({
   },
 });
 
+const resolveWorkersCompatibilityDate = (config: NetworkConfig): string =>
+  config.infrastructure.cf_workers_compatibility_date ?? config.infrastructure.cf_pages_compatibility_date ?? DEFAULT_WORKERS_COMPATIBILITY_DATE;
+
 const normalizePitchTargetPath = (handoff: PitchHandoff): string => {
   if (handoff.inputs.pitch_deploy_mode === "subdomain") return "/";
   const rawPath = handoff.inputs.target_path ?? halt("INVALID_HANDOFF", "subfolder pitch deploy requires target_path", "phases/per-pitch");
@@ -65,7 +70,7 @@ const pitchLiveUrl = (domain: string, targetPath: string): string => `https://${
 const wranglerConfigPath = (deployDir: string): string => path.join(deployDir, "wrangler.jsonc");
 
 const parseHandoff = async (handoffPath: string): Promise<SatelliteHandoff> => {
-  const handoff = await readJsonFile<Handoff>(handoffPath);
+  const handoff = await readJsonFile<SatelliteHandoff>(handoffPath);
   if (handoff.$schema !== "handoff-v1") halt("INVALID_HANDOFF", "expected handoff-v1", "phases/per-site");
   if (handoff.inputs.deploy_mode !== "satellite") halt("INVALID_HANDOFF", "expected deploy_mode satellite", "phases/per-site");
   if (!handoff.inputs.site_id || !handoff.inputs.site_root || !handoff.inputs.network_config_path || !handoff.inputs.ledger_path) {
@@ -76,7 +81,7 @@ const parseHandoff = async (handoffPath: string): Promise<SatelliteHandoff> => {
 };
 
 const parsePitchHandoff = async (handoffPath: string): Promise<PitchHandoff> => {
-  const handoff = await readJsonFile<Handoff>(handoffPath);
+  const handoff = await readJsonFile<PitchHandoff>(handoffPath);
   if (handoff.$schema !== "handoff-v1") halt("INVALID_HANDOFF", "expected handoff-v1", "phases/per-pitch");
   if (handoff.inputs.deploy_mode !== "pitch") halt("INVALID_HANDOFF", "expected deploy_mode pitch", "phases/per-pitch");
   if (
@@ -160,7 +165,7 @@ const prepareRun = async (handoffPath: string): Promise<DeploymentRun> => {
     skipLiveness: handoff.inputs.skip_liveness_check === true,
     wrangler: createWranglerRunner(account, handoff.inputs.dry_run === true),
     wranglerVersion: await requiredWranglerVersion(),
-    compatibilityDate: config.infrastructure.cf_workers_compatibility_date ?? config.infrastructure.cf_pages_compatibility_date ?? "2026-06-14",
+    compatibilityDate: resolveWorkersCompatibilityDate(config),
     quotaCheck: emptyQuotaCheck(),
   };
 };
@@ -192,6 +197,7 @@ const preparePitchRun = async (handoffPath: string): Promise<PitchDeploymentRun>
   await verifyPitchArtifact(handoff.inputs.pitch_root, targetPath);
   const account = resolvePitchAccount(handoff);
   const config = pitchNetworkConfig(handoff.inputs.pitch_id);
+  const compatibilityDate = handoff.inputs.cf_workers_compatibility_date ?? resolveWorkersCompatibilityDate(config);
   return {
     handoff,
     config,
@@ -204,7 +210,7 @@ const preparePitchRun = async (handoffPath: string): Promise<PitchDeploymentRun>
     startedAt: new Date().toISOString(),
     wrangler: createWranglerRunner(account, false),
     wranglerVersion: await requiredWranglerVersion(),
-    compatibilityDate: "2026-06-14",
+    compatibilityDate,
   };
 };
 
@@ -252,8 +258,8 @@ const checkPitchLiveness = async (run: PitchDeploymentRun): Promise<DeployLog["l
       if (response.status !== 200) halt("LIVENESS_HTTP_ERROR", `expected HTTP 200 from ${url}, got ${response.status}`, "validation/liveness", { status_code: response.status });
       if (!contentType.toLowerCase().includes("text/html")) halt("LIVENESS_HTTP_ERROR", `expected text/html from ${url}`, "validation/liveness", { status_code: response.status });
       const title = titleFromHtml(await response.text());
-      if (title === null) halt("LIVENESS_HTTP_ERROR", `missing non-empty title from ${url}`, "validation/liveness", { status_code: response.status });
-      return { skipped: false, attempts: attempt, status_code: response.status, url, title, duration_seconds: duration };
+      if (title !== null) return { skipped: false, attempts: attempt, status_code: response.status, url, title, duration_seconds: duration };
+      halt("LIVENESS_HTTP_ERROR", `missing non-empty title from ${url}`, "validation/liveness", { status_code: response.status });
     } catch (error) {
       if (error instanceof Error && error.message.startsWith("LIVENESS_HTTP_ERROR")) throw error;
       if (attempt < attempts) await Bun.sleep(backoffSeconds * 1000);
