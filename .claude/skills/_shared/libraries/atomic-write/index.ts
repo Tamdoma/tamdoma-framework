@@ -1,6 +1,16 @@
 import { mkdir, readFile, rename, writeFile } from "fs/promises";
 import path from "path";
-import { assertValidSchema } from "./json-schema";
+import Ajv2020 from "ajv/dist/2020";
+import addFormats from "ajv-formats";
+
+const ajv = new Ajv2020({ allErrors: true, strict: true, strictSchema: false });
+addFormats(ajv);
+
+const assertValidSchema = <T>(schema: object, value: T, label: string): void => {
+  if (!ajv.validate(schema, value)) {
+    throw new Error(`${label} schema validation failed: ${ajv.errorsText()}`);
+  }
+};
 
 export const writeJsonAtomic = async <T>(filePath: string, value: T, schema: object): Promise<void> => {
   assertValidSchema(schema, value, filePath);

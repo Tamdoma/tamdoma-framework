@@ -3,7 +3,7 @@ import path from "path";
 import { dump, load } from "js-yaml";
 import deployErrorSchema from "../data/deploy-error.schema.json";
 import deployLogSchema from "../data/deploy-log.schema.json";
-import { readJsonFile, writeJsonAtomic } from "./libraries/atomic-write";
+import { readJsonFile, writeJsonAtomic } from "../../_shared/libraries/atomic-write";
 import { assertValidSchema } from "./libraries/json-schema";
 import { BRING_UP_EVIDENCE_NAME, DEPLOY_ERROR_NAME, GO_LIVE_EVIDENCE_NAME, PREP_EVIDENCE_NAME, WRANGLER_CONFIG_NAME } from "./libraries/paths";
 import {

@@ -23,4 +23,4 @@ Registry files store env var names only. Never write Cloudflare API tokens, buil
 
 ## Smoke Rule
 
-Setup can generate and run `prep` plus `bring_up` smoke handoffs. `smoke_handoff` requires `inputs.approved_public_hostname` to match `inputs.smoke.canonical_host`. It must not run `go_live`.
+Setup can generate and run `prep` plus `bring_up` smoke handoffs. `smoke_handoff` requires `inputs.approved_public_hostname` to be the only `inputs.smoke.custom_domains` entry and match `inputs.smoke.canonical_host`. It must not run `go_live`.

@@ -5,8 +5,8 @@ import setupReadinessSchema from "../data/setup-readiness.schema.json";
 import docAnchors from "../data/doc-anchors.json";
 import deployAccountsSchema from "../../dev-cf-workers-deploy/data/deploy-accounts.schema.json";
 import projectDeploySchema from "../../dev-cf-workers-deploy/data/project-deploy.schema.json";
+import { readJsonFile, writeJsonAtomic } from "../../_shared/libraries/atomic-write";
 import { readSecret } from "../../_shared/libraries/secret-env";
-import { readJsonFile, writeJsonAtomic } from "./libraries/atomic-write";
 import { assertValidSchema } from "./libraries/json-schema";
 import { SetupHalt, halt } from "./libraries/setup-halt-codes";
 import {
@@ -541,9 +541,12 @@ const projectConfigFromSmoke = (smoke: SmokeProjectInput): ProjectDeployConfig =
 const runSmokeHandoff = async (handoff: SetupHandoff): Promise<string[]> => {
   if (handoff.inputs.smoke === undefined) halt("INVALID_HANDOFF", "smoke_handoff requires inputs.smoke", "prep/smoke-handoff");
   const smoke = handoff.inputs.smoke;
-  if (handoff.inputs.approved_public_hostname !== smoke.canonical_host) {
-    halt("MISSING_APPROVAL", "smoke_handoff requires inputs.approved_public_hostname to match inputs.smoke.canonical_host", "prep/smoke-handoff", {
+  const approvedPublicHostname = handoff.inputs.approved_public_hostname;
+  if (approvedPublicHostname !== smoke.canonical_host || smoke.custom_domains.length !== 1 || smoke.custom_domains[0] !== approvedPublicHostname) {
+    halt("MISSING_APPROVAL", "smoke_handoff requires inputs.approved_public_hostname to be the only custom domain and match inputs.smoke.canonical_host", "prep/smoke-handoff", {
+      approved_public_hostname: approvedPublicHostname,
       canonical_host: smoke.canonical_host,
+      custom_domains: smoke.custom_domains,
     });
   }
   const config = projectConfigFromSmoke(smoke);

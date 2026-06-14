@@ -483,6 +483,23 @@ test("smoke_handoff refuses public hostname writes without matching approval", a
   await expect(runSetup(fixture.smokeHandoffPath)).rejects.toThrow("MISSING_APPROVAL");
 });
 
+test("smoke_handoff refuses extra custom domains outside the approved hostname", async () => {
+  const fixture = await createFixture("smoke-extra-domain");
+  const handoff = JSON.parse(await readFile(fixture.smokeHandoffPath, "utf8")) as {
+    inputs: {
+      approved_public_hostname: string;
+      smoke: {
+        custom_domains: string[];
+        canonical_host: string;
+      };
+    };
+  };
+  handoff.inputs.smoke.custom_domains = ["smoke.example.test", "extra.example.test"];
+  await writeJson(fixture.smokeHandoffPath, handoff);
+
+  await expect(runSetup(fixture.smokeHandoffPath)).rejects.toThrow("MISSING_APPROVAL");
+});
+
 test("guarded_smoke refuses go_live", async () => {
   const fixture = await createFixture("guarded");
   await expect(runSetup(fixture.guardedGoLivePath)).rejects.toThrow("GO_LIVE_REFUSED");
