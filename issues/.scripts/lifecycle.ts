@@ -45,6 +45,21 @@ export interface SeriesState {
   leaves: Record<string, SeriesLeafState>;
 }
 
+export interface IssuePhaseRead {
+  target: 'issue';
+  slug: string;
+  phase: IssuePhase;
+  stateFilePath: string;
+}
+
+export interface SeriesLeafPhaseRead {
+  target: 'series';
+  series: string;
+  leaf: string;
+  phase: IssuePhase;
+  stateFilePath: string;
+}
+
 export interface IssuesConfig {
   issues_root: string;
   scripts_dir: string;
@@ -485,6 +500,26 @@ export function createSeriesState(execRoot: string, series: string, leaves: stri
   assert(written.series === series && written.seed_path === seedPath && Object.keys(written.leaves).join('\n') === leaves.join('\n'), `Series state write drifted for ${series}`);
 }
 
+export function readIssuePhase(execRoot: string, slug: string): IssuePhaseRead {
+  const controlRoot = resolveControlRoot(execRoot, readConfig(execRoot));
+  const controlConfig = readConfig(controlRoot);
+  const stateFilePath = path.join(controlRoot, issueDir(controlConfig, slug), 'state.yaml');
+  const stateFileRepoPath = normalizeRepoPath(path.relative(controlRoot, stateFilePath));
+  const state = parseIssueState(fs.readFileSync(stateFilePath, 'utf8'), stateFileRepoPath);
+  return { target: 'issue', slug, phase: state.phase, stateFilePath: stateFileRepoPath };
+}
+
+export function readSeriesLeafPhase(execRoot: string, series: string, leaf: string): SeriesLeafPhaseRead {
+  const controlRoot = resolveControlRoot(execRoot, readConfig(execRoot));
+  const controlConfig = readConfig(controlRoot);
+  const stateFilePath = path.join(controlRoot, seriesDir(controlConfig, series), 'state.yaml');
+  const stateFileRepoPath = normalizeRepoPath(path.relative(controlRoot, stateFilePath));
+  const state = parseSeriesState(fs.readFileSync(stateFilePath, 'utf8'), stateFileRepoPath);
+  const current = state.leaves[leaf];
+  if (current === undefined) throw new Error(`Expected ${series}:${leaf} in ${stateFileRepoPath}`);
+  return { target: 'series', series, leaf, phase: current.phase, stateFilePath: stateFileRepoPath };
+}
+
 export function transitionSeriesLeaf(execRoot: string, config: IssuesConfig, series: string, leaf: string, to: IssuePhase): void {
   const seriesRoot = normalizeRepoPath(seriesDir(config, series));
   const stateFilePath = path.join(execRoot, seriesRoot, 'state.yaml');
@@ -786,6 +821,7 @@ function runSelfTest(): void {
   const createdIssue = parseIssueState(fs.readFileSync(path.join(fixture.root, 'issues', 'open', 'new-issue', 'state.yaml'), 'utf8'), 'issues/open/new-issue/state.yaml');
   assert(createdIssue.phase === 'P-draft' && createdIssue.created === fixture.created && createdIssue.seed_path === undefined, 'expected createIssueState to write initial state');
   assert(loadYamlMap(fs.readFileSync(path.join(fixture.root, 'issues', 'open', 'new-issue', 'state.yaml'), 'utf8'), 'issues/open/new-issue/state.yaml').seed_path === undefined, 'expected createIssueState to omit absent seed_path');
+  assert(JSON.stringify(readIssuePhase(fixture.root, 'new-issue')) === JSON.stringify({ target: 'issue', slug: 'new-issue', phase: 'P-draft', stateFilePath: 'issues/open/new-issue/state.yaml' }), 'expected issue phase read shape');
   assertThrows(() => createIssueState(fixture.root, 'new-issue', fixture.created), 'Refusing to overwrite existing issue state');
   createIssueState(fixture.root, 'seeded-issue', fixture.created, 'issues/open/seeded-issue.md');
   writeIssuePhase(fixture.root, 'seeded-issue', 'P-synth');
@@ -804,6 +840,8 @@ function runSelfTest(): void {
   const leaves = findSeriesLeavesByPhase(fixture.root, fixture.config, 'C-ready');
   assert(leaves.length === 1 && leaves[0].artifactRepoPath === 'issues/open/series/01-sample/01s-sample.md', 'expected discovery helper to return the physical artifact path');
   assertThrows(() => transitionSeriesLeaf(fixture.root, fixture.config, 'series', 'folder', 'D-merge'), 'Illegal series transition');
+  assert(JSON.stringify(readSeriesLeafPhase(fixture.root, 'series', 'folder')) === JSON.stringify({ target: 'series', series: 'series', leaf: 'folder', phase: 'P-draft', stateFilePath: 'issues/open/series/state.yaml' }), 'expected series leaf phase read shape');
+  assertThrows(() => readSeriesLeafPhase(fixture.root, 'series', 'missing'), 'Expected series:missing in issues/open/series/state.yaml');
 
   const rootApprovalFixture = createFixtureRepo();
   transitionSeriesLeaf(rootApprovalFixture.root, rootApprovalFixture.config, 'series', 'sample', 'C-ready');
@@ -851,9 +889,14 @@ function runSelfTest(): void {
   const transitionWorktreeIssueState = parseIssueState(fs.readFileSync(path.join(transitionWorktreeRoot, 'issues', 'open', 'sample', 'state.yaml'), 'utf8'), 'issues/open/sample/state.yaml');
   assert(transitionIssueState.phase === 'C-ready', 'expected transition issue to write control root');
   assert(transitionWorktreeIssueState.phase === 'I-ready', 'expected transition issue to leave stale worktree copy untouched');
+  assert(JSON.stringify(readIssuePhase(transitionWorktreeRoot, 'sample')) === JSON.stringify({ target: 'issue', slug: 'sample', phase: 'C-ready', stateFilePath: 'issues/open/sample/state.yaml' }), 'expected issue phase helper to read control-root state from worktree');
+  let transitionPhaseOutput = '';
+  runCli(['phase', 'issue', 'sample'], transitionWorktreeRoot, (message) => { transitionPhaseOutput = message; });
+  assert(transitionPhaseOutput === JSON.stringify({ target: 'issue', slug: 'sample', phase: 'C-ready', stateFilePath: 'issues/open/sample/state.yaml' }), 'expected phase CLI to read control-root state from worktree');
   assert(execGitText(transitionFixture.root, ['rev-list', '--count', `${transitionInitialCommit}..HEAD`]) === '1', 'expected transition issue to add one control-root commit');
   assert(execGitText(transitionFixture.root, ['show', '--name-only', '--format=', 'HEAD']).split('\n').filter((line) => line.length > 0).sort().join(',') === 'issues/open/sample/planning/plan.md,issues/open/sample/state.yaml', 'expected transition issue commit to checkpoint the dirty issue artifact alongside state.yaml');
   assert(execGitText(transitionFixture.root, ['status', '--short', '--', 'unrelated.txt']) === 'A  unrelated.txt', 'expected transition issue to leave unrelated staged changes uncommitted');
+  assertThrows(() => runCli(['phase', 'issue'], transitionWorktreeRoot), 'Usage: lifecycle.ts phase issue <slug>');
   assertThrows(() => runCli(['transition', 'issue', 'sample', 'D-merge'], transitionWorktreeRoot), 'Usage: lifecycle.ts transition issue <slug> <to-phase> --message <message>');
 
   const transitionSeriesFixture = createFixtureRepo();
@@ -892,6 +935,26 @@ function runCli(args = process.argv.slice(2), execRoot = defaultRoot(), log: (me
     auditLiveSeries(execRoot);
     log('issues lifecycle: audit-bridge ok');
     return;
+  }
+  if (args[0] === 'phase') {
+    const [, target] = args;
+    if (target === 'issue') {
+      const [, , slug, extra] = args;
+      if (slug === undefined || extra !== undefined) {
+        throw new Error('Usage: lifecycle.ts phase issue <slug>');
+      }
+      log(JSON.stringify(readIssuePhase(execRoot, slug)));
+      return;
+    }
+    if (target === 'series') {
+      const [, , series, leaf, extra] = args;
+      if (series === undefined || leaf === undefined || extra !== undefined) {
+        throw new Error('Usage: lifecycle.ts phase series <series> <leaf>');
+      }
+      log(JSON.stringify(readSeriesLeafPhase(execRoot, series, leaf)));
+      return;
+    }
+    throw new Error('Usage: lifecycle.ts phase issue <slug> OR lifecycle.ts phase series <series> <leaf>');
   }
   if (args[0] === 'advance') {
     const [, series, leaf, toRaw] = args;
@@ -934,7 +997,7 @@ function runCli(args = process.argv.slice(2), execRoot = defaultRoot(), log: (me
     }
     throw new Error('Usage: lifecycle.ts transition issue <slug> <to-phase> --message <message> OR lifecycle.ts transition series <series> <leaf> <to-phase> --message <message>');
   }
-  log('issues lifecycle module is inert; run with --self-test, --audit-bridge, transition, or advance <series> <leaf> <to-phase>');
+  log('issues lifecycle module is inert; run with --self-test, --audit-bridge, phase, transition, or advance <series> <leaf> <to-phase>');
 }
 
 function parseMessage(args: string[], usage: string): string {
