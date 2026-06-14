@@ -57,8 +57,9 @@ described in `.claude/docs/browser-packs.md`.
 ## Boundaries
 
 Blueprint placement fields are defined by the blueprint attach-field leaf.
-The composition walk is defined by the walk-composition leaf. A real
-registry fixture is defined by the fixture-extension leaf.
+The composition walk is defined by
+[extension-composition.md](../workflow/orchestrator/extension-composition.md).
+A real registry fixture is defined by the fixture-extension leaf.
 
 This schema is documentary until verify-gates wires extension manifest
 validation into `framework:verify`. Adding the schema file alone does not
