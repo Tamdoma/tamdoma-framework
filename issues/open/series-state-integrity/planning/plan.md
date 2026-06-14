@@ -41,9 +41,10 @@ Systemic surfaces (global, mirrored):
 - The lifecycle script payload shipped by `init-issues`, both mirrors:
   - `C:/Users/ijura/.claude/skills/init-issues/payload/issues/.scripts/lifecycle.ts`
   - `C:/Users/ijura/.codex/skills/init-issues/payload/issues/.scripts/lifecycle.ts`
-  - The series-state write functions (`createSeriesState`, `transitionSeriesLeaf`), the
-    validator (`assertSeriesMatchesPhysical`, `markerSlugToLeaf`, `createdFor`), and the
-    write/validate ordering.
+  - The series-state write functions (`createSeriesState`, `transitionSeriesLeaf`,
+    `advanceSeriesLeafForApprovalRoot`), the leaf schema (`SeriesLeafState`,
+    `parseSeriesLeaf`, `seriesStateToYamlMap`), the validator (`assertSeriesMatchesPhysical`,
+    `markerSlugToLeaf`, `createdFor`), and the write/validate ordering.
   - The script's own self-test lane (`runSelfTest`) for the regression fixture.
 - The `consult-issue` materialization instructions, both mirrors:
   - `C:/Users/ijura/.claude/skills/consult-issue/SKILL.md`
@@ -65,17 +66,26 @@ Systemic surfaces (global, mirrored):
 - The single-issue write path (`createIssueState`): single issues have no
   `assertSeriesMatchesPhysical`-equivalent validator, so their caller-supplied `created` is
   never recomputed and cannot drift. Out of this contract.
+- The series-level and issue-level `created` fields: unvalidated metadata, never recomputed
+  by the validator. B3 removes only the per-leaf copy; both top-level fields stay.
 
 ## Deliverables
 
 - Corrected `lifecycle.ts` in both `init-issues` payload mirrors, byte-identical, with:
-  - leaf identity made canonical by construction in the series write path,
-  - per-leaf `created` no longer set from a caller value the validator recomputes differently,
-  - series transition reordered to validate before the durable write,
-  - a self-test fixture that materializes a series and drives one leaf transition end-to-end.
+  - leaf identity derived from the physical artifacts in the series write path (no caller
+    leaf-key array),
+  - stored per-leaf `created` removed from the schema, writer output, and validator, with the
+    parser loosened to tolerate legacy `created` keys,
+  - `createSeriesState` self-validating via `assertSeriesMatchesPhysical` before the durable
+    write,
+  - `transitionSeriesLeaf` validating the prospective state before the durable write,
+  - `advanceSeriesLeafForApprovalRoot`'s now-dead post-write `created` self-check replaced by
+    the same shared pre-write `assertSeriesMatchesPhysical` guard,
+  - a self-test fixture that materializes a series and drives leaf transitions end-to-end,
+    including a failed-guard atomicity case and a multi-commit case.
 - Corrected `consult-issue` SKILL.md in both mirrors, kept in lockstep, with the
-  materialization sub-flow stating the canonical contract and the materialization ordering
-  the script now requires.
+  materialization sub-flow writing `SERIES.md` and every leaf artifact before calling
+  `createSeriesState`, and stating the canonical contract the script now enforces.
 
 ## Inputs Reviewed
 
@@ -87,6 +97,8 @@ Systemic surfaces (global, mirrored):
   `SERIES.md`) — the reproduction case.
 - The only other series-state consumer, `issues/.scripts/classify-merged-issue-roots.ts`.
 - `consult-issue` `### Complex Series Issue Materialization Sub-Flow` (in context).
+- Framework docs naming the lifecycle authority: `.claude/docs/framework-overview.md`,
+  `.claude/docs/reference-index.md`.
 
 ## Findings
 
@@ -115,104 +127,174 @@ Grounded against the live script and live state:
 3. **Write-before-validate.** `transitionSeriesLeaf` (lines 488-510) builds `nextState`,
    `writeYaml`s it to disk (line 508), and *then* runs `assertSeriesMatchesPhysical` (line
    509). A failing assertion leaves a mutated, uncommitted, inconsistent `state.yaml`; the CLI
-   `transition series` path (lines 922-933) calls `transitionSeriesLeaf` then `commitCheckpoint`,
-   so a guard failure produces a phantom phase advance with no commit. Repeated failed commands
-   silently walk a leaf forward.
+   `transition series` path (lines 922-933) calls `transitionSeriesLeaf` then
+   `commitCheckpoint` (line 931), so a guard failure produces a phantom phase advance with no
+   commit. Repeated failed commands silently walk a leaf forward. This is the sole reproduction
+   of the reported defect.
 
 4. **Materialization ordering.** The `consult-issue` materialization sub-flow calls
-   `createSeriesState` (step 5) **before** the leaf folders/files exist (step 6). Any fix that
-   has the write path derive leaf identity from the physical artifacts requires reordering so
-   the artifacts exist when `createSeriesState` runs. `createdFor` additionally requires the
-   artifact to be **committed** (git first-add), so deriving per-leaf `created` at write time
-   is impossible until after a commit — a structural constraint the fix design must respect.
+   `createSeriesState` (step 5) **before** the leaf folders/files exist (step 6). Once the
+   write path derives leaf identity from the physical artifacts and self-validates, the
+   artifacts **and** `SERIES.md` must exist first, because `assertSeriesMatchesPhysical` reads
+   `SERIES.md` (lines 391-392) and collects physical leaves (line 395). The reorder must move
+   `SERIES.md` ahead of the call too, not just the leaf folders. `createdFor` additionally
+   requires the artifact to be **committed** (git first-add), which is why deriving per-leaf
+   `created` at write time is infeasible at this call site and motivates removing the field
+   rather than re-deriving it.
 
-5. **Sibling write path.** `advanceSeriesLeafForApprovalRoot` (lines 512-537) runs its guard
-   (`resolveSeriesLeafArtifact`, line 519) **before** the write, so it does not have the
-   phantom-advance shape; its post-write assert is a benign write-drift self-check. It does
-   not run `assertSeriesMatchesPhysical` at all.
+5. **Sibling write path.** `advanceSeriesLeafForApprovalRoot` (lines 512-537) runs its target
+   guard (`resolveSeriesLeafArtifact`, line 519) **before** the write (line 534), so it does
+   not have the phantom-advance shape today. But its post-write self-check asserts
+   `written.leaves[leaf].created === current.created` (line 536) — a clause B3 makes dead and
+   invalid, so this function must be touched regardless of the fork. It does not run
+   `assertSeriesMatchesPhysical` at all today.
 
-## Decision Framing
+6. **Parser strictness.** `parseSeriesLeaf` (lines 158-164) currently **requires** per-leaf
+   `created` via `asString(record.created, ...)` (line 162). It is not yet tolerant. B3 must
+   therefore make `created` optional in the parser so (a) legacy `state.yaml` files still parse
+   and (b) `createSeriesState`'s own read-back self-validate succeeds against a `created`-less
+   file it just wrote.
 
-Inherited operator-locked decisions (settled, not reopened): systemic-only scope; do not
-change marker/index formats; do not weaken the validator; keep both mirrors in lockstep.
+## Judge Synthesis
 
-Open forks for the consultants to resolve:
+Both consultants reached the same diagnosis and the same four-part fix, independently and then
+across two rebuttal rounds. There is one root cause: **`createSeriesState` trusts caller inputs
+the validator independently recomputes from physical/git truth, and `transitionSeriesLeaf`
+commits before it checks.** The robust repair is not "make the caller pass better inputs" —
+that keeps the prompt load-bearing, which is exactly what broke — but "make the script derive
+what it can derive, drop the field it cannot derive without a commit, and validate before every
+durable write." Weighed through the six planning lenses, this is also the lowest-net-complexity
+path: it removes a field, removes a caller-controlled duplicate state, and keeps lifecycle law
+in the executable module the framework docs already name as the authoritative control-root state
+writer (`.claude/docs/framework-overview.md`, `.claude/docs/reference-index.md`).
 
-- **Fork A — Leaf identity source of truth.** Should `createSeriesState` *derive* each leaf
-  key from the physical artifacts via the same `markerSlugToLeaf` path the validator uses
-  (no caller keys), or *accept* caller keys and reject any that disagree with that derivation?
-  Either must make the output satisfy `assertSeriesMatchesPhysical` by construction.
+The two rounds of debate settled four refinements, all now folded in:
 
-- **Fork B — Per-leaf `created`.** Three candidate shapes:
-  - B1: Keep stored per-leaf `created`, derived from `createdFor` per leaf — requires the
-    artifacts committed before the state write (materialization commit, then state write),
-    so a freshly materialized-but-uncommitted series cannot pass until committed.
-  - B2: Keep a uniform `created` made correct by committing all leaves in one materialization
-    commit with a fixed author date — simpler but cannot represent the multi-commit case the
-    acceptance criteria require.
-  - B3: Stop storing per-leaf `created`; make git the single source and let
-    `assertSeriesMatchesPhysical` stop checking a stored value. Removes the drift surface,
-    keeps full structural validation, and passes a freshly materialized series with no git
-    dependency at materialization time, including the multi-commit case.
+- **`createSeriesState` signature keeps `created`.** B3 removes only the per-leaf copy. The
+  series-level `created` (lifecycle.ts:480, emitted at 292) is unvalidated metadata exactly
+  parallel to the issue-level `created` that `createIssueState` deliberately keeps (line 462).
+  Dropping it would either silently lose the timestamp (scope creep) or force re-deriving it via
+  `createdFor` on the series root — reintroducing the commit-ordering dependency B3 exists to
+  remove. The correct change drops **only** `leaves`:
+  `createSeriesState(execRoot, series, created, seedPath?)`.
 
-- **Fork C — Validate-before-commit.** Reorder `transitionSeriesLeaf` to validate the
-  prospective in-memory `nextState` before the durable write; on failure leave `state.yaml`
-  byte-unchanged and exit non-zero. (Low controversy.) Decide whether
-  `advanceSeriesLeafForApprovalRoot` also needs a full `assertSeriesMatchesPhysical` pre-write
-  guard for symmetry.
+- **Approval-path guard is in the core fix, as B3 fallout — not optional polish.** B3 deletes
+  the per-leaf `created` that `advanceSeriesLeafForApprovalRoot`'s post-write self-check reads
+  (line 536), so that clause must be rewritten anyway. The clean rewrite is the same pre-write
+  `assertSeriesMatchesPhysical` the transition path uses, giving both durable series writers one
+  shared structural invariant. This is the natural replacement for a check the fork already
+  forces us to touch, not added architecture.
 
-- **Fork D — Where the guarantee lives.** Make the script own canonical-by-construction so the
-  prompt contract stops being load-bearing, versus splitting the guarantee between the script
-  and tightened instructions. The seed's stated intent favors script-owned.
+- **Reproduction vs. covered-by-invariant.** The atomicity acceptance criterion and the
+  must-pass regression center on `transitionSeriesLeaf` (lines 508-509) — the only path proven
+  to half-mutate `state.yaml` today. The approval-path change ships in the same fix and gets its
+  own failed-guard test because it is B3 fallout and a durable series phase write, but the plan
+  does not claim it is the original bug trigger.
+
+- **`SERIES.md` is part of the ordering precondition.** Self-validation reads `SERIES.md`, so
+  materialization must write the series root, `SERIES.md`, and all leaf roots/files **before**
+  calling `createSeriesState`.
+
+## Decision
+
+Ship a four-part fix to the `lifecycle.ts` payload (both mirrors) plus the `consult-issue`
+materialization instructions (both mirrors). No decision fork remains; the phase awaits approval
+to begin implementation planning.
+
+- **Fork A — Leaf identity: DERIVE.** `createSeriesState` discovers its leaf set from the
+  physical artifacts under the series root via the same `collectPhysicalArtifacts` +
+  `markerSlugToLeaf` path the validator uses, initializes each derived leaf to `P-draft`, and
+  drops the `leaves: string[]` parameter. The round-trip-only self-assert (line 485) is replaced
+  by a real `assertSeriesMatchesPhysical` against the built state before writing.
+
+- **Fork B — Per-leaf `created`: B3 (remove).** Drop `created` from `SeriesLeafState`
+  (lines 35-39), stop emitting it in `seriesStateToYamlMap` (line 295), stop setting it in both
+  transition writers (lines 505, 531), and remove the per-leaf `created` comparison in
+  `assertSeriesMatchesPhysical` (line 409). Loosen `parseSeriesLeaf` (line 162) to make `created`
+  optional so legacy files parse and the self-validate read-back works. The series-level and
+  issue-level `created` fields are untouched.
+
+- **Fork C — Validate before commit.** Reorder `transitionSeriesLeaf` so
+  `assertSeriesMatchesPhysical(execRoot, config, nextState)` runs against the prospective
+  in-memory state **before** `writeYaml`. On failure the throw propagates with `state.yaml`
+  byte-unchanged, the CLI exits non-zero, and `commitCheckpoint` (line 931) is never reached.
+  Apply the same pre-write `assertSeriesMatchesPhysical` to `advanceSeriesLeafForApprovalRoot`,
+  replacing its dead post-write `created` self-check (line 536).
+
+- **Fork D — Where the guarantee lives: script-owned.** The script is canonical by
+  construction; the `consult-issue` instructions are reduced to materialization ordering and
+  vocabulary that match the executable contract. This matches the framework's designation of the
+  lifecycle module as the authoritative control-root state writer
+  (`.claude/docs/framework-overview.md`, `.claude/docs/reference-index.md`).
+
+## Dependencies
+
+- Workstream 4 (materialization reorder) depends on Workstream 1/3 (the write path now requires
+  `SERIES.md` + leaf artifacts to exist before `createSeriesState` runs).
+- Workstream 5 (self-test) depends on Workstreams 1-3 (it exercises the corrected write and
+  validate paths).
+- Workstream 6 (mirror parity) gates final acceptance for every code edit.
 
 ## Detailed Checklist
 
 ### Workstream 1 — Series write path: canonical leaf identity
 
-- [ ] In `createSeriesState`, stop trusting caller-supplied leaf keys; derive the canonical
-      bare-slug leaf set from the physical artifacts under the series root using the same
-      `collectPhysicalArtifacts` + `markerSlugToLeaf` path the validator uses.
-- [ ] Have `createSeriesState` self-validate its built state via `assertSeriesMatchesPhysical`
-      before writing `state.yaml`, replacing the round-trip-only self-assert (line 485).
-- [ ] Update the `createSeriesState` signature and all in-script callers (the self-test) to the
-      reduced input set (no caller leaf-key array).
+- [ ] In `createSeriesState`, drop the `leaves: string[]` parameter; derive the canonical
+      bare-slug leaf set from the physical artifacts under the series root via the same
+      `collectPhysicalArtifacts` + `markerSlugToLeaf` path the validator uses, initializing each
+      derived leaf to `P-draft`.
+- [ ] Replace the round-trip-only self-assert (line 485) with a real
+      `assertSeriesMatchesPhysical` call against the built state before `writeYaml`.
+- [ ] New signature: `createSeriesState(execRoot, series, created, seedPath?)` — keep the
+      series-level `created`; update the in-script caller (`runSelfTest`) in lockstep.
 
-### Workstream 2 — Series write path: per-leaf `created`
+### Workstream 2 — Series write path: per-leaf `created` (B3)
 
-- [ ] Resolve Fork B, then make the write path and validator share exactly one derivation (or
-      one absence) for per-leaf `created`. If B3, drop per-leaf `created` from
-      `SeriesLeafState`, `parseSeriesLeaf`, `seriesStateToYamlMap`, `createSeriesState`,
-      `transitionSeriesLeaf`, `advanceSeriesLeafForApprovalRoot`, and the `created` check in
-      `assertSeriesMatchesPhysical`; keep the parser tolerant of a legacy `created` key so
-      existing `state.yaml` files still parse.
-- [ ] Confirm the series-level and issue-level `created` fields are untouched (unvalidated
-      metadata, out of scope).
+- [ ] Remove `created` from `SeriesLeafState` (lines 35-39).
+- [ ] Stop emitting per-leaf `created` in `seriesStateToYamlMap` (line 295; emit `{ phase }`).
+- [ ] Stop setting per-leaf `created` in `transitionSeriesLeaf` (line 505) and
+      `advanceSeriesLeafForApprovalRoot` (line 531).
+- [ ] Remove the per-leaf `created` comparison from `assertSeriesMatchesPhysical` (line 409),
+      keeping the leaf-key, SERIES.md-row, artifact-path, and marker-slug checks intact.
+- [ ] Loosen `parseSeriesLeaf` (line 162) so `created` is optional/ignored — legacy files parse,
+      and the `created`-less read-back self-validate succeeds.
+- [ ] Confirm the series-level (`SeriesState.created`) and issue-level (`IssueState.created`)
+      fields are untouched.
 
 ### Workstream 3 — Validate before commit
 
 - [ ] Reorder `transitionSeriesLeaf` so `assertSeriesMatchesPhysical(execRoot, config,
       nextState)` runs against the prospective in-memory state **before** `writeYaml`; on
-      failure, `state.yaml` is left byte-unchanged and the process exits non-zero.
-- [ ] Confirm the CLI `transition series` path no longer commits on a failed guard (no phantom
-      advance).
-- [ ] Decide and, if chosen, add an `assertSeriesMatchesPhysical` pre-write guard to
-      `advanceSeriesLeafForApprovalRoot`.
+      failure `state.yaml` is byte-unchanged and the process exits non-zero.
+- [ ] Confirm the CLI `transition series` path (lines 922-933) cannot reach `commitCheckpoint`
+      (line 931) on a failed guard (no phantom advance).
+- [ ] In `advanceSeriesLeafForApprovalRoot`, add a pre-write `assertSeriesMatchesPhysical` guard
+      and remove the now-dead post-write `created` self-check (line 536), so both durable series
+      writers share one structural invariant.
 
 ### Workstream 4 — Materialization instructions (both mirrors)
 
-- [ ] Reorder the `### Complex Series Issue Materialization Sub-Flow` so `SERIES.md` and all
-      leaf folders/files are written **before** `createSeriesState` is called.
-- [ ] State the canonical contract the script now enforces (leaf keys derived from physical;
-      per-leaf `created` per the Fork B decision) so the prompt and script agree.
+- [ ] Reorder the `### Complex Series Issue Materialization Sub-Flow` so the series root,
+      `SERIES.md`, and all leaf folders/files are written **before** `createSeriesState` is
+      called.
+- [ ] Update the call site to `createSeriesState(execRoot, series, <resolved-report-path>)` form
+      (no leaf-key array) and state the canonical contract: leaf identity is derived from the
+      physical artifacts and per-leaf `created` is no longer stored.
 - [ ] Apply the identical change to both mirrors, differing only by agent-role swaps.
 
 ### Workstream 5 — Self-test fixture (payload)
 
 - [ ] Add a `runSelfTest` fixture that materializes a small series through the corrected write
       path and drives at least one leaf transition end-to-end without error.
-- [ ] Add a negative case: a transition whose guard fails leaves `state.yaml` byte-unchanged.
-- [ ] Add a multi-commit case proving a freshly materialized series passes
-      `assertSeriesMatchesPhysical` when leaves are added across more than one commit.
+- [ ] Negative case: a `transitionSeriesLeaf` whose guard fails leaves `state.yaml`
+      byte-unchanged and exits non-zero.
+- [ ] Negative case: an `advanceSeriesLeafForApprovalRoot` whose pre-write guard fails leaves
+      `state.yaml` byte-unchanged.
+- [ ] Multi-commit case: a freshly materialized series passes `assertSeriesMatchesPhysical` when
+      leaves are added across more than one commit (pin `GIT_AUTHOR_DATE` per the existing
+      `createFixtureRepo` pattern, lines 682-690).
+- [ ] Legacy-parse case: a `state.yaml` carrying per-leaf `created` still parses under the
+      loosened `parseSeriesLeaf`.
 
 ### Workstream 6 — Mirror parity and verification
 
@@ -221,6 +303,8 @@ Open forks for the consultants to resolve:
 - [ ] Run the payload self-test (`bun <payload>/issues/.scripts/lifecycle.ts --self-test`) in
       each mirror.
 - [ ] Confirm `bun run hooks:typecheck` passes for the script change.
+- [ ] Apply the `consult-issue` SKILL.md edit to both mirrors; confirm they differ only by
+      agent-role swaps.
 - [ ] Preservation: existing single-issue transitions, the approval-advance path, worktree
       control-root resolution, and `findSeriesLeavesByPhase` discovery must not regress.
 
@@ -228,32 +312,39 @@ Open forks for the consultants to resolve:
 
 - A freshly materialized series passes `assertSeriesMatchesPhysical` with no manual
   reconciliation, including when leaves are added across more than one commit.
-- A series-leaf transition whose consistency guard fails leaves `state.yaml` byte-unchanged
-  and exits non-zero (no half-mutation, no phantom advance).
-- The write path and validator share one derivation for leaf identity and one derivation (or
-  one deliberate absence) for per-leaf `created`; neither field is set from a caller value the
-  validator then recomputes differently.
-- The fix is applied to the `init-issues` lifecycle payload in both `.claude` and `.codex`,
-  the two payloads remain byte-identical, and the `consult-issue` materialization instructions
-  in both mirrors state the canonical contract.
-- A lifecycle self-test materializes a series and drives at least one leaf transition
-  end-to-end without error.
+- A `transitionSeriesLeaf` whose consistency guard fails leaves `state.yaml` byte-unchanged and
+  exits non-zero (no half-mutation, no phantom advance). This is the reproduction under test.
+- `advanceSeriesLeafForApprovalRoot` carries the same pre-write structural guard and leaves
+  `state.yaml` byte-unchanged on guard failure (covered-by-same-invariant + B3 fallout).
+- The write path and validator share one derivation for leaf identity and store no per-leaf
+  `created`; neither field is set from a caller value the validator then recomputes differently.
+- Legacy `state.yaml` files carrying per-leaf `created` still parse under the loosened parser.
+- The fix is applied to the `init-issues` lifecycle payload in both `.claude` and `.codex`, the
+  two payloads remain byte-identical, and the `consult-issue` materialization instructions in
+  both mirrors state the canonical contract and the reordered materialization.
+- A lifecycle self-test materializes a series and drives at least one leaf transition end-to-end
+  without error, with negative atomicity and multi-commit cases.
 
 ## Done Means
 
 The shipped `init-issues` payload makes every newly materialized series canonical by
-construction and refuses a bad transition atomically, both mirrors are byte-identical, the
-`consult-issue` instructions match the new contract, and the script's own self-test proves it.
+construction and refuses a bad transition atomically on both durable series write paths, both
+mirrors are byte-identical, the `consult-issue` instructions match the new contract and ordering,
+and the script's own self-test proves it.
 
 ## Grounding Anchors
 
-- `issues/.scripts/lifecycle.ts` (`createSeriesState`, `transitionSeriesLeaf`,
-  `assertSeriesMatchesPhysical`, `markerSlugToLeaf`, `createdFor`, `findSeriesLeavesByPhase`,
-  `advanceSeriesLeafForApprovalRoot`, `runSelfTest`)
+- `issues/.scripts/lifecycle.ts` (`SeriesLeafState`, `parseSeriesLeaf`, `seriesStateToYamlMap`,
+  `markerSlugToLeaf`, `collectPhysicalArtifacts`, `createdFor`, `assertSeriesMatchesPhysical`,
+  `createIssueState`, `createSeriesState`, `transitionSeriesLeaf`,
+  `advanceSeriesLeafForApprovalRoot`, `findSeriesLeavesByPhase`, `runSelfTest`, CLI
+  `transition series` path)
 - `issues/.scripts/classify-merged-issue-roots.ts` (sole other series-state consumer)
 - `issues/config.yaml`
 - `issues/open/extension-system/state.yaml` and `issues/open/extension-system/SERIES.md`
   (reproduction case)
+- `.claude/docs/framework-overview.md` (control-root authoritative state-writer designation)
+- `.claude/docs/reference-index.md` (payload byte-identity + self-test contract)
 - `C:/Users/ijura/.claude/skills/init-issues/payload/issues/.scripts/lifecycle.ts`
 - `C:/Users/ijura/.codex/skills/init-issues/payload/issues/.scripts/lifecycle.ts`
 - `C:/Users/ijura/.claude/skills/consult-issue/SKILL.md`
@@ -264,19 +355,32 @@ construction and refuses a bad transition atomically, both mirrors are byte-iden
 - Seed recommended direction says "have the write path derive each leaf's `created` per leaf
   from `createdFor`." Live code shows `createdFor` (lifecycle.ts:107-115) reads
   `git log --diff-filter=A`, which requires the artifact to be **committed**, while the
-  materialization sub-flow calls the write path before the artifacts exist or are committed.
-  The literal recommendation is therefore infeasible at the current call site without
-  reordering plus a materialization commit — surfaced as Fork B.
+  materialization sub-flow calls the write path before the artifacts exist or are committed. The
+  literal recommendation is infeasible at the call site without reordering plus a materialization
+  commit — resolved by B3 (remove the stored field), confirmed against the live consumer scan.
 - Seed treats per-leaf `created` as a field to preserve and re-derive. Live consumer scan
-  (`classify-merged-issue-roots.ts:274-328`) reads only `leafState.phase`; no code reads
-  per-leaf `created`. The stored value is a redundant denormalization of git history — the
-  basis for Fork B option B3.
-- Confirmed: `assertSeriesMatchesPhysical` keys on the bare slug via `markerSlugToLeaf`, and
-  the live `extension-system` keys are bare slugs (hand-reconciled), matching the seed's
-  canonical-form claim.
+  (`classify-merged-issue-roots.ts:274-328`) reads only `leafState.phase`; no code reads per-leaf
+  `created`. The stored value is a redundant denormalization of git history — the basis for B3.
+- `parseSeriesLeaf` (lifecycle.ts:162) currently **requires** per-leaf `created`
+  (`asString(record.created, ...)`); it is not yet tolerant. B3 requires loosening it so legacy
+  files parse and the `created`-less read-back self-validate succeeds. Confirmed this turn.
+- Confirmed: `assertSeriesMatchesPhysical` keys on the bare slug via `markerSlugToLeaf`, and the
+  live `extension-system` keys are bare slugs (hand-reconciled), matching the canonical-form
+  claim.
+- Confirmed: `.claude/docs/framework-overview.md` names the primary checkout as the lifecycle
+  control root for authoritative `issues/open/**` writes, and `.claude/docs/reference-index.md`
+  records the `init-issues` payload byte-identity + self-test contract — grounding the
+  script-owned (Fork D) decision and the byte-identical mirror requirement.
 
 ## Addendum Log
 
 - Imported from seed `issues/open/series-state-integrity.md`; translated to canonical planning
-  brief, grounded against the live lifecycle script and live `extension-system` state, and
-  framed the per-leaf `created` infeasibility and redundancy as Fork B.
+  brief, grounded against the live lifecycle script and live `extension-system` state, and framed
+  the per-leaf `created` infeasibility and redundancy as Fork B.
+- Planning synthesis: merged both consultant independent positions and both rebuttal rounds into
+  one decision brief. All four forks resolved (A derive, B/B3 remove, C validate-before-write on
+  both writers, D script-owned). Folded in Claude's `createSeriesState` signature correction
+  (keep series-level `created`), the approval-path guard as B3 fallout, the reproduction-vs-
+  invariant framing for the atomicity criterion, the `SERIES.md`-before-write ordering, and the
+  newly grounded parser-strictness finding (line 162 currently requires `created`). No decision
+  fork remains; phase awaits approval to begin implementation planning.
