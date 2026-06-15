@@ -1,6 +1,6 @@
 # Implementation Brief
 
-Status: Synthesized. Awaiting operator approval to execute (`I-ready`).
+Status: Approved for execution (`I-ready`).
 
 ## Inherited Intent Snapshot
 
@@ -65,15 +65,32 @@ Mirror the established meta-skill silhouette. `meta-create-blueprint` partitions
 
 ## Review Addendum
 
-None yet.
+### Review - Codex
+
+- Last review date: 2026-06-15
+- Checked by agent: Codex
+- Checker LLM: GPT-5
+- Addendum authored by: Codex
+- Issue state: I-ready in control-root state; review requested against implemented worktree
+- Merge readiness: ready for independent check
+- Summary: The added skill is narrowly scoped, the focused/framework verification passes, the contribution target-phase miss handling is fixed, and the scratch fixture-equivalence acceptance run is complete.
+
+#### Fix Checklist
+- [x] `validation/sufficiency-analysis.md` must block when a contribution's `target_phase` is not found in each named candidate target blueprint before it can path-check contributed subroutines.
+  - [x] Match `.claude/hooks/tests/test-extension-verify-gates.ts` target-phase behavior for attaching blueprints: missing target phases are blocking findings, not clean sufficiency.
+  - [x] Preserve the no-blueprint-edit rule; report the gap or clarification need without mutating candidate blueprints.
+- [x] Run and record the acceptance check from Ordered Execution Structure item 9.
+  - [x] Drive `meta-create-extension` against the `fixture-extension-proof` intent into a scratch extension id.
+  - [x] Confirm the scratch definition is shape-equivalent to `.claude/extensions/fixture-extension-proof/`.
+  - [x] Confirm the scratch output passes `bun .claude/hooks/tests/test-extension-verify-gates.ts` unedited and leaves `.claude/extensions/fixture-extension-proof/` untouched.
 
 ## Regression Checklist
 
-- [ ] `bun run hooks:typecheck` clean (no TypeScript surface changed, but confirm the scan picks up the new skill cleanly).
-- [ ] `bun .claude/hooks/tests/test-extension-verify-gates.ts` green, including the production-registry-clean assertion (fixture untouched).
-- [ ] `bun run framework:verify` green after scaffolding (skills:scan + extension verifier).
-- [ ] No diff to `.claude/extensions/fixture-extension-proof/` after the acceptance run.
-- [ ] No diff to waves 01-03 runtime mechanism, blueprint `extension_points[]` ownership, or `.claude/docs/extensions.md`.
+- [x] `bun run hooks:typecheck` clean (no TypeScript surface changed, but confirm the scan picks up the new skill cleanly).
+- [x] `bun .claude/hooks/tests/test-extension-verify-gates.ts` green, including the production-registry-clean assertion (fixture untouched).
+- [x] `bun run framework:verify` green after scaffolding (skills:scan + extension verifier).
+- [x] No diff to `.claude/extensions/fixture-extension-proof/` after the acceptance run.
+- [x] No diff to waves 01-03 runtime mechanism, blueprint `extension_points[]` ownership, or `.claude/docs/extensions.md`.
 
 ## Rollout Notes
 
@@ -120,3 +137,5 @@ The operator can run one skill that plans an extension's phases and contribution
 - 2026-06-10: Scaffold created during series materialization.
 - 2026-06-15: Independent implementation positions written by both consultants; both rebuttal addendums written.
 - 2026-06-15: Implementation synthesis. Both consultants converged on a definition-only meta-skill mirroring `meta-create-blueprint`. Resolved the one design fork (subroutine count) to four partitions on host precedent, with verification folded inline and the count a soft target. Adopted Codex's three rebuttal tightenings: mirror the host meta-skill frontmatter shape rather than freeze an abbreviated field list; phrase the build-time `framework:verify` reason as registry/shape-inventory change; and run acceptance against a scratch target so the production fixture is never overwritten. Carried forward Claude's refinements (conditionally-required candidate blueprint with `NEEDS_CLARIFICATION` halt, alias canonicalization, no-CLI subroutine path check, existence-only routing). Recorded the phase-skill-existence Doc/Code Tension as resolved confirmed-negative. No decision fork remains; brief awaits operator approval to begin execution.
+- 2026-06-15: Review - Codex (GPT-5). Checked implemented worktree against the plan. `skills:scan --json`, `hooks:typecheck`, `test-extension-verify-gates.ts`, and `framework:verify` passed; scoped diff showed no production fixture, waves 01-03 runtime, blueprint ownership, or `.claude/docs/extensions.md` changes. Required fixes were found for contribution target-phase miss handling and the scratch fixture-equivalence acceptance run.
+- 2026-06-15: Review fixes - Codex. Added blocking handling for missing contribution target phases in named candidate blueprints, completed the scratch fixture-equivalence acceptance run, removed the scratch extension directory, and reran `skills:scan --json` plus `test-extension-verify-gates.ts` green.
