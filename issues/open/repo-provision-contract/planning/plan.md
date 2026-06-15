@@ -93,26 +93,60 @@ Out of scope:
 - **No GitHub REST primitive exists in the lane.** `cf-rest.ts` is Cloudflare-only; `connectRepository` only wires the Cloudflare GitHub App. A GitHub REST client is a genuinely absent primitive — justifying a new, conventions-matching library rather than reuse.
 - **`repo_id` is produced upstream of where it is consumed.** prep bakes `repo.id` into `deploy.yaml`; bring_up reads it. The provisioning step's output must reach prep (so the config is valid) OR `repo.id` must become connector-resolvable later (schema change). This is the central placement fork.
 
-## Decision Framing
+## Decision Framing (resolved by synthesis)
 
-### Fork A — Where does the resolve-or-create connector run?
+Both consultants wrote independent positions, one rebuttal round each, and an operator-requested rebuttal-of-rebuttal round. They converged on every axis; no fork requires a user decision. The original forks and their resolutions:
 
-Options, all grounded in host patterns:
+### Fork A — Where does the resolve-or-create connector run? → **A1**
 
-- **A1. Setup-wizard `automated` step (primary), feeding the generated `prep` handoff.** `dev-cf-workers-setup` already checks GitHub prerequisites, owns the five-class model, and generates prep/bring_up handoffs. It resolves-or-creates, pushes, and writes `repo_owner`/`repo_name`/`repo_id` into the handoff it emits. Keeps `prep` network-free and the invariant character intact. Risk: production (non-smoke) prep handoffs may be authored outside the wizard, so coverage depends on routing production provisioning through the same library.
-- **A2. New pre-`prep` resolve step inside the deploy lane.** A connector runs before `projectConfigFromPrep`, producing `repo_id`. Most direct, but injects env resolution + GitHub network calls into `prep`, contradicting prep's "zero external mutation" invariant and dry-run guarantee — a parallel-path smell unless carefully gated.
-- **A3. Defer to `bring_up`.** bring_up already resolves env + talks to a repo connector. Resolve-or-create there, just before `connectRepository`. Natural credential locality, but requires `repo.id` to be optional at prep (schema change) and to be filled at bring_up.
+Resolve-or-create runs **upstream of `prep`**, with the setup wizard as the primary producer of the completed `prep` handoff. Rejected: **A2** (resolve step inside the deploy lane before `projectConfigFromPrep`) — it injects env resolution + GitHub network calls into `prep`, breaking the "zero external mutation" invariant and the dry-run guarantee. Rejected: **A3** (defer to `bring_up`) — it forces a `project-deploy.schema.json` relaxation and threads an unresolved repo through a config meant to be complete. A1 keeps `prep` network-free and touches the fewest contracts. The connector logic lives in a **deploy-owned shared library** so any future caller (orchestrator, production handoff generator) routes through one implementation.
 
-The connector logic itself should live in a **shared library** so whichever entry point(s) win can call one implementation (DRY), regardless of A1/A2/A3.
+### Fork B — Does `repo_id` stay a `prep` input or become schema-optional? → **B1**
 
-### Fork B — Does `repo_id` stay a `prep` input or become connector-produced + schema-optional?
+`repo.id` **stays required** in `project-deploy.schema.json` (`repo.required: [owner, name, id]`); the connector produces it upstream of `prep`. Pairs naturally with A1; smallest schema change (registry only); `prep` contract unchanged. **B2** (optional/nullable `repo.id`, resolved at bring_up) is rejected as the larger contract change that A3 would have required.
 
-- **B1. Keep `repo.id` required; the connector produces it upstream of prep** (pairs naturally with A1). Smallest schema change (registry only). prep contract unchanged.
-- **B2. Make `repo.id` optional/nullable in `project-deploy.schema.json` and resolve it at bring_up** (pairs with A3). Larger schema/contract change; lets a credentialed run carry an unresolved repo through prep.
+### Ownership split (rebuttal convergence)
 
-Forks A and B are coupled: A1↔B1 is the lowest-net-complexity pairing that preserves prep's character; A3↔B2 centralizes all credentialed/network work in bring_up at the cost of a schema relaxation. A2 is viable but fights the strongest existing invariant.
+**Deploy-owned provisioning primitive, setup-owned orchestration.** The deploy skill owns the connector code, schemas, halt codes, and Cloudflare Builds wiring; the setup wizard owns readiness classification and handoff generation and *calls* the connector when it holds enough credentialed context to emit a complete `prep` handoff. Setup already imports deploy schemas and writes deploy-shaped smoke artifacts, which makes it a caller of deploy contracts, not the owner of deploy semantics (`setup-core.ts`, `setup-contracts.ts`, `deploy-core.ts:271`).
+
+### Three-state readiness ladder (rebuttal-of-rebuttal pin)
+
+The token state maps to **three** distinct readiness outcomes — not the flat `automated`/`operator_dashboard_action` split the independent positions first proposed:
+
+- **`github_token_env` resolves → `automated`.** Repo provisioning runs without operator action.
+- **`github_token_env` present but env value unset → `operator_secret`** in setup readiness, **`MISSING_ENV`** halt in deploy-owned resolution — matching the existing Cloudflare env-field contract (`setup-core.ts:160`, `env-resolver.ts`).
+- **`github_token_env` absent from the registry → an emitted `operator_dashboard_action` manual repo-provision item.** Not `operator_secret` (there is no named env var for the operator to expose), and never silently omitted — the readiness report must still surface the manual create/push/id step the operator owns. This mirrors how the wizard already emits an `operator_dashboard_action` item for an unmet repo prerequisite rather than dropping it (`setup-core.ts:340`).
+
+### GitHub API authority seam (rebuttal pin)
+
+`gh api` stays the surface for **read-only readiness probing** under ambient `gh` auth (`setup-core.ts` `defaultGhApi`, `doctor.md`). The new `github-rest.ts` owns **every deploy-contract output that runs under the registry `github_token_env`**: REST numeric-id resolution, create-on-absence, and any credentialed push. Writing this seam down prevents a third GitHub path growing by accident.
+
+### Create gate (rebuttal pin)
+
+Creation is not an unconditional side effect of a 404. The connector takes a **discriminated provisioning absence policy**: default `resolve-only` (halt on 404), with an explicit greenfield policy enabling `create-then-read-id`. The rare create path is opt-in and auditable in the setup-generated handoff or a future pre-prep call, so a typo'd `repo_name` cannot silently create a repo.
+
+### Failure-ownership separation (rebuttal-of-rebuttal pin)
+
+GitHub-token failures and the Cloudflare GitHub App grant are **two separate credential systems** and must not share a halt set. The connector's push/resolve halts are GitHub-token failures only — 403, ambiguous auth, resolve-404 under a resolve-only policy, diverged remote state. A Cloudflare App selected-repo access gap stays a setup readiness/dashboard item and a `bring_up`/`BUILDS_CONNECTION_FAILED` path, because `connectRepository` (`deploy-core.ts:271`) is the Cloudflare-side consumer of that consent and `cf-rest.ts:55,58` already raises `BUILDS_CONNECTION_FAILED` on App-disconnect. None of those App gaps should be misread as "repo absent."
 
 Settled by the seed (not re-opened): registry gains `github_token_env`; resolution reuses `readSecret`+`redact`; connector is resolve-or-create default-resolve; token-absent manual path preserved; Cloudflare GitHub App grant stays manual.
+
+## Judge Synthesis
+
+Weighed through the six planning lenses against host-codebase fit, with authorship ignored:
+
+- **Intent / root-cause.** A1+B1 moves exactly the boundary the field evidence (landing-pages Phase 21) says bites — an authenticated id-read for an existing private repo — without disturbing the `prep`/`bring_up` contract shape. Root cause (no GitHub token env field, no GitHub REST primitive) is addressed directly.
+- **Systems.** Keeping `prep` network-free and `repo.id` required preserves the lane's strongest invariant and the smallest blast radius. The deploy-owned/setup-called ownership split keeps the provisioning primitive reusable without a second GitHub path.
+- **DRY.** One deploy-owned `github-rest.ts` + `connectors/repo-provision`; the gh-api-vs-REST seam and the discriminated create policy each exist precisely to stop a parallel path forming. `connectRepository` is confirmed Cloudflare-only, so the GitHub REST client is a genuinely absent primitive (justifies the new library).
+- **Security.** Token resolved only by env-var name via `readSecret`/`registerSecret`/`redact`; never the browser-pack `{ secret_env }` binding. Redaction must cover REST error bodies and token-bearing git remote URLs. Minimum scopes documented per branch.
+- **Scale.** No new per-run network cost on the common path beyond one authenticated `GET /repos/{owner}/{repo}`; create/push are the rare branch.
+- **QA.** The three-state ladder, the no-force push rule, the numeric-vs-GraphQL id guard, and the failure-ownership separation are all individually testable; the token-absent manual path stays a first-class regression.
+
+The resolve-only first slice (registry field + authenticated existing-private-repo id resolution emitted into the setup handoff, create/push deferred) is endorsed by both consultants as a lower-risk increment that uses the final library shape and field names, so create/push extends one connector rather than adding a second path.
+
+## Decision
+
+Adopt **A1 + B1**. Add an optional `github_token_env` registry field; build one deploy-owned `github-rest.ts` + `connectors/repo-provision` resolving the REST numeric id (create only under an explicit greenfield policy, safe non-force production-branch push); run it upstream of `prep` with the setup wizard as the first/default caller; keep `repo.id` required. Rewrite the deploy invariant to a conditional boundary that authorizes any deploy-owned-connector caller when `github_token_env` is configured and otherwise preserves the manual path. Apply the three-state readiness ladder, the gh-api-vs-REST authority seam, the discriminated create policy, and the GitHub-token-vs-Cloudflare-App failure-ownership separation. Reuse `readSecret`/`registerSecret`/`redact`. This decision is complete and awaiting operator approval to begin implementation planning; no user choice remains open.
 
 ## Detailed Checklist
 
@@ -121,27 +155,30 @@ Settled by the seed (not re-opened): registry gains `github_token_env`; resoluti
 - [ ] Add optional `github_token_env` (string, env-var name) to `deploy-accounts.schema.json`; keep `additionalProperties: false`.
 - [ ] Update the sample/live `deploy-accounts.yaml` and `contracts.ts` `DeployAccountsRegistry` type to carry optional `github_token_env`.
 - [ ] Resolve `github_token_env` via `readSecret` so the value is registered for `redact()`; absent field → manual path (no resolution, no halt).
-- [ ] Decide MISSING_ENV behavior: field present but env unset is a hard `MISSING_ENV` halt (matches Cloudflare fields); field absent is the silent manual fallback.
+- [ ] Three-state behavior: field absent → emitted `operator_dashboard_action` manual repo-provision item (no resolution, no halt); field present but env unset → hard `MISSING_ENV` halt in deploy resolution + `operator_secret` in setup readiness (matches Cloudflare fields); resolves → `automated`.
 
 ### Workstream 2 — GitHub provisioning connector
 
 - [ ] New `github-rest.ts` library mirroring `cf-rest.ts` (explicit token, redaction, dry-run, retry-with-context, typed halts).
-- [ ] `resolveRepoId(owner, name)` → `GET /repos/{owner}/{repo}` `.id` (numeric, string-cast for `repo.id`).
-- [ ] `createRepo(owner, name, visibility)` → only when resolve returns 404; read back numeric id.
-- [ ] Local git init/commit/push of the production branch when content is unpushed (Bash via the existing spawn discipline), token-authenticated for private remotes.
-- [ ] Connector subroutine `connectors/repo-provision` wiring resolve-or-create-or-push into the chosen entry point (Fork A).
+- [ ] `resolveRepoId(owner, name)` → `GET /repos/{owner}/{repo}` `.id` (numeric, string-cast for `repo.id`); reads the REST `.id` only, never the GraphQL node id.
+- [ ] `createRepo(owner, name, visibility)` → only on authenticated 404 **and** only under the explicit greenfield provisioning policy; read back numeric id.
+- [ ] Connector takes a discriminated provisioning absence policy: default `resolve-only` (halt on 404), explicit greenfield policy enables `create-then-read-id`.
+- [ ] Local git init/commit/push of the production branch when content is unpushed (Bash via the existing spawn discipline), token-authenticated for private remotes; never force-push.
+- [ ] Push/resolve halt set is GitHub-token failures only: 403, ambiguous auth, resolve-404 under resolve-only, diverged remote — Cloudflare-App access gaps are NOT in this set (they stay `bring_up`/`BUILDS_CONNECTION_FAILED`).
+- [ ] Connector subroutine `connectors/repo-provision` (deploy-owned) wiring resolve-or-create-or-push; setup is the first/default caller (A1).
+- [ ] API authority seam: `gh api` stays read-only readiness probing; `github-rest.ts` owns every operation under `github_token_env` (id-resolution, create, push).
 - [ ] New halt codes (e.g. `GITHUB_TOKEN_MISSING`, `GITHUB_REPO_RESOLVE_FAILED`, `GITHUB_REPO_CREATE_FAILED`, `GITHUB_PUSH_FAILED`) in `halt-codes.ts` + `deploy-error.schema.json`.
 
 ### Workstream 3 — Invariant + input/schema contract (resolves Forks A/B)
 
-- [ ] Revise the `dev-cf-workers-deploy` invariant to: "creates/pushes the repository only when a GitHub credential is configured; otherwise never."
-- [ ] Adjust `prep` inputs / `repo.id` schema per the decided B-fork (input-produced-upstream vs optional-and-bring_up-resolved).
+- [ ] Revise the `dev-cf-workers-deploy` invariant to a conditional boundary: "resolves/creates/pushes the repository only through the deploy-owned connector when `github_token_env` is configured; otherwise never." Word it to authorize any deploy-owned-connector caller (wizard, orchestrator, future pre-prep step), with setup as the first/default caller — so no second invariant rewrite is needed when a non-wizard caller is added.
+- [ ] Keep `repo.id` required (B1); the connector produces it upstream of `prep`. `prep`/`project-deploy.schema.json` contract unchanged.
 - [ ] Update `SKILL.md` subroutine table + frontmatter inputs to match.
 
 ### Workstream 4 — Setup-wizard readiness
 
-- [ ] Reclassify repository provisioning: `automated` when `github_token_env` resolves, else `operator_dashboard_action`.
-- [ ] If A1: wire the setup wizard's smoke-handoff generation to resolve-or-create and emit `repo_owner`/`repo_name`/`repo_id` into the handoff.
+- [ ] Reclassify repository provisioning on the three-state ladder: `automated` when `github_token_env` resolves; `operator_secret` when the field is present but the env value is unset; emitted `operator_dashboard_action` manual item when the field is absent. Keep the Cloudflare GitHub App grant as its own `operator_dashboard_action` item (`setup-core.ts:340`).
+- [ ] Wire the setup wizard's smoke-handoff generation to call the deploy-owned connector and emit `repo_owner`/`repo_name`/`repo_id` into the handoff (A1).
 - [ ] Validate the readiness artifact still conforms to `data/setup-readiness.schema.json` (add the new class usage if needed).
 
 ### Workstream 5 — Docs + secret hygiene
@@ -167,6 +204,8 @@ Settled by the seed (not re-opened): registry gains `github_token_env`; resoluti
 - Registry schema, deploy invariant/inputs, setup-wizard readiness classes, and the secret-env doc are updated consistently; required token scopes are documented.
 - The Cloudflare GitHub App install/authorization is explicitly recorded as out of automation scope.
 - Resolve-or-create defaults to resolve; an existing (incl. private) repo needs only an authenticated id-read, not creation; the connector reads the REST numeric id, never the GraphQL node id.
+- Readiness reports three distinct states (`automated` / `operator_secret` / emitted `operator_dashboard_action`); an absent `github_token_env` field never silently omits the manual repo-provision item.
+- GitHub-token failures (403, ambiguous auth, resolve-404 under resolve-only, diverged remote) and Cloudflare-App access gaps (`BUILDS_CONNECTION_FAILED` in `bring_up`) stay separate halt sets; neither is misread as the other.
 
 ## Done Means
 
@@ -182,7 +221,14 @@ A credentialed deploy lane provisions its GitHub repository (resolve-first, crea
 - `.claude/skills/dev-cf-workers-deploy/scripts/libraries/halt-codes.ts`
 - `.claude/skills/dev-cf-workers-deploy/data/deploy-accounts.schema.json`
 - `.claude/skills/dev-cf-workers-deploy/data/project-deploy.schema.json`
+- `.claude/skills/dev-cf-workers-deploy/scripts/libraries/contracts.ts`
+- `.claude/skills/dev-cf-workers-deploy/data/deploy-error.schema.json`
 - `.claude/skills/dev-cf-workers-setup/SKILL.md`
+- `.claude/skills/dev-cf-workers-setup/scripts/setup-core.ts`
+- `.claude/skills/dev-cf-workers-setup/scripts/libraries/setup-contracts.ts`
+- `.claude/skills/dev-cf-workers-setup/subroutines/phases/doctor.md`
+- `.claude/skills/dev-cf-workers-setup/kit/quickref.md`
+- `.claude/skills/dev-cf-workers-setup/data/setup-readiness.schema.json`
 - `.claude/skills/_shared/libraries/secret-env/index.ts`
 - `.claude/docs/secret-env-operator-setup.md`
 - `.claude/docs/reference-index.md`
@@ -195,7 +241,11 @@ A credentialed deploy lane provisions its GitHub repository (resolve-first, crea
 - **Registry asymmetry confirmed.** `deploy-accounts.schema.json` carries `github_owner` + `github_provider_account_id` but no GitHub token env field, with `additionalProperties: false`. (confirmed)
 - **`connectRepository` is Cloudflare-side, not GitHub-side.** It wires the Cloudflare GitHub App connection (`provider_type: github`), not a GitHub repo create/read; `cf-rest.ts` has no GitHub REST surface. Recorded so planning does not mistake the existing connector for a GitHub provisioning primitive. (confirmed)
 - **"programmatically build the repo" ≠ project build.** Resolved to "create/resolve the GitHub repository via API + first push," distinct from `build_command`/Workers Builds. (confirmed)
+- **`repo.id` required + registry asymmetry re-confirmed at synthesis.** `project-deploy.schema.json:11` keeps `repo.required: [owner, name, id]`; `deploy-accounts.schema.json:13,23,27` carries no `github_token_env` with `additionalProperties: false` at both levels — confirming B1 is a registry-only schema add, not a `project-deploy` relaxation. (confirmed)
+- **Readiness classes re-confirmed at synthesis.** `setup-core.ts:160` (`secret.ok ? "automated" : "operator_secret"`) and `setup-core.ts:340` (`repo === undefined ? "operator_dashboard_action" : "automated"`, whose item `:342` is the Cloudflare-App `selected-repositories` grant) ground the three-state ladder and confirm the App grant is its own `operator_dashboard_action` item distinct from the github-token states. (confirmed)
+- **Cloudflare-App failure ownership re-confirmed at synthesis.** `deploy-core.ts:271` calls `connectRepository(config)` in `runBringUp`; `cf-rest.ts:55,58` raises `BUILDS_CONNECTION_FAILED` on App-disconnect — confirming Cloudflare-App access gaps belong to `bring_up`, not the github-token push halt set. (confirmed)
 
 ## Addendum Log
 
 - 2026-06-15: Imported from `issues/repo-provision-contract.md` into the canonical planning brief; re-resolved all seed grounding anchors against live code (recorded one divergence on the credential primitive). Wrote Claude's independent planning position. Issue at `P-draft` pending Codex's independent position and one rebuttal round each.
+- 2026-06-15: Planning synthesis. Both consultants converged across independent positions, one rebuttal round each, and an operator-requested rebuttal-of-rebuttal round — no fork needed a user decision. Resolved Fork A → A1 and Fork B → B1; recorded the deploy-owned/setup-orchestrated ownership split, the three-state readiness ladder, the gh-api-vs-REST authority seam, the discriminated create policy, and the GitHub-token-vs-Cloudflare-App failure-ownership separation. Re-confirmed the decision-critical contracts live (`project-deploy.schema.json:11`, `deploy-accounts.schema.json:13/23/27`, `setup-core.ts:160/340`, `deploy-core.ts:271`, `cf-rest.ts:55/58`). Decision finalized; `P-synth` retained pending operator approval to begin implementation planning.
