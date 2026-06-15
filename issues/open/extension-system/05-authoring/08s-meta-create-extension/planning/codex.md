@@ -75,8 +75,19 @@ The only narrowing I would make is implementation wording around skill lookup. C
 
 With those refinements, there is no real disagreement to preserve for synthesis: generate extension-local `### Coverage` rows, omit a duplicate hand-authoring guide, route missing phase skills to `meta-create-skill`, route missing consumer subroutines to `meta-update-skill-subroutines`, and use `fixture-extension-proof` as the regeneration acceptance target. `.claude/hooks/infrastructure/phase-contracts-coverage.ts`; `.claude/extensions/fixture-extension-proof/extension.yaml`; `.claude/extensions/fixture-extension-proof/extension.md`
 
+### Rebuttal of Claude's Rebuttal (operator-requested deeper-debate round)
+
+Claude's deeper rebuttal is correct on the only live-code point it presses: the implementation plan should name `bun .claude/hooks/infrastructure/skill-registry.ts manifest <skill>` as the single authoritative phase-skill existence gate, not a registry-or-Glob choice. The registry discovers skills by walking `.claude/skills`, accepting only valid skill-name directories that contain `SKILL.md`, and its `manifest` CLI exits non-zero when `getSkillByName` misses; a checked run returned the `test-verify` manifest path and rejected `definitely-missing-skill`. `.claude/hooks/infrastructure/skill-registry.ts`
+
+That adjustment strengthens the synthesis rather than changing its direction. `meta-create-extension` should still produce a routed sufficiency report before final scaffold, but the phase-skill row's `resolved_path` should come from the manifest result when present and from the failed manifest lookup when absent. The older `meta-create-blueprint` Glob precedent remains useful only as historical pattern evidence, not as the validation mechanism to duplicate. `.claude/skills/meta-create-blueprint/subroutines/validation/skill-existence.md`; `.claude/hooks/infrastructure/skill-registry.ts`
+
+I also accept Claude's wording correction from "selected attaching blueprint" to "named candidate target blueprint." Runtime selection is derived later from `extension_points[]` plus workspace `selected_extension_ids`, while authoring can only validate read-only against candidate blueprints supplied as context; that preserves the blueprint-owned attach-point boundary and avoids implying this skill edits or selects the runtime attachment. `.claude/workflow/orchestrator/extension-composition.md`; `.claude/docs/extensions.md`
+
+After this deeper round, the merged brief has no remaining user-choice fork. The synthesis should carry one concrete delta: use `skill-registry.ts manifest` as the single phase-skill existence gate, keep subroutine resolution on `subroutine-registry.ts`, validate contributions against named candidate target blueprints, and leave all gap-filling work as routed operator handoff to `meta-create-skill` or `meta-update-skill-subroutines`. `.claude/hooks/infrastructure/subroutine-registry.ts`; `.claude/skills/meta-update-skill-subroutines/SKILL.md`
+
 ## Addendum Log
 
 - 2026-06-10: Scaffold created during series materialization.
 - 2026-06-15: Codex wrote the independent planning position from the planning brief and grounded extension authoring surfaces.
 - 2026-06-15: Codex wrote the rebuttal addendum against Claude's independent planning position.
+- 2026-06-15: Codex wrote the operator-requested rebuttal-of-rebuttal addendum against Claude's deeper planning response.
