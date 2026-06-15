@@ -1,27 +1,77 @@
 # Position
 
-Pending independent implementation position from Codex (gated behind planning approval).
+Codex's implementation position is that the first executable step should be a brief migration, not code: rewrite `implementation/plan.md` from its placeholder state into the approved A1+B1 planning decision before `implement-issue` runs. The current implementation brief still says "Pending planning approval," while the authoritative planning brief has already resolved the contract, so an execution-ready implementation plan must be synthesized from `planning/plan.md` before code changes begin. `issues/open/repo-provision-contract/implementation/plan.md`; `issues/open/repo-provision-contract/planning/plan.md`
+
+For the code path, implement the approved decision as a deploy-owned provisioning primitive with setup-owned orchestration. Keep `prep` pure: it should continue copying `repo_owner`, `repo_name`, and required `repo_id` from its handoff into `deploy.yaml` and `wrangler.jsonc`, because `projectConfigFromPrep` and `project-deploy.schema.json` both require `repo.id` today. `.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts`; `.claude/skills/dev-cf-workers-deploy/data/project-deploy.schema.json`
+
+The new GitHub automation should live in the deploy skill beside the existing Cloudflare REST and env-resolution primitives, not inside setup's ambient `gh api` probe path. Setup already imports deploy schemas and emits deploy-shaped smoke handoffs, so setup should call the deploy-owned connector to complete the handoff before `prep`; it should not own the GitHub REST semantics itself. `.claude/skills/dev-cf-workers-deploy/scripts/libraries/cf-rest.ts`; `.claude/skills/dev-cf-workers-setup/scripts/setup-core.ts`
+
+The smallest safe implementation is two internally coherent slices. Slice 1 should ship the registry field, token resolution, GitHub REST numeric-id resolve, setup readiness three-state ladder, and complete prep-handoff emission for an existing private repo. Slice 2 should add explicit greenfield create plus safe production-branch push through the same connector shape. Both slices should preserve the final API names now so slice 2 extends the connector instead of introducing another path. `.claude/skills/dev-cf-workers-deploy/scripts/libraries/contracts.ts`; `.claude/skills/dev-cf-workers-deploy/data/deploy-accounts.schema.json`; `.claude/skills/dev-cf-workers-setup/scripts/libraries/setup-contracts.ts`
 
 # Recommended Direction
 
-Pending independent implementation position from Codex.
+1. Start by updating `implementation/plan.md` into the execution contract, then implement the code from that contract. The current placeholder plan is not safe input for `implement-issue` because it predates the resolved planning synthesis. `issues/open/repo-provision-contract/implementation/plan.md`; `issues/open/repo-provision-contract/planning/plan.md`
+
+2. Add optional `github_token_env` as an env-var name only in all deploy-account surfaces: `deploy-accounts.schema.json`, deploy `DeployAccount`, setup `DeployAccountInput`, setup `DeployAccount`, quickrefs, and operator docs. Do not change `project-deploy.schema.json`; `repo.id` remains required. `.claude/skills/dev-cf-workers-deploy/data/deploy-accounts.schema.json`; `.claude/skills/dev-cf-workers-deploy/scripts/libraries/contracts.ts`; `.claude/skills/dev-cf-workers-setup/scripts/libraries/setup-contracts.ts`; `.claude/docs/secret-env-operator-setup.md`
+
+3. Add a deploy-owned GitHub token resolver that mirrors the existing Cloudflare secret contract without folding GitHub state into `ResolvedCloudflareAccount`. A clean shape is a discriminated result such as `manual` for absent `github_token_env` and `automated` for a resolved token; present-but-unset should halt with existing `MISSING_ENV` and structured `env_var` context. `.claude/skills/dev-cf-workers-deploy/scripts/libraries/env-resolver.ts`; `.claude/skills/_shared/libraries/secret-env/index.ts`
+
+4. Add `.claude/skills/dev-cf-workers-deploy/scripts/libraries/github-rest.ts` for GitHub REST only. It should read REST numeric `.id` from `GET /repos/{owner}/{repo}`, redact token-bearing bodies through the shared redactor, expose dry-run-shaped results, and map GitHub-token failures to new deploy halt codes that are distinct from `GITHUB_APP_NOT_CONNECTED` and `BUILDS_CONNECTION_FAILED`. `.claude/skills/dev-cf-workers-deploy/scripts/libraries/cf-rest.ts`; `.claude/skills/dev-cf-workers-deploy/scripts/libraries/halt-codes.ts`; `.claude/skills/dev-cf-workers-deploy/data/deploy-error.schema.json`
+
+5. Add a deploy-owned `connectors/repo-provision` subroutine and index wrapper. Its input should include owner, repo name, production branch, project root, dry-run, and a discriminated absence policy: `resolve-only` by default, `create-then-read-id` only when an explicit greenfield caller asks for it. `.claude/skills/dev-cf-workers-deploy/SKILL.md`; `.claude/skills/dev-cf-workers-deploy/subroutines/connectors/builds-wiring.md`
+
+6. Keep setup's `gh api` path read-only. Replace the current smoke repo-id assumption with a setup call into the deploy-owned provisioning connector when `github_token_env` resolves; emit an `operator_secret` item when the field is present but unset; emit a visible `operator_dashboard_action` manual repo-provision item when the field is absent. `.claude/skills/dev-cf-workers-setup/scripts/setup-core.ts`; `.claude/skills/dev-cf-workers-setup/data/setup-readiness.schema.json`; `.claude/skills/dev-cf-workers-setup/kit/quickref.md`
+
+7. Update tests where the repo already has the right seams: extend `dev-cf-workers-deploy/test/deploy-core.test.ts` for schema parity, token redaction, REST numeric id, resolve-only 404, greenfield policy, and new halt-code parity; extend `dev-cf-workers-setup/test/setup-core.test.ts` for the three-state readiness ladder and generated handoffs carrying connector-produced `repo_id`. `.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts`; `.claude/skills/dev-cf-workers-setup/test/setup-core.test.ts`
 
 # Risks
 
-Pending independent implementation position from Codex.
+- The largest regression risk is accidentally moving network or env resolution into `prep`. That would break the dry-run and evidence-writing shape currently enforced by `runPrep`; implementation should keep all provisioning before the prep handoff is emitted. `.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts`
+
+- A second risk is conflating two GitHub authorities: setup's ambient `gh api` readiness probes and the registry-token-backed deploy connector. Keep `gh api` as diagnostics only, and route every deploy-contract output through `github-rest.ts`. `.claude/skills/dev-cf-workers-setup/scripts/setup-core.ts`
+
+- The security risk is token leakage through REST errors, git remotes, test fixtures, or generated handoffs. The implementation should register the token with `readSecret`, redact every captured string that can contain a token, and add tests that serialize evidence/errors and assert the token is absent. `.claude/skills/_shared/libraries/secret-env/index.ts`; `.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts`
+
+- The product risk is accidental repo creation from a typo. The absence policy should default to `resolve-only`, and `create-then-read-id` should be a visibly different input state. `.claude/skills/dev-cf-workers-deploy/scripts/libraries/halt-codes.ts`
+
+- The ownership risk is misclassifying Cloudflare GitHub App selected-repo gaps as GitHub-token failures. Keep `GITHUB_APP_NOT_CONNECTED` and `BUILDS_CONNECTION_FAILED` on the Cloudflare Builds connection path, and use new GitHub-token halt codes only for the GitHub REST/push connector. `.claude/skills/dev-cf-workers-deploy/scripts/libraries/cf-rest.ts`
 
 # Simpler Alternative
 
-Pending independent implementation position from Codex.
+If the implementation needs to reduce risk further, ship Slice 1 only: optional `github_token_env`, token resolution, `github-rest.ts` numeric-id resolve for existing repos, setup readiness/handoff integration, docs, and tests. That would fix the common private-repo gate from the planning brief while deferring create and push to a follow-up that extends the same connector. `issues/open/repo-provision-contract/planning/plan.md`
+
+I would not choose an even smaller docs-or-schema-only slice, because the root failure is executable: the deploy lane cannot read a private repo's REST numeric id without a named GitHub credential and a GitHub REST primitive. `.claude/skills/dev-cf-workers-deploy/data/deploy-accounts.schema.json`; `.claude/skills/dev-cf-workers-deploy/scripts/libraries/cf-rest.ts`
 
 # Checklist
 
-Pending independent implementation position from Codex.
+- [ ] Rewrite `implementation/plan.md` from the approved planning synthesis before code implementation begins; remove the stale "Pending planning approval" placeholders.
+- [ ] Add optional `github_token_env` to deploy and setup account schemas/types while preserving `repo.id` as required in `project-deploy.schema.json`.
+- [ ] Add a GitHub token resolver that distinguishes absent field, present-but-unset env, and resolved token without making the token mandatory.
+- [ ] Add deploy-owned `github-rest.ts` with REST numeric-id resolution, token redaction, dry-run shaping, and GitHub-token-specific halt mappings.
+- [ ] Add deploy-owned `connectors/repo-provision` with default `resolve-only` policy and explicit `create-then-read-id` policy.
+- [ ] Keep `prep` unchanged as a network-free config emitter that consumes a completed `repo_id`.
+- [ ] Wire setup readiness to the three-state ladder and make setup generate a complete prep handoff when automation is available.
+- [ ] Keep Cloudflare GitHub App readiness and `connectRepository` failures separate from GitHub-token resolve/create/push failures.
+- [ ] Update docs and quickrefs so `github_token_env` is documented as an env-var name, not a secret value.
+- [ ] Extend deploy/setup tests for schema parity, readiness classes, REST numeric id, redaction, absent-token manual path, present-but-unset `MISSING_ENV`, resolve-only 404, greenfield policy, and Cloudflare-App failure separation.
+- [ ] Run focused tests for deploy/setup, then run `bun run hooks:typecheck`, `bun run validators:verify-secret-env`, and the issue-listed verification command from the synthesized implementation plan.
 
 ## Rebuttal Addendum
 
-Pending rebuttal addendum from Codex.
+Claude's implementation position usefully tightens the executable placement, and I would fold that correction into the synthesis. My first position used the planning brief's `connectors/repo-provision` phrase as if it could become a concrete implementation surface. The live deploy skill does have connector subroutine docs under `subroutines/connectors`, but its executable deploy logic is centralized in `scripts/deploy-core.ts`, `scripts/run-*.ts`, and `scripts/libraries/*.ts`; current `connectors/...` strings are also halt/evidence phase labels. The implementation plan should therefore materialize the deploy-owned connector as `scripts/libraries/github-rest.ts` plus `scripts/libraries/repo-provision.ts`, with `provision/...` or `connectors/repo-provision` used as the phase label and optional documentation surface, not as a new executable directory. `.claude/skills/dev-cf-workers-deploy/SKILL.md`; `.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts`; `.claude/skills/dev-cf-workers-deploy/scripts/libraries/cf-rest.ts`
+
+I also accept Claude's halt-code refinement. I listed `GITHUB_TOKEN_MISSING` as an example candidate, but the live secret boundary already has the right neutral missing-env semantics: `readSecret` returns a missing env result, `resolveSecret` maps that to `MISSING_ENV`, and deploy already uses `MISSING_ENV` for required env-var names. The synthesis should not add a GitHub-specific missing-token halt. It should add only GitHub repo operation halts, such as resolve, create, and push failures, and keep the existing `MISSING_ENV` path for a present `github_token_env` whose value is absent. `.claude/skills/_shared/libraries/secret-env/index.ts`; `.claude/skills/dev-cf-workers-deploy/scripts/libraries/halt-codes.ts`; `.claude/skills/dev-cf-workers-deploy/data/deploy-error.schema.json`
+
+Claude is right that `requestCf` is not a reusable transport for GitHub. The GitHub client should reuse the discipline, not the implementation: explicit token input, dry-run shaping, bounded retry with contextual errors, and redaction through the shared secret registry. GitHub REST returns bare resources and uses GitHub-specific status semantics, while `requestCf` is built around Cloudflare envelopes, Cloudflare quota detection, and Cloudflare bearer headers. `.claude/skills/_shared/libraries/cf-transport/index.ts`; `.claude/skills/dev-cf-workers-deploy/scripts/libraries/cf-rest.ts`
+
+The most important synthesis pin is the setup caller seam. I agree with Claude that live provisioning must not be wired into today's smoke-only `runSmokeHandoff`, because that path writes `dry_run: true` handoffs and is guarded by disposable-smoke hostname approval. My original "setup generates a complete prep handoff" wording was too broad unless the plan names a production handoff producer. The implementation plan should explicitly add or identify a non-smoke production repo-provision/prep-handoff action, because the current setup action union is only `doctor | repair_registry | smoke_handoff | guarded_smoke`. That producer should call the deploy-owned `provisionRepository` in process when `github_token_env` resolves, then write the numeric `repo_id` into the normal prep handoff before `prep` runs. `.claude/skills/dev-cf-workers-setup/scripts/setup-core.ts`; `.claude/skills/dev-cf-workers-setup/scripts/libraries/setup-contracts.ts`
+
+I would still choose the in-process library import over a spawned `run-provision.ts` entrypoint as the default. Setup already imports deploy schemas and deploy-shaped types, and this operation needs one typed value before it can write the next handoff. A spawned entrypoint would add a handoff schema, evidence schema, and readback path just to return `repo_id`; that is useful only if the synthesis decides executable cross-skill calls must remain spawn-only. The lower-complexity path is a deploy-owned library function imported by the setup producer, with tests ensuring setup remains a caller and deploy remains the owner of GitHub REST semantics. `.claude/skills/dev-cf-workers-setup/scripts/setup-core.ts`; `.claude/skills/dev-cf-workers-deploy/scripts/libraries/contracts.ts`
+
+The synthesis should therefore merge our positions as: migrate `implementation/plan.md` first; implement Slice 1 around the final module shape; keep `repo.id` required; add `github_token_env` only to account surfaces; add `github-rest.ts` and `repo-provision.ts`; reuse `MISSING_ENV` for missing token values; add operation-specific GitHub repo halts only; add a production setup handoff/provision action instead of mutating smoke; and defer create/push if needed while preserving the same orchestrator API. This preserves the approved A1+B1 decision while correcting the concrete code placement and setup action boundary. `issues/open/repo-provision-contract/implementation/plan.md`; `issues/open/repo-provision-contract/planning/plan.md`
 
 ## Addendum Log
 
 - 2026-06-15: Placeholder scaffold created during import. Implementation positions are gated behind planning approval.
+- 2026-06-15: Wrote Codex's independent implementation position from the approved planning synthesis and live deploy/setup contracts.
+- 2026-06-15: Wrote Codex's implementation rebuttal addendum, accepting Claude's executable-placement and halt-code refinements while preserving the A1+B1 implementation direction.
