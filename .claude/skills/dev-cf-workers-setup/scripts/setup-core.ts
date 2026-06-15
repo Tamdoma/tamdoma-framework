@@ -7,6 +7,8 @@ import deployAccountsSchema from "../../dev-cf-workers-deploy/data/deploy-accoun
 import projectDeploySchema from "../../dev-cf-workers-deploy/data/project-deploy.schema.json";
 import { readJsonFile, writeJsonAtomic } from "../../_shared/libraries/atomic-write";
 import { readSecret } from "../../_shared/libraries/secret-env";
+import { provisionRepository, resolveGithubToken } from "../../dev-cf-workers-deploy/scripts/libraries/repo-provision";
+import { DeployHalt } from "../../dev-cf-workers-deploy/scripts/libraries/halt-codes";
 import { assertValidSchema } from "./libraries/json-schema";
 import { SetupHalt, halt } from "./libraries/setup-halt-codes";
 import {
@@ -14,6 +16,7 @@ import {
   DeployAccountInput,
   DeployAccountsRegistry,
   ProjectDeployConfig,
+  ProvisionProjectInput,
   ReadinessClass,
   SetupHandoff,
   SetupReadiness,
@@ -131,6 +134,7 @@ const accountEnvVars = (account: DeployAccount): string[] => [
   account.cf_account_id_env,
   account.cf_api_token_env,
   ...(account.build_token_uuid_env === undefined ? [] : [account.build_token_uuid_env]),
+  ...(account.github_token_env === undefined ? [] : [account.github_token_env]),
 ];
 
 const registryEnvVars = (registry: DeployAccountsRegistry): string[] =>
@@ -201,10 +205,45 @@ const secretItem = (account: DeployAccount, field: "cf_account_id_env" | "cf_api
     };
 };
 
+const githubTokenItem = (account: DeployAccount): ReadinessItemDraft => {
+  if (account.github_token_env === undefined) {
+    return {
+      id: `${account.label}.github_token_env`,
+      class: "operator_dashboard_action",
+      status: "action_required",
+      derived_value: null,
+      ask_reason: "Create or choose the GitHub repository manually, push the production branch, and provide the numeric repo_id before prep.",
+      doc_anchor_key: "github-repository-api",
+      next_command: "Use the manual repo_id path, or add github_token_env to enable provision_handoff.",
+    };
+  }
+  const secret = readSecret(account.github_token_env);
+  return secret.ok
+    ? {
+      id: `${account.label}.github_token_env`,
+      class: "automated",
+      status: "pass",
+      derived_value: `${account.github_token_env}:present`,
+      ask_reason: null,
+      doc_anchor_key: "github-api-auth",
+      next_command: null,
+    }
+    : {
+      id: `${account.label}.github_token_env`,
+      class: "operator_secret",
+      status: "action_required",
+      derived_value: null,
+      ask_reason: `Expose ${account.github_token_env} in the invoking shell; do not paste the value into a framework file.`,
+      doc_anchor_key: "github-api-auth",
+      next_command: `$env:${account.github_token_env} = \"...\"`,
+    };
+};
+
 const accountItems = (account: DeployAccount): ReadinessItemDraft[] => [
   secretItem(account, "cf_account_id_env", true),
   secretItem(account, "cf_api_token_env", true),
   secretItem(account, "build_token_uuid_env", false),
+  githubTokenItem(account),
   ...envVisibilityItems(account),
   {
     id: `${account.label}.future_mutating_token_scope`,
@@ -510,33 +549,65 @@ const runRegistryRepair = async (handoff: SetupHandoff, envTemplatePath: string)
   ];
 };
 
-const projectConfigFromSmoke = (smoke: SmokeProjectInput): ProjectDeployConfig => ({
+type DeployProjectInput = SmokeProjectInput | (ProvisionProjectInput & { repo_id: string });
+
+const projectConfigFromProject = (project: DeployProjectInput): ProjectDeployConfig => ({
   _schema_version: "1.0.0",
-  account_label: smoke.account_label,
+  account_label: project.account_label,
   repo: {
-    owner: smoke.repo_owner,
-    name: smoke.repo_name,
-    id: smoke.repo_id,
+    owner: project.repo_owner,
+    name: project.repo_name,
+    id: project.repo_id,
   },
   worker: {
-    name: smoke.worker_name,
-    production_branch: smoke.production_branch,
-    compatibility_date: smoke.compatibility_date,
-    build_command: smoke.build_command,
-    output_dir: smoke.output_dir,
-    root_directory: smoke.root_directory,
-    workers_dev_url: smoke.workers_dev_url,
-    zone_id: smoke.zone_id,
-    custom_domains: smoke.custom_domains,
-    canonical_host: smoke.canonical_host,
+    name: project.worker_name,
+    production_branch: project.production_branch,
+    compatibility_date: project.compatibility_date,
+    build_command: project.build_command,
+    output_dir: project.output_dir,
+    root_directory: project.root_directory,
+    workers_dev_url: project.workers_dev_url,
+    zone_id: project.zone_id,
+    custom_domains: project.custom_domains,
+    canonical_host: project.canonical_host,
     workers_dev_post_go_live: "keep_enabled",
-    ...(smoke.build_poll_budget_seconds === undefined ? {} : { build_poll_budget_seconds: smoke.build_poll_budget_seconds }),
+    ...(project.build_poll_budget_seconds === undefined ? {} : { build_poll_budget_seconds: project.build_poll_budget_seconds }),
   },
   builds: {},
   go_live: {
     durability_model: "config_declared",
   },
 });
+
+const writePrepHandoff = async (project: DeployProjectInput, logPath: string, dryRun: boolean): Promise<void> => {
+  await writeJsonAtomic(project.prep_handoff_path, {
+    $schema: "handoff-v1",
+    objective: dryRun ? "emit guarded Workers smoke deploy config" : "emit Workers deploy config with provisioned GitHub repo_id",
+    inputs: {
+      deploy_action: "prep",
+      project_root: project.project_root,
+      project_config_path: project.project_config_path,
+      workspace: project.workspace,
+      account_label: project.account_label,
+      repo_owner: project.repo_owner,
+      repo_name: project.repo_name,
+      repo_id: project.repo_id,
+      worker_name: project.worker_name,
+      production_branch: project.production_branch,
+      compatibility_date: project.compatibility_date,
+      build_command: project.build_command,
+      output_dir: project.output_dir,
+      root_directory: project.root_directory,
+      workers_dev_url: project.workers_dev_url,
+      zone_id: project.zone_id,
+      custom_domains: project.custom_domains,
+      canonical_host: project.canonical_host,
+      ...(project.build_poll_budget_seconds === undefined ? {} : { build_poll_budget_seconds: project.build_poll_budget_seconds }),
+      dry_run: dryRun,
+    },
+    outputs: { log_path: path.join(path.dirname(logPath), dryRun ? "workers-smoke-prep.log" : "workers-prep.log") },
+  }, {} as object);
+};
 
 const runSmokeHandoff = async (handoff: SetupHandoff): Promise<string[]> => {
   if (handoff.inputs.smoke === undefined) halt("INVALID_HANDOFF", "smoke_handoff requires inputs.smoke", "prep/smoke-handoff");
@@ -549,34 +620,9 @@ const runSmokeHandoff = async (handoff: SetupHandoff): Promise<string[]> => {
       custom_domains: smoke.custom_domains,
     });
   }
-  const config = projectConfigFromSmoke(smoke);
+  const config = projectConfigFromProject(smoke);
   await writeYaml(smoke.project_config_path, config, projectDeploySchema);
-  await writeJsonAtomic(smoke.prep_handoff_path, {
-    $schema: "handoff-v1",
-    objective: "emit guarded Workers smoke deploy config",
-    inputs: {
-      deploy_action: "prep",
-      project_root: smoke.project_root,
-      project_config_path: smoke.project_config_path,
-      workspace: smoke.workspace,
-      account_label: smoke.account_label,
-      repo_owner: smoke.repo_owner,
-      repo_name: smoke.repo_name,
-      repo_id: smoke.repo_id,
-      worker_name: smoke.worker_name,
-      production_branch: smoke.production_branch,
-      compatibility_date: smoke.compatibility_date,
-      build_command: smoke.build_command,
-      output_dir: smoke.output_dir,
-      root_directory: smoke.root_directory,
-      workers_dev_url: smoke.workers_dev_url,
-      zone_id: smoke.zone_id,
-      custom_domains: smoke.custom_domains,
-      canonical_host: smoke.canonical_host,
-      dry_run: true,
-    },
-    outputs: { log_path: path.join(path.dirname(handoff.outputs.log_path), "workers-smoke-prep.log") },
-  }, {} as object);
+  await writePrepHandoff(smoke, handoff.outputs.log_path, true);
   await writeJsonAtomic(smoke.bring_up_handoff_path, {
     $schema: "handoff-v1",
     objective: "run guarded Workers smoke bring_up",
@@ -590,6 +636,32 @@ const runSmokeHandoff = async (handoff: SetupHandoff): Promise<string[]> => {
     outputs: { log_path: path.join(path.dirname(handoff.outputs.log_path), "workers-smoke-bring-up.log") },
   }, {} as object);
   return [smoke.project_config_path, smoke.prep_handoff_path, smoke.bring_up_handoff_path];
+};
+
+const runProvisionHandoff = async (handoff: SetupHandoff): Promise<string[]> => {
+  if (handoff.inputs.provision === undefined) halt("INVALID_HANDOFF", "provision_handoff requires inputs.provision", "prep/provision-handoff");
+  const provision = handoff.inputs.provision;
+  const registry = await readYaml<DeployAccountsRegistry>(handoff.inputs.registry_path, deployAccountsSchema);
+  const account = registry.accounts.find((entry) => entry.label === provision.account_label) ?? halt("INVALID_CONFIG", "account_label not found in deploy registry", "prep/provision-handoff", { account_label: provision.account_label });
+  const githubToken = resolveGithubToken(account);
+  const repoId = githubToken === null
+    ? provision.repo_id ?? halt("INVALID_HANDOFF", "provision_handoff without github_token_env requires inputs.provision.repo_id", "prep/provision-handoff")
+    : (await provisionRepository({
+      owner: provision.repo_owner,
+      name: provision.repo_name,
+      project_root: provision.project_root,
+      production_branch: provision.production_branch,
+      github_token: githubToken,
+      dry_run: handoff.inputs.dry_run === true,
+      policy: provision.repo_create_policy === "create-then-read-id"
+        ? { mode: "create-then-read-id", visibility: provision.repo_visibility }
+        : { mode: "resolve-only" },
+    })).repo_id;
+  const project = { ...provision, repo_id: repoId };
+  const config = projectConfigFromProject(project);
+  await writeYaml(project.project_config_path, config, projectDeploySchema);
+  await writePrepHandoff(project, handoff.outputs.log_path, false);
+  return [project.project_config_path, project.prep_handoff_path, `Repo id: ${repoId}`];
 };
 
 const runGuardedSmoke = async (handoff: SetupHandoff): Promise<string> => {
@@ -642,10 +714,15 @@ export const runSetup = async (handoffPath: string): Promise<void> => {
       await writeDone(handoff.outputs.log_path, generated.map((entry) => `Generated: ${entry}`));
       return;
     }
+    if (handoff.inputs.setup_action === "provision_handoff") {
+      const generated = await runProvisionHandoff(handoff);
+      await writeDone(handoff.outputs.log_path, generated.map((entry) => `Generated: ${entry}`));
+      return;
+    }
     const smokePath = await runGuardedSmoke(handoff);
     await writeDone(handoff.outputs.log_path, [`Smoke: ${smokePath}`]);
   } catch (error) {
-    if (error instanceof SetupHalt) {
+    if (error instanceof SetupHalt || error instanceof DeployHalt) {
       await writeDone(handoff.outputs.log_path, [`HALT: ${error.message}`, `Phase: ${error.phase}`]);
     }
     throw error;

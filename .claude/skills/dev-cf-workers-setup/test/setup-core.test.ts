@@ -16,6 +16,7 @@ type Fixture = {
   doctorHandoffPath: string;
   repairHandoffPath: string;
   smokeHandoffPath: string;
+  provisionHandoffPath: string;
   guardedGoLivePath: string;
   readinessPath: string;
   envTemplatePath: string;
@@ -40,6 +41,7 @@ const createFixture = async (name: string): Promise<Fixture> => {
   const doctorHandoffPath = path.join(root, "doctor-handoff.json");
   const repairHandoffPath = path.join(root, "repair-handoff.json");
   const smokeHandoffPath = path.join(root, "smoke-handoff.json");
+  const provisionHandoffPath = path.join(root, "provision-handoff.json");
   const guardedGoLivePath = path.join(root, "guarded-go-live.json");
   const readinessPath = path.join(logsDir, "setup-readiness.json");
   const envTemplatePath = path.join(logsDir, "setup.env.local.template");
@@ -55,6 +57,7 @@ const createFixture = async (name: string): Promise<Fixture> => {
         github_owner: "tamdoma",
         github_provider_account_id: "123456",
         workers_dev_subdomain: "tamdoma",
+        github_token_env: "GITHUB_REPO_TOKEN",
       },
     ],
   });
@@ -85,6 +88,7 @@ const createFixture = async (name: string): Promise<Fixture> => {
         github_provider_account_id: "123456",
         workers_dev_subdomain: "tamdoma",
         build_token_uuid_env: "CF_WORKERS_BUILD_TOKEN_UUID",
+        github_token_env: "GITHUB_REPO_TOKEN",
       },
     },
     outputs: {
@@ -131,6 +135,35 @@ const createFixture = async (name: string): Promise<Fixture> => {
     },
     outputs: { log_path: path.join(logsDir, "guarded-go-live.log") },
   });
+  await writeJson(provisionHandoffPath, {
+    $schema: "handoff-v1",
+    inputs: {
+      setup_action: "provision_handoff",
+      registry_path: registryPath,
+      dry_run: true,
+      provision: {
+        project_root: path.join(root, "project"),
+        project_config_path: path.join(root, ".spec", "workspaces", "website", "infrastructure", "deploy.yaml"),
+        prep_handoff_path: path.join(root, "workers-prep.json"),
+        workspace: "website",
+        account_label: "primary",
+        repo_owner: "tamdoma",
+        repo_name: "fixture-site",
+        repo_visibility: "private",
+        worker_name: "fixture-site",
+        production_branch: "main",
+        compatibility_date: "2026-06-11",
+        build_command: "bun run build",
+        output_dir: "./dist",
+        root_directory: "/",
+        workers_dev_url: "https://fixture-site.tamdoma.workers.dev/",
+        zone_id: "zone-1",
+        custom_domains: ["www.example.test"],
+        canonical_host: "www.example.test",
+      },
+    },
+    outputs: { log_path: path.join(logsDir, "provision-handoff.log") },
+  });
   await writeJson(path.join(root, "go-live.json"), {
     $schema: "handoff-v1",
     inputs: {
@@ -138,7 +171,7 @@ const createFixture = async (name: string): Promise<Fixture> => {
     },
     outputs: { log_path: path.join(logsDir, "go-live.log") },
   });
-  return { root, registryPath, doctorHandoffPath, repairHandoffPath, smokeHandoffPath, guardedGoLivePath, readinessPath, envTemplatePath, operatorGuidancePath, logsDir };
+  return { root, registryPath, doctorHandoffPath, repairHandoffPath, smokeHandoffPath, provisionHandoffPath, guardedGoLivePath, readinessPath, envTemplatePath, operatorGuidancePath, logsDir };
 };
 
 const mockCloudflareSuccess = (zones: Array<{ id: string; name: string }> = [{ id: "zone-1", name: "example.test" }]): void => {
@@ -153,6 +186,7 @@ const mockCloudflareSuccess = (zones: Array<{ id: string; name: string }> = [{ i
 beforeEach(() => {
   process.env.CF_WORKERS_ACCOUNT_ID = "account-1";
   delete process.env.CF_WORKERS_API_TOKEN;
+  delete process.env.GITHUB_REPO_TOKEN;
   globalThis.fetch = (async () => {
     throw new Error("unexpected fetch in setup dry-run fixture");
   }) as unknown as typeof fetch;
@@ -190,16 +224,59 @@ test("doctor emits five-class readiness without secret values", async () => {
     class: "operator_secret",
     status: "action_required",
   });
+  expect(readiness.items.find((item) => item.id === "primary.github_token_env")).toMatchObject({
+    class: "operator_secret",
+    status: "action_required",
+  });
   expect(readiness.items.find((item) => item.id === "cloudflare.permission_name_drift")).toMatchObject({
     class: "operator_dashboard_action",
     status: "action_required",
   });
   expect(envTemplate).toContain("CF_WORKERS_ACCOUNT_ID=");
   expect(envTemplate).toContain("CF_WORKERS_API_TOKEN=");
+  expect(envTemplate).toContain("GITHUB_REPO_TOKEN=");
   expect(envTemplate).not.toContain("account-1");
   expect(operatorGuidance).toContain("Cloudflare Rulesets-backed permission labels");
   expect(log).toContain("Bun env visibility: CF_WORKERS_ACCOUNT_ID:present");
   expect(JSON.stringify(readiness)).not.toContain("account-1");
+});
+
+test("doctor reports manual repo provisioning when github_token_env is absent", async () => {
+  const fixture = await createFixture("manual-repo");
+  await writeYaml(fixture.registryPath, {
+    _schema_version: "1.0.0",
+    accounts: [
+      {
+        label: "primary",
+        cf_account_id_env: "CF_WORKERS_ACCOUNT_ID",
+        cf_api_token_env: "CF_WORKERS_API_TOKEN",
+        github_owner: "tamdoma",
+        github_provider_account_id: "123456",
+        workers_dev_subdomain: "tamdoma",
+      },
+    ],
+  });
+
+  const readiness = await buildReadiness(fixture.registryPath, true);
+
+  expect(readiness.items.find((item) => item.id === "primary.github_token_env")).toMatchObject({
+    class: "operator_dashboard_action",
+    status: "action_required",
+  });
+});
+
+test("doctor reports automated repo provisioning when github_token_env resolves", async () => {
+  const fixture = await createFixture("github-token-present");
+  process.env.GITHUB_REPO_TOKEN = "secret-github-token";
+
+  const readiness = await buildReadiness(fixture.registryPath, true);
+
+  expect(readiness.items.find((item) => item.id === "primary.github_token_env")).toMatchObject({
+    class: "automated",
+    status: "pass",
+    derived_value: "GITHUB_REPO_TOKEN:present",
+  });
+  expect(JSON.stringify(readiness)).not.toContain("secret-github-token");
 });
 
 test("doctor derives GitHub owner, private repo, and app access through gh api probes", async () => {
@@ -300,9 +377,11 @@ test("repair_registry replaces placeholder registry values and writes env templa
   expect(registry.accounts[0]).toMatchObject({
     cf_api_token_env: "CF_WORKERS_API_TOKEN",
     build_token_uuid_env: "CF_WORKERS_BUILD_TOKEN_UUID",
+    github_token_env: "GITHUB_REPO_TOKEN",
   });
   expect(envTemplate).toContain("CF_WORKERS_API_TOKEN=");
   expect(envTemplate).toContain("CF_WORKERS_BUILD_TOKEN_UUID=");
+  expect(envTemplate).toContain("GITHUB_REPO_TOKEN=");
   expect(log).toContain("Bun env visibility: CF_WORKERS_API_TOKEN:missing");
 });
 
@@ -472,6 +551,76 @@ test("smoke_handoff writes schema-valid project config and prep plus bring_up ha
   expect(prepHandoff.inputs.deploy_action).toBe("prep");
   expect(bringUpHandoff.inputs.deploy_action).toBe("bring_up");
   expect(JSON.stringify(projectConfig)).not.toContain("CF_WORKERS_API_TOKEN");
+});
+
+test("provision_handoff writes schema-valid project config and production prep handoff", async () => {
+  const fixture = await createFixture("provision");
+  process.env.GITHUB_REPO_TOKEN = "secret-github-token";
+
+  await runSetup(fixture.provisionHandoffPath);
+  const setupHandoff = JSON.parse(await readFile(fixture.provisionHandoffPath, "utf8")) as {
+    inputs: { provision: { project_config_path: string; prep_handoff_path: string } };
+  };
+  const projectConfig = load(await readFile(setupHandoff.inputs.provision.project_config_path, "utf8")) as { repo: { id: string } };
+  const prepHandoff = JSON.parse(await readFile(setupHandoff.inputs.provision.prep_handoff_path, "utf8")) as { inputs: { deploy_action: string; repo_id: string; dry_run?: boolean } };
+  const log = await readFile(path.join(fixture.logsDir, "provision-handoff.log"), "utf8");
+
+  expect(validateWithSchema(projectDeploySchema, projectConfig)).toBe(true);
+  expect(projectConfig.repo.id).toBe("987654");
+  expect(prepHandoff.inputs.deploy_action).toBe("prep");
+  expect(prepHandoff.inputs.repo_id).toBe("987654");
+  expect(prepHandoff.inputs.dry_run).toBe(false);
+  expect(log).toContain("Repo id: 987654");
+  expect(JSON.stringify(projectConfig)).not.toContain("secret-github-token");
+});
+
+test("provision_handoff preserves manual repo_id when github_token_env is absent", async () => {
+  const fixture = await createFixture("provision-manual");
+  const registry = load(await readFile(fixture.registryPath, "utf8")) as { accounts: Array<{ github_token_env?: string }> };
+  delete registry.accounts[0].github_token_env;
+  await writeYaml(fixture.registryPath, registry);
+  const handoff = JSON.parse(await readFile(fixture.provisionHandoffPath, "utf8")) as {
+    inputs: { provision: { repo_id?: string } };
+  };
+  handoff.inputs.provision.repo_id = "manual-987654";
+  await writeJson(fixture.provisionHandoffPath, handoff);
+
+  await runSetup(fixture.provisionHandoffPath);
+  const projectConfig = load(await readFile(path.join(fixture.root, ".spec", "workspaces", "website", "infrastructure", "deploy.yaml"), "utf8")) as { repo: { id: string } };
+
+  expect(projectConfig.repo.id).toBe("manual-987654");
+});
+
+test("provision_handoff does not create an absent repo without explicit greenfield policy", async () => {
+  const fixture = await createFixture("provision-resolve-only");
+  process.env.GITHUB_REPO_TOKEN = "secret-github-token";
+  const handoff = JSON.parse(await readFile(fixture.provisionHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
+  delete handoff.inputs.dry_run;
+  await writeJson(fixture.provisionHandoffPath, handoff);
+  const methods: string[] = [];
+  globalThis.fetch = (async (_url, init) => {
+    methods.push(init?.method ?? "GET");
+    return new Response(JSON.stringify({ message: "Not Found" }), { status: 404 });
+  }) as unknown as typeof fetch;
+
+  await expect(runSetup(fixture.provisionHandoffPath)).rejects.toThrow("GITHUB_REPO_RESOLVE_FAILED");
+
+  expect(methods).toEqual(["GET"]);
+});
+
+test("provision_handoff creates an absent repo only with explicit greenfield policy", async () => {
+  const fixture = await createFixture("provision-create-policy");
+  process.env.GITHUB_REPO_TOKEN = "secret-github-token";
+  const handoff = JSON.parse(await readFile(fixture.provisionHandoffPath, "utf8")) as {
+    inputs: { provision: { repo_create_policy?: string } };
+  };
+  handoff.inputs.provision.repo_create_policy = "create-then-read-id";
+  await writeJson(fixture.provisionHandoffPath, handoff);
+
+  await runSetup(fixture.provisionHandoffPath);
+  const projectConfig = load(await readFile(path.join(fixture.root, ".spec", "workspaces", "website", "infrastructure", "deploy.yaml"), "utf8")) as { repo: { id: string } };
+
+  expect(projectConfig.repo.id).toBe("987654");
 });
 
 test("smoke_handoff refuses public hostname writes without matching approval", async () => {

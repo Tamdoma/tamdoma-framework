@@ -22,7 +22,10 @@ accounts:
     github_owner: tamdoma
     github_provider_account_id: "123456"
     workers_dev_subdomain: tamdoma
+    github_token_env: TAMDOMA_GITHUB_REPO_TOKEN
 ```
+
+`github_token_env` is optional. When absent, the operator-created repository and numeric `repo_id` path remains the supported path. When present, `dev-cf-workers-setup provision_handoff` can resolve an existing private repo id, create the repo when the explicit greenfield policy is used, and push the production branch through the deploy-owned provisioning primitive.
 
 ## Halt Codes
 
@@ -32,6 +35,9 @@ accounts:
 - `WRANGLER_VERSION_MISMATCH`
 - `WORKER_ESTABLISH_FAILED`
 - `WRANGLER_DEPLOY_FAILED`
+- `GITHUB_REPO_RESOLVE_FAILED`
+- `GITHUB_REPO_CREATE_FAILED`
+- `GITHUB_PUSH_FAILED`
 - `GITHUB_APP_NOT_CONNECTED`
 - `BUILDS_CONNECTION_FAILED`
 - `BUILDS_TOKEN_MISSING`

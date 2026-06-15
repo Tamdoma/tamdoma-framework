@@ -1,4 +1,4 @@
-export type SetupAction = "doctor" | "repair_registry" | "smoke_handoff" | "guarded_smoke";
+export type SetupAction = "doctor" | "repair_registry" | "smoke_handoff" | "provision_handoff" | "guarded_smoke";
 
 export type ReadinessClass =
   | "automated"
@@ -38,6 +38,7 @@ export type DeployAccountInput = {
   github_provider_account_id: string;
   workers_dev_subdomain: string;
   build_token_uuid_env?: string;
+  github_token_env?: string;
 };
 
 export type DeployAccount = DeployAccountInput;
@@ -70,6 +71,12 @@ export type SmokeProjectInput = {
   build_poll_budget_seconds?: number;
 };
 
+export type ProvisionProjectInput = Omit<SmokeProjectInput, "bring_up_handoff_path" | "repo_id"> & {
+  repo_id?: string;
+  repo_visibility: "private" | "public";
+  repo_create_policy?: "resolve-only" | "create-then-read-id";
+};
+
 export type SetupHandoff = {
   $schema: "handoff-v1";
   objective?: string;
@@ -79,6 +86,7 @@ export type SetupHandoff = {
     dry_run?: boolean;
     account?: DeployAccountInput;
     smoke?: SmokeProjectInput;
+    provision?: ProvisionProjectInput;
     deploy_handoff_path?: string;
     approved_public_hostname?: string;
   };

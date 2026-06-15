@@ -7,6 +7,7 @@
     "cloudflare-github-app": "https://developers.cloudflare.com/workers/ci-cd/builds/#connect-a-git-repository",
     "cloudflare-workers-domains": "https://developers.cloudflare.com/workers/configuration/routing/custom-domains/",
     "cloudflare-rulesets-api": "https://developers.cloudflare.com/ruleset-engine/rulesets-api/create/",
-    "github-api-auth": "https://docs.github.com/en/rest/users/users"
+    "github-api-auth": "https://docs.github.com/en/rest/authentication/authenticating-to-the-rest-api",
+    "github-repository-api": "https://docs.github.com/en/rest/repos/repos"
   }
 }

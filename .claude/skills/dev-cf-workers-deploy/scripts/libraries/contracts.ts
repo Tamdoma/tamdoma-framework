@@ -10,6 +10,7 @@ export type DeployAccount = {
   github_provider_account_id: string;
   workers_dev_subdomain: string;
   build_token_uuid_env?: string;
+  github_token_env?: string;
 };
 
 export type DeployAccountsRegistry = {

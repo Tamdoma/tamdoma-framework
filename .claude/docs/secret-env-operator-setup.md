@@ -1,15 +1,15 @@
 # Secret Env Operator Setup
 
 This guide is for operators, not pack authors. It explains how to make
-the env var named by `{ secret_env: "NAME" }` present at framework
+the env var named by a framework credential field present at framework
 invocation time without putting secret values into framework files.
 
 ## Scope
 
-The framework owns no secret store. The only credential-binding surface
-it reserves today is `{ secret_env: "NAME" }`, where `"NAME"` is the
-name of an environment variable that must already exist when the
-canonical op is dispatched.
+The framework owns no secret store. Credential-bearing framework files
+store env var names only. Browser packs use `{ secret_env: "NAME" }`;
+Cloudflare Workers deploy accounts use fields such as
+`cf_api_token_env`, `build_token_uuid_env`, and `github_token_env`.
 
 Issue 09 shipped the binding shape, validator guardrails, and log-time
 redaction support. Secret transport into the process environment is
@@ -41,9 +41,13 @@ logging or writing artifacts.
 `dev-cf-workers-deploy` reads account labels from
 `.spec/shared/infrastructure/deploy-accounts.yaml`. The registry stores
 env var names only: `cf_account_id_env`, `cf_api_token_env`, and
-optionally `build_token_uuid_env`. The resolved Cloudflare API token
-must be user-scoped for Workers Builds, because Cloudflare's Builds API
-does not accept account-scoped tokens for that surface.
+optionally `build_token_uuid_env` and `github_token_env`. The resolved
+Cloudflare API token must be user-scoped for Workers Builds, because
+Cloudflare's Builds API does not accept account-scoped tokens for that
+surface. The resolved GitHub token is used only by the deploy-owned repo
+provisioning primitive to read the REST numeric repository id, create a
+repository when the explicit greenfield policy is used, and push the
+configured production branch.
 
 The one-time account setup is operator-owned:
 
@@ -56,8 +60,14 @@ The one-time account setup is operator-owned:
 - Create or choose the Worker build token UUID and expose it through the
   env var named by `build_token_uuid_env`, or let the skill read it from
   `GET /builds/tokens` during preflight.
-- Record the GitHub owner id as `github_provider_account_id`; repository
-  creation and the first push remain outside the deploy skill.
+- Optionally create or choose a GitHub token and expose it through the
+  env var named by `github_token_env`. Read access is enough for
+  resolve-only repo id lookup. Repository creation needs repo creation
+  permission for the target owner, and the initial production-branch push
+  needs write access to the target repository.
+- Record the GitHub owner id as `github_provider_account_id`. The
+  Cloudflare GitHub App grant remains a one-time dashboard action even
+  when `github_token_env` automates repository provisioning.
 
 When several account labels share the same human login, rotate the
 user-scoped Workers Builds token deliberately: one rotation can affect
@@ -68,6 +78,12 @@ registry. Its doctor action reads the registry env-var names, writes a
 local-only env template with blank values, proves which names are visible
 to the Bun process, checks Cloudflare/GitHub prerequisites, and generates
 disposable smoke handoffs only after explicit hostname approval.
+`provision_handoff` is separate from smoke: when `github_token_env` is
+configured it resolves the repository by default, creates only when the
+handoff explicitly sets `repo_create_policy: create-then-read-id`, pushes
+the production branch without force, and writes a production prep handoff
+carrying the numeric `repo_id`. When `github_token_env` is absent, the
+manual path continues to use an operator-supplied `repo_id`.
 
 ## Local Development
 
@@ -147,6 +163,8 @@ framework only reads env at dispatch time.
   overrides, or operator-facing docs.
 - Expanding `SECRET_FIELD_ALLOWLIST` without a separate canonical-op
   issue that adds a real credentialed consumer.
+- Committing a token-authenticated Git remote URL. The provisioner builds
+  the authenticated URL in memory and redacts spawned git output.
 
 ## Verifying Logs Stay Clean
 

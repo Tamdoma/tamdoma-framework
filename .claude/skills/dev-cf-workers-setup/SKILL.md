@@ -3,7 +3,7 @@ name: dev-cf-workers-setup
 version: "1.0.0"
 _schema_version: "3.0.0"
 description: |
-  Prepares Cloudflare Workers deploy accounts for beginner-friendly framework use. It verifies env-bound account credentials, repairs non-secret account registry fields, checks GitHub and Cloudflare prerequisites, generates guarded Workers deploy smoke handoffs, and routes dashboard-only setup through explicit operator actions without storing secrets.
+  Prepares Cloudflare Workers deploy accounts for beginner-friendly framework use. It verifies env-bound account credentials, repairs non-secret account registry fields, checks GitHub and Cloudflare prerequisites, generates guarded smoke handoffs, emits production provision handoffs, and routes dashboard-only setup through explicit operator actions without storing secrets.
 model: opus
 tools: Read, Write, Glob, Grep, Bash, WebFetch, AskUserQuestion
 output-type: artifact
@@ -31,6 +31,7 @@ Prepare a Cloudflare Workers deploy account for `dev-cf-workers-deploy` by autom
 | `phases/doctor` | Read-only readiness report. | Before account mutation or deploy smoke. | `setup-readiness.json` |
 | `prep/registry-repair` | Write non-secret account registry fields. | Registry entries are missing or stale. | repaired `deploy-accounts.yaml` |
 | `prep/smoke-handoff` | Generate deploy `prep` and `bring_up` smoke handoffs. | Readiness allows a disposable smoke. | project config and handoff JSON |
+| `prep/provision-handoff` | Resolve the GitHub repo, or explicitly create/push it through the deploy-owned primitive, and write a production prep handoff. | `github_token_env` is configured, or the manual path supplies `repo_id`. | project config and prep handoff JSON |
 | `validation/guarded-smoke` | Run deploy smoke only for `prep` and `bring_up`. | Smoke handoff is approved. | deploy log or setup halt |
 | `connectors/browser-automation` | Route dashboard-only setup. | Provider UI action is required. | operator action record |
 
@@ -39,7 +40,7 @@ Prepare a Cloudflare Workers deploy account for `dev-cf-workers-deploy` by autom
 This skill receives a `handoff-v1` JSON file as `$ARGUMENTS`.
 
 Required handoff inputs:
-- `setup_action`: `doctor`, `repair_registry`, `smoke_handoff`, or `guarded_smoke`
+- `setup_action`: `doctor`, `repair_registry`, `smoke_handoff`, `provision_handoff`, or `guarded_smoke`
 - `registry_path`
 
 Required outputs:
@@ -55,8 +56,9 @@ Optional routing:
 3. Emit a five-class readiness report: `automated`, `operator_secret`, `operator_approval`, `operator_dashboard_action`, `blocked_external_state`.
 4. Repair only non-secret registry fields when `setup_action` is `repair_registry`.
 5. Generate schema-valid smoke config and `prep` plus `bring_up` deploy handoffs when `setup_action` is `smoke_handoff`.
-6. Refuse `go_live` in `guarded_smoke`; only dispatch deploy `prep` or `bring_up`.
-7. Write the execution log at `handoff.outputs.log_path`.
+6. Generate a production `prep` handoff with a resolved numeric GitHub repo id when `setup_action` is `provision_handoff`; create an absent repository only when the handoff explicitly sets `repo_create_policy: create-then-read-id`.
+7. Refuse `go_live` in `guarded_smoke`; only dispatch deploy `prep` or `bring_up`.
+8. Write the execution log at `handoff.outputs.log_path`.
 
 ## Output
 
@@ -75,6 +77,7 @@ Log: [handoff.outputs.log_path]
 - [ ] Secret values are absent from artifacts, logs, and generated handoffs.
 - [ ] Registry repair writes only non-secret account fields.
 - [ ] Smoke config validates against `dev-cf-workers-deploy/data/project-deploy.schema.json`.
+- [ ] Production provision handoff writes `dry_run: false`, preserves manual `repo_id` when `github_token_env` is absent, requires explicit `repo_create_policy: create-then-read-id` for repo creation, and never writes GitHub token values.
 - [ ] Guarded smoke refuses `go_live`.
 - [ ] Handoff Notes section is included in generated operator-facing artifacts.
 

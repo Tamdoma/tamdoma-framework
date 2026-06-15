@@ -3,7 +3,7 @@ name: dev-cf-workers-deploy
 version: "1.0.0"
 _schema_version: "3.0.0"
 description: |
-  Automates Cloudflare Workers static-assets deployment for website projects after the operator has created and pushed the GitHub repository. It emits preview-safe Wrangler config, establishes the Worker, wires Workers Builds, verifies workers.dev, and runs a separate confirmed custom-domain go-live with DNS and redirect evidence.
+  Automates Cloudflare Workers static-assets deployment for website projects. It can resolve/create/push the GitHub repository through the deploy-owned provisioning primitive when a GitHub token env name is configured, emits preview-safe Wrangler config, wires Workers Builds, verifies workers.dev, and runs a separate confirmed custom-domain go-live.
 model: opus
 output-type: artifact
 workspace: development
@@ -119,7 +119,7 @@ libraries:
 
 ## Purpose
 
-Deploy a built website to Cloudflare Workers static assets through three explicit operator touchpoints. `prep` writes the preview-safe `wrangler.jsonc` and project deploy config. `bring_up` runs `wrangler deploy`, wires Workers Builds to the already-pushed GitHub repository, triggers the first production build, and verifies `workers.dev`. `go_live` is separate, requires explicit cutover confirmation, previews DNS/domain actions, applies the settled durability model (`api_preserved` REST attach or `config_declared` Wrangler config), writes the canonical redirect, and verifies the canonical host.
+Deploy a built website to Cloudflare Workers static assets through explicit operator touchpoints. `prep` writes the preview-safe `wrangler.jsonc` and project deploy config. The setup-owned `provision_handoff` action may call the deploy-owned `provisionRepository` primitive first to resolve/create/push the GitHub repository and write the numeric repo id into the prep handoff. `bring_up` runs `wrangler deploy`, wires Workers Builds to the pushed GitHub repository, triggers the first production build, and verifies `workers.dev`. `go_live` is separate, requires explicit cutover confirmation, previews DNS/domain actions, applies the settled durability model (`api_preserved` REST attach or `config_declared` Wrangler config), writes the canonical redirect, and verifies the canonical host.
 
 ## Subroutines
 
@@ -179,12 +179,13 @@ Targeted subroutine invocations use the matching `subroutines/<partition>/<name>
 
 ## Invariants
 
-- The skill never creates the GitHub repository, initializes git, or performs the first push.
+- The skill resolves, creates, and pushes the GitHub repository only through the deploy-owned provisioning primitive when `github_token_env` is configured; otherwise it preserves the manual repo creation, first push, and numeric `repo_id` path.
 - Cloudflare authentication uses explicit process env passed to `Bun.spawn`; cached Wrangler login state is omitted.
 - `prep` must not emit `routes`, `custom_domains`, or `workers_dev` in Phase A `wrangler.jsonc`.
 - `go_live` is operator-invoked and requires `confirm_cutover: true`.
 - Non-dry-run `go_live` requires recorded config-sync smoke evidence, then follows the project config's settled durability model: `api_preserved` attaches custom domains through REST, while `config_declared` writes domain routes into `wrangler.jsonc` and deploys that config.
 - Workers Builds API calls use a user-scoped API token; build-token UUID resolution is separate.
+- GitHub REST calls use the env var named by `github_token_env`; token values are never written to registry, handoffs, evidence, or logs.
 - Token values registered during env resolution are redacted from captured stdout, stderr, and REST error bodies.
 
 ## Validation Checklist

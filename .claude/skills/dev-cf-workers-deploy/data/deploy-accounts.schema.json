@@ -18,7 +18,8 @@
           "github_owner": { "type": "string" },
           "github_provider_account_id": { "type": "string" },
           "workers_dev_subdomain": { "type": "string" },
-          "build_token_uuid_env": { "type": "string" }
+          "build_token_uuid_env": { "type": "string" },
+          "github_token_env": { "type": "string" }
         },
         "additionalProperties": false
       }

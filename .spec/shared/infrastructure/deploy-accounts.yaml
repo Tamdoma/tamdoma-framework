@@ -6,3 +6,4 @@ accounts:
     github_owner: Tamdoma
     github_provider_account_id: "224952403"
     workers_dev_subdomain: withered-silence-050f
+    github_token_env: TAMDOMA_GITHUB_REPO_TOKEN

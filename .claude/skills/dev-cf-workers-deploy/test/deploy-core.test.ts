@@ -6,6 +6,8 @@ import { dump, load } from "js-yaml";
 import deployErrorSchema from "../data/deploy-error.schema.json";
 import { runBringUp, runGoLive, runPrep } from "../scripts/deploy-core";
 import { createCfRestClient } from "../scripts/libraries/cf-rest";
+import { createGithubRestClient } from "../scripts/libraries/github-rest";
+import { provisionRepository } from "../scripts/libraries/repo-provision";
 import { validateWithSchema } from "../scripts/libraries/json-schema";
 
 const originalEnv = { ...process.env };
@@ -54,6 +56,7 @@ const createFixture = async (name: string): Promise<Fixture> => {
         github_owner: "tamdoma",
         github_provider_account_id: "123456",
         workers_dev_subdomain: "tamdoma",
+        github_token_env: "GITHUB_REPO_TOKEN",
       },
     ],
   });
@@ -115,6 +118,7 @@ beforeEach(() => {
   process.env.CF_WORKERS_ACCOUNT_ID = "account-1";
   process.env.CF_WORKERS_API_TOKEN = "super-secret-workers-token";
   process.env.CF_WORKERS_BUILD_TOKEN_UUID = "build-token-1";
+  process.env.GITHUB_REPO_TOKEN = "super-secret-github-token";
   globalThis.fetch = (async () => {
     throw new Error("unexpected fetch in dry-run fixture");
   }) as unknown as typeof fetch;
@@ -368,6 +372,171 @@ test("REST build polling normalizes Cloudflare build_outcome", async () => {
   await expect(client.buildStatus("build-1")).resolves.toBe("success");
   await expect(client.buildStatus("build-1")).resolves.toBe("failed");
   await expect(client.buildStatus("build-1")).resolves.toBe("canceled");
+});
+
+test("GitHub REST resolves the REST numeric repo id, not the GraphQL node id", async () => {
+  const requests: Array<{ url: string; version: string | null }> = [];
+  globalThis.fetch = (async (url, init) => {
+    const headers = new Headers(init?.headers);
+    requests.push({ url: String(url), version: headers.get("X-GitHub-Api-Version") });
+    return new Response(JSON.stringify({ id: 987654, node_id: "R_kgDOfixture", full_name: "tamdoma/fixture-site" }), { status: 200 });
+  }) as unknown as typeof fetch;
+
+  const client = createGithubRestClient("super-secret-github-token", false, async () => {});
+  await expect(client.resolveRepoId("tamdoma", "fixture-site")).resolves.toBe("987654");
+  expect(requests).toEqual([{ url: "https://api.github.com/repos/tamdoma/fixture-site", version: "2022-11-28" }]);
+});
+
+test("GitHub REST resolve failures redact token-bearing response bodies", async () => {
+  globalThis.fetch = (async () =>
+    new Response(JSON.stringify({ message: "super-secret-github-token is invalid" }), { status: 401 })) as unknown as typeof fetch;
+
+  const client = createGithubRestClient("super-secret-github-token", false, async () => {});
+  await expect(client.resolveRepoId("tamdoma", "fixture-site")).rejects.toThrow("<redacted>");
+  await expect(client.resolveRepoId("tamdoma", "fixture-site")).rejects.not.toThrow("super-secret-github-token");
+});
+
+test("repo provisioning creates an absent repo and performs the initial production push", async () => {
+  const gitArgs: string[][] = [];
+  const result = await provisionRepository({
+    owner: "tamdoma",
+    name: "fixture-site",
+    project_root: ".",
+    production_branch: "main",
+    github_token: "super-secret-github-token",
+    dry_run: false,
+    policy: { mode: "create-then-read-id", visibility: "private" },
+    client: {
+      getRepo: async () => null,
+      resolveRepoId: async () => "987654",
+      createRepo: async () => "987654",
+    },
+    git: async (args) => {
+      gitArgs.push(args);
+      if (args[0] === "rev-parse") return { exit_code: 0, stdout: "local-head\n", stderr: "" };
+      if (args[0] === "ls-remote") return { exit_code: 0, stdout: "", stderr: "" };
+      if (args[0] === "push") return { exit_code: 0, stdout: "pushed", stderr: "" };
+      return { exit_code: 1, stdout: "", stderr: "unexpected git command" };
+    },
+  });
+
+  expect(result).toEqual({ repo_id: "987654", created: true, pushed: true });
+  expect(gitArgs.map((args) => args[0])).toEqual(["rev-parse", "ls-remote", "push"]);
+  expect(JSON.stringify(gitArgs)).not.toContain("--force");
+  expect(JSON.stringify(gitArgs)).not.toContain("--force-with-lease");
+});
+
+test("repo provisioning treats an already-current existing repo as an idempotent no-op", async () => {
+  const gitArgs: string[][] = [];
+  const result = await provisionRepository({
+    owner: "tamdoma",
+    name: "fixture-site",
+    project_root: ".",
+    production_branch: "main",
+    github_token: "super-secret-github-token",
+    dry_run: false,
+    client: {
+      getRepo: async () => ({ id: 987654, full_name: "tamdoma/fixture-site" }),
+      resolveRepoId: async () => "987654",
+      createRepo: async () => "987654",
+    },
+    git: async (args) => {
+      gitArgs.push(args);
+      if (args[0] === "rev-parse") return { exit_code: 0, stdout: "local-head\n", stderr: "" };
+      if (args[0] === "ls-remote") return { exit_code: 0, stdout: "local-head\trefs/heads/main\n", stderr: "" };
+      return { exit_code: 1, stdout: "", stderr: "unexpected git command" };
+    },
+  });
+
+  expect(result).toEqual({ repo_id: "987654", created: false, pushed: false });
+  expect(gitArgs.map((args) => args[0])).toEqual(["rev-parse", "ls-remote"]);
+});
+
+test("repo provisioning fast-forwards an existing repo when local HEAD is strictly ahead", async () => {
+  const gitArgs: string[][] = [];
+  const result = await provisionRepository({
+    owner: "tamdoma",
+    name: "fixture-site",
+    project_root: ".",
+    production_branch: "main",
+    github_token: "super-secret-github-token",
+    dry_run: false,
+    client: {
+      getRepo: async () => ({ id: 987654, full_name: "tamdoma/fixture-site" }),
+      resolveRepoId: async () => "987654",
+      createRepo: async () => "987654",
+    },
+    git: async (args) => {
+      gitArgs.push(args);
+      if (args[0] === "rev-parse") return { exit_code: 0, stdout: "local-head\n", stderr: "" };
+      if (args[0] === "ls-remote") return { exit_code: 0, stdout: "remote-head\trefs/heads/main\n", stderr: "" };
+      if (args[0] === "merge-base") return { exit_code: 0, stdout: "", stderr: "" };
+      if (args[0] === "push") return { exit_code: 0, stdout: "pushed", stderr: "" };
+      return { exit_code: 1, stdout: "", stderr: "unexpected git command" };
+    },
+  });
+
+  expect(result).toEqual({ repo_id: "987654", created: false, pushed: true });
+  expect(gitArgs.map((args) => args[0])).toEqual(["rev-parse", "ls-remote", "merge-base", "push"]);
+  expect(JSON.stringify(gitArgs)).not.toContain("--force");
+  expect(JSON.stringify(gitArgs)).not.toContain("--force-with-lease");
+});
+
+test("repo provisioning refuses diverged remote production branches", async () => {
+  await expect(provisionRepository({
+    owner: "tamdoma",
+    name: "fixture-site",
+    project_root: ".",
+    production_branch: "main",
+    github_token: "super-secret-github-token",
+    dry_run: false,
+    client: {
+      getRepo: async () => ({ id: 987654, full_name: "tamdoma/fixture-site" }),
+      resolveRepoId: async () => "987654",
+      createRepo: async () => "987654",
+    },
+    git: async (args) => {
+      if (args[0] === "rev-parse") return { exit_code: 0, stdout: "local-head\n", stderr: "" };
+      if (args[0] === "ls-remote") return { exit_code: 0, stdout: "remote-head\trefs/heads/main\n", stderr: "" };
+      if (args[0] === "merge-base") return { exit_code: 1, stdout: "", stderr: "" };
+      return { exit_code: 1, stdout: "", stderr: "unexpected git command" };
+    },
+  })).rejects.toThrow("GITHUB_PUSH_FAILED");
+});
+
+test("repo provisioning redacts token-bearing spawned git output", async () => {
+  await expect(provisionRepository({
+    owner: "tamdoma",
+    name: "fixture-site",
+    project_root: ".",
+    production_branch: "main",
+    github_token: "unique-git-output-token",
+    dry_run: false,
+    client: {
+      getRepo: async () => ({ id: 987654, full_name: "tamdoma/fixture-site" }),
+      resolveRepoId: async () => "987654",
+      createRepo: async () => "987654",
+    },
+    git: async (args) => args[0] === "rev-parse"
+      ? { exit_code: 0, stdout: "local-head\n", stderr: "" }
+      : { exit_code: 1, stdout: "", stderr: "remote rejected unique-git-output-token" },
+  })).rejects.toThrow("remote rejected <redacted>");
+  await expect(provisionRepository({
+    owner: "tamdoma",
+    name: "fixture-site",
+    project_root: ".",
+    production_branch: "main",
+    github_token: "unique-git-output-token",
+    dry_run: false,
+    client: {
+      getRepo: async () => ({ id: 987654, full_name: "tamdoma/fixture-site" }),
+      resolveRepoId: async () => "987654",
+      createRepo: async () => "987654",
+    },
+    git: async (args) => args[0] === "rev-parse"
+      ? { exit_code: 0, stdout: "local-head\n", stderr: "" }
+      : { exit_code: 1, stdout: "", stderr: "remote rejected unique-git-output-token" },
+  })).rejects.not.toThrow("unique-git-output-token");
 });
 
 test("deploy error schema halt enum matches runtime halt codes", async () => {
