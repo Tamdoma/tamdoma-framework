@@ -28,4 +28,5 @@ same id.
 ## Verification
 
 Extension-aware verification scans this registry during `framework:verify`.
-The current folder intentionally contains no registry-resident definitions.
+The registry holds one definition, `fixture-extension-proof/`, an integration
+fixture that proves the extension mechanism end to end.

@@ -8,6 +8,7 @@
 | Verification phase | Explicit `test-verify` skill phase for deeper cross-reference checks |
 | Shared deliverable | Runtime output promoted from project-local scope into `/.spec/shared/deliverables/` |
 | Verification gate script | Skill-owned post-skill script that blocks progression on contract violations |
+| Extension | Named declarative blueprint composition unit in `.claude/extensions/<id>/` that inserts phases and contributes to target phases when selected. See [extensions](extensions.md). |
 | Phase-boundary contract coverage | Blueprint-authored `## Phase Contracts` section scanned by `framework:verify` |
 | Render-layer slice | A named region of rendered HTML a verifier subroutine reads. Named slices: body, meta, head, script, head-link. |
 | Operator invariant | Workspace-scoped `INV-N.md` declaration that resolver-populates into handoff `operator_invariant_refs[]` until superseded |
