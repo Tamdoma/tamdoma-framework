@@ -16,6 +16,11 @@ Each definition uses two files:
 Definitions live under `.claude/extensions/<extension-id>/`. The registry
 README owns layout and id-equality rules.
 
+The `meta-create-extension` skill generates this two-file shape from an
+extension intent, verifying phase-skill and subroutine sufficiency and
+routing missing capabilities to their owning meta skills before it writes;
+hand-authoring follows the same shape and stays valid.
+
 ## Manifest Semantics
 
 The manifest declares ordinary blueprint phase entries in `phases[]`.
