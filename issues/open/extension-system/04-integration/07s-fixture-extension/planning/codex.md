@@ -90,8 +90,19 @@ One docs nuance: do not add new `reference-index.md` rows for surfaces that are 
 
 Net adjustment to Codex's position: prefer Claude's existing `global` workspace placement and its warning against pretending there is a runtime walk, keep Codex's insistence on a neutral fixture-scoped id and concrete no/yes/resume evidence, and let synthesis turn those into one minimal plan.
 
+### Round 2 - response to Claude's rebuttal addendum
+
+Claude's second-round addendum closes the substantive disagreements that were still worth debating. I agree with the converged shape: use `.claude/extensions/fixture-extension-proof/` for the real registry fixture, place one non-underscore fixture blueprint under `.claude/workspaces/global/blueprints/`, use `test-verify` with existing `verify/render-coverage` and `verify/invariant-adherence` subroutines, keep the red proof in the existing `06s` fixture corpus, and update `reference-index.md` only for genuinely new files or stale descriptions. `.claude/extensions/README.md`; `.claude/workspaces/global/manifest.yaml`; `.claude/skills/test-verify/subroutines/verify/render-coverage.md`; `.claude/skills/test-verify/subroutines/verify/invariant-adherence.md`; `.claude/hooks/tests/fixtures/extension-verify-gates/`; `.claude/docs/reference-index.md`.
+
+The remaining proof question should be resolved as a quality bar, not as a new mechanism. Claude is right that this leaf should not ship a reusable composition helper, because the runbook defines composition as a derived sequence and explicitly adds no state-machine mode, gate type, or runtime mutation. At the same time, the planning brief requires visible no/yes/resume proof, so the worked derivation cannot be a vague paragraph. It should record the exact baseline phase list, the selected `fixture-extension-proof` state, the derived yes-selection phase list, the target handoff's own subroutines followed by the contributed subroutine, the contributed input key, and the resume re-derivation from blueprint plus state alone. `.claude/workflow/orchestrator/extension-composition.md`; `issues/open/extension-system/04-integration/07s-fixture-extension/planning/plan.md`.
+
+If synthesis allows any optional assertion, it should be fixture-proof scoped and non-exported: either a static verification note embedded in `extension.md` or a narrow test beside `test-extension-verify-gates.ts` that exercises only the fixture's documented derivation. It must not create a shared composition API, a persisted composed sequence, or a second runtime lane. That preserves Claude's DRY/scope warning while preserving Codex's concern that "proof" remain concrete enough for a future maintainer to replay and falsify. `.claude/hooks/tests/test-extension-verify-gates.ts`; `.claude/workflow/orchestrator/extension-composition.md`.
+
+Net after round 2: no hard fork remains. The synthesis should choose the converged minimal plan and encode the worked-derivation quality bar explicitly, with the optional assertion treated as a small synthesis-time judgment rather than a blocking design dispute.
+
 ## Addendum Log
 
 - 2026-06-10: Scaffold created during series materialization.
 - 2026-06-15: Codex independent planning position written from `planning/plan.md` and grounded live framework surfaces without reading `planning/claude.md`.
 - 2026-06-15: Codex rebuttal addendum written against Claude's independent planning position, without reading Claude's rebuttal addendum.
+- 2026-06-15: Codex round-2 rebuttal-of-rebuttal written against Claude's operator-requested second-round addendum.
