@@ -92,66 +92,84 @@ Token resolution distinguishes only **field absent** (manual path: no resolution
 Covers the common field case: an existing (incl. private) repo whose REST numeric id cannot be read unauthenticated. Lands the final field names and module shape so Increment 2 is an extension, not a second path.
 
 **Workstream 1 — Credential surface**
-- [ ] Add optional `github_token_env` (string, env-var name) to `deploy-accounts.schema.json`; keep `additionalProperties: false`.
-- [ ] Add `github_token_env?: string` to `contracts.ts:DeployAccount`, `setup-contracts.ts:DeployAccountInput`, and `setup-contracts.ts:DeployAccount`; update the sample/live `deploy-accounts.yaml`.
-- [ ] Resolve the token via `readSecret` (registers it for `redact`). Field absent → no resolution, no halt (manual path). Field present but env unset → `MISSING_ENV` (reuse; do **not** add `GITHUB_TOKEN_MISSING`). One discrimination home: the token resolver carries only present/absent + resolved value.
+- [x] Add optional `github_token_env` (string, env-var name) to `deploy-accounts.schema.json`; keep `additionalProperties: false`.
+- [x] Add `github_token_env?: string` to `contracts.ts:DeployAccount`, `setup-contracts.ts:DeployAccountInput`, and `setup-contracts.ts:DeployAccount`; update the sample/live `deploy-accounts.yaml`.
+- [x] Resolve the token via `readSecret` (registers it for `redact`). Field absent → no resolution, no halt (manual path). Field present but env unset → `MISSING_ENV` (reuse; do **not** add `GITHUB_TOKEN_MISSING`). One discrimination home: the token resolver carries only present/absent + resolved value.
 
 **Workstream 2 — GitHub REST client + orchestrator (resolve path)**
-- [ ] `scripts/libraries/github-rest.ts`: `createGithubRestClient(token, dryRun)` mirroring `cf-rest.ts` discipline (per-method `dryRunResult`, `redact` on every error body, retry-with-context, `provision/repo-provision` halt phase). Do **not** reuse `requestCf` (it is hardwired to the Cloudflare envelope, Bearer auth, and quota strings — `cf-transport/index.ts:64-111`).
-- [ ] `resolveRepoId(owner, name)` → `GET /repos/{owner}/{repo}`, return `String(.id)` (REST numeric id only, never the GraphQL node id). Use `X-GitHub-Api-Version`.
-- [ ] `scripts/libraries/repo-provision.ts`: `provisionRepository(input) -> { repo_id, created, pushed }`, owning the discriminated absence policy (default `resolve-only`: halt on 404). Increment 1 returns `created: false, pushed: false`.
-- [ ] Add `GITHUB_REPO_RESOLVE_FAILED` (non-404 resolve failure, or 404 under `resolve-only`) to **both** `halt-codes.ts:HALT_CODES` and `deploy-error.schema.json` enum.
+- [x] `scripts/libraries/github-rest.ts`: `createGithubRestClient(token, dryRun)` mirroring `cf-rest.ts` discipline (per-method `dryRunResult`, `redact` on every error body, retry-with-context, `provision/repo-provision` halt phase). Do **not** reuse `requestCf` (it is hardwired to the Cloudflare envelope, Bearer auth, and quota strings — `cf-transport/index.ts:64-111`).
+- [x] `resolveRepoId(owner, name)` → `GET /repos/{owner}/{repo}`, return `String(.id)` (REST numeric id only, never the GraphQL node id). Use `X-GitHub-Api-Version`.
+- [x] `scripts/libraries/repo-provision.ts`: `provisionRepository(input) -> { repo_id, created, pushed }`, owning the discriminated absence policy (default `resolve-only`: halt on 404). Increment 1 returns `created: false, pushed: false`.
+- [x] Add `GITHUB_REPO_RESOLVE_FAILED` (non-404 resolve failure, or 404 under `resolve-only`) to **both** `halt-codes.ts:HALT_CODES` and `deploy-error.schema.json` enum.
 
 **Workstream 3 — Invariant + contract wording (Forks A/B)**
-- [ ] Revise the `dev-cf-workers-deploy` invariant to a conditional boundary: "resolves/creates/pushes the repository only through the deploy-owned connector when `github_token_env` is configured; otherwise never," worded to authorize **any** deploy-owned-connector caller (setup is the first/default caller).
-- [ ] Keep `repo.id`/`repo.required` and `PrepHandoff.repo_id`/`SmokeProjectInput.repo_id` required (B1). Update `SKILL.md` inputs/table to match.
+- [x] Revise the `dev-cf-workers-deploy` invariant to a conditional boundary: "resolves/creates/pushes the repository only through the deploy-owned connector when `github_token_env` is configured; otherwise never," worded to authorize **any** deploy-owned-connector caller (setup is the first/default caller).
+- [x] Keep `repo.id`/`repo.required` and `PrepHandoff.repo_id`/`SmokeProjectInput.repo_id` required (B1). Update `SKILL.md` inputs/table to match.
 
 **Workstream 4 — Setup wiring (A1, resolve)**
-- [ ] Add the production setup action (recommended `provision_handoff`) to the setup action union (currently `doctor | repair_registry | smoke_handoff | guarded_smoke`). It calls `provisionRepository` in-process and writes the resolved `repo_id` into a real (`dry_run: false`) prep handoff before `prep`. When `github_token_env` is unset, it skips provisioning and preserves today's operator-supplied-`repo_id` path verbatim.
-- [ ] Add the three-state readiness item keyed on `account.github_token_env`: resolves → `automated`; present-but-unset → `operator_secret`; field absent → an emitted `operator_dashboard_action` manual repo-provision item (never silently omitted). Model the secret states on `secretItem` (`setup-core.ts:169`) and the dashboard shape on `:338-346`.
-- [ ] Leave the `github_app_installation` item untouched (Cloudflare-App grant, separate `operator_dashboard_action`).
-- [ ] Validate the readiness artifact still conforms to `data/setup-readiness.schema.json`.
+- [x] Add the production setup action (recommended `provision_handoff`) to the setup action union (currently `doctor | repair_registry | smoke_handoff | guarded_smoke`). It calls `provisionRepository` in-process and writes the resolved `repo_id` into a real (`dry_run: false`) prep handoff before `prep`. When `github_token_env` is unset, it skips provisioning and preserves today's operator-supplied-`repo_id` path verbatim.
+- [x] Add the three-state readiness item keyed on `account.github_token_env`: resolves → `automated`; present-but-unset → `operator_secret`; field absent → an emitted `operator_dashboard_action` manual repo-provision item (never silently omitted). Model the secret states on `secretItem` (`setup-core.ts:169`) and the dashboard shape on `:338-346`.
+- [x] Leave the `github_app_installation` item untouched (Cloudflare-App grant, separate `operator_dashboard_action`).
+- [x] Validate the readiness artifact still conforms to `data/setup-readiness.schema.json`.
 
 **Workstream 5 — Docs + secret hygiene**
-- [ ] `secret-env-operator-setup.md`: document `github_token_env`, scopes (read for resolve), and the redaction guarantee; correct any `{ secret_env }` wording (the deploy lane uses `env-resolver`/`secret-env`). Update `dev-cf-workers-setup/kit/quickref.md`.
-- [ ] Record the Cloudflare GitHub App grant as the remaining explicit manual boundary.
+- [x] `secret-env-operator-setup.md`: document `github_token_env`, scopes (read for resolve), and the redaction guarantee; correct any `{ secret_env }` wording (the deploy lane uses `env-resolver`/`secret-env`). Update `dev-cf-workers-setup/kit/quickref.md`.
+- [x] Record the Cloudflare GitHub App grant as the remaining explicit manual boundary.
 
 **Workstream 6 — Verification (Increment 1)**
-- [ ] Token present + existing private repo → resolves numeric id, no create, no manual step.
-- [ ] Token absent → manual path works end to end; no forced credential, no halt from the new field.
-- [ ] Present-but-unset → `MISSING_ENV` in deploy resolution + `operator_secret` in setup readiness.
-- [ ] Redaction test: token never in stdout/stderr/REST error bodies/artifacts (extend existing redaction tests).
-- [ ] GraphQL-vs-REST id regression: `repo.id` is never an `R_kgDO...` node id.
-- [ ] Enum-sync test: `deploy-error.schema.json` error_code enum equals `HALT_CODES`.
-- [ ] Three-state readiness ladder asserted; generated handoff carries connector-produced `repo_id`.
+- [x] Token present + existing private repo → resolves numeric id, no create, no manual step.
+- [x] Token absent → manual path works end to end; no forced credential, no halt from the new field.
+- [x] Present-but-unset → `MISSING_ENV` in deploy resolution + `operator_secret` in setup readiness.
+- [x] Redaction test: token never in stdout/stderr/REST error bodies/artifacts (extend existing redaction tests).
+- [x] GraphQL-vs-REST id regression: `repo.id` is never an `R_kgDO...` node id.
+- [x] Enum-sync test: `deploy-error.schema.json` error_code enum equals `HALT_CODES`.
+- [x] Three-state readiness ladder asserted; generated handoff carries connector-produced `repo_id`.
 
 ### Increment 2 — Create + push (extends the same library)
 
 **Workstream 7 — Create + push**
-- [ ] `github-rest.ts createRepo(owner, name, visibility)` → org-vs-user endpoint by owner type; only on authenticated 404 **and** explicit greenfield policy; read back numeric id.
-- [ ] `github-rest.ts pushProductionBranch(owner, name, branch, projectRoot)` via `Bun.spawn(["git", ...])`; token-auth remote; never `--force`/`--force-with-lease`; `redact` all spawned output before logging. `branch` is the configured production branch from the deploy config; the local tip is `projectRoot`'s current branch HEAD.
-- [ ] **Unpushed detection (existing-repo push state machine).** Before pushing, read the remote production-branch tip with `git ls-remote --heads <auth-remote> <branch>` and classify against local HEAD with `git merge-base --is-ancestor`:
+- [x] `github-rest.ts createRepo(owner, name, visibility)` → org-vs-user endpoint by owner type; only on authenticated 404 **and** explicit greenfield policy; read back numeric id.
+- [x] `github-rest.ts pushProductionBranch(owner, name, branch, projectRoot)` via `Bun.spawn(["git", ...])`; token-auth remote; never `--force`/`--force-with-lease`; `redact` all spawned output before logging. `branch` is the configured production branch from the deploy config; the local tip is `projectRoot`'s current branch HEAD.
+- [x] **Unpushed detection (existing-repo push state machine).** Before pushing, read the remote production-branch tip with `git ls-remote --heads <auth-remote> <branch>` and classify against local HEAD with `git merge-base --is-ancestor`:
   - Remote branch **absent** (empty `ls-remote`) → push (initial push); `pushed: true`.
   - Remote tip **equals** local HEAD → already current; **no push**; `pushed: false`.
   - Remote tip is a **strict ancestor** of local HEAD (`--is-ancestor <remote-tip> HEAD` succeeds, tips differ) → fast-forward push; `pushed: true`.
   - Remote tip is **not** an ancestor of local HEAD (diverged) → halt `GITHUB_PUSH_FAILED`; never force. Existing remote content is never overwritten.
   - This makes the push idempotent: a repo that already exists and is already current returns `{ created: false, pushed: false }` and re-running the producer is a safe no-op on the GitHub side.
-- [ ] `provisionRepository` greenfield policy enables `create-then-read-id`; returns `created`/`pushed` accurately per the state machine above (a freshly created repo takes the remote-absent → initial-push branch).
-- [ ] Add `GITHUB_REPO_CREATE_FAILED` and `GITHUB_PUSH_FAILED` to **both** `halt-codes.ts` and `deploy-error.schema.json`.
-- [ ] Verification: token present + absent repo → creates, reads id, initial-pushes production branch (`created:true, pushed:true`); token present + existing repo, already current → resolves id, **no push** (`created:false, pushed:false`), re-run is a safe no-op; token present + existing repo, local strictly ahead → fast-forward push (`pushed:true`); create stays behind the greenfield policy (a typo'd `repo_name` cannot silently create); diverged remote → `GITHUB_PUSH_FAILED` (no force-push), remote content untouched.
+- [x] `provisionRepository` greenfield policy enables `create-then-read-id`; returns `created`/`pushed` accurately per the state machine above (a freshly created repo takes the remote-absent → initial-push branch).
+- [x] Add `GITHUB_REPO_CREATE_FAILED` and `GITHUB_PUSH_FAILED` to **both** `halt-codes.ts` and `deploy-error.schema.json`.
+- [x] Verification: token present + absent repo → creates, reads id, initial-pushes production branch (`created:true, pushed:true`); token present + existing repo, already current → resolves id, **no push** (`created:false, pushed:false`), re-run is a safe no-op; token present + existing repo, local strictly ahead → fast-forward push (`pushed:true`); create stays behind the greenfield policy (a typo'd `repo_name` cannot silently create); diverged remote → `GITHUB_PUSH_FAILED` (no force-push), remote content untouched.
 
 ## Review Addendum
 
-Pending implementation review.
+### Review - Codex
+
+- Last review date: 2026-06-15
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex
+- Addendum authored by: Codex
+- Issue state: I-ready in control root; review outcome targets C-fix
+- Merge readiness: not yet merge-ready
+- Summary: Implementation covers the registry field, deploy-owned GitHub client/orchestrator, separate production handoff path, halt-code sync, docs, and targeted tests. One contract gap remains: setup always selects create-on-404 for token-backed provision handoffs instead of requiring an explicit greenfield policy, so typo protection is not met.
+
+#### Fix Checklist
+- [x] Restore the explicit greenfield-policy boundary for live creation.
+  - [x] `provision_handoff` must not silently create an absent repo just because `github_token_env` is configured and `repo_visibility` exists.
+  - [x] Add or route an explicit create policy/approval input, or default token-backed production provisioning to resolve-only until that policy is present.
+  - [x] Add a regression proving a typo'd/absent repo name cannot create a repository without the explicit greenfield signal.
+- [x] Close remaining verification gaps before merge.
+  - [x] Add the missing local-strictly-ahead fast-forward push test (`pushed:true`).
+  - [x] Add spawned git stdout/stderr redaction coverage for token-bearing output, not only REST error bodies/artifacts.
+- [ ] Reconcile lifecycle bookkeeping after fixes: control-root state was still `I-ready` at review time, while the review result requires the normal checking state.
 
 ## Regression Checklist
 
-- [ ] Token-absent manual create-and-push path unchanged end to end (first-class regression).
-- [ ] `prep` remains network-free and env-free; no provisioning runs inside `runPrep` or the dry-run smoke path.
-- [ ] `project-deploy.schema.json` `repo.required`/`repo.id` unchanged; `PrepHandoff.repo_id`/`SmokeProjectInput.repo_id` still required strings.
-- [ ] Cloudflare credential surface, Workers Builds wiring, and go-live durability unchanged beyond what provisioning requires.
-- [ ] `github_app_installation` readiness item and `BUILDS_CONNECTION_FAILED`/`GITHUB_APP_NOT_CONNECTED` paths untouched and never conflated with GitHub-token halts.
-- [ ] `bun run hooks:typecheck` and `bun run hooks:verify` pass; `bun run validators:verify-secret-env` passes; deploy-core and setup-core tests updated and green.
+- [x] Token-absent manual create-and-push path unchanged end to end (first-class regression).
+- [x] `prep` remains network-free and env-free; no provisioning runs inside `runPrep` or the dry-run smoke path.
+- [x] `project-deploy.schema.json` `repo.required`/`repo.id` unchanged; `PrepHandoff.repo_id`/`SmokeProjectInput.repo_id` still required strings.
+- [x] Cloudflare credential surface, Workers Builds wiring, and go-live durability unchanged beyond what provisioning requires.
+- [x] `github_app_installation` readiness item and `BUILDS_CONNECTION_FAILED`/`GITHUB_APP_NOT_CONNECTED` paths untouched and never conflated with GitHub-token halts.
+- [x] `bun run hooks:typecheck` and `bun run hooks:verify` pass; `bun run validators:verify-secret-env` passes; deploy-core and setup-core tests updated and green.
 
 ## Rollout Notes
 
@@ -201,3 +219,5 @@ A credentialed deploy lane provisions its GitHub repository (resolve-first, crea
 - 2026-06-15: Placeholder scaffold created during import. Implementation planning gated behind planning approval.
 - 2026-06-15: Implementation synthesis. Both implementation consultants converged across independent positions and one rebuttal round each; the single residual fork (provisioning-connector module placement) resolved on live evidence (SKILL.md:178 — connector `index.ts` leaves are phase-alias dispatch targets; `repo-provision` is a non-phase setup-time step) to a scripts/-resident `github-rest.ts` + `repo-provision.ts` with `provision/repo-provision` as the halt phase label and no dispatch leaf. Dropped the planning example `GITHUB_TOKEN_MISSING` in favor of `MISSING_ENV` reuse (both consultants reached this independently). Added the new production `provision_handoff` setup action as the A1 caller (the only existing producer, `runSmokeHandoff`, is `dry_run: true` smoke-only). Rewrote `implementation/plan.md` into the two-increment execution contract. Decision finalized; `I-synth` retained pending operator approval to begin execution.
 - 2026-06-15: Operator-requested tightening of the existing-repo push seam in Workstream 7 — spelled out the unpushed-detection state machine (remote-absent → initial push; equal → no-op `pushed:false`; strict-ancestor → fast-forward; diverged → `GITHUB_PUSH_FAILED`, never force) so an already-existing, already-current repo is an idempotent no-op and existing remote content is never overwritten. Operator approved the implementation plan; transitioned `I-synth` → `I-ready` for execution.
+- 2026-06-15: Review - Codex / GPT-5 Codex. QA checked the implementation against the plan, inspected the provisioning and setup surfaces, and reran `bun test ./.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts`, `bun test ./.claude/skills/dev-cf-workers-setup/test/setup-core.test.ts`, and `bun run hooks:typecheck`. Result: not merge-ready. Required repair is to restore the explicit greenfield-policy boundary for repo creation; setup currently passes `create-then-read-id` whenever `github_token_env` is configured, so a typo'd absent `repo_name` can create a repo instead of halting. Additional verification gaps remain for the fast-forward push branch and spawned git output redaction. Control-root lifecycle state was still `I-ready` during review.
+- 2026-06-15: Repair pass after QA. Added explicit `repo_create_policy: create-then-read-id` gating for production repo creation, defaulted token-backed `provision_handoff` to resolve-only, added no-silent-create, fast-forward push, and spawned git redaction regressions, and reran focused suites.
