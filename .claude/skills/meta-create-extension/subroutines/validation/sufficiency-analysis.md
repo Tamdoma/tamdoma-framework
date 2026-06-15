@@ -98,3 +98,4 @@ Returns a canonicalized candidate plus structured sufficiency findings.
 - [ ] Every contributed selected target was checked against the named target blueprint phase skill.
 - [ ] Missing skills route to `meta-create-skill`.
 - [ ] Missing subroutines route to `meta-update-skill-subroutines`.
+- [ ] Missing contribution target phases route to `meta-create-extension`.
