@@ -52,7 +52,6 @@ Parent seed: `issues/open/extension-system.md`
 
 | Order | Mode | Leaf              | File                                      |
 |-------|------|-------------------|--------------------------------------------|
-| 07    | s    | fixture-extension | `04-integration/07s-fixture-extension/`   |
 
 ### 05-authoring
 
