@@ -52,6 +52,7 @@
 | dry-run-pool-check | no_libraries | 0 | 0 | - |
 | humanizer-validator | no_libraries | 0 | 0 | - |
 | meta-create-blueprint | legacy_full | 2 | 0 | - |
+| meta-create-extension | no_libraries | 0 | 0 | - |
 | meta-create-skill | legacy_full | 2 | 0 | - |
 | meta-update-skill-subroutines | conditional | 2 | 5 | always: libraries/dispatcher-contract.md<br>full: libraries/subroutine-spec-schema.md<br>migration/legacy-structure: []<br>spec/validate-schema: libraries/subroutine-spec-schema.md<br>updater/skill-table: []<br>writer/subroutine-file: libraries/subroutine-spec-schema.md |
 | regenerate-layout-only | no_libraries | 0 | 0 | - |
