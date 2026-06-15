@@ -129,10 +129,16 @@ Covers the common field case: an existing (incl. private) repo whose REST numeri
 
 **Workstream 7 — Create + push**
 - [ ] `github-rest.ts createRepo(owner, name, visibility)` → org-vs-user endpoint by owner type; only on authenticated 404 **and** explicit greenfield policy; read back numeric id.
-- [ ] `github-rest.ts pushProductionBranch(...)` via `Bun.spawn(["git", ...])`; token-auth remote; never `--force`; `redact` all spawned output before logging.
-- [ ] `provisionRepository` greenfield policy enables `create-then-read-id`; returns `created`/`pushed` accurately.
+- [ ] `github-rest.ts pushProductionBranch(owner, name, branch, projectRoot)` via `Bun.spawn(["git", ...])`; token-auth remote; never `--force`/`--force-with-lease`; `redact` all spawned output before logging. `branch` is the configured production branch from the deploy config; the local tip is `projectRoot`'s current branch HEAD.
+- [ ] **Unpushed detection (existing-repo push state machine).** Before pushing, read the remote production-branch tip with `git ls-remote --heads <auth-remote> <branch>` and classify against local HEAD with `git merge-base --is-ancestor`:
+  - Remote branch **absent** (empty `ls-remote`) → push (initial push); `pushed: true`.
+  - Remote tip **equals** local HEAD → already current; **no push**; `pushed: false`.
+  - Remote tip is a **strict ancestor** of local HEAD (`--is-ancestor <remote-tip> HEAD` succeeds, tips differ) → fast-forward push; `pushed: true`.
+  - Remote tip is **not** an ancestor of local HEAD (diverged) → halt `GITHUB_PUSH_FAILED`; never force. Existing remote content is never overwritten.
+  - This makes the push idempotent: a repo that already exists and is already current returns `{ created: false, pushed: false }` and re-running the producer is a safe no-op on the GitHub side.
+- [ ] `provisionRepository` greenfield policy enables `create-then-read-id`; returns `created`/`pushed` accurately per the state machine above (a freshly created repo takes the remote-absent → initial-push branch).
 - [ ] Add `GITHUB_REPO_CREATE_FAILED` and `GITHUB_PUSH_FAILED` to **both** `halt-codes.ts` and `deploy-error.schema.json`.
-- [ ] Verification: token present + absent repo → creates, reads id, pushes production branch; create stays behind the greenfield policy (a typo'd `repo_name` cannot silently create); diverged remote → `GITHUB_PUSH_FAILED` (no force-push).
+- [ ] Verification: token present + absent repo → creates, reads id, initial-pushes production branch (`created:true, pushed:true`); token present + existing repo, already current → resolves id, **no push** (`created:false, pushed:false`), re-run is a safe no-op; token present + existing repo, local strictly ahead → fast-forward push (`pushed:true`); create stays behind the greenfield policy (a typo'd `repo_name` cannot silently create); diverged remote → `GITHUB_PUSH_FAILED` (no force-push), remote content untouched.
 
 ## Review Addendum
 
@@ -194,3 +200,4 @@ A credentialed deploy lane provisions its GitHub repository (resolve-first, crea
 
 - 2026-06-15: Placeholder scaffold created during import. Implementation planning gated behind planning approval.
 - 2026-06-15: Implementation synthesis. Both implementation consultants converged across independent positions and one rebuttal round each; the single residual fork (provisioning-connector module placement) resolved on live evidence (SKILL.md:178 — connector `index.ts` leaves are phase-alias dispatch targets; `repo-provision` is a non-phase setup-time step) to a scripts/-resident `github-rest.ts` + `repo-provision.ts` with `provision/repo-provision` as the halt phase label and no dispatch leaf. Dropped the planning example `GITHUB_TOKEN_MISSING` in favor of `MISSING_ENV` reuse (both consultants reached this independently). Added the new production `provision_handoff` setup action as the A1 caller (the only existing producer, `runSmokeHandoff`, is `dry_run: true` smoke-only). Rewrote `implementation/plan.md` into the two-increment execution contract. Decision finalized; `I-synth` retained pending operator approval to begin execution.
+- 2026-06-15: Operator-requested tightening of the existing-repo push seam in Workstream 7 — spelled out the unpushed-detection state machine (remote-absent → initial push; equal → no-op `pushed:false`; strict-ancestor → fast-forward; diverged → `GITHUB_PUSH_FAILED`, never force) so an already-existing, already-current repo is an idempotent no-op and existing remote content is never overwritten. Operator approved the implementation plan; transitioned `I-synth` → `I-ready` for execution.
