@@ -500,6 +500,7 @@ In the full flow, phase-to-skill execution moves through the canonical spawn lan
 | **Checkpoint**  | A pause where you review before continuing         | A quality gate                 |
 | **Skill**       | An AI specialist that does one type of work        | An employee / craftsperson     |
 | **Subroutine**  | A reusable technique a skill can load              | A page from the training manual|
+| **Extension**   | A named bundle of phases a blueprint inserts when selected (see [extensions](extensions.md)) | An add-on module |
 | **Orchestrator**| The manager that runs phases in order              | The project manager            |
 | **Hooks**       | Automated checks that enforce quality rules        | The compliance department      |
 | **Default browser path** | Agent-driven browser work defaults to [`connectors/browser-automation`](browser-default.md), with packs only for deduplicated recipes | The standard browser lane |

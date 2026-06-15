@@ -1,0 +1,20 @@
+id: fixture-extension-proof
+version: "1.0.0"
+description: Fixture proof that an extension inserts a phase boundary and contributes to a target phase under framework:verify.
+activation_mode: insert-or-skip
+nesting: forbidden
+phases:
+  - name: fixture-evidence-capture
+    skill: test-verify
+    checkpoint: false
+    subroutines:
+      - verify/render-coverage
+  - name: fixture-evidence-review
+    skill: test-verify
+    checkpoint: false
+contributions:
+  - target_phase: fixture-final-check
+    subroutines:
+      - verify/invariant-adherence
+    inputs:
+      fixture_evidence_path: fixture-extension-proof/evidence.md
