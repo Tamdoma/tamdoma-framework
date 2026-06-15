@@ -10,6 +10,10 @@ type GithubOwner = {
   type: string;
 };
 
+type GithubAuthenticatedUser = {
+  login: string;
+};
+
 export type GithubRestClient = {
   getRepo(owner: string, name: string): Promise<GithubRepo | null>;
   resolveRepoId(owner: string, name: string): Promise<string>;
@@ -137,6 +141,21 @@ export const createGithubRestClient = (
       const createPath = ownerResponse.value.type === "Organization"
         ? `/orgs/${encodeURIComponent(owner)}/repos`
         : "/user/repos";
+      if (createPath === "/user/repos") {
+        const authenticatedUserResponse = await request<GithubAuthenticatedUser>({
+          path: "/user",
+          init: { method: "GET" },
+          operation: "provision/repo-provision",
+          failureCode: "GITHUB_REPO_CREATE_FAILED",
+          dryRunResult: { login: owner },
+        });
+        if (authenticatedUserResponse.value.login !== owner) {
+          halt("GITHUB_REPO_CREATE_FAILED", "GitHub authenticated user does not match requested repository owner", "provision/repo-provision", {
+            owner,
+            authenticated_user: authenticatedUserResponse.value.login,
+          });
+        }
+      }
       const createResponse = await request<GithubRepo>({
         path: createPath,
         init: {
@@ -151,7 +170,18 @@ export const createGithubRestClient = (
         dryRunResult: { id: 987654, full_name: `${owner}/${name}` },
       });
       if (!createResponse.found) halt("GITHUB_REPO_CREATE_FAILED", "GitHub repository was not created", "provision/repo-provision", { owner, name });
-      return String(createResponse.value.id);
+      const repoResponse = await request<GithubRepo>({
+        path: `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`,
+        init: { method: "GET" },
+        operation: "provision/repo-provision",
+        failureCode: "GITHUB_REPO_CREATE_FAILED",
+        dryRunResult: { id: 987654, full_name: `${owner}/${name}` },
+        allowNotFound: true,
+      });
+      if (!repoResponse.found || repoResponse.value.full_name !== `${owner}/${name}`) {
+        halt("GITHUB_REPO_CREATE_FAILED", "GitHub repository read-back did not match requested repository", "provision/repo-provision", { owner, name });
+      }
+      return String(repoResponse.value.id);
     },
   };
 };

@@ -396,6 +396,72 @@ test("GitHub REST resolve failures redact token-bearing response bodies", async 
   await expect(client.resolveRepoId("tamdoma", "fixture-site")).rejects.not.toThrow("super-secret-github-token");
 });
 
+test("GitHub REST create returns the verified read-back repo id", async () => {
+  const requests: Array<{ method: string; url: string }> = [];
+  globalThis.fetch = (async (url, init) => {
+    const request = { method: init?.method ?? "GET", url: String(url) };
+    requests.push(request);
+    if (request.url === "https://api.github.com/users/tamdoma") {
+      return new Response(JSON.stringify({ type: "Organization" }), { status: 200 });
+    }
+    if (request.url === "https://api.github.com/orgs/tamdoma/repos") {
+      return new Response(JSON.stringify({ id: 111111, full_name: "tamdoma/fixture-site" }), { status: 201 });
+    }
+    if (request.url === "https://api.github.com/repos/tamdoma/fixture-site") {
+      return new Response(JSON.stringify({ id: 987654, full_name: "tamdoma/fixture-site" }), { status: 200 });
+    }
+    return new Response(JSON.stringify({ message: "unexpected request" }), { status: 500 });
+  }) as unknown as typeof fetch;
+
+  const client = createGithubRestClient("super-secret-github-token", false, async () => {});
+  await expect(client.createRepo("tamdoma", "fixture-site", "private")).resolves.toBe("987654");
+  expect(requests).toEqual([
+    { method: "GET", url: "https://api.github.com/users/tamdoma" },
+    { method: "POST", url: "https://api.github.com/orgs/tamdoma/repos" },
+    { method: "GET", url: "https://api.github.com/repos/tamdoma/fixture-site" },
+  ]);
+});
+
+test("repo provisioning refuses user-owner create when the token user differs", async () => {
+  const requests: Array<{ method: string; url: string }> = [];
+  const gitArgs: string[][] = [];
+  globalThis.fetch = (async (url, init) => {
+    const request = { method: init?.method ?? "GET", url: String(url) };
+    requests.push(request);
+    if (request.url === "https://api.github.com/repos/tamdoma/fixture-site") {
+      return new Response(JSON.stringify({ message: "Not Found" }), { status: 404 });
+    }
+    if (request.url === "https://api.github.com/users/tamdoma") {
+      return new Response(JSON.stringify({ type: "User" }), { status: 200 });
+    }
+    if (request.url === "https://api.github.com/user") {
+      return new Response(JSON.stringify({ login: "different-user" }), { status: 200 });
+    }
+    return new Response(JSON.stringify({ message: "unexpected request" }), { status: 500 });
+  }) as unknown as typeof fetch;
+
+  await expect(provisionRepository({
+    owner: "tamdoma",
+    name: "fixture-site",
+    project_root: ".",
+    production_branch: "main",
+    github_token: "super-secret-github-token",
+    dry_run: false,
+    policy: { mode: "create-then-read-id", visibility: "private" },
+    git: async (args) => {
+      gitArgs.push(args);
+      return { exit_code: 1, stdout: "", stderr: "unexpected git command" };
+    },
+  })).rejects.toThrow("GITHUB_REPO_CREATE_FAILED");
+
+  expect(requests).toEqual([
+    { method: "GET", url: "https://api.github.com/repos/tamdoma/fixture-site" },
+    { method: "GET", url: "https://api.github.com/users/tamdoma" },
+    { method: "GET", url: "https://api.github.com/user" },
+  ]);
+  expect(gitArgs).toEqual([]);
+});
+
 test("repo provisioning creates an absent repo and performs the initial production push", async () => {
   const gitArgs: string[][] = [];
   const result = await provisionRepository({
