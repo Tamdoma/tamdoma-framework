@@ -67,6 +67,7 @@ Out of scope (per seed Constraints):
 ## Deliverables
 
 - A `data/deploy-handoff.schema.json` describing the deploy handoff (`handoff-v1` shape with `inputs.deploy_action` required and discriminant-keyed required inputs) — derived from the `Handoff` union in `contracts.ts`.
+- A small error-text-returning helper in `scripts/libraries/json-schema.ts` (the boolean `validateWithSchema` does not surface `ajv.errorsText()`, which is module-internal). `parseHandoff` uses the non-throwing validation + the skill's `halt(...)`, not bare `assertValidSchema`.
 - `parseHandoff` validates the parsed handoff against that schema and halts with a clear, located `INVALID_HANDOFF` message naming `inputs.deploy_action` when it is missing or misplaced.
 - Regression tests proving: (a) a `deploy.yaml` emitted by `runPrep` is schema-valid with no extra top-level keys and validation runs at emit time; (b) a handoff with `deploy_action` at the JSON top level (and absent from `inputs`) is rejected at parse time with a placement-specific message.
 - A short verification record (in this issue) of whether the skill ever emitted a `plan:` block, resolving defect (1) as already-prevented or surfacing a real residual.
@@ -109,6 +110,16 @@ If verification shows the skill is *expected* to carry operator-reference materi
 - **C2**: Add an explicitly-ignored `plan` property to `project-deploy.schema.json`. Only if an owner requires the material to live inside `deploy.yaml`.
 - Default: if verification shows no such expectation (most likely), this fork is moot.
 
+## Decision (judge synthesis)
+
+Both consultants independently reached the same path and their rebuttals agree; no fork remains open. Settled:
+
+- **Fork A → A1.** Defect (1) is treated as already-prevented. The current emitter builds `deploy.yaml` from a closed literal and validates before write (`deploy-core.ts:231` precedes `:235`), and the consumer revalidates on read. The only work is to confirm via git history that the `plan:` key is gone and lock the behavior with one regression test. No production change unless history surfaces a live residual.
+- **Fork B → B1, with the validation mechanism settled.** Add a skill-local `data/deploy-handoff.schema.json` derived from the `Handoff` union and validate it inside `parseHandoff` before the `require*Handoff` discriminant check. The mechanism is **not** bare `assertValidSchema` — that throws a generic `Error` (`json-schema.ts:9-13`), bypassing the skill's typed `halt(...)`/`DeployHalt`/`writeFailure` path. Instead, use the non-throwing `validateWithSchema(...)` and on `false` call `halt("INVALID_HANDOFF", <ajv error text>, "validation/preflight")` — the same phase tag the existing `$schema`/`log_path` checks already use (`deploy-core.ts:42-43`). Because `ajv.errorsText()` is module-internal to `json-schema.ts`, expose a small error-text-returning helper there rather than reshaping the shared `assertValidSchema`/`validateWithSchema` primitives that back the four existing `data/*.schema.json` validations (reshaping that shared helper to emit deploy-specific halt codes is a layering regression the other three callers do not want).
+- **Fork B2 is the fallback only.** Improving just the `require*Handoff` message is cheaper but leaves the handoff shape unvalidated and misses the next input-placement drift; keep it only if a reviewer rejects the new schema file.
+- **Fork B3 rejected (recorded).** The framework `validate-handoff-schema.ts` hook hard-requires `outputs.deliverable_path|dir`, which the deploy handoff never carries, so it would reject every deploy handoff. Do not re-explore it.
+- **Fork C inactive** unless the git-history check finds operator-reference material is still expected inside `deploy.yaml`; if it activates, prefer C1 (relocate to a sibling artifact) over relaxing the closed schema.
+
 ## Detailed Checklist
 
 ### Workstream 1 — Verify defect (1) status (no production code by default)
@@ -123,7 +134,8 @@ If verification shows the skill is *expected* to carry operator-reference materi
 - [ ] Ensure the schema admits every shape the existing test fixtures already use (`test/deploy-core.test.ts` prep/bring-up/go-live handoffs) so backward compatibility holds.
 
 ### Workstream 3 — Validate handoffs at parse time (defect 2, Fork B1)
-- [ ] In `parseHandoff`, after reading JSON and the existing `$schema`/`log_path` checks, call `assertValidSchema(deployHandoffSchema, handoff, handoffPath)` — or a deploy-specific `halt("INVALID_HANDOFF", ...)` carrying the Ajv error text and the `inputs.deploy_action` location.
+- [ ] Add a small error-text-returning helper to `scripts/libraries/json-schema.ts` (e.g. returning `{ ok: false, errors }`) so `ajv.errorsText()` is reachable without `parseHandoff` touching `ajv` directly; do not reshape the shared `assertValidSchema`/`validateWithSchema` primitives.
+- [ ] In `parseHandoff`, after the existing `$schema`/`log_path` checks, validate with the non-throwing path and on failure call `halt("INVALID_HANDOFF", <ajv error text>, "validation/preflight")` — not bare `assertValidSchema` (which throws a generic `Error`, bypassing `DeployHalt`/`writeFailure`).
 - [ ] Ensure a handoff with top-level `deploy_action` but no `inputs.deploy_action` produces a message that names the correct path (`inputs.deploy_action`), not just "expected deploy_action prep".
 - [ ] Preserve the existing `require*Handoff` discriminant equality halts for the *valid-shape-but-wrong-action* case.
 - [ ] Keep typed halt codes; no broad try/catch added.
@@ -174,3 +186,4 @@ The deploy skill rejects a misshapen handoff at its own parse boundary with a cl
 ## Addendum Log
 
 - 2026-06-16: Imported from seed `issues/consume-schema-drift.md`. Planning brief authored with live-code grounding; both seed defects found to diverge from current `deploy-core.ts` (defect 1 already prevented; defect 2 fix is skill-local, not the framework hook). Forks A/B/C framed for resolution.
+- 2026-06-16: Planning synthesis. Both consultants converged (A1; B1; B3 rejected; C inactive; B2 fallback). Locked the defect-2 validation mechanism to non-throwing `validateWithSchema` + skill `halt(...)` at the `parseHandoff` call site (re-confirmed `assertValidSchema` throws a generic `Error` and `ajv.errorsText()` is module-internal in `json-schema.ts`), plus a small error-text helper in `json-schema.ts`. No open fork; phase advanced to `P-synth`.
