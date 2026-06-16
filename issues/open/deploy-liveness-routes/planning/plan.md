@@ -72,11 +72,31 @@ Real forks planning must resolve (option space stated; settled operator constrai
 
 ## Judge Synthesis
 
-Pending: written after both consultant independent positions and both rebuttal addendums exist.
+Both consultants ran the same grounding pass and converged on the same center; synthesis is confirmation plus two adopted refinements and one resolved fork. Judged on evidence, not authorship.
+
+**Shared center (both independent positions and both rebuttals agree).** Reshape the existing `checkLiveness` (`deploy-core.ts:201`) in place into a route-list evaluator; do not add a parallel liveness path. Add exactly one operator-facing config field, `worker.liveness_routes`, threaded through the strict contract chain (schema, `ProjectDeployConfig.worker`, `projectConfigFromPrep`, `PrepHandoff.inputs`, SKILL.md inputs). Reject a separate `root_404_permitted` flag — "`/` not in the list" already permits a 404 root by construction. Record per-route evidence by *adding* an optional `routes` array to the existing non-skipped `liveness_check` variant instead of replacing it. Update SKILL.md and the `advertising-landing-page` blueprint.
+
+**Fork A — config surface: resolved → `liveness_routes` alone, with `minItems: 1`.** Neither side wants the boolean. Codex's risk catch is adopted: the array must be non-empty when present (`minItems: 1` enforced at the schema boundary, `project-deploy.schema.json`), so the illegal "present but empty" state — which would silently disable real liveness — is unrepresentable rather than guarded in code. (DRY + Systems.)
+
+**Fork B — evidence shape: resolved → additive `routes`, no version bump, scalars summarize the first effective route.** Both reject replacing the evidence shape and both keep `_schema_version` at `"1.0.0"` (an additive optional field breaks no reader). The one underspecification in Claude's original Fork B — what the retained scalar fields mean on a multi-route run — is resolved with Codex's rule: the scalar `url`/`status_code`/`attempts`/`duration_seconds` summarize the *first effective route*, so existing single-route consumers and the default `["/"]` run are unchanged; `routes` carries the authoritative per-route record. (Systems + Scale + DRY.)
+
+**Fork C — go-live ordering: resolved → C1 is the decision; C2 is a recorded non-blocking follow-up.** This was the only real disagreement, and it collapsed in the rebuttals. C1 (scope the post-cutover probe to `liveness_routes`) satisfies every acceptance criterion. Claude's C2 (a pre-cutover workers.dev reachability gate) is a genuine confidence upgrade but introduces a new evidence event with its own failure wording and contract surface — Codex's point that it would either blur "preflight confidence" with "final host liveness" or widen the deploy-log contract beyond the minimal additive `routes` array (`deploy-log.schema.json`). The seed itself fences ordering/rollback out of scope, and both sides explicitly agree C2 belongs in a separate deliberate issue. Decision: C1 only here; C2 recorded as a deferred, HTTP-only follow-up that must not overlap the `custom-domain-readiness` boundary. (Intent + QA + Scale.)
+
+**Blueprint reconciliation (both agree; severity sharpened).** The edit is corrective, not additive: the blueprint actively *mandates* a root page ("Pages Required: 1. Landing Page (`/`)" line 1156; static `/` emit line 668), contradicting the index-less reality this issue supports. Deliverable #5 removes a false contract. Scope the doc edit to the homepage-mandate language; do not desync the validator contracts (`validation/no-navigation`, `variant-manifest`).
+
+**Residual risks carried to implementation.** (1) Grep evidence consumers for scalar `liveness_check.url`/`status_code` reads before finalizing the additive shape. (2) `workers_dev_url` reverts to a base-origin role — the field-finding workaround project must migrate to `liveness_routes`. (3) Even with C1, go-live still mutates before the post-cutover probe; C1 removes the false negative but does not make cutover reversible — out of scope by design.
 
 ## Decision
 
-Pending synthesis. Phase remains `P-draft` until both planning consultant files contain substantive independent positions plus substantive rebuttal addendums; then `P-synth` until approval.
+Adopt the merged route-aware liveness design. No unresolved fork remains.
+
+1. **Config:** one optional `worker.liveness_routes: string[]` with `minItems: 1`; absent → probe `["/"]`, require HTML 200 (byte-for-byte unchanged). No `root_404_permitted` flag.
+2. **Evaluator:** reshape `checkLiveness` in place into a base-URL + ordered-route-list + phase evaluator reusing the existing HTML-200 / 5-retry / 30s-timeout / halt-code policy; bring-up and go-live call it identically (host differs by phase, route list does not).
+3. **Evidence:** additive optional `routes` array on the non-skipped `liveness_check` variant; scalar fields summarize the first effective route; `_schema_version` stays `"1.0.0"`; dry-run skipped shape unchanged.
+4. **Go-live ordering:** C1 — scope the post-cutover probe to declared routes so a healthy index-less cutover reports success. C2 (pre-cutover reachability) is a recorded non-blocking follow-up, not part of this issue's acceptance path.
+5. **Docs:** SKILL.md liveness rows describe route-list probing and root-404 permissibility; the `advertising-landing-page` blueprint is corrected so an index-less, root-404 package is a stated, default-permissible shape.
+
+Phase advances to `P-synth` and awaits operator approval to begin implementation planning.
 
 ## Dependencies
 
@@ -86,7 +106,7 @@ Pending synthesis. Phase remains `P-draft` until both planning consultant files 
 
 ### Workstream 1 — Config surface (route-aware liveness target)
 
-- [ ] Add `worker.liveness_routes` (array of path strings, each expected HTTP 200) to `project-deploy.schema.json` `worker.properties`; keep it optional (not in `required`) so absent config is unchanged.
+- [ ] Add `worker.liveness_routes` (array of path strings, each expected HTTP 200) to `project-deploy.schema.json` `worker.properties` with `minItems: 1`; keep it optional (not in `required`) so absent config is unchanged and a present-but-empty array is rejected at the schema boundary.
 - [ ] Mirror the field on `ProjectDeployConfig.worker` in `contracts.ts` as `liveness_routes?: string[]`.
 - [ ] Carry it through `projectConfigFromPrep` (`deploy-core.ts:94`) with the same `undefined`-omitted spread pattern used for `build_poll_budget_seconds`.
 - [ ] Add `liveness_routes` to `PrepHandoff.inputs` (`contracts.ts:68`) and to the `prep` variant inputs in `SKILL.md` (`SKILL.md:20-74`).
@@ -103,14 +123,15 @@ Pending synthesis. Phase remains `P-draft` until both planning consultant files 
 
 - [ ] Extend the non-skipped `liveness` `$def` in `deploy-log.schema.json` with an optional `routes` array (each entry: path, status_code, attempts, duration_seconds); keep existing fields.
 - [ ] Mirror in `HttpLivenessCheck` (`contracts.ts:132`).
-- [ ] Decide and record whether `_schema_version` bumps (Fork B).
+- [ ] Keep `_schema_version` at `"1.0.0"` (Fork B resolved — additive optional field, no consumer break).
+- [ ] On multi-route runs, the scalar `url`/`status_code`/`attempts`/`duration_seconds` summarize the first effective route; `routes` carries authoritative per-route evidence.
 - [ ] Populate per-route evidence in both `runBringUp` and `runGoLive` evidence objects.
 
 ### Workstream 4 — Go-live ordering posture
 
-- [ ] Implement the chosen ordering decision (Fork C). At minimum (C1): scope the post-cutover probe to `liveness_routes` so a 404 root passes.
-- [ ] If C2 adopted: add a pre-cutover workers.dev route reachability check before the `config_declared` redeploy / canonical-redirect mutations, HTTP-only (no DNS/TLS classification).
+- [ ] C1 (Fork C resolved): scope the post-cutover probe to `liveness_routes` so a 404 root passes; keep the current mutation order.
 - [ ] Ensure a go-live whose declared routes serve 200 reports success even when `/` is 404.
+- [ ] Record C2 (pre-cutover workers.dev HTTP reachability check) as a deferred, non-blocking follow-up only — out of scope for this issue's acceptance path; must stay HTTP-only and not overlap `custom-domain-readiness/` if later adopted.
 
 ### Workstream 5 — Documentation
 
@@ -168,3 +189,4 @@ The deploy lane verifies the routes a package actually serves through one config
 ## Addendum Log
 
 - 2026-06-16 — Imported from seed `issues/deploy-liveness-root-assumption.md` via consult-issue Portable Seed Report Import Flow (single-issue path; no series breakdown present). Slug shortened from the 4-word filename to `deploy-liveness-routes` ("root assumption" → "routes" to name the fix, not the removed assumption). Planning brief authored from the seed plus a live grounding pass; Claude independent planning position written. `planning/codex.md` and both implementation consultant files remain pending scaffolds.
+- 2026-06-16 — Planning synthesis written. Both independent positions plus both rebuttal addendums evaluated; Forks A/B/C resolved (A: `liveness_routes` alone + `minItems: 1`; B: additive `routes`, no version bump, scalars summarize first effective route; C: C1 decision, C2 deferred non-blocking follow-up). No unresolved fork. Phase advanced `P-draft` → `P-synth`, awaiting approval.
