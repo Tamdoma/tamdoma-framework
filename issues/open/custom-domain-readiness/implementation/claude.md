@@ -1,27 +1,67 @@
 # Position
 
-Pending independent implementation position from Claude (written after planning is approved).
+The approved planning decision is sound and the live surfaces confirm it is implementable with low net complexity. The whole change pivots on one wiring point: `runGoLive` ends in a single line — `const livenessCheck = dryRun ? { skipped: true, reason: "dry_run" } : await checkLiveness(\`https://${config.worker.canonical_host}/\`, ...)` (`.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts:373`). Everything else (evidence assembly 374-390, `writeJsonAtomic`+`writeDone` 391-393, the shared `catch` that calls `writeFailure` for any `DeployHalt` 395-397) hangs off that one line. Replacing line 373 with the layered evaluator is the core of the issue.
+
+The single hardest execution decision — and the one the implementation must get right or the issue fails its own purpose — is **how the classified readiness verdict reaches the failure artifact**. `writeFailure` today builds a `DeployError` from only `error.code`, `error.message`, `error.phase` (`deploy-core.ts:70-78`); `runGoLive`'s `catch` (`deploy-core.ts:396`) hands it just the `DeployHalt`; and `DeployHalt.context` is scalar-only (`.claude/skills/dev-cf-workers-deploy/scripts/libraries/halt-codes.ts:32`). So if the readiness layer fails by throwing a plain `DeployHalt`, the structured DNS/resolver/SNI/route evidence never reaches disk — the failure path stays exactly as lossy as it is today, and the issue would ship a success-only evidence improvement. Fork F is not a detail; it is the load-bearing wall.
 
 # Recommended Direction
 
-Pending.
+Execute in a dependency order that keeps the lockstep test (`.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts:608`) and back-compat green at every commit.
+
+1. **Contracts first (pure types, zero runtime impact).** In `contracts.ts` add a `CustomDomainReadiness` discriminated record: a `skipped: true` arm (mirroring `HttpLivenessCheck` at `contracts.ts:132-144` so dry-run stays uniform) and a resolved arm carrying `verdict`, authoritative-DNS facts, `resolvers: Array<{ resolver_id; observed_target; is_stale }>`, `sni: { subject; san: string[]; issuer; covers_host }`, `routes: Array<{ path; status }>`, and `cert_pack_status`. Add it as **optional** `custom_domain_readiness?` on `GoLiveEvidence` (`contracts.ts:179-202`) and keep the existing required `liveness_check` (`contracts.ts:199`). Add the same optional field to the `DeployError` type.
+
+2. **Schemas, declared and optional.** Extend the `deploy-log.schema.json` go-live branch and `deploy-error.schema.json` (`.claude/skills/dev-cf-workers-deploy/data/deploy-error.schema.json`) with the `custom_domain_readiness` object. Both are `additionalProperties: false`, so every nested key must be declared; keep the field out of each `required` list so existing evidence and error logs still validate.
+
+3. **Halt codes in one lockstep commit.** Add the ~6 layer codes to `halt-codes.ts`, mirror them into the `deploy-error.schema.json` `error_code.enum` (currently 23 entries, `deploy-error.schema.json:9-33`) and `kit/quickref.md`, then run `test/deploy-core.test.ts:608`. Do all three files in the same commit — a partial edit fails the suite.
+
+4. **`domain-readiness.ts` — pure classifier + injected collectors.** `classifyReadiness(facts: ReadinessFacts): CustomDomainReadiness` does zero IO and **returns** the verdict (never throws for a layer failure). Collectors are passed in as a typed dependency object, exactly as `repo-provision.ts` injects `git`/`client`, so the four required scenarios are offline unit tests over fact objects and stubbed collectors. Collectors: DoH `fetch` (1.1.1.1/8.8.8.8/9.9.9.9), `node:dns/promises` for the system resolver, `node:tls.connect` for the SNI peer cert, route `fetch` over the normal public path.
+
+5. **`cf-rest.ts` — one REST addition.** Add `listCertificatePacks(zoneId)` (`GET /zones/{zone_id}/ssl/certificate_packs?status=all`) following the existing client-method pattern, with a dry-run result. A 403 returns a `permission_missing` cert-pack status to the classifier rather than throwing inside the collector — the classifier owns the verdict.
+
+6. **go-live wiring with a non-lossy failure path (Fork F).** Replace `deploy-core.ts:373` with: evaluate readiness → derive `liveness_check` from the **primary/canonical route result** (single public fetch, not two) → on a non-success verdict, halt with the layer code while carrying the readiness object to `writeFailure`; on success, assemble `GoLiveEvidence` with `custom_domain_readiness` populated. To carry nested evidence into the failure artifact without widening `DeployHalt.context` and without a mutable `let readiness` hoisted across the try/catch, introduce a narrow `class ReadinessHalt extends DeployHalt` with one typed `readonly readiness: CustomDomainReadiness` field. The shared `catch` then branches: `if (error instanceof ReadinessHalt) await writeFailure(log_path, runId, error, error.readiness); else if (error instanceof DeployHalt) await writeFailure(log_path, runId, error);`. `writeFailure` gains an optional 4th param `readiness?: CustomDomainReadiness` that, when present, is written onto the `DeployError` payload (`deploy-core.ts:70-80`). This is one writer, no double-write, no mutation, and `DeployHalt.context` stays scalar.
+
+7. **SKILL.md.** Rewrite the `validation/custom-domain-liveness` row from "fetch canonical host, require HTML 200" to the layered readiness contract.
 
 # Risks
 
-Pending.
+- **Double-write of the failure artifact.** If the readiness halt is thrown as a plain `DeployHalt`, the shared `catch` overwrites the rich artifact with a code-only one. The `ReadinessHalt` subclass is precisely what lets the `catch` write the rich payload exactly once. A naive "write inline then throw" reintroduces the overwrite.
+- **Lockstep test breakage mid-change.** Editing `halt-codes.ts` without the schema enum and quickref in the same commit fails `test/deploy-core.test.ts:608`. Treat the three as one atomic edit.
+- **Back-compat regression.** Marking `custom_domain_readiness` as required on either schema invalidates every historical go-live evidence and error log. It must stay optional; the back-compat test must assert a readiness-less log still validates.
+- **Untestable collectors.** Hard-calling `tls.connect`/`dns.resolve`/`fetch` inside the classifier makes the suite require live network. Inject collectors; keep all asserted logic in the pure classifier.
+- **Edge-pinned success leak.** The success path must use normal public resolution only; `curl --resolve`-style pinning is diagnostic evidence, never the success signal.
+- **Cert-pack branch firing too early.** It must run only after DNS convergence is proven and SNI still fails. A 403 there yields `cert_pack_status: permission_missing` + a dedicated halt code — never a certificate verdict, never a silent skip.
+- **Route-list scope creep.** The base evaluator probes canonical `/` only; consuming `worker.liveness_routes` is blocked until the sibling lands it in both `project-deploy.schema.json` and `ProjectDeployConfig.worker`. Do not add an "if present" read against the closed `worker` object.
 
 # Simpler Alternative
 
-Pending.
+If the `ReadinessHalt` subclass is judged over-built for one carried field, the lowest-complexity fallback that still satisfies Fork F is a single function-scoped `let readiness: CustomDomainReadiness | undefined` declared above the `try`, assigned by the evaluator, and passed to the existing `catch`'s `writeFailure(log_path, runId, error, readiness)`. It is one mutable binding (a minor departure from the prefer-immutable rule) but needs no new error type. I recommend the subclass because it makes the carry typed and the illegal "DeployHalt without readiness on the readiness branch" state unrepresentable, but the mutable-binding version is acceptable if the reviewer prefers zero new abstractions. Either way the rest of the plan is unchanged.
+
+A separate, larger descope option — if the four-layer evaluator is too big for one PR — is to ship layers 1–2 (resolver-divergence vs. zone intent) with the stale-resolver halt first, deferring SNI/cert-pack to a follow-up. This kills the actual misdiagnosis (acceptance criteria for stale resolver + no-cert-deletion) but leaves "DNS converged, edge cert missing" unclassified, so I do not recommend it unless scope must be cut.
 
 # Checklist
 
-Pending.
+- [ ] `contracts.ts`: `CustomDomainReadiness` discriminated record (skipped arm + resolved arm); optional `custom_domain_readiness?` on `GoLiveEvidence` and `DeployError`; `liveness_check` retained.
+- [ ] `deploy-log.schema.json` + `deploy-error.schema.json`: readiness object declared, optional, `additionalProperties: false` preserved.
+- [ ] `halt-codes.ts` + error-schema enum + `kit/quickref.md`: ~6 layer codes added atomically; `deploy-core.test.ts:608` green.
+- [ ] `domain-readiness.ts`: pure `classifyReadiness` (returns, never throws) + injected DoH/`node:dns`/`node:tls`/route collectors; dry-run → skipped record.
+- [ ] `cf-rest.ts`: `listCertificatePacks(zoneId)` with dry-run; 403 → `permission_missing` status, not a throw.
+- [ ] `runGoLive`: replace line 373 with the evaluator; derive `liveness_check` from the primary route result (single fetch); `ReadinessHalt extends DeployHalt`; `catch` branches; `writeFailure` accepts optional readiness; `DeployHalt.context` untouched.
+- [ ] Tests: stale resolver, valid cert path, DNS-converged cert-missing, cert-pack scope-limited token, durable failure-evidence persistence, dry-run skipped, back-compat validation.
+- [ ] SKILL.md `validation/custom-domain-liveness` row rewritten to the layered model.
+- [ ] `bun run hooks:typecheck` and the skill test suite pass.
 
 ## Rebuttal Addendum
 
-Pending rebuttal against Codex's independent implementation position.
+Codex's independent position and mine converge on the whole shape: a deploy-local `domain-readiness.ts` with a pure non-throwing classifier plus injected collectors; cert-pack listing (and only that) added to `cf-rest.ts` while DoH/`node:dns`/`node:tls`/route probes stay off the REST surface; optional `custom_domain_readiness` on both `GoLiveEvidence` and `DeployError`; `liveness_check` derived from the single primary-route result; `DeployHalt.context` kept scalar; halt codes in runtime/schema/quickref lockstep; and canonical `/` only until the sibling lands the route surface. That agreement is real, so this rebuttal targets the two places we actually differ.
+
+**1. Codex is right that `implementation/plan.md` must be migrated first — I concede this and adopt it.** My seven-step direction jumped straight into code and silently assumed the execution brief existed. It does not: `implementation/plan.md` is still a scaffold reading "Pending planning approval" through every section (`implementation/plan.md:16,24,36,52`). Codex's "first implementation-phase outcome is to migrate the planning decision into a complete execution brief, then implement from it" is the correct ordering and the lifecycle's own contract (`I-draft` → synthesized `implementation/plan.md` → `I-ready`). Treat plan migration as step 0 ahead of my step 1; my code steps are unchanged after it.
+
+**2. The one genuine divergence is the failure-write mechanism, and Codex's "persist-then-halt" as written double-writes the artifact.** Codex step 5: "write a deploy-error artifact that carries both the halt code and the readiness object, then throw the layer-specific halt." Writing the rich artifact inside the `try` and then throwing a `DeployHalt` does not bypass the existing shared `catch` — it feeds it. The catch at `deploy-core.ts:395-397` runs `if (error instanceof DeployHalt) await writeFailure(handoff.outputs.log_path, runId, error)` for *every* `DeployHalt`, and `writeFailure` (`deploy-core.ts:70-80`) builds a code-only `DeployError` (no readiness field) and writes it to the deterministic `errorPath` via `writeJsonAtomic` (`deploy-core.ts:79-80`). Because `errorPath` is the same path both times, the catch's second write *overwrites* Codex's rich first write with a code-only artifact — the exact lossy outcome this issue exists to kill, now harder to spot because a correct artifact briefly existed on disk. So persist-then-halt is only safe if Codex *also* restructures the catch (guard it, or special-case the readiness halt) — which Codex's position does not state. My `ReadinessHalt extends DeployHalt` carrier needs no inline write and no catch restructuring beyond one `instanceof` branch: the typed `readonly readiness` rides the throw, the *one* existing catch writer emits the rich payload exactly once (`writeFailure(..., error, error.readiness)`), and there is no window where two different artifacts touch `errorPath`. I therefore hold my recommendation. If the reviewer dislikes a new error subclass, my own Simpler Alternative (one function-scoped `let readiness` passed into the existing catch's `writeFailure`) also satisfies single-write; Codex's inline-write-then-throw does not, unless the catch is reworked. Either single-writer path beats persist-then-halt.
+
+Net: adopt Codex's plan-migration-first ordering; keep the single-writer failure path (subclass preferred, mutable-binding acceptable) over inline persist-then-halt. Everything else is already shared ground.
 
 ## Addendum Log
 
 - 2026-06-16 — Scaffold created during import. — Claude
+- 2026-06-16 — Initial independent implementation position written from the approved `planning/plan.md` and live grounding (`deploy-core.ts:70-80,333-398`, `contracts.ts:132-202`, `deploy-error.schema.json`); `implementation/codex.md` not read (still pending). Centered the execution on the Fork F failure-evidence wiring and recommended a `ReadinessHalt extends DeployHalt` carrier so nested evidence reaches `writeFailure` without widening `DeployHalt.context`. — Claude
+- 2026-06-16 — Rebuttal addendum written against Codex's independent implementation position (Codex's `## Rebuttal Addendum` not read). Conceded Codex's migrate-`implementation/plan.md`-first ordering; held the single-writer failure path, showing Codex's inline persist-then-halt double-writes through the existing shared catch (`deploy-core.ts:79-80,395-397`). — Claude
