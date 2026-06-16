@@ -14,11 +14,14 @@ import { createGithubRestClient } from "../scripts/libraries/github-rest";
 import { provisionRepository } from "../scripts/libraries/repo-provision";
 import { validateWithSchema } from "../scripts/libraries/json-schema";
 import { DeployHalt } from "../scripts/libraries/halt-codes";
+import { writeJsonAtomic, writeYamlAtomic } from "../../_shared/libraries/atomic-write";
 
 const originalEnv = { ...process.env };
 const originalFetch = globalThis.fetch;
 type FetchInput = Parameters<typeof fetch>[0];
 type FetchInit = Parameters<typeof fetch>[1];
+const originalSpawn = Bun.spawn;
+const originalSleep = Bun.sleep;
 
 type Fixture = {
   root: string;
@@ -39,6 +42,11 @@ type ReadinessDependencyOptions = {
   route_calls?: string[];
   cert_pack_status?: Awaited<ReturnType<CustomDomainReadinessDependencies["certificatePacks"]>>;
   cert_pack_calls?: { count: number };
+};
+
+type CloudflareRequest = {
+  method: string;
+  url: string;
 };
 
 const writeJson = async (filePath: string, value: object): Promise<void> => {
@@ -128,6 +136,48 @@ const prepareLiveGoLiveFixture = async (fixture: Fixture): Promise<void> => {
     }
     return new Response(JSON.stringify({ success: false, result: {}, errors: [{ code: 1000, message: request.url }] }), { status: 500 });
   }) as unknown as typeof fetch;
+};
+
+const streamFrom = (value: string): ReadableStream<Uint8Array> => new Blob([value]).stream();
+
+const installLiveBringUpStubs = async (livenessResponse: () => Response): Promise<CloudflareRequest[]> => {
+  const wranglerVersion = (await readFile(path.join(".claude", "skills", "dev-cf-workers-deploy", "data", "wrangler-version.txt"), "utf8")).trim();
+  const requests: CloudflareRequest[] = [];
+  let triggerCreations = 0;
+  Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
+  Bun.spawn = ((input: Parameters<typeof Bun.spawn>[0]): ReturnType<typeof Bun.spawn> => {
+    const cmd = Array.isArray(input) ? input : input.cmd;
+    const stdout = cmd.includes("--version") ? `${wranglerVersion}\n` : "{}";
+    return {
+      stdout: streamFrom(stdout),
+      stderr: streamFrom(""),
+      exited: Promise.resolve(0),
+    } as ReturnType<typeof Bun.spawn>;
+  }) as typeof Bun.spawn;
+  globalThis.fetch = (async (url, init) => {
+    const request = { method: init?.method ?? "GET", url: String(url) };
+    requests.push(request);
+    if (request.url === "https://fixture-site.tamdoma.workers.dev/") return livenessResponse();
+    if (request.url.endsWith("/workers/scripts")) {
+      return new Response(JSON.stringify({ success: true, result: [{ id: "fixture-site", tag: "worker-tag-1" }] }), { status: 200 });
+    }
+    if (request.url.endsWith("/builds/repos/connections")) {
+      return new Response(JSON.stringify({ success: true, result: { repo_connection_uuid: "repo-connection-1" } }), { status: 200 });
+    }
+    if (request.url.endsWith("/builds/triggers") && request.method === "POST") {
+      triggerCreations += 1;
+      const triggerUuid = triggerCreations === 1 ? "production-trigger-1" : "preview-trigger-1";
+      return new Response(JSON.stringify({ success: true, result: { trigger_uuid: triggerUuid } }), { status: 200 });
+    }
+    if (request.url.endsWith("/builds/triggers/production-trigger-1/builds")) {
+      return new Response(JSON.stringify({ success: true, result: { build_uuid: "build-1" } }), { status: 200 });
+    }
+    if (request.url.endsWith("/builds/builds/build-1")) {
+      return new Response(JSON.stringify({ success: true, result: { build_outcome: "success", status: "stopped" } }), { status: 200 });
+    }
+    return new Response(JSON.stringify({ success: false, result: {}, errors: [{ code: 1, message: "unexpected request" }] }), { status: 500 });
+  }) as typeof fetch;
+  return requests;
 };
 
 const createFixture = async (name: string): Promise<Fixture> => {
@@ -223,6 +273,34 @@ beforeEach(() => {
 afterEach(() => {
   process.env = { ...originalEnv };
   globalThis.fetch = originalFetch;
+  Bun.spawn = originalSpawn;
+  Bun.sleep = originalSleep;
+});
+
+test("writeJsonAtomic preserves formatted JSON output", async () => {
+  const fixture = await createFixture("json-atomic");
+  const outputPath = path.join(fixture.root, "atomic.json");
+  await writeJsonAtomic(outputPath, { name: "fixture" }, {
+    type: "object",
+    required: ["name"],
+    properties: { name: { type: "string" } },
+    additionalProperties: false,
+  });
+  expect(await readFile(outputPath, "utf8")).toBe("{\n  \"name\": \"fixture\"\n}\n");
+});
+
+test("writeYamlAtomic validates before replacing YAML", async () => {
+  const fixture = await createFixture("yaml-atomic");
+  const outputPath = path.join(fixture.root, "atomic.yaml");
+  const schema = {
+    type: "object",
+    required: ["name"],
+    properties: { name: { type: "string" } },
+    additionalProperties: false,
+  };
+  await writeYamlAtomic(outputPath, { name: "fixture" }, schema);
+  await expect(writeYamlAtomic(outputPath, { name: 7 }, schema)).rejects.toThrow("schema validation failed");
+  expect(load(await readFile(outputPath, "utf8"))).toEqual({ name: "fixture" });
 });
 
 test("prep writes preview-safe wrangler config and project deploy config", async () => {
@@ -328,12 +406,73 @@ test("bring_up dry run writes build evidence with redacted wrangler invocation s
   const fixture = await createFixture("bring-up");
   await runPrep(fixture.prepHandoffPath);
   const evidence = await runBringUp(fixture.bringUpHandoffPath);
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as { builds: Record<string, string> };
   expect(evidence.deploy_action).toBe("bring_up");
   expect(evidence.dry_run).toBe(true);
   expect(evidence.production_trigger_uuid).toBe("dry-run-deploy-production");
   expect(evidence.preview_trigger_uuid).toBe("dry-run-deploy-preview-branches");
+  expect(config.builds).toEqual({
+    repo_connection_uuid: "dry-run-repo-connection",
+    build_token_uuid: "build-token-1",
+    production_trigger_uuid: "dry-run-deploy-production",
+    preview_trigger_uuid: "dry-run-deploy-preview-branches",
+  });
+  expect(validateWithSchema(projectDeploySchema, config)).toBe(true);
   expect(evidence.wrangler_invocations[0].args).toEqual(["deploy", "--config", path.join(fixture.projectRoot, "wrangler.jsonc")]);
   expect(JSON.stringify(evidence)).not.toContain("super-secret-workers-token");
+});
+
+test("bring_up records recovery resources when liveness fails after Builds wiring", async () => {
+  const fixture = await createFixture("bring-up-liveness-failure");
+  await runPrep(fixture.prepHandoffPath);
+  const handoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
+  delete handoff.inputs.dry_run;
+  await writeJson(fixture.bringUpHandoffPath, handoff);
+  const requests = await installLiveBringUpStubs(() => new Response("nope", { status: 500, headers: { "content-type": "text/html" } }));
+  await expect(runBringUp(fixture.bringUpHandoffPath)).rejects.toThrow("LIVENESS_HTTP_ERROR");
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as { builds: Record<string, string> };
+  const deployError = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8")) as {
+    error_code: string;
+    recovery: Record<string, string>;
+  };
+  expect(config.builds).toEqual({
+    repo_connection_uuid: "repo-connection-1",
+    build_token_uuid: "build-token-1",
+    production_trigger_uuid: "production-trigger-1",
+    preview_trigger_uuid: "preview-trigger-1",
+  });
+  expect(deployError.error_code).toBe("LIVENESS_HTTP_ERROR");
+  expect(deployError.recovery).toEqual({
+    readback_status: "not_attempted_recorded_state_primary",
+    worker_tag: "worker-tag-1",
+    repo_connection_uuid: "repo-connection-1",
+    build_token_uuid: "build-token-1",
+    production_trigger_uuid: "production-trigger-1",
+    preview_trigger_uuid: "preview-trigger-1",
+    first_build_uuid: "build-1",
+  });
+  expect(JSON.stringify(deployError)).not.toContain("super-secret-workers-token");
+  expect(JSON.stringify(deployError)).not.toContain("super-secret-github-token");
+  expect(requests.filter((request) => request.method === "POST" && request.url.endsWith("/builds/triggers"))).toHaveLength(2);
+});
+
+test("bring_up reuses recorded Builds resources without duplicate trigger POSTs", async () => {
+  const fixture = await createFixture("bring-up-rerun");
+  await runPrep(fixture.prepHandoffPath);
+  const handoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
+  delete handoff.inputs.dry_run;
+  await writeJson(fixture.bringUpHandoffPath, handoff);
+  const requests = await installLiveBringUpStubs(() => new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } }));
+  const firstEvidence = await runBringUp(fixture.bringUpHandoffPath);
+  const triggerPostCount = (): number =>
+    requests.filter((request) => request.method === "POST" && request.url.endsWith("/builds/triggers")).length;
+  expect(firstEvidence.production_trigger_uuid).toBe("production-trigger-1");
+  expect(firstEvidence.preview_trigger_uuid).toBe("preview-trigger-1");
+  expect(triggerPostCount()).toBe(2);
+  const secondEvidence = await runBringUp(fixture.bringUpHandoffPath);
+  expect(secondEvidence.production_trigger_uuid).toBe("production-trigger-1");
+  expect(secondEvidence.preview_trigger_uuid).toBe("preview-trigger-1");
+  expect(triggerPostCount()).toBe(2);
 });
 
 test("go_live dry run previews domain actions without requiring config-sync completion", async () => {
@@ -1155,5 +1294,22 @@ test("deploy error schema halt enum matches runtime halt codes", async () => {
     canonical_redirect_status: "skipped_no_redirect_hosts",
     liveness_check: { skipped: true, reason: "dry_run" },
     iso_timestamp: "2026-06-11T00:00:00.000Z",
+  })).toBe(true);
+  expect(validateWithSchema(deployErrorSchema, {
+    _schema_version: "1.0.0",
+    error_code: "WORKERS_DEV_LIVENESS_FAILED",
+    error_message: "WORKERS_DEV_LIVENESS_FAILED: failed to fetch https://fixture-site.tamdoma.workers.dev/",
+    phase: "validation/workers-dev-liveness",
+    _deploy_run_id: "bring-up-1",
+    iso_timestamp: "2026-06-11T00:00:00.000Z",
+    recovery: {
+      readback_status: "not_attempted_recorded_state_primary",
+      worker_tag: "worker-tag-1",
+      repo_connection_uuid: "repo-connection-1",
+      build_token_uuid: "build-token-1",
+      production_trigger_uuid: "production-trigger-1",
+      preview_trigger_uuid: "preview-trigger-1",
+      first_build_uuid: "build-1",
+    },
   })).toBe(true);
 });

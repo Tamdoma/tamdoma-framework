@@ -39,6 +39,7 @@
     "builds": {
       "type": "object",
       "properties": {
+        "repo_connection_uuid": { "type": "string" },
         "production_trigger_uuid": { "type": "string" },
         "preview_trigger_uuid": { "type": "string" },
         "build_token_uuid": { "type": "string" }

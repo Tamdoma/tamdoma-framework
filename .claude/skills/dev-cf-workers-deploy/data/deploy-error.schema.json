@@ -42,7 +42,21 @@
     "phase": { "type": "string" },
     "_deploy_run_id": { "type": "string" },
     "iso_timestamp": { "type": "string" },
-    "custom_domain_readiness": { "$ref": "#/$defs/customDomainReadiness" }
+    "custom_domain_readiness": { "$ref": "#/$defs/customDomainReadiness" },
+    "recovery": {
+      "type": "object",
+      "required": ["readback_status"],
+      "properties": {
+        "readback_status": { "enum": ["not_attempted_recorded_state_primary", "unavailable_api_version"] },
+        "worker_tag": { "type": "string" },
+        "repo_connection_uuid": { "type": "string" },
+        "build_token_uuid": { "type": "string" },
+        "production_trigger_uuid": { "type": "string" },
+        "preview_trigger_uuid": { "type": "string" },
+        "first_build_uuid": { "type": "string" }
+      },
+      "additionalProperties": false
+    }
   },
   "$defs": {
     "customDomainReadiness": {

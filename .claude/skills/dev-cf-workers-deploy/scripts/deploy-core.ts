@@ -4,7 +4,7 @@ import { dump, load } from "js-yaml";
 import deployHandoffSchema from "../data/deploy-handoff.schema.json";
 import deployErrorSchema from "../data/deploy-error.schema.json";
 import deployLogSchema from "../data/deploy-log.schema.json";
-import { readJsonFile, writeJsonAtomic } from "../../_shared/libraries/atomic-write";
+import { readJsonFile, writeJsonAtomic, writeYamlAtomic } from "../../_shared/libraries/atomic-write";
 import { assertValidSchema, validateForHalt } from "./libraries/json-schema";
 import { BRING_UP_EVIDENCE_NAME, DEPLOY_ERROR_NAME, GO_LIVE_EVIDENCE_NAME, PREP_EVIDENCE_NAME, WRANGLER_CONFIG_NAME } from "./libraries/paths";
 import {
@@ -21,6 +21,7 @@ import {
   PrepHandoff,
   ProjectDeployConfig,
   ResolvedCloudflareAccount,
+  RecoveryResources,
 } from "./libraries/contracts";
 import { createCfRestClient } from "./libraries/cf-rest";
 import {
@@ -78,7 +79,7 @@ const writeDone = async (logPath: string, evidencePath: string): Promise<void> =
   await writeFile(logPath, `DONE\nLog: ${evidencePath}\n`);
 };
 
-const writeFailure = async (logPath: string, runId: string, error: DeployHalt, readiness?: CustomDomainReadiness): Promise<void> => {
+const writeFailure = async (logPath: string, runId: string, error: DeployHalt, readiness?: CustomDomainReadiness, recovery?: RecoveryResources): Promise<void> => {
   const payload: DeployError = {
     _schema_version: "1.0.0",
     error_code: error.code,
@@ -87,6 +88,7 @@ const writeFailure = async (logPath: string, runId: string, error: DeployHalt, r
     _deploy_run_id: runId,
     iso_timestamp: new Date().toISOString(),
     ...(readiness === undefined ? {} : { custom_domain_readiness: readiness }),
+    ...(recovery === undefined ? {} : { recovery }),
   };
   const errorPath = path.join(path.dirname(logPath), DEPLOY_ERROR_NAME);
   await writeJsonAtomic(errorPath, payload, deployErrorSchema);
@@ -173,6 +175,20 @@ const firstBuildToken = async (client: ReturnType<typeof createCfRestClient>, ac
   if (accountToken !== null) return accountToken;
   const tokens = await client.listBuildTokens();
   return tokens[0]?.build_token_uuid ?? halt("BUILDS_TOKEN_MISSING", "no Workers Builds token available", "validation/preflight");
+};
+
+type BuildResourceKey = keyof ProjectDeployConfig["builds"];
+
+const persistBuildResource = async (
+  configPath: string,
+  config: ProjectDeployConfig,
+  key: BuildResourceKey,
+  value: string,
+): Promise<ProjectDeployConfig> => {
+  const builds: ProjectDeployConfig["builds"] = { ...config.builds, [key]: value };
+  const nextConfig: ProjectDeployConfig = { ...config, builds };
+  await writeYamlAtomic(configPath, nextConfig, projectDeploySchema);
+  return nextConfig;
 };
 
 const pollBuild = async (client: ReturnType<typeof createCfRestClient>, buildUuid: string, budgetSeconds: number): Promise<string> => {
@@ -345,8 +361,9 @@ export const runPrep = async (handoffPath: string): Promise<PrepEvidence> => {
 export const runBringUp = async (handoffPath: string): Promise<BringUpEvidence> => {
   const runId = deployRunId("bring-up");
   const handoff = await requireBringUpHandoff(handoffPath);
+  const recovery: RecoveryResources = { readback_status: "not_attempted_recorded_state_primary" };
   try {
-    const config = await readProjectConfig(handoff.inputs.project_config_path);
+    let config = await readProjectConfig(handoff.inputs.project_config_path);
     const registry = await readRegistry(handoff.inputs.registry_path);
     const account = resolveAccount(registry, config);
     const dryRun = handoff.inputs.dry_run === true;
@@ -356,9 +373,14 @@ export const runBringUp = async (handoffPath: string): Promise<BringUpEvidence> 
     await wrangler.text(["deploy", "--config", path.join(handoff.inputs.project_root, WRANGLER_CONFIG_NAME)], "connectors/worker-establish", "WRANGLER_DEPLOY_FAILED");
     const client = createCfRestClient(account, dryRun);
     const workerTag = dryRun ? "dry-run-worker-tag" : workerTagFor(await client.listWorkerScripts(), config.worker.name);
-    const repoConnectionUuid = await client.connectRepository(config);
+    recovery.worker_tag = workerTag;
+    const repoConnectionUuid = config.builds.repo_connection_uuid ?? await client.connectRepository(config);
+    recovery.repo_connection_uuid = repoConnectionUuid;
+    if (config.builds.repo_connection_uuid !== repoConnectionUuid) config = await persistBuildResource(handoff.inputs.project_config_path, config, "repo_connection_uuid", repoConnectionUuid);
     const buildTokenUuid = await firstBuildToken(client, account.resolved_build_token_uuid ?? config.builds.build_token_uuid ?? null);
-    const productionTriggerUuid = await client.createBuildTrigger({
+    recovery.build_token_uuid = buildTokenUuid;
+    if (config.builds.build_token_uuid !== buildTokenUuid) config = await persistBuildResource(handoff.inputs.project_config_path, config, "build_token_uuid", buildTokenUuid);
+    const productionTriggerUuid = config.builds.production_trigger_uuid ?? await client.createBuildTrigger({
       external_script_id: workerTag,
       repo_connection_uuid: repoConnectionUuid,
       build_token_uuid: buildTokenUuid,
@@ -371,7 +393,9 @@ export const runBringUp = async (handoffPath: string): Promise<BringUpEvidence> 
       path_includes: ["*"],
       path_excludes: [],
     });
-    const previewTriggerUuid = await client.createBuildTrigger({
+    recovery.production_trigger_uuid = productionTriggerUuid;
+    if (config.builds.production_trigger_uuid !== productionTriggerUuid) config = await persistBuildResource(handoff.inputs.project_config_path, config, "production_trigger_uuid", productionTriggerUuid);
+    const previewTriggerUuid = config.builds.preview_trigger_uuid ?? await client.createBuildTrigger({
       external_script_id: workerTag,
       repo_connection_uuid: repoConnectionUuid,
       build_token_uuid: buildTokenUuid,
@@ -384,7 +408,10 @@ export const runBringUp = async (handoffPath: string): Promise<BringUpEvidence> 
       path_includes: ["*"],
       path_excludes: [],
     });
+    recovery.preview_trigger_uuid = previewTriggerUuid;
+    if (config.builds.preview_trigger_uuid !== previewTriggerUuid) config = await persistBuildResource(handoff.inputs.project_config_path, config, "preview_trigger_uuid", previewTriggerUuid);
     const firstBuildUuid = await client.triggerBuild(productionTriggerUuid, config.worker.production_branch);
+    recovery.first_build_uuid = firstBuildUuid;
     const firstBuildStatus = await pollBuild(client, firstBuildUuid, config.worker.build_poll_budget_seconds ?? defaultBuildPollBudgetSeconds);
     if (firstBuildStatus !== "success") halt("BUILD_POLL_FAILED", "first Workers Build reached a non-success terminal state", "validation/build-poll", { build_uuid: firstBuildUuid, status: firstBuildStatus });
     const livenessCheck = dryRun ? { skipped: true as const, reason: "dry_run" } : await checkLiveness(config.worker.workers_dev_url, config.worker.liveness_routes ?? ["/"], "validation/workers-dev-liveness");
@@ -413,7 +440,7 @@ export const runBringUp = async (handoffPath: string): Promise<BringUpEvidence> 
     await writeDone(handoff.outputs.log_path, evidencePath);
     return evidence;
   } catch (error) {
-    if (error instanceof DeployHalt) await writeFailure(handoff.outputs.log_path, runId, error);
+    if (error instanceof DeployHalt) await writeFailure(handoff.outputs.log_path, runId, error, undefined, recovery);
     throw error;
   }
 };

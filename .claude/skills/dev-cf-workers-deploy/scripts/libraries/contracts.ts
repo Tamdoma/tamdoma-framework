@@ -42,6 +42,7 @@ export type ProjectDeployConfig = {
     build_poll_budget_seconds?: number;
   };
   builds: {
+    repo_connection_uuid?: string;
     production_trigger_uuid?: string;
     preview_trigger_uuid?: string;
     build_token_uuid?: string;
@@ -262,6 +263,19 @@ export type DeployError = {
   _deploy_run_id: string;
   iso_timestamp: string;
   custom_domain_readiness?: CustomDomainReadiness;
+  recovery?: RecoveryResources;
 };
 
 export type DeployEvidence = PrepEvidence | BringUpEvidence | GoLiveEvidence;
+
+export type RecoveryReadbackStatus = "not_attempted_recorded_state_primary" | "unavailable_api_version";
+
+export type RecoveryResources = {
+  readback_status: RecoveryReadbackStatus;
+  worker_tag?: string;
+  repo_connection_uuid?: string;
+  build_token_uuid?: string;
+  production_trigger_uuid?: string;
+  preview_trigger_uuid?: string;
+  first_build_uuid?: string;
+};
