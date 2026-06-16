@@ -1,4 +1,4 @@
-import { HaltCode } from "./halt-codes";
+import type { HaltCode } from "./halt-codes";
 
 export type DeployAction = "prep" | "bring_up" | "go_live";
 
@@ -151,6 +151,50 @@ export type HttpLivenessCheck =
     reason: string;
   };
 
+export type CustomDomainReadiness =
+  | {
+    skipped: true;
+    reason: string;
+  }
+  | {
+    skipped: false;
+    verdict:
+      | "ready"
+      | "authoritative_dns_mismatch"
+      | "resolver_stale"
+      | "dns_convergence_pending"
+      | "edge_certificate_unready"
+      | "route_http_failure"
+      | "cert_pack_scope_unavailable";
+    authoritative_dns: {
+      hostname: string;
+      expected_target: string;
+      observed_target: string;
+      matches_expected: boolean;
+    };
+    resolvers: Array<{
+      resolver_id: string;
+      observed_target: string;
+      is_stale: boolean;
+    }>;
+    sni: {
+      subject: string;
+      san: string[];
+      issuer: string;
+      covers_host: boolean;
+    };
+    routes: Array<{
+      path: string;
+      status: number;
+    }>;
+    cert_pack_status:
+      | { status: "not_checked"; reason: string }
+      | { status: "available"; hosts: string[] }
+      | { status: "missing"; hosts: string[] }
+      | { status: "pending"; hosts: string[] }
+      | { status: "permission_missing" };
+  };
+
 export type PrepEvidence = {
   _schema_version: "1.0.0";
   _deploy_run_id: string;
@@ -205,6 +249,7 @@ export type GoLiveEvidence = {
   }>;
   canonical_redirect_status: string;
   liveness_check: HttpLivenessCheck;
+  custom_domain_readiness?: CustomDomainReadiness;
   wrangler_invocations?: WranglerInvocation[];
   iso_timestamp: string;
 };
@@ -216,6 +261,7 @@ export type DeployError = {
   phase: string;
   _deploy_run_id: string;
   iso_timestamp: string;
+  custom_domain_readiness?: CustomDomainReadiness;
 };
 
 export type DeployEvidence = PrepEvidence | BringUpEvidence | GoLiveEvidence;

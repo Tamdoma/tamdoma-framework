@@ -11,16 +11,26 @@ import {
   BringUpHandoff,
   DeployAccountsRegistry,
   DeployError,
+  CustomDomainReadiness,
   GoLiveEvidence,
   GoLiveHandoff,
+  HttpLivenessCheck,
   Handoff,
   PrepEvidence,
   PrepHandoff,
   ProjectDeployConfig,
+  ResolvedCloudflareAccount,
 } from "./libraries/contracts";
 import { createCfRestClient } from "./libraries/cf-rest";
+import {
+  collectCustomDomainReadiness,
+  createDefaultReadinessDependencies,
+  haltCodeForReadiness,
+  normalizeReadinessTarget,
+  type CustomDomainReadinessDependencies,
+} from "./libraries/domain-readiness";
 import { resolveAccount } from "./libraries/env-resolver";
-import { DeployHalt, halt } from "./libraries/halt-codes";
+import { DeployHalt, ReadinessHalt, halt } from "./libraries/halt-codes";
 import { assertWranglerVersion, createWranglerRunner } from "./libraries/wrangler-runner";
 import registrySchema from "../data/deploy-accounts.schema.json";
 import projectDeploySchema from "../data/project-deploy.schema.json";
@@ -67,7 +77,7 @@ const writeDone = async (logPath: string, evidencePath: string): Promise<void> =
   await writeFile(logPath, `DONE\nLog: ${evidencePath}\n`);
 };
 
-const writeFailure = async (logPath: string, runId: string, error: DeployHalt): Promise<void> => {
+const writeFailure = async (logPath: string, runId: string, error: DeployHalt, readiness?: CustomDomainReadiness): Promise<void> => {
   const payload: DeployError = {
     _schema_version: "1.0.0",
     error_code: error.code,
@@ -75,6 +85,7 @@ const writeFailure = async (logPath: string, runId: string, error: DeployHalt): 
     phase: error.phase,
     _deploy_run_id: runId,
     iso_timestamp: new Date().toISOString(),
+    ...(readiness === undefined ? {} : { custom_domain_readiness: readiness }),
   };
   const errorPath = path.join(path.dirname(logPath), DEPLOY_ERROR_NAME);
   await writeJsonAtomic(errorPath, payload, deployErrorSchema);
@@ -249,6 +260,55 @@ export const checkLiveness = async (baseUrl: string, routes: string[], phase: st
   };
 };
 
+const expectedCustomDomainTarget = (config: ProjectDeployConfig, account: ResolvedCloudflareAccount): string =>
+  `${config.worker.name}.${account.workers_dev_subdomain}.workers.dev`;
+
+const customDomainLivenessFromReadiness = (hostname: string, readiness: CustomDomainReadiness): HttpLivenessCheck => {
+  if (readiness.skipped) return { skipped: true, reason: readiness.reason };
+  const route = readiness.routes[0];
+  return {
+    skipped: false,
+    attempts: 1,
+    status_code: route.status,
+    url: new URL(route.path, `https://${hostname}`).toString(),
+    title: "ok",
+    duration_seconds: 0,
+    routes: readiness.routes.map((entry) => ({
+      path: entry.path,
+      status_code: entry.status,
+      attempts: 1,
+      duration_seconds: 0,
+    })),
+  };
+};
+
+const assertReadyCustomDomain = (readiness: CustomDomainReadiness): void => {
+  if (readiness.skipped || readiness.verdict === "ready") return;
+  throw new ReadinessHalt(
+    haltCodeForReadiness(readiness),
+    `custom domain readiness failed: ${readiness.verdict}`,
+    "validation/custom-domain-liveness",
+    readiness,
+  );
+};
+
+const createGoLiveReadinessDependencies = (
+  client: ReturnType<typeof createCfRestClient>,
+): CustomDomainReadinessDependencies =>
+  createDefaultReadinessDependencies(
+    async (input) => {
+      const records = await client.dnsRecords(input.zone_id, input.hostname);
+      const observedTarget = normalizeReadinessTarget(records.map((record) => record.content).join(","));
+      return {
+        hostname: input.hostname,
+        expected_target: input.expected_target,
+        observed_target: observedTarget,
+        matches_expected: records.some((record) => normalizeReadinessTarget(record.content) === normalizeReadinessTarget(input.expected_target)),
+      };
+    },
+    async (input) => await client.listCertificatePacks(input.zone_id),
+  );
+
 export const runPrep = async (handoffPath: string): Promise<PrepEvidence> => {
   const runId = deployRunId("prep");
   const handoff = await requirePrepHandoff(handoffPath);
@@ -357,7 +417,7 @@ export const runBringUp = async (handoffPath: string): Promise<BringUpEvidence> 
   }
 };
 
-export const runGoLive = async (handoffPath: string): Promise<GoLiveEvidence> => {
+export const runGoLive = async (handoffPath: string, readinessDependencies?: CustomDomainReadinessDependencies): Promise<GoLiveEvidence> => {
   const runId = deployRunId("go-live");
   const handoff = await requireGoLiveHandoff(handoffPath);
   try {
@@ -397,7 +457,15 @@ export const runGoLive = async (handoffPath: string): Promise<GoLiveEvidence> =>
       }
     }
     const canonicalRedirectStatus = await client.createCanonicalRedirect(config);
-    const livenessCheck = dryRun ? { skipped: true as const, reason: "dry_run" } : await checkLiveness(`https://${config.worker.canonical_host}`, config.worker.liveness_routes ?? ["/"], "validation/custom-domain-liveness");
+    const customDomainReadiness = await collectCustomDomainReadiness({
+      hostname: config.worker.canonical_host,
+      expected_target: expectedCustomDomainTarget(config, account),
+      zone_id: config.worker.zone_id,
+      route_paths: config.worker.liveness_routes ?? ["/"],
+      dry_run: dryRun,
+    }, readinessDependencies ?? createGoLiveReadinessDependencies(client));
+    const livenessCheck = customDomainLivenessFromReadiness(config.worker.canonical_host, customDomainReadiness);
+    assertReadyCustomDomain(customDomainReadiness);
     const evidence: GoLiveEvidence = {
       _schema_version: "1.0.0",
       _deploy_run_id: runId,
@@ -412,6 +480,7 @@ export const runGoLive = async (handoffPath: string): Promise<GoLiveEvidence> =>
       custom_domain_results: customDomainResults,
       canonical_redirect_status: canonicalRedirectStatus,
       liveness_check: livenessCheck,
+      custom_domain_readiness: customDomainReadiness,
       wrangler_invocations: wranglerInvocations.length > 0 ? wranglerInvocations : undefined,
       iso_timestamp: new Date().toISOString(),
     };
@@ -420,7 +489,8 @@ export const runGoLive = async (handoffPath: string): Promise<GoLiveEvidence> =>
     await writeDone(handoff.outputs.log_path, evidencePath);
     return evidence;
   } catch (error) {
-    if (error instanceof DeployHalt) await writeFailure(handoff.outputs.log_path, runId, error);
+    if (error instanceof ReadinessHalt) await writeFailure(handoff.outputs.log_path, runId, error, error.readiness);
+    else if (error instanceof DeployHalt) await writeFailure(handoff.outputs.log_path, runId, error);
     throw error;
   }
 };

@@ -1,4 +1,5 @@
 import { ProjectDeployConfig, ResolvedCloudflareAccount } from "./contracts";
+import type { CertificatePackLookup } from "./domain-readiness";
 import { halt } from "./halt-codes";
 import { redact } from "../../../_shared/libraries/secret-env";
 import { CfTransportError, quotaExhausted, requestCf } from "../../../_shared/libraries/cf-transport";
@@ -11,6 +12,7 @@ export type CfRestClient = {
   triggerBuild(triggerUuid: string, branch: string): Promise<string>;
   buildStatus(buildUuid: string): Promise<BuildPollStatus>;
   dnsRecords(zoneId: string, hostname: string): Promise<Array<{ id: string; name: string; type: string; content: string; proxied: boolean }>>;
+  listCertificatePacks(zoneId: string): Promise<CertificatePackLookup>;
   attachCustomDomain(config: ProjectDeployConfig, hostname: string): Promise<string>;
   createCanonicalRedirect(config: ProjectDeployConfig): Promise<string>;
 };
@@ -42,6 +44,12 @@ type BuildGetResponse = {
   status?: string | null;
 };
 
+type CertificatePack = {
+  status: string;
+  hosts?: string[];
+  certificates?: Array<{ hosts?: string[] }>;
+};
+
 const haltCodeForPhase = (phase: string): "BUILDS_CONNECTION_FAILED" | "CF_CUSTOM_DOMAIN_FAILED" | "CANONICAL_REDIRECT_FAILED" =>
   phase === "connectors/canonical-redirect"
     ? "CANONICAL_REDIRECT_FAILED"
@@ -60,6 +68,12 @@ const haltRestFailure = (failureCode: RestFailureCode, body: string, phase: stri
   }
   return halt(failureCode, body, phase, status === undefined ? {} : { status });
 };
+
+const certificatePackHosts = (packs: CertificatePack[]): string[] =>
+  packs.flatMap((pack) => [
+    ...(pack.hosts ?? []),
+    ...((pack.certificates ?? []).flatMap((certificate) => certificate.hosts ?? [])),
+  ]);
 
 const normalizeBuildStatus = (build: BuildGetResponse, buildUuid: string): BuildPollStatus => {
   if (build.build_outcome === "success") return "success";
@@ -180,6 +194,33 @@ export const createCfRestClient = (
         [],
       );
       return response.result;
+    },
+
+    async listCertificatePacks(zoneId: string): Promise<CertificatePackLookup> {
+      try {
+        const response = await requestCf<CertificatePack[]>({
+          auth: { apiToken: account.resolved_api_token, baseUrl: zoneBase(zoneId) },
+          path: "/ssl/certificate_packs?status=all",
+          init: { method: "GET" },
+          operation: "validation/custom-domain-cert-pack",
+          dryRun,
+          dryRunResult: [{ status: "active", hosts: [] }],
+        });
+        const hosts = certificatePackHosts(response.result);
+        if (response.result.some((pack) => pack.status === "active" || pack.status === "universal_active")) {
+          return { status: "available", hosts };
+        }
+        if (response.result.some((pack) => pack.status === "pending_validation" || pack.status === "pending_issuance")) {
+          return { status: "pending", hosts };
+        }
+        return { status: "missing", hosts };
+      } catch (error) {
+        if (!(error instanceof CfTransportError)) throw error;
+        if (error.status === 403) return { status: "permission_missing" };
+        if (error.kind === "quota") halt("CF_ACCOUNT_QUOTA_EXHAUSTED", error.body, "validation/custom-domain-cert-pack", error.status === null ? {} : { status: error.status });
+        if (error.kind === "rate_limit") halt("CF_API_RATE_LIMIT_EXCEEDED", error.body, "validation/custom-domain-cert-pack", error.status === null ? {} : { status: error.status });
+        return haltRestFailure("CF_CUSTOM_DOMAIN_FAILED", error.body, "validation/custom-domain-cert-pack", error.status === null ? undefined : error.status);
+      }
     },
 
     async attachCustomDomain(config: ProjectDeployConfig, hostname: string): Promise<string> {

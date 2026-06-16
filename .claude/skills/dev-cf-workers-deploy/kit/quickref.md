@@ -4,7 +4,7 @@
 
 - `prep`: write `.spec/workspaces/<workspace>/infrastructure/deploy.yaml` and preview-safe `wrangler.jsonc`.
 - `bring_up`: `wrangler deploy`, Workers Builds connection, first build poll, `workers.dev` liveness.
-- `go_live`: confirmed DNS preview, durability-model cutover, canonical redirect, canonical-host liveness.
+- `go_live`: confirmed DNS preview, durability-model cutover, canonical redirect, layered custom-domain readiness.
 
 ## Required Shared Config
 
@@ -52,6 +52,12 @@ accounts:
 - `CANONICAL_REDIRECT_FAILED`
 - `LIVENESS_HTTP_ERROR`
 - `CONFIG_SYNC_SMOKE_REQUIRED`
+- `CUSTOM_DOMAIN_AUTH_DNS_MISMATCH`
+- `CUSTOM_DOMAIN_RESOLVER_STALE`
+- `CUSTOM_DOMAIN_DNS_CONVERGENCE_PENDING`
+- `CUSTOM_DOMAIN_EDGE_CERTIFICATE_UNREADY`
+- `CUSTOM_DOMAIN_ROUTE_HTTP_FAILURE`
+- `CUSTOM_DOMAIN_CERT_PACK_SCOPE_UNAVAILABLE`
 
 ## Non-Mutation Preview
 

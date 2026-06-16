@@ -1,3 +1,5 @@
+import type { CustomDomainReadiness } from "./contracts";
+
 export const HALT_CODES = [
   "INVALID_HANDOFF",
   "INVALID_CONFIG",
@@ -22,6 +24,12 @@ export const HALT_CODES = [
   "CANONICAL_REDIRECT_FAILED",
   "LIVENESS_HTTP_ERROR",
   "CONFIG_SYNC_SMOKE_REQUIRED",
+  "CUSTOM_DOMAIN_AUTH_DNS_MISMATCH",
+  "CUSTOM_DOMAIN_RESOLVER_STALE",
+  "CUSTOM_DOMAIN_DNS_CONVERGENCE_PENDING",
+  "CUSTOM_DOMAIN_EDGE_CERTIFICATE_UNREADY",
+  "CUSTOM_DOMAIN_ROUTE_HTTP_FAILURE",
+  "CUSTOM_DOMAIN_CERT_PACK_SCOPE_UNAVAILABLE",
 ] as const;
 
 export type HaltCode = (typeof HALT_CODES)[number];
@@ -37,6 +45,16 @@ export class DeployHalt extends Error {
     this.code = code;
     this.phase = phase;
     this.context = context;
+  }
+}
+
+export class ReadinessHalt extends DeployHalt {
+  readonly readiness: CustomDomainReadiness;
+
+  constructor(code: HaltCode, message: string, phase: string, readiness: CustomDomainReadiness) {
+    super(code, message, phase);
+    this.name = "ReadinessHalt";
+    this.readiness = readiness;
   }
 }
 

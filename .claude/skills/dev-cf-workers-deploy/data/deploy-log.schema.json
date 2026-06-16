@@ -83,6 +83,7 @@
         },
         "canonical_redirect_status": { "type": "string" },
         "liveness_check": { "$ref": "#/$defs/liveness" },
+        "custom_domain_readiness": { "$ref": "#/$defs/customDomainReadiness" },
         "wrangler_invocations": { "type": "array", "items": { "$ref": "#/$defs/wranglerInvocation" } },
         "iso_timestamp": { "type": "string" }
       },
@@ -125,6 +126,114 @@
           "properties": {
             "skipped": { "const": true },
             "reason": { "type": "string" }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "customDomainReadiness": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["skipped", "reason"],
+          "properties": {
+            "skipped": { "const": true },
+            "reason": { "type": "string" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["skipped", "verdict", "authoritative_dns", "resolvers", "sni", "routes", "cert_pack_status"],
+          "properties": {
+            "skipped": { "const": false },
+            "verdict": {
+              "enum": [
+                "ready",
+                "authoritative_dns_mismatch",
+                "resolver_stale",
+                "dns_convergence_pending",
+                "edge_certificate_unready",
+                "route_http_failure",
+                "cert_pack_scope_unavailable"
+              ]
+            },
+            "authoritative_dns": { "$ref": "#/$defs/authoritativeDnsReadiness" },
+            "resolvers": { "type": "array", "items": { "$ref": "#/$defs/resolverReadiness" } },
+            "sni": { "$ref": "#/$defs/sniReadiness" },
+            "routes": { "type": "array", "items": { "$ref": "#/$defs/routeReadiness" } },
+            "cert_pack_status": { "$ref": "#/$defs/certPackReadiness" }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "authoritativeDnsReadiness": {
+      "type": "object",
+      "required": ["hostname", "expected_target", "observed_target", "matches_expected"],
+      "properties": {
+        "hostname": { "type": "string" },
+        "expected_target": { "type": "string" },
+        "observed_target": { "type": "string" },
+        "matches_expected": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "resolverReadiness": {
+      "type": "object",
+      "required": ["resolver_id", "observed_target", "is_stale"],
+      "properties": {
+        "resolver_id": { "type": "string" },
+        "observed_target": { "type": "string" },
+        "is_stale": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "sniReadiness": {
+      "type": "object",
+      "required": ["subject", "san", "issuer", "covers_host"],
+      "properties": {
+        "subject": { "type": "string" },
+        "san": { "type": "array", "items": { "type": "string" } },
+        "issuer": { "type": "string" },
+        "covers_host": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "routeReadiness": {
+      "type": "object",
+      "required": ["path", "status"],
+      "properties": {
+        "path": { "type": "string" },
+        "status": { "type": "integer" }
+      },
+      "additionalProperties": false
+    },
+    "certPackReadiness": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["status", "reason"],
+          "properties": {
+            "status": { "const": "not_checked" },
+            "reason": { "type": "string" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["status", "hosts"],
+          "properties": {
+            "status": { "enum": ["available", "missing", "pending"] },
+            "hosts": { "type": "array", "items": { "type": "string" } }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["status"],
+          "properties": {
+            "status": { "const": "permission_missing" }
           },
           "additionalProperties": false
         }

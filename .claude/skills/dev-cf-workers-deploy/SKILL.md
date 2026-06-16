@@ -122,7 +122,7 @@ libraries:
 
 ## Purpose
 
-Deploy a built website to Cloudflare Workers static assets through explicit operator touchpoints. `prep` writes the preview-safe `wrangler.jsonc` and project deploy config. The setup-owned `provision_handoff` action may call the deploy-owned `provisionRepository` primitive first to resolve/create/push the GitHub repository and write the numeric repo id into the prep handoff. `bring_up` runs `wrangler deploy`, wires Workers Builds to the pushed GitHub repository, triggers the first production build, and verifies the configured liveness routes on `workers.dev`. `go_live` is separate, requires explicit cutover confirmation, previews DNS/domain actions, applies the settled durability model (`api_preserved` REST attach or `config_declared` Wrangler config), writes the canonical redirect, and verifies the same liveness routes on the canonical host.
+Deploy a built website to Cloudflare Workers static assets through explicit operator touchpoints. `prep` writes the preview-safe `wrangler.jsonc` and project deploy config. The setup-owned `provision_handoff` action may call the deploy-owned `provisionRepository` primitive first to resolve/create/push the GitHub repository and write the numeric repo id into the prep handoff. `bring_up` runs `wrangler deploy`, wires Workers Builds to the pushed GitHub repository, triggers the first production build, and verifies the configured liveness routes on `workers.dev`. `go_live` is separate, requires explicit cutover confirmation, previews DNS/domain actions, applies the settled durability model (`api_preserved` REST attach or `config_declared` Wrangler config), writes the canonical redirect, and records layered custom-domain readiness across the configured liveness routes on the canonical host.
 
 ## Subroutines
 
@@ -140,7 +140,7 @@ Deploy a built website to Cloudflare Workers static assets through explicit oper
 | `validation/dns-cutover-preview` | Present the cutover diff and require confirmation. | Before custom-domain attach. | yes | go_live handoff | confirmed preview |
 | `connectors/custom-domain-attach` | Attach Worker custom domains through Cloudflare REST. | DNS cutover was confirmed. | yes | domains | domain statuses |
 | `connectors/canonical-redirect` | Create the canonical host redirect rule. | Custom domains are attached. | yes | canonical host | redirect evidence |
-| `validation/custom-domain-liveness` | Fetch each configured canonical-host liveness route and require HTML 200; root `/` may 404 when omitted from `liveness_routes`. | After domain attach and redirect. | yes | canonical host + liveness_routes | liveness evidence |
+| `validation/custom-domain-liveness` | Collect authoritative DNS, resolver convergence, TLS SNI/SAN, route HTTP for each configured canonical-host liveness route, and terminal cert-pack facts; root `/` may 404 when omitted from `liveness_routes`. | After domain attach and redirect. | yes | canonical host + liveness_routes | readiness evidence plus legacy liveness |
 | `phases/go-live` | Run the full confirmed go-live pipeline. | The operator invokes production domain cutover. | ordered-only | go_live handoff | go-live evidence |
 
 When `handoff.subroutines` is omitted or empty, use the resolved `deploy_action` to choose `prep/emit-deploy-config`, `phases/bring-up`, or `phases/go-live`. Halt with `INVALID_HANDOFF` when the action cannot be mapped safely.
@@ -187,6 +187,7 @@ Targeted subroutine invocations use the matching `subroutines/<partition>/<name>
 - `prep` must not emit `routes`, `custom_domains`, or `workers_dev` in Phase A `wrangler.jsonc`.
 - `go_live` is operator-invoked and requires `confirm_cutover: true`.
 - Non-dry-run `go_live` requires recorded config-sync smoke evidence, then follows the project config's settled durability model: `api_preserved` attaches custom domains through REST, while `config_declared` writes domain routes into `wrangler.jsonc` and deploys that config.
+- Non-dry-run `go_live` records custom-domain readiness evidence across authoritative DNS, resolver convergence, TLS SNI/SAN, and route HTTP; cert-pack introspection runs only after DNS convergence and failed SNI coverage.
 - Workers Builds API calls use a user-scoped API token; build-token UUID resolution is separate.
 - GitHub REST calls use the env var named by `github_token_env`; token values are never written to registry, handoffs, evidence, or logs.
 - Token values registered during env resolution are redacted from captured stdout, stderr, and REST error bodies.

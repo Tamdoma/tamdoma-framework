@@ -4,8 +4,10 @@ import { mkdir, readFile, rm, writeFile } from "fs/promises";
 import path from "path";
 import { dump, load } from "js-yaml";
 import deployErrorSchema from "../data/deploy-error.schema.json";
+import deployLogSchema from "../data/deploy-log.schema.json";
 import { checkLiveness, runBringUp, runGoLive, runPrep } from "../scripts/deploy-core";
 import { createCfRestClient } from "../scripts/libraries/cf-rest";
+import { classifyReadiness, type CustomDomainReadinessDependencies } from "../scripts/libraries/domain-readiness";
 import { createGithubRestClient } from "../scripts/libraries/github-rest";
 import { provisionRepository } from "../scripts/libraries/repo-provision";
 import { validateWithSchema } from "../scripts/libraries/json-schema";
@@ -13,6 +15,8 @@ import { DeployHalt } from "../scripts/libraries/halt-codes";
 
 const originalEnv = { ...process.env };
 const originalFetch = globalThis.fetch;
+type FetchInput = Parameters<typeof fetch>[0];
+type FetchInit = Parameters<typeof fetch>[1];
 
 type Fixture = {
   root: string;
@@ -25,6 +29,16 @@ type Fixture = {
   logsDir: string;
 };
 
+type ReadinessDependencyOptions = {
+  resolver_target?: string;
+  sni_covers_host?: boolean;
+  route_status?: number;
+  route_statuses?: Record<string, number>;
+  route_calls?: string[];
+  cert_pack_status?: Awaited<ReturnType<CustomDomainReadinessDependencies["certificatePacks"]>>;
+  cert_pack_calls?: { count: number };
+};
+
 const writeJson = async (filePath: string, value: object): Promise<void> => {
   await mkdir(path.dirname(filePath), { recursive: true });
   await writeFile(filePath, `${JSON.stringify(value, null, 2)}\n`);
@@ -33,6 +47,85 @@ const writeJson = async (filePath: string, value: object): Promise<void> => {
 const writeYaml = async (filePath: string, value: object): Promise<void> => {
   await mkdir(path.dirname(filePath), { recursive: true });
   await writeFile(filePath, dump(value, { lineWidth: 120, noRefs: true }));
+};
+
+const readinessDependencies = ({
+  resolver_target = "fixture-site.tamdoma.workers.dev",
+  sni_covers_host = true,
+  route_status = 200,
+  route_statuses,
+  route_calls,
+  cert_pack_status = { status: "available", hosts: ["www.example.test"] },
+  cert_pack_calls,
+}: ReadinessDependencyOptions = {}): CustomDomainReadinessDependencies => ({
+  authoritativeDns: async (input) => ({
+    hostname: input.hostname,
+    expected_target: input.expected_target,
+    observed_target: input.expected_target,
+    matches_expected: true,
+  }),
+  resolvers: async () => [{
+    resolver_id: "fixture",
+    observed_target: resolver_target,
+    is_stale: resolver_target !== "fixture-site.tamdoma.workers.dev",
+  }],
+  sni: async () => ({
+    subject: "www.example.test",
+    san: ["www.example.test"],
+    issuer: "Fixture CA",
+    covers_host: sni_covers_host,
+  }),
+  route: async (input) => {
+    route_calls?.push(input.route_path);
+    return { path: input.route_path, status: route_statuses?.[input.route_path] ?? route_status };
+  },
+  certificatePacks: async () => {
+    if (cert_pack_calls !== undefined) cert_pack_calls.count += 1;
+    return cert_pack_status;
+  },
+});
+
+const prepareLiveGoLiveFixture = async (fixture: Fixture): Promise<void> => {
+  await runPrep(fixture.prepHandoffPath);
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as {
+    go_live: {
+      durability_model: string;
+      config_sync_smoke: {
+        durability_model: string;
+        workers_dev_post_go_live: string;
+        smoke_target: string;
+        observed_at: string;
+      };
+    };
+    worker: { workers_dev_post_go_live: string };
+  };
+  config.go_live.durability_model = "api_preserved";
+  config.go_live.config_sync_smoke = {
+    durability_model: "api_preserved",
+    workers_dev_post_go_live: config.worker.workers_dev_post_go_live,
+    smoke_target: "https://fixture-site.tamdoma.workers.dev/",
+    observed_at: "2026-06-11T00:00:00.000Z",
+  };
+  await writeYaml(fixture.projectConfigPath, config);
+  const handoff = JSON.parse(await readFile(fixture.goLiveHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
+  delete handoff.inputs.dry_run;
+  await writeJson(fixture.goLiveHandoffPath, handoff);
+  globalThis.fetch = (async (url: FetchInput, init?: FetchInit) => {
+    const request = { method: init?.method ?? "GET", url: String(url) };
+    if (request.url.includes("/dns_records?")) {
+      return new Response(JSON.stringify({
+        success: true,
+        result: [{ id: "dns-1", name: "www.example.test", type: "CNAME", content: "fixture-site.tamdoma.workers.dev", proxied: true }],
+      }), { status: 200 });
+    }
+    if (request.url.endsWith("/workers/domains")) {
+      return new Response(JSON.stringify({ success: true, result: { id: "domain-1", status: "active" } }), { status: 200 });
+    }
+    if (request.url.endsWith("/rulesets/phases/http_request_dynamic_redirect/entrypoint")) {
+      return new Response(JSON.stringify({ success: true, result: { id: "redirect-1" } }), { status: 200 });
+    }
+    return new Response(JSON.stringify({ success: false, result: {}, errors: [{ code: 1000, message: request.url }] }), { status: 500 });
+  }) as unknown as typeof fetch;
 };
 
 const createFixture = async (name: string): Promise<Fixture> => {
@@ -220,10 +313,10 @@ test("liveness halts on the first failing route with path context", async () => 
   throw new Error("expected liveness halt");
 });
 
-test("bring_up and go_live call sites pass configured liveness routes to the shared evaluator", async () => {
+test("bring_up liveness and go_live readiness consume configured liveness routes", async () => {
   const source = await readFile(path.join(".claude", "skills", "dev-cf-workers-deploy", "scripts", "deploy-core.ts"), "utf8");
   expect(source).toContain('await checkLiveness(config.worker.workers_dev_url, config.worker.liveness_routes ?? ["/"], "validation/workers-dev-liveness")');
-  expect(source).toContain('await checkLiveness(`https://${config.worker.canonical_host}`, config.worker.liveness_routes ?? ["/"], "validation/custom-domain-liveness")');
+  expect(source).toContain('route_paths: config.worker.liveness_routes ?? ["/"]');
 });
 
 test("bring_up dry run writes build evidence with redacted wrangler invocation surface", async () => {
@@ -247,6 +340,195 @@ test("go_live dry run previews domain actions without requiring config-sync comp
   expect(evidence.dns_preview.map((entry) => entry.hostname)).toEqual(["www.example.test", "example.test"]);
   expect(evidence.custom_domain_results.every((entry) => entry.status === "dry_run_config_declared")).toBe(true);
   expect(evidence.liveness_check.skipped).toBe(true);
+  expect(evidence.custom_domain_readiness?.skipped).toBe(true);
+});
+
+test("custom domain readiness classifies stale resolver before certificate remediation", () => {
+  const readiness = classifyReadiness({
+    skipped: false,
+    verdict: "ready",
+    authoritative_dns: {
+      hostname: "www.example.test",
+      expected_target: "fixture-site.tamdoma.workers.dev",
+      observed_target: "fixture-site.tamdoma.workers.dev",
+      matches_expected: true,
+    },
+    resolvers: [{
+      resolver_id: "fixture",
+      observed_target: "hostedc40.carrierzone.com",
+      is_stale: true,
+    }],
+    sni: {
+      subject: "hostedc40.carrierzone.com",
+      san: ["hostedc40.carrierzone.com"],
+      issuer: "Fixture CA",
+      covers_host: false,
+    },
+    routes: [{ path: "/", status: 200 }],
+    cert_pack_status: { status: "not_checked", reason: "not_terminal_edge_certificate_branch" },
+  });
+  expect(readiness.skipped).toBe(false);
+  if (!readiness.skipped) expect(readiness.verdict).toBe("resolver_stale");
+});
+
+test("custom domain readiness reports cert-pack permission only on terminal certificate branch", () => {
+  const readiness = classifyReadiness({
+    skipped: false,
+    verdict: "ready",
+    authoritative_dns: {
+      hostname: "www.example.test",
+      expected_target: "fixture-site.tamdoma.workers.dev",
+      observed_target: "fixture-site.tamdoma.workers.dev",
+      matches_expected: true,
+    },
+    resolvers: [{
+      resolver_id: "fixture",
+      observed_target: "fixture-site.tamdoma.workers.dev",
+      is_stale: false,
+    }],
+    sni: {
+      subject: "workers.dev",
+      san: ["*.workers.dev"],
+      issuer: "Fixture CA",
+      covers_host: false,
+    },
+    routes: [{ path: "/", status: 200 }],
+    cert_pack_status: { status: "permission_missing" },
+  });
+  expect(readiness.skipped).toBe(false);
+  if (!readiness.skipped) expect(readiness.verdict).toBe("cert_pack_scope_unavailable");
+});
+
+test("go_live readiness halt writes structured failure evidence exactly once", async () => {
+  const fixture = await createFixture("go-live-readiness-failure");
+  await prepareLiveGoLiveFixture(fixture);
+
+  await expect(runGoLive(fixture.goLiveHandoffPath, readinessDependencies({ resolver_target: "hostedc40.carrierzone.com" }))).rejects.toThrow("CUSTOM_DOMAIN_RESOLVER_STALE");
+  const errorPayload = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8")) as {
+    error_code: string;
+    custom_domain_readiness: { skipped: false; verdict: string };
+  };
+  expect(errorPayload.error_code).toBe("CUSTOM_DOMAIN_RESOLVER_STALE");
+  expect(errorPayload.custom_domain_readiness.verdict).toBe("resolver_stale");
+  expect(validateWithSchema(deployErrorSchema, errorPayload)).toBe(true);
+});
+
+test("go_live success records SNI evidence and derives legacy liveness from the canonical route", async () => {
+  const fixture = await createFixture("go-live-readiness-success");
+  await prepareLiveGoLiveFixture(fixture);
+  const evidence = await runGoLive(fixture.goLiveHandoffPath, readinessDependencies());
+
+  expect(evidence.liveness_check).toMatchObject({
+    skipped: false,
+    attempts: 1,
+    status_code: 200,
+    url: "https://www.example.test/",
+  });
+  expect(evidence.custom_domain_readiness?.skipped).toBe(false);
+  if (evidence.custom_domain_readiness?.skipped === false) {
+    expect(evidence.custom_domain_readiness.verdict).toBe("ready");
+    expect(evidence.custom_domain_readiness.sni).toEqual({
+      subject: "www.example.test",
+      san: ["www.example.test"],
+      issuer: "Fixture CA",
+      covers_host: true,
+    });
+    expect(evidence.custom_domain_readiness.routes).toEqual([{ path: "/", status: 200 }]);
+  }
+  expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+});
+
+test("go_live readiness consumes configured liveness routes without probing omitted root", async () => {
+  const fixture = await createFixture("go-live-readiness-configured-routes");
+  const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { liveness_routes?: string[] } };
+  handoff.inputs.liveness_routes = ["/health", "/landing"];
+  await writeJson(fixture.prepHandoffPath, handoff);
+  await prepareLiveGoLiveFixture(fixture);
+  const routeCalls: string[] = [];
+  const evidence = await runGoLive(fixture.goLiveHandoffPath, readinessDependencies({
+    route_calls: routeCalls,
+    route_statuses: { "/health": 200, "/landing": 200 },
+  }));
+
+  expect(routeCalls).toEqual(["/health", "/landing"]);
+  expect(evidence.liveness_check).toMatchObject({
+    skipped: false,
+    attempts: 1,
+    status_code: 200,
+    url: "https://www.example.test/health",
+  });
+  expect(evidence.liveness_check.skipped).toBe(false);
+  if (!evidence.liveness_check.skipped) {
+    expect(evidence.liveness_check.routes).toEqual([
+      { path: "/health", status_code: 200, attempts: 1, duration_seconds: 0 },
+      { path: "/landing", status_code: 200, attempts: 1, duration_seconds: 0 },
+    ]);
+  }
+  expect(evidence.custom_domain_readiness?.skipped).toBe(false);
+  if (evidence.custom_domain_readiness?.skipped === false) {
+    expect(evidence.custom_domain_readiness.routes).toEqual([
+      { path: "/health", status: 200 },
+      { path: "/landing", status: 200 },
+    ]);
+  }
+  expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+});
+
+test("go_live DNS-converged edge certificate miss halts after cert-pack introspection", async () => {
+  const fixture = await createFixture("go-live-edge-cert-unready");
+  const certPackCalls = { count: 0 };
+  await prepareLiveGoLiveFixture(fixture);
+
+  await expect(runGoLive(fixture.goLiveHandoffPath, readinessDependencies({
+    sni_covers_host: false,
+    cert_pack_status: { status: "missing", hosts: [] },
+    cert_pack_calls: certPackCalls,
+  }))).rejects.toThrow("CUSTOM_DOMAIN_EDGE_CERTIFICATE_UNREADY");
+
+  const errorPayload = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8")) as {
+    error_code: string;
+    custom_domain_readiness: { skipped: false; verdict: string; cert_pack_status: { status: string } };
+  };
+  expect(certPackCalls.count).toBe(1);
+  expect(errorPayload.error_code).toBe("CUSTOM_DOMAIN_EDGE_CERTIFICATE_UNREADY");
+  expect(errorPayload.custom_domain_readiness.verdict).toBe("edge_certificate_unready");
+  expect(errorPayload.custom_domain_readiness.cert_pack_status.status).toBe("missing");
+  expect(validateWithSchema(deployErrorSchema, errorPayload)).toBe(true);
+});
+
+test("go_live cert-pack scope-limited token halts with permission evidence, not certificate verdict", async () => {
+  const fixture = await createFixture("go-live-cert-pack-scope");
+  await prepareLiveGoLiveFixture(fixture);
+
+  await expect(runGoLive(fixture.goLiveHandoffPath, readinessDependencies({
+    sni_covers_host: false,
+    cert_pack_status: { status: "permission_missing" },
+  }))).rejects.toThrow("CUSTOM_DOMAIN_CERT_PACK_SCOPE_UNAVAILABLE");
+
+  const errorPayload = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8")) as {
+    error_code: string;
+    custom_domain_readiness: { skipped: false; verdict: string; cert_pack_status: { status: string } };
+  };
+  expect(errorPayload.error_code).toBe("CUSTOM_DOMAIN_CERT_PACK_SCOPE_UNAVAILABLE");
+  expect(errorPayload.custom_domain_readiness.verdict).toBe("cert_pack_scope_unavailable");
+  expect(errorPayload.custom_domain_readiness.cert_pack_status.status).toBe("permission_missing");
+  expect(validateWithSchema(deployErrorSchema, errorPayload)).toBe(true);
+});
+
+test("go_live route HTTP failure uses the canonical route result for liveness and readiness", async () => {
+  const fixture = await createFixture("go-live-route-http-failure");
+  await prepareLiveGoLiveFixture(fixture);
+
+  await expect(runGoLive(fixture.goLiveHandoffPath, readinessDependencies({ route_status: 503 }))).rejects.toThrow("CUSTOM_DOMAIN_ROUTE_HTTP_FAILURE");
+
+  const errorPayload = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8")) as {
+    error_code: string;
+    custom_domain_readiness: { skipped: false; verdict: string; routes: Array<{ path: string; status: number }> };
+  };
+  expect(errorPayload.error_code).toBe("CUSTOM_DOMAIN_ROUTE_HTTP_FAILURE");
+  expect(errorPayload.custom_domain_readiness.verdict).toBe("route_http_failure");
+  expect(errorPayload.custom_domain_readiness.routes).toEqual([{ path: "/", status: 503 }]);
+  expect(validateWithSchema(deployErrorSchema, errorPayload)).toBe(true);
 });
 
 test("go_live live mode halts until config-sync smoke evidence is recorded", async () => {
@@ -359,6 +641,24 @@ test("REST canonical redirect skips mutation when only the canonical host exists
   expect(fetches).toBe(0);
 });
 
+test("REST cert-pack 403 returns terminal diagnostic without changing other REST failures", async () => {
+  globalThis.fetch = (async () =>
+    new Response(JSON.stringify({ success: false, result: {}, errors: [{ code: 9109, message: "permission denied" }] }), { status: 403 })) as unknown as typeof fetch;
+  const client = createCfRestClient({
+    label: "primary",
+    cf_account_id_env: "CF_WORKERS_ACCOUNT_ID",
+    cf_api_token_env: "CF_WORKERS_API_TOKEN",
+    github_owner: "tamdoma",
+    github_provider_account_id: "123456",
+    workers_dev_subdomain: "tamdoma",
+    resolved_account_id: "account-1",
+    resolved_api_token: "super-secret-workers-token",
+    resolved_build_token_uuid: "build-token-1",
+  }, false);
+  await expect(client.listCertificatePacks("zone-1")).resolves.toEqual({ status: "permission_missing" });
+  await expect(client.dnsRecords("zone-1", "www.example.test")).rejects.toThrow("BUILDS_CONNECTION_FAILED");
+});
+
 test("REST live mode maps missing GitHub App setup to a prerequisite halt", async () => {
   globalThis.fetch = (async () =>
     new Response(JSON.stringify({
@@ -450,7 +750,7 @@ test("REST build polling normalizes Cloudflare build_outcome", async () => {
 
 test("GitHub REST resolves the REST numeric repo id, not the GraphQL node id", async () => {
   const requests: Array<{ url: string; version: string | null }> = [];
-  globalThis.fetch = (async (url, init) => {
+  globalThis.fetch = (async (url: FetchInput, init?: FetchInit) => {
     const headers = new Headers(init?.headers);
     requests.push({ url: String(url), version: headers.get("X-GitHub-Api-Version") });
     return new Response(JSON.stringify({ id: 987654, node_id: "R_kgDOfixture", full_name: "tamdoma/fixture-site" }), { status: 200 });
@@ -472,7 +772,7 @@ test("GitHub REST resolve failures redact token-bearing response bodies", async 
 
 test("GitHub REST create returns the verified read-back repo id", async () => {
   const requests: Array<{ method: string; url: string }> = [];
-  globalThis.fetch = (async (url, init) => {
+  globalThis.fetch = (async (url: FetchInput, init?: FetchInit) => {
     const request = { method: init?.method ?? "GET", url: String(url) };
     requests.push(request);
     if (request.url === "https://api.github.com/users/tamdoma") {
@@ -499,7 +799,7 @@ test("GitHub REST create returns the verified read-back repo id", async () => {
 test("repo provisioning refuses user-owner create when the token user differs", async () => {
   const requests: Array<{ method: string; url: string }> = [];
   const gitArgs: string[][] = [];
-  globalThis.fetch = (async (url, init) => {
+  globalThis.fetch = (async (url: FetchInput, init?: FetchInit) => {
     const request = { method: init?.method ?? "GET", url: String(url) };
     requests.push(request);
     if (request.url === "https://api.github.com/repos/tamdoma/fixture-site") {
@@ -690,6 +990,21 @@ test("deploy error schema halt enum matches runtime halt codes", async () => {
     error_message: "CUTOVER_NOT_CONFIRMED: go_live requires explicit cutover confirmation",
     phase: "validation/dns-cutover-preview",
     _deploy_run_id: "go-live-1",
+    iso_timestamp: "2026-06-11T00:00:00.000Z",
+  })).toBe(true);
+  expect(validateWithSchema(deployLogSchema, {
+    _schema_version: "1.0.0",
+    _deploy_run_id: "go-live-1",
+    deploy_action: "go_live",
+    dry_run: true,
+    durability_model: "config_declared",
+    worker_name: "fixture-site",
+    custom_domains: ["www.example.test"],
+    canonical_host: "www.example.test",
+    dns_preview: [{ hostname: "www.example.test", zone_id: "zone-1", action: "attach_worker_custom_domain" }],
+    custom_domain_results: [{ hostname: "www.example.test", status: "dry_run_config_declared" }],
+    canonical_redirect_status: "skipped_no_redirect_hosts",
+    liveness_check: { skipped: true, reason: "dry_run" },
     iso_timestamp: "2026-06-11T00:00:00.000Z",
   })).toBe(true);
 });
