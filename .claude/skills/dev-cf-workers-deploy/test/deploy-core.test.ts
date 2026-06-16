@@ -483,7 +483,7 @@ test("custom domain default resolver collector normalizes DoH and system CNAME o
     hostname: "www.example.test",
     expected_target: expectedTarget,
     zone_id: "zone-1",
-    route_path: "/",
+    route_paths: ["/"],
     dry_run: false,
   });
   expect(resolvers).toEqual([
