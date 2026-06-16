@@ -98,20 +98,31 @@ Each step is independently testable and leaves the tree green.
 
 ## Review Addendum
 
-Pending implementation review (populated in the `C-*` checking phase).
+### Review - Codex
+
+- Last review date: 2026-06-16
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex (current session)
+- Addendum authored by: Codex
+- Issue state: I-ready
+- Merge readiness: not yet merge-ready (implementation QA pass clean; lifecycle has not advanced to C-ready)
+- Summary: No contract findings. The worktree diff satisfies the implementation plan's recovery persistence, trigger reuse, schema closure, redaction, and deploy-gate-order requirements.
+
+#### Fix Checklist
+- [x] No required fixes found in this QA pass.
 
 ## Regression Checklist
 
-- [ ] `writeYamlAtomic` unit test: validates the value before rename, writes atomically, and rejects a schema-invalid value.
-- [ ] `writeJsonAtomic` behavior preserved: existing callers and their tests stay green; serialization byte-identical.
-- [ ] Forced liveness halt: `deploy.yaml builds:` is populated with `repo_connection_uuid` + `build_token_uuid` + both trigger UUIDs, and `deploy-error.json` carries the `recovery` block with `readback_status: not_attempted_recorded_state_primary`.
-- [ ] Re-run with a populated `builds:` issues zero `createBuildTrigger` POSTs.
-- [ ] Clean dry-run/end-to-end run persists the same terminal evidence UUIDs as today (no regression); untouched `deploy.yaml` keys do not reflow.
-- [ ] Recovery artifact contains no secret/token strings.
-- [ ] Deploy gate ordering (`triggerBuild → pollBuild(success) → checkLiveness → terminal evidence`) unchanged.
-- [ ] `prep`'s `builds: {}` reset behavior intact.
-- [ ] `additionalProperties: false` preserved on both `project-deploy.schema.json` `builds` and `deploy-error.schema.json` `recovery`.
-- [ ] `bun run hooks:typecheck` and the `dev-cf-workers-deploy` verification harness green.
+- [x] `writeYamlAtomic` unit test: validates the value before rename, writes atomically, and rejects a schema-invalid value.
+- [x] `writeJsonAtomic` behavior preserved: existing callers and their tests stay green; serialization byte-identical.
+- [x] Forced liveness halt: `deploy.yaml builds:` is populated with `repo_connection_uuid` + `build_token_uuid` + both trigger UUIDs, and `deploy-error.json` carries the `recovery` block with `readback_status: not_attempted_recorded_state_primary`.
+- [x] Re-run with a populated `builds:` issues zero `createBuildTrigger` POSTs.
+- [x] Clean dry-run/end-to-end run persists the same terminal evidence UUIDs as today (no regression); untouched `deploy.yaml` keys do not reflow.
+- [x] Recovery artifact contains no secret/token strings.
+- [x] Deploy gate ordering (`triggerBuild → pollBuild(success) → checkLiveness → terminal evidence`) unchanged.
+- [x] `prep`'s `builds: {}` reset behavior intact.
+- [x] `additionalProperties: false` preserved on both `project-deploy.schema.json` `builds` and `deploy-error.schema.json` `recovery`.
+- [x] `bun run hooks:typecheck` and the `dev-cf-workers-deploy` verification harness green.
 
 ## Rollout Notes
 
@@ -139,6 +150,8 @@ Pending implementation review (populated in the `C-*` checking phase).
 - `_shared/libraries/atomic-write` `writeJsonAtomic` is JSON-only (`JSON.stringify`, `atomic-write/index.ts:15-30`) and cannot serialize YAML; the additive sibling `writeYamlAtomic` sharing an extracted internal core is required. Confirmed this synthesis turn.
 
 ## Addendum Log
+
+- 2026-06-16 - Review - Codex; Checked by agent: Codex; Checker LLM: GPT-5 Codex (current session); Addendum authored by: Codex. Implementation QA pass found no required fixes. Verified with `bun test ./.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts` and `bun run hooks:typecheck`.
 
 - 2026-06-16 — Placeholder implementation brief created during issue import from `issues/uuid-recovery.md`. Awaiting planning approval before implementation positions are written.
 - 2026-06-16 — Implementation synthesis: rewrote the placeholder brief into the merged execution plan from both consultant independent positions and both rebuttal addendums. Near-total convergence; resolved two micro-forks (persistence shape → single named helper with mutate-or-return left as an impl detail; atomic-write → extract shared core, drop the near-duplicate fallback and the mandated commit order). Grounded against live `deploy-core.ts` (`writeFailure` three callers at 252/328/396, `writeYaml` 83-86, `runBringUp` 257-331), `contracts.ts`, `cf-rest.ts`, both schemas, and `_shared/libraries/atomic-write/index.ts`.
