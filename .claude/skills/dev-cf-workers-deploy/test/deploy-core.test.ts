@@ -405,12 +405,20 @@ test("bring_up liveness and go_live readiness consume configured liveness routes
 test("bring_up dry run writes build evidence with redacted wrangler invocation surface", async () => {
   const fixture = await createFixture("bring-up");
   await runPrep(fixture.prepHandoffPath);
+  const prepDeployYaml = await readFile(fixture.projectConfigPath, "utf8");
   const evidence = await runBringUp(fixture.bringUpHandoffPath);
+  const bringUpDeployYaml = await readFile(fixture.projectConfigPath, "utf8");
   const config = load(await readFile(fixture.projectConfigPath, "utf8")) as { builds: Record<string, string> };
+  const topLevelGoLiveMarker = "\ngo_live:\n";
+  const prepBuildsIndex = prepDeployYaml.indexOf("builds:");
+  const prepGoLiveIndex = prepDeployYaml.lastIndexOf(topLevelGoLiveMarker) + 1;
+  const bringUpGoLiveIndex = bringUpDeployYaml.lastIndexOf(topLevelGoLiveMarker) + 1;
   expect(evidence.deploy_action).toBe("bring_up");
   expect(evidence.dry_run).toBe(true);
   expect(evidence.production_trigger_uuid).toBe("dry-run-deploy-production");
   expect(evidence.preview_trigger_uuid).toBe("dry-run-deploy-preview-branches");
+  expect(bringUpDeployYaml.slice(0, prepBuildsIndex)).toBe(prepDeployYaml.slice(0, prepBuildsIndex));
+  expect(bringUpDeployYaml.slice(bringUpGoLiveIndex)).toBe(prepDeployYaml.slice(prepGoLiveIndex));
   expect(config.builds).toEqual({
     repo_connection_uuid: "dry-run-repo-connection",
     build_token_uuid: "build-token-1",
