@@ -77,64 +77,70 @@ The single implementation-level fork — **how the classified verdict reaches th
 Execute in dependency order so the lockstep test and back-compat stay green at every commit.
 
 ### Step 1 — Contracts (pure types, zero runtime impact)
-- [ ] In `contracts.ts` add `CustomDomainReadiness`: a `skipped: true` arm (reason) mirroring `HttpLivenessCheck` (`contracts.ts:132-144`) for dry-run, and a resolved arm carrying `verdict`, authoritative-DNS facts, `resolvers: Array<{ resolver_id; observed_target; is_stale }>`, `sni: { subject; san: string[]; issuer; covers_host }`, `routes: Array<{ path; status }>`, and `cert_pack_status`.
-- [ ] Add optional `custom_domain_readiness?: CustomDomainReadiness` on `GoLiveEvidence` (`contracts.ts:179-202`); keep required `liveness_check` (`contracts.ts:199`).
-- [ ] Add the same optional field to the `DeployError` type.
+- [x] In `contracts.ts` add `CustomDomainReadiness`: a `skipped: true` arm (reason) mirroring `HttpLivenessCheck` (`contracts.ts:132-144`) for dry-run, and a resolved arm carrying `verdict`, authoritative-DNS facts, `resolvers: Array<{ resolver_id; observed_target; is_stale }>`, `sni: { subject; san: string[]; issuer; covers_host }`, `routes: Array<{ path; status }>`, and `cert_pack_status`.
+- [x] Add optional `custom_domain_readiness?: CustomDomainReadiness` on `GoLiveEvidence` (`contracts.ts:179-202`); keep required `liveness_check` (`contracts.ts:199`).
+- [x] Add the same optional field to the `DeployError` type.
 
 ### Step 2 — Schemas (declared + optional)
-- [ ] Extend the `deploy-log.schema.json` go-live branch and `deploy-error.schema.json` with the `custom_domain_readiness` object; declare every nested key; keep `additionalProperties: false`; keep the field out of each `required` list.
+- [x] Extend the `deploy-log.schema.json` go-live branch and `deploy-error.schema.json` with the `custom_domain_readiness` object; declare every nested key; keep `additionalProperties: false`; keep the field out of each `required` list.
 
 ### Step 3 — Halt codes + carrier (one lockstep commit)
-- [ ] Add ~five/six layer codes to `halt-codes.ts` (resolver-stale, DNS-convergence-pending, edge-certificate-unready, route-HTTP-failure, cert-pack-scope-unavailable) — each maps 1:1 to a classifier verdict that actually emits it.
-- [ ] Add `class ReadinessHalt extends DeployHalt` with one `readonly readiness: CustomDomainReadiness` field; keep `DeployHalt.context` scalar (`halt-codes.ts:32`).
-- [ ] Mirror every new code into `deploy-error.schema.json` `error_code.enum` (`deploy-error.schema.json:9-33`) and `kit/quickref.md` in the same commit.
-- [ ] Run `test/deploy-core.test.ts:608` — the enum/schema/quickref lockstep must be green.
+- [x] Add ~five/six layer codes to `halt-codes.ts` (resolver-stale, DNS-convergence-pending, edge-certificate-unready, route-HTTP-failure, cert-pack-scope-unavailable) — each maps 1:1 to a classifier verdict that actually emits it.
+- [x] Add `class ReadinessHalt extends DeployHalt` with one `readonly readiness: CustomDomainReadiness` field; keep `DeployHalt.context` scalar (`halt-codes.ts:32`).
+- [x] Mirror every new code into `deploy-error.schema.json` `error_code.enum` (`deploy-error.schema.json:9-33`) and `kit/quickref.md` in the same commit.
+- [x] Run `test/deploy-core.test.ts:608` — the enum/schema/quickref lockstep must be green.
 
 ### Step 4 — `domain-readiness.ts` (pure classifier + injected collectors)
-- [ ] `classifyReadiness(facts: ReadinessFacts): CustomDomainReadiness` — zero IO; **returns** the verdict; never throws for a layer failure.
-- [ ] Injected collectors (dependency object, like `repo-provision.ts` injects `git`/`client`): DoH `fetch` (1.1.1.1/8.8.8.8/9.9.9.9), `node:dns/promises` system resolver, `node:tls` SNI peer cert, route `fetch` over the normal public path.
-- [ ] Gather-then-classify: collect all reachable layers before classifying; never halt at first failed probe.
-- [ ] Dry-run path returns the `skipped` readiness record.
+- [x] `classifyReadiness(facts: ReadinessFacts): CustomDomainReadiness` — zero IO; **returns** the verdict; never throws for a layer failure.
+- [x] Injected collectors (dependency object, like `repo-provision.ts` injects `git`/`client`): DoH `fetch` (1.1.1.1/8.8.8.8/9.9.9.9), `node:dns/promises` system resolver, `node:tls` SNI peer cert, route `fetch` over the normal public path.
+- [x] Gather-then-classify: collect all reachable layers before classifying; never halt at first failed probe.
+- [x] Dry-run path returns the `skipped` readiness record.
 
 ### Step 5 — `cf-rest.ts` (one REST addition)
-- [ ] Add `listCertificatePacks(zoneId)` (`GET /zones/{zone_id}/ssl/certificate_packs?status=all`) following the existing client-method pattern, with a dry-run result.
-- [ ] On a Cloudflare 403 at this terminal branch, return `cert_pack_status: permission_missing` (explicit diagnostic union) to the classifier — not a throw, not a silent skip. Other REST methods keep the existing typed-halt behavior through the shared transport.
+- [x] Add `listCertificatePacks(zoneId)` (`GET /zones/{zone_id}/ssl/certificate_packs?status=all`) following the existing client-method pattern, with a dry-run result.
+- [x] On a Cloudflare 403 at this terminal branch, return `cert_pack_status: permission_missing` (explicit diagnostic union) to the classifier — not a throw, not a silent skip. Other REST methods keep the existing typed-halt behavior through the shared transport.
 
 ### Step 6 — go-live wiring (single-writer failure path)
-- [ ] Replace the `checkLiveness("https://${canonical_host}/")` tail (`deploy-core.ts:373`) with the readiness evaluator, preserving dry-run.
-- [ ] Derive `liveness_check` from the **primary/canonical route result** — one public-path fetch feeds both the legacy `liveness_check` and the new route evidence; no second canonical-host fetch, no edge-pinning.
-- [ ] On success: assemble `GoLiveEvidence` with `custom_domain_readiness` populated; existing `writeJsonAtomic`/`writeDone` unchanged.
-- [ ] On a non-success verdict: throw `ReadinessHalt(<layerCode>, …, readiness)`.
-- [ ] Extend the shared `catch` (`deploy-core.ts:395-397`): `if (error instanceof ReadinessHalt) await writeFailure(log_path, runId, error, error.readiness); else if (error instanceof DeployHalt) await writeFailure(log_path, runId, error);`.
-- [ ] `writeFailure` (`deploy-core.ts:70-80`) gains an optional 4th param `readiness?: CustomDomainReadiness`; when present it is written onto the `DeployError` payload. Do **not** write a success-shaped `GoLiveEvidence` + `writeDone` before halting.
-- [ ] Cert-pack introspection invoked only after DNS convergence is proven and the edge still fails SNI.
+- [x] Replace the `checkLiveness("https://${canonical_host}/")` tail (`deploy-core.ts:373`) with the readiness evaluator, preserving dry-run.
+- [x] Derive `liveness_check` from the **primary/canonical route result** — one public-path fetch feeds both the legacy `liveness_check` and the new route evidence; no second canonical-host fetch, no edge-pinning.
+- [x] On success: assemble `GoLiveEvidence` with `custom_domain_readiness` populated; existing `writeJsonAtomic`/`writeDone` unchanged.
+- [x] On a non-success verdict: throw `ReadinessHalt(<layerCode>, …, readiness)`.
+- [x] Extend the shared `catch` (`deploy-core.ts:395-397`): `if (error instanceof ReadinessHalt) await writeFailure(log_path, runId, error, error.readiness); else if (error instanceof DeployHalt) await writeFailure(log_path, runId, error);`.
+- [x] `writeFailure` (`deploy-core.ts:70-80`) gains an optional 4th param `readiness?: CustomDomainReadiness`; when present it is written onto the `DeployError` payload. Do **not** write a success-shaped `GoLiveEvidence` + `writeDone` before halting.
+- [x] Cert-pack introspection invoked only after DNS convergence is proven and the edge still fails SNI.
 
 ### Step 7 — Tests
-- [ ] Stale resolver → resolver-stale halt naming resolver + observed stale target; does **not** recommend cert deletion.
-- [ ] Valid Cloudflare certificate path → success with SNI subject/SAN evidence.
-- [ ] DNS-converged but edge cert missing → edge-certificate-unready, then allows cert-pack introspection.
-- [ ] Cert-pack branch reached with a scope-limited token → cert-pack-scope halt + `cert_pack_status: permission_missing`, never a certificate verdict.
-- [ ] Durable failure-evidence persistence → a layer failure leaves `custom_domain_readiness` in the deploy-error artifact (single write, not clobbered).
-- [ ] Route-level success over canonical `/`.
-- [ ] Dry-run → skipped readiness record.
-- [ ] Back-compat → existing go-live evidence without readiness still validates.
+- [x] Stale resolver → resolver-stale halt naming resolver + observed stale target; does **not** recommend cert deletion.
+- [x] Valid Cloudflare certificate path → success with SNI subject/SAN evidence.
+- [x] DNS-converged but edge cert missing → edge-certificate-unready, then allows cert-pack introspection.
+- [x] Cert-pack branch reached with a scope-limited token → cert-pack-scope halt + `cert_pack_status: permission_missing`, never a certificate verdict.
+- [x] Durable failure-evidence persistence → a layer failure leaves `custom_domain_readiness` in the deploy-error artifact (single write, not clobbered).
+- [x] Route-level success over canonical `/`.
+- [x] Dry-run → skipped readiness record.
+- [x] Back-compat → existing go-live evidence without readiness still validates.
 
 ### Step 8 — Docs
-- [ ] Rewrite the SKILL.md `validation/custom-domain-liveness` row + contract from "Fetch the canonical host and require HTML 200" to the layered readiness model.
+- [x] Rewrite the SKILL.md `validation/custom-domain-liveness` row + contract from "Fetch the canonical host and require HTML 200" to the layered readiness model.
 
 ## Review Addendum
 
-Pending implementation review (`C-ready`).
+QA reviewer pass (Codex, 2026-06-16):
+- [x] Reviewed the worktree diff against this implementation brief.
+- [x] Re-ran `bun test ./.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts`.
+- [x] Re-ran `bun run hooks:typecheck`.
+- [x] Re-ran `bun run test:migrate-deploy-workers:typecheck`.
+- [x] Re-ran the strict targeted `tsc` command for `domain-readiness.ts`, `contracts.ts`, and `halt-codes.ts`.
+- [x] Add the missing Step 7 regression tests for live success/SNI evidence, DNS-converged edge-certificate failure, terminal cert-pack-scope go-live halt, and route HTTP behavior.
 
 ## Regression Checklist
 
-- [ ] `test/deploy-core.test.ts:608` halt-enum lockstep green after every code addition.
-- [ ] Existing go-live evidence (no readiness field) validates against `deploy-log.schema.json`.
-- [ ] Existing deploy-error artifacts (no readiness field) validate against `deploy-error.schema.json`.
-- [ ] `DeployHalt.context` unchanged (scalar-only); no new halt site widens it.
-- [ ] One public-path fetch per go-live (no double fetch).
-- [ ] Failure artifact written exactly once on a readiness halt (no double-write).
-- [ ] `bun run hooks:typecheck` and the skill test suite pass.
+- [x] `test/deploy-core.test.ts:608` halt-enum lockstep green after every code addition.
+- [x] Existing go-live evidence (no readiness field) validates against `deploy-log.schema.json`.
+- [x] Existing deploy-error artifacts (no readiness field) validate against `deploy-error.schema.json`.
+- [x] `DeployHalt.context` unchanged (scalar-only); no new halt site widens it.
+- [x] One public-path fetch per go-live (no double fetch).
+- [x] Failure artifact written exactly once on a readiness halt (no double-write).
+- [x] `bun run hooks:typecheck` and the skill test suite pass.
 
 ## Rollout Notes
 
@@ -163,9 +169,10 @@ Go-live, when it can't reach a healthy custom domain, persists structured DNS/re
 - `writeFailure` builds a `DeployError` from only `error.code`/`error.message`/`error.phase` and writes to a deterministic `errorPath` via `writeJsonAtomic`; the shared `catch` calls it for every `DeployHalt` (`deploy-core.ts:70-80,395-397`, confirmed). The failure-evidence carrier must route through this one writer or it double-writes.
 - `runGoLive` derives `liveness_check` from a single `checkLiveness("https://${canonical_host}/")` tail (`deploy-core.ts:373`, confirmed); the route-HTTP layer subsumes it — one fetch, not two.
 - `project-deploy.schema.json` closes `worker` with `additionalProperties: false` and declares no route field; `ProjectDeployConfig.worker` mirrors it (confirmed in planning). Declared multi-route consumption is sequencing-dependent on the sibling seed.
-- SKILL.md `validation/custom-domain-liveness` still says "Fetch the canonical host and require HTML 200" (diverged) — rewritten in Step 8.
+- SKILL.md `validation/custom-domain-liveness` now names the layered readiness model and legacy liveness derivation (confirmed).
 
 ## Addendum Log
 
 - 2026-06-16 — Implementation scaffold created during import. Awaiting planning approval before implementation positions. — Claude
 - 2026-06-16 — Implementation synthesis. Migrated the scaffold into an execution-grade brief carrying forward `planning/plan.md`'s decision. Both implementation consultant positions + rebuttals judged on host-codebase fit. The one implementation fork (failure-write mechanism) resolved by convergence to a narrow `ReadinessHalt extends DeployHalt` single-writer carrier (Codex's rebuttal accepted Claude's carrier; Codex's inline persist-then-halt rejected as double-writing through the shared catch, grounded at `deploy-core.ts:70-80,79-80,395-397`). Adopted Codex's plan-migration-first ordering, the terminal-only cert-pack `permission_missing` diagnostic union, and the single-fetch `liveness_check` derivation. No operator decision fork remains. — Claude
+- 2026-06-16 — QA reviewer pass recorded. Contract surfaces are implemented and verification passes. Follow-up Step 7 tests were added for live success/SNI, DNS-converged edge-certificate failure, terminal cert-pack-scope go-live halt, and route HTTP behavior; the focused suite now passes 30 tests. — Codex
