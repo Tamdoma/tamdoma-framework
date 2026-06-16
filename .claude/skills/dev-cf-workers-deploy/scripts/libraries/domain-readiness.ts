@@ -40,6 +40,9 @@ type DohResponse = {
   Answer?: DohAnswer[];
 };
 
+type ReadinessFetch = (input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => Promise<Response>;
+export type CnameResolver = (hostname: string) => Promise<string[]>;
+
 export const normalizeReadinessTarget = (value: string): string => value.toLowerCase().replace(/\.$/, "");
 
 const resolverIds = [
@@ -60,9 +63,9 @@ const sanCoversHost = (pattern: string, hostname: string): boolean => {
 const parseSubjectAlternativeNames = (value: string): string[] =>
   value.split(", ").map((entry) => entry.replace(/^DNS:/, "")).filter((entry) => entry.length > 0);
 
-const fetchDohTarget = async (url: string, hostname: string): Promise<string> => {
+const fetchDohTarget = async (fetcher: ReadinessFetch, url: string, hostname: string): Promise<string> => {
   const endpoint = `${url}?name=${encodeURIComponent(hostname)}&type=CNAME`;
-  const response = await fetch(endpoint, {
+  const response = await fetcher(endpoint, {
     headers: { accept: "application/dns-json" },
     signal: AbortSignal.timeout(30000),
   });
@@ -84,10 +87,13 @@ const resolverConvergenceProven = (resolvers: ResolverObservation[], expectedTar
   resolvers.some((resolver) => resolverObservedExpectedTarget(resolver, expectedTarget))
   && resolvers.every((resolver) => resolverConverged(resolver, expectedTarget));
 
-const defaultResolvers = async (input: ReadinessCollectorInput): Promise<ResolverObservation[]> => {
+export const createResolverCollector = (
+  fetcher: ReadinessFetch,
+  resolveCnameForHost: CnameResolver,
+): CustomDomainReadinessDependencies["resolvers"] => async (input): Promise<ResolverObservation[]> => {
   const dohResults = await Promise.allSettled(resolverIds.map(async (resolver) => ({
     resolver_id: resolver.resolver_id,
-    observed_target: await fetchDohTarget(resolver.url, input.hostname),
+    observed_target: await fetchDohTarget(fetcher, resolver.url, input.hostname),
   })));
   const dohObservations = dohResults.map((result, index) => {
     const resolverId = result.status === "fulfilled" ? result.value.resolver_id : resolverIds[index].resolver_id;
@@ -98,7 +104,7 @@ const defaultResolvers = async (input: ReadinessCollectorInput): Promise<Resolve
       is_stale: observedTarget !== "" && observedTarget !== normalizeReadinessTarget(input.expected_target),
     };
   });
-  const systemTargets = await resolveCname(input.hostname).then((targets) => targets, () => []);
+  const systemTargets = await resolveCnameForHost(input.hostname).then((targets) => targets, () => []);
   const systemTarget = normalizeReadinessTarget(systemTargets.join(","));
   return [
     ...dohObservations,
@@ -109,6 +115,8 @@ const defaultResolvers = async (input: ReadinessCollectorInput): Promise<Resolve
     },
   ];
 };
+
+const defaultResolvers = createResolverCollector(async (input, init) => await fetch(input, init), resolveCname);
 
 const defaultSni = async (input: ReadinessCollectorInput): Promise<SniObservation> =>
   await new Promise((resolve, reject) => {
@@ -149,7 +157,7 @@ const defaultSni = async (input: ReadinessCollectorInput): Promise<SniObservatio
     });
   });
 
-const defaultRoute = async (input: ReadinessCollectorInput): Promise<RouteObservation> => {
+const defaultRoute = async (input: RouteCollectorInput): Promise<RouteObservation> => {
   const response = await fetch(`https://${input.hostname}${input.route_path}`, { signal: AbortSignal.timeout(30000) })
     .then((result) => result, () => new Response("", { status: 599 }));
   return { path: input.route_path, status: response.status };

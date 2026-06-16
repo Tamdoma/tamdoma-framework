@@ -7,7 +7,7 @@ import deployErrorSchema from "../data/deploy-error.schema.json";
 import deployLogSchema from "../data/deploy-log.schema.json";
 import { checkLiveness, runBringUp, runGoLive, runPrep } from "../scripts/deploy-core";
 import { createCfRestClient } from "../scripts/libraries/cf-rest";
-import { classifyReadiness, type CustomDomainReadinessDependencies } from "../scripts/libraries/domain-readiness";
+import { classifyReadiness, createResolverCollector, type CustomDomainReadinessDependencies } from "../scripts/libraries/domain-readiness";
 import { createGithubRestClient } from "../scripts/libraries/github-rest";
 import { provisionRepository } from "../scripts/libraries/repo-provision";
 import { validateWithSchema } from "../scripts/libraries/json-schema";
@@ -67,7 +67,7 @@ const readinessDependencies = ({
   resolvers: async () => [{
     resolver_id: "fixture",
     observed_target: resolver_target,
-    is_stale: resolver_target !== "fixture-site.tamdoma.workers.dev",
+    is_stale: resolver_target !== "" && resolver_target !== "fixture-site.tamdoma.workers.dev",
   }],
   sni: async () => ({
     subject: "www.example.test",
@@ -397,6 +397,101 @@ test("custom domain readiness reports cert-pack permission only on terminal cert
   });
   expect(readiness.skipped).toBe(false);
   if (!readiness.skipped) expect(readiness.verdict).toBe("cert_pack_scope_unavailable");
+});
+
+test("custom domain readiness treats empty resolver target as no observation", () => {
+  const readiness = classifyReadiness({
+    skipped: false,
+    verdict: "ready",
+    authoritative_dns: {
+      hostname: "www.example.test",
+      expected_target: "fixture-site.tamdoma.workers.dev",
+      observed_target: "fixture-site.tamdoma.workers.dev",
+      matches_expected: true,
+    },
+    resolvers: [
+      {
+        resolver_id: "cloudflare",
+        observed_target: "fixture-site.tamdoma.workers.dev",
+        is_stale: false,
+      },
+      {
+        resolver_id: "google",
+        observed_target: "",
+        is_stale: false,
+      },
+    ],
+    sni: {
+      subject: "www.example.test",
+      san: ["www.example.test"],
+      issuer: "Fixture CA",
+      covers_host: true,
+    },
+    routes: [{ path: "/", status: 200 }],
+    cert_pack_status: { status: "not_checked", reason: "not_terminal_edge_certificate_branch" },
+  });
+  expect(readiness.skipped).toBe(false);
+  if (!readiness.skipped) expect(readiness.verdict).toBe("ready");
+});
+
+test("custom domain readiness classifies authoritative DNS mismatch", () => {
+  const readiness = classifyReadiness({
+    skipped: false,
+    verdict: "ready",
+    authoritative_dns: {
+      hostname: "www.example.test",
+      expected_target: "fixture-site.tamdoma.workers.dev",
+      observed_target: "other.tamdoma.workers.dev",
+      matches_expected: false,
+    },
+    resolvers: [{
+      resolver_id: "fixture",
+      observed_target: "fixture-site.tamdoma.workers.dev",
+      is_stale: false,
+    }],
+    sni: {
+      subject: "www.example.test",
+      san: ["www.example.test"],
+      issuer: "Fixture CA",
+      covers_host: true,
+    },
+    routes: [{ path: "/", status: 200 }],
+    cert_pack_status: { status: "not_checked", reason: "not_terminal_edge_certificate_branch" },
+  });
+  expect(readiness.skipped).toBe(false);
+  if (!readiness.skipped) expect(readiness.verdict).toBe("authoritative_dns_mismatch");
+});
+
+test("custom domain default resolver collector normalizes DoH and system CNAME observations", async () => {
+  const expectedTarget = "fixture-site.tamdoma.workers.dev";
+  const dohTargets: Record<string, string> = {
+    "cloudflare-dns.com": `${expectedTarget}.`,
+    "dns.google": "",
+    "dns.quad9.net": expectedTarget,
+  };
+  const fetcher: typeof fetch = async (input) => {
+    const url = new URL(String(input));
+    const target = dohTargets[url.hostname];
+    const payload = target === "" ? { Answer: [] } : { Answer: [{ type: 5, data: target }] };
+    return new Response(JSON.stringify(payload), { status: 200 });
+  };
+  const resolveCname = async (hostname: string): Promise<string[]> => {
+    expect(hostname).toBe("www.example.test");
+    return [`${expectedTarget}.`];
+  };
+  const resolvers = await createResolverCollector(fetcher, resolveCname)({
+    hostname: "www.example.test",
+    expected_target: expectedTarget,
+    zone_id: "zone-1",
+    route_path: "/",
+    dry_run: false,
+  });
+  expect(resolvers).toEqual([
+    { resolver_id: "cloudflare", observed_target: expectedTarget, is_stale: false },
+    { resolver_id: "google", observed_target: "", is_stale: false },
+    { resolver_id: "quad9", observed_target: expectedTarget, is_stale: false },
+    { resolver_id: "system", observed_target: expectedTarget, is_stale: false },
+  ]);
 });
 
 test("go_live readiness halt writes structured failure evidence exactly once", async () => {
