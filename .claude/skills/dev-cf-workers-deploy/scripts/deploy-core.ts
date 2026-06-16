@@ -1,10 +1,11 @@
 import { mkdir, readFile, writeFile } from "fs/promises";
 import path from "path";
 import { dump, load } from "js-yaml";
+import deployHandoffSchema from "../data/deploy-handoff.schema.json";
 import deployErrorSchema from "../data/deploy-error.schema.json";
 import deployLogSchema from "../data/deploy-log.schema.json";
 import { readJsonFile, writeJsonAtomic } from "../../_shared/libraries/atomic-write";
-import { assertValidSchema } from "./libraries/json-schema";
+import { assertValidSchema, validateForHalt } from "./libraries/json-schema";
 import { BRING_UP_EVIDENCE_NAME, DEPLOY_ERROR_NAME, GO_LIVE_EVIDENCE_NAME, PREP_EVIDENCE_NAME, WRANGLER_CONFIG_NAME } from "./libraries/paths";
 import {
   BringUpEvidence,
@@ -49,8 +50,8 @@ const buildPollIntervalSeconds = 15;
 
 const parseHandoff = async (handoffPath: string): Promise<Handoff> => {
   const handoff = await readJsonFile<Handoff>(handoffPath);
-  if (handoff.$schema !== "handoff-v1") halt("INVALID_HANDOFF", "expected handoff-v1", "validation/preflight");
-  if (!handoff.outputs.log_path) halt("INVALID_HANDOFF", "missing outputs.log_path", "validation/preflight");
+  const validation = validateForHalt(deployHandoffSchema, handoff);
+  if (!validation.ok) halt("INVALID_HANDOFF", `handoff schema validation failed: ${validation.errors}`, "validation/preflight");
   return handoff;
 };
 

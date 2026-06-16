@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdir, readFile, rm, writeFile } from "fs/promises";
 import path from "path";
 import { dump, load } from "js-yaml";
+import deployHandoffSchema from "../../dev-cf-workers-deploy/data/deploy-handoff.schema.json";
 import projectDeploySchema from "../../dev-cf-workers-deploy/data/project-deploy.schema.json";
 import setupReadinessSchema from "../data/setup-readiness.schema.json";
 import { buildReadiness, runSetup } from "../scripts/setup-core";
@@ -548,6 +549,8 @@ test("smoke_handoff writes schema-valid project config and prep plus bring_up ha
   const bringUpHandoff = JSON.parse(await readFile(smokeHandoff.inputs.smoke.bring_up_handoff_path, "utf8")) as { inputs: { deploy_action: string } };
 
   expect(validateWithSchema(projectDeploySchema, projectConfig)).toBe(true);
+  expect(validateWithSchema(deployHandoffSchema, prepHandoff)).toBe(true);
+  expect(validateWithSchema(deployHandoffSchema, bringUpHandoff)).toBe(true);
   expect(prepHandoff.inputs.deploy_action).toBe("prep");
   expect(bringUpHandoff.inputs.deploy_action).toBe("bring_up");
   expect(JSON.stringify(projectConfig)).not.toContain("CF_WORKERS_API_TOKEN");
@@ -566,6 +569,7 @@ test("provision_handoff writes schema-valid project config and production prep h
   const log = await readFile(path.join(fixture.logsDir, "provision-handoff.log"), "utf8");
 
   expect(validateWithSchema(projectDeploySchema, projectConfig)).toBe(true);
+  expect(validateWithSchema(deployHandoffSchema, prepHandoff)).toBe(true);
   expect(projectConfig.repo.id).toBe("987654");
   expect(prepHandoff.inputs.deploy_action).toBe("prep");
   expect(prepHandoff.inputs.repo_id).toBe("987654");

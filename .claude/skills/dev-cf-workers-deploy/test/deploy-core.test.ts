@@ -5,6 +5,8 @@ import path from "path";
 import { dump, load } from "js-yaml";
 import deployErrorSchema from "../data/deploy-error.schema.json";
 import deployLogSchema from "../data/deploy-log.schema.json";
+import deployHandoffSchema from "../data/deploy-handoff.schema.json";
+import projectDeploySchema from "../data/project-deploy.schema.json";
 import { checkLiveness, runBringUp, runGoLive, runPrep } from "../scripts/deploy-core";
 import { createCfRestClient } from "../scripts/libraries/cf-rest";
 import { classifyReadiness, createResolverCollector, type CustomDomainReadinessDependencies } from "../scripts/libraries/domain-readiness";
@@ -227,11 +229,14 @@ test("prep writes preview-safe wrangler config and project deploy config", async
   const fixture = await createFixture("prep");
   const evidence = await runPrep(fixture.prepHandoffPath);
   const wranglerConfig = JSON.parse(await readFile(path.join(fixture.projectRoot, "wrangler.jsonc"), "utf8")) as Record<string, unknown>;
+  const projectConfig = load(await readFile(fixture.projectConfigPath, "utf8"));
   expect(evidence.deploy_action).toBe("prep");
   expect(evidence.forbidden_routing_keys_present).toEqual([]);
   expect(Object.keys(wranglerConfig)).not.toContain("routes");
   expect(Object.keys(wranglerConfig)).not.toContain("custom_domains");
   expect(Object.keys(wranglerConfig)).not.toContain("workers_dev");
+  expect(validateWithSchema(projectDeploySchema, projectConfig)).toBe(true);
+  expect(Object.keys(projectConfig as Record<string, unknown>).sort()).toEqual(["_schema_version", "account_label", "builds", "go_live", "repo", "worker"]);
   expect(await readFile(fixture.projectConfigPath, "utf8")).toContain("account_label: primary");
   expect(existsSync(path.join(fixture.logsDir, "workers-prep.json"))).toBe(true);
 });
@@ -646,6 +651,33 @@ test("go_live route HTTP failure uses the canonical route result for liveness an
   expect(errorPayload.custom_domain_readiness.verdict).toBe("route_http_failure");
   expect(errorPayload.custom_domain_readiness.routes).toEqual([{ path: "/", status: 503 }]);
   expect(validateWithSchema(deployErrorSchema, errorPayload)).toBe(true);
+});
+
+test("deploy handoff schema accepts the existing action fixtures", async () => {
+  const fixture = await createFixture("valid-handoffs");
+  const prepHandoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { build_poll_budget_seconds?: number } };
+  prepHandoff.inputs.build_poll_budget_seconds = 1800;
+  await writeJson(fixture.prepHandoffPath, prepHandoff);
+
+  for (const handoffPath of [fixture.prepHandoffPath, fixture.bringUpHandoffPath, fixture.goLiveHandoffPath]) {
+    const handoff = JSON.parse(await readFile(handoffPath, "utf8"));
+    expect(validateWithSchema(deployHandoffSchema, handoff)).toBe(true);
+  }
+});
+
+test("prep rejects handoff with deploy_action outside inputs", async () => {
+  const fixture = await createFixture("top-level-deploy-action");
+  const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { deploy_action?: string; inputs: { deploy_action?: string } };
+  handoff.deploy_action = "prep";
+  delete handoff.inputs.deploy_action;
+  await writeJson(fixture.prepHandoffPath, handoff);
+
+  await expect(runPrep(fixture.prepHandoffPath)).rejects.toThrow("inputs must have required property 'deploy_action'");
+});
+
+test("valid handoff shape with wrong action still halts at action requirement", async () => {
+  const fixture = await createFixture("wrong-action");
+  await expect(runPrep(fixture.bringUpHandoffPath)).rejects.toThrow("expected deploy_action prep");
 });
 
 test("go_live live mode halts until config-sync smoke evidence is recorded", async () => {

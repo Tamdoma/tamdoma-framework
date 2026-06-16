@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/dev-cf-workers-deploy/deploy-handoff.schema.json",
+  "type": "object",
+  "required": ["$schema", "outputs", "inputs"],
+  "properties": {
+    "$schema": { "const": "handoff-v1" },
+    "objective": { "type": "string" },
+    "subroutines": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "outputs": {
+      "type": "object",
+      "required": ["log_path"],
+      "properties": {
+        "log_path": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "inputs": {
+      "type": "object",
+      "required": ["deploy_action"],
+      "properties": {
+        "deploy_action": { "enum": ["prep", "bring_up", "go_live"] }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": ["deploy_action"],
+            "properties": { "deploy_action": { "const": "prep" } }
+          },
+          "then": {
+            "required": [
+              "deploy_action",
+              "project_root",
+              "project_config_path",
+              "workspace",
+              "account_label",
+              "repo_owner",
+              "repo_name",
+              "repo_id",
+              "worker_name",
+              "production_branch",
+              "compatibility_date",
+              "build_command",
+              "output_dir",
+              "root_directory",
+              "workers_dev_url",
+              "zone_id",
+              "custom_domains",
+              "canonical_host"
+            ],
+            "properties": {
+              "deploy_action": { "const": "prep" },
+              "project_root": { "type": "string" },
+              "project_config_path": { "type": "string" },
+              "workspace": { "type": "string" },
+              "account_label": { "type": "string" },
+              "repo_owner": { "type": "string" },
+              "repo_name": { "type": "string" },
+              "repo_id": { "type": "string" },
+              "worker_name": { "type": "string" },
+              "production_branch": { "type": "string" },
+              "compatibility_date": { "type": "string" },
+              "build_command": { "type": "string" },
+              "output_dir": { "type": "string" },
+              "root_directory": { "type": "string" },
+              "workers_dev_url": { "type": "string" },
+              "liveness_routes": {
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "zone_id": { "type": "string" },
+              "custom_domains": {
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "canonical_host": { "type": "string" },
+              "build_poll_budget_seconds": { "type": "integer", "minimum": 15 },
+              "dry_run": { "type": "boolean" }
+            },
+            "unevaluatedProperties": false
+          }
+        },
+        {
+          "if": {
+            "required": ["deploy_action"],
+            "properties": { "deploy_action": { "const": "bring_up" } }
+          },
+          "then": {
+            "required": ["deploy_action", "project_root", "project_config_path", "registry_path"],
+            "properties": {
+              "deploy_action": { "const": "bring_up" },
+              "project_root": { "type": "string" },
+              "project_config_path": { "type": "string" },
+              "registry_path": { "type": "string" },
+              "dry_run": { "type": "boolean" }
+            },
+            "unevaluatedProperties": false
+          }
+        },
+        {
+          "if": {
+            "required": ["deploy_action"],
+            "properties": { "deploy_action": { "const": "go_live" } }
+          },
+          "then": {
+            "required": ["deploy_action", "project_root", "project_config_path", "registry_path", "confirm_cutover"],
+            "properties": {
+              "deploy_action": { "const": "go_live" },
+              "project_root": { "type": "string" },
+              "project_config_path": { "type": "string" },
+              "registry_path": { "type": "string" },
+              "confirm_cutover": { "type": "boolean" },
+              "dry_run": { "type": "boolean" }
+            },
+            "unevaluatedProperties": false
+          }
+        }
+      ]
+    }
+  },
+  "additionalProperties": false
+}
