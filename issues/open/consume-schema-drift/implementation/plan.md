@@ -62,46 +62,48 @@ Both implementation consultants converged; these were the two open decision poin
 ## Ordered Execution Structure
 
 ### Step 1 — Verify defect (1) (no production code)
-- [ ] `git log -p -- .claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts .claude/skills/dev-cf-workers-deploy/data/project-deploy.schema.json` to confirm whether `projectConfigFromPrep` ever emitted a `plan` key and when it was removed.
-- [ ] Confirm at HEAD: `runPrep` calls `assertValidSchema(projectDeploySchema, projectConfig, …)` before `writeYaml` (`deploy-core.ts:231` precedes `:235`), and `readProjectConfig`/`readYaml` validates on read (`:88-92,150-151`).
-- [ ] Record the result (already-prevented vs residual) in `## Doc/Code Tensions`; if residual, stop and reactivate Fork C before proceeding.
+- [x] `git log -p -- .claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts .claude/skills/dev-cf-workers-deploy/data/project-deploy.schema.json` to confirm whether `projectConfigFromPrep` ever emitted a `plan` key and when it was removed.
+- [x] Confirm at HEAD: `runPrep` calls `assertValidSchema(projectDeploySchema, projectConfig, …)` before `writeYaml` (`deploy-core.ts:231` precedes `:235`), and `readProjectConfig`/`readYaml` validates on read (`:88-92,150-151`).
+- [x] Record the result (already-prevented vs residual) in `## Doc/Code Tensions`; if residual, stop and reactivate Fork C before proceeding.
 
 ### Step 2 — Author `data/deploy-handoff.schema.json`
-- [ ] Mirror the existing file shape: `"$schema": "https://json-schema.org/draft/2020-12/schema"`, `"$id": "https://tamdoma.local/schemas/dev-cf-workers-deploy/deploy-handoff.schema.json"`, `"type": "object"`.
-- [ ] Top level: `required: ["$schema", "outputs", "inputs"]`; properties `$schema` const `"handoff-v1"`, `objective` string, `subroutines` array of string, `outputs` (object, required `["log_path"]`, `log_path` string, `additionalProperties:false`), `inputs` (object). Top-level `additionalProperties:false`.
-- [ ] `inputs`: `required: ["deploy_action"]`; `deploy_action` enum `["prep","bring_up","go_live"]`; conditional subschemas (`allOf` of `if {properties.deploy_action.const} then {required:[…], properties:{…}}`) for the per-action required keys from `PrepHandoff`/`BringUpHandoff`/`GoLiveHandoff` (`contracts.ts:68-112`); optional `dry_run` boolean everywhere, optional `build_poll_budget_seconds` integer for prep; `unevaluatedProperties:false` for per-action closure.
+- [x] Mirror the existing file shape: `"$schema": "https://json-schema.org/draft/2020-12/schema"`, `"$id": "https://tamdoma.local/schemas/dev-cf-workers-deploy/deploy-handoff.schema.json"`, `"type": "object"`.
+- [x] Top level: `required: ["$schema", "outputs", "inputs"]`; properties `$schema` const `"handoff-v1"`, `objective` string, `subroutines` array of string, `outputs` (object, required `["log_path"]`, `log_path` string, `additionalProperties:false`), `inputs` (object). Top-level `additionalProperties:false`.
+- [x] `inputs`: `required: ["deploy_action"]`; `deploy_action` enum `["prep","bring_up","go_live"]`; conditional subschemas (`allOf` of `if {properties.deploy_action.const} then {required:[…], properties:{…}}`) for the per-action required keys from `PrepHandoff`/`BringUpHandoff`/`GoLiveHandoff` (`contracts.ts:68-112`); optional `dry_run` boolean everywhere, optional `build_poll_budget_seconds` integer for prep; `unevaluatedProperties:false` for per-action closure.
 
 ### Step 3 — Add the non-throwing validator helper (`json-schema.ts`)
-- [ ] Add a function (e.g. `validateForHalt(schema, value): { ok: true } | { ok: false, errors: string }`) that runs `ajv.validate` and on `false` returns `{ ok: false, errors: ajv.errorsText() }`. Do not change `validateWithSchema`/`assertValidSchema` signatures or behavior.
+- [x] Add a function (e.g. `validateForHalt(schema, value): { ok: true } | { ok: false, errors: string }`) that runs `ajv.validate` and on `false` returns `{ ok: false, errors: ajv.errorsText() }`. Do not change `validateWithSchema`/`assertValidSchema` signatures or behavior.
 
 ### Step 4 — Wire validation into `parseHandoff` (`deploy-core.ts`)
-- [ ] `import deployHandoffSchema from "../data/deploy-handoff.schema.json"`.
-- [ ] In `parseHandoff`, after reading JSON, validate via the new helper; on `{ ok: false }` call `halt("INVALID_HANDOFF", \`handoff schema validation failed: ${errors}\`, "validation/preflight")`.
-- [ ] Apply Decision 2: grep `deploy-core.test.ts` for `"expected handoff-v1"` / `"missing outputs.log_path"`; if neither is pinned, remove the two manual `if` lines (`deploy-core.ts:42-43`); if pinned, keep them as thin pre-checks before schema validation.
-- [ ] Preserve the `require*Handoff` discriminant equality halts (`deploy-core.ts:49,55,61`) for the valid-shape-but-wrong-action case.
+- [x] `import deployHandoffSchema from "../data/deploy-handoff.schema.json"`.
+- [x] In `parseHandoff`, after reading JSON, validate via the new helper; on `{ ok: false }` call `halt("INVALID_HANDOFF", \`handoff schema validation failed: ${errors}\`, "validation/preflight")`.
+- [x] Apply Decision 2: grep `deploy-core.test.ts` for `"expected handoff-v1"` / `"missing outputs.log_path"`; if neither is pinned, remove the two manual `if` lines (`deploy-core.ts:42-43`); if pinned, keep them as thin pre-checks before schema validation.
+- [x] Preserve the `require*Handoff` discriminant equality halts (`deploy-core.ts:49,55,61`) for the valid-shape-but-wrong-action case.
 
 ### Step 5 — Regression tests
-- [ ] Defect-1 lock (`deploy-core.test.ts`): after `runPrep`, `load` the emitted `deploy.yaml` and assert `validateWithSchema(projectDeploySchema, loaded) === true` and `Object.keys(loaded)` equals exactly the schema-allowed top-level set. (`validateWithSchema` is already imported, `deploy-core.test.ts:11`.)
-- [ ] Defect-2 reject (`deploy-core.test.ts`): write a prep handoff with `deploy_action` at the JSON top level and absent from `inputs`, then expect `runPrep(path)` to reject; assert the surfaced message names `inputs.deploy_action`.
-- [ ] Backward compat (`deploy-core.test.ts`): assert the three existing fixtures (prep/bring_up/go_live, including `objective`, `dry_run`, `build_poll_budget_seconds`) still parse and run as today.
-- [ ] Producer compat (`setup-core.test.ts`): assert setup-generated prep and smoke bring_up deploy handoffs validate against `deployHandoffSchema` (the live producer is the authoritative oracle — `setup-core.ts:582-610,626-637`).
+- [x] Defect-1 lock (`deploy-core.test.ts`): after `runPrep`, `load` the emitted `deploy.yaml` and assert `validateWithSchema(projectDeploySchema, loaded) === true` and `Object.keys(loaded)` equals exactly the schema-allowed top-level set. (`validateWithSchema` is already imported, `deploy-core.test.ts:11`.)
+- [x] Defect-2 reject (`deploy-core.test.ts`): write a prep handoff with `deploy_action` at the JSON top level and absent from `inputs`, then expect `runPrep(path)` to reject; assert the surfaced message names `inputs.deploy_action`.
+- [x] Backward compat (`deploy-core.test.ts`): assert the three existing fixtures (prep/bring_up/go_live, including `objective`, `dry_run`, `build_poll_budget_seconds`) still parse and run as today.
+- [x] Producer compat (`setup-core.test.ts`): assert setup-generated prep and smoke bring_up deploy handoffs validate against `deployHandoffSchema` (the live producer is the authoritative oracle — `setup-core.ts:582-610,626-637`).
 
 ### Step 6 — Verify
-- [ ] `bun test` for both the deploy and setup skills (full suites green, not just new tests).
-- [ ] `bun run hooks:typecheck`.
+- [x] `bun test` for both the deploy and setup skills (full suites green, not just new tests).
+- [x] `bun run hooks:typecheck`.
 
 ## Review Addendum
 
 Implementation synthesis (2026-06-16): both consultants converged on B1 with conditional `inputs` closure, a deploy-local non-throwing `validateForHalt`-style helper leaving the shared primitives untouched, schema validation in `parseHandoff` via the typed `INVALID_HANDOFF` halt, preserved `require*Handoff` equality halts, and A1 verify-and-lock for defect (1). Decision Point 2 (closure idiom) is settled to conditional subschemas + `unevaluatedProperties:false` (Codex explicitly endorsed it as the better default for the located-message promise). Decision Point 1 (manual checks) is settled to a default-remove rule gated on a test-pin grep, with thin-guard retention as the gated alternative — both consultants gave the same evidence-backed decision procedure, so no user escalation is required. The setup-producer compatibility test (Deliverable 4d) was added after both rebuttals identified the live `dev-cf-workers-setup` producer, not just the fixtures, as the real backward-compat oracle.
 
+QA reviewer pass (2026-06-16): no findings requiring production-code changes. Verified the worktree diff against this brief, reran the deploy + setup skill tests and hooks typecheck, confirmed the defect-1 git-history result, confirmed the new reference-index row for the added schema, and confirmed scope stayed out of setup production code and the shared framework validator.
+
 ## Regression Checklist
 
-- [ ] All three existing fixtures parse and run unchanged.
-- [ ] Setup-generated prep and smoke bring_up handoffs validate under the new deploy schema.
-- [ ] `runPrep` emit remains schema-valid with only allowed top-level keys.
-- [ ] Valid-shape-wrong-action still halts via `require*Handoff` (not the new schema path).
-- [ ] No change to `deploy.yaml` runtime behavior, the framework validator, or `dev-cf-workers-setup` production code.
-- [ ] Full deploy + setup `bun test` and `bun run hooks:typecheck` pass.
+- [x] All three existing fixtures parse and run unchanged.
+- [x] Setup-generated prep and smoke bring_up handoffs validate under the new deploy schema.
+- [x] `runPrep` emit remains schema-valid with only allowed top-level keys.
+- [x] Valid-shape-wrong-action still halts via `require*Handoff` (not the new schema path).
+- [x] No change to `deploy.yaml` runtime behavior, the framework validator, or `dev-cf-workers-setup` production code.
+- [x] Full deploy + setup `bun test` and `bun run hooks:typecheck` pass.
 
 ## Rollout Notes
 
@@ -128,9 +130,10 @@ Pure validation-tightening at the deploy parse boundary; no schema relaxation, n
 - **`ajv.errorsText()` reachability**: `validateWithSchema` returns only a boolean and `errorsText()` is consumed only inside `assertValidSchema` (`json-schema.ts:7,9-13`). **Confirmed** — a new non-throwing helper is required to surface error text through `halt(...)`; `parseHandoff` must not reach into `ajv` directly.
 - **Live producer compat surface**: `dev-cf-workers-setup` emits deploy prep + smoke bring_up handoffs with `writeJsonAtomic(..., {} as object)` and no schema check on write (`setup-core.ts:582-610,626-637`). **Confirmed** — these shapes are the authoritative backward-compat oracle and must be covered by acceptance tests; the new schema must accept them.
 - **Sibling `parseHandoff` shape**: `dev-cf-workers-setup` `parseHandoff` keeps manual `$schema`/`outputs.log_path` typed-halt checks and does no schema validation (`setup-core.ts:78-83`). **Confirmed** — informs Decision 2's gated thin-guard-retention alternative.
-- **Defect (1) git-history result**: To be recorded at Step 1. (Pending — implementation execution.)
+- **Defect (1) git-history result**: **Confirmed already prevented** — `project-deploy.schema.json` was introduced already closed with top-level `additionalProperties:false`; the historical `projectConfigFromPrep` introduction did not emit a `plan` key; current HEAD validates `projectConfig` before `writeYaml` in `runPrep` and validates project config on read through `readProjectConfig`/`readYaml`. Fork C remains inactive.
 
 ## Addendum Log
 
 - 2026-06-16: Brief authored from the approved planning decision (A1+B1) with live grounding against `contracts.ts`, `json-schema.ts`, `project-deploy.schema.json`, and the test harness. Two implementation decision points surfaced (manual-check removal; `inputs` closure idiom) for the rebuttal/synthesis round.
 - 2026-06-16: Implementation synthesis. Both consultant positions + rebuttals folded into one execution brief. Decision Point 2 settled to conditional-subschema closure (Codex endorsed); Decision Point 1 settled to default-remove-gated-on-test-pin (both gave the same evidence-backed procedure). Added the setup-producer compatibility test/oracle (`setup-core.ts:582-610,626-637`) and the setup test surface to scope. No user escalation required.
+- 2026-06-16: QA reviewer pass completed. No blocking findings; checklist state updated from the current worktree diff plus rerun verification (`bun test .\.claude\skills\dev-cf-workers-deploy\test .\.claude\skills\dev-cf-workers-setup\test`, `bun run hooks:typecheck`).
