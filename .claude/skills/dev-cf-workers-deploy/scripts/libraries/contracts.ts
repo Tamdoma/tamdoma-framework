@@ -34,6 +34,7 @@ export type ProjectDeployConfig = {
     output_dir: string;
     root_directory: string;
     workers_dev_url: string;
+    liveness_routes?: string[];
     zone_id: string;
     custom_domains: string[];
     canonical_host: string;
@@ -82,6 +83,7 @@ export type PrepHandoff = BaseHandoff & {
     output_dir: string;
     root_directory: string;
     workers_dev_url: string;
+    liveness_routes?: string[];
     zone_id: string;
     custom_domains: string[];
     canonical_host: string;
@@ -137,6 +139,12 @@ export type HttpLivenessCheck =
     url: string;
     title: string;
     duration_seconds: number;
+    routes?: Array<{
+      path: string;
+      status_code: number;
+      attempts: number;
+      duration_seconds: number;
+    }>;
   }
   | {
     skipped: true;

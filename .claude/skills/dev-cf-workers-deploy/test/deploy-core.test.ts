@@ -4,11 +4,12 @@ import { mkdir, readFile, rm, writeFile } from "fs/promises";
 import path from "path";
 import { dump, load } from "js-yaml";
 import deployErrorSchema from "../data/deploy-error.schema.json";
-import { runBringUp, runGoLive, runPrep } from "../scripts/deploy-core";
+import { checkLiveness, runBringUp, runGoLive, runPrep } from "../scripts/deploy-core";
 import { createCfRestClient } from "../scripts/libraries/cf-rest";
 import { createGithubRestClient } from "../scripts/libraries/github-rest";
 import { provisionRepository } from "../scripts/libraries/repo-provision";
 import { validateWithSchema } from "../scripts/libraries/json-schema";
+import { DeployHalt } from "../scripts/libraries/halt-codes";
 
 const originalEnv = { ...process.env };
 const originalFetch = globalThis.fetch;
@@ -150,6 +151,79 @@ test("prep persists optional build poll budget", async () => {
   await runPrep(fixture.prepHandoffPath);
   const config = load(await readFile(fixture.projectConfigPath, "utf8")) as { worker: { build_poll_budget_seconds?: number } };
   expect(config.worker.build_poll_budget_seconds).toBe(1800);
+});
+
+test("prep persists optional liveness routes", async () => {
+  const fixture = await createFixture("liveness-routes");
+  const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { liveness_routes?: string[] } };
+  handoff.inputs.liveness_routes = ["/v/a", "/v/b"];
+  await writeJson(fixture.prepHandoffPath, handoff);
+  await runPrep(fixture.prepHandoffPath);
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as { worker: { liveness_routes?: string[] } };
+  expect(config.worker.liveness_routes).toEqual(["/v/a", "/v/b"]);
+});
+
+test("liveness defaults to root route for workers.dev and canonical host origins", async () => {
+  const requests: string[] = [];
+  globalThis.fetch = (async (url: Parameters<typeof fetch>[0]) => {
+    requests.push(String(url));
+    return new Response("<html></html>", { status: 200, headers: { "content-type": "text/html; charset=utf-8" } });
+  }) as unknown as typeof fetch;
+  const workersDev = await checkLiveness("https://fixture-site.tamdoma.workers.dev/", ["/"], "validation/workers-dev-liveness");
+  const canonical = await checkLiveness("https://www.example.test", ["/"], "validation/custom-domain-liveness");
+  expect(requests).toEqual(["https://fixture-site.tamdoma.workers.dev/", "https://www.example.test/"]);
+  expect(workersDev.skipped).toBe(false);
+  expect(canonical.skipped).toBe(false);
+  if (!workersDev.skipped) {
+    expect(workersDev.url).toBe("https://fixture-site.tamdoma.workers.dev/");
+    expect(workersDev.status_code).toBe(200);
+    expect(workersDev.routes).toEqual([{ path: "/", status_code: 200, attempts: 1, duration_seconds: expect.any(Number) }]);
+  }
+  if (!canonical.skipped) expect(canonical.url).toBe("https://www.example.test/");
+});
+
+test("liveness passes declared routes when root returns 404", async () => {
+  const requests: string[] = [];
+  globalThis.fetch = (async (url: Parameters<typeof fetch>[0]) => {
+    requests.push(String(url));
+    return new Response("<html></html>", { status: String(url).endsWith("/") ? 404 : 200, headers: { "content-type": "text/html" } });
+  }) as unknown as typeof fetch;
+  const evidence = await checkLiveness("https://fixture-site.tamdoma.workers.dev/", ["/v/a", "/v/b"], "validation/workers-dev-liveness");
+  expect(requests).toEqual(["https://fixture-site.tamdoma.workers.dev/v/a", "https://fixture-site.tamdoma.workers.dev/v/b"]);
+  expect(evidence.skipped).toBe(false);
+  if (!evidence.skipped) {
+    expect(evidence.url).toBe("https://fixture-site.tamdoma.workers.dev/v/a");
+    expect(evidence.status_code).toBe(200);
+    expect(evidence.attempts).toBe(1);
+    expect(evidence.routes).toEqual([
+      { path: "/v/a", status_code: 200, attempts: 1, duration_seconds: expect.any(Number) },
+      { path: "/v/b", status_code: 200, attempts: 1, duration_seconds: expect.any(Number) },
+    ]);
+  }
+});
+
+test("liveness halts on the first failing route with path context", async () => {
+  const requests: string[] = [];
+  globalThis.fetch = (async (url: Parameters<typeof fetch>[0]) => {
+    requests.push(String(url));
+    return new Response("<html></html>", { status: String(url).endsWith("/v/b") ? 404 : 200, headers: { "content-type": "text/html" } });
+  }) as unknown as typeof fetch;
+  try {
+    await checkLiveness("https://fixture-site.tamdoma.workers.dev/", ["/v/a", "/v/b", "/v/c"], "validation/workers-dev-liveness");
+  } catch (error) {
+    expect(error).toBeInstanceOf(DeployHalt);
+    expect((error as DeployHalt).code).toBe("LIVENESS_HTTP_ERROR");
+    expect((error as DeployHalt).context.path).toBe("/v/b");
+    expect(requests).toEqual(["https://fixture-site.tamdoma.workers.dev/v/a", "https://fixture-site.tamdoma.workers.dev/v/b"]);
+    return;
+  }
+  throw new Error("expected liveness halt");
+});
+
+test("bring_up and go_live call sites pass configured liveness routes to the shared evaluator", async () => {
+  const source = await readFile(path.join(".claude", "skills", "dev-cf-workers-deploy", "scripts", "deploy-core.ts"), "utf8");
+  expect(source).toContain('await checkLiveness(config.worker.workers_dev_url, config.worker.liveness_routes ?? ["/"], "validation/workers-dev-liveness")');
+  expect(source).toContain('await checkLiveness(`https://${config.worker.canonical_host}`, config.worker.liveness_routes ?? ["/"], "validation/custom-domain-liveness")');
 });
 
 test("bring_up dry run writes build evidence with redacted wrangler invocation surface", async () => {

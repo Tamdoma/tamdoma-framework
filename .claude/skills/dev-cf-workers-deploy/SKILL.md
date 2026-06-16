@@ -62,7 +62,7 @@ inputs:
           description: "Repository root directory for Workers Builds."
         - key: workers_dev_url
           type: string
-          description: "Expected workers.dev URL."
+          description: "Expected workers.dev base URL."
         - key: zone_id
           type: string
           description: "Cloudflare zone id for go-live DNS and redirect calls."
@@ -106,6 +106,9 @@ inputs:
     - key: build_poll_budget_seconds
       type: integer
       description: "Prep-only first-build poll budget; defaults to 1200 seconds."
+    - key: liveness_routes
+      type: array
+      description: "Prep-only routes that must return HTML 200 for bring-up and go-live; defaults to `/`."
     - key: subroutines
       type: array
       description: "Optional ordered subroutine targets to execute exactly."
@@ -119,7 +122,7 @@ libraries:
 
 ## Purpose
 
-Deploy a built website to Cloudflare Workers static assets through explicit operator touchpoints. `prep` writes the preview-safe `wrangler.jsonc` and project deploy config. The setup-owned `provision_handoff` action may call the deploy-owned `provisionRepository` primitive first to resolve/create/push the GitHub repository and write the numeric repo id into the prep handoff. `bring_up` runs `wrangler deploy`, wires Workers Builds to the pushed GitHub repository, triggers the first production build, and verifies `workers.dev`. `go_live` is separate, requires explicit cutover confirmation, previews DNS/domain actions, applies the settled durability model (`api_preserved` REST attach or `config_declared` Wrangler config), writes the canonical redirect, and verifies the canonical host.
+Deploy a built website to Cloudflare Workers static assets through explicit operator touchpoints. `prep` writes the preview-safe `wrangler.jsonc` and project deploy config. The setup-owned `provision_handoff` action may call the deploy-owned `provisionRepository` primitive first to resolve/create/push the GitHub repository and write the numeric repo id into the prep handoff. `bring_up` runs `wrangler deploy`, wires Workers Builds to the pushed GitHub repository, triggers the first production build, and verifies the configured liveness routes on `workers.dev`. `go_live` is separate, requires explicit cutover confirmation, previews DNS/domain actions, applies the settled durability model (`api_preserved` REST attach or `config_declared` Wrangler config), writes the canonical redirect, and verifies the same liveness routes on the canonical host.
 
 ## Subroutines
 
@@ -131,13 +134,13 @@ Deploy a built website to Cloudflare Workers static assets through explicit oper
 | `connectors/worker-establish` | Establish the Worker with Wrangler using explicit env. | Bring-up begins after the operator push. | yes | project config | Worker tag |
 | `connectors/builds-wiring` | Connect GitHub repository, create production/preview Workers Builds triggers, and trigger the first build. | Worker exists and repo was pushed. | yes | repo + Worker tag | trigger/build ids |
 | `validation/build-poll` | Poll the first Workers Build until terminal success. | After Builds trigger creation. | yes | build id | build status |
-| `validation/workers-dev-liveness` | Fetch the workers.dev URL and require HTML 200. | After first build success. | yes | workers_dev_url | liveness evidence |
+| `validation/workers-dev-liveness` | Fetch each configured workers.dev liveness route and require HTML 200; root `/` may 404 when omitted from `liveness_routes`. | After first build success. | yes | workers_dev_url + liveness_routes | liveness evidence |
 | `phases/bring-up` | Run the full bring-up pipeline. | A project is ready for Cloudflare preview. | ordered-only | bring_up handoff | bring-up evidence |
 | `connectors/zone-resolve` | Read zone DNS state for planned hostnames. | Before go-live mutation. | yes | zone id/domains | DNS preview |
 | `validation/dns-cutover-preview` | Present the cutover diff and require confirmation. | Before custom-domain attach. | yes | go_live handoff | confirmed preview |
 | `connectors/custom-domain-attach` | Attach Worker custom domains through Cloudflare REST. | DNS cutover was confirmed. | yes | domains | domain statuses |
 | `connectors/canonical-redirect` | Create the canonical host redirect rule. | Custom domains are attached. | yes | canonical host | redirect evidence |
-| `validation/custom-domain-liveness` | Fetch the canonical host and require HTML 200. | After domain attach and redirect. | yes | canonical host | liveness evidence |
+| `validation/custom-domain-liveness` | Fetch each configured canonical-host liveness route and require HTML 200; root `/` may 404 when omitted from `liveness_routes`. | After domain attach and redirect. | yes | canonical host + liveness_routes | liveness evidence |
 | `phases/go-live` | Run the full confirmed go-live pipeline. | The operator invokes production domain cutover. | ordered-only | go_live handoff | go-live evidence |
 
 When `handoff.subroutines` is omitted or empty, use the resolved `deploy_action` to choose `prep/emit-deploy-config`, `phases/bring-up`, or `phases/go-live`. Halt with `INVALID_HANDOFF` when the action cannot be mapped safely.

@@ -665,7 +665,7 @@ All development sub-phases must use the shared execution-log convention at `/.cl
 
 **Actions:**
 1. Assemble the landing page from component outputs plus extracted content data.
-2. Emit static route variants such as `/`, `/v/b`, and `/v/c` when approved variants exist.
+2. Emit static route variants such as `/v/a`, `/v/b`, and `/v/c` when approved variants exist; root `/` may be omitted for an intentionally index-less package.
 3. Enforce the max-3-variant cap.
 4. Produce `variant-manifest.json` documenting route, variant identity, headline, CTA, and enough structure for pre-deploy validation to detect drift. The exact JSON schema is implementation-owned by `dev-build-astro`.
 5. Implement analytics hooks from `analytics-config.yaml` and `implementation-guide.md`.
@@ -1153,7 +1153,7 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 - **Analytics:** GTM, GA4, optional Clarity via analytics config
 
 ### Pages Required
-1. **Landing Page** (`/`)
+1. **Landing Page** (served by declared static route variants; root `/` is optional)
 2. **Disclaimer** (`/disclaimer`)
 3. **Privacy Policy** (`/privacy`)
 

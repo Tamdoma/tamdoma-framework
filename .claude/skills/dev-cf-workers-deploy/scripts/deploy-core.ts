@@ -107,6 +107,7 @@ const projectConfigFromPrep = (handoff: PrepHandoff): ProjectDeployConfig => ({
     output_dir: handoff.inputs.output_dir,
     root_directory: handoff.inputs.root_directory,
     workers_dev_url: handoff.inputs.workers_dev_url,
+    ...(handoff.inputs.liveness_routes === undefined ? {} : { liveness_routes: handoff.inputs.liveness_routes }),
     zone_id: handoff.inputs.zone_id,
     custom_domains: handoff.inputs.custom_domains,
     canonical_host: handoff.inputs.canonical_host,
@@ -198,28 +199,54 @@ const assertConfigSyncSmokeSettled = (config: ProjectDeployConfig, dryRun: boole
   }
 };
 
-const checkLiveness = async (url: string, phase: string): Promise<BringUpEvidence["liveness_check"]> => {
-  for (let attempt = 1; attempt <= 5; attempt += 1) {
-    const started = performance.now();
-    try {
-      const response = await fetch(url, { signal: AbortSignal.timeout(30000) });
-      const contentType = response.headers.get("content-type") ?? "";
-      if (response.status !== 200) halt("LIVENESS_HTTP_ERROR", `expected HTTP 200 from ${url}, got ${response.status}`, phase, { status_code: response.status });
-      if (!contentType.toLowerCase().includes("text/html")) halt("LIVENESS_HTTP_ERROR", `expected text/html from ${url}`, phase, { status_code: response.status });
-      return {
-        skipped: false,
-        attempts: attempt,
-        status_code: response.status,
-        url,
-        title: "ok",
-        duration_seconds: Math.max(0, (performance.now() - started) / 1000),
-      };
-    } catch (error) {
-      if (error instanceof DeployHalt) throw error;
-      if (attempt < 5) await Bun.sleep(15000);
+type LivenessRouteEvidence = {
+  path: string;
+  status_code: number;
+  attempts: number;
+  duration_seconds: number;
+};
+
+type LivenessProbeEvidence = LivenessRouteEvidence & {
+  url: string;
+};
+
+export const checkLiveness = async (baseUrl: string, routes: string[], phase: string): Promise<BringUpEvidence["liveness_check"]> => {
+  const routeEvidence: LivenessProbeEvidence[] = [];
+  for (const route of routes) {
+    const url = new URL(route, baseUrl).toString();
+    const routeEvidenceCount = routeEvidence.length;
+    for (let attempt = 1; attempt <= 5; attempt += 1) {
+      const started = performance.now();
+      try {
+        const response = await fetch(url, { signal: AbortSignal.timeout(30000) });
+        const contentType = response.headers.get("content-type") ?? "";
+        if (response.status !== 200) halt("LIVENESS_HTTP_ERROR", `expected HTTP 200 from ${url}, got ${response.status}`, phase, { status_code: response.status, url, path: route });
+        if (!contentType.toLowerCase().includes("text/html")) halt("LIVENESS_HTTP_ERROR", `expected text/html from ${url}`, phase, { status_code: response.status, url, path: route });
+        routeEvidence.push({
+          path: route,
+          attempts: attempt,
+          status_code: response.status,
+          url,
+          duration_seconds: Math.max(0, (performance.now() - started) / 1000),
+        });
+        break;
+      } catch (error) {
+        if (error instanceof DeployHalt) throw error;
+        if (attempt < 5) await Bun.sleep(15000);
+      }
     }
+    if (routeEvidence.length === routeEvidenceCount) halt("WORKERS_DEV_LIVENESS_FAILED", `failed to fetch ${url}`, phase, { url, path: route });
   }
-  halt("WORKERS_DEV_LIVENESS_FAILED", `failed to fetch ${url}`, phase, { url });
+  const firstRoute = routeEvidence[0];
+  return {
+    skipped: false,
+    attempts: firstRoute.attempts,
+    status_code: firstRoute.status_code,
+    url: firstRoute.url,
+    title: "ok",
+    duration_seconds: firstRoute.duration_seconds,
+    routes: routeEvidence.map(({ path, status_code, attempts, duration_seconds }) => ({ path, status_code, attempts, duration_seconds })),
+  };
 };
 
 export const runPrep = async (handoffPath: string): Promise<PrepEvidence> => {
@@ -299,7 +326,7 @@ export const runBringUp = async (handoffPath: string): Promise<BringUpEvidence> 
     const firstBuildUuid = await client.triggerBuild(productionTriggerUuid, config.worker.production_branch);
     const firstBuildStatus = await pollBuild(client, firstBuildUuid, config.worker.build_poll_budget_seconds ?? defaultBuildPollBudgetSeconds);
     if (firstBuildStatus !== "success") halt("BUILD_POLL_FAILED", "first Workers Build reached a non-success terminal state", "validation/build-poll", { build_uuid: firstBuildUuid, status: firstBuildStatus });
-    const livenessCheck = dryRun ? { skipped: true as const, reason: "dry_run" } : await checkLiveness(config.worker.workers_dev_url, "validation/workers-dev-liveness");
+    const livenessCheck = dryRun ? { skipped: true as const, reason: "dry_run" } : await checkLiveness(config.worker.workers_dev_url, config.worker.liveness_routes ?? ["/"], "validation/workers-dev-liveness");
     const evidence: BringUpEvidence = {
       _schema_version: "1.0.0",
       _deploy_run_id: runId,
@@ -370,7 +397,7 @@ export const runGoLive = async (handoffPath: string): Promise<GoLiveEvidence> =>
       }
     }
     const canonicalRedirectStatus = await client.createCanonicalRedirect(config);
-    const livenessCheck = dryRun ? { skipped: true as const, reason: "dry_run" } : await checkLiveness(`https://${config.worker.canonical_host}/`, "validation/custom-domain-liveness");
+    const livenessCheck = dryRun ? { skipped: true as const, reason: "dry_run" } : await checkLiveness(`https://${config.worker.canonical_host}`, config.worker.liveness_routes ?? ["/"], "validation/custom-domain-liveness");
     const evidence: GoLiveEvidence = {
       _schema_version: "1.0.0",
       _deploy_run_id: runId,

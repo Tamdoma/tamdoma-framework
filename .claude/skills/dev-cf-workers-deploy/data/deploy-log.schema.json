@@ -101,7 +101,21 @@
             "status_code": { "type": "integer" },
             "url": { "type": "string" },
             "title": { "type": "string" },
-            "duration_seconds": { "type": "number" }
+            "duration_seconds": { "type": "number" },
+            "routes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["path", "status_code", "attempts", "duration_seconds"],
+                "properties": {
+                  "path": { "type": "string" },
+                  "status_code": { "type": "integer" },
+                  "attempts": { "type": "integer" },
+                  "duration_seconds": { "type": "number" }
+                },
+                "additionalProperties": false
+              }
+            }
           },
           "additionalProperties": false
         },
