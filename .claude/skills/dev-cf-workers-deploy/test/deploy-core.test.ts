@@ -591,6 +591,28 @@ test("go_live DNS-converged edge certificate miss halts after cert-pack introspe
   expect(validateWithSchema(deployErrorSchema, errorPayload)).toBe(true);
 });
 
+test("go_live all-empty resolver observations do not unlock cert-pack introspection", async () => {
+  const fixture = await createFixture("go-live-empty-resolver-pending");
+  const certPackCalls = { count: 0 };
+  await prepareLiveGoLiveFixture(fixture);
+
+  await expect(runGoLive(fixture.goLiveHandoffPath, readinessDependencies({
+    resolver_target: "",
+    sni_covers_host: false,
+    cert_pack_calls: certPackCalls,
+  }))).rejects.toThrow("CUSTOM_DOMAIN_DNS_CONVERGENCE_PENDING");
+
+  const errorPayload = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8")) as {
+    error_code: string;
+    custom_domain_readiness: { skipped: false; verdict: string; cert_pack_status: { status: string } };
+  };
+  expect(certPackCalls.count).toBe(0);
+  expect(errorPayload.error_code).toBe("CUSTOM_DOMAIN_DNS_CONVERGENCE_PENDING");
+  expect(errorPayload.custom_domain_readiness.verdict).toBe("dns_convergence_pending");
+  expect(errorPayload.custom_domain_readiness.cert_pack_status.status).toBe("not_checked");
+  expect(validateWithSchema(deployErrorSchema, errorPayload)).toBe(true);
+});
+
 test("go_live cert-pack scope-limited token halts with permission evidence, not certificate verdict", async () => {
   const fixture = await createFixture("go-live-cert-pack-scope");
   await prepareLiveGoLiveFixture(fixture);
