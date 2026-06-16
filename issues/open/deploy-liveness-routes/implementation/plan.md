@@ -110,18 +110,23 @@ Prefer the lowest net complexity change that satisfies the issue. Reuse, reshape
 
 ## Review Addendum
 
-Pending implementation review (checking phase).
+QA reviewer pass complete (2026-06-16).
+
+- [x] Contract compliance checked against the implementation brief, changed files, and grounding anchors.
+- [x] Regression checklist verified with `bun run hooks:typecheck` and `bun test ./.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts`.
+- [x] No findings requiring implementation changes.
+- [x] Implementation is ready for finalization.
 
 ## Regression Checklist
 
-- [ ] Absent `liveness_routes`: bring-up and go-live probe exactly `/` and require HTML 200 — byte-for-byte today's behavior.
-- [ ] `dry_run` still skips liveness and emits the `{ skipped: true, reason }` shape; `evidence.liveness_check.skipped` assertions unchanged.
-- [ ] Scalar `liveness_check.url`/`status_code`/`attempts`/`duration_seconds`/`title` remain present and summarize `routes[0]`.
-- [ ] `_schema_version` unchanged at `"1.0.0"`; no new halt code; halt-enum/quickref test green.
-- [ ] Single-route timing identical (sequential, per-route full retry budget, fail-fast).
-- [ ] No DNS/TLS classification, no edge-pinning, no pre-cutover gate enters this skill.
-- [ ] Blueprint validator contracts (`validation/no-navigation`, `variant-manifest`) unchanged.
-- [ ] `bun run hooks:typecheck` and the deploy-core suite pass.
+- [x] Absent `liveness_routes`: bring-up and go-live probe exactly `/` and require HTML 200 — byte-for-byte today's behavior.
+- [x] `dry_run` still skips liveness and emits the `{ skipped: true, reason }` shape; `evidence.liveness_check.skipped` assertions unchanged.
+- [x] Scalar `liveness_check.url`/`status_code`/`attempts`/`duration_seconds`/`title` remain present and summarize `routes[0]`.
+- [x] `_schema_version` unchanged at `"1.0.0"`; no new halt code; halt-enum/quickref test green.
+- [x] Single-route timing identical (sequential, per-route full retry budget, fail-fast).
+- [x] No DNS/TLS classification, no edge-pinning, no pre-cutover gate enters this skill.
+- [x] Blueprint validator contracts (`validation/no-navigation`, `variant-manifest`) unchanged.
+- [x] `bun run hooks:typecheck` and the deploy-core suite pass.
 
 ## Rollout Notes
 
