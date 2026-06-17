@@ -142,6 +142,8 @@ The persuasion doctrine is faithfully captured as engine-free `_shared/libraries
 
 - **Source-relative anchors:** the seed lists `.claude/skills/_shared/libraries/resonance-model.md` etc. as relative paths; these resolve under the **source** repo `D:/Code/Tamdoma/tamdoma-playground/7r-extract/`, not under this target. Resolved: all extraction reads target the absolute source root; outputs land in the target's `_shared/libraries/`.
 - **One-doc vs three-doc:** the seed framed 01p as "one doctrine doc"; the target convention favors granular libs and the source ships three. Resolved (recommended): three component docs; revisit only at 07s.
+- **Three-brain filename vs four-system page model:** the source file is named `three-brain-blueprint.md`, but its core model explicitly defines a six-part page sequence across four brain systems. Resolved: preserve the source filename for traceability while documenting the internal model as the six-part four-brain-system page blueprint.
+- **Flat source files vs host library directories:** the source ships three flat library files, but the target's shared-library concepts are usually directories with local indexes. Resolved for synthesis: preserve the three component docs inside a host-shaped `persuasion-doctrine/` directory with a small `INDEX.md`, rather than landing three top-level flat siblings.
 
 ## Addendum Log
 
