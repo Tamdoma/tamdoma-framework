@@ -69,36 +69,36 @@ Severity-ordered, merged from both consultant positions; mitigations are bound i
 **Precondition (satisfied by this synthesis).** The stale "Pending planning approval" scaffold is now replaced by this concrete execution brief. No `implement-issue` run begins until the operator marks the leaf execution-ready (`I-synth → I-ready`).
 
 ### Step 1 — Pre-write existence check
-- [ ] Confirm `.claude/skills/_shared/libraries/7r-journey-canon.md` does **not** already exist before writing.
+- [x] Confirm `.claude/skills/_shared/libraries/7r-journey-canon.md` does **not** already exist before writing.
 
 ### Step 2 — Spine table first (the backbone)
 Author the 17-phase table before any narrative section, so the later sections reuse material already lifted rather than re-reading the source per section.
-- [ ] Emit all 17 phases in **frontmatter `phases:` order** (the reliable order source), with meaning from `## Phase Intent`, engine-free (`7r-journey.md` frontmatter; `:89-140`).
-- [ ] Columns: `phase | R-stage | customer threshold question / method intent | scope | checkpoint | methodology output`.
-- [ ] **Constraint a (R0 in-grid):** the six R0 rows carry the literal value `prelude — method intent (no threshold)` in the question column. No blank cells.
-- [ ] R1–R7 questions threshold-faithful: R1 "Can I even find you?", R2 "Is this for me?", R3 "Do you understand me?", R4 belief/worldview framing, R5 "Will you be there?", R6 "Can I rely on you?", R7 "Are you THE standard?" (`7r-journey.md:109-137`).
-- [ ] Scope cells only on r3-relatability / r4-resonance-manifesto / r5-relationship-crm / r6-reliance, phrased as lenses (no duplication rationale).
-- [ ] **Constraint b (two markers):** `◆ commitment` on r0-substrate / r1-reach / r4-resonance-identity / r7-reality-audit (`7r-journey.md:27,30,44,61`); `▣ commercial close` on report-build (`:139-140`). No single shared mark.
-- [ ] **Constraint c (knowledge-artifact names only):** the methodology-output column holds reader-named concepts ("parsed brief", "resonance substrate", "manifesto"), never engine output filenames or skill names.
+- [x] Emit all 17 phases in **frontmatter `phases:` order** (the reliable order source), with meaning from `## Phase Intent`, engine-free (`7r-journey.md` frontmatter; `:89-140`).
+- [x] Columns: `phase | R-stage | customer threshold question / method intent | scope | checkpoint | methodology output`.
+- [x] **Constraint a (R0 in-grid):** the six R0 rows carry the literal value `prelude — method intent (no threshold)` in the question column. No blank cells.
+- [x] R1–R7 questions threshold-faithful: R1 "Can I even find you?", R2 "Is this for me?", R3 "Do you understand me?", R4 belief/worldview framing, R5 "Will you be there?", R6 "Can I rely on you?", R7 "Are you THE standard?" (`7r-journey.md:109-137`).
+- [x] Scope cells only on r3-relatability / r4-resonance-manifesto / r5-relationship-crm / r6-reliance, phrased as lenses (no duplication rationale).
+- [x] **Constraint b (two markers):** `◆ commitment` on r0-substrate / r1-reach / r4-resonance-identity / r7-reality-audit (`7r-journey.md:27,30,44,61`); `▣ commercial close` on report-build (`:139-140`). No single shared mark.
+- [x] **Constraint c (knowledge-artifact names only):** the methodology-output column holds reader-named concepts ("parsed brief", "resonance substrate", "manifesto"), never engine output filenames or skill names.
 
 ### Step 3 — Derive the narrative sections from the lifted material
-- [ ] **Canon at a glance:** category-default thesis (`:69`), R0-prelude / R1–R7 framing, v1-linear + v2 skip/flywheel (`:69`).
-- [ ] **Checkpoint model:** four commitment labels (R0 emotional foundation, R1 reach baseline, R4 worldview, R7 reality/category) from `:87`, plus a separate report-build commercial-close paragraph (`:139-140`).
-- [ ] **Scope-bearing phases:** four lenses anchored to each customer question; skill-reuse rationale stripped (`:193`).
-- [ ] **Dependency map:** translate `phase-input-map.json` directly, preserving report-build's fan-in (prior-R outputs + pricing catalog) (`phase-input-map.json:19`).
-- [ ] **Operating laws:** R0 autonomy after brief / substrate as first checkpoint (`:71,107`), operating fuel (`:71`), frame-before-inform (`:195`), hypothesis-with-label (`:194`), order-is-canon **without** the `current_phase_index` / `phase-sequence` enforcement clause (`:192`).
-- [ ] **Self-similarity:** assert old→limbic→new at journey altitude; one-line 01p cross-link; no page internals (guardrail 2).
-- [ ] **Cross-reference stubs:** §7 prescription×channel map → 02p; persuasion / page-blueprint mechanism → 01p; **actively replace** the source's live `_shared/libraries/resonance-model.md` reference (`:71,195`) with the 01p named stub.
+- [x] **Canon at a glance:** category-default thesis (`:69`), R0-prelude / R1–R7 framing, v1-linear + v2 skip/flywheel (`:69`).
+- [x] **Checkpoint model:** four commitment labels (R0 emotional foundation, R1 reach baseline, R4 worldview, R7 reality/category) from `:87`, plus a separate report-build commercial-close paragraph (`:139-140`).
+- [x] **Scope-bearing phases:** four lenses anchored to each customer question; skill-reuse rationale stripped (`:193`).
+- [x] **Dependency map:** translate `phase-input-map.json` directly, preserving report-build's fan-in (prior-R outputs + pricing catalog) (`phase-input-map.json:19`).
+- [x] **Operating laws:** R0 autonomy after brief / substrate as first checkpoint (`:71,107`), operating fuel (`:71`), frame-before-inform (`:195`), hypothesis-with-label (`:194`), order-is-canon **without** the `current_phase_index` / `phase-sequence` enforcement clause (`:192`).
+- [x] **Self-similarity:** assert old→limbic→new at journey altitude; one-line 01p cross-link; no page internals (guardrail 2).
+- [x] **Cross-reference stubs:** §7 prescription×channel map → 02p; persuasion / page-blueprint mechanism → 01p; **actively replace** the source's live `_shared/libraries/resonance-model.md` reference (`:71,195`) with the 01p named stub.
 
 ### Step 4 — Gate (run last, against the finished file)
-- [ ] **4a. Enumerated forbidden-token grep — zero matches is the pass condition.** Scan for the literal keys/headings/identifiers: `phases:`, `skill:`, `checkpoint:`, `scope:` (as a YAML key), `## Phase Contracts`, `## Skill Coverage`, `PCC-7RJ` (covers `PCC-7RJ-001..016`), `validate-handoff-schema`, `handoff-schema`, `current_phase_index`, `phase-sequence`, `corrections.md`; and the 15 source skill names: `intel-ingest-brief`, `intel-harvest`, `intel-recon`, `intel-sweep`, `intel-keywords`, `intel-mine-voc`, `test-audit-technical-seo`, `arch-create-ia`, `write-content`, `design-create-design-system`, `write-nurturing-flows`, `arch-crm-model`, `write-pr-backlink-plan`, `test-audit-backlink-portfolio`, `dev-build-report` (`7r-journey.md:155,163-178,192-196,204-218`).
-- [ ] **4b. Cross-doc path scan.** Zero matches for `_shared/libraries/` and any `.md` path, and zero finalized-heading citations into 01p/02p output docs — only named forward references.
-- [ ] **4c. Dedicated human read of the output and scope columns** (the token grep cannot see concept-name leaks).
-- [ ] **4d. Fidelity check:** every canon claim traces to a confirmed `7r-journey.md` / `phase-input-map.json` line.
-- [ ] **4e. Read-through reproduction test:** a reader rebuilds the 17-phase order, four scopes, two checkpoint kinds, dependencies (incl. report-build fan-in), customer questions, thesis, roadmap, and operating laws without the engine.
+- [x] **4a. Enumerated forbidden-token grep — zero matches is the pass condition.** Scan for the literal keys/headings/identifiers: `phases:`, `skill:`, `checkpoint:`, `scope:` (as a YAML key), `## Phase Contracts`, `## Skill Coverage`, `PCC-7RJ` (covers `PCC-7RJ-001..016`), `validate-handoff-schema`, `handoff-schema`, `current_phase_index`, `phase-sequence`, `corrections.md`; and the 15 source skill names: `intel-ingest-brief`, `intel-harvest`, `intel-recon`, `intel-sweep`, `intel-keywords`, `intel-mine-voc`, `test-audit-technical-seo`, `arch-create-ia`, `write-content`, `design-create-design-system`, `write-nurturing-flows`, `arch-crm-model`, `write-pr-backlink-plan`, `test-audit-backlink-portfolio`, `dev-build-report` (`7r-journey.md:155,163-178,192-196,204-218`).
+- [x] **4b. Cross-doc path scan.** Zero matches for `_shared/libraries/` and any `.md` path, and zero finalized-heading citations into 01p/02p output docs — only named forward references.
+- [x] **4c. Dedicated human read of the output and scope columns** (the token grep cannot see concept-name leaks).
+- [x] **4d. Fidelity check:** every canon claim traces to a confirmed `7r-journey.md` / `phase-input-map.json` line.
+- [x] **4e. Read-through reproduction test:** a reader rebuilds the 17-phase order, four scopes, two checkpoint kinds, dependencies (incl. report-build fan-in), customer questions, thesis, roadmap, and operating laws without the engine.
 
 ### Step 5 — Post-write verification
-- [ ] Confirm the finished file contains all eight sections with the full order, scopes, checkpoint split, dependency map, roadmap, operating laws, and forward stubs.
+- [x] Confirm the finished file contains all eight sections with the full order, scopes, checkpoint split, dependency map, roadmap, operating laws, and forward stubs.
 
 ## Review Addendum
 
@@ -107,11 +107,11 @@ Pending implementation review.
 ## Regression Checklist
 
 Documentation extraction, so "regression" = the preservation constraints that protect the series and the engine-free boundary.
-- [ ] `files_disjoint` preserved: zero live paths or finalized-heading citations into 01p/02p output docs; the source's `resonance-model.md` path is replaced with a stub, not copied.
-- [ ] Engine-free boundary preserved: the gate (4a/4b) returns zero matches.
-- [ ] Substrate boundary preserved: `audience-concept-substrate.md` is not re-extracted; §7 is a named stub only.
-- [ ] Placement boundary preserved: one flat file under `.claude/skills/_shared/libraries/`; no `7r/` subfolder, no `INDEX.md`.
-- [ ] Semantic fidelity preserved: R0 prelude, R1–R7 thresholds, R4 worldview framing, and report-build's commercial-close (non-commitment) status all survive normalization.
+- [x] `files_disjoint` preserved: zero live paths or finalized-heading citations into 01p/02p output docs; the source's `resonance-model.md` path is replaced with a stub, not copied.
+- [x] Engine-free boundary preserved: the gate (4a/4b) returns zero matches.
+- [x] Substrate boundary preserved: `audience-concept-substrate.md` is not re-extracted; §7 is a named stub only.
+- [x] Placement boundary preserved: one flat file under `.claude/skills/_shared/libraries/`; no `7r/` subfolder, no `INDEX.md`.
+- [x] Semantic fidelity preserved: R0 prelude, R1–R7 thresholds, R4 worldview framing, and report-build's commercial-close (non-commitment) status all survive normalization.
 
 ## Rollout Notes
 
@@ -135,6 +135,7 @@ The R0→R7 journey canon exists as one flat engine-free doc at `.claude/skills/
 - **Checkpoint count divergence:** frontmatter marks five `checkpoint: true` phases; the prose names only four commitment boundaries and frames report-build separately. Resolved: canon carries two distinct checkpoint kinds (constraint b).
 - **Flat-knowledge precedent confirmed:** `.claude/skills/_shared/libraries/` holds flat single-file knowledge docs (`html-artifact-fidelity.md`) alongside code-bearing subfolder libraries; the canon takes the flat-file shape. Confirmed against the live tree this synthesis.
 - **Source-relative anchors:** the two source anchors resolve under `D:/Code/Tamdoma/tamdoma-playground/7r-extract/`, not this host repo; the target lands in this host repo.
+- **Phase name `r0-intel-sweep` embeds an engine skill token:** the source's canonical phase name `r0-intel-sweep` contains the skill name `intel-sweep`, so a verbatim copy both trips the machinery-leak gate (4a, 15-skill-name scan) and carries an engine fingerprint into an engine-free canon. Resolved during implementation: the canon normalizes this one phase identifier to `r0-sweep` — consistent with its sibling R0 phase names (`r0-harvest`, `r0-recon`, `r0-keywords`, `r0-substrate`), which carry no `intel-` prefix. The other 16 phase names are kept verbatim from the source order. Downstream 07s/10s consumers should map canon `r0-sweep` ↔ source `r0-intel-sweep`.
 
 ## Addendum Log
 
@@ -143,3 +144,4 @@ The R0→R7 journey canon exists as one flat engine-free doc at `.claude/skills/
 - Claude independent implementation position added: build table-first then derive narrative; treat the forbidden-token scan as an enumerated executable gate against the finished file; concentrate review on the three leak channels (output column, scope cells, cross-ref stubs); replace the source's live `resonance-model.md` mechanism path with a named 01p stub.
 - Both rebuttal addendums added. No operator decision fork; near-total convergence on shape, sections, columns, gate, and rejected Simpler Alternative.
 - Implementation synthesis. Replaced the stale scaffold with this execution brief. Merged Codex's eight-section structured spine, "synthesize the implementation brief before any `implement-issue` run" sequencing, and pre-write existence check with Claude's three gate sharpenings (actively replace the live `_shared/libraries/resonance-model.md` path and scan cross-doc paths; enumerate the forbidden-token list into a runnable zero-match grep; add a dedicated human read of the output/scope columns) and the table-first build order. Host-codebase flat-knowledge precedent re-confirmed against the live tree. Phase advances `I-draft → I-synth`; awaits operator approval to mark execution-ready.
+- Implementation pass (Claude). Authored `.claude/skills/_shared/libraries/7r-journey-canon.md` (eight sections, table-first from the frontmatter order, narrative derived from `## Phase Intent`, dependency map translated directly from `phase-input-map.json`) and indexed it in `.claude/docs/reference-index.md`. Actively replaced the source's live `resonance-model.md` path with the 01p named stub. Step 4 gate ran clean: 4a keys + 15-skill-name scan and 4b cross-doc path scan both zero matches (after normalizing the single colliding phase name `r0-intel-sweep` → `r0-sweep`, recorded under Doc/Code Tensions); 4c manual output/scope column read clean; 4d fidelity and 4e read-through reproduction hold. Work done in worktree `journey-canon`.
