@@ -1,0 +1,67 @@
+# VOC Mining
+
+Turn the harvest corpus into the **market voice**, a structured **voice-of-customer lexicon** in the audience's own words, and the **gaps** the brand can own. This is the resonance fuel R2 Relevance leads with.
+
+## Market voice
+
+Distill how the category itself talks: its dominant frames, conventions, clichés, and — critically — the conventions worth breaking. Cite competitor / source provenance for each observation. The market voice is the backdrop the brand either conforms to or deliberately departs from.
+
+## Where to mine (source selection heuristics)
+
+Different sources reveal different layers of the customer's voice; choose the source for the signal you need:
+
+| Source | What it reveals |
+|---|---|
+| Reviews (Google, Trustpilot, app stores, marketplace) | pains, delights, exact phrasing, objections |
+| Forums / Reddit / niche communities | unfiltered questions, jargon, workarounds |
+| SERP People-Also-Ask + autocomplete | demand-side phrasing of problems |
+| **Competitor reviews (especially 3★)** | **unmet needs and switching triggers** |
+| Support / sales notes (if in the brief) | real objections and decision criteria |
+| Social comments | emotional register, in-group language |
+
+## What to extract
+
+- **Pains** — the problems in the customer's own words.
+- **Desired outcomes** — the "better state" they describe.
+- **Objections / hesitations** — why they don't buy or switch.
+- **Trigger moments** — what makes them start looking.
+- **Vocabulary** — the exact nouns / verbs they use, not the brand's jargon.
+- **Emotional register** — frustration, aspiration, fear, pride.
+
+## Lexicon structure
+
+Capture real language with a source tag and a one-word theme; build a vocabulary map; rank themes:
+
+```markdown
+# VOC Lexicon — <client>
+## Pains
+- "exact quote" — [source, date] → theme: <one-word theme>
+## Desired Outcomes
+- "exact quote" — [source]
+## Objections
+- "exact quote" — [source]
+## Triggers
+- ...
+## Vocabulary Map
+| customer term | brand / industry term | use in copy? |
+|---|---|---|
+| "leaky boat smell" | "bilge odor" | use customer term |
+## Themes (ranked)
+1. <theme> — frequency / intensity — representative quote
+```
+
+**Rank themes by frequency × intensity, not frequency alone** — a rarely-stated but intensely-felt pain can outrank a common shallow one. This ranking drives the R2 message map.
+
+## Gaps taxonomy
+
+Identify, as five distinct gap kinds the brand can own:
+
+- **Content gaps** — topics the audience needs that no one covers well.
+- **Unanswered questions** — recurring questions the category leaves open.
+- **Message gaps** — promises the audience wants to hear that no rival makes.
+- **Trust gaps** — the credibility / risk doubts left unaddressed.
+- **White space** — the ownable positioning nobody occupies.
+
+## Discipline
+
+Quote real language with a source tag; never paraphrase into marketing-speak. When direct sources are thin, label inferred phrasing as a hypothesis — never as a real quote.
