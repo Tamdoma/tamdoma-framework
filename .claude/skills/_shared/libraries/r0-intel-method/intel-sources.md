@@ -42,7 +42,7 @@ The source runtime and this portable method deliberately diverge on absent Ahref
 - **Source runtime (breaker):** the live intel-sweep / intel-keywords skills treat Ahrefs as a hard requirement — a missing key **hard-blocks** the phase and it cannot proceed on estimates.
 - **Portable method (doctrine):** this method does **not** hard-block. Ahrefs absence degrades to a clearly-labelled estimate (the non-substitution doctrine above), halting only when *no* source at all is present.
 
-Both are valid in their context: the runtime enforces a paid-data quality bar; the portable method preserves the analyst's ability to produce a labelled-estimate snapshot anywhere. (The runtime's exit-code / block mechanics are out of scope for this method; only the behavioral split is recorded.)
+Both are valid in their context: the runtime enforces a paid-data quality bar; the portable method preserves the analyst's ability to produce a labelled-estimate snapshot anywhere. (The runtime's enforcement mechanics are out of scope for this method; only the behavioral split is recorded.)
 
 ## Snapshot structure (per-row provenance)
 
