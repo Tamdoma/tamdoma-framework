@@ -131,6 +131,7 @@ The full R0 intel method (intake → keyword opportunity, incl. all SKILL.md-bod
 
 - **SKILL.md duality (extended):** several R0 interpretive norms live ONLY in SKILL.md bodies / kits, not the library guide. Resolved: this leaf's sources explicitly include the relevant SKILL.md bodies + kits, engine-stripped.
 - **Capability reasoning vs registry:** direct-vs-indirect taxonomy + non-substitution are knowledge; the registry implementation is machinery. Resolved: keep the reasoning, drop the implementation.
+- **Ahrefs breaker vs capability doctrine:** `intel-sweep/SKILL.md` and `intel-keywords/SKILL.md` enforce an Ahrefs runtime breaker, while `intel-sweep/libraries/intel-sources-guide.md` preserves the engine-free capability taxonomy where absent Ahrefs becomes marked estimates and only total source absence halts. Resolved: this leaf keeps the capability/non-substitution doctrine as method knowledge and records the hard breaker as source-engine machinery to exclude.
 - **Source-relative anchors:** seed anchors resolve under the source repo, not this target.
 
 ## Addendum Log
