@@ -95,7 +95,20 @@ Author `resonance-model.md`, then `relatability-model.md`, then `three-brain-blu
 
 ## Review Addendum
 
-Independent QA review (adversarial, source-vs-deliverable side-by-side; machinery scan run against the four output files; OKF frontmatter parsed; host-convention compared against `digital-pr-angles/` and `humanizer-contract/`). Verdict: **C-ready.**
+### Review - Claude
+
+- Last review date: 2026-06-18
+- Checked by agent: Claude
+- Checker LLM: claude-opus-4-8 (Claude Code session)
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Independent check-issue contract review against the live `worktree-persuasion-doctrine` surface (`69220a0b`). Re-ran the dominant-risk lanes this turn — machinery scan (three lanes, zero hits, exit=1), OKF frontmatter re-parse via `Bun.YAML.parse` (`type: methodology`, `resource` absent on all three docs), file-count (`ls` → exactly four files), and the reference-index row — and re-walked the fidelity inventory. Every deliverable, verification lane, and regression item is met. No required fixes.
+
+#### Fix Checklist
+- [x] No required-fix items — the implementation fully satisfies the execution contract.
+
+The adversarial source-vs-deliverable QA findings below were produced during the implementation QA pass and independently re-confirmed this review (machinery scan, OKF parse, file-count, and reference-index row re-run live against the worktree; fidelity inventory re-walked). Verdict: **merge-ready (held at C-ready, awaiting operator approval).**
 
 Verified:
 - **Fidelity (all three docs PASS).** Every law, table, rubric, checklist item, test, anti-pattern, mechanism, and relationship in the planning Workstream A–C inventory survives.
@@ -109,7 +122,7 @@ Verified:
 - **Host-convention (PASS).** Directory-per-concept placement, uppercase `INDEX.md` (matches `digital-pr-angles/INDEX.md` shape: H1 title, no YAML), and the three-column reference-index row (alphabetically placed between `copywriting/` and `humanizer-contract/`) all match host convention.
 - **Duplication (PASS).** No needless duplication; cross-references are stubs, not restatements.
 
-No blocking issues. No repair items. Ready to advance to checking (`C-ready`).
+No blocking issues. No repair items. Check complete: the leaf is merge-ready and holds at `C-ready`, awaiting operator approval to finalize and advance to `D-merge`.
 
 ## Regression Checklist
 
@@ -149,8 +162,10 @@ The persuasion doctrine is faithfully captured as the engine-free concept direct
 - **Bare-token machinery scan vs prose/OKF false-positives:** the planning Workstream F and both consultants' first drafts named the frontmatter tokens bare (`inputs`, `produces`, `handoff`). Scanned as bare substrings against persuasion/psychology prose, those English words can false-positive, and a `frontmatter == forbidden` scan would wrongly flag OKF `type:`/`tags:`. Resolved (this synthesis): anchor the frontmatter-key tokens to YAML-key form (`inputs:`, `produces:`, `handoff:`, `allowed-tools:`) or scan only inside the frontmatter fence; the OKF fields are never scan targets.
 - **Case-/form-specific SVG tokens:** `clipPath`/`viewBox` are camelCase-specific, while the planning brief itself uses the hyphenated `clip-path` spelling. A camelCase-only match could pass while a differently-cased embed survives. Resolved (this synthesis): run the SVG-machinery scan case-insensitively and include both `clip-path` and `clipPath`.
 - The durable structural and format tensions (source-relative anchors; one-doc vs three-doc; flat files vs host directories; INDEX vs SKILL; OKF `index.md` vs host `INDEX.md`; OKF knowledge frontmatter vs forbidden skill frontmatter; three-brain filename vs six-part model) are resolved in `planning/plan.md` §Doc/Code Tensions and are inherited unchanged; none reopened during the implementation synthesis pass.
+- **Review-artifact routing (check-issue pass):** the `check-issue` Active Worktree Rule directs review writes into the active worktree's `implementation/plan.md`, but in this framework the issue folder is canonical in the main checkout — the worktree's `issues/open/` copy is an inert, stale snapshot (its `plan.md`/`state.yaml` lag main by the QA addendum `cbbb22ae` and the `C-ready` transition), and `auto-commit-if-dirty.ts` skips all `issues/open/` paths, so a worktree review write would never be committed and would diverge from canon. Resolved (this review): the Review Addendum was written to the canonical main `plan.md`, consistent with the implementation QA pass and the control-root lifecycle checkpoints.
 
 ## Addendum Log
 
 - Materialized as pending scaffold from parent seed `issues/open/7r-framework.md`.
 - Implementation synthesis (`I-draft → I-synth`): rewrote this pending scaffold into the concrete execution brief by merging both implementation consultant positions plus both rebuttal addendums. Both converged on the contract (one `persuasion-doctrine/` directory; three source-preserving OKF docs; host-style `INDEX.md`; fidelity-first transcription in dependency order; three-lane verification). Resolved three real forks: (1) Codex's "migrate the implementation plan first" — adopted as mechanism-corrected: that migration is this synthesis pass, not a manual workstream, and it is structurally gated (`implement-issue` is an `I-ready` op, unreachable from `I-draft`), so the brief starts execution at W1; (2) Claude's "preserve source body structure verbatim" — softened toward Codex: source-faithful doctrine (every law/table/rubric/test/caveat/relationship preserved, no paraphrase) with heading normalization and engine-coupling rewording allowed; (3) Claude's "no body H1 except `# Citations`" — softened toward Codex: keep the substance (frontmatter owns the title, no duplicate H1 title line; `# Citations` provenance heading) but drop the rigid H2-only body rule. Adopted Claude's two machinery-scan sharpenings (YAML-key-anchored frontmatter tokens; case-insensitive `clip-path`/`clipPath`) into Workstream W4 and recorded them in Doc/Code Tensions. No residual decision fork remains; awaiting approval to advance to `I-ready`.
+- Check (`C-ready`, hold): independent `check-issue` contract review by Claude (claude-opus-4-8). Re-ran the machinery scan (three lanes, zero hits), the OKF frontmatter parse (`type: methodology`, no `resource`), the file-count (`ls` → four files), and the reference-index row check against the live `worktree-persuasion-doctrine` surface (`69220a0b`); re-walked the fidelity inventory. All deliverables, verification lanes, and regression items met; no required fixes. Composed target is merge-ready and the leaf is already `C-ready`, so the review holds without a transition and records `merge-ready, awaiting operator approval`. Recorded the review-artifact routing Doc/Code Tension (canonical main `plan.md`, not the inert worktree snapshot).
