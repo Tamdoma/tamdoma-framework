@@ -3,7 +3,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { execFileSync, spawnSync } from 'child_process';
-import { activeIssuesRoot, branchForSlug, discoverSeriesStates, parseIssueRootName, readConfig, seriesDir, type IssuePhase, type IssuesConfig, type SeriesState } from './lifecycle';
+import { activeIssuesRoot, branchForSlug, discoverSeriesStates, isSeriesContainerRetirementEligible, parseIssueRootName, readConfig, seriesDir, type IssuesConfig, type SeriesState } from './lifecycle';
 
 export type RootVerdict = 'merged' | 'pending' | 'unknown';
 
@@ -39,15 +39,9 @@ export interface SeriesContainerSignals {
   path: string;
   series: string;
   anyLeafNonTerminal: boolean;
-  residualLeafFolderPresent: boolean;
   anyLeafWorktreeLive: boolean;
   anyLeafBranchPresentNotAncestor: boolean;
   allLeafBranchesGoneOrAncestor: boolean;
-}
-
-interface SeriesLeafArtifact {
-  leaf: string;
-  repoPath: string;
 }
 
 export type IssueRootEntryDecision =
@@ -115,7 +109,6 @@ function issueRootSignalLabels(input: IssueRootSignals): string[] {
 function seriesContainerSignalLabels(input: SeriesContainerSignals): string[] {
   return [
     input.anyLeafNonTerminal ? 'leaves-non-terminal' : 'leaves-all-terminal',
-    input.residualLeafFolderPresent ? 'residual-leaf-folder-present' : 'residual-leaf-folder-absent',
     input.anyLeafWorktreeLive ? 'leaf-worktree-present' : 'leaf-worktree-absent',
     input.anyLeafBranchPresentNotAncestor ? 'leaf-branch-present-not-ancestor-without-worktree' : 'leaf-branch-unproven-without-worktree-absent',
     input.allLeafBranchesGoneOrAncestor ? 'all-leaf-branches-gone-or-ancestor' : 'some-leaf-branch-not-ancestor'
@@ -172,7 +165,7 @@ export function classifyRootSeed(input: RootSeedSignals): RootClassification {
 
 export function classifySeriesContainer(input: SeriesContainerSignals): RootClassification {
   const signals = seriesContainerSignalLabels(input);
-  if (input.anyLeafNonTerminal || input.residualLeafFolderPresent || input.anyLeafWorktreeLive) {
+  if (input.anyLeafNonTerminal || input.anyLeafWorktreeLive) {
     return { path: input.path, slug: input.series, verdict: 'pending', signals };
   }
   if (input.anyLeafBranchPresentNotAncestor) {
@@ -235,47 +228,6 @@ function resolveIssuePlanPath(execRoot: string, rootPath: string): string {
   return path.join(execRoot, candidates[0]);
 }
 
-function residualLeafFolderPresent(absoluteDir: string): boolean {
-  return fs.readdirSync(absoluteDir, { withFileTypes: true }).some((entry) => {
-    const absolutePath = path.join(absoluteDir, entry.name);
-    return entry.isDirectory() && (/^\d{2}[ps]-/.test(entry.name) || residualLeafFolderPresent(absolutePath));
-  });
-}
-
-function artifactMarkerSlug(name: string): string | null {
-  const trimmed = name.replace(/\.md$/, '');
-  return /^(\d{2})([ps])-.+$/.test(trimmed) ? trimmed : null;
-}
-
-function markerSlugToLeaf(slug: string): string {
-  const match = /^(\d{2})([ps])-(.+)$/.exec(slug);
-  if (match === null) throw new Error(`Expected marker slug, got ${slug}`);
-  return match[3];
-}
-
-function collectSeriesLeafArtifacts(execRoot: string, relDir: string, results: SeriesLeafArtifact[]): void {
-  const absoluteDir = path.join(execRoot, relDir);
-  for (const entry of fs.readdirSync(absoluteDir, { withFileTypes: true })) {
-    const repoPath = normalizeRepoPath(path.join(relDir, entry.name));
-    const markerSlug = artifactMarkerSlug(entry.name);
-    if (markerSlug !== null) {
-      results.push({ leaf: markerSlugToLeaf(markerSlug), repoPath });
-    }
-    if (entry.isDirectory() && markerSlug === null) {
-      collectSeriesLeafArtifacts(execRoot, repoPath, results);
-    }
-  }
-}
-
-function seriesLeafArtifactsByPhase(execRoot: string, config: IssuesConfig, seriesState: SeriesState, phase: IssuePhase): SeriesLeafArtifact[] {
-  const artifacts: SeriesLeafArtifact[] = [];
-  collectSeriesLeafArtifacts(execRoot, normalizeRepoPath(seriesDir(config, seriesState.series)), artifacts);
-  return artifacts.filter((artifact) => {
-    const leafState = seriesState.leaves[artifact.leaf];
-    return leafState !== undefined && leafState.phase === phase;
-  });
-}
-
 function gatherIssueRoot(execRoot: string, config: IssuesConfig, rootPath: string, slug: string, liveSlugs: Set<string>): RootClassification {
   const branch = branchForSlug(slug, config);
   const branchPresent = gitExitOk(execRoot, ['rev-parse', '--verify', '--quiet', branch]);
@@ -304,7 +256,7 @@ function gatherRootSeed(execRoot: string, config: IssuesConfig, seedPath: string
     path: seedPath,
     slug,
     seriesParent: seriesState !== undefined,
-    anyLeafNonTerminal: seriesState !== undefined && Object.values(seriesState.leaves).some((leafState) => leafState.phase !== 'D-merge'),
+    anyLeafNonTerminal: seriesState !== undefined && !isSeriesContainerRetirementEligible(seriesState),
     anyLeafWorktreeLive: seriesState !== undefined && Object.keys(seriesState.leaves).some((leaf) => liveSlugs.has(leaf)),
     workPresentInHead: seed.allPresent,
     folderPresent,
@@ -313,7 +265,6 @@ function gatherRootSeed(execRoot: string, config: IssuesConfig, seedPath: string
 }
 
 function gatherSeriesContainer(execRoot: string, config: IssuesConfig, seriesState: SeriesState, liveSlugs: Set<string>): RootClassification {
-  const seriesRoot = path.join(execRoot, seriesDir(config, seriesState.series));
   const leafSignals = Object.entries(seriesState.leaves).map(([leaf, leafState]) => {
     const branch = branchForSlug(leaf, config);
     const branchPresent = gitExitOk(execRoot, ['rev-parse', '--verify', '--quiet', branch]);
@@ -325,8 +276,7 @@ function gatherSeriesContainer(execRoot: string, config: IssuesConfig, seriesSta
   return classifySeriesContainer({
     path: normalizeRepoPath(seriesDir(config, seriesState.series)),
     series: seriesState.series,
-    anyLeafNonTerminal: leafSignals.some(({ leafState }) => leafState.phase !== 'D-merge'),
-    residualLeafFolderPresent: residualLeafFolderPresent(seriesRoot),
+    anyLeafNonTerminal: !isSeriesContainerRetirementEligible(seriesState),
     anyLeafWorktreeLive: leafSignals.some(({ liveWorktreePresent }) => liveWorktreePresent),
     anyLeafBranchPresentNotAncestor: leafSignals.some(({ branchPresent, branchIsAncestorOfHead, liveWorktreePresent }) => branchPresent && !branchIsAncestorOfHead && !liveWorktreePresent),
     allLeafBranchesGoneOrAncestor: leafSignals.every(({ branchPresent, branchIsAncestorOfHead }) => !branchPresent || branchIsAncestorOfHead)
@@ -354,9 +304,6 @@ function collectIssueRootSignals(execRoot: string): RootClassification[] {
   }
   for (const seriesState of seriesStates) {
     results.push(gatherSeriesContainer(execRoot, config, seriesState, liveSlugs));
-    for (const leaf of seriesLeafArtifactsByPhase(execRoot, config, seriesState, 'D-merge')) {
-      results.push(gatherIssueRoot(execRoot, config, leaf.repoPath, leaf.leaf, liveSlugs));
-    }
   }
 
   return results.sort((left, right) => left.path.localeCompare(right.path));
@@ -422,13 +369,13 @@ function runSelfTest(): void {
   const unknownDeliverablesAbsent = classifyIssueRoot({ ...baseSignals, branchPresent: true, branchIsAncestorOfHead: false, liveWorktreePresent: false, worktreeAheadCount: 0, deliverablesPresentInHead: false });
   assert(unknownDeliverablesAbsent.verdict === 'unknown', `expected present-but-unmerged branch with absent deliverables to be unknown, got ${unknownDeliverablesAbsent.verdict}`);
 
-  const seriesKeep = classifySeriesContainer({ path: 'issues/open/bar', series: 'bar', anyLeafNonTerminal: true, residualLeafFolderPresent: false, anyLeafWorktreeLive: false, anyLeafBranchPresentNotAncestor: false, allLeafBranchesGoneOrAncestor: true });
+  const seriesKeep = classifySeriesContainer({ path: 'issues/open/bar', series: 'bar', anyLeafNonTerminal: true, anyLeafWorktreeLive: false, anyLeafBranchPresentNotAncestor: false, allLeafBranchesGoneOrAncestor: true });
   assert(seriesKeep.verdict === 'pending', `expected active series parent to be pending, got ${seriesKeep.verdict}`);
 
-  const seriesFinished = classifySeriesContainer({ path: 'issues/open/bar', series: 'bar', anyLeafNonTerminal: false, residualLeafFolderPresent: false, anyLeafWorktreeLive: false, anyLeafBranchPresentNotAncestor: false, allLeafBranchesGoneOrAncestor: true });
+  const seriesFinished = classifySeriesContainer({ path: 'issues/open/bar', series: 'bar', anyLeafNonTerminal: false, anyLeafWorktreeLive: false, anyLeafBranchPresentNotAncestor: false, allLeafBranchesGoneOrAncestor: true });
   assert(seriesFinished.verdict === 'merged', `expected finished series container to be merged, got ${seriesFinished.verdict}`);
 
-  const seriesUnknown = classifySeriesContainer({ path: 'issues/open/bar', series: 'bar', anyLeafNonTerminal: false, residualLeafFolderPresent: false, anyLeafWorktreeLive: false, anyLeafBranchPresentNotAncestor: true, allLeafBranchesGoneOrAncestor: false });
+  const seriesUnknown = classifySeriesContainer({ path: 'issues/open/bar', series: 'bar', anyLeafNonTerminal: false, anyLeafWorktreeLive: false, anyLeafBranchPresentNotAncestor: true, allLeafBranchesGoneOrAncestor: false });
   assert(seriesUnknown.verdict === 'unknown', `expected unproven leaf branch series container to be unknown, got ${seriesUnknown.verdict}`);
 
   const orphan = classifyRootSeed({ path: 'issues/open/bar.md', slug: 'bar', workPresentInHead: true, folderPresent: false, liveWorktreePresent: false });
