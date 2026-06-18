@@ -124,9 +124,41 @@ Authoring runs **verify-as-you-go**: build the skeleton and the empty Source Map
 
 ## Review Addendum
 
+### Review - Codex
+
+- Last review date: 2026-06-18
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex
+- Addendum authored by: Codex
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Clean contract review. The worktree delta is limited to the new engine-free R1-R7 library and one reference-index row; the deliverable satisfies the Source Map, hard-contract, report partition, cross-stage web-copy, and machinery-exclusion requirements.
+
+#### Fix Checklist
+- [x] No required fixes from Codex review.
+
 Synthesis judged both implementation positions through the six implementation lenses (QA/repro, Systems/regression, Security/exploitability, Scale/bottlenecks, Intent/root-cause, DRY/patch-vs-refactor); authorship was not treated as evidence. Both consultants converged on the captured content, the document layout, the partition discipline, the machinery exclusions, and the verification gate components — that convergence reflects both reading the locked planning Decision the same way.
 
 The one procedural fork — Codex's capture-matrix-first + one-pass authoring + end-only round-trip vs Claude's verify-as-you-go per-R round-trip — was already resolved by the two rebuttals themselves: Codex's rebuttal concedes the per-R round-trip ("each R fills matrix + document section + per-R round-trip before moving on … final closed-source and leak scans"), and Claude's rebuttal adopts Codex's matrix *rigor* realized through the in-doc `## Source Map`. The merged cadence (this brief's Ordered Execution Structure) keeps Codex's anti-omission control surface as the persisted Source Map while honoring planning Decision 7(a)'s per-R round-trip — no duplicate pre-draft artifact, no terminal-discovery regression. Two review-derived adjustments are folded in: the R3/R4 web-copy obligation is captured **during** the R3/R4 pass at content depth and mirrored into `## Cross-Stage Obligations` (Codex's section-order refinement, so the blueprint is never demoted to a late summary), and the report fan-in **partition guard is preserved as its own discrete gate** rather than absorbed into a generic fill step (Claude's hold). No operator decision fork remains.
+
+### Review - Claude
+
+- Last review date: 2026-06-18
+- Checked by agent: Claude
+- Checker LLM: claude-opus-4-8 (Claude Code session)
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Independent contract review clean. The deliverable matches the locked layout; all hard contracts verified verbatim against the live `7r-extract` source; the two recorded Doc/Code Tensions (carve-out count, meta-rule wording) are resolved to the source form; change surface is exactly the two expected files; the `grounding.index` row is present and accurate. No required fixes.
+
+#### Fix Checklist
+- [x] No required fixes — review clean.
+  - [x] House layout present (Boundary / Source Map / R1–R7 / Report Fan-In Logic / Cross-Stage Obligations / Excluded Machinery); 8/8 Source Map rows filled.
+  - [x] Hard contracts verbatim vs source: R2 "deliberately NOT" line; finding-ID prefixes (CRAWL/ARCH/SCHEMA/SEC/MOB/ONPAGE/I18N); per-dimension fail thresholds; 12 principle names (== blueprint `## N.` headers); humanizer/SEO meta-rule (== source default "SEO wins where…", "only" surviving only inside carve-outs 2 & 5); cumulative-signals caveat; paragraph-structure PRECEDENCE block.
+  - [x] Partition guard holds — no 06p report-document artifact restated; OCEAN-chart seam split correctly (Law-3 honesty here, chart rendering cross-referenced to 06p).
+  - [x] R1 two layers labeled/distinct; R7 audit schema kept while Ahrefs pipeline stripped (both directions); machinery-leak scan clean.
+  - [x] Six humanizer carve-outs captured (resolves the plan's five-assumption); change surface = 2 files (deliverable + 1 reference-index row), no overscope.
+- Residual risk: R5/R6 schema prose was verified against the deliverable and the named source structures, not re-derived from the crm-model/nurturing-flows source guide bodies (carried from the QA note); low risk — the schemas are internally complete and consistent with the plan.
 
 ## Regression Checklist
 
@@ -174,7 +206,10 @@ Three source-fidelity tensions surfaced during the execution-extraction pass and
 
 ## Addendum Log
 
+- 2026-06-18 Codex review (Checker LLM: GPT-5 Codex; Addendum authored by: Codex): clean contract review persisted; no required fixes; issue remains C-ready and merge-ready awaiting operator approval.
+
 - Materialized as pending scaffold from parent seed `issues/open/7r-framework.md`.
 - Initial independent implementation positions written by both consultants (Claude: verify-as-you-go per-R round-trip; Codex: capture-matrix-first + one-pass authoring), each grounded against the live source and target repos; one full rebuttal round followed.
 - Implementation synthesis: rewrote this brief from scaffold into the execution plan. Merged both positions + both rebuttals through the six implementation lenses. The sole fork (authoring/verification cadence) was already resolved by the rebuttals — Codex conceded the per-R round-trip; Claude adopted Codex's matrix rigor as the in-doc `## Source Map` — so the merged cadence is verify-as-you-go with the persisted Source Map as the capture matrix and no separate pre-draft artifact. Folded in two review-derived adjustments: capture the R3/R4 web-copy obligation at content depth during the R3/R4 pass and mirror it into `## Cross-Stage Obligations` (Codex), and keep the report fan-in partition guard as its own discrete gate (Claude). No operator decision fork; leaf moves to `I-synth` pending operator approval to execute.
 - QA review pass (mandatory reviewer): verified the deliverable against source `7r-extract` files and this plan. All five hard contracts preserved verbatim; partition guard holds (no 06p artifact restated); machinery-leak scan clean; R1 two layers distinct; R7 schema-keep/Ahrefs-drop confirmed both directions; web-copy obligation at content depth (12 names + 12 rules + evidence table + verbatim paragraph-structure block + six carve-outs); 8/8 Source Map rows filled; reference-index row accurate and well-placed; change surface limited to the 3 expected files (no overscope). Verdict: PASS — ship. (Note: R5/R6 schemas verified against the deliverable and named sources but the crm-model/nurturing-flows source guide bodies were not opened directly; schemas are internally complete and match the plan's named structures.)
+- Check-issue contract review (Claude): independent review against the plan, the regression checklist, and the live worktree deliverable (`issues/worktrees/execution-method`). Re-verified the two highest-risk Doc/Code Tensions directly against `7r-extract` source — humanizer/SEO meta-rule preserved verbatim as the source default "SEO wins where…" (the "only" survives only inside carve-outs 2 & 5), and six carve-outs present — plus the 12 principle names against the blueprint `## N.` headers. Change surface confirmed at 2 files; `grounding.index` row present and accurate. Verdict: clean — merge-ready, awaiting operator approval. Held at C-ready (no transition; composed target equals current phase). Reviewer: Claude; Checker LLM: claude-opus-4-8.
