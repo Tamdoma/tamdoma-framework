@@ -19,7 +19,6 @@ Parent seed: `issues/open/7r-framework.md`
 
 | Order | Mode | Leaf | File |
 |-------|------|------|------|
-| 01 | p | persuasion-doctrine | `01-knowledge-extraction/01p-persuasion-doctrine/` |
 | 02 | p | substrate-ontology | `01-knowledge-extraction/02p-substrate-ontology/` |
 | 03 | p | journey-canon | `01-knowledge-extraction/03p-journey-canon/` |
 | 04 | p | intel-method | `01-knowledge-extraction/04p-intel-method/` |
