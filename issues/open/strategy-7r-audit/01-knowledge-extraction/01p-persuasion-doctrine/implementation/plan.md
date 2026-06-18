@@ -63,7 +63,7 @@ Prefer the lowest net complexity change that satisfies the issue. Reuse, reshape
 Execute strictly in dependency order so the `INDEX.md` and every scan run against finished docs, never drafts. There is **no "migrate the plan first" step** — that migration is this synthesis pass, which has already produced this concrete execution brief; an implementer starts at W1.
 
 ### W1 — Create the concept directory
-- [ ] Confirm `.claude/skills/_shared/libraries/persuasion-doctrine/` is absent, then create it.
+- [x] Confirm `.claude/skills/_shared/libraries/persuasion-doctrine/` is absent, then create it.
 
 ### W2 — Author the three OKF component docs (source order)
 Author `resonance-model.md`, then `relatability-model.md`, then `three-brain-blueprint.md`. Each doc is: an OKF YAML knowledge-frontmatter block, then the transcribed structural-markdown body, then a `# Citations` provenance heading. Machinery-strip inline as you go.
@@ -77,35 +77,49 @@ Author `resonance-model.md`, then `relatability-model.md`, then `three-brain-blu
 - `relatability-model.md` → `title: Relatability Model — Mirror-Before-Lead Recognition Gate`; `tags: [persuasion, relatability, recognition, voc, mirroring]`.
 - `three-brain-blueprint.md` → `title: Three-Brain Blueprint — Six-Part Four-Brain Page Model`; `tags: [persuasion, page-blueprint, fcb-grid, diffusion-of-innovation, neuromarketing]`.
 
-- [ ] `resonance-model.md`: body transcribes the **old→limbic→new** ordering law; the three-layer gate-questions/drives table (old/limbic/new: gate question + dominant drive); the old-brain priming checklist (self-centered, contrast, tangible, beginning-and-end, visual, emotional — each with its one-line meaning); the recon-corpus tagging rubric (old+limbic = primary fuel; tag by brain-layer / valence / signal-type); the per-R downstream application map (R2 → limbic identity; R3 → old familiarity + limbic; R4 → limbic-love + old-trust peak) and the cross-R "frame before you inform" directive; honesty law (a) brain mapping is heuristic, not anatomy. `# Citations` names the source file.
-- [ ] `relatability-model.md`: body transcribes the **mirror-before-lead** recognition gate (stated as a rule); all seven mechanisms (name + one-line each); the relatability test; the anti-patterns; the relatability-vs-resonance comparison table (R3 "Do you understand me?" / recognition / "they get me" vs R4 "Do we share values?" / belief / "I love what they stand for") with its sequencing rationale; a cross-reference stub noting the relatability→resonance relationship for 07s. `# Citations` names the source file.
-- [ ] `three-brain-blueprint.md`: body transcribes the **six-part four-brain page blueprint** with each part→brain-system mapping; the three-way trust decomposition + the lead-with-Relevance rationale; the FCB grid's four quadrants (each with its learn/feel/do copy order); the diffusion-of-innovation segments and Moore's chasm bridge mechanism; honesty law (b) every unmeasured FCB/diffusion placement labeled directional / analyst-judgement; the VOC-sourced-copy rule (page-blueprint copy is VOC-sourced / verbatim, never invented); the cite-then-translate Discipline rule (cite the model, then translate to plain owner-language). Document the model as six-part four-brain — do not compress it into the old→limbic→new ordering law. Excise the `brain.svg` / `viewBox` / `clip-path` / region-coordinate mechanics inline. `# Citations` names the source file.
+- [x] `resonance-model.md`: body transcribes the **old→limbic→new** ordering law; the three-layer gate-questions/drives table (old/limbic/new: gate question + dominant drive); the old-brain priming checklist (self-centered, contrast, tangible, beginning-and-end, visual, emotional — each with its one-line meaning); the recon-corpus tagging rubric (old+limbic = primary fuel; tag by brain-layer / valence / signal-type); the per-R downstream application map (R2 → limbic identity; R3 → old familiarity + limbic; R4 → limbic-love + old-trust peak) and the cross-R "frame before you inform" directive; honesty law (a) brain mapping is heuristic, not anatomy. `# Citations` names the source file.
+- [x] `relatability-model.md`: body transcribes the **mirror-before-lead** recognition gate (stated as a rule); all seven mechanisms (name + one-line each); the relatability test; the anti-patterns; the relatability-vs-resonance comparison table (R3 "Do you understand me?" / recognition / "they get me" vs R4 "Do we share values?" / belief / "I love what they stand for") with its sequencing rationale; a cross-reference stub noting the relatability→resonance relationship for 07s. `# Citations` names the source file.
+- [x] `three-brain-blueprint.md`: body transcribes the **six-part four-brain page blueprint** with each part→brain-system mapping; the three-way trust decomposition + the lead-with-Relevance rationale; the FCB grid's four quadrants (each with its learn/feel/do copy order); the diffusion-of-innovation segments and Moore's chasm bridge mechanism; honesty law (b) every unmeasured FCB/diffusion placement labeled directional / analyst-judgement; the VOC-sourced-copy rule (page-blueprint copy is VOC-sourced / verbatim, never invented); the cite-then-translate Discipline rule (cite the model, then translate to plain owner-language). Document the model as six-part four-brain — do not compress it into the old→limbic→new ordering law. Excise the `brain.svg` / `viewBox` / `clip-path` / region-coordinate mechanics inline. `# Citations` names the source file.
 
 ### W3 — Author `INDEX.md` last
-- [ ] `persuasion-doctrine/INDEX.md`: host-style, uppercase, no frontmatter; list the three component docs and name the old→limbic→new ordering law as the doctrine through-line. No resolver YAML required (host `INDEX.md` files are concept-shaped, not a fixed template). No cross-library coherence, no macro↔micro link, no `SKILL.md`, no lowercase `index.md`.
+- [x] `persuasion-doctrine/INDEX.md`: host-style, uppercase, no frontmatter; list the three component docs and name the old→limbic→new ordering law as the doctrine through-line. No resolver YAML required (host `INDEX.md` files are concept-shaped, not a fixed template). No cross-library coherence, no macro↔micro link, no `SKILL.md`, no lowercase `index.md`.
 
 ### W4 — Verify in three independent lanes
-- [ ] **Machinery scan.** Ripgrep the four output files for the forbidden tokens with two operational guards so the scan targets injection/brand-shell machinery and never doctrine prose:
+- [x] **Machinery scan.** Ripgrep the four output files for the forbidden tokens with two operational guards so the scan targets injection/brand-shell machinery and never doctrine prose:
   - Anchor the frontmatter-key tokens to YAML-key form — scan for `inputs:`, `produces:`, `handoff:`, `allowed-tools:` (or scan only inside the frontmatter fence), so the bare English words in persuasion prose ("produces trust", "inputs to the old brain") do not false-positive.
   - Run the SVG-machinery scan case-insensitively and include both spellings: `clip-path` / `clipPath`, plus `viewBox`, `brain.svg`, and spawn/hook wiring.
   - Expect zero hits. The OKF fields (`type`/`title`/`description`/`tags`/`timestamp`) are **not** scan targets.
-- [ ] **OKF parse.** Confirm each component doc opens with a parseable YAML block carrying a non-empty `type`.
-- [ ] **Fidelity trace + naive-reader read-through.** Walk the planning Workstream A–C inventory and tick each law / table / rubric / test / caveat back to its source file; confirm both honesty laws and the VOC rule are present as first-class statements; then read the directory alone as a naive reader and confirm each law/rubric/test/table reproduces source-free.
-- [ ] Confirm no `SKILL.md` / skill-shape file and no lowercase `index.md` were authored in the directory.
+- [x] **OKF parse.** Confirm each component doc opens with a parseable YAML block carrying a non-empty `type`.
+- [x] **Fidelity trace + naive-reader read-through.** Walk the planning Workstream A–C inventory and tick each law / table / rubric / test / caveat back to its source file; confirm both honesty laws and the VOC rule are present as first-class statements; then read the directory alone as a naive reader and confirm each law/rubric/test/table reproduces source-free.
+- [x] Confirm no `SKILL.md` / skill-shape file and no lowercase `index.md` were authored in the directory.
 
 ## Review Addendum
 
-Pending implementation review (populated during the C-phase check). No review-driven repair items yet.
+Independent QA review (adversarial, source-vs-deliverable side-by-side; machinery scan run against the four output files; OKF frontmatter parsed; host-convention compared against `digital-pr-angles/` and `humanizer-contract/`). Verdict: **C-ready.**
+
+Verified:
+- **Fidelity (all three docs PASS).** Every law, table, rubric, checklist item, test, anti-pattern, mechanism, and relationship in the planning Workstream A–C inventory survives.
+  - `resonance-model.md`: old→limbic→new ordering law, the three-layer table (drives + gate question + signals, all three rows verbatim), the 6-item old-brain priming checklist, the recon-corpus tagging rubric (old+limbic = primary fuel; brain-layer/valence/signal-type), the R2/R3/R4 downstream map, "frame before you inform," and honesty law (a) — the latter *added* as an explicit first-class statement (source carried it only implicitly via "heuristic"; the deliverable states it outright). No drops.
+  - `relatability-model.md`: mirror-before-lead rule, all seven mechanisms (verbatim), the relatability test, the four anti-patterns, the relatability-vs-resonance table (R3/R4 with all three rows) + sequencing rationale, and the relatability→resonance cross-reference (intro + Citations companion note). No drops.
+  - `three-brain-blueprint.md`: the six-part four-brain table (all 6 rows, each part→brain-system mapping intact), the three-way trust decomposition + lead-with-Relevance rationale, the FCB four quadrants (each learn/feel/do order verbatim), the diffusion segments (2.5/13.5/34/34/16) + Moore's chasm bridge, honesty law (b), the VOC-sourced-copy rule, and the cite-then-translate Discipline. Documented as the **six-part four-brain model**, NOT compressed into the ordering law. The `brain.svg` figure section was surgically reduced to its doctrine (the Say:/Show: pairing + the four-region mapping) with all embed mechanics excised.
+- **Machinery exclusion (PASS).** Zero hits across all four files for `brain.svg`, `viewBox`, `clip-path`/`clipPath`, region coordinates, hex colors, `<defs>`/`<use>`/`href="#"`/`<img>`, injection/skill frontmatter keys (`inputs:`/`produces:`/`handoff:`/`allowed-tools:`/`resource:`), spawn/hook/force_load wiring, the Tamdoma brand shell, and the `report-structure.md` source-engine coupling (present in the source intro, correctly dropped). The source's section-number annotations (sections 8/9/14) were also stripped.
+- **OKF conformance (PASS).** Each component doc opens with a parseable YAML block carrying non-empty `type: methodology`, plus `title`/`description`/`tags`/`timestamp: 2026-06-18`, and omits `resource`. Provenance under a single `# Citations` H1; no duplicate H1 title line (frontmatter `title` owns the title).
+- **INDEX.md (PASS).** Uppercase filename, no frontmatter, contents-and-spine only: lists the three docs and names old→limbic→new as the through-line. No cross-library coherence, no macro↔micro link, no `SKILL.md`, no lowercase `index.md`.
+- **File shape / scope (PASS).** Directory holds exactly four files (three docs + `INDEX.md`), nothing skill-shaped. `git status` confirms the only tracked change is the single added reference-index row; no existing `_shared/libraries/` concept directory modified. No overscope.
+- **Host-convention (PASS).** Directory-per-concept placement, uppercase `INDEX.md` (matches `digital-pr-angles/INDEX.md` shape: H1 title, no YAML), and the three-column reference-index row (alphabetically placed between `copywriting/` and `humanizer-contract/`) all match host convention.
+- **Duplication (PASS).** No needless duplication; cross-references are stubs, not restatements.
+
+No blocking issues. No repair items. Ready to advance to checking (`C-ready`).
 
 ## Regression Checklist
 
-- [ ] `.claude/skills/_shared/libraries/persuasion-doctrine/` contains exactly four files: the three component docs + `INDEX.md`; nothing skill-shaped.
-- [ ] No existing `_shared/libraries/` concept directory was modified — this leaf only adds `persuasion-doctrine/`.
-- [ ] The machinery scan passes (zero injection/brand-shell hits) and does **not** flag the docs' OKF knowledge frontmatter.
-- [ ] Each component doc is OKF-conformant: parseable YAML frontmatter, non-empty `type`, recommended `title`/`description`/`tags`/`timestamp`, no `resource`, provenance under `# Citations`.
-- [ ] `three-brain-blueprint.md` documents the six-part four-brain-system model, not a compression back into the ordering law.
-- [ ] Both honesty laws and the VOC-sourced-copy rule appear as first-class statements.
-- [ ] `INDEX.md` is contents-and-spine only — no cross-library coherence, no macro↔micro link, no `SKILL.md`, no lowercase `index.md`.
+- [x] `.claude/skills/_shared/libraries/persuasion-doctrine/` contains exactly four files: the three component docs + `INDEX.md`; nothing skill-shaped.
+- [x] No existing `_shared/libraries/` concept directory was modified — this leaf only adds `persuasion-doctrine/`.
+- [x] The machinery scan passes (zero injection/brand-shell hits) and does **not** flag the docs' OKF knowledge frontmatter.
+- [x] Each component doc is OKF-conformant: parseable YAML frontmatter, non-empty `type`, recommended `title`/`description`/`tags`/`timestamp`, no `resource`, provenance under `# Citations`.
+- [x] `three-brain-blueprint.md` documents the six-part four-brain-system model, not a compression back into the ordering law.
+- [x] Both honesty laws and the VOC-sourced-copy rule appear as first-class statements.
+- [x] `INDEX.md` is contents-and-spine only — no cross-library coherence, no macro↔micro link, no `SKILL.md`, no lowercase `index.md`.
 
 ## Rollout Notes
 
