@@ -62,36 +62,36 @@ Severity-ordered, each paired with its mitigation:
 Execute as a section-ordered extraction against the boundary contract, not a copy-then-prune — the machinery is interleaved with knowledge in two places (the §9.1 fence and §10.3).
 
 ### Step 0 — Pre-create guard
-- [ ] Confirm neither `.claude/skills/_shared/libraries/audience-concept-substrate/` nor `.claude/skills/_shared/libraries/ocean/` exists (the live scan shows 14 folders + 1 loose file, neither target present).
-- [ ] Create both folders.
+- [x] Confirm neither `.claude/skills/_shared/libraries/audience-concept-substrate/` nor `.claude/skills/_shared/libraries/ocean/` exists (the live scan shows 14 folders + 1 loose file, neither target present).
+- [x] Create both folders.
 
 ### Step 1 — Author `audience-concept-substrate/audience-concept-substrate.md` (source-ordered)
-- [ ] **Header (re-framed):** short canon header — what the doc is (the engine-free AUDIENCE+CONCEPT substrate ontology), its provenance (extracted from the `7r-extract` concept doc), and a cross-reference to `../ocean/ocean.md`. Drop the `Status: concept for review` / `Author: drafted 2026-06-05` / `(conceptualization, pre-build)` framing.
-- [ ] **§0** entry-point-flip thesis + the current-vs-overhauled table (audience+concept replaces the SEO-audit as the factory front door; SEO demoted to one R1/R7 channel input).
-- [ ] **§1** the three ontology tables — A PUBLIKA, B KONCEPT, C element-7 additions — each with its `Feeds (7R)` column intact; add the cross-reference to `../ocean/ocean.md` at the audience-OCEAN row (§1.A.3) and the brand-OCEAN row (§1.B.6).
-- [ ] **§2** the dependency-graph ASCII (knowledge — keep the fence) + the if→then consequence rules, incl. the VOC-overrides-assumptions-everywhere law.
-- [ ] **§3** pipeline order-of-operations, **§4** conditional/branching rules, **§5** per-element production procedure — lifted intact; bilingual section names preserved (`SADRŽAJNO`/`KONSEKVENTNO`/`SEKVENCIJALNO`/`UVJETOVANO`/`PROCEDURALNO`).
-- [ ] **§6** the source-map table verbatim, including the `Method` column as a per-input annotation; do **not** expand those method cells into 04p's R0 harvest/VOC narrative.
-- [ ] **§7** the 7R × prescription × channel table verbatim, all seven rows R1–R7 (owned here; flagged for 03p cross-ref at 07s).
-- [ ] **§8** all three locked decisions in full (keep all 7a–7h additions; brand+audience OCEAN match/mismatch as a first-class tone/message signal; harvest-first build order) + the "still open" items (scrape posture/ethics, report length, channel catalogue) recorded as *open at source time*; add the cross-reference to `../ocean/ocean.md` at the match/mismatch decision.
-- [ ] **§9 (reduced — reach into the fence):** carry ONLY the §9.1 `RawDoc { url, source, lang, fetchedAt, text, meta, confidence }` field-list and the §9.3 per-doc enrichment field-list (`method` + the distillation tags `theme, valence, brain-layer, which-input-it-feeds, confidence`), introduced as the corpus evidence schema. Exclude by name the §9.1 layers diagram, the §9.2 connectors table, the corpus-store path, the §9.4 ships list, and the components #2/#3 forward-pointer.
-- [ ] **§10** the §10.1 saturation-not-sampling posture + the per-source-class depth-floor table, and the §10.2 saturation loop with its concrete `>10% new themes → harvest deeper; else mark saturated` novelty threshold. Reduce §10.3 to its knowledge kernel (thoroughness beats shortcuts); drop the connectors-paginate / orchestrator-runs-the-loop / corpus-store-sizing engine specifics.
+- [x] **Header (re-framed):** short canon header — what the doc is (the engine-free AUDIENCE+CONCEPT substrate ontology), its provenance (extracted from the `7r-extract` concept doc), and a cross-reference to `../ocean/ocean.md`. Drop the `Status: concept for review` / `Author: drafted 2026-06-05` / `(conceptualization, pre-build)` framing.
+- [x] **§0** entry-point-flip thesis + the current-vs-overhauled table (audience+concept replaces the SEO-audit as the factory front door; SEO demoted to one R1/R7 channel input).
+- [x] **§1** the three ontology tables — A PUBLIKA, B KONCEPT, C element-7 additions — each with its `Feeds (7R)` column intact; add the cross-reference to `../ocean/ocean.md` at the audience-OCEAN row (§1.A.3) and the brand-OCEAN row (§1.B.6).
+- [x] **§2** the dependency-graph ASCII (knowledge — keep the fence) + the if→then consequence rules, incl. the VOC-overrides-assumptions-everywhere law.
+- [x] **§3** pipeline order-of-operations, **§4** conditional/branching rules, **§5** per-element production procedure — lifted intact; bilingual section names preserved (`SADRŽAJNO`/`KONSEKVENTNO`/`SEKVENCIJALNO`/`UVJETOVANO`/`PROCEDURALNO`).
+- [x] **§6** the source-map table verbatim, including the `Method` column as a per-input annotation; do **not** expand those method cells into 04p's R0 harvest/VOC narrative.
+- [x] **§7** the 7R × prescription × channel table verbatim, all seven rows R1–R7 (owned here; flagged for 03p cross-ref at 07s).
+- [x] **§8** all three locked decisions in full (keep all 7a–7h additions; brand+audience OCEAN match/mismatch as a first-class tone/message signal; harvest-first build order) + the "still open" items (scrape posture/ethics, report length, channel catalogue) recorded as *open at source time*; add the cross-reference to `../ocean/ocean.md` at the match/mismatch decision.
+- [x] **§9 (reduced — reach into the fence):** carry ONLY the §9.1 `RawDoc { url, source, lang, fetchedAt, text, meta, confidence }` field-list and the §9.3 per-doc enrichment field-list (`method` + the distillation tags `theme, valence, brain-layer, which-input-it-feeds, confidence`), introduced as the corpus evidence schema. Exclude by name the §9.1 layers diagram, the §9.2 connectors table, the corpus-store path, the §9.4 ships list, and the components #2/#3 forward-pointer.
+- [x] **§10** the §10.1 saturation-not-sampling posture + the per-source-class depth-floor table, and the §10.2 saturation loop with its concrete `>10% new themes → harvest deeper; else mark saturated` novelty threshold. Reduce §10.3 to its knowledge kernel (thoroughness beats shortcuts); drop the connectors-paginate / orchestrator-runs-the-loop / corpus-store-sizing engine specifics.
 
 ### Step 2 — Author `ocean/ocean.md`
-- [ ] **Header + honest-limits epistemics:** heuristic, not a validated psychometric; poles overlap (one term can increment multiple traits); review corpora skew positive; treat output as evidence-weighted inference, never a measured constant.
-- [ ] **Lexicon:** the EN/DE/HR high/low terms for all five traits, rendered as markdown lists/tables (not TS arrays). Flag the domain-tuned pilot seed tokens — `cove`, `dolphin`, `wild` — and the FruFru-pilot Neuroticism example as re-tunable starter seeds inside a heuristic lexicon, not universal canon.
-- [ ] **Neuroticism validity rule:** N counts affect words only; topic-fears ("licence/safe/risk") route to the trust-ledger, not OCEAN-N; N stays the least-reliable trait.
-- [ ] **Scoring rubric:** `MIN_HITS = 3` null-when-thin; `total = highHits + lowHits`; `score = round(clamp(50 + 50·(high−low)/total, 0, 100))`; `half = round(clamp(35/√total, 4, 30))`; `range = [clamp(score−half, 0, 100), clamp(score+half, 0, 100)]` — transcribed exactly.
-- [ ] **Output shape:** `TraitSignal { trait, label, highHits, lowHits, docs, score, range, terms }`, preserving the `docs` (evidence-width = count of corpus docs with ≥1 trait hit) and `terms` (distinct matched-term sample for auditor transparency) semantics.
-- [ ] **Source-filtered scoring:** note that scoring can run over a source-filtered corpus subset (per-source-class profiles), which underwrites the brand-vs-audience OCEAN distinction.
-- [ ] Drop all TypeScript.
+- [x] **Header + honest-limits epistemics:** heuristic, not a validated psychometric; poles overlap (one term can increment multiple traits); review corpora skew positive; treat output as evidence-weighted inference, never a measured constant.
+- [x] **Lexicon:** the EN/DE/HR high/low terms for all five traits, rendered as markdown lists/tables (not TS arrays). Flag the domain-tuned pilot seed tokens — `cove`, `dolphin`, `wild` — and the FruFru-pilot Neuroticism example as re-tunable starter seeds inside a heuristic lexicon, not universal canon.
+- [x] **Neuroticism validity rule:** N counts affect words only; topic-fears ("licence/safe/risk") route to the trust-ledger, not OCEAN-N; N stays the least-reliable trait.
+- [x] **Scoring rubric:** `MIN_HITS = 3` null-when-thin; `total = highHits + lowHits`; `score = round(clamp(50 + 50·(high−low)/total, 0, 100))`; `half = round(clamp(35/√total, 4, 30))`; `range = [clamp(score−half, 0, 100), clamp(score+half, 0, 100)]` — transcribed exactly.
+- [x] **Output shape:** `TraitSignal { trait, label, highHits, lowHits, docs, score, range, terms }`, preserving the `docs` (evidence-width = count of corpus docs with ≥1 trait hit) and `terms` (distinct matched-term sample for auditor transparency) semantics.
+- [x] **Source-filtered scoring:** note that scoring can run over a source-filtered corpus subset (per-source-class profiles), which underwrites the brand-vs-audience OCEAN distinction.
+- [x] Drop all TypeScript.
 
 ### Step 3 — Verify (acceptance gates)
-- [ ] Heading-by-heading diff of the substrate output against source §0–§10 (every section present; §7 = 7 rows; §10.1 depth-floor table present; bilingual headings preserved).
-- [ ] Field-by-field diff of `ocean.md` against both TS files (5 traits × EN/DE/HR × high/low; the 8 `TraitSignal` fields; `MIN_HITS=3` + the 3 formulas; the N-rule).
-- [ ] Negative grep gate over both output docs for machinery identifiers (`connector`, `corpus-store`, `capability-registry`, `orchestrator`, `normalize.ts`, `browser-core`, `TypeScript runtime`, `TS runtime`). Failing condition: any hit that tells the framework to **build, wire, run, or register** a component. Passing condition: surviving hits appear only as explicit exclusions or provenance notes.
-- [ ] Reproducibility recompute: recompute one trait score from a small hand-made corpus using only `ocean.md`; confirm it matches the formula.
-- [ ] Output-shape check: two peer folders exist; the substrate doc cross-references `../ocean/ocean.md` at §1 and §8.
+- [x] Heading-by-heading diff of the substrate output against source §0–§10 (every section present; §7 = 7 rows; §10.1 depth-floor table present; bilingual headings preserved).
+- [x] Field-by-field diff of `ocean.md` against both TS files (5 traits × EN/DE/HR × high/low; the 8 `TraitSignal` fields; `MIN_HITS=3` + the 3 formulas; the N-rule).
+- [x] Negative grep gate over both output docs for machinery identifiers (`connector`, `corpus-store`, `capability-registry`, `orchestrator`, `normalize.ts`, `browser-core`, `TypeScript runtime`, `TS runtime`). Failing condition: any hit that tells the framework to **build, wire, run, or register** a component. Passing condition: surviving hits appear only as explicit exclusions or provenance notes.
+- [x] Reproducibility recompute: recompute one trait score from a small hand-made corpus using only `ocean.md`; confirm it matches the formula.
+- [x] Output-shape check: two peer folders exist; the substrate doc cross-references `../ocean/ocean.md` at §1 and §8.
 
 ## Review Addendum
 
@@ -99,14 +99,14 @@ No implementation review yet. Populated by the checking phase if it finds fixes.
 
 ## Regression Checklist
 
-- [ ] No unrelated file under `.claude/skills/_shared/libraries/` changed; only the two new folders/docs added.
-- [ ] No INDEX.md or SKILL.md created for either new folder.
-- [ ] No TS, scripts, schemas, registries, or package metadata created anywhere.
-- [ ] The legacy loose file (`html-artifact-fidelity.md`) and existing folders are untouched.
-- [ ] `audience-concept-substrate.md` is the sole copy of §7; no §7 duplication into a 03p surface.
-- [ ] §6 method column is annotated, not expanded into 04p's R0 method narrative (no cross-leaf double-write).
-- [ ] The pre-build status header and §10.3 engine specifics are absent from the canon doc.
-- [ ] Both new docs match the host's plain-headings/tables/concise-contract style (no elaborate new template).
+- [x] No unrelated file under `.claude/skills/_shared/libraries/` changed; only the two new folders/docs added.
+- [x] No INDEX.md or SKILL.md created for either new folder.
+- [x] No TS, scripts, schemas, registries, or package metadata created anywhere.
+- [x] The legacy loose file (`html-artifact-fidelity.md`) and existing folders are untouched.
+- [x] `audience-concept-substrate.md` is the sole copy of §7; no §7 duplication into a 03p surface.
+- [x] §6 method column is annotated, not expanded into 04p's R0 method narrative (no cross-leaf double-write).
+- [x] The pre-build status header and §10.3 engine specifics are absent from the canon doc.
+- [x] Both new docs match the host's plain-headings/tables/concise-contract style (no elaborate new template).
 
 ## Rollout Notes
 
