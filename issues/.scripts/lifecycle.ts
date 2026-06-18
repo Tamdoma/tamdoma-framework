@@ -425,6 +425,18 @@ export function assertSeriesMatchesPhysical(execRoot: string, config: IssuesConf
   }
 }
 
+export function isSeriesContainerRetirementEligible(seriesState: SeriesState): boolean {
+  return Object.values(seriesState.leaves).every((leafState) => leafState.phase === 'D-merge');
+}
+
+export function assertSeriesLeafRetirementAllowed(seriesState: SeriesState, leaf: string): void {
+  if (isSeriesContainerRetirementEligible(seriesState)) return;
+  const nonTerminalLeaves = Object.entries(seriesState.leaves)
+    .filter(([, leafState]) => leafState.phase !== 'D-merge')
+    .map(([leafKey]) => leafKey);
+  throw new Error(`Series leaf retirement blocked ${JSON.stringify({ series: seriesState.series, leaf, nonTerminalLeaves })}`);
+}
+
 export interface SeriesLeafByPhase {
   series: string;
   leaf: string;
@@ -790,6 +802,11 @@ function runSelfTest(): void {
   assert(seriesState.series === 'sample-series' && seriesState.leaves.sample.phase === 'P-draft' && seriesState.seed_path === undefined, 'expected series state round-trip');
   const seededSeriesState = parseSeriesState('series: sample-series\ncreated: "2026-05-31T08:17:17+02:00"\nseed_path: issues/open/sample-series.md\nleaves:\n  sample: { phase: P-draft, created: "2026-05-31T08:17:17+02:00" }\n', 'seeded-fixture-series.yaml');
   assert(seededSeriesState.seed_path === 'issues/open/sample-series.md', 'expected series seed path round-trip');
+  const terminalSeriesState = parseSeriesState('series: terminal-series\ncreated: "2026-05-31T08:17:17+02:00"\nleaves:\n  sample: { phase: D-merge, created: "2026-05-31T08:17:17+02:00" }\n  folder: { phase: D-merge, created: "2026-05-31T08:17:17+02:00" }\n', 'terminal-fixture-series.yaml');
+  assert(isSeriesContainerRetirementEligible(terminalSeriesState), 'expected all-terminal series to be retirement eligible');
+  assert(!isSeriesContainerRetirementEligible(seriesState), 'expected mixed series to be retirement ineligible');
+  assertSeriesLeafRetirementAllowed(terminalSeriesState, 'sample');
+  assertThrows(() => assertSeriesLeafRetirementAllowed(seriesState, 'sample'), 'Series leaf retirement blocked');
 
   assert(config.branch_prefix === 'worktree-', 'expected config round-trip');
   assertThrows(
