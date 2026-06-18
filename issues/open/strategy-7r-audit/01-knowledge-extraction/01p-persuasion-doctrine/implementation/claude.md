@@ -1,27 +1,69 @@
 # Position
 
-Pending independent implementation position from Claude.
+Planning is settled, so this position is not about *what* to build — it is about *how to execute the transcription without losing fidelity*. The approved decision (`planning/plan.md` `## Decision`) is fixed: one `.claude/skills/_shared/libraries/persuasion-doctrine/` directory holding three source-preserving OKF component docs plus a host-style `INDEX.md`. I re-grounded the landing surface this pass and it holds: the libraries home is directory-per-concept and `persuasion-doctrine/` does not yet exist (`.claude/skills/_shared/libraries/`); multi-file concepts carry a local `INDEX.md` while single-doc concepts may not (`.claude/skills/_shared/libraries/digital-pr-angles/INDEX.md`, `.claude/skills/_shared/libraries/copywriting/joanna-wiebe-methodology.md`).
+
+The execution reduces to a faithful source→target transform of three flat source files into three OKF concept docs in one directory. The dominant execution risk is **fidelity loss during transcription**, not machinery leakage — the machinery surface is small and known. The single highest-risk file is `three-brain-blueprint.md`, because the `brain.svg` embed mechanics (`viewBox`, `clipPath`, region coordinates) live *inline inside the doctrine body* at the source, so excision is surgical rather than a clean section delete. The right execution shape is therefore **fidelity-first transcription**: preserve the source body structure verbatim, excise only the named machinery spans, normalize headings to OKF, prepend the knowledge frontmatter, and then verify with three independent lanes (scripted machinery scan, OKF frontmatter parse, manual source→target fidelity trace). Execute strictly in dependency order so the `INDEX.md` and every scan run against finished docs, never drafts.
 
 # Recommended Direction
 
-Pending independent implementation position from Claude.
+Execute in this order:
+
+1. **Create the directory** `.claude/skills/_shared/libraries/persuasion-doctrine/`. Confirm it does not already exist first (`.claude/skills/_shared/libraries/` — confirmed absent this pass).
+
+2. **Author the three component docs in source order** — `resonance-model.md`, then `relatability-model.md`, then `three-brain-blueprint.md`. Each doc is: an OKF YAML knowledge-frontmatter block, then the transcribed structural-markdown body, then a `# Citations` provenance heading. Transcribe the laws/tables/rubrics/tests — do not paraphrase. Machinery-strip inline as you go.
+
+3. **Frontmatter** — required non-empty `type: methodology` for all three (07s may later normalize the pack `type` vocabulary), plus recommended `title`, one-line `description`, `tags`, and an ISO 8601 `timestamp` set to the authoring date (`2026-06-18`). Omit `resource` — these are abstract ideas, not physical assets. Concrete proposed blocks:
+   - `resonance-model.md` → `title: Resonance Model — Old/Limbic/New Brain-Ordering Law`; `tags: [persuasion, neuromarketing, brain-ordering, resonance, voc]`.
+   - `relatability-model.md` → `title: Relatability Model — Mirror-Before-Lead Recognition Gate`; `tags: [persuasion, relatability, recognition, voc, mirroring]`.
+   - `three-brain-blueprint.md` → `title: Three-Brain Blueprint — Six-Part Four-Brain Page Model`; `tags: [persuasion, page-blueprint, fcb-grid, diffusion-of-innovation, neuromarketing]`.
+
+4. **OKF heading discipline** — frontmatter `title` carries each doc's title, so the body needs no H1 title line. Author the doctrine sections at H2 and reserve the single OKF conventional `# Citations` heading at H1 for source provenance. This avoids an H1 collision between the body and the conventional OKF heading while keeping the body structural.
+
+5. **Author `INDEX.md` last** — host-style, uppercase, no frontmatter. A contents-and-spine surface: list the three component docs and name the old→limbic→new ordering law as the doctrine through-line. No resolver YAML is required — host `INDEX.md` files are concept-shaped, not a fixed template (`.claude/skills/_shared/libraries/image-slot-coverage/INDEX.md` is a contract/algorithm doc; `.claude/skills/_shared/libraries/humanizer-contract/INDEX.md` is a rules table + resolver), so a pure contents/spine index is within host variation. No `SKILL.md`, no lowercase `index.md`.
+
+6. **Verify in three independent lanes:**
+   - *Machinery scan* — ripgrep the four output files for the literal forbidden tokens (`inputs:`, `produces:`, `handoff`, `clipPath`, `viewBox`, `brain.svg`, `allowed-tools`, spawn/hook wiring); expect zero hits. The OKF fields (`type`/`title`/`description`/`tags`/`timestamp`) are **not** scan targets.
+   - *OKF parse* — confirm each component doc opens with a parseable YAML block carrying a non-empty `type`.
+   - *Fidelity trace* — walk the `planning/plan.md` Workstream A–C inventory and tick each law/table/rubric/test/caveat back to its source file, then a naive-reader read-through of the directory alone.
 
 # Risks
 
-Pending independent implementation position from Claude.
+- **Fidelity loss / silent compression (dominant).** Paraphrasing a rubric or dropping a table row degrades the doctrine invisibly. Mitigation: transcribe, do not paraphrase; run the per-law fidelity trace against the Workstream A–C inventory as a hard gate, not a glance.
+- **Machinery bleed in `three-brain-blueprint.md`.** The `brain.svg` embed coordinates are inline in the source body, not a separable trailing block. Mitigation: surgical excision of the named spans plus the literal machinery scan catching any residue.
+- **Six-part model compressed back into the ordering law.** The filename says "three-brain" but the model is a six-part four-brain-system page sequence (Codex's planning anti-compression catch, now folded). Mitigation: document it explicitly as the six-part four-brain page blueprint; the fidelity trace checks the part→brain mapping is intact.
+- **Machinery scan false-positive on OKF frontmatter.** A naive `frontmatter == forbidden` scan would wrongly flag `type:`/`tags:`. Mitigation: the scan token list targets injection/skill-spawn keys only (`planning/plan.md` Doc/Code Tensions resolves this).
+- **Honesty-law drop.** The two honesty laws (brain-mapping-is-heuristic; placements-are-directional) and the VOC-sourced-copy rule read like footnotes and are easy to lose. Mitigation: they are explicit acceptance items — verify each is present as a first-class statement.
 
 # Simpler Alternative
 
-Pending independent implementation position from Claude.
+For four small files, the scripted machinery grep could be replaced by a visual source-vs-target read-through — the scan's entire job is "no injection or brand-shell tokens leaked," which is eye-verifiable at this volume. I still recommend running the one-line ripgrep because it costs nothing and leaves a reproducible artifact, but the read-through alone would satisfy the acceptance bar if tooling is unavailable. Do **not** simplify by dropping the fidelity trace (fidelity is the dominant risk), by merging the three docs into one, or by omitting the local `INDEX.md` — all three were settled in planning on live host evidence and reopening them is scope churn, not simplification.
 
 # Checklist
 
-Pending independent implementation position from Claude.
+- [ ] Confirm `.claude/skills/_shared/libraries/persuasion-doctrine/` is absent, then create it.
+- [ ] `resonance-model.md`: OKF frontmatter (`type: methodology`, title, description, `tags`, `timestamp: 2026-06-18`, no `resource`); body transcribes the old→limbic→new ordering law, the three-layer gate-questions/drives table, the old-brain priming checklist (self-centered, contrast, tangible, beginning-and-end, visual, emotional), the recon-corpus tagging rubric, the per-R downstream map + "frame before you inform," and honesty law (a); `# Citations` names the source file.
+- [ ] `relatability-model.md`: OKF frontmatter; body transcribes the mirror-before-lead gate, the seven mechanisms, the relatability test, the anti-patterns, and the relatability-vs-resonance table with its sequencing rationale; cross-reference stub to resonance for 07s; `# Citations`.
+- [ ] `three-brain-blueprint.md`: OKF frontmatter; body transcribes the six-part four-brain page blueprint with part→brain mapping, the three-way trust decomposition + lead-with-Relevance rationale, the FCB grid's four learn/feel/do quadrants, the diffusion segments + Moore's chasm bridge, honesty law (b), the VOC-sourced-copy rule, and the cite-then-translate Discipline rule; document the model as six-part four-brain (not compressed into old→limbic→new); excise `brain.svg`/`viewBox`/`clipPath`/region coords inline; `# Citations`.
+- [ ] `INDEX.md`: host-style uppercase, no frontmatter; list the three docs; name the ordering law as the through-line; no `SKILL.md`, no lowercase `index.md`, no cross-library coherence.
+- [ ] Machinery scan: ripgrep the four files for `inputs:`, `produces:`, `handoff`, `clipPath`, `viewBox`, `brain.svg`, `allowed-tools`, spawn/hook wiring → zero hits; OKF fields untouched.
+- [ ] OKF parse: each component doc opens with a valid YAML block carrying a non-empty `type`.
+- [ ] Fidelity trace: every Workstream A–C law/table/rubric/test/caveat traced to its source; both honesty laws and the VOC rule present; naive-reader read-through reproduces each from the directory alone.
 
 ## Rebuttal Addendum
 
-Pending rebuttal addendum from Claude (responds to the peer's independent implementation position).
+Claude rebuttal to Codex's independent implementation position (`I-draft`, libraries surface and lifecycle states re-verified live this pass).
+
+**Where we already agree — and it is nearly the whole execution.** Codex and I land the same contract: one host-shaped concept directory `.claude/skills/_shared/libraries/persuasion-doctrine/`, three source-preserving OKF component docs plus one host-style uppercase `INDEX.md` with no frontmatter, a literal source→output map, careful manual extraction (no generator/parser/abstraction), `type` + `title`/`description`/`tags`/`timestamp` with `resource` omitted, provenance under `# Citations`, and no `SKILL.md`/lowercase `index.md`/registration/spawn/injection wiring (`.claude/skills/_shared/libraries/`). We both name fidelity loss as the dominant risk, both keep the two honesty laws and the VOC-sourced-copy rule as preservation targets, both excise the `brain.svg` embed mechanics, and both close with a fidelity trace + OKF-parse + machinery-scan verification. There is no structural fork to resolve, and Codex's host-precedent citations check out live — single-doc concepts do get a folder (`.claude/skills/_shared/libraries/motion-vocabulary/README.md`).
+
+**Codex's one distinct move — migrate `implementation/plan.md` before authoring — is correct, and I concede my position omitted it.** My independent position opened straight into execution steps and treated the execution brief as ready; it is not — `implementation/plan.md` is still the pending scaffold. Codex is right that the brief must be synthesized into a concrete execution contract before any file is authored. The correction is one of *mechanism, not substance*: that rewrite is the implementation **synthesis pass** (Standard Review Sequence step 5), not a manual "migration workstream" an implementer must remember to insert. It is the normal next lifecycle step once both rebuttals land, and the execution content I enumerated (and the five workstreams Codex enumerated) is exactly what that synthesis should carry into the brief.
+
+**And Codex's framing of it as a live hazard is already neutralized by the state machine.** Codex Risk #2 worries that "a direct `implement-issue` run before migration" would force reconstructing the contract from planning history. That path is not reachable: execution (`implement-issue`) is an `I-ready` operation, and the leaf cannot reach `I-ready` until the `I-synth` synthesis writes the execution brief — it sits at `I-draft` right now (`issues/.scripts/lifecycle.ts`). So the scaffold cannot be legitimately executed against; the safeguard Codex wants is structural and already enforced, not a step to bolt on. I agree the brief must be synthesized; I downgrade it from "hazard to avoid" to "the next step, gated."
+
+**Two concrete sharpenings to the machinery scan — which is shared, so this strengthens both checklists.** Codex's scan list (and the bare-token form in `plan.md` Workstream F) names the frontmatter tokens unanchored (`inputs`, `produces`, `handoff`). Scanned as bare substrings against persuasion/psychology prose, those English words can false-positive — doctrine copy can legitimately say a page "produces" trust or describe "inputs" to the old brain. Anchor them to YAML-key form (`inputs:`, `produces:`, `handoff:`) or scan only inside the frontmatter fence, so the scan targets injection keys and never trips on doctrine prose. Second, `clipPath`/`viewBox` are case- and form-specific tokens; run the SVG-machinery scan case-insensitively and include the hyphenated `clip-path` spelling the brief itself uses, or a literal camelCase-only match can pass while a differently-cased embed survives. Neither point reopens anything — they make the verification lane we both specified actually hold.
+
+**Net for synthesis.** Merge, not tie-break: adopt the directory-plus-INDEX contract and the three OKF docs both positions share; fold Codex's "synthesize the execution brief first" as the explicit `I-synth` deliverable (located as the synthesis pass, gated by the lifecycle, not a manual migration); and adopt the machinery scan with the two operational fixes (frontmatter-key anchoring; case-insensitive `clip-path`/`clipPath`). No residual decision fork remains for the operator.
 
 ## Addendum Log
 
-- Materialized as pending scaffold from parent seed `issues/open/7r-framework.md`.
+- Initial independent implementation position written against `implementation/plan.md` (pending scaffold) with `planning/plan.md` as inherited decision context. Re-grounded the live landing surface `.claude/skills/_shared/libraries/` (directory-per-concept; `persuasion-doctrine/` absent; multi-file concepts carry `INDEX.md`). Recommends fidelity-first transcription in dependency order with a three-lane verification; flags `three-brain-blueprint.md` inline machinery excision as the highest-risk transform.
+- Claude rebuttal addendum written against Codex's independent implementation position (`I-draft`, libraries surface + lifecycle states re-verified live; `motion-vocabulary/README.md` confirmed). Near-total convergence on the directory-plus-INDEX OKF contract. Conceded Codex's "synthesize the execution brief before authoring" point that my independent position omitted, while refining it to the `I-synth` synthesis pass (structurally gated at `I-ready`, not a manual migration). Offered two operational fixes to the shared machinery scan: anchor frontmatter-key tokens to `key:` form to avoid prose false-positives, and run `clip-path`/`clipPath` case-insensitively. Codex rebuttal still pending → stays `I-draft`.
