@@ -12,7 +12,7 @@ Parent seed: `issues/open/7r-framework.md`
 ### 01-knowledge-extraction
 
 - Parallelization claim:
-  - files_disjoint: each leaf owns a disjoint 7r-extract source-document set and writes a distinct `_shared/libraries` output doc; 02p is the sole reader of `audience-concept-substrate.md`, 03p the sole reader of the blueprint + phase-input-map; no source file is read by two leaves
+  - files_disjoint: each leaf owns a largely disjoint 7r-extract source-document set and writes a distinct `_shared/libraries` output doc; 02p is the sole reader of `audience-concept-substrate.md`, 03p the sole reader of the blueprint + phase-input-map. The one shared source is `dev-build-report/` (SKILL.md + report-build-guide.md), read by both 05p and 06p under a documented passage-level ownership partition: 05p owns the cross-R synthesis-reasoning laws (VOC-distillation-as-spine, 7R×channel prescription, synthesis honesty law, SEO-is-one-slice priority); 06p owns the report document craft (deliverable→section synthesis map, 17-section spine, services-catalog doctrine, report-language rule, trust-placement, `.foryou`, headlines, branding). 07s reconciles the partition (verifies no double-capture and no dropped passage). No other source file is read by two leaves.
   - runtime_independent: static knowledge authoring, no execution or runtime coupling between leaves
   - acceptance_independent: each leaf is verified for fidelity against only its own source documents; no two leaves share an acceptance surface
 - Dependency barrier before next phase: 02-knowledge-integration runs only after all 01-knowledge-extraction leaves are complete
