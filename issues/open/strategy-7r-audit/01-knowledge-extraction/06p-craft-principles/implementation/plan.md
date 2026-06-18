@@ -101,17 +101,27 @@ Execute lowest-net-complexity first, ordered so dependencies land before referre
 
 ## Review Addendum
 
-No implementation-review fixes are open yet — this leaf has not been executed. This section is the repair-checklist source of truth once checking begins.
+The implementation pass was QA-reviewed against this contract (Deliverables, Workstreams A–D, Regression Checklist, Done Means) and the live source repo. Verdict: PASS — all seven contract areas independently verified, no open items.
+
+- **Deliverables (1–6):** all six target files present at the prescribed paths; three near-verbatim copies (`conversion-copy.md`, `seo-conversion-manual.md`, `usability-readability.md`) and `principles-intel.md` are byte-identical to source (`diff` empty). Changeset is exactly the 7 expected paths (6 added + `reference-index.md` modified); no `_shared/libraries/principles/` subfolder; the five byte-identical principles untouched.
+- **`report-structure.md` three-location strip:** verified against source — exactly three edits. Line 16 `.client-zone`/"Tamdoma shell" removed, rephrased to "client-branded identity slot", `Solve (emotional)` preserved. Line 86 "the Tamdoma military shell + " removed, craft-of-report clause kept. Line 91 visual-shell bullet + `tamdoma-brand.md` pointer deleted; G9 (line 90) and charts survive. Nothing else changed; in-scope "7R Tamdoma Framework" branding at lines 21/36 identical to source.
+- **Strip-side scan:** zero hits across all six files for `report-qa.ts`, `office-extract.ts`, `tamdoma-brand.md`, `tamdoma-tokens.css`, `Tamdoma military`, `HUD shell`, `.client-zone`, bare `Tamdoma shell`, `:root`, `--t-`, `--c-`. `git diff --check` clean.
+- **`report-build-method.md` DRY + scope:** carries only the synthesis map, services-catalog doctrine (seven named service lines, no-organic-SMM, Discover/Capture/Convert/Trust funnel, ROI framing, recommend-ONE, never-expose-module-IDs), and the report-language rule (SKILL.md 123–124 content; HTML `<html lang>` mechanic correctly dropped). References `report-structure.md` for spine/headlines/branding/`.foryou`/trust/CTA/form&craft (line 3) rather than restating. No office-extract, report-qa, or HTML-assembly machinery.
+- **`principles-intel.md` fidelity:** near-verbatim (identical to source), engine-free; Principle #5 `{ secret_env: "NAME" }` / `process.env` doctrine preserved verbatim (line 20).
+- **`reference-index.md`:** 6 rows added — `principles-intel.md` under Principles in alphabetical position (between `-improve` and `-meta`); 5 library rows near `persuasion-doctrine`. No Related-Docs column points to absent `resonance-model.md` / `relatability-model.md` / `three-brain-blueprint.md`.
+- **Cross-leaf dangling refs (preserve-and-log, not fixed here):** `three-brain-blueprint.md` and the line-15 `intel-keywords` / `keyword-opportunities` provenance ref survive verbatim in `report-structure.md`; the sibling-model refs survive in the copied craft docs. These resolve to nothing in target now and are reconciled by `11-integration-qa`.
+
+No open items.
 
 ## Regression Checklist
 
-- [ ] Every landed file reads/applies without the injection engine or `report-qa.ts`.
-- [ ] No `report-qa.ts`, `office-extract.ts`, pricing-extraction code, HTML-assembly/token-binding mechanics, `tamdoma-brand.md` / `tamdoma-tokens.css` pointer, target-owned canon copywriting doc, the five target-owned principles, or non-journey principles present in the six new files.
-- [ ] `report-structure.md` visual shell removed at all three locations (16/86/91); the G9 method clause and the "7R Tamdoma Framework" branding (lines 21/36) preserved.
-- [ ] No spine/headline/branding/`.foryou`/trust/CTA/form&craft content duplicated across `report-structure.md` and `report-build-method.md`.
-- [ ] `report-build-method.md` carries only the synthesis map + services-catalog doctrine + report-language rule (sourced from SKILL.md 123–124).
-- [ ] `principles-intel.md` is the only principle added; the five byte-identical files are untouched; no `_shared/libraries/principles/` subfolder exists.
-- [ ] Sibling-model refs and the `intel-keywords` provenance ref are preserved verbatim and logged for `11-integration-qa`.
+- [x] Every landed file reads/applies without the injection engine or `report-qa.ts`.
+- [x] No `report-qa.ts`, `office-extract.ts`, pricing-extraction code, HTML-assembly/token-binding mechanics, `tamdoma-brand.md` / `tamdoma-tokens.css` pointer, target-owned canon copywriting doc, the five target-owned principles, or non-journey principles present in the six new files.
+- [x] `report-structure.md` visual shell removed at all three locations (16/86/91); the G9 method clause and the "7R Tamdoma Framework" branding (lines 21/36) preserved.
+- [x] No spine/headline/branding/`.foryou`/trust/CTA/form&craft content duplicated across `report-structure.md` and `report-build-method.md`.
+- [x] `report-build-method.md` carries only the synthesis map + services-catalog doctrine + report-language rule (sourced from SKILL.md 123–124).
+- [x] `principles-intel.md` is the only principle added; the five byte-identical files are untouched; no `_shared/libraries/principles/` subfolder exists.
+- [x] Sibling-model refs and the `intel-keywords` provenance ref are preserved verbatim and logged for `11-integration-qa`.
 
 ## Rollout Notes
 

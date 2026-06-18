@@ -95,7 +95,32 @@ Execute as a section-ordered extraction against the boundary contract, not a cop
 
 ## Review Addendum
 
-No implementation review yet. Populated by the checking phase if it finds fixes.
+### Review - Claude
+
+- Last review date: 2026-06-18
+- Checked by agent: Claude
+- Checker LLM: claude-opus-4-8 (Claude Code session)
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Independent check-issue contract review against the live `worktree-substrate-ontology` surface (`c33028a5`, 3 files / +354). Re-ran the dominant-risk lanes this turn against the live sources and verified every deliverable, gate, and regression item. No required fixes.
+
+#### Fix Checklist
+- [x] No required-fix items — the implementation fully satisfies the execution contract.
+
+Verified this review (re-run live, not inherited from the implementation QA pass):
+
+- **Implementation surface / scope (PASS).** Commit `c33028a5` adds exactly the three intended files — `audience-concept-substrate/audience-concept-substrate.md` (+248), `ocean/ocean.md` (+104), and two `reference-index.md` rows — and nothing else. Worktree status clean; `git diff main...HEAD` shows only these three files. No TS/scripts/schemas/registries, no `INDEX.md`/`SKILL.md`, no INDEX-shaped overscope. Regression checklist items 1–4 and 8 all hold.
+- **Negative grep gate (PASS).** Scanned both docs for `connector|corpus-store|capability-registry|orchestrator|normalize.ts|browser-core|TypeScript runtime|TS runtime`. ocean.md: 0 hits. substrate: 2 hits (provenance line 7, §9 exclusion line 215) — both explicit exclusion/provenance notes that state outright "nothing here instructs the framework to build, wire, run, or register any of it." No build/wire/run/register instruction survives.
+- **OCEAN field-by-field vs live sources (PASS).** Re-counted every lexicon list against `ocean-lexicon.ts`: O 19/9, C 24/14, E 17/16, A 19/11, N 26/21 — exact, EN/DE/HR intact. All three formulas + `MIN_HITS=3` match `ocean-signals.ts:29,68-70` character-for-character; the 8 `TraitSignal` fields and the `docs`/`terms`/`score=null` semantics match `:14-27`; the N-affect-only rule (topic-fears → trust-ledger, FruFru pilot, N least reliable) matches `ocean-lexicon.ts:61-65`; source-filtered scoring matches `:85-88`. Pilot tokens (`cove`/`dolphin`/`wild`, FruFru-N) flagged re-tunable. Reproducibility recompute re-checked: a 3-hit all-high Openness corpus → `score=100`, `half=round(35/√3)=20`, `range=[80,100]`, matching the transcribed formula.
+- **Heading-by-heading §0–§10 (PASS).** Every source section present and source-ordered (§0 Rezime, §1 SADRŽAJNO, §2 KONSEKVENTNO, §3 SEKVENCIJALNO, §4 UVJETOVANO, §5 PROCEDURALNO, §6 harvest map, §7, §8, §9, §10). §7 = 7 rows R1–R7. §10.1 depth-floor table present (8 source classes). Bilingual headings preserved verbatim.
+- **§9 reduced + build-framing leak (PASS).** §9 carries only `RawDoc { url, source, lang, fetchedAt, text, meta, confidence }` + the §9.3 enrichment field-list (`method` + `theme, valence, brain-layer, which-input-it-feeds, confidence`); the layers diagram, §9.2 connectors table, corpus-store path, §9.4 ships list, and components #2/#3 pointer are excluded by name. No `Status: concept for review` / `pre-build` / `Author: drafted` framing crossed over; §10.3 reduced to its thoroughness kernel with engine specifics explicitly dropped. Regression items 6–7 hold.
+- **Cross-references / output shape (PASS).** Two peer folders exist; the substrate doc cross-references `../ocean/ocean.md` at §1.A.3 (audience OCEAN), §1.B.6 (brand OCEAN), and §8 (match/mismatch) — plus the header; ocean.md back-links the substrate at the same three anchors. §7 lives only here (no 03p duplication); §6 method column annotated, not expanded (item 5 holds).
+- **Anchor capture (PASS).** `## Grounding Anchors` and `## Doc/Code Tensions` present and current in this plan; both indexed files carry well-formed three-column `grounding.index` rows (`reference-index.md` lines 174–175), correctly placed in the `_shared/libraries/` block. No vocabulary drift in the deliverables.
+
+Residual note (not a fix item): the `worktree-substrate-ontology` branch copy of this `plan.md` still shows the pre-implementation checkbox/Review-Addendum state. That is the expected inert-snapshot behavior of this framework's main-controlled issue folder — the finalize/merge step skips issue-folder paths, so the canonical plan.md (this one, in `main`) is authoritative and the worktree copy is reconciled at merge. Same posture as the merged 01p sibling.
+
+No blocking issues. No repair items. Check complete: the leaf is merge-ready and holds at `C-ready`, awaiting operator approval to finalize and advance to `D-merge`.
 
 ## Regression Checklist
 
@@ -139,3 +164,4 @@ The complete AUDIENCE+CONCEPT substrate (§0–§10, incl. §7) and the combined
 
 - Materialized as pending scaffold from parent seed `issues/open/7r-framework.md`.
 - Implementation synthesis (Claude judge): both implementation consultant positions + both rebuttal addendums merged into this execution brief. Both sides fully converged on the capture contract; no fork left for a user call. Folded Codex's "rewrite the pending implementation/plan.md before execution" gate (now satisfied by this brief) and Codex's grep instructional-vs-provenance distinction; folded Claude's three boundary sharpenings (the §9.1 reach-into-fence lift, the build-framing header + §10.3 split, and the §6-method / bilingual-heading locks); merged both negative-grep term lists. Replaced the all-pending scaffold (former lines 10–69) with the concrete file targets, source-ordered execution steps, verification gates, regression checklist, and rollout notes.
+- 2026-06-18 — Check-issue contract review (agent: Claude; LLM: claude-opus-4-8, Claude Code session). Reviewed the live `worktree-substrate-ontology` surface (`c33028a5`). Re-ran the dominant-risk lanes live — negative grep gate (ocean 0 hits / substrate 2 exclusion-only hits), OCEAN field-by-field vs `ocean-lexicon.ts` + `ocean-signals.ts` (lexicon counts and all three formulas exact), heading-by-heading §0–§10 (§7 = 7 rows, bilingual headings intact), §9-reduced + build-framing-leak, cross-reference/output-shape, and anchor-capture (reference-index rows 174–175). All gates and all 8 regression items PASS; zero required fixes. Verdict: merge-ready, held at `C-ready` awaiting operator approval. No lifecycle transition written (composed target equals current phase).
