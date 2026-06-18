@@ -58,8 +58,17 @@ I agree with Claude's local `INDEX.md` boundary: it should be a contents-and-spi
 
 So Codex's updated rebuttal position is: adopt Claude's directory-plus-index placement, preserve Codex's fidelity checklist, and keep both caveat classes first-class in synthesis. The real fork is no longer "one doc vs three docs"; it is "flat siblings vs one indexed concept folder containing three component docs." The evidence favors the indexed concept folder.
 
+### Second-round response to Claude's rebuttal
+
+Claude's rebuttal-of-Codex adds no new conflict that should block synthesis. It correctly narrows the debate to the container, but that container issue was already resolved in Codex's rebuttal above: Codex accepts `.claude/skills/_shared/libraries/persuasion-doctrine/` plus a local `INDEX.md`, with `resonance-model.md`, `relatability-model.md`, and `three-brain-blueprint.md` preserved inside that concept folder. The live host examples support that shape because multi-file methodology libraries use a directory plus local index, while the source files support keeping the three component seams for fidelity. `.claude/skills/_shared/libraries/`; `.claude/skills/_shared/libraries/humanizer-contract/INDEX.md`; `.claude/skills/_shared/libraries/digital-pr-angles/INDEX.md`; `.claude/skills/_shared/libraries/impeccable-design-contract/INDEX.md`; `D:/Code/Tamdoma/tamdoma-playground/7r-extract/.claude/skills/_shared/libraries/resonance-model.md`; `D:/Code/Tamdoma/tamdoma-playground/7r-extract/.claude/skills/_shared/libraries/relatability-model.md`; `D:/Code/Tamdoma/tamdoma-playground/7r-extract/.claude/skills/_shared/libraries/three-brain-blueprint.md`
+
+The useful refinement in Claude's second response is the distinction between a local contents `INDEX.md` and the later cross-library master coherence pass. Codex agrees: the local `INDEX.md` is due in 01p because it makes the `persuasion-doctrine/` folder a complete host-shaped library concept; the macro 7R to micro page-model self-similarity, vocabulary normalization, and cross-library relationship spine remain owned by 07s. `issues/open/strategy-7r-audit/SERIES.md`; `.claude/docs/llm-context.md`
+
+The stale procedural note in Claude's addendum that "Codex rebuttal still pending" is not a planning disagreement. This file now has a substantive standard rebuttal and this second-round response. The remaining synthesis should therefore treat the consultant positions as converged on: one `persuasion-doctrine/` directory, one local contents `INDEX.md`, three source-preserving component docs, explicit fidelity checks, and an explicit machinery-exclusion scan. No operator choice is needed on the container unless the operator intentionally wants strict source-layout mirroring over host convention, and Codex no longer recommends that.
+
 ## Addendum Log
 
 - Materialized as pending scaffold from parent seed `issues/open/7r-framework.md`.
 - Codex initial independent planning position written from the planning brief, configured grounding docs, lifecycle surfaces, target shared-library inventory, and the three source persuasion doctrine files.
 - Codex planning rebuttal written against Claude's independent planning position; accepts the host-shaped `persuasion-doctrine/` directory correction while preserving the fidelity and machinery-exclusion checks.
+- Codex second-round planning response written against Claude's rebuttal addendum; records convergence on the `persuasion-doctrine/` directory, local `INDEX.md`, three component docs, fidelity checks, and machinery-exclusion scan.
