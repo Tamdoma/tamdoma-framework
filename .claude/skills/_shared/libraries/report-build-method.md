@@ -1,0 +1,34 @@
+# Report Build Method (the 7R report — method only)
+
+How the 14 journey deliverables + pricing become the final 7R report, as **method, not machinery**. The section order, headlines, the "7R Tamdoma Framework" branding, trust-signal placement, the data-driven CTA table, the `.foryou` plain-language footer, charts, and form & craft all live in `report-structure.md` (loaded); copy discipline lives in `conversion-copy.md`; the rank-targeted rules in `seo-conversion-manual.md`; readability hard limits in `usability-readability.md`. This file carries only what those do not: the input→section synthesis map, the services-catalog doctrine, and the report-language rule. It introduces no HTML-assembly, token-binding, extraction, or QA mechanics.
+
+## Inputs → sections (synthesis map)
+
+Read every provided deliverable; render only what exists, with provenance. Map each section to its primary source:
+
+| Section (order owned by `report-structure.md`) | Primary source |
+|---|---|
+| Hero / mirror | **voc-distillation** (brand-job, audience VOC), resonance-substrate |
+| Executive summary | the 3-line distillation (customer · whitespace · first move) |
+| Who your customer really is | **voc-distillation** inputs 1–4 (geography, culture, psychology, JTBD) |
+| Who you can become | **voc-distillation** (brand-job, OCEAN fit, archetype, whitespace, values), identity-worldview |
+| The 7R playbook (spine) | **voc-distillation** prescription seeds → the 7R×channel table; audits (reach/backlink) feed only the R1/R7 rows |
+| What to do first | the impact×effort ranking across the playbook |
+| Offer & pricing | services catalog + extracted pricing, mapped to the playbook |
+| One next step | the single CTA |
+
+SEO/technical audit material is a **single slice** inside the R1/R7 playbook rows — never a standalone "what we found" section. The center of gravity is the audience/concept substrate.
+
+Missing a source → render the section honestly ("we did not yet measure X") or omit it; never fabricate numbers.
+
+## Services-catalog doctrine
+
+Build the services catalog from the journey's gap→offer map (the data-driven CTA table in `report-structure.md`). Method only — derive the catalog, do not extract:
+
+1. **Real service lines:** **Google Ads · Meta Ads (paid social) · Authority & PR · Agentic Automation · Web / Jamstack · Ecommerce / Headless · Growth Factory** — there is no organic-SMM line (paid social = Meta Ads). Each package states what it fixes (cite the gap), what's included, the price for the client's market, and the ROI framing (gap cost vs package).
+2. **Cover the funnel.** Select packages so the offer spans the funnel — **Discover** (Meta Ads / paid social), **Capture** (Google Ads / SEO), **Convert** (Web), **Trust & return** (Authority & PR / reviews). Tag each package with its funnel stage and add a one-line funnel strip. Don't propose a package for a stage the journey doesn't need, and don't imply a service the catalogue lacks (e.g. organic SMM).
+3. **Recommend ONE primary package** by severity × effort. Show client-facing prices only — never expose internal module IDs or cost rationale.
+
+## Report language (mandatory)
+
+Write ALL report copy in the **`report_language`** captured in the brief (Croatian / English / German / …) and declare that language on the document. Do not mix languages; keep verbatim VOC quotes in their original tongue, but translate the framing around them.
