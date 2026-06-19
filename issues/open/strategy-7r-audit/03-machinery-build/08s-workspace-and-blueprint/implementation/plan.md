@@ -148,12 +148,12 @@ Carried from the implementation consultant convergence (Claude + Codex independe
 
 ## Regression Checklist
 
-- [ ] No existing blueprint, manifest, hook, schema, or skill file modified.
-- [ ] No new hook or skill authored here (skills are 09s).
-- [ ] `.gitignore` unchanged in this leaf (the narrow exception is designed, applied in 10s).
-- [ ] No shared deliverables created in this leaf (10s owns the reference deliverable).
-- [ ] `.spec/shared` gitignore behavior unchanged except the single designed exception (which lands in 10s).
-- [ ] Existing workspaces (`seo`, others) still discovered and still pass `framework:verify` after the new workspace is added.
+- [x] No existing blueprint, manifest, hook, schema, or skill file modified.
+- [x] No new hook or skill authored here (skills are 09s).
+- [x] `.gitignore` unchanged in this leaf (the narrow exception is designed, applied in 10s).
+- [x] No shared deliverables created in this leaf (10s owns the reference deliverable).
+- [x] `.spec/shared` gitignore behavior unchanged except the single designed exception (which lands in 10s).
+- [x] Existing workspaces (`seo`, others) still discovered and still pass `framework:verify` after the new workspace is added.
 
 ## Rollout Notes
 
@@ -187,9 +187,11 @@ Carried from the implementation consultant convergence (Claude + Codex independe
 - **`test-verify` subroutines:** the canon names "substrate coverage" / "report coverage" as verification intents, but no such `handoff.subroutines` exist in `test-verify` (`.claude/skills/test-verify/SKILL.md`). Resolved: disambiguate with `scope:` only; declare no fabricated subroutines; verification intent lives in the body.
 - **Promotion granularity:** the engine derives shared roots from `<category>/<name>` only and short-circuits once-per-name (`.claude/hooks/infrastructure/shared-promotion.ts`); promotion is therefore once per deliverable name, not per client. Resolved: safe for the single reference client (10s); carried into 09s's gap-analysis contract; per-client promotion would need a bespoke skill-owned promote.
 - **Checkpoint flag vs canon gate name:** `checkpoint: true` fires after a phase, so for the two lossy stages the flag sits on the verify/review phase while `## User Checkpoints` prose keeps the canon semantic name. Resolved.
+- **Blueprint `name` pattern (found at execution):** this brief specified `frontmatter.name: 7r-audit`, but the blueprint schema constrains `name` to `^[a-z][a-z0-9-]*$` (must start with a letter), so `7r-audit` is rejected by `validate-yaml-frontmatter` (`.claude/hooks/validation/validate-yaml-frontmatter.ts:249`, `.claude/schemas/blueprint.schema.yaml`, confirmed with `bun -e` regex test: `7r-audit -> false`, `seven-r-audit -> true`). Resolved at operator direction: the blueprint filename and `frontmatter.name` are `seven-r-audit` (`qualified_name: strategy/seven-r-audit`); the non-pattern-constrained tokens — failure-code prefix `PCC-7RA-*` and deliverable path `audit/7r-audit/` — are retained, so the 09s/10s contracts and the `strategy-7r-audit` series identity are unchanged.
 - None other observed during the implementation grounding pass.
 
 ## Addendum Log
 
 - Materialized as pending scaffold from parent seed `issues/open/7r-framework.md`.
 - Implementation synthesis (Claude). Rewrote the pending scaffold into the execution contract by judging both independent implementation positions and both rebuttal addendums authorship-blind. Adopted the shared process guard as Risk 0 (no execution against the pending scaffold; synthesis authors the brief). Corrected the one wording defect in Claude's independent position — blueprint `name` does not equal manifest `name`; `workspace_package` is the matched field — confirmed against `blueprint-resolution.ts:189,194` this turn. Preserved Claude's additive promotion-granularity finding (re-confirmed `shared-promotion.ts`) as a 09s contract note, adopted Codex's explicit no-fabricated-`test-verify`-subroutine framing, and kept the 21-phase report-close tail. No residual fork; awaits operator approval to begin execution.
+- Implementation execution (`implement-issue`, Claude). Authored `.claude/workspaces/strategy/manifest.yaml` and `.claude/workspaces/strategy/blueprints/seven-r-audit.md` (21 phases, five checkpoints verify-then-approve, two `test-verify` phases, 20 Blocking Phase Contract rows `PCC-7RA-001..020` plus empty Advisory/No-Blocking, User Checkpoints, Skill Gap Analysis). Found at execution that the brief's `frontmatter.name: 7r-audit` violates the schema `name` pattern `^[a-z][a-z0-9-]*$`; resolved at operator direction to `seven-r-audit` (filename + frontmatter), retaining `PCC-7RA-*` codes and the `audit/7r-audit/` deliverable path. Added reference-index rows for the new workspace package and blueprint. Drove `bun run framework:verify` to green.
