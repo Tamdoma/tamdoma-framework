@@ -44,22 +44,35 @@ Reconciles the project's orchestrator state with upstream framework changes afte
 
 ### Input Validation (BLOCKING)
 
+This skill reconciles the **whole workspace runtime-state set**, not the root
+sentinel. The root `/.spec/orchestrator/state.md` carries only the active
+`workspace:` selector (see `state-root.schema.yaml`); `phase`,
+`current_phase_index`, blueprint, and resume posture live in each workspace's
+own `/.spec/workspaces/<name>/orchestrator/state.md` (see
+`state-workspace.schema.yaml`).
+
 Required inputs:
-- [ ] `state_path`: Path to `/.spec/orchestrator/state.md`
-- [ ] `blueprint_path`: Path to active blueprint file (e.g., `/.claude/workspaces/website/blueprints/national-brand-website.md`)
+- [ ] `workspaces_root`: Path to the workspaces directory `/.spec/workspaces/` (`type: path`, `format: directory`). Glob-verify it exists before accepting the handoff; the core enumerates `*/orchestrator/state.md` under it.
+- [ ] `pre_merge_sha`: Pre-merge ref captured by `admin-factory-update` before the merge.
+- [ ] `post_merge_sha`: Post-merge ref. The merge delta is the two-tree `git diff <pre_merge_sha> <post_merge_sha>` — there is **no** `HEAD~N..HEAD` default.
 
 Optional inputs:
-- [ ] `commit_range`: Git commit range to diff (e.g., `HEAD~5..HEAD`). Default: `HEAD~10..HEAD`
+- [ ] `root_workspace`: The root sentinel's `workspace:` value (or null) — a live-liveness marker.
+- [ ] `skill_renames`: Unambiguous 1:1 `[{old, new}]` skill-rename pairs (Step 2). Anything not 1:1 goes to `ambiguous_renames`, never guessed.
+- [ ] `ambiguous_renames` / `removed_skills`: Old skill names with no unambiguous new mapping.
 - [ ] `dry_run`: Boolean. If true, report changes without applying. Default: false
+
+A single `blueprint_path` is **not** an input: one path cannot drive N
+workspaces. Each workspace's blueprint is resolved from its own state (Step 4).
 
 OUTPUT the INPUT VALIDATION block before proceeding.
 
 ### 1. Detect Framework Changes
 
-Analyze git diff for the specified commit range, focusing on:
+Analyze the two-tree merge delta, focusing on:
 
 ```bash
-git diff $commit_range --stat -- .claude/
+git diff $pre_merge_sha $post_merge_sha --stat -- .claude/
 ```
 
 Categorize changes into:
@@ -93,37 +106,79 @@ Cross-reference with:
 - Skill names and descriptions under `.claude/skills/`
 - Blueprint phase skill assignments
 
-### 3. Read Current State
+### 3. Enumerate the Workspace Runtime-State Set
 
-Read `/.spec/orchestrator/state.md` and extract:
+This skill is **set-aware** and runs **once**. It does not read the root
+sentinel for `phase`/`blueprint` (those fields do not live there). The
+deterministic core `scripts/run-reconcile.ts` enumerates every
+`*/orchestrator/state.md` under `workspaces_root` and, for each, extracts from
+its own frontmatter:
 - `blueprint` name
-- `phase` (current)
-- Completed phases list (with skill names if mentioned)
-- Active skill
-- Next action
+- `phase` (current) and `current_phase_index`
+- `workflow_state`, `active_agent` (liveness markers)
+- Completed phases list (with skill names if mentioned) from the body
 
-### 4. Read Active Blueprint
+Do not loop one owner invocation per workspace — the core walks the whole set in
+a single pass.
 
-Read the active blueprint and extract:
+### 4. Resolve Each Workspace's Own Blueprint
+
+A single handoff `blueprint_path` cannot drive N workspaces. For each enumerated
+workspace, resolve its blueprint from its own `blueprint` name
+(`/.claude/workspaces/<package>/blueprints/<blueprint>.md`) and extract:
 - Phase list with skill assignments
-- New phases not present in state's completed list
+- New phases not present in that workspace's completed list
 - Changed skill names in existing phases
 
 Build two reconciliation data structures:
 
 1. **`blueprint_phase_names`**: A set of all `phases[].name` values from the blueprint YAML frontmatter. This is the authoritative list of valid phase names.
 
-2. **`phase_renames`**: A mapping of old phase name → new phase name. Derive from the git diff of the blueprint file using `commit_range` (Step 1): extract the old blueprint's `phases[].name` array from `git show <old-ref>:<blueprint-path>` and diff against the current blueprint's `phases[].name` array. Only include unambiguous 1:1 mappings (e.g., a phase removed at index N and a new phase added at the same index with the same skill assignment). If any mappings are ambiguous (one-to-many, many-to-one, or low-confidence positional match), emit `MANUAL ATTENTION: ambiguous phase rename mapping — [old names] cannot be auto-mapped to [new names]` and exclude those entries from `phase_renames` (they will be treated as removals + additions, which the operator can correct). If the old blueprint content is unavailable via git (e.g., new blueprint, shallow clone), emit `MANUAL ATTENTION: cannot derive phase renames — old blueprint not in commit range` and leave `phase_renames` empty (do not infer from state.md, which may contain stale names). Keep `phase_renames` separate from the skill rename map in Step 2 — skill names and phase names are distinct domains.
+2. **`phase_renames`**: A mapping of old phase name → new phase name. Derive from the two-tree diff of the blueprint file across the merge range: extract the old blueprint's `phases[].name` array from `git show $pre_merge_sha:<blueprint-path>` and diff against the current blueprint's `phases[].name` array. Only include unambiguous 1:1 mappings (e.g., a phase removed at index N and a new phase added at the same index with the same skill assignment). If any mappings are ambiguous (one-to-many, many-to-one, or low-confidence positional match), emit `MANUAL ATTENTION: ambiguous phase rename mapping — [old names] cannot be auto-mapped to [new names]` and exclude those entries from `phase_renames` (they will be treated as removals + additions, which the operator can correct). If the old blueprint content is unavailable via git (e.g., new blueprint, shallow clone), emit `MANUAL ATTENTION: cannot derive phase renames — old blueprint not in merge range` and leave `phase_renames` empty (do not infer from state.md, which may contain stale names). Keep `phase_renames` separate from the skill rename map in Step 2 — skill names and phase names are distinct domains.
 
-### 5. Apply State Updates
+### 5. Apply State Updates (deterministic core, three-tier rule)
 
-Update `state.md`:
+Run the deterministic, set-aware reconciliation core over the whole set:
 
-1. **Rename skill references** in completed phases using the skill rename map from Step 2
-2. **Rebuild remaining phases** using the reconciliation algorithm below
-3. **Update `last_updated`** timestamp
-4. **Add `framework_update_applied`** timestamp to frontmatter
-5. **Preserve all existing content** (completed phase details, data gaps, summaries)
+```bash
+bun .claude/skills/admin-apply-framework-update/scripts/run-reconcile.ts <handoff-json-path>
+```
+
+The core runs the safety-critical deterministic work automatically over the
+whole set — typed liveness classification, stale-reference detection, and
+allowlisted repair (body only; protected frontmatter preserved verbatim). It
+also exports the pure `reindexPhase` and `phantomPhases` helpers this step uses
+when rebuilding a repaired workspace's remaining-phases table (below). This model
+wrapper retains the Step 2/4 rename-pairing judgment passed in via the handoff,
+per-workspace blueprint resolution (Step 4), `MANUAL ATTENTION` escalation, and
+report assembly — narration is formatting, not a second reasoning pass over
+workspace state.
+
+**Three-tier candidate rule (the core implements this):**
+
+1. **Read (Tier 1):** enumerate every `*/orchestrator/state.md` under
+   `workspaces_root`; classify each file's references against the merge delta.
+2. **Write (Tier 2):** repair deterministic stale framework-contract references
+   in non-`completed` workspaces under the field allowlist — only renamed skill
+   references in the body are rewritten.
+3. **Severity (Tier 3):**
+   - **live** (root-selected `workspace:`, pending handoffs, `active_agent`, or `workflow_state ∈ {phase_active, phase_review, blocked, awaiting_operator_resume}`) + stale ref → **hard-block** with an explicit instruction; never mutated.
+   - **dormant-resumable** + deterministic stale ref → **auto-repair** under the allowlist.
+   - **dormant** + ambiguous/removed ref → **`MANUAL ATTENTION`**; never mutated.
+   - **`completed`** → untouched (no `archived` enum exists).
+   - **unparseable** state → **HALT with a specific diagnostic**; never silently classified, never bucketed as live.
+
+**Field allowlist (BLOCKING):** repair rewrites only renamed skill references in
+the state body. It NEVER changes `phase`, `current_phase_index`, deliverables,
+resume continuity, `active_agent`, or checkpoint state. Protected frontmatter is
+preserved verbatim by construction (the core splits frontmatter from body and
+substitutes in the body only).
+
+When the core reports `repaired`, also:
+1. **Rebuild remaining phases** for each repaired workspace using the reconciliation algorithm below
+2. **Update `last_updated`** timestamp
+3. **Add `framework_update_applied`** timestamp to frontmatter
+4. **Preserve all existing content** (completed phase details, data gaps, summaries)
 
 #### Remaining Phases Reconciliation Algorithm
 
@@ -155,7 +210,7 @@ If `revision` is not null, apply the same logic to `revision.phases_remaining`.
 - NEVER modify deliverable files — only state.md
 - NEVER change `phase` or `current_phase_index` — that's the orchestrator's job
 - NEVER delete completed phase entries
-- If `dry_run: true`, output the diff but don't write
+- If `dry_run: true`, skip the repaired-state writes; the reconciliation log (listing the would-be repairs) is still produced
 
 ### 6. Verify Deliverable Paths
 
@@ -245,7 +300,7 @@ Example only, not authoritative:
 - [ ] Remaining phases listed from blueprint
 - [ ] No deliverable files modified
 - [ ] Framework update log written
-- [ ] Dry-run mode produces diff without writing
+- [ ] Dry-run mode skips state writes; the reconciliation log listing would-be repairs is still produced
 
 ## Validation Checklist
 

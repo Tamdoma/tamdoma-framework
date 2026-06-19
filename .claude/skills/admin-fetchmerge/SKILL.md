@@ -38,3 +38,4 @@ Check if `origin` remote exists:
 - Show current remotes
 - Show files changed in merge
 - Remind user to `git push origin main` when ready
+- Next step (non-binding reminder): if this merge changed skills, blueprints, or schemas, run `/admin-factory-update` so workspace runtime state is reconciled against the merged framework contract. The gate lives in `/admin-factory-update`, not here; this is a secondary safety surface for direct invocations of this command.
