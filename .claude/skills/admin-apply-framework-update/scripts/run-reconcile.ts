@@ -13,7 +13,7 @@
 // routed to MANUAL ATTENTION rather than guessed here.
 
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import yaml from "js-yaml";
 
@@ -331,10 +331,12 @@ const buildRenameMap = (handoff: ReconcileHandoff, pre: string, post: string): R
   return { deterministic, ambiguous, removed };
 };
 
-const enumerateWorkspaceStates = (
+export const enumerateWorkspaceStates = (
   workspacesRoot: string,
 ): Array<{ workspace: string; statePath: string }> => {
-  if (!existsSync(workspacesRoot)) return [];
+  if (!existsSync(workspacesRoot) || !statSync(workspacesRoot).isDirectory()) {
+    throw new Error(`HALT: INVALID_INPUT: workspaces_root is not a directory: ${workspacesRoot}`);
+  }
   const entries: Array<{ workspace: string; statePath: string }> = [];
   for (const name of readdirSync(workspacesRoot)) {
     const statePath = path.join(workspacesRoot, name, "orchestrator", "state.md");

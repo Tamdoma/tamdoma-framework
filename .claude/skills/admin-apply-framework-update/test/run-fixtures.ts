@@ -3,6 +3,7 @@
 import {
   applyDeterministicRenames,
   classifyLiveness,
+  enumerateWorkspaceStates,
   findStaleSkillReferences,
   parseStateFrontmatter,
   phantomPhases,
@@ -196,5 +197,22 @@ const buckets = reconcileSet(
 assert(buckets.repaired.length === 1, "set pass: one repaired");
 assert(buckets.completed.length === 1, "set pass: one completed untouched");
 assert(buckets.hard_block.length === 1, "set pass: one hard blocked");
+
+// --- Missing/non-directory workspaces_root HALTs, never a silent empty report -
+let threwMissingRoot = false;
+try {
+  enumerateWorkspaceStates("./__definitely_missing_workspaces_root__");
+} catch (error) {
+  threwMissingRoot = error instanceof Error && error.message.startsWith("HALT: INVALID_INPUT");
+}
+assert(threwMissingRoot, "missing workspaces_root throws HALT: INVALID_INPUT (no silent empty success)");
+
+let threwNonDirRoot = false;
+try {
+  enumerateWorkspaceStates(import.meta.path);
+} catch (error) {
+  threwNonDirRoot = error instanceof Error && error.message.startsWith("HALT: INVALID_INPUT");
+}
+assert(threwNonDirRoot, "non-directory workspaces_root throws HALT: INVALID_INPUT");
 
 console.log(`admin-apply-framework-update reconcile fixtures: ${passed} assertions passed`);

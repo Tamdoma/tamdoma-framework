@@ -116,8 +116,10 @@ Glob-verify the workspaces-root directory exists before writing the handoff
 
 The core reads `pre_merge_sha`/`post_merge_sha` to cross-check deleted skills
 against the diff, enumerates `*/orchestrator/state.md` under `workspaces_root`,
-resolves each workspace's own blueprint from its own state, and returns
-`{ repaired, hard_block, manual_attention }`. It hard-blocks live workspaces,
+classifies each workspace by typed liveness, and returns
+`{ repaired, hard_block, manual_attention }`. Per-workspace blueprint resolution
+and phase-table rebuilding remain the owner's Step 5 model-wrapper work, not the
+core's executed pass. It hard-blocks live workspaces,
 auto-repairs dormant-resumable workspaces under the field allowlist, flags
 ambiguous dormant workspaces `MANUAL ATTENTION`, leaves `completed` workspaces
 untouched, and HALTs with a specific diagnostic on an unparseable state.

@@ -210,7 +210,7 @@ If `revision` is not null, apply the same logic to `revision.phases_remaining`.
 - NEVER modify deliverable files — only state.md
 - NEVER change `phase` or `current_phase_index` — that's the orchestrator's job
 - NEVER delete completed phase entries
-- If `dry_run: true`, output the diff but don't write
+- If `dry_run: true`, skip the repaired-state writes; the reconciliation log (listing the would-be repairs) is still produced
 
 ### 6. Verify Deliverable Paths
 
@@ -300,7 +300,7 @@ Example only, not authoritative:
 - [ ] Remaining phases listed from blueprint
 - [ ] No deliverable files modified
 - [ ] Framework update log written
-- [ ] Dry-run mode produces diff without writing
+- [ ] Dry-run mode skips state writes; the reconciliation log listing would-be repairs is still produced
 
 ## Validation Checklist
 
