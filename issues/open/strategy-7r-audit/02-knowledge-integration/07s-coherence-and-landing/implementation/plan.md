@@ -132,21 +132,37 @@ Host-style, no OKF card: every `INDEX.md` and the new `7r-methodology.md` spine.
 
 ## Review Addendum
 
-Pending implementation review.
+QA review complete — **PASS, clean**. Verified against the live worktree state (`git diff` over the ~20 modified docs plus the one net-new spine; directory enumeration of `type:` frontmatter; relative-link target resolution; cell-by-cell prescription-table comparison; YAML-key-anchored machinery scan).
+
+Confirmed:
+
+- **Contract compliance.** Integration-only, in-place, no file moves (find-renames shows pure modify + one new `7r-methodology.md`). One net-new spine + exactly one additive reference-index row; no existing row path edited.
+- **OKF coverage (directory-enumerated).** All sixteen bare 7R-pack concept docs now open with a parseable, settled `type` matching the Workstream E table exactly (ontology/reference/canon/methodology), including the three craft docs (`conversion-copy.md`, `seo-conversion-manual.md`, `usability-readability.md` → `reference`). The `persuasion-doctrine/` three retain `type: methodology` unchanged. The spine and both `INDEX.md` files stay host-style (no OKF, no `index.md` rename).
+- **Additive-only OKF.** Every OKF card is six frontmatter lines above the H1; the six pure-metadata docs are exactly `+8` with zero body change.
+- **Vocabulary edits terminology-only.** `VOC-distillation`→`voc-distillation` (r1-r7 Law 1), `mono kicker`→`mono-kicker` (report-structure §6), `7R×channel`→`7R × channel` (r1-r7, report-build-method). No claim, number, or rule altered in any hunk.
+- **Cross-references resolve.** All promoted relative links point to existing files (`persuasion-doctrine/*`, `ocean/ocean.md`, `audience-concept-substrate/*`, `report-structure.md`, `report-build-method.md`); r0 `../`-relative siblings resolve. The OCEAN-primitive mis-attribution was corrected to `ocean/ocean.md` in `r0-intel-method/INDEX.md` and `input-distillation.md`. No remaining `0Np`/`07s` deferral stubs; the residual `05p`/`06p` tokens in `r1-r7` are provenance descriptors paired with real links, not unresolved stubs.
+- **Prescription seam.** Substrate §7 declared single canonical owner; `report-structure.md` §5 cross-links it as a report-render projection; `r1-r7` Law 2 defers by role to both. The "what to DO" prescription column agrees cell-by-cell across all three tables (R1–R7); §5/Law 2 channel lists are deliberately abbreviated and flagged as deferring to §7 — consistent, no contradiction.
+- **Machinery audit CLEAN.** No executable wiring added (no shebang, runner, credential, dispatch, `.ts` path, or handoff frontmatter in any added line). The `r0-intel-method/INDEX.md` produced-intel destination paragraph (`.spec/shared/business/` + `paths.ts`) is a provenance/boundary note, allow-listed. OKF `type:`/`tags:` keys are not machinery.
+- **r1-r7 single-file shape.** Reads cleanly as one file; the prior "07s call" working-assumption note was resolved to a settled "kept single-file" statement (deferral resolution, not a split/move).
+- **No duplication.** The spine is a net-new host-style index serving a distinct role from `7r-journey-canon.md` (sequence canon); no redundant surface.
+
+Open items: none.
+
+Minor note (non-blocking, not a defect): the net-new spine uses `VOC-distillation` in its prose (§ Substrate → 7R feed) while its own canonical-term table settles `voc-distillation`; this is an internal nit in a brand-new doc, not a regression over `D-merge` canon, and was left untouched per the reviewer's read-only mandate.
 
 ## Regression Checklist
 
-- [ ] Every concept doc in the 7R pack opens with a parseable non-empty `type` — verified by **directory enumeration**, not by ticking a fixed list.
-- [ ] The settled `type` vocabulary (`methodology`/`ontology`/`reference`/`canon`) is applied exactly as in the Workstream E table; `persuasion-doctrine/`'s existing `type: methodology` is unchanged.
-- [ ] All cross-references resolve (no dangling links); the ledger is fully green; substrate↔OCEAN recorded resolved-on-entry.
-- [ ] `audience-concept-substrate/audience-concept-substrate.md` §7 is the single canonical prescription×channel owner; `report-structure.md` §5 cross-links it; `r1-r7-execution-method.md` references both by role; the tables agree cell-by-cell.
-- [ ] Vocabulary diffs are terminology-only; no method substance changed across the `D-merge` bundles.
-- [ ] OKF cards are additive metadata above the prose; no body substance rewritten.
-- [ ] No bundle file moved or renamed; `.claude/docs/reference-index.md` paths still resolve; the spine row is added; no existing row path edited.
-- [ ] `r1-r7-execution-method.md` still reads cleanly as one file (or execution stopped for a planning correction rather than splitting/moving it).
-- [ ] Machinery audit clean (YAML-key-anchored scan; provenance notes allowed; executable wiring absent); the `r0-intel-method/INDEX.md` destination paragraph human-reviewed.
-- [ ] `INDEX.md` files and the spine remain host-style (no rename to `index.md`, no OKF list reformat).
-- [ ] The pack reads as one methodology.
+- [x] Every concept doc in the 7R pack opens with a parseable non-empty `type` — verified by **directory enumeration**, not by ticking a fixed list.
+- [x] The settled `type` vocabulary (`methodology`/`ontology`/`reference`/`canon`) is applied exactly as in the Workstream E table; `persuasion-doctrine/`'s existing `type: methodology` is unchanged.
+- [x] All cross-references resolve (no dangling links); the ledger is fully green; substrate↔OCEAN recorded resolved-on-entry.
+- [x] `audience-concept-substrate/audience-concept-substrate.md` §7 is the single canonical prescription×channel owner; `report-structure.md` §5 cross-links it; `r1-r7-execution-method.md` references both by role; the tables agree cell-by-cell.
+- [x] Vocabulary diffs are terminology-only; no method substance changed across the `D-merge` bundles.
+- [x] OKF cards are additive metadata above the prose; no body substance rewritten.
+- [x] No bundle file moved or renamed; `.claude/docs/reference-index.md` paths still resolve; the spine row is added; no existing row path edited.
+- [x] `r1-r7-execution-method.md` still reads cleanly as one file (or execution stopped for a planning correction rather than splitting/moving it).
+- [x] Machinery audit clean (YAML-key-anchored scan; provenance notes allowed; executable wiring absent); the `r0-intel-method/INDEX.md` destination paragraph human-reviewed.
+- [x] `INDEX.md` files and the spine remain host-style (no rename to `index.md`, no OKF list reformat).
+- [x] The pack reads as one methodology.
 
 ## Rollout Notes
 
