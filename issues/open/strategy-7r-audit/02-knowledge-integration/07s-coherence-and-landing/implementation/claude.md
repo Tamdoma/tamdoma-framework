@@ -1,27 +1,79 @@
 # Position
 
-Pending independent implementation position from Claude.
+The synthesized planning brief is execution-ready and its six workstreams (A–G) are the right unit of work; what the implementation phase still owes is an **execution order** and a reconciliation of the brief's doc enumeration against the live library, because grounding the pass against `.claude/skills/_shared/libraries/` surfaces two divergences from the brief's written inventory.
+
+First divergence: the brief lists the substrate and OCEAN docs as top-level files (`audience-concept-substrate.md`, `ocean/ocean.md`), but on disk the substrate doc is folder-nested at `.claude/skills/_shared/libraries/audience-concept-substrate/audience-concept-substrate.md` and already cross-links OCEAN with real relative links (`[../ocean/ocean.md](../ocean/ocean.md)`), and `ocean/ocean.md` links back the same way. The substrate↔OCEAN seam (Workstream B's 02p/04p item) is therefore **already a resolved link pair, not a stub to promote** — verify-and-leave, do not re-author.
+
+Second divergence, and the higher-stakes one: the brief's Workstream E enumerates "thirteen bare concept docs," but the live root carries three additional bare, frontmatter-less docs landed in the same `Jun 18 22:11` window as `report-structure.md`/`report-build-method.md` — `conversion-copy.md`, `seo-conversion-manual.md`, and `usability-readability.md` — each cross-referencing `resonance-model.md`/`relatability-model.md` and described in the reference index as 7R-report craft knowledge (`.claude/docs/reference-index.md` lines 164/165/167). These are 06p report-craft pack docs. If Workstream E standardizes only the literal thirteen, the pass exits leaving a half-OKF library — the exact symptom 07s exists to eliminate. The implementation must standardize the *actual* bare-concept-doc set, discovered by inventory, not the brief's count.
+
+The pass remains integration-only: verify-then-promote over `D-merge` canon, additive frontmatter, terminology-only body edits, one net-new spine doc, one reference-index row, zero file moves.
 
 # Recommended Direction
 
-Pending independent implementation position from Claude.
+Run it as a **discovery-first, body-before-metadata, spine-last** sequence so each diff stays single-purpose and the machinery audit runs over the final state:
+
+1. **Discovery / ledger (read-only).** Enumerate every 7R-pack concept doc on disk and classify each as already-OKF or bare; this resolves the thirteen-vs-actual count and fixes the canonical doc list for Workstream E (`.claude/skills/_shared/libraries/`). In the same read pass, build the cross-reference ledger (source doc, target doc, target anchor, status) by walking the `## Cross-reference stubs` in `7r-journey-canon.md` and the deferred-coherence notes in `r0-intel-method/INDEX.md`. Confirm which seams are already real links (substrate↔OCEAN) versus still stubs.
+2. **Cross-reference resolution + the prescription×channel owner (Workstreams B + C together).** Promote each stub to a resolved relative link only where the named target anchor exists; declare `audience-concept-substrate/audience-concept-substrate.md` §7 the single canonical prescription×channel owner and restate `report-structure.md` §5 as a cross-linked report-render projection, verifying the two tables agree. Do C inside B because the §7↔§5 link is one of the ledger rows.
+3. **Vocabulary normalization (Workstream D).** Terminology-only edits across the pack; settle each shared term (brain-layer names, valence labels, R-stage names, OCEAN trait names) to one spelling before any frontmatter `title`/`description`/`tags` are written, so the metadata reflects final vocabulary and is not rewritten twice.
+4. **OKF frontmatter (Workstream E).** Add the additive card (`type` + `title`/`description`/`tags`/`timestamp`, `resource` omitted) to every bare concept doc in the discovered set — the thirteen named plus the three craft docs — matching the live `persuasion-doctrine/resonance-model.md` shape. Apply the settled `type` vocabulary; the three newly-included craft docs read as `reference` (universal quality/SEO layers) alongside `report-structure.md`. Keep this a metadata-only commit, decoupled from step 3's body diff.
+5. **Spine + reference-index row (Workstream A).** Author `.claude/skills/_shared/libraries/7r-methodology.md` last, once the term table and ownership seams are final, since the spine carries the canonical-term table and the macro↔micro / substrate→7R-feed statements. Add exactly one new row to `.claude/docs/reference-index.md` for the spine. Move no file.
+6. **Machinery audit + verification (Workstreams F + G).** Run the provenance-aware exclusion scan over the final state, anchored to YAML-key form so OKF `type:`/`tags:` keys never false-positive (`issues/open/7r-framework.md` out-of-scope list). Then verify: ledger fully green, diffs terminology-only plus additive frontmatter, `r1-r7-execution-method.md` still reads cleanly single-file (or stop for a planning correction), reference-index paths resolve including the new spine row.
+
+The ordering rationale: metadata depends on final vocabulary, and the spine depends on final seams and terms, so authoring either before the body edits settle guarantees rework. Discovery first because the brief's inventory is provably incomplete against the live tree.
 
 # Risks
 
-Pending independent implementation position from Claude.
+Severity-ordered, each paired with the smallest safe mitigation:
+
+1. **Incomplete OKF coverage from trusting the brief's "thirteen" count (high).** The live root has ≥3 more bare craft docs (`conversion-copy.md`, `seo-conversion-manual.md`, `usability-readability.md`). Mitigation: Workstream E operates on the discovered bare-doc set from step 1, and Workstream G's "every concept doc opens with a parseable YAML block" check is run by enumerating the directory, not by ticking the brief's list.
+2. **Prescription×channel silent drift (high — planning's named top risk).** Two live tables: `audience-concept-substrate/audience-concept-substrate.md` §7 and `report-structure.md` §5 (`.claude/docs/reference-index.md` lines 184/166). Mitigation: single-owner declaration in §7, explicit cross-link in §5, and a literal cell-by-cell agreement check recorded in `## Doc/Code Tensions`.
+3. **Vocabulary edits bleeding into method substance (high).** Acceptance requires terminology-only diffs over `D-merge` canon. Mitigation: restrict each edit to a term token; never touch a sentence's claim; reject any diff hunk that changes more than a name.
+4. **Machinery scan mis-firing on the new frontmatter (medium).** OKF `type:`/`tags:` keys resemble skill-wiring frontmatter. Mitigation: keep the scan anchored to YAML-key/path form per the 01p precedent so knowledge frontmatter is allow-listed, and human-review the `r0-intel-method/INDEX.md` "produced-intel destination" paragraph specifically.
+5. **`r1-r7-execution-method.md` single-file shape failing the read-clean gate (medium).** It is the largest doc (~44 KB). Mitigation: treat "stays single-file" as a verification outcome; if cross-links/vocabulary leave it incoherent, stop for a planning correction rather than splitting or moving it.
+6. **Spine/reference-index divergence (low–medium).** The spine is net-new and must be registered without moving any bundle file (`.claude/docs/reference-index.md` lines 161–185). Mitigation: one additive row only; no path edits to existing rows.
 
 # Simpler Alternative
 
-Pending independent implementation position from Claude.
+Split the work into **two clean commits along the diff-type seam** rather than one workstream-ordered pass: commit 1 = all body edits (cross-references, prescription×channel owner, vocabulary, spine); commit 2 = the pure additive OKF frontmatter sweep across the discovered bare-doc set. The frontmatter diff then never tangles with the terminology diff, Workstream G's "terminology-only plus additive frontmatter" check becomes trivially auditable (each commit is one diff shape), and a machinery-scan false-positive can be localized to the metadata commit. This keeps the net complexity lowest and review honest without adding any new artifact beyond the already-required spine.
 
 # Checklist
 
-Pending independent implementation position from Claude.
+- [ ] Step 1 — Enumerate live 7R-pack concept docs; produce the authoritative bare-doc set (the thirteen + the three craft docs) and the already-OKF set (`persuasion-doctrine/`'s three). Build the cross-reference ledger; mark substrate↔OCEAN as already-resolved links.
+- [ ] Step 2 — Promote each remaining stub to a resolved relative link where the target anchor exists; declare substrate §7 the single prescription×channel owner; cross-link `report-structure.md` §5; verify cell-by-cell agreement.
+- [ ] Step 3 — Normalize shared terms pack-wide as terminology-only edits; confirm no term means two things across docs; record genuine divergences in `## Doc/Code Tensions`.
+- [ ] Step 4 — Add the OKF card to every bare doc in the discovered set; apply the settled `type` vocabulary (`methodology`/`ontology`/`reference`/`canon`), assigning the three craft docs `reference`; keep `INDEX.md` files and the spine host-style; metadata-only.
+- [ ] Step 5 — Author `7r-methodology.md` (top-level spine, not an `INDEX.md`) carrying reading order, ownership seams, macro↔micro self-similarity, substrate→7R feed, and the canonical-term table; add one reference-index row; move no file.
+- [ ] Step 6 — Run the provenance-aware machinery audit (YAML-key-anchored, OKF keys allow-listed); verify ledger green, diffs terminology-only + additive frontmatter, `r1-r7-execution-method.md` reads clean single-file, reference-index paths resolve.
+- [ ] Verification — every concept doc opens with parseable non-empty `type` (directory-enumerated, not list-ticked); the pack reads as one methodology.
 
 ## Rebuttal Addendum
 
-Pending rebuttal addendum from Claude (responds to the peer's independent implementation position).
+Codex's independent position and mine converge on the execution contract — top-level `7r-methodology.md` spine, no file moves, in-place edits, additive OKF frontmatter, single-owner prescription×channel seam, verify-then-promote cross-reference ledger, provenance-aware machinery audit, and the `r1-r7-execution-method.md` single-file shape as a verification gate. The disagreements below are about coverage and ordering, not direction.
+
+**The substantive disagreement — "the thirteen bare concept docs only" undercounts the live tree.** Codex's step 5 and its checklist both scope OKF frontmatter to "the thirteen bare concept docs only." That faithfully carries the planning brief's enumeration, but the brief's count is provably incomplete against the live root: `conversion-copy.md`, `seo-conversion-manual.md`, and `usability-readability.md` are also bare (no frontmatter), landed in the same `Jun 18 22:11` report-craft window, and are 06p report-craft pack knowledge per the reference index (`.claude/docs/reference-index.md` lines 164/165/167). Executing "the thirteen only" literally leaves a half-OKF library — the exact symptom 07s exists to eliminate. The fix is to make Workstream E coverage **enumeration-driven, not count-driven**: discover the bare-doc set from the directory, and confirm pack membership of those three craft docs (I read them as in-scope `reference`-type docs) rather than trust the brief's list. This is the one place Codex's plan, run literally, would miss work.
+
+**Sequencing — Codex authors the spine too early.** Codex orders the spine at step 2 (right after the plan rewrite) but only fills the canonical-term table during vocabulary normalization at step 6. Since the spine *carries* that term table (`.claude/skills/_shared/libraries/`), step 2's spine must then be revisited after step 6 — authoring it twice. My body-before-metadata, spine-last order resolves this: settle cross-references, the prescription owner, and vocabulary first, then author the spine once over final terms and seams. Codex's lane order is otherwise sound; only the spine's position forces rework.
+
+**Two Codex points I concede strengthen the plan.** First, Codex's step 4 names a third prescription-table reference I did not: `r1-r7-execution-method.md` should "point at both by role rather than acting like the sole owner" (`.claude/skills/_shared/libraries/r1-r7-execution-method.md`). That is correct and belongs in the prescription×channel seam work — the ownership declaration must check three docs, not two. Second, Codex elevates rewriting `implementation/plan.md` out of pending-scaffold form to a named pre-execution step; I treated that as implicit. It is worth making explicit — though it is the synthesis pass's job by the standard lifecycle flow, not a separate execution lane, so it is sequencing hygiene rather than the "dominant process risk" Codex frames it as. The dominant substantive risk remains coverage and prescription-table drift, both of which are content risks over the landed canon, not process risks over the scaffold.
+
+**One live fact neither of Codex's lanes accounts for.** The substrate↔OCEAN seam is already resolved as real relative links on disk (`audience-concept-substrate/audience-concept-substrate.md` ↔ `ocean/ocean.md`), so it is verify-and-leave, not a stub to promote. Codex's step 3 ledger starts at `7r-journey-canon.md` and `r0-intel-method/INDEX.md`; the ledger should additionally record this seam as resolved-on-entry so it is not re-authored.
 
 ## Addendum Log
 
-- Materialized as pending scaffold from parent seed `issues/open/7r-framework.md`.
+- Initial independent implementation position. Grounded the execution order against the live `_shared/libraries/` tree; surfaced two inventory divergences from the planning brief (substrate/OCEAN folder-nesting with already-resolved links; three additional bare craft docs outside the brief's "thirteen" count) and folded them into a discovery-first, body-before-metadata, spine-last sequence.
+- Rebuttal addendum responding to Codex's independent position. Pressed the one substantive disagreement (Codex's "thirteen bare concept docs only" undercounts the live tree by ≥3 craft docs; coverage must be enumeration-driven) and the spine-ordering disagreement (spine-last vs Codex's spine-early to avoid authoring the term table twice); conceded two Codex strengths (r1-r7 as a third prescription-table reference; explicit scaffold rewrite as a pre-execution step).
+
+## Grounding Anchors
+
+- `.claude/skills/_shared/libraries/` (live tree: confirmed substrate and ocean are folder-nested; `conversion-copy.md`/`seo-conversion-manual.md`/`usability-readability.md` are bare root docs landed in the report-craft window)
+- `.claude/skills/_shared/libraries/audience-concept-substrate/audience-concept-substrate.md`, `.claude/skills/_shared/libraries/ocean/ocean.md` (substrate↔OCEAN already cross-linked with real relative links)
+- `.claude/skills/_shared/libraries/persuasion-doctrine/resonance-model.md` (live OKF reference shape)
+- `.claude/skills/_shared/libraries/7r-journey-canon.md`, `.claude/skills/_shared/libraries/r0-intel-method/INDEX.md` (cross-reference stubs / deferred-coherence notes)
+- `.claude/docs/reference-index.md` (lines 161–185: all six bundles registered; lines 164/165/167 the three craft docs; lines 166/184 the two prescription×channel tables)
+- `issues/open/7r-framework.md` (machinery-exclusion out-of-scope list)
+- External (not a codebase surface): Google OKF v0.1 spec — `github.com/GoogleCloudPlatform/knowledge-catalog/okf`.
+
+## Doc/Code Tensions
+
+- **Brief inventory vs live tree (count):** Workstream E enumerates "thirteen bare concept docs," but the live root also carries `conversion-copy.md`, `seo-conversion-manual.md`, and `usability-readability.md` — bare, 7R-report-craft, registered at `.claude/docs/reference-index.md` lines 164/165/167. Resolution: the implementation standardizes the discovered bare-doc set, not the literal thirteen, so the pass cannot exit half-OKF.
+- **Brief inventory vs live tree (paths):** the brief lists `audience-concept-substrate.md` and `ocean/ocean.md` as if top-level; substrate is actually folder-nested at `audience-concept-substrate/audience-concept-substrate.md`. The two already cross-link with real relative links, so the substrate↔OCEAN seam is verify-and-leave, not a stub to promote. Resolution: no behavior change, but the cross-reference ledger marks this seam resolved on entry.
