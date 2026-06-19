@@ -1,3 +1,11 @@
+---
+type: methodology
+title: VOC Mining
+description: Turn the harvest corpus into the market voice, a voice-of-customer lexicon in the audience's own words, and the five gap kinds the brand can own.
+tags: [r0, voc, lexicon, gaps, market-voice, methodology]
+timestamp: 2026-06-18
+---
+
 # VOC Mining
 
 Turn the harvest corpus into the **market voice**, a structured **voice-of-customer lexicon** in the audience's own words, and the **gaps** the brand can own. This is the resonance fuel R2 Relevance leads with.

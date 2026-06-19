@@ -1,3 +1,11 @@
+---
+type: reference
+title: Conversion Copy — for the 7R Report
+description: Copywriting discipline for the client-facing 7R report — Rule of One, voice-of-customer mirrors, awareness-to-depth mapping, and the Seven Sweeps edit passes.
+tags: [conversion, copywriting, voc, rule-of-one, report, reference]
+timestamp: 2026-06-18
+---
+
 # Conversion Copy (for the 7R report)
 
 Copywriting discipline for the final client-facing report — the artifact that turns the 7R analysis into a decision. Adapted from Joanna Wiebe / Copyhackers (Rule of One, Seven Sweeps, VOC, awareness stages). Maps onto our lenses: VOC = relatability (mirror), PAS = old→limbic→new ordering, Rule of One = "frame before you inform". See `resonance-model.md` and `relatability-model.md`.

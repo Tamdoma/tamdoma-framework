@@ -1,3 +1,11 @@
+---
+type: reference
+title: OCEAN — Big-Five Trait Scoring
+description: An engine-free, auditable method for inferring brand and audience Big-Five personality signal from lexicon hits over a harvested corpus, plus their match/mismatch.
+tags: [ocean, big-five, personality, scoring, brand, audience]
+timestamp: 2026-06-18
+---
+
 # OCEAN — Big-Five Trait Scoring (engine-free reference)
 
 A reproducible, auditable method for inferring Big-Five (OCEAN) personality signal — for a **brand** and for an **audience**, and the match/mismatch between them — from a harvested text corpus. Scores come from **counted lexicon hits** over the corpus, not from a vibe.

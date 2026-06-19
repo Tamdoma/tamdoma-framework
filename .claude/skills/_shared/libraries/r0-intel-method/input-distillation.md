@@ -1,3 +1,11 @@
+---
+type: methodology
+title: Input Distillation
+description: Distill the harvest corpus into the 16 structured audience and concept inputs, including brand and audience OCEAN, archetype, and Schwartz awareness stages.
+tags: [r0, distillation, inputs, ocean, archetype, methodology]
+timestamp: 2026-06-18
+---
+
 # Input Distillation
 
 Distill the harvest corpus into the **16 structured audience / concept inputs** that fuel the whole 7R program — including the brand and audience OCEAN profiles, the archetype, and the awareness-stage read. The corpus is real, provenance-bearing documents; this turns them into models. **Every claim cites corpus evidence (doc id / url); inferences are labelled `(hypothesis)` and confidence-tagged (high / medium / low). Never invent.**
@@ -29,7 +37,7 @@ Tag each corpus signal with the input it feeds.
 
 Score the Big-Five traits for **two profiles, always both — the brand and the audience** — so the report renders the brand-vs-customer comparison (two lines per trait, all five). The **match / mismatch** is a first-class signal and is the whole point; a one-sided audience-only profile is incomplete.
 
-The **measurement primitive itself** — the affect lexicon, the minimum-hit floor, and the score / half / range math of the deterministic affect-counter — is owned by `02p-substrate-ontology` (forward reference: the target resolves when 02p lands; 07s reconciles the seam). Do **not** re-transcribe the primitive here. This doc owns only the *application* rules:
+The **measurement primitive itself** — the affect lexicon, the minimum-hit floor, and the score / half / range math of the deterministic affect-counter — is owned by [`../ocean/ocean.md`](../ocean/ocean.md). Do **not** re-transcribe the primitive here. This doc owns only the *application* rules:
 
 - **Back every score with the deterministic counter, never a bare number.** Report each trait as a measured `score [low–high] · n=NN`, not a point estimate. The analyst may refine a score *within* the tool's range using qualitative reading; it may not move outside the range or invent one where the tool returned no result.
 - **Prefer VOC for the audience.** Score the audience from Q&A / forum / SERP / review documents.
@@ -48,5 +56,5 @@ Read the audience's awareness-stage spread per segment along the Schwartz ladder
 ## Output discipline
 
 - Real quotes with source tags; inferences labelled `(hypothesis)` and confidence-tagged. Thin coverage is stated, never padded.
-- Order the psychological material **old → limbic → new**, surfacing old + limbic as the primary fuel; mirror the audience's exact verbatim phrasing for the relatability fuel (brain-layer model and relatability model owned by `01p-persuasion-doctrine`, forward reference).
+- Order the psychological material **old → limbic → new**, surfacing old + limbic as the primary fuel; mirror the audience's exact verbatim phrasing for the relatability fuel (brain-layer model in [`../persuasion-doctrine/resonance-model.md`](../persuasion-doctrine/resonance-model.md), relatability model in [`../persuasion-doctrine/relatability-model.md`](../persuasion-doctrine/relatability-model.md)).
 - **Each input ends with a one-line prescription seed**: what this input implies the brand should *do* (the later 7R / channel work picks it up).

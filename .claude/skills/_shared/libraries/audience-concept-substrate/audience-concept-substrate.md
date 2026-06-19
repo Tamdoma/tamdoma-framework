@@ -1,3 +1,11 @@
+---
+type: ontology
+title: Audience & Concept Substrate — Input Ontology for the 7R Factory
+description: The engine-free audience and concept input ontology that fuels every 7R prescription — what each input is, its dependencies, production order, and channel mapping.
+tags: [substrate, audience, concept, voc, 7r, ontology]
+timestamp: 2026-06-18
+---
+
 # Audience & Concept Substrate — Input Ontology for the 7R Factory
 
 The engine-free **AUDIENCE + CONCEPT** substrate ontology: the input model that fuels every 7R prescription. It defines what each audience and concept input *is* and what it feeds in the 7R framework, how the inputs depend on one another, the order they are produced in, the per-element production procedure, the source→input harvest map, the 7R × prescription × channel table, the locked design decisions, the corpus evidence schema, and the saturation research posture.
@@ -177,6 +185,8 @@ SERP + People-Also-Ask + autocomplete · Google Reviews / Business Profile · Tr
 ## 7. 7R × prescription × channel (why the report stops being 80% SEO)
 
 Each 7R element gets **(a) what to do** and **(b) which digital marketing covers it.** SEO is just R1/R7's slice.
+
+This table is the **single canonical owner** of the 7R × prescription × channel mapping for the pack. The report-render projection in [`../report-structure.md`](../report-structure.md) and the execution restatement (Law 2) in [`../r1-r7-execution-method.md`](../r1-r7-execution-method.md) derive from it; on any disagreement, this table is authoritative.
 
 | 7R element | What the brand must DO (prescriptive) | Digital-marketing channel(s) |
 |---|---|---|

@@ -1,3 +1,11 @@
+---
+type: methodology
+title: Report Build Method — the 7R Report (Method Only)
+description: How the 14 journey deliverables plus pricing synthesize into the final 7R report — the input-to-section map, services-catalog doctrine, and report-language rule.
+tags: [report, synthesis, services-catalog, pricing, 7r, methodology]
+timestamp: 2026-06-18
+---
+
 # Report Build Method (the 7R report — method only)
 
 How the 14 journey deliverables + pricing become the final 7R report, as **method, not machinery**. The section order, headlines, the "7R Tamdoma Framework" branding, trust-signal placement, the data-driven CTA table, the `.foryou` plain-language footer, charts, and form & craft all live in `report-structure.md` (loaded); copy discipline lives in `conversion-copy.md`; the rank-targeted rules in `seo-conversion-manual.md`; readability hard limits in `usability-readability.md`. This file carries only what those do not: the input→section synthesis map, the services-catalog doctrine, and the report-language rule. It introduces no HTML-assembly, token-binding, extraction, or QA mechanics.
@@ -12,7 +20,7 @@ Read every provided deliverable; render only what exists, with provenance. Map e
 | Executive summary | the 3-line distillation (customer · whitespace · first move) |
 | Who your customer really is | **voc-distillation** inputs 1–4 (geography, culture, psychology, JTBD) |
 | Who you can become | **voc-distillation** (brand-job, OCEAN fit, archetype, whitespace, values), identity-worldview |
-| The 7R playbook (spine) | **voc-distillation** prescription seeds → the 7R×channel table; audits (reach/backlink) feed only the R1/R7 rows |
+| The 7R playbook (spine) | **voc-distillation** prescription seeds → the 7R × channel table; audits (reach/backlink) feed only the R1/R7 rows |
 | What to do first | the impact×effort ranking across the playbook |
 | Offer & pricing | services catalog + extracted pricing, mapped to the playbook |
 | One next step | the single CTA |

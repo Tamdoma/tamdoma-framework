@@ -1,3 +1,11 @@
+---
+type: canon
+title: 7R Journey Canon
+description: The fixed R0–R7 marketing-methodology sequence — each stage's customer threshold, the scope lenses, checkpoint model, dependency order, and operating laws.
+tags: [7r, journey, canon, methodology, checkpoints, dependencies]
+timestamp: 2026-06-18
+---
+
 # 7R Journey Canon
 
 ## Purpose and boundary
@@ -88,14 +96,14 @@ The worldview seed produced at R4 is the shared dependency that feeds both R5 (r
 ## Operating laws
 
 - **R0 autonomy.** After the client brief is taken, R0 runs without operator touchpoints. The first operator checkpoint is the resonance substrate.
-- **Operating fuel is relatability + resonance.** R0 builds the resonance substrate from autonomous native-search recon, organized by the old→limbic→new brain ordering (see the 01p persuasion doctrine for the brain-ordering mechanism).
-- **Frame before you inform.** Every downstream message leads with old-brain trust and limbic resonance; the neocortex "understand" justifies afterward. The journey asserts this shape; the three-brain page-blueprint mechanism that realizes it belongs to the 01p persuasion doctrine.
+- **Operating fuel is relatability + resonance.** R0 builds the resonance substrate from autonomous native-search recon, organized by the old→limbic→new brain ordering (the brain-ordering mechanism is owned by [`persuasion-doctrine/resonance-model.md`](persuasion-doctrine/resonance-model.md)).
+- **Frame before you inform.** Every downstream message leads with old-brain trust and limbic resonance; the neocortex "understand" justifies afterward. The journey asserts this shape; the three-brain page-blueprint mechanism that realizes it belongs to the persuasion doctrine ([`persuasion-doctrine/three-brain-blueprint.md`](persuasion-doctrine/three-brain-blueprint.md)).
 - **Hypothesis-with-label for thin intel.** When intel is thin or missing, carry a labeled hypothesis forward rather than inventing fact.
 - **Phase order is canon.** In v1 no phase slot may be skipped; the sequence runs straight through R0→R7 to the commercial close.
 
-## Cross-reference stubs
+## Cross-references
 
-Named forward references only — no live paths. These targets are resolved during the 07s coherence pass.
+Resolved links into the rest of the pack.
 
-- **Persuasion doctrine / page-blueprint mechanism → 01p.** The old→limbic→new brain ordering, the frame-before-inform mechanism, and the three-brain page-blueprint internals are owned by the 01p persuasion-doctrine canon. This canon asserts the *shape* (lead emotional, justify rational) at journey altitude and defers the mechanism to 01p.
-- **Substrate §7 prescription×channel map → 02p.** The prescription×channel mapping that R1 reach and downstream channel decisions draw on is owned by the 02p substrate ontology, §7.
+- **Persuasion doctrine / page-blueprint mechanism.** The old→limbic→new brain ordering, the frame-before-inform mechanism, and the three-brain page-blueprint internals are owned by the persuasion-doctrine canon ([`persuasion-doctrine/INDEX.md`](persuasion-doctrine/INDEX.md): the ordering law in [`persuasion-doctrine/resonance-model.md`](persuasion-doctrine/resonance-model.md), the page blueprint in [`persuasion-doctrine/three-brain-blueprint.md`](persuasion-doctrine/three-brain-blueprint.md)). This canon asserts the *shape* (lead emotional, justify rational) at journey altitude and defers the mechanism to that doctrine.
+- **Substrate §7 prescription×channel map.** The prescription×channel mapping that R1 reach and downstream channel decisions draw on is owned by the substrate ontology, §7 ([`audience-concept-substrate/audience-concept-substrate.md`](audience-concept-substrate/audience-concept-substrate.md)).

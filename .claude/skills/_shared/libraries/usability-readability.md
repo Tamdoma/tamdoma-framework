@@ -1,3 +1,11 @@
+---
+type: reference
+title: Usability & Readability — Applies to All Output Text
+description: The universal quality layer for every word the framework writes — hard readability limits, Nielsen Norman scannability, and Steve Krug usability heuristics.
+tags: [usability, readability, scannability, nielsen, krug, reference]
+timestamp: 2026-06-18
+---
+
 # Usability & Readability — applies to ALL output text
 
 The universal quality layer for every word the framework writes (injected into

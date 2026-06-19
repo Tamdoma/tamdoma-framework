@@ -1,3 +1,11 @@
+---
+type: methodology
+title: Recon
+description: Run breadth-first native-search reconnaissance and first-class SERP analysis into a provenance-bearing corpus tagged by theme, intent, valence, and brain layer.
+tags: [r0, recon, serp, tagging, valence, methodology]
+timestamp: 2026-06-18
+---
+
 # Recon
 
 Run autonomous native-search reconnaissance of the environment around the brand and a first-class structured SERP analysis, stored as a provenance-bearing corpus tagged by theme, intent, valence, and brain layer. This is the **breadth-first** fuel for the resonance substrate; native search only (no external authority APIs in this layer — that quantitative data stays with intel-sources). Keyless, so it carries the main load when Ahrefs / GSC are absent.
@@ -30,7 +38,7 @@ For each core / seed term (and its top variants from autocomplete / related), ob
 - **Content-type that wins** — the format Google rewards here (long-form guide, gallery / showcase, product page, listicle, video, local profile…).
 - **PAA tree** — the chained questions in demand-side language; **expand 1–2 levels**.
 - **Gap / opportunity** — weak / outdated results, unclaimed featured snippet, missing format, intent mismatch, thin local presence. **Every gap pairs with a concrete opportunity.**
-- **Brain-layer note** — what the winning results lead with (old trust / limbic identity / new feature; brain-layer model owned by `01p-persuasion-doctrine`, forward reference).
+- **Brain-layer note** — what the winning results lead with (old trust / limbic identity / new feature; brain-layer model in [`../persuasion-doctrine/resonance-model.md`](../persuasion-doctrine/resonance-model.md)).
 
 When a SERP can't be fully read, mark that row `estimate`.
 
