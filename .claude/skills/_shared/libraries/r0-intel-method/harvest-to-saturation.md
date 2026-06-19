@@ -1,3 +1,11 @@
+---
+type: methodology
+title: Harvest to Saturation
+description: Premium deep-research harvest across source classes and locales, driven to a saturation cutoff where a batch adding under 10% new documents stops a class.
+tags: [r0, harvest, saturation, research, provenance, methodology]
+timestamp: 2026-06-18
+---
+
 # Harvest to Saturation
 
 Discover the environment around the brand and harvest it to **saturation** — keep digging until new documents stop adding new signal. This is the premium deep-research fuel store the VOC distillation and every downstream model read: comprehensiveness over speed, PhD-grade, not a sample.
@@ -32,7 +40,7 @@ Saturation is reached when a fresh batch of documents stops adding new signal. T
 ## Provenance and the SERP map
 
 - **Every captured document carries provenance**: its URL, source class, capture method, and capture date. Cleaned text is language-tagged and deduped so re-harvesting only adds new material.
-- Write a **structured SERP map** — per core term × locale: the ranking competitors, SERP features, intent, the winning content-type, the PAA tree, and the gaps. **Tag each winner's dominant brain layer** (old / limbic / new — see `01p-persuasion-doctrine`, forward reference). This keyless native intel carries the reach load when Ahrefs / GSC are absent.
+- Write a **structured SERP map** — per core term × locale: the ranking competitors, SERP features, intent, the winning content-type, the PAA tree, and the gaps. **Tag each winner's dominant brain layer** (old / limbic / new — see [`../persuasion-doctrine/resonance-model.md`](../persuasion-doctrine/resonance-model.md)). This keyless native intel carries the reach load when Ahrefs / GSC are absent.
 
 ## Honesty: depth of research is itself a trust signal
 

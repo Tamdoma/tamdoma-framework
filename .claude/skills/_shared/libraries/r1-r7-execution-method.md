@@ -1,3 +1,11 @@
+---
+type: methodology
+title: R1–R7 Execution Method
+description: The engine-free per-stage method for R1 Reach through R7 Reality — artifact schemas, discipline rules, scope variants, and the four report fan-in laws.
+tags: [7r, execution, r1-r7, artifacts, fan-in, methodology]
+timestamp: 2026-06-18
+---
+
 # R1–R7 Execution Method
 
 The engine-free method for the seven-stage (7R) marketing reasoning that the blueprint's R1–R7 phases and skills run. This document is knowledge, not an engine: it carries each stage's purpose, conceptual inputs, the named artifact schema it produces, the method steps, the discipline rules, and the scope variants — with all runtime machinery stripped. A reader with the source factory repo closed can reconstruct each stage from this document alone.
@@ -10,9 +18,9 @@ The engine-free method for the seven-stage (7R) marketing reasoning that the blu
 
 - Not an engine. No handoff frontmatter (`inputs:`/`produces:`/`handoff`), no checkpoint or HALT enforcement, no subroutine dispatch tables, no deliverable-path wiring, no API credentials, no runner scripts, no inline shell, no HTML assembly. What was stripped is recorded under `## Excluded Machinery` so the boundary stays auditable.
 - Not the humanizer canon. The anti-AI-smell contract lives in `.claude/skills/_shared/libraries/humanizer-contract/` and is referenced, never copied here.
-- Not the report document-craft. The deliverable→section synthesis map, the 17-section report spine, the services-catalog doctrine, report-language rule, trust-placement, the `.foryou` footer, headline formula, branding/shell, charts, pricing, the HTML output contract, and report-QA belong to the report document-craft doctrine (06p craft-principles). This document restates none of them; it owns only the four fan-in laws under `## Report Fan-In Logic`.
+- Not the report document-craft. The deliverable→section synthesis map, the 17-section report spine, the services-catalog doctrine, report-language rule, trust-placement, the `.foryou` footer, headline formula, branding/shell, charts, pricing, the HTML output contract, and report-QA belong to the report document-craft doctrine ([`report-structure.md`](report-structure.md) and [`report-build-method.md`](report-build-method.md)). This document restates none of them; it owns only the four fan-in laws under `## Report Fan-In Logic`.
 
-**Working assumption.** A single file `r1-r7-execution-method.md` is the working shape. Whether this later splits into a folder is the coherence pass's (07s) call, not this document's.
+**Shape.** A single file `r1-r7-execution-method.md` is the shape: it reads cleanly as one document and is kept single-file rather than split into a folder.
 
 ## Source Map
 
@@ -27,7 +35,7 @@ Per-stage source-fidelity trail. Each row records where the method came from, th
 | R5 Relationship | `write-nurturing-flows` (nurturing-flows-guide) + `arch-crm-model` (crm-model-guide) | Nurturing flows (per-stage schema) + Consistency Playbook + `crm-model.md` | One flow per lifecycle stage; always-on consistency layer; CRM model with entry/exit signals | Cadence tied to a stage goal not a sending habit; trace to VOC behavior | Lifecycle stages awareness→advocacy; scope selects CRM vs reliance | Flows express the worldview (from R4); feeds R5 row | Scope dispatch, handoff/log contracts, return-format contract |
 | R6 Reliance | `arch-crm-model` (crm-model-guide) | `reliance-system.md` (Habit Loops / Ecosystem Plan / Default Positioning) | Habit loops cue→routine→reward; ecosystem plan; default positioning argument + proof | Default positioning needs proof not assertion; loops trace to VOC behavior | Scope selects reliance artifact | Default positioning is the reliance claim R7 makes real; feeds R6 row | Scope dispatch, handoff/log contracts |
 | R7 Reality | `write-pr-backlink-plan` (pr-category-guide) + `test-audit-backlink-portfolio` (backlink-audit-guide) | `reality-plan.md` (Category Definition / Thought Leadership / PR Plan) + `backlink-portfolio-audit.md` (Snapshot / Quality Breakdown / Gap vs Claim / Findings) | Coin/own a category; POV from worldview seed; audit portfolio against the plan's claim | Claim must be earnable, tied to default-positioning proof; angles from worldview not features | Audit runs against whatever the reality-plan claims | Builds on R4 worldview seed + R6 ecosystem/default-positioning; feeds R7 row | Ahrefs pull/connector/credential/quota machinery, signal-reference kit, subroutine table, `.spec` paths |
-| Report fan-in | `dev-build-report` (SKILL + report-build-guide) + `_shared/libraries/report-structure.md` | The four 05p-owned synthesis laws + the 7R×channel prescription table | VOC-distillation is the spine; finding→do→channel; honesty law; SEO is one slice | Never fabricate numbers; tag unmeasured as directional/analyst | One report; SEO/technical confined to R1/R7 rows | Document-craft (17-section spine, shell, `.foryou`, pricing, QA) is 06p — cross-referenced only | HTML assembly, report-QA gate, office-extract/report-qa shell, handoff/log contracts |
+| Report fan-in | `dev-build-report` (SKILL + report-build-guide) + `_shared/libraries/report-structure.md` | The four 05p-owned synthesis laws + the 7R × channel prescription table | VOC-distillation is the spine; finding→do→channel; honesty law; SEO is one slice | Never fabricate numbers; tag unmeasured as directional/analyst | One report; SEO/technical confined to R1/R7 rows | Document-craft (17-section spine, shell, `.foryou`, pricing, QA) is the report document-craft doctrine — cross-referenced only | HTML assembly, report-QA gate, office-extract/report-qa shell, handoff/log contracts |
 
 ## R1 Reach
 
@@ -407,11 +415,11 @@ The behavioral loops that make using the brand automatic.
 
 ## Report Fan-In Logic
 
-The 7R stage outputs synthesize into one report. This document owns only the four synthesis laws that govern that fan-in. The report's document craft — the 17-section spine, headline formula, branding/shell, the `.foryou` footer, pricing, charts, the HTML output contract, and report-QA — is the 06p report document-craft doctrine and is **not** restated here; cross-reference it.
+The 7R stage outputs synthesize into one report. This document owns only the four synthesis laws that govern that fan-in. The report's document craft — the 17-section spine, headline formula, branding/shell, the `.foryou` footer, pricing, charts, the HTML output contract, and report-QA — is the report document-craft doctrine ([`report-structure.md`](report-structure.md), [`report-build-method.md`](report-build-method.md)) and is **not** restated here; cross-reference it.
 
-**Law 1 — VOC-distillation is the spine.** The center of gravity is the audience/concept substrate: the sixteen voc-distillation inputs — geography, culture, psychology, JTBD, brand-job, tone, brand + audience OCEAN, archetype, category codes, whitespace, awareness, demand, channel-presence, trust-ledger, values. The SEO/technical audit is supporting evidence inside the R1/R7 rows, never the spine and never a standalone "what we found" section.
+**Law 1 — voc-distillation is the spine.** The center of gravity is the audience/concept substrate: the sixteen voc-distillation inputs — geography, culture, psychology, JTBD, brand-job, tone, brand + audience OCEAN, archetype, category codes, whitespace, awareness, demand, channel-presence, trust-ledger, values. The SEO/technical audit is supporting evidence inside the R1/R7 rows, never the spine and never a standalone "what we found" section.
 
-**Law 2 — 7R × channel prescription.** For each 7R element, state three things grounded in the substrate: (a) what the VOC shows (the finding), (b) what the brand must DO (the prescription, from the inputs' prescription seeds), and (c) which digital-marketing channel executes it.
+**Law 2 — 7R × channel prescription.** For each 7R element, state three things grounded in the substrate: (a) what the VOC shows (the finding), (b) what the brand must DO (the prescription, from the inputs' prescription seeds), and (c) which digital-marketing channel executes it. The canonical 7R × prescription × channel table is owned by the substrate ontology, §7 ([`audience-concept-substrate/audience-concept-substrate.md`](audience-concept-substrate/audience-concept-substrate.md)), and its report-render projection is in [`report-structure.md`](report-structure.md); the restatement below is for execution convenience and defers to those owners.
 
 ```
 | R | What to DO | Channel(s) |
@@ -430,7 +438,7 @@ Each row is `finding (from VOC) → what to DO → channel`. This prescriptive b
 
 **Law 4 — SEO/technical is one slice.** SEO/technical audit material is a single slice inside the R1/R7 playbook rows — never a standalone section and never the center of gravity. Law 4 is the negative complement of Law 1: the VOC substrate IS the spine; the audit is NOT.
 
-**Partition guard.** This section restates none of the 06p report-document artifacts (the deliverable→section synthesis map, the 17-section spine, the services-catalog doctrine, the report-language rule, trust-placement, the `.foryou` mechanism, the headline formula, branding, charts, pricing, the HTML shell, report-QA). For those, cross-reference the 06p craft doctrine. The OCEAN chart is the one item that straddles the seam: the honesty tagging of its series is Law 3 (here); its chart authoring and rendering is 06p (cross-reference only).
+**Partition guard.** This section restates none of the 06p report-document artifacts (the deliverable→section synthesis map, the 17-section spine, the services-catalog doctrine, the report-language rule, trust-placement, the `.foryou` mechanism, the headline formula, branding, charts, pricing, the HTML shell, report-QA). For those, cross-reference the report document-craft doctrine ([`report-structure.md`](report-structure.md), [`report-build-method.md`](report-build-method.md)). The OCEAN chart is the one item that straddles the seam: the honesty tagging of its series is Law 3 (here); its chart authoring and rendering is the report document-craft doctrine (cross-reference only).
 
 ## Cross-Stage Obligations
 

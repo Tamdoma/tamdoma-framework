@@ -1,3 +1,11 @@
+---
+type: reference
+title: SEO + Conversion Manual — for Rank-Targeted Copy
+description: The semantic-SEO and conversion mechanics layer for copy meant to rank or convert — twelve principles, the master formula, and the seven-point paragraph check.
+tags: [seo, conversion, semantic-seo, copywriting, principles, reference]
+timestamp: 2026-06-18
+---
+
 # SEO + Conversion Manual — for rank-targeted / client-facing copy
 
 The heavy layer, loaded only by skills that produce copy meant to **rank or

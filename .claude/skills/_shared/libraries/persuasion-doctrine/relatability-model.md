@@ -52,4 +52,4 @@ Relatability comes first and is the bridge. In brain terms (`resonance-model.md`
 # Citations
 
 - Source: extracted from `relatability-model.md` in the 7R extraction factory (`7r-extract/.claude/skills/_shared/libraries/`), machinery-stripped and OKF-formatted.
-- Companion doctrine: `resonance-model.md` (the old→limbic→new ordering law this gate feeds into).
+- Companion doctrine: [`resonance-model.md`](resonance-model.md) (the old→limbic→new ordering law this gate feeds into).

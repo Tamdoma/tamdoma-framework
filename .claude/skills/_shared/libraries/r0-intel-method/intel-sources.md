@@ -1,3 +1,11 @@
+---
+type: methodology
+title: Intel Sources
+description: Build a provenance-bearing marketing-health snapshot by probing available intelligence sources, governed by the Ahrefs non-substitution doctrine and breaker-vs-doctrine split.
+tags: [r0, intel-sources, snapshot, ahrefs, provenance, methodology]
+timestamp: 2026-06-18
+---
+
 # Intel Sources
 
 Build a provenance-bearing **marketing-health-snapshot** by probing the available intelligence sources and gathering direct and indirect indicators, each carrying source and date provenance. The governing tension here is how to behave when a source is missing — captured below as the **breaker-vs-doctrine split**.

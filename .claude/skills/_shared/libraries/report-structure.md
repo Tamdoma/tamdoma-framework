@@ -1,3 +1,11 @@
+---
+type: reference
+title: Report Structure — the 7R Interactive Deliverable
+description: The conversion-first section order for the final HTML report — a 17-section PAS arc with the 7R journey as its spine, headlines, trust placement, and plain-language footers.
+tags: [report, structure, sections, conversion, pas, reference]
+timestamp: 2026-06-18
+---
+
 # Report Structure (the 7R interactive deliverable)
 
 The conversion-first section order for the final HTML report. A client narrative with the **7R journey visible** as its spine, shaped as a PAS arc (Problem → Agitate → Solve), ordered old→limbic→new. Adapted from Copyhackers section-sequencing + trust-signal placement. Pairs with `conversion-copy.md`.
@@ -28,7 +36,7 @@ an SEO audit. SEO/technical is one slice inside the R1/R7 playbook rows.
 ## Section headlines — impactful, NOT category labels (mandatory)
 
 The bold names in the sequence above are the **topics**, not the literal `<h2>` text. Every one of the **17 sections** ships with two layers:
-- a **mono kicker** (small uppercase eyebrow) carrying the structural code — e.g. `R3 · RELATABILITY`, `POSITIONING · FCB GRID`, `METHOD · FOUR TRUSTS`, `THE METHOD · R1–R7`. The 7R/stage label lives here.
+- a **mono-kicker** (small uppercase eyebrow) carrying the structural code — e.g. `R3 · RELATABILITY`, `POSITIONING · FCB GRID`, `METHOD · FOUR TRUSTS`, `THE METHOD · R1–R7`. The 7R/stage label lives here.
 - an **impactful `<h2>` headline**: a client-specific claim, tension, or benefit in the reader's own stakes — **never** a generic label like "Who your customer really is".
 
 Headline formula (pick the sharpest per section): **tension** ("Your guests don't book a boat — they book the best day of their holiday"), **benefit/stakes** ("Your calm is the antidote to their anxiety"), or **provocation/claim** ("Nobody in the harbour owns the quiet local day — you can"). ~6–12 words, concrete, no jargon. Write all 16 — the hero headline is the sharpest; the exec/first-move/CTA headlines drive action.
@@ -53,6 +61,8 @@ Adapt: strong existing brand → shorten recognition, lengthen the playbook; thi
 
 Each row: finding (from VOC) → what to DO → channel. This replaces the old
 SEO-dominated "what we found".
+
+This is the report-render **projection** of the canonical 7R × prescription × channel table, owned by [`audience-concept-substrate/audience-concept-substrate.md`](audience-concept-substrate/audience-concept-substrate.md) §7. Channel lists here are abbreviated for the report surface; the substrate §7 table is authoritative for the full prescription and channel set.
 
 | R | What to DO (from the substrate's prescription seeds) | Digital-marketing channel(s) |
 |---|---|---|

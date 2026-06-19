@@ -1,6 +1,6 @@
 # R0 Intel Method — Index
 
-The engine-free knowledge of the R0 intelligence stage of the 7R journey: from a raw client brief to a ranked, forkable keyword-opportunity map. Seven per-stage component docs, each reproducible on its own. This index is contents-and-spine only — cross-library coherence, the OCEAN seam with `02p-substrate-ontology`, and any generalization of the folder shape belong to the `07s` coherence pass, not here.
+The engine-free knowledge of the R0 intelligence stage of the 7R journey: from a raw client brief to a ranked, forkable keyword-opportunity map. Seven per-stage component docs, each reproducible on its own. This index is contents-and-spine only; the cross-library seams it applies — the OCEAN measurement primitive in [`../ocean/ocean.md`](../ocean/ocean.md), and the brain-layer and valence models in [`../persuasion-doctrine/INDEX.md`](../persuasion-doctrine/INDEX.md) — are owned there and cross-referenced below.
 
 ## Components
 
@@ -42,4 +42,4 @@ brief-intake
 
 **Produced-intel destination.** R0's outputs are brand knowledge, not throwaway research. They land in the brand knowledgebase at `.spec/shared/business/` (resolved by `businessDir()` in `.claude/hooks/infrastructure/paths.ts`); see `.claude/skills/_shared/business-data-discovery.md` for how downstream skills discover that data. This index names the destination only — the produce / write-wiring itself is out of scope for this method.
 
-**Forward references.** The old / limbic / new brain-layer model and the valence taxonomy are owned by `01p-persuasion-doctrine`; the OCEAN measurement primitive (lexicon, hit-floor, score / range math) is owned by `02p-substrate-ontology`. This method *applies* both and cross-references them; it does not define them. Those targets resolve as the sibling leaves land, and `07s` reconciles the seams.
+**Cross-references.** The old / limbic / new brain-layer model and the valence taxonomy are owned by the persuasion doctrine ([`../persuasion-doctrine/resonance-model.md`](../persuasion-doctrine/resonance-model.md)); the OCEAN measurement primitive (lexicon, hit-floor, score / range math) is owned by [`../ocean/ocean.md`](../ocean/ocean.md). This method *applies* both and cross-references them; it does not define them.

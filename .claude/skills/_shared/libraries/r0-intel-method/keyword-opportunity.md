@@ -1,3 +1,11 @@
+---
+type: methodology
+title: Keyword Opportunity
+description: Turn search demand into a ranked, intent-aware opportunity map with analyst-judgement scoring and fork-seeds that propagate real demand to downstream phases.
+tags: [r0, keywords, opportunity, intent, fork-seeds, methodology]
+timestamp: 2026-06-18
+---
+
 # Keyword Opportunity
 
 Turn "what people search for" into a ranked, intent-aware opportunity map the rest of the program forks from. Real demand data, framed emotionally — not a raw keyword dump. This is a **foundation, not a side report**: its closing fork-seeds steer downstream phases toward real demand.
@@ -21,7 +29,7 @@ KD (keyword difficulty) is **competition intensity, not difficulty-to-you alone*
 
 ## Intent → brain layer
 
-Classify each keyword's intent and tie it to a brain layer (brain-layer model owned by `01p-persuasion-doctrine`, forward reference):
+Classify each keyword's intent and tie it to a brain layer (brain-layer model in [`../persuasion-doctrine/resonance-model.md`](../persuasion-doctrine/resonance-model.md)):
 
 | Intent | Phrasing signal | Brain layer | Typical use |
 |---|---|---|---|

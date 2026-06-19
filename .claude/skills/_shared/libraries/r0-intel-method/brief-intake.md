@@ -1,3 +1,11 @@
+---
+type: methodology
+title: Brief Intake
+description: Normalize a raw client brief into seven structured intake categories, marking every gap as unknown to gather in R0 intel rather than fabricating values.
+tags: [r0, intake, brief, intel, gaps, methodology]
+timestamp: 2026-06-18
+---
+
 # Brief Intake
 
 Normalize a raw client brief (any format) into a structured parsed brief. This is the first R0 stage; every downstream phase reasons from this clean structure instead of the raw document. Intake only normalizes what the client supplied — it does not gather external intelligence (that is the rest of R0).

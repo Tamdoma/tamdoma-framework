@@ -56,4 +56,4 @@ Surface `old` + `limbic` material as PRIMARY fuel; keep `new` material as suppor
 # Citations
 
 - Source: extracted from `resonance-model.md` in the 7R extraction factory (`7r-extract/.claude/skills/_shared/libraries/`), machinery-stripped and OKF-formatted.
-- Companion doctrine: `relatability-model.md` and `three-brain-blueprint.md` in this pack.
+- Companion doctrine: [`relatability-model.md`](relatability-model.md) and [`three-brain-blueprint.md`](three-brain-blueprint.md) in this pack.
