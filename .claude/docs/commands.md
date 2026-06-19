@@ -14,13 +14,41 @@ Type these in Claude Code to trigger framework actions.
 | `/admin-pre-update-check` | Checks for at-risk framework edits before updating | Before pull or fetchmerge |
 | `/admin-review-handoff` | Validates that a handoff is ready for the next phase | Between phases |
 | `/admin-schema-sync` | Synchronizes schema definitions | After schema updates |
-| `/admin-fetchmerge` | Fetches from `tamdomasource` and merges upstream framework changes | Sync with canonical upstream |
+| `/admin-fetchmerge` | Fetches from `tamdomasource` and merges upstream framework changes | Low-level merge step; prefer `/admin-factory-update` |
+| `/admin-factory-update` | Gated framework update: capture merge range → fetch/merge → delta scan → conditional schema sync → conditional reconciliation → one report | Pulling framework updates (the gated entrypoint) |
 
 ## Update Commands
 
+### /admin-factory-update
+
+The gated framework-update entrypoint. Pulling upstream changes is one
+operation that leaves workspace runtime state consistent with the merged
+framework contract — reconciliation is a **required step of the flow**, not a
+skippable manual follow-up.
+
+The command composes the existing units in order, keeping each independently
+invocable:
+1. Captures the pre-merge ref so the exact merge range is known.
+2. Runs `/admin-pre-update-check` (advisory).
+3. Runs `/admin-fetchmerge` (unmodified) and captures the post-merge ref.
+4. Runs a deterministic delta scan over the two-tree merge range.
+5. If schemas changed, runs `/admin-schema-sync` before reconciliation.
+6. If the merge carries structural deltas (skills, blueprints, schemas,
+   orchestrator surfaces), runs `/admin-apply-framework-update` once, set-aware,
+   to reconcile every workspace runtime `state.md` against the real merge delta.
+   Live workspaces hard-block with an explicit instruction; dormant-resumable
+   workspaces are deterministically repaired; ambiguous ones are flagged
+   `MANUAL ATTENTION`.
+7. Emits one consolidated report.
+
+A merge with structural deltas cannot complete silently: it either reconciles
+the live candidate set or hard-blocks with an explicit instruction.
+
 ### /admin-fetchmerge
 
-Fetches and merges upstream framework changes from the `tamdomasource` remote.
+The low-level merge step. Fetches and merges upstream framework changes from the
+`tamdomasource` remote. Prefer `/admin-factory-update`, which composes this step
+behind the reconciliation gate.
 
 The command:
 1. Ensures the `tamdomasource` remote exists.
