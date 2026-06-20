@@ -68,8 +68,19 @@ I would not turn Claude's orchestrator/canonical-spawn-lane framing into a separ
 
 For synthesis, I would merge the positions this way: use the blueprint-first execution path from both consultants; adopt Claude's pre-promote `.gitignore` ordering and clean-state guard; keep Codex's terminology corrections around `seven-r-audit` versus `audit/7r-audit`; keep the synthetic-but-realistic reference brief default; and make acceptance require `report.md`, non-placeholder R0-R7 parts, manual report approval, actual shared promotion, and a non-empty `git ls-files` result for the slug-scoped shared reference pack (`.claude/skills/test-audit-7r/subroutines/finalize/promote-deliverable.md`, `.claude/skills/test-audit-7r/libraries/run-spine.md`, `.gitignore`).
 
+### Rebuttal Of Rebuttal
+
+Claude's rebuttal-of-Codex mostly lands as clarification rather than conflict. I accept the sharper wording that the `.gitignore` exception is a hard pre-promote gate, not a detect-after-promote cleanup, because the live promotion path moves an untracked workspace directory with `fs.renameSync`, writes promotion metadata and a forwarding marker, then runs `git add -A` against the shared root (`.claude/hooks/infrastructure/shared-promotion.ts`, `.gitignore`). The synthesis should say this plainly: choose the reference slug first, add the narrow layered exception before `promote`, then use `git ls-files` only as verification that the precondition worked.
+
+I also accept Claude's correction that the already-promoted short-circuit can affect this very run, not only later runs. The blueprint's promotion-granularity note and `promoteSharedDeliverableForHandoff` both operate at the `audit/7r-audit` name root, so a stale `.spec/shared/deliverables/audit/7r-audit/` directory or workspace `promoted-to.txt` marker from an aborted attempt could make the reference promotion report already-promoted before this leaf has actually proved a clean run (`.claude/workspaces/strategy/blueprints/seven-r-audit.md`, `.claude/hooks/infrastructure/shared-promotion.ts`). The synthesis should make clean pre-run state a setup checklist item, not a future-run note.
+
+Where I would keep a boundary is the fallback language. Claude's revised position now matches the useful distinction: reject hand-authored audit packs, but allow a documented deviation only if it still invokes the real `test-audit-7r` scopes in blueprint order with the same `client_brief_path`, `run_path`, `test-verify` gates, report review, and promote contract (`.claude/workflow/orchestrator.md`, `.claude/skills/test-audit-7r/SKILL.md`, `.claude/skills/test-audit-7r/libraries/run-spine.md`). That fallback proves the skill/run contract but not full orchestration, so it belongs behind an explicit "only if canonical spawn/orchestrator machinery is blocked outside this leaf" condition.
+
+No new decision fork remains for the operator. The merged plan should adopt Claude's sequencing and clean-state corrections, retain Codex's terminology and bounded-fallback language, and require the saved brief path because `r0/record-intake` treats `client_brief_path` as required and the run spine forbids invented or placeholder audit content (`.claude/skills/test-audit-7r/subroutines/r0/record-intake.md`, `.claude/skills/test-audit-7r/libraries/run-spine.md`).
+
 ## Addendum Log
 
 - Materialized as pending scaffold from parent seed `issues/open/7r-framework.md`.
 - Codex independent planning position added from the planning brief and live strategy blueprint, skill, promotion, and gitignore surfaces.
 - Codex rebuttal addendum added after reading Claude's independent planning position; accepted pre-promote gitignore sequencing and clean-state checks while preserving the blueprint-first proof path.
+- Codex rebuttal-of-rebuttal addendum added after reading Claude's rebuttal; confirmed no remaining decision fork, tightened pre-promote gitignore sequencing, clean-state setup, and scope-faithful fallback boundaries.
