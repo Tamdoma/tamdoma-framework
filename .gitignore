@@ -8,6 +8,26 @@
 .spec/shared/*
 !.spec/shared/infrastructure/
 !.spec/shared/infrastructure/deploy-accounts.yaml
+!.spec/shared/deliverables/
+.spec/shared/deliverables/*
+!.spec/shared/deliverables/audit/
+.spec/shared/deliverables/audit/*
+!.spec/shared/deliverables/audit/7r-audit/
+.spec/shared/deliverables/audit/7r-audit/*
+!.spec/shared/deliverables/audit/7r-audit/promotion.yaml
+!.spec/shared/deliverables/audit/7r-audit/reference-7r-audit/
+!.spec/shared/deliverables/audit/7r-audit/reference-7r-audit/**
+!.spec/workspaces/
+.spec/workspaces/*
+!.spec/workspaces/strategy/
+.spec/workspaces/strategy/*
+!.spec/workspaces/strategy/deliverables/
+.spec/workspaces/strategy/deliverables/*
+!.spec/workspaces/strategy/deliverables/audit/
+.spec/workspaces/strategy/deliverables/audit/*
+!.spec/workspaces/strategy/deliverables/audit/7r-audit/
+.spec/workspaces/strategy/deliverables/audit/7r-audit/*
+!.spec/workspaces/strategy/deliverables/audit/7r-audit/promoted-to.txt
 .temp/
 #issues/
 

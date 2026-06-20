@@ -1,0 +1,26 @@
+{
+  "$schema": "handoff-v1",
+  "id": "2026-06-20T00-16-00Z__r7-reality-pr",
+  "mode": "blueprint",
+  "skill": "test-audit-7r",
+  "blueprint": "seven-r-audit",
+  "phase": "r7-reality-pr",
+  "scope": "reality-pr",
+  "objective": "r7-reality-pr for the canonical reference 7R audit",
+  "inputs": {
+    "scope": "reality-pr",
+    "client_slug": "reference-7r-audit",
+    "run_path": ".spec/workspaces/strategy/deliverables/audit/7r-audit/reference-7r-audit"
+  },
+  "verified_inputs": [
+    "run_path"
+  ],
+  "outputs": {
+    "deliverable_path": ".spec/workspaces/strategy/deliverables/audit/7r-audit/reference-7r-audit/reality-pr.md",
+    "log_path": ".spec/workspaces/strategy/logs/test-audit-7r/reference-7r-audit/r7-reality-pr.md"
+  },
+  "user_confirmation": {
+    "proceed": true,
+    "confirmed_at": "2026-06-20T15:34:40.699Z"
+  }
+}

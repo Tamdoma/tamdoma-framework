@@ -1,0 +1,26 @@
+{
+  "$schema": "handoff-v1",
+  "id": "2026-06-20T00-06-00Z__r0-substrate",
+  "mode": "blueprint",
+  "skill": "test-audit-7r",
+  "blueprint": "seven-r-audit",
+  "phase": "r0-substrate",
+  "scope": "substrate",
+  "objective": "r0-substrate for the canonical reference 7R audit",
+  "inputs": {
+    "scope": "substrate",
+    "client_slug": "reference-7r-audit",
+    "run_path": ".spec/workspaces/strategy/deliverables/audit/7r-audit/reference-7r-audit"
+  },
+  "verified_inputs": [
+    "run_path"
+  ],
+  "outputs": {
+    "deliverable_path": ".spec/workspaces/strategy/deliverables/audit/7r-audit/reference-7r-audit/substrate.md",
+    "log_path": ".spec/workspaces/strategy/logs/test-audit-7r/reference-7r-audit/r0-substrate.md"
+  },
+  "user_confirmation": {
+    "proceed": true,
+    "confirmed_at": "2026-06-20T15:34:40.699Z"
+  }
+}

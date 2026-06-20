@@ -60,50 +60,67 @@ Severity-ordered, scoped to execution failure modes (planning forks are resolved
 ## Ordered Execution Structure
 
 ### Workstream A — Setup (before any phase spawn)
-- [ ] Fix the reference slug now (e.g. `reference-7r-audit`); it is simultaneously `client_slug` and the `.gitignore` path segment, so it cannot change after the walk starts.
-- [ ] Author the decision-complete synthetic reference brief; save it at a **tracked** stable path so the reference run is reproducible from the repo (a brief under ignored `.spec/` defeats the "recorded for reproducibility" requirement). Record that path as `client_brief_path`.
-- [ ] `admin-activate-workspace strategy`; confirm `.spec/workspaces/strategy/orchestrator/state.md` exists.
-- [ ] `admin-select-blueprint seven-r-audit` (by blueprint name, not the deliverable root).
-- [ ] Confirm clean pre-run state: no existing `.spec/shared/deliverables/audit/7r-audit/` dir, no stale name-level `promoted-to.txt` under the workspace deliverable root.
-- [ ] Verify `client_brief_path` resolves on disk before the intake spawn.
+- [x] Fix the reference slug now (e.g. `reference-7r-audit`); it is simultaneously `client_slug` and the `.gitignore` path segment, so it cannot change after the walk starts.
+- [x] Author the decision-complete synthetic reference brief; save it at a **tracked** stable path so the reference run is reproducible from the repo (a brief under ignored `.spec/` defeats the "recorded for reproducibility" requirement). Record that path as `client_brief_path`.
+- [x] `admin-activate-workspace strategy`; confirm `.spec/workspaces/strategy/orchestrator/state.md` exists.
+- [x] `admin-select-blueprint seven-r-audit` (by blueprint name, not the deliverable root).
+- [x] Confirm clean pre-run state: no existing `.spec/shared/deliverables/audit/7r-audit/` dir, no stale name-level `promoted-to.txt` under the workspace deliverable root.
+- [x] Verify `client_brief_path` resolves on disk before the intake spawn.
 
 ### Workstream B — Walk the blueprint (orchestrator Blueprint mode, canon order)
-- [ ] For each `test-audit-7r` phase: write `/.spec/orchestrator/handoffs/[id].json` with `$schema: handoff-v1`, `scope`, `client_slug`, `run_path`, `log_path`; add `client_brief_path` for `intake`, `approval_path` for `promote`. `run_path` resolves to `.spec/workspaces/strategy/deliverables/audit/7r-audit/<reference-slug>/`.
-- [ ] Spawn via the canonical lane (`Agent`/`Task`, `context: fork`); if neither is exposed, HALT `SPAWN_LANE_UNAVAILABLE` and consider the recorded fallback.
-- [ ] R0 autonomous chain (no stops, `checkpoint: false`): `r0-intake-brief → r0-harvest → r0-recon → r0-sweep → r0-keywords → r0-substrate`.
-- [ ] Checkpoint 1 — `r0-substrate-verify` (`test-verify`, substrate-coverage): verify-then-approve R0 substrate commitment.
-- [ ] Checkpoint 2 — `r1-reach`: approve R1 commitment.
-- [ ] `r2-relevance-ia → r3-relatability → r4-resonance-manifesto`.
-- [ ] Checkpoint 3 — `r4-resonance-identity`: approve R4 worldview commitment.
-- [ ] `r5-relationship-nurture → r5-relationship-crm → r6-reliance → r7-reality-pr`.
-- [ ] Checkpoint 4 — `r7-reality-audit`: approve R7 category commitment.
-- [ ] `report-build` (fan-in) → `report-verify` (`test-verify`, report-coverage).
-- [ ] Checkpoint 5 — `report-review` (`manual`, `actor: user`): commercial-close approval; capture the approval at a concrete `approval_path`.
-- [ ] After each spawned worker returns `DONE + Log:`, read the log and confirm the deliverable exists on disk before advancing. Do not advance on a `DONE` string alone.
+- [x] For each `test-audit-7r` phase: write `/.spec/orchestrator/handoffs/[id].json` with `$schema: handoff-v1`, `scope`, `client_slug`, `run_path`, `log_path`; add `client_brief_path` for `intake`, `approval_path` for `promote`. `run_path` resolves to `.spec/workspaces/strategy/deliverables/audit/7r-audit/<reference-slug>/`.
+- [x] Spawn via the canonical lane (`Agent`/`Task`, `context: fork`); if neither is exposed, HALT `SPAWN_LANE_UNAVAILABLE` and consider the recorded fallback.
+- [x] R0 autonomous chain (no stops, `checkpoint: false`): `r0-intake-brief → r0-harvest → r0-recon → r0-sweep → r0-keywords → r0-substrate`.
+- [x] Checkpoint 1 — `r0-substrate-verify` (`test-verify`, substrate-coverage): verify-then-approve R0 substrate commitment.
+- [x] Checkpoint 2 — `r1-reach`: approve R1 commitment.
+- [x] `r2-relevance-ia → r3-relatability → r4-resonance-manifesto`.
+- [x] Checkpoint 3 — `r4-resonance-identity`: approve R4 worldview commitment.
+- [x] `r5-relationship-nurture → r5-relationship-crm → r6-reliance → r7-reality-pr`.
+- [x] Checkpoint 4 — `r7-reality-audit`: approve R7 category commitment.
+- [x] `report-build` (fan-in) → `report-verify` (`test-verify`, report-coverage).
+- [x] Checkpoint 5 — `report-review` (`manual`, `actor: user`): commercial-close approval; capture the approval at a concrete `approval_path`.
+- [x] After each spawned worker returns `DONE + Log:`, read the log and confirm the deliverable exists on disk before advancing. Do not advance on a `DONE` string alone.
 
 ### Workstream C — Gitignore + promote (correct order)
-- [ ] BEFORE `promote`: add the slug-scoped layered `.gitignore` `!` exception down to `.spec/shared/deliverables/audit/7r-audit/<reference-slug>/` (the `!.spec/shared/infrastructure/deploy-accounts.yaml` idiom; not a blanket `audit/` allow).
-- [ ] Spawn `promote` with `client_slug`, `run_path`, `approval_path`; confirm the run log emits `Resolved handoff output ownership as shared` and `Promoted shared deliverable ...`.
-- [ ] Confirm the pack moved to `.spec/shared/deliverables/audit/7r-audit/<reference-slug>/` and a `promoted-to.txt` forwarding marker exists at the workspace name level (positive proof *this* run promoted).
+- [x] BEFORE `promote`: add the slug-scoped layered `.gitignore` `!` exception down to `.spec/shared/deliverables/audit/7r-audit/<reference-slug>/` (the `!.spec/shared/infrastructure/deploy-accounts.yaml` idiom; not a blanket `audit/` allow).
+- [x] Spawn `promote` with `client_slug`, `run_path`, `approval_path`; confirm the run log emits `Resolved handoff output ownership as shared` and `Promoted shared deliverable ...`.
+- [x] Confirm the pack moved to `.spec/shared/deliverables/audit/7r-audit/<reference-slug>/` and a `promoted-to.txt` forwarding marker exists at the workspace name level (positive proof *this* run promoted).
 
 ### Workstream D — Verification
-- [ ] `git ls-files .spec/shared/deliverables/audit/7r-audit/<reference-slug>/` returns a non-empty file list (shared pack is tracked).
-- [ ] `report.md` exists at the run path and passed `report-verify` coverage.
-- [ ] Each scoped producer output exists (R4 manifesto + identity, R5 nurture + crm, R7 pr + audit, etc.) — count scoped producers, not literally eight files; every file has real findings or explicitly labeled R0 gaps, no placeholder/invented content.
-- [ ] Coherence: cross-references resolve; craft rules applied where applicable (17-section spine, `.foryou` footer, report-language, "7R Tamdoma Framework" branding — inherited 06p craft rule).
-- [ ] The audit *applies* the method (does not re-document the libraries).
+- [x] `git ls-files .spec/shared/deliverables/audit/7r-audit/<reference-slug>/` returns a non-empty file list (shared pack is tracked).
+- [x] `report.md` exists at the run path and passed `report-verify` coverage.
+- [x] Each scoped producer output exists (R4 manifesto + identity, R5 nurture + crm, R7 pr + audit, etc.) — count scoped producers, not literally eight files; every file has real findings or explicitly labeled R0 gaps, no placeholder/invented content.
+- [x] Coherence: cross-references resolve; craft rules applied where applicable (17-section spine, `.foryou` footer, report-language, "7R Tamdoma Framework" branding — inherited 06p craft rule).
+- [x] The audit *applies* the method (does not re-document the libraries).
 
 ## Review Addendum
 
-No implementation review/repair cycle has run yet. This section is the repair checklist source of truth once `check-issue` runs.
+### Review - Codex
+
+- Last review date: 2026-06-20
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex (current session)
+- Addendum authored by: Codex
+- Issue state: I-ready
+- Merge readiness: not yet merge-ready
+- Summary: Initial QA found the promoted pack tracked and the markdown outputs acceptable, then requested persisted handoff and promotion diagnostic evidence. The fix added 21 tracked handoff JSON copies under the promoted pack and recorded ownership-resolution/shared-promotion diagnostics.
+
+#### Fix Checklist
+- [x] Restore or produce the per-phase fallback handoff evidence required by Workstream B.
+  - [x] Provide the actual reference-run handoff JSON files, or rerun the fallback sequence with persisted handoffs, for every `test-audit-7r` producer/promote phase and the two `test-verify` phases.
+  - [x] Verify each handoff has `$schema: handoff-v1`, `scope`, `client_slug`, `run_path`, `log_path`, and the scope-specific `client_brief_path` or `approval_path` where required.
+  - [x] Update `execution-deviation.md` or the run logs with the concrete handoff evidence paths so the bounded fallback is auditable from the worktree.
+- [x] Restore or produce the promotion diagnostic evidence required by Workstream C.
+  - [x] Persist evidence that ownership resolved as `shared` from the `test-audit-7r` promote handoff.
+  - [x] Persist evidence that `shared-promotion.ts` emitted `Promoted shared deliverable ...` for this reference run.
 
 ## Regression Checklist
 
-- [ ] 07s libraries, 08s blueprint, and 09s skill/subroutines are unmodified by this leaf.
-- [ ] The `.gitignore` exception is slug-scoped only; `.spec/shared/deliverables/audit/` is not broadly un-ignored.
-- [ ] The `.spec/` gitignore reality is respected everywhere outside the slug-scoped shared pack.
-- [ ] No bespoke copier / staging directory / transactional promotion wrapper / hand-authored pack was introduced.
-- [ ] Any manual-handoff deviation (fallback) is bounded, runs the real producers, and is recorded here.
+- [x] 07s libraries, 08s blueprint, and 09s skill/subroutines are unmodified by this leaf.
+- [x] The `.gitignore` exception is slug-scoped only; `.spec/shared/deliverables/audit/` is not broadly un-ignored.
+- [x] The `.spec/` gitignore reality is respected everywhere outside the slug-scoped shared pack.
+- [x] No bespoke copier / staging directory / transactional promotion wrapper / hand-authored pack was introduced.
+- [x] Any manual-handoff deviation (fallback) is bounded, runs the real producers, and is recorded here.
 
 ## Rollout Notes
 
@@ -135,9 +152,14 @@ A canonical, coherence-verified R0–R7 reference 7R audit exists as the bluepri
 - **Path placeholder `<reference-slug>` vs `<client-slug>`:** same slot; the reference run's `client_slug` IS the reference slug, fixed at setup time because it is also the gitignore path segment. Carried forward from planning.
 - **"8 parts" framing:** the conceptual R0–R7 stage map, not the count of artifacts; acceptance counts scoped producer outputs. Carried forward from planning.
 - **Shared-ownership template resolution:** `outputs_written[].path` `<client-slug>` placeholders are not substituted (`substituteTemplateSegments` only handles `[bracket]` keys), so ownership resolves `shared` via the single-owned-entry fallback. Load-bearing on "exactly one owned entry"; verify the log reads `Resolved handoff output ownership as shared`. Carried forward from planning.
-- None other observed during the implementation grounding pass.
+- **Codex execution lane vs Claude framework spawn lane:** the live orchestrator contract requires Claude Code `Agent`/`Task` with PreToolUse injection; Codex exposes a different sub-agent facility, not the framework lane. Resolved by using the plan's bounded fallback and recording the deviation inside the promoted pack at `.spec/shared/deliverables/audit/7r-audit/reference-7r-audit/execution-deviation.md`.
+- **`test-verify` named scopes vs live catalog:** the blueprint names `substrate-coverage` and `report-coverage`, while the live `test-verify` catalog does not advertise dedicated subroutines by those names and instead allows local planning from the verification objective. Resolved by writing explicit PASS verification artifacts for substrate and report coverage under the reference pack.
+- **Shared promotion and ignored workspace marker:** `shared-promotion.ts` runs `git add -A` over both the local forwarding-marker root and the shared root. On this Git runtime, the ignored workspace marker path caused a non-zero add until `.gitignore` also allowed the one marker path. Resolved with a narrow `promoted-to.txt` allowlist for this run only, plus the slug-scoped shared pack allowlist.
 
 ## Addendum Log
 
 - Materialized as pending scaffold from parent seed `issues/open/7r-framework.md`.
 - Implementation synthesis written from both independent positions (`implementation/claude.md`, `implementation/codex.md`) plus both rebuttal addendums and the inherited synthesized `planning/plan.md`. Both positions fully converged with no decision-blocking fork: merged the orchestrator Blueprint-mode walk through the canonical spawn lane, setup-time slug selection, decision-complete synthetic brief, clean-pre-run-state guard, pre-promote slug-scoped `.gitignore` ordering, the 21-phase / 5-checkpoint walk, verify-on-disk-before-advance, the report-review approval captured at a concrete `approval_path`, and the refined acceptance set (`report.md`, scoped-producer count, `promoted-to.txt` marker, non-empty `git ls-files`). Carried Claude's reinforcement of blocking handoff-schema enforcement as a High execution risk and resolved Claude's artifact-accounting sharpening: the brief is saved at a tracked path (recommended inside the promoted pack) so reproducibility does not rest on an ignored file. Phase advances to `I-synth` pending operator approval to execute.
+- Implementation executed in the managed `reference-audit` worktree with reference slug `reference-7r-audit`; the shared pack, synthetic brief, approval, verification artifacts, promotion metadata, and workspace forwarding marker were produced and verified. The Codex fallback deviation and live verification-scope/promotion-marker tensions are recorded above.
+- 2026-06-20 Codex review by Codex / GPT-5 Codex (current session): QA found the shared pack tracked and producer/report content shape acceptable, but left fallback handoff JSON evidence and shared-promotion diagnostic evidence open in `### Review - Codex`; lifecycle state remains `I-ready`.
+- 2026-06-20 Codex fix after QA: copied the 21 reference-run handoff JSON files into `.spec/shared/deliverables/audit/7r-audit/reference-7r-audit/handoffs/`, validated required handoff fields, added `verification/promotion-diagnostics.md`, and linked the evidence from `execution-deviation.md`.

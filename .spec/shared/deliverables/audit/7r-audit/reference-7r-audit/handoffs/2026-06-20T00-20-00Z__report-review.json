@@ -1,0 +1,26 @@
+{
+  "$schema": "handoff-v1",
+  "id": "2026-06-20T00-20-00Z__report-review",
+  "mode": "blueprint",
+  "skill": "manual",
+  "blueprint": "seven-r-audit",
+  "phase": "report-review",
+  "scope": "review",
+  "objective": "report-review for the canonical reference 7R audit",
+  "inputs": {
+    "scope": "review",
+    "client_slug": "reference-7r-audit",
+    "run_path": ".spec/workspaces/strategy/deliverables/audit/7r-audit/reference-7r-audit"
+  },
+  "verified_inputs": [
+    "run_path"
+  ],
+  "outputs": {
+    "deliverable_path": ".spec/workspaces/strategy/deliverables/audit/7r-audit/reference-7r-audit/approvals/report-review.md",
+    "log_path": ".spec/workspaces/strategy/logs/test-audit-7r/reference-7r-audit/report-review.md"
+  },
+  "user_confirmation": {
+    "proceed": true,
+    "confirmed_at": "2026-06-20T15:34:40.699Z"
+  }
+}
