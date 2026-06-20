@@ -125,7 +125,10 @@ A canonical, coherence-verified R0–R7 reference 7R audit exists as the bluepri
 ## Doc/Code Tensions
 
 - **Reference vs live audit:** "both reference + reusable" means a synthetic reference instance proves the reusable pipeline. Resolved: synthetic brief unless operator supplies one.
-- **Shared-deliverable tracking:** gitignored by default; needs the `!` exception. Resolved: apply the 08s-designed exception here.
+- **Shared-deliverable tracking:** gitignored by default; needs the `!` exception. Resolved: apply the 08s-designed exception here. Sequencing: the workspace deliverable is untracked, so `shared-promotion.ts` runs `fs.renameSync` + `git add -A`, which skips a still-ignored shared path; the `!` exception must be applied BEFORE the `promote` phase, not after (`.claude/hooks/infrastructure/shared-promotion.ts`).
+- **Blueprint name:** brief calls it the `7r-audit` blueprint; the live blueprint name/file is `seven-r-audit` (`.claude/workspaces/strategy/blueprints/seven-r-audit.md`). Resolved: `7r-audit` is the deliverable *name segment* in the path; `seven-r-audit` is the blueprint.
+- **Deliverable path placeholder:** brief uses `<reference-slug>`; the blueprint and `finalize/promote-deliverable` use `<client-slug>` (`.spec/workspaces/strategy/deliverables/audit/7r-audit/<client-slug>/`). Resolved: same slot; the reference run's client-slug IS the reference slug.
+- **"8 parts" framing:** brief frames the audit as 8 parts (R0 + R1–R7); the live blueprint runs finer-grained per-phase producers (R4 = manifesto + identity; R5 = nurture + crm; R7 = reality-pr + reality-audit) across 18 `test-audit-7r` phases plus report-build. Resolved: "8 parts" is the conceptual R0–R7 stage map, not the count of produced artifacts.
 - None other observed during the planning grounding pass.
 
 ## Addendum Log
