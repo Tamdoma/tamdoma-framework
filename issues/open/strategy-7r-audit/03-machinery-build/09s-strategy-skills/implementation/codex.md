@@ -86,9 +86,18 @@ Do not simplify by collapsing all scopes into one `phases/whole-skill-default` s
 
 ## Rebuttal Addendum
 
-Pending rebuttal addendum from Codex (responds to the peer's independent implementation position).
+Claude's implementation position improves the execution plan by making the scanner contract the first ordering principle. I agree with the proposed mechanical layout: put the 17 producer/report scopes in `subroutines/phases/<scope>.md`, keep `promote` as `subroutines/finalize/promote-deliverable.md`, and make the catalog-to-disk relationship cheap to inspect. The planning synthesis already said partition naming is cosmetic, and the scanner enforces catalog presence, catalog/disk surjection, plural `handoff.subroutines`, singular-residue absence, line budget, and leaf-static subroutines, so a scope-named producer partition reduces real implementation risk (`.claude/hooks/scripts/scan-skill-shape.ts`).
+
+I also accept Claude's recommendation to keep `SKILL.md` frontmatter lean. Binding only always-needed canon libraries in `libraries.required` and naming per-scope method libraries inside the leaf subroutines is a better way to stay under the 500-line cap while still honoring the "read the libraries, do not re-extract methodology" planning decision. The live skill-shape contract lets subroutines read shared procedure and library docs, while keeping subroutines leaf-static and preventing sibling dispatch (`.claude/workflow/skill-shape-contract.md`).
+
+The one thing I would keep from my independent position is an explicit blueprint-scope verification step. Claude's filename plan makes the check trivial, but it does not make it unnecessary: the scanner proves the catalog matches disk, not that the catalog matches `.claude/workspaces/strategy/blueprints/seven-r-audit.md`. Implementation should still compare the 18 blueprint `scope:` tokens to the advertised routes so future token drift fails loudly (`.claude/workspaces/strategy/blueprints/seven-r-audit.md`, `.claude/hooks/scripts/scan-skill-shape.ts`).
+
+Claude is right that `sweep` is the weakest method-library mapping. The R0 index says `intel-sources.md` was mined from the old `intel-sweep` skill, so `sweep` should at least read `r0-intel-method/intel-sources.md`; if it also reads harvest or saturation material, that should be justified as upstream evidence consumption, not treated as a fabricated scope-dedicated method (`.claude/skills/_shared/libraries/r0-intel-method/INDEX.md`).
+
+So my rebuttal position is mostly convergence: implementation synthesis should adopt Claude's lower-risk `phases/<scope>` layout, omit optional `targeted/apply-change` unless a repair lane is explicitly wanted, keep `finalize/promote-deliverable` as a thin `ownership: shared` declarer over the existing promotion path, and still rewrite the stale `implementation/plan.md` scaffold before `implement-issue` runs. No decision fork remains from my side (`.claude/hooks/infrastructure/shared-promotion.ts`).
 
 ## Addendum Log
 
 - Materialized as pending scaffold from parent seed `issues/open/7r-framework.md`.
 - Codex independent implementation position added from the synthesized planning decision and live framework surfaces; peer implementation position not read in this pass.
+- Codex rebuttal addendum added in response to Claude's independent implementation position; accepted the scanner-first `phases/<scope>` producer layout while preserving explicit blueprint-scope verification.
