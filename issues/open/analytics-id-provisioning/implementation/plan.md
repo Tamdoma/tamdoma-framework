@@ -87,16 +87,16 @@ Pending — populated during the check phase.
 
 ## Regression Checklist
 
-- [ ] `consent-lifecycle` gate behavior unchanged (script, fixtures, registry entry untouched).
-- [ ] `container.type` mutual exclusivity (`gtm` xor `ga4-direct`) preserved.
-- [ ] Secret/env handling for genuinely secret values unchanged.
-- [ ] GA4-measurement-ID-inside-GTM single-stack rule preserved (no second client script under `gtm`).
-- [ ] No new per-blueprint coupling; all five analytics-bearing blueprints still purely delegate.
-- [ ] The new `src/data/analytics.public.json` is not flagged by the architecture-compliance or data-granularity gates.
-- [ ] `hooks:selftest` → `test-analytics-config-contracts.ts` green after `public_env` removal.
-- [ ] `test:analytics-id-gate` runs all five fixtures + the parity assertion in CI.
-- [ ] `bun run framework:verify` green on the single commit.
-- [ ] Final `grep` proves no live surface still asserts the env-var contract.
+- [x] `consent-lifecycle` gate behavior unchanged (script, fixtures, registry entry untouched).
+- [x] `container.type` mutual exclusivity (`gtm` xor `ga4-direct`) preserved.
+- [x] Secret/env handling for genuinely secret values unchanged.
+- [x] GA4-measurement-ID-inside-GTM single-stack rule preserved (no second client script under `gtm`).
+- [x] No new per-blueprint coupling; all five analytics-bearing blueprints still purely delegate.
+- [x] The new `src/data/analytics.public.json` is not flagged by the architecture-compliance or data-granularity gates.
+- [x] `hooks:selftest` → `test-analytics-config-contracts.ts` green after `public_env` removal.
+- [x] `test:analytics-id-gate` runs all five fixtures + the parity assertion in CI.
+- [x] `bun run framework:verify` green on the single commit.
+- [x] Final `grep` proves no live surface still asserts the env-var contract.
 
 ## Rollout Notes
 
