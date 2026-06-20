@@ -77,6 +77,26 @@ Synthesized from both implementation consultant positions and both rebuttal adde
 - **Scaffold-rewrite guard (adopted from Codex, conceded by Claude).** Synthesis must replace the pending `implementation/plan.md` scaffold before `implement-issue` runs, and the plan must block execution from the scaffold. This brief is that replacement; the Execution trigger records the guard.
 - **`clean:state` is not a full activation rollback (adopted from Codex's rebuttal).** If a live activation smoke is run, the mutation is recorded as test evidence; `clean:state` is not treated as having undone it. The static walk remains preferred precisely to avoid this.
 
+### Review - Claude
+
+- Last review date: 2026-06-20
+- Checked by agent: Claude
+- Checker LLM: claude-opus-4-8
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Verification-only A–E gate executed faithfully; the one routed defect (A2 reference-index drift → 04p-intel-method) was independently reproduced and is correctly routed fix-forward, not patched here. No required fixes; the degraded self-QA (QA agent could not spawn) is the only residual risk, and this check-issue pass is the independent second-pair-of-eyes that compensates for it.
+
+#### Fix Checklist
+- No required fixes. The following were verified clean:
+  - [x] Contract coverage: A1/A2/A3 + B/C/D/E all executed with durable evidence in `## Integration-QA Record`; regression checklist fully checked against captured evidence.
+  - [x] A2 routed defect reproduced independently: re-ran `bun issues/.scripts/audit-reference-index-drift.ts 4f7ad53d ee9599e7` → identical 7 `r0-intel-method/` component-doc rows, all `inline-repair-eligible`, `unscriptable_reasons: []`. Routed to 04p-intel-method, not patched here (correct for a verification-only leaf).
+  - [x] Anchor-capture finding (not flagged): the 7 missing `grounding.index` rows were added by 04p-intel-method, not by this leaf's implementation (only `plan.md` changed), so they are not a check-issue index-drift finding against this leaf and are already routed.
+  - [x] Overscope: only `implementation/plan.md` changed (committed 025afa63); integration-qa worktree has zero edits; pre-existing unrelated `.claude/hooks/tests/context-loading-coverage.md` correctly left untouched.
+  - [x] `## Grounding Anchors` and `## Doc/Code Tensions` present, current, and substantive; no vocabulary drift from configured grounding.
+- Residual risk (no fix required):
+  - [ ] Optional: re-run the spawn-based QA reviewer once transient `529 Overloaded` clears, to upgrade the disclosed degraded self-QA. Non-blocking — this independent check-issue review already covers the gate.
+
 ## Integration-QA Record
 
 Durable sign-off record for the A–E gate. Executed against the live repo at base `4f7ad53d` (parent of the first strategy commit `e7152ea4`) → head `ee9599e7`. Result: **PASS with one routed defect** — the strategy layer is coherent, machinery-clean, framework-valid, and runnable end-to-end; one narrow reference-index registration drift is routed fix-forward to 04p-intel-method.
