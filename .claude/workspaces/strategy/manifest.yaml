@@ -1,0 +1,4 @@
+name: strategy
+scope: named
+default_artifact_root: strategy/
+default_planning_root: .spec/workspaces/strategy/
