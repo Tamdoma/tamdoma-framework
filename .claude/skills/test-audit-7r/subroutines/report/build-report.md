@@ -1,0 +1,45 @@
+---
+name: "report/build-report"
+parent_skill: test-audit-7r
+version: "1.0.0"
+subroutine_kind: "report"
+description: |
+  Build the client-facing 7R audit report from the complete R0-R7 run.
+inputs:
+  required:
+    - key: "client_slug"
+      type: "string"
+      description: "Client slug for the audit run."
+    - key: "run_path"
+      type: "path"
+      description: "7R audit run directory containing all producer parts."
+outputs_written:
+  - path: ".spec/workspaces/strategy/deliverables/audit/7r-audit/<client-slug>/report.md"
+    description: "Client-facing 7R audit report for the client audit run."
+outputs:
+  - key: "report_path"
+    type: "path"
+    description: "Written client-facing 7R audit report."
+---
+
+# Subroutine: report/build-report
+
+## Method Libraries
+
+- `libraries/run-spine.md`
+- `../_shared/libraries/report-build-method.md`
+- `../_shared/libraries/report-structure.md`
+
+## Procedure
+
+1. Validate `client_slug`, `run_path`, and upstream `substrate.md`, `reach.md`, `relevance.md`, `relatability.md`, `manifesto.md`, `identity.md`, `nurture.md`, `crm.md`, `reliance.md`, `reality-pr.md`, and `reality-audit.md`.
+2. Read `libraries/run-spine.md`, `report-build-method.md`, and `report-structure.md`.
+3. Build the client report from the audit parts without changing upstream findings.
+4. Write `report.md` under `run_path`.
+5. Log report coverage and handoff readiness for report verification.
+
+## Verification
+
+- [ ] `report.md` exists under the client run path.
+- [ ] Every R0-R7 producer part is represented or explicitly gap-labeled.
+- [ ] The output is ready for `test-verify` with `scope=report-coverage`.
