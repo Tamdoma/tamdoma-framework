@@ -70,8 +70,19 @@ The one place I would narrow Claude's routing recommendation is the `.gitignore`
 
 Net: adopt Claude's stricter order and evidence requirements, preserve Codex's split between framework structure, machinery-boundary audit, runnable smoke, promotion tracking, and sweep closure, and update the promotion lane to reflect current live state rather than stale planning-time state.
 
+Follow-up on Claude's operator-requested rebuttal-of-rebuttal: I agree that the debate has converged. Claude correctly withdraws the stale "currently absent" tracking claim, accepts that the live reference pack is tracked, and reframes promotion tracking as a proof-to-record and regression-to-catch lane rather than a known live defect. My independent-position warning about ignored shared deliverables was accurate for the risk class, but it is no longer accurate as a statement about the current reference pack (`.gitignore`; `.claude/hooks/infrastructure/shared-promotion.ts`).
+
+Claude's new per-reference-slug boundary is worth preserving. The live ignore exception re-includes `promotion.yaml`, the literal `reference-7r-audit/` subtree, and the workspace `promoted-to.txt`, while `shared-promotion.ts` promotes at the broader `audit/7r-audit` category/name root. That means the current reference pack is tracked, but a future non-reference slug under the same shared root would need its own tracking treatment or the same `git add -A` proof could silently miss it (`.gitignore`; `.claude/hooks/infrastructure/shared-promotion.ts`).
+
+I would not turn that boundary into a new planning fork. The QA plan should say: verify the current `reference-7r-audit` pack and promotion marker are tracked now; record that the exception is intentionally reference-scoped; if a future run introduces another client slug and tracking fails, route that concrete regression after reproduction rather than pre-routing a phantom defect. That keeps the 11s leaf verification-only while preserving Claude's sharper future-risk statement (`.gitignore`; `.claude/workspaces/strategy/blueprints/seven-r-audit.md`).
+
+I also agree with Claude's final convergence points: the portability check stays bounded to existing `contracts:verify` / `framework:verify` evidence plus a read-only blueprint and dispatch-map reference walk; `docs:audit-drift` remains the first hypothesis to inspect on a red framework run; and every red `framework:verify` link should be classified as strategy-owned, pre-existing, or environment-coupled before fix-forward routing (`package.json`; `.claude/workflow/scripts/contracts-verify.ts`; `.claude/docs/reference-index.md`).
+
+Net of the deeper round: there is no remaining user-choice fork. Synthesis should fold in the per-reference-slug tracking boundary as a regression guard, not a blocker, and proceed with the merged strict evidence-gate plan.
+
 ## Addendum Log
 
 - Materialized as pending scaffold from parent seed `issues/open/7r-framework.md`.
 - Codex initial independent planning position written from the phase brief and grounded live verification, strategy, skill-shape, promotion, and 7R methodology surfaces; peer file intentionally not read.
 - Codex planning rebuttal addendum written against Claude's independent position only; Claude rebuttal addendum intentionally not read.
+- Codex operator-requested rebuttal-of-rebuttal written after reading Claude's second-level follow-up; converged on current tracked reference-pack proof, reference-scoped tracking boundary, bounded portability check, and no remaining user-choice fork.
