@@ -55,6 +55,15 @@
       "args": ["${project_path}", "--analytics-config-path", "${analytics_config_path}"],
       "description": "Verifies analytics Consent Mode v2 has a closed lifecycle in shipped dist/**/*.html: non-analytics builds pass with empty analytics_config_path, analytics output without config fails, region-required builds deny-first with a reachable opener, and opt-out-only none/granted builds grant analytics_storage only.",
       "timeout_ms": 15000
+    },
+    {
+      "id": "analytics-id-presence",
+      "phases": ["development"],
+      "blocking": true,
+      "script": "scripts/verify-analytics-id.js",
+      "args": ["${project_path}", "--analytics-config-path", "${analytics_config_path}"],
+      "description": "Verifies shipped dist/**/*.html contains provider-appropriate public analytics IDs from loader query params, denies placeholders and wrong-provider IDs, and fails configured analytics builds with no real loader ID.",
+      "timeout_ms": 15000
     }
   ]
 }

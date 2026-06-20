@@ -65,8 +65,9 @@ IF container_type == "ga4-direct":
 ```yaml
 container:
   type: gtm
-  public_env:
-    container_id: PUBLIC_GTM_CONTAINER_ID
+  public_id_sink:
+    path: src/data/analytics.public.json
+    key: gtm_container_id
   load:
     strategy: async
     inject: head
@@ -76,22 +77,23 @@ container:
 ```yaml
 container:
   type: ga4-direct
-  public_env:
-    measurement_id: PUBLIC_GA4_MEASUREMENT_ID
+  public_id_sink:
+    path: src/data/analytics.public.json
+    key: ga4_measurement_id
   load:
     strategy: async
     inject: head
 ```
 
-### Step 4: Determine Environment Variable Names
+### Step 4: Determine Public ID Sink
 
 ```
 IF container_type == "gtm":
-  container_id_env = "PUBLIC_GTM_CONTAINER_ID"
-  measurement_id_env = "PUBLIC_GA4_MEASUREMENT_ID"
+  analytics_public_id_key = "gtm_container_id"
 ELSE:
-  container_id_env = null  # Not used for ga4-direct
-  measurement_id_env = "PUBLIC_GA4_MEASUREMENT_ID"
+  analytics_public_id_key = "ga4_measurement_id"
+
+analytics_public_id_sink_path = "src/data/analytics.public.json"
 ```
 
 ### Step 5: Return Configuration
@@ -105,18 +107,13 @@ Inject: head
 
 --- CONTAINER_CONFIG ---
 type: {container_type}
-public_env:
-  container_id: {container_id_env}
-  measurement_id: {measurement_id_env}
+public_id_sink:
+  path: src/data/analytics.public.json
+  key: {analytics_public_id_key}
 load:
   strategy: async
   inject: head
 --- END CONTAINER_CONFIG ---
-
---- ENV_VARS ---
-{container_id_env}: "GTM-XXXXXXX"  # Placeholder for .env.example
-{measurement_id_env}: "G-XXXXXXXXXX"  # Placeholder for .env.example
---- END ENV_VARS ---
 ```
 
 ---
@@ -126,8 +123,8 @@ load:
 | Field | Type | Description |
 |-------|------|-------------|
 | `container.type` | enum | "gtm" or "ga4-direct" |
-| `container.public_env.container_id` | string | Env var name for GTM ID |
-| `container.public_env.measurement_id` | string | Env var name for GA4 ID |
+| `container.public_id_sink.path` | string | Committed public ID JSON path (`src/data/analytics.public.json`) |
+| `container.public_id_sink.key` | string | Provider-specific public ID key (`gtm_container_id` or `ga4_measurement_id`) |
 | `container.load.strategy` | enum | "async" (always) |
 | `container.load.inject` | enum | "head" (always) |
 
@@ -159,5 +156,5 @@ load:
 - [ ] Container type is valid enum
 - [ ] Load strategy is "async"
 - [ ] Load inject is "head"
-- [ ] Environment variable names follow pattern
+- [ ] Public ID sink path/key matches the selected provider
 - [ ] Provider compatibility validated

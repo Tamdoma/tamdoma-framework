@@ -20,13 +20,45 @@ Reads an analytics configuration YAML file (from `arch-create-analytics-config`)
 4. HALT if config is invalid or missing required fields
 ```
 
-### 2. Verify Project Structure
+### 2. Resolve Public Analytics ID
+
+Resolve the public analytics ID after config validation and before provider
+dispatch. Public analytics IDs are not secrets and must not use `.env`.
+
+Framework constants:
+
+| Container Type | `outputs.json` source | Sink file | Sink key |
+|----------------|-----------------------|-----------|----------|
+| `gtm` | `container.public_id` | `src/data/analytics.public.json` | `gtm_container_id` |
+| `ga4-direct` | `data_stream.measurement_id` | `src/data/analytics.public.json` | `ga4_measurement_id` |
+
+Strict ladder:
+
+```
+IF fresh outputs.json exists and contains the provider ID:
+  resolved_public_id = provider ID from outputs.json
+ELSE IF src/data/analytics.public.json exists and contains the provider key:
+  resolved_public_id = committed sink value
+ELSE:
+  AskUserQuestion:
+    "Enter the public analytics ID to write to src/data/analytics.public.json at key {provider_key}."
+
+IF resolved_public_id is missing, empty, undefined, malformed, or denylisted:
+  HALT: MISSING_ANALYTICS_ID: Real public analytics ID required for {provider_key}. Validity is defined in .claude/skills/dev-build-astro/scripts/analytics-id-rules.js.
+
+Write src/data/analytics.public.json with only the selected provider key.
+```
+
+`outputs.json` always wins when present. The committed sink is only a rerun
+fallback when there is no fresh `outputs.json`.
+
+### 3. Verify Project Structure
 
 Confirm Astro project has required structure:
 - `src/layouts/` exists
 - At least one layout file exists (`.astro` extension)
 
-### 3. Dispatch to Provider and Consent Subroutines
+### 4. Dispatch to Provider and Consent Subroutines
 
 Dispatch in two dimensions:
 
@@ -68,11 +100,13 @@ Use only when:
 - Minimal tracking requirements
 - No plans to add marketing pixels
 
-### 4. Verify Implementation
+### 5. Verify Implementation
 
 After provider subroutine completes, verify:
 
 - [ ] Analytics component created at `src/components/Analytics.astro`
+- [ ] Public ID sink written at `src/data/analytics.public.json`
+- [ ] Sink contains `gtm_container_id` xor `ga4_measurement_id`
 - [ ] Component imported in layout(s)
 - [ ] dataLayer initialized BEFORE tracking scripts
 - [ ] Consent Mode v2 default follows `privacy.consent.default`
@@ -81,18 +115,15 @@ After provider subroutine completes, verify:
 - [ ] SPA page view handler present using `astro:page-load`
 - [ ] Handler uses `{ once: false }` for repeated navigation
 - [ ] Custom event handlers use event delegation
-- [ ] `.env.example` includes required environment variables
 
-### 5. Return
+### 6. Return
 
 ```
 DONE
 - Analytics component: src/components/Analytics.astro
 - Container type: [gtm|ga4-direct]
 - Layout updated: [list of updated layouts]
-- Environment variables required:
-  - PUBLIC_GTM_CONTAINER_ID (if gtm)
-  - PUBLIC_GA4_MEASUREMENT_ID
+- Public ID sink: src/data/analytics.public.json
 - CSP hints: [list domains to whitelist]
 ```
 
@@ -127,14 +158,13 @@ $schema: analytics-config-v1
 
 container:
   type: gtm  # gtm | ga4-direct
-  public_env:
-    container_id: PUBLIC_GTM_CONTAINER_ID
+  public_id_sink:
+    path: src/data/analytics.public.json
+    key: gtm_container_id
 
 analytics:
   ga4:
     enabled: true
-    public_env:
-      measurement_id: PUBLIC_GA4_MEASUREMENT_ID
 
 privacy:
   consent:

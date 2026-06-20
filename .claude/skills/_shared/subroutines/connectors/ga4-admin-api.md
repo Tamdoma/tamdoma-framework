@@ -268,7 +268,7 @@ Status: SUCCESS
   "createTime": "2026-01-29T10:05:00Z",
   "updateTime": "2026-01-29T10:05:00Z",
   "webStreamData": {
-    "measurementId": "G-XXXXXXXXXX",
+    "measurementId": "G-REAL123456",
     "firebaseAppId": "",
     "defaultUri": "https://example.com"
   }
@@ -279,7 +279,7 @@ Status: SUCCESS
 **Key extraction:**
 ```bash
 MEASUREMENT_ID=$(echo "$RESPONSE" | jq -r '.webStreamData.measurementId')
-# Returns: G-XXXXXXXXXX
+# Returns: G-REAL123456
 ```
 
 ## Security Notes
@@ -296,4 +296,4 @@ MEASUREMENT_ID=$(echo "$RESPONSE" | jq -r '.webStreamData.measurementId')
 - Rate limits: 120 requests per minute per project
 - Property creation requires `analytics.edit` scope
 - Data streams are created under properties, not accounts
-- The `measurementId` (G-XXXXXXXXXX) is returned when creating a web data stream
+- The `measurementId` is returned when creating a web data stream

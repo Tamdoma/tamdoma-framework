@@ -15,21 +15,20 @@ Why:
 
 If `container.type: ga4-direct` is used, GTM-dependent providers (like Microsoft Clarity via GTM) must be disabled.
 
-## Environment Variable Naming
+## Public ID Sink
 
-Use `PUBLIC_` prefix for client-side safe values. Store NAMES in config, not values.
+Public analytics IDs are not secrets. Resolve the real value during the
+analytics phase and write it to the committed generated-project sink.
 
 ```yaml
-# CORRECT - env var names
-public_env:
-  container_id: PUBLIC_GTM_CONTAINER_ID
-  measurement_id: PUBLIC_GA4_MEASUREMENT_ID
-
-# WRONG - actual values
-public_env:
-  container_id: GTM-XXXXXXX
-  measurement_id: G-XXXXXXXXXX
+container:
+  type: gtm
+  public_id_sink:
+    path: src/data/analytics.public.json
+    key: gtm_container_id
 ```
+
+For `container.type: ga4-direct`, use `key: ga4_measurement_id`.
 
 ## Consent Defaults
 
@@ -163,7 +162,7 @@ Before completing config:
 
 - [ ] Schema is `analytics-config-v1`
 - [ ] Container type is `gtm`
-- [ ] All IDs use env var NAMES (not values)
+- [ ] Public ID sink path/key is present and matches the container type
 - [ ] Consent default is `denied` for opt-in or unknown regions
 - [ ] Consent default is `granted` only for confirmed opt-out-only/no-consent-required analytics
 - [ ] SPA mode matches project requirements

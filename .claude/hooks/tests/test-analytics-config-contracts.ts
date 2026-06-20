@@ -97,6 +97,40 @@ function run(): void {
   for (const key of ['$schema', 'created', 'project_slug', 'mode', 'api_mode', 'container', 'analytics', 'privacy', 'security', 'goals']) {
     assert(key in example, `config-schema.yaml example missing key: ${key}`);
   }
+  const schemaText = JSON.stringify(configSchema, null, 2);
+  const exampleText = JSON.stringify(example, null, 2);
+  assert(!schemaText.includes('public_env'), 'config-schema.yaml must not define public_env ID fields');
+  assert(!schemaText.includes('PUBLIC_GTM_CONTAINER_ID'), 'config-schema.yaml must not define GTM public ID env var names');
+  assert(!schemaText.includes('PUBLIC_GA4_MEASUREMENT_ID'), 'config-schema.yaml must not define GA4 public ID env var names');
+  assert(
+    configSchema.container?.public_id_sink?.path?.const === 'src/data/analytics.public.json',
+    'config-schema.yaml must define committed public ID sink path'
+  );
+  assert(
+    Array.isArray(configSchema.container?.public_id_sink?.key?.enum)
+      && configSchema.container.public_id_sink.key.enum.includes('gtm_container_id')
+      && configSchema.container.public_id_sink.key.enum.includes('ga4_measurement_id'),
+    'config-schema.yaml must define provider public ID sink keys'
+  );
+  assert(
+    example.container?.public_id_sink?.path === 'src/data/analytics.public.json',
+    'config-schema.yaml example must include committed public ID sink path'
+  );
+  assert(
+    example.container?.public_id_sink?.key === 'gtm_container_id',
+    'config-schema.yaml example must include GTM public ID sink key'
+  );
+  assert(!exampleText.includes('public_env'), 'config-schema.yaml example must not include public_env');
+
+  const analyticsConfigTemplate = readText('.claude/skills/arch-create-analytics-config/kit/templates/analytics-config.yaml.j2');
+  assert(
+    analyticsConfigTemplate.includes('public_id_sink:'),
+    'analytics-config.yaml.j2 must render public_id_sink'
+  );
+  assert(
+    !analyticsConfigTemplate.includes('public_env:'),
+    'analytics-config.yaml.j2 must not render public_env'
+  );
 
   const goalsSchema = yaml.load(readText('.claude/skills/arch-create-analytics-config/kit/goals-schema.yaml'));
   const ecommerceProps = goalsSchema?.goals?.items?.properties?.ecommerce?.properties;

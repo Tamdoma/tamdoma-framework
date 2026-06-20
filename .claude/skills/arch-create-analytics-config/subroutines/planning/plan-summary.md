@@ -99,7 +99,7 @@ PLAN_SUMMARY
 
 | Setting | Value |
 |---------|-------|
-| Measurement ID | {measurement_id} (from env var) |
+| Measurement ID | {measurement_id} (from resolved public ID sink) |
 | Conversions to Mark | {conversion_count} |
 
 ### Goals Mapped

@@ -89,8 +89,8 @@ Setting up proper analytics tracking traditionally requires:
 │                                                                 │
 │  TAMDOMA DOES:                                                  │
 │  ┌─────────────────────────────────────────────────────────┐   │
-│  │  1. Creates GTM container (GTM-XXXXXXX)                  │   │
-│  │  2. Creates GA4 property + data stream (G-XXXXXXXXXX)    │   │
+│  │  1. Creates GTM container (GTM-REAL1234)                  │   │
+│  │  2. Creates GA4 property + data stream (G-REAL123456)    │   │
 │  │  3. Creates "Form Submit" trigger                        │   │
 │  │  4. Creates "Phone Click" trigger                        │   │
 │  │  5. Creates GA4 event tags for each                      │   │
@@ -580,7 +580,7 @@ Tamdoma generates platform-specific implementation guides based on your e-commer
 │  GOOGLE TAG MANAGER                                             │
 │  ═══════════════════                                            │
 │                                                                 │
-│  Container (GTM-XXXXXXX)                                        │
+│  Container (GTM-REAL1234)                                        │
 │  │                                                              │
 │  ├── Variables (for e-commerce)                                 │
 │  │   ├── ecommerce.items                                        │
@@ -612,7 +612,7 @@ Tamdoma generates platform-specific implementation guides based on your e-commer
 │                                                                 │
 │  Property                                                       │
 │  │                                                              │
-│  ├── Data Stream (G-XXXXXXXXXX)                                 │
+│  ├── Data Stream (G-REAL123456)                                 │
 │  │   └── Web stream for your domain                             │
 │  │                                                              │
 │  └── Conversion Events                                          │

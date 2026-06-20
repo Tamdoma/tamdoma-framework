@@ -26,7 +26,7 @@ Generates the `gtm-desired-state.json` file containing all GTM resources that wi
 | Input | Source | Description |
 |-------|--------|-------------|
 | `goals` | From load-handoff | Goal definitions |
-| `measurement_id` | From config or placeholder | GA4 measurement ID |
+| `measurement_id` | From apply-mode API output or committed sink | GA4 measurement ID |
 | `clarity_enabled` | From decisions | Clarity status |
 | `mode` | From load-handoff | plan or apply |
 | `project_slug` | From load-handoff | Project identifier |
@@ -183,7 +183,7 @@ Trigger references (`__TRIGGER_REF__*__`) allow tags to reference triggers witho
   "generated": "2026-01-31T12:00:00Z",
   "project_slug": "my-project",
   "mode": "plan",
-  "measurement_id": "G-XXXXXXXXXX",
+  "measurement_id": "G-REAL123456",
 
   "triggers": [
     {

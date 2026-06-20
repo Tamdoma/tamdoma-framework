@@ -335,7 +335,7 @@ inputs_required:
     description: Root path of Astro project
   - name: measurement_id
     type: string
-    description: GA4 measurement ID (G-XXXXXXXXXX)
+    description: GA4 measurement ID
 outputs_written:
   - path: "[project_path]/src/components/Analytics.astro"
     description: GA4 tracking component
@@ -343,7 +343,7 @@ outputs_written:
     description: Updated config with CSP headers
 halt_conditions:
   - "HALT: MISSING_INPUT: [project_path, measurement_id]"
-  - "HALT: INVALID_ID: Measurement ID must match G-XXXXXXXXXX format"
+  - "HALT: INVALID_ID: Measurement ID must match the GA4 measurement ID format"
 verification:
   - "Analytics.astro component exists"
   - "Component contains measurement ID"

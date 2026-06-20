@@ -256,8 +256,8 @@ Default conversions (mark in GA4 Admin when mode=apply):
 3. Container type SHOULD be `gtm` (recommended); `ga4-direct` supported but limits features (no Clarity, no custom tags)
 4. `mode` and `api_mode` fields MUST reflect actual execution
 5. Consent default MUST be `denied` when consent is required or jurisdiction is unknown; it MAY be `granted` only for confirmed opt-out-only/no-consent-required analytics, and that grant means `analytics_storage` only
-6. `public_env` fields contain env var NAMES, not actual IDs
-7. Real IDs go in `outputs.json` only
+6. Public analytics IDs are non-secret and must be written to the committed generated-project sink `src/data/analytics.public.json`
+7. `container.public_id_sink.key` MUST be `gtm_container_id` for `gtm` and `ga4_measurement_id` for `ga4-direct`
 
 ---
 

@@ -365,7 +365,7 @@ goals:
     selector: "form#contact"
   - goal_type: purchase
     name: "Purchase"
-measurement_id: "G-XXXXXXXXXX"
+measurement_id: "G-REAL123456"
 ```
 
 **Output:**

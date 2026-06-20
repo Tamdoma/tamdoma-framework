@@ -1,0 +1,3 @@
+$schema: analytics-config-v1
+container:
+  type: gtm

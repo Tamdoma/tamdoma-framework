@@ -102,7 +102,7 @@ Using template: kit/templates/implementation-guide.md.j2
 Populate with:
   - Configuration summary
   - Created resources (if apply mode)
-  - Environment variables
+  - Committed public ID sink
   - Consent mode setup (from libraries/consent-patterns.md)
   - SPA tracking setup (if spa_mode)
   - Clarity setup (if clarity_enabled)
@@ -241,8 +241,7 @@ Files: {file_count}
 | `{mode}` | Input |
 | `{api_mode}` | From credentials check |
 | `{container_type}` | From container decision |
-| `{container_id_env_var}` | "PUBLIC_GTM_CONTAINER_ID" (gtm) or omit line (ga4-direct) |
-| `{measurement_id_env_var}` | "PUBLIC_GA4_MEASUREMENT_ID" |
+| `{analytics_public_id_key}` | "gtm_container_id" (gtm) or "ga4_measurement_id" (ga4-direct) |
 | `{clarity_enabled}` | From Clarity decision |
 | `{goals_yaml}` | Mapped goals array |
 | `{consent_mode}` | From config |

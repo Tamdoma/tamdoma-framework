@@ -25,19 +25,19 @@ Date: {generated_date}
 
 ---
 
-## Environment Variables
+## Public ID Sink
 
-Add these to your `.env` file:
+The build skill writes the resolved public analytics ID to:
 
-```bash
-# GTM Container ID
-{container_id_env_var}={container_id_value}
-
-# GA4 Measurement ID
-{measurement_id_env_var}={measurement_id_value}
+```json
+{
+  "{analytics_public_id_key}": "{analytics_public_id_value}"
+}
 ```
 
-**Note:** Clarity project ID is configured in GTM as a Constant variable, not via environment variable.
+Path: `src/data/analytics.public.json`
+
+**Note:** Clarity project ID is configured in GTM as a Constant variable, not in the public ID sink.
 
 ---
 
@@ -51,7 +51,7 @@ Add these to your `.env` file:
 new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
 j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-})(window,document,'script','dataLayer','GTM-XXXXXXX');</script>
+})(window,document,'script','dataLayer','GTM-REAL1234');</script>
 <!-- End Google Tag Manager -->
 ```
 
@@ -59,7 +59,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 
 ```html
 <!-- Google Tag Manager (noscript) -->
-<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-XXXXXXX"
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-REAL1234"
 height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <!-- End Google Tag Manager (noscript) -->
 ```
@@ -92,8 +92,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
 The build skill (e.g., dev-build-astro) should:
 
-1. Read `analytics-config.yaml` for IDs, settings, and CSP hints
-2. Check `mode` field - if `apply`, IDs are ready; if `plan`, use env var references
+1. Read `analytics-config.yaml` for settings, sink descriptor, and CSP hints
+2. Resolve the public ID and write `src/data/analytics.public.json` before build
 3. Read this guide for implementation patterns and code snippets
 4. Read `client-side-tracking.md` for dataLayer requirements
 5. If patterns are missing, invoke `connectors/context7` directly

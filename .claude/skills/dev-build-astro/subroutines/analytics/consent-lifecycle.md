@@ -4,9 +4,9 @@
 
 Defines the shared Consent Mode v2 lifecycle contract used by
 `analytics/gtm` and `analytics/ga4-direct`. Provider subroutines still own
-provider loading, SPA page views, event tracking, env vars, layout injection,
-and GTM noscript behavior; this subroutine owns consent defaults and reachable
-grant paths.
+provider loading, SPA page views, event tracking, public ID sink imports,
+layout injection, and GTM noscript behavior; this subroutine owns consent
+defaults and reachable grant paths.
 
 ## Inputs
 
@@ -78,8 +78,9 @@ Providers consume this contract inside their `Analytics.astro` instructions:
 
 - Initialize `window.dataLayer` and `gtag()` before loading GTM or GA4.
 - Emit the mode/default block from this subroutine before provider loading.
-- Keep provider-specific loading, SPA page views, custom event handling, env
-  vars, layout injection, and GTM noscript fallback in the provider subroutine.
+- Keep provider-specific loading, SPA page views, custom event handling, public
+  ID sink imports, layout injection, and GTM noscript fallback in the provider
+  subroutine.
 - Use analytics-only grants in examples and banner/CMP updates unless a future
   config field explicitly opts into ad signals.
 

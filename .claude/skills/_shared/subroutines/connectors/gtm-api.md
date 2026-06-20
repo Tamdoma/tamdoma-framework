@@ -261,7 +261,7 @@ Status: SUCCESS
   "accountId": "6001234567",
   "containerId": "12345678",
   "name": "My Client Website",
-  "publicId": "GTM-XXXXXXX",
+  "publicId": "GTM-REAL1234",
   "usageContext": ["web"],
   "fingerprint": "1234567890",
   "tagManagerUrl": "https://tagmanager.google.com/#/container/accounts/6001234567/containers/12345678/workspaces"
@@ -272,7 +272,7 @@ Status: SUCCESS
 **Key extraction:**
 ```bash
 CONTAINER_ID=$(echo "$RESPONSE" | jq -r '.publicId')
-# Returns: GTM-XXXXXXX
+# Returns: GTM-REAL1234
 
 CONTAINER_PATH=$(echo "$RESPONSE" | jq -r '.path')
 # Returns: accounts/6001234567/containers/12345678
@@ -345,7 +345,7 @@ VERSION_ID=$(echo "$RESPONSE" | jq -r '.containerVersion.containerVersionId')
     {
       "type": "template",
       "key": "measurementId",
-      "value": "G-XXXXXXXXXX"
+      "value": "G-REAL123456"
     }
   ],
   "firingTriggerId": ["2147479553"]
@@ -369,4 +369,4 @@ VERSION_ID=$(echo "$RESPONSE" | jq -r '.containerVersion.containerVersionId')
 - Write operations may require workspace sync
 - Container publish requires separate API call (create_version, then publish)
 - New containers have workspace ID `1` by default
-- The `publicId` field contains the GTM-XXXXXXX format ID
+- The `publicId` field contains the GTM container ID

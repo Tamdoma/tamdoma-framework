@@ -24,7 +24,7 @@ api_mode:
   type: string
   enum: [enabled, disabled]
   required: true
-  description: "enabled=credentials configured and APIs usable; disabled=env-var-only outputs"
+  description: "enabled=credentials configured and APIs usable; disabled=no API mutations"
 
 # Container configuration
 # gtm = GTM container with GA4 inside (recommended)
@@ -38,12 +38,17 @@ container:
     description: |
       gtm: GTM container (recommended) - flexibility to add/change tags without code deploys
       ga4-direct: Direct gtag.js - lighter weight, but requires code changes for modifications
-  public_env:
-    container_id:
+  public_id_sink:
+    path:
       type: string
-      description: "Environment variable NAME for GTM container ID (required when type: gtm)"
-      pattern: "^[A-Z][A-Z0-9_]*$"  # e.g., PUBLIC_GTM_CONTAINER_ID
-      required: false  # Required only when type: gtm
+      const: src/data/analytics.public.json
+      required: true
+      description: "Committed generated-project JSON file that stores the public analytics ID."
+    key:
+      type: string
+      enum: [gtm_container_id, ga4_measurement_id]
+      required: true
+      description: "Provider-specific key written in the committed public analytics ID sink."
   load:
     strategy:
       type: string
@@ -60,12 +65,6 @@ analytics:
     enabled:
       type: boolean
       required: true
-    public_env:
-      measurement_id:
-        type: string
-        description: "Environment variable NAME for GA4 measurement ID"
-        pattern: "^[A-Z][A-Z0-9_]*$"
-        required: true  # Required when ga4.enabled is true
 
   clarity:
     enabled:
@@ -188,8 +187,9 @@ example:
 
   container:
     type: gtm
-    public_env:
-      container_id: PUBLIC_GTM_CONTAINER_ID
+    public_id_sink:
+      path: src/data/analytics.public.json
+      key: gtm_container_id
     load:
       strategy: async
       inject: head
@@ -197,8 +197,6 @@ example:
   analytics:
     ga4:
       enabled: true
-      public_env:
-        measurement_id: PUBLIC_GA4_MEASUREMENT_ID
     clarity:
       enabled: false
       # NOTE: When enabled, project ID is configured in GTM as a Constant variable.

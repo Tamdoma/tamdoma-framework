@@ -223,7 +223,7 @@ default_currency: "USD"
 
 ## Downstream Effects
 
-- `api_mode: disabled` → Use env var placeholders, skip API calls
+- `api_mode: disabled` → Skip API calls; build phase resolves the public analytics ID into the committed sink
 - `api_mode: enabled` → Make real API calls, return actual IDs
 
 ---

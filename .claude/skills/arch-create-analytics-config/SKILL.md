@@ -8,7 +8,7 @@ description: |
   Maps business goals to GA4 events and GTM triggers automatically.
   Defines dataLayer events, consent-mode defaults, and CSP hints for analytics domains.
   Supports Microsoft Clarity for heatmaps/session recording.
-  Outputs analytics config artifacts and environment-variable wiring for development skills.
+  Outputs analytics config artifacts and committed public-ID sink wiring for development skills.
   Plan mode previews; apply mode creates resources.
 model: sonnet
 tools: Read, Write, Glob, Grep, Bash
@@ -109,7 +109,7 @@ produces:
 | `api/workspace-resolver` | Dynamically resolves the GTM workspace to use for creating triggers, tags, and variables. Never hardcodes `... | After container is created/identified - Before creating triggers, tags, or variables | yes | container_path, mode, api_mode, workspace_id, workspace_path | -- |
 | `apply/execute-api-sequence` | Executes the full API sequence to create GTM resources and publish the container. These operations are tigh... | Only when `mode=apply` AND `api_mode=enabled` - After desired state is generated | yes | desired_state, workspace_path, container_path, property_name, created_resources | -- |
 | `decisions/clarity-decision` | Determines if Microsoft Clarity (heatmaps + session recording) should be enabled. Only asks the user when C... | After `prep/analyze-requirements` completes - Before generating GTM configuration | yes | providers.clarity, container.type, clarity_enabled, clarity_source, requires_gtm_variable | -- |
-| `decisions/container-type` | Determines the analytics container type and generates the container configuration. GTM is always preferred... | After `prep/analyze-requirements` completes - Before generating analytics-config.yaml | yes | container.type, providers, container.public_env.container_id, container.public_env.measurement_id, containe... | -- |
+| `decisions/container-type` | Determines the analytics container type and generates the container configuration. GTM is always preferred... | After `prep/analyze-requirements` completes - Before generating analytics-config.yaml | yes | container.type, providers, container.public_id_sink.path, container.public_id_sink.key, containe... | -- |
 | `output/clarity-config` | Generates all Clarity-specific configuration elements when Microsoft Clarity is enabled. This includes conf... | Only when `clarity_enabled == true` - After Clarity decision is made | yes | clarity_enabled, clarity_source, config_yaml, gtm_tag, guide_section | -- |
 | `output/security-hints` | Generates CSP (Content Security Policy) hints based on the analytics providers being used. These hints tell... | After all provider decisions are made - Before writing analytics-config.yaml | yes | container.type, clarity_enabled, providers, csp_hints.script_src, csp_hints.connect_src | -- |
 | `output/write-deliverables` | Writes all output files to `deliverable_dir`. Assembles content from templates and previous subroutine resu... | After all processing is complete - After API execution (if apply mode) | yes | deliverable_dir, project_slug, mode, api_mode, config | -- |
@@ -194,7 +194,7 @@ Execute: subroutines/prep/analyze-requirements.md
 
 ```
 Execute: subroutines/decisions/container-type.md
-  → container.type, public_env config
+  → container.type, public_id_sink config
 
 Execute: subroutines/decisions/clarity-decision.md
   → clarity_enabled (may prompt user)
@@ -304,4 +304,4 @@ Build skill needs:
 - `analytics-config.yaml` path
 - `implementation-guide.md` path
 - `mode` (plan vs apply)
-- `api_mode` (real IDs vs env vars)
+- `api_mode` (API-created IDs vs user-provided public ID)
