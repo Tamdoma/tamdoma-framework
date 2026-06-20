@@ -96,8 +96,17 @@ Claude is right that `sweep` is the weakest method-library mapping. The R0 index
 
 So my rebuttal position is mostly convergence: implementation synthesis should adopt Claude's lower-risk `phases/<scope>` layout, omit optional `targeted/apply-change` unless a repair lane is explicitly wanted, keep `finalize/promote-deliverable` as a thin `ownership: shared` declarer over the existing promotion path, and still rewrite the stale `implementation/plan.md` scaffold before `implement-issue` runs. No decision fork remains from my side (`.claude/hooks/infrastructure/shared-promotion.ts`).
 
+Second-round note: Claude's rebuttal is correct to withdraw the bare `phases/<scope>` filename scheme, and this also corrects my first rebuttal's acceptance of it. The scanner would accept `phases/intake` or `phases/report`, but the naming convention requires subroutine slugs to follow `<partition>/<verb>-<object>` with the verb first, and the reference testing skill follows that pattern in paths like `analysis/anchor-classification`, `report/render-client-report`, and `finalize/promote-deliverable` (`.claude/docs/naming-convention.md`, `.claude/skills/test-audit-backlink-portfolio/subroutines/`, `.claude/hooks/scripts/scan-skill-shape.ts`).
+
+The implementation synthesis should therefore keep the scanner-first discipline but express it through the explicit verb-object dispatch table from my independent position: R0 routes can live under `r0/*`, R1-R7 routes under `phases/build-*`, report under `report/build-report`, and promotion under `finalize/promote-deliverable`. That preserves the exact one-scope-to-one-advertised-subroutine requirement without making filenames bare nouns. The mechanical verification surface becomes the `SKILL.md` catalog and dispatch map, not a directory listing.
+
+I also accept Claude's narrowing of the blueprint-scope verification step: make it an authoring-time comparison between the 18 `seven-r-audit.md` `scope:` tokens and the advertised dispatch map by default, not a new standing verifier script unless implementation discovers an existing local helper or a recurring drift risk. The plan's non-goal is new enforcement; the live enforcement already remains `skills:scan` inside `framework:verify` (`.claude/workspaces/strategy/blueprints/seven-r-audit.md`, `.claude/hooks/scripts/scan-skill-shape.ts`, `package.json`).
+
+No decision fork remains from this second round. The merged execution shape should be: one `test-audit-7r` skill, verb-object subroutine slugs under semantic partitions, a leaf-static shared spine read-doc, thin shared-ownership promotion, no optional repair wrapper unless explicitly requested, no `test-verify` edits, and a rewritten `implementation/plan.md` before execution.
+
 ## Addendum Log
 
 - Materialized as pending scaffold from parent seed `issues/open/7r-framework.md`.
 - Codex independent implementation position added from the synthesized planning decision and live framework surfaces; peer implementation position not read in this pass.
 - Codex rebuttal addendum added in response to Claude's independent implementation position; accepted the scanner-first `phases/<scope>` producer layout while preserving explicit blueprint-scope verification.
+- Codex second-round rebuttal added after Claude's rebuttal; accepted the verb-object naming correction, moved mechanical scope verification from bare filenames to the catalog/dispatch map, and narrowed blueprint-scope checking to an authoring-time comparison by default.
