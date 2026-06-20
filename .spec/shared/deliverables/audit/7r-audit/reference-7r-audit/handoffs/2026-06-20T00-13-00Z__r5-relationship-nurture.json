@@ -1,0 +1,26 @@
+{
+  "$schema": "handoff-v1",
+  "id": "2026-06-20T00-13-00Z__r5-relationship-nurture",
+  "mode": "blueprint",
+  "skill": "test-audit-7r",
+  "blueprint": "seven-r-audit",
+  "phase": "r5-relationship-nurture",
+  "scope": "nurture",
+  "objective": "r5-relationship-nurture for the canonical reference 7R audit",
+  "inputs": {
+    "scope": "nurture",
+    "client_slug": "reference-7r-audit",
+    "run_path": ".spec/workspaces/strategy/deliverables/audit/7r-audit/reference-7r-audit"
+  },
+  "verified_inputs": [
+    "run_path"
+  ],
+  "outputs": {
+    "deliverable_path": ".spec/workspaces/strategy/deliverables/audit/7r-audit/reference-7r-audit/nurture.md",
+    "log_path": ".spec/workspaces/strategy/logs/test-audit-7r/reference-7r-audit/r5-relationship-nurture.md"
+  },
+  "user_confirmation": {
+    "proceed": true,
+    "confirmed_at": "2026-06-20T15:34:40.699Z"
+  }
+}

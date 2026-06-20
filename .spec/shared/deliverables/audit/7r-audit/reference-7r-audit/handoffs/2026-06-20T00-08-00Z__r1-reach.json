@@ -1,0 +1,26 @@
+{
+  "$schema": "handoff-v1",
+  "id": "2026-06-20T00-08-00Z__r1-reach",
+  "mode": "blueprint",
+  "skill": "test-audit-7r",
+  "blueprint": "seven-r-audit",
+  "phase": "r1-reach",
+  "scope": "reach",
+  "objective": "r1-reach for the canonical reference 7R audit",
+  "inputs": {
+    "scope": "reach",
+    "client_slug": "reference-7r-audit",
+    "run_path": ".spec/workspaces/strategy/deliverables/audit/7r-audit/reference-7r-audit"
+  },
+  "verified_inputs": [
+    "run_path"
+  ],
+  "outputs": {
+    "deliverable_path": ".spec/workspaces/strategy/deliverables/audit/7r-audit/reference-7r-audit/reach.md",
+    "log_path": ".spec/workspaces/strategy/logs/test-audit-7r/reference-7r-audit/r1-reach.md"
+  },
+  "user_confirmation": {
+    "proceed": true,
+    "confirmed_at": "2026-06-20T15:34:40.699Z"
+  }
+}

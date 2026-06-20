@@ -1,0 +1,32 @@
+{
+  "$schema": "handoff-v1",
+  "id": "2026-06-20T00-21-00Z__promote",
+  "mode": "blueprint",
+  "skill": "test-audit-7r",
+  "blueprint": "seven-r-audit",
+  "phase": "promote",
+  "scope": "promote",
+  "objective": "promote for the canonical reference 7R audit",
+  "inputs": {
+    "scope": "promote",
+    "client_slug": "reference-7r-audit",
+    "run_path": ".spec/workspaces/strategy/deliverables/audit/7r-audit/reference-7r-audit",
+    "approval_path": ".spec/workspaces/strategy/deliverables/audit/7r-audit/reference-7r-audit/approvals/report-review.md"
+  },
+  "verified_inputs": [
+    "run_path",
+    "approval_path"
+  ],
+  "outputs": {
+    "deliverable_dir": ".spec/workspaces/strategy/deliverables/audit/7r-audit/reference-7r-audit",
+    "log_path": ".spec/workspaces/strategy/logs/test-audit-7r/reference-7r-audit/promote.md",
+    "ownership": "shared"
+  },
+  "user_confirmation": {
+    "proceed": true,
+    "confirmed_at": "2026-06-20T15:34:40.699Z"
+  },
+  "subroutines": [
+    "finalize/promote-deliverable"
+  ]
+}
