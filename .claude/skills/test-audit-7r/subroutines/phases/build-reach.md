@@ -1,0 +1,45 @@
+---
+name: "phases/build-reach"
+parent_skill: test-audit-7r
+version: "1.0.0"
+subroutine_kind: "feature"
+description: |
+  Build the R1 reach audit part from the verified substrate and ranking/conversion method.
+inputs:
+  required:
+    - key: "client_slug"
+      type: "string"
+      description: "Client slug for the audit run."
+    - key: "run_path"
+      type: "path"
+      description: "7R audit run directory containing substrate.md."
+outputs_written:
+  - path: ".spec/workspaces/strategy/deliverables/audit/7r-audit/<client-slug>/reach.md"
+    description: "R1 reach audit part for the client audit run."
+outputs:
+  - key: "reach_path"
+    type: "path"
+    description: "Written R1 reach audit part."
+---
+
+# Subroutine: phases/build-reach
+
+## Method Libraries
+
+- `libraries/run-spine.md`
+- `../_shared/libraries/r1-r7-execution-method.md`
+- `../_shared/libraries/seo-conversion-manual.md`
+
+## Procedure
+
+1. Validate `client_slug`, `run_path`, and upstream `substrate.md`.
+2. Read `libraries/run-spine.md`, `r1-r7-execution-method.md`, and `seo-conversion-manual.md`.
+3. Build the reach audit part with ranked demand, audience entry points, and conversion implications.
+4. Write `reach.md` under `run_path`.
+5. Log handoff readiness for `relevance`.
+
+## Verification
+
+- [ ] `reach.md` exists under the client run path.
+- [ ] Reach findings trace back to substrate and keyword evidence.
+- [ ] The output does not skip the R1 commitment gate evidence.
