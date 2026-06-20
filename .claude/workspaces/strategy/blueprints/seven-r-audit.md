@@ -206,6 +206,23 @@ All `test-audit-7r` reach phases write under `.spec/workspaces/strategy/delivera
 
 ## Handoffs
 
+One output handoff per canon deliverable, in canon order. The set mirrors the 20 adjacent transitions in `## Phase Contracts` (Blocking) one-for-one.
+
+### r0-intake-brief -> r0-harvest
+- The client brief is recorded and ready to seed harvesting of the client's owned surfaces.
+
+### r0-harvest -> r0-recon
+- The client's owned surfaces and prior assets are gathered and ready for competitive and category reconnaissance.
+
+### r0-recon -> r0-sweep
+- Competitive and category context is gathered and ready for the broad signal sweep.
+
+### r0-sweep -> r0-keywords
+- The broad signal sweep across the gathered surfaces is complete and ready for keyword and demand-signal extraction.
+
+### r0-keywords -> r0-substrate
+- Keyword and demand-signal extraction is complete and ready for audience-concept substrate synthesis.
+
 ### r0-substrate -> r0-substrate-verify
 - The audience-concept substrate exists at the run path and is ready for coverage verification.
 
@@ -215,11 +232,35 @@ All `test-audit-7r` reach phases write under `.spec/workspaces/strategy/delivera
 ### r1-reach -> r2-relevance-ia
 - The R1 Reach deliverable exists and the R1 commitment is approved.
 
+### r2-relevance-ia -> r3-relatability
+- The R2 Relevance and information-architecture deliverable exists and is ready for relatability work.
+
+### r3-relatability -> r4-resonance-manifesto
+- The R3 Relatability deliverable exists and is ready for the resonance manifesto.
+
+### r4-resonance-manifesto -> r4-resonance-identity
+- The R4 Resonance manifesto deliverable exists and is ready for the resonance identity.
+
 ### r4-resonance-identity -> r5-relationship-nurture
 - The R4 identity deliverable exists and the R4 worldview commitment is approved.
 
+### r5-relationship-nurture -> r5-relationship-crm
+- The R5 Relationship nurture deliverable exists and is ready for CRM design.
+
+### r5-relationship-crm -> r6-reliance
+- The R5 Relationship CRM deliverable exists and is ready for reliance work.
+
+### r6-reliance -> r7-reality-pr
+- The R6 Reliance deliverable exists and is ready for reality PR.
+
+### r7-reality-pr -> r7-reality-audit
+- The R7 Reality PR deliverable exists and is ready for the category reality audit.
+
 ### r7-reality-audit -> report-build
 - All seven reach deliverables exist and the R7 category commitment is approved before fan-in.
+
+### report-build -> report-verify
+- The built client-facing report exists and is ready for coverage verification.
 
 ### report-verify -> report-review
 - The built report has cleared coverage verification and is ready for operator review.
