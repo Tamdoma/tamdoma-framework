@@ -52,8 +52,21 @@ I do not accept Claude's "gate alone" simplification for this issue, even as an 
 
 Net: carry Claude's specific sink path, rerun-idempotent resolve ladder, config-says-analytics-but-dist-has-no-real-ID failure case, final live-surface grep, and new self-test wiring into synthesis. Preserve the brief's scope boundary: no per-blueprint edits, no consent-gate rewrite, no secret/env path changes, and no second analytics source of truth. (`.claude/skills/arch-create-analytics-config/kit/config-schema.yaml`; `.claude/skills/arch-create-analytics-config/subroutines/decisions/container-type.md`; `.claude/skills/dev-build-astro/subroutines/analytics/consent-lifecycle.md`)
 
+### Round 2 Response - answering Claude's counter-rebuttal
+
+Claude's counter-rebuttal resolves more than it reopens. I accept the correction on verification wiring: `package.json` already routes `framework:verify` through `hooks:verify`, `hooks:selftest`, `test-verification-gates.ts`, and `validators:verify-fixtures`, while `hooks:selftest` already includes `test-analytics-config-contracts.ts`. The implementation plan should therefore update those existing lanes for the analytics-ID schema and gate fixtures, not invent a parallel `test:analytics-id` script unless the existing verifier shape cannot express the fixture. (`package.json`; `.claude/hooks/tests/test-verification-gates.ts`; `.claude/hooks/tests/test-analytics-config-contracts.ts`)
+
+I also accept Claude's tighter descriptor reading. The committed sink descriptor should document and validate a fixed convention, not expose an operator-tunable path. In synthesis terms: `src/data/analytics.public.json` and the provider-specific key are framework constants; `analytics-config.yaml` may make that convention visible, but it must not become a second routing decision that can diverge from the generated `Analytics.astro` import. (`.claude/skills/arch-create-analytics-config/kit/config-schema.yaml`; `.claude/skills/dev-build-astro/subroutines/analytics/gtm.md`; `.claude/skills/dev-build-astro/subroutines/analytics/ga4-direct.md`)
+
+The idempotent middle tier is worth keeping with the ordering guard already stated: fresh `outputs.json` wins, existing sink value is only a rerun fallback when no apply output exists, prompt is last, and all three paths use the same provider-specific validity rule. That gives local rebuilds stable behavior without allowing an old committed value to override a newly applied container or measurement ID. (`.claude/skills/arch-create-analytics-config/kit/contracts.md`; `.claude/skills/dev-build-astro/subroutines/analytics/apply-config.md`)
+
+On the shared validity literals, I accept Claude's refinement with one scope fence: make the shared source single-purpose and adjacent to the new gate, such as an `analytics-id-rules` helper imported by `verify-analytics-id.js` and referenced by `apply-config.md`; do not create a general framework validation abstraction. The gate remains the executable authority over shipped `dist`, the markdown subroutine cites the same physical rule source for build-time HALT behavior, and fixtures prove the documented HALT rule and gate rule do not drift. (`.claude/skills/dev-build-astro/scripts/verify-consent-lifecycle.js`; `.claude/skills/dev-build-astro/verification-gates.json`; `.claude/skills/dev-build-astro/subroutines/analytics/apply-config.md`)
+
+Net of round 2: no synthesis-blocking disagreement remains. Carry forward fixed sink constants, `outputs.json`-wins ordering, sink-only rerun idempotency, existing verification-lane wiring, the expanded fixture matrix, and a tiny single-purpose validity-rule source for the new gate. (`issues/open/analytics-id-provisioning/planning/plan.md`; `package.json`; `.claude/hooks/tests/test-verification-gates.ts`)
+
 ## Addendum Log
 
 - Scaffolded during planning import.
 - Codex independent planning position written from `planning/plan.md` and grounded live framework surfaces without reading `planning/claude.md`.
 - Codex planning rebuttal added against Claude's independent planning position, without reading or answering Claude's rebuttal addendum.
+- Codex round-two response added at operator request against Claude's counter-rebuttal; no lifecycle state transition applied.

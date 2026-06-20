@@ -38,12 +38,13 @@ Systemic, framework-level. Two skills own the defect; fixing their shared surfac
 
 ## Deliverables
 
-1. A committed JSON sink in the generated project's `src/data/` (Fork A) holding the real public ID with a self-describing key; the generated `Analytics.astro` reads it directly (not `import.meta.env`).
-2. A value-resolve/prompt step in `dev-build-astro` analytics (Fork B): resolve the real ID from `outputs.json` when present (apply mode), else prompt the operator and state the exact file+key; HALT if absent (Fork E build-time leg).
+1. A committed JSON sink in the generated project's `src/data/` at the framework-constant path `src/data/analytics.public.json` (Fork A), keyed per provider (`gtm_container_id` xor `ga4_measurement_id`); the generated `Analytics.astro` imports it directly (not `import.meta.env`). The path/key are documented framework constants, not operator-tunable fields.
+2. A three-tier value-resolve step in `dev-build-astro` analytics (Fork B), in `apply-config.md` after config validation and before provider dispatch, with strict ordering: a present `outputs.json` always wins (apply mode) → else the existing committed sink supplies rerun idempotency only when no fresh `outputs.json` exists → else `AskUserQuestion` the operator, stating the exact file+key → else `HALT: MISSING_ANALYTICS_ID` (Fork E build-time leg). The resolved value is written into the committed sink.
 3. Removal of the silent `gtmId && gtmId !== 'undefined'` no-op (and the `ga4-direct` equivalent); stop appending the dead analytics `.env.example` keys.
-4. NEW `verify-analytics-id.js` gate: positive-format + placeholder-denylist check (Fork F) over `dist/**/*.html` when analytics is configured; registered in `verification-gates.json`; with `--self-test` pass/fail fixtures.
-5. Schema/template/upstream-decision changes (Fork D): remove `public_env` ID fields, replace with a committed-sink descriptor; update `container-type.md`, `analytics-config.yaml.j2`, `write-deliverables.md`.
-6. Doc/anchor updates listed in `## Scope`.
+4. NEW `verify-analytics-id.js` gate: positive-format + placeholder-denylist check (Fork F) over `dist/**/*.html` when analytics is configured; also fails the config-says-analytics-but-`dist`-has-no-real-ID case; registered in `verification-gates.json`; with five `--self-test` fixtures (real-ID pass, placeholder fail, empty/undefined fail, wrong-provider fail, no-analytics pass), wired into the existing `test-verification-gates.ts` / `validators:verify-fixtures` CI lane for the new gate only.
+5. A single-purpose shared validity-literals source under `scripts/` (positive regex + placeholder denylist) imported by `verify-analytics-id.js` and referenced **by path** from `apply-config.md`'s HALT rule, with a parity fixture guarding drift. The gate is the executable authority over shipped `dist`; the markdown HALT cites the same physical rule source. Not a general framework validation abstraction.
+6. Schema/template/upstream-decision changes (Fork D): remove `public_env` ID fields, replace with the committed-sink descriptor (documents the constant path/key, does not parameterize it); update `container-type.md`, `analytics-config.yaml.j2`, `write-deliverables.md`; update `test-analytics-config-contracts.ts` in the same commit where it asserts schema/example shape.
+7. Doc/anchor updates listed in `## Scope`.
 
 ## Inputs Reviewed
 
@@ -74,6 +75,34 @@ Systemic, framework-level. Two skills own the defect; fixing their shared surfac
 - **Fork F — Validity check:** **Both** — positive format (`GTM-[A-Z0-9]+` / `G-[A-Z0-9]+`) *and* known-placeholder denylist (`GTM-XXXXXXX`, `G-XXXXXXXXXX`, empty, `undefined`).
 - **Scope lock:** Generators + schema + gate + fixtures + doc anchors only; no per-blueprint edits, no in-repo website remediation, consent gate untouched. Widened per Findings 5 to include the arch upstream surfaces.
 
+## Judge Synthesis
+
+Both consultants converged on the spine — the defect is a category error (stable non-secret per-site public IDs modeled with secret/env machinery whose value-fill step nothing owns), and the fix is a committed `src/data/` JSON sink, `outputs.json`-first resolution, dual enforcement, and a hard `public_env` deletion. One rebuttal round plus an operator-requested deeper-debate round closed every open seam; both sides independently attest zero synthesis-blocking disagreements. The judge weighed each remaining refinement against host-codebase fit and banks the following resolutions:
+
+1. **Resolve ordering is strict, not just "outputs.json first."** A present `outputs.json` always wins, even over a populated sink; the committed sink supplies *only* rerun idempotency when no fresh apply output exists; prompting is last; absence HALTs. This keeps a stale committed ID from overriding a freshly applied analytics resource (the failure Codex flagged) while preserving idempotent local rebuilds (the tier Claude held). Adopted as the canonical ladder.
+
+2. **The "single validity authority" is gate-executable + one shared literals file, not a shared runtime validator.** `apply-config.md` is a markdown subroutine the build agent reads; it cannot `import` the gate script, so there is no runtime object serving both surfaces. Resolution: the gate (`verify-analytics-id.js`) is the executable authority over shipped `dist`; the regex + denylist literals live in one tiny single-purpose file under `scripts/` (e.g. `analytics-id-rules`) that the gate imports and `apply-config.md` references **by path** for its HALT rule; a parity fixture guards drift. This removes the hand-copied-literal risk that "name the same regex in prose" still leaves, without inventing a general validation abstraction.
+
+3. **Sink path/key are framework constants documented by the descriptor, not operator-tunable.** Replacing an env-name channel nobody feeds with a free-form path field would reintroduce the two-sources-of-truth risk. The descriptor records `src/data/analytics.public.json` + provider key for legibility; the provider templates hard-import that one path.
+
+4. **Verification rides the existing CI lanes.** `test-analytics-config-contracts.ts` (reached by `hooks:selftest` → `framework:verify`) must be updated in the same commit that removes `public_env`, or the migration is not green. The new gate's fixtures wire into the existing `test-verification-gates.ts` / `validators:verify-fixtures` chain rather than a parallel `test:analytics-id` script. Self-test wiring is scope-fenced to the new gate; the consent gate's un-wired fixtures are logged as a separate latent gap, not actioned here.
+
+5. **Fixture matrix is five cases:** real-ID pass, placeholder fail, empty/undefined fail, wrong-provider fail (a `G-…` ID under a `gtm` container or vice versa — the exact mistake `container.type` exclusivity exists to prevent), no-analytics pass.
+
+6. **"Gate alone" is a labeled future reduction, not a live fork.** The operator locked dual enforcement (Fork E); the build-time HALT is cheap because the resolve ladder already computes presence. Kept in the brief only as a future option.
+
+## Decision
+
+Proceed with the locked Forks A–F as refined above. Net shape:
+
+- **Sink:** committed `src/data/analytics.public.json`, provider-keyed, framework-constant path, imported by `Analytics.astro`.
+- **Resolve:** strict three-tier ladder in `apply-config.md` (fresh `outputs.json` → sink rerun-fallback → prompt → HALT).
+- **Validity:** one shared literals file under `scripts/`; gate is `dist` authority; HALT references it by path; parity fixture.
+- **Enforcement:** build-time HALT + new `analytics-id-presence` `dist` gate (positive format + denylist + config-says-yes-but-no-real-ID).
+- **Migration:** delete `public_env` ID fields across schema/decision/template/deliverables/docs; update `test-analytics-config-contracts.ts` same-commit; final `grep` proves no live surface still asserts the env-var contract.
+
+No unresolved fork remains. The phase is ready for the operator to approve implementation planning.
+
 ## Detailed Checklist
 
 ### Workstream 1 — Committed public-config sink (generated project)
@@ -82,25 +111,28 @@ Systemic, framework-level. Two skills own the defect; fixing their shared surfac
 - [ ] Confirm the single-purpose JSON is within the data-granularity budget and not flagged by Prohibition 4.
 
 ### Workstream 2 — Value resolve/collect + placement (`apply-config.md`)
-- [ ] After config validation, resolve the real ID: read `outputs.json` (apply mode) → use it; else `AskUserQuestion` the operator for the real ID, stating the exact file+key.
-- [ ] Write the resolved value into the committed sink.
+- [ ] After config validation and before provider dispatch, resolve the real ID via the strict three-tier ladder: (1) fresh `outputs.json` present → use it, always wins; (2) else committed sink already holds a real value → reuse it (rerun idempotency only, never overrides a fresh apply output); (3) else `AskUserQuestion` the operator for the real ID, stating the exact file+key.
+- [ ] Write the resolved value into the committed sink at `src/data/analytics.public.json` under the provider key.
 - [ ] Remove the `.env.example` analytics-append steps from `gtm.md` / `ga4-direct.md`.
 - [ ] `gtm`: container ID only. `ga4-direct`: measurement ID only. GA4 measurement ID + Clarity stay GTM-side under `gtm`.
 
-### Workstream 3 — Remove silent fallback (build-time HALT)
+### Workstream 3 — Remove silent fallback (build-time HALT) + shared validity literals
 - [ ] Replace `gtmId && gtmId !== 'undefined'` (and `ga4-direct` equivalent): a missing/placeholder value HALTs the subroutine with `HALT: MISSING_ANALYTICS_ID` (Fork E build leg, Fork F definition).
+- [ ] Create the single-purpose shared literals source under `scripts/` (positive regex `^GTM-[A-Z0-9]+$` / `^G-[A-Z0-9]+$` + denylist `GTM-XXXXXXX`, `G-XXXXXXXXXX`, empty, `undefined`); `verify-analytics-id.js` imports it.
+- [ ] `apply-config.md` references that literals file **by path** as the canonical HALT rule rather than re-typing the literals in prose.
 
 ### Workstream 4 — New ID-presence gate
-- [ ] `scripts/verify-analytics-id.js`: when analytics output present in `dist/**/*.html`, assert a real ID (positive regex) and reject the placeholder denylist; pass when no analytics output exists; reuse the `dist`-scan + config-read shape of `verify-consent-lifecycle.js`.
+- [ ] `scripts/verify-analytics-id.js`: when analytics output present in `dist/**/*.html`, assert a real ID (positive regex from the shared literals) and reject the placeholder denylist; fail the config-declares-container-but-no-real-ID-in-`dist` case; pass when no analytics output exists; reuse the `dist`-scan + config-read shape of `verify-consent-lifecycle.js`.
 - [ ] Register in `verification-gates.json` (`id: analytics-id-presence`, `blocking: true`, args `["${project_path}", "--analytics-config-path", "${analytics_config_path}"]`).
-- [ ] Add `scripts/fixtures/analytics-id/` pass+fail fixtures (real-ID pass, placeholder fail, no-analytics pass) and a `--self-test` runner mirroring the consent gate.
-- [ ] (Recommended, optional) Add `test:analytics-id` to `package.json` and to the `framework:verify` chain.
+- [ ] Add `scripts/fixtures/analytics-id/` fixtures — `real-id-pass`, `placeholder-fail`, `empty-undefined-fail`, `wrong-provider-fail`, `no-analytics-pass` — plus a `--self-test` runner mirroring the consent gate, and a parity fixture proving the HALT rule and gate rule share one literals source.
+- [ ] Wire this new gate's `--self-test`/fixtures into the existing `test-verification-gates.ts` / `validators:verify-fixtures` CI lane (new gate only; do not retrofit the consent gate).
 
-### Workstream 5 — Schema + arch upstream + template
-- [ ] `config-schema.yaml`: remove `public_env` ID fields; add committed-sink descriptor (file/key).
+### Workstream 5 — Schema + arch upstream + template + contract test
+- [ ] `config-schema.yaml`: remove `public_env` ID fields; add committed-sink descriptor documenting the constant file/key (not an operator-tunable path).
 - [ ] `subroutines/decisions/container-type.md`: drop the `*_env` name assignment + the `ENV_VARS` placeholder block; emit the sink descriptor instead.
 - [ ] `kit/templates/analytics-config.yaml.j2`: stop rendering `public_env:`; render the sink descriptor.
 - [ ] `subroutines/output/write-deliverables.md`: update the template-var table.
+- [ ] `test-analytics-config-contracts.ts`: update in the same commit wherever it asserts the `public_env` schema/example shape, so `hooks:selftest` → `framework:verify` stays green.
 
 ### Workstream 6 — Doc/reference accuracy
 - [ ] Update `quickref.md`, `contracts.md` (Rules 6 & 7), `SKILL.md`, `generate-desired-state.md` example, `analytics-tracking.md` diagrams, `reference-index.md` `dev-build-astro` entry.
@@ -110,9 +142,11 @@ Systemic, framework-level. Two skills own the defect; fixing their shared surfac
 
 ## Acceptance Criteria
 
-- A committed JSON file in the generated project's `src/data/` is the single canonical home for the public ID; `Analytics.astro` reads its value from that file, and a production build inlines the real ID with no `.env`, dashboard, or CI env configuration.
-- The analytics phase resolves the real ID (from `outputs.json` when available, else by prompting the operator) and states the exact file and key where the value is written.
-- A missing or placeholder ID HALTs the build, and the new `analytics-id-presence` gate rejects any shipped `dist` that still contains a placeholder (positive-format + denylist).
+- The committed `src/data/analytics.public.json` is the single canonical home for the public ID; `Analytics.astro` imports its value from that constant path, and a production build inlines the real ID with no `.env`, dashboard, or CI env configuration.
+- The analytics phase resolves the real ID via the strict ladder — a present `outputs.json` always wins, the committed sink supplies rerun idempotency only when no fresh apply output exists, prompting is last — and states the exact file and key where the value is written.
+- A missing or placeholder ID HALTs the build, and the new `analytics-id-presence` gate rejects any shipped `dist` that still contains a placeholder or whose config declares a container with no real ID present (positive-format + denylist).
+- The build-time HALT rule and the gate share one physical literals source under `scripts/` (gate imports it, `apply-config.md` references it by path), and a parity fixture proves they cannot drift.
+- `test-analytics-config-contracts.ts` and the existing verification CI lanes stay green after `public_env` removal; a final `grep` for `public_env` / `PUBLIC_GTM_CONTAINER_ID` / `PUBLIC_GA4_MEASUREMENT_ID` returns only historical/issue files.
 - The capability is delivered via the shared subroutines/schema; every analytics-bearing blueprint inherits it with no per-blueprint edits.
 - Under `gtm`, exactly one operator value (the container ID) is requested/injected; GA4 measurement ID and Clarity stay GTM-side and are not emitted as a second client script.
 
@@ -150,3 +184,4 @@ Every analytics-bearing blueprint, by construction, resolves the real public ID 
 
 - Imported from seed `issues/open/analytics-id-provisioning.md` via consult-issue Portable Seed Report Import Flow.
 - Planning grill pass (operator-invoked): Forks A–F resolved across two category-batched `AskUserQuestion` rounds (sink form, collection owner, source-of-truth, schema migration; enforcement points, validity check, gate home, scope lock). Scope confirmed via three parallel grounding subagents, which widened the arch-side scope (Findings 5–6) and confirmed no per-blueprint edits (Finding 10).
+- Planning synthesis: merged both independent positions plus both rebuttal rounds (one standard + one operator-requested deeper-debate round) into one decision brief. Banked refinements — strict `outputs.json`-wins ladder ordering; single shared validity-literals file under `scripts/` (gate imports, `apply-config.md` references by path) with parity fixture; framework-constant sink path/key; five-case fixture matrix; same-commit `test-analytics-config-contracts.ts` update riding existing CI lanes; self-test scope-fenced to the new gate. Zero unresolved forks; phase awaits operator approval to begin implementation planning.
