@@ -108,50 +108,61 @@ Carried as the union of both consultant risk lists.
 ## Ordered Execution Structure
 
 ### Stage 0 — Pre-flight (grounding confirmations)
-- [ ] Re-confirm the 18 verbatim scope tokens against `.claude/workspaces/strategy/blueprints/seven-r-audit.md` frontmatter.
-- [ ] Read `_shared/common-boilerplate.md#dispatch-contract` and one reference subroutine (e.g. `test-audit-backlink-portfolio/subroutines/finalize/promote-deliverable.md`) for exact shape.
-- [ ] Confirm each mapped method-lib path exists against its pack `INDEX.md`; resolve the `sweep` binding against `r0-intel-method/INDEX.md`.
+- [x] Re-confirm the 18 verbatim scope tokens against `.claude/workspaces/strategy/blueprints/seven-r-audit.md` frontmatter.
+- [x] Read `_shared/common-boilerplate.md#dispatch-contract` and one reference subroutine (e.g. `test-audit-backlink-portfolio/subroutines/finalize/promote-deliverable.md`) for exact shape.
+- [x] Confirm each mapped method-lib path exists against its pack `INDEX.md`; resolve the `sweep` binding against `r0-intel-method/INDEX.md`.
 
 ### Stage 1 — Scaffold
-- [ ] Create `.claude/skills/test-audit-7r/` with `SKILL.md`, `kit/quickref.md`, `scripts/.gitkeep`, `libraries/`, `subroutines/r0/`, `subroutines/phases/`, `subroutines/report/`, `subroutines/finalize/`.
+- [x] Create `.claude/skills/test-audit-7r/` with `SKILL.md`, `kit/quickref.md`, `scripts/.gitkeep`, `libraries/`, `subroutines/r0/`, `subroutines/phases/`, `subroutines/report/`, `subroutines/finalize/`.
 
 ### Stage 2 — SKILL.md
-- [ ] Frontmatter: `name/version/_schema_version/description/model/tools/output-type`, `workspace: test`, CC2.x block (`context: fork`, `allowed-tools` excluding `Agent`/`Task`, `disable-model-invocation: true`, `argument-hint: "[handoff-json-path]"`), `kit.quickref`, lean `libraries.required` (canon `7r-methodology.md` + `7r-journey-canon.md` as `default_load: true`; no per-scope libs in frontmatter), required `scope` enum = 18 verbatim tokens, optional `subroutines` array input, client-slug/run-path inputs keyed to `.spec/workspaces/strategy/deliverables/audit/7r-audit/<client-slug>/`.
-- [ ] Body: Purpose, When Used, Dispatch (ref `_shared/common-boilerplate.md#dispatch-contract`), `## Subroutines` catalog, Input (handoff Step 0 BLOCKING), Process (mechanical `scope → dispatch-table route` + execute explicit `handoff.subroutines` verbatim + HALT `NEEDS_CLARIFICATION` on missing objective/inputs), Output, Validation Checklist.
-- [ ] Catalog: one row per on-disk subroutine (18 rows; +`targeted/apply-change` only if built); ids two-segment kebab verb-object per the dispatch table; mention plural `handoff.subroutines`; no singular `handoff.subroutine` residue.
-- [ ] Confirm line count well under 500.
+- [x] Frontmatter: `name/version/_schema_version/description/model/tools/output-type`, `workspace: test`, CC2.x block (`context: fork`, `allowed-tools` excluding `Agent`/`Task`, `disable-model-invocation: true`, `argument-hint: "[handoff-json-path]"`), `kit.quickref`, lean `libraries.required` (canon `7r-methodology.md` + `7r-journey-canon.md` as `default_load: true`; no per-scope libs in frontmatter), required `scope` enum = 18 verbatim tokens, optional `subroutines` array input, client-slug/run-path inputs keyed to `.spec/workspaces/strategy/deliverables/audit/7r-audit/<client-slug>/`.
+- [x] Body: Purpose, When Used, Dispatch (ref `_shared/common-boilerplate.md#dispatch-contract`), `## Subroutines` catalog, Input (handoff Step 0 BLOCKING), Process (mechanical `scope → dispatch-table route` + execute explicit `handoff.subroutines` verbatim + HALT `NEEDS_CLARIFICATION` on missing objective/inputs), Output, Validation Checklist.
+- [x] Catalog: one row per on-disk subroutine (18 rows; +`targeted/apply-change` only if built); ids two-segment kebab verb-object per the dispatch table; mention plural `handoff.subroutines`; no singular `handoff.subroutine` residue.
+- [x] Confirm line count well under 500.
 
 ### Stage 3 — Shared spine
-- [ ] `libraries/run-spine.md`: read brief → validate required handoff fields → load mapped method lib → produce the scoped deliverable under the run path → write the canon-order handoff/log. No singular `subroutine:` key; plural-only.
+- [x] `libraries/run-spine.md`: read brief → validate required handoff fields → load mapped method lib → produce the scoped deliverable under the run path → write the canon-order handoff/log. No singular `subroutine:` key; plural-only.
 
 ### Stage 4 — Producers (rich, leaf-static)
-- [ ] Author the 18 subroutines exactly per the dispatch table: 6 `r0/*`, 10 `phases/build-*`, `report/build-report`, `finalize/promote-deliverable`. Each producer: Step-1 input validation + HALT on missing inputs; read `libraries/run-spine.md` + its mapped method lib(s); produce the scoped deliverable under `.spec/workspaces/strategy/deliverables/audit/7r-audit/<client-slug>/`; write the canon-order handoff.
-- [ ] `finalize/promote-deliverable.md`: assert the deliverable path; declare `outputs_written[].ownership: shared`; ride `shared-promotion.ts`; no bespoke copier.
-- [ ] Confirm no subroutine contains `Task(` / `Agent(` / its own `subroutines:` array.
+- [x] Author the 18 subroutines exactly per the dispatch table: 6 `r0/*`, 10 `phases/build-*`, `report/build-report`, `finalize/promote-deliverable`. Each producer: Step-1 input validation + HALT on missing inputs; read `libraries/run-spine.md` + its mapped method lib(s); produce the scoped deliverable under `.spec/workspaces/strategy/deliverables/audit/7r-audit/<client-slug>/`; write the canon-order handoff.
+- [x] `finalize/promote-deliverable.md`: assert the deliverable path; declare `outputs_written[].ownership: shared`; ride `shared-promotion.ts`; no bespoke copier.
+- [x] Confirm no subroutine contains `Task(` / `Agent(` / its own `subroutines:` array.
 
 ### Stage 5 — Optional repair (only if explicitly requested)
 - [ ] `targeted/apply-change.md`: thin wrapper over `_shared/subroutines/targeted/apply-change.md`, repair-only, reachable only via explicit `handoff.subroutines`; add a matching catalog row. Omit by default.
 
 ### Stage 6 — Verification
-- [ ] `bun run skills:scan` clean for `test-audit-7r`: size ok, catalog ok, surjection ok, plural_field ok, singular_residue ok, leaf_static ok.
-- [ ] `bun run framework:verify` green.
-- [ ] Authoring-time scope-resolution diff: every blueprint `scope:` token maps to exactly one catalog row; no dangling scope, no internal switch.
-- [ ] `git --no-pager diff` shows no change under `.claude/skills/test-verify/`; no fabricated `*-coverage` verifier subroutines.
-- [ ] Deliverable name stays `audit/7r-audit`; implementation cites the live `seven-r-audit.md`.
-- [ ] No `arch-*`/`write-*`/`dev-*`/`intel-*`/`strategy-*` skill created.
+- [x] `bun run skills:scan` clean for `test-audit-7r`: size ok, catalog ok, surjection ok, plural_field ok, singular_residue ok, leaf_static ok.
+- [x] `bun run framework:verify` green.
+- [x] Authoring-time scope-resolution diff: every blueprint `scope:` token maps to exactly one catalog row; no dangling scope, no internal switch.
+- [x] `git --no-pager diff` shows no change under `.claude/skills/test-verify/`; no fabricated `*-coverage` verifier subroutines.
+- [x] Deliverable name stays `audit/7r-audit`; implementation cites the live `seven-r-audit.md`.
+- [x] No `arch-*`/`write-*`/`dev-*`/`intel-*`/`strategy-*` skill created.
 
 ## Review Addendum
 
-Pending implementation review (populated in the checking phase).
+### Review - Codex
+
+- Last review date: 2026-06-20
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex
+- Addendum authored by: Codex
+- Issue state: I-ready
+- Merge readiness: not yet merge-ready
+- Summary: Implement-issue QA reviewer pass found no contract findings. Formal merge readiness remains gated on the issue entering the checking phase.
+
+#### Fix Checklist
+- [x] No Codex QA required fixes.
 
 ## Regression Checklist
 
-- [ ] `test-verify` untouched — no path under `.claude/skills/test-verify/` changed.
-- [ ] No `substrate-coverage`/`report-coverage` verifier subroutines fabricated; `report-review` stays `manual`.
-- [ ] `framework:verify` (which runs `skills:scan`) stays green across the whole skill tree, not only `test-audit-7r`.
-- [ ] No singular `handoff.subroutine` / `subroutine:` residue introduced in any `.md` in the new skill tree.
-- [ ] No new standing enforcement script added; existing enforcement (`skills:scan` in `framework:verify`) is the only gate.
-- [ ] Promotion still fires once per deliverable name (`audit/7r-audit`) via `shared-promotion.ts`; no second promotion model.
+- [x] `test-verify` untouched — no path under `.claude/skills/test-verify/` changed.
+- [x] No `substrate-coverage`/`report-coverage` verifier subroutines fabricated; `report-review` stays `manual`.
+- [x] `framework:verify` (which runs `skills:scan`) stays green across the whole skill tree, not only `test-audit-7r`.
+- [x] No singular `handoff.subroutine` / `subroutine:` residue introduced in any `.md` in the new skill tree.
+- [x] No new standing enforcement script added; existing enforcement (`skills:scan` in `framework:verify`) is the only gate.
+- [x] Promotion still fires once per deliverable name (`audit/7r-audit`) via `shared-promotion.ts`; no second promotion model.
 
 ## Rollout Notes
 
@@ -189,3 +200,4 @@ Additive only — one new skill directory and its subroutines. No existing skill
 - Claude independent implementation position added (scanner-first mechanical layout).
 - Both rebuttal addendums added (round 1), then a deeper round 2 at operator request resolving the subroutine-naming crossover.
 - Implementation synthesis (I-synth): rewrote this stale pending scaffold into the execution brief. Merged both independent positions and both rebuttal rounds. Locked one `test-audit-7r` skill, `workspace: test`, the verbatim 18-scope enum, **verb-object subroutine slugs under semantic partitions** per the explicit dispatch table (resolving the crossover on the verb-first convention, not the volley), lean canon-only frontmatter, `libraries/run-spine.md` shared read-doc, thin `shared-promotion.ts` promotion, authoring-time scope-resolution diff (no standing script), optional `targeted/apply-change` omitted by default, `test-verify` untouched. Carried the union of both risk lists. No residual fork; awaiting execution-readiness approval.
+- 2026-06-20 - Review - Codex (GPT-5 Codex): implement-issue QA reviewer pass found no contract findings. Confirmed exact 18-scope blueprint/enum/catalog mapping, `test-audit-7r` skill-shape compliance, no `test-verify` diff, no leaf-static violations, thin shared-promotion declaration, and regenerated context-loading coverage including both `admin-factory-update` and `test-audit-7r` rows.
