@@ -97,9 +97,25 @@ Synthesized from both implementation consultant positions and both rebuttal adde
 - Residual risk (no fix required):
   - [ ] Optional: re-run the spawn-based QA reviewer once transient `529 Overloaded` clears, to upgrade the disclosed degraded self-QA. Non-blocking — this independent check-issue review already covers the gate.
 
+### Review - Codex
+
+- Last review date: 2026-06-20
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex
+- Addendum authored by: Codex
+- Issue state: C-fix
+- Merge readiness: not yet merge-ready
+- Summary: The active review target does not contain the executed integration-QA record; the evidence record exists only in the primary checkout while the active issue worktree is still at the pre-execution plan. Even on the primary checkout artifact, A2 found live reference-index drift but the checklist/sign-off mark the gate complete and merge-ready.
+
+#### Fix Checklist
+- [x] Bring the actual integration-QA implementation artifact into the active issue worktree, or retire/repoint the active worktree before re-review, so the reviewed `implementation/plan.md` contains the durable `## Integration-QA Record`, checked regression checklist, and evidence at the reviewed commit.
+  - [x] Verify the active worktree is no longer behind the implementation commit for `issues/open/strategy-7r-audit/04-deliverable-and-qa/11s-integration-qa/implementation/plan.md`.
+- [ ] Resolve the A2 registration-drift contradiction before merge-ready sign-off.
+  - [ ] Either fix the seven `r0-intel-method/` reference-index rows through the owning leaf and re-run `bun issues/.scripts/audit-reference-index-drift.ts <base> <head>` to zero rows, or revise the integration-QA verdict/checklist so it does not mark A-D green while the live A2 drift remains open.
+
 ## Integration-QA Record
 
-Durable sign-off record for the A–E gate. Executed against the live repo at base `4f7ad53d` (parent of the first strategy commit `e7152ea4`) → head `ee9599e7`. Result: **PASS with one routed defect** — the strategy layer is coherent, machinery-clean, framework-valid, and runnable end-to-end; one narrow reference-index registration drift is routed fix-forward to 04p-intel-method.
+Durable sign-off record for the A–E gate. Executed against the live repo at base `4f7ad53d` (parent of the first strategy commit `e7152ea4`) → head `ee9599e7`. Result: **CONDITIONAL — gate HELD not-merge-ready.** A1, A3 green; B, C clean; D closed; E clean — but A2 found a live reference-index registration drift (7 `r0-intel-method/` rows) that is **still open**. Final sign-off is blocked until that drift is fixed in its owning domain and A2 re-runs clean; the gate is not declared merge-ready while it remains open.
 
 ### A1 — strategy-owned gates (unmasked) — GREEN
 Run directly, each attributable:
@@ -108,12 +124,13 @@ Run directly, each attributable:
 - `bun run sections:scan` → `violations=0` (EXIT 0); the one `legacy_findings=1` is a fixture, pre-existing.
 - `bun issues/.scripts/lifecycle.ts --self-test` → `self-test ok` (EXIT 0).
 
-### A2 — live reference-index drift audit — ONE DEFECT, ROUTED
+### A2 — live reference-index drift audit — ONE DEFECT, OPEN (routed, re-verify pending)
 `bun issues/.scripts/audit-reference-index-drift.ts 4f7ad53d ee9599e7` over the configured `indexed_scopes`. Zero drift for `test-audit-7r` and the core 7R libraries (their registration is clean). **7 drift rows**, all `inline-repair-eligible`, `unscriptable_reasons: []`, all for `_shared/libraries/r0-intel-method/` component docs (`brief-intake`, `harvest-to-saturation`, `input-distillation`, `intel-sources`, `keyword-opportunity`, `recon`, `voc-mining`): each lacks its own reference-index row (the parent `INDEX.md` row enumerates them in Related Docs but does not satisfy the audit's covering-row check). The established convention gives each substantive library component its own row (e.g., `7r-journey-canon.md`, `audience-concept-substrate.md`, `ocean/ocean.md`).
-- **Defect:** 7 missing reference-index rows for the `r0-intel-method/` component docs.
-- **Owning leaf (route fix-forward):** `04p-intel-method` — authored the files in commit `79f26710` and owns their reference-index registration. The integration coherence/landing leaf `07s` is the secondary checkpoint that should have caught the gap.
-- **Re-verification required:** after 04p adds the 7 rows (or a covering `r0-intel-method/` directory row), re-run `audit-reference-index-drift.ts <base> <head>` and confirm zero rows for that path.
-- Not patched here (verification-only leaf). `framework:verify`'s `docs:audit-drift` is `--self-test` only, so A2 — not the chain — is the real registration gate.
+- **Defect (OPEN):** 7 missing reference-index rows for the `r0-intel-method/` component docs in `.claude/docs/reference-index.md`. Reproduced again on 2026-06-20 (`audit-reference-index-drift.ts 4f7ad53d HEAD` → identical 7 rows, all `inline-repair-eligible`, `unscriptable_reasons: []`).
+- **Domain owner:** `04p-intel-method` authored the files (commit `79f26710`) and owns their reference-index registration; `07s` is the secondary checkpoint that should have caught the gap. `04p` is already at terminal `D-merge` and the lifecycle makes `D-merge` non-reopenable (`allowedTransitions['D-merge'] = []`), so the fix cannot be routed back into `04p`'s own cycle.
+- **Routing (operator-approved):** raised as a standalone corrective fix issue `issues/open/r0-intel-method-index-registration.md`, which owns adding the 7 rows and re-verifying A2, with its own consult→implement→check cycle. This leaf records and routes; it does not patch (verification-only scope, Risk 5).
+- **Re-verification required:** after the corrective issue adds the 7 rows (or a covering `r0-intel-method/` directory row), re-run `audit-reference-index-drift.ts <base> <head>`, confirm zero rows for that path, then re-run check-issue on this leaf to lift the hold.
+- `framework:verify`'s `docs:audit-drift` is `--self-test` only, so A2 — not the chain — is the real registration gate.
 
 ### A3 — full `framework:verify` (official end-to-end gate) — GREEN
 `bun run framework:verify` → EXIT 0 (full fail-fast `&&` chain green, incl. `hooks:verify` ~70 selftests, `test-workspace-paths`, contracts/skills/sections, validators, integration verify, satellite-network blueprint). Confirms the strategy build breaks no framework gate. As designed, this green does not cover the A2 drift (self-test link), which is why A2 ran independently.
@@ -137,7 +154,11 @@ Both cross-leaf seams confirmed landed in the live libraries: 02p/04p OCEAN (sub
 Read-only dangling-reference walk: blueprint skill refs (`test-audit-7r`, `test-verify`, `manual`) resolve; all 18 `test-audit-7r` dispatch subroutine targets exist; Phase-Contract evidence path resolves; library refs in the blueprint resolve. No dangling references.
 
 ### Sign-off
-A1, A3 green; B, C clean; D closed; E clean. **One defect routed:** A2 reference-index registration drift (7 `r0-intel-method/` rows) → 04p-intel-method, re-verify after repair. No defect patched here. The whole strategy layer is proven coherent, machinery-clean, framework-valid, and runnable end-to-end, with the single registration gap routed fix-forward.
+**HELD — not merge-ready.** A1, A3 green; B, C clean; D closed; E clean — but A2 reference-index registration drift (7 `r0-intel-method/` rows) is **still open**, routed to the corrective fix issue `r0-intel-method-index-registration` (04p is terminal `D-merge` and non-reopenable). No defect patched here (verification-only). Final integration sign-off is withheld until the corrective issue lands the 7 rows and A2 re-runs clean; only then can this leaf advance. The rest of the strategy layer is proven coherent, machinery-clean, framework-valid, and runnable end-to-end; the one open registration gap blocks the merge-ready verdict.
+
+**Status: Blocked**
+**Blocked by:** A2 reference-index registration drift — 7 `r0-intel-method/` rows missing in `.claude/docs/reference-index.md`; owned by the corrective fix issue `issues/open/r0-intel-method-index-registration.md`.
+**Unblocks when:** the corrective issue adds the 7 rows (or a covering directory row) and `audit-reference-index-drift.ts <base> <head>` returns zero `r0-intel-method/` rows, after which check-issue re-review on this leaf can clear the hold.
 
 **QA method note (honest):** the mandatory QA reviewer agent could not be spawned — two consecutive subagent launches died on transient `529 Overloaded` before doing any work. Per the workflow's degraded-QA fallback, a self-QA pass was performed instead (second-best): A2 drift re-run for reproducibility (identical 7 rows), overscope confirmed clean (only this `plan.md` changed; the integration-qa worktree has zero edits — verification-only, no code touched), and the checklist checked off against the captured live evidence. Re-running the spawn-based QA reviewer on a later turn would strengthen this.
 
@@ -145,7 +166,7 @@ A1, A3 green; B, C clean; D closed; E clean. **One defect routed:** A2 reference
 
 ### Workstream A — framework validity
 - [x] A1: `bun run contracts:verify` (ok), `bun run skills:scan` (`test-audit-7r: COMPLIANT`, failures=0), `bun run sections:scan` (violations=0), `bun issues/.scripts/lifecycle.ts --self-test` (ok) — all run directly, all EXIT 0 (`package.json`).
-- [x] A2: `bun issues/.scripts/audit-reference-index-drift.ts 4f7ad53d ee9599e7` over `indexed_scopes` — RAN; `test-audit-7r` + core 7R libraries registered (zero drift). **Done-as-routed:** 7 `r0-intel-method/` component docs missing their own index rows → routed fix-forward to 04p-intel-method, re-verify after repair (`issues/.scripts/audit-reference-index-drift.ts`, `issues/config.yaml`).
+- [ ] A2: `bun issues/.scripts/audit-reference-index-drift.ts 4f7ad53d ee9599e7` over `indexed_scopes` — RAN; `test-audit-7r` + core 7R libraries registered (zero drift). **OPEN:** 7 `r0-intel-method/` component docs missing their own index rows; routed to corrective fix issue `r0-intel-method-index-registration` (04p terminal/non-reopenable); re-verify after repair, not yet done (`issues/.scripts/audit-reference-index-drift.ts`, `issues/config.yaml`).
 - [x] A3: `bun run framework:verify` → EXIT 0 (full chain green); no red to classify (`package.json`).
 - [x] Record that `framework:verify`'s `docs:audit-drift` is self-test only, so A2 is the real registration gate (recorded in `## Integration-QA Record` and `## Doc/Code Tensions`).
 
@@ -206,9 +227,13 @@ The whole strategy layer is proven coherent, machinery-clean, framework-valid, a
 - **`clean:state` as activation rollback (diverged, resolved):** `clean:state` removes only `.hook-state.json`, not activation runtime state under `.spec/workspaces/strategy/orchestrator/` (`package.json`, `.claude/workflow/orchestrator.md`). Resolved: prefer the static walk; if live activation runs, record the mutation as test evidence rather than relying on `clean:state` to undo it.
 - **Per-reference-slug tracking exception (diverged, recorded as regression guard):** `.gitignore` hardcodes the exception to `reference-7r-audit` while `shared-promotion.ts` promotes at `audit/7r-audit` granularity for any client-slug; a future `<other-slug>` promotion would no-op under `git add -A` (`.gitignore`, `.claude/hooks/infrastructure/shared-promotion.ts`). Resolved: record as a future regression guard, route only on reproduction.
 - **Blueprint currency:** the blueprint still says "09s builds `test-audit-7r`" while the skill exists. Resolved: currency check against live files, not a failure (`.claude/workspaces/strategy/blueprints/seven-r-audit.md`).
+- **Reviewer artifact split-brain (diverged, instance-resolved):** check-issue's Active Worktree Rule directs reviewers to write `## Review Addendum` into the worktree copy, but the lifecycle `transition`/`auto-commit-if-dirty` machinery commits issue-folder artifacts only to the control root and skips the worktree copy (`issues/.scripts/lifecycle.ts`, `issues/.scripts/auto-commit-if-dirty.ts`). Result: Claude's review landed in the canonical control-root `plan.md` while Codex's review landed in the never-committed worktree mirror — two partial artifacts. Resolved for this instance by consolidating both reviewer subsections into the canonical `plan.md` and overwriting the worktree mirror to match; the underlying skill-vs-machinery contract gap is a systemic follow-up, not fixed here.
 - None other observed during the implementation grounding pass.
 
 ## Addendum Log
 
 - Materialized as pending scaffold from parent seed `issues/open/7r-framework.md`.
 - Implementation synthesis. Merged both independent implementation positions plus both rebuttal addendums into one execution-grade contract. Adopted the decomposed Workstream A (A1 strategy gates unmasked → A2 explicit live drift audit → A3 full chain as official gate) after both consultants converged that `framework:verify` is a fail-fast `&&` chain with strategy gates late and its `docs:audit-drift` link is `--self-test` only. Adopted Codex's scaffold-rewrite-before-`implement-issue` guard (this brief is the replacement) and the refinement that `clean:state` is not a full activation rollback. Carried the final-library-only machinery audit (B), non-mutating activation/walk smoke + promotion proof-to-record with the per-reference-slug regression guard (C), leftover-sweep closure (D), and the read-only falsifiable portability sign-off (E). No residual user-choice fork; the execution plan is ready to approve.
+- 2026-06-20 — Contract review (check-issue) by Claude (claude-opus-4-8). Verified A–E contract coverage and the full regression checklist against the durable `## Integration-QA Record`. Independently reproduced the A2 routed defect (`audit-reference-index-drift.ts 4f7ad53d ee9599e7` → identical 7 `r0-intel-method/` rows, all `inline-repair-eligible`); confirmed it is correctly routed fix-forward to 04p-intel-method and not patched (verification-only leaf). Confirmed overscope-clean (only `plan.md` changed; worktree zero edits) and that the worktree issue-folder copy is a stale snapshot (canonical artifact lives in the control root). No required fixes; degraded self-QA recorded as the only residual risk. Verdict: merge-ready, awaiting operator approval. Held at C-ready (no transition: composed target equals current phase).
+- 2026-06-20 — Contract review (check-issue) by Codex (GPT-5 Codex). Found required fixes; advanced C-ready → C-fix (commit `8db3a32c`). (1) Reviewer split-brain: Codex's `### Review - Codex` was written into the never-committed worktree mirror while the executed `## Integration-QA Record` + Claude's review live only in the canonical control-root `plan.md`. (2) A2 contradiction: the checklist/sign-off marked the gate complete and merge-ready while the A2 reference-index drift is still live.
+- 2026-06-21 — Repair pass (implement-issue) by Claude (claude-opus-4-8), operator-directed against Codex's review addendum. **Finding 1 (split-brain) fixed:** consolidated both reviewer subsections into the single canonical `## Review Addendum` container and overwrote the worktree mirror to match (worktree no longer behind the implementation artifact); recorded the underlying skill-vs-machinery contract gap in `## Doc/Code Tensions` as a systemic follow-up. **Finding 2 (A2 contradiction) resolved by verdict revision:** A2 re-reproduced live on 2026-06-20 (`audit-reference-index-drift.ts 4f7ad53d HEAD` → identical 7 `r0-intel-method/` rows); the result, sign-off, and the A2 regression item are revised to HELD / not-merge-ready / open, and a `Status: Blocked` note added. **Routing:** reopening owning leaf 04p-intel-method is impossible (lifecycle makes `D-merge` terminal/non-reopenable), so per operator decision the fix is raised as the standalone corrective issue `issues/open/r0-intel-method-index-registration.md` with its own consult→implement→check cycle; no rows patched here (verification-only, Risk 5). Leaf held at C-fix (blocked on the corrective issue + A2 re-verify); no transition.
