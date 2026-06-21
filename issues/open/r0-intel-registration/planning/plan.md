@@ -58,6 +58,17 @@ Imported seed: `issues/open/r0-intel-method-index-registration.md`
 - Walking the live audit logic confirms the seed's symptom exactly: for each added component doc, `currentRow` is absent and `findCoveringDirectoryRow` returns `null`, so `rowForChange` emits an `added` drift row. `findSiblingPrecedent` returns the `INDEX.md` row, so each row is `inline-repair-eligible` with `unscriptable_reasons: []`.
 - The established per-file convention is real: the seed-cited precedents `7r-journey-canon.md` (line 170), `audience-concept-substrate/audience-concept-substrate.md` (line 192), and `ocean/ocean.md` (line 193) each carry their own row.
 
+## Judge Synthesis
+
+Both consultant positions, both rebuttals, and the operator-requested Round 2 converge with no open fork. The synthesis is mechanical: keep the seven-per-file-row decision and lock the three constraints the debate surfaced.
+
+- **Decision (both sides, twice over):** add exactly seven per-file rows immediately after the `r0-intel-method/INDEX.md` row; reject the directory-row alternative. Two independent grounding passes landed on the same audit contract — `findCoveringDirectoryRow` returns `null` when a same-parent file row exists, and `INDEX.md` is that row (`issues/.scripts/audit-reference-index-drift.ts`).
+- **Locked constraint 1 — parser-visible row shape (Claude's emphasis, accepted by Codex).** Each new row's path cell must be backtick-wrapped, because `parseReferenceIndexRows` only reads a pipe line whose trimmed text starts with `` | ` `` (`issues/.scripts/audit-reference-index-drift.ts`). A semantically correct but un-backticked row is invisible to the parser and would leave the gate red. This is promoted from an implicit format note to a named acceptance item.
+- **Locked constraint 2 — base/head verification pin (Codex's risk, conceded by Claude).** The drift audit is a diff between two refs; verifying against a stale base or unrelated head can read green for the wrong reason. The verify workstream must run the audit against the actual corrective base/head pair for this issue's branch, not an arbitrary pair.
+- **Locked constraint 3 — bounded Related Docs rule (Codex's formulation, adopted by Claude over the looser "judgment call" wording).** Every new row links to the parent `r0-intel-method/INDEX.md`; an individual row adds OCEAN or persuasion-doctrine cross-references only when that specific component doc names or applies the relationship. It must not become a blanket requirement to copy every parent-level cross-reference onto every row. This is safe because the audit gates on path coverage only, not on Related Docs content.
+
+No residual fork remains; the phase is ready to advance on operator approval.
+
 ## Decision Framing
 
 - **Fork — one covering directory row vs. seven per-file rows?** The seed offers "or, if preferred, a single covering `r0-intel-method/` directory row." Grounding the audit logic shows the directory-row path does not work: `findCoveringDirectoryRow` returns `null` whenever a same-parent file row exists, and the `INDEX.md` row is exactly such a same-parent file row. A directory row would therefore leave all seven drift rows in place. **Resolved to seven per-file rows.** This is the only option that clears the audit and it matches the cited precedents. No open fork remains.
@@ -67,20 +78,22 @@ Imported seed: `issues/open/r0-intel-method-index-registration.md`
 ### Workstream A — Author the seven rows
 
 - [ ] For each of the seven docs, read its content and write a one-line Purpose cell that honestly describes the component (brief-intake, harvest-to-saturation, voc-mining, input-distillation, recon, intel-sources, keyword-opportunity).
-- [ ] Set each Related Docs cell to at least the parent `r0-intel-method/INDEX.md`, plus any cross-reference the doc itself asserts (e.g. the `01p-persuasion-doctrine` brain-layer model or `ocean/ocean.md`), following the format of neighboring rows.
-- [ ] Match the exact pipe-table row shape: `` | `<path>` | <purpose> | <related> | ``, with backtick-wrapped path as cell 0 so the audit parser recognizes the row.
+- [ ] Apply the bounded Related Docs rule: every row links to the parent `r0-intel-method/INDEX.md`; add an OCEAN or persuasion-doctrine cross-reference (e.g. the `01p-persuasion-doctrine` brain-layer model or `ocean/ocean.md`) only on a row whose own component doc names or applies that relationship. Do not blanket-copy parent-level cross-references onto every row.
+- [ ] Match the exact pipe-table row shape: `` | `<path>` | <purpose> | <related> | ``, with the path cell backtick-wrapped as cell 0 so `parseReferenceIndexRows` recognizes the row (an un-backticked path is invisible to the parser and leaves the gate red).
 - [ ] Place the seven rows immediately after the `r0-intel-method/INDEX.md` row (line 180), grouped with their parent.
 
 ### Workstream B — Verify
 
-- [ ] Run `bun issues/.scripts/audit-reference-index-drift.ts <base> <head>` over `indexed_scopes`; confirm zero rows whose path starts with `.claude/skills/_shared/libraries/r0-intel-method/`.
+- [ ] Run `bun issues/.scripts/audit-reference-index-drift.ts <base> <head>` over `indexed_scopes`, using the actual corrective base/head pair for this issue's branch (not a stale base or unrelated head); confirm zero rows whose path starts with `.claude/skills/_shared/libraries/r0-intel-method/`.
 - [ ] Run `bun run framework:verify`; confirm no gate regressed.
 - [ ] Confirm no unintended edit landed on `INDEX.md`'s row or any unrelated index row (diff review of `reference-index.md`).
 
 ## Acceptance Criteria
 
-- The drift audit over `indexed_scopes` reports zero rows for any `r0-intel-method/` path.
+- The drift audit over `indexed_scopes`, run against the correct corrective base/head pair, reports zero rows for any `r0-intel-method/` path.
 - `.claude/docs/reference-index.md` contains exactly seven new rows, one per component doc, in the established format.
+- Each new row's path cell is backtick-wrapped so `parseReferenceIndexRows` recognizes it.
+- Each new row's Related Docs cell links the parent `r0-intel-method/INDEX.md` and carries only the cross-references its own component doc asserts.
 - The pre-existing `INDEX.md` row is unchanged.
 - `bun run framework:verify` passes.
 - No file outside `.claude/docs/reference-index.md` is modified.
@@ -106,3 +119,4 @@ Imported seed: `issues/open/r0-intel-method-index-registration.md`
 ## Addendum Log
 
 - 2026-06-21 — Imported from seed `issues/open/r0-intel-method-index-registration.md`; slug shortened to `r0-intel-registration`; single-issue path (no series breakdown in seed). Recorded the directory-row-vs-per-file-row tension and resolved the fork to seven per-file rows.
+- 2026-06-21 — Planning synthesis: both positions, both rebuttals, and the operator-requested Round 2 fully converged (no open fork). Added `## Judge Synthesis` and locked three constraints into the checklist and acceptance criteria — parser-visible backtick row shape, base/head verification pin, and the bounded Related Docs rule.
