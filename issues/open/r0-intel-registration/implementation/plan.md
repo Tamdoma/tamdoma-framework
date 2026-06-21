@@ -67,16 +67,28 @@ No residual fork remains; the phase is ready to advance on operator approval.
 
 ## Review Addendum
 
-Pending implementation review.
+### Review - Codex
+
+- Last review date: 2026-06-21
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex
+- Addendum authored by: Codex
+- Issue state: I-ready (authoritative lifecycle state at review time)
+- Merge readiness: implementation-ready; lifecycle review-state advance still pending
+- Summary: No blocking implementation findings. The reference-index diff is scoped to seven additive, parser-visible rows; bounded Related Docs cells match the component docs; drift audit and framework verification are green.
+
+#### Fix Checklist
+- [x] No required implementation fixes found.
+- [x] Residual workflow risk recorded: lifecycle phase still reports `I-ready`, so finalization should only proceed after the lifecycle state is advanced through the normal review/finalization path.
 
 ## Regression Checklist
 
-- [ ] Each of the seven new rows uses the live three-column shape with a backtick-wrapped path cell.
-- [ ] Each Related Docs cell links the parent `r0-intel-method/INDEX.md` and carries only the cross-references its own doc asserts.
-- [ ] `INDEX.md` row unchanged.
-- [ ] No row outside the seven additions changed.
-- [ ] Drift audit clean for `r0-intel-method/`, run with a supported invocation whose diff actually surfaces the seven docs.
-- [ ] `framework:verify` green.
+- [x] Each of the seven new rows uses the live three-column shape with a backtick-wrapped path cell.
+- [x] Each Related Docs cell links the parent `r0-intel-method/INDEX.md` and carries only the cross-references its own doc asserts.
+- [x] `INDEX.md` row unchanged.
+- [x] No row outside the seven additions changed.
+- [x] Drift audit clean for `r0-intel-method/`, run with a supported invocation whose diff actually surfaces the seven docs.
+- [x] `framework:verify` green.
 
 ## Rollout Notes
 
@@ -98,6 +110,8 @@ Seven per-file rows registered in the established format, the drift audit clean 
 - Verification-invocation tension (surfaced in the implementation rebuttal round and confirmed against the live script): the audit's positional CLI passes `<base-ref> <head-ref>` straight into `git diff`, so a head argument must be a real commit-ish ref, not an uncommitted "working state." The supported lanes are two real refs or `--worktree <slug>` (which auto-derives head from the slug branch and base from `git merge-base main <head>`); the reference-index content is always read live from disk regardless of lane (`issues/.scripts/audit-reference-index-drift.ts`).
 
 ## Addendum Log
+
+- 2026-06-21 - Review - Codex (GPT-5 Codex): QA found no blocking implementation issues. Verified seven additive parser-visible rows, bounded Related Docs, unchanged parent INDEX row, meaningful drift audit, and green `bun run framework:verify`; residual workflow risk is that lifecycle state still reports `I-ready` at review time.
 
 - 2026-06-21 — Implementation scaffold seeded during import; awaits planning approval before implementation consult passes.
 - 2026-06-21 — Implementation synthesis: both implementation positions and both rebuttals converged with no execution fork. Locked the per-doc Related Docs map (as a Step-1-confirmed starting hypothesis) and corrected the verification wording from "head = working state" to a supported invocation (real base/head refs or `--worktree <slug>`) against a base that predates the seven docs. Confirmed the CLI contract against `audit-reference-index-drift.ts`.
