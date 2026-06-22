@@ -78,13 +78,22 @@ The framework already owns the fix surface: `resolveRepoPathField` in `.claude/h
 
 ## Judge Synthesis
 
-Deferred to the consultant rebuttal + synthesis round. The initial Claude planning position is in `planning/claude.md`. Codex's independent position is pending. Synthesis will resolve the two open forks (import normalization; regression guard) once both independent positions and both rebuttal addendums exist.
+Both consultants reached full convergence across two independent positions and two rebuttal rounds (including an operator-requested rebuttal-of-rebuttal). Judged on evidence rather than authorship:
 
-## Decision Framing
+- **Root cause (agreed, load-bearing).** The single defect that breaks the gate is that `run-reconcile.ts` consumes the repo-root handoff fields `workspaces_root` and `log_path` and passes them straight to `fs` without routing them through `resolveRepoPathField`. On a non-POSIX-root checkout the leading-slash `/.spec/...` resolves against the drive root, enumeration finds zero `state.md` files, and the log write targets an unreachable path — the documented non-bypassable gate silently produces no outcome. The fix reuses the exact primitive every other handoff core already uses; no new resolver, no new convention.
+- **Resolve once at the CLI boundary (agreed invariant).** Both consultants flag the same top risk — resolving too deep inside `enumerateWorkspaceStates`/`hasPendingHandoffs` would muddy the pure-helper contract and risk double-resolving an already-resolved path. Resolution happens exactly once each for the two fields inside `import.meta.main`; the pure helpers keep receiving already-resolved filesystem paths and stay signature-stable.
+- **Seed claim #2 (agreed challenge).** The seed's "default `import yaml from "js-yaml"` throws at import evaluation" does not reproduce on the pinned `js-yaml@4.1.1`, whose `dist/js-yaml.mjs` exports `jsYaml as default`; the default import binds and works under Bun, and the shape appears in 5+ other framework scripts. Any import change is consistency normalization, never a load-defect repair.
+- **Fork A converged to leave-untouched.** Claude's independent position leaned toward normalizing the import; Codex leaned toward leaving it. In the rebuttal-of-rebuttal Claude conceded the "zero-risk" framing was wrong — zero *runtime* risk on this checkout, but non-zero *scope* cost, since it edits working code to chase a non-reproduced failure. Both consultants now default to leaving the import untouched under the minimal-diff rule.
+- **Fork B converged to a thin core-boundary guard.** Codex's initial synthetic-root + `CLAUDE_PROJECT_DIR` end-to-end test was narrowed; both consultants now agree on a small guard that proves the entry path routes `/.spec/...` through `resolveRepoPathField` before enumeration/log-write, relying on the existing `test-workspace-paths.ts` for the resolver's own marker/drive/UNC/foreign-absolute semantics. The exact seam is an implementation-phase detail.
 
-- **Fork A — Import normalization.** The seed lists the import fix as recommended-direction #2, but Findings #2 shows it does not fix a reproduced load failure on this repo. Options: (1) leave the default import untouched and record why; (2) normalize it to the framework YAML-core named form (`import { load } from "js-yaml"`) as a zero-risk consistency change that also closes the theoretical downstream-pin gap. This is a real fork because global scope rules favor minimal diffs, while the seed and discovering project both touched the import. *Recommended:* see `planning/claude.md` — lean toward (2) as a one-line consistency change explicitly framed as non-load-defect, but it is genuinely optional and a defensible (1) exists.
-- **Fork B — Regression guard.** Options: (1) rely on the existing `resolveRepoPathField` unit tests in `test-workspace-paths.ts`; (2) add a focused test that drives `run-reconcile.ts`'s enumeration/log-path resolution against a synthetic non-POSIX-root-shaped path. *Recommended:* see `planning/claude.md`.
-- **Settled (not re-opened):** Use `resolveRepoPathField`, not a new resolver. Do not touch the reconciliation algorithm or allowlist. Do not perform a repo-wide audit inside this issue.
+No fork remains in genuine dispute on the evidence; the decision below is final and ready for approval.
+
+## Decision
+
+- **Workstream 1 — mandatory.** Route `workspaces_root` and `log_path` through `resolveRepoPathField` once each at the `import.meta.main` boundary, then thread the resolved values through enumeration, the pending-handoff check, per-entry reads, `mkdirSync`, `writeFileSync`, and the `Log:` line. Pure helpers stay signature-stable.
+- **Fork A — DECIDED: leave the `js-yaml` import untouched.** Do not change `import yaml from "js-yaml"`. The default binding exists on the pinned dependency, the import is a working repo pattern, and editing it chases a failure that does not reproduce here. Normalization to `import { load }` remains a consciously-rejected optional consistency tweak — available only if the operator explicitly wants it, and labeled as consistency, never as a load fix. It is not part of the recommended diff.
+- **Fork B — DECIDED: add one thin core-boundary regression guard.** Add a small test asserting the reconciliation entry path resolves a leading-slash `/.spec/...` `workspaces_root`/`log_path` under the repo root before enumeration and log-write. Keep it off the reconciliation algorithm; the exact seam (resolver-call assertion vs. synthetic-root drive) is chosen at implementation against `run-reconcile.ts`'s actual export surface.
+- **Settled (not re-opened):** Use `resolveRepoPathField`, not a new resolver. Do not touch the reconciliation algorithm, liveness tiers, rename-pairing, or the body-only allowlist. Do not perform a repo-wide audit inside this issue (named as an optional follow-up).
 
 ## Detailed Checklist
 
@@ -95,13 +104,11 @@ Deferred to the consultant rebuttal + synthesis round. The initial Claude planni
 - [ ] Keep the pure exports (`reconcileSet`, `enumerateWorkspaceStates`, etc.) signature-stable; resolution happens at the CLI boundary, not inside the pure helpers, matching the existing pure-core/CLI split.
 - [ ] Confirm `root_workspace` comparison still keys off the workspace *name* (`entry.workspace`), unaffected by path resolution.
 
-### Workstream 2 — Import decision (Fork A)
-- [ ] Record the Fork A decision in `## Decision` after synthesis.
-- [ ] If normalizing: change `import yaml from "js-yaml";` to `import { load } from "js-yaml";` and update the two `yaml.load(...)` call sites in `parseStateFrontmatter`. If leaving: add no code; the decision rationale lives in this brief only.
+### Workstream 2 — Import decision (Fork A — DECIDED: leave untouched)
+- [ ] Do not change `import yaml from "js-yaml";` or the `yaml.load(...)` call sites. Add no code; the rejected-normalization rationale lives in `## Decision` only.
 
-### Workstream 3 — Regression guard (Fork B)
-- [ ] Record the Fork B decision in `## Decision` after synthesis.
-- [ ] If adding a test: place it beside the existing path tests (`.claude/hooks/tests/`) or as a core test, asserting that a leading-slash `/.spec/...` input is resolved under the repo root before enumeration.
+### Workstream 3 — Regression guard (Fork B — DECIDED: thin core-boundary guard)
+- [ ] Add a small test beside the existing path tests (`.claude/hooks/tests/`) or as a core test, asserting a leading-slash `/.spec/...` `workspaces_root`/`log_path` resolves under the repo root before enumeration and log-write. Keep it off the reconciliation algorithm; choose the exact seam against `run-reconcile.ts`'s export surface at implementation.
 
 ### Workstream 4 — Verification & preservation
 - [ ] `bun run hooks:typecheck` clean.
@@ -142,3 +149,4 @@ Deferred to the consultant rebuttal + synthesis round. The initial Claude planni
 ## Addendum Log
 
 - Imported from portable seed `issues/open/reconcile-gate-portability.md`; translated into the canonical planning brief. Grounding pass confirmed claim #1 and challenged claim #2 (js-yaml 4.1.1 ships a default export; default import is not a one-off) — recorded under Doc/Code Tensions and reframed as Fork A. No grill pass requested.
+- Planning synthesis. Both consultant positions plus both rebuttal rounds (incl. operator-requested rebuttal-of-rebuttal) judged through the six planning lenses and host-codebase fit. Finalized `## Decision`: mandatory resolve-once-at-boundary (Workstream 1); Fork A decided leave-import-untouched (normalization a rejected optional consistency tweak); Fork B decided thin core-boundary regression guard (exact seam at implementation). No evidentiary fork remains; brief awaits approval to begin implementation planning.
