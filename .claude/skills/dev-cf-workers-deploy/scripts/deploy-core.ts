@@ -4,26 +4,31 @@ import { dump, load } from "js-yaml";
 import deployHandoffSchema from "../data/deploy-handoff.schema.json";
 import deployErrorSchema from "../data/deploy-error.schema.json";
 import deployLogSchema from "../data/deploy-log.schema.json";
+import precutoverSnapshotSchema from "../data/precutover-snapshot.schema.json";
 import { readJsonFile, writeJsonAtomic, writeYamlAtomic } from "../../_shared/libraries/atomic-write";
 import { assertValidSchema, validateForHalt } from "./libraries/json-schema";
-import { BRING_UP_EVIDENCE_NAME, DEPLOY_ERROR_NAME, GO_LIVE_EVIDENCE_NAME, PREP_EVIDENCE_NAME, WRANGLER_CONFIG_NAME } from "./libraries/paths";
+import { BRING_UP_EVIDENCE_NAME, DEPLOY_ERROR_NAME, GO_LIVE_EVIDENCE_NAME, PREP_EVIDENCE_NAME, WORKERS_GO_LIVE_PRECUTOVER_SNAPSHOT_NAME, WRANGLER_CONFIG_NAME } from "./libraries/paths";
 import {
   BringUpEvidence,
   BringUpHandoff,
+  ConfigSyncSmoke,
+  CutoverPlanEntry,
   DeployAccountsRegistry,
   DeployError,
   CustomDomainReadiness,
+  DnsRecord,
   GoLiveEvidence,
   GoLiveHandoff,
   HttpLivenessCheck,
   Handoff,
   PrepEvidence,
   PrepHandoff,
+  PrecutoverSnapshot,
   ProjectDeployConfig,
   ResolvedCloudflareAccount,
   RecoveryResources,
 } from "./libraries/contracts";
-import { createCfRestClient } from "./libraries/cf-rest";
+import { CfRestClient, createCfRestClient } from "./libraries/cf-rest";
 import {
   collectCustomDomainReadiness,
   createDefaultReadinessDependencies,
@@ -191,6 +196,22 @@ const persistBuildResource = async (
   return nextConfig;
 };
 
+const persistConfigSyncSmoke = async (
+  configPath: string,
+  config: ProjectDeployConfig,
+  smoke: ConfigSyncSmoke,
+): Promise<ProjectDeployConfig> => {
+  const nextConfig: ProjectDeployConfig = {
+    ...config,
+    go_live: {
+      ...config.go_live,
+      config_sync_smoke: smoke,
+    },
+  };
+  await writeYamlAtomic(configPath, nextConfig, projectDeploySchema);
+  return nextConfig;
+};
+
 const pollBuild = async (client: ReturnType<typeof createCfRestClient>, buildUuid: string, budgetSeconds: number): Promise<string> => {
   const attempts = Math.ceil(budgetSeconds / buildPollIntervalSeconds);
   let lastStatus = "pending";
@@ -280,6 +301,49 @@ export const checkLiveness = async (baseUrl: string, routes: string[], phase: st
 const expectedCustomDomainTarget = (config: ProjectDeployConfig, account: ResolvedCloudflareAccount): string =>
   `${config.worker.name}.${account.workers_dev_subdomain}.workers.dev`;
 
+const normalizedDnsName = (value: string): string =>
+  value.toLowerCase().replace(/\.$/, "");
+
+const isApexWebRecord = (hostname: string, record: DnsRecord): boolean =>
+  normalizedDnsName(record.name) === normalizedDnsName(hostname) && ["A", "AAAA", "CNAME"].includes(record.type);
+
+const recordAlreadyCorrectForWorker = (record: DnsRecord, expectedTarget: string): boolean =>
+  normalizeReadinessTarget(record.content) === normalizeReadinessTarget(expectedTarget);
+
+const buildCutoverPlan = (hostname: string, zoneId: string, records: DnsRecord[], expectedTarget: string): CutoverPlanEntry => {
+  const deletedRecords = records.filter((record) => isApexWebRecord(hostname, record) && !recordAlreadyCorrectForWorker(record, expectedTarget));
+  const preservedRecords = records.filter((record) => !deletedRecords.some((deletedRecord) => deletedRecord.id === record.id));
+  return {
+    hostname,
+    zone_id: zoneId,
+    action: "attach_worker_custom_domain",
+    deleted_records: deletedRecords,
+    preserved_records: preservedRecords,
+  };
+};
+
+const flattenRecords = (plans: CutoverPlanEntry[], key: "deleted_records" | "preserved_records"): DnsRecord[] =>
+  plans.flatMap((plan) => plan[key]);
+
+const writePrecutoverSnapshot = async (
+  evidenceDir: string,
+  zoneId: string,
+  hostnames: string[],
+  deletedRecords: DnsRecord[],
+  isoTimestamp: string,
+): Promise<string> => {
+  const snapshot: PrecutoverSnapshot = {
+    _schema_version: "1.0.0",
+    zone_id: zoneId,
+    hostnames,
+    deleted_records: deletedRecords,
+    iso_timestamp: isoTimestamp,
+  };
+  const snapshotPath = path.join(evidenceDir, WORKERS_GO_LIVE_PRECUTOVER_SNAPSHOT_NAME);
+  await writeJsonAtomic(snapshotPath, snapshot, precutoverSnapshotSchema);
+  return snapshotPath;
+};
+
 const customDomainLivenessFromReadiness = (hostname: string, readiness: CustomDomainReadiness): HttpLivenessCheck => {
   if (readiness.skipped) return { skipped: true, reason: readiness.reason };
   const route = readiness.routes[0];
@@ -325,6 +389,26 @@ const createGoLiveReadinessDependencies = (
     },
     async (input) => await client.listCertificatePacks(input.zone_id),
   );
+
+type GoLiveDependencies = {
+  createCfRestClient: (account: ResolvedCloudflareAccount, dryRun: boolean) => CfRestClient;
+};
+
+type RollbackState =
+  | { status: "not_started" }
+  | { status: "active"; client: CfRestClient; zone_id: string; deleted_records: DnsRecord[] };
+
+const defaultGoLiveDependencies: GoLiveDependencies = {
+  createCfRestClient,
+};
+
+const shouldRestoreAfter = (error: DeployHalt): boolean =>
+  error.code === "WRANGLER_DEPLOY_FAILED" || error.code === "CF_CUSTOM_DOMAIN_FAILED";
+
+const restoreDeletedRecords = async (state: RollbackState): Promise<void> => {
+  if (state.status !== "active") return;
+  for (const record of state.deleted_records) await state.client.createDnsRecord(state.zone_id, record);
+};
 
 export const runPrep = async (handoffPath: string): Promise<PrepEvidence> => {
   const runId = deployRunId("prep");
@@ -415,6 +499,15 @@ export const runBringUp = async (handoffPath: string): Promise<BringUpEvidence> 
     const firstBuildStatus = await pollBuild(client, firstBuildUuid, config.worker.build_poll_budget_seconds ?? defaultBuildPollBudgetSeconds);
     if (firstBuildStatus !== "success") halt("BUILD_POLL_FAILED", "first Workers Build reached a non-success terminal state", "validation/build-poll", { build_uuid: firstBuildUuid, status: firstBuildStatus });
     const livenessCheck = dryRun ? { skipped: true as const, reason: "dry_run" } : await checkLiveness(config.worker.workers_dev_url, config.worker.liveness_routes ?? ["/"], "validation/workers-dev-liveness");
+    const livenessObservedAt = new Date().toISOString();
+    if (!livenessCheck.skipped) {
+      config = await persistConfigSyncSmoke(handoff.inputs.project_config_path, config, {
+        durability_model: config.go_live.durability_model,
+        workers_dev_post_go_live: config.worker.workers_dev_post_go_live,
+        smoke_target: livenessCheck.url,
+        observed_at: livenessObservedAt,
+      });
+    }
     const evidence: BringUpEvidence = {
       _schema_version: "1.0.0",
       _deploy_run_id: runId,
@@ -433,7 +526,7 @@ export const runBringUp = async (handoffPath: string): Promise<BringUpEvidence> 
       workers_dev_url: config.worker.workers_dev_url,
       liveness_check: livenessCheck,
       wrangler_invocations: wrangler.invocations,
-      iso_timestamp: new Date().toISOString(),
+      iso_timestamp: livenessObservedAt,
     };
     const evidencePath = path.join(path.dirname(handoff.outputs.log_path), BRING_UP_EVIDENCE_NAME);
     await writeJsonAtomic(evidencePath, evidence, deployLogSchema);
@@ -445,80 +538,131 @@ export const runBringUp = async (handoffPath: string): Promise<BringUpEvidence> 
   }
 };
 
-export const runGoLive = async (handoffPath: string, readinessDependencies?: CustomDomainReadinessDependencies): Promise<GoLiveEvidence> => {
+export const runGoLive = async (
+  handoffPath: string,
+  readinessDependencies?: CustomDomainReadinessDependencies,
+  dependencies: GoLiveDependencies = defaultGoLiveDependencies,
+): Promise<GoLiveEvidence> => {
   const runId = deployRunId("go-live");
   const handoff = await requireGoLiveHandoff(handoffPath);
+  let rollbackState: RollbackState = { status: "not_started" };
   try {
-    if (handoff.inputs.confirm_cutover !== true) halt("CUTOVER_NOT_CONFIRMED", "go_live requires explicit cutover confirmation", "validation/dns-cutover-preview");
     const config = await readProjectConfig(handoff.inputs.project_config_path);
     const dryRun = handoff.inputs.dry_run === true;
-    assertConfigSyncSmokeSettled(config, dryRun);
+    const confirmed = handoff.inputs.confirm_cutover === true;
+    if (confirmed) assertConfigSyncSmokeSettled(config, dryRun);
     const registry = await readRegistry(handoff.inputs.registry_path);
     const account = resolveAccount(registry, config);
-    const client = createCfRestClient(account, dryRun);
+    const client = dependencies.createCfRestClient(account, dryRun);
+    rollbackState = { status: "active", client, zone_id: config.worker.zone_id, deleted_records: [] };
     const wranglerConfigPath = path.join(handoff.inputs.project_root, WRANGLER_CONFIG_NAME);
+    const expectedTarget = expectedCustomDomainTarget(config, account);
     const dnsPreview = await Promise.all(config.worker.custom_domains.map(async (hostname) => {
       const records = await client.dnsRecords(config.worker.zone_id, hostname);
-      if (records.some((record) => record.type !== "A" && record.type !== "AAAA" && record.type !== "CNAME")) {
-        halt("DNS_CUTOVER_BLOCKED", "unexpected DNS record type at cutover hostname", "validation/dns-cutover-preview", { hostname });
-      }
-      return { hostname, zone_id: config.worker.zone_id, action: "attach_worker_custom_domain" as const };
+      return buildCutoverPlan(hostname, config.worker.zone_id, records, expectedTarget);
     }));
+    const plannedDeletedRecords = flattenRecords(dnsPreview, "deleted_records");
+    const plannedPreservedRecords = flattenRecords(dnsPreview, "preserved_records");
+    const evidenceDir = path.dirname(handoff.outputs.log_path);
+    const cutoverSummary = {
+      deleted_records: plannedDeletedRecords,
+      preserved_records: plannedPreservedRecords,
+    };
+    const writeGoLiveEvidence = async (
+      customDomainResults: GoLiveEvidence["custom_domain_results"],
+      canonicalRedirectStatus: string,
+      livenessCheck: HttpLivenessCheck,
+      customDomainReadiness: CustomDomainReadiness | undefined,
+      wranglerInvocations: BringUpEvidence["wrangler_invocations"],
+      precutoverSnapshotPath?: string,
+    ): Promise<GoLiveEvidence> => {
+      const evidence: GoLiveEvidence = {
+        _schema_version: "1.0.0",
+        _deploy_run_id: runId,
+        deploy_action: "go_live",
+        dry_run: dryRun,
+        durability_model: config.go_live.durability_model,
+        worker_name: config.worker.name,
+        wrangler_config_path: config.go_live.durability_model === "config_declared" ? wranglerConfigPath : undefined,
+        custom_domains: config.worker.custom_domains,
+        canonical_host: config.worker.canonical_host,
+        dns_preview: dnsPreview,
+        cutover_summary: cutoverSummary,
+        ...(precutoverSnapshotPath === undefined ? {} : { precutover_snapshot_path: precutoverSnapshotPath }),
+        custom_domain_results: customDomainResults,
+        canonical_redirect_status: canonicalRedirectStatus,
+        liveness_check: livenessCheck,
+        ...(customDomainReadiness === undefined ? {} : { custom_domain_readiness: customDomainReadiness }),
+        ...(wranglerInvocations.length === 0 ? {} : { wrangler_invocations: wranglerInvocations }),
+        iso_timestamp: new Date().toISOString(),
+      };
+      const evidencePath = path.join(evidenceDir, GO_LIVE_EVIDENCE_NAME);
+      await writeJsonAtomic(evidencePath, evidence, deployLogSchema);
+      await writeDone(handoff.outputs.log_path, evidencePath);
+      return evidence;
+    };
+    if (!confirmed || dryRun) {
+      const status = dryRun
+        ? `dry_run_${config.go_live.durability_model}`
+        : "planned_cutover_not_confirmed";
+      return await writeGoLiveEvidence(
+        config.worker.custom_domains.map((hostname) => ({ hostname, status })),
+        dryRun ? "dry_run_skipped" : "skipped_cutover_not_confirmed",
+        { skipped: true, reason: dryRun ? "dry_run" : "cutover_not_confirmed" },
+        { skipped: true, reason: dryRun ? "dry_run" : "cutover_not_confirmed" },
+        [],
+      );
+    }
     const wranglerInvocations: BringUpEvidence["wrangler_invocations"] = [];
-    const customDomainResults = config.go_live.durability_model === "config_declared"
-      ? config.worker.custom_domains.map((hostname) => ({
+    const precutoverSnapshotPath = plannedDeletedRecords.length === 0
+      ? undefined
+      : await writePrecutoverSnapshot(evidenceDir, config.worker.zone_id, config.worker.custom_domains, plannedDeletedRecords, new Date().toISOString());
+    for (const record of plannedDeletedRecords) {
+      await client.deleteDnsRecord(config.worker.zone_id, record.id);
+      if (rollbackState.status === "active") {
+        rollbackState = {
+          ...rollbackState,
+          deleted_records: [...rollbackState.deleted_records, record],
+        };
+      }
+    }
+    let customDomainResults: GoLiveEvidence["custom_domain_results"];
+    if (config.go_live.durability_model === "config_declared") {
+      const tempWranglerConfigPath = path.join(evidenceDir, `${WRANGLER_CONFIG_NAME}.${runId}.tmp`);
+      await writeFile(tempWranglerConfigPath, `${JSON.stringify(wranglerGoLiveConfigFromProject(config), null, 2)}\n`);
+      const wranglerVersion = await requiredWranglerVersion();
+      await assertWranglerVersion(wranglerVersion);
+      const wrangler = createWranglerRunner(account, dryRun);
+      await wrangler.text(["deploy", "--config", tempWranglerConfigPath], "connectors/custom-domain-attach", "WRANGLER_DEPLOY_FAILED");
+      wranglerInvocations.push(...wrangler.invocations);
+      await writeFile(wranglerConfigPath, `${JSON.stringify(wranglerGoLiveConfigFromProject(config), null, 2)}\n`);
+      customDomainResults = config.worker.custom_domains.map((hostname) => ({
         hostname,
-        status: dryRun ? "dry_run_config_declared" : "declared_in_wrangler_config",
-      }))
-      : await Promise.all(config.worker.custom_domains.map(async (hostname) => ({
+        status: "declared_in_wrangler_config",
+      }));
+    } else {
+      customDomainResults = await Promise.all(config.worker.custom_domains.map(async (hostname) => ({
         hostname,
         status: await client.attachCustomDomain(config, hostname),
       })));
-    if (config.go_live.durability_model === "config_declared") {
-      if (!dryRun) {
-        await writeFile(wranglerConfigPath, `${JSON.stringify(wranglerGoLiveConfigFromProject(config), null, 2)}\n`);
-        const wranglerVersion = await requiredWranglerVersion();
-        await assertWranglerVersion(wranglerVersion);
-        const wrangler = createWranglerRunner(account, dryRun);
-        await wrangler.text(["deploy", "--config", wranglerConfigPath], "connectors/custom-domain-attach", "WRANGLER_DEPLOY_FAILED");
-        wranglerInvocations.push(...wrangler.invocations);
-      }
     }
     const canonicalRedirectStatus = await client.createCanonicalRedirect(config);
     const customDomainReadiness = await collectCustomDomainReadiness({
       hostname: config.worker.canonical_host,
-      expected_target: expectedCustomDomainTarget(config, account),
+      expected_target: expectedTarget,
       zone_id: config.worker.zone_id,
       route_paths: config.worker.liveness_routes ?? ["/"],
       dry_run: dryRun,
     }, readinessDependencies ?? createGoLiveReadinessDependencies(client));
     const livenessCheck = customDomainLivenessFromReadiness(config.worker.canonical_host, customDomainReadiness);
     assertReadyCustomDomain(customDomainReadiness);
-    const evidence: GoLiveEvidence = {
-      _schema_version: "1.0.0",
-      _deploy_run_id: runId,
-      deploy_action: "go_live",
-      dry_run: dryRun,
-      durability_model: config.go_live.durability_model,
-      worker_name: config.worker.name,
-      wrangler_config_path: config.go_live.durability_model === "config_declared" ? wranglerConfigPath : undefined,
-      custom_domains: config.worker.custom_domains,
-      canonical_host: config.worker.canonical_host,
-      dns_preview: dnsPreview,
-      custom_domain_results: customDomainResults,
-      canonical_redirect_status: canonicalRedirectStatus,
-      liveness_check: livenessCheck,
-      custom_domain_readiness: customDomainReadiness,
-      wrangler_invocations: wranglerInvocations.length > 0 ? wranglerInvocations : undefined,
-      iso_timestamp: new Date().toISOString(),
-    };
-    const evidencePath = path.join(path.dirname(handoff.outputs.log_path), GO_LIVE_EVIDENCE_NAME);
-    await writeJsonAtomic(evidencePath, evidence, deployLogSchema);
-    await writeDone(handoff.outputs.log_path, evidencePath);
-    return evidence;
+    return await writeGoLiveEvidence(customDomainResults, canonicalRedirectStatus, livenessCheck, customDomainReadiness, wranglerInvocations, precutoverSnapshotPath);
   } catch (error) {
     if (error instanceof ReadinessHalt) await writeFailure(handoff.outputs.log_path, runId, error, error.readiness);
-    else if (error instanceof DeployHalt) await writeFailure(handoff.outputs.log_path, runId, error);
+    else if (error instanceof DeployHalt) {
+      if (shouldRestoreAfter(error)) await restoreDeletedRecords(rollbackState);
+      await writeFailure(handoff.outputs.log_path, runId, error);
+    }
     throw error;
   }
 };

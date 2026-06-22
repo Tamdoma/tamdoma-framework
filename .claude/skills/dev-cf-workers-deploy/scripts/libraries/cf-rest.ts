@@ -1,4 +1,4 @@
-import { ProjectDeployConfig, ResolvedCloudflareAccount } from "./contracts";
+import { DnsRecord, ProjectDeployConfig, ResolvedCloudflareAccount } from "./contracts";
 import type { CertificatePackLookup } from "./domain-readiness";
 import { halt } from "./halt-codes";
 import { redact } from "../../../_shared/libraries/secret-env";
@@ -11,7 +11,9 @@ export type CfRestClient = {
   createBuildTrigger(input: BuildTriggerInput): Promise<string>;
   triggerBuild(triggerUuid: string, branch: string): Promise<string>;
   buildStatus(buildUuid: string): Promise<BuildPollStatus>;
-  dnsRecords(zoneId: string, hostname: string): Promise<Array<{ id: string; name: string; type: string; content: string; proxied: boolean }>>;
+  dnsRecords(zoneId: string, hostname: string): Promise<DnsRecord[]>;
+  deleteDnsRecord(zoneId: string, recordId: string): Promise<string>;
+  createDnsRecord(zoneId: string, record: DnsRecord): Promise<DnsRecord>;
   listCertificatePacks(zoneId: string): Promise<CertificatePackLookup>;
   attachCustomDomain(config: ProjectDeployConfig, hostname: string): Promise<string>;
   createCanonicalRedirect(config: ProjectDeployConfig): Promise<string>;
@@ -55,7 +57,9 @@ const haltCodeForPhase = (phase: string): "BUILDS_CONNECTION_FAILED" | "CF_CUSTO
     ? "CANONICAL_REDIRECT_FAILED"
     : phase === "connectors/custom-domain-attach"
       ? "CF_CUSTOM_DOMAIN_FAILED"
-      : "BUILDS_CONNECTION_FAILED";
+      : phase === "connectors/dns-record-mutate"
+        ? "CF_CUSTOM_DOMAIN_FAILED"
+        : "BUILDS_CONNECTION_FAILED";
 
 type RestFailureCode = ReturnType<typeof haltCodeForPhase> | "GITHUB_APP_NOT_CONNECTED" | "BUILDS_TRIGGER_FAILED" | "BUILD_POLL_FAILED";
 
@@ -90,14 +94,22 @@ export const createCfRestClient = (
   const accountBase = `https://api.cloudflare.com/client/v4/accounts/${account.resolved_account_id}`;
   const zoneBase = (zoneId: string): string => `https://api.cloudflare.com/client/v4/zones/${zoneId}`;
 
-  const request = async <T>(base: string, path: string, init: RequestInit, phase: string, dryRunResult: T, failureCode: RestFailureCode = haltCodeForPhase(phase)): Promise<CfResponse<T>> => {
+  const request = async <T>(
+    base: string,
+    path: string,
+    init: RequestInit,
+    phase: string,
+    dryRunResult: T,
+    failureCode: RestFailureCode = haltCodeForPhase(phase),
+    requestDryRun: boolean = dryRun,
+  ): Promise<CfResponse<T>> => {
     try {
       return await requestCf<T>({
         auth: { apiToken: account.resolved_api_token, baseUrl: base },
         path,
         init,
         operation: phase,
-        dryRun,
+        dryRun: requestDryRun,
         dryRunResult,
       });
     } catch (error) {
@@ -185,13 +197,46 @@ export const createCfRestClient = (
       return normalizeBuildStatus(response.result, buildUuid);
     },
 
-    async dnsRecords(zoneId: string, hostname: string): Promise<Array<{ id: string; name: string; type: string; content: string; proxied: boolean }>> {
-      const response = await request<Array<{ id: string; name: string; type: string; content: string; proxied: boolean }>>(
+    async dnsRecords(zoneId: string, hostname: string): Promise<DnsRecord[]> {
+      const response = await request<DnsRecord[]>(
         zoneBase(zoneId),
         `/dns_records?name=${encodeURIComponent(hostname)}`,
         { method: "GET" },
         "validation/dns-cutover-preview",
         [],
+        haltCodeForPhase("validation/dns-cutover-preview"),
+        false,
+      );
+      return response.result;
+    },
+
+    async deleteDnsRecord(zoneId: string, recordId: string): Promise<string> {
+      const response = await request<{ id?: string }>(
+        zoneBase(zoneId),
+        `/dns_records/${encodeURIComponent(recordId)}`,
+        { method: "DELETE" },
+        "connectors/dns-record-mutate",
+        { id: recordId },
+      );
+      return response.result.id ?? recordId;
+    },
+
+    async createDnsRecord(zoneId: string, record: DnsRecord): Promise<DnsRecord> {
+      const response = await request<DnsRecord>(
+        zoneBase(zoneId),
+        "/dns_records",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            type: record.type,
+            name: record.name,
+            content: record.content,
+            proxied: record.proxied,
+            ttl: record.ttl,
+          }),
+        },
+        "connectors/dns-record-mutate",
+        record,
       );
       return response.result;
     },

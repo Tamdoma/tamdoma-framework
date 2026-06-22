@@ -122,7 +122,7 @@ libraries:
 
 ## Purpose
 
-Deploy a built website to Cloudflare Workers static assets through explicit operator touchpoints. `prep` writes the preview-safe `wrangler.jsonc` and project deploy config. The setup-owned `provision_handoff` action may call the deploy-owned `provisionRepository` primitive first to resolve/create/push the GitHub repository and write the numeric repo id into the prep handoff. `bring_up` runs `wrangler deploy`, wires Workers Builds to the pushed GitHub repository, triggers the first production build, and verifies the configured liveness routes on `workers.dev`. `go_live` is separate, requires explicit cutover confirmation, previews DNS/domain actions, applies the settled durability model (`api_preserved` REST attach or `config_declared` Wrangler config), writes the canonical redirect, and records layered custom-domain readiness across the configured liveness routes on the canonical host.
+Deploy a built website to Cloudflare Workers static assets through explicit operator touchpoints. `prep` writes the preview-safe `wrangler.jsonc` and project deploy config. The setup-owned `provision_handoff` action may call the deploy-owned `provisionRepository` primitive first to resolve/create/push the GitHub repository and write the numeric repo id into the prep handoff. `bring_up` runs `wrangler deploy`, wires Workers Builds to the pushed GitHub repository, triggers the first production build, verifies the configured liveness routes on `workers.dev`, and records the resulting config-sync smoke gate. `go_live` is separate, previews occupied-zone DNS actions, requires explicit cutover confirmation before mutation, snapshots/deletes only conflicting apex web records, applies the settled durability model (`api_preserved` REST attach or `config_declared` Wrangler config), restores deleted records on attach failure, writes the canonical redirect, and records layered custom-domain readiness across the configured liveness routes on the canonical host.
 
 ## Subroutines
 
@@ -137,7 +137,7 @@ Deploy a built website to Cloudflare Workers static assets through explicit oper
 | `validation/workers-dev-liveness` | Fetch each configured workers.dev liveness route and require HTML 200; root `/` may 404 when omitted from `liveness_routes`. | After first build success. | yes | workers_dev_url + liveness_routes | liveness evidence |
 | `phases/bring-up` | Run the full bring-up pipeline. | A project is ready for Cloudflare preview. | ordered-only | bring_up handoff | bring-up evidence |
 | `connectors/zone-resolve` | Read zone DNS state for planned hostnames. | Before go-live mutation. | yes | zone id/domains | DNS preview |
-| `validation/dns-cutover-preview` | Present the cutover diff and require confirmation. | Before custom-domain attach. | yes | go_live handoff | confirmed preview |
+| `validation/dns-cutover-preview` | Present the occupied-zone cutover diff and require confirmation before mutation. | Before DNS deletion or custom-domain attach. | yes | go_live handoff | confirmed preview |
 | `connectors/custom-domain-attach` | Attach Worker custom domains through Cloudflare REST. | DNS cutover was confirmed. | yes | domains | domain statuses |
 | `connectors/canonical-redirect` | Create the canonical host redirect rule. | Custom domains are attached. | yes | canonical host | redirect evidence |
 | `validation/custom-domain-liveness` | Collect authoritative DNS, resolver convergence, TLS SNI/SAN, route HTTP for each configured canonical-host liveness route, and terminal cert-pack facts; root `/` may 404 when omitted from `liveness_routes`. | After domain attach and redirect. | yes | canonical host + liveness_routes | readiness evidence plus legacy liveness |
@@ -185,8 +185,11 @@ Targeted subroutine invocations use the matching `subroutines/<partition>/<name>
 - The skill resolves, creates, and pushes the GitHub repository only through the deploy-owned provisioning primitive when `github_token_env` is configured; otherwise it preserves the manual repo creation, first push, and numeric `repo_id` path.
 - Cloudflare authentication uses explicit process env passed to `Bun.spawn`; cached Wrangler login state is omitted.
 - `prep` must not emit `routes`, `custom_domains`, or `workers_dev` in Phase A `wrangler.jsonc`.
-- `go_live` is operator-invoked and requires `confirm_cutover: true`.
-- Non-dry-run `go_live` requires recorded config-sync smoke evidence, then follows the project config's settled durability model: `api_preserved` attaches custom domains through REST, while `config_declared` writes domain routes into `wrangler.jsonc` and deploys that config.
+- Non-dry-run `bring_up` records `go_live.config_sync_smoke` from the actual successful workers.dev liveness probe; dry-run bring-up never records smoke.
+- Mutating `go_live` is operator-invoked and requires `confirm_cutover: true`; unconfirmed go-live emits the cutover plan without mutation.
+- Non-dry-run `go_live` requires recorded config-sync smoke evidence, classifies occupied-zone apex web records, writes a secret-free pre-cutover snapshot before the first delete, deletes only confirmed exact-host `A`/`AAAA`/`CNAME` conflicts, and restores deleted records if the attach fails.
+- `config_declared` renders the go-live Wrangler config to a temporary deploy config first and writes durable `wrangler.jsonc` only after deploy succeeds.
+- `api_preserved` and `config_declared` share the same occupied-zone delete and framework-owned rollback path.
 - Non-dry-run `go_live` records custom-domain readiness evidence across authoritative DNS, resolver convergence, TLS SNI/SAN, and route HTTP; cert-pack introspection runs only after DNS convergence and failed SNI coverage.
 - Workers Builds API calls use a user-scoped API token; build-token UUID resolution is separate.
 - GitHub REST calls use the env var named by `github_token_env`; token values are never written to registry, handoffs, evidence, or logs.
@@ -200,7 +203,7 @@ Targeted subroutine invocations use the matching `subroutines/<partition>/<name>
 - [ ] Wrangler config contains no premature `routes`, `custom_domains`, or `workers_dev`.
 - [ ] Wrangler version matches `data/wrangler-version.txt`.
 - [ ] Dry run writes shaped evidence and performs zero external mutation.
-- [ ] Go-live refuses to run without cutover confirmation, blocks external mutation until config-sync smoke evidence is recorded, and follows the settled durability model.
+- [ ] Go-live emits an unconfirmed/dry-run cutover plan without mutation, blocks external mutation until config-sync smoke evidence is recorded, snapshots confirmed occupied records before deletion, restores deleted records on attach failure, and follows the settled durability model.
 
 ## Handoff Requirements
 
