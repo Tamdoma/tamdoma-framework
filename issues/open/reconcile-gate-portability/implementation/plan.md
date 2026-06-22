@@ -94,6 +94,24 @@ Prefer the lowest net complexity change that satisfies the issue. Reuse, reshape
 - **Guard honesty (Codex's standing condition, accepted):** the required Workstream 3 assertion is a **structural proxy**. It proves resolution semantics and that the exported boundary unit exists and is the thing the CLI consumes; it does **not** execute `import.meta.main`. The wiring is protected structurally (raw fields out of `fs` scope), not by execution. The implementer must keep the planning phrase "thin core-boundary guard" literal — the guard must assert boundary resolution, never collapse back into an isolated resolver test that duplicates `test-workspace-paths.ts` without touching `resolveHandoffPaths`.
 - The exact assertion seam (helper-return assertion vs. the optional subprocess) is chosen at implementation against `run-reconcile.ts`'s actual export surface, exactly as planning Fork B authorized.
 
+### Review - Claude
+
+- Last review date: 2026-06-22
+- Checked by agent: Claude
+- Checker LLM: Claude Opus 4.8 (claude-opus-4-8)
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Implementation matches the synthesized brief exactly across both files — boundary extraction, five-site rewire, untouched `js-yaml`/pure helpers, and the honestly-labeled structural-proxy guard. `hooks:typecheck` clean; reconcile fixtures green at 40 assertions with pre-existing assertions addition-only. No required fixes.
+
+#### Fix Checklist
+- [x] Contract coverage — every Workstream 1–4 deliverable present and correct (verified against the worktree diff).
+  - [x] `import { resolveRepoPathField } from "../../../hooks/infrastructure/paths";` present; exported `resolveHandoffPaths(handoff)` returns `{ workspacesRoot, logPath }`.
+  - [x] `import.meta.main` drops raw `workspaces_root` from destructuring, calls `resolveHandoffPaths(handoff)` once; all five `fs`/stdout sites consume the resolved locals; raw fields never reach `fs` afterward.
+  - [x] `enumerateWorkspaceStates`/`hasPendingHandoffs` signatures, `renderLog`, and `import yaml from "js-yaml"` untouched.
+- [x] Regression guard — `run-fixtures.ts` asserts `/.spec/...` resolves under repo root and not the drive root via `resolveHandoffPaths`, labeled a structural proxy in the section comment.
+- [x] Verification re-run by reviewer: `bun run hooks:typecheck` clean; `bun run test:apply-framework-update-reconcile` → 40 assertions passed; pre-existing fixtures addition-only (no edits to prior assertions).
+
 ## Regression Checklist
 
 - [x] `import { resolveRepoPathField } from "../../../hooks/infrastructure/paths";` added.
@@ -135,3 +153,4 @@ None newly observed during the implementation grounding pass. The planning-phase
 
 - Scaffolded during seed import. Implementation planning not yet started; awaited planning approval.
 - Implementation synthesis. Judged both independent implementation positions plus both rebuttal addendums through the six implementation lenses and host-codebase fit. Full convergence on the production change (import `resolveRepoPathField`, resolve both handoff fields once at the `import.meta.main` boundary, thread resolved locals through the five `fs` sites, leave pure helpers and the `js-yaml` import untouched) and on housing the guard in `run-fixtures.ts`. Resolved the one real fork (regression-guard seam): adopt Claude's `resolveHandoffPaths` extraction (Codex accepted it as a reasonable structural aid) so the wiring fault is structurally unrepresentable; require the thin boundary assertion in `run-fixtures.ts` and record Codex's honesty condition that it is a structural proxy, not an end-to-end guard; name the subprocess smoke test as an explicit optional escalation rather than the default, on host-codebase-fit grounds. No evidentiary fork remains; brief awaits approval to execute.
+- 2026-06-22 — Contract review (Checked by: Claude; Checker LLM: Claude Opus 4.8 / claude-opus-4-8). Reviewed Codex's implementation against the brief on the worktree diff (`run-reconcile.ts` +21/-6, `run-fixtures.ts` +30). All Workstream 1–4 deliverables present and correct; `js-yaml`/pure helpers untouched; guard labeled a structural proxy. Re-ran `hooks:typecheck` (clean) and `test:apply-framework-update-reconcile` (40 assertions, pre-existing assertions addition-only). No required fixes; merge-ready, awaiting operator approval; held at C-ready (no transition). Review persisted to the primary-checkout plan.md; noted drift where the worktree's issue-folder plan.md snapshot still shows the Regression Checklist unchecked while the primary copy is checked.
