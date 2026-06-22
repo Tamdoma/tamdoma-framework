@@ -96,18 +96,18 @@ Prefer the lowest net complexity change that satisfies the issue. Reuse, reshape
 
 ## Regression Checklist
 
-- [ ] `import { resolveRepoPathField } from "../../../hooks/infrastructure/paths";` added.
-- [ ] Exported `resolveHandoffPaths(handoff)` returns `{ workspacesRoot, logPath }`.
-- [ ] `import.meta.main` calls `resolveHandoffPaths` once; raw `workspaces_root`/`log_path` never passed to `fs` afterward.
-- [ ] Sites rewired: `enumerateWorkspaceStates`, `hasPendingHandoffs`, `mkdirSync`, `writeFileSync`, stdout `Log:` line all use resolved locals.
-- [ ] `enumerateWorkspaceStates`/`hasPendingHandoffs` signatures and `renderLog` unchanged.
-- [ ] `import yaml from "js-yaml"` and the `yaml.load` site untouched.
-- [ ] `run-fixtures.ts` asserts `/.spec/...` handoff resolves both fields under repo root, not drive root, via `resolveHandoffPaths`.
-- [ ] Guard labeled as a structural proxy in the test/comment; no isolated-resolver-only regression.
-- [ ] `bun run hooks:typecheck` clean.
-- [ ] `bun run test:apply-framework-update-reconcile` green; pre-existing fixture assertions byte-identical.
-- [ ] Deterministic classification/repair output byte-identical for an already-correct POSIX path.
-- [ ] Protected-frontmatter / body-only-repair invariants untouched (this change never enters repair logic).
+- [x] `import { resolveRepoPathField } from "../../../hooks/infrastructure/paths";` added.
+- [x] Exported `resolveHandoffPaths(handoff)` returns `{ workspacesRoot, logPath }`.
+- [x] `import.meta.main` calls `resolveHandoffPaths` once; raw `workspaces_root`/`log_path` never passed to `fs` afterward.
+- [x] Sites rewired: `enumerateWorkspaceStates`, `hasPendingHandoffs`, `mkdirSync`, `writeFileSync`, stdout `Log:` line all use resolved locals.
+- [x] `enumerateWorkspaceStates`/`hasPendingHandoffs` signatures and `renderLog` unchanged.
+- [x] `import yaml from "js-yaml"` and the `yaml.load` site untouched.
+- [x] `run-fixtures.ts` asserts `/.spec/...` handoff resolves both fields under repo root, not drive root, via `resolveHandoffPaths`.
+- [x] Guard labeled as a structural proxy in the test/comment; no isolated-resolver-only regression.
+- [x] `bun run hooks:typecheck` clean.
+- [x] `bun run test:apply-framework-update-reconcile` green; pre-existing fixture assertions byte-identical.
+- [x] Deterministic classification/repair output byte-identical for an already-correct POSIX path.
+- [x] Protected-frontmatter / body-only-repair invariants untouched (this change never enters repair logic).
 
 ## Rollout Notes
 
