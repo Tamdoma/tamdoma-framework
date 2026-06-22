@@ -108,16 +108,27 @@ Execute strictly in order. The two verify checkpoints are mandatory and isolate 
 
 ## Review Addendum
 
-Pending — populated during the check phase if fixes are required.
+### Review - Codex
+
+- Last review date: 2026-06-22
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex
+- Addendum authored by: Codex
+- Issue state: I-ready (control-root lifecycle read during QA)
+- Merge readiness: implementation clean; lifecycle not yet in check phase
+- Summary: Contract review found the implementation limited to the requested manifest plus three documentation edits. No implementation fixes are required; the control-root lifecycle still reports `I-ready`, so merge readiness awaits the normal implementation-to-check phase handoff.
+
+#### Fix Checklist
+- [x] No implementation fixes required by this review.
 
 ## Regression Checklist
 
-- [ ] `bun run framework:verify` green at both checkpoints (manifest-only and post-docs) with the blueprint-less `apps` package present.
-- [ ] Existing workspaces (`website`, `strategy`, `global`, `pitch`, `seo`, `landing-pages`) still resolve; `apps` adds no duplicate-slug or cross-package blueprint conflict (none expected — apps has no blueprints).
-- [ ] No change to `dev-build-astro`, the `website` workspace gates, the mini-blueprint walk, or the issues lifecycle scripts.
-- [ ] No change to resolver (`blueprint-resolution.ts`), activation code, or any `.ts` surface; `hooks:typecheck` run only if that assumption is violated.
-- [ ] The reference-index table renders correctly (row mirrors the `pitch/`/`strategy/` columns).
-- [ ] No doc prose implies orchestration, blueprint execution, skill delegation/recommendation, or promotion from apps.
+- [x] `bun run framework:verify` green at both checkpoints (manifest-only and post-docs) with the blueprint-less `apps` package present.
+- [x] Existing workspaces (`website`, `strategy`, `global`, `pitch`, `seo`, `landing-pages`) still resolve; `apps` adds no duplicate-slug or cross-package blueprint conflict (none expected — apps has no blueprints).
+- [x] No change to `dev-build-astro`, the `website` workspace gates, the mini-blueprint walk, or the issues lifecycle scripts.
+- [x] No change to resolver (`blueprint-resolution.ts`), activation code, or any `.ts` surface; `hooks:typecheck` run only if that assumption is violated.
+- [x] The reference-index table renders correctly (row mirrors the `pitch/`/`strategy/` columns).
+- [x] No doc prose implies orchestration, blueprint execution, skill delegation/recommendation, or promotion from apps.
 
 ## Rollout Notes
 
@@ -154,3 +165,4 @@ The framework recognizes `apps` as an activatable, blueprint-less named workspac
 
 - 2026-06-22 — Implementation seed created during seed import. Awaiting planning synthesis and approval before this brief is finalized.
 - 2026-06-22 — Implementation synthesis. Both implementation consultant independent positions plus rebuttals complete; transitioned `I-draft -> I-synth` and rewrote this brief from the seed into the execution contract. Synthesis adopted the converged shape: four artifacts (manifest + three doc edits), no `blueprints/`, two-checkpoint verify (manifest-only isolation then post-docs run), a Step-0 pre-verify resolver code read (`listWorkspacePackages()` / `listBlueprintFiles('apps')`), `.gitkeep` strictly as observed-failure repair, activation validated by reading the contract (never run in this checkout), and the doc-structure scanners flagged as the verify-#2 watch surface. No operator fork remained.
+- 2026-06-22 — Review by Codex using GPT-5 Codex. Verified the worktree implementation against the contract: changed implementation surface is the requested manifest plus three docs, no `.claude/workspaces/apps/blueprints/`, no TypeScript/lifecycle/activation changes, no activation-created `apps/` or `.spec/workspaces/apps/` root state, and `bun run framework:verify` passed in QA after docs. Control-root lifecycle still reported `I-ready` during review, so merge readiness awaits the normal check-phase handoff.
