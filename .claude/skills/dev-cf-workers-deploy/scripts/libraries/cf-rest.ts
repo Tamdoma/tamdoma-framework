@@ -254,9 +254,6 @@ export const createCfRestClient = (
         {
           method: "PUT",
           body: JSON.stringify({
-            name: "Tamdoma canonical host redirect",
-            kind: "zone",
-            phase: "http_request_dynamic_redirect",
             rules: redirectHosts.map((hostname) => ({
               action: "redirect",
               action_parameters: {
