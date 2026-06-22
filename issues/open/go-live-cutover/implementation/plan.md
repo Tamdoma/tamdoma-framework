@@ -99,19 +99,19 @@ Pending implementation review (populated in the checking phase).
 
 ## Regression Checklist
 
-- [ ] Prep + bring-up produces a schema-valid `config_sync_smoke` with **no** hand-authored fixture; greenfield go-live then completes (retire the injected fixture for this lane).
-- [ ] Dry-run bring-up writes shaped evidence but does **not** claim smoke from a skipped probe.
-- [ ] `smoke_target` equals the actually-probed workers.dev URL; `observed_at` matches the liveness observation.
-- [ ] Occupied-zone go-live writes the durable snapshot before mutating; `MX`/`TXT`/`NS`/`SRV`/`CAA`/subdomain and non-exact-host records preserved.
-- [ ] Deletion is confirmation-gated: unconfirmed/dry-run emits the plan in evidence and mutates nothing (no durable snapshot); confirmed deletes only exact-host apex `A`/`AAAA`/`CNAME`.
-- [ ] Records already identical to the worker's managed target are excluded from deletion (idempotent re-run / rollback-retry).
-- [ ] Failure forced *after* DNS deletion but *before* a proven serving route restores the exact records (id/name/type/content/proxied/ttl) and rethrows — asserted for **both** `config_declared` and `api_preserved`, no manual repair.
-- [ ] `config_declared` deploy failure leaves the durable `wrangler.jsonc` unchanged (preview-safe).
-- [ ] Successful `config_declared` persists the durable go-live config (custom domains retained for later CI rebuilds) only after attach success.
-- [ ] Dry-run writes shaped evidence with no CF mutation.
-- [ ] `cf-rest.ts` unit tests: request path, method, body, dry-run result, redacted error for `deleteDnsRecord` and `createDnsRecord`; `dnsRecords` returns `ttl`.
-- [ ] No account id or token appears in the snapshot, the go-live cutover summary, or any failure evidence.
-- [ ] `bun run hooks:typecheck` and the deploy-core test suite pass; schema/skill-shape/docs-index drift checks pass.
+- [x] Prep + bring-up produces a schema-valid `config_sync_smoke` with **no** hand-authored fixture; greenfield go-live then completes (retire the injected fixture for this lane).
+- [x] Dry-run bring-up writes shaped evidence but does **not** claim smoke from a skipped probe.
+- [x] `smoke_target` equals the actually-probed workers.dev URL; `observed_at` matches the liveness observation.
+- [x] Occupied-zone go-live writes the durable snapshot before mutating; `MX`/`TXT`/`NS`/`SRV`/`CAA`/subdomain and non-exact-host records preserved.
+- [x] Deletion is confirmation-gated: unconfirmed/dry-run emits the plan in evidence and mutates nothing (no durable snapshot); confirmed deletes only exact-host apex `A`/`AAAA`/`CNAME`.
+- [x] Records already identical to the worker's managed target are excluded from deletion (idempotent re-run / rollback-retry).
+- [x] Failure forced *after* DNS deletion but *before* a proven serving route restores the exact records (id/name/type/content/proxied/ttl) and rethrows — asserted for **both** `config_declared` and `api_preserved`, no manual repair.
+- [x] `config_declared` deploy failure leaves the durable `wrangler.jsonc` unchanged (preview-safe).
+- [x] Successful `config_declared` persists the durable go-live config (custom domains retained for later CI rebuilds) only after attach success.
+- [x] Dry-run writes shaped evidence with no CF mutation.
+- [x] `cf-rest.ts` unit tests: request path, method, body, dry-run result, redacted error for `deleteDnsRecord` and `createDnsRecord`; `dnsRecords` returns `ttl`.
+- [x] No account id or token appears in the snapshot, the go-live cutover summary, or any failure evidence.
+- [x] `bun run hooks:typecheck` and the deploy-core test suite pass; schema/skill-shape/docs-index drift checks pass.
 
 ## Rollout Notes
 
