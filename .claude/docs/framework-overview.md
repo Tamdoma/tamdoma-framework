@@ -398,6 +398,10 @@ The framework can bridge to external apps through an integrations layer at `inte
 
 The `pitch` workspace owns client-facing pitch presentation workflows. Its first blueprint, `client-pitch-presentation`, sequences setup, outline, dedicated pitch copy, narration synthesis, Hyperframes composition and render, assembly, post-approval publish, and deployment.
 
+## Apps Workspace
+
+The `apps` workspace owns custom client apps. It has no blueprints; apps are planned and built through the root `issues/` lifecycle, write deliverables under `apps/<app-name>/`, consume `.spec/shared/deliverables/`, and promote nothing back.
+
 ## Integration Kinds
 
 Integrations declare a required `kind`: `http-runner` for app-side agent APIs, or `cli-shellout` for pinned local commands such as Hyperframes.

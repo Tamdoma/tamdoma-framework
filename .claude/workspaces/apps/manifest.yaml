@@ -1,0 +1,4 @@
+name: apps
+scope: named
+default_artifact_root: apps/
+default_planning_root: .spec/workspaces/apps/

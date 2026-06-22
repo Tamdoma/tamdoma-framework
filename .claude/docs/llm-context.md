@@ -120,10 +120,11 @@ After init, the orchestrator runs phases in order.
 ## How Things Are Created
 
 ### Workspaces
-- Definition lives at `.claude/workspaces/<package>/` with a `manifest.yaml` and `blueprints/` subfolder.
+- Definition lives at `.claude/workspaces/<package>/` with a `manifest.yaml` and optional `blueprints/` subfolder.
 - `manifest.yaml` declares: `name`, `scope` (`named` or `global`), `default_artifact_root`, `default_planning_root`.
 - Runtime state is separate at `.spec/workspaces/<package>/` (orchestrator state, deliverables, logs) — created by the launcher, not the framework.
 - Named workspaces have a fixed `artifact_root` (e.g., `website/`). Global workspace has no fixed root.
+- The `apps` workspace is blueprint-less; custom apps are planned and built through the root `issues/` lifecycle, with deliverables at `apps/<app-name>/`.
 
 ### Blueprints
 - Single `.md` file at `.claude/workspaces/<package>/blueprints/<name>.md`.
