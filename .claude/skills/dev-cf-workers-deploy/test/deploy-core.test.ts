@@ -937,6 +937,79 @@ test("REST canonical redirect skips mutation when only the canonical host exists
   expect(fetches).toBe(0);
 });
 
+test("REST canonical redirect sends only rules for populated redirect hosts", async () => {
+  let canonicalRedirectBody = "";
+  globalThis.fetch = (async (url: FetchInput, init?: FetchInit) => {
+    const request = { method: init?.method ?? "GET", url: String(url), body: init?.body };
+    if (request.url.endsWith("/rulesets/phases/http_request_dynamic_redirect/entrypoint")) {
+      canonicalRedirectBody = request.body as string;
+      return new Response(JSON.stringify({ success: true, result: { id: "redirect-1" } }), { status: 200 });
+    }
+    return new Response(JSON.stringify({ success: false, result: {}, errors: [{ code: 1000, message: request.url }] }), { status: 500 });
+  }) as unknown as typeof fetch;
+  const client = createCfRestClient({
+    label: "primary",
+    cf_account_id_env: "CF_WORKERS_ACCOUNT_ID",
+    cf_api_token_env: "CF_WORKERS_API_TOKEN",
+    github_owner: "tamdoma",
+    github_provider_account_id: "123456",
+    workers_dev_subdomain: "tamdoma",
+    resolved_account_id: "account-1",
+    resolved_api_token: "super-secret-workers-token",
+    resolved_build_token_uuid: "build-token-1",
+  }, false);
+  const status = await client.createCanonicalRedirect({
+    _schema_version: "1.0.0",
+    account_label: "primary",
+    repo: { owner: "tamdoma", name: "fixture-site", id: "987654" },
+    worker: {
+      name: "fixture-site",
+      production_branch: "main",
+      compatibility_date: "2026-06-11",
+      build_command: "bun run build",
+      output_dir: "./dist",
+      root_directory: "/",
+      workers_dev_url: "https://fixture-site.tamdoma.workers.dev/",
+      zone_id: "zone-1",
+      custom_domains: ["www.example.test", "example.test"],
+      canonical_host: "www.example.test",
+      workers_dev_post_go_live: "disable_after_config_sync",
+    },
+    builds: {},
+    go_live: { durability_model: "api_preserved" },
+  });
+  const body = JSON.parse(canonicalRedirectBody) as {
+    rules: [{
+      action: string;
+      action_parameters: {
+        from_value: {
+          status_code: number;
+          target_url: { expression: string };
+          preserve_query_string: boolean;
+        };
+      };
+      expression: string;
+      description: string;
+      enabled: boolean;
+    }];
+  };
+  expect(Object.keys(body)).toEqual(["rules"]);
+  expect(body.rules[0]).toEqual({
+    action: "redirect",
+    action_parameters: {
+      from_value: {
+        status_code: 301,
+        target_url: { expression: 'concat("https://www.example.test", http.request.uri.path)' },
+        preserve_query_string: true,
+      },
+    },
+    expression: 'http.host eq "example.test"',
+    description: "Redirect example.test to www.example.test",
+    enabled: true,
+  });
+  expect(status).toBe("redirect-1");
+});
+
 test("REST cert-pack 403 returns terminal diagnostic without changing other REST failures", async () => {
   globalThis.fetch = (async () =>
     new Response(JSON.stringify({ success: false, result: {}, errors: [{ code: 9109, message: "permission denied" }] }), { status: 403 })) as unknown as typeof fetch;
