@@ -16,6 +16,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import yaml from "js-yaml";
+import { resolveRepoPathField } from "../../../hooks/infrastructure/paths";
 
 // --- Types -----------------------------------------------------------------
 
@@ -292,6 +293,13 @@ type ReconcileHandoff = {
   outputs: { log_path: string };
 };
 
+export const resolveHandoffPaths = (
+  handoff: ReconcileHandoff,
+): { workspacesRoot: string; logPath: string } => ({
+  workspacesRoot: resolveRepoPathField(handoff.inputs.workspaces_root),
+  logPath: resolveRepoPathField(handoff.outputs.log_path),
+});
+
 const skillNameFromDiffPath = (diffPath: string): string | null => {
   const match = /^\.claude\/skills\/([^/]+)\/SKILL\.md$/.exec(diffPath.replace(/\\/g, "/"));
   return match === null ? match : match[1];
@@ -395,15 +403,16 @@ if (import.meta.main) {
   const handoff = JSON.parse(readFileSync(handoffPath, "utf8")) as ReconcileHandoff;
   if (handoff.$schema !== "handoff-v1") throw new Error("HALT: INVALID_HANDOFF: expected handoff-v1");
 
-  const { pre_merge_sha, post_merge_sha, workspaces_root, root_workspace } = handoff.inputs;
+  const { pre_merge_sha, post_merge_sha, root_workspace } = handoff.inputs;
+  const { workspacesRoot, logPath } = resolveHandoffPaths(handoff);
   const renameMap = buildRenameMap(handoff, pre_merge_sha, post_merge_sha);
 
-  const inputs: WorkspaceInput[] = enumerateWorkspaceStates(workspaces_root).map((entry) => ({
+  const inputs: WorkspaceInput[] = enumerateWorkspaceStates(workspacesRoot).map((entry) => ({
     workspace: entry.workspace,
     statePath: entry.statePath,
     content: readFileSync(entry.statePath, "utf8"),
     rootSelected: root_workspace != null && root_workspace === entry.workspace,
-    pendingHandoffs: hasPendingHandoffs(workspaces_root, entry.workspace),
+    pendingHandoffs: hasPendingHandoffs(workspacesRoot, entry.workspace),
   }));
 
   const buckets = reconcileSet(inputs, renameMap);
@@ -417,7 +426,7 @@ if (import.meta.main) {
     writeFileSync(entry.statePath, outcome.new_content);
   }
 
-  mkdirSync(path.dirname(handoff.outputs.log_path), { recursive: true });
-  writeFileSync(handoff.outputs.log_path, renderLog(handoff, buckets));
-  process.stdout.write(`DONE\nLog: ${handoff.outputs.log_path}\n`);
+  mkdirSync(path.dirname(logPath), { recursive: true });
+  writeFileSync(logPath, renderLog(handoff, buckets));
+  process.stdout.write(`DONE\nLog: ${logPath}\n`);
 }

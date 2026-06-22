@@ -1,5 +1,7 @@
 #!/usr/bin/env bun
 
+import path from "node:path";
+import { resolveInRepo } from "../../../hooks/infrastructure/paths";
 import {
   applyDeterministicRenames,
   classifyLiveness,
@@ -7,6 +9,7 @@ import {
   findStaleSkillReferences,
   parseStateFrontmatter,
   phantomPhases,
+  resolveHandoffPaths,
   reconcileSet,
   reconcileWorkspace,
   reindexPhase,
@@ -214,5 +217,32 @@ try {
   threwNonDirRoot = error instanceof Error && error.message.startsWith("HALT: INVALID_INPUT");
 }
 assert(threwNonDirRoot, "non-directory workspaces_root throws HALT: INVALID_INPUT");
+
+// --- Structural proxy: handoff repo-root paths resolve before fs consumers --
+const resolvedHandoffPaths = resolveHandoffPaths({
+  $schema: "handoff-v1",
+  inputs: {
+    pre_merge_sha: "pre",
+    post_merge_sha: "post",
+    workspaces_root: "/.spec/workspaces/",
+  },
+  outputs: { log_path: "/.spec/admin/logs/reconcile.md" },
+});
+assert(
+  path.resolve(resolvedHandoffPaths.workspacesRoot) === resolveInRepo(".spec", "workspaces"),
+  "handoff workspaces_root resolves under repo root",
+);
+assert(
+  resolvedHandoffPaths.workspacesRoot !== path.resolve("/.spec/workspaces"),
+  "handoff workspaces_root is not drive-root absolute",
+);
+assert(
+  resolvedHandoffPaths.logPath === resolveInRepo(".spec", "admin", "logs", "reconcile.md"),
+  "handoff log_path resolves under repo root",
+);
+assert(
+  resolvedHandoffPaths.logPath !== path.resolve("/.spec/admin/logs/reconcile.md"),
+  "handoff log_path is not drive-root absolute",
+);
 
 console.log(`admin-apply-framework-update reconcile fixtures: ${passed} assertions passed`);
