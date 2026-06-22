@@ -58,6 +58,42 @@ export type ProjectDeployConfig = {
   };
 };
 
+export type ConfigSyncSmoke = NonNullable<ProjectDeployConfig["go_live"]["config_sync_smoke"]>;
+
+export type DnsRecord = {
+  id: string;
+  name: string;
+  type: string;
+  content: string;
+  proxied: boolean;
+  ttl: number;
+};
+
+export type CutoverPlanEntry = {
+  hostname: string;
+  zone_id: string;
+  action: "attach_worker_custom_domain";
+  deleted_records: DnsRecord[];
+  preserved_records: DnsRecord[];
+};
+
+export type CutoverSummary = {
+  deleted_records: DnsRecord[];
+  preserved_records: DnsRecord[];
+};
+
+export type PrecutoverSnapshot = {
+  _schema_version: "1.0.0";
+  zone_id: string;
+  hostnames: string[];
+  deleted_records: DnsRecord[];
+  iso_timestamp: string;
+};
+
+export type RollbackResult = {
+  restored_records: DnsRecord[];
+};
+
 export type BaseHandoff = {
   $schema: "handoff-v1";
   objective?: string;
@@ -239,11 +275,9 @@ export type GoLiveEvidence = {
   wrangler_config_path?: string;
   custom_domains: string[];
   canonical_host: string;
-  dns_preview: Array<{
-    hostname: string;
-    zone_id: string;
-    action: "attach_worker_custom_domain";
-  }>;
+  dns_preview: CutoverPlanEntry[];
+  cutover_summary: CutoverSummary;
+  precutover_snapshot_path?: string;
   custom_domain_results: Array<{
     hostname: string;
     status: string;

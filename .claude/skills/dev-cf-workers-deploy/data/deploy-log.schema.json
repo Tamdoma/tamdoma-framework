@@ -45,7 +45,7 @@
     },
     {
       "type": "object",
-      "required": ["_schema_version", "_deploy_run_id", "deploy_action", "dry_run", "durability_model", "worker_name", "custom_domains", "canonical_host", "dns_preview", "custom_domain_results", "canonical_redirect_status", "liveness_check", "iso_timestamp"],
+      "required": ["_schema_version", "_deploy_run_id", "deploy_action", "dry_run", "durability_model", "worker_name", "custom_domains", "canonical_host", "dns_preview", "cutover_summary", "custom_domain_results", "canonical_redirect_status", "liveness_check", "iso_timestamp"],
       "properties": {
         "_schema_version": { "const": "1.0.0" },
         "_deploy_run_id": { "type": "string" },
@@ -56,19 +56,9 @@
         "wrangler_config_path": { "type": "string" },
         "custom_domains": { "type": "array", "items": { "type": "string" } },
         "canonical_host": { "type": "string" },
-        "dns_preview": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "required": ["hostname", "zone_id", "action"],
-            "properties": {
-              "hostname": { "type": "string" },
-              "zone_id": { "type": "string" },
-              "action": { "const": "attach_worker_custom_domain" }
-            },
-            "additionalProperties": false
-          }
-        },
+        "dns_preview": { "type": "array", "items": { "$ref": "#/$defs/cutoverPlanEntry" } },
+        "cutover_summary": { "$ref": "#/$defs/cutoverSummary" },
+        "precutover_snapshot_path": { "type": "string" },
         "custom_domain_results": {
           "type": "array",
           "items": {
@@ -167,6 +157,40 @@
           "additionalProperties": false
         }
       ]
+    },
+    "dnsRecord": {
+      "type": "object",
+      "required": ["id", "name", "type", "content", "proxied", "ttl"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "type": { "type": "string" },
+        "content": { "type": "string" },
+        "proxied": { "type": "boolean" },
+        "ttl": { "type": "integer", "minimum": 1 }
+      },
+      "additionalProperties": false
+    },
+    "cutoverPlanEntry": {
+      "type": "object",
+      "required": ["hostname", "zone_id", "action", "deleted_records", "preserved_records"],
+      "properties": {
+        "hostname": { "type": "string" },
+        "zone_id": { "type": "string" },
+        "action": { "const": "attach_worker_custom_domain" },
+        "deleted_records": { "type": "array", "items": { "$ref": "#/$defs/dnsRecord" } },
+        "preserved_records": { "type": "array", "items": { "$ref": "#/$defs/dnsRecord" } }
+      },
+      "additionalProperties": false
+    },
+    "cutoverSummary": {
+      "type": "object",
+      "required": ["deleted_records", "preserved_records"],
+      "properties": {
+        "deleted_records": { "type": "array", "items": { "$ref": "#/$defs/dnsRecord" } },
+        "preserved_records": { "type": "array", "items": { "$ref": "#/$defs/dnsRecord" } }
+      },
+      "additionalProperties": false
     },
     "authoritativeDnsReadiness": {
       "type": "object",

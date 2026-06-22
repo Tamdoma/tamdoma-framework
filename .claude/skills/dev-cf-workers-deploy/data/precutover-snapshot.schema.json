@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/dev-cf-workers-deploy/precutover-snapshot.schema.json",
+  "type": "object",
+  "required": ["_schema_version", "zone_id", "hostnames", "deleted_records", "iso_timestamp"],
+  "properties": {
+    "_schema_version": { "const": "1.0.0" },
+    "zone_id": { "type": "string" },
+    "hostnames": { "type": "array", "items": { "type": "string" } },
+    "deleted_records": { "type": "array", "items": { "$ref": "#/$defs/dnsRecord" } },
+    "iso_timestamp": { "type": "string" }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "dnsRecord": {
+      "type": "object",
+      "required": ["id", "name", "type", "content", "proxied", "ttl"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "type": { "type": "string" },
+        "content": { "type": "string" },
+        "proxied": { "type": "boolean" },
+        "ttl": { "type": "integer", "minimum": 1 }
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -4,7 +4,7 @@
 
 - `prep`: write `.spec/workspaces/<workspace>/infrastructure/deploy.yaml` and preview-safe `wrangler.jsonc`.
 - `bring_up`: `wrangler deploy`, Workers Builds connection, first build poll, `workers.dev` liveness.
-- `go_live`: confirmed DNS preview, durability-model cutover, canonical redirect, layered custom-domain readiness.
+- `go_live`: occupied DNS preview, confirmed durability-model cutover, canonical redirect, layered custom-domain readiness.
 
 ## Required Shared Config
 
@@ -46,7 +46,6 @@ accounts:
 - `CF_API_RATE_LIMIT_EXCEEDED`
 - `CF_ACCOUNT_QUOTA_EXHAUSTED`
 - `WORKERS_DEV_LIVENESS_FAILED`
-- `CUTOVER_NOT_CONFIRMED`
 - `DNS_CUTOVER_BLOCKED`
 - `CF_CUSTOM_DOMAIN_FAILED`
 - `CANONICAL_REDIRECT_FAILED`
@@ -65,4 +64,4 @@ Pass `dry_run: true` to any action to produce shaped evidence without invoking W
 
 `worker.build_poll_budget_seconds` defaults to 1200 when omitted.
 
-Non-dry-run `go_live` requires `go_live.config_sync_smoke` evidence matching the configured durability model and `workers_dev_post_go_live` policy. `go_live.durability_model: api_preserved` uses REST custom-domain attach. `go_live.durability_model: config_declared` writes domain routes into `wrangler.jsonc` and deploys that config.
+Unconfirmed non-dry-run `go_live` emits the occupied-zone cutover plan without mutation. Confirmed non-dry-run `go_live` requires `go_live.config_sync_smoke` evidence matching the configured durability model and `workers_dev_post_go_live` policy. `go_live.durability_model: api_preserved` uses REST custom-domain attach. `go_live.durability_model: config_declared` deploys a temporary go-live config and writes durable domain routes into `wrangler.jsonc` only after attach succeeds.
