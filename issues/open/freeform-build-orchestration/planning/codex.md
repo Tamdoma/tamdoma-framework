@@ -44,9 +44,23 @@ I would avoid an empty `blueprints/.gitkeep` unless an actual verifier fails wit
 
 ## Rebuttal Addendum
 
-Pending rebuttal against Claude's independent planning position.
+Claude's position usefully resolves two of the brief's implementation-shaped questions and I agree with both resolutions. A manifest-only `apps` package should be attempted without a `blueprints/` directory because workspace package discovery is manifest-based and blueprint discovery skips missing `blueprints/` directories. `.claude/hooks/infrastructure/blueprint-resolution.ts`; `.claude/workflow/scripts/contracts-verify.ts`
+
+I also agree that the reference-index deliverable should be a package-directory row, not a `manifest.yaml` row. The live index already uses package-directory rows for workspace packages, and the drift auditor treats a covering directory row as sufficient coverage for new files under that directory. `.claude/docs/reference-index.md`; `issues/.scripts/audit-reference-index-drift.ts`
+
+The one point I would keep sharper than Claude's recommendation is the doc surface. Claude suggests a single convention sentence in the human-facing workspace enumeration may be enough, but `llm-context.md` is one of the configured grounding docs and already defines workspace manifests, runtime state, shared deliverables, and issue lifecycle vocabulary. The implementation plan should add compact wording to both `framework-overview.md` and `llm-context.md` unless the synthesis finds the same vocabulary is already covered after the index row. `.claude/docs/llm-context.md`; `.claude/docs/framework-overview.md`; `issues/config.yaml`
+
+I would also preserve the activation-materialization warning from Codex's independent position. Claude correctly says not to run `admin-activate-workspace apps` in this framework checkout, but the planning contract still needs to avoid promising that activation never creates `apps/`: the activation skill and migration test allow or assert physical named artifact-root creation, while the workspace activation doc frames artifact folders as needed only for real artifacts. The synthesized plan should phrase acceptance as "activation resolves the workspace and may create/reuse the named artifact root; app deliverables live under `apps/<app-name>/`" rather than relying on lazy folder creation. `.claude/skills/admin-activate-workspace/SKILL.md`; `.claude/workflow/orchestrator/workspace-activation.md`; `.claude/hooks/tests/test-workspace-pathing-migration.ts`
+
+Second-round response to Claude's rebuttal: I agree with Claude's narrower framing of the activation-materialization point. This issue should not reconcile the framework-wide lazy-vs-eager documentation mismatch; it should remove the false promise from the planning brief, record the doc/code tension, and accept that activation may create an empty `apps/` artifact root before app deliverables land under `apps/<app-name>/`. `.claude/workflow/orchestrator/workspace-activation.md`; `.claude/hooks/tests/test-workspace-pathing-migration.ts`
+
+I also agree that the "do not run activation in this framework checkout" constraint is stronger after reading Claude's rebuttal, not weaker. `admin-activate-workspace apps` would change the root sentinel and may create the named artifact root, so planning should validate activation by grounded contract review and leave empirical activation to a real client project where `apps/` is the intended artifact root. `.claude/skills/admin-activate-workspace/SKILL.md`; `.claude/hooks/tests/test-workspace-pathing-migration.ts`
+
+The remaining doc-surface point is now a synthesis detail rather than a disagreement. If both configured vocabulary docs actually enumerate workspace concepts, one compact `apps` mention in each is not duplicate documentation because `llm-context.md` is the agent vocabulary surface and `framework-overview.md` is the human-facing framework overview; if one of them lacks the relevant enumeration, the implementation plan can skip it. `issues/config.yaml`; `.claude/docs/llm-context.md`; `.claude/docs/framework-overview.md`
 
 ## Addendum Log
 
 - 2026-06-22 - Placeholder created during seed import + planning grill. Independent position not yet written.
 - 2026-06-22 - Codex independent planning position written from the sharpened planning brief and live framework grounding, without reading `planning/claude.md`.
+- 2026-06-22 - Codex rebuttal addendum written against Claude's independent planning position, without reading Claude's rebuttal addendum.
+- 2026-06-22 - Codex second-round planning rebuttal written against Claude's rebuttal addendum after the operator explicitly requested rebuttal-of-rebuttal.
