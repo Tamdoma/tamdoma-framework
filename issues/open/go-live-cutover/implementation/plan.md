@@ -95,7 +95,45 @@ Prefer the lowest net complexity change that satisfies the issue. Reuse, reshape
 
 ## Review Addendum
 
-Pending implementation review (populated in the checking phase).
+### Review - Codex
+
+- Last review date: 2026-06-22
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex (current session)
+- Addendum authored by: Codex
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Required stale unconfirmed-go-live documentation and halt-code drift is repaired; runtime implementation, schemas, and verification now match the issue contract.
+
+#### Fix Checklist
+- [x] Update `.claude/skills/dev-cf-workers-deploy/subroutines/validation/dns-cutover-preview.md` so it matches the implemented contract: unconfirmed go-live emits the occupied-zone cutover plan without mutation, while confirmed go-live is required before DNS deletion or custom-domain attach.
+  - [x] Remove or reword the stale `CUTOVER_NOT_CONFIRMED` halt claim from that subroutine surface.
+  - [x] Re-run `bun run skills:scan` after the doc repair.
+
+### Review - Claude
+
+- Last review date: 2026-06-22
+- Checked by agent: Claude
+- Checker LLM: Claude Opus 4.8 (claude-opus-4-8)
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Re-check confirms the `CUTOVER_NOT_CONFIRMED` drift is fully repaired — the halt code is gone from every `.claude` surface (grep: 0 matches), the cutover-preview subroutine and quickref now describe non-mutating plan emission, and the enum/parity-test no longer carry the dead code. Re-ran the full suite clean (typecheck, 56/56 deploy-core tests, skills:scan COMPLIANT, contracts:verify ok, reference-index drift empty). Both my and Codex's fix items are verified-and-checked; no open items remain.
+
+#### Fix Checklist
+- [x] Reconcile the remaining `CUTOVER_NOT_CONFIRMED` drift left by removing the unconfirmed-go-live halt (Codex's item covers `subroutines/validation/dns-cutover-preview.md`; this item covers the adjacent surfaces it does not name).
+  - [x] `kit/quickref.md` L49 still lists `CUTOVER_NOT_CONFIRMED` as a go-live halt; reword or remove to match the two-pass preview behavior.
+  - [x] The halt code is now defined-but-never-thrown (`scripts/libraries/halt-codes.ts` L21, `data/deploy-error.schema.json` enum, enum-parity test in `test/deploy-core.test.ts` ~L1723). In the same pass, either drop the dead code across enum/quickref/test or, if intentionally retained, ensure no surface advertises it as go-live's unconfirmed behavior.
+
+##### Verified clean (no fix required)
+- Workstream A — `persistConfigSyncSmoke` via the atomic config-write lane; dry-run/skipped probe emits no smoke; `smoke_target` is the actually-probed URL.
+- Workstream B — pure selection helpers; exact-host apex A/AAAA/CNAME minus already-correct records; durable snapshot written before first delete only on the confirmed-mutation path; unconfirmed/dry-run emits plan without snapshot or mutation.
+- Workstream C — render-don't-commit (durable `wrangler.jsonc` persisted only after temp-config deploy success); framework-owned restore keyed to the two typed halts, restoring exact records for both durability models; `GoLiveDependencies` injection seam present.
+- Secret hygiene — snapshot/summary/evidence carry only record fields + zone_id + hostnames + timestamps; asserted by tests (no `account-1`/token leak).
+
+##### Residual notes (non-blocking)
+- The rendered temp Wrangler config (`wrangler.jsonc.<run_id>.tmp`) is left in the evidence dir after a `config_declared` go-live; harmless audit-dir residue.
+- If `restoreDeletedRecords` itself throws, the restore error propagates and the original failure evidence is not written; the pre-cutover snapshot is already on disk, so deleted records remain recoverable. No regression covers a restore-time mutation failure.
 
 ## Regression Checklist
 
@@ -131,9 +169,14 @@ The Workers go-live cutover is self-sufficient (gate satisfiable from real bring
 - `.claude/skills/dev-cf-workers-deploy/scripts/libraries/contracts.ts`
 - `.claude/skills/dev-cf-workers-deploy/data/project-deploy.schema.json`
 - `.claude/skills/dev-cf-workers-deploy/data/deploy-log.schema.json`
+- `.claude/skills/dev-cf-workers-deploy/data/deploy-error.schema.json`
 - `.claude/skills/_shared/libraries/atomic-write/index.ts`
 - `.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts`
 - `.claude/skills/dev-cf-workers-deploy/SKILL.md`
+- `.claude/skills/dev-cf-workers-deploy/kit/quickref.md`
+- `.claude/skills/dev-cf-workers-deploy/subroutines/validation/dns-cutover-preview.md`
+- `.claude/skills/dev-cf-workers-deploy/scripts/libraries/halt-codes.ts`
+- `.claude/workflow/skill-shape-contract.md`
 - `.claude/docs/reference-index.md`
 - `issues/config.yaml`
 
@@ -145,8 +188,14 @@ The Workers go-live cutover is self-sufficient (gate satisfiable from real bring
 - **`runGoLive` constructs its CF client internally (confirmed):** `createCfRestClient` is built inside `runGoLive` (`deploy-core.ts` L458) with only `readinessDependencies` injectable (L448, L494); a minimal typed CF-client seam is required for deterministic occupied/restore regressions.
 - **Bring-up evidence carries `cf_account_id` (confirmed):** `deploy-core.ts` L425. The snapshot and cutover summary must not copy that shape; they stay account-id-free per the planning constraint.
 - **Reference-index greenfield framing vs live behavior:** the index frames go-live as greenfield-only attach-after-confirmation, with no occupied-zone path and no mention of the non-atomic `config_declared` ordering. Diverged; Workstream D updates it.
+- **DNS cutover preview surfaces now match the two-pass go-live contract (confirmed):** `.claude/skills/dev-cf-workers-deploy/subroutines/validation/dns-cutover-preview.md` and `kit/quickref.md` now describe unconfirmed/dry-run `go_live` as a non-mutating plan emission, while confirmed `go_live` is required before DNS deletion and attach mutation.
+- **Obsolete unconfirmed-go-live halt code removed (confirmed):** `CUTOVER_NOT_CONFIRMED` is gone from `scripts/libraries/halt-codes.ts`, `data/deploy-error.schema.json`, and the enum-parity fixture in `test/deploy-core.test.ts`; no deploy-skill surface still advertises it.
 
 ## Addendum Log
 
+- 2026-06-22 - Review - Claude - Checked by agent: Claude; Checker LLM: Claude Opus 4.8 (claude-opus-4-8); Addendum authored by: Claude. Re-check after the repair pass: independently verified `CUTOVER_NOT_CONFIRMED` is fully removed across the `.claude` tree (grep 0 matches), the cutover-preview subroutine and quickref describe non-mutating plan emission, and the enum/parity-test dead code is gone. Re-ran the full suite clean (typecheck, 56/56 deploy-core tests, skills:scan COMPLIANT, contracts:verify ok, reference-index drift empty). Refreshed my subsection to C-ready / merge-ready. Both reviewer subsections now clean; composed target C-ready equals current phase, so held without transition. Merge-ready, awaiting operator approval.
+- 2026-06-22 - Review - Codex - Checked by agent: Codex; Checker LLM: GPT-5 Codex (current session); Addendum authored by: Codex. Repaired and verified all open Codex and Claude review items: the DNS cutover preview subroutine now describes non-mutating plan emission, `CUTOVER_NOT_CONFIRMED` was removed from quickref/halt-code/schema/parity-test surfaces, deploy-core tests pass, typechecks pass, skills:scan is compliant, docs drift audit is ok, and contracts:verify exits ok with unrelated pre-existing warnings.
+- 2026-06-22 - Review - Codex - Checked by agent: Codex; Checker LLM: GPT-5 Codex (current session); Addendum authored by: Codex. Found one required doc-surface repair: the DNS cutover preview subroutine still describes the old unconfirmed go-live halt behavior even though runtime now emits a non-mutating plan.
+- 2026-06-22 - Review - Claude - Checked by agent: Claude; Checker LLM: Claude Opus 4.8 (claude-opus-4-8); Addendum authored by: Claude. Verified runtime/schemas/tests against the full contract: typecheck clean, 56/56 deploy-core tests pass, skills:scan COMPLIANT, contracts:verify ok, reference-index drift audit empty, secret-hygiene asserted. No runtime fixes. Independently confirmed Codex's stale-doc finding and added the adjacent stale-surface cluster (quickref L49 + the now-unthrown `CUTOVER_NOT_CONFIRMED` halt code in halt-codes.ts/enum/parity-test). Held at C-fix; not merge-ready until the doc/halt-code drift is reconciled.
 - 2026-06-22 — Placeholder implementation brief created during seed import; populate after planning synthesis.
 - 2026-06-22 — Implementation synthesis: judged both independent implementation positions plus both rebuttal addendums. Both converged on the whole shape (pipeline extension, bring-up-owned smoke, two typed CF primitives, `ttl`-widened read, render-don't-commit, narrow mutation-aware restore catch, named pure helpers, docs last). Resolved three refinements on evidence: (1) the test seam is the minimal typed `GoLiveDependencies`/client-factory injection mirroring `readinessDependencies`, not a parallel DNS-ops abstraction; (2) the durable snapshot is written only on the confirmed-mutation path before the first delete, while the unconfirmed/dry-run pass emits the plan in go-live evidence without the durable artifact; (3) `smoke_target` is the actually-probed workers.dev URL, not a configured-base fallback. Confirmation reuses the single `confirm_cutover` boolean (two-pass), and the shared restore is mandatory for both durability models (`api_preserved` forfeits REST-first non-stranding in the occupied case). No implementation fork remains; execution plan ready to approve.
