@@ -1793,9 +1793,9 @@ test("deploy error schema halt enum matches runtime halt codes", async () => {
   for (const code of HALT_CODES) expect(quickref).toContain(code);
   expect(validateWithSchema(deployErrorSchema, {
     _schema_version: "1.0.0",
-    error_code: "CUTOVER_NOT_CONFIRMED",
-    error_message: "CUTOVER_NOT_CONFIRMED: go_live requires explicit cutover confirmation",
-    phase: "validation/dns-cutover-preview",
+    error_code: "CONFIG_SYNC_SMOKE_REQUIRED",
+    error_message: "CONFIG_SYNC_SMOKE_REQUIRED: go_live requires recorded config-sync smoke evidence before external mutation",
+    phase: "validation/preflight",
     _deploy_run_id: "go-live-1",
     iso_timestamp: "2026-06-11T00:00:00.000Z",
   })).toBe(true);
