@@ -132,24 +132,35 @@ IF file exists at integrations_path:
     target_mode = "greenfield"
 
   IF target_mode == "existing":
-    integrations_present = (gtm_container_public_id is not empty)
-    Log: "Integrations config: FOUND (configure-existing)"
-    Log: "GTM Container: {gtm_container_public_id}"
-    Log: "GA4 Measurement: {ga4_measurement_id OR ga4_property_id}"
+    # Configure-existing needs BOTH the container public ID and the GA4
+    # property_id: api/resolve-target HALTs (TARGET_NOT_FOUND) without
+    # ga4.property_id, so readiness must require it here instead of letting
+    # resolve-target discover the omission after apply is elected.
+    missing_integrations = []
+    IF gtm_container_public_id is empty: missing_integrations.push("gtm.container_public_id")
+    IF ga4_property_id is empty: missing_integrations.push("ga4.property_id")
+    integrations_present = (missing_integrations is empty)
+    IF integrations_present:
+      Log: "Integrations config: FOUND (configure-existing)"
+      Log: "GTM Container: {gtm_container_public_id}"
+      Log: "GA4 Property: {ga4_property_id} (measurement {ga4_measurement_id OR 'resolve from stream'})"
+    ELSE:
+      Log: "Integrations config: INCOMPLETE (configure-existing missing {missing_integrations.join(', ')})"
   ELSE:
-    integrations_present = (
-      gtm_parent_account is not empty AND
-      ga4_parent_account is not empty
-    )
+    missing_integrations = []
+    IF gtm_parent_account is empty: missing_integrations.push("gtm.parent_account_id")
+    IF ga4_parent_account is empty: missing_integrations.push("ga4.parent_account_id")
+    integrations_present = (missing_integrations is empty)
     IF integrations_present:
       Log: "Integrations config: FOUND (greenfield)"
       Log: "GTM Parent Account: {gtm_parent_account}"
       Log: "GA4 Parent Account: {ga4_parent_account}"
     ELSE:
-      Log: "Integrations config: INCOMPLETE"
+      Log: "Integrations config: INCOMPLETE (greenfield missing {missing_integrations.join(', ')})"
 ELSE:
   integrations_present = false
   target_mode = "greenfield"
+  missing_integrations = ["gtm.parent_account_id", "ga4.parent_account_id"]
   Log: "Integrations config: NOT FOUND at {integrations_path}"
 ```
 
@@ -186,10 +197,7 @@ ELSE:
   IF !oauth_present:
     Log: "Reason: Missing OAuth credentials"
   IF !integrations_present:
-    IF target_mode == "existing":
-      Log: "Reason: configure-existing needs gtm.container_public_id in integrations config"
-    ELSE:
-      Log: "Reason: greenfield needs gtm.parent_account_id and ga4.parent_account_id in integrations config"
+    Log: "Reason: integrations config missing {missing_integrations.join(', ')} ({target_mode})"
 ```
 
 OAuth is mandatory in both target modes. Parent account IDs are required only
@@ -236,8 +244,7 @@ ELSE:  # api_mode == "disabled"
   IF elected == "apply":
     missing = []
     IF !oauth_present: missing.push(the missing GOOGLE_OAUTH_* var NAMES from Step 1)
-    IF !integrations_present AND target_mode == "existing": missing.push("gtm.container_public_id")
-    IF !integrations_present AND target_mode == "greenfield": missing.push("gtm.parent_account_id", "ga4.parent_account_id")
+    IF !integrations_present: missing.push(...missing_integrations)   # e.g. gtm.container_public_id, ga4.property_id (existing) or the parent accounts (greenfield)
     HALT: MISSING_CREDENTIALS: Apply elected but {missing.join(', ')} not configured. Add them (OAuth values stay env-only) and re-run analytics-apply-preflight, or re-run and choose decline to ship un-configured.
 
   # elected == "decline"
@@ -265,6 +272,7 @@ IF mode == "apply":
     "oauth_present": oauth_present,
     "integrations_present": integrations_present,
     "missing_env": [missing GOOGLE_OAUTH_* var NAMES only, never values],
+    "missing_integrations": missing_integrations,   # non-secret integration field NAMES missing for target_mode
     "existing_targets": {
       "gtm_container_public_id": gtm_container_public_id OR null,
       "ga4_measurement_id": ga4_measurement_id OR null,

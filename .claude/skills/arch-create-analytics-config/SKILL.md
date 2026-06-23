@@ -205,9 +205,17 @@ Execute: subroutines/decisions/clarity-decision.md
 
 ```
 Execute: subroutines/api/check-credentials.md
-  → api_mode (enabled|disabled), gsc_configured, gsc_site_url
+  → api_mode (enabled|disabled), decision (apply-elected|declined),
+    plan_only_continue, gsc_configured, gsc_site_url
 
-IF mode == "apply" AND api_mode == "disabled":
+# check-credentials Step 4 owns the apply/decline election and is the sole
+# raiser of the apply-elected-but-missing HALT (MISSING_CREDENTIALS, with the
+# missing NAMES). A declined run is a deliberate "ship un-configured" branch:
+# it returns decision="declined" / plan_only_continue=true and must NOT halt —
+# it continues plan-only through Phase 5 (execute-api-sequence no-ops when
+# api_mode="disabled") to analytics-apply-execute completion, where the
+# analytics-apply-output gate reads decision="declined" and passes.
+IF mode == "apply" AND api_mode == "disabled" AND decision != "declined":
   HALT: MISSING_CREDENTIALS
 ```
 

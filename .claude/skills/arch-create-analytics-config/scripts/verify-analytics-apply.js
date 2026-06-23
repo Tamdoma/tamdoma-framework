@@ -128,7 +128,8 @@ function selfTest() {
     ['configured-pass', 0],
     ['empty-fail', 1],
     ['plan-only-pass', 0],
-    ['declined-pass', 0]
+    ['declined-pass', 0],
+    ['existing-incomplete-pass', 0]
   ];
 
   for (const [name, expected] of cases) {

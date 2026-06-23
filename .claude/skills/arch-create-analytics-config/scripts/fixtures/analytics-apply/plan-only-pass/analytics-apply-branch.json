@@ -11,6 +11,10 @@
     "GOOGLE_OAUTH_CLIENT_SECRET",
     "GOOGLE_OAUTH_REFRESH_TOKEN"
   ],
+  "missing_integrations": [
+    "gtm.parent_account_id",
+    "ga4.parent_account_id"
+  ],
   "existing_targets": {
     "gtm_container_public_id": null,
     "ga4_measurement_id": null,
