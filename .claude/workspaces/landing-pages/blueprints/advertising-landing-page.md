@@ -148,10 +148,16 @@ phases:
     skill: arch-create-analytics-config
     checkpoint: false
     scope: preflight
+    inputs:
+      mode: apply
+    subroutines:
+      - api/check-credentials
   - name: analytics-apply-execute
     skill: arch-create-analytics-config
     checkpoint: true
     scope: execute
+    inputs:
+      mode: apply
   - name: deployment-go-live
     skill: dev-cf-workers-deploy
     checkpoint: true
@@ -1090,6 +1096,7 @@ These two phases are a continuous post-build handoff. Preflight validates the li
 | `landing-deployment-analytics-preflight-handoff` | deployment-bringup | analytics-apply-preflight | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-022 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `landing-analytics-preflight-execute-handoff` | analytics-apply-preflight | analytics-apply-execute | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-023 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `landing-analytics-deployment-golive-handoff` | analytics-apply-execute | deployment-go-live | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-929 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `landing-analytics-apply-output` | analytics-apply-execute | deployment-go-live | - | - | skill-gate-script | skill-gate-script | analytics-apply-output | AAO-LAND-001 | .claude/skills/arch-create-analytics-config/scripts/verify-analytics-apply.js |
 | `landing-data-foundation-barrier` | development-data-extraction | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-LAND-024 | .claude/workflow/orchestrator/verification.md |
 | `landing-component-foundation-barrier` | development-component-build | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-LAND-025 | .claude/workflow/orchestrator/verification.md |
 | `landing-canonical-data-source-coverage` | composition-maps | development-data-extraction | - | - | skill-gate-script | skill-gate-script | development-data-extraction | PCC-LAND-026 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |

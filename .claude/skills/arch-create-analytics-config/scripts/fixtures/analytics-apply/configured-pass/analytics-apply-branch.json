@@ -1,0 +1,16 @@
+{
+  "$schema": "analytics-apply-branch-v1",
+  "decision": "apply-elected",
+  "mode": "apply",
+  "api_mode": "enabled",
+  "target_mode": "greenfield",
+  "oauth_present": true,
+  "integrations_present": true,
+  "missing_env": [],
+  "existing_targets": {
+    "gtm_container_public_id": null,
+    "ga4_measurement_id": null,
+    "ga4_property_id": null
+  },
+  "plan_only_continue": false
+}

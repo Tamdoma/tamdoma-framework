@@ -171,8 +171,10 @@ Invoke subroutine: connectors/gtm-api
 |-----------|----------|--------|-------------|
 | List accounts | `accounts` | GET | List all GTM accounts |
 | **Create container** | `accounts/{accountId}/containers` | POST | Create new container |
-| List containers | `accounts/{accountId}/containers` | GET | List containers in account |
+| **Lookup container** | `accounts/containers:lookup?tagId={GTM-XXXX}` | GET | Resolve an existing container by its public ID (configure-existing) |
+| List containers | `accounts/{accountId}/containers` | GET | List containers in account (fallback: filter by `publicId`) |
 | Get container | `accounts/{accountId}/containers/{containerId}` | GET | Get container details |
+| **List version headers** | `{container.path}/version_headers` | GET | List container versions / live publish state (idempotency guard) |
 | List tags | `{container.path}/workspaces/{workspaceId}/tags` | GET | List tags in workspace |
 | Create tag | `{container.path}/workspaces/{workspaceId}/tags` | POST | Create new tag |
 | List triggers | `{container.path}/workspaces/{workspaceId}/triggers` | GET | List triggers |

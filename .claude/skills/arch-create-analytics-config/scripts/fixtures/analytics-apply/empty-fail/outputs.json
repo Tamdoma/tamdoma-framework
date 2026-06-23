@@ -1,0 +1,30 @@
+{
+  "$schema": "analytics-outputs-v1",
+  "generated": "2026-06-23T10:00:00Z",
+  "project_slug": "fixture-project",
+  "mode": "apply",
+  "container": {
+    "container_id": "12345678",
+    "container_path": "accounts/6001234567/containers/12345678",
+    "public_id": "GTM-REAL123"
+  },
+  "property": {
+    "property_id": "",
+    "property_name": ""
+  },
+  "data_stream": {
+    "stream_id": "",
+    "measurement_id": ""
+  },
+  "workspace": {
+    "workspace_id": "1",
+    "workspace_path": "accounts/6001234567/containers/12345678/workspaces/1"
+  },
+  "version": {
+    "published_version": "",
+    "previous_version": ""
+  },
+  "triggers_created": [],
+  "tags_created": [],
+  "variables_created": []
+}
