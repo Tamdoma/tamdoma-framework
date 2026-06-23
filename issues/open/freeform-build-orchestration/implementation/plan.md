@@ -121,6 +121,19 @@ Execute strictly in order. The two verify checkpoints are mandatory and isolate 
 #### Fix Checklist
 - [x] No implementation fixes required by this review.
 
+### Review - Claude
+
+- Last review date: 2026-06-22
+- Checked by agent: Claude
+- Checker LLM: Claude Opus 4.8 (claude-opus-4-8)
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Independent contract review of the worktree implementation. The changed surface is exactly the four planned artifacts (manifest + three doc edits); an independent `bun run framework:verify` run in the worktree is green (exit 0) with the blueprint-less `apps` package present, empirically closing the F7 risk. No fixes required.
+
+#### Fix Checklist
+- [x] No implementation fixes required by this review.
+
 ## Regression Checklist
 
 - [x] `bun run framework:verify` green at both checkpoints (manifest-only and post-docs) with the blueprint-less `apps` package present.
@@ -166,3 +179,4 @@ The framework recognizes `apps` as an activatable, blueprint-less named workspac
 - 2026-06-22 — Implementation seed created during seed import. Awaiting planning synthesis and approval before this brief is finalized.
 - 2026-06-22 — Implementation synthesis. Both implementation consultant independent positions plus rebuttals complete; transitioned `I-draft -> I-synth` and rewrote this brief from the seed into the execution contract. Synthesis adopted the converged shape: four artifacts (manifest + three doc edits), no `blueprints/`, two-checkpoint verify (manifest-only isolation then post-docs run), a Step-0 pre-verify resolver code read (`listWorkspacePackages()` / `listBlueprintFiles('apps')`), `.gitkeep` strictly as observed-failure repair, activation validated by reading the contract (never run in this checkout), and the doc-structure scanners flagged as the verify-#2 watch surface. No operator fork remained.
 - 2026-06-22 — Review by Codex using GPT-5 Codex. Verified the worktree implementation against the contract: changed implementation surface is the requested manifest plus three docs, no `.claude/workspaces/apps/blueprints/`, no TypeScript/lifecycle/activation changes, no activation-created `apps/` or `.spec/workspaces/apps/` root state, and `bun run framework:verify` passed in QA after docs. Control-root lifecycle still reported `I-ready` during review, so merge readiness awaits the normal check-phase handoff.
+- 2026-06-22 — Review by Claude using Claude Opus 4.8 (claude-opus-4-8). Phase derived fresh as `C-ready`. Independently re-ran `bun run framework:verify` in the worktree — green (exit 0) with the blueprint-less `apps` package present, empirically closing F7 and the doc-structure-scanner watch (`sections:scan`, `test:canonical-section-coherence`, `test:section-required-fields`). Confirmed the changed surface is exactly the four planned artifacts, no `blueprints/`, no `.ts`/resolver/activation/lifecycle changes, and no accidental `apps/` or `.spec/workspaces/apps/` activation artifacts. Both present reviewer subsections clean → merge-ready; held at `C-ready` (no transition — a normal review never advances to `D-merge`), awaiting operator approval. Review persisted to the control-root `plan.md` where the synthesis and the Codex review subsection live; the worktree `plan.md` copy remains the pre-review snapshot.
