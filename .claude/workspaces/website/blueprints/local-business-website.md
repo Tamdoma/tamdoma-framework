@@ -164,10 +164,16 @@ phases:
     skill: arch-create-analytics-config
     checkpoint: false
     scope: preflight
+    inputs:
+      mode: apply
+    subroutines:
+      - api/check-credentials
   - name: analytics-apply-execute
     skill: arch-create-analytics-config
     checkpoint: true
     scope: execute
+    inputs:
+      mode: apply
   - name: deployment-go-live
     skill: dev-cf-workers-deploy
     checkpoint: true
@@ -1184,6 +1190,7 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 | `local-business-deployment-analytics-preflight-handoff` | deployment-bringup | analytics-apply-preflight | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-026 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-analytics-preflight-execute-handoff` | analytics-apply-preflight | analytics-apply-execute | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-027 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-analytics-deployment-golive-handoff` | analytics-apply-execute | deployment-go-live | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-929 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-analytics-apply-output` | analytics-apply-execute | deployment-go-live | - | - | skill-gate-script | skill-gate-script | analytics-apply-output | AAO-LBW-001 | .claude/skills/arch-create-analytics-config/scripts/verify-analytics-apply.js |
 | `local-business-golive-seo-offer-handoff` | deployment-go-live | seo-audit-offer | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-912 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-seo-offer-audit-call-handoff` | seo-audit-offer | seo-audit-call | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-913 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-seo-fix-return-gate` | seo-fix-call | seo-fix-call | - | - | deterministic-deliverable-verification | checkpoint | seo-fix-call | PCC-LBW-914 | .claude/workflow/orchestrator/verification.md |

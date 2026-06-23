@@ -22,6 +22,101 @@ function assert(condition: boolean, message: string): void {
   throw new Error(message);
 }
 
+function expectAssertionFailure(fn: () => void, message: string): void {
+  let threw = false;
+  try {
+    fn();
+  } catch {
+    threw = true;
+  }
+  assert(threw, message);
+}
+
+const ANALYTICS_BEARING_BLUEPRINTS = [
+  '.claude/workspaces/website/blueprints/local-business-website.md',
+  '.claude/workspaces/website/blueprints/national-brand-website.md',
+  '.claude/workspaces/website/blueprints/ecommerce-website.md',
+  '.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md'
+];
+
+// Preflight must stay non-mutating: it checks credentials and records the
+// apply/decline branch, but never resolves a workspace, runs the create
+// sequence, creates a version, or publishes.
+const FORBIDDEN_PREFLIGHT_TARGETS = [
+  'apply/execute-api-sequence',
+  'api/workspace-resolver',
+  'api/resolve-target'
+];
+
+interface BlueprintPhase {
+  name: string;
+  inputs?: { mode?: string };
+  subroutines?: string[];
+}
+
+function parseBlueprintPhases(relPath: string): BlueprintPhase[] {
+  const content = readText(relPath).replace(/^﻿/, '').replace(/\r\n/g, '\n');
+  const match = content.match(/^---\n([\s\S]*?)\n---/);
+  assert(Boolean(match), `${relPath} must have YAML frontmatter`);
+  const frontmatter = yaml.load((match as RegExpMatchArray)[1]);
+  assert(
+    Boolean(frontmatter) && Array.isArray(frontmatter.phases),
+    `${relPath} frontmatter must define a phases[] array`
+  );
+  return frontmatter.phases as BlueprintPhase[];
+}
+
+function findPhase(phases: BlueprintPhase[], name: string): BlueprintPhase | undefined {
+  return phases.find((phase) => Boolean(phase) && typeof phase === 'object' && phase.name === name);
+}
+
+function assertApplyDefaultWiring(): void {
+  for (const relPath of ANALYTICS_BEARING_BLUEPRINTS) {
+    const phases = parseBlueprintPhases(relPath);
+
+    const execute = findPhase(phases, 'analytics-apply-execute');
+    assert(Boolean(execute), `${relPath} must define an analytics-apply-execute phase`);
+    assert(
+      Boolean(execute!.inputs) && execute!.inputs!.mode === 'apply',
+      `${relPath} analytics-apply-execute must set inputs.mode: apply so programmatic apply is the reachable default`
+    );
+
+    const preflight = findPhase(phases, 'analytics-apply-preflight');
+    assert(Boolean(preflight), `${relPath} must define an analytics-apply-preflight phase`);
+    assert(
+      Boolean(preflight!.inputs) && preflight!.inputs!.mode === 'apply',
+      `${relPath} analytics-apply-preflight must set inputs.mode: apply`
+    );
+    assert(
+      Array.isArray(preflight!.subroutines) && preflight!.subroutines!.length > 0,
+      `${relPath} analytics-apply-preflight must declare a bounded subroutines list`
+    );
+    for (const target of FORBIDDEN_PREFLIGHT_TARGETS) {
+      assert(
+        !preflight!.subroutines!.includes(target),
+        `${relPath} analytics-apply-preflight must stay non-mutating: must not list ${target}`
+      );
+    }
+
+    const plan = findPhase(phases, 'analytics-config');
+    assert(Boolean(plan), `${relPath} must define an analytics-config phase`);
+    assert(
+      !plan!.inputs || plan!.inputs.mode !== 'apply',
+      `${relPath} analytics-config must remain plan-only (no inputs.mode: apply)`
+    );
+  }
+
+  // Negative case: the wiring predicate must reject an unwired execute phase.
+  expectAssertionFailure(() => {
+    const unwired: BlueprintPhase[] = [{ name: 'analytics-apply-execute' }];
+    const execute = findPhase(unwired, 'analytics-apply-execute');
+    assert(
+      Boolean(execute!.inputs) && execute!.inputs!.mode === 'apply',
+      'unwired execute phase'
+    );
+  }, 'wiring assertion must reject an analytics-apply-execute phase lacking inputs.mode: apply');
+}
+
 function run(): void {
   const filesToScan = [
     '.claude/skills/arch-create-analytics-config/SKILL.md',
@@ -139,6 +234,8 @@ function run(): void {
     ecommerceProps.transaction_id_variable,
     'goals-schema.yaml must define ecommerce.transaction_id_variable'
   );
+
+  assertApplyDefaultWiring();
 
   console.log('Analytics config contract tests passed.');
 }

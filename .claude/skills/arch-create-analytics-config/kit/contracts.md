@@ -55,11 +55,16 @@ $schema: handoff-v1
 
 ### Mode Decision Matrix
 
-| Mode | Credentials | Result |
-|------|-------------|--------|
-| `plan` | Any | Proceed (no API calls) |
-| `apply` | Missing | `HALT: MISSING_CREDENTIALS: API credentials required for apply mode. Use mode=plan to preview.` |
-| `apply` | Present | Proceed with API calls |
+| Mode | Credentials | Operator election | Result |
+|------|-------------|-------------------|--------|
+| `plan` | Any | (n/a) | Proceed (no API calls) |
+| `apply` | Present | (automatic) | `apply-elected` → resolve target, create/configure, publish, write `outputs.json` |
+| `apply` | Missing | apply | `HALT: MISSING_CREDENTIALS` with the missing NAMES; configure and re-run `analytics-apply-preflight` |
+| `apply` | Missing | decline | `declined` → ship un-configured; build stays green; the gate passes (records `analytics-apply-branch.json`) |
+
+A missing-credentials apply run is no longer forced to `mode=plan`: declining is
+an explicit, recorded branch. See `## Apply Branch Contract` below for the
+authoritative decision matrix and the `analytics-apply-branch.json` source of truth.
 
 ### API Mode Detection
 
@@ -247,7 +252,8 @@ Default conversions (mark in GA4 Admin when mode=apply):
 
 | File | Condition |
 |------|-----------|
-| `outputs.json` | Only if `mode=apply` |
+| `outputs.json` | Only if `mode=apply` AND apply was elected and executed |
+| `analytics-apply-branch.json` | Always in `mode=apply` (preflight/execute); records the apply/decline decision |
 
 ### Config File Rules
 
@@ -258,6 +264,63 @@ Default conversions (mark in GA4 Admin when mode=apply):
 5. Consent default MUST be `denied` when consent is required or jurisdiction is unknown; it MAY be `granted` only for confirmed opt-out-only/no-consent-required analytics, and that grant means `analytics_storage` only
 6. Public analytics IDs are non-secret and must be written to the committed generated-project sink `src/data/analytics.public.json`
 7. `container.public_id_sink.key` MUST be `gtm_container_id` for `gtm` and `ga4_measurement_id` for `ga4-direct`
+
+---
+
+## Apply Branch Contract
+
+Programmatic apply is the reachable default for the `analytics-apply-preflight`
+and `analytics-apply-execute` phases (both carry `inputs.mode: apply`). Declining
+is an explicit operator decision, not a silent skip.
+
+### Branch Artifact (`analytics-apply-branch.json`)
+
+`api/check-credentials` writes this file into `deliverable_dir` on every apply-mode
+run, on BOTH the apply-elected and declined branches. It is the source of truth
+for the `analytics-apply-output` gate and must exist even when `outputs.json` does
+not (declined/plan-only runs never produce `outputs.json`).
+
+```json
+{
+  "$schema": "analytics-apply-branch-v1",
+  "decision": "apply-elected | declined",
+  "mode": "apply",
+  "api_mode": "enabled | disabled",
+  "target_mode": "greenfield | existing",
+  "oauth_present": true,
+  "integrations_present": true,
+  "missing_env": ["GOOGLE_OAUTH_* var NAMES only, never values"],
+  "missing_integrations": ["non-secret integration field NAMES missing for target_mode, e.g. ga4.property_id"],
+  "existing_targets": {
+    "gtm_container_public_id": "GTM-XXXX | null",
+    "ga4_measurement_id": "G-XXXX | null",
+    "ga4_property_id": "string | null"
+  },
+  "plan_only_continue": true
+}
+```
+
+**Secret rule:** the artifact carries only the decision, non-secret IDs, and
+missing-env-var NAMES. OAuth secret values are env-only and never written here.
+
+### Decision Matrix (apply mode)
+
+| api_mode | Operator election | Result |
+|----------|-------------------|--------|
+| enabled | (automatic) | `apply-elected` → resolve target, create/configure, publish, write `outputs.json` |
+| disabled | apply | `HALT: MISSING_CREDENTIALS` with the missing names; configure and re-run preflight |
+| disabled | decline | `declined` → ship un-configured; build stays green; gate passes |
+
+### Target Modes (configure-existing)
+
+| target_mode | Trigger | Needs |
+|-------------|---------|-------|
+| `greenfield` | No existing IDs in integrations | OAuth + `gtm.parent_account_id` + `ga4.parent_account_id` |
+| `existing` | `gtm.container_public_id` and/or GA4 IDs present | OAuth + `gtm.container_public_id` + `ga4.property_id` (no parent accounts; `resolve-target` HALTs without `ga4.property_id`) |
+
+`api/resolve-target` resolves the target before `workspace-resolver`. Configure-existing
+is bounded-idempotent (create-or-skip on exact name; HALT on ambiguity) and HALTs
+on an already Tamdoma-published container. Update-in-place is out of scope.
 
 ---
 
@@ -354,7 +417,7 @@ Do NOT include content samples, explanations, or next steps.
 
 ### Mode Handling
 - [ ] Mode correctly determined (plan vs apply)
-- [ ] If mode=apply and credentials missing: HALT
+- [ ] If mode=apply, credentials missing, and apply elected: HALT; if declined, ship un-configured (branch artifact records the decision)
 - [ ] If mode=plan: no API mutations made
 - [ ] gtm-desired-state.json written in both modes
 

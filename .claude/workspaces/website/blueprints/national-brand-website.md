@@ -166,10 +166,16 @@ phases:
     skill: arch-create-analytics-config
     checkpoint: false
     scope: preflight
+    inputs:
+      mode: apply
+    subroutines:
+      - api/check-credentials
   - name: analytics-apply-execute
     skill: arch-create-analytics-config
     checkpoint: true
     scope: execute
+    inputs:
+      mode: apply
   - name: deployment-go-live
     skill: dev-cf-workers-deploy
     checkpoint: true
@@ -1265,6 +1271,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 | `national-brand-deployment-analytics-preflight-handoff` | deployment-bringup | analytics-apply-preflight | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-026 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `national-brand-analytics-preflight-execute-handoff` | analytics-apply-preflight | analytics-apply-execute | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-027 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `national-brand-analytics-deployment-golive-handoff` | analytics-apply-execute | deployment-go-live | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-929 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `national-brand-analytics-apply-output` | analytics-apply-execute | deployment-go-live | - | - | skill-gate-script | skill-gate-script | analytics-apply-output | AAO-NBW-001 | .claude/skills/arch-create-analytics-config/scripts/verify-analytics-apply.js |
 | `national-brand-golive-seo-offer-handoff` | deployment-go-live | seo-audit-offer | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-034 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `national-brand-seo-offer-audit-call-handoff` | seo-audit-offer | seo-audit-call | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-035 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `national-brand-seo-fix-return-gate` | seo-fix-call | seo-fix-call | - | - | deterministic-deliverable-verification | checkpoint | seo-fix-call | PCC-NBW-036 | .claude/workflow/orchestrator/verification.md |

@@ -92,6 +92,53 @@ created_resources = {
 trigger_id_map = {}  # trigger_ref → actual GTM trigger ID
 ```
 
+### Step 1b: List Existing Resources (Idempotency)
+
+`execute-api-sequence` is create-only and HALTs mid-sequence on any create
+failure. On a retry-after-HALT — or a configure-existing run against an operator
+container — some resources may already exist. Creating them again would mint
+duplicates. List existing workspace resources once, up front, so every create
+step can match-by-exact-name and skip.
+
+```
+Invoke subroutine: _shared/connectors/gtm-api
+  endpoint: {workspace_path}/variables
+  method: GET
+existing_variables = response.variable OR []
+
+Invoke subroutine: _shared/connectors/gtm-api
+  endpoint: {workspace_path}/triggers
+  method: GET
+existing_triggers = response.trigger OR []
+
+Invoke subroutine: _shared/connectors/gtm-api
+  endpoint: {workspace_path}/tags
+  method: GET
+existing_tags = response.tag OR []
+```
+
+**create_or_skip(kind, name, existing[]) idempotency rule** — applied before
+each create below:
+
+```
+matches = existing.filter(r => r.name == name)   # EXACT name match only
+
+IF matches.length > 1:
+  HALT: AMBIGUOUS_EXISTING_{KIND}: {matches.length} existing {kind} named "{name}" ({matches.map(m => m.*Id).join(', ')}); cannot safely reuse
+
+IF matches.length == 1:
+  Log: "Reusing existing {kind}: {name} (ID: {matches[0].*Id})"
+  RETURN { reused: true, id: matches[0].*Id }    # SKIP create
+
+# matches.length == 0
+RETURN { reused: false }                          # proceed to create
+```
+
+Names are the desired-state names (e.g. "All Pages - Tamdoma", "GA4
+Configuration"), which are stable Tamdoma-managed identifiers. Update-in-place of
+an existing resource is out of scope: reuse the exact-name match as-is, never
+edit it.
+
 ### Step 2: Create Variables
 
 ```
@@ -99,6 +146,12 @@ IF desired_state.variables.length > 0:
   Log: "Creating {desired_state.variables.length} variables..."
 
   FOR each variable in desired_state.variables:
+    check = create_or_skip("variable", variable.name, existing_variables)
+    IF check.reused:
+      created_resources.variables.push({ id: check.id, name: variable.name })
+      api_log.push({ operation: "Reuse Variable", name: variable.name, status: "SKIPPED", response_id: check.id })
+      CONTINUE
+
     Invoke subroutine: _shared/connectors/gtm-api
       endpoint: {workspace_path}/variables
       method: POST
@@ -129,6 +182,15 @@ ELSE:
 Log: "Creating {desired_state.triggers.length} triggers..."
 
 FOR each trigger in desired_state.triggers:
+  check = create_or_skip("trigger", trigger.name, existing_triggers)
+  IF check.reused:
+    trigger_id = check.id
+    IF trigger._trigger_ref:
+      trigger_id_map[trigger._trigger_ref] = trigger_id
+    created_resources.triggers.push({ id: trigger_id, name: trigger.name, trigger_ref: trigger._trigger_ref })
+    api_log.push({ operation: "Reuse Trigger", name: trigger.name, status: "SKIPPED", response_id: trigger_id, trigger_ref: trigger._trigger_ref })
+    CONTINUE
+
   Invoke subroutine: _shared/connectors/gtm-api
     endpoint: {workspace_path}/triggers
     method: POST
@@ -193,6 +255,12 @@ Log: "All trigger references resolved"
 Log: "Creating {desired_state.tags.length} tags..."
 
 FOR each tag in desired_state.tags:
+  check = create_or_skip("tag", tag.name, existing_tags)
+  IF check.reused:
+    created_resources.tags.push({ id: check.id, name: tag.name })
+    api_log.push({ operation: "Reuse Tag", name: tag.name, status: "SKIPPED", response_id: check.id })
+    CONTINUE
+
   # Remove internal fields before API call
   # Strip explicit fields AND all $-prefixed metadata keys (e.g., $comment, $variable_requirement)
   tag_payload = remove_fields(tag, ["_trigger_ref", "_notes"])
@@ -378,13 +446,19 @@ previous_version: {previous_version}
 
 | Error | Condition | Recovery |
 |-------|-----------|----------|
-| Variable creation fails | API error | HALT - partial state unsafe |
-| Trigger creation fails | API error | HALT - partial state unsafe |
-| Tag creation fails | API error | HALT - partial state unsafe |
+| Variable creation fails | API error | HALT - partial state unsafe (retry is idempotent: existing resources are reused, not duplicated) |
+| Trigger creation fails | API error | HALT - partial state unsafe (retry-safe via Step 1b list/skip) |
+| Tag creation fails | API error | HALT - partial state unsafe (retry-safe via Step 1b list/skip) |
+| Ambiguous existing resource | >1 exact-name match | HALT - `AMBIGUOUS_EXISTING_*` with matching IDs; resolve manually |
 | Conversion marking fails | API error | Log warning, continue |
 | Version creation fails | API error | HALT - nothing published |
 | Publish fails | API error | HALT - manual publish needed |
 | Trigger ref not found | Missing mapping | HALT - config error |
+
+**Idempotency posture:** create-or-skip on exact name, HALT on ambiguity. No
+update-in-place and no rollback machinery. Re-applying a *changed* desired state
+against an already-Tamdoma-published container is guarded earlier by
+`api/resolve-target` (`ALREADY_CONFIGURED`), not here.
 
 ---
 

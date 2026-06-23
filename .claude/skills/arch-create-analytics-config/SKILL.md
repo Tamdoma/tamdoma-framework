@@ -106,6 +106,7 @@ produces:
 | `api/check-credentials` | Validates that API credentials are configured and determines if API calls can be made. Checks both environm... | After analyzing requirements - Before any API calls | yes | mode, api_mode, oauth, integrations, gsc | -- |
 | `api/fetch-docs` | Retrieves relevant implementation documentation from external sources (via context7) to include in the impl... | After configuration is determined - Before writing implementation-guide.md | yes | container_type, tracking_spa_mode, consent_mode, fetched_docs, fetch_errors | -- |
 | `api/gsc-site-check` | Verifies that a site is verified in Google Search Console and retrieves existing sitemap information. This... | After credentials check confirms GSC is configured - In apply mode only (plan mode skips API calls) | yes | gsc_site_url, site_verified, verification_status, permission_level, sitemaps_count | -- |
+| `api/resolve-target` | Resolves the GTM container and GA4 property/stream to operate on: greenfield creates new resources, configure-existing resolves operator public IDs to canonical paths. | At the head of Phase 5 (apply) - Before workspace-resolver | yes | mode, api_mode, target_mode, container_path, property_name, measurement_id | -- |
 | `api/workspace-resolver` | Dynamically resolves the GTM workspace to use for creating triggers, tags, and variables. Never hardcodes `... | After container is created/identified - Before creating triggers, tags, or variables | yes | container_path, mode, api_mode, workspace_id, workspace_path | -- |
 | `apply/execute-api-sequence` | Executes the full API sequence to create GTM resources and publish the container. These operations are tigh... | Only when `mode=apply` AND `api_mode=enabled` - After desired state is generated | yes | desired_state, workspace_path, container_path, property_name, created_resources | -- |
 | `decisions/clarity-decision` | Determines if Microsoft Clarity (heatmaps + session recording) should be enabled. Only asks the user when C... | After `prep/analyze-requirements` completes - Before generating GTM configuration | yes | providers.clarity, container.type, clarity_enabled, clarity_source, requires_gtm_variable | -- |
@@ -204,9 +205,17 @@ Execute: subroutines/decisions/clarity-decision.md
 
 ```
 Execute: subroutines/api/check-credentials.md
-  → api_mode (enabled|disabled), gsc_configured, gsc_site_url
+  → api_mode (enabled|disabled), decision (apply-elected|declined),
+    plan_only_continue, gsc_configured, gsc_site_url
 
-IF mode == "apply" AND api_mode == "disabled":
+# check-credentials Step 4 owns the apply/decline election and is the sole
+# raiser of the apply-elected-but-missing HALT (MISSING_CREDENTIALS, with the
+# missing NAMES). A declined run is a deliberate "ship un-configured" branch:
+# it returns decision="declined" / plan_only_continue=true and must NOT halt —
+# it continues plan-only through Phase 5 (execute-api-sequence no-ops when
+# api_mode="disabled") to analytics-apply-execute completion, where the
+# analytics-apply-output gate reads decision="declined" and passes.
+IF mode == "apply" AND api_mode == "disabled" AND decision != "declined":
   HALT: MISSING_CREDENTIALS
 ```
 
@@ -242,14 +251,17 @@ IF mode == "plan":
 
 ```
 IF mode == "apply":
-  Invoke: _shared/connectors/gtm-api (create container)
-  Invoke: _shared/connectors/ga4-admin-api (create property)
+  Execute: subroutines/api/resolve-target.md
+    → container_path, property_name, measurement_id
+    # greenfield creates a new container/property; existing resolves the
+    # operator-supplied container/stream from non-secret public IDs
 
   Execute: subroutines/api/workspace-resolver.md
     → workspace_path
 
   Execute: subroutines/apply/execute-api-sequence.md
     → created_resources, published_version
+    # create-or-skip on exact name keeps configure-existing and retry idempotent
 ```
 
 ### Phase 6: Generate Output
