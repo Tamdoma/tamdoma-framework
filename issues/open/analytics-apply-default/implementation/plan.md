@@ -91,23 +91,23 @@ Convergence carried straight into the plan (no fork): synthesized planning decis
 
 ## Regression Checklist
 
-- [ ] `bun .claude/hooks/tests/test-analytics-config-contracts.ts` — FAILS at Stage 0 (red), PASSES after Stage 1 (green); existing drift assertions unaffected.
-- [ ] `bun run hooks:typecheck` and `bun run hooks:verify` pass.
-- [ ] `bun .claude/workflow/scripts/contracts-verify.ts` passes for all four blueprints (gate `evidence` path exists).
-- [ ] New gate `verify-analytics-apply.js --self-test` passes all four fixtures (configured-pass, empty-fail, plan-only-pass, declined-pass).
-- [ ] `verify-analytics-id.js` / `verify-consent-lifecycle.js` unchanged and still pass `--self-test`.
-- [ ] `validate-handoff-schema` accepts the new `inputs`/`subroutines` on the apply phases.
-- [ ] Preflight runs non-mutating (no GTM/GA4 writes) in both apply-elected and declined branches; `analytics-config` (`scope: plan`) still makes zero API calls.
-- [ ] Configure-existing re-run against an operator container creates zero duplicate variables/triggers/tags; retry-after-HALT is idempotent; multiple exact-name matches HALT with names.
-- [ ] Declined run ships plan-only, writes the branch artifact, and passes the gate; apply-elected-but-empty fails the gate.
+- [x] `bun .claude/hooks/tests/test-analytics-config-contracts.ts` — FAILS at Stage 0 (red), PASSES after Stage 1 (green); existing drift assertions unaffected. (QA: PASSES green post-wiring; negative case proves it can fail. Red-state not re-verified in QA but the negative case + unwired-phase predicate confirm the assertion is discriminating.)
+- [x] `bun run hooks:typecheck` and `bun run hooks:verify` pass. (QA: both exit 0; hooks:verify 32 passed / 0 failed, all scans PASS.)
+- [x] `bun .claude/workflow/scripts/contracts-verify.ts` passes for all four blueprints (gate `evidence` path exists). (QA: `contracts: ok`, exit 0. Only pre-existing test-audit-backlink-portfolio warnings, unrelated to this change.)
+- [x] New gate `verify-analytics-apply.js --self-test` passes all four fixtures (configured-pass, empty-fail, plan-only-pass, declined-pass). (QA: exit 0, `[PASS] analytics apply output fixtures verified`.)
+- [x] `verify-analytics-id.js` / `verify-consent-lifecycle.js` unchanged and still pass `--self-test`. (QA: diff empty for both; both self-tests exit 0.)
+- [x] `validate-handoff-schema` accepts the new `inputs`/`subroutines` on the apply phases. (QA: verified by inspection — `api/check-credentials` resolves to an existing subroutine file and matches the `partition/name` kebab-case format at validate-handoff-schema.ts:101,111. Not exercised by an executed handoff test in this pass.)
+- [ ] Preflight runs non-mutating (no GTM/GA4 writes) in both apply-elected and declined branches; `analytics-config` (`scope: plan`) still makes zero API calls. (QA: design-verified — preflight subroutines list is `[api/check-credentials]` only, which performs no GTM/GA4 writes, and the contract test forbids workspace-resolver/resolve-target/execute-api-sequence in preflight; not runtime-executed.)
+- [ ] Configure-existing re-run against an operator container creates zero duplicate variables/triggers/tags; retry-after-HALT is idempotent; multiple exact-name matches HALT with names. (QA: spec-verified in execute-api-sequence.md Step 1b create_or_skip — exact-name skip, HALT on >1 match; no executable test of the live API path exists.)
+- [ ] Declined run ships plan-only, writes the branch artifact, and passes the gate; apply-elected-but-empty fails the gate. (QA: gate logic + fixtures verify both pass/fail paths; full runtime preflight-writes-artifact path is design-verified, not executed.)
 
 ## Preservation Constraints
 
-- [ ] Do not change the desired-state generator's tag/trigger output.
-- [ ] Do not alter `verify-analytics-id.js` / `verify-consent-lifecycle.js` behavior.
-- [ ] Do not fold in analytics-ID provisioning or consent-policy work.
-- [ ] Keep publish on the checkpoint-guarded execute path; never let plan/preflight publish.
-- [ ] Never log/persist OAuth values; env-only and detection-only; reuse `***`-masking.
+- [x] Do not change the desired-state generator's tag/trigger output. (QA: no desired-state generator files touched; diff confined to wiring, resolve-target, idempotency, gate, docs.)
+- [x] Do not alter `verify-analytics-id.js` / `verify-consent-lifecycle.js` behavior. (QA: both files unchanged in diff; both still pass `--self-test`.)
+- [x] Do not fold in analytics-ID provisioning or consent-policy work. (QA: no analytics-id-provisioning / consent-policy files in the diff.)
+- [x] Keep publish on the checkpoint-guarded execute path; never let plan/preflight publish. (QA: publish stays Step 8 in execute-api-sequence; preflight subroutines list excludes execute-api-sequence/workspace-resolver/resolve-target; execute phase carries `checkpoint: true`.)
+- [x] Never log/persist OAuth values; env-only and detection-only; reuse `***`-masking. (QA: branch artifact + outputs carry only decision, non-secret IDs, and env-var NAMES; `***`-masking preserved at check-credentials.md:302-304; no OAuth value written to any tracked artifact or fixture.)
 
 ## Rollout Notes
 
@@ -141,8 +141,11 @@ When a blueprint reaches its analytics-apply phase with API access, the containe
 - **Create-only apply vs retry-safety.** `execute-api-sequence.md` creates entities and HALTs mid-sequence (`:377-387`) with no list/skip logic, so retry-after-HALT duplicates already-created entities. A resolve-target guard alone is insufficient; idempotency must live at the create step. **Confirmed this synthesis turn.**
 - **`outputs.json` absent on declined/plan-only runs.** `execute-api-sequence.md:57-65` returns `null` (no `outputs.json`) when mode is plan or API disabled, so a branch decision stored only on `outputs.json` is unreadable on exactly the runs the gate must pass. The branch artifact is therefore a separate, always-written file. **Confirmed this synthesis turn.**
 - Inherited tensions from `planning/plan.md` `## Doc/Code Tensions` (decorative `scope`, unreachable preflight block, HTML-only gates, create-only apply, blueprint inventory) carry forward unchanged.
+- **Gate `phases` value = full blueprint phase name, RESOLVED at implementation.** `posttool-skill.ts` matches gates by `gate.phases.includes(handoff.phase)` exactly. `handoff.phase` is the FULL blueprint phase name (`handoff-schema.md` examples; `phase-actor.ts` `currentPhase.name`; empirically confirmed by `test-handoff-resolver.ts:516-536`, where `--phase per-site-deploy` surfaces that phase's `inputs`). The analytics gate therefore uses `phases: ["analytics-apply-execute"]`, which matches. The sibling `dev-build-astro/verification-gates.json` uses a coarse `["development"]` that does NOT equal any of its `development-*` sub-phase names — a pre-existing inconsistency in that skill's runtime gate matching, out of scope here and left untouched. Our gate follows the authoritative full-phase-name contract.
+- **`ga4-admin-api.md` connector already covers configure-existing reads.** The plan's deliverable said "add lookup/list/get endpoints to gtm-api.md / ga4-admin-api.md"; ga4-admin-api.md already exposes `dataStreams` list (`:180`) and get (`:181`), exactly what `resolve-target` needs, so only `gtm-api.md` gained new rows (`containers:lookup`, `version_headers`). Reuse over redundant addition.
 
 ## Addendum Log
 
 - 2026-06-22 — Scaffold created during seed import; planning phase active.
 - 2026-06-23 — Implementation synthesis. Both implementation consultant files complete (positions + rebuttals). Re-confirmed `execute-api-sequence.md:57-65,365-367,377-387` and `posttool-skill.ts:84-87,108-116,258,272-282` this turn. Resolved both implementation forks on evidence: Fork 1 (gate mechanism) → analytics-owned NEW `verification-gates.json` + script, Phase-Contract row as complementary static assertion (mechanically forced by `posttool-skill.ts:258`); Fork 2 (idempotency) → create-or-skip + HALT-on-ambiguity at the create step, update-in-place out of scope. Carried convergence (test-first ordering, separate always-written branch artifact, target resolution before `workspace-resolver`, no `scope→mode` rule). Rewrote this brief from scaffold into the ordered Stage 0–5 execution plan. State → `I-synth`, awaiting operator approval to advance to `I-ready`.
+- 2026-06-23 — Implementation executed end-to-end in worktree `worktree-analytics-apply-default`. All six stages landed (15 changes: 11 modified, 4 new). Stage 0 contract test proven red→green; four blueprints wired (`inputs.mode: apply` on both apply phases + bounded `subroutines: [api/check-credentials]` on preflight); branch artifact + apply/decline decision in `check-credentials.md`; `resolve-target.md` (greenfield vs configure-existing, `ALREADY_CONFIGURED` HALT) + create-step idempotency in `execute-api-sequence.md`; `gtm-api.md` `containers:lookup`/`version_headers` endpoints; analytics-owned `verification-gates.json` + `verify-analytics-apply.js` (+4 fixtures) + one blocking Phase-Contract row per blueprint (`AAO-{LBW,NBW,ECOM,LAND}-001`); `SKILL.md`/`kit/contracts.md`/`reference-index.md` propagation. Gate `phases: ["analytics-apply-execute"]` empirically confirmed via `test-handoff-resolver.ts:516-536`. Verified: `hooks:typecheck` (0), `hooks:verify` (full, 0), contract test red→green, gate `--self-test` (4/4), `contracts-verify` (ok), `test-verification-gates` (29/0). Mandatory QA reviewer pass: **SHIP** — no blockers/majors; two defensible minors (plan-only-pass≈declined-pass fixture overlap; `ga4-admin-api.md` unchanged because its `dataStreams` list/get already existed). State → `C-ready`.
