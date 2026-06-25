@@ -92,11 +92,29 @@ Add a focused fixture runner near `verify-section-required-fields-fixtures.js` /
 
 ## Review Addendum
 
+### Review - Codex
+
 QA reviewer pass (Codex, implementation worktree `issues/worktrees/extraction-source-slicing`):
 
 - [x] **SEV-2 fallback-order gap resolved** — focused recheck confirmed `.claude/skills/dev-build-astro/scripts/verify-composition-coverage.js` evaluates ordered eyebrow/heading candidates and the `pass-n1-heading-fallback` fixture now covers a present-but-nonmatching eyebrow with a matching heading-derived key.
 - [x] Verified `test:n1-content-source`, `test:section-required-fields`, `test:image-prop-wiring`, `test:canonical-data-sources`, and `framework:verify` in the implementation worktree.
 - [x] Confirmed the new `verify-n1-content-source-fixtures.js` runner and fixture folder are indexed in `.claude/docs/reference-index.md`.
+
+### Review - Claude
+
+- Last review date: 2026-06-25
+- Checked by agent: Claude
+- Checker LLM: Claude Opus 4.8 (claude-opus-4-8)
+- Addendum authored by: Claude
+- Issue state: C-fix
+- Merge readiness: not yet merge-ready
+- Summary: Contract is met across all six surfaces. All four CUSTOM `resolveCanonicalKey` consumers plus the new dedup pass thread the N:1 derivation, the manifest-override trap is guarded, and the new runner is wired into `framework:verify`; the fixture harness is real (materializes a project and runs the verifier CLI). Two minor open items below before merge-ready.
+
+#### Fix Checklist
+- [ ] **SEV-3 — ordered-list indentation drift** in `.claude/skills/dev-build-astro/subroutines/phases/content-extraction.md`: the patch re-indented items `4.` and `8.` to 4 spaces while siblings `5.`–`7.` and the new `9.` remain at 3 spaces, breaking the ordered-list run that carries the `UNRESOLVED_CONTENT_SOURCE` / `BLOCK_DETECTION_GAP` HALT instructions. Smallest fix: realign `4.` and `8.` back to the 3-space indent.
+- [ ] **SEV-3 — strict-mode duplicate-body fixture missing** for the locked Regression Checklist item ("Duplicate normalized `body`/`blocks[]` across N:1 siblings → violation (strict) / warning (non-strict)"). `verify-composition-coverage.js` emits `N1_SOURCE_DUPLICATE_BODY` through `recordMessage` (strict → violation), but only the non-strict warning path is fixture-covered (`pass-n1-duplicate-body-nonstrict`); the strict→violation half is unverified. Smallest fix: add a `fail-n1-duplicate-body-strict` fixture (strict, `expectStatus: fail`, `expectIncludes` the `N1_SOURCE_DUPLICATE_BODY` marker).
+
+Residual risk (not a code fix): the still-unchecked Regression Checklist items for extraction-side behavior (per-unit slicing, all-unmatched enumeration with full heading set, surplus/deficit framing) are agent-followed markdown-prose contracts in `content-extraction.md` that the verifier fixtures cannot execute end-to-end; they are verified by prose review here, not by a runner.
 
 ## Regression Checklist
 
@@ -141,4 +159,5 @@ Mode A turns an N:1 binding into N correctly-sliced entries under deterministic 
 
 - Implementation scaffold seeded during import; awaiting approved planning decision.
 - Operator approved the synthesized execution brief; transitioned `I-synth` → `I-ready`. Execution is next.
+- 2026-06-25 — Review - Claude (Claude Opus 4.8): contract review of the executed worktree. Confirmed all four CUSTOM `resolveCanonicalKey` consumers + dedup thread `expectedCustomSectionKey`, the manifest-override trap is guarded (`N1_SOURCE_MANIFEST_KEY_OVERRIDE`), the template branch correctly stays on the bare resolver, and `test:n1-content-source` is wired into `framework:verify`; ran the N:1 runner + canonical/section-required/image-prop sibling runners (all green). Two SEV-3 fixes opened (prose list-indentation drift; missing strict-mode duplicate-body fixture). Transitioned `C-ready` → `C-fix`.
 - Implementation synthesis: merged both independent positions and both rebuttal addendums. The positions converged — no operator fork. Adopted Claude's **atomic-landing** framing (Steps 1–3 are one change, not an ordered sequence) over Codex's ordered-steps reading, while keeping Codex's contract-first Step 0 as a pure documentation edit that lands first. Adopted Codex's correction that slugification needs a complete deterministic character policy distinct from the strict match normalization. Adopted the wider verifier enumeration (five `resolveCanonicalKey` consumers + `customSectionExpectsStructuredEntry`). Confirmed two load-bearing grounding facts on this turn against the live surface: `resolveCanonicalKey` manifest-first lookup (lines 800–806) and the absence of `test:canonical-data-sources` from the `framework:verify` chain (`package.json` line 48). Kept exact verifier re-derivation; prefix-grouping remains a documented fallback only if exact re-derivation proves infeasible. `implementation/plan.md` rewritten from scaffold into this execution contract.
