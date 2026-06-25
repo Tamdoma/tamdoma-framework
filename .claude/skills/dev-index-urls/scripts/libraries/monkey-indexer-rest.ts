@@ -86,7 +86,7 @@ export type MonkeyIndexerRestClient = {
   submissions(query?: Record<string, string>): Promise<RestResult<JsonRecord>>;
 };
 
-const baseUrl = "https://api.monkeyindexer.com/v1";
+const baseUrl = "https://monkeyindexer.com/api/v1";
 const defaultRateLimit: RateLimitSnapshot = {
   remaining_minute: Number.MAX_SAFE_INTEGER,
   remaining_hour: Number.MAX_SAFE_INTEGER,

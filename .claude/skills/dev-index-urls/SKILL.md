@@ -66,7 +66,9 @@ The result always includes:
 - `invalid_urls`
 - `tracking_ids`
 - `credits_remaining`
-- `rate_limit`
+- `rate_limit.remaining_minute`
+- `rate_limit.remaining_hour`
+- `rate_limit.remaining_day`
 - `secret_refs: ["MONKEY_INDEXER_API_KEY"]`
 - `halt: null | object`
 

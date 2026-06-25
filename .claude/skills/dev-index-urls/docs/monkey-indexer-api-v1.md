@@ -2,7 +2,7 @@
 
 ## Base URL
 
-`https://api.monkeyindexer.com/v1`
+`https://monkeyindexer.com/api/v1`
 
 ## Authentication
 
@@ -41,7 +41,7 @@ The REST client reads these headers from every response:
 - `X-RateLimit-Reset-Hour`
 - `X-RateLimit-Reset-Day`
 
-The runner sleeps only for minute-window exhaustion. Hour or day exhaustion halts with `RATE_LIMITED`.
+The runner sleeps only when the minute window is below the next batch size. Hour or day windows below the next batch size halt with `RATE_LIMITED`.
 
 ## Endpoints
 

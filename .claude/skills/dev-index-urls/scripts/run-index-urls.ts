@@ -30,6 +30,8 @@ export type RunnerHalt = {
   };
 };
 
+export type RunnerRateLimit = Pick<RateLimitSnapshot, "remaining_minute" | "remaining_hour" | "remaining_day">;
+
 export type RunnerContract = {
   status: "accepted" | "halted";
   mode: IndexMode;
@@ -42,7 +44,7 @@ export type RunnerContract = {
   invalid_urls: string[];
   tracking_ids: string[];
   credits_remaining: number;
-  rate_limit: RateLimitSnapshot;
+  rate_limit: RunnerRateLimit;
   secret_refs: ["MONKEY_INDEXER_API_KEY"];
   halt: RunnerHalt | null;
 };
@@ -61,6 +63,12 @@ const defaultRateLimit: RateLimitSnapshot = {
 const batchesFor = (urls: string[]): string[][] =>
   Array.from({ length: Math.ceil(urls.length / batchSize) }, (_, index) => urls.slice(index * batchSize, (index + 1) * batchSize));
 
+const runnerRateLimitFrom = (rateLimit: RateLimitSnapshot): RunnerRateLimit => ({
+  remaining_minute: rateLimit.remaining_minute,
+  remaining_hour: rateLimit.remaining_hour,
+  remaining_day: rateLimit.remaining_day,
+});
+
 const emptyContract = (request: IndexRequest, batches: number): RunnerContract => ({
   status: "accepted",
   mode: request.mode,
@@ -70,7 +78,7 @@ const emptyContract = (request: IndexRequest, batches: number): RunnerContract =
   invalid_urls: [],
   tracking_ids: [],
   credits_remaining: 0,
-  rate_limit: defaultRateLimit,
+  rate_limit: runnerRateLimitFrom(defaultRateLimit),
   secret_refs: secretRefs,
   halt: null,
 });
@@ -128,15 +136,16 @@ const warnForExpiringToken = (expiresAt: string | undefined): void => {
   }
 };
 
-const pace = async (rateLimit: RateLimitSnapshot): Promise<RunnerHalt | null> => {
-  if (rateLimit.remaining_hour <= 0 || rateLimit.remaining_day <= 0) return rateLimitHalt(rateLimit);
-  if (rateLimit.remaining_minute <= 0) await Bun.sleep(Math.max(rateLimit.reset_minute_seconds, 0) * 1000);
+const pace = async (rateLimit: RateLimitSnapshot, nextBatchSize: number): Promise<RunnerHalt | null> => {
+  if (rateLimit.remaining_hour < nextBatchSize || rateLimit.remaining_day < nextBatchSize) return rateLimitHalt(rateLimit);
+  if (rateLimit.remaining_minute < nextBatchSize) await Bun.sleep(Math.max(rateLimit.reset_minute_seconds, 0) * 1000);
   return null;
 };
 
 export const runIndexUrls = async (request: IndexRequest): Promise<RunnerContract> => {
   const batches = batchesFor(request.urls);
   const contract = emptyContract(request, batches.length);
+  let currentRateLimit = defaultRateLimit;
   let client: MonkeyIndexerRestClient;
   try {
     client = createMonkeyIndexerRestClient();
@@ -147,7 +156,8 @@ export const runIndexUrls = async (request: IndexRequest): Promise<RunnerContrac
 
   try {
     const health = await client.health();
-    contract.rate_limit = health.rateLimit;
+    currentRateLimit = health.rateLimit;
+    contract.rate_limit = runnerRateLimitFrom(currentRateLimit);
   } catch (error) {
     if (error instanceof MonkeyIndexerHalt) return halted(contract, healthHalt(error));
     throw error;
@@ -156,7 +166,8 @@ export const runIndexUrls = async (request: IndexRequest): Promise<RunnerContrac
   try {
     const me = await client.me();
     contract.credits_remaining = me.data.credits.available;
-    contract.rate_limit = me.rateLimit;
+    currentRateLimit = me.rateLimit;
+    contract.rate_limit = runnerRateLimitFrom(currentRateLimit);
     warnForExpiringToken(me.data.token?.expires_at);
     if (me.data.credits.available < request.urls.length) {
       return halted(contract, insufficientCreditsHalt(me.data.credits.available, request.urls.length));
@@ -167,11 +178,12 @@ export const runIndexUrls = async (request: IndexRequest): Promise<RunnerContrac
   }
 
   for (const batch of batches) {
-    const pacingHalt = await pace(contract.rate_limit);
+    const pacingHalt = await pace(currentRateLimit, batch.length);
     if (pacingHalt !== null) return halted(contract, pacingHalt);
     try {
       const submitted = await client.submit(batch);
-      contract.rate_limit = submitted.rateLimit;
+      currentRateLimit = submitted.rateLimit;
+      contract.rate_limit = runnerRateLimitFrom(currentRateLimit);
       contract.submitted = [...contract.submitted, ...submitted.data.submitted];
       contract.rejected = [...contract.rejected, ...submitted.data.rejected];
       contract.invalid_urls = [...contract.invalid_urls, ...submitted.data.invalid_urls];

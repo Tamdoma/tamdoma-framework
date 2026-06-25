@@ -73,7 +73,7 @@ export const installMiFetchMock = (requests: RecordedRequest[], route?: MiMockRo
     requests.push(request);
     const routed = route?.(request);
     if (routed !== undefined) return routed;
-    const path = new URL(request.url).pathname.replace(/^\/v1/, "") || "/";
+    const path = new URL(request.url).pathname.replace(/^\/api\/v1/, "") || "/";
     if (path === "/") return jsonResponse({ ok: true });
     if (path === "/me") return jsonResponse({ credits: { balance: 1000, reserved: 0, available: 1000 }, token: { expires_at: "2099-01-01T00:00:00.000Z" } });
     if (path === "/submit") return jsonResponse(submitData(request.body));

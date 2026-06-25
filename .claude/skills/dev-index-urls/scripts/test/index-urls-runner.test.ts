@@ -10,6 +10,7 @@ const originalEnv = { ...process.env };
 const originalFetch = globalThis.fetch;
 const originalLog = console.log;
 const originalError = console.error;
+const originalSleep = Bun.sleep;
 const requests: RecordedRequest[] = [];
 
 beforeEach(() => {
@@ -25,6 +26,7 @@ afterEach(() => {
   globalThis.fetch = originalFetch;
   console.log = originalLog;
   console.error = originalError;
+  Bun.sleep = originalSleep;
 });
 
 test("Monkey Indexer REST resolves the key once and redacts error bodies", async () => {
@@ -162,8 +164,19 @@ test("422 surfaces INVALID_INPUT immediately", async () => {
   expect(requests.filter((request) => request.url.includes("/submit"))).toHaveLength(1);
 });
 
+test("non-enveloped error bodies use the strict SERVER_ERROR parse behavior", async () => {
+  installMiFetchMock(requests, (request) => request.url.includes("/submit")
+    ? new Response(JSON.stringify({ error: "monkey-secret" }), { status: 401 })
+    : undefined);
+  const result = await runIndexUrls({ mode: "direct", urls: ["https://fixture.test/a"] });
+  expect(result.status).toBe("halted");
+  expect(result.halt?.code).toBe("SERVER_ERROR");
+  expect(result.halt?.status).toBe(401);
+  expect(result.halt?.response_body).toContain("<redacted>");
+});
+
 test("health failure halts before credit spend or submit", async () => {
-  installMiFetchMock(requests, (request) => new URL(request.url).pathname === "/v1/"
+  installMiFetchMock(requests, (request) => new URL(request.url).pathname === "/api/v1/"
     ? jsonResponse({ error: "down" }, { status: 500 })
     : undefined);
   const result = await runIndexUrls({ mode: "direct", urls: ["https://fixture.test/a"] });
@@ -185,15 +198,20 @@ test("hour or day exhaustion halts instead of sleeping", async () => {
   expect(requests.filter((request) => request.url.includes("/submit"))).toHaveLength(0);
 });
 
-test("minute exhaustion sleeps to the reset boundary and proceeds", async () => {
+test("minute near-exhaustion sleeps to the reset boundary and proceeds", async () => {
+  const sleepCalls: number[] = [];
+  Bun.sleep = (async (milliseconds: number): Promise<void> => {
+    sleepCalls.push(milliseconds);
+  }) as typeof Bun.sleep;
   installMiFetchMock(requests, (request) => request.url.includes("/me")
     ? jsonResponse(
       { credits: { balance: 100, reserved: 0, available: 100 }, token: { expires_at: "2099-01-01T00:00:00.000Z" } },
-      { rateLimit: { remaining_minute: 0, reset_minute_seconds: 0 } },
+      { rateLimit: { remaining_minute: 1, reset_minute_seconds: 3 } },
     )
     : undefined);
-  const result = await runIndexUrls({ mode: "sitemap", urls: ["https://fixture.test/a"] });
+  const result = await runIndexUrls({ mode: "sitemap", urls: ["https://fixture.test/a", "https://fixture.test/b"] });
   expect(result.status).toBe("accepted");
+  expect(sleepCalls).toEqual([3000]);
   expect(requests.filter((request) => request.url.includes("/submit"))).toHaveLength(1);
 });
 
@@ -220,6 +238,11 @@ test("main prints exactly one parseable JSON object", async () => {
     expect(exitCode).toBe(0);
     expect(lines).toHaveLength(1);
     expect(JSON.parse(lines[0])).toMatchObject({ status: "accepted", halt: null });
+    expect(JSON.parse(lines[0]).rate_limit).toEqual({
+      remaining_minute: 100,
+      remaining_hour: 1000,
+      remaining_day: 10000,
+    });
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
