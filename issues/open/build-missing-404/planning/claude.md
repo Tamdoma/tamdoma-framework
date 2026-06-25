@@ -1,27 +1,68 @@
 # Position
 
-Pending independent planning position — to be written from `planning/plan.md` after the planning grill sharpens the brief.
+The four forks are operator-locked, so the real work of this position is the one item the brief explicitly handed to the consultants: *how* a shared `page-assembly.md` step produces type-appropriate 404 content (`Decision Framing`, Fork C). Grounding the live subroutine changes the answer materially, and surfaces two facts the brief does not yet account for.
+
+**Fact 1 — `page-assembly` has no blueprint-identity input.** Its declared inputs are `composition_maps_path`, `pages`, `component_map`, `data_files_path`, and `design_system_path` — nothing names the blueprint or business type (`.claude/skills/dev-build-astro/subroutines/phases/page-assembly.md`). So "select content by business type" cannot read a blueprint name; doing so would require threading a **new required handoff input**, which the plan's own preservation list forbids ("No new required handoff input" — `planning/plan.md` Detailed Checklist › Regression / preservation). The type-awareness must therefore be *derived from signals already present in the build*, not dispatched on a blueprint label.
+
+**Fact 2 — `page-assembly` is parallelized "one agent per page batch."** The subroutine is explicitly "Parallelizable — one agent per page batch" (`.claude/skills/dev-build-astro/subroutines/phases/page-assembly.md`). A naive "emit `404.astro`" step would run once per batch, so N concurrent agents would race to write the same file. The override guard ("skip when `src/pages/404.astro` exists" — `planning/plan.md` Scope) accidentally papers over this by making later writers no-op, but relying on a race-plus-existence-check as the ownership model is fragile. The 404 needs a single deterministic owner.
+
+Both facts point at the same lowest-complexity design, which is what I recommend below. I also flag that Fork B's "add a `verification-gates.json` entry" is, in this codebase, mostly a **new verify script**, not a JSON line — every existing gate delegates to a `script` (`.claude/skills/dev-build-astro/verification-gates.json`).
 
 # Recommended Direction
 
-Pending independent planning position.
+**Resolve Fork C as "floor + presence-driven enhancement," not "branch on business type."**
+
+1. **Universal floor (covers all three blueprints with zero type logic).** Generate `src/pages/404.astro` that renders through `BaseLayout`, carries `<meta name="robots" content="noindex">`, shows a friendly "Page Not Found" heading in the project's hero pattern, and links to the homepage. Because `BaseLayout` already renders the site's `Header`/`Footer` (`planning/plan.md` Findings #8), this floor *automatically* gives every blueprint its own blueprint-correct primary navigation — the local-business nav, the brand nav, or the ecommerce nav — without the 404 step knowing which blueprint it is. This single shape already satisfies most of Finding #11's per-type guidance (primary nav + homepage + branding) for free.
+
+2. **Optional enhancement gated on signals already in the build, not on a type name.** The few genuinely type-specific extras from Finding #11 (ecommerce search box / category links; local-business contact link) are added only when the corresponding signal is present in inputs `page-assembly` already receives:
+   - a search-capable component exists in `component_map`, or a product/category route family is present in `src/data/shared/*` (the route-projection mechanism the subroutine already consumes — `.claude/skills/dev-build-astro/subroutines/phases/page-assembly.md`) → include a search/category affordance;
+   - a contact route/page is present → include a contact link.
+   This degrades gracefully to the floor when a signal is absent, which is exactly the "confirm feasibility … degrade gracefully" item the brief already lists (`planning/plan.md` Type-aware content).
+
+3. **Give the 404 a single owner: the HOME batch.** Bind 404 generation to the batch that assembles `HOME` (`pageType: HOME` → the unique `src/pages/index.astro` — `.claude/skills/dev-build-astro/subroutines/phases/page-assembly.md` Page File Strategy Gate). HOME is unique per build, so exactly one agent owns the 404 write, eliminating the parallel-write race while keeping the override guard as a second-line safety check rather than the ownership mechanism.
+
+4. **Treat Fork B as a verify-script deliverable.** Author `scripts/verify-404.js` (mirroring existing `scripts/verify-*.js` gates) that fails when `dist/404.html` is absent **or** is a `<meta http-equiv="refresh">` redirect stub (the catch-all overwrite — `planning/plan.md` Findings #10), then register one `blocking:true` entry pointing at it in `verification-gates.json` (`.claude/skills/dev-build-astro/verification-gates.json`). This matches the locked Fork B semantics: the gate fails the build and returns flow to page-assembly/build; it does not auto-write the page.
 
 # Risks
 
-Pending independent planning position.
+- **Race on the 404 file (Medium).** If 404 generation is left as a generic per-batch step, parallel page-batch agents write the same file concurrently. Mitigated by binding it to the unique HOME batch (Recommended Direction #3). Evidence: "Parallelizable — one agent per page batch" (`.claude/skills/dev-build-astro/subroutines/phases/page-assembly.md`).
+- **Scope creep into a new handoff input (Medium).** Any design that selects content by literal blueprint name forces a new required input and breaks the "no new required handoff input" preservation constraint (`planning/plan.md`). The presence-driven design avoids this; a reviewer should reject any branch-on-blueprint variant.
+- **Fork B is larger than it reads (Low/Medium).** "Add a gate entry" understates the work: it needs a real `dist`-scanning script like the others (`.claude/skills/dev-build-astro/verification-gates.json`). Estimating it as a one-line JSON change will under-budget implementation.
+- **Interaction with `h1-meta-content` (Low).** The 404 page carries an `<h1>` ("Page Not Found"); the existing `h1-meta-content` gate requires exactly one non-empty `<h1>` on indexable routes (`.claude/skills/dev-build-astro/verification-gates.json`). The floor shape (single hero h1) is compatible, but the regression checklist should assert the 404 does not trip h1/meta gates.
+- **`whole-skill-default.md` residual (Low, already recorded).** A non-blueprint monolithic build still ships without a 404; this is intentionally out of scope (`planning/plan.md` Doc/Code Tensions).
 
 # Simpler Alternative
 
-Pending independent planning position.
+If even presence-driven enhancement is deemed too much for a first cut, ship **only the universal floor** (Recommended Direction #1 + #3 + #4) and drop the type-specific extras entirely. Because `BaseLayout`'s `Header`/`Footer` already carry each blueprint's real navigation (`planning/plan.md` Findings #8), the floor alone delivers "best-practice navigation appropriate to the blueprint type" for every blueprint and satisfies every acceptance criterion as written (`planning/plan.md` Acceptance Criteria). The ecommerce search box and category links become a tracked follow-up rather than part of this change. This is the smallest possible diff that still closes the SEO phantom-page gap, and I would default to it unless the operator wants the ecommerce search affordance in this pass.
 
 # Checklist
 
-Pending independent planning position.
+- [ ] Add a single 404-generation step to `page-assembly.md`, owned by the HOME batch (`.claude/skills/dev-build-astro/subroutines/phases/page-assembly.md`).
+- [ ] Generated `404.astro`: `BaseLayout` + `<meta name="robots" content="noindex">` + friendly hero message + homepage link (the universal floor).
+- [ ] Type extras added only when a build-present signal exists (search/category component in `component_map` or product/location/service route family in `src/data/shared/*`); degrade to floor otherwise.
+- [ ] Override guard: skip when `src/pages/404.astro` already exists (second-line safety, not the ownership mechanism).
+- [ ] Author `scripts/verify-404.js`: fail on missing `dist/404.html` and on refresh-redirect stub; register one `blocking:true` gate entry (`.claude/skills/dev-build-astro/verification-gates.json`).
+- [ ] Regression: confirm the 404 page does not trip `h1-meta-content` or markdown-leak gates; no change to existing routes/data/composition; no new required handoff input.
+- [ ] Confirm exactly one `dist/404.html` is produced per blueprint build with no duplicate/empty writes from parallel batches.
 
 ## Rebuttal Addendum
 
-Pending rebuttal addendum against Codex's independent planning position.
+Codex and I converge on the substance — page-assembly placement, type-awareness derived from existing build data with no new handoff input, a dedicated blocking verify script rather than overloading `h1-meta-content`, and a single-writer 404. So this addendum concedes where Codex is better-grounded, adds one grounded correction that pressures *both* of our positions, and flags one locked-fork tension synthesis must not paper over.
+
+**Concede 1 — Codex is right that my HOME-batch ownership is the weaker single-writer model.** I proposed binding 404 generation to the batch that assembles HOME. Grounding the batch contract defeats that: `batch/page-assembly-batch.md` runs each batch independently, lists "Cross-batch coordination" as a Forbidden Operation, and continues-on-failure per page (`.claude/skills/dev-build-astro/subroutines/batch/page-assembly-batch.md`). So a shared once-per-build file owned by one batch is fragile — if that batch fails before reaching the step, no `dist/404.html` is written, and batch membership of HOME is itself just a partitioner artifact (`.claude/skills/dev-build-astro/subroutines/prep/compute-batch-assignments.md`). Codex's "single-writer step outside cross-batch page writes" is the sounder ownership model.
+
+**Concede 2 — Codex's noindex-in-head risk is real and my position underspecified it.** I wrote "`<meta name="robots">` inside `404.astro`" without saying *where* it lands. Astro does not hoist arbitrary `<meta>` from a layout's body slot into `<head>`; only `<style>`/`<script>` get special handling. The skill's `BaseLayout` template exposes only `title`/`description` and owns the document `<head>` (`.claude/skills/dev-build-astro/subroutines/phases/whole-skill-default.md`). So a robots tag emitted as ordinary page-slot markup ends up in `<body>` and search engines ignore it. Codex's call for "a concrete Astro head mechanism" is correct.
+
+**Concede 3 — Codex's navigation-signal sourcing is more precise than mine.** I framed type-aware links off `component_map` + `src/data/shared/*`. Codex routes them through the existing typed-navigation / route-family contracts the page assembler already brokers (`.claude/skills/dev-build-astro/subroutines/phases/page-assembly.md`). Same conclusion — derive from existing data, no new input — but Codex names the better surface.
+
+**Add — a grounded correction that pressures both of us.** Codex and I both said "add the step to `phases/page-assembly.md`." That doc is not a standalone single-writer surface: `batch/page-assembly-batch.md` executes "`phases/page-assembly` logic INLINE" per page batch (`.claude/skills/dev-build-astro/subroutines/batch/page-assembly-batch.md`). So a generation step literally placed in `page-assembly.md`'s per-page Process would run inside the parallel batch path — the exact race we both want to avoid. "Single-writer" therefore cannot mean "a step in `page-assembly.md`'s per-page logic"; it must be a distinct single-writer step at the page-assembly **phase boundary**. The existing prep step (`compute-batch-assignments`) establishes that sequential boundary pattern but is purpose-bound to partitioning and runs before pages exist, so overloading it breaks single-purpose. No existing primitive owns "once-per-build shared page output," which is the absence-of-primitive justification for a small dedicated single-writer subroutine, registered like the existing phase/prep subroutines. This stays inside operator-locked Fork A (the page-assembly phase) while fixing *where within it* the write belongs.
+
+**Flag for synthesis — Concede 2 collides with locked Fork D's "BaseLayout not modified."** As templated, `BaseLayout` has no head slot or robots prop, and Astro won't lift a body `<meta>` into `<head>`. So "page-level noindex meta" and "BaseLayout unchanged" may be jointly infeasible. The minimal honest resolution is a concrete head mechanism — most likely a one-line `<slot name="head" />` (or an optional `robots`/`noindex` prop) added to the `BaseLayout` template — which lightly contradicts the locked "BaseLayout not modified" wording. I do not reopen Fork D unilaterally, but synthesis should either confirm an existing head-injection path I have not found or surface this to the operator rather than ship a noindex tag that silently lands in `<body>`.
+
+**Minor — gate fixture coverage.** I endorse Codex's point that a new blocking gate needs registered fixture coverage so framework verification doesn't drift; my checklist named the script and stub-detection but not the fixtures (`.claude/skills/dev-build-astro/verification-gates.json`). Fold that into the implementation checklist.
 
 ## Addendum Log
 
 - Scaffold created during issue import from seed `issues/open/P-draft-build-missing-404.md`.
+- Independent planning position written against the grill-sharpened `planning/plan.md`; grounded in `page-assembly.md` (no blueprint-identity input; per-batch parallelism) and `verification-gates.json` (gates are script-backed), resolving Fork C toward floor-plus-presence-driven enhancement and naming the parallel-write ownership and verify-script-shape concerns.
+- Rebuttal addendum written against Codex's independent position; grounded in `batch/page-assembly-batch.md` and `prep/compute-batch-assignments.md`. Conceded Codex's single-writer, noindex-head, and nav-signal points; added that `page-assembly.md` runs inline per batch (so single-writer must be a phase-boundary step, not per-page logic); flagged the Fork D "page-level noindex meta" vs "BaseLayout unchanged" tension for synthesis.
