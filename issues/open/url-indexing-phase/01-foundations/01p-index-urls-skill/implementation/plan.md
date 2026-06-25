@@ -172,18 +172,22 @@ Build in dependency order, each file modeled on its Ahrefs counterpart.
 
 ## Review Addendum
 
-Pending — populated if check-issue surfaces fixes during the `C-*` phase.
+- [x] QA confirmed `bun run skills:scan` passes and reports `dev-index-urls: COMPLIANT`.
+- [x] QA confirmed `bun run hooks:typecheck` passes.
+- [x] QA confirmed the runner prints one parseable JSON object on stdout in the tested `main()` path, with warnings routed to stderr.
+- [x] QA confirmed package wiring includes `test:index-urls-runner` and unconditional `framework:verify` execution.
+- [ ] Medium: non-OK `500` responses with malformed/non-envelope bodies do not retry before halting. In `monkey-indexer-rest.ts`, the non-OK path parses the envelope before reaching `shouldRetry`, so a transient malformed `500` halts after one submit attempt. The locked matrix also lacks explicit `500`, `401`, and `422` tests.
 
 ## Regression Checklist
 
-- [ ] `bun run skills:scan` green (catalog presence, plural `subroutines`, ID surjection, leaf-static checks).
-- [ ] `bun run hooks:typecheck` green for all new `.ts`.
+- [x] `bun run skills:scan` green (catalog presence, plural `subroutines`, ID surjection, leaf-static checks).
+- [x] `bun run hooks:typecheck` green for all new `.ts`.
 - [ ] `bun run test:index-urls-runner` green; full matrix present.
-- [ ] `bun run framework:verify` green with `test:index-urls-runner` wired in unconditionally.
-- [ ] Runner stdout is exactly one parseable JSON object; all progress on stderr.
-- [ ] No edit to `validate-handoff-schema.ts`, any blueprint markdown, or dev-build-astro (leaf 02).
-- [ ] No `Agent`/`Task` spawn from any subroutine.
-- [ ] No committed `.env`/`.env.example`; no secret value in any file; logs emit `secret_refs` only.
+- [x] `bun run framework:verify` green with `test:index-urls-runner` wired in unconditionally.
+- [x] Runner stdout is exactly one parseable JSON object; all progress on stderr.
+- [x] No edit to `validate-handoff-schema.ts`, any blueprint markdown, or dev-build-astro (leaf 02).
+- [x] No `Agent`/`Task` spawn from any subroutine.
+- [x] No committed `.env`/`.env.example`; no secret value in any file; logs emit `secret_refs` only.
 
 ## Rollout Notes
 
@@ -214,5 +218,6 @@ The `dev-index-urls` skill exists, passes the skill-shape scan, works in Direct 
 
 ## Addendum Log
 
+- 2026-06-25: QA reviewer pass. Confirmed targeted runner tests, skill scan, hook typecheck, package wiring, reference-index registration, stdout contract, host-validation placement, and secret-env usage. Left the runner-test matrix checklist open because `500`, `401`, and `422` cases from the locked matrix are not covered, and a malformed/non-envelope `500` halts before retry.
 - 2026-06-25: Implementation scaffold seeded during series materialization; blocked pending planning approval.
 - 2026-06-25: Implementation synthesis. Both consultant files held substantive independent positions plus owned rebuttal addendums; judged with no authorship privilege. Recorded the broad blind convergence (Ahrefs three-file clone, strict envelope parse, shared `MISSING_ENV` in the client factory, subroutine-owned host check, unconditional `framework:verify` wiring) and the two execution-level departures both files chose independently (stdout JSON output, file-based URL input). Resolved four implementation-level points: D1 adopted Codex's single bundled request JSON `{mode, urls}` while keeping Claude's exported `runIndexUrls({mode, urls})` test entrypoint; D2 locked the single-line stdout JSON contract; D3 pinned proactive three-window pacing with the explicit sleep-vs-HALT rule (minute sleep, hour/day HALT) and demoted reactive-only to a documented fallback; D4 mapped malformed envelopes to `SERVER_ERROR` with no new parse code outside the locked 10-member union. Rewrote the brief into an ordered execution contract. No fork remains for the operator. Leaf advances to `I-synth` pending operator approval to execute.
