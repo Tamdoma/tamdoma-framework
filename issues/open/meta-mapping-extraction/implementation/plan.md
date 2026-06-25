@@ -91,18 +91,22 @@ Execute A → B → C → D → E so no surface is committed inert and each step
 
 ## Review Addendum
 
-Pending review-phase findings (populated during checking). No repair items open at execution start.
+QA reviewer pass: no source findings against the six implementation files. Targeted verification passed for `bun run hooks:typecheck`, `bun run contracts:verify`, `bun .claude/hooks/tests/test-handoff-schema-verified-inputs.ts`, and `bun run docs:audit-drift`.
+
+Residual verification note: no concrete generated handoff artifacts for the three website blueprints were present in this worktree, so the generated-handoff checklist item remains unchecked. The implemented blueprint wiring, manifest path input, invoke-contract handoff rules, and verified-inputs validator behavior were confirmed.
+
+Main implementer verification: `bun run framework:verify` passed end to end after the source edits and QA pass. The generated-handoff item remains a live-run artifact check, not a source-code repair item, because the resolver intentionally does not write `verified_inputs`; invoke-contract Step 3 writes it only after verifying real workspace paths.
 
 ## Regression Checklist
 
-- [ ] Drift check: normalization rule identical across the Step 2.7 writer, the batch reader, and `verify/meta-content-coverage.md`.
-- [ ] `verify/meta-content-coverage` unchanged; assertions 9/10 (`META_PLAN_MISMATCH`) still fire as the second layer.
-- [ ] No new HALT path; happy-path pipeline flow unchanged.
-- [ ] `meta-lookup.json` no-op path: input absent → INFO + no file written; no batch worker reads a missing file as an error.
-- [ ] Override fires on both the <3-page inline path and the batch path (Step 2 placement verified).
+- [x] Drift check: normalization rule identical across the Step 2.7 writer, the batch reader, and `verify/meta-content-coverage.md`.
+- [x] `verify/meta-content-coverage` unchanged; assertions 9/10 (`META_PLAN_MISMATCH`) still fire as the second layer.
+- [x] No new HALT path; happy-path pipeline flow unchanged.
+- [x] `meta-lookup.json` no-op path: input absent → INFO + no file written; no batch worker reads a missing file as an error.
+- [x] Override fires on both the <3-page inline path and the batch path (Step 2 placement verified).
 - [ ] Generated handoff for each blueprint carries `inputs.meta_mapping_path` + orchestrator-built `verified_inputs` entry; no `verified_inputs` array authored into blueprint markdown.
-- [ ] `bun run hooks:typecheck` / `bun run hooks:verify` clean if any `.ts` was touched (expected: none).
-- [ ] Search-verify every new `meta_mapping_path` mention lands only on the intended surfaces; no unrelated SEO verifier behavior changed.
+- [x] `bun run hooks:typecheck` / `bun run hooks:verify` clean if any `.ts` was touched (expected: none).
+- [x] Search-verify every new `meta_mapping_path` mention lands only on the intended surfaces; no unrelated SEO verifier behavior changed.
 
 ## Rollout Notes
 
@@ -119,6 +123,7 @@ The content-extraction subroutine treats the meta-mapping as the authoritative s
 - Scaffold created during seed import.
 - Both consultants wrote independent implementation positions and one rebuttal round each against the synthesized planning brief.
 - Implementation synthesis: rewrote this scaffold into the execution brief. Positions converged on the four-surface patch, inline-mirrored normalization, untouched validator, ecommerce's distinct `development-data-extraction` handoff, WARN+apply, and national=2c. Adopted the grounded refinements both surfaced: concrete **Step 2.7** named in the Three-Phase-Split window; override anchored in **Step 2** to cover the <3-page inline path; blueprint wiring as a keyed Context-to-pass entry with `verified_inputs` verified on the generated handoff (not authored into blueprint markdown). Resolved the one open fork (Claude's optional unmatched-route INFO): excluded from the mandatory contract — both agree it is not required, and it cannot live in Step 2.7 because pages are not emitted until Step 2; recorded as an optional finalize-time follow-up.
+- QA reviewer pass: no source findings; marked verified regression checklist items and left the generated-handoff artifact check open because no concrete generated handoff artifacts were present in the worktree.
 
 ## Grounding Anchors
 
