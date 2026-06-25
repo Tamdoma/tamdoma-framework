@@ -3,6 +3,15 @@
   "skill": "dev-build-astro",
   "gates": [
     {
+      "id": "default-404",
+      "phases": ["development"],
+      "blocking": true,
+      "script": "scripts/verify-404.js",
+      "args": ["${project_path}"],
+      "description": "Verifies the built site emits a real dist/404.html and rejects meta-refresh redirect stubs.",
+      "timeout_ms": 15000
+    },
+    {
       "id": "composition-coverage",
       "phases": ["development"],
       "blocking": true,

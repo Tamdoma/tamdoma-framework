@@ -1,0 +1,128 @@
+---
+name: finalize/page-assembly-finalize
+parent_skill: dev-build-astro
+version: "1.0.0"
+description: |
+  Single-writer finalization for page assembly. Runs after every bounded page
+  assembly batch completes and writes shared page outputs that must not be
+  produced from parallel batch contexts.
+inputs:
+  required:
+    - key: manifest_path
+      type: path
+      description: "Path to page assembly manifest"
+    - key: output_path
+      type: path
+      description: "Astro project root"
+  optional:
+    - key: composition_maps_path
+      type: path
+      description: "Path to composition maps directory"
+    - key: component_map
+      type: object
+      description: "Parsed _component-map.json"
+outputs:
+  - key: page_files
+    type: array
+    description: "Shared page files written by the finalization pass"
+---
+
+# Page Assembly Finalize
+
+## Purpose
+
+Finalizes page assembly work that must run exactly once after bounded page batches complete. This subroutine owns shared page outputs, including the framework default 404 page, and never runs inside a per-page or per-batch context.
+
+## When to Use
+
+Invoke after all `batch/page-assembly-batch` agents have completed for the `page-assembly` scope. The manifest should show all page units at `complete` or `failed` status, with no `pending` or `in_progress` units.
+
+## Input
+
+| Input | Type | Required | Description |
+|-------|------|----------|-------------|
+| `manifest_path` | path | Yes | Path to page assembly manifest |
+| `output_path` | path | Yes | Astro project root |
+| `composition_maps_path` | path | No | Path to composition maps directory |
+| `component_map` | object | No | Parsed `_component-map.json` |
+
+## Process
+
+### Step 1: Verify Batch Completion
+
+1. Read manifest at `manifest_path`.
+2. Verify no page units are `pending` or `in_progress`.
+3. Count completed vs failed.
+4. If any units still pending: `HALT: BATCH_INCOMPLETE: [N] pages still pending - page assembly batch agents may not have finished`.
+5. Log: `Page assembly batches complete: [N] completed, [M] failed out of [total]`.
+
+### Step 2: Respect Project Override
+
+1. Resolve the default 404 target as `[output_path]/src/pages/404.astro`.
+2. If that file already exists, do not modify it.
+3. Log: `404 override present: src/pages/404.astro left unchanged`.
+
+### Step 3: Write Default 404 Page
+
+When `src/pages/404.astro` does not already exist, write exactly one page file with this shape:
+
+```astro
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const title = 'Page Not Found';
+const description = 'The requested page could not be found.';
+---
+
+<BaseLayout title={title} description={description}>
+  <meta name="robots" content="noindex" slot="head" />
+  <section class="mx-auto flex min-h-[60vh] max-w-3xl flex-col justify-center px-6 py-24 text-center">
+    <p class="text-sm font-semibold uppercase tracking-wide text-primary-600">404</p>
+    <h1 class="mt-4 text-4xl font-bold tracking-tight sm:text-5xl">Page Not Found</h1>
+    <p class="mt-6 text-lg text-gray-600">The page you are looking for is not available.</p>
+    <a class="mt-8 inline-flex items-center justify-center self-center rounded-md bg-primary-600 px-5 py-3 font-semibold text-white hover:bg-primary-700" href="/">Return Home</a>
+  </section>
+</BaseLayout>
+```
+
+Required properties:
+
+- Import and use `BaseLayout`.
+- Emit `<meta name="robots" content="noindex" slot="head" />` through the existing head slot. Do not use `noIndex={true}`, because the kit prop emits `noindex, nofollow`.
+- Render one visible H1 with `Page Not Found` or equivalent friendly wording.
+- Always include a homepage link as the universal floor.
+- Keep the page self-contained and do not require new handoff inputs.
+
+### Step 4: Optional Evidence-Bound Affordances
+
+Additional links may be added only from signals already available during page assembly:
+
+- built pages in `src/pages/`
+- navigation entries from the navigation spec
+- present route-family projections such as `service-family-routes` or `location-family-routes`
+- component-map evidence for an existing search affordance
+
+Do not branch on blueprint identity. Do not invent links. Do not request a canonical projection that is not documented in `.claude/docs/canonical-data-sources.md`.
+
+### Step 5: Return
+
+```
+DONE
+Log: [handoff.outputs.log_path]
+Page files: [src/pages/404.astro or unchanged]
+```
+
+## Output
+
+After finalize completes, the Astro project has a real `src/pages/404.astro` unless a project-authored override was already present.
+
+## Validation Checklist
+
+- [ ] All page batches verified complete before starting.
+- [ ] Finalization ran once in a single-writer context.
+- [ ] Existing `src/pages/404.astro` was left unchanged.
+- [ ] New default 404 imports and uses `BaseLayout`.
+- [ ] Robots tag uses exact `content="noindex"` through `slot="head"`.
+- [ ] Page renders one friendly H1 and a homepage link.
+- [ ] Optional links are backed by existing route or navigation evidence.
+- [ ] No page-batch subroutine writes or coordinates the default 404 page.

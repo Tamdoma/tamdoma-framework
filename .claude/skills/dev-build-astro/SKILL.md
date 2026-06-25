@@ -203,6 +203,7 @@ Write execution logs exactly to the handoff output paths. Logs must include the 
 | `batch/content-extraction-batch` | Batch writer for content extraction. Processes a batch of page routes | A precomputed batch should be executed inline. | yes | batch_id, manifest_path, batch_assignments_path, output_path | see subroutine outputs |
 | `batch/page-assembly-batch` | Processes a batch of pages for Astro page assembly within a single agent context. | A precomputed batch should be executed inline. | yes | batch_id, manifest_path, batch_assignments_path, output_path | see subroutine outputs |
 | `finalize/content-extraction-finalize` | Finalize phase for content extraction batching. Runs media-asset-integration | Single-writer finalization is needed after batched work. | yes | manifest_path, output_path, media_manifest_path, media_manifest_mode | see subroutine outputs |
+| `finalize/page-assembly-finalize` | Single-writer finalization for page assembly. Writes the default 404 page once after all page batches complete. | Single-writer page-assembly finalization is needed after bounded batch work. | yes | manifest_path, output_path, composition_maps_path, component_map | page_files |
 | `phases/build-verify` | Run production build and verify output. Includes bundle size checking | The local plan needs the phases/build-verify phase. | yes | project_path, mockup_path, max_json_kb, build_report | see subroutine outputs |
 | `phases/component-build` | Build Astro components from the component library HTML. Converts comp-* | The local plan needs the phases/component-build phase. | yes | component_library_path, component_map, design_system_path, batch | see subroutine outputs |
 | `phases/component-library-analysis` | Cross-reference component library comp-* definitions against existing Astro | The local plan needs the phases/component-library-analysis phase. | yes | component_library_path, composition_maps_path, component_gap_report, updated_component_map | see subroutine outputs |
@@ -261,6 +262,18 @@ rationale: "objective is a full Astro build from scratch; whole-skill/default DA
 When local planning selects `targeted/apply-change` for an objective that adds or modifies `contentArea.proseClasses` or literal catalogue-matched `.astro`/`.svelte` class strings, choose the ordered set `["targeted/apply-change", "phases/plugin-dependency-setup"]`. `targeted/apply-change` remains a leaf executor: it records `matched_template_classes` in its execution log, and the parent skill passes those tokens into `phases/plugin-dependency-setup` before collecting the combined affected-file result.
 
 For explicit handoffs, the controller-owned `handoff.subroutines` array must include `phases/plugin-dependency-setup` after `targeted/apply-change` when the objective or inputs identify catalogue-matched class changes. If the selected explicit targets omit that required follow-up, halt before subroutine execution with `NEEDS_CLARIFICATION` rather than substituting or appending targets.
+
+When local planning sees `handoff.scope: page-assembly`, choose this scoped plan:
+
+```yaml
+chosen_plan:
+  - prep/compute-batch-assignments
+  - batch/page-assembly-batch
+  - finalize/page-assembly-finalize
+rationale: "page-assembly scope partitions page routes into bounded batches, runs all page batches, then performs one single-writer finalization pass for shared page outputs"
+```
+
+The finalize step runs once after every `batch/page-assembly-batch` run has finished. It is not part of any batch and must not be executed from inside `batch/page-assembly-batch`.
 
 ## Universal Rules
 
