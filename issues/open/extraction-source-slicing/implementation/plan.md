@@ -1,6 +1,6 @@
 # Implementation Brief — extraction-source-slicing
 
-Inherited from `planning/plan.md` (Fork K = Option B, operator-approved). This is the execution contract. Awaiting operator approval to advance to `I-ready` and execute.
+Inherited from `planning/plan.md` (Fork K = Option B, operator-approved). This is the execution contract. Operator-approved and execution-ready (`I-ready`).
 
 ## Inherited Intent Snapshot
 
@@ -9,7 +9,7 @@ Inherited from `planning/plan.md` (Fork K = Option B, operator-approved). This i
 - **Why this implementation matters now**: A live homepage shipped four identical content blocks with no warning; the gap is invisible to every current gate.
 - **Constraints and exclusions**: Framework extraction path only — no writer-marker, `composition-v1` schema, template wireframe, or consumer-app changes.
 - **Complexity posture**: Prefer the lowest net complexity change that satisfies the issue. Reuse, reshape, or remove existing code when safe instead of layering parallel paths.
-- **Execution trigger**: Pending operator approval of this synthesized execution brief (`I-synth` → `I-ready`).
+- **Execution trigger**: Operator approved the synthesized execution brief; issue is `I-ready`. Execute via implement-issue.
 
 ## Implementation Scope
 
@@ -92,23 +92,27 @@ Add a focused fixture runner near `verify-section-required-fields-fixtures.js` /
 
 ## Review Addendum
 
-Pending — fills during check phase (`C-ready`).
+QA reviewer pass (Codex, implementation worktree `issues/worktrees/extraction-source-slicing`):
+
+- [x] **SEV-2 fallback-order gap resolved** — focused recheck confirmed `.claude/skills/dev-build-astro/scripts/verify-composition-coverage.js` evaluates ordered eyebrow/heading candidates and the `pass-n1-heading-fallback` fixture now covers a present-but-nonmatching eyebrow with a matching heading-derived key.
+- [x] Verified `test:n1-content-source`, `test:section-required-fields`, `test:image-prop-wiring`, `test:canonical-data-sources`, and `framework:verify` in the implementation worktree.
+- [x] Confirmed the new `verify-n1-content-source-fixtures.js` runner and fixture folder are indexed in `.claude/docs/reference-index.md`.
 
 ## Regression Checklist
 
-- [ ] **N=1 byte-for-byte unchanged** — single-consumer sources project exactly as today; the grouping pass is a literal no-op for them.
+- [x] **N=1 byte-for-byte unchanged** — single-consumer sources project exactly as today; the grouping pass is a literal no-op for them.
 - [ ] N matching content units → each consumer receives only its unit; no duplication in output JSON; `N1_SOURCE_SLICED` INFO emitted.
 - [ ] Non-matchable consumer → `N1_SOURCE_UNRESOLVED` HALT lists **all** unmatched consumers + the full available-heading set in one emission.
-- [ ] Same-heading collision / derived-key collision → ambiguity HALT (folded into `N1_SOURCE_UNRESOLVED`); no positional tiebreak.
+- [x] Same-heading collision / derived-key collision → ambiguity HALT (folded into `N1_SOURCE_UNRESOLVED`); no positional tiebreak.
 - [ ] Surplus units → orphan WARN; deficit → HALT with "N consumers, M units" framing.
-- [ ] `props.eyebrow` misses and `props.heading` carries the match → fallback proven on both extraction and verifier sides.
-- [ ] One known heading → one known key asserted on **both** the extraction-output and verifier-expected sides (slug-drift guard).
+- [x] `props.eyebrow` misses and `props.heading` carries the match → fallback proven on both extraction and verifier sides.
+- [x] One known heading → one known key asserted on **both** the extraction-output and verifier-expected sides (slug-drift guard).
 - [ ] Duplicate normalized `body`/`blocks[]` across N:1 siblings → violation (strict) / warning (non-strict); derived keys are recognized siblings, not orphans.
-- [ ] One legitimate-repeat block under two distinct headings → warning, not violation, in non-strict mode (dedup false-positive guard).
-- [ ] Gate 7 emits per-page consumer count and **no** `canonicalDataKey` for N>1 sources; verifier still derives keys correctly.
+- [x] One legitimate-repeat block under two distinct headings → warning, not violation, in non-strict mode (dedup false-positive guard).
+- [x] Gate 7 emits per-page consumer count and **no** `canonicalDataKey` for N>1 sources; verifier still derives keys correctly.
 - [ ] **Existing HALTs still fire**: `UNRESOLVED_CONTENT_SOURCE`, `SECTION_SHAPE_MISMATCH`, `SECTION_FIELD_EMPTY`, `COMPOSITION_IGNORED`, `BLOCK_DETECTION_GAP`.
-- [ ] New fixture runner present in the `framework:verify` chain (`package.json` line 48); `bun run framework:verify` invokes it.
-- [ ] Affected existing verifier fixtures still pass: `test:section-required-fields`, `test:image-prop-wiring`, `test:canonical-data-sources`.
+- [x] New fixture runner present in the `framework:verify` chain (`package.json` line 48); `bun run framework:verify` invokes it.
+- [x] Affected existing verifier fixtures still pass: `test:section-required-fields`, `test:image-prop-wiring`, `test:canonical-data-sources`.
 
 ## Rollout Notes
 
@@ -136,4 +140,5 @@ Mode A turns an N:1 binding into N correctly-sliced entries under deterministic 
 ## Addendum Log
 
 - Implementation scaffold seeded during import; awaiting approved planning decision.
+- Operator approved the synthesized execution brief; transitioned `I-synth` → `I-ready`. Execution is next.
 - Implementation synthesis: merged both independent positions and both rebuttal addendums. The positions converged — no operator fork. Adopted Claude's **atomic-landing** framing (Steps 1–3 are one change, not an ordered sequence) over Codex's ordered-steps reading, while keeping Codex's contract-first Step 0 as a pure documentation edit that lands first. Adopted Codex's correction that slugification needs a complete deterministic character policy distinct from the strict match normalization. Adopted the wider verifier enumeration (five `resolveCanonicalKey` consumers + `customSectionExpectsStructuredEntry`). Confirmed two load-bearing grounding facts on this turn against the live surface: `resolveCanonicalKey` manifest-first lookup (lines 800–806) and the absence of `test:canonical-data-sources` from the `framework:verify` chain (`package.json` line 48). Kept exact verifier re-derivation; prefix-grouping remains a documented fallback only if exact re-derivation proves infeasible. `implementation/plan.md` rewritten from scaffold into this execution contract.
