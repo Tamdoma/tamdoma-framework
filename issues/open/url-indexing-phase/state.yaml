@@ -1,22 +1,22 @@
 series: url-indexing-phase
-created: '2026-06-25T14:15:54.544Z'
+created: '2026-06-25T17:11:39+02:00'
 seed_path: issues/open/implement-seo-indexing.md
 leaves:
   index-urls-skill:
-    phase: P-draft
-    created: '2026-06-25T14:15:54.544Z'
+    phase: I-draft
+    created: '2026-06-25T17:11:39+02:00'
   astro-sitemap-canonical:
-    phase: P-draft
-    created: '2026-06-25T14:15:54.544Z'
+    phase: I-draft
+    created: '2026-06-25T17:11:39+02:00'
   local-business-wiring:
     phase: P-draft
-    created: '2026-06-25T14:15:54.544Z'
+    created: '2026-06-25T17:11:39+02:00'
   ecommerce-wiring:
     phase: P-draft
-    created: '2026-06-25T14:15:54.544Z'
+    created: '2026-06-25T17:11:39+02:00'
   national-brand-wiring:
     phase: P-draft
-    created: '2026-06-25T14:15:54.544Z'
+    created: '2026-06-25T17:11:39+02:00'
   framework-verify:
     phase: P-draft
-    created: '2026-06-25T14:15:54.544Z'
+    created: '2026-06-25T17:11:39+02:00'
