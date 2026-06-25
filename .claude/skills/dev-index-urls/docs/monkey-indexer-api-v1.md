@@ -1,0 +1,106 @@
+# Monkey Indexer API v1
+
+## Base URL
+
+`https://api.monkeyindexer.com/v1`
+
+## Authentication
+
+Authenticated endpoints use:
+
+```text
+Authorization: Bearer <MONKEY_INDEXER_API_KEY>
+Accept: application/json
+Content-Type: application/json
+```
+
+The framework stores only the env var name. The resolved key is read inside `createMonkeyIndexerRestClient()` through the shared `secret-env` helper.
+
+## Envelope
+
+Every JSON response must use this envelope:
+
+```json
+{
+  "success": true,
+  "message": "ok",
+  "data": {}
+}
+```
+
+Missing `success`, `message`, or `data` is a strict parse failure and maps to `SERVER_ERROR`.
+
+## Rate Limit Headers
+
+The REST client reads these headers from every response:
+
+- `X-RateLimit-Remaining-Minute`
+- `X-RateLimit-Remaining-Hour`
+- `X-RateLimit-Remaining-Day`
+- `X-RateLimit-Reset-Minute`
+- `X-RateLimit-Reset-Hour`
+- `X-RateLimit-Reset-Day`
+
+The runner sleeps only for minute-window exhaustion. Hour or day exhaustion halts with `RATE_LIMITED`.
+
+## Endpoints
+
+### `GET /`
+
+Health preflight. No auth required.
+
+Success `data` may be any object.
+
+### `GET /me`
+
+Credential and credit preflight.
+
+```json
+{
+  "credits": {
+    "balance": 100,
+    "reserved": 0,
+    "available": 100
+  },
+  "token": {
+    "expires_at": "2027-01-01T00:00:00.000Z"
+  }
+}
+```
+
+The runner compares `credits.available` to the URL count.
+
+### `POST /submit`
+
+Submit one URL with `{ "url": "https://example.com/" }` or a batch of up to 50 URLs with `{ "urls": [...] }`.
+
+```json
+{
+  "submitted": ["https://example.com/"],
+  "rejected": [],
+  "invalid_urls": [],
+  "tracking_ids": ["01J00000000000000000000000"],
+  "credits_remaining": 99
+}
+```
+
+A run succeeds only when all batches have empty `rejected` and `invalid_urls`.
+
+### `GET /submissions`
+
+Reference-only query endpoint. The client exposes it for future inspection, but this skill does not poll it in any lifecycle.
+
+## Status Mapping
+
+| Status | Halt code |
+|---|---|
+| 401 | `INVALID_API_KEY` |
+| 402 | `INSUFFICIENT_CREDITS` |
+| 405 | `METHOD_NOT_ALLOWED` |
+| 422 | `INVALID_INPUT` |
+| 429 | `RATE_LIMITED` |
+| 500 | `SERVER_ERROR` |
+| 503 with `data.error_code == "indexing_paused"` | `INDEXING_PAUSED` |
+| other 503 | `SERVER_ERROR` |
+
+Retries are scoped to `429`, `500`, and `503`.

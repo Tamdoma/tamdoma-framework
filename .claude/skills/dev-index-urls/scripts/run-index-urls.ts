@@ -1,0 +1,199 @@
+#!/usr/bin/env bun
+
+import { readFileSync } from "node:fs";
+import { SecretHalt } from "../../_shared/libraries/secret-env";
+import {
+  MonkeyIndexerHalt,
+  MonkeyIndexerHaltCode,
+  MonkeyIndexerRestClient,
+  RateLimitSnapshot,
+  RequestSummary,
+  createMonkeyIndexerRestClient,
+} from "./libraries/monkey-indexer-rest";
+
+export type IndexMode = "direct" | "sitemap";
+
+export type IndexRequest = {
+  mode: IndexMode;
+  urls: string[];
+};
+
+export type RunnerHalt = {
+  code: MonkeyIndexerHaltCode;
+  message: string;
+  status: number | null;
+  request: RequestSummary | null;
+  response_body: string | null;
+  partial_submit?: {
+    submitted: string[];
+    credits_remaining: number | null;
+  };
+};
+
+export type RunnerContract = {
+  status: "accepted" | "halted";
+  mode: IndexMode;
+  input: {
+    url_count: number;
+    batches: number;
+  };
+  submitted: string[];
+  rejected: string[];
+  invalid_urls: string[];
+  tracking_ids: string[];
+  credits_remaining: number;
+  rate_limit: RateLimitSnapshot;
+  secret_refs: ["MONKEY_INDEXER_API_KEY"];
+  halt: RunnerHalt | null;
+};
+
+const batchSize = 50;
+const secretRefs: ["MONKEY_INDEXER_API_KEY"] = ["MONKEY_INDEXER_API_KEY"];
+const defaultRateLimit: RateLimitSnapshot = {
+  remaining_minute: Number.MAX_SAFE_INTEGER,
+  remaining_hour: Number.MAX_SAFE_INTEGER,
+  remaining_day: Number.MAX_SAFE_INTEGER,
+  reset_minute_seconds: 60,
+  reset_hour_seconds: 3600,
+  reset_day_seconds: 86400,
+};
+
+const batchesFor = (urls: string[]): string[][] =>
+  Array.from({ length: Math.ceil(urls.length / batchSize) }, (_, index) => urls.slice(index * batchSize, (index + 1) * batchSize));
+
+const emptyContract = (request: IndexRequest, batches: number): RunnerContract => ({
+  status: "accepted",
+  mode: request.mode,
+  input: { url_count: request.urls.length, batches },
+  submitted: [],
+  rejected: [],
+  invalid_urls: [],
+  tracking_ids: [],
+  credits_remaining: 0,
+  rate_limit: defaultRateLimit,
+  secret_refs: secretRefs,
+  halt: null,
+});
+
+const halted = (contract: RunnerContract, halt: RunnerHalt): RunnerContract => ({
+  ...contract,
+  status: "halted",
+  halt,
+});
+
+const haltFrom = (code: MonkeyIndexerHaltCode, message: string, status: number | null, request: RequestSummary | null, responseBody: string | null): RunnerHalt => ({
+  code,
+  message,
+  status,
+  request,
+  response_body: responseBody,
+});
+
+const haltFromError = (error: MonkeyIndexerHalt | SecretHalt): RunnerHalt =>
+  error instanceof SecretHalt
+    ? haltFrom("MISSING_ENV", error.message, null, null, null)
+    : {
+      ...haltFrom(error.code, error.message, error.status, error.request, error.body),
+      ...(error.partialSubmit === undefined ? {} : { partial_submit: error.partialSubmit }),
+    };
+
+const insufficientCreditsHalt = (available: number, required: number): RunnerHalt =>
+  haltFrom("INSUFFICIENT_CREDITS", `available=${available}; required=${required}`, null, { method: "GET", path: "/me" }, null);
+
+const partialRejectHalt = (request: RequestSummary): RunnerHalt =>
+  haltFrom("PARTIAL_REJECT", "Monkey Indexer rejected or marked one or more URLs invalid", null, request, null);
+
+const healthHalt = (error: MonkeyIndexerHalt): RunnerHalt =>
+  haltFrom("HEALTH_PREFLIGHT_FAILED", error.message, error.status, error.request, error.body);
+
+const rateLimitHalt = (rateLimit: RateLimitSnapshot): RunnerHalt =>
+  haltFrom("RATE_LIMITED", `remaining_hour=${rateLimit.remaining_hour}; remaining_day=${rateLimit.remaining_day}`, null, { method: "POST", path: "/submit" }, JSON.stringify(rateLimit));
+
+const parseRequestFile = (path: string): IndexRequest => {
+  const value = JSON.parse(readFileSync(path, "utf8")) as { mode: IndexMode; urls: string[] };
+  return value;
+};
+
+const argValue = (args: string[], flag: string): string => {
+  const index = args.indexOf(flag);
+  if (index === -1 || args[index + 1] === undefined) throw new Error(`MISSING_INPUT: ${flag}`);
+  return args[index + 1];
+};
+
+const warnForExpiringToken = (expiresAt: string | undefined): void => {
+  if (expiresAt === undefined) return;
+  const expiryMs = Date.parse(expiresAt);
+  if (Number.isFinite(expiryMs) && expiryMs - Date.now() < 86_400_000) {
+    console.error(JSON.stringify({ level: "warn", event: "monkey_indexer_token_expiring", expires_at: expiresAt, secret_refs: secretRefs }));
+  }
+};
+
+const pace = async (rateLimit: RateLimitSnapshot): Promise<RunnerHalt | null> => {
+  if (rateLimit.remaining_hour <= 0 || rateLimit.remaining_day <= 0) return rateLimitHalt(rateLimit);
+  if (rateLimit.remaining_minute <= 0) await Bun.sleep(Math.max(rateLimit.reset_minute_seconds, 0) * 1000);
+  return null;
+};
+
+export const runIndexUrls = async (request: IndexRequest): Promise<RunnerContract> => {
+  const batches = batchesFor(request.urls);
+  const contract = emptyContract(request, batches.length);
+  let client: MonkeyIndexerRestClient;
+  try {
+    client = createMonkeyIndexerRestClient();
+  } catch (error) {
+    if (error instanceof SecretHalt) return halted(contract, haltFromError(error));
+    throw error;
+  }
+
+  try {
+    const health = await client.health();
+    contract.rate_limit = health.rateLimit;
+  } catch (error) {
+    if (error instanceof MonkeyIndexerHalt) return halted(contract, healthHalt(error));
+    throw error;
+  }
+
+  try {
+    const me = await client.me();
+    contract.credits_remaining = me.data.credits.available;
+    contract.rate_limit = me.rateLimit;
+    warnForExpiringToken(me.data.token?.expires_at);
+    if (me.data.credits.available < request.urls.length) {
+      return halted(contract, insufficientCreditsHalt(me.data.credits.available, request.urls.length));
+    }
+  } catch (error) {
+    if (error instanceof MonkeyIndexerHalt) return halted(contract, haltFromError(error));
+    throw error;
+  }
+
+  for (const batch of batches) {
+    const pacingHalt = await pace(contract.rate_limit);
+    if (pacingHalt !== null) return halted(contract, pacingHalt);
+    try {
+      const submitted = await client.submit(batch);
+      contract.rate_limit = submitted.rateLimit;
+      contract.submitted = [...contract.submitted, ...submitted.data.submitted];
+      contract.rejected = [...contract.rejected, ...submitted.data.rejected];
+      contract.invalid_urls = [...contract.invalid_urls, ...submitted.data.invalid_urls];
+      contract.tracking_ids = [...contract.tracking_ids, ...submitted.data.tracking_ids];
+      contract.credits_remaining = submitted.data.credits_remaining;
+    } catch (error) {
+      if (error instanceof MonkeyIndexerHalt) return halted(contract, haltFromError(error));
+      throw error;
+    }
+  }
+
+  return contract.rejected.length === 0 && contract.invalid_urls.length === 0
+    ? contract
+    : halted(contract, partialRejectHalt({ method: "POST", path: "/submit" }));
+};
+
+export const main = async (args = process.argv.slice(2)): Promise<number> => {
+  const result = await runIndexUrls(parseRequestFile(argValue(args, "--request")));
+  console.log(JSON.stringify(result));
+  return result.status === "halted" ? 1 : 0;
+};
+
+if (import.meta.main) {
+  process.exit(await main());
+}
