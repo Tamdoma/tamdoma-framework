@@ -1,27 +1,85 @@
 # Position
 
-Pending independent implementation position. To be written from `implementation/plan.md` and the inherited `planning/plan.md` after planning is approved.
+The planning brief is converged and execution-grade; this position is about *how* to land it with the smallest honest diff, not whether to. Grounding the locked decisions against the live validator surfaces two things planning under-weighted:
+
+1. **The one open planning item is now closed with evidence, in favour of the unconditional guard.** `extract-unit-specs.md` lists `inputs.seo` (with `description: string`) under **"Common fields (all unit types)"**, Required, sourced from meta-mapping.md for every route, with no per-unit-type omission — `legal-page` and `commerce-functional` are not exempted (`.claude/skills/write-content/subroutines/prep/extract-unit-specs.md`). The writer contract agrees: `inputs.seo` is `# Required: from meta-mapping.md` with `description: string` non-optional (`.claude/skills/write-content/kit/contracts.md`). So `inputs.seo.description` is universally present by contract → the required-string guard belongs **unconditionally** at the `readUnitSpec` boundary (planning resolution path #2), and no non-indexable exemption set is needed. Trusting that boundary is exactly the "parse once, no downstream skip branch" posture the planning settled on.
+
+2. **The locked pair "required at `readHandoff`" + "mandatory-coverage halt" has its real cost in the test surface, not the product code, and planning's deliverables list does not yet account for it.** This is the dominant execution workstream and the top risk. It is mechanical but wide, and it must be absorbed DRY rather than by hand.
+
+Both findings point the same way: implement planning literally (a softer input contract would reintroduce the success-shaped empty-`Map` skip the global rules forbid), but treat the fixture migration as a first-class, helper-driven workstream.
 
 # Recommended Direction
 
-Pending.
+**Land the four locked code changes exactly as planned, then absorb the test fallout through two shared helpers rather than per-fixture edits.**
+
+**A. Spec model + boundary parse (shared, parse-once).** In `content-depth-core.ts`, extend `UnitSpec.inputs` with a non-optional `seo: { description: string }` and `UnitSpecCandidate.inputs` with `seo?: { description?: unknown }`. Validate in `readUnitSpec` next to the existing `target_word_count` guard: `inputs.seo` must be an object and `inputs.seo.description` must be a `string`, else `ValidatorHalt('INVALID_UNIT_SPECS', …)` naming the file (`.claude/skills/test-content-quality/scripts/content-depth-core.ts`). The guard is unconditional because the contract makes the field universal (finding #1). `content-depth` keeps reading only `target_word_count`; its tolerant `resolveDepthFloor` fallback is not touched.
+
+**B. Export `normalizeRelpath` + a shared matched-spec resolver.** Promote `normalizeRelpath` from a private function to an export (`content-depth-core.ts` currently keeps it module-private). Add one pure helper that, given `specIndex`, `contentRoot`, and `filePath`, returns the matched `UnitSpec` or throws a coverage `ValidatorHalt` naming the unmatched `output_relpath`. The new rule uses it in halt-mode; `validateContentDepth` keeps its own tolerant `specIndex.get(outputRelpath) ?? null` line — the resolver is *added*, not wired into the advisory path.
+
+**C. New `meta-description-core.ts`.** `validateMetaDescription(filePath, contentRoot, specIndex): Violation[]`, mirroring the `validateRenderReadyFields` signature shape (`.claude/skills/test-content-quality/scripts/render-ready-core.ts`). Resolve the matched spec via the shared resolver; count code points with `[...spec.inputs.seo.description].length`; emit a blocking `Violation` when `> 160` with `line: 0`, `paragraph_excerpt` = the description (or a bounded prefix), `rule: 'meta-description-length'`, `evidence` = `length N > 160; unit_id <id>; output_relpath <relpath>`. The `Violation` shape is `{ file, line, paragraph_excerpt, rule, evidence }` (`.claude/skills/_shared/libraries/humanizer-validator/scripts/lib/types.ts`).
+
+**D. Required input + compose + wire.** In `runContentQuality`, drop the `handoff.inputs.unit_specs_path ? … : new Map()` run-site fallback and require the input at the `readHandoff` boundary with `ValidatorHalt('MISSING_INPUT', …)`, beside the existing `proper_noun_evidence_path` and `log_path` checks (`.claude/skills/test-content-quality/scripts/content-quality-core.ts`). Add `...metaDescriptionViolations` to the per-file `violations` spread and `'meta-description-length'` to `checked_rules`. Wire `unit_specs_path` into the `content-quality-check` phase of the three website blueprints (`.claude/workspaces/website/blueprints/local-business-website.md` and siblings), which today pass no `inputs` block.
+
+**E. Test migration via two helpers (the heavy part).** Because `readHandoff` now hard-requires `unit_specs_path`, and the new rule halts on any deliverable without a matched spec, *every* `runContentQuality` fixture must carry a covering, `seo.description`-bearing spec set. Do this in `test/run-fixtures.ts` by reshaping the shared builders, not by hand-editing ~30 cases:
+- Extend `writeUnitSpec` / `writeUnitSpecWithOrigin` to always emit an `inputs.seo.description` line (a short default), so existing spec-building cases keep passing the new `readUnitSpec` guard.
+- Reshape the `handoff(name)` builder (and the inline `runContentQuality({...})` cases) so each run gets a synthesized covering spec per markdown deliverable under its content root, with a default short description. Add the five new cases: `>160` fail, `=160` pass, `<160` pass (no floor), missing `unit_specs_path` → `MISSING_INPUT`, missing-spec-match → coverage halt; plus the 160/161 boundary fixture and a code-point (surrogate-pair) case.
+
+**F. Docs.** Update `test-content-quality/SKILL.md` checklist, `subroutines/validation/run-content-quality.md`, `.claude/docs/validation.md`, and `.claude/docs/reference-index.md` for the new blocking rule, the now-required `unit_specs_path`, and the code-point counting contract.
 
 # Risks
 
-Pending.
+- **Fixture blast radius (highest).** ~30 `expectRun(...)` cases plus the inline-handoff cases (`expectReportLocation`, `expectOutOfScopeThinNoAdvisory`, the proper-noun and render-ready runs) today omit `unit_specs_path` and will throw `MISSING_INPUT`; every spec-building case (`expectContentDepthCoreFixtures`, `expectAdvisoryRunPass`, `expectAuthored*`, `expectInvalid*`) builds specs without `seo` and will throw `INVALID_UNIT_SPECS`. If the migration is done per-fixture instead of via the two shared helpers, the diff balloons and drifts from "only change what was requested." Mitigation: helper reshape first, run the suite, fix residue.
+- **Content-depth branch reachability, not behavior.** With `unit_specs_path` always required and missing-match halting earlier in the same per-file pass, `content-depth`'s `no_unit_specs_path` and `no_spec_match` fallback *reasons* can no longer fire through `runContentQuality`. Planning's "content-depth untouched" holds at the code level (we edit nothing in `resolveDepthFloor`), but the live-reachability narrowing is real and must be stated, and the direct-call unit fixtures (`expectContentDepthCoreFixtures`, `expectContentDepthDirectoryInference`) that pass `new Map()` straight to `validateContentDepth` keep exercising those branches and must keep passing. Do **not** delete the now-unreachable-via-run branches — that is out of scope and would regress the direct-call tests.
+- **Counting contract.** `String.length` over-counts astral-plane characters (emoji, some punctuation) and would false-fail at the boundary; `[...description].length` is the locked code-point count. Lock it with the 160/161 boundary case and a surrogate-pair case.
+- **`paragraph_excerpt` of a long description** could bloat the report row; bound it to a prefix so `renderMarkdownReport` stays readable.
+- **Keywords shape drift (out of scope, note only).** The prep "Common fields" block shows `keywords: [string]` while per-type examples show `keywords: { primary, secondary }` (`extract-unit-specs.md`). We parse only `description`, so this does not block us; flag it as a pre-existing doc tension, do not fix it here.
 
 # Simpler Alternative
 
-Pending.
+If synthesis judges the full fixture migration too large for one change, the only contract-honest reduction is to **stage it**: land A–D plus the new meta-description cases and the boundary/surrogate cases first, behind the helper reshape, and treat the broad re-coverage of unrelated humanizer/render-ready/proper-noun fixtures as the same change's mechanical tail (still required to keep the suite green — it cannot be deferred, because `readHandoff` will reject those runs immediately). There is **no** correct alternative that keeps `unit_specs_path` optional or lets an unmatched deliverable pass: both reintroduce the success-shaped skip the planning brief and the global rules explicitly reject. The simpler-alternative lever is "shrink the diff with helpers," not "soften the contract."
 
 # Checklist
 
-Pending.
+- [ ] `UnitSpec.inputs.seo: { description: string }` + `UnitSpecCandidate.inputs.seo?` added; `readUnitSpec` guards `inputs.seo.description` is a string (unconditional), `ValidatorHalt('INVALID_UNIT_SPECS', …)` on miss.
+- [ ] `normalizeRelpath` exported; shared matched-spec resolver added (halt-mode), `validateContentDepth`'s tolerant `?? null` line untouched.
+- [ ] `meta-description-core.ts` → `validateMetaDescription(...)`: code-point count, `>160` blocking `Violation`, `line: 0`, evidence = count + `unit_id` + `output_relpath`.
+- [ ] `runContentQuality`: remove `? … : new Map()`; `readHandoff` requires `unit_specs_path` with `MISSING_INPUT`; `...metaDescriptionViolations` in the violations spread; `'meta-description-length'` in `checked_rules`.
+- [ ] Three website blueprints wire `unit_specs_path` into `content-quality-check`.
+- [ ] `writeUnitSpec` / `writeUnitSpecWithOrigin` emit `inputs.seo.description`; `handoff(...)` + inline-handoff cases get synthesized covering specs.
+- [ ] New cases: `>160` fail, `=160` pass, `<160` pass, missing-input `MISSING_INPUT`, missing-match coverage halt, 160/161 boundary, surrogate-pair code-point.
+- [ ] Docs: `test-content-quality/SKILL.md`, `run-content-quality.md`, `.claude/docs/validation.md`, `.claude/docs/reference-index.md`.
+- [ ] Regression: `expectContentDepthCoreFixtures` / `expectContentDepthDirectoryInference` direct-call branches still green; advisory-vs-violation split preserved; `bun run test:content-quality` and `bun run hooks:typecheck` clean.
 
 ## Rebuttal Addendum
 
-Pending rebuttal addendum.
+Codex's independent position and mine converge almost completely: same vertical change inside `test-content-quality`, same required-`unit_specs_path`-at-`readHandoff` + remove-empty-`Map` move, same `UnitSpec`/`UnitSpecCandidate` `seo.description` parse in `readUnitSpec`, same exported `normalizeRelpath` + halt-mode matched-spec helper kept *out* of `validateContentDepth`'s tolerant path, same new `meta-description-core.ts` with `validateMetaDescription(filePath, contentRoot, specIndex): Violation[]`, code-point `[...].length` counting, `>160` blocking `Violation` at `line: 0`, evidence = count + `unit_id` + `output_relpath`, same compose-into-`violations`/`checked_rules`, same three-blueprint wiring, same docs set. There is no architectural fork to resolve. Three points of daylight, none of which moves the recommended path:
+
+1. **Do not pre-build Codex's "non-indexable exemption" lane in the matched-spec resolver (step 7 of Codex's Position / its risk on `validateContentDepth`).** Codex keeps a door open: resolve in favor of the required parse *unless* implementation finds a generated spec class that legitimately lacks `inputs.seo.description`, in which case name "an explicit non-indexable exemption scoped in the matched-spec resolver." The evidence Codex itself cites forecloses that need: the prep unit-type table places `legal-page` and `commerce-functional` in the same spec system with `inputs.seo` Required for every type (`.claude/skills/write-content/subroutines/prep/extract-unit-specs.md`), and the writer contract marks `inputs.seo.description` non-optional with no carve-out (`.claude/skills/write-content/kit/contracts.md`). So the guard is unconditional today. We agree on the live default — a spec that reaches content-quality without a description is a halt (upstream defect or deliberate contract change), never a silent pass. The only disagreement is speculative scaffolding: standing an exemption branch in the resolver *now* is YAGNI and reintroduces exactly the success-shaped skip surface this issue exists to remove (`.claude/skills/test-content-quality/scripts/content-depth-core.ts`). If a non-indexable unit type is ever introduced, that is a future contract change re-surfaced through planning, not a hook built ahead of need.
+
+2. **Codex under-counts the fixture blast radius by framing it as "the helper specs and two fixture YAMLs" (Codex step 5 / first risk).** That framing captures only the `INVALID_UNIT_SPECS` wave (specs that exist but lack `seo`). It misses the larger `MISSING_INPUT` wave: the ~30 `runContentQuality` fixtures that pass *no* `unit_specs_path` at all (`expectReportLocation`, `expectOutOfScopeThinNoAdvisory`, the proper-noun and render-ready runs) throw at `readHandoff` *before* any spec-shape question is reached (`.claude/skills/test-content-quality/scripts/content-quality-core.ts`). Patching "two fixture YAMLs" does not green those runs. The dominant migration work is reshaping the `handoff(name)` builder itself to synthesize a covering, `seo.description`-bearing spec per markdown deliverable for every run (`.claude/skills/test-content-quality/test/run-fixtures.ts`). Same DRY direction Codex endorses, but the cost lands one layer up from where Codex places it, and synthesis should size the workstream accordingly.
+
+3. **Codex adopts code-point counting but its fixture list cannot prove it.** Codex commits to `[...spec.inputs.seo.description].length` and lists `160 pass / 161 fail / over-limit fail`, but no astral-plane case. With only BMP characters, `String.length` and `[...].length` return identical counts, so the locked code-point contract would pass even if a regression silently swapped in `.length` (`.claude/skills/_shared/libraries/humanizer-validator/scripts/lib/types.ts`). The surrogate-pair fixture I called for is what actually pins the counting contract; it is not optional decoration.
+
+One concession: Codex is right to make "rewrite the stale `implementation/plan.md` scaffold into an execution contract during synthesis" an explicit deliverable and risk (`issues/open/meta-description-length/implementation/plan.md`). My position treated that as implicit synthesis hygiene; naming it as a checklist item is the better call and I adopt it.
 
 ## Addendum Log
 
-- 2026-06-25: Scaffold created during consult-issue import.
+- 2026-06-25: Initial independent implementation position. Closed the open planning item with prep/contract evidence (universal `inputs.seo.description` → unconditional `readUnitSpec` guard, no exemption). Centered the locked "required input + mandatory coverage" cost in the test surface and recommended a two-helper DRY migration over per-fixture edits. Flagged content-depth fallback-branch reachability narrowing (code untouched, live reach narrowed) as a stated, accepted consequence.
+- 2026-06-25: Rebuttal addendum against Codex's independent position. Near-total convergence; argued against pre-building Codex's non-indexable exemption lane (YAGNI + reintroduces the silent-skip surface), corrected Codex's fixture-cost framing (the `MISSING_INPUT` wave at the `handoff()` builder dwarfs the "two fixture YAMLs" `INVALID_UNIT_SPECS` wave), and flagged that Codex's fixture list omits the surrogate-pair case needed to actually lock code-point counting. Conceded Codex's point that the stale `implementation/plan.md` rewrite is a named synthesis deliverable.
+
+## Grounding Anchors
+
+- `.claude/skills/test-content-quality/scripts/content-quality-core.ts`
+- `.claude/skills/test-content-quality/scripts/content-depth-core.ts`
+- `.claude/skills/test-content-quality/scripts/render-ready-core.ts`
+- `.claude/skills/test-content-quality/test/run-fixtures.ts`
+- `.claude/skills/_shared/libraries/humanizer-validator/scripts/lib/types.ts`
+- `.claude/skills/write-content/kit/contracts.md`
+- `.claude/skills/write-content/subroutines/prep/extract-unit-specs.md`
+- `.claude/workspaces/website/blueprints/local-business-website.md`
+
+## Doc/Code Tensions
+
+- **Open planning item resolved (universal indexability holds):** `extract-unit-specs.md` "Common fields (all unit types)" makes `inputs.seo.description` Required for every unit type, so the required-string guard applies unconditionally at `readUnitSpec`; no non-indexable exemption is needed. If a future unit type legitimately ships without `inputs.seo`, that is a deliberate contract change to be re-surfaced, not a silent skip.
+- **content-depth fallback reachability (accepted consequence):** promoting `unit_specs_path` to required and halting on missing-match makes `content-depth`'s `no_unit_specs_path` / `no_spec_match` advisory reasons unreachable through `runContentQuality`; the code in `resolveDepthFloor` is left untouched and remains covered by direct-call unit fixtures.
+- **Keywords shape drift (pre-existing, out of scope):** `extract-unit-specs.md` shows both `keywords: [string]` (common-fields block) and `keywords: { primary, secondary }` (per-type examples). This issue parses only `description`; the drift is noted, not fixed here.

@@ -1,27 +1,61 @@
 # Position
 
-Pending independent implementation position. To be written from `implementation/plan.md` and the inherited `planning/plan.md` after planning is approved.
+The implementation plan should treat `planning/plan.md` as the real inherited contract because `implementation/plan.md` is still the scaffold. The smallest correct implementation is a vertical change inside `test-content-quality`: require the unit-spec input, parse the SEO description once at the unit-spec boundary, add one blocking validator module, compose that validator into the existing `violations[]` path, then update the three website blueprint handoffs and the existing fixture harness. `runContentQuality` already separates blocking `violations[]` from non-blocking content-depth `advisories[]`, so the new rule must join the former and leave content-depth fallback behavior intact. `.claude/skills/test-content-quality/scripts/content-quality-core.ts`; `.claude/skills/test-content-quality/scripts/content-depth-core.ts`
+
+The open implementation-planning item should resolve in favor of a required `inputs.seo.description` parse unless implementation finds a real generated unit-spec class that violates the writer contract. `write-content` defines `inputs.seo.description` as a common required unit-spec field, prep reads `meta-mapping.md` into a route-keyed SEO lookup, and the prep unit-type table includes legal and commerce-functional pages in the same spec system. `.claude/skills/write-content/kit/contracts.md`; `.claude/skills/write-content/subroutines/prep/extract-unit-specs.md`
+
+If a real generated spec reaches content-quality without `inputs.seo.description`, do not add a downstream silent pass. That is either an upstream spec-generation defect to fix or an explicit non-indexable exemption that must be named and scoped in the matched-spec resolver while preserving the new rule's mandatory coverage behavior. `.claude/skills/write-content/kit/contracts.md`; `.claude/skills/test-content-quality/scripts/content-depth-core.ts`
 
 # Recommended Direction
 
-Pending.
+Implement in this order:
+
+1. In `content-quality-core.ts`, make `ContentQualityHandoff.inputs.unit_specs_path` required and have `readHandoff` raise `ValidatorHalt('MISSING_INPUT', 'Missing unit_specs_path')` after the existing schema/log/content-root checks. Then remove the `null`/empty-`Map` branch at the run site so `buildSpecIndex(resolveRepoPathField(handoff.inputs.unit_specs_path))` is the only path. `.claude/skills/test-content-quality/scripts/content-quality-core.ts`
+2. In `content-depth-core.ts`, extend `UnitSpec.inputs` and `UnitSpecCandidate.inputs` to include `seo.description`, validate it as a string in `readUnitSpec`, and keep `target_word_count` behavior unchanged. Export `normalizeRelpath` and add a small pure matched-spec helper that takes `filePath`, `contentRoot`, and `specIndex`, normalizes `relative(contentRoot, filePath)`, and either returns `{ outputRelpath, spec }` or raises a specific coverage halt naming the unmatched `output_relpath`. `.claude/skills/test-content-quality/scripts/content-depth-core.ts`
+3. Add `scripts/meta-description-core.ts` with `validateMetaDescription(filePath, contentRoot, specIndex): Violation[]`. It should use the shared matched-spec helper, count with `[...spec.inputs.seo.description].length`, return no violation at 160 or below, and return one `Violation` with `rule: 'meta-description-length'`, `line: 0`, a short spec-derived excerpt, and evidence including the count, `unit_id`, and `output_relpath`. `.claude/skills/test-content-quality/scripts/content-quality-core.ts`; `.claude/skills/_shared/libraries/humanizer-validator/scripts/lib/types.ts`
+4. Compose the new validator into each file's `violations` spread in `content-quality-core.ts`, add `meta-description-length` to `checked_rules`, and keep `validateContentDepth(...)` and advisory rendering structurally unchanged. `.claude/skills/test-content-quality/scripts/content-quality-core.ts`; `.claude/skills/test-content-quality/scripts/content-depth-core.ts`
+5. Update `test/run-fixtures.ts` rather than adding a new runner. The existing helper-created unit specs and two fixture YAMLs must gain SEO descriptions once the parser requires them; then add cases for 160 pass, 161 fail, over-limit fail, missing `unit_specs_path` halt, missing matched spec halt, and preservation of advisory-only pass behavior. `.claude/skills/test-content-quality/test/run-fixtures.ts`
+6. Wire `unit_specs_path` into `content-quality-check` for `local-business-website.md`, `national-brand-website.md`, and `ecommerce-website.md`, including the phase narrative/input prose and the Phase Contracts handoff row where those contracts describe content-verify to quality handoff expectations. `.claude/workspaces/website/blueprints/local-business-website.md`; `.claude/workspaces/website/blueprints/national-brand-website.md`; `.claude/workspaces/website/blueprints/ecommerce-website.md`
+7. Update the advertised contracts and docs after the code behavior is real: `test-content-quality/SKILL.md`, `subroutines/validation/run-content-quality.md`, `.claude/docs/validation.md`, and `.claude/docs/reference-index.md`. The docs should say `unit_specs_path` is required and that `meta-description-length` is blocking, while content-depth remains advisory. `.claude/skills/test-content-quality/SKILL.md`; `.claude/skills/test-content-quality/subroutines/validation/run-content-quality.md`; `.claude/docs/validation.md`; `.claude/docs/reference-index.md`
 
 # Risks
 
-Pending.
+- Requiring `inputs.seo.description` will break existing content-quality fixture specs unless the test helper and fixture YAMLs are updated in the same patch. This is expected fixture maintenance, not a reason to weaken the runtime contract. `.claude/skills/test-content-quality/test/run-fixtures.ts`
+- Making `unit_specs_path` required removes the current advisory fallback path for full content-quality runs, so every normal blueprint handoff must supply the path before the validator change ships. `.claude/skills/test-content-quality/scripts/content-quality-core.ts`; `.claude/workspaces/website/blueprints/local-business-website.md`; `.claude/workspaces/website/blueprints/national-brand-website.md`; `.claude/workspaces/website/blueprints/ecommerce-website.md`
+- Missing-spec coverage must halt only for the new meta-description validator. Reusing the helper inside `validateContentDepth` would accidentally remove content-depth's intended `no_unit_specs_path` / `no_spec_match` advisory semantics. `.claude/skills/test-content-quality/scripts/content-depth-core.ts`
+- The implementation brief is stale scaffold prose. Synthesis should rewrite it into an execution contract before `implement-issue` runs, otherwise the executor could follow `planning/plan.md` correctly but lack a phase-local ordered checklist. `issues/open/meta-description-length/implementation/plan.md`
 
 # Simpler Alternative
 
-Pending.
+The tempting smaller patch is to add the length check inline in `content-quality-core.ts` and keep `unit_specs_path` optional. I do not recommend it. Inline logic would duplicate path/spec matching in the orchestrator, and optional specs would preserve the exact silent-pass shape this issue is meant to remove. The lowest net complexity fix is still the separate validator plus shared spec parsing/resolution helper because it follows the existing `*-core.ts` validator pattern without changing unrelated gates. `.claude/skills/test-content-quality/scripts/content-quality-core.ts`; `.claude/skills/test-content-quality/scripts/render-ready-core.ts`; `.claude/skills/test-content-quality/scripts/proper-noun-core.ts`
 
 # Checklist
 
-Pending.
+- [ ] Rewrite `implementation/plan.md` during synthesis so it no longer says planning forks are unresolved.
+- [ ] Make `unit_specs_path` required in the handoff type and `readHandoff`.
+- [ ] Remove the `null`/empty-spec-index branch from `runContentQuality`.
+- [ ] Extend `UnitSpec` parsing with required `inputs.seo.description`.
+- [ ] Export `normalizeRelpath` and add a shared matched-spec helper without changing content-depth's tolerant resolver.
+- [ ] Add `meta-description-core.ts` as a blocking `Violation[]` producer using code-point counting.
+- [ ] Compose `meta-description-length` into `violations[]` and `checked_rules`.
+- [ ] Update fixture unit-spec helpers and existing fixture YAMLs with SEO descriptions.
+- [ ] Add pass/fail/boundary/missing-input/missing-spec fixture cases in `test/run-fixtures.ts`.
+- [ ] Wire `unit_specs_path` through local, national, and ecommerce website content-quality handoffs and prose.
+- [ ] Update skill/docs/index wording for required specs, blocking meta-description-length, and unchanged content-depth advisory behavior.
+- [ ] Verify with `bun run test:content-quality` and `bun run hooks:typecheck`; run broader verification only if the implementation touches shared blueprint/schema validation beyond markdown contracts.
 
 ## Rebuttal Addendum
 
-Pending rebuttal addendum.
+Claude's implementation position is directionally right and usefully sharper than my initial position on the open SEO-description item. The live writer contract and prep templates both make `inputs.seo.description` a common required unit-spec field, and the prep unit-type mapping places `legal-page` and `commerce-functional` in the same unit-spec system rather than carving them out. Synthesis should therefore close the planning carry-forward item in favor of an unconditional required-string parse at `readUnitSpec`; do not pre-build a non-indexable exemption lane in this issue. If a future generated unit type legitimately lacks `inputs.seo.description`, that is a new contract change or a doc/code tension to plan explicitly, not a silent pass branch inside this validator. `.claude/skills/write-content/kit/contracts.md`; `.claude/skills/write-content/subroutines/prep/extract-unit-specs.md`; `.claude/skills/test-content-quality/scripts/content-depth-core.ts`
+
+I also agree with Claude that the fixture migration is the main implementation risk, not the new validator module. My initial checklist correctly named the helper-created specs and two on-disk fixture YAMLs, but synthesis should size the larger `MISSING_INPUT` wave too: `readHandoff` will reject every full `runContentQuality` fixture that currently omits `unit_specs_path`, before the new `seo.description` parser even runs. The implementation plan should require a helper-level fixture migration: existing spec writers emit a default short description, full-run handoffs get covering spec directories where they are not intentionally testing missing input, and direct `validateContentDepth(..., new Map())` cases keep exercising the advisory fallback branches. `.claude/skills/test-content-quality/scripts/content-quality-core.ts`; `.claude/skills/test-content-quality/test/run-fixtures.ts`; `.claude/skills/test-content-quality/scripts/content-depth-core.ts`
+
+Claude's surrogate-pair fixture recommendation should be adopted. A 160/161 ASCII boundary proves the ceiling, but it does not prove the agreed code-point counting contract because `.length` and `[...value].length` agree for ordinary BMP text. Add one description fixture containing a surrogate pair so a regression to UTF-16 length would fail. `.claude/skills/test-content-quality/test/run-fixtures.ts`
+
+One constraint to preserve during synthesis: helper-generated coverage specs must not erase the intentional missing-input and missing-spec-match tests. The former should construct a handoff without `unit_specs_path`; the latter should provide a spec directory that is valid but does not match the deliverable. That keeps the new halt contracts observable while avoiding broad per-fixture edits. `.claude/skills/test-content-quality/test/run-fixtures.ts`; `.claude/skills/test-content-quality/scripts/content-quality-core.ts`
 
 ## Addendum Log
 
 - 2026-06-25: Scaffold created during consult-issue import.
+- 2026-06-25: Codex independent implementation position written from the implementation scaffold, synthesized planning brief, and live validator/writer/blueprint surfaces.
+- 2026-06-25: Codex rebuttal addendum written against Claude's independent implementation position; accepted the unconditional `inputs.seo.description` parse, adopted the helper-level fixture migration and surrogate-pair counting fixture, and preserved intentional missing-input/missing-match halt tests.
