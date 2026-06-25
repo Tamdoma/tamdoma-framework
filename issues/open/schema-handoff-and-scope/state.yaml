@@ -3,7 +3,7 @@ created: '2026-06-25T20:48:46+02:00'
 seed_path: issues/open/fix-upgrade-schema.md
 leaves:
   consumer-input-binding:
-    phase: P-draft
+    phase: P-synth
     created: '2026-06-25T20:48:46+02:00'
   unconsumed-deliverable-gate:
     phase: P-draft

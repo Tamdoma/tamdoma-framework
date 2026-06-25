@@ -140,6 +140,7 @@ Do not rewrite producer scope subroutines; do not regress the existing `meta_map
 - `dev-build-astro/SKILL.md` declares `meta_mapping_path` but no schema input — confirmed (diverged from the seed's "feeds development" promise on the schema side).
 - `local-business-website.md:1088` carries `meta_mapping_path` as a typed key while `:1094` lists schema recommendations as prose only, and `:1103` asserts "schema-recommendations.md accessible" with no key backing it — confirmed divergence; this leaf closes it.
 - `test-audit-technical-seo/SKILL.md:6` claims "Planning artifacts feed directly to development skills." Honored for `meta-mapping`, unbacked for `schema-recommendations` — confirmed; the systemic detection of this class is leaf `02p`.
+- The brief's Decision trigger and checklist A.3 treat `dev-build-astro` phase 5.1a "Schema definition" as the JSON-LD consumer, but 5.1a defines Astro **Content Collection** schemas (`state-machine.json:19`, `subroutines/phases/whole-skill-default.md:82`); the real `schema-recommendations` consumer is **Phase 12: SEO** (`subroutines/phases/whole-skill-default.md:1281-1290`, which references `libraries/seo-structured-data.md`) — confirmed divergence discovered during the planning grounding pass. Corrected pointer is handed to leaf `03s`; this leaf annotates no consuming phase and the `:173` mention is only a `parallel_notes` line, not a phase body.
 
 ## Addendum Log
 
