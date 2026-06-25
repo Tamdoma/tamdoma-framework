@@ -3,7 +3,7 @@ created: '2026-06-25T17:11:39+02:00'
 seed_path: issues/open/implement-seo-indexing.md
 leaves:
   index-urls-skill:
-    phase: C-ready
+    phase: C-fix
     created: '2026-06-25T17:11:39+02:00'
   astro-sitemap-canonical:
     phase: C-ready
