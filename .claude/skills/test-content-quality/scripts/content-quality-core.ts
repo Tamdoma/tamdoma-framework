@@ -4,7 +4,8 @@ import { validateMarkdownFile } from '../../_shared/libraries/humanizer-validato
 import { ValidatorHalt, type ValidationReport, type Violation } from '../../_shared/libraries/humanizer-validator/scripts/lib/types';
 import { validateRenderReadyFields } from './render-ready-core';
 import { buildProperNounAllowlist, requiresProperNounEvidence, validateProperNounSources } from './proper-noun-core';
-import { buildSpecIndex, validateContentDepth, type Advisory, type UnitSpec } from './content-depth-core';
+import { buildSpecIndex, validateContentDepth, type Advisory } from './content-depth-core';
+import { validateMetaDescription } from './meta-description-core';
 import { resolveRepoPathField } from '../../../hooks/infrastructure/paths';
 
 export interface ContentQualityHandoff {
@@ -13,7 +14,7 @@ export interface ContentQualityHandoff {
     content_root?: string;
     output_path?: string;
     proper_noun_evidence_path?: string;
-    unit_specs_path?: string;
+    unit_specs_path: string;
   };
   outputs: {
     log_path: string;
@@ -45,6 +46,7 @@ export function readHandoff(path: string): ContentQualityHandoff {
   const handoff = JSON.parse(readFileSync(path, 'utf8')) as ContentQualityHandoff;
   if (handoff.$schema !== 'handoff-v1') throw new ValidatorHalt('INVALID_HANDOFF', 'Expected $schema: handoff-v1');
   if (!handoff.outputs?.log_path) throw new ValidatorHalt('INVALID_HANDOFF', 'Missing outputs.log_path');
+  if (!handoff.inputs?.unit_specs_path) throw new ValidatorHalt('MISSING_INPUT', 'Missing unit_specs_path');
   resolveContentRoot(handoff);
   return handoff;
 }
@@ -64,8 +66,8 @@ export function runContentQuality(handoff: ContentQualityHandoff): ContentQualit
   mkdirSync(reportDir, { recursive: true });
   mkdirSync(dirname(logPath), { recursive: true });
   const markdownFiles = walkMarkdown(contentRoot);
-  const unitSpecsPath = handoff.inputs.unit_specs_path ? resolveRepoPathField(handoff.inputs.unit_specs_path) : null;
-  const specIndex = unitSpecsPath === null ? new Map<string, UnitSpec>() : buildSpecIndex(unitSpecsPath);
+  const unitSpecsPath = resolveRepoPathField(handoff.inputs.unit_specs_path);
+  const specIndex = buildSpecIndex(unitSpecsPath);
   const properNounEvidenceRequired = requiresProperNounEvidence(markdownFiles, contentRoot, specIndex);
   const properNounEvidencePath = resolveProperNounEvidencePath(handoff, properNounEvidenceRequired);
   const properNounAllowlist = properNounEvidencePath === null ? [] : buildProperNounAllowlist(properNounEvidencePath);
@@ -73,9 +75,10 @@ export function runContentQuality(handoff: ContentQualityHandoff): ContentQualit
     const baseReport = validateMarkdownFile(file);
     const renderReadyViolations = validateRenderReadyFields(file, contentRoot);
     const properNounViolations = validateProperNounSources(file, contentRoot, properNounAllowlist, specIndex);
+    const metaDescriptionViolations = validateMetaDescription(file, contentRoot, specIndex);
     const advisories = validateContentDepth(file, contentRoot, specIndex, unitSpecsPath);
-    const violations = [...baseReport.violations, ...renderReadyViolations, ...properNounViolations].sort((a, b) => a.line - b.line || a.rule.localeCompare(b.rule));
-    const checked_rules = [...baseReport.checked_rules, 'authoring-label-leak', 'taxonomy-particle-leak', 'proper-noun-source', 'content-depth'];
+    const violations = [...baseReport.violations, ...renderReadyViolations, ...properNounViolations, ...metaDescriptionViolations].sort((a, b) => a.line - b.line || a.rule.localeCompare(b.rule));
+    const checked_rules = [...baseReport.checked_rules, 'authoring-label-leak', 'taxonomy-particle-leak', 'proper-noun-source', 'content-depth', 'meta-description-length'];
     const status: 'pass' | 'fail' = violations.length === 0 ? 'pass' : 'fail';
     return { ...baseReport, violations, checked_rules, status, advisories };
   });

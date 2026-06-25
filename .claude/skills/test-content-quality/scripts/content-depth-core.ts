@@ -46,6 +46,9 @@ export interface UnitSpec {
   content_origin: ContentOrigin;
   output_relpath: string;
   inputs: {
+    seo: {
+      description: string;
+    };
     target_word_count: number | null;
   };
 }
@@ -56,6 +59,9 @@ interface UnitSpecCandidate {
   content_origin?: string;
   output_relpath?: string;
   inputs?: {
+    seo?: {
+      description?: unknown;
+    };
     target_word_count?: number | null;
   };
 }
@@ -140,12 +146,21 @@ export function validateContentDepth(filePath: string, contentRoot: string, spec
   }];
 }
 
+export function resolveMatchedUnitSpec(filePath: string, contentRoot: string, specIndex: Map<string, UnitSpec>): { outputRelpath: string; spec: UnitSpec } {
+  const outputRelpath = normalizeRelpath(relative(contentRoot, filePath));
+  const spec = specIndex.get(outputRelpath) ?? null;
+  if (spec === null) throw new ValidatorHalt('INVALID_UNIT_SPECS', `No unit spec matched output_relpath: ${outputRelpath}`);
+  return { outputRelpath, spec };
+}
+
 function readUnitSpec(filePath: string): UnitSpec {
   const parsed = parseUnitSpecYaml(filePath);
   if (typeof parsed.unit_id !== 'string') throw new ValidatorHalt('INVALID_UNIT_SPECS', `Unit spec missing string unit_id: ${filePath}`);
   if (typeof parsed.unit_type !== 'string') throw new ValidatorHalt('INVALID_UNIT_SPECS', `Unit spec missing string unit_type: ${filePath}`);
   if (typeof parsed.output_relpath !== 'string') throw new ValidatorHalt('INVALID_UNIT_SPECS', `Unit spec missing string output_relpath: ${filePath}`);
   if (!parsed.inputs) throw new ValidatorHalt('INVALID_UNIT_SPECS', `Unit spec missing inputs object: ${filePath}`);
+  if (typeof parsed.inputs.seo !== 'object' || parsed.inputs.seo === null) throw new ValidatorHalt('INVALID_UNIT_SPECS', `Unit spec missing inputs.seo object: ${filePath}`);
+  if (typeof parsed.inputs.seo.description !== 'string') throw new ValidatorHalt('INVALID_UNIT_SPECS', `Unit spec missing string inputs.seo.description: ${filePath}`);
   const targetWordCount = parsed.inputs.target_word_count;
   if (targetWordCount !== null && typeof targetWordCount !== 'number') {
     throw new ValidatorHalt('INVALID_UNIT_SPECS', `Unit spec target_word_count must be number or null: ${filePath}`);
@@ -156,6 +171,9 @@ function readUnitSpec(filePath: string): UnitSpec {
     content_origin: parseContentOrigin(parsed.content_origin, filePath),
     output_relpath: parsed.output_relpath,
     inputs: {
+      seo: {
+        description: parsed.inputs.seo.description
+      },
       target_word_count: targetWordCount
     }
   };
@@ -247,6 +265,6 @@ function isUnitSpecFile(filename: string): boolean {
   return filename.endsWith('.yaml') && filename !== 'internal-links.yaml' && !filename.startsWith('_');
 }
 
-function normalizeRelpath(path: string): string {
+export function normalizeRelpath(path: string): string {
   return path.replace(/\\/g, '/');
 }

@@ -601,12 +601,13 @@ Phase group with prep/execution lifecycle. See SPLIT-01 in phase-decomposition-r
 - **YAML:** `content-quality-check`
 - **Skill:** test-content-quality
 - **Scope:** writing
-- **Verification:** Humanizer and paragraph-structure validation
+- **Verification:** Humanizer, paragraph-structure, and meta-description validation
 - **Checkpoint:** Yes
 - **Purpose:** Block design until content-quality violations are resolved or accepted at checkpoint
 
 **Input:**
 - `/.spec/workspaces/[workspace]/deliverables/writing/pages/[project]/`
+- `/.spec/workspaces/[workspace]/context/writing/[project]/unit-specs/`
 
 **Output:**
 - `/.spec/workspaces/[workspace]/deliverables/testing/content-quality/[project]/report.md`

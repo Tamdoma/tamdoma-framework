@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { runContentQuality, type ContentQualityHandoff } from '../scripts/content-quality-core';
 import { buildSpecIndex, validateContentDepth, type ContentOrigin, type UnitSpec } from '../scripts/content-depth-core';
 import { deriveSourceRecordKey, generateAllowedSurfaceForms, type EvidenceRecord } from '../scripts/proper-noun-core';
@@ -16,16 +16,19 @@ interface CaseResult {
 const tempRoot = '.temp/test-content-quality';
 const fixtureRoot = '.claude/skills/test-content-quality/test/fixtures';
 const sharedEvidenceRoot = join(tempRoot, 'shared-evidence');
+const defaultMetaDescription = 'Concise fixture meta description.';
 
 function handoff(name: string): ContentQualityHandoff {
   const outputRoot = join(tempRoot, name);
+  const contentRoot = join(fixtureRoot, name, 'content');
   const fixtureEvidenceRoot = join(fixtureRoot, name, 'business-data');
   const fixtureUnitSpecsRoot = join(fixtureRoot, name, 'unit-specs');
   mkdirSync(outputRoot, { recursive: true });
+  const unitSpecsPath = existsSync(fixtureUnitSpecsRoot) ? fixtureUnitSpecsRoot : writeGeneratedUnitSpecs(join(outputRoot, 'unit-specs'), contentRoot);
   const inputs: ContentQualityHandoff['inputs'] = {
-    content_root: join(fixtureRoot, name, 'content'),
+    content_root: contentRoot,
     proper_noun_evidence_path: existsSync(fixtureEvidenceRoot) ? fixtureEvidenceRoot : sharedEvidenceRoot,
-    ...(existsSync(fixtureUnitSpecsRoot) ? { unit_specs_path: fixtureUnitSpecsRoot } : {})
+    unit_specs_path: unitSpecsPath
   };
   return {
     $schema: 'handoff-v1',
@@ -53,18 +56,57 @@ function writeMarkdownWords(path: string, count: number): void {
   writeFileSync(path, ['---', 'title: Fixture', '---', '', body].join('\n'));
 }
 
-function writeUnitSpec(path: string, unitId: string, unitType: string, outputRelpath: string, targetWordCount: number | null): void {
+function writeGeneratedUnitSpecs(specsRoot: string, contentRoot: string): string {
+  for (const filePath of walkMarkdown(contentRoot)) {
+    const outputRelpath = relative(contentRoot, filePath).replace(/\\/g, '/');
+    const unitId = outputRelpath.replace(/\.md$/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'page';
+    writeUnitSpec(join(specsRoot, `${unitId}.yaml`), unitId, unitTypeForOutput(outputRelpath), outputRelpath, null);
+  }
+  return specsRoot;
+}
+
+function walkMarkdown(root: string): string[] {
+  return readdirSync(root, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(root, entry.name);
+    if (entry.isDirectory()) return walkMarkdown(path);
+    return entry.isFile() && entry.name.endsWith('.md') ? [path] : [];
+  }).sort();
+}
+
+function unitTypeForOutput(outputRelpath: string): string {
+  const [directory] = outputRelpath.split('/');
+  const unitTypes: Record<string, string> = {
+    'core-pages': 'core-homepage',
+    'service-pages': 'service-page',
+    'location-pages': 'location-page',
+    'solution-pages': 'solution-page',
+    'industry-pages': 'industry-page',
+    'resource-pages': 'resource-page',
+    'case-study-pages': 'case-study-page',
+    'pricing-pages': 'core-pricing',
+    'product-pages': 'product-page',
+    'category-pages': 'category-page',
+    'buying-guides': 'buying-guide',
+    'comparison-pages': 'comparison-page',
+    'commerce-functional': 'commerce-functional'
+  };
+  return unitTypes[directory] ?? 'legal-page';
+}
+
+function writeUnitSpec(path: string, unitId: string, unitType: string, outputRelpath: string, targetWordCount: number | null, description = defaultMetaDescription): void {
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, [
     `unit_id: ${unitId}`,
     `unit_type: ${unitType}`,
     `output_relpath: ${outputRelpath}`,
     'inputs:',
+    '  seo:',
+    `    description: ${JSON.stringify(description)}`,
     `  target_word_count: ${targetWordCount === null ? 'null' : targetWordCount}`
   ].join('\n'));
 }
 
-function writeUnitSpecWithOrigin(path: string, unitId: string, unitType: string, contentOrigin: ContentOrigin, outputRelpath: string, targetWordCount: number | null): void {
+function writeUnitSpecWithOrigin(path: string, unitId: string, unitType: string, contentOrigin: ContentOrigin, outputRelpath: string, targetWordCount: number | null, description = defaultMetaDescription): void {
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, [
     `unit_id: ${unitId}`,
@@ -72,6 +114,8 @@ function writeUnitSpecWithOrigin(path: string, unitId: string, unitType: string,
     `content_origin: ${contentOrigin}`,
     `output_relpath: ${outputRelpath}`,
     'inputs:',
+    '  seo:',
+    `    description: ${JSON.stringify(description)}`,
     `  target_word_count: ${targetWordCount === null ? 'null' : targetWordCount}`
   ].join('\n'));
 }
@@ -111,9 +155,10 @@ function expectReportLocation(): CaseResult {
     '<!-- METADATA -->',
     'ignore: true'
   ].join('\n'));
+  const specsRoot = writeGeneratedUnitSpecs(join(tempRoot, 'report-location-unit-specs'), contentRoot);
   const run = runContentQuality({
     $schema: 'handoff-v1',
-    inputs: { content_root: contentRoot, proper_noun_evidence_path: sharedEvidenceRoot },
+    inputs: { content_root: contentRoot, proper_noun_evidence_path: sharedEvidenceRoot, unit_specs_path: specsRoot },
     outputs: { log_path: join(tempRoot, 'report-location.log.json') }
   });
   const ok = run.status === 'pass'
@@ -124,11 +169,13 @@ function expectReportLocation(): CaseResult {
 
 function expectCliHaltQuarantine(name: string, code: string): CaseResult {
   const outputRoot = join(tempRoot, name);
+  const contentRoot = join(fixtureRoot, name, 'content');
+  const specsRoot = writeGeneratedUnitSpecs(join(outputRoot, 'unit-specs'), contentRoot);
   mkdirSync(outputRoot, { recursive: true });
   const handoffPath = join(tempRoot, `${name}.handoff.json`);
   writeHandoff(handoffPath, {
     $schema: 'handoff-v1',
-    inputs: { content_root: join(fixtureRoot, name, 'content'), proper_noun_evidence_path: sharedEvidenceRoot },
+    inputs: { content_root: contentRoot, proper_noun_evidence_path: sharedEvidenceRoot, unit_specs_path: specsRoot },
     outputs: {
       log_path: join(outputRoot, 'content-quality.log.json'),
       report_dir: outputRoot
@@ -145,10 +192,11 @@ function expectCliInvalidHandoffExit(): CaseResult {
   const contentRoot = join(tempRoot, 'invalid-handoff-content');
   mkdirSync(contentRoot, { recursive: true });
   writeFileSync(join(contentRoot, 'home.md'), 'Clean paragraph.\n');
+  const specsRoot = writeGeneratedUnitSpecs(join(tempRoot, 'invalid-handoff-unit-specs'), contentRoot);
   const handoffPath = join(tempRoot, 'invalid-handoff.handoff.json');
   writeHandoff(handoffPath, {
     $schema: 'handoff-v1',
-    inputs: { content_root: contentRoot },
+    inputs: { content_root: contentRoot, unit_specs_path: specsRoot },
     outputs: { log_path: join(tempRoot, 'invalid-handoff.log.json') }
   });
   const result = Bun.spawnSync([process.execPath, '.claude/skills/test-content-quality/scripts/run-test-content-quality.ts', handoffPath]);
@@ -158,6 +206,24 @@ function expectCliInvalidHandoffExit(): CaseResult {
     && !stderr.includes('ValidatorHalt:')
     && !stderr.includes('Bun v');
   return { name: 'invalid-handoff-exit', status: ok ? 'pass' : 'fail' };
+}
+
+function expectMissingUnitSpecsPathHalt(): CaseResult {
+  const root = join(tempRoot, 'missing-unit-specs-path');
+  const contentRoot = join(root, 'content');
+  mkdirSync(contentRoot, { recursive: true });
+  writeFileSync(join(contentRoot, 'home.md'), 'Clean paragraph.\n');
+  const handoffPath = join(root, 'handoff.json');
+  mkdirSync(root, { recursive: true });
+  writeFileSync(handoffPath, `${JSON.stringify({
+    $schema: 'handoff-v1',
+    inputs: { content_root: contentRoot },
+    outputs: { log_path: join(root, 'content-quality.log.json'), report_dir: join(root, 'report') }
+  }, null, 2)}\n`);
+  const result = Bun.spawnSync([process.execPath, '.claude/skills/test-content-quality/scripts/run-test-content-quality.ts', handoffPath]);
+  const stderr = new TextDecoder().decode(result.stderr);
+  const ok = result.exitCode === 2 && stderr.includes('MISSING_INPUT') && stderr.includes('unit_specs_path');
+  return { name: 'missing-unit-specs-path-halt', status: ok ? 'pass' : 'fail' };
 }
 
 function expectContentDepthCoreFixtures(): CaseResult {
@@ -256,35 +322,62 @@ function expectAdvisoryRunPass(): CaseResult {
   return { name: 'content-depth-advisory-run-pass', status: ok ? 'pass' : 'fail' };
 }
 
-function expectNoSpecMatchReport(): CaseResult {
+function expectMissingSpecMatchHalt(): CaseResult {
   const root = join(tempRoot, 'content-depth-no-spec-match');
   const contentRoot = join(root, 'content');
   const specsRoot = join(root, 'specs');
   writeMarkdownWords(join(contentRoot, 'category-pages', 'missing.md'), 100);
   writeUnitSpec(join(specsRoot, 'unrelated.yaml'), 'unrelated', 'category-page', 'category-pages/unrelated.md', 500);
-  const run = runContentQuality({
-    $schema: 'handoff-v1',
-    inputs: { content_root: contentRoot, unit_specs_path: specsRoot },
-    outputs: { log_path: join(root, 'content-quality.log.json'), report_dir: join(root, 'report') }
+  return expectHalt('content-quality-missing-spec-match-halt', 'INVALID_UNIT_SPECS', () => {
+    runContentQuality({
+      $schema: 'handoff-v1',
+      inputs: { content_root: contentRoot, unit_specs_path: specsRoot },
+      outputs: { log_path: join(root, 'content-quality.log.json'), report_dir: join(root, 'report') }
+    });
   });
-  const report = readFileSync(run.report_md_path, 'utf8');
-  const ok = run.status === 'pass'
-    && run.advisories[0]?.floor_fallback_reason === 'no_spec_match'
-    && report.includes('category-pages/missing.md');
-  return { name: 'content-depth-no-spec-match-report', status: ok ? 'pass' : 'fail' };
 }
 
 function expectOutOfScopeThinNoAdvisory(): CaseResult {
   const root = join(tempRoot, 'content-depth-out-of-scope');
   const contentRoot = join(root, 'content');
+  const specsRoot = join(root, 'specs');
   writeMarkdownWords(join(contentRoot, 'misc-pages', 'thin.md'), 5);
+  writeUnitSpec(join(specsRoot, 'thin.yaml'), 'thin', 'legal-page', 'misc-pages/thin.md', null);
   const run = runContentQuality({
     $schema: 'handoff-v1',
-    inputs: { content_root: contentRoot },
+    inputs: { content_root: contentRoot, unit_specs_path: specsRoot },
     outputs: { log_path: join(root, 'content-quality.log.json'), report_dir: join(root, 'report') }
   });
   const ok = run.status === 'pass' && run.advisories.length === 0;
   return { name: 'content-depth-out-of-scope-no-advisory', status: ok ? 'pass' : 'fail' };
+}
+
+function expectMetaDescriptionFixtures(): CaseResult {
+  const root = join(tempRoot, 'meta-description-fixtures');
+  const contentRoot = join(root, 'content');
+  const specsRoot = join(root, 'specs');
+  const astral = String.fromCodePoint(0x1f600);
+  const cases = [
+    { name: 'under', description: 'a'.repeat(150), status: 'pass' as const },
+    { name: 'exact', description: 'a'.repeat(160), status: 'pass' as const },
+    { name: 'over', description: 'a'.repeat(161), status: 'fail' as const },
+    { name: 'astral-exact', description: `${'a'.repeat(159)}${astral}`, status: 'pass' as const }
+  ];
+  const checks = cases.map((metaCase) => {
+    const caseContentRoot = join(contentRoot, metaCase.name);
+    const caseSpecsRoot = join(specsRoot, metaCase.name);
+    writeMarkdownWords(join(caseContentRoot, 'legal-pages', `${metaCase.name}.md`), 20);
+    writeUnitSpec(join(caseSpecsRoot, `${metaCase.name}.yaml`), metaCase.name, 'legal-page', `legal-pages/${metaCase.name}.md`, null, metaCase.description);
+    const run = runContentQuality({
+      $schema: 'handoff-v1',
+      inputs: { content_root: caseContentRoot, unit_specs_path: caseSpecsRoot },
+      outputs: { log_path: join(root, `${metaCase.name}.log.json`), report_dir: join(root, metaCase.name, 'report') }
+    });
+    const rules = run.violations.map((violation) => violation.rule);
+    return run.status === metaCase.status
+      && (metaCase.status === 'fail' ? rules.includes('meta-description-length') : !rules.includes('meta-description-length'));
+  });
+  return { name: 'meta-description-fixtures', status: checks.every(Boolean) ? 'pass' : 'fail' };
 }
 
 function expectInvalidUnitSpecsHalt(): CaseResult {
@@ -315,6 +408,8 @@ function expectInvalidContentOriginHalt(): CaseResult {
     'content_origin: imported',
     'output_relpath: resource-pages/profile.md',
     'inputs:',
+    '  seo:',
+    `    description: ${JSON.stringify(defaultMetaDescription)}`,
     '  target_word_count: null'
   ].join('\n'));
   return expectHalt('content-depth-invalid-content-origin-halt', 'INVALID_UNIT_SPECS', () => {
@@ -398,6 +493,7 @@ function expectCanonicalContentRootCliPass(): CaseResult {
   const sandboxRoot = join(tempRoot, name, 'repo');
   const project = 'canonical-project';
   const contentRoot = join(sandboxRoot, '.spec', 'workspaces', 'website', 'deliverables', 'writing', 'pages', project);
+  const unitSpecsRoot = join(sandboxRoot, '.spec', 'workspaces', 'website', 'context', 'writing', project, 'unit-specs');
   const outputRoot = join(tempRoot, name, 'output');
   mkdirSync(contentRoot, { recursive: true });
   mkdirSync(outputRoot, { recursive: true });
@@ -411,10 +507,14 @@ function expectCanonicalContentRootCliPass(): CaseResult {
     '<!-- METADATA -->',
     'ignore: true'
   ].join('\n'));
+  writeGeneratedUnitSpecs(unitSpecsRoot, contentRoot);
   const handoffPath = join(tempRoot, `${name}.handoff.json`);
   writeHandoff(handoffPath, {
     $schema: 'handoff-v1',
-    inputs: { content_root: `/.spec/workspaces/website/deliverables/writing/pages/${project}` },
+    inputs: {
+      content_root: `/.spec/workspaces/website/deliverables/writing/pages/${project}`,
+      unit_specs_path: `/.spec/workspaces/website/context/writing/${project}/unit-specs`
+    },
     outputs: {
       log_path: join(outputRoot, 'content-quality.log.json'),
       report_dir: outputRoot
@@ -480,9 +580,11 @@ const results: CaseResult[] = [
   expectRun('proper-noun-fail-affiliation', 'fail', ['proper-noun-source']),
   expectRun('proper-noun-ambiguous-positive', 'pass', []),
   expectHalt('proper-noun-missing-data', 'MISSING_INPUT', () => {
+    const contentRoot = join(fixtureRoot, 'proper-noun-missing-data', 'content');
+    const specsRoot = writeGeneratedUnitSpecs(join(tempRoot, 'proper-noun-missing-data-unit-specs'), contentRoot);
     runContentQuality({
       $schema: 'handoff-v1',
-      inputs: { content_root: join(fixtureRoot, 'proper-noun-missing-data', 'content') },
+      inputs: { content_root: contentRoot, unit_specs_path: specsRoot },
       outputs: { log_path: join(tempRoot, 'proper-noun-missing-data.log.json'), report_dir: join(tempRoot, 'proper-noun-missing-data') }
     });
   }),
@@ -500,8 +602,10 @@ const results: CaseResult[] = [
   expectContentDepthCoreFixtures(),
   expectContentDepthDirectoryInference(),
   expectAdvisoryRunPass(),
-  expectNoSpecMatchReport(),
+  expectMissingSpecMatchHalt(),
   expectOutOfScopeThinNoAdvisory(),
+  expectMetaDescriptionFixtures(),
+  expectMissingUnitSpecsPathHalt(),
   expectInvalidUnitSpecsHalt(),
   expectInvalidContentOriginHalt(),
   expectAuthoredNoCandidateNoEvidencePass(),

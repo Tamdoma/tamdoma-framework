@@ -633,10 +633,11 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - **Skill:** test-content-quality
 - **Type:** log
 - **Checkpoint:** Yes
-- **Purpose:** Validate written markdown against humanizer and paragraph-structure rules before design starts
+- **Purpose:** Validate written markdown against humanizer, paragraph-structure, and meta-description rules before design starts
 
 **Input:**
 - `/.spec/workspaces/[workspace]/deliverables/writing/pages/[project]/`
+- `/.spec/workspaces/[workspace]/context/writing/[project]/unit-specs/`
 
 **Output:**
 - `/.spec/workspaces/[workspace]/deliverables/testing/content-quality/[project]/report.md`

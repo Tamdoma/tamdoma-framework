@@ -3,4 +3,6 @@ unit_type: resource-page
 content_origin: authored
 output_relpath: misc-pages/profile.md
 inputs:
+  seo:
+    description: Concise fixture meta description.
   target_word_count: null
