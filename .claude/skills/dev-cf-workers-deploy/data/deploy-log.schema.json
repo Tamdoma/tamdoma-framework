@@ -20,7 +20,7 @@
     },
     {
       "type": "object",
-      "required": ["_schema_version", "_deploy_run_id", "deploy_action", "dry_run", "_wrangler_version", "account_label", "cf_account_id", "worker_name", "worker_tag", "repo_connection_uuid", "production_trigger_uuid", "preview_trigger_uuid", "first_build_uuid", "first_build_status", "workers_dev_url", "liveness_check", "wrangler_invocations", "iso_timestamp"],
+      "required": ["_schema_version", "_deploy_run_id", "deploy_action", "dry_run", "_wrangler_version", "account_label", "cf_account_id", "worker_name", "worker_tag", "repo_connection_uuid", "production_trigger_uuid", "preview_trigger_uuid", "first_build_uuid", "first_build_status", "workers_dev_url", "liveness_check", "sitemap_verification", "wrangler_invocations", "iso_timestamp"],
       "properties": {
         "_schema_version": { "const": "1.0.0" },
         "_deploy_run_id": { "type": "string" },
@@ -38,6 +38,7 @@
         "first_build_status": { "type": "string" },
         "workers_dev_url": { "type": "string" },
         "liveness_check": { "$ref": "#/$defs/liveness" },
+        "sitemap_verification": { "$ref": "#/$defs/sitemapVerification" },
         "wrangler_invocations": { "type": "array", "items": { "$ref": "#/$defs/wranglerInvocation" } },
         "iso_timestamp": { "type": "string" }
       },
@@ -107,6 +108,31 @@
                 "additionalProperties": false
               }
             }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["skipped", "reason"],
+          "properties": {
+            "skipped": { "const": true },
+            "reason": { "type": "string" }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "sitemapVerification": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["skipped", "sitemap_url", "expected_host", "checked_entry_count", "status"],
+          "properties": {
+            "skipped": { "const": false },
+            "sitemap_url": { "type": "string" },
+            "expected_host": { "type": "string" },
+            "checked_entry_count": { "type": "integer", "minimum": 1 },
+            "status": { "const": "ok" }
           },
           "additionalProperties": false
         },

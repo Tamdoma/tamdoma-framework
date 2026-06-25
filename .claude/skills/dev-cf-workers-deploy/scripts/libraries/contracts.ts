@@ -188,6 +188,19 @@ export type HttpLivenessCheck =
     reason: string;
   };
 
+export type SitemapVerification =
+  | {
+    skipped: false;
+    sitemap_url: string;
+    expected_host: string;
+    checked_entry_count: number;
+    status: "ok";
+  }
+  | {
+    skipped: true;
+    reason: string;
+  };
+
 export type CustomDomainReadiness =
   | {
     skipped: true;
@@ -261,6 +274,7 @@ export type BringUpEvidence = {
   first_build_status: string;
   workers_dev_url: string;
   liveness_check: HttpLivenessCheck;
+  sitemap_verification: SitemapVerification;
   wrangler_invocations: WranglerInvocation[];
   iso_timestamp: string;
 };

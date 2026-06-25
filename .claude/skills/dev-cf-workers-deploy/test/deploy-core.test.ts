@@ -7,7 +7,7 @@ import deployErrorSchema from "../data/deploy-error.schema.json";
 import deployLogSchema from "../data/deploy-log.schema.json";
 import deployHandoffSchema from "../data/deploy-handoff.schema.json";
 import projectDeploySchema from "../data/project-deploy.schema.json";
-import { checkLiveness, runBringUp, runGoLive, runPrep } from "../scripts/deploy-core";
+import { checkLiveness, runBringUp, runGoLive, runPrep, verifyDeployedSitemap } from "../scripts/deploy-core";
 import { createCfRestClient, type CfRestClient } from "../scripts/libraries/cf-rest";
 import { classifyReadiness, createResolverCollector, type CustomDomainReadinessDependencies } from "../scripts/libraries/domain-readiness";
 import { createGithubRestClient } from "../scripts/libraries/github-rest";
@@ -48,6 +48,7 @@ type ReadinessDependencyOptions = {
 type CloudflareRequest = {
   method: string;
   url: string;
+  body?: string | null;
 };
 
 const writeJson = async (filePath: string, value: object): Promise<void> => {
@@ -209,6 +210,9 @@ const createRollbackClient = (
   createBuildTrigger: async () => {
     throw new Error("unexpected createBuildTrigger");
   },
+  setTriggerBuildEnvironment: async () => {
+    throw new Error("unexpected setTriggerBuildEnvironment");
+  },
   triggerBuild: async () => {
     throw new Error("unexpected triggerBuild");
   },
@@ -247,7 +251,10 @@ const installDnsRecordsFetch = (recordsByHostname: Record<string, DnsRecord[]>, 
 
 const streamFrom = (value: string): ReadableStream<Uint8Array> => new Blob([value]).stream();
 
-const installLiveBringUpStubs = async (livenessResponse: () => Response): Promise<CloudflareRequest[]> => {
+const installLiveBringUpStubs = async (
+  livenessResponse: () => Response,
+  sitemapResponse: () => Response = () => new Response("<urlset><url><loc>https://www.example.test/</loc></url></urlset>", { status: 200 }),
+): Promise<CloudflareRequest[]> => {
   const wranglerVersion = (await readFile(path.join(".claude", "skills", "dev-cf-workers-deploy", "data", "wrangler-version.txt"), "utf8")).trim();
   const requests: CloudflareRequest[] = [];
   let triggerCreations = 0;
@@ -262,9 +269,10 @@ const installLiveBringUpStubs = async (livenessResponse: () => Response): Promis
     } as ReturnType<typeof Bun.spawn>;
   }) as typeof Bun.spawn;
   globalThis.fetch = (async (url, init) => {
-    const request = { method: init?.method ?? "GET", url: String(url) };
+    const request = { method: init?.method ?? "GET", url: String(url), body: init?.body === undefined ? null : String(init.body) };
     requests.push(request);
     if (request.url === "https://fixture-site.tamdoma.workers.dev/") return livenessResponse();
+    if (request.url === "https://fixture-site.tamdoma.workers.dev/sitemap.xml") return sitemapResponse();
     if (request.url.endsWith("/workers/scripts")) {
       return new Response(JSON.stringify({ success: true, result: [{ id: "fixture-site", tag: "worker-tag-1" }] }), { status: 200 });
     }
@@ -275,6 +283,9 @@ const installLiveBringUpStubs = async (livenessResponse: () => Response): Promis
       triggerCreations += 1;
       const triggerUuid = triggerCreations === 1 ? "production-trigger-1" : "preview-trigger-1";
       return new Response(JSON.stringify({ success: true, result: { trigger_uuid: triggerUuid } }), { status: 200 });
+    }
+    if (request.url.endsWith("/builds/triggers/production-trigger-1/environment_variables") && request.method === "PATCH") {
+      return new Response(JSON.stringify({ success: true, result: {} }), { status: 200 });
     }
     if (request.url.endsWith("/builds/triggers/production-trigger-1/builds")) {
       return new Response(JSON.stringify({ success: true, result: { build_uuid: "build-1" } }), { status: 200 });
@@ -503,9 +514,50 @@ test("liveness halts on the first failing route with path context", async () => 
   throw new Error("expected liveness halt");
 });
 
+test("sitemap host verifier accepts only canonical absolute loc entries", async () => {
+  const responses = [
+    { body: "<urlset><url><loc>https://www.example.test/</loc></url><url><loc>https://www.example.test/about</loc></url></urlset>", status: 200 },
+  ];
+  globalThis.fetch = (async () => {
+    const response = responses.shift();
+    return new Response(response?.body ?? "", { status: response?.status ?? 500 });
+  }) as unknown as typeof fetch;
+  await expect(verifyDeployedSitemap("https://fixture-site.tamdoma.workers.dev/", "www.example.test", "validation/sitemap-host")).resolves.toEqual({
+    skipped: false,
+    sitemap_url: "https://fixture-site.tamdoma.workers.dev/sitemap.xml",
+    expected_host: "www.example.test",
+    checked_entry_count: 2,
+    status: "ok",
+  });
+});
+
+test("sitemap host verifier fails closed for wrong-host sitemap shapes", async () => {
+  const fixtures = [
+    { body: "<urlset><url><loc>https://fixture-site.tamdoma.workers.dev/</loc></url></urlset>", context: "fixture-site.tamdoma.workers.dev" },
+    { body: "<urlset><url><loc>https://[your-domain].com/</loc></url></urlset>", context: "https://[your-domain].com/" },
+    { body: "<urlset><url><loc>/relative</loc></url></urlset>", context: "/relative" },
+    { body: "<urlset></urlset>", context: 0 },
+    { body: "not found", status: 404, context: 404 },
+  ];
+  for (const fixture of fixtures) {
+    globalThis.fetch = (async () => new Response(fixture.body, { status: fixture.status ?? 200 })) as unknown as typeof fetch;
+    try {
+      await verifyDeployedSitemap("https://fixture-site.tamdoma.workers.dev/", "www.example.test", "validation/sitemap-host");
+    } catch (error) {
+      expect(error).toBeInstanceOf(DeployHalt);
+      expect((error as DeployHalt).code).toBe("SITEMAP_HOST_MISMATCH");
+      expect(JSON.stringify((error as DeployHalt).context)).toContain(String(fixture.context));
+      continue;
+    }
+    throw new Error("expected sitemap host mismatch halt");
+  }
+});
+
 test("bring_up liveness and go_live readiness consume configured liveness routes", async () => {
   const source = await readFile(path.join(".claude", "skills", "dev-cf-workers-deploy", "scripts", "deploy-core.ts"), "utf8");
   expect(source).toContain('await checkLiveness(config.worker.workers_dev_url, config.worker.liveness_routes ?? ["/"], "validation/workers-dev-liveness")');
+  expect(source).toContain('await client.setTriggerBuildEnvironment(productionTriggerUuid, `https://${config.worker.canonical_host}`)');
+  expect(source).toContain('await verifyDeployedSitemap(config.worker.workers_dev_url, config.worker.canonical_host, "validation/sitemap-host")');
   expect(source).toContain('route_paths: config.worker.liveness_routes ?? ["/"]');
 });
 
@@ -524,6 +576,7 @@ test("bring_up dry run writes build evidence with redacted wrangler invocation s
   expect(evidence.dry_run).toBe(true);
   expect(evidence.production_trigger_uuid).toBe("dry-run-deploy-production");
   expect(evidence.preview_trigger_uuid).toBe("dry-run-deploy-preview-branches");
+  expect(evidence.sitemap_verification).toEqual({ skipped: true, reason: "dry_run" });
   expect(bringUpDeployYaml.slice(0, prepBuildsIndex)).toBe(prepDeployYaml.slice(0, prepBuildsIndex));
   expect(bringUpDeployYaml.slice(bringUpGoLiveIndex)).toBe(prepDeployYaml.slice(prepGoLiveIndex));
   expect(config.builds).toEqual({
@@ -533,6 +586,7 @@ test("bring_up dry run writes build evidence with redacted wrangler invocation s
     preview_trigger_uuid: "dry-run-deploy-preview-branches",
   });
   expect(validateWithSchema(projectDeploySchema, config)).toBe(true);
+  expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
   expect(evidence.wrangler_invocations[0].args).toEqual(["deploy", "--config", path.join(fixture.projectRoot, "wrangler.jsonc")]);
   expect(JSON.stringify(evidence)).not.toContain("super-secret-workers-token");
 });
@@ -581,13 +635,22 @@ test("bring_up reuses recorded Builds resources without duplicate trigger POSTs"
   const firstEvidence = await runBringUp(fixture.bringUpHandoffPath);
   const triggerPostCount = (): number =>
     requests.filter((request) => request.method === "POST" && request.url.endsWith("/builds/triggers")).length;
+  const productionPatchRequests = (): CloudflareRequest[] =>
+    requests.filter((request) => request.method === "PATCH" && request.url.endsWith("/builds/triggers/production-trigger-1/environment_variables"));
   expect(firstEvidence.production_trigger_uuid).toBe("production-trigger-1");
   expect(firstEvidence.preview_trigger_uuid).toBe("preview-trigger-1");
   expect(triggerPostCount()).toBe(2);
+  expect(productionPatchRequests()).toHaveLength(1);
   const secondEvidence = await runBringUp(fixture.bringUpHandoffPath);
   expect(secondEvidence.production_trigger_uuid).toBe("production-trigger-1");
   expect(secondEvidence.preview_trigger_uuid).toBe("preview-trigger-1");
   expect(triggerPostCount()).toBe(2);
+  expect(productionPatchRequests()).toHaveLength(2);
+  expect(productionPatchRequests().map((request) => JSON.parse(request.body ?? "{}"))).toEqual([
+    { SITE: { value: "https://www.example.test", is_secret: false } },
+    { SITE: { value: "https://www.example.test", is_secret: false } },
+  ]);
+  expect(requests.filter((request) => request.method === "PATCH" && request.url.includes("preview-trigger-1"))).toHaveLength(0);
 });
 
 test("bring_up live liveness produces config-sync smoke evidence", async () => {
@@ -611,6 +674,13 @@ test("bring_up live liveness produces config-sync smoke evidence", async () => {
     worker: { workers_dev_post_go_live: string };
   };
   expect(evidence.liveness_check.skipped).toBe(false);
+  expect(evidence.sitemap_verification).toEqual({
+    skipped: false,
+    sitemap_url: "https://fixture-site.tamdoma.workers.dev/sitemap.xml",
+    expected_host: "www.example.test",
+    checked_entry_count: 1,
+    status: "ok",
+  });
   if (!evidence.liveness_check.skipped) expect(config.go_live.config_sync_smoke.smoke_target).toBe(evidence.liveness_check.url);
   expect(config.go_live.config_sync_smoke).toEqual({
     durability_model: config.go_live.durability_model,
@@ -1221,8 +1291,36 @@ test("REST dry run performs no fetch for mutating methods", async () => {
     proxied: true,
     ttl: 300,
   });
+  await expect(client.setTriggerBuildEnvironment("trigger-1", "https://www.example.test")).resolves.toBeUndefined();
   expect(status).toBe("active");
   expect(fetches).toBe(0);
+});
+
+test("REST production trigger build environment sends SITE as a non-secret variable", async () => {
+  const requests: Array<{ method: string; url: string; body: string | null }> = [];
+  globalThis.fetch = (async (url: FetchInput, init?: FetchInit) => {
+    requests.push({ method: init?.method ?? "GET", url: String(url), body: init?.body === undefined ? null : String(init.body) });
+    return new Response(JSON.stringify({ success: true, result: {} }), { status: 200 });
+  }) as unknown as typeof fetch;
+  const client = createCfRestClient({
+    label: "primary",
+    cf_account_id_env: "CF_WORKERS_ACCOUNT_ID",
+    cf_api_token_env: "CF_WORKERS_API_TOKEN",
+    github_owner: "tamdoma",
+    github_provider_account_id: "123456",
+    workers_dev_subdomain: "tamdoma",
+    resolved_account_id: "account-1",
+    resolved_api_token: "super-secret-workers-token",
+    resolved_build_token_uuid: "build-token-1",
+  }, false);
+
+  await client.setTriggerBuildEnvironment("production-trigger-1", "https://www.example.test");
+
+  expect(requests).toEqual([{
+    method: "PATCH",
+    url: "https://api.cloudflare.com/client/v4/accounts/account-1/builds/triggers/production-trigger-1/environment_variables",
+    body: JSON.stringify({ SITE: { value: "https://www.example.test", is_secret: false } }),
+  }]);
 });
 
 test("REST DNS record primitives preserve ttl and use typed mutation endpoints", async () => {

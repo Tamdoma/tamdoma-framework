@@ -298,6 +298,50 @@ export const checkLiveness = async (baseUrl: string, routes: string[], phase: st
   };
 };
 
+const sitemapLocPattern = /<loc>\s*([^<\s]+)\s*<\/loc>/g;
+
+export const verifyDeployedSitemap = async (baseUrl: string, canonicalHost: string, phase: string): Promise<BringUpEvidence["sitemap_verification"]> => {
+  const sitemapUrl = new URL("/sitemap.xml", baseUrl).toString();
+  const response = await fetch(sitemapUrl, { signal: AbortSignal.timeout(30000) });
+  if (response.status !== 200) halt("SITEMAP_HOST_MISMATCH", `expected HTTP 200 from ${sitemapUrl}, got ${response.status}`, phase, {
+    sitemap_url: sitemapUrl,
+    expected_host: canonicalHost,
+    status_code: response.status,
+  });
+  const body = await response.text();
+  const entries = [...body.matchAll(sitemapLocPattern)].map((match) => match[1]);
+  if (entries.length === 0) halt("SITEMAP_HOST_MISMATCH", "sitemap contained no loc entries", phase, {
+    sitemap_url: sitemapUrl,
+    expected_host: canonicalHost,
+    checked_entry_count: 0,
+  });
+  for (const entry of entries) {
+    let url: URL;
+    try {
+      url = new URL(entry);
+    } catch {
+      halt("SITEMAP_HOST_MISMATCH", "sitemap loc entry is not an absolute URL", phase, {
+        sitemap_url: sitemapUrl,
+        expected_host: canonicalHost,
+        observed_entry: entry,
+      });
+    }
+    if (url.host !== canonicalHost) halt("SITEMAP_HOST_MISMATCH", "sitemap loc host does not match the canonical host", phase, {
+      sitemap_url: sitemapUrl,
+      expected_host: canonicalHost,
+      observed_entry: entry,
+      observed_host: url.host,
+    });
+  }
+  return {
+    skipped: false,
+    sitemap_url: sitemapUrl,
+    expected_host: canonicalHost,
+    checked_entry_count: entries.length,
+    status: "ok",
+  };
+};
+
 const expectedCustomDomainTarget = (config: ProjectDeployConfig, account: ResolvedCloudflareAccount): string =>
   `${config.worker.name}.${account.workers_dev_subdomain}.workers.dev`;
 
@@ -479,6 +523,7 @@ export const runBringUp = async (handoffPath: string): Promise<BringUpEvidence> 
     });
     recovery.production_trigger_uuid = productionTriggerUuid;
     if (config.builds.production_trigger_uuid !== productionTriggerUuid) config = await persistBuildResource(handoff.inputs.project_config_path, config, "production_trigger_uuid", productionTriggerUuid);
+    await client.setTriggerBuildEnvironment(productionTriggerUuid, `https://${config.worker.canonical_host}`);
     const previewTriggerUuid = config.builds.preview_trigger_uuid ?? await client.createBuildTrigger({
       external_script_id: workerTag,
       repo_connection_uuid: repoConnectionUuid,
@@ -499,6 +544,7 @@ export const runBringUp = async (handoffPath: string): Promise<BringUpEvidence> 
     const firstBuildStatus = await pollBuild(client, firstBuildUuid, config.worker.build_poll_budget_seconds ?? defaultBuildPollBudgetSeconds);
     if (firstBuildStatus !== "success") halt("BUILD_POLL_FAILED", "first Workers Build reached a non-success terminal state", "validation/build-poll", { build_uuid: firstBuildUuid, status: firstBuildStatus });
     const livenessCheck = dryRun ? { skipped: true as const, reason: "dry_run" } : await checkLiveness(config.worker.workers_dev_url, config.worker.liveness_routes ?? ["/"], "validation/workers-dev-liveness");
+    const sitemapVerification = dryRun ? { skipped: true as const, reason: "dry_run" } : await verifyDeployedSitemap(config.worker.workers_dev_url, config.worker.canonical_host, "validation/sitemap-host");
     const livenessObservedAt = new Date().toISOString();
     if (!livenessCheck.skipped) {
       config = await persistConfigSyncSmoke(handoff.inputs.project_config_path, config, {
@@ -525,6 +571,7 @@ export const runBringUp = async (handoffPath: string): Promise<BringUpEvidence> 
       first_build_status: firstBuildStatus,
       workers_dev_url: config.worker.workers_dev_url,
       liveness_check: livenessCheck,
+      sitemap_verification: sitemapVerification,
       wrangler_invocations: wrangler.invocations,
       iso_timestamp: livenessObservedAt,
     };

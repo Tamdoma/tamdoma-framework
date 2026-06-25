@@ -169,6 +169,8 @@ The config template resolves the site URL in this order:
 2. Staging on Cloudflare - `CF_PAGES_URL` resolves automatically for preview builds
 3. Production go-live - set `SITE=https://yourdomain.com` in the hosting dashboard
 
+Workers Builds production bring-up sets `SITE=https://<canonical-host>` on the production build trigger before the first production build. `SITE` is public build-time URL configuration, not a secret.
+
 `CF_PAGES_URL` is Cloudflare-only auto-detection, not a generic staging mechanism. On Vercel and Netlify, set `SITE` in the platform dashboard directly.
 
 ### island-component-template.tsx

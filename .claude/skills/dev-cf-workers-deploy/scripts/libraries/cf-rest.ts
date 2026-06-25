@@ -9,6 +9,7 @@ export type CfRestClient = {
   listBuildTokens(): Promise<Array<{ build_token_uuid: string; build_token_name?: string }>>;
   listWorkerScripts(): Promise<Array<{ id: string; tag: string }>>;
   createBuildTrigger(input: BuildTriggerInput): Promise<string>;
+  setTriggerBuildEnvironment(triggerUuid: string, site: string): Promise<void>;
   triggerBuild(triggerUuid: string, branch: string): Promise<string>;
   buildStatus(buildUuid: string): Promise<BuildPollStatus>;
   dnsRecords(zoneId: string, hostname: string): Promise<DnsRecord[]>;
@@ -172,6 +173,21 @@ export const createCfRestClient = (
         { trigger_uuid: `dry-run-${input.trigger_name.toLowerCase().replaceAll(" ", "-")}` },
       );
       return response.result.trigger_uuid ?? response.result.uuid ?? halt("BUILDS_CONNECTION_FAILED", "Cloudflare response missing trigger_uuid", "connectors/builds-wiring");
+    },
+
+    async setTriggerBuildEnvironment(triggerUuid: string, site: string): Promise<void> {
+      await request<Record<string, never>>(
+        accountBase,
+        `/builds/triggers/${triggerUuid}/environment_variables`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({
+            SITE: { value: site, is_secret: false },
+          }),
+        },
+        "connectors/builds-wiring",
+        {},
+      );
     },
 
     async triggerBuild(triggerUuid: string, branch: string): Promise<string> {

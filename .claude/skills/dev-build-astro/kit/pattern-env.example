@@ -24,6 +24,8 @@ SITE=
 
 # Production go-live
 # Set SITE=https://your-actual-domain.com in the hosting platform dashboard.
+# Workers Builds production bring-up sets SITE=https://<canonical-host>
+# on the production build trigger. SITE is not secret.
 
 # Add project-specific public variables below (prefixed with PUBLIC_)
 # PUBLIC_ANALYTICS_ID=
