@@ -81,35 +81,35 @@ Prefer the lowest net complexity change that satisfies the issue. Reuse, reshape
 Land in this order so each step keeps the suite reasoning-about-able; the fixture reshape (E) must precede running the full suite.
 
 ### A. Spec model + boundary parse (`content-depth-core.ts`)
-- [ ] Add `seo: { description: string }` to `UnitSpec.inputs` (non-optional) and `seo?: { description?: unknown }` to `UnitSpecCandidate.inputs`.
-- [ ] In `readUnitSpec`, beside the existing `target_word_count` guard: validate `inputs.seo` is an object and `inputs.seo.description` is a string; on miss raise `ValidatorHalt('INVALID_UNIT_SPECS', …)` naming the file. Unconditional (Settled decisions).
-- [ ] Leave `target_word_count` parsing and `resolveDepthFloor` untouched.
+- [x] Add `seo: { description: string }` to `UnitSpec.inputs` (non-optional) and `seo?: { description?: unknown }` to `UnitSpecCandidate.inputs`.
+- [x] In `readUnitSpec`, beside the existing `target_word_count` guard: validate `inputs.seo` is an object and `inputs.seo.description` is a string; on miss raise `ValidatorHalt('INVALID_UNIT_SPECS', …)` naming the file. Unconditional (Settled decisions).
+- [x] Leave `target_word_count` parsing and `resolveDepthFloor` untouched.
 
 ### B. Shared resolver + export (`content-depth-core.ts`)
-- [ ] Change `normalizeRelpath` from module-private to exported.
-- [ ] Add a pure matched-spec resolver `(filePath, contentRoot, specIndex)` → `{ outputRelpath, spec }` or `ValidatorHalt` naming the unmatched `output_relpath`.
-- [ ] Do not call the resolver from `validateContentDepth` — its tolerant `specIndex.get(outputRelpath) ?? null` line stays.
+- [x] Change `normalizeRelpath` from module-private to exported.
+- [x] Add a pure matched-spec resolver `(filePath, contentRoot, specIndex)` → `{ outputRelpath, spec }` or `ValidatorHalt` naming the unmatched `output_relpath`.
+- [x] Do not call the resolver from `validateContentDepth` — its tolerant `specIndex.get(outputRelpath) ?? null` line stays.
 
 ### C. New blocking validator (`meta-description-core.ts`)
-- [ ] `validateMetaDescription(filePath, contentRoot, specIndex): Violation[]`, mirroring `validateRenderReadyFields`' signature shape.
-- [ ] Resolve the matched spec via the shared resolver; count `[...spec.inputs.seo.description].length`.
-- [ ] On `> 160`: one `Violation` `{ file, line: 0, paragraph_excerpt: <bounded prefix>, rule: 'meta-description-length', evidence: 'length N > 160; unit_id <id>; output_relpath <relpath>' }`. At `≤ 160`: `[]`.
+- [x] `validateMetaDescription(filePath, contentRoot, specIndex): Violation[]`, mirroring `validateRenderReadyFields`' signature shape.
+- [x] Resolve the matched spec via the shared resolver; count `[...spec.inputs.seo.description].length`.
+- [x] On `> 160`: one `Violation` `{ file, line: 0, paragraph_excerpt: <bounded prefix>, rule: 'meta-description-length', evidence: 'length N > 160; unit_id <id>; output_relpath <relpath>' }`. At `≤ 160`: `[]`.
 
 ### D. Required input + compose + wire (`content-quality-core.ts` + blueprints)
-- [ ] Make `ContentQualityHandoff.inputs.unit_specs_path` required; raise `ValidatorHalt('MISSING_INPUT', …)` in `readHandoff` beside the existing `proper_noun_evidence_path` / `log_path` checks.
-- [ ] Remove the `handoff.inputs.unit_specs_path ? … : new Map()` run-site branch so `buildSpecIndex(resolveRepoPathField(handoff.inputs.unit_specs_path))` is the only path.
-- [ ] Add `…metaDescriptionViolations` to the per-file `violations` spread and `'meta-description-length'` to `checked_rules`.
-- [ ] Wire `unit_specs_path` into the `content-quality-check` phase prose and the Phase Contracts handoff row of `local-business-website.md`, `national-brand-website.md`, `ecommerce-website.md`.
+- [x] Make `ContentQualityHandoff.inputs.unit_specs_path` required; raise `ValidatorHalt('MISSING_INPUT', …)` in `readHandoff` beside the existing `proper_noun_evidence_path` / `log_path` checks.
+- [x] Remove the `handoff.inputs.unit_specs_path ? … : new Map()` run-site branch so `buildSpecIndex(resolveRepoPathField(handoff.inputs.unit_specs_path))` is the only path.
+- [x] Add `…metaDescriptionViolations` to the per-file `violations` spread and `'meta-description-length'` to `checked_rules`.
+- [x] Wire `unit_specs_path` into the `content-quality-check` phase prose and the Phase Contracts handoff row of `local-business-website.md`, `national-brand-website.md`, `ecommerce-website.md`.
 
 ### E. Fixture migration (`test/run-fixtures.ts`) — the heavy part
-- [ ] Extend `writeUnitSpec` / `writeUnitSpecWithOrigin` to always emit an `inputs.seo.description` line (short default) so existing spec-building cases pass `readUnitSpec`.
-- [ ] Reshape the `handoff(name)` builder (and inline `runContentQuality({…})` cases) so each run gets a synthesized covering spec per markdown deliverable under its content root, default short description.
-- [ ] Preserve the intentional negatives: the missing-input case builds a handoff WITHOUT `unit_specs_path`; the missing-match case supplies a valid-but-non-matching spec directory (Risk 2).
-- [ ] Add cases: `> 160` fail, `= 160` pass, `< 160` pass (no floor), missing `unit_specs_path` → `MISSING_INPUT`, missing-spec-match → coverage halt, 160/161 boundary, surrogate-pair code-point.
-- [ ] Keep direct-call `validateContentDepth(…, new Map())` fixtures exercising the advisory fallback branches (Risk 3).
+- [x] Extend `writeUnitSpec` / `writeUnitSpecWithOrigin` to always emit an `inputs.seo.description` line (short default) so existing spec-building cases pass `readUnitSpec`.
+- [x] Reshape the `handoff(name)` builder (and inline `runContentQuality({…})` cases) so each run gets a synthesized covering spec per markdown deliverable under its content root, default short description.
+- [x] Preserve the intentional negatives: the missing-input case builds a handoff WITHOUT `unit_specs_path`; the missing-match case supplies a valid-but-non-matching spec directory (Risk 2).
+- [x] Add cases: `> 160` fail, `= 160` pass, `< 160` pass (no floor), missing `unit_specs_path` → `MISSING_INPUT`, missing-spec-match → coverage halt, 160/161 boundary, surrogate-pair code-point.
+- [x] Keep direct-call `validateContentDepth(…, new Map())` fixtures exercising the advisory fallback branches (Risk 3).
 
 ### F. Docs
-- [ ] `test-content-quality/SKILL.md` validation checklist; `subroutines/validation/run-content-quality.md`; `.claude/docs/validation.md`; `.claude/docs/reference-index.md` — new blocking rule, now-required `unit_specs_path`, code-point counting contract, content-depth still advisory.
+- [x] `test-content-quality/SKILL.md` validation checklist; `subroutines/validation/run-content-quality.md`; `.claude/docs/validation.md`; `.claude/docs/reference-index.md` — new blocking rule, now-required `unit_specs_path`, code-point counting contract, content-depth still advisory.
 
 ## Review Addendum
 
@@ -117,13 +117,13 @@ No live forks remain after the rebuttal round. Both consultants converged on the
 
 ## Regression Checklist
 
-- [ ] `bun run test:content-quality` green after the fixture reshape.
-- [ ] `bun run hooks:typecheck` clean.
-- [ ] Humanizer/paragraph, render-ready, proper-noun violation behavior unchanged.
-- [ ] Advisory-vs-violation split preserved: run `status = violations.length === 0 ? 'pass' : 'fail'`, advisories still excluded.
-- [ ] `validateContentDepth` and `resolveDepthFloor` behavior unchanged; direct-call fixtures still green.
-- [ ] Descriptions 150–160 still pass; `< 150` pass (no floor); 160 pass, 161 fail.
-- [ ] Surrogate-pair description that is `≤ 160` code points does not false-fail.
+- [x] `bun run test:content-quality` green after the fixture reshape.
+- [x] `bun run hooks:typecheck` clean.
+- [x] Humanizer/paragraph, render-ready, proper-noun violation behavior unchanged.
+- [x] Advisory-vs-violation split preserved: run `status = violations.length === 0 ? 'pass' : 'fail'`, advisories still excluded.
+- [x] `validateContentDepth` and `resolveDepthFloor` behavior unchanged; direct-call fixtures still green.
+- [x] Descriptions 150–160 still pass; `< 150` pass (no floor); 160 pass, 161 fail.
+- [x] Surrogate-pair description that is `≤ 160` code points does not false-fail.
 
 ## Rollout Notes
 
