@@ -1,0 +1,35 @@
+{
+  "slug": "landing",
+  "expectStatus": "fail",
+  "expectIncludes": [
+    "N1_SOURCE_UNRESOLVED - content_source \"hub-content\" derives duplicate key \"hub-content--a-b\""
+  ],
+  "composition": {
+    "$schema": "composition-v1",
+    "pageType": "CUSTOM",
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-section-content",
+        "content_source": "hub-content",
+        "props": { "eyebrow": "A&B" }
+      },
+      {
+        "order": 2,
+        "component": "comp-section-content",
+        "content_source": "hub-content",
+        "props": { "eyebrow": "A B" }
+      }
+    ]
+  },
+  "data": {
+    "sections": {
+      "hub-content--a-b": {
+        "sectionId": "hub-content--a-b",
+        "parseStatus": "structured",
+        "component": "comp-section-content",
+        "blocks": [{ "heading": "A&B", "content": "First slice.", "shape": "body-prose" }]
+      }
+    }
+  }
+}

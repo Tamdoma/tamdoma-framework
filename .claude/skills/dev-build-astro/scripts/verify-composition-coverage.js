@@ -118,6 +118,52 @@ function isMetadataSectionId(value) {
   return typeof value === 'string' && /^[a-z0-9-]+$/.test(value);
 }
 
+function normalizeN1MatchText(value) {
+  return typeof value === 'string' ? value.toLowerCase().trim().replace(/\s+/g, ' ') : '';
+}
+
+function slugifyN1Heading(value) {
+  return normalizeN1MatchText(value)
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .replace(/-+/g, '-');
+}
+
+function customN1MatchHeadings(section) {
+  const props = section.props;
+  if (!props || typeof props !== 'object' || Array.isArray(props)) return [];
+  const values = [];
+  const eyebrow = normalizeN1MatchText(props.eyebrow);
+  if (eyebrow.length > 0) values.push(props.eyebrow);
+  const heading = normalizeN1MatchText(props.heading);
+  if (heading.length > 0) values.push(props.heading);
+  return values;
+}
+
+function normalizeDuplicateText(value) {
+  return typeof value === 'string' ? value.toLowerCase().trim().replace(/\s+/g, ' ') : '';
+}
+
+function duplicateContentSignature(entry) {
+  const body = normalizeDuplicateText(entry.body);
+  const blocks = Array.isArray(entry.blocks)
+    ? entry.blocks.map((block) => {
+      if (!block || typeof block !== 'object' || Array.isArray(block)) {
+        return { heading: '', content: '', shape: '' };
+      }
+      return {
+        heading: normalizeDuplicateText(block.heading),
+        content: normalizeDuplicateText(block.content),
+        shape: normalizeDuplicateText(block.shape)
+      };
+    })
+    : [];
+  const hasContent = body.length > 0 || blocks.some((block) => block.heading.length > 0 || block.content.length > 0);
+  return hasContent ? JSON.stringify({ body, blocks }) : '';
+}
+
 /**
  * Extract section type names from a _compositions.ts file using heuristic regex.
  * Returns { slugToSections: Map<string, string[]>, ambiguous: boolean }
@@ -806,6 +852,120 @@ function main() {
     return sectionId;
   }
 
+  function expectedCustomSectionKey(section, keyIndex) {
+    const source = section.content_source || section.content_mapping;
+    if (!source) return null;
+    if (keyIndex.expectedKeys.has(section)) return keyIndex.expectedKeys.get(section);
+    return resolveCanonicalKey(source);
+  }
+
+  function manifestConsumerCountForPage(manifestEntry, slug) {
+    const counts = manifestEntry && manifestEntry.consumerCountByPage;
+    if (!counts || typeof counts !== 'object' || Array.isArray(counts)) return null;
+    return Number.isInteger(counts[slug]) ? counts[slug] : null;
+  }
+
+  function selectExpectedCustomKey(source, section, sectionKeys) {
+    const candidates = customN1MatchHeadings(section)
+      .map((heading) => `${source}--${slugifyN1Heading(heading)}`)
+      .filter((key) => key !== `${source}--`);
+    return candidates.find((key) => sectionKeys.has(key)) || candidates[0] || null;
+  }
+
+  function buildCustomSourceKeyIndex(sections, slug, sectionKeys) {
+    const groups = new Map();
+    const expectedKeys = new Map();
+    for (const section of sections) {
+      if (hasCanonicalDataSource(section)) continue;
+      const source = section.content_source || section.content_mapping;
+      if (!source) continue;
+      if (!groups.has(source)) groups.set(source, []);
+      groups.get(source).push(section);
+    }
+
+    for (const [source, groupedSections] of groups) {
+      if (groupedSections.length === 1) continue;
+      const manifestEntry = vocabularyManifest && vocabularyManifest.sections
+        ? vocabularyManifest.sections[source]
+        : null;
+      if (manifestEntry && typeof manifestEntry.canonicalDataKey === 'string') {
+        recordMessage(
+          `custom/${slug}: N1_SOURCE_MANIFEST_KEY_OVERRIDE - content_source "${source}" has ${groupedSections.length} consumers but _vocabulary-manifest.json declares canonicalDataKey "${manifestEntry.canonicalDataKey}"`,
+          strict,
+          violations,
+          warnings
+        );
+      }
+      const manifestCount = manifestConsumerCountForPage(manifestEntry, slug);
+      if (manifestCount !== null && manifestCount !== groupedSections.length) {
+        recordMessage(
+          `custom/${slug}: N1_SOURCE_CARDINALITY_MISMATCH - content_source "${source}" manifest consumerCountByPage.${slug}=${manifestCount} but composition has ${groupedSections.length} consumers`,
+          strict,
+          violations,
+          warnings
+        );
+      }
+      if (!isMetadataSectionId(source)) continue;
+
+      const keyOwners = new Map();
+      for (const section of groupedSections) {
+        const expectedKey = selectExpectedCustomKey(source, section, sectionKeys);
+        if (!expectedKey) {
+          expectedKeys.set(section, null);
+          recordMessage(
+            `custom/${slug}: N1_SOURCE_UNRESOLVED - content_source "${source}" section order=${section.order} has no props.eyebrow or props.heading value for derived-key matching`,
+            strict,
+            violations,
+            warnings
+          );
+          continue;
+        }
+        expectedKeys.set(section, expectedKey);
+        if (!keyOwners.has(expectedKey)) keyOwners.set(expectedKey, []);
+        keyOwners.get(expectedKey).push(section.order);
+      }
+
+      for (const [expectedKey, orders] of keyOwners) {
+        if (orders.length > 1) {
+          recordMessage(
+            `custom/${slug}: N1_SOURCE_UNRESOLVED - content_source "${source}" derives duplicate key "${expectedKey}" for section orders ${orders.join(', ')}`,
+            strict,
+            violations,
+            warnings
+          );
+        }
+      }
+    }
+
+    return { groups, expectedKeys };
+  }
+
+  function checkN1DuplicateBodies({ keyIndex, parsedData, slug }) {
+    if (!parsedData || !parsedData.sections || typeof parsedData.sections !== 'object') return;
+    for (const [source, groupedSections] of keyIndex.groups) {
+      if (groupedSections.length === 1) continue;
+      const signatures = new Map();
+      for (const section of groupedSections) {
+        const expectedKey = expectedCustomSectionKey(section, keyIndex);
+        if (!expectedKey) continue;
+        const entry = parsedData.sections[expectedKey];
+        if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
+        const signature = duplicateContentSignature(entry);
+        if (!signature) continue;
+        if (!signatures.has(signature)) {
+          signatures.set(signature, expectedKey);
+          continue;
+        }
+        recordMessage(
+          `custom/${slug}: N1_SOURCE_DUPLICATE_BODY - content_source "${source}" derived entries "${signatures.get(signature)}" and "${expectedKey}" have identical normalized body/blocks content`,
+          strict,
+          violations,
+          warnings
+        );
+      }
+    }
+  }
+
   function checkCanonicalDataset(scope, section) {
     if (!hasCanonicalDataSource(section)) return false;
     const dataSource = getCanonicalDataSource(section);
@@ -838,11 +998,11 @@ function main() {
     return true;
   }
 
-  function customSectionExpectsStructuredEntry(section, sectionKeys) {
+  function customSectionExpectsStructuredEntry(section, sectionKeys, keyIndex) {
     if (hasCanonicalDataSource(section)) return false;
     const source = section.content_source || section.content_mapping;
     if (!source) return !section.conditional;
-    const expectedKey = resolveCanonicalKey(source);
+    const expectedKey = expectedCustomSectionKey(section, keyIndex);
     if (!expectedKey) return !section.conditional;
     return !section.conditional || sectionKeys.has(expectedKey);
   }
@@ -876,6 +1036,7 @@ function main() {
             dataKeys = new Set([...sectionKeys, ...topLevelKeys]);
           } catch (e) { /* ignore parse errors in data files */ }
         }
+        const customKeyIndex = buildCustomSourceKeyIndex(composition.sections, slug, sectionKeys);
 
         // ---- CUSTOM sections wrapper enforcement ----
         // When a CUSTOM composition exists, the data file MUST have a sections object
@@ -889,7 +1050,7 @@ function main() {
         // ---- Zero-structured-sections HALT ----
         if (resolvedDataFile && parsedData && composition.sections.length > 0) {
           const sectionsObj = parsedData.sections;
-          const expectedStructuredSections = composition.sections.filter((section) => customSectionExpectsStructuredEntry(section, sectionKeys));
+          const expectedStructuredSections = composition.sections.filter((section) => customSectionExpectsStructuredEntry(section, sectionKeys, customKeyIndex));
           let structuredCount = 0;
           if (sectionsObj && typeof sectionsObj === 'object' && !Array.isArray(sectionsObj)) {
             for (const entry of Object.values(sectionsObj)) {
@@ -913,8 +1074,8 @@ function main() {
           const source = section.content_source || section.content_mapping;
           if (source) {
             mappedSections++;
-            const expectedKey = resolveCanonicalKey(source);
-            if (!expectedKey) {
+            const expectedKey = expectedCustomSectionKey(section, customKeyIndex);
+            if (!expectedKey && !isMetadataSectionId(source)) {
               const msg = `custom/${slug}: content_source "${source}" is not a valid metadata section identifier (expected kebab-case ID matching ^[a-z0-9-]+$)`;
               if (strict) { violations.push(msg); } else { warnings.push(msg); }
             }
@@ -1044,6 +1205,7 @@ function main() {
               });
             }
           }
+          checkN1DuplicateBodies({ keyIndex: customKeyIndex, parsedData, slug });
           imagePropWiring.perPage[`custom/${slug}`] = {
             normalizedImages: imagePropWiring.normalizedImages - beforeImageStats.normalizedImages,
             requiredSlots: imagePropWiring.totalRequiredSlots - beforeImageStats.totalRequiredSlots,
@@ -1062,7 +1224,7 @@ function main() {
             // the canonical-source equivalent of the META_KEYS orphan exclusion.
             if (hasCanonicalDataSource(section)) continue;
             const source = section.content_source || section.content_mapping || '';
-            const expectedKey = resolveCanonicalKey(source);
+            const expectedKey = expectedCustomSectionKey(section, customKeyIndex);
             if (expectedKey) referencedKeys.add(expectedKey);
           }
 

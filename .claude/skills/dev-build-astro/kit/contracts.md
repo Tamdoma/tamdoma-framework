@@ -14,7 +14,7 @@ Every composition section produces a data entry with these required fields:
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `sectionId` | string | The metadata section identifier from the wireframe (e.g., `"hero"`, `"faq"`) — the canonical key for this section |
+| `sectionId` | string | The exact storage key for this entry. For N=1 CUSTOM and all TEMPLATE entries this is the metadata section identifier; for N>1 CUSTOM writer-source slices this is the derived `<content_source>--<slug>` key. |
 | `parseStatus` | `"structured"` | All entries are structured with `blocks[]` — unrecognized shapes produce canonical `shape: "body-prose"` blocks |
 | `component` | string | The `comp-*` ID from the composition section (e.g., `"comp-section-faq"`) |
 
@@ -26,10 +26,10 @@ Every section entry contains a `blocks[]` array of content units. If no typed pa
 
 | Page Type | Storage Path | Example |
 |-----------|-------------|---------|
-| CUSTOM | `data.sections[sectionId]` (nested under `sections` wrapper) | `data.sections.hero`, `data.sections.faq` |
+| CUSTOM | `data.sections[sectionId]` (nested under `sections` wrapper) | `data.sections.hero`, `data.sections["hub-content--intake"]` |
 | TEMPLATE | `data[sectionId]` (flat, no wrapper) | `data.hero`, `data.faq` |
 
-Section entries are keyed by their metadata section identifier (e.g., `hero`, `faq`).
+Section entries are keyed by their `sectionId`; `entry.sectionId` must equal the containing key exactly.
 
 ---
 
@@ -60,13 +60,27 @@ If no pattern matches, store as a structured `body-prose` block — never silent
 
 ### Primary (deterministic): Vocabulary Manifest
 
-When `_vocabulary-manifest.json` exists in `composition_maps_path`, use its `canonicalDataKey` values as the authoritative key names.
+When `_vocabulary-manifest.json` exists in `composition_maps_path`, use its `canonicalDataKey` values as the authoritative key names for N=1 CUSTOM sources and TEMPLATE sources.
 
-The vocabulary manifest is emitted by `design-create-compositions` (Gate 7 in `composition-validator.md`) and is the **single authoritative vocabulary artifact**. This contracts file does NOT define a competing derivation — it defers to the manifest.
+For N>1 CUSTOM writer-source groups, the manifest is cardinality metadata only. It must not provide one overriding `canonicalDataKey` for that shared source because the verifier derives one render key per consumer from the live composition section props.
 
 ### Section Key Derivation
 
-Section data keys are the **metadata section identifiers** directly — no heuristic derivation needed. The `content_source`/`content_mapping` value in composition JSON is already a kebab-case section ID from the wireframe (e.g., `"hero"`, `"service-intro"`, `"faq"`). This IS the data key.
+For TEMPLATE sections and CUSTOM `content_source` values with exactly one consumer on the page, the data key is the metadata section identifier directly. The `content_source`/`content_mapping` value in composition JSON is already a kebab-case section ID from the wireframe (e.g., `"hero"`, `"service-intro"`, `"faq"`).
+
+For CUSTOM pages where one `content_source` is consumed by multiple composition sections, each consumer's data key is derived as:
+
+```text
+<content_source>--<slug>
+```
+
+`<slug>` is computed from the matched H3 content-unit heading:
+
+1. Match candidate selection: use `props.eyebrow` first, then `props.heading`.
+2. Match normalization: lowercase, trim, and collapse internal whitespace runs to one space. Do not strip trailing punctuation, and do not use punctuation-insensitive matching.
+3. Slugification: lowercase, trim, collapse whitespace, remove combining marks, replace every run of non-`[a-z0-9]` characters with one hyphen, collapse repeated hyphens, and trim leading/trailing hyphens. The result must be a kebab-case metadata-style key segment.
+
+Two consumers that derive the same key are ambiguous. HALT with `N1_SOURCE_UNRESOLVED`; never choose by position and never overwrite a prior slice.
 
 **Examples:**
 
@@ -77,6 +91,7 @@ Section data keys are the **metadata section identifiers** directly — no heuri
 | `"service-intro"` | `service-intro` |
 | `"pricing-tiers"` | `pricing-tiers` |
 | `"cta-banner"` | `cta-banner` |
+| `"hub-content"` with consumer heading `"Intake & Planning"` | `hub-content--intake-planning` |
 
 **HALT** on duplicate keys within a single page — collision indicates ambiguous section naming.
 
@@ -127,8 +142,8 @@ Data extraction SHOULD declare content format per section in extraction output m
 - `"faq"` → section ID → `sections["faq"]` (parsed from `<!-- section: faq -->` marker in about.md)
 
 **Step 2 — Data key:**
-- Section ID IS the data key directly: `hero`, `faq`
-- No vocabulary manifest lookup or heuristic derivation needed
+- Each source has one consumer on this page, so the section ID is the data key directly: `hero`, `faq`
+- No N>1 derived key is needed
 
 **Step 3 — Parser application:**
 - `comp-hero-about` Props has `heading` + `body` → parse `sections["hero"].blocks` → `parseStatus: "structured"`

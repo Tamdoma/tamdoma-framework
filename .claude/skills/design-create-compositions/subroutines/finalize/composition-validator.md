@@ -148,7 +148,7 @@ Emit `_vocabulary-manifest.json` alongside composition deliverables. This is the
 **Process:**
 
 1. For each composition file (custom + template), iterate all sections
-2. For each section with `content_source` or `content_mapping`, the canonical data key IS the metadata section identifier directly — no derivation needed. The `content_source`/`content_mapping` value is already a kebab-case section ID from the wireframe (e.g., `"hero"`, `"service-intro"`, `"faq"`).
+2. For each section with `content_source` or `content_mapping`, count how many times that source appears per page. When the per-page count is 1, the canonical data key IS the metadata section identifier directly. When the per-page count is greater than 1 for a CUSTOM page, emit `consumerCountByPage` metadata for that source and do not emit a single `canonicalDataKey`; `dev-build-astro` derives one `<content_source>--<slug>` key per consumer from the live composition props.
 3. For each template section with `content_atoms`, include unique `role` values under a `roles` key on that section's manifest entry.
 4. Run Gate 8 for each `dataSource` section before writing canonical entries. Only sections that pass Gate 8 may emit `source: "canonical"` entries with `projection`.
 5. Write `_vocabulary-manifest.json` with schema:
@@ -166,6 +166,11 @@ Emit `_vocabulary-manifest.json` alongside composition deliverables. This is the
       "canonicalDataKey": "faq",
       "pages": ["plumbing", "electrical"],
       "source": "wireframe"
+    },
+    "hub-content": {
+      "pages": ["homepage"],
+      "source": "wireframe",
+      "consumerCountByPage": { "homepage": 3 }
     },
     "specialty-body": {
       "canonicalDataKey": "specialty-body",
@@ -185,7 +190,8 @@ Emit `_vocabulary-manifest.json` alongside composition deliverables. This is the
 ```
 
 **Rules:**
-- The manifest key IS the canonical data key — both are the kebab-case section identifier from the wireframe
+- For N=1 sources, the manifest key IS the canonical data key — both are the kebab-case section identifier from the wireframe
+- For CUSTOM N:1 sources, omit `canonicalDataKey` and record `consumerCountByPage`; the manifest is a visibility aid and cardinality cross-check, not the proof source for derived keys
 - `pages` lists every page slug that declares this section
 - `source` records where the section ID originated (typically `"wireframe"`)
 - Canonical entries use `source: "canonical"` plus `projection` and `variant` fields. Absent `dataSource.variant` emits `"default"`. `_vocabulary-manifest.json` remains `version: 2` unless a consumer hard-validates the `source` enum.

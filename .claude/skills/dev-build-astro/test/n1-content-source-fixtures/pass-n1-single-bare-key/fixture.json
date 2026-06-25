@@ -1,0 +1,26 @@
+{
+  "slug": "landing",
+  "expectStatus": "pass",
+  "composition": {
+    "$schema": "composition-v1",
+    "pageType": "CUSTOM",
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-section-content",
+        "content_source": "solo",
+        "props": { "eyebrow": "Ignored for N=1" }
+      }
+    ]
+  },
+  "data": {
+    "sections": {
+      "solo": {
+        "sectionId": "solo",
+        "parseStatus": "structured",
+        "component": "comp-section-content",
+        "blocks": [{ "heading": "Solo", "content": "Single source slice.", "shape": "body-prose" }]
+      }
+    }
+  }
+}
