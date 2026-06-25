@@ -620,8 +620,10 @@ test("bring_up records recovery resources when liveness fails after Builds wirin
     preview_trigger_uuid: "preview-trigger-1",
     first_build_uuid: "build-1",
   });
-  expect(JSON.stringify(deployError)).not.toContain("super-secret-workers-token");
-  expect(JSON.stringify(deployError)).not.toContain("super-secret-github-token");
+  const serializedError = JSON.stringify(deployError);
+  expect(serializedError).toContain("build-token-1");
+  expect(serializedError).not.toContain("super-secret-workers-token");
+  expect(serializedError).not.toContain("super-secret-github-token");
   expect(requests.filter((request) => request.method === "POST" && request.url.endsWith("/builds/triggers"))).toHaveLength(2);
 });
 
