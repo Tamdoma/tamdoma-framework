@@ -66,44 +66,51 @@ Prefer the lowest net complexity change that satisfies the issue. Reuse, reshape
 ## Ordered Execution Structure
 
 ### Step 1 — Confirm the external endpoint shape
-- [ ] Confirm `PATCH /builds/triggers/:trigger_uuid/environment_variables`, the request-body envelope (default to the bare variable map per Codex grounding), and the per-variable `{ value, is_secret }` shape against Cloudflare's Workers Builds API reference. Record the confirmed shape and the merge-vs-replace behavior in `## Doc/Code Tensions`.
+- [x] Confirm `PATCH /builds/triggers/:trigger_uuid/environment_variables`, the request-body envelope (default to the bare variable map per Codex grounding), and the per-variable `{ value, is_secret }` shape against Cloudflare's Workers Builds API reference. Record the confirmed shape and the merge-vs-replace behavior in `## Doc/Code Tensions`.
 
 ### Step 2 — Single-purpose REST method (`cf-rest.ts`)
-- [ ] Add `setTriggerBuildEnvironment(triggerUuid: string, site: string): Promise<void>` to the `CfRestClient` type (`.claude/skills/dev-cf-workers-deploy/scripts/libraries/cf-rest.ts:7`) and the returned object, as a sibling of `createBuildTrigger` (`.claude/skills/dev-cf-workers-deploy/scripts/libraries/cf-rest.ts:166`).
-- [ ] Implement via the existing `request` helper against `accountBase` + `/builds/triggers/${triggerUuid}/environment_variables`, `method: "PATCH"`, body set to the confirmed shape carrying `SITE: { value: site, is_secret: false }`, phase `"connectors/builds-wiring"` (maps to `BUILDS_CONNECTION_FAILED` via `haltCodeForPhase`), dry-run result `{}` (`.claude/skills/dev-cf-workers-deploy/scripts/libraries/cf-rest.ts:97`-`.claude/skills/dev-cf-workers-deploy/scripts/libraries/cf-rest.ts:121`).
+- [x] Add `setTriggerBuildEnvironment(triggerUuid: string, site: string): Promise<void>` to the `CfRestClient` type (`.claude/skills/dev-cf-workers-deploy/scripts/libraries/cf-rest.ts:7`) and the returned object, as a sibling of `createBuildTrigger` (`.claude/skills/dev-cf-workers-deploy/scripts/libraries/cf-rest.ts:166`).
+- [x] Implement via the existing `request` helper against `accountBase` + `/builds/triggers/${triggerUuid}/environment_variables`, `method: "PATCH"`, body set to the confirmed shape carrying `SITE: { value: site, is_secret: false }`, phase `"connectors/builds-wiring"` (maps to `BUILDS_CONNECTION_FAILED` via `haltCodeForPhase`), dry-run result `{}` (`.claude/skills/dev-cf-workers-deploy/scripts/libraries/cf-rest.ts:97`-`.claude/skills/dev-cf-workers-deploy/scripts/libraries/cf-rest.ts:121`).
 
 ### Step 3 — Inject in `runBringUp` (`deploy-core.ts`)
-- [ ] After the `persistBuildResource` for `production_trigger_uuid` (`.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts:481`) and before `triggerBuild` (`.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts:497`), call `await client.setTriggerBuildEnvironment(productionTriggerUuid, ` + "`https://${config.worker.canonical_host}`" + `)`.
-- [ ] Place it unconditionally — not inside the `?? createBuildTrigger` branch — so reused UUIDs are written (planning F6). Leave the preview trigger block (`.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts:482`-`.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts:496`) untouched.
+- [x] After the `persistBuildResource` for `production_trigger_uuid` (`.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts:481`) and before `triggerBuild` (`.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts:497`), call `await client.setTriggerBuildEnvironment(productionTriggerUuid, ` + "`https://${config.worker.canonical_host}`" + `)`.
+- [x] Place it unconditionally — not inside the `?? createBuildTrigger` branch — so reused UUIDs are written (planning F6). Leave the preview trigger block (`.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts:482`-`.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts:496`) untouched.
 
 ### Step 4 — Deployed-sitemap host verifier (`deploy-core.ts`)
-- [ ] Add exported `verifyDeployedSitemap(baseUrl: string, canonicalHost: string, phase: string)` near `checkLiveness` (`.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts:262`): fetch `new URL("/sitemap.xml", baseUrl)`, require HTTP 200, extract every `<loc>` with `/<loc>\s*([^<\s]+)\s*<\/loc>/g`.
-- [ ] For each entry, construct `new URL(loc)` (no base) inside a catch; a parse throw (relative entry or the `[your-domain]` bracket placeholder) and any `host !== canonicalHost` both `halt("SITEMAP_HOST_MISMATCH", …)` with `{ sitemap_url, expected_host, observed_entry }`. Zero `<loc>` entries and non-200 also halt.
-- [ ] Return typed evidence `{ skipped: false, sitemap_url, expected_host, checked_entry_count, status: "ok" }`.
-- [ ] Call it in `runBringUp` after first build success and before `persistConfigSyncSmoke` (`.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts:501`-`.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts:504`), with `dryRun ? { skipped: true, reason: "dry_run" } : await verifyDeployedSitemap(config.worker.workers_dev_url, config.worker.canonical_host, "validation/sitemap-host")`.
+- [x] Add exported `verifyDeployedSitemap(baseUrl: string, canonicalHost: string, phase: string)` near `checkLiveness` (`.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts:262`): fetch `new URL("/sitemap.xml", baseUrl)`, require HTTP 200, extract every `<loc>` with `/<loc>\s*([^<\s]+)\s*<\/loc>/g`.
+- [x] For each entry, construct `new URL(loc)` (no base) inside a catch; a parse throw (relative entry or the `[your-domain]` bracket placeholder) and any `host !== canonicalHost` both `halt("SITEMAP_HOST_MISMATCH", …)` with `{ sitemap_url, expected_host, observed_entry }`. Zero `<loc>` entries and non-200 also halt.
+- [x] Return typed evidence `{ skipped: false, sitemap_url, expected_host, checked_entry_count, status: "ok" }`.
+- [x] Call it in `runBringUp` after first build success and before `persistConfigSyncSmoke` (`.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts:501`-`.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts:504`), with `dryRun ? { skipped: true, reason: "dry_run" } : await verifyDeployedSitemap(config.worker.workers_dev_url, config.worker.canonical_host, "validation/sitemap-host")`.
 
 ### Step 5 — Typed surfaces
-- [ ] Append `SITEMAP_HOST_MISMATCH` to `HALT_CODES` (`.claude/skills/dev-cf-workers-deploy/scripts/libraries/halt-codes.ts:3`) and to the `error_code` enum (`.claude/skills/dev-cf-workers-deploy/data/deploy-error.schema.json:8`). `HALT_CODES` is a flat array; there is no halt-code "family" to file into.
-- [ ] Add `sitemap_verification` to `BringUpEvidence` (`.claude/skills/dev-cf-workers-deploy/scripts/libraries/contracts.ts:247`) and to the bring-up branch of `deploy-log.schema.json` — `required` + `properties`, as a `oneOf` skipped/verified shape mirroring the existing `liveness` `$def` (`.claude/skills/dev-cf-workers-deploy/data/deploy-log.schema.json:23`, `.claude/skills/dev-cf-workers-deploy/data/deploy-log.schema.json:84`). Populate it in the evidence object (`.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts:511`).
+- [x] Append `SITEMAP_HOST_MISMATCH` to `HALT_CODES` (`.claude/skills/dev-cf-workers-deploy/scripts/libraries/halt-codes.ts:3`) and to the `error_code` enum (`.claude/skills/dev-cf-workers-deploy/data/deploy-error.schema.json:8`). `HALT_CODES` is a flat array; there is no halt-code "family" to file into.
+- [x] Add `sitemap_verification` to `BringUpEvidence` (`.claude/skills/dev-cf-workers-deploy/scripts/libraries/contracts.ts:247`) and to the bring-up branch of `deploy-log.schema.json` — `required` + `properties`, as a `oneOf` skipped/verified shape mirroring the existing `liveness` `$def` (`.claude/skills/dev-cf-workers-deploy/data/deploy-log.schema.json:23`, `.claude/skills/dev-cf-workers-deploy/data/deploy-log.schema.json:84`). Populate it in the evidence object (`.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts:511`).
 
 ### Step 6 — Docs
-- [ ] Add a short Workers Builds build-time `SITE` note to `.claude/skills/dev-build-astro/kit/README.md` and `.claude/skills/dev-build-astro/kit/pattern-env.example`, alongside the existing Pages wording; no secret values. Leave `pattern-astro-config-template.mjs` unchanged.
+- [x] Add a short Workers Builds build-time `SITE` note to `.claude/skills/dev-build-astro/kit/README.md` and `.claude/skills/dev-build-astro/kit/pattern-env.example`, alongside the existing Pages wording; no secret values. Leave `pattern-astro-config-template.mjs` unchanged.
 
 ## Review Addendum
 
-Pending (no checking pass yet).
+QA reviewer pass completed on 2026-06-25.
+
+- No blocking implementation findings.
+- Verified the Workers Builds env-var PATCH uses the bare variable-map body and production-trigger endpoint documented by Cloudflare, and the exact body is covered by `REST production trigger build environment sends SITE as a non-secret variable`.
+- Verified `runBringUp` sets `SITE` after production trigger persistence and before `triggerBuild`, including reused production triggers; the preview trigger receives no env PATCH.
+- Verified sitemap host checks pass canonical URLs and fail closed with `SITEMAP_HOST_MISMATCH` for `workers.dev`, `[your-domain]`, relative entries, zero `<loc>` entries, and non-200 responses.
+- Verified typed surfaces stay aligned across runtime halt codes, deploy-error schema, bring-up evidence type, deploy-log schema, evidence assembly, and quickref parity.
+- Left the redaction regression item unchecked because the current test/code contract still records `build_token_uuid` in recovery evidence; secret token strings remain covered, but the checklist wording is stronger than the verified behavior.
 
 ## Regression Checklist
 
-- [ ] Local-dev/staging `site` resolution and the `process.env.SITE` precedence unchanged.
-- [ ] Preview trigger receives no env PATCH; preview build environment unchanged.
-- [ ] Existing dry-run bring-up tests pass: env method short-circuits, `sitemap_verification.skipped === true`.
-- [ ] Existing rerun test still holds: a recorded `production_trigger_uuid` still issues the env PATCH with no duplicate trigger POSTs.
-- [ ] Go-live tests unaffected (no `runGoLive` change).
+- [x] Local-dev/staging `site` resolution and the `process.env.SITE` precedence unchanged.
+- [x] Preview trigger receives no env PATCH; preview build environment unchanged.
+- [x] Existing dry-run bring-up tests pass: env method short-circuits, `sitemap_verification.skipped === true`.
+- [x] Existing rerun test still holds: a recorded `production_trigger_uuid` still issues the env PATCH with no duplicate trigger POSTs.
+- [x] Go-live tests unaffected (no `runGoLive` change).
 - [ ] `JSON.stringify(evidence)`/error redaction still excludes tokens and build-token UUIDs; `SITE`/canonical host may appear (`.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts:537`).
-- [ ] Sitemap fixtures: canonical pass; `workers.dev` fail; `[your-domain]` placeholder fail; relative-entry fail; zero-`<loc>` fail; non-200 fail — each as `SITEMAP_HOST_MISMATCH` (or fetch halt) validating `deploy-error.schema.json`.
-- [ ] `bun test .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts` green.
-- [ ] `bun run hooks:typecheck` green.
+- [x] Sitemap fixtures: canonical pass; `workers.dev` fail; `[your-domain]` placeholder fail; relative-entry fail; zero-`<loc>` fail; non-200 fail — each as `SITEMAP_HOST_MISMATCH` (or fetch halt) validating `deploy-error.schema.json`.
+- [x] `bun test .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts` green.
+- [x] `bun run hooks:typecheck` green.
 
 ## Rollout Notes
 
@@ -131,8 +138,8 @@ A freshly bring-up'd site serves a `sitemap.xml` whose URLs all carry the canoni
 ## Doc/Code Tensions
 
 - **Stale blocked header vs live `I-draft` lifecycle.** The prior scaffold said implementation was blocked on planning approval, but planning was approved and the leaf had advanced. Resolved: this synthesis rewrites the brief into an executable plan with `Status: Ready for execution approval`.
-- **Workers Builds env-var body shape not yet in the repo client.** `cf-rest.ts` carries no env-var method today; the body envelope is an external Cloudflare contract. Codex's grounding reports the **bare variable-map** body shape; Claude left it as a confirm-at-execution gate. Resolved: confirm the shape against Cloudflare's Workers Builds API reference as Step 1, defaulting to the bare map, encode it once in the typed method and its test, and surface a runtime reject as `BUILDS_CONNECTION_FAILED` with full context.
-- **PATCH replace-vs-merge unverified.** Resolved by the single-purpose setter (only `SITE` is ever sent), which makes replace-semantics harmless; the confirmation step records the actual behavior.
+- **Workers Builds env-var body shape not yet in the repo client.** `cf-rest.ts` carried no env-var method before this implementation; the body envelope is an external Cloudflare contract. The 2026-05-29 Cloudflare Workers Builds API reference confirms `PATCH /builds/triggers/{production_trigger_uuid}/environment_variables` before first build and shows the **bare variable-map** body shape, e.g. `{ "NODE_ENV": { "value": "production", "is_secret": false } }`. Resolved: encode the same bare map once as `{ SITE: { value: "https://<canonical-host>", is_secret: false } }` in the typed method and its exact-body test; runtime rejects continue through `connectors/builds-wiring` -> `BUILDS_CONNECTION_FAILED`.
+- **PATCH replace-vs-merge unverified.** The Cloudflare API reference documents the PATCH shape but does not state merge-vs-replace semantics. Resolved by the single-purpose setter (only `SITE` is ever sent), which makes replace-semantics harmless for the current contract.
 - **"Bring-up validation family" wording vs flat `HALT_CODES`.** `HALT_CODES` is a flat string array with no grouping. Resolved: `SITEMAP_HOST_MISMATCH` is appended and mirrored into the error-schema enum; only the verifier needs the new code, while the env-set REST failure rides the existing `connectors/builds-wiring` → `BUILDS_CONNECTION_FAILED` mapping.
 
 ## Addendum Log
