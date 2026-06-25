@@ -46,6 +46,9 @@ inputs:
     - key: composition_maps_path
       type: path
       description: "Path to composition maps directory (custom/ and templates/ JSON files from design-create-compositions). Also contains _navigation-spec.json for navigation hierarchy."
+    - key: meta_mapping_path
+      type: path
+      description: "Path to seo-planning meta-mapping.md (authoritative source for meta.title/meta.description)"
     - key: media_manifest_path
       type: path
       description: "Path to media manifest JSON mapping photos to pages/sections"
@@ -207,7 +210,7 @@ Write execution logs exactly to the handoff output paths. Logs must include the 
 | `phases/build-verify` | Run production build and verify output. Includes bundle size checking | The local plan needs the phases/build-verify phase. | yes | project_path, mockup_path, max_json_kb, build_report | see subroutine outputs |
 | `phases/component-build` | Build Astro components from the component library HTML. Converts comp-* | The local plan needs the phases/component-build phase. | yes | component_library_path, component_map, design_system_path, batch | see subroutine outputs |
 | `phases/component-library-analysis` | Cross-reference component library comp-* definitions against existing Astro | The local plan needs the phases/component-library-analysis phase. | yes | component_library_path, composition_maps_path, component_gap_report, updated_component_map | see subroutine outputs |
-| `phases/content-extraction` | Extract all content from mockup to JSON data files. Includes writer content | The local plan needs the phases/content-extraction phase. | yes | component_map, mockup_path, writer_content_path, composition_maps_path | see subroutine outputs |
+| `phases/content-extraction` | Extract all content from mockup to JSON data files. Includes writer content | The local plan needs the phases/content-extraction phase. | yes | component_map, mockup_path, writer_content_path, composition_maps_path, meta_mapping_path | see subroutine outputs |
 | `phases/environment-check` | Validate project state before any operations. Determines starting phase | The local plan needs the phases/environment-check phase. | yes | project_name, output_path, starting_phase, project_state | see subroutine outputs |
 | `phases/font-setup` | Bridge design system font data to working browser font delivery. | The local plan needs the phases/font-setup phase. | yes | design_system_path, project_path, delivery_method, preload_imports | see subroutine outputs |
 | `phases/image-prop-wiring` | Normalize image-bearing section entries to SectionImage[] and derive singular image aliases before page assembly. | The local plan needs image props wired from composition, media manifests, or satellite 06-images slots before pages render. | yes | data_files_path, component_map, composition_maps_path, media_manifest_path, image_slots_path | wired_data_files, wiring_report |

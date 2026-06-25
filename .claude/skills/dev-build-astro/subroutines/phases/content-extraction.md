@@ -20,6 +20,9 @@ inputs:
     - key: composition_maps_path
       type: path
       description: "Path to composition maps directory (JSON files from design-create-compositions)"
+    - key: meta_mapping_path
+      type: path
+      description: "Path to seo-planning meta-mapping.md (authoritative source for meta.title/meta.description)"
     - key: media_manifest_path
       type: path
       description: "Path to media manifest JSON (photo-to-page mapping)"
@@ -53,17 +56,19 @@ Invoke after mockup-analysis (Phase 3). This covers Phase 4 and Phase 4C of dev-
 
 ## Execution Model: Three-Phase Split
 
-The sequential pre-pass consists of Steps 2.5, 1.6, and 2.6.
+The sequential pre-pass consists of Steps 2.5, 1.6, 2.6, and 2.7.
 
 Content extraction uses a pre-pass → batch → finalize model when processing multiple pages:
 
-1. **Sequential pre-pass** (Steps 2.5, 1.6, and 2.6 below): Navigation extraction, parity verification, and derived canonical dataset generation. Single-writer — produces `src/data/shared/navigation.json` and canonical `src/data/shared/<projection>.json` or `src/data/shared/<projection>--<variant>.json` datasets.
+1. **Sequential pre-pass** (Steps 2.5, 1.6, 2.6, and 2.7 below): Navigation extraction, parity verification, derived canonical dataset generation, and meta-mapping lookup generation. Single-writer — produces `src/data/shared/navigation.json`, canonical `src/data/shared/<projection>.json` or `src/data/shared/<projection>--<variant>.json` datasets, and `src/data/shared/meta-lookup.json` when `meta_mapping_path` is present.
 2. **Batch execution** (Steps 2, 3, 4): Per-page content extraction. Each batch agent processes a subset of pages, writing only page-local data files. Uses `prep/compute-content-batch-assignments` for partitioning and `batch/content-extraction-batch` for execution.
 3. **Sequential finalize** (Steps 5 and 6): Media-asset-integration and team-data-integration. Single-writer — writes to shared artifacts (`team-directory.json`, per-service/per-location files). Uses `finalize/content-extraction-finalize`.
 
 For small page counts (< 3 pages), all steps may run sequentially in a single agent context.
 
 Canonical `dataSource` entries add Step 2.6 to the sequential pre-pass: after navigation extraction/parity and before page-parallel extraction, generate derived canonical datasets such as `src/data/shared/county-grouped-cities.json`, route projection datasets such as `src/data/shared/service-family-routes.json`, and variant files such as `src/data/shared/location-family-routes--plumbing.json`.
+
+Meta mapping adds Step 2.7 to the sequential pre-pass: after canonical dataset generation and before page-parallel extraction, generate a route-keyed meta lookup from `meta_mapping_path`. Page workers MUST NOT rewrite shared artifacts produced by the pre-pass.
 
 ## Input
 
@@ -72,6 +77,7 @@ Canonical `dataSource` entries add Step 2.6 to the sequential pre-pass: after na
 | `mockup_path` | string | No | Path to HTML mockup (content source if no writer) |
 | `writer_content_path` | string | No | Path to writer deliverables folder |
 | `composition_maps_path` | string | No | Path to composition maps directory (JSON files from design-create-compositions) |
+| `meta_mapping_path` | string | No | Path to seo-planning meta-mapping.md (authoritative source for meta.title/meta.description) |
 | `component_map` | object | Yes | Output from mockup-analysis subroutine |
 | `media_manifest_path` | string | No | Path to media manifest JSON (photo-to-page mapping) |
 | `media_manifest_mode` | enum | No | `auto` (default), `require`, or `skip`. Passed through to media-asset-integration. |
@@ -201,6 +207,21 @@ When `composition_maps_path` is provided, read `_vocabulary-manifest.json` after
 
 Run this inside the same single-writer pre-pass window as navigation generation. Page workers MUST NOT rewrite `src/data/shared/<projection>.json` or `src/data/shared/<projection>--<variant>.json`.
 
+### Step 2.7: Meta-Mapping Lookup Generation
+
+When `meta_mapping_path` is absent, no-op and log `INFO: meta_mapping_path absent - skipping meta-lookup generation`. Do not write `src/data/shared/meta-lookup.json`.
+
+When `meta_mapping_path` is present, parse the seo-planning mapping before page-parallel extraction begins:
+
+1. Parse the markdown Quick Reference Table whose columns are `Page URL`, `Title Tag`, and `Meta Description`.
+2. If the Quick Reference Table is absent, parse the Page-by-Page Mapping tables with `URL`, `Title Tag`, and `Meta Description` rows.
+3. Normalize each route key by lowercasing, stripping fragments, retaining the leading slash, and trimming trailing slashes except `/`.
+4. Write `src/data/shared/meta-lookup.json` as a route-keyed object whose values are `{ "title": "...", "description": "..." }`.
+
+`meta-lookup.json` is a build-time intermediate. Keep the normalization rule in sync with `test-verify/subroutines/verify/meta-content-coverage.md`, which uses the same route-key comparison for render-layer assertions.
+
+Run this inside the same single-writer pre-pass window as navigation generation and canonical dataset generation. Page workers MUST NOT rewrite `src/data/shared/meta-lookup.json`.
+
 ### Step 2: Extract Content to JSON
 
 **Pattern:** One content file per output page route.
@@ -230,6 +251,9 @@ src/data/
 - Structure matches component props
 - No hardcoded text in components
 - Copy content verbatim (no paraphrasing)
+- If `src/data/shared/meta-lookup.json` exists and the normalized output route matches a lookup entry, set `data.meta.title` and `data.meta.description` verbatim from that lookup entry. The lookup is the absolute authority for those two fields and overrides writer content, mockup content, composition values, or Step 1 content-authority outcomes. No lookup file or no normalized route match leaves current extraction behavior unchanged.
+- Normalize the output route before lookup by lowercasing, stripping fragments, retaining the leading slash, and trimming trailing slashes except `/`.
+- Emit `WARN: META_PLAN_OVERRIDE:<route>` once per overridden field when the mapping value differs from the value extraction would otherwise have written. Continue execution; this is not a HALT path.
 
 **TypeScript data module vocabulary contract:**
 - When producing `.ts` data modules with `sections` bags, section keys MUST match the canonical vocabulary. If `_vocabulary-manifest.json` exists in the composition output, use its `canonicalDataKey` values as the authoritative key names. Data files that use different keys will fail the composition-coverage verification gate.

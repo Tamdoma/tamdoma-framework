@@ -1146,6 +1146,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 **Context to pass (shared by both sub-phases):**
 - `component_library_path`: `/.spec/workspaces/[workspace]/deliverables/design/components/[project]/` (`_component-library.html` + `_component-map.json`)
 - `composition_maps_path`: `/.spec/workspaces/[workspace]/deliverables/design/compositions/[project]/`
+- `meta_mapping_path`: `/.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/meta-mapping.md`
 - `design_system_path`: design system tokens path
 - `media_path`: `/.spec/shared/business/media/photos/` (when directory contains image files)
 - `media_manifest_mode`: `auto` (default — generates manifest from photos; set `require` to enforce pre-existing manifest, `skip` to build without photos)

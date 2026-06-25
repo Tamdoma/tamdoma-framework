@@ -59,9 +59,11 @@ Processes a batch of page routes assigned by `prep/compute-content-batch-assignm
 | Write `src/data/pages/<route>.json` | Yes | Per-page output (unit-local) |
 | Write `src/data/<family>/<slug>.ts` | Yes | Per-route-family output (unit-local) |
 | Read `src/data/shared/navigation.json` | Yes | Read-only shared context |
+| Read `src/data/shared/meta-lookup.json` | Yes | Read-only shared context |
 | Read composition maps | Yes | Read-only input |
 | Read writer content | Yes | Read-only input |
 | Write `src/data/shared/navigation.json` | **NO** | Shared artifact — pre-pass only |
+| Write `src/data/shared/meta-lookup.json` | **NO** | Shared artifact — pre-pass only |
 | Write `src/data/shared/team-directory.json` | **NO** | Shared artifact — finalize only |
 | Write `src/data/locations/<slug>.ts` providers | **NO** | Cross-page — finalize only |
 | Write `src/data/services/<slug>.ts` gallery | **NO** | Cross-page — finalize only |
@@ -96,6 +98,7 @@ Processes a batch of page routes assigned by `prep/compute-content-batch-assignm
 
 Read shared context at batch start (not per-page):
 - `src/data/shared/navigation.json` (read-only)
+- `src/data/shared/meta-lookup.json` (read-only, when present)
 - Composition maps index (if `composition_maps_path` provided)
 - Writer content manifest (if `writer_content_path` provided)
 
@@ -124,6 +127,8 @@ FOR each page_id in this batch:
      - Set status → "failed" + reason
      - CONTINUE to next page
 ```
+
+For Step 2, normalize the page route with the same rule as `phases/content-extraction`: lowercasing, stripping fragments, retaining the leading slash, and trimming trailing slashes except `/`. Apply the Step 2 absolute-authority rule from `phases/content-extraction` using the read-only `src/data/shared/meta-lookup.json` when a normalized route match exists; do not duplicate override logic here and do not write shared artifacts.
 
 ### Step 4: Write Batch Summary Log
 

@@ -1084,6 +1084,7 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 **Context to pass:**
 - `component_library_path`: `/.spec/workspaces/[workspace]/deliverables/design/components/[project]/` (`_component-library.html` + `_component-map.json`)
 - `composition_maps_path`: `/.spec/workspaces/[workspace]/deliverables/design/compositions/[project]/`
+- `meta_mapping_path`: `/.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/meta-mapping.md`
 - `design_system_path`: design system tokens path
 - `media_path` (when `/.spec/shared/business/media/photos/` contains files)
 - Content files

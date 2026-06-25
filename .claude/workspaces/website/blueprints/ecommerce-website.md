@@ -1112,6 +1112,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 **Context to pass:**
 - Component library HTML and map
 - Composition maps from Phase 4g
+- `meta_mapping_path`: `/.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/meta-mapping.md`
 - Design system tokens
 - Content files
 - Asset manifest
