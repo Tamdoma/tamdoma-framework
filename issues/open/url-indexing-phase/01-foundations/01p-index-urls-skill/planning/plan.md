@@ -46,7 +46,7 @@ New skill folder only — `.claude/skills/dev-index-urls/`:
 - `scripts/run-index-urls.ts` — the executable credential boundary (reads `process.env.MONKEY_INDEXER_API_KEY`).
 - `scripts/libraries/monkey-indexer-rest.ts` — typed REST client (`/`, `/me`, `/submit`, `/submissions`).
 - `scripts/test/index-urls-runner.test.ts` + `scripts/test/_helpers/mi-rest-mock.ts` — mocked tests covering acceptance parse, partial-reject HALT, 402 preflight HALT, 429/500/503 retry-then-raise, 401/422 surface.
-- skill frontmatter input manifest + `verification-gates.json` if a skill-local gate is warranted.
+- skill frontmatter input manifest (dual `tools:`+`allowed-tools:`, `context: fork`, `disable-model-invocation: true`, `workspace: development`). No `verification-gates.json` (Fork 2 resolved); the runner suite is proven by a `test:index-urls-runner` package script wired into `framework:verify`.
 
 Out of scope here: any blueprint markdown edit; the `validate-handoff-schema.ts` file; the dev-build-astro `site` config (leaf 02).
 
@@ -144,13 +144,48 @@ The Ahrefs audit skill is the precedent: a Bun runner (`run-ahrefs.ts`) is the e
 
 Framework owns no secret store; credential-bearing files store env-var *names* only. Bun auto-loads a project-root `.env` into `process.env` for agent-executed Bun scripts that own an explicit executable credential boundary — exactly this runner. Resolved values must never be cached, persisted, or logged; log only the redacted binding (`secret_refs: ["MONKEY_INDEXER_API_KEY"]`). No committed `.env.example`.
 
-## Decision Framing
+## Judge Synthesis
 
-Inherited operator-locked decisions (settled, not re-opened): executable boundary = Bun runner; gate = all-accepted; credit preflight via `/me`; host-match guard lives here. Remaining planning forks for the consultant round:
+Inherited operator-locked decisions (settled, not re-opened): executable boundary = Bun runner; gate = all-accepted; credit preflight via `/me`; host-match guard lives in `subroutines/phases/index-from-sitemap`. Both consultants wrote independent positions, owned rebuttals, and an operator-invoked deeper rebuttal-of-rebuttal round against the same brief without authorship privilege. They converged on every structural call; the three decision forks are resolved below, and the one live disagreement (a runner-level host check) was conceded by Claude in the deeper round. No fork remains for the operator to break.
 
-1. **Direct-Mode partial-acceptance parity.** Should Direct Mode apply the same all-accepted HALT semantics as Blueprint Mode, or report-and-return (since there is no blueprint checkpoint to park at)? Option space: (a) Direct Mode reports accepted/rejected and returns non-zero on any reject; (b) Direct Mode reports only.
-2. **Skill-local verification gate.** Does the skill register a `verification-gates.json` gate (e.g. a fixture-driven runner self-test wired into `framework:verify`), matching peers, or rely on the `scripts/test/` suite alone?
-3. **Runner output contract.** The exact JSON the runner emits back to the subroutine (accepted/rejected/invalid/tracking_ids/credits_remaining + a typed halt code set) — fix it now so leaf-02 and phase-02 wiring can rely on a stable shape.
+**Fork 1 — Direct-Mode partial-acceptance parity → mode-independent all-accepted gate.** Both consultants chose option (a): Direct Mode reports the accepted/rejected/invalid breakdown and the runner halts (non-zero) on any rejected or invalid URL, identical to Blueprint Mode. Direct Mode has no blueprint checkpoint to park at, but it still spends real credits against a live API; a success-shaped exit while reporting rejections is exactly the success-shaped error handling the framework forbids. One gate keeps the runner output contract uniform and the code path single — lower net complexity than two behaviors.
+
+**Fork 2 — skill-local verification gate → no `verification-gates.json`; wire a package script into `framework:verify` unconditionally.** `verification-gates.json` is a posttool runtime-deliverable gate consumed by `.claude/hooks/posttool/posttool-skill.ts` against runtime `handoff.phase` (its live consumer is `dev-build-astro`); it is the wrong instrument for proving a mocked API-runner contract during repository verification. The precedent is decisive and confirmed live: the Ahrefs skill has no `verification-gates.json`; its runner is proven by `scripts/test/ahrefs-runner.test.ts` exposed as `test:ahrefs-env-runner`, and `framework:verify` invokes that script inline with no guard (`package.json:49`). Codex's first-round "if intended as a repository-wide contract" conditional was retracted in its second round: because the operator-locked submit-and-verify gate makes the mocked runner test *the* contract for this leaf, it is repository-wide by construction. Decision: add `test:index-urls-runner` and wire it into `framework:verify` unconditionally, mirroring `test:ahrefs-env-runner`.
+
+**Fork 3 — runner output contract → fix it now, with an always-present `halt` discriminant.** Both consultants proposed the same JSON; the settled shape carries `halt: null` on success (not an absent key) so the result is a clean discriminated union keyed on `status`, and every cross-leaf consumer (leaf-02 and the three phase-02 wiring leaves) reads one stable shape without `"halt" in result` probing. Canonical contract:
+
+```jsonc
+{
+  "status": "accepted" | "halted",
+  "mode": "direct" | "sitemap",
+  "input": { "url_count": 0, "batches": 0 },
+  "submitted": [],          // accepted URLs
+  "rejected": [],
+  "invalid_urls": [],
+  "tracking_ids": [],       // ULIDs from data.tracking_ids
+  "credits_remaining": 0,   // from data.credits_remaining / data.credits.available
+  "rate_limit": { "remaining_minute": 0, "remaining_hour": 0, "remaining_day": 0 },
+  "secret_refs": ["MONKEY_INDEXER_API_KEY"],
+  "halt": null              // or { code, message, status, request, response_body, partial_submit? }
+}
+```
+
+The `402` partial-submit `data{submitted, credits_remaining}` flows into `halt.partial_submit` so an already-charged partial is surfaced, never swallowed. Subroutines parse this object, write the human summary, and HALT from the typed result — no prose-only output path.
+
+**Runner halt union (host check removed).** The deeper round resolved the single live disagreement. Claude's independent position listed a runner-level `HOST_MISMATCH`, but its own recommendation assigned the host-match guard to `subroutines/phases/index-from-sitemap`; Codex flagged that a runner that also validated host would be a second authority for one invariant, and the Direct path holds no canonical-host concept to validate against. Claude conceded. Host validation is subroutine-owned only; the runner halt union covers exactly what the runner owns — secret resolution, health preflight, credit preflight, submit acceptance, rate limiting, transport/server errors, and malformed-envelope parsing:
+
+`MonkeyIndexerHalt.code ∈ { MISSING_ENV, HEALTH_PREFLIGHT_FAILED, INSUFFICIENT_CREDITS, INVALID_API_KEY, PARTIAL_REJECT, INVALID_INPUT, METHOD_NOT_ALLOWED, RATE_LIMITED, SERVER_ERROR, INDEXING_PAUSED }`
+
+Each member is a direct image of an F2 status value (401/402/422/405/429/500/503) or a locked preflight (`GET /` then `GET /me`); `MISSING_ENV` is the shared `secret-env` code. Nothing is left to defer to coding except `halt.partial_submit`'s field names, which F2's `402` shape already pins.
+
+**Settled cross-cutting refinements (folded into the checklist below):**
+
+- Secret resolves inside `createMonkeyIndexerRestClient()` (the runner is the credential-boundary *process*; the factory is the `resolveSecret` call site), reusing `.claude/skills/_shared/libraries/secret-env/index.ts` and its shared `MISSING_ENV` halt — no skill-local helper, no `missing_secret_env` code (that name belongs to the browser-pack op-dispatch path, not agent-executed Bun scripts).
+- `SKILL.md` frontmatter carries **both** `tools:` and `allowed-tools:` (the precedent does, confirmed live at `SKILL.md:8,42-43`), plus `context: fork`, `disable-model-invocation: true`, and `workspace: development`.
+
+## Decision
+
+Build `dev-index-urls` as a faithful clone of the Ahrefs credentialed-API-leaf shape (REST library + Bun runner + mocked Bun test), with Monkey Indexer v1 types, the resolved mode-independent all-accepted gate, the always-present `halt: null` runner contract, the host-check-free runner halt union (host validation subroutine-owned), `test:index-urls-runner` wired unconditionally into `framework:verify`, the shared `secret-env` helper resolving inside the client factory, and dual `tools:`+`allowed-tools:` frontmatter with `workspace: development`. Scope stays at the skill folder only; no blueprint, handoff, Phase Contract, or `validate-handoff-schema.ts` edits. This is the lowest-net-complexity path that satisfies the seed and gives leaf-02 and the three phase-02 wiring leaves one stable boundary to reference. Awaiting operator approval to advance to implementation planning.
 
 ## Detailed Checklist
 
@@ -165,17 +200,19 @@ Inherited operator-locked decisions (settled, not re-opened): executable boundar
 - [ ] Cite the doc as the single source for the REST library.
 
 ### Workstream C — Executable credential boundary
-- [ ] `scripts/libraries/monkey-indexer-rest.ts`: typed client for `/`, `/me`, `/submit` (single+batch), `/submissions`; envelope parse; rate-limit header parse; typed error mapping (401/402/405/422/429/500/503 incl. `indexing_paused`).
-- [ ] `scripts/run-index-urls.ts`: read `process.env.MONKEY_INDEXER_API_KEY` (raise typed `missing_secret_env` when absent/empty); GET `/` connectivity preflight (abort before any credit spend on failure); GET `/me` credit preflight (`available >= count`, else HALT with needed-vs-available) and warn when `data.token.expires_at` falls within the run window (30-day no-grace token); batch <=50 pacing on all three rate-limit windows (`X-RateLimit-Remaining-Minute`/`-Hour`/`-Day`); submit + parse acceptance; emit the stable runner output contract; redact secret; retry-then-raise per F2.
+- [ ] `scripts/libraries/monkey-indexer-rest.ts`: typed client for `/`, `/me`, `/submit` (single+batch), `/submissions`; explicit `{success, message, data}` envelope parse (no loose `rows ?? data ?? result` fallback); rate-limit header parse (minute/hour/day); `MonkeyIndexerHalt {code, status, body}` union mapping 401/402/405/422/429/500/503 incl. `data.error_code === "indexing_paused"`; `createMonkeyIndexerRestClient(retries=2)` resolves `MONKEY_INDEXER_API_KEY` via the shared `secret-env` helper (raising the shared `MISSING_ENV` halt on absent/empty) and redacts every body. The halt union is host-check-free: `{ MISSING_ENV, HEALTH_PREFLIGHT_FAILED, INSUFFICIENT_CREDITS, INVALID_API_KEY, PARTIAL_REJECT, INVALID_INPUT, METHOD_NOT_ALLOWED, RATE_LIMITED, SERVER_ERROR, INDEXING_PAUSED }`.
+- [ ] Reuse `.claude/skills/_shared/libraries/secret-env/index.ts` for `resolveSecret`/`registerSecret`/`redact`; reuse the shared `MISSING_ENV` halt; create no skill-local credential helper and no `missing_secret_env` code.
+- [ ] `scripts/run-index-urls.ts`: invoke `createMonkeyIndexerRestClient()` (the runner is the credential-boundary process; the factory is the secret call site); GET `/` connectivity preflight (abort before any credit spend on failure); GET `/me` credit preflight (`data.credits.available >= count`, else HALT with needed-vs-available) and warn when `data.token.expires_at` falls within the run window (30-day no-grace token); batch <=50 pacing on all three rate-limit windows (`X-RateLimit-Remaining-Minute`/`-Hour`/`-Day`); submit + parse acceptance; emit the stable runner output contract with always-present `halt` (`null` on success); redact secret; retry-then-raise per F2.
 - [ ] `scripts/test/index-urls-runner.test.ts` + `_helpers/mi-rest-mock.ts`: acceptance parse; partial-reject HALT (all-accepted gate); 402 preflight HALT + partial-submit surfacing; 429 (Retry-After) / 500 (backoff) / 503 (`indexing_paused`) retry-then-raise; 401/422 immediate surface; GET `/` health-preflight failure aborts before any credit spend (distinct from a `/submit` 503 partial); secret never logged.
 
 ### Workstream D — Subroutines
 - [ ] `subroutines/phases/index-from-sitemap.md`: fetch live canonical-domain `sitemap.xml`; HALT on missing/unreachable; assert every entry absolute AND host == canonical domain (HALT on relative or host mismatch); chunk <=50; dispatch the runner; parse acceptance; HALT on any reject/invalid/transport error; emit accepted/rejected report.
-- [ ] `subroutines/phases/whole-skill-default.md`: Direct Mode any-source URL ingest (paste-in), same submit+verify, partial-acceptance behavior per Decision Fork 1.
+- [ ] `subroutines/phases/whole-skill-default.md`: Direct Mode any-source URL ingest (paste-in), same submit+verify, mode-independent all-accepted gate (Fork 1 resolved — non-zero on any reject/invalid, identical to Blueprint Mode).
 
-### Workstream E — Credential + logging
+### Workstream E — Credential + logging + verification wiring
 - [ ] Confirm env-name-only binding (`MONKEY_INDEXER_API_KEY`); no `.env.example`; no value in any file.
 - [ ] Logs emit `secret_refs: ["MONKEY_INDEXER_API_KEY"]` and redacted binding only.
+- [ ] No `verification-gates.json` (Fork 2). Add a `test:index-urls-runner` package script and wire it into `framework:verify` unconditionally, mirroring `test:ahrefs-env-runner` (`package.json:49`).
 
 ### Preservation constraints
 - [ ] Do not edit `validate-handoff-schema.ts`, any blueprint markdown, or dev-build-astro (leaf 02 owns sitemap config).
@@ -190,6 +227,9 @@ Inherited operator-locked decisions (settled, not re-opened): executable boundar
 - The reference doc faithfully captures the full v1 contract (auth incl. 30-day expiry, `/submit` single+batch<=50, `/me` incl. `credits.available`, `/submissions`, envelope, 7 statuses, rate limits + headers, all error codes incl. 405/500, 503 `error_code` branch, credit model).
 - Submit + verify: batches <=50, parses `submitted`/`rejected`/`invalid_urls`, gate passes only when all accepted; 429/500/503 retried-then-raised; 401/402/405/422 surfaced with full context; 402 partial-submit surfaced.
 - Credit preflight via `GET /me` compares `credits.available`; HALT when short before any `/submit`.
+- The runner emits one stable JSON output contract for both modes with an always-present `halt` (`null` on success, typed `halt` object on failure keyed by `status`); the halt union is host-check-free (host validation is subroutine-owned).
+- Verification: no `verification-gates.json`; a `test:index-urls-runner` package script is wired into `framework:verify` unconditionally (mirroring `test:ahrefs-env-runner`).
+- Secret resolves inside `createMonkeyIndexerRestClient()` via the shared `secret-env` helper and its `MISSING_ENV` halt; no skill-local helper or `missing_secret_env` code.
 - Credential bound by name only; redacted in logs; no committed `.env.example`; no secret value stored.
 - `dev-index-urls` is registered in `.claude/docs/reference-index.md` (symptom fully resolved).
 - The `scripts/test/` suite passes.
@@ -207,6 +247,8 @@ The `dev-index-urls` skill exists, passes the skill-shape scan, works in Direct 
 - `.claude/skills/test-audit-backlink-portfolio/scripts/run-ahrefs.ts`
 - `.claude/skills/test-audit-backlink-portfolio/scripts/libraries/ahrefs-rest.ts`
 - `.claude/skills/test-audit-backlink-portfolio/subroutines/data/ahrefs-anchors-pull.md`
+- `.claude/skills/_shared/libraries/secret-env/index.ts`
+- `package.json`
 - Live API docs: `https://monkeyindexer.com/api`, `https://monkeyindexer.com/pricing` (fetched 2026-06-25)
 - `issue-series-structure.md` - the structural reference this series materialization honors.
 
@@ -214,9 +256,12 @@ The `dev-index-urls` skill exists, passes the skill-shape scan, works in Direct 
 
 - **Seed API summary vs live docs.** The seed omitted: 30-day token expiry (so `401` includes *expired*), `405` and `500` error codes, the `/me` `credits.available` vs `balance` distinction, the `402` partial-submit `data{submitted, credits_remaining}` shape, the per-call `X-RateLimit-Remaining-*` headers, `provider_status`, and the full 7-value status set. Resolved by treating the live fetch (2026-06-25) as authoritative and recording the corrected contract above.
 - **"Wired to validate-handoff-schema.ts" (seed)** — out of scope for this leaf entirely; the PCC enforcement is a blueprint-table concern owned by phase-02 leaves and needs no `.ts` change. Recorded here so the skill leaf does not absorb validator work.
-- **`secret_env` frontmatter vs runner-read secret.** The Ahrefs precedent reads the key inside the runner (not a frontmatter `secret_env` declaration). `dev-index-urls` follows the runner-read pattern, consistent with `secret-env-operator-setup.md`'s "agent-executed Bun scripts may read from `process.env`" path.
-- **`_shared/libraries/secret-env` import path unresolved.** The Ahrefs runner imports `resolveSecret`/`redact` from `../../../_shared/libraries/secret-env`, but no `secret-env` file exists under `.claude/skills/_shared/libraries/` (glob, 2026-06-25). Implementation must confirm the actual shared credential-helper path (or its current replacement) before cloning that import; create a skill-local helper only if no shared primitive exists, recording the absence-of-primitive reason per the Standard Review Sequence. Do not invent a path.
+- **`secret_env` frontmatter vs runner-read secret.** Neither the Ahrefs runner nor a frontmatter `secret_env` declaration reads the key; the resolution call site is the REST client factory `createAhrefsRestClient()`, which calls `resolveSecret("AHREFS_API_KEY", ".env")` once at construction, invoked by the runner (planning grounding pass, 2026-06-25). The credential boundary (the Bun process with auto-loaded `.env`) is preserved either way, so `dev-index-urls` resolves inside `createMonkeyIndexerRestClient()` — consistent with the precedent and with `secret-env-operator-setup.md`'s "agent-executed Bun scripts may read from `process.env`" path. This refines operator-locked decision #1 ("read inside the runner") without contradicting it: the runner remains the only caller and the boundary process.
+- **`_shared/libraries/secret-env` import path RESOLVED-PRESENT (was recorded unresolved).** Re-resolved live (planning grounding pass, 2026-06-25; re-confirmed in synthesis pass): `.claude/skills/_shared/libraries/secret-env/index.ts` exists and exports `resolveSecret`, `readSecret`, `registerSecret`, `redact`, `redactRecord`, and `SecretHalt` (single code `MISSING_ENV`; `resolveSecret(envVar, ".env")` throws that halt on absent/empty — confirmed at `index.ts:12,52-55`); the Ahrefs import `../../../_shared/libraries/secret-env` resolves to that `index.ts`, and `reference-index.md` lists the helper as a shared library for external-API skills. The earlier "no `secret-env` file exists" claim was a stale glob and is withdrawn. Implementation MUST reuse this shared helper and the shared `MISSING_ENV` halt; do NOT create a skill-local credential helper and do NOT invent a `missing_secret_env` code.
+- **`framework:verify` wiring and Ahrefs frontmatter (synthesis-pass confirmations).** Confirmed live: `framework:verify` invokes `test:ahrefs-env-runner` (and `validators:verify-secret-env`) inline and unconditionally (`package.json:49`), so `test:index-urls-runner` is wired the same way — no `verification-gates.json`. The Ahrefs `SKILL.md` carries **both** `tools: Read, Write, Glob, Grep, Bash, WebFetch` (line 8) and `allowed-tools: [...]` (line 43), plus `context: fork`, `disable-model-invocation: true`, and a `workspace` field — so `plan.md` F3's `allowed-tools`-only wording was under-specified and the new skill mirrors the dual-field shape with `workspace: development`.
 
 ## Addendum Log
 
 - 2026-06-25: Materialized from parent seed `implement-seo-indexing.md` after a planning grill pass. Locked: Bun-runner executable boundary; all-accepted gate; `GET /me` credit preflight on `credits.available`; host-match guard owned here. Embedded the live-fetched authoritative Monkey Indexer v1 contract (corrections over the seed noted under Doc/Code Tensions).
+- 2026-06-25: Claude independent planning grounding pass re-resolved the grounding anchors against live code. Corrected the `secret-env` Doc/Code Tension: the shared helper exists and the import resolves (the "broken import path" was a stale glob, now withdrawn), and the secret resolves in the REST client factory rather than the runner body. No scope change.
+- 2026-06-25: Planning synthesis. Judged both consultant files (independent positions + owned rebuttals + the operator-invoked rebuttal-of-rebuttal round) with no authorship privilege; they converged with no fork remaining. Resolved Fork 1 (mode-independent all-accepted gate), Fork 2 (no `verification-gates.json`; `test:index-urls-runner` wired unconditionally into `framework:verify`), and Fork 3 (typed runner contract with always-present `halt: null`). Adopted the deeper round's `HOST_MISMATCH` concession — host validation is subroutine-owned, so the runner halt union drops the host check (10 codes). Folded in the shared `MISSING_ENV` resolved inside `createMonkeyIndexerRestClient()` and the dual `tools:`+`allowed-tools:` frontmatter with `workspace: development`. Re-confirmed three load-bearing contracts live (`package.json:49`, `secret-env/index.ts:12,52-55`, Ahrefs `SKILL.md:8,42-43`). Leaf stays `P-synth` pending operator approval to advance to implementation planning.
