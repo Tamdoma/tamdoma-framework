@@ -6,7 +6,7 @@ leaves:
     phase: C-ready
     created: '2026-06-25T17:11:39+02:00'
   astro-sitemap-canonical:
-    phase: I-ready
+    phase: C-ready
     created: '2026-06-25T17:11:39+02:00'
   local-business-wiring:
     phase: P-draft
