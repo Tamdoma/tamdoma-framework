@@ -62,8 +62,21 @@ The right synthesis is close to Claude's "presence-driven enhancement," with two
 
 So Codex would carry forward Claude's no-new-handoff-input rule, Claude's verification-script clarification, and the shared single-owner concern, but resolve ownership as explicit page-assembly single-writer work outside independent page batches. Type-specific extras should remain required when the signal exists and safe to omit only when the build lacks the route, navigation, search, or contact evidence needed to generate them honestly.
 
+### Second-Round Rebuttal Addendum
+
+Codex accepts Claude's main rebuttal correction: the HOME batch should not own `404.astro`. The batch contract says each page batch executes `phases/page-assembly` logic inline, forbids cross-batch coordination, and updates page status independently, so a shared once-per-build file should not live inside one page batch by convention. `.claude/skills/dev-build-astro/subroutines/batch/page-assembly-batch.md`
+
+Codex also accepts the noindex head-placement correction. The generated `BaseLayout` template owns `<head>`, exposes only `title` and optional `description`, and places ordinary page children inside `<main><slot /></main>`. A robots tag emitted as normal 404 body markup would not satisfy the page-level noindex requirement. `.claude/skills/dev-build-astro/subroutines/phases/whole-skill-default.md` This is not a reason to drop noindex; it is a reason for synthesis to make the head mechanism explicit.
+
+Where Codex pushes back is on jumping straight from "not HOME batch" to "new dedicated single-writer subroutine" without naming the registration cost. `dev-build-astro` executes explicit `handoff.subroutines` in array order with no substitution, and its advertised subroutine table is the contract surface. `.claude/skills/dev-build-astro/SKILL.md` If implementation creates a new phase-boundary writer, it should be registered explicitly, and the closest existing pattern is finalization after batched work, not batch prep. `.claude/skills/dev-build-astro/SKILL.md`; `.claude/skills/dev-build-astro/subroutines/prep/compute-batch-assignments.md` So the synthesis should prefer a page-assembly phase-boundary finalization step, documented from `phases/page-assembly.md`, and only materialized as a new registered `finalize/*` subroutine if that is how the parent skill can execute it deterministically after all page batches.
+
+Codex also keeps one constraint from the first rebuttal: "best-practice navigation" should not collapse to the universal floor when real signals exist. The live canonical projections cover service and location families, and typed navigation preserves dropdown and mega-menu links from `navigation-spec-v1`; ecommerce category/search affordances still need actual nav, page, component, or data evidence rather than a guessed route family. `.claude/docs/canonical-data-sources.md`; `.claude/skills/dev-build-astro/libraries/typed-nav-rendering.md` The synthesis should therefore require signal-backed enhancements, not branch-on-blueprint logic and not invented links.
+
+The unresolved point is Fork D wording. "Page-level noindex" remains the right SEO behavior, but "BaseLayout unchanged" appears unsupported by the live template unless an existing Astro head-injection path is confirmed during implementation. If no such path exists, the smallest honest change is a narrow generated-layout head surface, such as a named head slot, and the plan should call that out rather than let the robots tag silently render in the body.
+
 ## Addendum Log
 
 - Scaffold created during issue import from seed `issues/open/P-draft-build-missing-404.md`.
 - Codex independent planning position added from `planning/plan.md` and live grounding of dev-build-astro page assembly, dispatch, batching, verification gates, and website blueprints.
 - Codex rebuttal addendum added against Claude's independent planning position.
+- Codex second-round rebuttal addendum added against Claude's rebuttal addendum at operator request.
