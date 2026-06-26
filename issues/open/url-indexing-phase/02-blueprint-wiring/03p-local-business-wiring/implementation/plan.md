@@ -97,12 +97,12 @@ Claude flagged that committing `seo-audit-offer`'s second outgoing handoff-schem
 
 ## Regression Checklist
 
-- [ ] `bun run contracts:verify` green — the real gate (frontmatter phase classified once as blocking via two `consumed_by` appearances; no `unclassified-phase`/`unknown-phase`/`overclassified-phase`/`duplicate-failure-code`).
-- [ ] `bun run hooks:verify` green (typecheck/selftest/mojibake; markdown-only edit keeps it green).
-- [ ] PCC-LBW-912/913/914 and the entire SEO excursion tail unchanged.
-- [ ] No renumber of Phase Index rows 30-32 or User Checkpoints 12-13.
-- [ ] New content ASCII-only; existing box-drawing characters undisturbed (mojibake scan).
-- [ ] Focused `rg` audit: `url-indexing`, `PCC-LBW-91[2-6]`, `seo-audit-offer`, `seo-audit-call`, `seo-fix-call`, `canonical_domain`, `dev-index-urls`.
+- [x] `bun run contracts:verify` green — the real gate (frontmatter phase classified once as blocking via two `consumed_by` appearances; no `unclassified-phase`/`unknown-phase`/`overclassified-phase`/`duplicate-failure-code`).
+- [x] `bun run hooks:verify` green (typecheck/selftest/mojibake; markdown-only edit keeps it green).
+- [x] PCC-LBW-912/913/914 and the entire SEO excursion tail unchanged.
+- [x] No renumber of Phase Index rows 30-32 or User Checkpoints 12-13.
+- [x] New content ASCII-only; existing box-drawing characters undisturbed (mojibake scan).
+- [x] Focused `rg` audit: `url-indexing`, `PCC-LBW-91[2-6]`, `seo-audit-offer`, `seo-audit-call`, `seo-fix-call`, `canonical_domain`, `dev-index-urls`.
 
 ## Rollout Notes
 
