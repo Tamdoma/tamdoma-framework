@@ -245,18 +245,18 @@ blocked: false`);
   test('advancePhase transitions final phase to completed', () => {
     writeWorkspaceStateMd(`mode: blueprint
 blueprint: local-business-website
-phase: seo-fix-call
-current_phase_index: 32
-active_skill: manual
+phase: url-indexing
+current_phase_index: 33
+active_skill: dev-index-urls
 blocked: false`);
 
     const result = hookState.advancePhase();
     assertNotNull(result, 'advancePhase should return result');
-    assertEqual(result.from, 'seo-fix-call', 'from phase');
+    assertEqual(result.from, 'url-indexing', 'from phase');
     assertEqual(result.to, 'completed', 'to phase');
 
     const fm = readFrontmatter();
-    assertEqual(getIntField(fm, 'current_phase_index'), 33, 'current_phase_index');
+    assertEqual(getIntField(fm, 'current_phase_index'), 34, 'current_phase_index');
     assertEqual(getStringField(fm, 'phase'), 'completed', 'phase');
   });
 

@@ -194,6 +194,11 @@ phases:
     checkpoint: true
     actor: system
     invokes_blueprint: website/technical-seo-fix
+  - name: url-indexing
+    skill: dev-index-urls
+    checkpoint: true
+    subroutines:
+      - phases/index-from-sitemap
 ---
 
 # Local Business Website
@@ -203,7 +208,7 @@ End-to-end workflow for creating a website for a local business with physical lo
 ## Metadata
 - **Name:** local-business-website
 - **Version:** 5.0.0
-- **Complexity:** 33 phases (3 phase groups with explicit verification sub-phases, 2 parallel cohorts, and optional SEO excursion tail)
+- **Complexity:** 34 phases (3 phase groups with explicit verification sub-phases, 2 parallel cohorts, optional SEO excursion tail, and terminal URL indexing)
 - **Business Types:** PLB (Physical Location Business), SAB (Service Area Business)
 
 ## Workflow Diagram
@@ -420,6 +425,7 @@ content-writing-execution (no checkpoint)
 | 30 | `seo-audit-offer` | manual | user | Yes |
 | 31 | `seo-audit-call` | manual | system | No |
 | 32 | `seo-fix-call` | manual | system | Yes |
+| 33 | `url-indexing` | dev-index-urls | skill | Yes |
 
 ## Architecture
 
@@ -1157,6 +1163,20 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 
 **Failure action:** block (credentials not configured = cannot execute; instruct user to configure OAuth credentials and re-run Phase 6a preflight)
 
+### SEO Tail to URL Indexing
+**Context to pass:**
+- `canonical_domain` resolved from the production domain confirmed during `deployment-go-live`
+- `sitemap_url` when the deployed site uses a non-default sitemap location
+- Accept path evidence from `seo-fix-call` when the Technical SEO Audit excursion runs and fixes are applied or deferred
+- Decline path evidence from `seo-audit-offer` when the operator skips the audit; this path still carries `canonical_domain` directly to `url-indexing`
+
+**Validation criteria:**
+- The production canonical host is known before indexing
+- `canonical_domain` is present for `phases/index-from-sitemap`
+- Both terminal handoff paths reach `url-indexing`: `seo-fix-call` through `PCC-LBW-915` and `seo-audit-offer` through `PCC-LBW-916`
+
+**Failure action:** block
+
 ## Phase Contracts
 
 ### Blocking
@@ -1197,6 +1217,8 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 | `local-business-golive-seo-offer-handoff` | deployment-go-live | seo-audit-offer | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-912 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-seo-offer-audit-call-handoff` | seo-audit-offer | seo-audit-call | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-913 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-seo-fix-return-gate` | seo-fix-call | seo-fix-call | - | - | deterministic-deliverable-verification | checkpoint | seo-fix-call | PCC-LBW-914 | .claude/workflow/orchestrator/verification.md |
+| `local-business-seo-fix-indexing-handoff` | seo-fix-call | url-indexing | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-915 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-seo-offer-indexing-handoff` | seo-audit-offer | url-indexing | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-916 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-data-foundation-barrier` | development-data-extraction | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-LBW-905 | .claude/workflow/orchestrator/verification.md |
 | `local-business-component-foundation-barrier` | development-component-build | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-LBW-906 | .claude/workflow/orchestrator/verification.md |
 | `local-business-data-shape-mismatch-example` | development-data-extraction | development-foundation-verify | - | - | test-verify | verification-phase | development-foundation-verify | PCC-LBW-902 | .claude/skills/test-verify/subroutines/verify/content-extraction-coverage.md |
@@ -1244,6 +1266,7 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 11. **After Phase 6b (Analytics Apply Execute):** Review created GTM/GA4 resources and verify tag firing
 12. **After Phase 30 (SEO Audit Offer):** Decide whether to run the Technical SEO Audit excursion
 13. **After Phase 32 (SEO Fix Return):** Review applied/deferred fixes and consumer record
+14. **After Phase 33 (URL Indexing):** Review accepted URL submissions, rejected URLs, tracking IDs, and remaining indexer credits
 
 **Note:** Phase 2c (SEO Planning), Phase 3a (Content Writing Prep), Phase 3b (Content Writing Execution), Phase 4d (Composition Maps), Phase 4e (Analytics Configuration), Phase 5a/5b (Development Data Extraction/Component Build), and Phase 6a (Analytics Apply Preflight) have no user checkpoints - these are intermediate sub-phases or technical artifacts for downstream phases.
 
@@ -1274,6 +1297,7 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 | design-create-compositions | Exists | design | `/.claude/design-create-compositions/` |
 | dev-build-astro | Exists | development | `/.claude/dev-build-astro/` |
 | arch-create-analytics-config | Exists | architecture | `/.claude/arch-create-analytics-config/` (v3.1.0 plan + apply mode) |
+| dev-index-urls | Exists | development | `/.claude/dev-index-urls/` |
 
 ### Required Folders
 - `/.spec/shared/business/` - Business input workspace
