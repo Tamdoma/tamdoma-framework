@@ -217,7 +217,7 @@ test('parses local-business-website blueprint', () => {
   assertNotNull(phases, 'Should parse real blueprint');
   if (!phases) throw new Error('unreachable');
 
-  assertEqual(phases.length, 33, 'Phase count');
+  assertEqual(phases.length, 34, 'Phase count');
   assertEqual(phases[0].name, 'project-init', 'Phase 0 name');
   assertEqual(phases[0].skill, 'manual', 'Phase 0 skill');
   assertEqual(phases[0].checkpoint, false, 'Phase 0 checkpoint');
