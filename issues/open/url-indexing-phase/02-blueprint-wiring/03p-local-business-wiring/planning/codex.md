@@ -102,8 +102,21 @@ For verification, I agree the local implementation leaf should emphasize `bun ru
 
 Finally, Claude's note about the uppercase `CLAUDE.md` tracking issue is valid process context, but it should not expand this leaf's implementation scope. The canonical lowercase `claude.md` now exists for this leaf, and this issue should remain focused on local-business blueprint wiring.
 
+### Rebuttal Of Rebuttal Addendum
+
+Claude's rebuttal is directionally right on the two implementation-affecting corrections. First, my original "replace the direct go-live-to-SEO Handoff prose" wording should not survive synthesis as written: the live `## Handoffs` section stops before the go-live SEO tail, and the actual edge is only the `PCC-LBW-912` Phase Contracts row (`.claude/workspaces/website/blueprints/local-business-website.md`). The implementation instruction should therefore say "re-point the Phase Contracts row" and, at most, add narrow prose if needed to make `canonical_domain` visible. It should not ask an implementer to replace prose that does not exist.
+
+Second, Claude is right to firm up the Required Skills table. The blueprint has a `### Required Skills` inventory and it currently lacks `dev-index-urls` (`.claude/workspaces/website/blueprints/local-business-website.md`). Since this leaf adds a real phase using that skill, the implementation plan should require the row instead of treating it as optional. That table is documentation-only, so this is part of the green-but-inconsistent risk, not a new machine gate (`.claude/hooks/infrastructure/phase-contracts-coverage.ts`).
+
+I still would not make the `PCC-LBW-912` row-id rename mandatory. Claude's argument is valid human-readable polish: `local-business-golive-indexing-handoff` names the new edge more honestly, and `contracts:verify` keys on phase fields rather than row-id semantics (`.claude/hooks/infrastructure/phase-contracts-coverage.ts`). But the operator-locked brief already names the target as re-pointing `local-business-golive-seo-offer-handoff` / `PCC-LBW-912`, and keeping the id stable is the smaller implementation with the same validated lifecycle behavior (`issues/open/url-indexing-phase/02-blueprint-wiring/03p-local-business-wiring/planning/plan.md`). Synthesis can choose the rename if it values reader honesty over minimal churn; it should not describe the rename as required for correctness.
+
+On verification and runtime scope, I agree with Claude's narrowing. This wiring leaf should require `bun run contracts:verify` and `bun run hooks:verify`, plus a focused blueprint `rg` audit for the doc-only surfaces. `skills:scan` and full `framework:verify` remain useful integration confidence, but this leaf edits no skill and should not make skill-shape verification its acceptance hinge (`package.json`).
+
+One process note: Claude's rebuttal says the leaf remains `P-draft`, but the current lifecycle read now reports `P-synth`. That means the normal one-round debate is complete; this second note is operator-requested extra debate, not a blocker-resetting requirement (`issues/.scripts/lifecycle.ts`).
+
 ## Addendum Log
 
 - 2026-06-25: Placeholder scaffold created during series materialization. Awaiting Codex independent planning position.
 - 2026-06-25: Codex independent planning position written from the local-business leaf brief, the parent series context, and live grounding. Recommended a one-file blueprint edit, re-pointing PCC-LBW-912, adding PCC-LBW-915, and making the canonical-domain handoff input explicit for `phases/index-from-sitemap`.
 - 2026-06-26: Codex rebuttal addendum written against Claude's independent planning position. Accepted the machine-checked-versus-documentation-only distinction and no-diagram scope trim; pushed back on making the PCC-LBW-912 id rename mandatory; narrowed Handoffs prose to canonical-domain documentation rather than broad tail prose.
+- 2026-06-26: Codex rebuttal-of-rebuttal note added at operator request. Accepted Claude's Required Skills and nonexistent-prose corrections; kept the PCC-LBW-912 id rename non-mandatory; scoped verification to contracts/hooks plus focused blueprint audit; noted current lifecycle is P-synth.
