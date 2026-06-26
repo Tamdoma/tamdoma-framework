@@ -7,13 +7,17 @@ invocation time without putting secret values into framework files.
 ## Scope
 
 The framework owns no secret store. Credential-bearing framework files
-store env var names only. Browser packs use `{ secret_env: "NAME" }`;
-Cloudflare Workers deploy accounts use fields such as
-`cf_api_token_env`, `build_token_uuid_env`, and `github_token_env`.
+store env var names only. The root `.env.example` is the committed
+credential-name index; it lists required framework credential env vars
+with blank values. Browser packs use `{ secret_env: "NAME" }`;
+Cloudflare Workers deploy accounts use fields such as `cf_api_token_env`,
+`build_token_uuid_env`, and `github_token_env`.
 
 Issue 09 shipped the binding shape, validator guardrails, and log-time
 redaction support. Secret transport into the process environment is
 operator-owned across local development, CI, and hosted deployments.
+Copy names from the root `.env.example` into the local, CI, or hosted
+secret transport you use; never commit populated values.
 
 ## How Resolution Works
 

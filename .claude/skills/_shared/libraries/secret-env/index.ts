@@ -27,6 +27,10 @@ export class SecretHalt extends Error {
 
 const secrets = new Set<string>();
 
+export const FRAMEWORK_DEFAULT_SECRET_NAMES = {
+  elevenLabsApiKey: "TAMDOMA_ELEVENLABS_API_KEY",
+} as const;
+
 export const registerSecret = (value: string): void => {
   if (value.length > 0) secrets.add(value);
 };
