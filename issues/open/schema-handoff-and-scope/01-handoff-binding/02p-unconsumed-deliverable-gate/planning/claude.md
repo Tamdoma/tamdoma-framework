@@ -1,27 +1,113 @@
 # Position
 
-Pending independent planning position for `unconsumed-deliverable-gate`.
+The brief is sound and the operator-locked frame (machine-readable binding; anchor = "consumer input + producer deliverable map"; framework-only; prove FIRE against a fixture) is the right one. My independent grounding pass turned up three live-surface facts the brief does not yet account for, and they reshape the cleanest implementation:
+
+1. **There is no producer-side machine-readable signal to read today, and the obvious candidate registry is generated.** `skill-dependencies.yaml` is a generated artifact (`.claude/workflow/skill-dependencies.yaml:1` — "GENERATED FILE - DO NOT EDIT MANUALLY"), rebuilt from each skill's `produces[]` contract and preserving only a fixed manual-field whitelist (`description, fallback_option, fallback_description, prerequisite, note, canonical_paths, shared_business_mode, resolver_skip`) on regeneration (`.claude/workflow/scripts/generate-skill-deps.ts:75-85`). A new ad-hoc field hand-written there is silently dropped on the next `bun run generate:deps`. Worse, neither `meta_mapping_path` nor `schema_recommendations_path` appears in that registry at all, because the producer `test-audit-technical-seo` declares no `produces:` block — only a `kit:` deliverable map (`.claude/skills/test-audit-technical-seo/SKILL.md:104-109`). So the binding the gate must assert is genuinely unrepresentable today; this leaf has to introduce the smallest machine-readable producer signal, and it must live in a *source* surface the registry/skill-registry reads, not in the generated YAML.
+
+2. **The producer's existing contract surface for "what I emit" is `produces[]`, typed as `ProducesEntry` (`.claude/hooks/types/contracts.ts:29-34`) and read in-memory via `getSkillContract().produces` (`.claude/hooks/infrastructure/skill-registry.ts:152`).** That is the host-codebase primitive for "a producer deliverable," and it is exactly where a development-feeding marker plus expected consumer key belongs. No parallel registry is needed.
+
+3. **The gate is a cross-file framework invariant, not a single-file-write validation.** The sibling `validate-skill-deps.ts` and `validate-handoff-schema.ts` are per-write validators keyed off one file's content. This gate must read (producer `produces[]`) × (a blueprint's typed handoff keys) together. The host-codebase's established shape for exactly that — a cross-file invariant proven by fixtures and wired into `framework:verify` — is the standalone fixture-runner pattern (e.g. `arch-create-wireframe/scripts/verify-section-traceability-fixtures.ts` + `test/section-traceability/` fixtures + `.claude/docs/validation.md` registration, per `.claude/docs/reference-index.md:46-48`). That is the pattern to mirror, not a per-write `validate-*.ts` trigger.
+
+The one place the brief is materially under-specified is the **definition of "consumer reference."** Today the blueprint already mentions the schema deliverable as *prose* ("Schema recommendations from Phase 2c") and a validation criterion even asserts "schema-recommendations.md accessible" (`local-business-website.md:1094`/`:1103`, per leaf 01's grounding). A gate that greps for the deliverable *name* would FALSE-PASS against that prose right now. The gate must match a **typed handoff key** (`schema_recommendations_path:`) — the exact machine-readable surface leaf 01 lands — not a substring of the deliverable name. This is the difference between enforcing the binding and re-enshrining the prose. (Leaf 01's independent position confirms `schema_recommendations_path` as the canonical consumer-input token this gate's declaration must reference verbatim.)
 
 # Recommended Direction
 
-Pending independent planning position.
+Build the gate as a **data-driven, fixture-proven cross-file verifier** with the producer signal carried on the existing `produces[]` contract surface. Four concrete moves:
+
+1. **Producer-side declaration: extend `produces[]`, declared on the producer frontmatter.**
+   - Add a `produces:` block to `.claude/skills/test-audit-technical-seo/SKILL.md` declaring its two development-feeding deliverables, each mapping deliverable → consumer input key → consumer skill:
+     - `schema-recommendations` → `consumer_input: schema_recommendations_path`, `consumer_skill: dev-build-astro` (the negative control — fires until leaf 01 lands the edge).
+     - `meta-mapping` → `consumer_input: meta_mapping_path`, `consumer_skill: <its real consumer>` (the positive control — its edge already exists, so the gate must PASS on it today; this is the "already-true reference" the brief's checklist item A already calls for).
+   - Extend `ProducesEntry` (`.claude/hooks/types/contracts.ts:29`) with two optional typed fields: `feeds_development?: boolean` and `consumer_input?: string` (and `consumer_skill?: string`). This is the smallest typed extension of the existing contract; the absence-of-primitive reason is explicit — no development-feeding marker exists anywhere in the framework today, and `produces[]` is the existing producer-deliverable contract surface (`skill-registry.ts:152`).
+   - **Do not hand-edit the generated `skill-dependencies.yaml`.** Surfacing the new field in the generated registry is optional follow-up that would also require extending the generator's preserve-list (`generate-skill-deps.ts:76-84`); it is not needed for the gate, which reads `produces[]` in-memory through `getSkillContract`. Defer it (YAGNI) and record the absence in the plan.
+
+2. **Gate logic: a pure, data-driven assertion module.**
+   - Author `.claude/hooks/validation/validate-deliverable-binding.ts` (sits beside the sibling validators the brief names) exporting a pure function over `(producerContracts, blueprintHandoffKeys)`: enumerate every `produces` entry with `feeds_development: true` across all registered skills, and for each assert its `consumer_input` appears as a **typed handoff key** in the development handoff of each blueprint that routes the declared `consumer_skill`. Emit a structured violation naming the producer skill, the deliverable, the expected `consumer_input`, and the blueprint when the key is absent.
+   - The function must **enumerate declarations**, not hardcode `schema-recommendations`. The entire point of the series is that the *next* dropped deliverable is caught automatically; a gate hardcoded to one deliverable does not deliver that.
+
+3. **Proof: fixtures only, both controls.**
+   - Add `.claude/hooks/tests/test-deliverable-binding.ts` + fixtures under `.claude/hooks/tests/fixtures/deliverable-binding/`:
+     - a fixtured *unbound* blueprint (development handoff omits `schema_recommendations_path`) → gate FIRES with the structured violation;
+     - a fixtured *bound* blueprint (handoff carries the typed key) → gate PASSES.
+   - Wire the test into the `hooks:selftest` chain (`package.json:8`), which is already inside `framework:verify` (`package.json:67,49`). No new top-level `test:*` script is required — appending to the existing self-test chain is the lighter, convention-matching footprint.
+
+4. **Acceptance-independence from leaf 01: defer the live scan to the integration leaf.**
+   - Leaf 02 ships the declaration + module + fixture proof only. It does **not** wire a blocking live-repo scan into `framework:verify`, because the producer declaration for `schema-recommendations` is real and the live blueprints lack the typed key until leaf 01 lands — a blocking live scan would FIRE on the live repo and couple this leaf to leaf 01. The live-repo enforcement (gate fires on a deliberately-unbound artifact, passes on the now-bound live repo) is exactly what integration leaf `05s-cross-scope-build-verify` is chartered to prove (parent seed `issues/open/fix-upgrade-schema.md:143`). Export the live-scan entry point from the same module so 05s wires it with no rework.
+   - This resolves the brief's open "blocking vs advisory on first landing" question: **blocking on fixtures now; live enforcement (blocking) added at 05s.** I do not recommend an advisory/warn live scan in leaf 02 — a standing warning in `framework:verify` reads as an unexplained regression at every leaf boundary between 02 and 05s, and the seed already routes the live proof to 05s.
+
+Term sharpening (record in synthesis): the brief says "the active blueprint's handoff chain," but the enforcement context (`framework:verify`) is static — there is no single active blueprint. The gate iterates **each website blueprint that routes the declared `consumer_skill`** and asserts the typed key per blueprint.
 
 # Risks
 
-Pending independent planning position.
+Severity-ordered, each with the smallest safe mitigation:
+
+- **S1 — Prose false-positive (correctness).** If the gate matches the deliverable *name* rather than a typed handoff key, it passes today against the existing prose mention (`local-business-website.md:1094`/`:1103`) and never fires — silently defeating the whole leaf. Mitigation: acceptance criterion must state key-level matching (`consumer_input` as a typed handoff key), and the bound/unbound fixtures must differ *only* by the typed key, with the deliverable-name prose present in both so a name-grep implementation fails the unbound fixture.
+- **S1 — Acceptance coupling to leaf 01.** A blocking live-repo scan wired in leaf 02 fires until leaf 01 lands, breaking `framework:verify` and violating `acceptance_independent` (`SERIES.md:17`). Mitigation: fixtures-only in leaf 02; live scan deferred to 05s (above).
+- **S2 — Editing the generated registry.** Hand-writing the binding into `skill-dependencies.yaml` is clobbered on regeneration and the custom field is dropped (`generate-skill-deps.ts:75-93`). Mitigation: declaration lives on producer `produces[]` frontmatter, read via `getSkillContract`; the generated YAML is untouched.
+- **S2 — Parallel-primitive drift.** Inventing a standalone "development-feeding registry" file when `produces[]` already models producer deliverables would add a parallel naming/placement path the host codebase does not have. Mitigation: reuse `produces[]` + `ProducesEntry` (`contracts.ts:29`) and the standalone fixture-verifier pattern already established (`reference-index.md:46-48`).
+- **S2 — Gate hardcoded to one deliverable.** A gate that checks only `schema-recommendations` cannot catch the next dropped deliverable, which is the systemic intent (seed `fix-upgrade-schema.md:34`). Mitigation: enumerate all `feeds_development` produces entries; the schema case is one row, meta-mapping is the second.
+- **S3 — "Active blueprint" ambiguity in static verification.** Resolved by iterating blueprints that route the consumer (above); record the resolved term in synthesis so implementation does not assume a runtime "active" blueprint.
+- **S3 — Per-deliverable consumer divergence.** The seed notes `meta-mapping` flows to a content consumer while `schema-recommendations` targets `dev-build-astro` (`fix-upgrade-schema.md:25-26,48`). A gate assuming one consumer mis-checks one binding. Mitigation: carry `consumer_skill` per declaration; check the handoff to the named consumer.
 
 # Simpler Alternative
 
-Pending independent planning position.
+**Reuse the existing consumer-side `source: 'deliverable'` manifest marker instead of any producer-side declaration.** The handoff schema already understands `source: deliverable` manifest entries and treats them as verification-requiring (`validate-handoff-schema.ts:591-593`). A gate could enumerate consumer inputs declared `source: deliverable` and assert each is carried as a typed key in the active blueprint. This adds **zero** new schema.
+
+I evaluated it and **reject it for this leaf** on two host-grounded counts:
+1. **Acceptance-independence breaks.** The only `source: deliverable` input that names schema-recommendations is `schema_recommendations_path` on `dev-build-astro` — which does not exist until leaf 01 declares it. Leaf 02 would have to add it, overlapping leaf 01's file (`dev-build-astro/SKILL.md`) and breaking both `files_disjoint` and `acceptance_independent` (`SERIES.md:15-17`).
+2. **It inverts the advertised contract.** The bug is that the *producer* advertises "feeds development" with nothing enforcing it (seed `fix-upgrade-schema.md:32`). A consumer-side-only marker cannot fire when a producer advertises a deliverable that *no consumer declares at all* — precisely the schema-recommendations case. The declaration must originate producer-side to detect a dangling producer promise.
+
+The genuinely simpler-but-safe reduction I *do* take: keep the footprint to (producer `produces[]` extension) + (one pure module) + (one self-test + fixtures), with **no** generator change and **no** new top-level package.json script. That is the minimal host-fitting surface; anything smaller (consumer-side marker, generated-registry edit) trades correctness or independence for the appearance of less code.
 
 # Checklist
 
-Pending independent planning position.
+### A. Producer-side development-feeding declaration
+- [ ] Extend `ProducesEntry` in `.claude/hooks/types/contracts.ts:29-34` with optional `feeds_development?: boolean`, `consumer_input?: string`, `consumer_skill?: string`.
+- [ ] Add a `produces:` block to `.claude/skills/test-audit-technical-seo/SKILL.md` declaring `schema-recommendations` (→ `schema_recommendations_path`, consumer `dev-build-astro`, `feeds_development: true`) and `meta-mapping` (→ `meta_mapping_path`, its real consumer, `feeds_development: true`).
+- [ ] Confirm `getSkillContract('test-audit-technical-seo').produces` surfaces the new entries (`skill-registry.ts:152`); add a fixture/assertion that the parse preserves the new fields.
+- [ ] Record in the plan that the generated `skill-dependencies.yaml` is intentionally untouched and surfacing the field there is deferred follow-up (would require extending the preserve-list in `generate-skill-deps.ts:76-84`).
+
+### B. Gate logic (pure, data-driven)
+- [ ] Author `.claude/hooks/validation/validate-deliverable-binding.ts` exporting a pure assertion over `(producerContracts, blueprintHandoffKeys)`.
+- [ ] Enumerate every skill's `produces[]` entries with `feeds_development: true`; for each, resolve `consumer_input` and `consumer_skill`.
+- [ ] Assert `consumer_input` is present as a **typed handoff key** (not a prose/name substring) in the development handoff of each blueprint routing `consumer_skill`.
+- [ ] Emit a structured violation naming producer skill + deliverable + expected `consumer_input` + blueprint on failure.
+- [ ] Export a separate live-scan entry point (over real `produces[]` × real website blueprints) for integration leaf `05s` to wire — do not invoke it from `framework:verify` in this leaf.
+- [ ] `bun run hooks:typecheck` passes.
+
+### C. Fixtures and self-test wiring
+- [ ] Add `.claude/hooks/tests/fixtures/deliverable-binding/` with an *unbound* blueprint (omits the typed key, keeps the deliverable-name prose) and a *bound* blueprint (carries the typed key).
+- [ ] Add `.claude/hooks/tests/test-deliverable-binding.ts`: unbound fixture → FIRES with the named violation; bound fixture → PASSES.
+- [ ] Add a third assertion that a *name-only-in-prose* blueprint still FIRES (guards against the prose false-positive regression).
+- [ ] Wire the test into the `hooks:selftest` chain (`package.json:8`); confirm it runs under `bun run hooks:verify` and therefore `framework:verify` (`package.json:67,49`).
+
+### D. Documentation
+- [ ] Register the gate in `.claude/docs/validation.md` alongside the existing validators and gate types (`validation.md:34-42`), noting it is fixture-enforced in this leaf and live-enforced at `05s`.
+
+### E. Verification and series-boundary preservation
+- [ ] Confirm no file owned by leaf 01 is touched (`dev-build-astro/SKILL.md`, the three website blueprints, `seo-structured-data.md`) — preserves `files_disjoint` (`SERIES.md:15`).
+- [ ] Confirm the gate PASSES for the `meta-mapping` declaration against a bound fixture (positive control intact; mirrors the un-regressed `meta_mapping_path` edge the seed protects, `fix-upgrade-schema.md:159`).
+- [ ] Confirm `bun run framework:verify` is green at leaf-02 land (no live blueprint scan firing).
 
 ## Rebuttal Addendum
 
-Pending rebuttal addendum.
+Answering Codex's independent position only. We converged independently on the same spine — approve the gate; carry the producer signal on `produces[]`/`ProducesEntry` (`.claude/hooks/types/contracts.ts:29`); do **not** overload `validate-skill-deps.ts`; blocking semantics; match a typed key, never prose; fixtures-only here with the live proof deferred to `05s`; document in `validation.md`. That convergence from two independent passes is itself evidence the spine is right. Five substantive responses follow.
+
+1. **Concede, with a correction: adopt Codex's two-sided check.** Codex argues the validator must prove two things — the consumer skill manifest declares the input key **and** the blueprint surface carries it — where my position checks only the blueprint key. Grounding Codex against the live scan, this holds: `input-manifest.md:10,16` confirms the consumer `inputs.required/optional` manifest and the blueprint phase `inputs:` mapping (copied into `handoff.inputs`) are two distinct typed surfaces. My single blueprint-key check misses the **dead-key** failure mode — a blueprint that passes `schema_recommendations_path:` to a consumer that never declares the input, so the key is handed over and silently ignored. I adopt Codex's second assertion. **But I correct Codex's framing:** the consumer-manifest check is *not* what catches the current `schema-recommendations` bug — the blueprint-key check already does, because the live blueprint carries no typed key today (`local-business-website.md:1094` is prose). Check #1's real and only incremental value is the inverse drop-direction (dead key). Synthesis should record the two checks as catching two *different* drop directions, not treat the manifest check as load-bearing for the known case.
+
+2. **Concede: collapse my `feeds_development` boolean into Codex's binding-presence shape.** Codex proposes a `development_consumers`/`consumer_inputs` list per produced deliverable; I proposed a separate `feeds_development?: boolean` plus scalar `consumer_input`/`consumer_skill`. Codex's shape is stronger on a host-and-principle ground I should honor: a separate boolean admits the illegal state "marked development-feeding but no consumer named" (and its inverse). Presence of a consumer-binding entry should *be* the marker. I fold this in as an optional `consumers` array of `{skill, input}` on `ProducesEntry` (`.claude/hooks/types/contracts.ts:29`) and drop the boolean — same code, removes the drift, and gives Codex's multi-consumer headroom for free. (The two known deliverables are 1:1, so a scalar would satisfy YAGNI; the array costs nothing extra and makes the illegal state unrepresentable, so it wins.)
+
+3. **Fill a gap Codex left open: the two facts that make this leaf non-trivial.** Codex's Risk 1 gestures at "a second contract registry" but never states the two live facts my pass established — `skill-dependencies.yaml` is **generated** and silently drops hand-written fields on the next `bun run generate:deps` (`generate-skill-deps.ts:75-85`), and `test-audit-technical-seo` declares **no `produces:` block at all today** (only a `kit:` map, `test-audit-technical-seo/SKILL.md:104-109`). Read alone, Codex's "extend the existing skill frontmatter contract" reads as editing an existing `produces[]`; in reality this leaf **adds the first `produces:` block** to that producer. Both facts are what actually justify the shared `produces[]`-on-frontmatter home over any registry edit, so synthesis must carry them explicitly rather than leaving them implicit.
+
+4. **Sharpen Codex's placement: module home and execution model are separate decisions.** Codex lands the new module under `.claude/hooks/validation/` (agreed) but leaves execution ambiguous ("a sibling validator"). The siblings there (`validate-skill-deps.ts`, `validate-handoff-schema.ts`) are **per-write** validators keyed to one file's content. This gate is a cross-file invariant — producer `produces[]` × each routing blueprint's typed inputs — with no single triggering write, so it cannot be a per-write hook. Its execution must be the standalone fixture-runner wired into `framework:verify` (the `verify-*-fixtures.ts` precedent, `reference-index.md:46-48`). We agree on the file's home; I am pinning the trigger model Codex left open.
+
+5. **Two of Codex's checklist caveats are already satisfied — no fork.** Codex notes "broader `hooks:verify` is useful only if the final implementation registers the new test there" and wants fixtures "beside those [hook tests] rather than under a one-off issue fixture tree." My direction already meets both: wiring the test into the `hooks:selftest` chain (`package.json:8`) places it under `hooks:verify` → `framework:verify` (`package.json:67,49`) automatically, and the fixtures live under `.claude/hooks/tests/fixtures/deliverable-binding/`, beside the hook tests, not in an issue tree. So these resolve without a decision.
+
+One new grounded sharpening for synthesis: the typed surface the gate reads is the blueprint phase `inputs:` mapping that becomes `handoff.inputs` (`input-manifest.md:16`), not free text in the handoff section. Implementation must confirm leaf 01 lands `schema_recommendations_path` on that exact surface so the gate and the edge reference the same machine-readable key — a real leaf-01 ↔ leaf-02 coordination point, not a blocking dependency (the fixtures stand alone).
+
+Net: no hard fork remains. The merged direction is my data-driven, fixture-proven verifier on `produces[]`, plus Codex's two-sided (consumer-manifest **and** blueprint-input) assertion and binding-presence-as-marker shape. Synthesis can finalize without a user decision.
 
 ## Addendum Log
 
-- Scaffold created during series materialization from parent seed `issues/open/fix-upgrade-schema.md`.
+- Independent planning position written from the phase brief, the parent seed, sibling leaf `01p-consumer-input-binding`, and the live validation/registry surfaces. Series taken into account: leaf 01 lands the typed `schema_recommendations_path` edge this gate asserts; integration leaf `05s` owns the live-repo FIRE/PASS proof, which is why this leaf is fixtures-only and acceptance-independent of leaf 01. Newly discovered tensions for synthesis to fold into `plan.md` `## Doc/Code Tensions`: (1) `skill-dependencies.yaml` is generated and the producer declares no `produces[]`, so the binding is unrepresentable without a producer-side declaration on `produces[]`; (2) the brief's "consumer reference" must mean a typed handoff key, not the deliverable name, or the gate false-passes on existing prose; (3) "active blueprint" resolves to "each blueprint routing the declared consumer" in the static `framework:verify` context.
+- Rebuttal addendum written against Codex's independent position. Grounded `input-manifest.md:16` (blueprint phase `inputs:` mapping is copied into `handoff.inputs` — a typed surface, distinct from the consumer skill manifest). Conceded two of Codex's points (adopt the two-sided consumer-manifest + blueprint-input check with a corrected framing of which check catches which drop-direction; collapse my `feeds_development` boolean into a binding-presence `consumers` array on `ProducesEntry`); held ground on the cross-file fixture-runner execution model and filled Codex's gap on the generated-registry / no-`produces`-block facts. No hard fork remains for synthesis. New tension to fold: the gate reads the blueprint phase `inputs:`→`handoff.inputs` typed surface (`input-manifest.md:16`), and leaf 01 must land `schema_recommendations_path` on that exact surface for the gate and the edge to reference the same key.
