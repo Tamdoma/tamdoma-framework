@@ -9,7 +9,7 @@ leaves:
     phase: D-merge
     created: '2026-06-25T20:48:46+02:00'
   graph-id-renderer:
-    phase: P-synth
+    phase: I-draft
     created: '2026-06-25T20:48:46+02:00'
   multi-scope-conformance:
     phase: P-draft

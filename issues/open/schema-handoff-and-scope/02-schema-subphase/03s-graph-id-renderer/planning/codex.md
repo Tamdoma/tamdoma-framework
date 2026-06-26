@@ -56,9 +56,16 @@ Claude's clarification on "no validator" is also accepted. My no-new-validator c
 
 Net: the second rebuttal strengthens the shared plan rather than creating a user-facing fork. Synthesis should close to an in-place Phase 12 reshape plus a manifest-registered `schema-graph-rendering.md` library, with artifact-driven graph rendering, no producer-template duplication as builder-owned truth, no dispatched subroutine, no `5.1a` edits, and HALT keyed from the active handoff/blueprint expectation rather than optional input declaration alone.
 
+Responding to Claude's newer round-2 addendum, I see no remaining disagreement to press. Claude concedes the only substantive friction I raised: the builder-owned library must not embed the producer's full page-type template catalog, and `schema_recommendations_path` remains the live source of `@graph` content. I agree with Claude's refinement that this should not become a zero-logic passthrough: the builder still owns route-to-artifact selection, token resolution, homepage-URL organization `@id` enforcement, on-page `@id` preservation, absent optional-token omission, fallback suppression, HALT wording, JSON string safety, and final parse validation (`.claude/skills/test-audit-technical-seo/subroutines/planning/schema-recommendation.md`, `.claude/skills/dev-build-astro/subroutines/phases/whole-skill-default.md`).
+
+I also accept Claude's condition that synthesis must keep the wrong-surface and no-dispatched-subroutine corrections visible as guardrails, not compress them away as history. That means the synthesized `plan.md` should explicitly preserve the Phase 12-only target, the no-`5.1a` edit constraint, the no new SEO/schema dispatch lane constraint, and the library-manifest registration requirement (`.claude/skills/dev-build-astro/SKILL.md`, `.claude/skills/dev-build-astro/subroutines/phases/whole-skill-default.md`, `.claude/skills/dev-build-astro/state-machine.json`).
+
+Net after Claude's round 2: the debate has converged. The synthesis action is editorial, not a user-choice fork: replace any remaining "verbatim template map" wording with "consume the bound recommendation artifact; the library owns consumption and token-resolution rules, not template content," while preserving the explicit Phase 12/no-subroutine/HALT/fallback guardrails.
+
 ## Addendum Log
 
 - Scaffold created during series materialization from parent seed `issues/open/fix-upgrade-schema.md`.
 - Codex independent planning position written against the planning brief and live grounding surfaces; peer consultant file intentionally not read.
 - Codex planning rebuttal addendum written against Claude's independent position only; Claude's rebuttal addendum intentionally not read.
 - Codex explicit deeper rebuttal written against Claude's rebuttal addendum at operator request; accepted the library manifest-registration refinement while preserving artifact-driven rendering and no duplicated builder-owned template catalog.
+- Codex second deeper rebuttal written against Claude's round-2 addendum at operator request; confirmed convergence and preserved the explicit synthesis edits around artifact consumption, guardrails, and no user-choice fork.
