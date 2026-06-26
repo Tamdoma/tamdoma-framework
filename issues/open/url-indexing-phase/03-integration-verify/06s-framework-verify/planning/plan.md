@@ -31,12 +31,14 @@ A single sequential pass runs the framework verification suite; all three bluepr
 
 ## Scope Of The Leaf
 
-Verification only — run and confirm:
-- `bun run hooks:verify` (full hook verification).
-- `bun run skills:scan` (skill-shape scan incl. `dev-index-urls`).
-- handoff-schema validation across the three new `url-indexing` transitions / PCC rows.
-- leaf-02 sitemap host verification (canonical-host check).
-- the new skill's `scripts/test/` suite + `bun run hooks:typecheck`.
+Verification only. The single canonical gate is `bun run framework:verify`, which already composes the whole suite this leaf must prove green:
+- `bun run hooks:verify` (typecheck + hook self-tests, incl. `test-scan-skill-shape` and the `test-handoff-schema-*` suite).
+- `bun run skills:scan` + `bun run sections:scan` (skill-shape scan incl. `dev-index-urls`).
+- `bun run contracts:verify` (blueprint Phase Contract validation, incl. the three new `url-indexing` PCC rows).
+- `bun run validators:verify-secret-env` (env-name-only credential contract, incl. `MONKEY_INDEXER_API_KEY`).
+- `bun run test:index-urls-runner` (the new skill's `scripts/test/` suite).
+
+Run `bun run framework:verify` as the one pass; the bullets above name the sub-gates to confirm and to triage against on failure. The only acceptance item it does NOT contain is the leaf-02 sitemap host verification (inspect a build's emitted `sitemap.xml` host), which is confirmed separately.
 
 Out of scope: introducing any new behavior; editing anything beyond fixing an integration-surfaced defect.
 
@@ -68,13 +70,14 @@ A green framework verification run (hooks verify, skills scan, handoff-schema/Ph
 
 ## Detailed Checklist
 
-- [ ] `bun run hooks:typecheck` green.
-- [ ] `bun run hooks:verify` green.
-- [ ] `bun run skills:scan` green (incl. `dev-index-urls`).
+- [ ] `bun run framework:verify` green end-to-end (the single composed gate; sub-gates below are what it confirms).
+- [ ] `bun run hooks:typecheck` + `bun run hooks:verify` green.
+- [ ] `bun run skills:scan` + `bun run sections:scan` green (incl. `dev-index-urls`).
 - [ ] Handoff-schema validation green for all three new `url-indexing` transitions.
-- [ ] All three blueprint Phase Contracts validate (no PCC id collision; phase continuity intact).
+- [ ] All three blueprint Phase Contracts validate via `bun run contracts:verify` (no PCC id collision; phase continuity intact).
+- [ ] `bun run validators:verify-secret-env` green; `MONKEY_INDEXER_API_KEY` bound name-only (no committed `.env.example` introduced).
 - [ ] Leaf-02 sitemap host verification green (canonical pass; workers.dev/placeholder/relative fail).
-- [ ] `dev-index-urls` `scripts/test/` suite green.
+- [ ] `dev-index-urls` `scripts/test/` suite (`bun run test:index-urls-runner`) green.
 - [ ] `dev-index-urls` is registered in `.claude/docs/reference-index.md` (the seed's symptom is fully closed).
 - [ ] Any integration-surfaced defect fixed in its owning leaf surface; no new behavior introduced.
 
@@ -107,8 +110,11 @@ One green framework verification pass proves the new skill, the sitemap canonica
 
 ## Doc/Code Tensions
 
-None observed during the materialization grounding pass.
+- **Operator `.env.example` request vs. env-name-only convention (resolved).** The operator asked whether an empty `MONKEY_INDEXER_API_KEY` must live in a committed `.env.example`. The live convention forbids it: `.claude/docs/secret-env-operator-setup.md` states the framework owns no secret store and stores env-var **names** only; the skill resolves the key at dispatch via `resolveSecret("MONKEY_INDEXER_API_KEY", ".env")` in `.claude/skills/dev-index-urls/scripts/libraries/monkey-indexer-rest.ts:210` (Bun auto-loads a local, uncommitted `.env`); and `bun run validators:verify-secret-env` actively enforces the name-only contract. The only `*env.example*` artifact in the tree is `dev-build-astro/kit/pattern-env.example`, a template stamped into generated client sites, not a framework credential file. The parent seed already resolved this same tension with the operator (`implement-seo-indexing.md` Doc/Code Tensions). Resolved term: **env-name-only credential binding (`MONKEY_INDEXER_API_KEY`); no committed `.env.example`.** Adding one is out-of-scope new behavior for this verification-only leaf and out-of-scope for the whole `url-indexing-phase` series; an operator override would be a separate new issue.
+- **Series template anchor vs. live checkout (unresolved).** `issue-series-structure.md` is listed as a structural reference by the series leaf template, but no live `issue-series-structure.md` file exists in this checkout. Treat `issues/open/url-indexing-phase/SERIES.md` as the live series routing reference for this leaf; synthesis must not depend on the missing template-prescribed anchor as evidence.
 
 ## Addendum Log
 
 - 2026-06-25: Materialized from parent seed after planning grill. Sequential single-leaf integration phase; verifies the combined phase-01/02 change set with fixes routed to owning leaves.
+- 2026-06-26: Planning grounding refresh. Centered the gate on `bun run framework:verify` (the composed suite incl. `validators:verify-secret-env` and `test:index-urls-runner`); recorded the operator `.env.example` divergence and its resolution under Doc/Code Tensions. Leaf stays `P-draft` (Codex independent position + both rebuttals pending).
+- 2026-06-26: Rebuttal-of-rebuttal grounding refresh recorded the absent `issue-series-structure.md` anchor as an unresolved Doc/Code Tension; live series routing remains `issues/open/url-indexing-phase/SERIES.md`.
