@@ -96,20 +96,31 @@ Land the smallest faithful, enforced mirror of the `meta_mapping_path` blueprint
 
 ## Review Addendum
 
-Pending implementation review (populated by the check phase).
+### Review - Codex
+
+- Last review date: 2026-06-26
+- Checked by agent: Codex
+- Checker LLM: Codex (GPT-5)
+- Addendum authored by: Codex
+- Issue state: I-ready (control-root state confirmed)
+- Merge readiness: not yet merge-ready (implementation QA pass; independent check phase remains separate)
+- Summary: Implementation QA found no contract blockers. Source edits are scoped to the parent manifest, three blueprint handoff edges, the JSON-LD fallback banner, and the required legacy snapshot update.
+
+#### Fix Checklist
+- [x] No required fixes found in Codex QA pass.
 
 ## Regression Checklist
 
-- [ ] `meta_mapping_path` declaration in `SKILL.md:49-51` is byte-unchanged.
-- [ ] `meta_mapping_path` declaration in `content-extraction.md:23` is byte-unchanged.
-- [ ] The three `meta_mapping_path` blueprint handoff edges (local `:1088`, national `:1150`, e-commerce `:1116`) are byte-unchanged.
-- [ ] No `variants` block in `SKILL.md` (`:68-110`) was modified.
-- [ ] The Startup Contract (`SKILL.md:192-196`) and the `5.1a` `parallel_notes` line (`:173`) are unchanged.
-- [ ] No `phases/content-extraction.md` or `phases/whole-skill-default.md` frontmatter was modified.
-- [ ] No `test-audit-technical-seo` producer subroutine file modified.
-- [ ] No generator content removed from `seo-structured-data.md`; meta/OG/sitemap/robots guidance remains primary.
-- [ ] `bun run hooks:verify` passes.
-- [ ] Live `handoff-resolver.ts draft ... --blueprint local-business-website` still resolves to the parent manifest (`source: skill_manifest`, empty `subroutines`); the new key is provenance-enforced via `validate-handoff-schema.ts` when present in the handoff.
+- [x] `meta_mapping_path` declaration in `SKILL.md:49-51` is byte-unchanged.
+- [x] `meta_mapping_path` declaration in `content-extraction.md:23` is byte-unchanged.
+- [x] The three `meta_mapping_path` blueprint handoff edges (local `:1088`, national `:1150`, e-commerce `:1116`) are byte-unchanged.
+- [x] No `variants` block in `SKILL.md` (`:68-110`) was modified.
+- [x] The Startup Contract (`SKILL.md:192-196`) and the `5.1a` `parallel_notes` line (`:173`) are unchanged.
+- [x] No `phases/content-extraction.md` or `phases/whole-skill-default.md` frontmatter was modified.
+- [x] No `test-audit-technical-seo` producer subroutine file modified.
+- [x] No generator content removed from `seo-structured-data.md`; meta/OG/sitemap/robots guidance remains primary.
+- [x] `bun run hooks:verify` passes.
+- [x] Live `handoff-resolver.ts draft ... --blueprint local-business-website` still resolves to the parent manifest (`source: skill_manifest`, empty `subroutines`); the new key is provenance-enforced via `validate-handoff-schema.ts` when present in the handoff.
 
 ## Rollout Notes
 
@@ -153,4 +164,5 @@ Pending implementation review (populated by the check phase).
 ## Addendum Log
 
 - Materialized from parent seed `issues/open/fix-upgrade-schema.md` during the schema-handoff-and-scope series import.
+- 2026-06-26 Codex QA review (Codex, GPT-5): no source blockers found. Verified changed-file scope, forbidden-surface exclusions, parent-manifest resolver behavior, optional path provenance for `schema_recommendations_path`, `git --no-pager diff --check`, `bun .claude/hooks/tests/test-library-injection.ts`, and `bun run hooks:verify`; checked the regression checklist accordingly.
 - Implementation synthesis: rewrote this scaffold into the execution brief from the approved `planning/plan.md`, both substantive independent positions, and both owned rebuttal addendums. Settled the one live fork (which manifest enforces the blueprint development edge) deterministically against live surfaces: the effective manifest is the **parent `dev-build-astro/SKILL.md`** (blueprint dev phases dispatch by `scope:` with no `subroutines:`; `getCanonicalSubroutines` reads `handoff.subroutines` only; validator/resolver fall through to `getSkillInputs`; live `handoff-resolver.ts draft` returned `source: skill_manifest`). Adopted Codex's rebuttal conclusion; corrected Claude's `content-extraction.md` claim (scope ≠ subroutines); dropped `whole-skill-default.md` (both rebuttals agree). Net scope is smaller than either independent position: one parent-manifest edit, three blueprint keys, one fallback banner, no subroutine-manifest edit. Corrected forward pointers handed to `03s`. No operator-facing fork remains.
