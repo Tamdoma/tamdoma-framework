@@ -235,6 +235,69 @@ definition in point 4. One minor correction: `integrations:verify`, `test:ahrefs
 and `test:index-urls-runner` are already in the `framework:verify` chain (`package.json:50`),
 so the only new chain entry is the secret-env index validator itself.
 
+**Second round - responding to Codex's rebuttal addendum (deeper-debate round, operator-requested).**
+This round reads and answers Codex's owned `## Rebuttal Addendum`, which the first round did not.
+Codex's rebuttal answered my *independent* position from before I adopted the fifth surface, so its
+framing that "Claude still treats four surfaces as complete" is already overtaken - my first-round
+rebuttal adopted and verified the HTTP-runner surface live
+(`integrations/_internal/http-runner/profile.ts:57-61`, `integrations/_runner.ts:111-113`). With
+that resolved, three genuine points remain.
+
+**7. Codex is right that the consumer-coverage self-assertion cannot *discover* an unknown
+mechanism - I concede the epistemic limit and reframe it as complementary, not competing.** Codex's
+sharpest line is that a self-assertion "cannot prove an unknown future mechanism has been discovered;
+only maintaining the accepted declaration-reader list can do that." Correct. My item-3 fixture asserts
+each *known* live consumer is reachable through exactly one enumerated surface, so it is a regression
+guard against a known consumer's resolution path silently moving out from under the readers - not an
+oracle that detects a brand-new sixth mechanism nobody has written a reader for. Those are different
+guarantees and the issue needs both: the closed reader list (Codex) is the discovery contract; the
+coverage assertion (me) is the regression contract. Neither alone closes the silent-drift hole. The
+real backstop both imply but neither stated is a documented "new credential-resolution mechanism =>
+add a reader + a coverage row" rule co-located with the validator; the synthesis should record that as
+the maintenance contract so the next mechanism is a checklist item, not a silent miss. This is
+convergence with a precise division of labor, not a standoff.
+
+**8. On the permission guard I move toward Codex's framing: it is a runner preflight, not a
+`settings.json` change.** My independent position offered "(a) operator edit or (b) a narrowly scoped
+`settings.json` allow." Codex is right that `.claude/settings.json` is a Claude-Code permission
+surface, not a repository runtime invariant, so baking an allow-rule into the plan is churn that only
+one runner (Claude) would ever need, and the Codex runner can edit `.env.example` and delete
+`.claude/.env.example` with no change at all. I withdraw the scoped-allow as a *default*. The correct
+synthesis shape is: the blocker is real and must be cleared *before* the authoring/deletion steps, but
+it is resolved per-runner at an implementation preflight - Codex-runner: no action; Claude-runner: the
+operator performs the two edits, or the operator (not the plan) grants a temporary scoped allow. The
+validator itself is unaffected either way because it reads `.env.example` via Bun `fs` inside the
+spawned process, outside the tool-permission layer (`.claude/settings.json:15-38`). This is strictly
+closer to Codex's "implementation-runner preflight" than my original wording and avoids committing
+settings churn.
+
+**9. ElevenLabs: Codex's catch on my wording is correct - the Markdown resolver *cites*, it cannot
+*import*.** I wrote "reference that same constant from the voice-resolution path/doc." Codex rightly
+notes the voice resolver is a Markdown subroutine
+(`.claude/skills/dev-create-pitch/subroutines/prep/resolve-voice-engine.md`), so it cannot import a
+TypeScript export; only the validator (TS) imports the constant. The DRY goal is intact but the
+mechanism splits in two: the single declared name lives as one exported constant in the secret-env
+library (`.claude/skills/_shared/libraries/secret-env/index.ts`), the validator imports it, and the
+Markdown voice/Hyperframes docs *cite it by name*. There is no TS consumer to import it because the
+key is resolved through Hyperframes, not a `resolveSecret` literal (plan finding #5). I concede the
+precision; the recommendation is unchanged in substance.
+
+**No disagreement on the glob.** Codex warns the "future fifth mechanism" risk must not become an
+excuse for a broad repo-wide `*_env` scan. I never proposed one - my independent position and first
+rebuttal both specified targeted, schema-aware readers (AST for `.ts`, `pack-manifest-shared.ts` for
+packs, the live registry read, `loadIntegrationConfig` for integrations). We are aligned; the closed
+reader list is the agreed shape.
+
+**Net (after the deeper round).** The positions are now tightly convergent. I concede the
+self-assertion's epistemic limit and reframe it as the regression half of a two-part guarantee (with a
+documented new-mechanism=>new-reader maintenance contract as the real backstop); I move to Codex's
+runner-preflight framing for the permission guard and withdraw the scoped-allow default; I accept
+Codex's correction that the Markdown resolver cites rather than imports. The one substantive decision
+still owed to synthesis is unchanged from round one: the **index definition** - whether
+`SEO_SPIDER_SSH_KEY_PATH`, a filesystem path the runner hard-requires, counts under a "secrets-only"
+index (I recommend defining the index as "every env var the framework requires to resolve a credential
+at dispatch," which includes it). Everything else is settled between us.
+
 ## Addendum Log
 
 - Independent planning position written against the operator-sharpened `planning/plan.md`
@@ -247,3 +310,10 @@ so the only new chain entry is the secret-env index validator itself.
   active + typed-loader reuse; raised the path-vs-secret index-definition fork as the residual
   synthesis decision; reaffirmed the permission-guard execution blocker that Codex's position
   omits.
+- Deeper-debate second round (operator-requested rebuttal-of-rebuttal) answering Codex's owned
+  rebuttal addendum: conceded the coverage self-assertion's epistemic limit and reframed it as the
+  regression half of a two-part guarantee plus a documented new-mechanism=>new-reader maintenance
+  contract; moved to Codex's runner-preflight framing for the `.env*` permission guard and withdrew
+  the scoped-`settings.json`-allow default; accepted Codex's correction that the Markdown voice
+  resolver cites the shared constant rather than importing it. Residual synthesis decision unchanged:
+  the index definition (path-typed required env vars).
