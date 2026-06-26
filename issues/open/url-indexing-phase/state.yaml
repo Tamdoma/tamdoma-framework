@@ -18,5 +18,5 @@ leaves:
     phase: D-merge
     created: '2026-06-25T17:11:39+02:00'
   framework-verify:
-    phase: I-synth
+    phase: I-ready
     created: '2026-06-25T17:11:39+02:00'
