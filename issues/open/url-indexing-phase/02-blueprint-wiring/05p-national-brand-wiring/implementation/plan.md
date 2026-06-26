@@ -112,18 +112,39 @@ Weighing the two through the six implementation lenses and host-codebase fit, th
 
 ## Review Addendum
 
-Pending execution. No check-phase repairs recorded yet; this section becomes the repair checklist source of truth if checking finds fixes.
+### Review - Codex
+
+- Last review date: 2026-06-26
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex session
+- Addendum authored by: Codex
+- Issue state: I-ready (implementation QA pass; lifecycle not transitioned)
+- Merge readiness: not yet merge-ready; implementation QA clean, finalize/check phase still pending
+- Summary: No implementation defects found. The national-brand blueprint diff satisfies the terminal `url-indexing` contract, keeps the SEO tail rows intact, and validates green under the planned checks.
+
+#### Fix Checklist
+- [x] No required fixes found in the Codex QA pass.
+
+#### Verification Checklist
+- [x] Contract compliance checked against the implementation plan and `national-brand-website.md` diff.
+- [x] PCC-NBW-034/035/036 verified unchanged against `HEAD`.
+- [x] PCC-NBW-037/038 verified as handoff-schema rows with `-`/`-` artifact cells, `hook` blocking, canonical evidence path, and no duplicate failure-code finding under `contracts:verify`.
+- [x] Documentation surfaces verified by focused `rg`: frontmatter, metadata, Phase Index, Skill Assignments, Handoffs prose, Phase Contracts, User Checkpoints, and Required Skills.
+- [x] `bun run contracts:verify` exited 0 with existing backlink-portfolio warnings and `contracts: ok`.
+- [x] `bun run hooks:verify` exited 0.
+- [x] Implementation content diff verified as confined to `.claude/workspaces/website/blueprints/national-brand-website.md`.
+- [x] Worktree status quirk from `.claude/hooks/tests/context-loading-coverage.md` accounted for; the file hash matched `HEAD`, and `git update-index --really-refresh -- .claude/hooks/tests/context-loading-coverage.md` cleared it from `git status --short`.
 
 ## Regression Checklist
 
-- [ ] PCC-NBW-034/035/036 unchanged (name, produced_by, consumed_by, evidence, id).
-- [ ] No Phase Index row renumber (29-32 unchanged); no User Checkpoint item renumber (12/13 unchanged).
-- [ ] SEO excursion tail (`seo-audit-offer` / `seo-audit-call` / `seo-fix-call`) preserved intact.
-- [ ] Pre-existing out-of-scope rows untouched (e.g. the `PCC-NBW-929` row at line 1276, the `AAO-NBW-001` skill-gate-script row at line 1277, the PCC-NBW-028 barrier row at line 1281).
-- [ ] New content ASCII (mojibake scan); pre-existing box-drawing characters undisturbed.
-- [ ] `bun run contracts:verify` green.
-- [ ] `bun run hooks:verify` green.
-- [ ] Edit confined to `national-brand-website.md`; no `validate-handoff-schema.ts`, no other blueprint, no skill edit.
+- [x] PCC-NBW-034/035/036 unchanged (name, produced_by, consumed_by, evidence, id).
+- [x] No Phase Index row renumber (29-32 unchanged); no User Checkpoint item renumber (12/13 unchanged).
+- [x] SEO excursion tail (`seo-audit-offer` / `seo-audit-call` / `seo-fix-call`) preserved intact.
+- [x] Pre-existing out-of-scope rows untouched (e.g. the `PCC-NBW-929` row at line 1276, the `AAO-NBW-001` skill-gate-script row at line 1277, the PCC-NBW-028 barrier row at line 1281).
+- [x] New content ASCII (mojibake scan); pre-existing box-drawing characters undisturbed.
+- [x] `bun run contracts:verify` green.
+- [x] `bun run hooks:verify` green.
+- [x] Edit confined to `national-brand-website.md`; no `validate-handoff-schema.ts`, no other blueprint, no skill edit.
 
 ## Rollout Notes
 
@@ -155,5 +176,6 @@ No runtime rollout; this is a blueprint-authoring change. The leaf-01 dependency
 
 ## Addendum Log
 
+- 2026-06-26: Review - Codex. Implementation QA pass over the active `national-brand-wiring` worktree. Verified the blueprint-only content diff, unchanged PCC-NBW-034/035/036, appended Phase Index/checkpoint rows, new PCC-NBW-037/038 row shape, canonical-domain Handoffs prose, focused `rg` audit, `bun run contracts:verify` exit 0, and `bun run hooks:verify` exit 0. No implementation defects found. The transient `.claude/hooks/tests/context-loading-coverage.md` status entry was hash-identical to `HEAD` and cleared before finalization.
 - 2026-06-26: Implementation synthesis. Migrated the stale pre-reversal scaffold (`Status: Blocked`, `P-draft`, insert/re-point/renumber model) to the approved terminal-placement + convergence execution brief. Merged both implementation consultant positions plus both rebuttal addendums: convergent, no operator-decision fork. Resolved the staging delta — machine-checked-first is the recommended execution order, the acceptance gate is the final consistent artifact (not the intermediate verify). Adopted the global failure-code framing and the exact 035 row-shape precision (both `-` cells, `blocks_at_kind: hook`). Re-grounded live and corrected the Phase Contracts tail anchors (034/035/036 at lines 1278/1279/1280, table unordered, 037/038/url-indexing free). Leaf transitions to `I-synth` pending execution approval.
 - 2026-06-25: Implementation scaffold seeded during series materialization; blocked pending planning approval and the leaf-01 barrier. Superseded by the 2026-06-26 synthesis above.
