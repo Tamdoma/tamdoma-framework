@@ -8,6 +8,15 @@ model: opus
 tools: Read, Write, Glob, Grep, Bash, WebFetch
 output-type: artifact
 workspace: testing
+produces:
+  - key: schema-recommendations
+    consumers:
+      - skill: dev-build-astro
+        input: schema_recommendations_path
+  - key: meta-mapping
+    consumers:
+      - skill: dev-build-astro
+        input: meta_mapping_path
 inputs:
   required:
     - key: scope

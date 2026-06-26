@@ -1,0 +1,222 @@
+#!/usr/bin/env bun
+
+import * as fs from 'fs';
+import * as path from 'path';
+import { checkProducerConsumerBindings } from '../validation/validate-producer-consumer-bindings';
+import { parseBlueprintPhases } from '../infrastructure/phase-actor';
+import { getSkillContract, invalidateCache } from '../infrastructure/skill-registry';
+import type { ConsumerRoutingInputs, ProducerDeliverableBinding } from '../validation/validate-producer-consumer-bindings';
+import type { InputManifest } from '../types/contracts';
+
+let passed = 0;
+let failed = 0;
+
+function test(name: string, fn: () => void): void {
+  try {
+    fn();
+    passed++;
+    console.log(`  [PASS] ${name}`);
+  } catch (e) {
+    failed++;
+    console.log(`  [FAIL] ${name}`);
+    console.log(`    ${(e as Error).message}`);
+  }
+}
+
+function assert(condition: boolean, message: string): void {
+  if (!condition) throw new Error(message);
+}
+
+const SYNTHETIC_WORKSPACE = '__workspace-producer-consumer__';
+const SYNTHETIC_BLUEPRINT = 'producer-consumer-bindings-fixture';
+const ROOT_STATE_PATH = path.join(process.cwd(), '.spec', 'orchestrator', 'state.md');
+const ROOT_STATE_BACKUP = `${ROOT_STATE_PATH}.producer-consumer-test-backup`;
+const SYNTHETIC_CLAUDE_ROOT = path.join(process.cwd(), '.claude', 'workspaces', SYNTHETIC_WORKSPACE);
+const SYNTHETIC_SPEC_ROOT = path.join(process.cwd(), '.spec', 'workspaces', SYNTHETIC_WORKSPACE);
+
+const producerBindings: ProducerDeliverableBinding[] = [
+  {
+    producerSkill: 'test-audit-technical-seo',
+    deliverableKey: 'schema-recommendations',
+    consumers: [{ skill: 'dev-build-astro', input: 'schema_recommendations_path' }]
+  },
+  {
+    producerSkill: 'test-audit-technical-seo',
+    deliverableKey: 'meta-mapping',
+    consumers: [{ skill: 'dev-build-astro', input: 'meta_mapping_path' }]
+  }
+];
+
+const consumerManifests: Record<string, InputManifest | null> = {
+  'dev-build-astro': {
+    required: [
+      { key: 'output_path', type: 'path' },
+      { key: 'project_name', type: 'string' }
+    ],
+    optional: [
+      { key: 'meta_mapping_path', type: 'path' },
+      { key: 'schema_recommendations_path', type: 'path' }
+    ]
+  }
+};
+
+function resetWorkspaceCache(): void {
+  const pathsModule = require('../infrastructure/paths');
+  pathsModule.resetWorkspaceCache();
+}
+
+function backupState(): void {
+  if (!fs.existsSync(ROOT_STATE_PATH)) return;
+  fs.mkdirSync(path.dirname(ROOT_STATE_BACKUP), { recursive: true });
+  fs.copyFileSync(ROOT_STATE_PATH, ROOT_STATE_BACKUP);
+}
+
+function restoreState(): void {
+  if (fs.existsSync(ROOT_STATE_BACKUP)) {
+    fs.copyFileSync(ROOT_STATE_BACKUP, ROOT_STATE_PATH);
+    fs.unlinkSync(ROOT_STATE_BACKUP);
+  } else {
+    fs.rmSync(ROOT_STATE_PATH, { force: true });
+  }
+  fs.rmSync(SYNTHETIC_CLAUDE_ROOT, { recursive: true, force: true });
+  fs.rmSync(SYNTHETIC_SPEC_ROOT, { recursive: true, force: true });
+  resetWorkspaceCache();
+}
+
+function writeFile(targetPath: string, content: string): void {
+  fs.mkdirSync(path.dirname(targetPath), { recursive: true });
+  fs.writeFileSync(targetPath, content, 'utf8');
+  resetWorkspaceCache();
+}
+
+function activateSyntheticWorkspace(): void {
+  writeFile(ROOT_STATE_PATH, `---
+mode: direct
+workspace: ${SYNTHETIC_WORKSPACE}
+---
+
+# Root State
+`);
+}
+
+function writeSyntheticWorkspaceBlueprint(inputsBlock: string): void {
+  writeFile(path.join(SYNTHETIC_CLAUDE_ROOT, 'manifest.yaml'), `name: ${SYNTHETIC_WORKSPACE}
+scope: named
+default_artifact_root: ${SYNTHETIC_WORKSPACE}/
+default_planning_root: .spec/workspaces/${SYNTHETIC_WORKSPACE}/
+`);
+  writeFile(path.join(SYNTHETIC_CLAUDE_ROOT, 'blueprints', `${SYNTHETIC_BLUEPRINT}.md`), `---
+name: ${SYNTHETIC_BLUEPRINT}
+version: "1.0.0"
+workspace_package: ${SYNTHETIC_WORKSPACE}
+workspace_scope: named
+artifact_root: ${SYNTHETIC_WORKSPACE}/
+planning_root: .spec/workspaces/${SYNTHETIC_WORKSPACE}/
+phases:
+  - name: seo-planning
+    skill: test-audit-technical-seo
+    checkpoint: false
+  - name: development-page-assembly
+    skill: dev-build-astro
+    checkpoint: false
+${inputsBlock}
+---
+
+# Synthetic Producer Consumer Fixture
+
+The development phase prose mentions schema-recommendations.md and meta-mapping.md in every case.
+`);
+}
+
+function parsedRoutingInputs(inputsBlock: string): Record<string, ConsumerRoutingInputs[]> {
+  activateSyntheticWorkspace();
+  writeSyntheticWorkspaceBlueprint(inputsBlock);
+  const phases = parseBlueprintPhases(SYNTHETIC_BLUEPRINT);
+  assert(phases !== null, 'Expected synthetic blueprint to parse');
+  const routes = phases
+    .filter((phase) => phase.skill === 'dev-build-astro')
+    .map((phase) => ({
+      blueprint: SYNTHETIC_BLUEPRINT,
+      phase: phase.name,
+      inputs: phase.inputs ?? {}
+    }));
+
+  return { 'dev-build-astro': routes };
+}
+
+function codesFor(inputsBlock: string): string[] {
+  return checkProducerConsumerBindings({
+    producerBindings,
+    consumerManifests,
+    routingInputs: parsedRoutingInputs(inputsBlock)
+  }).violations.map((violation) => violation.code);
+}
+
+function inputBlock(entries: string[]): string {
+  return [
+    '    inputs:',
+    '      output_path: .',
+    '      project_name: fixture',
+    ...entries.map((entry) => `      ${entry}: /.spec/workspaces/fixture/${entry}.md`)
+  ].join('\n');
+}
+
+console.log('Producer Consumer Binding Tests');
+console.log('================================');
+console.log('');
+
+backupState();
+
+test('unbound schema recommendations fires BLUEPRINT_KEY_MISSING', () => {
+  const codes = codesFor(inputBlock(['meta_mapping_path']));
+  assert(codes.includes('BLUEPRINT_KEY_MISSING'), `Expected BLUEPRINT_KEY_MISSING, got ${JSON.stringify(codes)}`);
+});
+
+test('bound schema recommendations and meta mapping pass', () => {
+  const result = checkProducerConsumerBindings({
+    producerBindings,
+    consumerManifests,
+    routingInputs: parsedRoutingInputs(inputBlock(['meta_mapping_path', 'schema_recommendations_path']))
+  });
+  assert(result.violations.length === 0, `Expected no violations, got ${JSON.stringify(result.violations)}`);
+});
+
+test('prose-only schema recommendations still fires BLUEPRINT_KEY_MISSING', () => {
+  const codes = codesFor(inputBlock(['meta_mapping_path']));
+  assert(codes.includes('BLUEPRINT_KEY_MISSING'), `Expected BLUEPRINT_KEY_MISSING, got ${JSON.stringify(codes)}`);
+});
+
+test('undeclared consumer input fires CONSUMER_INPUT_UNDECLARED', () => {
+  const result = checkProducerConsumerBindings({
+    producerBindings: [{
+      producerSkill: 'test-audit-technical-seo',
+      deliverableKey: 'dead-key',
+      consumers: [{ skill: 'dev-build-astro', input: 'missing_manifest_key' }]
+    }],
+    consumerManifests,
+    routingInputs: parsedRoutingInputs(inputBlock(['meta_mapping_path']))
+  });
+  const codes = result.violations.map((violation) => violation.code);
+  assert(codes.includes('CONSUMER_INPUT_UNDECLARED'), `Expected CONSUMER_INPUT_UNDECLARED, got ${JSON.stringify(codes)}`);
+});
+
+test('registry parse preserves produces consumer bindings', () => {
+  invalidateCache();
+  const contract = getSkillContract('test-audit-technical-seo');
+  const schemaRecommendations = contract?.produces?.find((entry) => entry.key === 'schema-recommendations');
+  const metaMapping = contract?.produces?.find((entry) => entry.key === 'meta-mapping');
+  assert(
+    schemaRecommendations?.consumers?.[0]?.input === 'schema_recommendations_path',
+    `Expected schema recommendations consumer binding, got ${JSON.stringify(schemaRecommendations)}`
+  );
+  assert(
+    metaMapping?.consumers?.[0]?.input === 'meta_mapping_path',
+    `Expected meta mapping consumer binding, got ${JSON.stringify(metaMapping)}`
+  );
+});
+
+restoreState();
+
+console.log('');
+console.log(`Results: ${passed} passed, ${failed} failed`);
+process.exit(failed > 0 ? 1 : 0);

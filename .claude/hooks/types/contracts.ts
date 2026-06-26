@@ -26,11 +26,17 @@ export interface InputManifest {
   one_of?: OneOfGroup[];
 }
 
+export interface ProducesConsumerBinding {
+  skill: string;
+  input: string;
+}
+
 export interface ProducesEntry {
   key: string;
   output_path_pattern?: string;
   format?: string;
   description?: string;
+  consumers?: ProducesConsumerBinding[];
 }
 
 export interface SkillContract {

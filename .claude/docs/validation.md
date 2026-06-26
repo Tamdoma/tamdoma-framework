@@ -40,6 +40,12 @@ Parallel-execution handoffs are also checked before spawn. A `parallelizable: tr
 | `parallel_override` | Consumed | Sequential execution override |
 | `pending_log_read` | Consumed | Log consumption enforcement |
 
+## Static Contract Gates
+
+| Gate | Scope | Status |
+|------|-------|--------|
+| Producer-consumer binding validator | Declared `produces[].consumers[]` deliverables must name a typed consumer manifest input and appear in routed blueprint phase `inputs:`. | Fixture-enforced now through `hooks:selftest`; live repository enforcement is staged for `05s-cross-scope-build-verify`. |
+
 ## Post-Skill Verification
 
 After a skill completes, hooks still perform deterministic verification before progression:
