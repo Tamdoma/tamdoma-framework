@@ -4,6 +4,8 @@
 
 Optimize pages for search engines with meta tags, OpenGraph, JSON-LD structured data, sitemaps, and robots.txt.
 
+For JSON-LD / structured-data generation, use this guide as fallback guidance only when no schema recommendations artifact is bound through the handoff. Meta tags, OpenGraph, sitemap, and robots.txt guidance remain primary.
+
 ## Meta Tags
 
 ### Basic SEO Component

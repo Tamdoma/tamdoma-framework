@@ -49,6 +49,9 @@ inputs:
     - key: meta_mapping_path
       type: path
       description: "Path to seo-planning meta-mapping.md (authoritative source for meta.title/meta.description)"
+    - key: schema_recommendations_path
+      type: path
+      description: "Path to seo-planning schema-recommendations.md from Phase 2c/2b (authoritative source for structured-data recommendations when supplied)"
     - key: media_manifest_path
       type: path
       description: "Path to media manifest JSON mapping photos to pages/sections"

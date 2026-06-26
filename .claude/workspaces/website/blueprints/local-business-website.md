@@ -1086,12 +1086,13 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 - `component_library_path`: `/.spec/workspaces/[workspace]/deliverables/design/components/[project]/` (`_component-library.html` + `_component-map.json`)
 - `composition_maps_path`: `/.spec/workspaces/[workspace]/deliverables/design/compositions/[project]/`
 - `meta_mapping_path`: `/.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/meta-mapping.md`
+- `schema_recommendations_path`: `/.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/schema-recommendations.md`
 - `design_system_path`: design system tokens path
 - `media_path` (when `/.spec/shared/business/media/photos/` contains files)
 - Content files
 - Asset manifest
 - SEO meta mapping from Phase 2c
-- Schema recommendations from Phase 2c
+- Schema recommendations from Phase 2c via `schema_recommendations_path`
 - `analytics_config_path`: `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml`
 - Implementation guide path
 
@@ -1100,7 +1101,7 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 - Composition maps exist for all pages in `compositions/[project]/`
 - Content integrated (no lorem ipsum)
 - meta-mapping.md accessible
-- schema-recommendations.md accessible
+- schema-recommendations.md accessible via `schema_recommendations_path`
 - analytics-config.yaml exists
 
 **Failure action:** retry
