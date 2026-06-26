@@ -113,20 +113,33 @@ Prefer the lowest net complexity change that satisfies the issue. Reuse, reshape
 
 ## Review Addendum
 
-Pending implementation review.
+QA review completed for the implementation worktree. No blocking findings found.
+
+Verified directly:
+- `bun run hooks:typecheck` passed.
+- `bun .claude/hooks/tests/test-producer-consumer-bindings.ts` passed 5/5.
+- `bun run contracts:verify` passed, with the pre-existing backlink `outputs_written` warnings only.
+- `scanLiveProducerConsumerBindings()` is exported but only referenced by its own module export; it is not wired into `framework:verify`.
+- No content diff touches `dev-build-astro/SKILL.md`, the website blueprints, or `seo-structured-data.md` (the last path is not tracked in this checkout).
+
+Accepted from implementer evidence:
+- `bun run hooks:selftest` passed.
+- `bun run framework:verify` passed with the same pre-existing contracts warnings.
+
+Scope note: `.claude/workflow/skill-dependencies.yaml` changed only as generated output from `bun run generate:deps` after the producer `produces:` entries were added. This is legitimate generated-output drift required by `contracts:verify`, not an overscope finding.
 
 ## Regression Checklist
 
-- [ ] `bun run hooks:typecheck` passes (additive optional field, named interface).
-- [ ] `bun run hooks:selftest` passes including the new `test-producer-consumer-bindings.ts`.
-- [ ] `bun run framework:verify` is green; no live blueprint scan fires this leaf.
-- [ ] unbound fixture FIRES `BLUEPRINT_KEY_MISSING`; bound fixture PASSES; prose-only fixture FIRES `BLUEPRINT_KEY_MISSING` (exact code pinned).
-- [ ] `meta-mapping` positive control PASSES on the bound fixture.
-- [ ] Registry parse preserves `produces[*].consumers` (`getSkillContract` assertion).
-- [ ] Pure core has no `fs`/registry imports; routing enumeration lives only in the live-scan wrapper.
-- [ ] No leaf-01-owned file touched (`dev-build-astro/SKILL.md`, three website blueprints, `seo-structured-data.md`) — `files_disjoint` preserved (`SERIES.md:15`).
-- [ ] `skill-dependencies.yaml` unchanged; no new top-level `test:*` package script.
-- [ ] `scanLiveProducerConsumerBindings()` exported but not invoked from `framework:verify`.
+- [x] `bun run hooks:typecheck` passes (additive optional field, named interface).
+- [x] `bun run hooks:selftest` passes including the new `test-producer-consumer-bindings.ts`.
+- [x] `bun run framework:verify` is green; no live blueprint scan fires this leaf.
+- [x] unbound fixture FIRES `BLUEPRINT_KEY_MISSING`; bound fixture PASSES; prose-only fixture FIRES `BLUEPRINT_KEY_MISSING` (exact code pinned).
+- [x] `meta-mapping` positive control PASSES on the bound fixture.
+- [x] Registry parse preserves `produces[*].consumers` (`getSkillContract` assertion).
+- [x] Pure core has no `fs`/registry imports; routing enumeration lives only in the live-scan wrapper.
+- [x] No leaf-01-owned file touched (`dev-build-astro/SKILL.md`, three website blueprints, `seo-structured-data.md`) — `files_disjoint` preserved (`SERIES.md:15`).
+- [x] Generated `skill-dependencies.yaml` refreshed by `bun run generate:deps` because `contracts:verify` requires current producer-output metadata; no new top-level `test:*` package script.
+- [x] `scanLiveProducerConsumerBindings()` exported but not invoked from `framework:verify`.
 
 ## Rollout Notes
 
@@ -140,6 +153,7 @@ The producer→consumer binding validator exists as a pure cross-file module wit
 
 - Scaffold created during series materialization from parent seed `issues/open/fix-upgrade-schema.md`.
 - Implementation synthesis merged both consultant independent positions plus both rebuttal addendums into this execution brief. Both consultants converged on the full spine before rebuttal; the three adjudicated differences resolved on host-codebase evidence with no surviving user fork: (1) **fixture vehicle** → temp synthetic-workspace blueprint run through the real `parseBlueprintPhases`, fixtures+driver under `.claude/hooks/tests/` wired to `hooks:selftest` (Claude conceded its `expected.json`/section-traceability model; grounded by `test-phase-actor.ts:135,216` and the absence of any `expected.json` runner under `.claude/hooks/tests/`, with `test:section-traceability` being a skill-folder script at `package.json:38,50`); (2) **violation discriminator** → two distinct top-level named codes `CONSUMER_INPUT_UNDECLARED`/`BLUEPRINT_KEY_MISSING` with a purpose-built result type (both sides converged: Codex conceded the codes, Claude held the two-named-code shape; grounded by `test-validate-handoff-schema-invariants.ts:34-36`); (3) **naming + binding type** → named `ProducesConsumerBinding` interface and module `validate-producer-consumer-bindings.ts` (Claude conceded both, deferring the module name to synthesis; grounded by the named-`export interface` convention at `contracts.ts:1-42`). Re-confirmed the load-bearing contracts on live surfaces: registry blind cast (`skill-registry.ts:152`), `ProducesEntry` shape (`contracts.ts:29-34`), `parseBlueprintPhases` by-name + `inputs: Record<string, unknown>` (`phase-actor.ts:106,36`), and the selftest→verify chain (`package.json:8,68,50`).
+- Mandatory QA review completed with no blocking findings; the only plan divergence is generated `skill-dependencies.yaml` refresh required by `contracts:verify` after adding producer outputs.
 
 ## Grounding Anchors
 
@@ -164,3 +178,4 @@ The producer→consumer binding validator exists as a pure cross-file module wit
 - `parseBlueprintPhases` resolves blueprints **by name** from the active workspace and returns `inputs?: Record<string, unknown>` (`phase-actor.ts:106,36`) — confirmed; the fixture vehicle is a temp synthetic-workspace blueprint run through the real parser, and the pure core consumes that exact shape.
 - The host test convention asserts on **specific named codes** (`test-validate-handoff-schema-invariants.ts:34-36`) — confirmed; the prose-only fixture must pin `BLUEPRINT_KEY_MISSING`, so the two-distinct-named-code shape is the host-fitting choice over a single descriptive "failure kind" field.
 - The gate must match a typed `handoff.inputs` key, not a deliverable-name prose substring (`input-manifest.md:16`) — confirmed; carried from planning, unchanged.
+- The plan said generated `.claude/workflow/skill-dependencies.yaml` should stay untouched, but live `contracts:verify` now requires the generated dependency map to include the new `meta-mapping` and `schema-recommendations` producer entries after the `produces:` block is added. QA accepts the refreshed generated file as legitimate generated-output drift, not a hand-edit or scope leak.

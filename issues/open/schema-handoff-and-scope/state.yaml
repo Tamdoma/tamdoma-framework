@@ -6,7 +6,7 @@ leaves:
     phase: D-merge
     created: '2026-06-25T20:48:46+02:00'
   unconsumed-deliverable-gate:
-    phase: I-ready
+    phase: C-ready
     created: '2026-06-25T20:48:46+02:00'
   graph-id-renderer:
     phase: P-draft
