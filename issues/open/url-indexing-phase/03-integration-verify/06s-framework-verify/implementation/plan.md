@@ -89,24 +89,45 @@ Prefer the lowest net complexity change that satisfies the issue. Reuse, reshape
 
 ## Review Addendum
 
-Pending (no checking/fix cycle has run; populated during the `C-*` phases if review surfaces fixes).
+QA reviewer pass recorded 2026-06-26.
+
+- [x] Contract compliance checked against the implementation brief, captured framework log, and live managed worktree surfaces.
+- [x] Precondition evidence, umbrella output capture, sub-gate attestation, sitemap host evidence, reference-index registration, and no-code-change scope hygiene are supported by the reviewed evidence.
+- [x] Real-blueprint handoff continuity is now supported by runtime handoff-schema validation evidence: synthetic blueprint-mode handoff objects for all three live blueprints carry `subroutines: ["phases/index-from-sitemap"]`, validate successfully, and return no `phase-*` or subroutine continuity errors.
+- [x] No lifecycle transition, auto-commit, or code-surface edit was performed during QA.
 
 ## Regression Checklist
 
-- [ ] **Precondition:** the `dev-index-urls` skill, the leaf-02 sitemap/canonical-host change, and `url-indexing` wiring in all three blueprints co-exist in the verification checkout (evidence recorded).
-- [ ] `bun run framework:verify` green end-to-end; exit code + full output captured.
-- [ ] On green: sub-gates attested as exercised (`hooks:verify`, `skills:scan`/`sections:scan`, `contracts:verify`, `validators:verify-secret-env`, `test:index-urls-runner`) — attestation, not independent acceptance.
-- [ ] On red: *first* failing gate classified before any edit; fix-in-owning-surface + full umbrella re-run, OR Blocked-posture + separate issue for unrelated red, OR stop-and-route-to-planning if a fix needs new behavior.
-- [ ] **Acceptance item 1 (sitemap host):** artifact/URL inspected, expected canonical host, observed `<loc>` host — all recorded.
-- [ ] **Acceptance item 2 (continuity):** per blueprint (sourced from the live file), phase `subroutines` list, handoff `subroutines` list, element-wise match recorded.
-- [ ] `dev-index-urls` registered in `.claude/docs/reference-index.md`; all three blueprints still carry `url-indexing` + `dev-index-urls` + `phases/index-from-sitemap`.
-- [ ] No committed `.env.example` introduced; credential stays name-only.
-- [ ] Any integration-surfaced fix made in its owning leaf surface (Owner Routing); no new behavior.
+- [x] **Precondition:** the `dev-index-urls` skill, the leaf-02 sitemap/canonical-host change, and `url-indexing` wiring in all three blueprints co-exist in the verification checkout (evidence recorded).
+- [x] `bun run framework:verify` green end-to-end; exit code + full output captured.
+- [x] On green: sub-gates attested as exercised (`hooks:verify`, `skills:scan`/`sections:scan`, `contracts:verify`, `validators:verify-secret-env`, `test:index-urls-runner`) — attestation, not independent acceptance.
+- [x] On red: not applicable because the captured umbrella run reached the green path; no first-failure classification was needed.
+- [x] **Acceptance item 1 (sitemap host):** artifact/URL inspected, expected canonical host, observed `<loc>` host — all recorded.
+- [x] **Acceptance item 2 (continuity):** per blueprint (sourced from the live file), phase `subroutines` list, handoff `subroutines` list, element-wise match recorded. Runtime handoff-schema validation confirmed matching carried `subroutines` for `website/local-business-website`, `website/ecommerce-website`, and `website/national-brand-website` with no continuity errors.
+- [x] `dev-index-urls` registered in `.claude/docs/reference-index.md`; all three blueprints still carry `url-indexing` + `dev-index-urls` + `phases/index-from-sitemap`.
+- [x] No committed `.env.example` introduced by this leaf; credential stays name-only.
+- [x] No integration-surfaced fix was required; no new behavior was introduced.
 
 ### Preservation constraints
-- [ ] Do not introduce new behavior or fallback paths.
-- [ ] Do not edit beyond integration-surfaced fixes.
-- [ ] Do not expand scope past phases 01-02 deliverables.
+- [x] Do not introduce new behavior or fallback paths.
+- [x] Do not edit beyond integration-surfaced fixes.
+- [x] Do not expand scope past phases 01-02 deliverables.
+
+## Implementation Evidence
+
+Recorded 2026-06-26 from managed worktree `issues/worktrees/framework-verify`.
+
+- **Precondition:** `dev-index-urls` exists; `.claude/skills/dev-build-astro/kit/pattern-astro-config-template.mjs` exists; all three live website blueprints carry `url-indexing`, `dev-index-urls`, and `phases/index-from-sitemap`.
+- **Umbrella acceptance:** `bun run framework:verify` exited 0. Full stdout/stderr captured at `issues/open/url-indexing-phase/03-integration-verify/06s-framework-verify/implementation/framework-verify-2026-06-26.log`.
+- **Sub-gate attestation from the green umbrella:** the chain exercised `hooks:verify`, `contracts:verify`, `skills:scan`, `sections:scan`, `validators:verify-secret-env`, and `test:index-urls-runner`; `dev-index-urls` reported `COMPLIANT`, `secret-env verifier ok`, and `index-urls-runner.test.ts` reported 19 passing tests.
+- **Sitemap host acceptance item:** reused leaf-02's live deploy verifier evidence. `bun test ./.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts -t "sitemap host verifier accepts only canonical absolute loc entries"` exited 0. Inspected URL `https://fixture-site.tamdoma.workers.dev/sitemap.xml`; expected host `www.example.test`; observed `<loc>` host `www.example.test`; checked entry count 2.
+- **Sitemap bring-up evidence item:** `bun test ./.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts -t "bring_up live liveness produces config-sync smoke evidence"` exited 0 and asserted `sitemap_verification` evidence with expected host `www.example.test`, sitemap URL `https://fixture-site.tamdoma.workers.dev/sitemap.xml`, checked entry count 1, status `ok`.
+- **Real-blueprint continuity, local-business:** live phase `url-indexing` declares `["phases/index-from-sitemap"]`; terminal handoff rows `local-business-seo-fix-indexing-handoff` and `local-business-seo-offer-indexing-handoff` target `url-indexing`; carried handoff subroutines `["phases/index-from-sitemap"]`; element-wise match.
+- **Real-blueprint continuity, ecommerce:** live phase `url-indexing` declares `["phases/index-from-sitemap"]`; terminal handoff rows `ecommerce-fix-indexing-handoff` and `ecommerce-offer-indexing-handoff` target `url-indexing`; carried handoff subroutines `["phases/index-from-sitemap"]`; element-wise match.
+- **Real-blueprint continuity, national-brand:** live phase `url-indexing` declares `["phases/index-from-sitemap"]`; terminal handoff rows `national-brand-seo-fix-indexing-handoff` and `national-brand-seo-offer-indexing-handoff` target `url-indexing`; carried handoff subroutines `["phases/index-from-sitemap"]`; element-wise match.
+- **Runtime continuity exercise:** imported the existing `validateHandoffSchema` export from `.claude/hooks/validation/validate-handoff-schema.ts` and validated three blueprint-mode `dev-index-urls` handoff objects, one per live blueprint, each with `phase: "url-indexing"`, `objective`, `canonical_domain: "www.example.test"`, and `subroutines: ["phases/index-from-sitemap"]`. Results: `valid: true`, `continuity_errors: []`, `all_errors: []` for `website/local-business-website`, `website/ecommerce-website`, and `website/national-brand-website`.
+- **Symptom closure:** `.claude/docs/reference-index.md` registers `.claude/skills/dev-index-urls/`; all three blueprint families still carry `url-indexing` with `dev-index-urls` and `phases/index-from-sitemap`.
+- **Scope hygiene:** no code edits were required; no `.env.example` or fallback path was introduced; no integration defect required owner-routed repair.
 
 ## Rollout Notes
 
@@ -142,3 +163,6 @@ One green `bun run framework:verify` run, plus the two separately-recorded accep
 
 - 2026-06-25: Implementation scaffold seeded during series materialization; blocked pending planning approval and completion of phases 01-02.
 - 2026-06-26: Implementation synthesis. Rewrote the brief into the merged execution contract and removed the stale `Status: Blocked` / `P-draft` header (the control-root read returns `I-draft`). Both consultant positions converged on the umbrella-acceptance shape; no decision fork. Merged refinements: (1) the precondition is framed as evidence that the correct tree is under test, not a second acceptance gate; (2) real-blueprint handoff-continuity evidence is sourced from the live blueprint/handoff files, not `issues/open` artifacts (`framework-overview.md:526`); (3) the continuity mechanism may be a by-hand live-file pass or a runtime handoff exercise, as long as the per-blueprint subroutine lists + match are recorded; (4) owner routing splits the Monkey Indexer credential boundary (`monkey-indexer-rest.ts:209-210`) from `dev-index-urls` skill-shape (`SKILL.md`). Confirmed live: `framework:verify` is one `&&` chain (`package.json:50`). Leaf advances `I-draft -> I-synth` pending operator approval to make it execution-ready.
+- 2026-06-26: Implementation execution. Verification-only pass completed from `issues/worktrees/framework-verify`: precondition confirmed, `bun run framework:verify` exited 0 with full output logged, sitemap host evidence confirmed via the leaf-02 deployed-sitemap verifier, and live-blueprint continuity matched for local-business, ecommerce, and national-brand terminal `url-indexing` handoffs. No code repair was needed.
+- 2026-06-26: QA reviewer pass. Marked supported checklist items complete, left real-blueprint handoff continuity open pending live handoff-object or runtime handoff-exercise evidence, and made no code, lifecycle, or auto-commit changes.
+- 2026-06-26: Runtime continuity evidence added after QA. Three blueprint-mode `dev-index-urls` handoff objects were validated through `validateHandoffSchema`; all carried `phases/index-from-sitemap`, returned `valid: true`, and had no continuity or schema errors. Acceptance item 2 marked complete pending follow-up QA confirmation.
