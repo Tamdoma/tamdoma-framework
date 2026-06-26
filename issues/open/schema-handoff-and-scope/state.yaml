@@ -6,7 +6,7 @@ leaves:
     phase: I-draft
     created: '2026-06-25T20:48:46+02:00'
   unconsumed-deliverable-gate:
-    phase: P-synth
+    phase: I-draft
     created: '2026-06-25T20:48:46+02:00'
   graph-id-renderer:
     phase: P-draft
