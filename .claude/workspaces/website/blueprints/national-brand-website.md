@@ -196,6 +196,11 @@ phases:
     checkpoint: true
     actor: system
     invokes_blueprint: website/technical-seo-fix
+  - name: url-indexing
+    skill: dev-index-urls
+    checkpoint: true
+    subroutines:
+      - phases/index-from-sitemap
 ---
 
 # National Brand Website
@@ -205,7 +210,7 @@ End-to-end workflow for creating a website for a national brand: SaaS, e-commerc
 ## Metadata
 - **Name:** national-brand-website
 - **Version:** 2.0.0
-- **Complexity:** 33 phases (sequential with parallel sub-phases, explicit verification phases, and optional SEO excursion tail)
+- **Complexity:** 34 phases (sequential with parallel sub-phases, explicit verification phases, optional SEO excursion tail, and terminal URL indexing)
 - **Business Models:** B2B, B2C, B2B2C, D2C
 
 ## Workflow Diagram
@@ -431,6 +436,7 @@ content-writing-execution (no checkpoint)
 | 30 | `seo-audit-offer` | manual | user | Yes |
 | 31 | `seo-audit-call` | manual | system | No |
 | 32 | `seo-fix-call` | manual | system | Yes |
+| 33 | `url-indexing` | dev-index-urls | skill | Yes |
 
 ## Architecture
 
@@ -993,6 +999,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 | 6a-i | arch-create-analytics-config (preflight) | artifact | Validated credentials, workspace IDs |
 | 6a-ii | arch-create-analytics-config (execute) | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/ |
 | 6-go-live | dev-cf-workers-deploy (go_live) | log | Custom-domain cutover evidence |
+| url-indexing | dev-index-urls | artifact | URL indexing submission result |
 
 ## Handoffs
 
@@ -1238,6 +1245,20 @@ All skill phases still receive deterministic deliverable verification in the hoo
 
 **Failure action:** block
 
+### SEO Tail to URL Indexing
+**Context to pass:**
+- `canonical_domain` resolved from the production domain confirmed during `deployment-go-live`
+- `sitemap_url` when the deployed site uses a non-default sitemap location
+- Accept path evidence from `seo-fix-call` when the Technical SEO Audit excursion runs and fixes are applied or deferred
+- Decline path evidence from `seo-audit-offer` when the operator skips the audit; this path still carries `canonical_domain` directly to `url-indexing`
+
+**Validation criteria:**
+- The production canonical host is known before indexing
+- `canonical_domain` is present for `phases/index-from-sitemap`
+- Both terminal handoff paths reach `url-indexing`: `seo-fix-call` through `PCC-NBW-037` and `seo-audit-offer` through `PCC-NBW-038`
+
+**Failure action:** block
+
 ## Phase Contracts
 
 ### Blocking
@@ -1278,6 +1299,8 @@ All skill phases still receive deterministic deliverable verification in the hoo
 | `national-brand-golive-seo-offer-handoff` | deployment-go-live | seo-audit-offer | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-034 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `national-brand-seo-offer-audit-call-handoff` | seo-audit-offer | seo-audit-call | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-035 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `national-brand-seo-fix-return-gate` | seo-fix-call | seo-fix-call | - | - | deterministic-deliverable-verification | checkpoint | seo-fix-call | PCC-NBW-036 | .claude/workflow/orchestrator/verification.md |
+| `national-brand-seo-fix-indexing-handoff` | seo-fix-call | url-indexing | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-037 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `national-brand-seo-offer-indexing-handoff` | seo-audit-offer | url-indexing | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-038 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `national-brand-data-foundation-barrier` | development-data-extraction | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-NBW-028 | .claude/workflow/orchestrator/verification.md |
 | `national-brand-component-foundation-barrier` | development-component-build | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-NBW-029 | .claude/workflow/orchestrator/verification.md |
 | `national-brand-canonical-data-source-coverage` | composition-maps | development-data-extraction | - | - | skill-gate-script | skill-gate-script | development-data-extraction | PCC-NBW-030 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
@@ -1320,6 +1343,7 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 11. **After Phase 6a-ii (Analytics Apply — Execute):** Review created GTM/GA4 resources and verify tag firing
 12. **After Phase 30 (SEO Audit Offer):** Decide whether to run the Technical SEO Audit excursion
 13. **After Phase 32 (SEO Fix Return):** Review applied/deferred fixes and consumer record
+14. **After Phase 33 (URL Indexing):** Review URL indexing submission result
 
 **Note:** Phase 2c (SEO Planning), Phase 3a (Content Writing — Prep), Phase 4d (Composition Maps), Phase 4e (Analytics Config), Phase 5a (Data Extraction), Phase 5b (Component Build), and Phase 6a-i (Analytics Apply — Preflight) have no user checkpoints - these are technical artifacts with deterministic deliverable verification.
 
@@ -1351,6 +1375,7 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 | design-create-compositions | Exists | design | Per-page composition maps |
 | dev-build-astro | Exists | development | Scope-agnostic |
 | arch-create-analytics-config | Exists | architecture | v3.1.0 plan + apply mode |
+| dev-index-urls | Exists | development | Scope-agnostic |
 
 ### Required Folders
 - `/.spec/shared/business/` - Business input workspace (national structure)
