@@ -143,6 +143,9 @@ libraries:
     - path: libraries/seo-structured-data.md
       default_load: true
       purpose: SEO and structured data implementation
+    - path: libraries/schema-graph-rendering.md
+      default_load: true
+      purpose: Spec-driven JSON-LD @graph rendering from bound schema recommendations
     - path: libraries/tailwind-integration.md
       default_load: true
       purpose: Tailwind CSS v4 integration

@@ -1283,11 +1283,15 @@ export const onRequest = defineMiddleware(async (context, next) => {
 Add structured data and meta tags:
 
 1. OpenGraph images (1200x630px)
-2. JSON-LD structured data
+2. JSON-LD structured data:
+   - If the active blueprint/handoff declares `schema_recommendations_path` and the bound path is readable, render the producer's resolved `@graph` per `../../libraries/schema-graph-rendering.md`. Emit one JSON-LD script per page and suppress only the fallback JSON-LD examples from `../../libraries/seo-structured-data.md`.
+   - If that binding is declared but `schema_recommendations_path` is absent or unreadable, halt exactly as specified in `../../libraries/schema-graph-rendering.md`.
+   - If no schema recommendations binding is declared for the active flow, use the JSON-LD fallback guidance in `../../libraries/seo-structured-data.md`.
 3. Sitemap via @astrojs/sitemap
 4. robots.txt configuration
 
 **Reference:** `../../libraries/seo-structured-data.md`
+**Reference:** `../../libraries/schema-graph-rendering.md`
 
 ### Phase 13: Optimize
 

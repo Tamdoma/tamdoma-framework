@@ -37,7 +37,7 @@ Every Astro-emitting skill must render writer-authored prose through `md()` (blo
 ## Required Libraries
 
 The files below are already loaded in this fork.
-- 12 libraries from default_load
+- 13 libraries from default_load
 
 ### Library: astro-syntax-quickref.md
 
@@ -3572,6 +3572,71 @@ Sitemap: ${import.meta.env.SITE}/sitemap-index.xml
 4. **Test OG images** - Use social debuggers
 5. **Validate JSON-LD** - Use Schema.org validator
 6. **Submit sitemap** - In Google Search Console
+
+
+---
+
+### Library: schema-graph-rendering.md
+
+# Schema Graph Rendering
+
+## Purpose
+
+Render JSON-LD from the bound schema recommendations artifact when `schema_recommendations_path` is supplied by the active blueprint/handoff. This library owns consumption, token resolution, and safe emission only; the producer artifact remains the source of truth for the `@graph` content.
+
+Use `seo-structured-data.md` for JSON-LD only when the active flow has no schema recommendations binding. Its meta tags, OpenGraph, sitemap, and robots.txt guidance remain primary in every branch.
+
+## Branch Contract
+
+- **Bound and readable:** read `schema_recommendations_path` at build time, select the page's recommended JSON-LD graph from that artifact, resolve tokens, and emit exactly one `<script type="application/ld+json">` block containing one object with `@context: "https://schema.org"` and a single `@graph` array.
+- **Binding declared but absent or unreadable:** halt with the exact operator-facing message below. Do not fall back to generic JSON-LD.
+- **No schema binding declared by the active blueprint/handoff:** use `seo-structured-data.md` as the JSON-LD fallback.
+
+The declared binding signal comes from the active blueprint/handoff development edge for `schema_recommendations_path`, surfaced through `handoff.inputs.*`; it does not come from the `whole-skill-default` local input manifest.
+
+```text
+HALT: SCHEMA_SPEC_UNCONSUMED
+Phase 12 (SEO / JSON-LD) expected schema_recommendations_path but it was absent.
+The active blueprint declares a schema-recommendations -> dev-build-astro binding
+(planning Phase 2c/2b produces schema-recommendations.md), so falling back to the generic
+seo-structured-data.md library would silently ship non-spec, scope-blind JSON-LD
+(flat, no @graph/@id). Build halted for operator decision:
+  - supply/repair the schema_recommendations_path handoff, or
+  - explicitly authorize generic-library fallback for this run.
+```
+
+## Selection
+
+Treat `schema_recommendations_path` as a live build input. For each route, select the recommendation by the route-to-page-type mapping supplied in that artifact. The producer-side `schema-recommendation.md` templates are the contract shape and illustrative examples, not builder-owned templates to copy here.
+
+Render whatever entity set the selected `@graph` contains. Do not add a local-business-only type allow-list, and do not reject national-brand or ecommerce entity types solely because they differ from local-business examples.
+
+## Token Resolution
+
+Resolve producer tokens from existing build data before emission:
+
+| Token(s) | Source |
+|---|---|
+| `[Home_URL]`, `[site-url]` | The canonical site URL from `astro.config.mjs` `site`, normalized as the homepage base URL. |
+| `[Current_URL]`, `[Page_URL]` | The current route projected onto the canonical site URL. |
+| `[Service_URL]`, `[Location_URL]` | The relevant service or location route projected onto the canonical site URL. |
+| `[Business Name]`, `[Business description]`, `[Phone]`, `[Email]`, `[Street]`, `[City]`, `[State]`, `[ZIP]`, `[LAT]`, `[LONG]`, `[Logo_URL]`, `[Price Range]`, `[Business_Schema_Type]`, opening hours, `sameAs` URLs | Step 0.5 business-data discovery and explicit handoff inputs when supplied. |
+| `[Service Name]` | The current service route data. |
+| `[Area Name]` | The current service-area or location route data. |
+
+If an optional token has no available value, omit the containing optional property. Never emit a residual `[Token]` string.
+
+## ID Resolution
+
+The organization `@id` always uses the homepage URL: `[Home_URL]#organization` / `[site-url]#organization`. Never derive that organization `@id` from a subpage URL.
+
+Preserve same-page `@id` resolution. Every emitted page must define every `@id` it references within that page's single `@graph`. On subpages, keep the compact organization entity inline rather than referencing only the homepage graph.
+
+## Emission Safety
+
+JSON-encode every substituted value. Escape any literal `</script>` sequence inside values as `<\/script>` before embedding the JSON-LD in HTML. Validate the final emitted string with `JSON.parse()` before treating the page as complete.
+
+After resolution and before emission, fail the build if any producer token pattern remains in the JSON-LD. The emitted page must contain exactly one JSON-LD script for the bound graph branch; suppress only the JSON-LD examples from `seo-structured-data.md`, not its meta/OpenGraph/sitemap/robots guidance.
 
 
 ---

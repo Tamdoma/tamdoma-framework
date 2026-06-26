@@ -43,7 +43,7 @@
 | design-create-mockup | legacy_full | 4 | 0 | - |
 | design-pick-from-pool | no_libraries | 0 | 0 | - |
 | dev-anonymize-dom | no_libraries | 0 | 0 | - |
-| dev-build-astro | legacy_full | 12 | 0 | - |
+| dev-build-astro | legacy_full | 13 | 0 | - |
 | dev-cf-domain-purchase | no_libraries | 0 | 0 | - |
 | dev-cf-pages-deploy | no_libraries | 0 | 0 | - |
 | dev-cf-workers-deploy | no_libraries | 0 | 0 | - |
