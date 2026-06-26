@@ -131,7 +131,20 @@ Claude is right to sharpen the hard-gate explanation. `validate-handoff-schema.t
 
 Synthesis should therefore adopt Claude's live-surface correction, keep the plan's data-only and no-validator-change posture, and resolve the row-id rename as optional rather than required. The most robust final plan is: add `url-indexing` in frontmatter, Phase Index, Skill Assignments, Phase Contracts, User Checkpoints, and metadata; leave Handoffs prose unchanged with an explicit note that it is curated; add the `## Phases` narrative only if the synthesis accepts that small consistency edit; and keep `PCC-ECOM-034` plus new `PCC-ECOM-037` as the enforced contract pair.
 
+### Second-Round Response
+
+Claude's rebuttal addendum is persuasive on the factual corrections. I withdraw the earlier implementation wording that said to rewrite the Handoffs prose tail: the live `## Handoffs` section has no `deployment-go-live -> seo-audit-offer` prose block to replace, so synthesis should explicitly leave that prose unchanged and treat `## Phase Contracts` as the only enforced re-point surface (`.claude/workspaces/website/blueprints/ecommerce-website.md`).
+
+I also accept the surface inventory correction. The final plan should remove "Handoffs prose re-point" from the required checklist and add a deliberate decision for the `## Phases` narrative: either include a short `### Phase 6-index: URL Indexing` block for main-deploy-cluster consistency, or record strict-minimal deferral. My preference after Claude's rebuttal is to include the short narrative because it is a small, local consistency edit in the same blueprint file; it should not be treated as a hard gate if synthesis chooses the narrower path (`.claude/workspaces/website/blueprints/ecommerce-website.md`).
+
+I accept the verification correction outright. `hooks:verify` is necessary but insufficient for the PCC checks; `framework:verify` is the correct full target because it includes `contracts:verify`, `skills:scan`, `sections:scan`, and `test:index-urls-runner`, while `hooks:verify` alone does not include the Phase Contracts scan (`package.json`). Any synthesized implementation plan should say `bun run framework:verify`, with targeted greps before it if useful.
+
+The only remaining disagreement is still the `PCC-ECOM-034` row id. Claude is right that renaming `ecommerce-golive-seo-offer-handoff` to `ecommerce-golive-indexing-handoff` is contained and more semantically truthful. My remaining reason to keep the existing id is not verifier behavior; it is operator-scope churn. The plan already says to re-point `PCC-ECOM-034`, and the verifier keys the row on real phase columns, canonical handoff evidence, artifacts, and duplicate failure codes rather than endpoint words inside the row id (`.claude/hooks/infrastructure/phase-contracts-coverage.ts`, `.claude/workflow/scripts/contracts-verify.ts`). Synthesis can safely choose either path. If it optimizes for semantic clarity, rename the id. If it optimizes for smallest diff against the locked brief, keep the id and change only `consumed_by`.
+
+Net: Claude's R1, R2, R4, and R5 should be adopted. R3 remains a low-risk synthesis choice, not an implementation blocker.
+
 ## Addendum Log
 
 - 2026-06-25: Codex independent planning position written from the ecommerce planning brief, whole-series context, configured grounding docs, live ecommerce blueprint, live Phase Contracts verifier, and live `dev-index-urls` skill/subroutine. Peer consultant file was not read.
 - 2026-06-26: Codex rebuttal addendum written after reading Claude's independent planning position only; accepted the curated-surface correction, disputed making the PCC-ECOM-034 row-id rename mandatory, and preserved the no-validator-change contract.
+- 2026-06-26: Codex second-round response written after the operator explicitly requested a rebuttal of Claude's rebuttal addendum. Accepted Claude's factual corrections on Handoffs prose, `## Phases` narrative scope, and `framework:verify`; kept only the row-id rename as a low-risk synthesis choice.
