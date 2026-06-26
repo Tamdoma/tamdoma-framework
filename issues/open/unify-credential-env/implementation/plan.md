@@ -241,45 +241,45 @@ Author everything write-safe first, reconcile under the Fork J preflight, wire l
 
 ### Workstream A — Shared constant (do first; pure addition)
 
-- [ ] Add `export const FRAMEWORK_DEFAULT_SECRET_NAMES` (object keyed by semantic name, carrying
+- [x] Add `export const FRAMEWORK_DEFAULT_SECRET_NAMES` (object keyed by semantic name, carrying
       `elevenLabsApiKey: 'TAMDOMA_ELEVENLABS_API_KEY'`) to
       `.claude/skills/_shared/libraries/secret-env/index.ts`.
-- [ ] Confirm `bun run validators:verify-secret-env` still green (nothing consumes the constant
+- [x] Confirm `bun run validators:verify-secret-env` still green (nothing consumes the constant
       yet); no full-chain run needed at this step.
 
 ### Workstream B — Validator + readers + fixtures (author unwired)
 
-- [ ] Create `.claude/skills/_shared/libraries/secret-env/scripts/verify-secret-env-index.ts`
+- [x] Create `.claude/skills/_shared/libraries/secret-env/scripts/verify-secret-env-index.ts`
       mirroring `issues/.scripts/audit-reference-index-drift.ts`: pure `computeIndexDrift` +
       `assertConsumerCoverage` core, IO-shell readers + `.env.example` parser, inline
       `runSelfTest()`, `--self-test` flag, CLI entry.
-- [ ] `.env.example` parser: accept names-only `KEY=` entries, ignore comments/blank lines,
+- [x] `.env.example` parser: accept names-only `KEY=` entries, ignore comments/blank lines,
       reject any non-empty value with a path-specific diagnostic.
-- [ ] Reader #1: babel scan of non-test `.ts` for `resolveSecret("NAME", ...)`; explicit
+- [x] Reader #1: babel scan of non-test `.ts` for `resolveSecret("NAME", ...)`; explicit
       path-exclude `verify-secret-env.ts` plus `**/*.test.ts`/`**/test/**`/`**/scripts/test/**`.
-- [ ] Reader #2: `isPackSecretEnvReference` string branch via `pack-manifest-shared.ts`; yields ∅
+- [x] Reader #2: `isPackSecretEnvReference` string branch via `pack-manifest-shared.ts`; yields ∅
       today.
-- [ ] Reader #3: live `*_env` suffix collection from `deploy-accounts.yaml`, schema-validated
+- [x] Reader #3: live `*_env` suffix collection from `deploy-accounts.yaml`, schema-validated
       against `deploy-accounts.schema.json`, iterating the validated raw object's keys (no
       deploy-core import, no hardcoded field list).
-- [ ] Reader #4: import `FRAMEWORK_DEFAULT_SECRET_NAMES` and read its ElevenLabs entry.
-- [ ] Reader #5: `loadRegistry` + `loadIntegrationConfig` filtered to `active`/`http-runner`;
+- [x] Reader #4: import `FRAMEWORK_DEFAULT_SECRET_NAMES` and read its ElevenLabs entry.
+- [x] Reader #5: `loadRegistry` + `loadIntegrationConfig` filtered to `active`/`http-runner`;
       collect `credentials.api_key_env`; exclude `app.*_env`; discovery/shape-validation only.
-- [ ] Strict bidirectional 1:1 between the declared union and `.env.example` keys; dynamic
+- [x] Strict bidirectional 1:1 between the declared union and `.env.example` keys; dynamic
       per-client `api_key_env` carved out of both directions.
-- [ ] Inline in-memory fixtures: declared-missing-from-example, example-key-without-consumer,
+- [x] Inline in-memory fixtures: declared-missing-from-example, example-key-without-consumer,
       reconciled-pass, uncovered-known-consumer, `SECRET_ENV_FIXTURE`-absent, browser-pack
       dynamic-name exclusion, inactive-integration exclusion, integration app-config exclusion,
       non-empty-example-value rejection, and a synthetic-`*_env`-field-enters-declared-set case.
-- [ ] Co-locate a short maintenance note: "new credential-resolution mechanism => add a reader +
+- [x] Co-locate a short maintenance note: "new credential-resolution mechanism => add a reader +
       a coverage row."
 - [ ] Run the script standalone with `bun run`; confirm self-tests green and it reports the
       current live drift (before any reconcile).
 
 ### Workstream C — Reconcile the index, then wire (Fork J preflight first)
 
-- [ ] Clear the Fork J preflight (write-capable runner or operator).
-- [ ] Read current root `.env.example`; set it to exactly the declared set, empty values:
+- [x] Clear the Fork J preflight (write-capable runner or operator).
+- [x] Read current root `.env.example`; set it to exactly the declared set, empty values:
       `MONKEY_INDEXER_API_KEY`, `AHREFS_API_KEY`, `TAMDOMA_ELEVENLABS_API_KEY`, live registry
       `*_env` (`TAMDOMA_CF_ACCOUNT_ID`, `TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN`,
       `TAMDOMA_GITHUB_REPO_TOKEN`, plus any optional `build_token_uuid_env`),
@@ -287,19 +287,19 @@ Author everything write-safe first, reconcile under the Fork J preflight, wire l
       Stale names (`SEO_SPIDER_SSH_HOST`, `SEO_SPIDER_SSH_USER`, `BROWSER_CORE_RUNTIME_DIR`,
       `GITHUB_TOKEN`, `GH_TOKEN`, undeclared `TAMDOMA_CF_WORKERS_BUILD_TOKEN_UUID`) drop out as the
       automatic output of the reverse check, not a hand-curated pass.
-- [ ] Append one `validators:verify-secret-env-index` script and add
+- [x] Append one `validators:verify-secret-env-index` script and add
       `&& bun run validators:verify-secret-env-index` to the `framework:verify` chain
       (`package.json:50`), beside `validators:verify-secret-env`.
 
 ### Workstream D — Remove redundant example, re-aim doc
 
-- [ ] Eyeball `.claude/.env.example`; confirm it holds only Discord placeholders and channel-name
+- [x] Eyeball `.claude/.env.example`; confirm it holds only Discord placeholders and channel-name
       guidance; migrate any unique still-needed framework secret name into the root example first.
-- [ ] Delete `.claude/.env.example`.
-- [ ] Cite `FRAMEWORK_DEFAULT_SECRET_NAMES` by name in
+- [x] Delete `.claude/.env.example`.
+- [x] Cite `FRAMEWORK_DEFAULT_SECRET_NAMES` by name in
       `.claude/skills/dev-create-pitch/subroutines/prep/resolve-voice-engine.md` and
       `integrations/hyperframes/secret-env.md`.
-- [ ] Re-aim `.claude/docs/secret-env-operator-setup.md`: replace the "no committed example" claim
+- [x] Re-aim `.claude/docs/secret-env-operator-setup.md`: replace the "no committed example" claim
       with a pointer to the root index; keep transport/redaction guidance.
 
 ## Review Addendum
@@ -310,16 +310,16 @@ against the live tree.
 
 ## Regression Checklist
 
-- [ ] `bun run framework:verify` green end-to-end.
-- [ ] New validator fails on an injected drift in BOTH directions and on an uncovered known
+- [x] `bun run framework:verify` green end-to-end.
+- [x] New validator fails on an injected drift in BOTH directions and on an uncovered known
       consumer; passes on the reconciled tree.
-- [ ] `validators:verify-secret-env`, `integrations:verify`, `test:ahrefs-env-runner`,
+- [x] `validators:verify-secret-env`, `integrations:verify`, `test:ahrefs-env-runner`,
       `test:index-urls-runner`, and `lifecycle.ts --self-test` (broadcast round-trip) still pass
       (all already in the chain, `package.json:50`).
-- [ ] Discord broadcast seam (`issues/config.yaml`, `.claude/settings.json`,
+- [x] Discord broadcast seam (`issues/config.yaml`, `.claude/settings.json`,
       `issues/.scripts/lifecycle.ts`) byte-unchanged.
-- [ ] Exactly one committed `.env.example` remains (repo root); `.claude/.env.example` removed.
-- [ ] `docs:audit-drift` green after the doc re-aim (no broken-link failure).
+- [x] Exactly one committed `.env.example` remains (repo root); `.claude/.env.example` removed.
+- [x] `docs:audit-drift` green after the doc re-aim (no broken-link failure).
 
 ## Rollout Notes
 
