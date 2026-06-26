@@ -89,8 +89,36 @@ Prefer the lowest net complexity change that satisfies the issue. Reuse, reshape
 
 ## Review Addendum
 
-QA reviewer pass recorded 2026-06-26.
+### Review - Claude
 
+- Last review date: 2026-06-26
+- Checked by agent: Claude
+- Checker LLM: claude-opus-4-8 (Claude Code session)
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Verification-only contract met. The captured umbrella log is green start-to-end and an independent re-run of `bun run framework:verify` on the current integrated main exited 0; the two separate acceptance items and scope hygiene are all supported by live surfaces. No required fixes.
+
+#### Fix Checklist
+- [x] Umbrella acceptance independently confirmed: re-ran `bun run framework:verify` on control-root main (post `unify-credential-env` + `graph-id-renderer` merges) — exit 0, chain reached the final link `test-satellite-network-blueprint`, zero failure markers; sub-gates `dev-index-urls: COMPLIANT`, `sections:scan COMPLIANT`, `secret-env verifier ok`, `index-urls-runner 19 pass` all present. Matches the captured `framework-verify-2026-06-26.log`.
+- [x] Scope hygiene verified against the `9bafa6cb` implementation commit: only the log, `plan.md`, and `state.yaml` changed — no code edits, no committed `.env.example`, no fallback path.
+- [x] Acceptance item 2 (real-blueprint continuity) verified against live blueprints: all three declare the `url-indexing` phase with `phases/index-from-sitemap` (local-business `:197/:201`, ecommerce `:198/:202`, national-brand `:199/:203`) and carry the six named terminal `*-indexing-handoff` rows targeting `url-indexing`; the recorded element-wise lists match the live files.
+- [x] Symptom closure verified: `dev-index-urls` registered in `.claude/docs/reference-index.md`; all three blueprints retain `url-indexing` + `dev-index-urls` + `phases/index-from-sitemap`.
+- [x] Acceptance item 1 (sitemap host) verified as plan-sanctioned reuse of leaf-02 evidence (`dev-cf-workers-deploy/test/deploy-core.test.ts`): the verifier accepts the canonical `<loc>` host and fails closed on workers.dev / `[your-domain].com` / relative / empty hosts (`:517`, `:534`), and is wired into the live bring_up/go_live path with `config.worker.canonical_host` (`:556`); recorded fields match the test outputs.
+  - Residual risk (not a required fix): this item rests on fixture/verifier + wiring evidence (fixture host `www.example.test`), not a real-blueprint build emitting and inspecting its own canonical host. The plan explicitly authorized reusing leaf-02 acceptance evidence, so this is within contract; flagged for operator awareness only.
+- [x] Worktree/control-root reconciliation recorded: the `worktree-framework-verify` branch (b8d03ca9) is at `I-ready`, clean, and behind main; the verification-only deliverable (evidence + log + state) correctly lives in the control-root consult artifact per the consult-issue Active Worktree Rule. Review persisted to the control-root `plan.md`, not the stale worktree snapshot.
+
+### Review - Codex
+
+- Last review date: 2026-06-26
+- Checked by agent: Codex
+- Checker LLM: not recorded in the implement-issue QA pass
+- Addendum authored by: Codex
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Implement-issue QA self-pass; bullets preserved verbatim below.
+
+#### Fix Checklist
 - [x] Contract compliance checked against the implementation brief, captured framework log, and live managed worktree surfaces.
 - [x] Precondition evidence, umbrella output capture, sub-gate attestation, sitemap host evidence, reference-index registration, and no-code-change scope hygiene are supported by the reviewed evidence.
 - [x] Real-blueprint handoff continuity is now supported by runtime handoff-schema validation evidence: synthetic blueprint-mode handoff objects for all three live blueprints carry `subroutines: ["phases/index-from-sitemap"]`, validate successfully, and return no `phase-*` or subroutine continuity errors.
@@ -166,3 +194,4 @@ One green `bun run framework:verify` run, plus the two separately-recorded accep
 - 2026-06-26: Implementation execution. Verification-only pass completed from `issues/worktrees/framework-verify`: precondition confirmed, `bun run framework:verify` exited 0 with full output logged, sitemap host evidence confirmed via the leaf-02 deployed-sitemap verifier, and live-blueprint continuity matched for local-business, ecommerce, and national-brand terminal `url-indexing` handoffs. No code repair was needed.
 - 2026-06-26: QA reviewer pass. Marked supported checklist items complete, left real-blueprint handoff continuity open pending live handoff-object or runtime handoff-exercise evidence, and made no code, lifecycle, or auto-commit changes.
 - 2026-06-26: Runtime continuity evidence added after QA. Three blueprint-mode `dev-index-urls` handoff objects were validated through `validateHandoffSchema`; all carried `phases/index-from-sitemap`, returned `valid: true`, and had no continuity or schema errors. Acceptance item 2 marked complete pending follow-up QA confirmation.
+- 2026-06-26: Check-issue contract review (Claude, claude-opus-4-8). Independently re-ran `bun run framework:verify` on the current integrated main — exit 0, full chain, zero failures — corroborating the captured green log. Verified scope hygiene against commit `9bafa6cb` (log + plan.md + state.yaml only), real-blueprint continuity against the three live blueprints, symptom closure in `reference-index.md`, and the sitemap-host acceptance via the reused leaf-02 verifier tests. No required fixes. Recorded one residual note (sitemap-host item is verifier+wiring evidence on a fixture host, plan-sanctioned) and the worktree/control-root reconciliation (worktree branch at `I-ready`/clean; review persisted to control-root `plan.md`). Verdict: merge-ready, awaiting operator approval. Held at `C-ready` (no transition; review never self-advances to `D-merge`).
