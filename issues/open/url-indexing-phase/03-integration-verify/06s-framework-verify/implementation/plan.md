@@ -5,35 +5,45 @@ Series: `issues/open/url-indexing-phase/`
 Phase: `03-integration-verify`
 Issue root: `issues/open/url-indexing-phase/03-integration-verify/06s-framework-verify/`
 
-Status: Blocked
-Blocked by: Planning not approved (leaf at `P-draft`); also gated by completion of phases 01 and 02 (this is the sequential integration phase).
-Unblocks when: planning is approved AND all phase-01/02 leaves are complete.
-
 ## Inherited Intent Snapshot
 
-**Requested change.** Run one framework-wide verification across the new skill, the sitemap canonicalization, and all three wired blueprints; fix only integration-surfaced defects.
+**Requested change.** Run one framework-wide verification across the new `dev-index-urls` skill, the leaf-02 sitemap canonicalization, and all three wired blueprints; fix only integration-surfaced defects in their owning surface.
 
-**Execution outcome sought.** `hooks:verify`, `skills:scan`, handoff-schema/Phase-Contract validation, the sitemap host check, and the skill test suite all green together.
+**Execution outcome sought.** One green `bun run framework:verify` run, plus the two acceptance items the umbrella does not prove against the real wired surfaces — the leaf-02 sitemap host check and real-blueprint handoff continuity — confirmed separately and recorded as evidence.
 
-**Why this implementation matters now.** It is the single end-to-end proof the per-leaf passes cannot provide.
+**Why this implementation matters now.** This is the sequential terminal integration leaf. Per-leaf acceptance proved each unit in isolation; no single pass has proven the whole change set is green together. This leaf is that end-to-end proof.
 
-**Constraints and exclusions.** No new behavior; integration-surfaced fixes only; no scope beyond phases 01-02 deliverables.
+**Constraints and exclusions.** No new behavior; integration-surfaced fixes only; no scope beyond phases 01-02 deliverables; credential stays env-name-only (no committed `.env.example`); a pre-existing `framework:verify` red on a surface unrelated to URL indexing is a Blocked posture, not in-scope repair.
 
-**Complexity posture.** Prefer the lowest net complexity change that satisfies the issue. Reuse, reshape, or remove existing code when safe instead of layering parallel paths.
+**Complexity posture.** Prefer the lowest net complexity change that satisfies the issue. Reuse, reshape, or remove existing code when safe instead of layering parallel paths. This is a verification-only leaf: the lowest-complexity move is to run existing gates and existing build behavior, not to add scripts or validators.
 
-**Execution trigger.** Planning approval + `I-ready` plan + phases 01-02 complete.
+**Execution trigger.** Planning approved (leaf at `I-synth` after this synthesis); execution begins on operator approval to `I-ready`.
 
 ## Implementation Scope
 
-Per planning `plan.md` Detailed Checklist (run the verification suite; route fixes to owning leaves).
+Verification only. The single canonical **acceptance command** is `bun run framework:verify` — one composed `&&` chain that runs the whole suite this leaf must prove green in sequence (`package.json:50`; first link `hooks:verify`, last link `test:satellite-network-blueprint`). Because it is one `&&` chain it short-circuits on the first failing command: a green run proves every sub-gate passed; a red run names only the *first* failure.
+
+The sub-gates it composes that matter to this change set:
+
+- `bun run hooks:verify` -> `hooks:typecheck` + `hooks:selftest` (incl. the `test-handoff-schema-subroutine-contracts` fixture self-test) + the rest (`package.json:68`).
+- `bun run skills:scan` + `bun run sections:scan` (skill-shape scan incl. `dev-index-urls`).
+- `bun run contracts:verify` -> `contracts-verify.ts` (Phase Contract coverage of the **real wired** blueprints, incl. the global cross-blueprint `failure_code` uniqueness check).
+- `bun run validators:verify-secret-env` (env-name-only credential contract, incl. `MONKEY_INDEXER_API_KEY`).
+- `bun run test:index-urls-runner` (the new skill's `scripts/test/` suite).
+
+**Sub-gates are triage/attestation labels, not a parallel acceptance checklist.** Re-running an individual sub-gate is *diagnosis on failure* or *attestation after green* — never acceptance. Only a whole-umbrella green re-run is acceptance.
 
 ## Non-Goals
 
-Per inherited constraints above.
+- No new feature, skill, phase, contract, or validator; no fallback behavior.
+- No re-litigation of decisions settled in planning or in phases 01-02.
+- No scope beyond the prior phases' deliverables.
+- No repair of a pre-existing `framework:verify` failure on a surface unrelated to URL indexing (see Ordered Execution Structure step 4, unrelated-red posture).
+- No committed `.env.example` (the cross-cutting credential-env consolidation is a separate seed, `issues/open/unify-credential-env.md`).
 
 ## Deliverables
 
-A green framework verification run with any integration-surfaced fixes recorded.
+A green `bun run framework:verify` run plus the two separately-confirmed acceptance items (leaf-02 sitemap host check; real-blueprint handoff continuity for the three re-pointed `url-indexing` handoffs), each recorded as evidence in this brief, with any integration-surfaced fixes routed to their owning leaf surface.
 
 ## Complexity Posture
 
@@ -41,30 +51,94 @@ Prefer the lowest net complexity change that satisfies the issue. Reuse, reshape
 
 ## Risks
 
-Scope creep; hidden cross-leaf desync; in-file PCC id collision.
+- **Gating the wrong tree (highest).** Running `framework:verify` before confirming all three phase-01/02 deliverables co-exist yields a green that proves nothing about the integration. Mitigation: the step-1 presence precondition (evidence, not a second gate).
+- **Accepting a sub-gate re-run as acceptance.** After a fix, re-running only `contracts:verify` or `test:index-urls-runner` and calling it done. The `&&` chain short-circuits, so only the full re-run proves the *post-fix* combined state (`package.json:50`). Mitigation: re-run the whole umbrella every time.
+- **Letting the two separate items ride on the umbrella.** The suite does not build a site and read its emitted sitemap host, and does not run continuity against the three real re-pointed handoffs (`validateBlueprintContinuity` is exercised only by the fixture self-test inside `framework:verify`). Mitigation: steps 5-6 are mandatory and evidence-recorded.
+- **Mis-classifying red.** Calling a genuine URL-indexing integration defect "unrelated" (blocking instead of fixing), or the inverse — absorbing an unrelated framework repair to force the chain green (scope creep). Mitigation: classify the *first* failing gate by its owning surface against Owner Routing before any edit.
+- **Continuity evidence from the wrong source or row.** Sourcing the declared-subroutines list from `issues/open` series artifacts (mutable snapshots, not a verification source — `.claude/docs/framework-overview.md:526`), or matching the wrong handoff row, would pass vacuously. Mitigation: source from the live blueprint files and match the `url-indexing` phase explicitly by name+scope.
 
 ## Ordered Execution Structure
 
-To be defined after planning approval (verification ordering per planning `plan.md`).
+1. **Precondition — confirm the combined change set is present (evidence, not a gate).** Before running anything, confirm in the verification checkout that all three deliverables co-exist: the `dev-index-urls` skill folder, the leaf-02 `dev-build-astro` canonical-host/sitemap change, and `url-indexing` wiring in all three live blueprints (`.claude/workspaces/website/blueprints/local-business-website.md`, `.claude/workspaces/website/blueprints/ecommerce-website.md`, `.claude/workspaces/website/blueprints/national-brand-website.md`). Record this as evidence that the correct tree is under test. It edits nothing — a presence assertion, not a pre-fix — and it does not displace `framework:verify` as the acceptance command.
+
+2. **Run the umbrella once and capture the whole result.** `bun run framework:verify`, recording the exit code and full stdout/stderr. This single command is acceptance; do not pre-run sub-gates.
+
+3. **On green.** Record the green result, then *attest* (not re-accept) that the relevant sub-gates were exercised by the chain: `hooks:verify` (typecheck + selftest incl. `test-handoff-schema-subroutine-contracts`), `skills:scan`/`sections:scan` (incl. `dev-index-urls`), `contracts:verify` (real-blueprint Phase Contract coverage + global `failure_code` uniqueness), `validators:verify-secret-env` (`MONKEY_INDEXER_API_KEY` name-only), and `test:index-urls-runner`. Attestation, never independent acceptance.
+
+4. **On red.** Read the *first* failing gate (the chain stops there), classify it before editing, and branch:
+   - **URL-indexing surface** → fix in the owning surface per Owner Routing → re-run the **whole** umbrella from step 2 (never accept a targeted sub-gate re-run).
+   - **Would require new behavior** → stop, route back to planning; do not widen this leaf.
+   - **Surface unrelated to URL indexing** → do **not** repair here. Record `Status: Blocked` / `Blocked by: <gate+surface>` / `Unblocks when: <resolved in its own issue>` in this brief and open/route a separate issue. Blocked is a classification *after* the verifier speaks; the run still starts at `framework:verify`.
+
+5. **Separate acceptance item 1 — sitemap host check.** The umbrella verifies framework contracts but never builds a site and reads its emitted host (`.claude/skills/dev-build-astro/kit/pattern-astro-config-template.mjs`). Lowest-complexity path: reuse leaf-02's recorded build artifact/acceptance evidence if still present; otherwise produce one build through the existing `dev-build-astro` path (running existing behavior, not adding any) and read the emitted `sitemap*.xml`. Record three fields: the artifact path or deployed URL inspected, the expected canonical host, and the observed `<loc>` host. Pass = canonical host; fail = workers.dev / placeholder / relative.
+
+6. **Separate acceptance item 2 — real-blueprint handoff continuity (explicit pass, sourced from live files).** For each of the three blueprints, reproduce `validateBlueprintContinuity` against the **live blueprint/handoff surface**, not `issues/open` artifacts: match the `url-indexing` phase by name+scope, then compare the phase's declared `subroutines` to the carried handoff `subroutines` element-wise — length first, then every index (`.claude/hooks/validation/validate-handoff-schema.ts:137-169`). Mechanism is either an explicit by-hand live-file pass **or** a runtime handoff exercise; either is acceptable as long as it records, per blueprint: the phase subroutine list, the handoff subroutine list, and the match/mismatch result.
+
+7. **Record all evidence and confirm symptom closure.** Write the umbrella result, the sitemap-host fields, and the per-blueprint continuity results into this brief. Confirm the seed's symptom is fully closed: `dev-index-urls` registered in `.claude/docs/reference-index.md`, and all three blueprint families still carry `url-indexing` with `dev-index-urls` and `phases/index-from-sitemap`.
+
+## Owner Routing (fix ownership)
+
+| Failure class | Owning surface to fix in |
+|---|---|
+| `dev-index-urls` runner or skill-shape failure (Direct Mode, sitemap mode, one-line JSON stdout, no-secret-logging) | `.claude/skills/dev-index-urls/SKILL.md` |
+| Monkey Indexer credential or transport failure | the credential-boundary library `.claude/skills/dev-index-urls/scripts/libraries/monkey-indexer-rest.ts` (`createMonkeyIndexerRestClient` -> `resolveSecret("MONKEY_INDEXER_API_KEY", ".env")`, lines 209-210) |
+| Phase Contract coverage / PCC `failure_code` / continuity desync | the affected blueprint file: `.claude/workspaces/website/blueprints/local-business-website.md`, `ecommerce-website.md`, or `national-brand-website.md` |
+| Sitemap host mismatch | the `dev-build-astro` site-url / canonical-host surface (`.claude/skills/dev-build-astro/kit/pattern-astro-config-template.mjs`) |
+| Credential-name failure | the env-name-only secret binding contract (NOT a committed `.env.example`) |
+| Unrelated pre-existing framework red | a separate issue (Blocked posture, step 4) |
 
 ## Review Addendum
 
-Pending.
+Pending (no checking/fix cycle has run; populated during the `C-*` phases if review surfaces fixes).
 
 ## Regression Checklist
 
-- [ ] `bun run hooks:typecheck`, `bun run hooks:verify`, `bun run skills:scan` green.
-- [ ] Handoff-schema + Phase-Contract validation green for all three blueprints.
-- [ ] Sitemap host check + `dev-index-urls` test suite green.
+- [ ] **Precondition:** the `dev-index-urls` skill, the leaf-02 sitemap/canonical-host change, and `url-indexing` wiring in all three blueprints co-exist in the verification checkout (evidence recorded).
+- [ ] `bun run framework:verify` green end-to-end; exit code + full output captured.
+- [ ] On green: sub-gates attested as exercised (`hooks:verify`, `skills:scan`/`sections:scan`, `contracts:verify`, `validators:verify-secret-env`, `test:index-urls-runner`) — attestation, not independent acceptance.
+- [ ] On red: *first* failing gate classified before any edit; fix-in-owning-surface + full umbrella re-run, OR Blocked-posture + separate issue for unrelated red, OR stop-and-route-to-planning if a fix needs new behavior.
+- [ ] **Acceptance item 1 (sitemap host):** artifact/URL inspected, expected canonical host, observed `<loc>` host — all recorded.
+- [ ] **Acceptance item 2 (continuity):** per blueprint (sourced from the live file), phase `subroutines` list, handoff `subroutines` list, element-wise match recorded.
+- [ ] `dev-index-urls` registered in `.claude/docs/reference-index.md`; all three blueprints still carry `url-indexing` + `dev-index-urls` + `phases/index-from-sitemap`.
+- [ ] No committed `.env.example` introduced; credential stays name-only.
+- [ ] Any integration-surfaced fix made in its owning leaf surface (Owner Routing); no new behavior.
+
+### Preservation constraints
+- [ ] Do not introduce new behavior or fallback paths.
+- [ ] Do not edit beyond integration-surfaced fixes.
+- [ ] Do not expand scope past phases 01-02 deliverables.
 
 ## Rollout Notes
 
-No runtime rollout; verification pass.
+No runtime rollout. This is a verification pass; the only durable artifacts are the recorded evidence (umbrella result + the two separate items) and any owner-routed integration fix.
 
 ## Done Means
 
-To be finalized during implementation planning.
+One green `bun run framework:verify` run, plus the two separately-recorded acceptance items — the leaf-02 sitemap host check (expected vs observed host) and real-blueprint handoff continuity for the three re-pointed `url-indexing` handoffs (per-blueprint subroutine lists + match) — prove the new skill, the sitemap canonicalization, and all three wired blueprints work together. Any integration defect found was fixed in its owning surface; any unrelated pre-existing red was recorded as Blocked and routed to a separate issue.
+
+## Grounding Anchors
+
+- `package.json`
+- `.claude/hooks/validation/validate-handoff-schema.ts`
+- `.claude/workflow/scripts/contracts-verify.ts`
+- `.claude/skills/dev-index-urls/SKILL.md`
+- `.claude/skills/dev-index-urls/scripts/libraries/monkey-indexer-rest.ts`
+- `.claude/skills/dev-build-astro/kit/pattern-astro-config-template.mjs`
+- `.claude/workspaces/website/blueprints/local-business-website.md`
+- `.claude/workspaces/website/blueprints/ecommerce-website.md`
+- `.claude/workspaces/website/blueprints/national-brand-website.md`
+- `.claude/docs/secret-env-operator-setup.md`
+- `.claude/docs/reference-index.md`
+- `.claude/docs/framework-overview.md`
+
+## Doc/Code Tensions
+
+- **Stale implementation brief vs live lifecycle (resolved by this synthesis).** The prior brief carried `Status: Blocked` / `Blocked by: Planning not approved (leaf at P-draft); also gated by completion of phases 01 and 02`, but the control-root phase read returns `I-draft` — planning is approved by definition of that state, and the prior phases are complete. This synthesis removes the scaffold blocker and inherits the planning decision; the residual "is the tree actually complete" concern is handled at execution time by the step-1 presence precondition, not a brief-level block.
+- **Continuity evidence sourcing (resolved by Codex's rebuttal).** Real-blueprint handoff continuity must be grounded in the live blueprint/handoff files, not `issues/open` lifecycle artifacts. The framework treats copied `issues/open/**` data as inert, possibly-stale snapshots rather than a verification source (`.claude/docs/framework-overview.md:526`). This corrects the independent position's use of `issues/open/url-indexing-phase/SERIES.md` for the declared-subroutines list; the live blueprints declare `url-indexing` / `dev-index-urls` / `phases/index-from-sitemap` directly.
+- **Static-gate coverage reach (confirmed, not a contradiction).** Inside `framework:verify`, Phase Contract coverage IS statically validated against the real wired blueprints incl. the global cross-blueprint `failure_code` uniqueness check (`contracts-verify.ts`), but `validateBlueprintContinuity` runs only against the fixture self-test, not the three real re-pointed handoffs (`validate-handoff-schema.ts`; `package.json:50`). This is why real-blueprint handoff continuity is a separate acceptance item.
+- **Operator `.env.example` request vs env-name-only convention (resolved upstream).** The live convention stores env-var **names** only; the skill resolves `MONKEY_INDEXER_API_KEY` at dispatch via `resolveSecret("MONKEY_INDEXER_API_KEY", ".env")` (`monkey-indexer-rest.ts:209-210`), and `validators:verify-secret-env` enforces the name-only contract. A committed `.env.example` is out of scope for this verification-only leaf; the cross-cutting consolidation lives in `issues/open/unify-credential-env.md`.
 
 ## Addendum Log
 
 - 2026-06-25: Implementation scaffold seeded during series materialization; blocked pending planning approval and completion of phases 01-02.
+- 2026-06-26: Implementation synthesis. Rewrote the brief into the merged execution contract and removed the stale `Status: Blocked` / `P-draft` header (the control-root read returns `I-draft`). Both consultant positions converged on the umbrella-acceptance shape; no decision fork. Merged refinements: (1) the precondition is framed as evidence that the correct tree is under test, not a second acceptance gate; (2) real-blueprint handoff-continuity evidence is sourced from the live blueprint/handoff files, not `issues/open` artifacts (`framework-overview.md:526`); (3) the continuity mechanism may be a by-hand live-file pass or a runtime handoff exercise, as long as the per-blueprint subroutine lists + match are recorded; (4) owner routing splits the Monkey Indexer credential boundary (`monkey-indexer-rest.ts:209-210`) from `dev-index-urls` skill-shape (`SKILL.md`). Confirmed live: `framework:verify` is one `&&` chain (`package.json:50`). Leaf advances `I-draft -> I-synth` pending operator approval to make it execution-ready.
