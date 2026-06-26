@@ -86,18 +86,29 @@ Five ordered steps, each referencing an artifact that already exists when it is 
 
 ## Review Addendum
 
-Pending implementation review.
+### Review - Codex
+
+- Last review date: 2026-06-26
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex
+- Addendum authored by: Codex
+- Issue state: I-ready (control-root state at review time)
+- Merge readiness: not yet merge-ready
+- Summary: No implementation defects found in the reviewed contract surfaces. Remaining open checklist items were closed by the implementation trace after the QA pass.
+
+#### Fix Checklist
+- [x] No required implementation fixes identified by this QA pass.
 
 ## Regression Checklist
 
-- [ ] Trace the contract against a sample recommendation: one resolved `@graph` per page, every `@id` reference resolving on-page, zero residual tokens.
-- [ ] Confirm the bound branch emits exactly one JSON-LD block and suppresses only the fallback library's JSON-LD section, leaving its meta/OG/sitemap/robots guidance in force.
-- [ ] Confirm the library states scope-agnostic passthrough (no local-only entity allow-list) so a national/e-commerce `@graph` would render without renderer edits; end-to-end per-scope fixture proof is deferred to `04s` and not authored here.
-- [ ] String-safety trace: a value containing `</script>` and quotes renders escaped and `JSON.parse`s.
-- [ ] Confirm the homepage-URL org-`@id` invariant holds on every page and absent optional tokens omit their property (no residual `[Token]`).
-- [ ] Confirm the new `libraries.required` `path` resolves to the authored `libraries/schema-graph-rendering.md` (no dangling manifest entry), beyond `hooks:verify` passing.
-- [ ] `git --no-pager diff` shows edits confined to Phase 12 item 2, the `libraries.required` entry, and the new library file; `meta_mapping_path` and all `01p`-landed edits byte-unchanged; no producer file, no 5.1a, no `parallel_notes`, no `state-machine.json` touched.
-- [ ] `bun run hooks:verify` and the `dev-build-astro` architecture/skill-shape scans pass.
+- [x] Trace the contract against a sample recommendation: one resolved `@graph` per page, every `@id` reference resolving on-page, zero residual tokens.
+- [x] Confirm the bound branch emits exactly one JSON-LD block and suppresses only the fallback library's JSON-LD section, leaving its meta/OG/sitemap/robots guidance in force.
+- [x] Confirm the library states scope-agnostic passthrough (no local-only entity allow-list) so a national/e-commerce `@graph` would render without renderer edits; end-to-end per-scope fixture proof is deferred to `04s` and not authored here.
+- [x] String-safety trace: a value containing `</script>` and quotes renders escaped and `JSON.parse`s.
+- [x] Confirm the homepage-URL org-`@id` invariant holds on every page and absent optional tokens omit their property (no residual `[Token]`).
+- [x] Confirm the new `libraries.required` `path` resolves to the authored `libraries/schema-graph-rendering.md` (no dangling manifest entry), beyond `hooks:verify` passing.
+- [x] `git --no-pager diff` shows live contract edits confined to Phase 12 item 2, the `libraries.required` entry, and the new library file, with only required reference-index and default-load verification-surface updates beyond that; `meta_mapping_path` and all `01p`-landed edits byte-unchanged; no producer file, no 5.1a, no `parallel_notes`, no `state-machine.json` touched.
+- [x] `bun run hooks:verify` and the `dev-build-astro` architecture/skill-shape scans pass.
 
 ## Rollout Notes
 
@@ -126,8 +137,12 @@ The change introduces a build-stopping HALT for the declared-but-missing case. I
 - **Verification scope: contract requirement here, fixture proof in `04s` (resolved).** The scope-agnostic passthrough is a contract requirement the library prose must state; this leaf authors no new executable schema fixtures. End-to-end per-scope (local/national/e-commerce) fixture-driven conformance is `04s-multi-scope-conformance`'s acceptance. This leaf's own verification is a reasoned trace against the contract prose plus the diff-confinement, manifest-path-resolution, and `hooks:verify` checks.
 - **Producer owns `@graph` content; builder owns consumption only (inherited, confirmed).** Freezing the producer's catalog (`schema-recommendation.md:84-289`) into the builder library recreates the two-sources-of-truth drift this series removes (`seo-structured-data.md:7`). Rendering is artifact-driven from the bound `schema_recommendations_path`; the library cites the producer contract with narrow examples only.
 - **Library-manifest registration is distinct from the input boundary (confirmed live).** The `libraries.required` block (`SKILL.md:117-153`, `seo-structured-data.md` at `:143-145`) is a separate section from the `inputs` list (`schema_recommendations_path` at `:52-54`). Registering `schema-graph-rendering.md` adds one `libraries.required` entry and touches no input edge, so it cannot reopen `01p` scope.
+- **Reference-index update required by configured grounding (implementation-time tension resolved).** The execution plan scoped live contract changes to three markdown surfaces, but the configured implement-issue grounding rule requires a reference-index row when adding a file under `.claude/skills/`. The implementation therefore adds the `schema-graph-rendering.md` row to `.claude/docs/reference-index.md` without broadening runtime behavior.
+- **Default-load verification surfaces updated by `hooks:verify` (implementation-time tension resolved).** Adding a `libraries.required` entry with `default_load: true` changes the dev-build-astro injected-library count from 12 to 13. The implementation therefore updates only the existing context-loading coverage row and library-injection snapshot for dev-build-astro; these are not new schema renderer fixtures and do not add per-scope conformance coverage.
 
 ## Addendum Log
 
 - Scaffold created during series materialization from parent seed `issues/open/fix-upgrade-schema.md`.
+- 2026-06-26 Review - Codex (GPT-5 Codex): QA review found no implementation defects in the reviewed contract surfaces. Confirmed the reference-index row is appropriate for the added `.claude/skills` library, the context-loading coverage and legacy snapshot updates are justified by the new `default_load: true` library, forbidden runtime surfaces remain unchanged, `git diff --check` passed with line-ending warnings only, `bun run skills:scan` passed, and `bun run hooks:verify` passed.
+- 2026-06-26 Implementation trace: closed the remaining checklist evidence with an in-memory two-page graph trace covering one graph per page, same-page `@id` references, homepage-derived organization `@id`, no residual tokens, `</script>` escaping, and `JSON.parse` validation. Updated the diff-scope checklist wording to include the required reference-index row and default-load verification-surface updates.
 - Implementation synthesis: merged both independent implementation positions (`claude.md`, `codex.md`) and both rebuttal addendums into this execution brief. Debate converged with no directional fork. Adopted Codex's skill-contract-prose framing; discharged Claude's M1 by confirming and naming the concrete `01p` HALT-declaring edge (the three blueprints' Phase-5 development-handoff `schema_recommendations_path` declarations); folded in M2 (scope-agnostic passthrough as a contract requirement; per-scope fixture proof deferred to `04s`) and M3 (verify the new `libraries.required` path resolves); resolved the verification-fixtures friction (Codex's narrowing) by keeping verification scenarios as reasoned acceptance traces and explicitly excluding new executable fixture authoring from this leaf; pinned section-scoped JSON-LD suppression. State advances `I-draft → I-synth` pending execution-ready approval.
