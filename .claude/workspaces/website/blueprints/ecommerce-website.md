@@ -1114,11 +1114,12 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - Component library HTML and map
 - Composition maps from Phase 4g
 - `meta_mapping_path`: `/.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/meta-mapping.md`
+- `schema_recommendations_path`: `/.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/schema-recommendations.md`
 - Design system tokens
 - Content files
 - Asset manifest
 - SEO meta mapping from Phase 2b
-- Schema recommendations from Phase 2b
+- Schema recommendations from Phase 2b via `schema_recommendations_path`
 - Analytics config path
 
 **Validation criteria:**
@@ -1126,7 +1127,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - All mockups use design system tokens
 - Content integrated (no lorem ipsum)
 - Composition maps exist for all pages
-- All Phase 2b outputs accessible
+- All Phase 2b outputs accessible, including schema-recommendations.md via `schema_recommendations_path`
 - analytics-config.yaml exists
 
 **Failure action:** retry

@@ -1148,13 +1148,14 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - `component_library_path`: `/.spec/workspaces/[workspace]/deliverables/design/components/[project]/` (`_component-library.html` + `_component-map.json`)
 - `composition_maps_path`: `/.spec/workspaces/[workspace]/deliverables/design/compositions/[project]/`
 - `meta_mapping_path`: `/.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/meta-mapping.md`
+- `schema_recommendations_path`: `/.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/schema-recommendations.md`
 - `design_system_path`: design system tokens path
 - `media_path`: `/.spec/shared/business/media/photos/` (when directory contains image files)
 - `media_manifest_mode`: `auto` (default — generates manifest from photos; set `require` to enforce pre-existing manifest, `skip` to build without photos)
 - Content files
 - Asset manifest
 - SEO meta mapping from Phase 2c
-- Schema recommendations from Phase 2c
+- Schema recommendations from Phase 2c via `schema_recommendations_path`
 - Content cluster map from Phase 2c
 - `analytics_config_path`: `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml`
 - Implementation guide path
@@ -1163,7 +1164,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - Composition maps exist for all CUSTOM pages and template types
 - All composition section references exist in component library
 - Content integrated (no lorem ipsum)
-- All Phase 2c outputs accessible (meta-mapping.md, schema-recommendations.md, content-cluster-map.md)
+- All Phase 2c outputs accessible (meta-mapping.md, schema-recommendations.md via `schema_recommendations_path`, content-cluster-map.md)
 - analytics-config.yaml exists
 - If `/.spec/shared/business/media/photos/` contains files, `media_path` must be set in handoff
 
