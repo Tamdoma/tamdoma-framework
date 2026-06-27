@@ -1,0 +1,6 @@
+{
+  "scope": "ecommerce",
+  "pageTypes": {
+    "PRODUCT": ["Product", "Offer"]
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "scope": "national",
+  "pageTypes": {
+    "HOME": ["Organization", "WebSite", "WebPage"],
+    "SOLUTION": ["SoftwareApplication", "WebPage", "BreadcrumbList"]
+  }
+}

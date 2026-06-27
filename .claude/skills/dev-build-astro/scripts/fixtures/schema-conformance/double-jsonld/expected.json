@@ -1,0 +1,7 @@
+{
+  "/": {
+    "requiredTypes": ["Organization"],
+    "forbiddenTypes": [],
+    "requiredIds": ["https://national.example/#organization"]
+  }
+}

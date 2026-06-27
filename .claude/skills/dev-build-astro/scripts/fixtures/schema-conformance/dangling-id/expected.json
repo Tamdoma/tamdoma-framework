@@ -1,0 +1,7 @@
+{
+  "/": {
+    "requiredTypes": ["Service"],
+    "forbiddenTypes": [],
+    "requiredIds": ["https://local.example/#service"]
+  }
+}

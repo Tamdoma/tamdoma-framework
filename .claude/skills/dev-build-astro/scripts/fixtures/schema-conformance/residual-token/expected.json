@@ -1,0 +1,7 @@
+{
+  "/": {
+    "requiredTypes": ["Plumber", "WebPage"],
+    "forbiddenTypes": [],
+    "requiredIds": ["https://local.example/#organization"]
+  }
+}

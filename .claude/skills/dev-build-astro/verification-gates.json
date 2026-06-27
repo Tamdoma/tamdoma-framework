@@ -73,6 +73,15 @@
       "args": ["${project_path}", "--analytics-config-path", "${analytics_config_path}"],
       "description": "Verifies shipped dist/**/*.html contains provider-appropriate public analytics IDs from loader query params, denies placeholders and wrong-provider IDs, and fails configured analytics builds with no real loader ID.",
       "timeout_ms": 15000
+    },
+    {
+      "id": "schema-conformance",
+      "phases": ["development"],
+      "blocking": true,
+      "script": "scripts/verify-schema-conformance.js",
+      "args": ["${project_path}", "--schema-recommendations-path", "${schema_recommendations_path}"],
+      "description": "Verifies bound schema-recommendations builds emit one Schema.org @graph JSON-LD block per indexable route, with same-page @id resolution, no residual producer tokens, and scope-specific fixture coverage for local, national, and e-commerce entity sets.",
+      "timeout_ms": 15000
     }
   ]
 }

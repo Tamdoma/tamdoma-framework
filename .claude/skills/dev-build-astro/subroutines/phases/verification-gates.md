@@ -141,6 +141,7 @@ bun .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js <project
    - `consent-lifecycle` finds no analytics Consent Mode lifecycle that can
      never open, using the shipped `dist/**/*.html` output and
      `analytics_config_path`
+   - `schema-conformance` verifies bound schema-recommendations builds emit one Schema.org `@graph` JSON-LD block per indexable route, resolve same-page `@id` references, and contain no producer tokens
    - No writer metadata in data files (SEO Principles, Handoff Notes)
    - All `set:html` sinks use `md()` or explicit sanitization
 
@@ -182,6 +183,9 @@ bun .claude/skills/dev-build-astro/scripts/verify-h1-meta-content.js <project-pa
 
 bun .claude/skills/dev-build-astro/scripts/verify-consent-lifecycle.js <project-path> --analytics-config-path <analytics-config-path>
 # Expect: exit 0 - analytics output has a closed consent lifecycle, or no analytics output exists
+
+bun .claude/skills/dev-build-astro/scripts/verify-schema-conformance.js <project-path> --schema-recommendations-path <schema-recommendations-path>
+# Expect: exit 0 - no binding passes as not applicable; readable bindings emit one bound @graph per indexable route with same-page @id resolution and no residual producer tokens
 
 grep -rl 'SEO Principles\|Handoff Notes' src/data/ | head -5
 # Expect: empty — writer metadata must not enter data files
@@ -228,6 +232,7 @@ Content Safety Checks:
 - [ ] `markdown-leak-dist` found no raw markdown in HTML output: [PASS/FAIL]
 - [ ] `h1-meta-content` found exactly one non-empty H1 per route: [PASS/FAIL]
 - [ ] `consent-lifecycle` found no permanently closed consent state: [PASS/FAIL]
+- [ ] `schema-conformance` found one bound schema graph per indexable route with resolved same-page `@id` references and no producer tokens: [PASS/FAIL]
 - [ ] No writer metadata in data files: [PASS/FAIL]
 - [ ] All set:html sinks use md() or sanitize: [PASS/FAIL]
 
@@ -270,7 +275,7 @@ As of v1.1.0, verification gates are enforced by the posttool-skill hook via `ve
 - **`phases` array matching**: Gates use `"phases": ["development"]` (array) instead of the legacy `"phase"` string. The hook supports both formats for backward compatibility.
 - **Fail-closed**: Missing scripts and malformed JSON set a pending gate (block), rather than silently skipping.
 - **Evidence gates**: In addition to `type: "script"` (default), the hook supports `type: "evidence"` for non-script BLOCKING checks using required evidence assertions from files/logs.
-- **Architecture markdown, font, layout CSS, and consent checks**: `verify-astro-architecture.js` Check 13 and checks 20-22 are part of the architecture-compliance gate. `markdown-leak-dist`, `h1-meta-content`, and `consent-lifecycle` are co-equal built-output gates.
+- **Architecture markdown, font, layout CSS, consent, and schema checks**: `verify-astro-architecture.js` Check 13 and checks 20-22 are part of the architecture-compliance gate. `markdown-leak-dist`, `h1-meta-content`, `consent-lifecycle`, and `schema-conformance` are co-equal built-output gates.
 
 **TypeScript composition binding (composition-coverage gate):**
 
