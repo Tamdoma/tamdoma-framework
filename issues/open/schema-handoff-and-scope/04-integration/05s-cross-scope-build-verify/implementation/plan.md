@@ -120,18 +120,31 @@ In `.claude/hooks/tests/test-producer-consumer-bindings.ts`:
 
 ## Review Addendum
 
-Pending implementation review.
+### Review - Codex
+
+- Last review date: 2026-06-28
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex session
+- Addendum authored by: Codex
+- Issue state: I-ready (canonical series state at review time; lifecycle transition was outside this pass's write scope)
+- Merge readiness: implementation review clean; lifecycle still awaits authorized review-state bookkeeping
+- Summary: No implementation contract findings. Verified the worktree diff is limited to the three website blueprints plus the producer-consumer selftest, with the requested nine additive structured input bindings and one live-scan assertion after `restoreState()`.
+
+#### Fix Checklist
+- [x] No required implementation fixes found.
+- [x] Fresh QA verification completed: live scan printed `0`; producer-consumer selftest passed `6 passed, 0 failed`; `test:schema-conformance`, `hooks:typecheck`, and `framework:verify` exited `0`.
+- [x] Worktree dirt reviewed: implementation diff is scoped to authorized files; `.claude/hooks/tests/context-loading-coverage.md` appeared in status after verification with no content diff and was left untouched as no-content/line-ending dirt.
 
 ## Regression Checklist
 
-- [ ] Gate violation codes (`CONSUMER_INPUT_UNDECLARED`, `BLUEPRINT_KEY_MISSING`) and the pure checker `checkProducerConsumerBindings()` unchanged.
-- [ ] Routing source `parseBlueprintPhases` unchanged (still reads `phase.inputs` only).
-- [ ] Renderer (`schema-graph-rendering.md`) and schema-conformance fixtures unchanged.
-- [ ] Producer (`test-audit-technical-seo`) unchanged.
-- [ ] `dev-build-astro` SKILL.md `meta_mapping_path` / `schema_recommendations_path` typed inputs unchanged.
-- [ ] Content-extraction Step 2.7 meta-lookup generation + override unchanged.
-- [ ] Each of the nine edited phases changed by exactly the additive two-key `inputs:` block — no other blueprint line touched.
-- [ ] No new `test:*` script; the live scan runs via the existing `hooks:selftest` path.
+- [x] Gate violation codes (`CONSUMER_INPUT_UNDECLARED`, `BLUEPRINT_KEY_MISSING`) and the pure checker `checkProducerConsumerBindings()` unchanged.
+- [x] Routing source `parseBlueprintPhases` unchanged (still reads `phase.inputs` only).
+- [x] Renderer (`schema-graph-rendering.md`) and schema-conformance fixtures unchanged.
+- [x] Producer (`test-audit-technical-seo`) unchanged.
+- [x] `dev-build-astro` SKILL.md `meta_mapping_path` / `schema_recommendations_path` typed inputs unchanged.
+- [x] Content-extraction Step 2.7 meta-lookup generation + override unchanged.
+- [x] Each of the nine edited phases changed by exactly the additive two-key `inputs:` block — no other blueprint line touched.
+- [x] No new `test:*` script; the live scan runs via the existing `hooks:selftest` path.
 
 ## Rollout Notes
 
@@ -166,3 +179,4 @@ Once this lands, `scanLiveProducerConsumerBindings()` is a permanent blocking gu
 
 - Scaffold created during series materialization from parent seed `issues/open/fix-upgrade-schema.md`.
 - Implementation synthesis. Folded both independent implementation positions and both rebuttal addendums into this execution brief. Both consultants converged on the two-edit strict order (bind blueprints → zero-violation dry-run → wire blocking live scan after `restoreState()`), no new script, then the verify chain; no decision fork remained. Resolved one factual divergence against the live surface: the blueprint analytics phases (`local-business-website.md:167-168,175-176`) are real in-file `inputs:` precedent, so the plan points the implementer at that shape rather than the synthetic fixture helper. Confirmed the cross-blueprint path values are identical. Transitioned `I-draft` → `I-synth`; awaiting operator approval to execute.
+- 2026-06-28 Codex review (GPT-5 Codex session). Implementation review found no contract issues. Verified exact nine additive two-key blueprint input blocks, exactly one live-scan test after `restoreState()`, scoped implementation diff, live scan `0`, producer-consumer selftest `6 passed, 0 failed`, `test:schema-conformance`, `hooks:typecheck`, and `framework:verify` all exited `0`. Noted no-content/line-ending worktree status on `.claude/hooks/tests/context-loading-coverage.md` after verification and left it untouched.
