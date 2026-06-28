@@ -5,7 +5,7 @@ status: active
 cli:
   package: hyperframes
   binary: hyperframes
-  pinned_version: "0.6.0"
+  pinned_version: "0.7.17"
   setup_doc: SETUP.md
 
 default_fallback_voice: kokoro://am_michael

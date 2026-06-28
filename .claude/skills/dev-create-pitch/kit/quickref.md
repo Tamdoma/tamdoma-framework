@@ -7,7 +7,7 @@ This skill builds pitch artifacts for `.claude/workspaces/pitch/`. It may local-
 Hyperframes invocation is pinned to:
 
 ```bash
-npx hyperframes@0.6.0 render <composition-root> --output <clip-output>
+npx hyperframes@0.7.17 render <composition-root> --output <clip-output>
 ```
 
 Default checkpoints are outline, per-clip composition, rendered clips, and full assembly.

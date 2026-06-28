@@ -1,6 +1,6 @@
 # Hyperframes Setup
 
-Hyperframes rendering runs locally through the verified npm package `hyperframes@0.6.0`, whose binary is `hyperframes`.
+Hyperframes rendering runs locally through the verified npm package `hyperframes@0.7.17`, whose binary is `hyperframes`.
 
 ## Prerequisites
 
@@ -18,7 +18,7 @@ npx skills add heygen-com/hyperframes
 
 ```bash
 npm view hyperframes name version bin --json
-npx hyperframes@0.6.0 doctor
+npx hyperframes@0.7.17 doctor
 ```
 
 The expected npm metadata is:
@@ -26,7 +26,7 @@ The expected npm metadata is:
 ```json
 {
   "name": "hyperframes",
-  "version": "0.6.0",
+  "version": "0.7.17",
   "bin": {
     "hyperframes": "dist/cli.js"
   }

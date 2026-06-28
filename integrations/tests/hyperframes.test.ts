@@ -37,7 +37,7 @@ status: active
 cli:
   package: hyperframes
   binary: hyperframes
-  pinned_version: "0.6.0"
+  pinned_version: "0.7.17"
   setup_doc: SETUP.md
 `
   );
@@ -57,7 +57,7 @@ describe('hyperframes cli-shellout integration', () => {
       cli: {
         package: 'hyperframes',
         binary: 'hyperframes',
-        pinned_version: '0.6.0',
+        pinned_version: '0.7.17',
         setup_doc: 'SETUP.md'
       }
     });
