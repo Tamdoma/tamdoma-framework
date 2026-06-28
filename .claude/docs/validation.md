@@ -44,7 +44,7 @@ Parallel-execution handoffs are also checked before spawn. A `parallelizable: tr
 
 | Gate | Scope | Status |
 |------|-------|--------|
-| Producer-consumer binding validator | Declared `produces[].consumers[]` deliverables must name a typed consumer manifest input and appear in routed blueprint phase `inputs:`. | Fixture-enforced now through `hooks:selftest`; live repository enforcement is staged for `05s-cross-scope-build-verify`. |
+| Producer-consumer binding validator | Declared `produces[].consumers[]` deliverables must name a typed consumer manifest input and appear in routed blueprint phase `inputs:`. | Fixture-enforced through `hooks:selftest`, plus a blocking live-repository scan (`scanLiveProducerConsumerBindings`) in that selftest that fails `framework:verify` on any unbound live `produces[].consumers[]` deliverable. |
 | `schema-conformance` | Bound schema-recommendations builds must emit exactly one JSON-LD script containing one Schema.org `@graph` per indexable route, preserve same-page `@id` resolution, and leave no producer tokens behind. | Development gate enforced by `dev-build-astro/verification-gates.json`; scope-specific entity coverage is fixture-enforced through `test:schema-conformance` while live mode remains structural until route-to-page-type derivation is owned by the bound artifact contract. |
 
 ## Post-Skill Verification
