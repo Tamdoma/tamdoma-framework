@@ -37,6 +37,30 @@ function readJson(jsonPath) {
   return JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
 }
 
+function schemaSpecUnconsumedFinding(schemaRecommendationsPath, error) {
+  return `SCHEMA_SPEC_UNCONSUMED:${schemaRecommendationsPath}:${error.message}`;
+}
+
+function schemaSpecReadError(error) {
+  return error instanceof SyntaxError ||
+    error.code === 'ENOENT' ||
+    error.code === 'EACCES' ||
+    error.code === 'EPERM' ||
+    error.code === 'EISDIR';
+}
+
+function readSchemaRecommendations(schemaRecommendationsPath) {
+  try {
+    readJson(schemaRecommendationsPath);
+    return null;
+  } catch (error) {
+    if (schemaSpecReadError(error)) {
+      return schemaSpecUnconsumedFinding(schemaRecommendationsPath, error);
+    }
+    throw error;
+  }
+}
+
 function robotsContent(root) {
   const robotsNode = root.querySelectorAll('meta').find((node) => (
     (node.getAttribute('name') || '').toLowerCase() === 'robots'
@@ -181,14 +205,16 @@ function inspectRoutes(records, descriptors) {
   for (const record of records) {
     if (robotsContent(record.root).includes('noindex')) continue;
 
+    const jsonLdBlockCount = jsonLdNodes(record.root).length;
     const parsedBlocks = jsonLdNodes(record.root).map((node) => parseJsonLd(node, record.route));
     for (const block of parsedBlocks) {
       if (block.finding) findings.push(block.finding);
     }
+    if (parsedBlocks.some((block) => block.finding)) continue;
 
     const graphBlocks = parsedBlocks.filter(isBoundGraphBlock);
-    if (graphBlocks.length > 1) {
-      findings.push(`SCHEMA_DOUBLE_JSONLD:${record.route}:${graphBlocks.length}`);
+    if (graphBlocks.length > 1 || (graphBlocks.length === 1 && jsonLdBlockCount > 1)) {
+      findings.push(`SCHEMA_DOUBLE_JSONLD:${record.route}:${jsonLdBlockCount}`);
       continue;
     }
 
@@ -254,15 +280,15 @@ function verifySchemaConformanceResult(projectPath, schemaRecommendationsPath, e
     };
   }
 
-  if (!fs.existsSync(schemaRecommendationsPath)) {
+  const schemaSpecFinding = readSchemaRecommendations(schemaRecommendationsPath);
+  if (schemaSpecFinding) {
     return {
       status: 1,
-      findings: [`SCHEMA_SPEC_UNCONSUMED: ${schemaRecommendationsPath}`],
+      findings: [schemaSpecFinding],
       message: ''
     };
   }
 
-  readJson(schemaRecommendationsPath);
   const descriptors = expectedPath ? readJson(expectedPath) : null;
   return verifyRoutesResult(projectPath, descriptors);
 }
@@ -313,8 +339,11 @@ function selfTest() {
     ['dangling-id', 1, 'SCHEMA_DANGLING_ID:/:https://local.example/#organization'],
     ['residual-token', 1, 'SCHEMA_RESIDUAL_TOKEN:/:[Business Name]'],
     ['double-jsonld', 1, 'SCHEMA_DOUBLE_JSONLD:/:2'],
+    ['missing-id', 1, 'SCHEMA_MISSING_ID:/:https://national.example/#missing'],
+    ['malformed-jsonld', 1, 'SCHEMA_JSONLD_PARSE:/'],
     ['no-binding', 0, null],
-    ['unreadable-binding', 1, 'SCHEMA_SPEC_UNCONSUMED:']
+    ['unreadable-binding', 1, 'SCHEMA_SPEC_UNCONSUMED:'],
+    ['malformed-binding', 1, 'SCHEMA_SPEC_UNCONSUMED:']
   ];
 
   for (const [name, expected, expectedFinding] of cases) {

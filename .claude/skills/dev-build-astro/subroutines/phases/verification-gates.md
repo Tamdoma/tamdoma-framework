@@ -141,7 +141,7 @@ bun .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js <project
    - `consent-lifecycle` finds no analytics Consent Mode lifecycle that can
      never open, using the shipped `dist/**/*.html` output and
      `analytics_config_path`
-   - `schema-conformance` verifies bound schema-recommendations builds emit one Schema.org `@graph` JSON-LD block per indexable route, resolve same-page `@id` references, and contain no producer tokens
+   - `schema-conformance` verifies bound schema-recommendations builds emit exactly one JSON-LD script containing one Schema.org `@graph` per indexable route, resolve same-page `@id` references, and contain no producer tokens
    - No writer metadata in data files (SEO Principles, Handoff Notes)
    - All `set:html` sinks use `md()` or explicit sanitization
 
@@ -232,7 +232,7 @@ Content Safety Checks:
 - [ ] `markdown-leak-dist` found no raw markdown in HTML output: [PASS/FAIL]
 - [ ] `h1-meta-content` found exactly one non-empty H1 per route: [PASS/FAIL]
 - [ ] `consent-lifecycle` found no permanently closed consent state: [PASS/FAIL]
-- [ ] `schema-conformance` found one bound schema graph per indexable route with resolved same-page `@id` references and no producer tokens: [PASS/FAIL]
+- [ ] `schema-conformance` found exactly one JSON-LD script containing one bound schema graph per indexable route with resolved same-page `@id` references and no producer tokens: [PASS/FAIL]
 - [ ] No writer metadata in data files: [PASS/FAIL]
 - [ ] All set:html sinks use md() or sanitize: [PASS/FAIL]
 
