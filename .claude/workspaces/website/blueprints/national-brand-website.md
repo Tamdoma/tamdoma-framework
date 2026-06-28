@@ -116,11 +116,17 @@ phases:
     checkpoint: false
     scope: data-extraction
     parallelizable: true
+    inputs:
+      schema_recommendations_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/schema-recommendations.md
+      meta_mapping_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/meta-mapping.md
   - name: development-component-build
     skill: dev-build-astro
     checkpoint: false
     scope: component-build
     parallel-with: development-data-extraction
+    inputs:
+      schema_recommendations_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/schema-recommendations.md
+      meta_mapping_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/meta-mapping.md
   - name: development-foundation-verify
     skill: test-verify
     checkpoint: false
@@ -132,6 +138,9 @@ phases:
     skill: dev-build-astro
     checkpoint: true
     scope: page-assembly
+    inputs:
+      schema_recommendations_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/schema-recommendations.md
+      meta_mapping_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/meta-mapping.md
   - name: development-render-verify
     skill: test-verify
     checkpoint: false

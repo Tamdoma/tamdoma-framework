@@ -2,7 +2,10 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { checkProducerConsumerBindings } from '../validation/validate-producer-consumer-bindings';
+import {
+  checkProducerConsumerBindings,
+  scanLiveProducerConsumerBindings
+} from '../validation/validate-producer-consumer-bindings';
 import { parseBlueprintPhases } from '../infrastructure/phase-actor';
 import { getSkillContract, invalidateCache } from '../infrastructure/skill-registry';
 import type { ConsumerRoutingInputs, ProducerDeliverableBinding } from '../validation/validate-producer-consumer-bindings';
@@ -216,6 +219,14 @@ test('registry parse preserves produces consumer bindings', () => {
 });
 
 restoreState();
+
+test('live blueprints bind declared producer deliverables to consumer inputs', () => {
+  const result = scanLiveProducerConsumerBindings();
+  assert(
+    result.violations.length === 0,
+    `Expected live producer-consumer scan to pass, got ${JSON.stringify(result.violations, null, 2)}`
+  );
+});
 
 console.log('');
 console.log(`Results: ${passed} passed, ${failed} failed`);
