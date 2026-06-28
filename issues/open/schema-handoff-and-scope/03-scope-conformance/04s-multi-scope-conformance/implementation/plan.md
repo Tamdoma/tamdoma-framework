@@ -91,37 +91,88 @@ Severity-ordered; each paired with the smallest safe fix and an explicit verific
 
 ## Review Addendum
 
-Pending implementation review.
+### Review - Claude
+
+- Last review date: 2026-06-28
+- Checked by agent: Claude
+- Checker LLM: Claude Opus 4.8
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Independent re-check after the C-fix repair (D1 -> Branch B). All three prior findings verified fixed: the bound branch now fails one bound `@graph` plus any extra `application/ld+json` block (`verify-schema-conformance.js` counts `jsonLdBlockCount`), the `double-jsonld` fixture carries the genuine leak shape (one bound `@graph` + one generic non-`@graph` fallback) and live mode fails it with `SCHEMA_DOUBLE_JSONLD:/:2`, and the residual reason codes are covered by `missing-id`/`malformed-jsonld`/`malformed-binding` with malformed bindings routed through `SCHEMA_SPEC_UNCONSUMED` instead of an uncaught throw. `test:schema-conformance`, `docs:audit-drift`, `skills:scan`, and `git --no-pager diff --check` pass; the branch diff stays confined to the named surfaces. No open findings.
+
+#### Fix Checklist
+- [x] Enforce exactly one `application/ld+json` block on a bound route, not just one bound `@graph` block.
+  - [x] In `verify-schema-conformance.js`, when a route carries a bound `@graph`, fail when any additional `application/ld+json` block is present, instead of only failing on more than one bound block.
+  - [x] Add or extend a negative fixture covering one bound `@graph` block plus a generic non-`@graph` fallback block; assert `bun run test:schema-conformance` fails before the fix and passes after.
+
+Residual risk (resolved in the C-fix repair, re-verified):
+- `SCHEMA_MISSING_ID` and `SCHEMA_JSONLD_PARSE` are now exercised by the `missing-id` and `malformed-jsonld` fixtures.
+- A present-but-malformed bound `schema_recommendations_path` is routed through `SCHEMA_SPEC_UNCONSUMED` (`readSchemaRecommendations`) and covered by `malformed-binding`; no uncaught parse stack remains.
+
+### Review - Codex
+
+- Last review date: 2026-06-28
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex
+- Addendum authored by: Codex
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Final contract review clean. The implementation matches the plan, preserves the Branch B live-mode boundary, rejects the fallback-leak shape, and fixture-covers Claude's residual reason-code notes.
+
+#### Fix Checklist
+- [x] Detect extra JSON-LD fallback blocks in the bound-schema branch.
+  - [x] Update `.claude/skills/dev-build-astro/scripts/verify-schema-conformance.js` so a bound build fails when an indexable route has one bound `@graph` block plus any additional `application/ld+json` block.
+  - [x] Update the `double-jsonld` negative fixture, or add a sibling negative fixture, to cover a bound `@graph` block plus generic `seo-structured-data.md`-style fallback JSON-LD.
+  - [x] Verify `bun run test:schema-conformance` fails for that leak before the fix and passes after the fix.
+- [x] Cover Claude residual reason-code notes.
+  - [x] Add `missing-id` fixture coverage for `SCHEMA_MISSING_ID`.
+  - [x] Add `malformed-jsonld` fixture coverage for `SCHEMA_JSONLD_PARSE`.
+  - [x] Route malformed `schema_recommendations_path` through `SCHEMA_SPEC_UNCONSUMED` and cover it with `malformed-binding`.
+- [x] Re-run verification after repair.
+  - [x] `bun run test:schema-conformance`
+  - [x] `bun run docs:audit-drift`
+  - [x] `bun run skills:scan`
+  - [x] `git --no-pager diff --check`
+  - [x] `bun run framework:verify`
+- [x] Final check-issue review verification.
+  - [x] Re-read control-root lifecycle state as `C-ready`.
+  - [x] Confirmed one issue root in the main checkout and active worktree.
+  - [x] Re-ran `bun run test:schema-conformance`, `bun run docs:audit-drift`, `bun run skills:scan`, `git --no-pager diff --check HEAD`, and `bun run framework:verify`.
+  - [x] Targeted live negative checks for `double-jsonld` and `malformed-binding` intentionally exited 1 with `SCHEMA_DOUBLE_JSONLD` and `SCHEMA_SPEC_UNCONSUMED`.
 
 ## Regression Checklist
 
 Fixture corpus (`scripts/fixtures/schema-conformance/`), each case carrying `dist/**/*.html`, a `schema-recommendations.json` binding source, and a route-keyed `expected.json`, all from the real producer output shape:
 
-- [ ] `local/` positive: LocalBusiness subtype + WebPage + BreadcrumbList on home; `Service` + compact org on a service-area hub and a city page; `@id` refs resolve on-page.
-- [ ] `national/` positive: Organization + WebSite/SearchAction on home; WebPage + BreadcrumbList inner pages; `Product` *or* `SoftwareApplication` on a SOLUTION page; no `AggregateRating` on a B2B page.
-- [ ] `ecommerce/` positive: Organization + WebSite home; Product + Offer (+ conditional AggregateRating) on a PRODUCT page; ItemList + CollectionPage on a CATEGORY page; a `noindex` FUNCTIONAL page with no rich schema passes.
-- [ ] `missing-entity` negative (PRODUCT page lacking `Offer`) fails for that reason.
-- [ ] `wrong-scope` negative (national route emitting LocalBusiness) fails for that reason.
-- [ ] `dangling-id` negative (`provider`/`mainEntity` ref with no on-page entity) fails on resolution, not presence.
-- [ ] `residual-token` negative (a real producer token left in emitted JSON-LD) fails for that reason.
-- [ ] `double-jsonld` negative (bound graph + leaked fallback block on one page) fails for that reason.
-- [ ] derive-and-compare positive — present only if decision gate D1 selects Branch A.
+- [x] `local/` positive: LocalBusiness subtype + WebPage + BreadcrumbList on home; `Service` + compact org on a service-area hub and a city page; `@id` refs resolve on-page.
+- [x] `national/` positive: Organization + WebSite/SearchAction on home; WebPage + BreadcrumbList inner pages; `Product` *or* `SoftwareApplication` on a SOLUTION page; no `AggregateRating` on a B2B page.
+- [x] `ecommerce/` positive: Organization + WebSite home; Product + Offer (+ conditional AggregateRating) on a PRODUCT page; ItemList + CollectionPage on a CATEGORY page; a `noindex` FUNCTIONAL page with no rich schema passes.
+- [x] `missing-entity` negative (PRODUCT page lacking `Offer`) fails for that reason.
+- [x] `wrong-scope` negative (national route emitting LocalBusiness) fails for that reason.
+- [x] `dangling-id` negative (`provider`/`mainEntity` ref with no on-page entity) fails on resolution, not presence.
+- [x] `residual-token` negative (a real producer token left in emitted JSON-LD) fails for that reason.
+- [x] `double-jsonld` negative (bound graph + leaked fallback block on one page) fails for that reason.
+- [x] `missing-id` negative (descriptor `requiredIds` missing from the graph) fails for `SCHEMA_MISSING_ID`.
+- [x] `malformed-jsonld` negative (unparseable JSON-LD block) fails for `SCHEMA_JSONLD_PARSE`.
+- [x] `malformed-binding` negative (present but malformed recommendations binding) fails for `SCHEMA_SPEC_UNCONSUMED` without an uncaught parse stack.
+- [x] derive-and-compare positive - not applicable because decision gate D1 selected Branch B.
 
 Behavior and wiring preservation:
 
-- [ ] Each positive fixture passes; each negative fails for its specific reason code.
-- [ ] Bound fixture with an unreadable path fails (`SCHEMA_SPEC_UNCONSUMED`); the no-binding case passes as "not applicable."
-- [ ] Existing dist gates (`analytics-id-presence`, `h1-meta-content`, `consent-lifecycle`) remain registered and green.
-- [ ] `bun run framework:verify` passes end to end.
-- [ ] Diff confined to: new gate script, new fixture corpus, `verification-gates.json`, `package.json`, `verification-gates.md`, `validation.md`, `reference-index.md`. No renderer, producer, or `01p`-landed surface touched.
+- [x] Each positive fixture passes; each negative fails for its specific reason code. `--self-test` now asserts the expected finding prefix for each negative fixture, and a temporary wrong-reason harness check failed as expected.
+- [x] Bound fixture with an unreadable or malformed path fails (`SCHEMA_SPEC_UNCONSUMED`); the no-binding case passes as "not applicable."
+- [x] Existing dist gates (`analytics-id-presence`, `h1-meta-content`, `consent-lifecycle`) remain registered and green.
+- [x] `bun run framework:verify` passes end to end.
+- [x] Diff confined to: new gate script, new fixture corpus, `verification-gates.json`, `package.json`, `verification-gates.md`, `validation.md`, `reference-index.md`. No renderer, producer, or `01p`-landed surface touched.
 
 ## Rollout Notes
 
-The single execution risk that can change the gate's live behavior is decision gate D1. The implementer records which branch was taken and why directly in `## Addendum Log` when D1 is resolved: Branch A (artifact-backed derivation + derive-and-compare fixture) or Branch B (structural-invariants-only live mode + recorded blocker). Branch B is a pre-approved fallback, not a silent reduction, and must never ship as a self-test-only gate. No other rollout risk: the gate is additive, blocking only at the development phase, and touches no runtime client code.
+Decision gate D1 resolved to Branch B during implementation. The consulted producer recommendation artifacts are page-type keyed, and the renderer contract says route-to-page-type selection is supplied by the bound artifact, but there is not yet a durable live artifact shape exposing route-keyed descriptors for verifier derivation without rebuilding renderer selection. Live mode therefore enforces structural invariants only: readable binding consumed, exactly one JSON-LD script containing one bound Schema.org `@graph` per indexable route, same-page `@id` resolution, and residual-token absence. Scope-specific entity assertions remain covered by the fixture descriptors. Branch B is a pre-approved fallback, not a silent reduction, and the gate is not self-test-only. No other rollout risk: the gate is additive, blocking only at the development phase, and touches no runtime client code.
 
 ## Done Means
 
-A single registered, blocking `schema-conformance` gate proves the renderer emits the correct, scope-specific `@graph`/`@id` schema for local, national, and e-commerce inputs — failing on missing entities, wrong-scope entities, dangling references, residual tokens, or a duplicated bound graph — so a scope-blind regression cannot ship silently, and `bun run framework:verify` exercises it through `test:schema-conformance` with reference-index coverage intact.
+A single registered, blocking `schema-conformance` gate proves the renderer emits the correct, scope-specific `@graph`/`@id` schema for local, national, and e-commerce inputs — failing on missing entities, wrong-scope entities, dangling references, residual tokens, malformed JSON-LD, or a duplicated/fallback JSON-LD block beside the bound graph — so a scope-blind regression cannot ship silently, and `bun run framework:verify` exercises it through `test:schema-conformance` with reference-index coverage intact.
 
 ## Grounding Anchors
 
@@ -143,9 +194,19 @@ A single registered, blocking `schema-conformance` gate proves the renderer emit
 
 ## Doc/Code Tensions
 
-None newly observed during the implementation synthesis pass. Confirmed: the producer recommendation artifacts are page-type-keyed (HOME / SOLUTION / PRODUCT / CATEGORY / SERVICE / LOCATION) while route→page-type assignment is the renderer's job (`national-schema-recommendation.md` §3; `ecommerce-schema-recommendation.md` §3; `schema-graph-rendering.md`) — this is the precise reason live-mode descriptor sourcing is gated on whether the bound artifact carries a route→page-type signal (decision gate D1), rather than assumed. The posttool empty-arg drop (`posttool-skill.ts`) and the `args[index+1] || ''` coercion precedent (`verify-analytics-id.js`) were confirmed to match the three-branch applicability design.
+Review 2026-06-28 repair resolved the previously observed divergence: `.claude/skills/dev-build-astro/libraries/schema-graph-rendering.md` requires the bound graph branch to emit exactly one JSON-LD script and to suppress generic `seo-structured-data.md` JSON-LD examples, and `.claude/skills/dev-build-astro/scripts/verify-schema-conformance.js` now fails any indexable route with one bound `@graph` plus an additional JSON-LD block. The `double-jsonld` fixture now carries the fallback-leak shape and fails with `SCHEMA_DOUBLE_JSONLD`.
+
+Previously confirmed: the producer recommendation artifacts are page-type-keyed (HOME / SOLUTION / PRODUCT / CATEGORY / SERVICE / LOCATION) while route→page-type assignment is the renderer's job (`national-schema-recommendation.md` §3; `ecommerce-schema-recommendation.md` §3; `schema-graph-rendering.md`) — this is the precise reason live-mode descriptor sourcing is gated on whether the bound artifact carries a route→page-type signal (decision gate D1), rather than assumed. The posttool empty-arg drop (`posttool-skill.ts`) and the `args[index+1] || ''` coercion precedent (`verify-analytics-id.js`) were confirmed to match the three-branch applicability design.
 
 ## Addendum Log
 
 - Scaffold created during series materialization from parent seed `issues/open/fix-upgrade-schema.md`.
+- Implementation D1 resolved 2026-06-27 to Branch B: the current producer artifacts are page-type recommendations and the renderer docs require route-to-page-type mapping from the bound artifact, but no live route-keyed descriptor contract exists for the verifier to consume without recreating renderer selection. Shipped live mode consumes readable bindings and enforces structural schema invariants; scope-specific required/forbidden entity checks are fixture-driven.
 - Implementation synthesis written 2026-06-27 from both independent implementation positions and both rebuttal addendums, weighed through host-codebase fit and the six implementation lenses. Full convergence: one descriptor-driven `verify-schema-conformance.js` cloning `analytics-id-presence`/`h1-meta-content`, reusing `meta-slice` route/`noindex` primitives; two-arg three-branch applicability keyed on the binding path; single bound-graph block (no union); universal same-page `@id` resolution with page-type-specific required/forbidden-`@type` descriptors and no scope table; residual-token scan; full `missing-entity`/`wrong-scope`/`dangling-id`/`residual-token`/`double-jsonld` negative set; `test:schema-conformance` into `framework:verify`; reference-index rows; renderer/producer read-only. The one fork — live-mode descriptor source — was resolved by both rebuttals into decision gate D1: derive route descriptors from the bound artifact (plus a derive-and-compare fixture) when it carries a route→page-type signal, otherwise record the blocker and use structural-invariants-only live mode as the explicit fallback. No residual fork; awaiting operator approval to execute.
+- Review 2026-06-27 by Codex / GPT-5 Codex: full implementation surface, fixtures, gate registration, docs/index rows, and verification commands were checked. `bun run test:schema-conformance`, `bun run docs:audit-drift`, `bun run skills:scan`, existing dist gate self-tests, and `bun run framework:verify` passed. Required fix remains: `--self-test` must assert each negative fixture's expected reason code instead of accepting any non-zero negative exit.
+- Review fix 2026-06-27 by Codex: `verify-schema-conformance.js --self-test` now asserts expected negative finding prefixes. A temporary wrong-reason copy of the harness failed on the altered expected code, proving the assertion path catches reason drift.
+- Review 2026-06-28 by Codex / GPT-5 Codex: contract review found the bound-schema verifier misses a generic fallback JSON-LD block beside the bound `@graph`. Official `bun run test:schema-conformance` passes, but an isolated fallback-leak repro also passes, so the issue returns to C-fix until that leak shape is enforced and covered by a fixture.
+- Review 2026-06-28 by Claude / Claude Opus 4.8: independent contract re-check of the Codex implementation against `implementation/plan.md` (D1 -> Branch B). Ran `bun run test:schema-conformance` (pass; each negative asserts its specific reason code), `bun run docs:audit-drift` (pass), `bun run skills:scan` (pass); verified fixture authenticity against the producer subroutines, gate registration, `framework:verify` wiring, docs, and reference-index rows. Independently confirmed and concurs with the open bound-branch single-block gap (`isBoundGraphBlock` requires a `@graph` array, so a non-`@graph` fallback beside one bound graph leaves the bound count at 1 and is not caught), recorded as a required fix; logged two non-blocking residuals (untested `SCHEMA_MISSING_ID`/`SCHEMA_JSONLD_PARSE` codes; malformed-binding uncaught throw). Verdict: not yet merge-ready; composed target C-fix equals current phase, held without transition.
+- Review 2026-06-28 by Codex / GPT-5 Codex: C-fix repair pass verified clean. `double-jsonld` now covers one bound `@graph` plus a generic fallback JSON-LD block and live mode fails it with `SCHEMA_DOUBLE_JSONLD`; `missing-id`, `malformed-jsonld`, and `malformed-binding` cover Claude's residual reason-code notes. Ran `bun run test:schema-conformance`, targeted live fixture checks for `double-jsonld` and `malformed-binding`, `bun run docs:audit-drift`, `bun run skills:scan`, `git --no-pager diff --check`, and `bun run framework:verify`; all passed except the targeted negative fixture commands intentionally exited 1 with the expected codes.
+- Review 2026-06-28 by Codex / GPT-5 Codex: final check-issue review found no blocking findings. Re-derived control-root phase as C-ready, confirmed one issue root in main and worktree, inspected the committed implementation surface against the plan and grounding docs, and re-ran `bun run test:schema-conformance`, targeted `double-jsonld` and `malformed-binding` live negative checks, `bun run docs:audit-drift`, `bun run skills:scan`, `git --no-pager diff --check HEAD`, and `bun run framework:verify`. All required checks passed; the targeted negative checks exited 1 with the expected codes.
+- Re-check 2026-06-28 by Claude / Claude Opus 4.8: C-fix repair independently re-verified clean against the now-C-ready control-root state. Ran `verify-schema-conformance.js --self-test` (exit 0; `SCHEMA_DOUBLE_JSONLD:/:2`, `SCHEMA_MISSING_ID`, `SCHEMA_JSONLD_PARSE`, and `malformed-binding`->`SCHEMA_SPEC_UNCONSUMED` each assert their reason code), inspected the `double-jsonld` fixture (one bound `@graph` + one generic non-`@graph` fallback — the genuine leak shape that the old bound-only count missed and the new `jsonLdBlockCount` clause catches), and confirmed `docs:audit-drift`, `skills:scan`, `git --no-pager diff --check`, and branch-diff confinement to the named surfaces (no renderer/producer touched). All three prior findings fixed; my subsection refreshed to C-ready / merge-ready. Composed target merge-ready equals current phase C-ready, so held without transition, awaiting operator D-merge approval.
