@@ -15,5 +15,5 @@ leaves:
     phase: D-merge
     created: '2026-06-25T20:48:46+02:00'
   cross-scope-build-verify:
-    phase: P-draft
+    phase: P-synth
     created: '2026-06-25T20:48:46+02:00'
