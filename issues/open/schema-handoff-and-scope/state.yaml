@@ -12,7 +12,7 @@ leaves:
     phase: D-merge
     created: '2026-06-25T20:48:46+02:00'
   multi-scope-conformance:
-    phase: C-ready
+    phase: C-fix
     created: '2026-06-25T20:48:46+02:00'
   cross-scope-build-verify:
     phase: P-draft
