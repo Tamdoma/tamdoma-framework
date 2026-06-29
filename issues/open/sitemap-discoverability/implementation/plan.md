@@ -321,6 +321,53 @@ to root `package.json` **and** append it to the `framework:verify` chain. Add a
   the recorded Step 1 facts and Option A resolution. No code-level contract findings
   remain.
 
+### Review - Claude
+
+- Last review date: 2026-06-29
+- Checked by agent: Claude (consult-issue independent check)
+- Addendum authored by: Claude
+- Issue state at check: C-ready (verified fresh; supersedes the `I-ready` recorded in
+  the Codex entry above)
+- Merge readiness: Approved — checking complete, advancing to `D-merge`
+- Verification performed (run, not taken from self-report):
+  - Ran `verify-sitemap.js --self-test` in the worktree → exit 0; every fixture emits
+    its asserted result (`pass` / `over-limit-multifile-pass` → ok; `missing` / `empty`
+    → `MISSING_DIST` / `EMPTY_DIST` via `MetaSliceDistError`; `unnecessarily-split`,
+    `malformed`, `missing-route`, `duplicate-loc`, `relative-loc`, `mixed-host-loc`,
+    `noindex-listed` → their specific codes).
+  - `bun run skills:scan` (compliant=66, failures=0) and `bun run docs:audit-drift` (ok)
+    in the worktree → the additive `reference-index.md` / `verification-gates.json`
+    edits do not trip framework drift detection.
+- Contract conformance (all six surfaces read against `## Ordered Execution Structure`):
+  - ID-1 — pathname parity + relative-`<loc>` and mixed-host rejection, no origin
+    input; uniform-wrong-host left to the deploy probe. ✓
+  - ID-2 — structural sanity (single non-empty `<urlset>` + scoped `<loc>` regex), no
+    XML dependency. ✓
+  - ID-3 — flat-mode full checks; multi-file mode recognize-and-pass, no combined
+    parity. ✓
+  - ID-4 — expected set excludes `noindex` (via `extractMetaSlice().robots_content`) and
+    `/404`; a listed `noindex` `<loc>` fails `SITEMAP_NOINDEX_LISTED`; the config adds
+    no `sitemap({ filter })`. ✓
+  - Merge hook — pure `node:fs` transform after `sitemap()`, single-chunk rename only,
+    no `try/catch`, no hardcoded entry limit, only `node:` imports added; rest of the
+    config untouched. ✓
+  - robots.txt — both static and dynamic directives repointed to `/sitemap.xml`. ✓
+  - Registration + docs + `package.json` — gate registered with the nine-gate shape,
+    `SITEMAP_NOINDEX_LISTED` recovery row present, `test:sitemap-shape` in the
+    `framework:verify` chain, reference-index rows added. ✓
+- Non-blocking observations (no fix required for merge):
+  1. The `missing` self-test case is the absence of `fixtures/sitemap/missing/dist`
+     rather than an explicit fixture tree; the case is exercised via
+     `MetaSliceDistError`. Works as intended, just implicit on disk.
+  2. Duplicate detection keys on the full `<loc>` string, so trailing-slash variants of
+     one route would not raise `SITEMAP_DUPLICATE_LOC` (they still collapse at the
+     pathname-parity layer). Unreachable from deterministic `@astrojs/sitemap`
+     `trailingSlash: 'never'` output; left as-is.
+- Summary: The executed implementation is faithful to the synthesized contract, the new
+  gate's self-test passes under independent execution, and the framework consistency
+  scans show no regression from the registry/doc edits. No blocking findings; the issue
+  is merge-ready.
+
 ## Regression Checklist
 
 - [x] `bun run hooks:typecheck` and `bun run hooks:verify` pass.
@@ -446,3 +493,9 @@ shape can never ship again.
   no code-level contract issue after the worktree plan was synchronized with the
   recorded Step 1 facts. Verification passed: `bun run hooks:typecheck`,
   `bun run hooks:verify`, `bun run test:sitemap-shape`, and `bun run framework:verify`.
+- Independent Claude check (C-phase): ran the gate `--self-test` (exit 0) plus
+  `skills:scan` (compliant=66) and `docs:audit-drift` (ok) in the worktree, and read all
+  six changed surfaces against the execution structure (ID-1..ID-4, the merge hook,
+  robots.txt, registration, docs, and `framework:verify` wiring). No blocking findings;
+  two non-blocking observations recorded in `## Review Addendum`. Both independent checks
+  now pass — approved and transitioned `C-ready` → `D-merge`.
