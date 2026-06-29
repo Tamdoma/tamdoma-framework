@@ -159,20 +159,84 @@ Resolved during the planning grill (operator-locked):
   `submitted`/`tracking_ids`; the exact unsubmitted remainder goes inside the halt
   object. **Settled.**
 
-Open for the consultants to resolve in planning:
+Resolved at synthesis (both consultants concur; both rebuttals conceded):
 
-- **F5 — `RunnerContract.rejected` shape.** Change from `string[]` to `number`
-  (count) to match reality, accepting that this changes the public one-line
-  contract. (Recommended; no faithful alternative since rejects are not
-  enumerated.)
-- **F6 — Library `partialSubmit` vs runner-computed remainder.** The existing
-  `PartialSubmit`/`partialSubmitFrom` parses a partial submit out of an *error*
-  body we have no real sample of. Prefer retiring body-parsed `partialSubmit` in
-  favour of a runner-computed `halt.remaining` (deterministic from known batches),
-  to avoid modeling an unobserved error shape. Consultants weigh keep-vs-retire.
-- **F7 — Surface `errors` in the runner contract?** Decide whether to expose an
-  aggregated `errors` array on `RunnerContract` or keep it library-only. Element
-  shape stays untyped either way.
+- **F5 — `RunnerContract.rejected` shape.** Change `string[]` → `number` (count).
+  The live `/submit` body returns only a reject count with no per-URL enumeration
+  (`run-index-urls.ts:43`), so an array would be fiction. **Settled.**
+- **F6 — Library `partialSubmit` vs runner-computed remainder.** Retire body-parsed
+  `PartialSubmit`/`partialSubmitFrom` and `RunnerHalt.partial_submit`
+  (`run-index-urls.ts:27-30`, surfaced at `:105`); replace with a runner-computed
+  `halt.remaining_urls` (deterministic from the known batch list). The field name is
+  `remaining_urls`, not a bare `remaining`, to match the `invalid_urls`/`tracking_ids`
+  URL-list field style and avoid ambiguity with credits, batches, or retry count.
+  **Settled.**
+- **F7 — Surface `errors` in the runner contract?** Keep it library-only. No
+  non-empty sample exists, so there is nothing actionable to expose, and an untyped
+  passthrough on the one-line contract would invite a future shape change. Element
+  shape stays untyped in the library model. **Settled.**
+
+## Judge Synthesis
+
+Both consultants reached the same plan from independent reads: a strict,
+schema-faithful retype plus a deterministic runner-computed resume — not a parser
+redesign. The parser is already boundary-strict; it is strict against the *wrong*
+schema, so the fix corrects the schema and the runner code that consumes it, and
+never loosens validation.
+
+The single rebuttal round produced no residual fork — both rebuttals conceded:
+
+- **Landable slice boundary.** Claude's independent position floated retyping the
+  parser alone ("Workstream A alone") as a first landable step. Codex refuted it and
+  Claude conceded: the runner spreads the parsed fields into arrays
+  (`run-index-urls.ts:187-188`) and gates on `contract.rejected.length`
+  (`run-index-urls.ts:198`), so a number-returning parser without the matching runner
+  change fails `bun run hooks:typecheck` (cannot spread a `number`) and throws
+  `number is not iterable` at runtime. The smallest landable unit is therefore the
+  **schema-correctness slice** — parser retype plus the runner spread/gate rewrite
+  that consumes it, together. The **resume slice** (`halt.remaining_urls` plus the
+  mid-run-resume test) is genuinely separable and may land second, because nothing on
+  the success path depends on it.
+- **Halt field name.** `remaining_urls` over a bare `remaining`, for one-line
+  contract clarity.
+
+Judged through the planning lenses: Intent and Systems both favor the merged path —
+it fixes the root schema mismatch and the credit-integrity blast radius without a
+parallel parser. DRY is satisfied by collapsing the two response models (body-parsed
+`partialSubmit` and the corrected submit model) into one. Security is unaffected: the
+credential boundary, redaction, and one-line stdout contract are preserved. QA and
+Scale are covered by the two added coverage cases (>50-URL multi-batch success,
+mid-run-halt resume). No lens favors keeping `partialSubmit` or surfacing `errors`
+now.
+
+## Decision
+
+Approve the planning phase with this locked direction:
+
+1. **Library schema correction** (`monkey-indexer-rest.ts`): retype
+   `MonkeyIndexerSubmit.submitted`/`.rejected` to `number` (`requireNumber`); add
+   `errors` as an untyped array through a new array-only boundary helper
+   (`requireArray`); keep `invalid_urls`/`tracking_ids` as string arrays and
+   `credits_remaining` numeric. Remove `PartialSubmit`/`partialSubmitFrom`.
+2. **Runner aggregation + resume** (`run-index-urls.ts`): derive accepted URLs from
+   `batch` minus `invalid_urls`, zipped with `tracking_ids` by request order;
+   accumulate cumulatively across batches; change `RunnerContract.rejected` to a
+   numeric count and the all-accepted gate to
+   `rejectedCount === 0 && invalid_urls.length === 0`; assert
+   `tracking_ids.length === submitted count === batch.length` on the accepted path
+   (mismatch → genuine `SERVER_ERROR`); remove `RunnerHalt.partial_submit`
+   (`run-index-urls.ts:27-30`) and its `haltFromError` passthrough
+   (`run-index-urls.ts:105`); add `RunnerHalt.remaining_urls` carrying the current
+   failing batch plus all later batches, with accepted-so-far kept in the top-level
+   fields.
+3. **Tests/mock + docs**: rebind to the captured schema; add the >50-URL multi-batch
+   success and mid-run-halt resume tests; fix all three docs.
+
+Land order: schema-correctness slice first, resume slice second. `errors` stays
+library-only.
+
+Status: Awaiting operator approval to advance planning → implementation planning
+(`P-synth → I-draft`).
 
 ## Detailed Checklist
 
@@ -186,9 +250,8 @@ Open for the consultants to resolve in planning:
 - [ ] In `parseSubmit`, switch `submitted`/`rejected` to `requireNumber`, add the
       `errors` array read, keep `requireStringArray` for `invalid_urls`/`tracking_ids`
       and `requireNumber` for `credits_remaining`.
-- [ ] Reconcile `PartialSubmit` / `partialSubmitFrom` with F6 (retire body-parsed
-      partial submit unless the consultants keep it; if kept, retype its
-      `submitted` away from `string[]`).
+- [ ] Remove `PartialSubmit` / `partialSubmitFrom` (F6 settled: retire the
+      body-parsed partial-submit model entirely; the runner computes the remainder).
 
 ### Workstream B — Runner aggregation + resume (`run-index-urls.ts`)
 
@@ -201,10 +264,11 @@ Open for the consultants to resolve in planning:
 - [ ] Change `RunnerContract.rejected` to a numeric count (F5); accumulate the
       reject count; update the all-accepted gate to `rejectedCount === 0 &&
       invalid_urls.length === 0`.
-- [ ] On a mid-run `MonkeyIndexerHalt`, attach the exact unsubmitted remainder
-      (current failing batch + all later batches) to the halt object; keep
-      accepted-so-far in the top-level fields (F4).
-- [ ] Decide and apply F7 (`errors` on the runner contract or library-only).
+- [ ] Remove `RunnerHalt.partial_submit` (`run-index-urls.ts:27-30`) and its
+      `haltFromError` passthrough (`run-index-urls.ts:105`); add
+      `RunnerHalt.remaining_urls` (F6 settled name) carrying the current failing
+      batch + all later batches; keep accepted-so-far in the top-level fields (F4).
+- [ ] Keep `errors` library-only (F7 settled); do not surface it on `RunnerContract`.
 - [ ] Reconcile `credits_remaining` reporting with the last successful batch's
       value so credit spend reconciles with API deltas.
 
@@ -291,3 +355,9 @@ schema and the type-check and test suite green.
   (fix all three docs), resume placement (top-level accepted + halt remainder).
   Operator then supplied the verbatim captured 200 body, which surfaced the
   unmodeled `errors` field and the absent reset headers.
+- 2026-06-29: Planning synthesis. Both consultants converged with no residual fork;
+  both rebuttals conceded. Settled F5 (`rejected` → numeric count), F6 (retire
+  body-parsed `partialSubmit`/`partial_submit`; add runner-computed
+  `halt.remaining_urls`), and F7 (`errors` library-only). Locked the landable slice
+  order (schema-correctness slice first, resume slice second). Awaiting operator
+  approval to advance `P-synth → I-draft`.
