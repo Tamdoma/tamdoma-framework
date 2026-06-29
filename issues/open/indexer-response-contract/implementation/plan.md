@@ -222,19 +222,38 @@ No active repair items. Synthesis found no residual fork:
 - **Adopted Codex refinements:** the dedicated tracking-ID/count-mismatch test
   (Slice 1 step 16) and explicit `credits_remaining` reconciliation (Slice 1 step 9).
 
+### Review - Codex
+
+- Last review date: 2026-06-29
+- Checked by agent: Codex
+- Checker LLM: GPT-5-based Codex session
+- Addendum authored by: Codex
+- Issue state: I-ready (mandatory implementation QA pass; no lifecycle transition applied)
+- Merge readiness: not yet merge-ready (awaiting implement-issue phase handoff)
+- Summary: No blocking contract findings. QA verified the final worktree against the
+  integer submit schema, cumulative batching, resume remainder, redaction, stdout,
+  credit reconciliation, and retired `partial_submit` contracts.
+
+#### Fix Checklist
+
+- [x] No required code fixes identified in this review.
+
 ## Regression Checklist
 
-- [ ] `bun run hooks:typecheck` clean after each slice.
-- [ ] `bun test .claude/skills/dev-index-urls/scripts/test` green after each slice.
-- [ ] Redaction test (`index-urls-runner.test.ts:32-40`) unmodified and passing — no
+- [x] `bun run hooks:typecheck` clean in final QA review.
+- [x] `bun test ./.claude/skills/dev-index-urls/scripts/test/index-urls-runner.test.ts`
+      green in final QA review; Bun 1.3.4 treats the plan's directory command as a
+      filter, and `rg --files .claude/skills/dev-index-urls/scripts/test` shows this
+      is the only suite file under that directory.
+- [x] Redaction test (`index-urls-runner.test.ts:32-40`) unmodified and passing — no
       secret value logged or written.
-- [ ] One-line stdout JSON contract preserved (the "main prints exactly one parseable
+- [x] One-line stdout JSON contract preserved (the "main prints exactly one parseable
       JSON object" assertion stays green).
-- [ ] Rate-limit / 429-retry / 503 halt tests
+- [x] Rate-limit / 429-retry / 503 halt tests
       (`index-urls-runner.test.ts:100-142,188-216`) still pass after the indexed-loop
       refactor.
-- [ ] `credits_remaining` in the result reconciles with the API delta.
-- [ ] No `partial_submit` field appears anywhere in output or types.
+- [x] `credits_remaining` in the result reconciles with the API delta.
+- [x] No `partial_submit` field appears anywhere in output or types.
 
 ## Rollout Notes
 
@@ -295,3 +314,8 @@ Carried forward from the planning grounding pass; binding for implementation:
   partial-reject attribution tightening merged in, and the tracking-ID/count-mismatch
   test plus `credits_remaining` reconciliation made explicit. Awaiting operator
   approval to advance `I-synth → I-ready`.
+- 2026-06-29: Codex QA review (GPT-5-based Codex session). No blocking findings in
+  the implementation worktree. Verified with `bun run hooks:typecheck`,
+  `bun test ./.claude/skills/dev-index-urls/scripts/test/index-urls-runner.test.ts`,
+  targeted `credits_remaining` runtime probe, and retired `partial_submit` search;
+  recorded the Bun 1.3.4 directory-test filter caveat in the regression checklist.
