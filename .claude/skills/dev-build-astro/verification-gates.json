@@ -57,6 +57,15 @@
       "timeout_ms": 15000
     },
     {
+      "id": "sitemap-shape",
+      "phases": ["development"],
+      "blocking": true,
+      "script": "scripts/verify-sitemap.js",
+      "args": ["${project_path}"],
+      "description": "Verifies flat dist/sitemap.xml output for below-limit builds, rejects missing, unnecessarily split, structurally broken, duplicate, relative, mixed-host, noindex-listed, or route-parity sitemap defects, and recognizes legitimate multi-file sitemap output.",
+      "timeout_ms": 15000
+    },
+    {
       "id": "consent-lifecycle",
       "phases": ["development"],
       "blocking": true,
