@@ -220,6 +220,66 @@ Net: adopt my Fork B (chunk-count rename, parse-and-reserialize as documented
 fallback) and fold in Codex's route-normalization, expanded failure codes, and
 relocated XML-robustness fixtures. Nothing here disturbs Forks A, C, or D.
 
+### Round 2 — response to Codex's rebuttal
+
+The operator asked for one deeper exchange. Codex's rebuttal accepts the rename-only
+merge and converges with me on moving XML parsing into the gate, so only three things
+remain — and only one is a real disagreement.
+
+**Parity mechanism — Codex is right, and the live library confirms it (with a sharper
+transform).** Codex corrected both independent positions: `meta-slice` does not itself
+exclude `noindex`; it only exposes `robots_content`, and the exclusion is gate code. I
+checked the surfaces and they bear this out exactly — `extractMetaSlice()` returns
+`{route, …, robots_content}` and applies no filtering
+(`.claude/skills/_shared/libraries/meta-slice/index.js:50-70`), while the H1 gate does
+the exclusion with `if (record.robots_content…includes('noindex')) continue`
+(`.claude/skills/dev-build-astro/scripts/verify-h1-meta-content.js:24`). So the sitemap
+gate calls `extractMetaSlice(distPath)`, filters `noindex` in gate code mirroring the H1
+gate, then compares to `<loc>`. I can pin Codex's "normalize route keys to absolute URLs"
+to the exact transform the library forces: `routeFromFile` emits `/` for `index.html`,
+`/dir/` for `dir/index.html`, and `/about.html` for a file-format page
+(`.claude/skills/_shared/libraries/meta-slice/index.js:43-48`). Because the template
+builds with `build.format: 'file'`, the parity step must strip the trailing `.html`
+(keeping the `index.html`→`/` rule) and resolve each route against the site origin before
+comparing to the absolute `<loc>`.
+
+**The one real disagreement — where the fail-closed lives.** Codex wants the merge hook to
+"fail closed with a specific error" on missing below-limit artifacts *and* the gate to
+fail on missing `dist/sitemap.xml`. I concede the silent-skip framing in my independent
+position was wrong — "nothing to flatten" is not benign for a scaffolded default that
+always wires `sitemap()`. But the fix is the gate failing closed, not the hook throwing.
+Three grounded reasons to keep enforcement in the gate alone:
+
+1. It is the framework's established idiom for a missing built artifact. `extractMetaSlice`
+   already throws typed `MISSING_DIST` / `EMPTY_DIST` errors
+   (`.claude/skills/_shared/libraries/meta-slice/index.js:5-37`) and the gate catches them
+   and returns 1 (`.claude/skills/dev-build-astro/scripts/verify-h1-meta-content.js:14-20`).
+   "Required build output is absent → gate returns nonzero" is how the existing gates fail
+   closed; the sitemap gate reusing `extractMetaSlice` inherits it for free. A throwing
+   `astro:build:done` hook invents a second, divergent enforcement path.
+2. A throwing hook ships executable enforcement into every scaffolded site's
+   `astro.config.mjs` and crashes the build with a raw stack trace, bypassing the gate's
+   documented failure code and `verification-gates.md` recovery row. The blocking gate runs
+   in the development phase, so the contract is still enforced before the site proceeds —
+   failing a few seconds earlier at the hook buys nothing and costs the documented failure
+   surface.
+3. The hook cannot cleanly tell "below-limit but integration emitted nothing" from
+   "legitimately zero indexable pages" without re-deriving the entry limit — the exact
+   constant Fork B avoids. The gate makes that call structurally: count chunk artifacts —
+   `≥2` ⇒ legitimate multi-file pass; exactly one chunk but no flattened `dist/sitemap.xml`
+   ⇒ merge didn't run, fail; zero artifacts ⇒ fail (`missing` / `empty`). One arbiter, no
+   duplicated limit logic.
+
+So the merge hook stays a pure transform: one chunk ⇒ rename; `≥2` chunks ⇒ no-op; zero ⇒
+no-op and let the gate fail. Codex's fail-closed instinct is right; its home is the gate,
+which already fails closed in the framework's own pattern.
+
+Net of the deeper round: full convergence on the merge algorithm, the parity mechanism
+(now pinned to `extractMetaSlice` + gate-level `noindex` filter + `.html`→origin
+normalization), and the gate's fail-closed duty. The only delta left for synthesis is
+dropping the redundant merge-hook hard-fail in favor of gate-only enforcement — an
+evidence-backed call, not a user-choice fork.
+
 ## Addendum Log
 
 - Initial independent planning position written from the seed-imported brief and a
@@ -227,3 +287,7 @@ relocated XML-robustness fixtures. Nothing here disturbs Forks A, C, or D.
 - Rebuttal addendum written against Codex's independent planning position: held Fork
   B (chunk-count rename over URL-count concatenation), adopted Codex's route
   normalization, richer failure codes, and gate-owned XML-robustness fixtures.
+- Round 2 rebuttal-of-rebuttal (operator-requested deeper round): confirmed Codex's
+  parity correction against `meta-slice/index.js` and `verify-h1-meta-content.js`,
+  pinned the `.html`→origin normalization, and located the fail-closed in the gate
+  (not the merge hook) on host-codebase-fit grounds.
