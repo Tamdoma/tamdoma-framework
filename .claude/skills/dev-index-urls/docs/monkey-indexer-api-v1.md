@@ -76,15 +76,18 @@ Submit one URL with `{ "url": "https://example.com/" }` or a batch of up to 50 U
 
 ```json
 {
-  "submitted": ["https://example.com/"],
-  "rejected": [],
+  "submitted": 1,
+  "rejected": 0,
   "invalid_urls": [],
   "tracking_ids": ["01J00000000000000000000000"],
-  "credits_remaining": 99
+  "credits_remaining": 99,
+  "errors": []
 }
 ```
 
-A run succeeds only when all batches have empty `rejected` and `invalid_urls`.
+`submitted` and `rejected` are counts. `invalid_urls` and `tracking_ids` are URL and tracking-ID arrays. `errors` is an array whose element shape is not modeled until a non-empty response is captured.
+
+A run succeeds only when all batches have `rejected: 0` and empty `invalid_urls`.
 
 ### `GET /submissions`
 
