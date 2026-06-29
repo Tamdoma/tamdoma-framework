@@ -24,10 +24,7 @@ export type RunnerHalt = {
   status: number | null;
   request: RequestSummary | null;
   response_body: string | null;
-  partial_submit?: {
-    submitted: string[];
-    credits_remaining: number | null;
-  };
+  remaining_urls?: string[];
 };
 
 export type RunnerRateLimit = Pick<RateLimitSnapshot, "remaining_minute" | "remaining_hour" | "remaining_day">;
@@ -40,7 +37,7 @@ export type RunnerContract = {
     batches: number;
   };
   submitted: string[];
-  rejected: string[];
+  rejected: number;
   invalid_urls: string[];
   tracking_ids: string[];
   credits_remaining: number;
@@ -74,7 +71,7 @@ const emptyContract = (request: IndexRequest, batches: number): RunnerContract =
   mode: request.mode,
   input: { url_count: request.urls.length, batches },
   submitted: [],
-  rejected: [],
+  rejected: 0,
   invalid_urls: [],
   tracking_ids: [],
   credits_remaining: 0,
@@ -100,10 +97,12 @@ const haltFrom = (code: MonkeyIndexerHaltCode, message: string, status: number |
 const haltFromError = (error: MonkeyIndexerHalt | SecretHalt): RunnerHalt =>
   error instanceof SecretHalt
     ? haltFrom("MISSING_ENV", error.message, null, null, null)
-    : {
-      ...haltFrom(error.code, error.message, error.status, error.request, error.body),
-      ...(error.partialSubmit === undefined ? {} : { partial_submit: error.partialSubmit }),
-    };
+    : haltFrom(error.code, error.message, error.status, error.request, error.body);
+
+const haltWithRemainingUrls = (halt: RunnerHalt, batches: string[][], index: number): RunnerHalt => ({
+  ...halt,
+  remaining_urls: batches.slice(index).flat(),
+});
 
 const insufficientCreditsHalt = (available: number, required: number): RunnerHalt =>
   haltFrom("INSUFFICIENT_CREDITS", `available=${available}; required=${required}`, null, { method: "GET", path: "/me" }, null);
@@ -116,6 +115,9 @@ const healthHalt = (error: MonkeyIndexerHalt): RunnerHalt =>
 
 const rateLimitHalt = (rateLimit: RateLimitSnapshot): RunnerHalt =>
   haltFrom("RATE_LIMITED", `remaining_hour=${rateLimit.remaining_hour}; remaining_day=${rateLimit.remaining_day}`, null, { method: "POST", path: "/submit" }, JSON.stringify(rateLimit));
+
+const submitIntegrityHalt = (message: string): RunnerHalt =>
+  haltFrom("SERVER_ERROR", message, null, { method: "POST", path: "/submit" }, null);
 
 const parseRequestFile = (path: string): IndexRequest => {
   const value = JSON.parse(readFileSync(path, "utf8")) as { mode: IndexMode; urls: string[] };
@@ -177,25 +179,34 @@ export const runIndexUrls = async (request: IndexRequest): Promise<RunnerContrac
     throw error;
   }
 
-  for (const batch of batches) {
+  for (const [index, batch] of batches.entries()) {
     const pacingHalt = await pace(currentRateLimit, batch.length);
-    if (pacingHalt !== null) return halted(contract, pacingHalt);
+    if (pacingHalt !== null) return halted(contract, haltWithRemainingUrls(pacingHalt, batches, index));
     try {
       const submitted = await client.submit(batch);
       currentRateLimit = submitted.rateLimit;
       contract.rate_limit = runnerRateLimitFrom(currentRateLimit);
-      contract.submitted = [...contract.submitted, ...submitted.data.submitted];
-      contract.rejected = [...contract.rejected, ...submitted.data.rejected];
+      const accepted = batch.filter((url) => !submitted.data.invalid_urls.includes(url));
+      if (submitted.data.rejected === 0) {
+        if (submitted.data.submitted !== accepted.length) {
+          return halted(contract, submitIntegrityHalt(`submitted count mismatch; expected=${accepted.length}; actual=${submitted.data.submitted}`));
+        }
+        if (submitted.data.tracking_ids.length !== accepted.length) {
+          return halted(contract, submitIntegrityHalt(`tracking_ids count mismatch; expected=${accepted.length}; actual=${submitted.data.tracking_ids.length}`));
+        }
+        contract.submitted = [...contract.submitted, ...accepted];
+        contract.tracking_ids = [...contract.tracking_ids, ...submitted.data.tracking_ids];
+      }
+      contract.rejected += submitted.data.rejected;
       contract.invalid_urls = [...contract.invalid_urls, ...submitted.data.invalid_urls];
-      contract.tracking_ids = [...contract.tracking_ids, ...submitted.data.tracking_ids];
       contract.credits_remaining = submitted.data.credits_remaining;
     } catch (error) {
-      if (error instanceof MonkeyIndexerHalt) return halted(contract, haltFromError(error));
+      if (error instanceof MonkeyIndexerHalt) return halted(contract, haltWithRemainingUrls(haltFromError(error), batches, index));
       throw error;
     }
   }
 
-  return contract.rejected.length === 0 && contract.invalid_urls.length === 0
+  return contract.rejected === 0 && contract.invalid_urls.length === 0
     ? contract
     : halted(contract, partialRejectHalt({ method: "POST", path: "/submit" }));
 };

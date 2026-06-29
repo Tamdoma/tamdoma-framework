@@ -58,18 +58,21 @@ test("all accepted URLs produce an accepted contract", async () => {
   expect(result.status).toBe("accepted");
   expect(result.halt).toBeNull();
   expect(result.submitted).toEqual(["https://fixture.test/a", "https://fixture.test/b"]);
+  expect(result.rejected).toBe(0);
   expect(result.tracking_ids).toHaveLength(2);
+  expect(result.credits_remaining).toBe(98);
   expect(result.secret_refs).toEqual(["MONKEY_INDEXER_API_KEY"]);
 });
 
 test("rejected or invalid URLs halt with PARTIAL_REJECT", async () => {
   installMiFetchMock(requests, (request) => request.url.includes("/submit")
     ? jsonResponse({
-      submitted: ["https://fixture.test/a"],
-      rejected: ["https://fixture.test/rejected"],
+      submitted: 1,
+      rejected: 1,
       invalid_urls: ["notaurl"],
       tracking_ids: ["01JTEST"],
       credits_remaining: 98,
+      errors: [],
     })
     : undefined);
   const result = await runIndexUrls({ mode: "direct", urls: ["https://fixture.test/a", "https://fixture.test/rejected", "notaurl"] });
@@ -87,14 +90,14 @@ test("insufficient credits preflight halts before submit", async () => {
   expect(requests.filter((request) => request.url.includes("/submit"))).toHaveLength(0);
 });
 
-test("mid-submit 402 carries partial submit context", async () => {
+test("mid-submit 402 halts without partial submit context", async () => {
   installMiFetchMock(requests, (request) => request.url.includes("/submit")
-    ? jsonResponse({ submitted: ["https://fixture.test/a"], credits_remaining: 0 }, { status: 402 })
+    ? jsonResponse({ submitted: 1, credits_remaining: 0 }, { status: 402 })
     : undefined);
   const result = await runIndexUrls({ mode: "direct", urls: ["https://fixture.test/a"] });
   expect(result.status).toBe("halted");
   expect(result.halt?.code).toBe("INSUFFICIENT_CREDITS");
-  expect(result.halt?.partial_submit).toEqual({ submitted: ["https://fixture.test/a"], credits_remaining: 0 });
+  expect(result.halt).not.toHaveProperty("partial_submit");
 });
 
 test("429 retries before accepting", async () => {
@@ -222,7 +225,46 @@ test("runner chunks 120 URLs into three submit calls", async () => {
   expect(result.status).toBe("accepted");
   expect(result.input.batches).toBe(3);
   expect(submitRequests).toHaveLength(3);
+  expect(result.submitted).toEqual(urls);
+  expect(result.tracking_ids).toHaveLength(120);
+  expect(result.rejected).toBe(0);
   expect(JSON.parse(submitRequests[0].body ?? "{}")).toMatchObject({ urls: urls.slice(0, 50) });
+});
+
+test("all-accepted tracking mismatch halts with SERVER_ERROR", async () => {
+  installMiFetchMock(requests, (request) => request.url.includes("/submit")
+    ? jsonResponse({
+      submitted: 2,
+      rejected: 0,
+      invalid_urls: [],
+      tracking_ids: ["01JTEST"],
+      credits_remaining: 98,
+      errors: [],
+    })
+    : undefined);
+  const result = await runIndexUrls({ mode: "direct", urls: ["https://fixture.test/a", "https://fixture.test/b"] });
+  expect(result.status).toBe("halted");
+  expect(result.halt?.code).toBe("SERVER_ERROR");
+  expect(result.halt?.message).toContain("tracking_ids count mismatch");
+});
+
+test("mid-run halt keeps accepted URLs and exact remaining URLs", async () => {
+  const urls = Array.from({ length: 120 }, (_, index) => `https://fixture.test/${index}`);
+  let submitAttempts = 0;
+  installMiFetchMock(requests, (request) => {
+    if (!request.url.includes("/submit")) return undefined;
+    submitAttempts += 1;
+    return submitAttempts === 2
+      ? jsonResponse({ error: "credits" }, { status: 402 })
+      : undefined;
+  });
+  const result = await runIndexUrls({ mode: "direct", urls });
+  expect(result.status).toBe("halted");
+  expect(result.halt?.code).toBe("INSUFFICIENT_CREDITS");
+  expect(result.submitted).toEqual(urls.slice(0, 50));
+  expect(result.tracking_ids).toHaveLength(50);
+  expect(result.halt?.remaining_urls).toEqual(urls.slice(50));
+  expect(requests.filter((request) => request.url.includes("/submit"))).toHaveLength(2);
 });
 
 test("main prints exactly one parseable JSON object", async () => {

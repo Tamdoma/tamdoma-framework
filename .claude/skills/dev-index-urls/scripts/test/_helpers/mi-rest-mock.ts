@@ -54,11 +54,12 @@ const submitData = (body: string | null): object => {
   const payload = JSON.parse(body ?? "{}") as { url?: string; urls?: string[] };
   const urls = payload.urls ?? [payload.url ?? ""];
   return {
-    submitted: urls,
-    rejected: [],
+    submitted: urls.length,
+    rejected: 0,
     invalid_urls: [],
     tracking_ids: urls.map((_, index) => `01JTEST${index.toString().padStart(18, "0")}`),
     credits_remaining: 100 - urls.length,
+    errors: [],
   };
 };
 

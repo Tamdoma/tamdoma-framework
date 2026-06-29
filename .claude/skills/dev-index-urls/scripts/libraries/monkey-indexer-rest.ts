@@ -31,26 +31,19 @@ export type RequestSummary = {
   body?: JsonValue;
 };
 
-export type PartialSubmit = {
-  submitted: string[];
-  credits_remaining: number | null;
-};
-
 export class MonkeyIndexerHalt extends Error {
   readonly code: MonkeyIndexerHaltCode;
   readonly status: number | null;
   readonly body: string;
   readonly request: RequestSummary;
-  readonly partialSubmit?: PartialSubmit;
 
-  constructor(code: MonkeyIndexerHaltCode, status: number | null, body: string, request: RequestSummary, partialSubmit?: PartialSubmit) {
+  constructor(code: MonkeyIndexerHaltCode, status: number | null, body: string, request: RequestSummary) {
     super(`${code}: status=${status ?? "n/a"} body=${body}`);
     this.name = "MonkeyIndexerHalt";
     this.code = code;
     this.status = status;
     this.body = body;
     this.request = request;
-    this.partialSubmit = partialSubmit;
   }
 }
 
@@ -72,11 +65,12 @@ export type MonkeyIndexerMe = {
 };
 
 export type MonkeyIndexerSubmit = {
-  submitted: string[];
-  rejected: string[];
+  submitted: number;
+  rejected: number;
   invalid_urls: string[];
   tracking_ids: string[];
   credits_remaining: number;
+  errors: JsonValue[];
 };
 
 export type MonkeyIndexerRestClient = {
@@ -116,6 +110,11 @@ const requireStringArray = (value: JsonValue, context: string, status: number, b
   throw new MonkeyIndexerHalt("SERVER_ERROR", status, `${context}: expected string array; response_body=${body}`, request);
 };
 
+const requireArray = (value: JsonValue, context: string, status: number, body: string, request: RequestSummary): JsonValue[] => {
+  if (Array.isArray(value)) return value;
+  throw new MonkeyIndexerHalt("SERVER_ERROR", status, `${context}: expected array; response_body=${body}`, request);
+};
+
 const parseJsonBody = (body: string, status: number, request: RequestSummary): JsonValue => {
   try {
     return JSON.parse(body) as JsonValue;
@@ -149,16 +148,6 @@ const parseRateLimit = (headers: Headers): RateLimitSnapshot => {
     reset_hour_seconds: numberHeader("X-RateLimit-Reset-Hour", defaultRateLimit.reset_hour_seconds),
     reset_day_seconds: numberHeader("X-RateLimit-Reset-Day", defaultRateLimit.reset_day_seconds),
   };
-};
-
-const partialSubmitFrom = (data: JsonValue): PartialSubmit | undefined => {
-  const record = data !== null && typeof data === "object" && !Array.isArray(data) ? data : undefined;
-  if (record === undefined) return undefined;
-  const submitted = record.submitted;
-  const creditsRemaining = record.credits_remaining;
-  return Array.isArray(submitted) && submitted.every((entry): entry is string => typeof entry === "string")
-    ? { submitted, credits_remaining: typeof creditsRemaining === "number" ? creditsRemaining : null }
-    : undefined;
 };
 
 const haltCodeFor = (status: number, data: JsonValue): MonkeyIndexerHaltCode => {
@@ -198,11 +187,12 @@ const parseMe = (data: JsonValue, status: number, body: string, request: Request
 const parseSubmit = (data: JsonValue, status: number, body: string, request: RequestSummary): MonkeyIndexerSubmit => {
   const record = toRecord(data, "data", status, body, request);
   return {
-    submitted: requireStringArray(record.submitted, "data.submitted", status, body, request),
-    rejected: requireStringArray(record.rejected, "data.rejected", status, body, request),
+    submitted: requireNumber(record.submitted, "data.submitted", status, body, request),
+    rejected: requireNumber(record.rejected, "data.rejected", status, body, request),
     invalid_urls: requireStringArray(record.invalid_urls, "data.invalid_urls", status, body, request),
     tracking_ids: requireStringArray(record.tracking_ids, "data.tracking_ids", status, body, request),
     credits_remaining: requireNumber(record.credits_remaining, "data.credits_remaining", status, body, request),
+    errors: requireArray(record.errors, "data.errors", status, body, request),
   };
 };
 
@@ -242,7 +232,7 @@ export const createMonkeyIndexerRestClient = (retries = 2): MonkeyIndexerRestCli
         continue;
       }
       const parsed = parseEnvelope(redactedBody, response.status, summary);
-      const halt = new MonkeyIndexerHalt(haltCodeFor(response.status, parsed.data), response.status, redactedBody, summary, partialSubmitFrom(parsed.data));
+      const halt = new MonkeyIndexerHalt(haltCodeFor(response.status, parsed.data), response.status, redactedBody, summary);
       lastHalt = halt;
       throw halt;
     }

@@ -61,8 +61,8 @@ The result always includes:
 - `mode: "direct" | "sitemap"`
 - `input.url_count`
 - `input.batches`
-- `submitted`
-- `rejected`
+- `submitted` accepted URL array
+- `rejected` rejected URL count
 - `invalid_urls`
 - `tracking_ids`
 - `credits_remaining`
@@ -71,6 +71,8 @@ The result always includes:
 - `rate_limit.remaining_day`
 - `secret_refs: ["MONKEY_INDEXER_API_KEY"]`
 - `halt: null | object`
+
+When a submit-loop halt occurs after batching begins, `halt.remaining_urls` contains the exact current and future batch URLs to retry. Accepted URLs and their tracking IDs stay in the top-level `submitted` and `tracking_ids` arrays.
 
 ## Logging And Secrets
 Logs may include `secret_refs: ["MONKEY_INDEXER_API_KEY"]`. Logs must not include the resolved key, request authorization header, or unredacted error bodies. Error bodies surfaced from the runner are redacted by the shared secret-env helper.
