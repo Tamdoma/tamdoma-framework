@@ -19,6 +19,8 @@
 import svelte from '@astrojs/svelte';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
+import { readdirSync, renameSync, rmSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
 import { loadEnv } from 'vite';
 
@@ -49,6 +51,22 @@ export default defineConfig({
 
     // Sitemap generation
     sitemap(),
+
+    {
+      name: 'single-sitemap-output',
+      hooks: {
+        'astro:build:done': ({ dir }) => {
+          const outputDir = fileURLToPath(dir);
+          const sitemapFiles = readdirSync(outputDir)
+            .filter((fileName) => /^sitemap-\d+\.xml$/.test(fileName));
+
+          if (sitemapFiles.length === 1) {
+            renameSync(new URL(sitemapFiles[0], dir), new URL('sitemap.xml', dir));
+            rmSync(new URL('sitemap-index.xml', dir));
+          }
+        },
+      },
+    },
   ],
 
   // Vite plugins

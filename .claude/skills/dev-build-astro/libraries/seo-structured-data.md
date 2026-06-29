@@ -255,7 +255,7 @@ Allow: /
 Disallow: /admin/
 Disallow: /api/
 
-Sitemap: https://acme.com/sitemap-index.xml
+Sitemap: https://acme.com/sitemap.xml
 ```
 
 ### Dynamic Robots.txt
@@ -271,7 +271,7 @@ Allow: /
 Disallow: /admin/
 Disallow: /api/
 
-Sitemap: ${import.meta.env.SITE}/sitemap-index.xml
+Sitemap: ${import.meta.env.SITE}/sitemap.xml
 `.trim();
 
   return new Response(robotsTxt, {

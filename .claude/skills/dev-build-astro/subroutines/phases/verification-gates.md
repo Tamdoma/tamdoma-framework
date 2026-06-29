@@ -138,6 +138,7 @@ bun .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js <project
 3. **Content Safety:**
    - `markdown-leak-dist` finds no raw markdown syntax in built HTML output
    - `h1-meta-content` finds exactly one non-empty H1 in each built HTML route
+   - `sitemap-shape` finds one flat `dist/sitemap.xml` for below-limit builds, structural sitemap sanity, indexable-route parity, and no duplicate, relative, mixed-host, or `noindex`-listed `<loc>` entries
    - `consent-lifecycle` finds no analytics Consent Mode lifecycle that can
      never open, using the shipped `dist/**/*.html` output and
      `analytics_config_path`
@@ -180,6 +181,9 @@ bun .claude/skills/dev-build-astro/scripts/verify-markdown-leak.js <project-path
 
 bun .claude/skills/dev-build-astro/scripts/verify-h1-meta-content.js <project-path>
 # Expect: exit 0 - exactly one non-empty H1 in each built HTML route
+
+bun .claude/skills/dev-build-astro/scripts/verify-sitemap.js <project-path>
+# Expect: exit 0 - below-limit builds expose one flat sitemap.xml with indexable-route parity, or legitimate multi-file sitemap output
 
 bun .claude/skills/dev-build-astro/scripts/verify-consent-lifecycle.js <project-path> --analytics-config-path <analytics-config-path>
 # Expect: exit 0 - analytics output has a closed consent lifecycle, or no analytics output exists
@@ -231,6 +235,7 @@ Data Granularity Checks:
 Content Safety Checks:
 - [ ] `markdown-leak-dist` found no raw markdown in HTML output: [PASS/FAIL]
 - [ ] `h1-meta-content` found exactly one non-empty H1 per route: [PASS/FAIL]
+- [ ] `sitemap-shape` found a flat below-limit sitemap with indexable-route parity and no malformed, duplicate, relative, mixed-host, or `noindex`-listed `<loc>` entries: [PASS/FAIL]
 - [ ] `consent-lifecycle` found no permanently closed consent state: [PASS/FAIL]
 - [ ] `schema-conformance` found exactly one JSON-LD script containing one bound schema graph per indexable route with resolved same-page `@id` references and no producer tokens: [PASS/FAIL]
 - [ ] No writer metadata in data files: [PASS/FAIL]
@@ -275,7 +280,7 @@ As of v1.1.0, verification gates are enforced by the posttool-skill hook via `ve
 - **`phases` array matching**: Gates use `"phases": ["development"]` (array) instead of the legacy `"phase"` string. The hook supports both formats for backward compatibility.
 - **Fail-closed**: Missing scripts and malformed JSON set a pending gate (block), rather than silently skipping.
 - **Evidence gates**: In addition to `type: "script"` (default), the hook supports `type: "evidence"` for non-script BLOCKING checks using required evidence assertions from files/logs.
-- **Architecture markdown, font, layout CSS, consent, and schema checks**: `verify-astro-architecture.js` Check 13 and checks 20-22 are part of the architecture-compliance gate. `markdown-leak-dist`, `h1-meta-content`, `consent-lifecycle`, and `schema-conformance` are co-equal built-output gates.
+- **Architecture markdown, font, layout CSS, sitemap, consent, and schema checks**: `verify-astro-architecture.js` Check 13 and checks 20-22 are part of the architecture-compliance gate. `markdown-leak-dist`, `h1-meta-content`, `sitemap-shape`, `consent-lifecycle`, and `schema-conformance` are co-equal built-output gates.
 
 **TypeScript composition binding (composition-coverage gate):**
 
@@ -312,6 +317,9 @@ The `composition-coverage` gate now covers both JSON and TypeScript composition 
 | Post-build | External font @import | Return to Phase 5, run font-setup subroutine |
 | Post-build | No font delivery evidence | Return to Phase 5, verify Fontsource install succeeded |
 | Post-build | Root-layout CSS import violation | Return to Phase 8, move the stylesheet import to BaseLayout frontmatter per `tailwind-integration.md` |
+| Post-build | Missing or unnecessarily split sitemap | Run the build with the default sitemap merge hook and verify `dist/sitemap.xml` is the only sitemap artifact for below-limit builds |
+| Post-build | `SITEMAP_NOINDEX_LISTED` | A page marked `noIndex` or robots `noindex` is listed in the sitemap; `@astrojs/sitemap` cannot exclude it automatically, so add the path to `sitemap({ filter: (page) => !page.endsWith('/your-path') })` in `astro.config.mjs`, or remove `noIndex` if the page should be indexed |
+| Post-build | Relative, duplicate, mixed-host, malformed, or out-of-parity sitemap `<loc>` | Fix sitemap generation so `dist/sitemap.xml` contains one absolute `<loc>` per indexable route |
 | Post-build | Open analytics consent lifecycle | Return to analytics implementation, emit the configured default and mode-appropriate opener |
 
 ## Prohibition Enforcement Commands
