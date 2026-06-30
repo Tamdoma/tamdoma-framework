@@ -112,20 +112,20 @@ No open repair items. Synthesis resolved the two inter-position deltas before ex
 
 ## Regression Checklist
 
-- [ ] Existing `proper-noun-pass/` and `proper-noun-frontmatter-table-pass/` fixtures still pass unchanged.
-- [ ] Gate stays deterministic; no model invocation introduced.
-- [ ] Structural contract unchanged: a line that is not a cosmetically-wrapped `key: value` field is still not a field; separator stays `:`.
-- [ ] No fail-open: a name genuinely absent from evidence is still flagged; `**Name*` and other asymmetric runs return `null`.
-- [ ] An unwrapped underscore-boundary key (`_internal`) still parses via the plain alternative.
-- [ ] `tableFieldBlocks` (`:243`), `normalizeFieldKey` (`:293`), and frontmatter parsing (`:163`) are byte-for-byte unchanged.
-- [ ] `git --no-pager diff` shows only `proper-noun-core.ts`, the two fixture directories, and the `run-fixtures.ts` registration changed.
+- [x] Existing `proper-noun-pass/` and `proper-noun-frontmatter-table-pass/` fixtures still pass unchanged.
+- [x] Gate stays deterministic; no model invocation introduced.
+- [x] Structural contract unchanged: a line that is not a cosmetically-wrapped `key: value` field is still not a field; separator stays `:`.
+- [x] No fail-open: a name genuinely absent from evidence is still flagged; `**Name*` and other asymmetric runs return `null`.
+- [x] An unwrapped underscore-boundary key (`_internal`) still parses via the plain alternative.
+- [x] `tableFieldBlocks` (`:243`), `normalizeFieldKey` (`:293`), and frontmatter parsing (`:163`) are byte-for-byte unchanged.
+- [x] `git --no-pager diff` shows only `proper-noun-core.ts`, the two fixture directories, and the `run-fixtures.ts` registration changed.
 
 ## Rollout Notes
 
 Framework-internal test-gate change; no runtime/service rollout. Verification gates:
 
-- [ ] `bun run hooks:typecheck` green.
-- [ ] `bun run test:content-quality` green.
+- [x] `bun run hooks:typecheck` green.
+- [x] `bun run test:content-quality` green.
 
 ## Done Means
 
