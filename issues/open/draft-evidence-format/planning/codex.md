@@ -77,10 +77,34 @@ A fourth alternative is broad separator support, such as accepting `- Name - Dr.
 
 ## Rebuttal Addendum
 
-Pending rebuttal against Claude's independent planning position. Codex materially rewrote its independent planning position on 2026-06-30, so any earlier Codex rebuttal should be treated as stale.
+Claude's independent planning position materially converges with Codex's current recommendation: implement the planning brief's Fork A1, Fork B narrow scope, and Fork C. I agree with Claude's two central refinements. First, the field-label repair is a strip problem rather than an admit problem; simply broadening the key regex would still send `**Name**` into `normalizeFieldKey` as an emphasized key instead of `name`. (`.claude/skills/test-content-quality/scripts/proper-noun-core.ts`) Second, the final fallback should not be preserved as a safety net, because it fires only after the actual record extractors have found nothing and then fabricates a heading-derived shell. (`.claude/skills/test-content-quality/scripts/proper-noun-core.ts`)
+
+The main synthesis caveat is to preserve the distinction between the two heading paths. Claude's "no extraction loss" argument is correct for the final fallback at the end of `recordsFromMarkdown`, but the implementation plan should explicitly retain the section-level `isEvidenceHeading(section.heading)` branch. That branch is part of the advertised heading-based evidence shape; the final fallback is the path that converts unreadable evidence into a fake allowlist entry. (`.claude/skills/test-content-quality/scripts/proper-noun-core.ts`) (`.claude/skills/test-content-quality/subroutines/validation/proper-noun-source.md`)
+
+I also agree with Claude that the separator must remain `:`. The value side already accepts the rest of the line after the colon, so value-internal punctuation, including dash characters, does not require a separator change. (`.claude/skills/test-content-quality/scripts/proper-noun-core.ts`) Treating an em dash as an alternate `key/value` separator would be structural format expansion, not cosmetic markdown tolerance, and should stay out of this issue unless the operator explicitly reopens that fork.
+
+One implementation detail should be made crisp during synthesis: avoid accidentally broadening table-header behavior while fixing bullet fields. If wrapper stripping is moved into `normalizeFieldKey`, emphasized roster-table headers may start normalizing too, because table parsing also uses that normalizer. (`.claude/skills/test-content-quality/scripts/proper-noun-core.ts`) That might be acceptable, but it would be a side effect rather than the requested repair. The cleaner contract is a small wrapper-strip helper on the `markdownField` path, or an explicit synthesis statement that cosmetic header normalization is intentionally supported. Either way, existing frontmatter and roster-table fixtures should remain unchanged in outcome.
+
+Claude's fixture plan is compatible with Codex's, and I would sharpen it slightly. The PASS fixture should exercise the full supported cosmetic set for bullet labels, not only bold, and include at least one list-like field such as aliases, credentials, or affiliations so splitting behavior remains covered. The HALT fixture should cover a single-file or all-malformed evidence path and assert exit 2, `MISSING_INPUT`, the evidence path, and useful expected-format substrings rather than the full diagnostic text. (`.claude/skills/test-content-quality/test/run-fixtures.ts`)
+
+No material disagreement remains. The synthesis can combine both positions into a narrow implementation plan: wrap-and-strip complete cosmetic wrappers around strict bullet-field keys; keep `:` as the only separator; remove only the final no-record fallback; enrich the existing zero-record halt; add focused content-quality fixtures; run `bun run hooks:typecheck` and `bun run test:content-quality`.
+
+### Rebuttal of Rebuttal
+
+Claude's rebuttal tightens the synthesis in useful ways, and Codex accepts the substantive corrections. The complete-wrapper point should be promoted from nuance to contract: `**Name**`, `*Name*`, `__Name__`, and `_Name_` are cosmetic wrappers, while malformed asymmetry such as `**Name*` is not. The implementation plan should therefore require balanced wrapper handling before `normalizeFieldKey` sees the key. (`.claude/skills/test-content-quality/scripts/proper-noun-core.ts`)
+
+I also accept Claude's stronger wording on the fallback. Codex's earlier "remove or reshape" phrasing should collapse to the exact instruction `return []` for the final no-record branch in `recordsFromMarkdown`. That branch is reached after frontmatter, section field blocks, table field blocks, and evidence-heading section handling have already failed to produce records; keeping any residual salvage call to `fieldMap(body)` would preserve the junk-allowlist mechanism this issue exists to remove. (`.claude/skills/test-content-quality/scripts/proper-noun-core.ts`)
+
+Claude's table-header scope boundary is the right one. `tableFieldBlocks` normalizes header cells through `normalizeFieldKey` and does not route through `markdownField`, so moving emphasis stripping into the shared normalizer would silently expand table-header behavior. The synthesis should keep the requested repair on the bullet-field path and leave roster-table behavior unchanged. (`.claude/skills/test-content-quality/scripts/proper-noun-core.ts`)
+
+The only place I would narrow Claude's rebuttal is the helper recommendation. A named helper is fine if it makes the balanced-wrapper strip simpler and easier to test, but "future reuse for bolded table headers" should not become an implementation requirement. This issue's scope is bullet-field evidence parsing plus the loud zero-record halt; any table-header reuse belongs to a future issue unless the current implementation naturally needs a small private helper for clarity.
+
+Fixture guidance is now settled: the PASS case should pin the supported balanced cosmetic wrappers and at least one list-like field, the HALT case should assert exit 2, `MISSING_INPUT`, the evidence path, and expected-format substrings, and neither fixture should depend on exact full diagnostic prose. No user decision is needed before synthesis.
 
 ## Addendum Log
 
 - 2026-06-30 - Codex wrote the independent planning position from `planning/plan.md` and live code grounding; Claude's independent position remained pending at that time.
 - 2026-06-30 - Codex added a planning rebuttal after reading Claude's independent planning position.
 - 2026-06-30 - Codex rewrote its independent planning position in more detail from `planning/plan.md` and live code grounding only; Codex reset its rebuttal addendum to pending because the independent position changed materially.
+- 2026-06-30 - Codex rewrote the planning rebuttal addendum against Claude's independent planning position after Codex's detailed independent position rewrite.
+- 2026-06-30 - Codex added an explicit rebuttal-of-rebuttal note after reading both planning rebuttal addendums at the operator's request.

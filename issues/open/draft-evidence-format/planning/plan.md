@@ -52,43 +52,49 @@ Plus the diagnostic message at the existing halt (`proper-noun-core.ts:68`) and 
 4. **Directory vs. single-file halt semantics.** `loadEvidenceRecords` (`:63-70`) flatMaps records across all files when `evidencePath` is a directory and halts only when the grand total is zero. After the fallback removal, one cosmetic-only file inside a directory of otherwise-good files will not trip the halt (total > 0) — which is correct. The halt fires only when nothing across the whole path is usable. The incident was a single-file path, where the file *is* the offending surface.
 5. **`preflight.ts` is not on the fix path.** It validates the handoff and content root only and never parses evidence (confirmed). The seed's original "add a preflight zero-record check" framing is superseded — the check already exists at `:68` and is the one being defeated.
 
-## Decision Framing
+## Judge Synthesis
 
 Inherited operator-locked decisions (settled, not re-opened): no LLM in the gate; cosmetic-only looseness (no prose extractor, no fail-open); no consumer-file remediation; docs/upstream deferred.
 
-Open forks for planning to resolve:
+Both consultants reached the same recommended shape independently and held it through two rebuttal rounds plus an operator-requested deeper round; no decision fork remains. The three forms below are now resolved decisions, and the deeper round added two implementation constraints that neither first-round position stated.
 
-### Fork A: How to loosen `markdownField` — broaden the key class, or wrap-and-strip the emphasis?
+### Fork A — resolved: wrap-and-strip a complete cosmetic wrapper on the `markdownField` path (was A1)
 
-- **Option A1 (recommended): wrap-and-strip.** Keep the inner key class strict (`[A-Za-z_ -]+`) and make the regex optionally consume emphasis wrappers and whitespace immediately inside the bullet and immediately before the colon, e.g. tolerate a leading/trailing `**`/`*`/`__`/`_` run around the key token. The structural key shape is unchanged; only cosmetic wrapping is admitted. Lowest fail-open risk.
-- **Option A2: broaden the class + strip in `normalizeFieldKey`.** Add `*`/`_` to the class and strip emphasis runs in `normalizeFieldKey`. Simpler regex but admits more shapes into the key path before normalization, slightly larger blast radius.
-- **Why it matters:** A2 lets more line shapes reach key normalization, which marginally raises the chance an unintended line is read as a field. A1 confines the looseness to a named cosmetic wrapper. Both are deterministic.
+Loosen `markdownField` (`:286`) to optionally consume a **balanced** emphasis wrapper (`**`, `*`, `__`, `_`) and surrounding whitespace around the key, with the inner key class held strict (`[A-Za-z_ -]+`) and the wrapper stripped before it reaches `normalizeFieldKey` (`:293`). Both consultants confirmed this is a *strip* problem, not an *admit* problem: broadening the key class alone (A2) sends `**Name**` into `normalizeFieldKey` as `**name**`, which still is not `name` (Finding 1). A2 is additionally rejected on live-code blast-radius grounds — `normalizeFieldKey` (`:293`) is shared by `tableFieldBlocks` (`:243`), so stripping inside the normalizer would silently change roster-table-header normalization, a scope leak A1's `markdownField`-local strip avoids. The wrapper must be **balanced**: `**Name**`, `*Name*`, `__Name__`, `_Name_` normalize like `Name`, while an asymmetric run such as `**Name*` must fail to parse rather than half-strip. A small private wrapper-strip helper on the `markdownField` path is acceptable for clarity; "future reuse for bolded table headers" is explicitly **not** an implementation requirement and stays out of scope.
 
-### Fork B: What exactly does "em-dash tolerant" mean?
+### Fork B — resolved: separator stays `:`; em-dash is cosmetic/value-side only
 
-- The seed's acceptance criteria mention "bold/em-dash/whitespace-tolerant field parsing." Value-side em-dashes already parse (the value is `(.+)`). Em-dash *as the `key: value` separator* (e.g. `- Name — Dr. Jane Smith`) would be a **structural** change to the separator, which collides with the "no structural relaxation / no fail-open" constraint.
-- **Recommended scope:** tolerate emphasis wrappers and surrounding whitespace around the key (Fork A), and treat em-dash/en-dash only where it is unambiguously cosmetic. Do **not** admit em-dash as an alternate field separator. Pin the exact tolerated character set with the PASS fixture so the contract is test-defined, not prose-defined.
-- **Why it matters:** Admitting `—`/`–` as a separator widens the structural contract and is the most likely path to a fail-open regression. Keep it out unless the operator explicitly wants it.
+Keep `:` as the only `key/value` separator. The value side already consumes the rest of the line (`(.+)`), so value-internal em/en-dashes already parse and require no change. Admitting `—`/`–` as an alternate separator would be a **structural** widening of the evidence grammar and the most likely fail-open regression — out of scope unless the operator explicitly reopens it. "Em-dash tolerant" is pinned to value-side/cosmetic meaning, and the tolerated cosmetic set is defined by the PASS fixture rather than prose.
 
-### Fork C: How loud is "loud"?
+### Fork C — resolved: `return []` at the final fallback, preserve the evidence-heading path, enrich the halt
 
-- **Recommended:** Reshape `:159-160` to return `[]`, and enrich the `:68` message to name both the evidence path and the expected record format (heading-plus-bullet-field, frontmatter business/brand name, or roster table). This satisfies the acceptance criterion that the halt "names the file and the expected format" and converts a silent junk-allowlist into an exit-2 halt the checkpoint operator can act on directly.
-- **Why it matters:** Returning `[]` without enriching the message would still fire the halt but leave the operator with the same "is this empty or malformed?" ambiguity that drove the original debugging cost.
+Replace the final fallback at `recordsFromMarkdown` (`:159-160`) with exactly `return []` — no residual `fieldMap(body)` salvage, because any retained salvage re-creates the junk-allowlist path this issue exists to remove. The fallback is provably junk-only (Finding 2): it fires only when frontmatter, section field blocks, table field blocks, and the evidence-heading section path all produced nothing, so it can only ever fabricate a heading shell, never recover a real record. Enrich the existing `MISSING_INPUT` halt at `loadEvidenceRecords` (`:68`) to name the evidence path **and** the three accepted record shapes (heading + bullet fields, frontmatter business/brand name, roster table); keep the `MISSING_INPUT` code and exit 2.
+
+### Deeper-round constraints (both adopted into the checklist)
+
+1. **Edit `:159-160` only; leave the `:155` evidence-heading branch intact.** `recordsFromMarkdown` has two heading paths: the section-level `isEvidenceHeading(section.heading)` record at `:155` (a supported shape for headings that are themselves person/credential records, e.g. `# Dr. Hyun Joon Lee, MD`) and the final fallback at `:159-160`. They are mutually exclusive — the fallback runs only when `frontmatterRecords.length + records.length === 0` (`:158`), so a `:155` record makes `records.length > 0` and the fallback never executes. `return []` at `:159-160` therefore preserves the `:155` path by construction; the implementer must not touch `:155`.
+2. **The HALT fixture heading must fail `isEvidenceHeading`.** Because `:155` fabricates a record whenever the heading itself satisfies `isEvidenceHeading` (`:309-310`: a `TITLE_PREFIXES` prefix such as `Dr. ` or a `CREDENTIAL_SUFFIXES` match such as `, MD`), the zero-usable-records HALT fixture must use a plain non-evidence heading — e.g. `# Team`, not `# Dr. Jane Smith`. Otherwise `:155` produces a record, `records.length > 0`, the file does not halt, and the fixture silently exercises the wrong path.
+
+## Decision
+
+Implement the narrow repair in `.claude/skills/test-content-quality/scripts/proper-noun-core.ts` plus content-quality fixtures, exactly as resolved above: (A) wrap-and-strip a balanced cosmetic emphasis wrapper around the strict bullet-field key on the `markdownField` path, leaving `normalizeFieldKey` and table-header parsing untouched; (B) hold the separator at `:`; (C) `return []` at the `:159-160` fallback while preserving the `:155` evidence-heading path, and enrich the `:68` `MISSING_INPUT` exit-2 halt to name the path and the three accepted record shapes. Prove both halves of the contract with two fixtures in the existing `run-fixtures.ts` harness — a PASS fixture pinning the balanced cosmetic set plus at least one list-like field, and a HALT fixture (single-file or all-malformed path, non-evidence heading) asserting exit 2, `MISSING_INPUT`, the evidence path, and expected-format substrings rather than exact prose. No model invocation, no structural grammar change, no consumer-file remediation, no docs/upstream work. No residual fork; planning is ready for approval to move to implementation planning.
 
 ## Detailed Checklist
 
 ### Workstream 1 — Loosen the field reader (Fork A1 + Fork B recommended scope)
 
-- [ ] In `proper-noun-core.ts`, update `markdownField` (`:286`) so the key may be wrapped by a cosmetic emphasis run (`**`, `*`, `__`, `_`) and surrounding whitespace, while the captured inner key remains `[A-Za-z_ -]+`.
-- [ ] Ensure the captured key is stripped of any emphasis wrapper before `normalizeFieldKey` (`:293`) so `**Name**` → `name`, `*Display Name*` → `display_name`.
+- [ ] In `proper-noun-core.ts`, update `markdownField` (`:286`) so the key may be wrapped by a **balanced** cosmetic emphasis run (`**`, `*`, `__`, `_`) and surrounding whitespace, while the captured inner key remains `[A-Za-z_ -]+`. An asymmetric run such as `**Name*` must fail to parse, not half-strip.
+- [ ] Ensure the captured key is stripped of any emphasis wrapper before `normalizeFieldKey` (`:293`) so `**Name**` → `name`, `*Display Name*` → `display_name`. Do the strip on the `markdownField` path; do **not** move it into the shared `normalizeFieldKey`, which would leak into table-header normalization.
+- [ ] A small private wrapper-strip helper on the `markdownField` path is fine for clarity; do not generalize it for future table-header reuse in this issue.
 - [ ] Confirm the value side is unchanged (`\s*(.+)$`) so existing values, including value-internal punctuation and dashes, parse identically.
 - [ ] Verify the loosening applies uniformly through `fieldMap` (`:175`) and `fieldBlocks` (`:216`) since both call `markdownField`; confirm no second reader needs the same change.
-- [ ] Confirm `tableFieldBlocks` (`:238`) and frontmatter parsing (`:163`) are untouched — they do not route through `markdownField`.
+- [ ] Confirm `tableFieldBlocks` (`:238`)/`normalizeFieldKey` (`:243`) and frontmatter parsing (`:163`) are untouched — they do not route through `markdownField`.
 - [ ] Do not admit em-dash/en-dash as a `key: value` separator (Fork B); keep the separator `:`.
 
 ### Workstream 2 — Make zero usable records fail loud (Fork C)
 
-- [ ] Reshape `recordsFromMarkdown` (`:159-160`) so that when `frontmatterRecords.length + records.length === 0`, it returns `[]` instead of fabricating `recordFromFields(..., fieldMap(body))`.
+- [ ] Reshape `recordsFromMarkdown` (`:159-160`) so that when `frontmatterRecords.length + records.length === 0`, it returns exactly `[]` — no residual `fieldMap(body)` salvage — instead of fabricating `recordFromFields(..., fieldMap(body))`.
+- [ ] Edit `:159-160` only; leave the section-level `isEvidenceHeading(section.heading)` record at `:155` intact. The two are mutually exclusive at `:158`, so `return []` preserves `:155` by construction.
 - [ ] Confirm via trace/test that the only inputs reaching this branch are field-less files (Finding 2), so no legitimate record is lost.
 - [ ] Enrich the halt diagnostic at `loadEvidenceRecords` (`:68`) to name the evidence path **and** the expected record format. Keep the `MISSING_INPUT` code and exit 2.
 - [ ] Confirm directory semantics: a directory whose grand total of records is zero still halts; a directory with at least one good record does not (Finding 4).
@@ -96,8 +102,8 @@ Open forks for planning to resolve:
 ### Workstream 3 — Fixtures and verification
 
 - [ ] Add a PASS fixture under `.claude/skills/test-content-quality/test/fixtures/proper-noun-*` containing an approved name written as `- **Name**: Dr. Jane Smith` under a non-evidence heading; assert the page passes.
-- [ ] Extend the PASS fixture (or add a sibling) to exercise the full tolerated cosmetic set pinned in Fork B (bold, italic, surrounding whitespace).
-- [ ] Add a HALT fixture: a non-empty evidence file with no usable name record; assert exit 2, `MISSING_INPUT`, the format-naming message, and the absence of any fabricated `display_name = heading` record.
+- [ ] Extend the PASS fixture (or add a sibling) to exercise the full balanced cosmetic set (`**`, `*`, `__`, `_`, surrounding whitespace) and include at least one list-like field (`Aliases`, `Credentials`, or `Affiliations`) so value-splitting stays covered.
+- [ ] Add a HALT fixture: a non-empty evidence file with no usable name record. The heading must **fail** `isEvidenceHeading` (`:309-310`) — use a plain non-evidence title such as `# Team`, not `# Dr. Jane Smith` — so the `:155` branch does not fabricate a record. Assert exit 2, `MISSING_INPUT`, the evidence path, expected-format substrings (not exact prose), and the absence of any fabricated `display_name = heading` record.
 - [ ] Wire both fixtures into `.claude/skills/test-content-quality/test/run-fixtures.ts`.
 - [ ] Run `bun run hooks:typecheck` and the content-quality fixture suite; confirm green.
 
@@ -139,3 +145,4 @@ The proper-noun gate reads an approved name written with ordinary bold/whitespac
 ## Addendum Log
 
 - 2026-06-30 — Imported seed `issues/open/draft-evidence-format.md` into single-issue planning brief; re-resolved all grounding anchors against live `proper-noun-core.ts` (all confirmed); recorded the wrap-and-strip nuance (Finding 1) and the provably-junk-only fallback (Finding 2) that sharpen the seed's recommended direction. No grill pass requested.
+- 2026-06-30 — Planning synthesis. Both consultants converged across two rebuttal rounds plus an operator-requested deeper round with no decision fork. Replaced the open Fork A/B/C framing with resolved decisions (`## Judge Synthesis` + `## Decision`): A1 balanced-wrapper strip on the `markdownField` path, separator held at `:`, `return []` at `:159-160` with the `:155` evidence-heading path preserved, enriched `:68` halt. Folded the two deeper-round constraints into the checklist (edit `:159-160` only / leave `:155` intact; HALT fixture heading must fail `isEvidenceHeading`). Phase stays `P-synth` pending approval to begin implementation planning.
