@@ -7,7 +7,9 @@ const LEAK_PATTERNS = [
   { name: 'italic-leak', pattern: /(?<!\*)\*[^\s*](?:[^*]*?[^\s*])?\*(?!\*)/g },
   { name: 'markdown-link-leak', pattern: /\[[^\]]+\]\(\/[^)]+\)/g },
   { name: 'heading-leak', pattern: /^\s*#{1,4}\s+\S/gm },
-  { name: 'inline-code-leak', pattern: /`[^`]+`/g }
+  { name: 'inline-code-leak', pattern: /`[^`]+`/g },
+  { name: 'image-leak', pattern: /!\[[^\]]*\]\([^)]+\)/g },
+  { name: 'table-leak', pattern: /^\s*\|?(?:\s*:?-+:?\s*\|)+\s*:?-*:?\s*$/gm }
 ];
 
 class MarkdownLeakDistError extends Error {

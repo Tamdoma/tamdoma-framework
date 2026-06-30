@@ -8,7 +8,7 @@ Shared runtime scanner for Astro-emitting skills that need to prove writer markd
 - Fail closed when `dist/` is missing, is not a directory, or contains no `.html` files.
 - Strip blocks before matching through `shouldStripBlock(tagName, attributes)`. The default exported predicate strips `<script>`, `<style>`, `<pre>`, and `<code>`.
 - Decode named and numeric HTML entities before matching visible text or allowlisted writer-content attributes.
-- Match leaked markdown syntax for bold markers, single-asterisk emphasis markers, markdown links, line-start headings, and inline code spans.
+- Match leaked markdown syntax for bold markers, single-asterisk emphasis markers, markdown links, line-start headings, inline code spans, image syntax, and table separator rows.
 - Scan only writer-content attributes declared in `_shared/constants/writer-content-attributes.json`.
 - Report diagnostics as `file:line:column reason: <pattern-name>: <snippet>`.
 
