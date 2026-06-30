@@ -49,46 +49,88 @@ Seed: `issues/open/P-draft-fidelity-gate-wiring.md`
 5. **Homepage `pageType` nuance.** The homepage is `pageType: HOME` (→ `src/pages/index.astro`), a distinct strategy from `CUSTOM` in the page-assembly file-strategy table; the fidelity-gate prose says "CUSTOM and template pages." The wiring must ensure the homepage is covered even though it is `HOME`, since it is the primary drift victim. Carried as a risk/open item.
 6. **The true gap is "no fail-closed, deterministic source for the page-assembly `fidelity_sources` entries."** Resolved direction (see Decision below).
 
+## Judge Synthesis
+
+Both consultants ran independent positions, one rebuttal each, and one user-requested second-round rebuttal each. They converged completely; each explicitly recorded that no open fork remains. Synthesis confirmed every load-bearing claim against live code rather than trusting authorship. The merged plan adopts the union of both positions and resolves the one place they originally differed (fail-closed posture) into a single pageType-conditional rule.
+
+Settled by both sides (no fork):
+
+- The Mockup Fidelity Gate and Post-Composition Mockup Verification are correct and untouched; the defect is upstream handoff construction (`page-assembly.md`).
+- No `mockup_path` field exists on the page-assembly handoff to bridge; the entry is **introduced** from the producer-tracked mockup deliverable, not copied.
+- Source = `chosen_variant_path` for HOME; definitive page-mockup HTML under the Page Mockups Mode output dir when present for CUSTOM (confirmed `/.spec/workspaces/[workspace]/deliverables/design/page-mockups/[project]/`, `design-create-mockup/kit/orchestration.md`).
+- Precedence = derive-only-when-absent; operator `user_overlay`/existing-handoff `fidelity_sources` wins (`handoff-resolver.ts` lines 229/332).
+- Mechanism = resolver-backed derivation for `scope: page-assembly` **plus** a visible blueprint Phase Contracts row; prose-only and resolver-only both rejected for the reasons in Decision.
+- Scope = all four mockup-bearing blueprints.
+
+Three corrections the debate added to the pre-synthesis brief, all adopted:
+
+1. **Page identity is correctness, not polish (both sides).** The authority convention is one canonical per page surface, and repeated `surface: "page"` entries in a multi-page batch are a construction error (`handoff-schema.md`). Structured entries need a minimal per-page discriminator (`page_id`/route/slug); schema prose, resolver tests, and batch consumption move together.
+2. **Batch threading is where the drift actually escaped (both sides).** `development-page-assembly` is `parallelizable: true` and dispatched to `batch/page-assembly-batch`, which runs the gate **inline** and whose declared inputs omit `fidelity_sources` (`batch/page-assembly-batch.md`). Deriving onto only the outer handoff leaves the inline gate blind. The derived per-page entry must reach the batch-assignment / inline-invocation shape, not just the phase handoff.
+3. **Blueprint-row endpoint correction (both sides).** The existing `handoff:fidelity_sources->approved_image_sources` row is the page-assembly→render-verify image-provenance edge and stays that. The new obligation is `fidelity_sources` arriving **at** page-assembly for its own gate, produced by the resolver/design deliverable — reuse the table vocabulary, but do not imply a prior runtime phase emits it.
+
+The one fork they originally split on — fail-closed posture — resolved cleanly (see Fork 1 in the synthesis walkthrough). Claude argued HOME must HALT (the homepage mockup is an invariant of the always-run homepage-variants flow); Codex argued existence-gating (no mockup, no entry, no halt). Both are right about different pages, so the merged rule is pageType-conditional, and the halt moves to **handoff construction (resolver, pre-spawn)** — Codex's fail-fast chokepoint, which Claude conceded subsumes the batch-threading gap (a resolver that refuses to emit a blind handoff means the inline gate can never run unguarded). Claude's grounded contribution makes it buildable: `ResolverInput` today has no page list and no `pageType` (confirmed `handoff-resolver.ts` lines 40-58), so the per-page discriminator and the construction-time halt are **one** shared dependency — the resolver must first acquire per-page identity + pageType (most plausibly via its `manifest` input) before either can exist.
+
 ## Decision
 
-Resolved via planning grill (two rounds). The fix:
+Resolved via planning grill (two rounds) and dual-consultant synthesis (independent + rebuttal + user-requested deeper round, both sides). The fix:
 
-- **Source (Fork A)**: derive each CUSTOM/HOME page's `canonical` entry from the producer-tracked mockup deliverables — `chosen_variant_path` for the homepage and per-page definitive page-mockup HTML when present. Not from a copied `mockup_path` (page-assembly has none).
-- **Mechanism (Fork B)**: declare the fidelity obligation in each blueprint's `development-page-assembly` phase contract, **backed by a minimal resolver/orchestrator expansion** that builds the per-page `fidelity_sources` entries deterministically and **fails closed** — HALT when a CUSTOM/HOME page has a mockup deliverable but no `canonical` entry. (Resolver-only and runbook-prose-only were considered and rejected: prose repeats the human-skip failure mode; resolver-only drops the visible blueprint contract.)
+- **Source (Fork A)**: derive each CUSTOM/HOME page's `canonical` entry from the producer-tracked mockup deliverables — `chosen_variant_path` for the homepage and per-page definitive page-mockup HTML (Page Mockups Mode output dir) when present. Not from a copied `mockup_path` (page-assembly has none).
+- **Mechanism (Fork B)**: declare the fidelity obligation in each blueprint's `development-page-assembly` phase contract (reusing the existing Phase Contracts table vocabulary, with the producer endpoint = resolver/design deliverable, **not** the existing `approved_image_sources` render row), **backed by a resolver derivation for `scope: page-assembly`** that runs after existing-handoff and overlay precedence, builds the per-page `fidelity_sources` entries deterministically, and **fails closed at handoff construction**. (Resolver-only and runbook-prose-only were considered and rejected: prose repeats the human-skip failure mode that caused this issue; resolver-only drops the visible blueprint contract.)
 - **Identification (Fork C)**: conditional on existence — a page gets an entry iff a mockup deliverable exists for it. Homepage qualifies today; other CUSTOM pages qualify automatically only if page-mockups mode is ever run. Template (SERVICE/LOCATION/CONDITION/DOCTOR) and SECONDARY pages never get an entry.
+- **Page identity (Fork E, added in debate)**: each structured entry carries a minimal per-page discriminator (`page_id`/route/slug) so it is unambiguous in a multi-page batch; `>1` canonical per page surface HALTs.
+- **Batch reachability (Fork F, added in debate)**: the derived per-page entry must be threaded/partitioned into the batch-assignment or inline-invocation shape so the inline `batch/page-assembly-batch` unit that runs the gate can see the current page's canonical entry — not only the outer handoff.
+- **Fail-closed posture (Fork G, resolved in debate)**: the halt fires at handoff construction (resolver, pre-spawn), pageType-conditional:
+  - **HOME / blueprint primary selected-variant page**: HALT when `chosen_variant_path` cannot be resolved, cannot be mapped to the page, or cannot be threaded into the batch-visible fidelity context. (The selected homepage mockup is an invariant of the active mockup-bearing flow, so its absence is a violation, not a normal state.)
+  - **Other CUSTOM pages**: HALT only when a definitive page-mockup artifact exists but no unambiguous canonical entry reaches that page. **Do not halt merely because page-mockups mode did not run.**
+- **Resolver input dependency (gating prerequisite)**: `ResolverInput` carries no page list and no `pageType` today (`handoff-resolver.ts` lines 40-58), and `fidelity_sources` is set only from overlay/existing-handoff (lines 229/332). Implementation must first wire per-page identity + `pageType` into the resolver's page-assembly derivation (most plausibly via the `manifest` input); the discriminator (Fork E) and the construction-time halt (Fork G) both depend on this single addition.
 - **Scope (Fork D)**: all mockup-bearing blueprints — `local-business-website`, `ecommerce-website`, `national-brand-website`, `advertising-landing-page` — via the shared mechanism.
 - **Precedence**: an explicit operator `user_overlay`/existing-handoff `fidelity_sources` still wins; the derivation only fills the entry when the operator did not supply one.
 
 ## Detailed Checklist
 
-**Resolver/orchestrator expansion**
-- [ ] Add a deterministic step that, for `scope: page-assembly`, builds `fidelity_sources` `canonical` entries per page from the producer-tracked mockup deliverables (`chosen_variant_path` for HOME; per-page definitive page-mockup HTML when present).
-- [ ] Confirm the homepage deliverable path convention (`skill-dependencies.yaml` `chosen_variant_path`, pattern `.../design/mockups/[project]/variant-*-*.html`) and the page-mockups output convention for non-homepage pages.
+**Resolver input prerequisite (do first — Fork E + Fork G depend on it)**
+- [ ] Wire per-page identity + `pageType` into the resolver's page-assembly construction path; `ResolverInput` carries neither today (`handoff-resolver.ts` lines 40-58). Source it most plausibly from the existing `manifest` input rather than adding a parallel input channel.
+- [ ] Confirm the resolver can enumerate the pages in a `scope: page-assembly` batch and read each page's `pageType` (HOME vs CUSTOM vs template/SECONDARY) at construction time.
+
+**Resolver/orchestrator derivation**
+- [ ] Add a deterministic step that, for `scope: page-assembly`, runs **after** existing-handoff and overlay precedence and builds `fidelity_sources` `canonical` entries per page from the producer-tracked mockup deliverables (`chosen_variant_path` for HOME; definitive page-mockup HTML under `/.spec/workspaces/[workspace]/deliverables/design/page-mockups/[project]/` when present).
+- [ ] Confirm the homepage deliverable path convention (`skill-dependencies.yaml` `chosen_variant_path`, pattern `.../design/mockups/[project]/variant-*-*.html`) and the page-mockups output convention for non-homepage pages; existence-gate each branch on actual `fileExists` (the resolver already injects `fileExists`, `handoff-resolver.ts` line 56) to avoid false HALTs on assumed paths.
 - [ ] Preserve precedence: an explicit `user_overlay`/existing-handoff `fidelity_sources` wins; derive only when absent (guard against clobbering `handoff-resolver.ts` lines 229/332 behavior).
-- [ ] Emit structured per-page entries `[{path, authority: "canonical", surface: "page"}]` per `handoff-schema.md` page-assembly authority convention; reject >1 canonical per surface.
-- [ ] Fail closed: HALT when a CUSTOM/HOME page has a mockup deliverable but no `canonical` entry was produced.
+- [ ] Emit structured per-page entries carrying a minimal page discriminator (`page_id`/route/slug) plus `{path, authority: "canonical", surface: "page"}` per `handoff-schema.md` page-assembly authority convention; reject >1 canonical per page surface (HALT, do not silently pick).
+
+**Page-identity schema (Fork E)**
+- [ ] Add the per-page discriminator to the structured `fidelity_sources` entry shape in `handoff-schema.md` page-assembly authority prose, so the entry is unambiguous in a multi-page batch.
+
+**Batch reachability (Fork F)**
+- [ ] Thread/partition each derived per-page `canonical` entry into the batch-assignment (`_batch-assignments.yaml`) or inline-invocation shape so `batch/page-assembly-batch` can map the current `page_id` to its canonical entry; the batch unit runs the gate inline and its declared inputs omit `fidelity_sources` today (`batch/page-assembly-batch.md`).
+
+**Fail-closed halt at construction (Fork G)**
+- [ ] HOME / blueprint primary selected-variant page: HALT at handoff construction when `chosen_variant_path` cannot be resolved, cannot be mapped to the page, or cannot be threaded into the batch-visible fidelity context.
+- [ ] Other CUSTOM pages: HALT only when a definitive page-mockup artifact exists but no unambiguous canonical entry reaches that page; do not halt merely because page-mockups mode did not run.
 
 **Blueprint phase contracts**
-- [ ] Declare the fidelity obligation on `development-page-assembly` in all four mockup-bearing blueprints (`local-business-website`, `ecommerce-website`, `national-brand-website`, `advertising-landing-page`).
+- [ ] Declare the fidelity obligation on `development-page-assembly` in all four mockup-bearing blueprints (`local-business-website`, `ecommerce-website`, `national-brand-website`, `advertising-landing-page`), reusing the existing Phase Contracts table vocabulary with producer endpoint = resolver/design deliverable (keep the existing `handoff:fidelity_sources->approved_image_sources` render-verify row distinct and unchanged).
 
 **Coverage / matching**
 - [ ] Ensure HOME (homepage) is covered despite `pageType: HOME` vs `CUSTOM` (Finding 5); confirm the gate prose "CUSTOM and template pages" does not exclude the homepage at runtime.
 - [ ] Conditional-on-existence: pages with no mockup deliverable get no entry; template + SECONDARY never get one.
 
 **Verification & regression**
-- [ ] A HOME/CUSTOM page with a mockup logs `[FIDELITY]` gate + post-composition activity; a template/SECONDARY page does not.
+- [ ] A HOME/CUSTOM page with a mockup logs `[FIDELITY]` gate + post-composition activity, with the entry visible to the inline batch unit; a template/SECONDARY page does not.
 - [ ] Regression: the 37/40 non-mockup path (template/SECONDARY) remains byte-unaffected.
-- [ ] Add/extend resolver fixtures covering: homepage-with-mockup → entry; template/SECONDARY → no entry; mockup-present-but-entry-missing → HALT; operator overlay present → overlay preserved.
+- [ ] Extend `test-handoff-resolver.ts` (reuse the existing injected `fileExists`/`existsFromSet` harness) covering: homepage-with-variant → entry; per-page mockup exists → entry; no mockup → no entry; template/SECONDARY → no entry; HOME-missing-variant → HALT; mockup-present-but-no-entry-reaches-page → HALT; duplicate canonical per surface → HALT; operator overlay present → overlay preserved; batch/page-identity → entry maps to the correct `page_id`.
+- [ ] Run `bun run hooks:typecheck` and `bun run hooks:verify`.
 
 ## Acceptance Criteria
 
-- [ ] When a mockup deliverable exists for a HOME/CUSTOM page, that page's page-assembly handoff includes `fidelity_sources` with one `canonical` entry pointing to it (structured `{path, authority, surface}`).
+- [ ] When a mockup deliverable exists for a HOME/CUSTOM page, that page's page-assembly handoff includes `fidelity_sources` with one `canonical` entry pointing to it (structured `{path, authority, surface}` plus a per-page discriminator), and that entry is reachable by the inline batch unit that runs the gate.
 - [ ] The Mockup Fidelity Gate fires during that page's assembly; Post-Composition Mockup Verification runs after it.
 - [ ] Template (SERVICE/LOCATION/CONDITION/DOCTOR) and SECONDARY page handoffs are unaffected (no `fidelity_sources` added).
 - [ ] Conditional on existence: a CUSTOM page with no mockup deliverable produces no entry and no HALT.
-- [ ] Fail closed: a CUSTOM/HOME page that has a mockup deliverable but ends up with no `canonical` entry is HALTed, not silently shipped.
+- [ ] Fail closed at construction, pageType-conditional: a HOME / primary selected-variant page that reaches page-assembly without its `chosen_variant_path` resolved, mapped, and threaded into the batch-visible fidelity context is HALTed before spawn; a CUSTOM page is HALTed only when a definitive page-mockup artifact exists but no unambiguous canonical entry reaches it.
+- [ ] Page identity is unambiguous: each structured entry maps to exactly one page in a multi-page batch; >1 canonical per page surface HALTs.
 - [ ] An operator-supplied `fidelity_sources` (overlay/existing handoff) is preserved, not overwritten by derivation.
-- [ ] The mechanism is shared across all four mockup-bearing blueprints.
+- [ ] The mechanism is shared across all four mockup-bearing blueprints; the existing `approved_image_sources` render-verify row is unchanged.
 
 ## Done Means
 
@@ -103,6 +145,10 @@ The orchestrator deterministically attaches the canonical mockup to CUSTOM page-
 - `.claude/workflow/orchestrator/handoff-drafting.md`
 - `.claude/workflow/orchestrator/input-resolution.md`
 - `.claude/hooks/infrastructure/handoff-resolver.ts`
+- `.claude/hooks/tests/test-handoff-resolver.ts`
+- `.claude/skills/dev-build-astro/subroutines/batch/page-assembly-batch.md`
+- `.claude/skills/design-create-mockup/kit/orchestration.md`
+- `.claude/workflow/skill-dependencies.yaml`
 - `.claude/workspaces/website/blueprints/local-business-website.md`
 - `.claude/docs/reference-index.md`
 
@@ -117,3 +163,4 @@ The orchestrator deterministically attaches the canonical mockup to CUSTOM page-
 - Imported from seed `issues/open/P-draft-fidelity-gate-wiring.md`; planning grill pass run against the sharpened brief. Grounding diverged from the seed's `mockup_path`→handoff premise; recorded in Doc/Code Tensions.
 - Grill round 1: operator set owning layer = blueprint phase contract, matching = any client-iterated CUSTOM page, blueprint scope = all mockup-bearing; pushed back on the `mockup_path` premise.
 - Grill round 2: reconciled premise (`mockup_path` is a real upstream handoff input, not on page-assembly); locked source = `chosen_variant_path` + per-page mockups, reach = conditional on existence (page-mockups mode out of scope), mechanism = blueprint contract + minimal fail-closed resolver expansion.
+- Planning synthesis: merged both independent positions, both rebuttals, and both user-requested second-round rebuttals. Both sides converged (no open fork). Added Judge Synthesis; added Forks E (page-identity discriminator), F (batch reachability), G (construction-time pageType-conditional halt); recorded the resolver page/`pageType` input as the shared gating prerequisite (`handoff-resolver.ts` lines 40-58). Confirmed page-mockups output dir and the `fileExists`-injected resolver test harness against live code. State stays `P-synth` pending operator approval to begin implementation planning.
