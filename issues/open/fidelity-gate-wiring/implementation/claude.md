@@ -1,27 +1,106 @@
 # Position
 
-Pending independent implementation position — written after planning is approved.
+The approved planning decision is sound at the contract level — derive the page-assembly `canonical` fidelity entry from the producer-tracked mockup deliverable, declare the obligation in each blueprint, thread it to the batch, fail closed at construction, pageType-conditional. But the planning brief's load-bearing implementation assumption does not survive contact with the live code, and that changes how the work must be built.
+
+The brief states the per-page discriminator (Fork E) and the construction-time halt (Fork G) are "one shared dependency — the resolver must first acquire per-page identity + `pageType`… most plausibly via its `manifest` input." Two facts break that:
+
+1. **`ResolverInput.manifest` is not a page list.** It is `InputManifest` — the skill's *input schema* (`required`/`optional`/`variants` keyed by input name), consumed only by `activeRequiredEntries`/`allManifestEntries` to resolve declared input fields (`.claude/hooks/infrastructure/handoff-resolver.ts` lines 50, 95-133). There is no per-page enumeration anywhere in `ResolverInput`, and nothing in the resolver reads `pageType`. Wiring a page list "via the manifest input" would mean overloading the input-schema channel with runtime page data — a parallel meaning the type does not carry.
+
+2. **The page list and `pageType` are computed downstream, not at resolve time.** `prep/compute-batch-assignments` is the component that enumerates pages — it reads the composition maps directory / content manifest to collect pages and partitions them into `_batch-assignments.yaml` (`.claude/skills/dev-build-astro/subroutines/prep/compute-batch-assignments.md` Steps 2-4). The resolver runs *before* that, at pre-spawn handoff construction, and has only `workspace`, `project`, `phaseInputs`, the skill input `manifest`, and injected `fileExists` (`handoff-resolver.ts` lines 40-58, 309-310). It cannot see the pages without duplicating `compute-batch-assignments`'s enumeration.
+
+The honest consequence: the work is **not** one resolver addition. It splits across the three components that actually own the data, and each piece lands in the existing idiom of the component that owns it.
+
+A second grounded correction: **the resolver has no HALT/throw primitive for inputs.** "Fail closed at construction" in the resolver's real vocabulary means returning a non-`RESOLVED` status with an `ambiguous_fields`/`missing_fields` entry and an `orchestrator_next_steps` step — the orchestrator does not spawn on a non-resolved report. The only `throw` in `draft()` is the output-path policy error (`handoff-resolver.ts` line 505). So the HOME fail-closed posture is a status signal, not an exception, and the tests must assert on `status`/`ambiguous_fields` exactly as the existing harness does — not on a thrown error.
 
 # Recommended Direction
 
-Pending independent implementation position.
+Split the obligation across the three owners, smallest change in each:
+
+**1. Resolver — derive the handoff-level HOME canonical entry + fail closed (the one piece the resolver actually can own).**
+The resolver already resolves `chosen_variant_path` through the `input_producers` registry (`output_path_pattern: /.spec/workspaces/[workspace]/deliverables/design/mockups/[project]/variant-*-*.html`, `producer_skill: design-create-mockup`, `.claude/workflow/skill-dependencies.yaml` lines 37-44) using `candidatePaths` + injected `fileExists` (`handoff-resolver.ts` lines 188-197, 436-447). Add a dedicated `scope: page-assembly` derivation step in `draft()`, run **after** the existing/overlay precedence guards (lines 332, 229), that:
+- short-circuits when `existing.fidelity_sources`/overlay already set it (preserve operator authority — derive only when absent);
+- resolves the chosen variant via the same `candidatePaths(chosenVariantDependency, input)` + `fileExists` idiom;
+- on success, sets `draftHandoff.fidelity_sources = [{ path, authority: "canonical", surface: "page", page_id: "<home route>" }]` and pairs `libraries.force_load` per the HTML Artifact Fidelity convention (`.claude/workflow/orchestrator/handoff-schema.md` lines 304-317);
+- on failure to resolve the chosen variant for the HOME/primary-variant page, pushes an `ambiguous`/`missing` field + `orchestrator_next_steps` entry so `status` is non-`RESOLVED` (the construction-time stop), since the selected homepage mockup is an invariant of any mockup-bearing run.
+
+This is the resolver's natural unit: it owns handoff-level fields, it already resolves `chosen_variant_path`, and it is fully testable with the injected `fileExists`/`existsFromSet` harness.
+
+**2. `prep/compute-batch-assignments` — attach the per-page entry + apply the pageType-conditional batch halt (the one place page identity + pageType exist).**
+This subroutine already enumerates pages and owns the batch-visible carrier. Extend Step 2/3 to attach, per page row, a `canonical` entry keyed by the `page_id` it already uses (`page_ids: [homepage, about, contact]`):
+- HOME page: carry the handoff-level `fidelity_sources` entry into the homepage's batch row;
+- other CUSTOM pages: existence-gate the page-mockups output dir (`/.spec/workspaces/[workspace]/deliverables/design/page-mockups/[project]/`, `.claude/skills/design-create-mockup/kit/orchestration.md`) and attach a `canonical` entry only when an artifact exists;
+- HALT (mirroring the subroutine's existing `HALT: PHASE_GATE_FAILED` / `HALT: Invalid batch_id` prose) when a CUSTOM page has a page-mockup artifact but no unambiguous entry reaches it, or when >1 canonical maps to one surface; do **not** halt merely because page-mockups mode never ran.
+
+The `page_id` the batch already keys on **is** the Fork E discriminator — no separate identity scheme is needed; mapping the entry onto the batch row resolves the multi-page ambiguity the handoff-level array cannot.
+
+**3. `batch/page-assembly-batch` — read the per-page entry and feed the inline gate.**
+The inline unit runs the gate but its declared inputs omit `fidelity_sources` (`.claude/skills/dev-build-astro/subroutines/batch/page-assembly-batch.md` lines 10-33). In Step 1/3, read the current `page_id`'s `canonical` entry from the batch assignment row and pass it into the inline `phases/page-assembly` gate execution, so the gate is no longer blind.
+
+**4. Blueprint phase contracts — declare the obligation in all four mockup-bearing blueprints.**
+Add a Phase Contracts row that `fidelity_sources` arrives **at** `development-page-assembly` (producer endpoint = resolver/design deliverable), reusing the table vocabulary in `local-business-website.md` and siblings, keeping the existing `handoff:fidelity_sources->approved_image_sources` render-verify row (`local-business-image-slot-coverage`, PCC-LBW-911) distinct and unchanged.
+
+**5. Schema prose — document the `page_id` discriminator.**
+Update the Page-Assembly Authority Convention (`handoff-schema.md` lines 319-327) so the structured entry shape records the per-page discriminator and the one-canonical-per-surface rule reads against it. Confirm `validate-handoff-schema.ts` accepts the added field before relying on it.
 
 # Risks
 
-Pending independent implementation position.
+- **Over-centralizing in the resolver (the planning brief's framing).** Forcing page enumeration + `pageType` into the resolver duplicates `compute-batch-assignments` and overloads `ResolverInput.manifest` with runtime page data it does not model (`handoff-resolver.ts` lines 50, 95-133). Mitigation: keep per-page work in `compute-batch-assignments`, where the data already lives.
+- **HALT semantics mismatch.** Treating "fail closed at construction" as a thrown exception will not match the resolver, which signals via `status`/`next_steps` (only `outputError` throws, line 505). Mitigation: HOME fail-closed = non-`RESOLVED` status; CUSTOM/per-page halt = prose `HALT` in `compute-batch-assignments`, matching its existing halts.
+- **Schema-validation hook rejecting the new `page_id` field.** `validate-handoff-schema.ts` gates the `…->development-page-assembly` edge (PCC-LBW-022). Adding `page_id` to entries without updating the validator could fail closed on the happy path. Mitigation: update schema + validator together; add a regression case.
+- **HOME `pageType` coverage.** Gate prose says "CUSTOM and template pages"; the homepage is `pageType: HOME` → `index.astro` (planning Finding 5). Mitigation: key the HOME entry explicitly by the homepage route so coverage is independent of the CUSTOM-vs-HOME label.
+- **Double-derivation.** If both the resolver and `compute-batch-assignments` independently derive the HOME entry, they can diverge. Mitigation: resolver is the single producer of the handoff-level HOME entry; `compute-batch-assignments` only *carries* it to the row, deriving independently only for non-HOME page-mockups.
+- **Regression on the 37/40 path.** Template/SECONDARY pages must stay byte-unaffected. Mitigation: the resolver step only fires for `scope: page-assembly` and only when a mockup resolves; assert template/SECONDARY produce no entry.
 
 # Simpler Alternative
 
-Pending independent implementation position.
+**HOME-only first cut.** Today the only mockup on disk at page-assembly time is the homepage (`chosen_variant_path`); page-mockups mode is explicitly out of scope to *generate* (planning Non-Goals), and the homepage is the actual drift victim that motivated the issue. So the minimum change that closes the reported defect is steps 1 + 3 + 4 (+ 5) restricted to HOME:
+- resolver derives the HOME `canonical` entry from `chosen_variant_path` and fails closed when absent;
+- `compute-batch-assignments` carries that single entry onto the homepage's batch row keyed by route (no general per-page-mockup branch, no multi-page discriminator machinery);
+- `page-assembly-batch` reads it; blueprint rows declared.
+
+This collapses Fork E to "key the one HOME entry by its route" and defers the CUSTOM page-mockups branch + its HALT until page-mockups mode actually emits artifacts — which the decision already gates on existence. It fixes the shipped bug with the least surface and adds the general per-page path only when there is a producer to feed it. Tradeoff: a future page-mockups run would not auto-wire until the deferred branch lands, but the fail-closed HOME invariant — the only invariant today — is fully enforced.
 
 # Checklist
 
-Pending independent implementation position.
+**Resolver (handoff-level HOME + fail-closed)**
+- [ ] Add a `scope: page-assembly` derivation step in `draft()` after existing/overlay precedence (`handoff-resolver.ts` lines 332, 229); short-circuit when `fidelity_sources` already present.
+- [ ] Resolve `chosen_variant_path` via the existing `candidatePaths` + injected `fileExists` idiom (lines 188-197, 436-447); set `{path, authority:"canonical", surface:"page", page_id}` + paired `libraries.force_load`.
+- [ ] Emit non-`RESOLVED` status (`ambiguous`/`missing` field + `orchestrator_next_steps`) when the HOME chosen variant cannot be resolved; do not throw.
+- [ ] Preserve operator overlay/existing-handoff `fidelity_sources` (derive only when absent).
+
+**compute-batch-assignments (per-page carrier + pageType halt)**
+- [ ] Attach each page's `canonical` entry to its batch row keyed by existing `page_id`; HOME carries the handoff entry; CUSTOM existence-gates the page-mockups dir.
+- [ ] HALT (existing prose-HALT style) on CUSTOM mockup-present-but-unreached and on >1 canonical per surface; do not halt when page-mockups mode never ran.
+
+**page-assembly-batch (inline gate reach)**
+- [ ] Read current `page_id`'s `canonical` entry from `_batch-assignments.yaml` and feed it into the inline `phases/page-assembly` gate (inputs omit `fidelity_sources` today).
+
+**Blueprints + schema**
+- [ ] Declare the arrives-at-page-assembly obligation row in `local-business-website`, `ecommerce-website`, `national-brand-website`, `advertising-landing-page`; keep the `approved_image_sources` render row unchanged.
+- [ ] Document the `page_id` discriminator + one-canonical-per-surface rule in the Page-Assembly Authority Convention; update `validate-handoff-schema.ts` to accept it.
+
+**Verification & regression**
+- [ ] Extend `test-handoff-resolver.ts` (reuse injected `fileExists`/`existsFromSet`): HOME variant present → entry; HOME variant absent → non-`RESOLVED`; overlay present → preserved; template/SECONDARY scope → no entry; derive-only-when-absent.
+- [ ] Add `compute-batch-assignments`/batch coverage for per-page mapping + CUSTOM HALT branches.
+- [ ] `[FIDELITY]` gate + post-composition activity fires for HOME with mockup, visible to the inline batch unit; template/SECONDARY untouched.
+- [ ] `bun run hooks:typecheck` and `bun run hooks:verify`.
 
 ## Rebuttal Addendum
 
-Pending rebuttal addendum — responds to Codex's independent position.
+Codex and I converged far more than the planning brief predicted, and the convergence is the most important finding: **we independently rejected the brief's load-bearing implementation assumption.** The brief said Fork E (page discriminator) and Fork G (construction halt) are "one shared resolver addition via the `manifest` input." Without reading my file, Codex landed on the same correction I did — "I would not force the resolver to invent page identity from thin air… keep page enumeration where it already exists" in `prep/compute-batch-assignments`. That two-sided, independent rejection should carry decisive weight in synthesis: the work splits across resolver + `compute-batch-assignments` + `page-assembly-batch`, it does not land as one resolver addition. I am not re-litigating the agreement (source = `chosen_variant_path` + page-mockups dir, derive-only-when-absent precedence, four blueprint rows distinct from the `approved_image_sources` render row, HOME `pageType` coverage). Three places where Codex sharpened my position, and two where I hold firm.
+
+**1. Codex is right that the derived shape must be typed — and the host code proves it. Adopt it, bounded.** My independent position wrote `{path, authority:"canonical", surface:"page", page_id}` entries without addressing the contract type. Codex caught that `fidelity_sources` is `unknown` at both the handoff and overlay/draft layers (`.claude/hooks/types/contracts.ts` lines 106, 181), so a derivation that *constructs* entries (rather than passing through an operator blob) would spread an untyped shape through the resolver. A typed page-assembly fidelity entry at the point of derivation is correct and matches the repo's make-illegal-states-unrepresentable discipline. I adopt Codex's point 2 with its own stated bound (Codex Risk 3): keep the narrowing local to the resolver/derivation surface; do not widen `HandoffObject.fidelity_sources` to a shared concrete type unless a second live consumer needs it (`.claude/hooks/types/contracts.ts`). The new entry shape is internal to the deriving code; the stored field stays `unknown` at the boundary until something else reads it structurally.
+
+**2. The carrier is `_batch-assignments.yaml`, not a per-batch handoff — Codex's "or the batch handoff shape" should be closed in favor of the artifact.** Codex's checklist hedges: "Extend `_batch-assignments.yaml` **or** the batch handoff shape so each batch can map `page_id` to the correct canonical entry." Grounding closes that fork decisively toward the artifact. `batch/page-assembly-batch`'s declared inputs are fixed — `batch_id, manifest_path, batch_assignments_path, output_path` — with no `fidelity_sources` field, and the batch runs `phases/page-assembly` inline rather than receiving a freshly resolved per-page handoff (`.claude/skills/dev-build-astro/SKILL.md` line 213). There is no per-batch resolver pass to attach handoff-level `fidelity_sources` to, so threading via "the batch handoff shape" would mean inventing a new declared input on a fixed-contract subroutine. The clean path is the one Codex also names first: `prep/compute-batch-assignments` writes the per-page `canonical` entry into `_batch-assignments.yaml` keyed by the `page_id` it already partitions, and `page-assembly-batch` reads that row and presents it to the inline gate as handoff-level `fidelity_sources` (`.claude/skills/dev-build-astro/subroutines/batch/page-assembly-batch.md`). Same destination Codex wants; the rebuttal just removes the dead alternative.
+
+**3. Codex is right that the CUSTOM existence-gated branch must ship now, not be deferred — my Simpler Alternative under-delivered against the approved plan.** My HOME-only first cut proposed deferring the CUSTOM page-mockups branch + its HALT "until there is a producer to feed it." Codex pushed back that the planning acceptance criteria explicitly cover CUSTOM pages when definitive page mockups exist, and on grounding Codex is right: the approved plan requires both "a CUSTOM page with no mockup deliverable produces no entry and no HALT" **and** "a CUSTOM page is HALTed only when a definitive page-mockup artifact exists but no unambiguous canonical entry reaches it" (`issues/open/fidelity-gate-wiring/planning/plan.md` Acceptance Criteria). That HALT logic is testable today through the resolver/subroutine's injected `fileExists` harness even with no real page-mockups producer on disk (`.claude/hooks/tests/test-handoff-resolver.ts`). So the CUSTOM existence-gated branch is in scope for the final patch; HOME-only stands only as an internal first commit, exactly as Codex framed it. I withdraw the "defer until a producer exists" framing.
+
+**Where I hold firm — the HOME fail-closed signal is a resolver non-`RESOLVED` status, and its location is split, not uniformly at prep/batch.** Codex point 6 places the fail-closed behavior — including HOME's — "at the last construction point before a blind batch can run," anchored at `compute-batch-assignments`/`page-assembly-batch`. I hold that HOME's *unresolvable-chosen-variant* failure belongs earlier, at the resolver, because the resolver already resolves `chosen_variant_path` via `candidatePaths` + injected `fileExists` (`.claude/hooks/infrastructure/handoff-resolver.ts` lines 188-197, 436-447) — it can detect the absent homepage mockup before any page enumeration runs, which is strictly fail-faster and matches the planning decision's "halt fires at handoff construction (resolver, pre-spawn)" (`issues/open/fidelity-gate-wiring/planning/plan.md` Fork G). And in the resolver that "halt" is not an exception: the only `throw` in `draft()` is the output-path policy error (`.claude/hooks/infrastructure/handoff-resolver.ts` line 505), so HOME fail-closed = a non-`RESOLVED` status with an `ambiguous`/`missing` field, which the orchestrator refuses to spawn on. The downstream portion of HOME's halt that Codex names — "cannot be mapped to the page, or threaded into the batch-visible context" — genuinely does live in `compute-batch-assignments`, and I concede that location for it, as a prose `HALT` in that subroutine's existing idiom. So the reconciliation is a clean split, not a contradiction: resolver non-`RESOLVED` status for unresolvable HOME chosen-variant; `compute-batch-assignments` prose HALT for HOME-resolved-but-unmapped and for CUSTOM-artifact-present-but-unreached. Codex's "do not halt merely because page-mockups mode did not run" is fully accepted; it is the same invariant-vs-conditional line.
+
+**Second hold — keep the resolver derivation strictly `scope: page-assembly`-gated so the 37/40 path stays byte-identical.** Codex's position does not contradict this, but it is worth pinning as a rebuttal-grade constraint against Codex's broader "thread fidelity through the batch artifact and batch handoff" language: the derivation step and the `_batch-assignments.yaml` extension must be inert for template/SECONDARY pages and for any non-`page-assembly` scope, so the pages that shipped correctly produce no entry and no new field (`.claude/skills/dev-build-astro/subroutines/prep/compute-batch-assignments.md`). No open fork remains between us for synthesis; the only items synthesis must lock are the typed-helper bound (local, not shared) and the carrier (`_batch-assignments.yaml`, not a batch handoff field).
 
 ## Addendum Log
 
 - Scaffold created during seed import.
+- Initial independent implementation position: grounded the approved planning decision against live resolver/batch code. Key corrections — `ResolverInput.manifest` is the skill input schema, not a page list (`handoff-resolver.ts` lines 50, 95-133); page enumeration + `pageType` live downstream in `prep/compute-batch-assignments`; the resolver has no input HALT/throw (only `outputError` line 505), so fail-closed = non-`RESOLVED` status. Recommended splitting the obligation across resolver (HOME handoff-level + fail-closed), `compute-batch-assignments` (per-page carrier + pageType HALT), `page-assembly-batch` (inline reach), blueprints, and schema; offered a HOME-only simpler first cut. State stays `I-draft` pending Codex's independent position and both rebuttals.
+- Implementation rebuttal addendum written against Codex's independent implementation position (Codex's rebuttal addendum intentionally not read). Recorded the strong independent convergence (both rejected the brief's resolver-invents-pages framing). Adopted Codex's typed-helper point — grounded that `fidelity_sources` is `unknown` at `contracts.ts` lines 106/181 — bounded to stay local to the derivation surface. Closed Codex's "`_batch-assignments.yaml` or batch handoff" fork toward the artifact, grounded in the batch subroutine's fixed inputs (`SKILL.md` line 213). Conceded that the CUSTOM existence-gated branch ships now (testable via injected `fileExists`), withdrawing the HOME-only-defer framing. Held firm that HOME's unresolvable-chosen-variant fail-closed is a resolver non-`RESOLVED` status (location split: resolver for unresolvable chosen-variant, `compute-batch-assignments` for unmapped/unreached), and that the derivation stays strictly `scope: page-assembly`-gated to keep the 37/40 path byte-identical. State stays `I-draft` pending Codex's rebuttal addendum.
