@@ -101,7 +101,7 @@ Run this gate only when handoff-level `fidelity_sources` contains a `canonical` 
    - **Missing section:** if a section exists in the mockup but not in the composition, resolve a component assignment from `component_map` by matching the section identity, then add the section to the composition. Log `[FIDELITY] Added missing section: [id] -> [component]`
    - **Missing section with no component match:** hard fail with `[FIDELITY] HALT: section [id] in mockup but no component match`
    - **Extra section:** if a section exists in the composition but not in the mockup, keep it and log `[FIDELITY] Warning: section [id] in composition but not in mockup (kept)`
-4. The output of this gate is the resolved composition, which becomes the sole render-time authority for CUSTOM and template pages.
+4. The output of this gate is the resolved composition, which becomes the sole render-time authority for HOME, CUSTOM, and named-template pages.
 
 ### Branch on pageType
 
@@ -298,7 +298,7 @@ import data from '../data/pages/privacy.json';
 
 ## Post-Composition Mockup Verification
 
-Run this section only for CUSTOM and named-template pages when handoff-level `fidelity_sources` contains a `canonical` entry.
+Run this section only for HOME, CUSTOM, and named-template pages when handoff-level `fidelity_sources` contains a `canonical` entry.
 
 After assembling the page, compare content-level values against the canonical mockup:
 

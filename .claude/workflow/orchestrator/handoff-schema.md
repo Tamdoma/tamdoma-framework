@@ -314,7 +314,7 @@ When a handoff passes authoritative HTML from one phase to another, populate bot
 |------------|----------------------------------|----------------------------|
 | `design-create-mockup` -> `design-create-components` | Chosen mockup or variant HTML path(s) that define the canonical section/component markup | `../_shared/libraries/html-artifact-fidelity.md` |
 | `design-create-components` -> `dev-build-astro` | Component library HTML path (for example `_component-library.html`) | `../_shared/libraries/html-artifact-fidelity.md` |
-| `composition maps + data` -> `dev-build-astro (page-assembly)` | Canonical mockup HTML path(s) as structured entries: `{path, authority: "canonical"\|"intermediate", surface: "page"\|"template"}` | `../_shared/libraries/html-artifact-fidelity.md` |
+| `composition maps + data` -> `dev-build-astro (page-assembly)` | Canonical mockup HTML path(s) as structured entries: `{path, authority: "canonical"\|"intermediate", surface: "page"\|"template", page_id}` | `../_shared/libraries/html-artifact-fidelity.md` |
 
 ### Page-Assembly Authority Convention
 
@@ -322,8 +322,9 @@ When `fidelity_sources` is populated for page-assembly scope, use these authorit
 
 - `canonical`: the final content-merged mockup variant; authoritative for section inventory, ordering, and content values
 - `intermediate`: earlier variant for reference only; do not use it for validation when a canonical source exists
-- One canonical source per page surface
-- Multiple `canonical` entries for the same surface are a handoff construction error; halt and fix the handoff before page-assembly proceeds
+- `page_id`: the batch-local page discriminator used by `_batch-assignments.yaml` and `batch/page-assembly-batch`
+- One canonical source per `(surface, page_id)` pair
+- Multiple `canonical` entries for the same `(surface, page_id)` pair are a handoff construction error; halt and fix the handoff before page-assembly proceeds
 - For render image provenance, canonical page-assembly `fidelity_sources` are the authority from which `test-verify` `inputs.approved_image_sources` are derived in built-output-normalized source form.
 
 Example handoff:
@@ -401,12 +402,14 @@ Page-assembly example handoff:
     {
       "path": "/.spec/workspaces/[workspace]/deliverables/design/mockups/about-final.html",
       "authority": "canonical",
-      "surface": "page"
+      "surface": "page",
+      "page_id": "about"
     },
     {
       "path": "/.spec/workspaces/[workspace]/deliverables/design/mockups/about-normalized.html",
       "authority": "intermediate",
-      "surface": "page"
+      "surface": "page",
+      "page_id": "about"
     }
   ],
   "libraries": {
