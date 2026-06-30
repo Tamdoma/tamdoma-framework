@@ -133,12 +133,12 @@ Synthesis review (host-codebase fit + six implementation lenses):
 
 ## Regression Checklist
 
-- [ ] Every pre-existing fixture line still passes — no false positive against bold/italic/link/heading/code fixtures, the rendered `<img alt title>`, or the `<pre>`/`<code>` stripped blocks.
-- [ ] Both consumer self-tests green: negative fixture fails, positive fixture passes, missing/empty still fail.
-- [ ] Spot-check `table-leak` against `Home | About` and `yes | no` → no match.
-- [ ] Confirm a bare `---` line does not fire `table-leak` (HR non-goal preserved).
-- [ ] Confirm the paired header row `| Col | Col |` does not fire `table-leak` (fail corpus fails strictly via the separator line).
-- [ ] Identical negative+positive additions present in both corpora (no fixture drift).
+- [x] Every pre-existing fixture line still passes — no false positive against bold/italic/link/heading/code fixtures, the rendered `<img alt title>`, or the `<pre>`/`<code>` stripped blocks.
+- [x] Both consumer self-tests green: negative fixture fails, positive fixture passes, missing/empty still fail.
+- [x] Spot-check `table-leak` against `Home | About` and `yes | no` → no match.
+- [x] Confirm a bare `---` line does not fire `table-leak` (HR non-goal preserved).
+- [x] Confirm the paired header row `| Col | Col |` does not fire `table-leak` (fail corpus fails strictly via the separator line).
+- [x] Identical negative+positive additions present in both corpora (no fixture drift).
 
 ## Rollout Notes
 
