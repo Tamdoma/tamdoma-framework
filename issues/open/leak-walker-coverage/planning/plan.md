@@ -76,15 +76,33 @@ Sharpened (operator-locked, 2026-06-30 independent-position grill): the separato
 
 **Settled: out of scope.** Keep this issue tight to walker patterns + fixtures + contract doc. The parser-minimum-feature-set idea is recorded as a separate future issue, not part of this contract.
 
+## Judge Synthesis
+
+Both consultants reached the same plan from independent starts, so synthesis is a merge with one formulation locked, not a fork resolution.
+
+- **Spine (full agreement).** Two rules appended to the shared `LEAK_PATTERNS` array — never the consumer gate scripts; `image-leak` for raw `![alt](url)` at any URL with the `!<a>` rendered-fragment shape deferred as a non-goal; `table-leak` anchored on the markdown separator row; fixtures added to **both** consumer corpora; one `markdown-leak-walker.md` matched-syntax edit; the `rule.pattern.lastIndex = 0` reset preserved; prose spot-checks on `Home | About` and `yes | no`. Confirmed against the live walker: `scanHtml` runs `scanTextSegments` + `scanAttributes` over the whole `LEAK_PATTERNS` array, so appended rules need no routing edits (`.claude/skills/_shared/libraries/markdown-leak-walker/index.js`).
+- **The one delta — `table-leak` breadth — resolved in favor of "≥1 pipe".** Codex's independent position floored the separator at "two separator cells" (`|---|---|`). That silently misses a single-column markdown table whose separator is `| --- |` — the operator locked catching that case in Decision Framing fork 2. The correct contract is not a cell-count floor but **"the separator line must contain at least one `|`"**, which subsumes Codex's `≥2`-cell shape, the single-column `| --- |` shape, and the outer-pipe-less `--- | ---` shape, while still excluding a bare `---` horizontal rule (an HR carries no pipe). Codex's rebuttal-of-rebuttal explicitly accepts this and retires its `≥2`-cell phrasing, so the delta is closed by agreement, not by judge override.
+- **Attribute-surface wording converged.** Both sides agreed the appended rules are dual-surface **by construction** (text segments + the allowlisted `alt`/`title`/`aria-label` attributes, each entity-decoded before matching) and that no `scanAttributes` or attribute-allowlist edit is needed or wanted. The plan's "text-surface only" shorthand is replaced with the precise instruction below to avoid implying a per-rule routing mechanism.
+- **Candidate regex is now matrix-verified.** The candidate `/^\s*\|?(?:\s*:?-+:?\s*\|)+\s*:?-*:?\s*$/gm` was run against the full fixture matrix during the debate: all five positives match (`| --- |`, `--- | ---`, `|---|---|`, `| :-- | --: |`, `|-|-|`); none of the negatives match (bare `---`, `Home | About`, `yes | no`); and the paired header line `| Col | Col |` correctly does not match, so the fail corpus fails strictly via the separator line. It is adopted as the locked literal, with the implementation-time unit assertion retained as a regression guard.
+
+## Decision
+
+Implement the brief exactly as scoped, with the `table-leak` matcher locked to the line-anchored "≥1 pipe" separator contract:
+
+- `image-leak`: `/!\[[^\]]*\]\([^)]+\)/g` — empty-alt-safe, any-URL, appended after `inline-code-leak`.
+- `table-leak`: `/^\s*\|?(?:\s*:?-+:?\s*\|)+\s*:?-*:?\s*$/gm` — line-anchored, mirroring `heading-leak`; matrix-verified above.
+
+Both rules run on text segments and allowlisted attributes through the existing shared routing; no `scanAttributes` or allowlist change. Fixtures land in both consumer corpora; the contract doc gains table-separator and image syntax. No decision fork remains open — the phase is ready to approve for implementation planning.
+
 ## Detailed Checklist
 
 ### Workstream A — Walker patterns (`markdown-leak-walker/index.js`)
 
 - [ ] Add `image-leak` rule matching raw `![alt](url)` for any URL (e.g. `/!\[[^\]]*\]\([^)]+\)/g`); accept that internal-URL images may also surface a `markdown-link-leak` finding (double-report is harmless — still a failed gate).
-- [ ] Add `table-leak` rule anchored on the separator-row signature, line-anchored multiline (`gm`), mirroring the `heading-leak` style already in the array. Use `-+` per cell (not `{3,}`), outer pipes optional, requiring at least one `|` on the line so a bare `---` HR is excluded. Candidate `/^\s*\|?(?:\s*:?-+:?\s*\|)+\s*:?-*:?\s*$/gm`.
-- [ ] Unit-verify the table regex before locking: **positives** `| --- |` (single col), `--- | ---` (no outer pipes), `|---|---|`, `| :-- | --: |` (aligned), `|-|-|` (single-dash); **negatives** bare `---` (HR non-goal), `Home | About`, `yes | no`.
+- [ ] Add `table-leak` rule anchored on the separator-row signature, line-anchored multiline (`gm`), mirroring the `heading-leak` style already in the array. Use `-+` per cell (not `{3,}`), outer pipes optional, requiring at least one `|` on the line so a bare `---` HR is excluded. Locked literal `/^\s*\|?(?:\s*:?-+:?\s*\|)+\s*:?-*:?\s*$/gm` (matrix-verified in Judge Synthesis).
+- [ ] Keep the table-regex unit assertion as a regression guard: **positives** `| --- |` (single col), `--- | ---` (no outer pipes), `|---|---|`, `| :-- | --: |` (aligned), `|-|-|` (single-dash); **negatives** bare `---` (HR non-goal), `Home | About`, `yes | no`; and the paired header line `| Col | Col |` must not match.
 - [ ] Preserve existing rule order and the `rule.pattern.lastIndex = 0` reset contract in `collectPatternFindings`.
-- [ ] Keep both rules text-surface only; do not alter `scanAttributes` or the writer-content attribute allowlist.
+- [ ] Do not edit `scanAttributes` or the writer-content attribute allowlist; the appended rules still run on allowlisted attributes through the existing shared routing (dual-surface by construction).
 
 ### Workstream B — Fixtures (both consumer corpora)
 
@@ -138,3 +156,4 @@ The leak walker fails the build when a writer's table or external-URL image mark
 - 2026-06-30 — Materialized from seed `issues/open/P-draft-leak-walker-coverage.md` via planning grill pass; four forks (image target, table anchor, fixture scope, parser-doc scope) resolved with the operator and folded into Scope, Decision Framing, and Acceptance Criteria.
 - 2026-06-30 — Independent-position grill (Claude): operator locked four `table-leak`/fixture refinements — separator breadth `-+`/optional outer pipes, line-anchored `gm`, single-column `| --- |` caught via the "≥1 pipe" rule, and a rendered external `<img src>` added to both pass corpora; folded into Decision Framing fork 2, Workstream A/B, and Acceptance Criteria.
 - 2026-06-30 — Codex rebuttal grounding recorded the shared `LEAK_PATTERNS` routing nuance: new rules added there also run through allowlisted attribute scanning unless implementation introduces a new per-rule surface abstraction, which remains out of scope.
+- 2026-06-30 — Planning synthesis (Claude judge): merged both independent positions plus both rebuttals and the operator-requested rebuttal-of-rebuttal. Locked `table-leak` to the line-anchored "≥1 pipe" separator literal (Codex's `≥2`-cell floor retired by its own concession), confirmed dual-surface routing against live `scanHtml`/`collectPatternFindings`, and adopted the matrix-verified table regex. Added `## Judge Synthesis` and `## Decision`; no open fork remains.

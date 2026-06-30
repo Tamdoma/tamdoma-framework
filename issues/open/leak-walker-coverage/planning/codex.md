@@ -58,8 +58,17 @@ I do not agree that implementation should lock Claude's candidate table regex wi
 
 Net: merge Claude's table breadth and external-image fixture refinements, keep the shared walker as the only logic surface, clarify the "text-surface only" wording to avoid implying a new per-rule routing mechanism, and proceed to synthesis once the peer rebuttal exists.
 
+### Rebuttal Of Rebuttal
+
+Claude's rebuttal correctly narrows the remaining dispute: there is no live disagreement on shared-walker placement, raw any-URL `image-leak`, deferring the `!<a>` fragment, both consumer fixture corpora, the contract-doc edit, or the fixture matrix. I agree that my original independent-position phrase "at least two separator cells" is obsolete and should not survive synthesis; the canonical plan's line-anchored "at least one pipe" separator contract is the right one because it covers `| --- |`, `--- | ---`, and `|---|---|` while excluding bare `---`. `.claude/skills/_shared/libraries/markdown-leak-walker/index.js`
+
+I also accept Claude's rebuttal correction on the attribute surface, with one implementation guardrail: "dual-surface by construction" must mean appending shared `LEAK_PATTERNS` rules and leaving `scanAttributes` plus `_shared/constants/writer-content-attributes.json` untouched, not adding a new attribute-specific rule path. The live helper calls `collectPatternFindings` from both `scanTextSegments` and `scanAttributes`, so appended rules automatically run against decoded visible text and allowlisted writer attributes. `.claude/skills/_shared/libraries/markdown-leak-walker/index.js`; `.claude/skills/_shared/constants/writer-content-attributes.json`
+
+The synthesis cleanup I would require is textual, not architectural: replace the plan checklist phrase "Keep both rules text-surface only" with wording like "Do not edit `scanAttributes` or the writer-content attribute allowlist; appended rules will still run on allowlisted attributes through the existing shared routing." That keeps Claude's concession, my earlier routing warning, and the host-codebase reality aligned without creating a per-rule surface abstraction. `.claude/skills/_shared/libraries/markdown-leak-walker/index.js`
+
 ## Addendum Log
 
 - 2026-06-30 - Scaffold created during planning materialization.
 - 2026-06-30 - Codex independent planning position written from `planning/plan.md` and live framework surfaces without reading `planning/claude.md`.
 - 2026-06-30 - Codex rebuttal addendum written against Claude's independent planning position only.
+- 2026-06-30 - Codex rebuttal-of-rebuttal note added after explicit operator request; accepted Claude's attribute-surface concession and limited the remaining cleanup to synthesis wording.
