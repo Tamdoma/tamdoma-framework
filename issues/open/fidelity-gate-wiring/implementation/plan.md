@@ -59,51 +59,67 @@ Prefer the lowest net complexity change that satisfies the issue. Reuse the reso
 Order is by data ownership and fail-fastness: the resolver entry exists first (earliest construction point), then the per-page carrier, then the inline reach, then the declarations, then verification.
 
 **Step 1 — Resolver: handoff-level HOME entry + fail-closed (the one piece the resolver can own).**
-- [ ] Add a typed page-assembly fidelity-entry helper local to the resolver/derivation surface; do not widen `HandoffObject.fidelity_sources`/overlay `fidelity_sources` from `unknown` (`contracts.ts` lines 106, 181).
-- [ ] Add a `scope: page-assembly` derivation step in `draft()` that runs **after** the existing-handoff (line 332) and overlay (line 229) precedence guards; short-circuit when `fidelity_sources` is already present (derive-only-when-absent; preserve operator authority).
-- [ ] Resolve the chosen variant through the existing `candidatePaths(chosenVariantDependency, input)` + injected `fileExists` idiom (lines 188–197, 436–447), using the `input_producers` registry entry (`chosen_variant_path`, `skill-dependencies.yaml` lines 37–44).
-- [ ] On success, set `draftHandoff.fidelity_sources = [{ path, authority: "canonical", surface: "page", page_id: <home route> }]` and pair `libraries.force_load` per the HTML Artifact Fidelity convention (`handoff-schema.md` lines 304–317).
-- [ ] On failure to resolve the HOME/primary-variant chosen variant, push an `ambiguous`/`missing` field + `orchestrator_next_steps` entry so `status` is non-`RESOLVED`. Do **not** throw (the only `draft()` resolve-path throw is the output-path policy error, line 505).
+- [x] Add a typed page-assembly fidelity-entry helper local to the resolver/derivation surface; do not widen `HandoffObject.fidelity_sources`/overlay `fidelity_sources` from `unknown` (`contracts.ts` lines 106, 181).
+- [x] Add a `scope: page-assembly` derivation step in `draft()` that runs **after** the existing-handoff (line 332) and overlay (line 229) precedence guards; short-circuit when `fidelity_sources` is already present (derive-only-when-absent; preserve operator authority).
+- [x] Resolve the chosen variant through the existing `candidatePaths(chosenVariantDependency, input)` + injected `fileExists` idiom (lines 188–197, 436–447), using the `input_producers` registry entry (`chosen_variant_path`, `skill-dependencies.yaml` lines 37–44).
+- [x] On success, set `draftHandoff.fidelity_sources = [{ path, authority: "canonical", surface: "page", page_id: <home route> }]` and pair `libraries.force_load` per the HTML Artifact Fidelity convention (`handoff-schema.md` lines 304–317).
+- [x] On failure to resolve the HOME/primary-variant chosen variant, push an `ambiguous`/`missing` field + `orchestrator_next_steps` entry so `status` is non-`RESOLVED`. Do **not** throw (the only `draft()` resolve-path throw is the output-path policy error, line 505).
 
 **Step 2 — `compute-batch-assignments`: per-page carrier + pageType-conditional HALT (the one place page identity + pageType exist).**
-- [ ] Extend the page-collection step to attach, per page row in `_batch-assignments.yaml`, a `canonical` entry keyed by the existing `page_id` (e.g. `page_ids: [homepage, about, contact]`).
-- [ ] HOME page: carry the resolver's handoff-level entry into the homepage's batch row (do not re-derive).
-- [ ] Other CUSTOM pages: existence-gate the page-mockups output dir (`/.spec/workspaces/[workspace]/deliverables/design/page-mockups/[project]/`, `design-create-mockup/kit/orchestration.md`) and attach a `canonical` entry only when an artifact exists.
-- [ ] Prose `HALT` (mirroring the subroutine's existing `HALT:` idiom) when: a CUSTOM page has a page-mockup artifact but no unambiguous entry reaches it; a HOME entry resolved but cannot be mapped to its row; or >1 canonical maps to one page surface. Do **not** HALT merely because page-mockups mode never ran.
-- [ ] Keep the extension inert for template/SECONDARY pages and any non-`page-assembly` scope (no entry, no new field).
+- [x] Extend the page-collection step to attach, per page row in `_batch-assignments.yaml`, a `canonical` entry keyed by the existing `page_id` (e.g. `page_ids: [homepage, about, contact]`).
+- [x] HOME page: carry the resolver's handoff-level entry into the homepage's batch row (do not re-derive).
+- [x] Other CUSTOM pages: existence-gate the page-mockups output dir (`/.spec/workspaces/[workspace]/deliverables/design/page-mockups/[project]/`, `design-create-mockup/kit/orchestration.md`) and attach a `canonical` entry only when an artifact exists.
+- [x] Prose `HALT` (mirroring the subroutine's existing `HALT:` idiom) when: a CUSTOM page has a page-mockup artifact but no unambiguous entry reaches it; a HOME entry resolved but cannot be mapped to its row; or >1 canonical maps to one page surface. Do **not** HALT merely because page-mockups mode never ran.
+- [x] Keep the extension inert for template/SECONDARY pages and any non-`page-assembly` scope (no entry, no new field).
 
 **Step 3 — `page-assembly-batch`: feed the inline gate.**
-- [ ] In the batch unit's read step, read the current `page_id`'s `canonical` entry from the batch-assignment row and present it to the inline `phases/page-assembly` gate execution as handoff-level `fidelity_sources` (the inline unit runs the gate but its declared inputs omit `fidelity_sources`, `SKILL.md` line 213).
+- [x] In the batch unit's read step, read the current `page_id`'s `canonical` entry from the batch-assignment row and present it to the inline `phases/page-assembly` gate execution as handoff-level `fidelity_sources` (the inline unit runs the gate but its declared inputs omit `fidelity_sources`, `SKILL.md` line 213).
 
 **Step 4 — Blueprint Phase Contracts (all four mockup-bearing blueprints).**
-- [ ] Add a Phase Contracts row that `fidelity_sources` arrives **at** `development-page-assembly` (producer endpoint = resolver/design deliverable) in `local-business-website.md`, `national-brand-website.md`, `ecommerce-website.md`, `advertising-landing-page.md`, reusing the existing table vocabulary.
-- [ ] Keep the existing `handoff:fidelity_sources->approved_image_sources` render-verify row (e.g. `local-business-image-slot-coverage`, PCC-LBW-911) distinct and unchanged.
+- [x] Add a Phase Contracts row that `fidelity_sources` arrives **at** `development-page-assembly` (producer endpoint = resolver/design deliverable) in `local-business-website.md`, `national-brand-website.md`, `ecommerce-website.md`, `advertising-landing-page.md`, reusing the existing table vocabulary.
+- [x] Keep the existing `handoff:fidelity_sources->approved_image_sources` render-verify row (e.g. `local-business-image-slot-coverage`, PCC-LBW-911) distinct and unchanged.
 
 **Step 5 — Schema prose + validator.**
-- [ ] Document the `page_id` discriminator and the one-canonical-per-surface rule in the Page-Assembly Authority Convention (`handoff-schema.md` lines 319–327).
-- [ ] Confirm `validate-handoff-schema.ts` accepts the added `page_id` field before relying on it; update it (with a regression case) only if it gates the entry shape.
+- [x] Document the `page_id` discriminator and the one-canonical-per-surface rule in the Page-Assembly Authority Convention (`handoff-schema.md` lines 319–327).
+- [x] Confirm `validate-handoff-schema.ts` accepts the added `page_id` field before relying on it; update it (with a regression case) only if it gates the entry shape.
 
 **Step 6 — Prose alignment (only where the wiring requires it).**
-- [ ] Adjust `page-assembly.md` / `prep/compute-batch-assignments.md` / `batch/page-assembly-batch.md` prose only where needed to match the new runtime wiring, including HOME coverage despite `pageType: HOME`.
+- [x] Adjust `page-assembly.md` / `prep/compute-batch-assignments.md` / `batch/page-assembly-batch.md` prose only where needed to match the new runtime wiring, including HOME coverage despite `pageType: HOME`.
 
 ## Review Addendum
 
-Pending implementation review.
+### Review - Codex
+
+- Last review date: 2026-06-30
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex (current session)
+- Addendum authored by: Codex
+- Issue state: I-ready
+- Merge readiness: not yet merge-ready
+- Summary: QA reviewer pass found no blocking implementation defects. Two verification items remain unchecked because they cannot be demonstrated with the available executable repo surface in this pass.
+
+#### Fix Checklist
+- [x] No blocking code, contract, placement, or overscope finding requiring repair was identified in this QA pass.
+
+#### Residual Unchecked Items
+- [ ] Byte-identical 37/40 non-mockup path verification remains unproven by this pass.
+- [x] Explicit resolver test coverage for overlay-provided `fidelity_sources` preservation was added after QA and verified.
+- [ ] End-to-end proof that `[FIDELITY]` gate and post-composition activity fire for HOME inside the inline batch unit remains unproven by this pass.
 
 ## Regression Checklist
 
-- [ ] Template (SERVICE/LOCATION/CONDITION/DOCTOR) and SECONDARY page handoffs are unaffected: no `fidelity_sources` entry, no new `_batch-assignments.yaml` field.
+- [x] Template (SERVICE/LOCATION/CONDITION/DOCTOR) and SECONDARY page handoffs are unaffected: no `fidelity_sources` entry, no new `_batch-assignments.yaml` field.
 - [ ] The 37/40 non-mockup path is byte-identical (the resolver step is inert outside `scope: page-assembly` and when no mockup resolves).
-- [ ] Operator overlay/existing-handoff `fidelity_sources` is preserved, never overwritten by derivation.
-- [ ] `contracts.ts` boundary fields stay `unknown` (no shared-type widening).
-- [ ] `batch/page-assembly-batch` declared inputs are unchanged.
-- [ ] `bun run hooks:typecheck` passes.
-- [ ] `bun run hooks:verify` passes.
+- [x] Operator overlay/existing-handoff `fidelity_sources` is preserved, never overwritten by derivation.
+- [x] `contracts.ts` boundary fields stay `unknown` (no shared-type widening).
+- [x] `batch/page-assembly-batch` declared inputs are unchanged.
+- [x] `bun run hooks:typecheck` passes.
+- [x] `bun run hooks:verify` passes.
 
 ## Verification
 
-- [ ] Extend `test-handoff-resolver.ts` (reuse the injected `fileExists`/`existsFromSet` harness): HOME variant present → entry; HOME variant absent → non-`RESOLVED` status (assert `status`/`ambiguous_fields`, not a throw); overlay present → preserved; template/SECONDARY scope → no entry; derive-only-when-absent.
-- [ ] Add `compute-batch-assignments`/batch coverage: per-page `page_id` mapping; CUSTOM mockup-present → entry; CUSTOM no-mockup → no entry, no HALT; CUSTOM mockup-present-but-unreached → HALT; duplicate canonical per surface → HALT.
+- [x] Extend `test-handoff-resolver.ts` (reuse the injected `fileExists`/`existsFromSet` harness): HOME variant present → entry; HOME variant absent → non-`RESOLVED` status (assert `status`/`ambiguous_fields`, not a throw); overlay present → preserved; template/SECONDARY scope → no entry; derive-only-when-absent.
+- [x] Add `compute-batch-assignments`/batch coverage: per-page `page_id` mapping; CUSTOM mockup-present → entry; CUSTOM no-mockup → no entry, no HALT; CUSTOM mockup-present-but-unreached → HALT; duplicate canonical per surface → HALT.
 - [ ] `[FIDELITY]` gate + post-composition activity fires for HOME with a mockup, visible to the inline batch unit; template/SECONDARY untouched.
 
 ## Rollout Notes
@@ -143,3 +159,4 @@ The resolver deterministically attaches the HOME canonical mockup to the page-as
 
 - Scaffold created during seed import.
 - Implementation synthesis: merged both independent positions and both rebuttal addendums. Both consultants converged with no open fork; the decisive finding is that both independently rejected the inherited planning brief's "resolver acquires per-page identity + `pageType` via `manifest`" assumption. Locked the three-owner split (resolver HOME entry + fail-closed status; `compute-batch-assignments` per-page carrier + pageType HALT; `page-assembly-batch` inline reach), the typed-helper bound (local, not shared), the carrier (`_batch-assignments.yaml`, not a batch input), the fail-closed split (resolver non-`RESOLVED` for unresolvable HOME chosen-variant; prose HALT in prep for unmapped/unreached), and that the CUSTOM existence-gated branch ships in the final patch (HOME-only allowed only as an internal first commit). Re-confirmed `contracts.ts` 106/181, `handoff-resolver.ts` line-505 sole resolve-path throw, and `SKILL.md` line 213 batch inputs against live code during synthesis. State advances to `I-synth` pending execution approval.
+- 2026-06-30 Review - Codex / GPT-5 Codex (current session): QA reviewer pass found no blocking implementation defects. Verified resolver derivation/preservation/fail-closed behavior by code inspection, batch carrier prose, Phase Contract row shape, boundary typing, declared batch inputs, docs drift self-test, hooks typecheck, and contracts verifier. The follow-up implementation pass added explicit overlay-preservation resolver coverage. Byte-identical 37/40 path proof and end-to-end inline `[FIDELITY]` firing remain unchecked because this pass did not have an executable consumer-build fixture or executable page-assembly gate.
