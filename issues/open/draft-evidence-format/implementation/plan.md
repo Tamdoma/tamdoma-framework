@@ -108,7 +108,26 @@ Register both cases in the `results` array.
 
 ## Review Addendum
 
-No open repair items. Synthesis resolved the two inter-position deltas before execution: (1) delete the orphaned `fieldMap` in the same change (Codex's "confirm `fieldMap` inherits" checklist item is moot post-change — nothing reaches `fieldMap` once the fallback returns `[]`); (2) the HALT assertion is the in-process named helper, not a CLI spawn (Claude retracted the CLI-spawn-required framing; the exit-2 mapping is already covered). Plus two micro-adoptions: keep `\s*` before the colon, and use a single record-start key in the PASS fixture.
+Synthesis context (pre-review): synthesis resolved the two inter-position deltas before execution: (1) delete the orphaned `fieldMap` in the same change (Codex's "confirm `fieldMap` inherits" checklist item is moot post-change — nothing reaches `fieldMap` once the fallback returns `[]`); (2) the HALT assertion is the in-process named helper, not a CLI spawn (Claude retracted the CLI-spawn-required framing; the exit-2 mapping is already covered). Plus two micro-adoptions: keep `\s*` before the colon, and use a single record-start key in the PASS fixture.
+
+### Review - Claude
+
+- Last review date: 2026-06-30
+- Checked by agent: Claude
+- Checker LLM: claude-opus-4-8
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Codex's implementation matches the synthesized execution brief exactly across all four edits; both gates green; diff scope is parser + two fixtures + registration only. No findings.
+
+#### Fix Checklist
+
+- [x] Step 1 — `markdownField` (`:286`) regex is the agreed backreference form `/^[-*]\s+(?:(\*\*|__|\*|_)\s*([A-Za-z_ -]+?)\s*\1|([A-Za-z_ -]+))\s*:\s*(.+)$/`; key = `normalizeFieldKey(match[2] ?? match[3])`, value `match[4]`; double-token alternatives precede single-token; `\s*` before colon retained.
+- [x] Step 2 — `recordsFromMarkdown` fallback returns `[]`; orphaned `fieldMap` deleted; `:155` `isEvidenceHeading` branch and `:158` guard intact; `firstHeading`/`basename` still used at `:151-152` (no orphaned imports).
+- [x] Step 3 — `loadEvidenceRecords` `MISSING_INPUT` message enriched in place with evidence path + the three accepted shapes; code and exit unchanged.
+- [x] Step 4 — PASS fixture `proper-noun-bold-field-pass` (`# Team` non-evidence heading, single record-start key `**Name**`, all four wrappers, list fields) and HALT fixture `proper-noun-unreadable-evidence-halt` (in-process named helper asserting `MISSING_INPUT` + path + format substrings); both registered in `results`.
+- [x] `bun run hooks:typecheck` green; `bun run test:content-quality` green (40 PASS, including both new fixtures).
+- [x] `tableFieldBlocks`, `normalizeFieldKey`, frontmatter parsing, candidate extraction untouched; no fail-open; no model in the loop.
 
 ## Regression Checklist
 
@@ -147,3 +166,4 @@ None observed during the implementation grounding pass. The planning-pass tensio
 
 - 2026-06-30 — Implementation scaffold seeded during import; awaited planning approval.
 - 2026-06-30 — Implementation synthesis. Both consultant positions converged independently on the same backreference regex, `return []` with `:155` preserved, an enriched in-place `MISSING_INPUT` halt, and two fixtures in the existing harness. Resolved the two inter-position deltas (delete orphaned `fieldMap`; in-process named-helper HALT assertion over CLI-spawn) and folded in two micro-refinements (keep `\s*` before the colon; single record-start key in the PASS fixture to avoid an accidental multi-record split). Rewrote the brief into an ordered execution plan. No decision fork; phase advances to `I-synth` pending the execution-ready approval gate.
+- 2026-06-30 — Claude contract review (model claude-opus-4-8) of Codex's implementation in worktree `draft-evidence-format`. Inspected the committed diff (`proper-noun-core.ts`, `run-fixtures.ts`, two fixture directories); confirmed all four steps match the brief, no orphaned imports, scope clean, both gates green (40 fixtures PASS). No findings. Composed target merge-ready; phase already `C-ready`, so held without transition, awaiting operator merge approval.
