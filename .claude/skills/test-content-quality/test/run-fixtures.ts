@@ -142,6 +142,24 @@ function expectHalt(name: string, code: string, action: () => void): CaseResult 
   }
 }
 
+function expectUnreadableEvidenceHalt(): CaseResult {
+  const name = 'proper-noun-unreadable-evidence-halt';
+  try {
+    runContentQuality(handoff(name));
+    return { name, status: 'fail' };
+  } catch (error) {
+    if (!(error instanceof ValidatorHalt)) throw error;
+    const message = error.message;
+    const evidencePath = join(fixtureRoot, name, 'business-data');
+    const ok = error.code === 'MISSING_INPUT'
+      && message.includes(evidencePath)
+      && message.includes('heading plus bullet key: value fields')
+      && message.includes('frontmatter inputs.business.name or inputs.brand.name')
+      && message.includes('roster tables with Display Name or Name columns');
+    return { name, status: ok ? 'pass' : 'fail' };
+  }
+}
+
 function expectReportLocation(): CaseResult {
   const contentRoot = join(tempRoot, '.spec', 'workspaces', 'website', 'deliverables', 'writing', 'pages', 'report-location');
   mkdirSync(contentRoot, { recursive: true });
@@ -573,6 +591,7 @@ const results: CaseResult[] = [
   expectRun('render-ready-conventional-title-wrong-route', 'fail', ['taxonomy-particle-leak']),
   expectRun('render-ready-conventional-title-nonlisted', 'fail', ['taxonomy-particle-leak']),
   expectRun('proper-noun-pass', 'pass', []),
+  expectRun('proper-noun-bold-field-pass', 'pass', []),
   expectRun('proper-noun-frontmatter-table-pass', 'pass', []),
   expectRun('proper-noun-sentence-boundary-pass', 'pass', []),
   expectRun('proper-noun-fail-name', 'fail', ['proper-noun-source']),
@@ -588,6 +607,7 @@ const results: CaseResult[] = [
       outputs: { log_path: join(tempRoot, 'proper-noun-missing-data.log.json'), report_dir: join(tempRoot, 'proper-noun-missing-data') }
     });
   }),
+  expectUnreadableEvidenceHalt(),
   expectRun('proper-noun-suppression-marker', 'pass', []),
   expectRun('proper-noun-ner-augmenter-hit', 'fail', ['proper-noun-source']),
   expectRun('proper-noun-multi-record-pass', 'pass', []),

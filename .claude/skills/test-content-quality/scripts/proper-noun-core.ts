@@ -65,7 +65,7 @@ export function loadEvidenceRecords(evidencePath: string): EvidenceRecord[] {
   if (!existsSync(evidencePath)) throw new ValidatorHalt('MISSING_INPUT', `Proper-noun evidence path not found: ${evidencePath}`);
   const files = statSync(evidencePath).isDirectory() ? walkMarkdown(evidencePath) : [evidencePath];
   const records = files.flatMap((file) => recordsFromMarkdown(file, statSync(evidencePath).isDirectory() ? evidencePath : dirname(evidencePath)));
-  if (records.length === 0) throw new ValidatorHalt('MISSING_INPUT', `No proper-noun evidence records found under: ${evidencePath}`);
+  if (records.length === 0) throw new ValidatorHalt('MISSING_INPUT', `No proper-noun evidence records found under: ${evidencePath}. Expected one of: heading plus bullet key: value fields; frontmatter inputs.business.name or inputs.brand.name; roster tables with Display Name or Name columns.`);
   return records;
 }
 
@@ -156,8 +156,7 @@ function recordsFromMarkdown(filePath: string, root: string): EvidenceRecord[] {
     return blocks.map((fields) => recordFromFields(sourceRelativePath, section.heading, fields));
   });
   if (frontmatterRecords.length + records.length > 0) return [...frontmatterRecords, ...records];
-  const heading = firstHeading(body) || basename(filePath, '.md');
-  return [recordFromFields(sourceRelativePath, heading, fieldMap(body))];
+  return [];
 }
 
 function frontmatterRecordsFromMarkdown(source: string, sourceRelativePath: string, heading: string): EvidenceRecord[] {
@@ -170,16 +169,6 @@ function frontmatterRecordsFromMarkdown(source: string, sourceRelativePath: stri
   ]
     .filter((name): name is string => typeof name === 'string' && name.trim().length > 0)
     .map((name) => recordFromFields(sourceRelativePath, heading, new Map([['name', [name.trim()]]])));
-}
-
-function fieldMap(source: string): Map<string, string[]> {
-  const fields = new Map<string, string[]>();
-  for (const line of source.split(/\r?\n/)) {
-    const field = markdownField(line);
-    if (!field) continue;
-    fields.set(field.key, [...(fields.get(field.key) ?? []), ...field.values]);
-  }
-  return fields;
 }
 
 function recordFromFields(sourceRelativePath: string, heading: string, fields: Map<string, string[]>): EvidenceRecord {
@@ -283,10 +272,10 @@ function tableCells(line: string): string[] {
 }
 
 function markdownField(line: string): { key: string; values: string[] } | null {
-  const match = /^[-*]\s+([A-Za-z_ -]+):\s*(.+)$/.exec(line.trim());
+  const match = /^[-*]\s+(?:(\*\*|__|\*|_)\s*([A-Za-z_ -]+?)\s*\1|([A-Za-z_ -]+))\s*:\s*(.+)$/.exec(line.trim());
   if (!match) return null;
-  const key = normalizeFieldKey(match[1]);
-  const values = fieldValues(key, match[2]);
+  const key = normalizeFieldKey(match[2] ?? match[3]);
+  const values = fieldValues(key, match[4]);
   return { key, values };
 }
 
