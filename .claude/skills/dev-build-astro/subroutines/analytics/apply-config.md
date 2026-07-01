@@ -200,6 +200,9 @@ security:
       - https://www.google-analytics.com
       - https://region1.google-analytics.com
       - https://www.googletagmanager.com
+    style_src:
+      - self
+      - https://www.googletagmanager.com
     frame_src:
       - self
       - https://www.googletagmanager.com

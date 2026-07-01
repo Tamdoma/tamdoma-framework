@@ -176,6 +176,12 @@ security:
         type: string
       default: [self]
       description: "Domains to whitelist in img-src CSP directive"
+    style_src:
+      type: array
+      items:
+        type: string
+      default: [self]
+      description: "Domains to whitelist in style-src CSP directive"
     frame_src:
       type: array
       items:
@@ -267,6 +273,9 @@ example:
         # Add https://www.clarity.ms, https://*.clarity.ms, and https://c.bing.com when clarity.enabled is true
         # Tamdoma first-party (always included):
         - "*.workers.dev"
+      style_src:
+        - self
+        - https://www.googletagmanager.com
       frame_src:
         - self
         - https://www.googletagmanager.com
