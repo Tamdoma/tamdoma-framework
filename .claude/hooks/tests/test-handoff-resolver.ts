@@ -625,6 +625,28 @@ test('page-assembly real blueprint phase chosen variant resolves from canonical 
   assertTrue(report.ambiguous_fields.length === 0, 'Real blueprint final path should not produce ambiguity');
 });
 
+test('resolver documented command surfaces expose project interpolation flag', () => {
+  const projectFlag = '[--project <name>]';
+  const commandDocs = [
+    '.claude/workflow/orchestrator/invoke-contract.md',
+    '.claude/workflow/orchestrator/handoff-drafting.md',
+    '.claude/workflow/orchestrator/input-resolution.md'
+  ];
+
+  for (const commandDoc of commandDocs) {
+    assertContains(fs.readFileSync(resolveInRepo(commandDoc), 'utf8'), projectFlag, `${commandDoc} must expose --project`);
+  }
+
+  const result = spawnSync('bun', ['.claude/hooks/infrastructure/handoff-resolver.ts'], {
+    cwd: resolveInRepo(),
+    encoding: 'utf8'
+  });
+
+  assertTrue(result.status !== 0, 'CLI usage should fail without draft args');
+  assertEqual(result.stdout.trim(), '', 'CLI usage failure should not emit stdout JSON');
+  assertContains(result.stderr, projectFlag, 'CLI usage must expose --project');
+});
+
 test('page-assembly bare producer glob is ambiguous when multiple variants exist', () => {
   fs.rmSync(TEST_DIR, { recursive: true, force: true });
   fs.mkdirSync(TEST_DIR, { recursive: true });

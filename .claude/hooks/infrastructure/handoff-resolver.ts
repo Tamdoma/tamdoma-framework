@@ -709,7 +709,7 @@ function resolveUniqueBlueprintName(blueprint: string): string {
 
 function parseCliArgs(args: string[]): ResolverInput {
   if (args[0] !== 'draft' || !args[1]) {
-    throw new Error('Usage: handoff-resolver.ts draft <skill-name> --mode <blueprint|direct> [--overlay <json-file>] [--existing-handoff <json-file>]');
+    throw new Error('Usage: handoff-resolver.ts draft <skill-name> --mode <blueprint|direct> [--blueprint <name>] [--phase <name>] [--scope <name>] [--subroutines <partition/name>]... [--workspace <name>] [--project <name>] [--overlay <json-file>] [--existing-handoff <json-file>] [--delta-scope <json-file>] [--state <json-file>]');
   }
 
   const skillName = args[1];

@@ -49,7 +49,7 @@ bun .claude/hooks/infrastructure/skill-registry.ts manifest <skill-name>
 Invoke the deterministic resolver before writing the handoff. The resolver drafts fields only; it does not verify files for Step 3, ask the user for authority, write handoff JSON, spawn skills, or override user-supplied overlay values.
 
 ```bash
-bun .claude/hooks/infrastructure/handoff-resolver.ts draft <skill-name> --mode <blueprint|direct> [--blueprint <name>] [--phase <name>] [--scope <name>] [--subroutines <partition/name>]... [--workspace <name>] [--overlay <json>] [--existing-handoff <json>] [--delta-scope <json>] [--state <json>]
+bun .claude/hooks/infrastructure/handoff-resolver.ts draft <skill-name> --mode <blueprint|direct> [--blueprint <name>] [--phase <name>] [--scope <name>] [--subroutines <partition/name>]... [--workspace <name>] [--project <name>] [--overlay <json>] [--existing-handoff <json>] [--delta-scope <json>] [--state <json>]
 ```
 
 The resolver emits canonical plural `handoff.subroutines`. Use repeatable `--subroutines <partition/name>` flags to preserve selected-target order.

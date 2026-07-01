@@ -39,7 +39,7 @@ Resolve the inputs the target skill needs before writing the handoff.
   ```
 - Draft the handoff fields with:
   ```bash
-  bun .claude/hooks/infrastructure/handoff-resolver.ts draft <skill-name> --mode <blueprint|direct> [--blueprint <name>] [--phase <name>] [--scope <name>] [--subroutines <partition/name>]... [--workspace <name>] [--overlay <json>] [--existing-handoff <json>] [--delta-scope <json>] [--state <json>]
+  bun .claude/hooks/infrastructure/handoff-resolver.ts draft <skill-name> --mode <blueprint|direct> [--blueprint <name>] [--phase <name>] [--scope <name>] [--subroutines <partition/name>]... [--workspace <name>] [--project <name>] [--overlay <json>] [--existing-handoff <json>] [--delta-scope <json>] [--state <json>]
   ```
 - Adopt `resolved_fields` from the `ResolverReport` verbatim.
 - Resolve `ambiguous_fields` and `missing_fields` through `orchestrator_next_steps` before continuing.
