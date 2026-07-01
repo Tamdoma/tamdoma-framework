@@ -96,13 +96,13 @@ Order is by data ownership and fail-fastness: the resolver entry exists first (e
 - Addendum authored by: Codex
 - Issue state: C-fix
 - Merge readiness: not yet merge-ready
-- Summary: Re-check verified the resolver C-fix and full hooks suite, then repaired the remaining schema-documentation drift. The top-level `fidelity_sources` field row now includes the page-assembly `page_id` discriminator and the carrier test rejects the stale structured shape.
+- Summary: C-ready review verified the resolver, carrier, typecheck, full hooks suite, and docs drift audit, but found one remaining invocation-contract gap. The new canonical `final.html` supply path depends on `--project` for `[project]` interpolation, while the documented resolver command surfaces still omitted that flag. C-fix repair now aligns those command surfaces and adds regression coverage.
 
 #### Fix Checklist
-- [x] Align the top-level `handoff-schema.md` `fidelity_sources` field row with the page-assembly `page_id` discriminator.
-  - [x] Update `.claude/workflow/orchestrator/handoff-schema.md` line 74 so page-assembly structured entries include `page_id` or explicitly defer to the Page-Assembly Authority Convention.
-  - [x] Tighten `.claude/hooks/tests/test-page-assembly-fidelity-carrier.ts` so it asserts the top-level field row no longer contains the stale `[{path, authority, surface}]` page-assembly shape.
-  - [x] Re-run `bun .claude/hooks/tests/test-page-assembly-fidelity-carrier.ts` and `bun run hooks:verify`.
+- [x] Align the documented resolver invocation contract with the project-scoped chosen-variant path.
+  - [x] Add `--project <name>` to every resolver command surface that operators/orchestrator prose follow: `.claude/workflow/orchestrator/invoke-contract.md`, `.claude/workflow/orchestrator/handoff-drafting.md`, `.claude/workflow/orchestrator/input-resolution.md`, and the resolver CLI usage string in `.claude/hooks/infrastructure/handoff-resolver.ts`.
+  - [x] Add or extend a regression so the documented command contract exposes the same `--project` parameter used by the real-blueprint `final.html` CLI path.
+  - [x] Re-run `bun .claude/hooks/tests/test-handoff-resolver.ts`, `bun .claude/hooks/tests/test-page-assembly-fidelity-carrier.ts`, `bun run hooks:typecheck`, and `bun run hooks:verify`.
 
 ### Review - Claude
 
@@ -110,9 +110,9 @@ Order is by data ownership and fail-fastness: the resolver entry exists first (e
 - Checked by agent: Claude
 - Checker LLM: Claude Opus 4.8 (claude-opus-4-8, current session)
 - Addendum authored by: Claude
-- Issue state: C-fix
-- Merge readiness: not yet merge-ready
-- Summary: Re-check after Codex's 2026-07-01 repair found the consumption side fixed but the normal supply side missing. This pass repaired the supply path by declaring `chosen_variant_path` on `dev-build-astro`, threading the page-assembly phases through a canonical `final.html` chosen-variant path, and adding a real-blueprint multi-variant resolver regression.
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Re-check verified the supply-side repair against the live surface. All four blueprints now declare `chosen_variant_path: .../final.html` on the `development-page-assembly` handoff; the resolver interpolates that phase-input path via `confirmedChosenVariantPath` before the producer-glob fallback; the input-verification runbook persists the operator-confirmed variant to `final.html`; and a real-blueprint no-overlay multi-variant CLI regression asserts `RESOLVED` via the canonical final path. HOME fidelity now fires deterministically in the normal build. My subsection is clean.
 
 #### Fix Checklist
 - [x] Resolve the HOME canonical source from the operator-confirmed single `chosen_variant_path`, not a bare re-glob of the variants directory.
@@ -173,6 +173,8 @@ The resolver deterministically attaches the HOME canonical mockup to the page-as
 5. **Top-level handoff-schema row vs page-assembly authority convention — diverged in review, corrected in C-fix.** The HTML Artifact Fidelity table, Page-Assembly Authority Convention, and top-level `fidelity_sources` field row now use the same `[{path, authority, surface, page_id}]` page-assembly vocabulary so handoff authors do not omit the discriminator required by `_batch-assignments.yaml` and `batch/page-assembly-batch`. (diverged -> corrected)
 6. **Resolver expects a confirmed `chosen_variant_path` the page-assembly handoff never carries — diverged in review, corrected in C-fix.** `development-page-assembly` now carries `chosen_variant_path` from all four mockup-bearing blueprints via a single canonical `final.html` path, `dev-build-astro` declares the input, the input verification runbook persists the operator-confirmed variant to that path, and the resolver interpolates the phase-input path before deriving HOME `fidelity_sources`. A real-blueprint CLI regression covers multi-variant directories resolving through the canonical final path without overlay. (diverged -> corrected)
 
+7. **Resolver CLI parser vs documented resolver command surfaces - diverged in review, corrected in C-fix.** `handoff-resolver.ts` accepts `--project`, the documented resolver commands in `invoke-contract.md`, `handoff-drafting.md`, and `input-resolution.md` now expose `--project`, and a resolver regression asserts those operator-facing command surfaces plus the CLI usage string stay aligned with the real-blueprint `final.html` path that depends on project interpolation. (diverged -> corrected)
+
 ## Addendum Log
 
 - Scaffold created during seed import.
@@ -184,3 +186,6 @@ The resolver deterministically attaches the HOME canonical mockup to the page-as
 - 2026-07-01 Repair - Codex / GPT-5 Codex (current session): C-fix repair made page-assembly fidelity derivation consume confirmed `chosen_variant_path` from overlay or existing handoff inputs before producer-glob fallback. Added regressions for overlay repair, confirmed multi-variant resolution from overlay and existing handoff inputs, and bare multi-variant ambiguity. The real consumer-build byte-identical proof and executable inline `[FIDELITY]` activity proof remain open because this repository still lacks that fixture/gate harness.
 - 2026-07-01 Review - Codex / GPT-5 Codex (current session): Re-check verified the resolver repair, confirmed multi-variant behavior, carrier prose, boundary typing, blueprint rows, reference-index audit, focused resolver/carrier tests, `bun run hooks:typecheck`, and `bun run hooks:verify`. Found one remaining documentation-contract drift: the top-level `handoff-schema.md` `fidelity_sources` row still showed the old page-assembly structured shape without `page_id`.
 - 2026-07-01 QA - Codex / GPT-5 Codex (current session): Mandatory QA reviewer pass found the first supply-side repair incomplete because the blueprints supplied the literal `variant-*-*.html` glob instead of a concrete confirmed choice. Follow-up repair changed the normal page-assembly path to the canonical `final.html` chosen-variant artifact, declared `chosen_variant_path` on `dev-build-astro`, interpolated confirmed phase inputs before fidelity derivation, added a real-blueprint CLI multi-variant regression, and kept the schema-row stale-shape assertion. Focused resolver and carrier tests passed after repair; QA re-check found no remaining blocking issue.
+- 2026-07-01 Review - Codex / GPT-5 Codex (current session): C-ready contract review found one remaining invocation-contract gap. The resolver parser and real-blueprint regression use `--project` to make `[project]` resolve to the actual mockup folder, but the operator-facing resolver command surfaces omitted that flag, so following the documented invocation could fall back to scope/blueprint name and miss the canonical `final.html` chosen variant.
+- 2026-07-01 Re-check - Claude / Claude Opus 4.8 (claude-opus-4-8, current session): Re-checked the supply-side repair against the live surface. Verified the blueprints declare `chosen_variant_path: .../final.html` on `development-page-assembly`, the resolver interpolates the phase-input path before the producer-glob fallback, the runbook persists the confirmed variant to `final.html`, and the real-blueprint no-overlay multi-variant regression asserts `RESOLVED` via the canonical final path. Residual byte-identical 37/40 proof and executable `[FIDELITY]` firing remain unverified for lack of an executable consumer-build fixture.
+- 2026-07-01 QA - Codex / GPT-5 Codex (current session): Re-evaluated the invocation-contract repair after a fresh full-suite rerun passed. Verified the scoped docs and resolver usage now expose `--project`, the resolver regression guards those command surfaces against drift, and the reported verification set is green: resolver 34/34, carrier 4/4, `hooks:typecheck`, and `hooks:verify`. Codex checklist item for the repair is now checked; residual byte-identical 37/40 proof and executable `[FIDELITY]` proof remain intentionally unchecked.
