@@ -66,9 +66,11 @@ function parseTimestamp(value: string | Date): number {
   return value instanceof Date ? value.getTime() : Date.parse(value);
 }
 
+const RESUME_STATE_PATH_PATTERN = /^\.spec\/workspaces\/[a-zA-Z0-9._-]+\/orchestrator\/resume-state\.md$/;
+
 function workspaceResumeStatePath(workspaceState: WorkspaceStateFrontmatter): string | null {
   const resumeStatePath: unknown = workspaceState.resume_state_path;
-  return typeof resumeStatePath === 'string' && /^\.spec\/workspaces\/[a-zA-Z0-9._-]+\/orchestrator\/resume-state\.md$/.test(resumeStatePath)
+  return typeof resumeStatePath === 'string' && RESUME_STATE_PATH_PATTERN.test(resumeStatePath)
     ? resumeStatePath
     : null;
 }
