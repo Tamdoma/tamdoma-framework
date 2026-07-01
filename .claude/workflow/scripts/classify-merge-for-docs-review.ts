@@ -3,6 +3,7 @@
 import * as path from 'path';
 import { execFileSync } from 'child_process';
 import type { DiffEntry } from '../../../issues/.scripts/audit-reference-index-drift';
+import { assert, defaultRoot, normalizeRepoPath } from './shared-utils';
 
 export interface DocsReviewClassification {
   trigger: boolean;
@@ -21,14 +22,6 @@ const DOC_REVIEW_PATH_PREFIXES: readonly string[] = [
 ];
 
 const MESSAGE_TRIGGER_PATTERN = /\b(reference[- ]index|docs?|documentation|framework:verify|grounding|anchor)\b/i;
-
-function defaultRoot(): string {
-  return path.resolve(__dirname, '../../..');
-}
-
-function normalizeRepoPath(value: string): string {
-  return value.trim().replace(/\\/g, '/').replace(/^\/+/, '');
-}
 
 export function classifyMergeForDocsReview(diffEntries: DiffEntry[], commitMessages: string[]): DocsReviewClassification {
   const reasons = new Set<string>();
@@ -126,10 +119,6 @@ function parseArgs(argv: string[]): CliOptions {
   options.baseRef = positional[0] || '';
   options.headRef = positional[1] || '';
   return options;
-}
-
-function assert(condition: boolean, message: string): void {
-  if (!condition) throw new Error(message);
 }
 
 function runSelfTest(): void {

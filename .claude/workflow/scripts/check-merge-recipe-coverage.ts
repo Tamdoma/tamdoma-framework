@@ -3,6 +3,7 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
+import { assert } from './shared-utils';
 
 interface OperatorAction {
   action: string;
@@ -203,10 +204,6 @@ function parseArgs(argv: string[]): CliOptions {
   }
 
   return options;
-}
-
-function assert(condition: boolean, message: string): void {
-  if (!condition) throw new Error(message);
 }
 
 function runSelfTest(): void {
