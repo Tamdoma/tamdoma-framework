@@ -1,36 +1,86 @@
 # Implementation Plan
 
 Issue root: `issues/open/polish-framework-quality/01-hooks-and-workflow-code/02p-polish-hooks-pipeline/`
-Status: awaiting implementation planning (I-draft has not begun; planning phase must complete first).
+Status: implementation synthesis complete; awaiting operator approval to advance to I-ready.
 
 ## Inherited Intent Snapshot
 
-Requested change: Polish hooks validation, pretool, posttool, userprompt, scripts, and types folders (~10.5k lines).
-Execution outcome sought: the leaf's scope conforms to `.claude/docs/quality-standards.md` with observable behavior byte-for-byte preserved.
-Why this implementation matters now: inherited from the series seed `issues/open/polish-framework-quality.md`; planning will refine.
-Constraints and exclusions: the Operator-Locked Decisions in the series seed bind this leaf in full.
+Requested change: Polish hooks validation, pretool, posttool, userprompt, scripts, and types folders (~10.5k lines) to `.claude/docs/quality-standards.md` Part I.
+Execution outcome sought: identical hook decisions and emissions — every allow/block/warn, every frozen token, every scan verdict byte-for-byte unchanged — with tighter types and measured equal-or-better per-event execution.
+Why this implementation matters now: these folders are the event pipeline; pretool/posttool/userprompt/validation hooks fire on every matching tool event in every session.
+Constraints and exclusions: the planning `## Decision` (seven points) is settled and binds in full; seed Operator-Locked Decisions 1, 2, 4, 6, 7, 8, 9, 10 (N/A — TS), 11, 16, 20 bind; message tokens, halt codes, gate names, CLI outputs, and cross-leaf export names are frozen.
 Complexity posture: prefer the lowest net complexity change that satisfies the issue. Reuse, reshape, or remove existing code when safe instead of layering parallel paths.
-Execution trigger: issue reaches I-ready after implementation synthesis and operator approval.
+Execution trigger: operator approves this brief; issue transitions to I-ready; execution runs via implement-issue.
 
 ## Implementation Scope
 
-To be synthesized from planning/plan.md during I-draft.
+`.claude/hooks/{validation,pretool,posttool,userprompt,scripts,types}/**` only — 37 source files plus the frozen fixtures tree at `.claude/hooks/scripts/fixtures/`. `.claude/hooks/index.ts` is a registered caller and benchmark entry point, never an edit target. `.claude/settings.json` and `package.json` are frozen external callers.
+
+Hotness is classified per file, not per folder: registration in `.claude/settings.json` plus the step-0 importer map decide each file's class (hot / cold / compile-time / unregistered-internal). Two hot-folder files are deliberately unregistered and that absence is test-frozen (`pretool-grep.ts`, `posttool-git-executor.ts`; `.claude/hooks/tests/test-hook-runtime-overhead.ts:183`) — their real invokers are resolved in step 0 before any edit.
+
+One explicit narrow scope exception, approved as part of approving this plan: regenerating `.claude/hooks/checksums.json` via the documented command `bun .claude/hooks/scripts/generate-checksums.ts` (`.claude/hooks/README.md:204`). The file sits at the hooks root, outside the six scoped folders, but it is the generated output of a documented mechanical command, never hand-edited. Regeneration runs at each step exit where hook sources changed so no commit carries a registry contradicting the tree. No verification gate consumes this registry (the only runtime checksum consumer, `.claude/hooks/infrastructure/checksum-utils.ts:13`, resolves the unrelated `.spec/checksums.json`), so this is documentation-integrity maintenance, not gate mechanics.
 
 ## Non-Goals
 
-To be synthesized during I-draft.
+- No decision-logic changes, no new validations, no relaxations; no reopening of settled planning forks.
+- No edits outside the six folders beyond the single named checksum-regeneration exception; no hand edits to `checksums.json`.
+- No renames of externally imported exports; `types/index.ts` and `types/contracts.ts` are rename-frozen.
+- No fixing of existing operator-rule violations embedded in behavior (fail-open exits, silent catches, fallback parsing, YAML misparse, default-export coupling) — deferred-findings ledger only.
+- No cross-invocation caching: each hook event spawns a fresh Bun process.
+- No moving helper code out of the leaf into `infrastructure/`; importing existing infrastructure helpers into leaf files is allowed, parity-gated.
+- No new cross-folder runtime dependencies: a shared helper must not introduce a `pretool/` → `posttool/` import (or the reverse) that no current import justifies.
+- No fixture edits unless the owning scanner changes proven-equivalent.
 
 ## Deliverables
 
-To be synthesized during I-draft.
+- Polished TS across the six folders per quality-standards Part I §§2–9, §11 on hot files.
+- Parity ledger: one row per changed file (exports before/after, frozen tokens present, targeted tests run, behavior delta = none), written in the same unit of work as the edit.
+- Benchmark table: per registered entry point, before/after medians plus headroom against the registered timeout ceiling.
+- Deferred-findings ledger with the seven planning-named entries.
+- Step-0 artifacts as issue work product: file classification inventory, importer/export map, `tokens.txt` frozen-token inventory, file→targeted-test map, scanner `--json` baseline captures, benchmark harness script.
+- Regenerated `checksums.json` at each step exit where hook sources changed.
+
+## Judge Synthesis
+
+Both independent positions and both rebuttal addendums were weighed as if neither belonged to the synthesizer. There was no direction fork: both consultants inherit the planning decision verbatim (six-folder boundary, guardrail-first order, attempt-with-parity-proof-else-defer phrasing, fixture-gated `frontmatter-utils` candidate). Codex's rebuttal adopted Claude's five execution mechanics — timeout headroom, per-file hotness, file→test map, continuous ledgers, issue-work-product benchmark harness — leaving three real forks, all resolved here without an operator call:
+
+1. **Checksum scope** — Claude required step-exit regeneration; Codex flagged `checksums.json` as outside the six-folder boundary and refused to let it enter as an ordinary folder-step edit. Resolved: Codex's authorization framing with Claude's timing — regeneration is a named, explicit scope exception (mechanical documented command only, no hand edits), executed at each step exit, approved when this plan is approved. Verified this pass: no gate reads the hooks-root registry, so deferral would not break gates, but leaving commits with a registry contradicting the tree while claiming parity is worse than the narrow exception (`.claude/hooks/README.md:204`).
+2. **`readToolInputPath` home** — Claude pre-named `posttool-core.ts`; Codex required the importer map to pick the lowest-coupling home because the sites cross folders. Resolved for Codex, with a live re-scope: the accessor exists on exactly two lines — `pretool-read.ts:52` and `posttool-read.ts:28` (planning's "four sites" counts the four cast expressions on those two lines). A shared helper for two one-line sites in two different folders would create exactly the pretool→posttool coupling Codex warned about. The item is re-scoped: type each site in place within its own file (typed accessor on the existing tool-input types from `types/index.ts`), no shared cross-folder helper; executes in step 3 (`pretool-read.ts`) and step 4 (`posttool-read.ts`). `drainAndExitAllow` is unaffected — both copies live inside `posttool/` and home in `posttool-core.ts` as both consultants agree.
+3. **Commit granularity** — Claude made commit-per-file an acceptance condition in `validation/`; Codex softened it to implementation discipline. Resolved for Codex: the durable acceptance contract is the parity-ledger row per changed file plus targeted verification and frozen-token checks; commit-per-file in `validation/` and per-folder elsewhere is recorded under Rollout Notes as strongly recommended discipline for bisectability, not as an acceptance criterion.
+
+Gate containment (a refinement, not a fork): per-file work runs `hooks:typecheck` plus targeted tests; folder boundaries run `hooks:verify` (which composes typecheck + selftest + parity + library and mojibake checks); the full seven-gate sweep runs once at the end, `hooks:typecheck` first, `framework:verify` last (`package.json`).
 
 ## Risks
 
-To be synthesized during I-draft.
+1. **Accidental policy change.** Several target files intentionally carry fail-open, silent-catch, or fallback behavior the quality rules would normally reject; this leaf preserves them byte-for-byte. Mitigation: preservation clause in every parity note; deferred-findings ledger for violations.
+2. **Timeout ceilings are behavior.** Registered commands run under hard 3s/5s/8s ceilings (`.claude/settings.json`); a hook regressing past its ceiling is killed and the event proceeds — a silent allow no gate detects. Mitigation: the benchmark table's headroom-against-ceiling column per entry.
+3. **Process-spawn benchmark noise.** Windows process start times are noisy. Mitigation: fixed N=15, medians, same-session interleaved A/B re-runs before believing any regression or claiming any win.
+4. **The four YAML-fallback copies may have drifted.** Merging non-identical copies silently changes at least one file's misparse semantics. Mitigation: byte-diff the four copies first; on drift, defer with that diff as evidence.
+5. **`validation/` last concentrates the widest blast radius at the point of most accumulated change.** Mitigation: per-file ritual (typecheck + targeted tests before each unit lands) and the recommended commit-per-file discipline keeping the bisect window at one file.
+6. **Wrong targeted test = false confidence.** The `hooks:selftest` chain is ~70 test files (`package.json`). Mitigation: the file→targeted-test map is a step-0 reviewed deliverable, not guessed per file.
+7. **Unregistered hot-folder files.** `pretool-grep.ts` and `posttool-git-executor.ts` have no settings matcher and a test freezing that fact. Mitigation: step-0 invoker resolution before any edit; excluded from the registered-entry benchmark set.
+8. **Parser consolidation.** `readStateContext`'s regex field extraction vs `frontmatter-utils`' `js-yaml` parsing differ on malformed and quoted frontmatter. Mitigation: fixture gate (malformed / missing / ordinary state frontmatter) before adoption; the single-read lever proceeds regardless of parser (`.claude/hooks/posttool/posttool-task.ts:118`).
 
 ## Ordered Execution Structure
 
-To be synthesized during I-draft.
+Per-file ritual, constant across steps 1–5: read the file fully → record pre-note (exports, frozen tokens, external importers) → edit for §§2–9 plus §11 where hot → `hooks:typecheck` → targeted tests from the file→test map → file-scoped frozen-token grep → parity-ledger row. Folder boundaries run `hooks:verify`; each step exits with `checksums.json` regeneration when hook sources changed.
+
+**Step 0 — inventory, freeze, baselines (Workstream A).**
+Enumerate the 37 files plus `scripts/fixtures/`; classify each file by registration plus importer map; resolve the real invokers of `pretool-grep.ts` and `posttool-git-executor.ts`. Build the importer/export map with scoped `rg -n "export |require\("`; mark externally imported names rename-frozen. Write `tokens.txt` (the planning frozen-token inventory verbatim: `[tamdoma][BLOCK][…]` family, `HALT: MISSING_INPUT:`, `PARALLEL_EXECUTION_MANDATE_VIOLATION`, user control tokens, verification gate IDs, scanner error kinds, CLI usage strings, JSON report keys, exit codes); capture the baseline `git grep -nF -f tokens.txt`. Capture `skills:scan --json` and `sections:scan --json`. Run the seven gates green at baseline. Build the file→targeted-test map from the `hooks:selftest` chain. Write the benchmark harness as issue work product (never framework code): spawn each of the nine registered commands as a real `bun <entry>` process, payload shapes lifted from `test-hook-runtime-overhead.ts`, N=15 runs, per-entry medians plus headroom against the 3s/5s/8s ceilings; record the baseline table.
+
+**Step 1 — `types/`.** Annotation and `import type` hygiene only; zero renames. Permitted diff shapes: added annotations, `import type` conversions, comment conformance.
+
+**Step 2 — `scripts/`.** Full parity-workflow rehearsal on cold files: CLI usage strings, exit codes, JSON field names, human markers, elapsed-time warning behavior byte-identical; fixtures untouched; scanner `--json` re-capture diffed empty against baseline after any scanner edit.
+
+**Step 3 — `pretool/` + `userprompt/`.** Replace `any` with existing hook protocol types from `types/index.ts`; frozen control-token regexes untouched; `pretool-grep.ts` handled per its step-0 classification. Type the `pretool-read.ts:52` tool-input accessor in place (no cross-folder helper).
+
+**Step 4 — `posttool/`.** `drainAndExitAllow` homed in `posttool-core.ts` (both copies are posttool-local; the in-folder shared module already covers "shared posttool helper" — no new file, no new placement). Struct-param `emitBlueprintGitSignals`; module-const regex hoisting in `posttool-core.ts`; type the `posttool-read.ts:28` accessor in place. `frontmatter-utils` adoption in `readStateContext` only if the malformed/missing/ordinary-frontmatter fixture set proves byte-identical observable results — otherwise the single-read lever still applies with the hand-rolled parser kept as-is.
+
+**Step 5 — `validation/`, file-by-file.** Sub-order: pure helper modules first (`freshness-predicates.ts`, `skill-naming.ts`), then validators smallest-to-largest, the four YAML-fallback files consecutively, `validate-handoff-schema.ts` last with the no-split default (split only on import-churn evidence). YAML dedup mechanics: byte-diff the four fallback copies first — defer on drift with the diff as evidence; if identical, create the in-leaf helper (precedent: `validation/` already hosts pure non-validator helpers) with misparse-preserving fixtures (arrays, nested objects) run before and after. `escapeRegex`: export from `validate-spec-path.ts`, import in `validate-orchestrator-work.ts`; the new export recorded in the parity ledger as additive. `loadKnownAgents` lazy-init (memoized accessor replacing the import-time call at `validate-spec-path.ts:106`), dropped if any test depends on import-time failure surfacing. Single `state.md` read threaded through the parallel-execution path (`validate-parallel-execution.ts:99`).
+
+**Step 6 — re-measurement.** Re-run the benchmark harness: equal-or-better medians per entry required, headroom column populated, `test-hook-runtime-overhead.ts` green.
+
+**Step 7 — final sweep and artifacts.** Seven gates in the decided order (`hooks:typecheck` first, `framework:verify` last); frozen-token grep-diff empty; scanner `--json` captures match; parity ledger complete; deferred-findings ledger written (`index.ts:48` / `index.ts:245`, unlogged null state-machine load, tool-registry silent fallback, YAML misparse correction, default-export coupling, skill-prefix multi-site list, cross-leaf `escapeRegex` triple); final `checksums.json` regeneration.
 
 ## Review Addendum
 
@@ -38,16 +88,45 @@ None yet.
 
 ## Regression Checklist
 
-To be synthesized during I-draft; must include the series parity gates for this leaf's scope.
+- [ ] Seven gates exit 0: `hooks:typecheck`, `hooks:verify`, `hooks:selftest`, `hooks:parity`, `framework:verify`, `skills:scan`, `sections:scan` (typecheck first, framework:verify last).
+- [ ] Frozen-token grep-diff empty against the step-0 `tokens.txt` baseline.
+- [ ] Scanner `--json` outputs byte-match the step-0 captures.
+- [ ] `test-hook-runtime-overhead.ts` green before and after; non-registration assertions for `pretool-grep.ts` / `posttool-git-executor.ts` untouched.
+- [ ] Benchmark table covers all nine registered entries: before/after medians equal or better, headroom against each 3s/5s/8s ceiling recorded, no entry's headroom reduced past its ceiling.
+- [ ] Parity ledger has one row per changed file; every named work item (four dedups, three levers) either merged with parity proof or deferred with item-specific evidence.
+- [ ] Fixture tree under `scripts/fixtures/` byte-identical unless an owning-scanner change was proven equivalent.
+- [ ] No new cross-folder imports between `pretool/` and `posttool/`; no exports removed or renamed on externally imported names.
+- [ ] `checksums.json` regenerated and consistent with the final tree.
+- [ ] Deferred-findings ledger contains the seven planning-named entries.
 
 ## Rollout Notes
 
-To be synthesized during I-draft.
+No deployment surface: hooks run locally per event from the working tree. The rollout risk is bisectability, addressed by recommended (not acceptance-gated) commit discipline: commit-per-file in `validation/` — twenty files on the Write/Edit hot path, where a folder-sized commit makes any regression a twenty-file bisect — and per-folder elsewhere, with each parity-ledger row landing in the same unit of work as its edit rather than reconstructed at closure. If a regression surfaces after landing, the parity ledger plus per-file commits localize the offending change without reverting the leaf.
 
 ## Done Means
 
-To be synthesized during I-draft.
+The six folders conform to quality-standards Part I or carry recorded justifications; all seven gates are green; per-event overhead is measured equal-or-better with recorded headroom per registered entry point; hook behavior, frozen tokens, and scanner outputs are unchanged byte-for-byte; the parity, benchmark, and deferred-findings artifacts are complete; `checksums.json` matches the final tree.
+
+## Grounding Anchors
+
+- `.claude/docs/quality-standards.md`
+- `.claude/settings.json`
+- `package.json`
+- `.claude/hooks/README.md`
+- `.claude/hooks/tests/test-hook-runtime-overhead.ts`
+- `.claude/hooks/scripts/generate-checksums.ts`
+- `.claude/hooks/infrastructure/checksum-utils.ts`
+- `.claude/hooks/infrastructure/frontmatter-utils.ts`
+- `.claude/hooks/pretool/pretool-read.ts`
+- `.claude/hooks/posttool/posttool-read.ts`
+- `.claude/hooks/posttool/posttool-task.ts`
+
+## Doc/Code Tensions
+
+- Planning Decision point 2 names "one typed `readToolInputPath` replacing the four `(toolInput as any)` accessor sites"; the live tree has the accessor on exactly two lines — `pretool-read.ts:52` and `posttool-read.ts:28` — with four cast expressions across them, and the two lines sit in different folders. Resolved: the work item is re-scoped to per-site in-place typing with no shared cross-folder helper, preserving the item's intent (eliminate the untyped accessor) without introducing a pretool→posttool runtime dependency no current import justifies. Confirmed by scoped grep during the implementation synthesis pass (2026-07-02).
+- `checksums.json` (hooks root) is documented as required post-edit maintenance (`.claude/hooks/README.md:204`) but lies outside the leaf's six-folder scope glob. Resolved: explicit narrow scope exception for the documented mechanical regeneration command only. Confirmed this pass that no verification gate reads the hooks-root registry — `checksum-utils.ts:13` resolves `.spec/checksums.json`, a different registry — so the exception is documentation-integrity, not gate mechanics (2026-07-02).
 
 ## Addendum Log
 
 - Scaffold created at series materialization.
+- Implementation synthesis: both independent positions and both rebuttal addendums merged; three forks resolved (checksum scope → explicit exception with step-exit timing; `readToolInputPath` → per-site typing after live re-scope to two cross-folder lines; commit granularity → recommended discipline, ledger row as the acceptance contract); no operator fork remains (2026-07-02).

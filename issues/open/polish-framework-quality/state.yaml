@@ -6,7 +6,7 @@ leaves:
     phase: I-synth
     created: '2026-07-01T23:31:05+02:00'
   polish-hooks-pipeline:
-    phase: I-draft
+    phase: I-synth
     created: '2026-07-01T23:31:05+02:00'
   polish-hooks-tests:
     phase: I-draft
