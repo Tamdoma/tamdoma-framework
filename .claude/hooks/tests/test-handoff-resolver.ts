@@ -462,6 +462,109 @@ test('page-assembly chosen variant absence produces non-RESOLVED report', () => 
   assertEqual(report.orchestrator_next_steps[0].field, 'chosen_variant_path', 'Should direct repair at chosen variant');
 });
 
+test('page-assembly derives HOME canonical fidelity source from overlay chosen variant', () => {
+  const report = draft({
+    skillName: 'dev-build-astro',
+    mode: 'blueprint',
+    scope: 'page-assembly',
+    workspace: 'website',
+    project: 'acme-site',
+    manifest: { required: [] },
+    dependencyRegistry,
+    userOverlay: {
+      inputs: {
+        chosen_variant_path: '/.temp/handoff-resolver-tests/variant-02-bold.html'
+      }
+    },
+    fileExists: existsFromSet(['.temp/handoff-resolver-tests/variant-02-bold.html'])
+  });
+  const sources = report.draft_handoff.fidelity_sources as TestPageAssemblyFidelitySource[];
+
+  assertEqual(report.status, 'RESOLVED', 'Overlay chosen variant should resolve page-assembly fidelity source');
+  assertField(report, 'fidelity_sources', 'resolved_fields');
+  assertEqual(sources.length, 1, 'Should derive one canonical source');
+  assertEqual(sources[0].path, '/.temp/handoff-resolver-tests/variant-02-bold.html', 'Should use overlay chosen variant path');
+  assertEqual(report.draft_handoff.inputs?.chosen_variant_path, '/.temp/handoff-resolver-tests/variant-02-bold.html', 'Overlay chosen variant should round-trip into inputs');
+});
+
+test('page-assembly confirmed chosen variant resolves when multiple variants exist', () => {
+  fs.rmSync(TEST_DIR, { recursive: true, force: true });
+  fs.mkdirSync(TEST_DIR, { recursive: true });
+  fs.writeFileSync(path.join(TEST_DIR, 'variant-01-clean.html'), '<html><body>clean</body></html>', 'utf8');
+  fs.writeFileSync(path.join(TEST_DIR, 'variant-02-bold.html'), '<html><body>bold</body></html>', 'utf8');
+
+  const report = draft({
+    skillName: 'dev-build-astro',
+    mode: 'blueprint',
+    scope: 'page-assembly',
+    workspace: 'website',
+    project: 'acme-site',
+    manifest: { required: [] },
+    dependencyRegistry,
+    userOverlay: {
+      inputs: {
+        chosen_variant_path: '/.temp/handoff-resolver-tests/variant-02-bold.html'
+      }
+    }
+  });
+  const sources = report.draft_handoff.fidelity_sources as TestPageAssemblyFidelitySource[];
+
+  assertEqual(report.status, 'RESOLVED', 'Confirmed chosen variant should beat the producer glob');
+  assertEqual(sources.length, 1, 'Should derive one canonical source');
+  assertEqual(sources[0].path, '/.temp/handoff-resolver-tests/variant-02-bold.html', 'Should use the confirmed chosen variant');
+  assertTrue(report.ambiguous_fields.length === 0, 'Confirmed chosen variant should not produce ambiguity');
+});
+
+test('page-assembly existing handoff chosen variant resolves when multiple variants exist', () => {
+  fs.rmSync(TEST_DIR, { recursive: true, force: true });
+  fs.mkdirSync(TEST_DIR, { recursive: true });
+  fs.writeFileSync(path.join(TEST_DIR, 'variant-01-clean.html'), '<html><body>clean</body></html>', 'utf8');
+  fs.writeFileSync(path.join(TEST_DIR, 'variant-02-bold.html'), '<html><body>bold</body></html>', 'utf8');
+
+  const report = draft({
+    skillName: 'dev-build-astro',
+    mode: 'blueprint',
+    scope: 'page-assembly',
+    workspace: 'website',
+    project: 'acme-site',
+    manifest: { required: [] },
+    dependencyRegistry,
+    existingHandoff: {
+      inputs: {
+        chosen_variant_path: '/.temp/handoff-resolver-tests/variant-01-clean.html'
+      }
+    }
+  });
+  const sources = report.draft_handoff.fidelity_sources as TestPageAssemblyFidelitySource[];
+
+  assertEqual(report.status, 'RESOLVED', 'Existing handoff chosen variant should beat the producer glob');
+  assertEqual(sources.length, 1, 'Should derive one canonical source');
+  assertEqual(sources[0].path, '/.temp/handoff-resolver-tests/variant-01-clean.html', 'Should use the existing handoff chosen variant');
+  assertTrue(report.ambiguous_fields.length === 0, 'Existing handoff chosen variant should not produce ambiguity');
+});
+
+test('page-assembly bare producer glob is ambiguous when multiple variants exist', () => {
+  fs.rmSync(TEST_DIR, { recursive: true, force: true });
+  fs.mkdirSync(TEST_DIR, { recursive: true });
+  fs.writeFileSync(path.join(TEST_DIR, 'variant-01-clean.html'), '<html><body>clean</body></html>', 'utf8');
+  fs.writeFileSync(path.join(TEST_DIR, 'variant-02-bold.html'), '<html><body>bold</body></html>', 'utf8');
+
+  const report = draft({
+    skillName: 'dev-build-astro',
+    mode: 'blueprint',
+    scope: 'page-assembly',
+    workspace: 'website',
+    project: 'acme-site',
+    manifest: { required: [] },
+    dependencyRegistry
+  });
+
+  assertEqual(report.status, 'AMBIGUOUS', 'Multiple unconfirmed variants should make report ambiguous');
+  assertField(report, 'fidelity_sources', 'ambiguous_fields');
+  assertEqual(report.ambiguous_fields[0].reason, 'chosen_variant_path_multiple_candidates', 'Should explain multiple chosen variant candidates');
+  assertEqual(report.orchestrator_next_steps[0].field, 'chosen_variant_path', 'Should ask for a confirmed chosen variant');
+});
+
 test('page-assembly preserves existing fidelity sources without derivation', () => {
   const existingSources: TestPageAssemblyFidelitySource[] = [{
     path: '/.spec/custom/operator.html',

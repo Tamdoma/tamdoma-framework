@@ -48,6 +48,7 @@ interface ChosenVariantResolution {
   candidates: string[];
   existingCandidates: string[];
   dependency?: DependencyEntry;
+  confirmed: boolean;
 }
 
 export interface ResolverInput {
@@ -280,16 +281,23 @@ function addHtmlArtifactFidelityLibrary(libraries: HandoffObject['libraries']): 
   };
 }
 
+function confirmedChosenVariantPath(input: ResolverInput, draftHandoff: HandoffObject): string | undefined {
+  const overlayValue = input.userOverlay?.inputs?.[CHOSEN_VARIANT_KEY];
+  if (typeof overlayValue === 'string' && overlayValue.trim() !== '') return overlayValue;
+
+  const handoffValue = draftHandoff.inputs?.[CHOSEN_VARIANT_KEY];
+  return typeof handoffValue === 'string' && handoffValue.trim() !== '' ? handoffValue : undefined;
+}
+
 function resolveChosenVariant(input: ResolverInput, draftHandoff: HandoffObject, dependencies: Record<string, DependencyEntry>, fileExists: (repoRelativePath: string) => boolean): ChosenVariantResolution {
   const dependency = dependencies[CHOSEN_VARIANT_KEY];
-  const handoffValue = draftHandoff.inputs?.[CHOSEN_VARIANT_KEY];
-  const candidates = typeof handoffValue === 'string' && handoffValue.trim() !== ''
-    ? [handoffValue]
-    : candidatePaths(dependency, input);
+  const confirmedPath = confirmedChosenVariantPath(input, draftHandoff);
+  const candidates = confirmedPath ? [confirmedPath] : candidatePaths(dependency, input);
   return {
     candidates,
     existingCandidates: existingCandidatePaths(candidates, input, fileExists),
-    dependency
+    dependency,
+    confirmed: confirmedPath !== undefined
   };
 }
 
@@ -320,7 +328,7 @@ function applyPageAssemblyFidelityDerivation(
 
   if (resolution.existingCandidates.length > 1) {
     ambiguousFields.push(makeField(PAGE_ASSEMBLY_FIDELITY_KEY, 'AMBIGUOUS', 'canonical_path', true, {
-      reason: 'chosen_variant_path_multiple_candidates',
+      reason: resolution.confirmed ? 'chosen_variant_path_multiple_confirmed_candidates' : 'chosen_variant_path_multiple_candidates',
       candidates: resolution.existingCandidates
     }));
     addNextStep(nextSteps, {
