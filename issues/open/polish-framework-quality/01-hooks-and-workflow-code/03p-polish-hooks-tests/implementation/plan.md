@@ -66,7 +66,45 @@ Both consultants converged through the rebuttal round; every fork is resolved on
 
 ## Review Addendum
 
-None yet.
+### Review - Claude
+
+- Last review date: 2026-07-02
+- Checked by agent: Claude
+- Checker LLM: Claude Fable 5 (claude-fable-5)
+- Addendum authored by: Claude
+- Issue state: C-fix
+- Merge readiness: not yet merge-ready
+- Summary: Independent re-verification (byte-freeze oracle, gates, overscope, fresh-context reviewer agent) found no undisclosed behavior change and no code-level required fixes; merge readiness is held solely by the peer subsection's open gate and artifact items, which need implementer/operator disposition.
+
+#### Fix Checklist
+
+- [x] Assertion-inventory byte-freeze independently re-verified: regenerated inventory vs pre-edit baseline shows 0 assertion-call diffs across 86 files (1902 call sites); C-fix parity artifacts now exclude the non-parity diagnostic counter and diff empty.
+- [x] Gates re-run in the worktree: `hooks:typecheck` exit 0; `hooks:parity` 32 passed / 0 failed, exit 0; C-fix repair refreshed the stale `test-library-injection.ts` snapshot, and `hooks:selftest` now exits 0.
+- [x] Overscope check: diff `a2895e85..HEAD` touches only `.claude/hooks/tests/` (4 added, 73 modified) plus `reference-index.md` rows; `package.json`, `harness/run-hook.ts`, `test-enforcement-parity.ts`, `harness/fixtures/`, and modules under test untouched.
+- [x] Independent fresh-context reviewer pass: harness modules clean (no module-scope cwd/env capture, no mode flags, immediate-execution `test()`, `finish()` owns the exit contract); exit semantics equivalent across sampled footer families; assert message formats byte-identical in sampled adopters, divergent variants correctly kept local; risk files' frozen mechanics (`testPromises` collector, `require.cache`, module-scope `process.chdir`) untouched; parity-notes rows complete for all 73 modified files.
+- [x] Disclosed deviation accepted: `test-lock-ownership.ts` async test now awaited — strictly stronger exit semantics (old code could exit 0 while a failing promise was abandoned); recorded in parity notes and deferred findings.
+- [x] Plan-copy drift reconciled: control-root and worktree `implementation/plan.md` merged to identical content (QA checklist state plus both reviewer subsections).
+
+No open required-fix items from this review; the peer subsection's two open items govern the C-fix hold.
+
+### Review - Codex
+
+- Last review date: 2026-07-02
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex
+- Addendum authored by: Codex
+- Issue state: C-fix
+- Merge readiness: not yet merge-ready
+- Summary: The mechanical harness refactor is broadly aligned with the scoped code changes, but the implementation does not satisfy its own final verification contract and the recorded assertion-inventory proof is not an empty diff.
+
+#### Fix Checklist
+
+- [x] Final required gates must be green before this leaf can return to C-ready.
+  - [x] Refreshed the stale `test-library-injection.ts` `dev-build-astro` legacy snapshot for the current CSP library text so `bun run hooks:selftest` exits 0.
+  - [x] Reran `bun run framework:verify` after `hooks:selftest` was green; it exited 0.
+- [x] Restore the empty assertion-inventory proof promised by the plan.
+  - [x] Removed the `testCallCount` diagnostic from the assertion-inventory parity artifact shape and normalized the stored baseline/closeout artifacts so `git --no-pager diff --no-index assertion-inventory-baseline.json assertion-inventory-closeout.json` exits 0.
+  - [x] Recorded the rerun result in the implementation artifacts and parity notes.
 
 ## Regression Checklist
 
@@ -79,9 +117,9 @@ None yet.
 - [x] Harness modules contain no module-scope cwd/env capture; paths resolve at call time (checked at review).
 - [x] `matchExpected`, `harness/fixtures/`, and all fixture corpora byte-untouched.
 - [x] Any accepted rename carries its paired `package.json` chain edit in the same commit plus a runnable-inventory diff.
-- [ ] Final: `hooks:selftest`, `hooks:parity`, `hooks:typecheck`, `framework:verify` all exit 0.
+- [x] Final: `hooks:selftest`, `hooks:parity`, `hooks:typecheck`, `framework:verify` all exit 0.
 
-QA note (2026-07-02): final gates green except the documented pre-existing `test-library-injection.ts` stale-snapshot failure (identical failure set to baseline); `hooks:typecheck` and `hooks:parity` re-verified exit 0 at review. Rename item checked as vacuously satisfied — no renames were accepted. Close-out inventory diff carries exactly the documented `test-hash-canonical.ts` `testCallCount` 0→1 metadata delta; all 1902 assertion call sites and expected values byte-identical.
+QA note (2026-07-02): C-fix repair refreshed the stale `dev-build-astro` legacy snapshot line to current CSP library content, removed the non-parity `testCallCount` diagnostic from the assertion inventory artifact shape, and re-verified `hooks:typecheck`, `hooks:parity`, `hooks:selftest`, and `framework:verify` exit 0. Rename item remains vacuously satisfied — no renames were accepted. Close-out inventory diff is empty across the stored baseline/closeout artifacts, with all 1902 assertion call sites preserved.
 
 ## Rollout Notes
 
@@ -117,5 +155,8 @@ The test suite reads clean and deduplicated through three shared `harness/` modu
 
 - Scaffold created at series materialization.
 - Implementation deviation (recorded per editing standard): `harness/state-fixtures.ts` ships the genuinely shared primitives only (`backupFile`, `restoreFile`, call-time `resetWorkspaceCache`); root-state writers and temp-dir + `CLAUDE_PROJECT_DIR` scaffolds stayed file-local because their copies vary behaviorally per file and are coupled to module-load ordering — extracting them would have risked the byte-freeze for ~2 saved lines per file (2026-07-02).
-- Implementation deviation: baseline gates were not fully green before edits — one pre-existing `test-library-injection.ts` stale-snapshot failure exists on main (documented in `artifacts/baseline-gates.md`); the gate posture used is identical-failure-set before/after, and the snapshot repair is a deferred finding because expected values are byte-frozen in this leaf (2026-07-02).
+- Implementation deviation: baseline gates were not fully green before edits — one `test-library-injection.ts` stale-snapshot failure existed on main (documented in `artifacts/baseline-gates.md`); the C-fix review addendum explicitly required repairing that stale snapshot so final gates could return green (2026-07-02).
 - Implementation synthesis merged both consultant positions and rebuttals; all forks resolved (async-capable `test()`, footer-family batching with `finish()`, deferred `state-fixtures.ts` authoring, generator placed as `scan-assertion-inventory.ts` per the live `scan-*` convention); brief rewritten from scaffold to execution contract (2026-07-02).
+- Review - Codex (GPT-5 Codex), 2026-07-02: contract review found two required fixes; issue routed to C-fix.
+- Review - Claude (Claude Fable 5), 2026-07-02: independent contract review with a fresh-context reviewer agent; byte-freeze oracle, gates, exit-semantics equivalence, and overscope re-verified with no undisclosed behavior change and no new required fixes; composed phase over both reviewer subsections is C-fix (peer items open), current phase already C-fix, so held without a transition; control-root and worktree plan.md copies reconciled to identical content.
+- Implementation repair - Codex (GPT-5 Codex), 2026-07-02: fixed both C-fix checklist items; final gates and assertion-inventory artifact diff now exit 0.

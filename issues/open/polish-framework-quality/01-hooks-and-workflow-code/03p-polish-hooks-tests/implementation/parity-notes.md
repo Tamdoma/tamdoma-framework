@@ -45,9 +45,9 @@ Global note (stdout gate): no consumer of test stdout exists (see `artifacts/bas
 - `test-handoff-schema-subroutine-contracts.ts` - A; `cleanupTestDir()` preserved; pre-test FATAL exit path untouched; array-variant contains helpers kept local.
 - `test-handoff-schema-verified-inputs.ts` - A; array-variant contains helpers kept local.
 - `test-handoff-schema-when-mode.ts` - A; array assertContains + bespoke assertNoOneOfErrors kept local.
-- `test-hash-canonical.ts` - A; TestCase[] for-loop runner now routes through shared `test()` (adds one `test(` call site — the only `testCallCount` delta in the inventory diff; executed test count verified unchanged); divergent assertEqual/assertNotEqual kept local.
+- `test-hash-canonical.ts` - A; TestCase[] for-loop runner now routes through shared `test()`; executed test count verified unchanged; divergent assertEqual/assertNotEqual kept local.
 - `test-hook-runtime-overhead.ts` - B; wrapper (resetState + invalidateCache + mkdir); trailing cleanup preserved.
-- `test-library-injection.ts` - A; domain + divergent helpers kept local; pre-existing stale-snapshot failure untouched (identical before/after).
+- `test-library-injection.ts` - A; domain + divergent helpers kept local; stale `dev-build-astro` legacy snapshot refreshed during C-fix to match the current CSP library text.
 - `test-library-injection-regressions.ts` - A; divergent assertContains + domain helpers kept local.
 - `test-lock-ownership.ts` - A; ANSI colors removed; NOTE: its one async test was previously counted as passed without being awaited — it is now properly awaited (still passes; counts identical; stricter semantics noted, not a frozen-surface change since the assertion set is unchanged).
 - `test-manifest-enforcement-batch.ts` - B; `process.on('exit', restoreRootState)` untouched; dead local assertEqual deleted; domain helpers kept local.
@@ -100,16 +100,15 @@ Global note (stdout gate): no consumer of test stdout exists (see `artifacts/bas
 
 ## Verification summary
 
-- Assertion inventory: 1902 assertion call sites, byte-identical to the pre-edit baseline across every batch and at close-out (sole inventory delta: `test-hash-canonical.ts` `testCallCount` 0→1, a diagnostic counter reflecting its runner-loop conversion; executed test count unchanged).
-- Per-file run matrix: every converted file's exit code and pass/fail counts identical to the pre-edit baseline (including three pre-existing failures: `test-library-injection.ts`, `test-handoff-schema-delta.ts` 29/20, `test-clause-splitting.ts`).
-- Gates: `hooks:typecheck` 0, `hooks:parity` 0 (32/0), `hooks:test-git` 0; `hooks:selftest` and `framework:verify` fail only through the single pre-existing `test-library-injection.ts` stale-snapshot failure documented in `artifacts/baseline-gates.md` (identical failure set before and after).
+- Assertion inventory: 1902 assertion call sites, byte-identical to the pre-edit baseline across every batch and at close-out; the C-fix scanner shape excludes non-parity diagnostics, and stored baseline/closeout artifacts diff empty.
+- Per-file run matrix: every converted file's exit code and pass/fail counts identical to the pre-edit baseline except `test-library-injection.ts`, whose stale `dev-build-astro` snapshot was refreshed by the C-fix review contract and now passes.
+- Gates: `hooks:typecheck` 0, `hooks:parity` 0 (32/0), `hooks:selftest` 0, `framework:verify` 0.
 
 ## Deferred findings
 
-1. Pre-existing `test-library-injection.ts` failure: the live CSP library content gained `https://www.googletagmanager.com` in `style-src` (improve-integrations merge) while the test's frozen expected snapshot did not; owning leaf should refresh the snapshot.
-2. `test-clause-splitting.ts` exits 1 at baseline (pre-existing); its non-throwing results-pushing assert model also diverges from the suite.
-3. `harness/run-hook.ts` cleanup/catch semantics (silent catch in `clearTestState`, module-scope `STATE_PATH` from cwd) left untouched per plan; candidates for a future leaf.
-4. Live-tree crash residue risk: state-writing tests (`.spec/orchestrator/.hook-state.json` writers, `test-rule-pipeline-order.ts` skill-dir creation) restore state only on clean completion; a crash mid-run leaves residue.
-5. Naming outliers stay as flagged optional renames (declined by default, operator sign-off required, each needs its paired `package.json` chain edit): `browser-default-chain.test.ts` / `default-browser-policy.test.ts` (`.test.ts` suffix vs `test-*.ts` convention; the former is not package-script chained — both appear in `hooks:selftest`), and the `scan-*.ts` naming inconsistency.
-6. `test-lock-ownership.ts` previously counted its async test as passed without awaiting it; the shared harness now awaits it properly (it passes). If that test ever regresses, the file will now correctly fail where it previously would not have.
-7. stdout unification note: per-suite summary blocks and colored output were dropped in favor of the uniform harness output, per the negative stdout-consumer grep recorded in `artifacts/baseline-gates.md`.
+1. `test-clause-splitting.ts` exits 1 at baseline (pre-existing); its non-throwing results-pushing assert model also diverges from the suite.
+2. `harness/run-hook.ts` cleanup/catch semantics (silent catch in `clearTestState`, module-scope `STATE_PATH` from cwd) left untouched per plan; candidates for a future leaf.
+3. Live-tree crash residue risk: state-writing tests (`.spec/orchestrator/.hook-state.json` writers, `test-rule-pipeline-order.ts` skill-dir creation) restore state only on clean completion; a crash mid-run leaves residue.
+4. Naming outliers stay as flagged optional renames (declined by default, operator sign-off required, each needs its paired `package.json` chain edit): `browser-default-chain.test.ts` / `default-browser-policy.test.ts` (`.test.ts` suffix vs `test-*.ts` convention; the former is not package-script chained — both appear in `hooks:selftest`), and the `scan-*.ts` naming inconsistency.
+5. `test-lock-ownership.ts` previously counted its async test as passed without awaiting it; the shared harness now awaits it properly (it passes). If that test ever regresses, the file will now correctly fail where it previously would not have.
+6. stdout unification note: per-suite summary blocks and colored output were dropped in favor of the uniform harness output, per the negative stdout-consumer grep recorded in `artifacts/baseline-gates.md`.
