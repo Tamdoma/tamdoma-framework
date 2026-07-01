@@ -108,37 +108,33 @@ export const EXCEPTION_LIST: Set<string> = new Set([
 // More flexible than verb-first to accommodate admin skills like "admin-project-status"
 export const SKILL_NAME_PATTERN: RegExp = /^(admin|arch|cast|design|dev|improve|meta|test|write)-([a-z0-9]+)(?:-([a-z0-9-]+))?$/;
 
+const FRONTMATTER_BLOCK_PATTERN = /^---\r?\n([\s\S]*?)\r?\n---/;
+const FRONTMATTER_NAME_PATTERN = /^name:\s*([^\s\n]+)/m;
+const PREFIX_PATTERN = /^([a-z]+)-/;
+
 /**
- * Extract skill name from YAML frontmatter
- * @param {string} content - File content
- * @returns {string|null} - Skill name or null
+ * Extract the skill name from YAML frontmatter, or null when absent.
  */
 export function extractSkillName(content: string): string | null {
-  // Match name: field in YAML frontmatter
-  const frontmatterMatch = content.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  const frontmatterMatch = content.match(FRONTMATTER_BLOCK_PATTERN);
   if (!frontmatterMatch) return null;
 
-  const nameMatch = frontmatterMatch[1].match(/^name:\s*([^\s\n]+)/m);
+  const nameMatch = frontmatterMatch[1].match(FRONTMATTER_NAME_PATTERN);
   return nameMatch ? nameMatch[1].trim() : null;
 }
 
 /**
- * Check if a skill name has a valid category prefix
- * @param {string} skillName - The skill name to check
- * @returns {boolean}
+ * Check if a skill name has a valid category prefix.
  */
 export function hasValidPrefix(skillName: string): boolean {
-  const prefixMatch = skillName.match(/^([a-z]+)-/);
+  const prefixMatch = skillName.match(PREFIX_PATTERN);
   return !!(prefixMatch && VALID_PREFIXES.has(prefixMatch[1]));
 }
 
 /**
- * Validate a skill name against the naming convention
- * @param {string} skillName - The skill name to validate
- * @returns {object} - { valid, prefix, verb, object, qualifier, message }
+ * Validate a skill name against the naming convention.
  */
 export function validateSkillName(skillName: string): SkillNameResult {
-  // Check exception list first
   if (EXCEPTION_LIST.has(skillName)) {
     return {
       valid: true,
@@ -147,7 +143,6 @@ export function validateSkillName(skillName: string): SkillNameResult {
     };
   }
 
-  // Parse the skill name
   const match = skillName.match(SKILL_NAME_PATTERN);
   if (!match) {
     return {
@@ -157,15 +152,6 @@ export function validateSkillName(skillName: string): SkillNameResult {
   }
 
   const [, prefix, action, rest] = match;
-
-  // Prefix is guaranteed valid by regex, but double-check
-  if (!VALID_PREFIXES.has(prefix)) {
-    return {
-      valid: false,
-      prefix,
-      message: `Invalid prefix "${prefix}". Allowed: ${Array.from(VALID_PREFIXES).join(', ')}`
-    };
-  }
 
   // For non-admin skills, validate verb is in controlled vocabulary
   // Admin skills have more flexibility (project-status, verify-checksums, etc.)
@@ -189,22 +175,16 @@ export function validateSkillName(skillName: string): SkillNameResult {
 }
 
 /**
- * Validate skill naming in a SKILL.md file
+ * Validate skill naming in a SKILL.md file.
  *
- * @param {string} filePath - Path to the file being written
- * @param {string} content - Content being written
- * @returns {object} - { allowed: true, warning?: string }
- *
- * Note: This validator is ADVISORY ONLY (warn-first mode).
- * It always returns allowed: true but may include a warning.
+ * ADVISORY ONLY (warn-first mode): always returns allowed: true,
+ * but may include a warning.
  */
 export function validateSkillNaming(filePath: string, content: string): SkillNamingResult {
-  // Only validate SKILL.md files
   if (!filePath.includes('SKILL.md')) {
     return { allowed: true };
   }
 
-  // Extract skill name from frontmatter
   const skillName = extractSkillName(content);
   if (!skillName) {
     return { allowed: true }; // Can't validate without name
@@ -215,7 +195,6 @@ export function validateSkillNaming(filePath: string, content: string): SkillNam
     return { allowed: true };
   }
 
-  // Validate the name
   const result = validateSkillName(skillName);
 
   if (!result.valid) {
@@ -230,11 +209,9 @@ export function validateSkillNaming(filePath: string, content: string): SkillNam
 }
 
 /**
- * Suggest a compliant name for a non-compliant skill name
- * @param {string} skillName - The non-compliant skill name
- * @returns {string|null} - Suggested compliant name or null
+ * Suggest a compliant name for a non-compliant skill name.
+ * No legacy transformations exist - all skills use [prefix]-[name] format.
  */
 export function suggestCompliantName(skillName: string): string | null {
-  // No legacy transformations - all skills should use [prefix]-[name] format
   return null;
 }
