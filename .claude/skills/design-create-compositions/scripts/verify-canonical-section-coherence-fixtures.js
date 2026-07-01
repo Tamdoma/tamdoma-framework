@@ -21,10 +21,6 @@ function readJson(filePath) {
   return JSON.parse(fs.readFileSync(filePath, 'utf8'));
 }
 
-function firstCanonicalDataSourceSection(composition) {
-  return composition.sections.find((section) => section.dataSource && section.dataSource.kind === 'canonical');
-}
-
 function datasetKey(dataSource) {
   const variant = dataSource.variant || 'default';
   return variant === 'default' ? dataSource.projection : `${dataSource.projection}--${variant}`;
@@ -37,14 +33,12 @@ function productionVariants(projection) {
   return new Set(match[1].match(/`([^`]+)`/g).map((token) => token.replace(/`/g, '')));
 }
 
-function validateVariant(fixture) {
-  const section = firstCanonicalDataSourceSection(fixture.composition);
-  assert(section, `${fixture.name} must contain a canonical dataSource section`);
-
+function validateVariant(fixture, section) {
   const variant = section.dataSource.variant || 'default';
   const knownVariants = productionVariants(section.dataSource.projection);
   const fixtureVariants = new Set(fixture.productionVariants);
-  return knownVariants.has(variant) || (knownVariants.has('<service-slug>') && fixtureVariants.has(variant))
+  const hasSlugPlaceholder = [...knownVariants].some((token) => token.startsWith('<') && token.endsWith('>'));
+  return knownVariants.has(variant) || (hasSlugPlaceholder && fixtureVariants.has(variant))
     ? null
     : `CANONICAL_VARIANT_UNKNOWN: ${section.component}, ${variant}`;
 }
@@ -70,6 +64,11 @@ function validateCanonicalCoherence(fixture) {
   if (pathSafetyHalt) return pathSafetyHalt;
 
   for (const section of fixture.composition.sections) {
+    if (section.dataSource && section.dataSource.kind === 'canonical') {
+      const variantHalt = validateVariant(fixture, section);
+      if (variantHalt) return variantHalt;
+    }
+
     if (section.component === 'comp-section-client-gallery' && section.mediaSource) {
       const manifest = fixture.mediaManifests[section.mediaSource.manifest_path];
       if (manifest.length === 0) {
@@ -78,9 +77,6 @@ function validateCanonicalCoherence(fixture) {
     }
 
     if (section.component === 'comp-section-service-area-grid' && section.dataSource) {
-      const variantHalt = validateVariant(fixture);
-      if (variantHalt) return variantHalt;
-
       const links = fixture.canonicalLinks[datasetKey(section.dataSource)];
       if (links.length === 0) {
         return `CANONICAL_LINKS_EMPTY: ${section.component}`;
@@ -123,7 +119,14 @@ assert(
   'canonical-data-sources must document default and service-slug variants',
 );
 
+assert(
+  validatorMarkdown.includes('related-page-routes'),
+  'composition-validator must document the related-page-routes production projection',
+);
+
 assertFixture('positive-local-business');
+assertFixture('positive-related-page-routes');
+assertFixture('related-page-routes-default-variant-negative');
 assertFixture('links-empty-negative');
 assertFixture('media-empty-negative');
 assertFixture('framing-missing-negative');
