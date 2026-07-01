@@ -9,10 +9,10 @@ leaves:
     phase: I-ready
     created: '2026-07-01T23:31:05+02:00'
   polish-hooks-tests:
-    phase: C-ready
-    created: '2026-07-01T23:31:05+02:00'
+    phase: C-fix
+    created: '2026-07-02T01:09:24+02:00'
   polish-workflow-scripts:
-    phase: I-ready
+    phase: C-ready
     created: '2026-07-01T23:31:05+02:00'
   polish-shared-skills:
     phase: P-draft

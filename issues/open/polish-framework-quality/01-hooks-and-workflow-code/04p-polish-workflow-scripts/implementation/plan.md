@@ -100,25 +100,31 @@ Recorded, not fixed, in this leaf:
 4. Non-discriminated `Result` type behind three `.value!` assertions — the real fix is leaf 01's (coupling logged, not chased).
 5. Git-executor's in-place hook-state mutation via `getGitState()`/`setGitState()` (`git-executor.ts:241`).
 6. Throw-vs-log for unknown queue actions in git-executor's switch default (Decision 16 operator question).
-7. Conditional entries per execution outcome: the `normalizeRepoPath` divergence if the B4 proof fails; the `assert`/`defaultRoot` duplication if B5 creates no module; the `process.cwd()` anchor if G1 does not approve.
+7. Conditional entries per execution outcome — **all three resolved empty at execution (2026-07-02)**: the B4 proof succeeded (no `normalizeRepoPath` divergence entry), B5 created `shared-utils.ts` (no duplication entry), and G1 approved the anchor (no `process.cwd()` entry).
+
+Execution-time additions (pre-existing findings surfaced during verification, not fixed in this leaf):
+
+8. `issues:pull-init-payload` overwrites the running checkout's `issues/.scripts/` from the older global payload (observed live, restored twice); leaf 17's port-first ordering confirmed (tripwire note delivered).
+9. `generate:deps` always rewrites `last_updated`, so every run dirties `skill-dependencies.yaml` by one date line even with no content change (`generate-skill-deps.ts:57`).
+10. `framework:verify` carries one pre-existing failure — `dev-build-astro legacy injection remains byte-equivalent` in `test-library-injection.ts` — reproduced identically at the pristine base commit `a2895e85` and on the `main` tip; independent of this leaf (see `parity-notes.md` Stage C).
 
 ## Review Addendum
 
-Open gate: G1 operator verdict on `process.cwd()` → `__dirname` in `generate-skill-deps.ts:15` — record the verdict here before Stage B1.
+G1 verdict (2026-07-02): operator APPROVED the `process.cwd()` → `__dirname` anchor change in `generate-skill-deps.ts:15`. B1 ships the anchor change with its own parity note stating the intended write-target change (observable only when the script runs from a non-root cwd).
 
 ## Regression Checklist
 
-- [ ] Stage A: nine baseline lanes captured verbatim; both `--self-test` invocations captured; mirror line counts recorded; `generate:deps` diff audit done, drift restored and logged pre-existing; exported-symbol/importer map written.
-- [ ] G1: operator verdict recorded in `## Review Addendum` before any B1 edit ships the anchor change.
-- [ ] B1: types exported; Part I pass; deferred findings 2 and (conditionally) 7 recorded; `hooks:typecheck` + `generate:deps` diff-audit green; parity note written.
-- [ ] B2: Part I pass; `docs:classify-merge` + self-test green; parity note written.
-- [ ] B3: Part I pass; `KNOWN_COVERAGE` untouched; `docs:check-merge-recipe-coverage` + self-test green; parity note written.
-- [ ] B4: input-domain proof attempted; outcome recorded before B5.
-- [ ] B5: shared module only on ≥3 members; otherwise deferred entry written.
-- [ ] B6: `any` removed with log-and-continue semantics byte-stable (or item deferred whole); no stdout change; `hooks:test-git` green; parity note written.
-- [ ] B7: `validateFixtureBehavior` factored with result names/order preserved; `normalizePhase` constraint comment added in the same change; fixture cleanup verified; `test:satellite-network-blueprint` green; parity note written.
-- [ ] B8: type-only producer imports; narrow redeclarations deleted; `path.sep` untouched; `contracts:verify` + `test-contracts-verify.ts` green; parity note written.
-- [ ] Stage C: full suite including `framework:verify` green with verdicts matching baseline; mirror line counts re-recorded and reconciled; frozen-surface diff audit clean; `pull-init-issues-payload.ts` diff empty; ledger finalized; tripwire notes delivered to leaves 15 and 17.
+- [x] Stage A: nine baseline lanes captured verbatim; both `--self-test` invocations captured; mirror line counts recorded; `generate:deps` diff audit done, drift restored and logged pre-existing; exported-symbol/importer map written.
+- [x] G1: operator verdict recorded in `## Review Addendum` before any B1 edit ships the anchor change.
+- [x] B1: types exported; Part I pass; deferred findings 2 and (conditionally) 7 recorded; `hooks:typecheck` + `generate:deps` diff-audit green; parity note written.
+- [x] B2: Part I pass; `docs:classify-merge` + self-test green; parity note written.
+- [x] B3: Part I pass; `KNOWN_COVERAGE` untouched; `docs:check-merge-recipe-coverage` + self-test green; parity note written.
+- [x] B4: input-domain proof attempted; outcome recorded before B5.
+- [x] B5: shared module only on ≥3 members; otherwise deferred entry written.
+- [x] B6: `any` removed with log-and-continue semantics byte-stable (or item deferred whole); no stdout change; `hooks:test-git` green; parity note written.
+- [x] B7: `validateFixtureBehavior` factored with result names/order preserved; `normalizePhase` constraint comment added in the same change; fixture cleanup verified; `test:satellite-network-blueprint` green; parity note written.
+- [x] B8: type-only producer imports; narrow redeclarations deleted; `path.sep` untouched; `contracts:verify` + `test-contracts-verify.ts` green; parity note written.
+- [x] Stage C: full suite including `framework:verify` green with verdicts matching baseline; mirror line counts re-recorded and reconciled; frozen-surface diff audit clean; `pull-init-issues-payload.ts` diff empty; ledger finalized; tripwire notes delivered to leaves 15 and 17.
 
 ## Rollout Notes
 
