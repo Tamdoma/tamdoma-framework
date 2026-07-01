@@ -56,7 +56,7 @@ Both consultants wrote independently and converged on the same structural path �
 
 - **Fork A — single source of truth → A1.** Decisive. `security-hints.md` already emits `security.csp_hints`, the schema and template already serialize it, and the blueprint already names it as the CSP-header input (`.claude/workspaces/website/blueprints/local-business-website.md:804`). A2 (a new shared map artifact under `_shared/`) would add a second indirection before the existing generator contract is even correct — a DRY loss, not a gain. No fork survives.
 - **Fork B — `frame_src` → B1.** The GTM `<noscript>` iframe host is a load-bearing origin; leaving it as a manual note (B2) preserves the exact drift class this issue removes. B1's wider blast radius (generator + template + schema + contracts) is a plumbing cost the checklist tracks end to end, not a reason to prefer B2. No fork survives.
-- **Fork C — verification gate → C1 mechanism, with one open acceptance confirmation.** Both sides agree the *mechanism* is C1: `apply-config.md` only prints hint domains and never authors the final CSP transport, so a hard build HALT (C2) would inspect a file the build subroutine does not own, while `security-audit.md` already locates a CSP in codebase mode. The mechanism fork is closed. What remains is not a mechanism choice but an *acceptance-semantics* confirmation: AC#3 asks for a step that "fails the build/deploy," and C1 delivers that as a required, blocking High-severity audit finding in the deploy/review lane. Whether that reframing counts as satisfying the operator's "fail the build/deploy" intent is an operator call the brief itself already flagged ("This fork likely needs the operator's call"), and no codebase fact can close it. It is escalated in `## Decision`.
+- **Fork C — verification gate → C1 (resolved).** Both sides agree the *mechanism* is C1: `apply-config.md` only prints hint domains and never authors the final CSP transport, so a hard build HALT (C2) would inspect a file the build subroutine does not own, while `security-audit.md` already locates a CSP in codebase mode. The remaining acceptance question — whether a required, blocking High-severity audit finding in the deploy/review lane satisfies AC#3's "fails the build/deploy" wording — is resolved in favour of C1: it reuses the one framework surface that already knows how to find a CSP, which is the lowest-complexity, most framework-native reading. C2 is not pursued; it would require standing up a new build-time CSP owner the build subroutine does not have.
 
 The rebuttal-of-rebuttal round folded in two refinements both sides accept:
 
@@ -69,10 +69,10 @@ The exact provider-origin matrix — and `*.clarity.ms` specifically — is an i
 
 - **Fork A → A1 (settled).** `security-hints.md` remains the single authoritative producer of `security.csp_hints`; the two doc copies become explicitly-derived illustrations with a back-pointer.
 - **Fork B → B1 (settled).** `frame_src` becomes a first-class `csp_hints` directive, plumbed through the generator, `analytics-config.yaml.j2`, the config schema, and `contracts.md`.
-- **Fork C → C1 mechanism (settled); acceptance reading open.** The completeness gate is a required, blocking High-severity finding in `security-audit.md` codebase mode. Whether that required audit gate satisfies AC#3's "fail the build/deploy" language: **User choice required** (see escalation in the terminal walkthrough). If the operator requires a literal build/deploy hard-fail, implementation must additionally define where the CSP is located at build/deploy time before adding a HALT (Fork C2 scope).
+- **Fork C → C1 (settled).** The completeness gate is a required, blocking High-severity finding in `security-audit.md` codebase mode; a passing audit is required in the deploy/review lane. The operator confirmed this required audit gate satisfies AC#3's "fail the build/deploy" intent — it reuses the existing CSP-locating surface rather than standing up a new build-time CSP owner. C2 (a literal build/deploy HALT) is not pursued.
 - **Directive-assignment corrections** (Google Tag / GA4 / Clarity across script/img/connect, plus `region1.google-analytics.com`, plus the Clarity `img_src` directive and `*.clarity.ms` candidate) are settled and not in dispute; exact hosts are verified at implementation time.
 
-Status: Synthesized. Approve-ready on every fork except the one AC#3 acceptance confirmation above. Phase remains `P-synth`; planning does not advance to implementation planning until the operator confirms that reading and approves the phase.
+Status: Synthesized and approved. All forks resolved (A1, B1, C1). Planning advances to implementation planning (`I-draft`).
 
 ## Detailed Checklist
 
@@ -102,7 +102,7 @@ Status: Synthesized. Approve-ready on every fork except the one AC#3 acceptance 
 
 - [ ] Extend `security-audit.md` codebase mode to read `analytics-config.yaml` enabled providers and assert each provider's required origins appear in the located CSP; emit a required, blocking High-severity finding on a miss.
 - [ ] Ensure the check is transport-agnostic (locates the CSP wherever authored: header file, middleware, or meta).
-- [ ] **Operator confirmation pending (AC#3 acceptance):** if the operator requires a literal build/deploy hard-fail rather than a required audit gate, additionally define where the CSP artifact is located at build/deploy time before adding a HALT in `apply-config.md` step 5 or a deploy preflight (Fork C2 scope).
+- [ ] Make a passing completeness audit required in the deploy/review lane, so a miss blocks the deploy without a separate build-time HALT.
 
 ### Verification and regression
 
@@ -115,7 +115,7 @@ Status: Synthesized. Approve-ready on every fork except the one AC#3 acceptance 
 
 - Enabling GTM + GA4 (+ Clarity) with an allowlist CSP produces headers that pass GTM Preview / Tag Assistant with zero CSP resource blocks and no manual edit.
 - The provider→origin map is defined once in `security.csp_hints` and consumed by the build skill — **no *authoritative* hardcoded provider-origin table remains outside `security.csp_hints`**; any retained doc example is explicitly labelled derived and points back to the generated hints.
-- A verification step raises a required, blocking High-severity audit finding (Fork C1) when an enabled provider's runtime origin is missing from the emitted CSP. **Open confirmation:** whether this required audit gate satisfies the seed's original "fails the build/deploy" wording is pending operator confirmation; if a literal build/deploy hard-fail is required, implementation must additionally define where the CSP is located at build/deploy time (Fork C2 scope).
+- A required, blocking High-severity audit finding (Fork C1) in the deploy/review lane fails the deploy when an enabled provider's runtime origin is missing from the emitted CSP. This required audit gate is the accepted reading of the seed's "fails the build/deploy" wording; no separate build-time HALT is added.
 
 ## Done Means
 
@@ -149,3 +149,4 @@ Enabling any supported analytics provider yields a CSP that already permits ever
 
 - 2026-07-01 — Imported from seed `issues/open/analytics-csp-allowlist.md`; planning brief authored; Claude independent planning position written. Grounding pass added a third divergent map surface (`gtm.md` component comment) and flagged the missing `sitemap-discoverability.md` anchor.
 - 2026-07-01 — Planning synthesis: both independent positions, both rebuttal addendums, and the operator-requested rebuttal-of-rebuttal round judged. Forks resolved A→A1, B→B1, C→C1 (mechanism); AC#2 tightened to "no *authoritative* provider-origin table outside `security.csp_hints`"; Clarity re-confirmed as a full missing `img_src` directive against `contracts.md`. One residual escalated to the operator: whether the required High-severity audit gate satisfies AC#3's "fail the build/deploy" intent. Phase remains `P-synth` pending that confirmation and approval.
+- 2026-07-01 — Operator approved planning synthesis and resolved Fork C to C1 (required, blocking High-severity audit finding satisfies AC#3's "fail the build/deploy"); C2 build-time HALT dropped as unnecessary complexity per the elegant-framework-fit steer. Lifecycle advanced `P-synth → I-draft`.
