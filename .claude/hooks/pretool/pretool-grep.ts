@@ -22,7 +22,7 @@ async function main(): Promise<void> {
     }
 
     exitAllow();
-  } catch (e) {
+  } catch {
     // On any error, fail silently and allow the operation
     exitAllow();
   }

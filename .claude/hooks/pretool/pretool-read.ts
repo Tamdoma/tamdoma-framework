@@ -29,6 +29,12 @@ const MAX_ARTIFACT_BYTES: number = Number(process.env.TAMDOMA_MAX_ARTIFACT_READ_
 const BLOCK_LARGE_READS: boolean = process.env.TAMDOMA_BLOCK_ARTIFACT_READ === '1';
 const ALLOW_ALL_READS: boolean = process.env.TAMDOMA_ALLOW_ARTIFACT_READ === '1';
 
+/** Shape of the Read tool_input fields this hook consumes. */
+interface ReadToolInput {
+  file_path?: string;
+  path?: string;
+}
+
 /**
  * Check if path is a deliverable (artifact) path
  */
@@ -36,7 +42,6 @@ function isDeliverablePath(filePath: string): boolean {
   const normalized = filePath.replace(/\\/g, '/');
   return /\.spec\/[^/]+\/deliverables\//i.test(normalized);
 }
-
 
 async function main(): Promise<void> {
   const hookData = await readHookStdinJson();
@@ -49,7 +54,8 @@ async function main(): Promise<void> {
       exitAllow();
     }
 
-    const filePath: string = (toolInput as any).file_path || (toolInput as any).path || '';
+    const readInput = toolInput as ReadToolInput;
+    const filePath: string = readInput.file_path || readInput.path || '';
 
     if (!filePath) {
       exitAllow();
@@ -75,7 +81,7 @@ async function main(): Promise<void> {
       let statPath: string = filePath;
       try {
         fs.statSync(filePath);
-      } catch (e) {
+      } catch {
         // Try resolving repo-relative pseudo-path
         if (/^[\\/]?\.spec\//.test(filePath)) {
           statPath = resolveInRepo(filePath.replace(/^[\\/]+/, ''));
@@ -83,7 +89,7 @@ async function main(): Promise<void> {
       }
       const stats = fs.statSync(statPath);
       fileSize = stats.size;
-    } catch (e) {
+    } catch {
       // File doesn't exist or can't be accessed - let Read tool handle the error
       exitAllow();
     }
@@ -98,16 +104,19 @@ async function main(): Promise<void> {
     }
 
     // Check if this was a recent Task artifact (within 60 seconds)
-    const lastArtifact: any = getLastTaskArtifact();
-    const isRecentTaskArtifact: boolean = lastArtifact &&
+    const lastArtifact = getLastTaskArtifact();
+    const recentArtifactTime: number | null =
+      lastArtifact !== null &&
       lastArtifact.path === filePath &&
-      (Date.now() - lastArtifact.time) < 60000;
+      (Date.now() - lastArtifact.time) < 60000
+        ? lastArtifact.time
+        : null;
 
     // R2: Rate-limit artifact read warnings (30s interval)
     if (shouldEmitNotice('artifact-read', 30000)) {
-      if (isRecentTaskArtifact) {
+      if (recentArtifactTime !== null) {
         // Reading artifact immediately after Task returned it
-        const secondsAgo: number = Math.round((Date.now() - lastArtifact.time) / 1000);
+        const secondsAgo: number = Math.round((Date.now() - recentArtifactTime) / 1000);
         emit('WARN', 'artifact-read', `Reading artifact ${secondsAgo}s after Task; prefer reading the log`, { path: filePath });
       } else {
         // Reading any deliverable path
@@ -118,7 +127,7 @@ async function main(): Promise<void> {
     // Advisory only - allow (unless BLOCK_LARGE_READS triggered above)
     exitAllow();
 
-  } catch (e) {
+  } catch {
     // On any error, fail silently and allow the operation
     exitAllow();
   }

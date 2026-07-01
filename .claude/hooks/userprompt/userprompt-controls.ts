@@ -52,7 +52,7 @@ async function main(): Promise<void> {
   if (!hookData) exitAllow();
 
   try {
-    const prompt = String(hookData.raw?.prompt || '').trim();
+    const prompt = String(hookData.raw.prompt || '').trim();
     if (!prompt) {
       exitAllow();
     }
@@ -151,6 +151,7 @@ async function main(): Promise<void> {
           action: checkpointAction
         });
 
+        // contextMessage is always assigned together with checkpointAction above
         writeHookSpecificOutput('UserPromptSubmit', {
           additionalContext: contextMessage!
         });
@@ -218,12 +219,12 @@ async function main(): Promise<void> {
     }
 
     exitAllow();
-  } catch (e: any) {
+  } catch (e) {
     try {
       const { emit } = require('../infrastructure/hook-logger');
-      emit('WARN', 'userprompt-controls-error', `Hook error: ${e.message}`);
+      emit('WARN', 'userprompt-controls-error', `Hook error: ${(e as Error).message}`);
     } catch {
-      console.error(`[userprompt-controls] Error: ${e.message}`);
+      console.error(`[userprompt-controls] Error: ${(e as Error).message}`);
     }
     exitAllow();
   }

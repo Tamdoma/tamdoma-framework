@@ -10,9 +10,10 @@
 
 import { readHookStdinJson, writeHookSpecificOutput, exitAllow, exitBlock } from '../infrastructure/hook-logger';
 import { ensureSpecExists } from '../infrastructure/ensure-spec-exists';
+import type { EnforcementResult, NormalizedInvocation } from '../types';
 
 async function main(): Promise<void> {
-  const hookData: any = await readHookStdinJson();
+  const hookData = await readHookStdinJson();
   if (!hookData) exitAllow(); // Fail-open on parse error
 
   try {
@@ -27,7 +28,7 @@ async function main(): Promise<void> {
 
     const { normalizeInvocation, runEnforcement, isAllowedSkillSubagentType } = require('../infrastructure/enforcement');
 
-    const invocation: any = normalizeInvocation(toolName, toolInput);
+    const invocation: NormalizedInvocation = normalizeInvocation(toolName, toolInput);
     const subagentType: string = invocation.subagentType || '';
 
     if (invocation.skillName && !isAllowedSkillSubagentType(subagentType)) {
@@ -45,10 +46,8 @@ async function main(): Promise<void> {
       exitBlock();
     }
 
-    let enforcementStarted = false;
     try {
-      enforcementStarted = true;
-      const result: any = await runEnforcement(invocation, { phase: 'pre' });
+      const result: EnforcementResult = await runEnforcement(invocation, { phase: 'pre' });
 
       // Handle blocks
       if (!result.allowed) {
@@ -65,14 +64,14 @@ async function main(): Promise<void> {
       }
 
       exitAllow();
-    } catch (enforcementErr: any) {
+    } catch (enforcementErr) {
       // Enforcement errors (including state write failures) fail closed
       // to prevent spawns that bypass pending gates
-      console.error(`[pretool-task] Enforcement error, blocking: ${enforcementErr.message}`);
+      console.error(`[pretool-task] Enforcement error, blocking: ${(enforcementErr as Error).message}`);
       exitBlock();
     }
 
-  } catch (e: any) {
+  } catch {
     // Pre-enforcement errors (parse, module load) fail open
     exitAllow();
   }

@@ -123,7 +123,7 @@ async function main(): Promise<void> {
   if (!hookData) exitAllow(); // Fail-open on parse error
 
   try {
-    const { toolName, toolInput } = hookData!;
+    const { toolName, toolInput } = hookData;
 
     // Only check Bash commands
     if (toolName !== 'Bash') {
@@ -147,7 +147,7 @@ async function main(): Promise<void> {
     // Project doesn't exist - allow the command (but this is rare in our workflow)
     exitAllow();
 
-  } catch (e) {
+  } catch {
     // On any error, fail silently and allow the operation
     exitAllow();
   }

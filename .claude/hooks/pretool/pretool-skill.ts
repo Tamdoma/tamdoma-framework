@@ -11,9 +11,10 @@
 
 import { readHookStdinJson, exitAllow, exitBlock } from '../infrastructure/hook-logger';
 import { getSkillByName } from '../infrastructure/skill-registry';
+import type { EnforcementResult, NormalizedInvocation } from '../types';
 
 async function main(): Promise<void> {
-  const hookData: any = await readHookStdinJson();
+  const hookData = await readHookStdinJson();
   if (!hookData) exitAllow(); // Fail-open on parse error
 
   try {
@@ -24,19 +25,19 @@ async function main(): Promise<void> {
       exitAllow();
     }
 
-    const skillName: string = toolInput.skill || '';
+    const skillName: string = (toolInput.skill as string) || '';
 
     // Must be a framework skill (registry-based check)
-    const skill: any = getSkillByName(skillName);
+    const skill = getSkillByName(skillName);
     if (!skill) {
       exitAllow(); // Allow non-framework skills without enforcement
     }
 
     const { normalizeInvocation, runEnforcement } = require('../infrastructure/enforcement');
 
-    const invocation: any = normalizeInvocation(toolName, toolInput);
+    const invocation: NormalizedInvocation = normalizeInvocation(toolName, toolInput);
     try {
-      const result: any = await runEnforcement(invocation, { phase: 'pre' });
+      const result: EnforcementResult = await runEnforcement(invocation, { phase: 'pre' });
 
       // Handle blocks
       if (!result.allowed) {
@@ -44,15 +45,15 @@ async function main(): Promise<void> {
       }
 
       exitAllow();
-    } catch (enforcementErr: any) {
+    } catch (enforcementErr) {
       // Enforcement errors (including state write failures) fail closed
-      console.error(`[pretool-skill] Enforcement error, blocking: ${enforcementErr.message}`);
+      console.error(`[pretool-skill] Enforcement error, blocking: ${(enforcementErr as Error).message}`);
       exitBlock();
     }
 
-  } catch (e: any) {
+  } catch (e) {
     // Pre-enforcement errors (parse, registry, module load) fail open
-    console.log(`[pretool-skill] Warning: ${e.message}`);
+    console.log(`[pretool-skill] Warning: ${(e as Error).message}`);
     exitAllow();
   }
 }
