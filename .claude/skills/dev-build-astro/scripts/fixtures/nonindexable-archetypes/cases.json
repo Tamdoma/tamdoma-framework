@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "cases": [
+    {
+      "route": "/thank-you",
+      "matches": true
+    },
+    {
+      "route": "/shop/thank-you",
+      "matches": true
+    },
+    {
+      "route": "/thank-you/",
+      "matches": true
+    },
+    {
+      "route": "/confirmation",
+      "matches": true
+    },
+    {
+      "route": "/thank-you-note",
+      "matches": false
+    },
+    {
+      "route": "/thank-you/archive",
+      "matches": false
+    },
+    {
+      "route": "/shop/my-thank-you",
+      "matches": false
+    },
+    {
+      "route": "/search-results-old",
+      "matches": false
+    }
+  ]
+}

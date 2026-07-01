@@ -6,7 +6,7 @@
  *
  * Checks:
  * 1. Fails if "known bad" centralized bundles exist (common names).
- * 2. Fails if any `dist/**/*.json` exceeds a configurable size budget.
+ * 2. Fails if any built dist JSON file exceeds a configurable size budget.
  */
 const fs = require('fs');
 const path = require('path');

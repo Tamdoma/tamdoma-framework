@@ -30,7 +30,7 @@ function replaceContainerEntries(xml, containerName, entryPattern, keptEntries) 
   const container = containerPattern.exec(xml);
   if (container === null) throw new Error(`SITEMAP_MALFORMED: missing ${containerName}`);
   const nextBody = keptEntries.length === 0 ? '' : `\n${keptEntries.join('\n')}\n`;
-  return xml.replace(container[0], `${container[1]}${nextBody}${container[3]}`);
+  return xml.replace(container[0], () => `${container[1]}${nextBody}${container[3]}`);
 }
 
 function pruneUrlsetFile(filePath, noindexRoutes) {
