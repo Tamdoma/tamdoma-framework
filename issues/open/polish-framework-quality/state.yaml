@@ -3,7 +3,7 @@ created: '2026-07-01T20:35:52.262Z'
 seed_path: issues/open/polish-framework-quality.md
 leaves:
   polish-hooks-infrastructure:
-    phase: P-synth
+    phase: I-draft
     created: '2026-07-01T23:31:05+02:00'
   polish-hooks-pipeline:
     phase: P-synth
