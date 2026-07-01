@@ -30,6 +30,7 @@
     "test:markdown-field-coverage": "bun .claude/skills/design-create-components/scripts/verify-markdown-field-coverage.ts",
     "test:canonical-section-coherence": "node .claude/skills/design-create-compositions/scripts/verify-canonical-section-coherence-fixtures.js",
     "test:cast-pbn-status-report": "bun .claude/skills/cast-pbn-status-report/test/run-fixtures.ts",
+    "test:cast-draft-changelog": "bun .claude/skills/cast-draft-changelog/test/run-fixtures.ts",
     "test:canonical-data-sources": "node .claude/skills/dev-build-astro/scripts/verify-canonical-data-source-fixtures.js",
     "test:section-required-fields": "node .claude/skills/dev-build-astro/scripts/verify-section-required-fields-fixtures.js",
     "test:analytics-id-gate": "node .claude/skills/dev-build-astro/scripts/verify-analytics-id.js --self-test",

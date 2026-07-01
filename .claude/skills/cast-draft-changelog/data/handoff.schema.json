@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/cast-draft-changelog-handoff.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "inputs"],
+  "properties": {
+    "$schema": { "const": "handoff-v1" },
+    "objective": { "type": "string", "minLength": 1 },
+    "inputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["workspace_root", "proof_source"],
+      "properties": {
+        "workspace_root": { "type": "string", "minLength": 1 },
+        "change_narrative": { "type": "string" },
+        "proof_source": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["type"],
+              "properties": {
+                "type": { "const": "git-workspace" }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["type", "files"],
+              "properties": {
+                "type": { "const": "provided-file-list" },
+                "files": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": { "type": "string", "minLength": 1 }
+                }
+              }
+            }
+          ]
+        },
+        "canonical_domain": { "type": "string", "minLength": 1 },
+        "link_overrides": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "minLength": 1 }
+        },
+        "mode": { "enum": ["write", "dry-run"] },
+        "frozen_date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "slug": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" }
+      }
+    },
+    "outputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "log_path": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}
