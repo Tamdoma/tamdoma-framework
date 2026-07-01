@@ -17,13 +17,14 @@ import { emit } from '../infrastructure/hook-logger';
 export const SOFT_MAX_CHARS: number = Number(process.env.TAMDOMA_LOG_SOFT_MAX_CHARS ?? 1500);
 export const MAX_CHARS: number = Number(process.env.TAMDOMA_LOG_MAX_CHARS ?? 2400);
 
+// Matches /.spec/[category]/logs/... or .spec/[category]/logs/...
+const LOG_PATH_PATTERN = /(^|\/)\.spec\/[^/]+\/logs\//i;
+
 /**
  * Check if path is a log path
  */
 export function isLogPath(filePath: string): boolean {
-  const normalized = filePath.replace(/\\/g, '/');
-  // Match: /.spec/[category]/logs/... or .spec/[category]/logs/...
-  return /(^|\/)\.spec\/[^/]+\/logs\//i.test(normalized);
+  return LOG_PATH_PATTERN.test(filePath.replace(/\\/g, '/'));
 }
 
 interface LogSizeResult {
@@ -36,19 +37,17 @@ interface LogSizeResult {
  * Validate log file size
  */
 export function validateLogSize(filePath: string, content: string): LogSizeResult {
-  // Only validate log files
   if (!isLogPath(filePath)) {
     return { allowed: true };
   }
 
-  const charCount: number = content.length;
+  const charCount = content.length;
 
-  // Under soft limit - all good
   if (charCount <= SOFT_MAX_CHARS) {
     return { allowed: true };
   }
 
-  // Between soft and hard limit - warn but allow
+  // Between soft and hard limit: warn but allow
   if (charCount <= MAX_CHARS) {
     emit('WARN', 'log-size', `Log is large (${charCount} chars); target is 500-1500`, { path: filePath });
     return {
@@ -60,7 +59,6 @@ export function validateLogSize(filePath: string, content: string): LogSizeResul
     };
   }
 
-  // Over hard limit - block
   emit('BLOCK', 'log-size', `Log too large (${charCount} chars; max ${MAX_CHARS})`, { path: filePath });
   return {
     allowed: false,
