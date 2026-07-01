@@ -14,6 +14,7 @@ Invoke during Validation Mode (Step V6) of test-audit-technical-seo.
 |-------|------|----------|-------------|
 | `target_url` | string | Yes | URL or path to audit |
 | `mode` | string | Yes | "live-site" or "codebase" |
+| `analytics_config_path` | string | No | Path to analytics-config.yaml when analytics is in scope |
 
 ## Process
 
@@ -46,6 +47,25 @@ curl -I [URL] | grep -i "strict\|x-content\|x-frame\|content-security\|referrer"
 - Check server config (nginx.conf, apache config)
 - Check middleware/headers code
 - Check meta tags for CSP
+- When analytics is in scope, read `security.csp_hints` from `analytics_config_path`; if no path is provided, locate `analytics-config.yaml` in the audited project.
+- Compare each `security.csp_hints` directive against the located CSP. An origin is allowed when it appears in that directive, or when the directive is absent and the origin appears in `default-src`.
+- Emit a blocking High finding when an analytics CSP hint origin is missing from the emitted CSP. Name each missing directive and origin.
+- Emit a distinct blocking High finding when analytics is in scope but the analytics config or `security.csp_hints` oracle cannot be found or parsed. Do not emit this finding for a no-analytics audit with no oracle expected.
+
+**Analytics CSP Completeness Findings:**
+
+| Finding | Severity | Required When |
+|---------|----------|---------------|
+| Missing analytics CSP origin | High | Any `security.csp_hints` origin is absent from the named directive and from `default-src` fallback |
+| Missing analytics CSP oracle | High | `analytics_config_path` is provided, or analytics config is discoverable/enabled, but `security.csp_hints` cannot be read |
+
+**Analytics CSP Completeness Fixtures:**
+
+| Fixture | Oracle | Located CSP | Expected Result |
+|---------|--------|-------------|-----------------|
+| missing required origin | `connect_src: [self, https://region1.google-analytics.com]` | `default-src 'self'; connect-src 'self' https://www.google-analytics.com` | High: missing `https://region1.google-analytics.com` in `connect-src` |
+| complete named directives | `img_src: [self, https://www.googletagmanager.com]`; `frame_src: [self, https://www.googletagmanager.com]` | `default-src 'self'; img-src 'self' https://www.googletagmanager.com; frame-src 'self' https://www.googletagmanager.com` | No analytics CSP completeness finding |
+| default-src fallback | `connect_src: [self, https://region1.google-analytics.com]` | `default-src 'self' https://region1.google-analytics.com` | No analytics CSP completeness finding because `connect-src` is absent and `default-src` permits the origin |
 
 ### HTTP Status Code Analysis
 

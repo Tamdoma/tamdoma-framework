@@ -43,6 +43,8 @@ csp_hints:
     - self
   img_src:
     - self
+  frame_src:
+    - self
 ```
 
 ### Step 2: Add GTM Domains
@@ -50,8 +52,11 @@ csp_hints:
 ```
 IF container.type == "gtm":
   csp_hints.script_src.push("https://www.googletagmanager.com")
+  csp_hints.connect_src.push("https://www.googletagmanager.com")
+  csp_hints.img_src.push("https://www.googletagmanager.com")
+  csp_hints.frame_src.push("https://www.googletagmanager.com")
 
-  Log: "Added GTM to script_src"
+  Log: "Added GTM to CSP hints"
 ```
 
 ### Step 3: Add GA4 Domains
@@ -60,9 +65,10 @@ IF container.type == "gtm":
 # GA4 is always enabled, add analytics domains
 csp_hints.connect_src.push("https://www.google-analytics.com")
 csp_hints.connect_src.push("https://analytics.google.com")
+csp_hints.connect_src.push("https://region1.google-analytics.com")
 
-# GA4 may load images for debugging
 csp_hints.img_src.push("https://www.google-analytics.com")
+csp_hints.img_src.push("https://region1.google-analytics.com")
 
 Log: "Added GA4 analytics domains"
 ```
@@ -72,7 +78,14 @@ Log: "Added GA4 analytics domains"
 ```
 IF clarity_enabled:
   csp_hints.script_src.push("https://www.clarity.ms")
+  csp_hints.script_src.push("https://*.clarity.ms")
+  csp_hints.script_src.push("https://c.bing.com")
   csp_hints.connect_src.push("https://www.clarity.ms")
+  csp_hints.connect_src.push("https://*.clarity.ms")
+  csp_hints.connect_src.push("https://c.bing.com")
+  csp_hints.img_src.push("https://www.clarity.ms")
+  csp_hints.img_src.push("https://*.clarity.ms")
+  csp_hints.img_src.push("https://c.bing.com")
 
   Log: "Added Clarity to CSP hints"
 ```
@@ -110,6 +123,7 @@ CSP_HINTS_GENERATED
 script_src: {csp_hints.script_src.length} domains
 connect_src: {csp_hints.connect_src.length} domains
 img_src: {csp_hints.img_src.length} domains
+frame_src: {csp_hints.frame_src.length} domains
 
 # Note: wildcard domains (*.pages.dev, *.workers.dev) must be quoted in YAML output
 --- CSP_HINTS ---
@@ -127,6 +141,10 @@ security:
 {FOR each domain in csp_hints.img_src:}
       - {domain}
 {END FOR}
+    frame_src:
+{FOR each domain in csp_hints.frame_src:}
+      - {domain}
+{END FOR}
 --- END CSP_HINTS ---
 ```
 
@@ -139,9 +157,15 @@ security:
 | `csp_hints.script_src` | array | Domains for script-src directive |
 | `csp_hints.connect_src` | array | Domains for connect-src directive |
 | `csp_hints.img_src` | array | Domains for img-src directive |
+| `csp_hints.frame_src` | array | Domains for frame-src directive |
 | `csp_hints._notes` | object | Implementation notes |
 
 ---
+
+## Provider Evidence
+
+- Google's Tag Platform CSP guide lists `www.googletagmanager.com` for GTM script, image, and connect directives, and lists `frame-src https://www.googletagmanager.com` for GA4/advertising and service-worker flows. The same guide lists GA4 `img-src` and `connect-src` wildcard coverage for `*.google-analytics.com`, which includes `region1.google-analytics.com`.
+- Microsoft's Clarity CSP guide recommends `https://*.clarity.ms` plus `https://c.bing.com`, and names `https://www.clarity.ms` plus `[a-z].clarity.ms` as the individual-domain form. This contract uses the wildcard form consistently alongside the explicit `www.clarity.ms` host and `c.bing.com`.
 
 ## Domain Reference
 
@@ -149,13 +173,16 @@ security:
 
 | Domain | Directive | Purpose |
 |--------|-----------|---------|
-| `self` | All | Same-origin resources |
+| `self` | script_src, connect_src, img_src, frame_src | Same-origin resources |
 
 ### GTM Container
 
 | Domain | Directive | Purpose |
 |--------|-----------|---------|
 | `https://www.googletagmanager.com` | script_src | GTM script loading |
+| `https://www.googletagmanager.com` | connect_src | GTM beacon requests |
+| `https://www.googletagmanager.com` | img_src | GTM pixel beacons |
+| `https://www.googletagmanager.com` | frame_src | GTM noscript iframe |
 
 ### GA4 Analytics
 
@@ -163,14 +190,23 @@ security:
 |--------|-----------|---------|
 | `https://www.google-analytics.com` | connect_src | Analytics data |
 | `https://analytics.google.com` | connect_src | Analytics data |
-| `https://www.google-analytics.com` | img_src | Debug beacons |
+| `https://region1.google-analytics.com` | connect_src | Regional analytics data |
+| `https://www.google-analytics.com` | img_src | Analytics beacons |
+| `https://region1.google-analytics.com` | img_src | Regional analytics beacons |
 
 ### Microsoft Clarity
 
 | Domain | Directive | Purpose |
 |--------|-----------|---------|
 | `https://www.clarity.ms` | script_src | Clarity script |
+| `https://*.clarity.ms` | script_src | Clarity load-balanced script |
+| `https://c.bing.com` | script_src | Clarity support domain |
 | `https://www.clarity.ms` | connect_src | Session data |
+| `https://*.clarity.ms` | connect_src | Clarity load-balanced session data |
+| `https://c.bing.com` | connect_src | Clarity support domain |
+| `https://www.clarity.ms` | img_src | Clarity beacons |
+| `https://*.clarity.ms` | img_src | Clarity load-balanced beacons |
+| `https://c.bing.com` | img_src | Clarity support domain |
 
 ### Tamdoma First-Party Integrations
 
@@ -199,8 +235,8 @@ The implementation guide will document this consideration.
 ## Validation
 
 - [ ] Self included in all directives
-- [ ] GTM domains added for GTM containers
-- [ ] GA4 domains always added
-- [ ] Clarity domains added if enabled
+- [ ] GTM domains added to every directive the GTM runtime uses
+- [ ] GA4 domains added to every directive the GA4 runtime uses
+- [ ] Clarity domains added to every directive the Clarity runtime uses, if enabled
 - [ ] Tamdoma first-party domains added (Lens, Workers, Pages)
 - [ ] Notes included for inline script handling

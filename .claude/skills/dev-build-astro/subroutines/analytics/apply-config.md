@@ -193,6 +193,16 @@ security:
       - self
       - https://www.google-analytics.com
       - https://analytics.google.com
+      - https://region1.google-analytics.com
+      - https://www.googletagmanager.com
+    img_src:
+      - self
+      - https://www.google-analytics.com
+      - https://region1.google-analytics.com
+      - https://www.googletagmanager.com
+    frame_src:
+      - self
+      - https://www.googletagmanager.com
 ```
 
 ## Notes

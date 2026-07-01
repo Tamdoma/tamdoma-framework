@@ -350,9 +350,21 @@ When Clarity enabled, add to `security.csp_hints`:
 ```yaml
 script_src:
   - https://www.clarity.ms
+  - https://*.clarity.ms
+  - https://c.bing.com
 connect_src:
   - https://www.clarity.ms
+  - https://*.clarity.ms
+  - https://c.bing.com
+img_src:
+  - https://www.clarity.ms
+  - https://*.clarity.ms
+  - https://c.bing.com
 ```
+
+When GTM is enabled, add `https://www.googletagmanager.com` to `script_src`, `connect_src`, `img_src`, and `frame_src`.
+
+When GA4 is enabled, add `https://www.google-analytics.com` and `https://region1.google-analytics.com` to `img_src`, and add `https://www.google-analytics.com`, `https://analytics.google.com`, and `https://region1.google-analytics.com` to `connect_src`.
 
 ---
 

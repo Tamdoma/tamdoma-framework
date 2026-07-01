@@ -148,14 +148,17 @@ Content-Security-Policy:
 
 ### Relaxed for Third-Party Services
 
+Derived from the analytics phase's `security.csp_hints`; edit that source, then reconcile this example.
+
 ```
 Content-Security-Policy:
   default-src 'self';
-  script-src 'self' https://www.googletagmanager.com https://lens.tamdoma.ai;
+  script-src 'self' https://www.googletagmanager.com https://www.clarity.ms https://*.clarity.ms https://c.bing.com https://lens.tamdoma.ai;
   style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
-  img-src 'self' data: https://www.google-analytics.com *.workers.dev;
+  img-src 'self' data: https://www.google-analytics.com https://region1.google-analytics.com https://www.googletagmanager.com https://www.clarity.ms https://*.clarity.ms https://c.bing.com *.workers.dev;
   font-src 'self' https://fonts.gstatic.com;
-  connect-src 'self' https://www.google-analytics.com https://analytics.google.com https://lens.tamdoma.ai *.pages.dev *.workers.dev;
+  connect-src 'self' https://www.google-analytics.com https://analytics.google.com https://region1.google-analytics.com https://www.googletagmanager.com https://www.clarity.ms https://*.clarity.ms https://c.bing.com https://lens.tamdoma.ai *.pages.dev *.workers.dev;
+  frame-src 'self' https://www.googletagmanager.com;
 ```
 
 ## Environment Variables

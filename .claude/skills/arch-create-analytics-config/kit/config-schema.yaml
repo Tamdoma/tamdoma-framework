@@ -176,6 +176,12 @@ security:
         type: string
       default: [self]
       description: "Domains to whitelist in img-src CSP directive"
+    frame_src:
+      type: array
+      items:
+        type: string
+      default: [self]
+      description: "Domains to whitelist in frame-src CSP directive"
 
 # Example complete config
 example:
@@ -239,14 +245,16 @@ example:
       script_src:
         - self
         - https://www.googletagmanager.com
-        # Add https://www.clarity.ms (and possibly https://c.clarity.ms) when clarity.enabled is true
+        # Add https://www.clarity.ms, https://*.clarity.ms, and https://c.bing.com when clarity.enabled is true
         # Tamdoma first-party (always included):
         - https://lens.tamdoma.ai
       connect_src:
         - self
         - https://www.google-analytics.com
         - https://analytics.google.com
-        # Add https://www.clarity.ms (and possibly https://c.clarity.ms) when clarity.enabled is true
+        - https://region1.google-analytics.com
+        - https://www.googletagmanager.com
+        # Add https://www.clarity.ms, https://*.clarity.ms, and https://c.bing.com when clarity.enabled is true
         # Tamdoma first-party (always included):
         - https://lens.tamdoma.ai
         - "*.pages.dev"
@@ -254,5 +262,11 @@ example:
       img_src:
         - self
         - https://www.google-analytics.com
+        - https://region1.google-analytics.com
+        - https://www.googletagmanager.com
+        # Add https://www.clarity.ms, https://*.clarity.ms, and https://c.bing.com when clarity.enabled is true
         # Tamdoma first-party (always included):
         - "*.workers.dev"
+      frame_src:
+        - self
+        - https://www.googletagmanager.com

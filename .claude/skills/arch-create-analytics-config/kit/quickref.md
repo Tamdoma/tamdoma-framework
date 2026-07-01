@@ -105,7 +105,9 @@ document.addEventListener('click', (e) => {
 
 ## CSP Hints
 
-Always include these domains for GTM + GA4:
+Derived from the analytics phase's `security.csp_hints`; edit that source, then reconcile this example.
+
+Include these domains for GTM + GA4:
 
 ```yaml
 security:
@@ -115,14 +117,20 @@ security:
       - https://www.googletagmanager.com
       # Add if Clarity enabled:
       - https://www.clarity.ms
+      - https://*.clarity.ms
+      - https://c.bing.com
       # Tamdoma first-party (always included):
       - https://lens.tamdoma.ai
     connect_src:
       - self
       - https://www.google-analytics.com
       - https://analytics.google.com
+      - https://region1.google-analytics.com
+      - https://www.googletagmanager.com
       # Add if Clarity enabled:
       - https://www.clarity.ms
+      - https://*.clarity.ms
+      - https://c.bing.com
       # Tamdoma first-party (always included):
       - https://lens.tamdoma.ai
       - "*.pages.dev"
@@ -130,8 +138,17 @@ security:
     img_src:
       - self
       - https://www.google-analytics.com
+      - https://region1.google-analytics.com
+      - https://www.googletagmanager.com
+      # Add if Clarity enabled:
+      - https://www.clarity.ms
+      - https://*.clarity.ms
+      - https://c.bing.com
       # Tamdoma first-party (always included):
       - "*.workers.dev"
+    frame_src:
+      - self
+      - https://www.googletagmanager.com
 ```
 
 Tamdoma first-party integration domains (Lens, Workers, Pages) are always included. If using additional services (Facebook Pixel, etc.), add their domains.
@@ -166,6 +183,6 @@ Before completing config:
 - [ ] Consent default is `denied` for opt-in or unknown regions
 - [ ] Consent default is `granted` only for confirmed opt-out-only/no-consent-required analytics
 - [ ] SPA mode matches project requirements
-- [ ] CSP hints cover all third-party domains
+- [ ] CSP hints cover all required directives for each analytics provider
 - [ ] Custom events use data-attribute selectors
-- [ ] If Clarity enabled: GTM container required, CSP hints include clarity.ms
+- [ ] If Clarity enabled: GTM container required, CSP hints include Clarity script, connect, and image origins
