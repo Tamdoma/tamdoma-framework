@@ -103,12 +103,21 @@ The test suite reads clean and deduplicated, every gate is green, and a mechanic
 - `.claude/docs/reference-index.md`
 - `.claude/docs/quality-standards.md`
 - `package.json`
+- `.claude/hooks/tests/`
+- `.claude/hooks/tests/harness/run-hook.ts`
+- `.claude/hooks/tests/test-handoff-schema-delta.ts`
+- `.claude/hooks/tests/test-phase-actor.ts`
+- `.claude/hooks/tests/test-blueprint-extension-points.ts`
+- `.claude/hooks/tests/test-workspace-state-scoping.ts`
 - `issue-series-structure.md` - the structural reference this series materialization honors.
 
 ## Doc/Code Tensions
 
-None observed during the materialization grounding pass.
+- Live inventory tension recorded during the Codex planning-position pass: the brief says "87 test files," but `package.json` currently wires 68 `hooks:selftest` entries plus one `hooks:parity` entry, and `.claude/hooks/tests/` currently has 86 direct `.ts` files including helper, scan, and support files. Resolve this as "hook test inventory" rather than a fixed runnable-file count; implementation must generate the runnable/support/assertion baselines from the live repo before editing.
+- Rebuttal-pass inventory refinement: `.claude/hooks/tests/` currently has 125 files total, 87 recursive `.ts` files, 86 direct `.ts` files, and 23,290 recursive TypeScript lines; `package.json` currently wires 68 `hooks:selftest` entries, one `hooks:parity` entry, and four `hooks:test-git` entries outside the selftest chain. Keep the implementation contract tied to generated live inventories rather than static prose counts.
 
 ## Addendum Log
 
+- Codex planning-position grounding pass recorded the live test-inventory count tension and kept the leaf scope unchanged (2026-07-01).
+- Codex rebuttal-pass grounding refined the test inventory count and recorded `harness/` as an existing helper primitive (2026-07-01).
 - Materialized from `issues/open/polish-framework-quality.md`; grill rounds 1–4 (test-code fork settled in round 3) plus the Phase-01 round bound this brief (2026-07-01).
