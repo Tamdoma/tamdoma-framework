@@ -95,12 +95,15 @@ export interface PhaseSequenceRequest {
 }
 
 
+const FRONTMATTER_PATTERN = /^---\n([\s\S]*?)\n---/;
+
 export function findStateFile(): StateFileResult | null {
-  if (process.env.TAMDOMA_STATE_PATH && fs.existsSync(process.env.TAMDOMA_STATE_PATH)) {
+  const envStatePath = process.env.TAMDOMA_STATE_PATH;
+  if (envStatePath && fs.existsSync(envStatePath)) {
     try {
       return {
-        path: process.env.TAMDOMA_STATE_PATH,
-        content: fs.readFileSync(process.env.TAMDOMA_STATE_PATH, 'utf8')
+        path: envStatePath,
+        content: fs.readFileSync(envStatePath, 'utf8')
       };
     } catch {
       // Fall through.
@@ -124,7 +127,7 @@ export function findStateFile(): StateFileResult | null {
 
 function extractFrontmatter(content: string): StateFrontmatter | null {
   const normalized = normalizeNewlines(content);
-  const match = normalized.match(/^---\n([\s\S]*?)\n---/);
+  const match = normalized.match(FRONTMATTER_PATTERN);
   if (!match) {
     return null;
   }
@@ -293,7 +296,7 @@ export function validatePhaseSequence(request: PhaseSequenceRequest): PhaseValid
     return revisionBlock;
   }
 
-  const blueprintName: string | null = (state.blueprint as string) || (state.schema as string) || null;
+  const blueprintName: string | null = state.blueprint || state.schema || null;
   if (!blueprintName) {
     return { allowed: true, message: 'No blueprint detected - Direct mode' };
   }
@@ -314,7 +317,7 @@ export function validatePhaseSequence(request: PhaseSequenceRequest): PhaseValid
     });
   }
 
-  const phases = blueprint.phases as BlueprintPhase[];
+  const phases = blueprint.phases;
   const requestedSkill = request.skillName?.toLowerCase() || null;
   const requestedPhaseName = request.phaseName || null;
   const requestedScope = request.scope?.toLowerCase() || null;
