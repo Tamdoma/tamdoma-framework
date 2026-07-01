@@ -93,11 +93,20 @@ export function readSkillFrontmatter(fullSkillPath: string): Frontmatter | null 
  * @param skillName - Name of the skill being spawned
  * @returns True if parallel execution is active for this skill
  */
-function stateHasParallelExecutionForSkill(skillName: string): boolean {
+/** Reads .spec/orchestrator/state.md, or null when absent. Read errors propagate to callers' catch blocks. */
+function readOrchestratorStateContent(): string | null {
+  const statePath = specPath('orchestrator', 'state.md');
+  if (!fs.existsSync(statePath)) return null;
+  return fs.readFileSync(statePath, 'utf8');
+}
+
+function stateHasParallelExecutionForSkill(
+  skillName: string,
+  readState: () => string | null = readOrchestratorStateContent
+): boolean {
   try {
-    const statePath = specPath('orchestrator', 'state.md');
-    if (!fs.existsSync(statePath)) return false;
-    const content = fs.readFileSync(statePath, 'utf8');
+    const content = readState();
+    if (content === null) return false;
 
     // Extract the parallel_execution block only (from parallel_execution: to next top-level key or EOF)
     const blockMatch = content.match(/parallel_execution:[\s\S]*?(?=\n[a-z_]+:|$)/im);
@@ -207,12 +216,15 @@ function internalParallelModeViolation(
  * Infer default subroutine for blueprint-mode phase when SUBROUTINE is omitted.
  * Deterministic only when active phase has exactly one subroutine and skill matches.
  */
-function inferPhaseDefaultSubroutines(skillName: string): string[] {
+function inferPhaseDefaultSubroutines(
+  skillName: string,
+  readState: () => string | null = readOrchestratorStateContent
+): string[] {
   try {
-    const statePath = specPath('orchestrator', 'state.md');
-    if (!fs.existsSync(statePath)) return [];
+    const rawContent = readState();
+    if (rawContent === null) return [];
 
-    const content = normalizeNewlines(fs.readFileSync(statePath, 'utf8'));
+    const content = normalizeNewlines(rawContent);
     const fmMatch = content.match(/^---\n([\s\S]*?)\n---/);
     if (!fmMatch) return [];
     const fm = fmMatch[1];
@@ -241,10 +253,6 @@ function inferPhaseDefaultSubroutines(skillName: string): string[] {
   } catch {
     return [];
   }
-}
-
-function inferPhaseDefaultSubroutine(skillName: string): string | null {
-  return inferPhaseDefaultSubroutines(skillName)[0] || null;
 }
 
 /**
@@ -319,10 +327,11 @@ function validateUnitExecutionEntries(
   handoffSubroutines: string[] | null | undefined,
   parallelOverride: ParallelOverride | null,
   blueprint: string | null | undefined,
-  phase: string | null | undefined
+  phase: string | null | undefined,
+  readStateContent: () => string | null = readOrchestratorStateContent
 ): ParallelValidationResult {
   const selectedEntries = resolveSubroutines(handoffSubroutines);
-  const entries = selectedEntries.length > 0 ? selectedEntries : inferPhaseDefaultSubroutines(skillName);
+  const entries = selectedEntries.length > 0 ? selectedEntries : inferPhaseDefaultSubroutines(skillName, readStateContent);
   const skill = skillName || String(fm.name || '');
   const hasBatching = Boolean(fm.unit_execution && typeof fm.unit_execution === 'object' && fm.unit_execution.batching);
 
@@ -400,6 +409,15 @@ export function validateParallelExecution({
   const fm = readSkillFrontmatter(fullSkillPath) as SkillFrontmatter | null;
   const selectedSubroutines = resolveSubroutines(handoffSubroutines);
 
+  // Single state.md read threaded through this validation pass; undefined = not yet read
+  let stateSnapshot: string | null | undefined;
+  const readStateOnce = (): string | null => {
+    if (stateSnapshot === undefined) {
+      stateSnapshot = readOrchestratorStateContent();
+    }
+    return stateSnapshot;
+  };
+
   // Fail-closed: if frontmatter can't be read, block the spawn
   if (fm === null) {
     // Check if file exists to give better error message
@@ -455,7 +473,7 @@ export function validateParallelExecution({
 
   // Structural check: parallelizable: true requires batching infrastructure or internal mode
   if (fm.parallel_mode === 'internal') {
-    const entries = selectedSubroutines.length > 0 ? selectedSubroutines : inferPhaseDefaultSubroutines(skillName);
+    const entries = selectedSubroutines.length > 0 ? selectedSubroutines : inferPhaseDefaultSubroutines(skillName, readStateOnce);
     if (entries.includes('phases/whole-skill-default')) {
       if (handoffParallelOverride) {
         return {
@@ -487,7 +505,8 @@ export function validateParallelExecution({
       handoffSubroutines,
       handoffParallelOverride,
       blueprint,
-      phase
+      phase,
+      readStateOnce
     );
     if (!unitResult.allowed) return unitResult;
     if (selectedSubroutines.length > 0 && selectedSubroutines.every((entry) => isBatchSubroutine(entry))) return unitResult;
@@ -519,7 +538,7 @@ export function validateParallelExecution({
 
   const promptClaimsParallel = /\bPARALLEL EXECUTION\b/i.test(taskContent);
   // Use skill-specific state check (not global "active somewhere")
-  const parallelState = stateHasParallelExecutionForSkill(skillName || fm.name || '');
+  const parallelState = stateHasParallelExecutionForSkill(skillName || fm.name || '', readStateOnce);
 
   // Hard block only for the big, obvious cases
   if (itemCount >= mandatoryMin && !promptClaimsParallel && !parallelState) {
