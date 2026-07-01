@@ -9,7 +9,6 @@
  *   const invocation = normalizeInvocation(tool_name, tool_input);
  */
 
-import * as path from 'path';
 import * as fs from 'fs';
 import { resolveInRepo } from '../paths';
 import { parseHandoffFile, extractHandoffPathFromText } from '../handoff';
@@ -24,7 +23,7 @@ interface DetectionCandidate {
   registryIndex: number;
 }
 
-function escapeRegex(value: string): string {
+export function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
@@ -38,14 +37,14 @@ function resolveSkillPath(skillName: string): string | null {
     const registryPath = registrySkill.path.startsWith('/')
       ? registrySkill.path
       : `/${registrySkill.path}`;
-    const fullPath = resolveInRepo( registryPath.slice(1));
+    const fullPath = resolveInRepo(registryPath.slice(1));
     if (fs.existsSync(fullPath)) {
       return fullPath;
     }
   }
 
   // Fallback to flat structure lookup
-  const flatPath = resolveInRepo( '.claude', 'skills', skillName);
+  const flatPath = resolveInRepo('.claude', 'skills', skillName);
   if (fs.existsSync(flatPath)) {
     return flatPath;
   }

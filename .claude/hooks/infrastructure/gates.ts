@@ -183,9 +183,22 @@ export function getRemainingTTL(gate: Gate | null): number | null {
 }
 
 /**
+ * Fields fromLegacyFormat reads from persisted legacy gate state. Extra fields
+ * on the caller's state object ride along into metadata via the spread.
+ */
+export interface LegacyGateFields {
+  status?: GateStatusValue;
+  createdAt?: number;
+  timestamp?: number;
+  set_at?: number;
+  consumed?: unknown;
+  proceedConfirmedAt?: number | null;
+}
+
+/**
  * Convert legacy gate format to canonical format.
  */
-export function fromLegacyFormat(type: GateType, legacyGate: Record<string, unknown> | null): Gate | null {
+export function fromLegacyFormat(type: GateType, legacyGate: LegacyGateFields | null): Gate | null {
   if (!legacyGate) return null;
 
   const typeDef = GATE_TYPES[type];
@@ -193,9 +206,9 @@ export function fromLegacyFormat(type: GateType, legacyGate: Record<string, unkn
 
   const gate: Gate = {
     type,
-    status: (legacyGate.status as GateStatusValue) || GATE_STATUS.ACTIVE,
+    status: legacyGate.status || GATE_STATUS.ACTIVE,
     clearOn: typeDef.clearOn,
-    createdAt: (legacyGate.createdAt || legacyGate.timestamp || legacyGate.set_at || Date.now()) as number,
+    createdAt: legacyGate.createdAt || legacyGate.timestamp || legacyGate.set_at || Date.now(),
     expiresAt: null,
     metadata: { ...legacyGate }
   };

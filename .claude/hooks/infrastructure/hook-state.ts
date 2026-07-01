@@ -820,7 +820,7 @@ export function getSpawnGate(): SpawnGateState | null {
   if (!legacyGate) return null;
 
   // Use gates.js to check if gate is still active
-  const gate = gates.fromLegacyFormat('spawn_gate', legacyGate as unknown as Record<string, unknown>);
+  const gate = gates.fromLegacyFormat('spawn_gate', legacyGate);
   if (!gate || !gates.isGateActive(gate)) {
     return null;
   }
@@ -1353,7 +1353,7 @@ export function getPendingHalt(): PendingHaltState | null {
   if (!halt) return null;
 
   // Use gates.js to check if gate is still active
-  const gate = gates.fromLegacyFormat('pending_halt', halt as unknown as Record<string, unknown>);
+  const gate = gates.fromLegacyFormat('pending_halt', halt);
   if (!gate || !gates.isGateActive(gate)) {
     return null;
   }
@@ -1465,7 +1465,7 @@ export function getParallelOverride(): ParallelOverrideState | null {
   if (!override) return null;
 
   // Use gates.js to check if gate is still active
-  const gate = gates.fromLegacyFormat('parallel_override', override as unknown as Record<string, unknown>);
+  const gate = gates.fromLegacyFormat('parallel_override', override);
   if (!gate || !gates.isGateActive(gate)) {
     return null;
   }
@@ -1517,7 +1517,7 @@ export function getSpawnOverride(): SpawnOverrideState | null {
   if (!override) return null;
 
   // Use gates.js to check if gate is still active
-  const gate = gates.fromLegacyFormat('spawn_gate', override as unknown as Record<string, unknown>);
+  const gate = gates.fromLegacyFormat('spawn_gate', override);
   if (!gate || !gates.isGateActive(gate)) {
     return null;
   }
