@@ -28,24 +28,8 @@ import {
   type PhaseContractsCoverageReport,
   type PhaseInfo
 } from '../../hooks/infrastructure/phase-contracts-coverage';
-import { collectSkillContracts, generateYaml } from './generate-skill-deps';
-
-interface ExistingProducerEntry {
-  description?: string;
-  fallback_option?: string;
-  fallback_description?: string;
-  prerequisite?: string;
-  note?: string;
-  [key: string]: unknown;
-}
-
-interface ExistingDeps {
-  schema_version?: number;
-  version?: string;
-  last_updated?: string;
-  input_producers?: Record<string, ExistingProducerEntry>;
-  [key: string]: unknown;
-}
+import { collectSkillContracts, generateYaml, type ExistingDeps } from './generate-skill-deps';
+import { defaultRoot } from './shared-utils';
 
 export type EnforcedBy =
   | 'handoff-schema'
@@ -139,10 +123,6 @@ export const CROSS_CHECK_MATRIX: Record<EnforcedBy, {
     )
   }
 };
-
-function defaultRoot(): string {
-  return path.resolve(__dirname, '../../..');
-}
 
 function nativePathForWarning(root: string, filePath: string): string {
   return path.relative(root, filePath);
