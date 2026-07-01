@@ -8,7 +8,7 @@
  */
 
 import * as crypto from 'crypto';
-import { readHookState, writeHookState } from './hook-state';
+import { readHookState, writeHookState } from './hook-state-core';
 import { loadGitConfig } from './git-config';
 
 // ============================================================================
