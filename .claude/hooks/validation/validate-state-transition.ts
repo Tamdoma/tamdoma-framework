@@ -5,7 +5,6 @@
  */
 
 import * as fs from 'fs';
-import * as path from 'path';
 import { resolveInClaude } from '../infrastructure/paths';
 import { normalizeNewlines } from '../infrastructure/frontmatter-utils';
 
@@ -48,6 +47,8 @@ interface TransitionResult {
   message: string;
 }
 
+const FRONTMATTER_PATTERN = /^---\n([\s\S]*?)\n---/;
+
 /**
  * Load state machine definition
  */
@@ -55,7 +56,7 @@ export function loadStateMachine(): StateMachineDef | null {
   const smPath = resolveInClaude('workflow', 'state-machine.json');
   try {
     return JSON.parse(fs.readFileSync(smPath, 'utf8')) as StateMachineDef;
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -67,32 +68,14 @@ export function loadStateMachine(): StateMachineDef | null {
  */
 function extractWorkflowState(content: string): string | null {
   const normalized = normalizeNewlines(content);
-  const match = normalized.match(/^---\n([\s\S]*?)\n---/);
+  const match = normalized.match(FRONTMATTER_PATTERN);
   if (!match) return null;
 
   try {
     const frontmatter = yaml!.load(match[1]) as Record<string, unknown>;
-    // Use workflow_state for state machine validation
-    // Fall back to phase for backwards compatibility
+    // workflow_state drives state machine validation; phase is the backwards-compatible fallback
     return (frontmatter.workflow_state as string) || (frontmatter.phase as string);
-  } catch (e) {
-    return null;
-  }
-}
-
-/**
- * Extract phase from state content (for blueprint phase tracking)
- * @deprecated Use extractWorkflowState for state machine validation
- */
-function extractPhase(content: string): string | null {
-  const normalized = normalizeNewlines(content);
-  const match = normalized.match(/^---\n([\s\S]*?)\n---/);
-  if (!match) return null;
-
-  try {
-    const frontmatter = yaml!.load(match[1]) as Record<string, unknown>;
-    return frontmatter.phase as string;
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -105,7 +88,6 @@ function extractPhase(content: string): string | null {
 export function validateStateTransition(previousContent: string, newContent: string): TransitionResult {
   const sm = loadStateMachine();
 
-  // If no state machine defined, allow all transitions
   if (!sm) {
     return { allowed: true, message: 'No state machine defined - allowing' };
   }
@@ -113,17 +95,14 @@ export function validateStateTransition(previousContent: string, newContent: str
   const prevState = extractWorkflowState(previousContent);
   const newState = extractWorkflowState(newContent);
 
-  // If state unchanged, allow
   if (prevState === newState) {
     return { allowed: true, message: 'Workflow state unchanged' };
   }
 
-  // If no previous state (new file or null), allow
   if (!prevState) {
     return { allowed: true, message: 'Initial state' };
   }
 
-  // Check if transition is valid
   const prevStateDef = sm.states[prevState];
   if (!prevStateDef) {
     return { allowed: true, message: 'Unknown previous state - allowing' };
