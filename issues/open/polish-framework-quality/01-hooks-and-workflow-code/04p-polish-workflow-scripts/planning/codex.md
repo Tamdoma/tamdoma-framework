@@ -1,27 +1,69 @@
 # Position
 
-Pending independent planning position for `polish-workflow-scripts`. To be written from `planning/plan.md` and live codebase context only, without reading the peer consultant file.
+Codex recommends a conservative behavior-preserving polish pass over all seven `.claude/workflow/scripts/` TypeScript files, with the planning contract sharpened around parity evidence rather than style preference. The live directory contains exactly the seven scripts named by the leaf boundary: `contracts-verify.ts`, `classify-merge-for-docs-review.ts`, `check-merge-recipe-coverage.ts`, `pull-init-issues-payload.ts`, `git-executor.ts`, `generate-skill-deps.ts`, and `test-satellite-network-blueprint.ts`; the package scripts wire the first four directly into `framework:verify`, expose `generate:deps`, route `hooks:git-drain` through `git-executor.ts`, and run the satellite-network verifier as `test:satellite-network-blueprint`. `.claude/workflow/scripts/`; `package.json`
+
+The main planning choice is not whether to polish, but how much consolidation is safe. My position is to start with file-local simplification, type tightening, and clearer pure helpers, then allow an in-leaf shared helper only after the implementation pass proves duplicated behavior is byte-identical across multiple scripts and every importer remains inside `.claude/workflow/scripts/`. The scripts serve different contracts: `contracts-verify.ts` exports verification APIs used by hook tests, `classify-merge-for-docs-review.ts` and `check-merge-recipe-coverage.ts` have CLI/self-test output contracts, `pull-init-issues-payload.ts` delegates to the global init-issues sync lane, and `git-executor.ts` mutates hook git state. `.claude/workflow/scripts/contracts-verify.ts`; `.claude/workflow/scripts/classify-merge-for-docs-review.ts`; `.claude/workflow/scripts/check-merge-recipe-coverage.ts`; `.claude/workflow/scripts/pull-init-issues-payload.ts`; `.claude/workflow/scripts/git-executor.ts`
+
+The brief is directionally correct but should treat existing operator-rule violations as review findings unless changing them is mechanically behavior-identical. `git-executor.ts` currently contains broad catch/success-shaped paths, a remaining `any`, non-null assertions, and dynamic log strings; `generate-skill-deps.ts` also catches and converts load errors into an empty dependency map. Those are quality-standard tensions, but changing their behavior could alter operator-facing failure semantics, so the implementation plan should require either strict parity proof or a deferred finding instead of silently "fixing" them under a polish banner. `.claude/workflow/scripts/git-executor.ts`; `.claude/workflow/scripts/generate-skill-deps.ts`; `.claude/docs/quality-standards.md`
 
 # Recommended Direction
 
-Pending.
+Plan the implementation as four bounded passes:
+
+1. Baseline every observable contract before edits: run the package-script gates named in the brief, direct self-tests where available, the hook tests that import these scripts, and `test:satellite-network-blueprint`; capture the exact success lines and any emitted JSON shape that changed scripts own. `package.json`; `.claude/hooks/tests/test-contracts-verify.ts`; `.claude/hooks/tests/test-merge-docs-scripts.ts`
+2. Do a per-file Part I review with a parity note per changed file: tighten types, remove unnecessary mutation, split oversized functions only inside the same file unless duplication evidence justifies a private in-leaf helper, and preserve exported names imported by tests or sibling workflow scripts. `.claude/docs/quality-standards.md`; `.claude/workflow/scripts/contracts-verify.ts`; `.claude/workflow/scripts/generate-skill-deps.ts`
+3. Keep machine-matched text byte-frozen: CLI usage strings, self-test success lines, failure prefixes, JSON keys, known recipe tokens, coverage finding kinds, and generated header text must survive unchanged unless the implementation records an explicitly operator-approved exception. `.claude/workflow/scripts/classify-merge-for-docs-review.ts`; `.claude/workflow/scripts/check-merge-recipe-coverage.ts`; `.claude/workflow/scripts/contracts-verify.ts`
+4. Treat `pull-init-issues-payload.ts` and `git-executor.ts` as high-caution files: the former protects the sanctioned lifecycle sync lane, while the latter performs stateful git operations outside the main verification gate, so edits should be minimal and backed by targeted tests or direct command probes. `.claude/workflow/scripts/pull-init-issues-payload.ts`; `.claude/workflow/scripts/git-executor.ts`
 
 # Risks
 
-Pending.
+- Over-consolidation could create a new shared abstraction whose contract is broader than any one script needs, making behavior harder to prove and creating another internal API to preserve. `.claude/docs/quality-standards.md`
+- Fixing apparent error-handling violations in `git-executor.ts` or `generate-skill-deps.ts` could change observable success/failure behavior; record non-mechanical fixes as deferred findings unless parity is obvious and tested. `.claude/workflow/scripts/git-executor.ts`; `.claude/workflow/scripts/generate-skill-deps.ts`
+- Running `generate:deps` writes `.claude/workflow/skill-dependencies.yaml`; the implementation should distinguish a verification probe from an intended generated-file update and use a diff audit before accepting any generated change. `package.json`; `.claude/workflow/scripts/generate-skill-deps.ts`
+- `test-satellite-network-blueprint.ts` touches temporary `.spec/workspaces/seo/deliverables/...` fixture paths during its run; cleanup behavior is part of its contract and should be verified after structural edits. `.claude/workflow/scripts/test-satellite-network-blueprint.ts`
+- The reference-index row for `.claude/workflow/scripts/` is intentionally terse. It only needs an update if the purpose or public contract changes, which this leaf should avoid. `.claude/docs/reference-index.md`
 
 # Simpler Alternative
 
-Pending.
+The simpler acceptable path is a no-shared-helper pass: polish each file locally, defer behavior-sensitive error-handling changes, and rely on existing self-tests plus hook tests for parity. This leaves some small duplicated helpers in place, but it minimizes blast radius and fits the leaf's "identical behavior" priority. `.claude/docs/quality-standards.md`; `.claude/hooks/tests/test-contracts-verify.ts`; `.claude/hooks/tests/test-merge-docs-scripts.ts`
 
 # Checklist
 
-Pending.
+- [ ] Confirm the seven-file scope with `rg --files .claude/workflow/scripts` and do not edit fixtures or `issues/.scripts/**`.
+- [ ] Record baseline outputs for `bun run contracts:verify`, `bun run docs:classify-merge`, `bun run docs:check-merge-recipe-coverage`, `bun run issues:pull-init-payload` if the global payload is available, `bun run hooks:typecheck`, `bun run framework:verify`, and `bun run test:satellite-network-blueprint`.
+- [ ] Run direct checks for scripts not fully covered by the package command list: `bun .claude/workflow/scripts/classify-merge-for-docs-review.ts --self-test`, `bun .claude/workflow/scripts/check-merge-recipe-coverage.ts --self-test`, `bun .claude/workflow/scripts/git-executor.ts` on an empty queue when safe, and `bun run generate:deps` only with a planned diff audit.
+- [ ] Map exported symbols and importers before renaming anything; preserve names used by `.claude/hooks/tests/test-contracts-verify.ts`, `.claude/hooks/tests/test-merge-docs-scripts.ts`, and sibling workflow scripts.
+- [ ] Freeze machine-parsed and machine-matched strings: CLI usage text, success lines, failure prefixes, JSON property names, recipe tokens, coverage finding kinds, generated headers, and package script names.
+- [ ] Apply Part I locally per file: narrow types, remove redundant guards where upstream types prove invariants, reduce mutable accumulation where equivalent, and split complex helpers only when the split does not alter output order.
+- [ ] For each changed file, write a behavior-parity note in the implementation plan naming the frozen outputs and tests that prove parity.
+- [ ] Record any non-mechanical error-handling, fallback, broad-catch, or output-contract concern as a deferred finding instead of changing runtime semantics.
+- [ ] Run the full scoped verification suite after edits and audit `git --no-pager diff` for byte-stable stdout/stderr strings and generated artifacts.
 
 ## Rebuttal Addendum
 
-Pending rebuttal against the peer's independent planning position.
+Claude's independent position usefully tightens the frozen-surface inventory, and synthesis should carry forward its concrete tripwires: `KNOWN_COVERAGE` phrase predicates constrain the global merge-issue skill mirrors, `expectedPhases` constrains satellite-network blueprint shape, `pull-init-issues-payload.ts` should stay byte-identical, and `validateFixtureBehavior` is the one file-local factoring candidate with an obvious local convention to follow. `.claude/workflow/scripts/check-merge-recipe-coverage.ts`; `.claude/workflow/scripts/test-satellite-network-blueprint.ts`; `.claude/workflow/scripts/pull-init-issues-payload.ts`
+
+I would not make the proposed shared `lib.ts` the default planning decision yet. The live duplication exists, but it is uneven: the two `assert` helpers are small self-test helpers, the two `parseArgs` loops parse different CLI contracts, the two `normalizeRepoPath` copies have different behavior, and the `ExistingDeps` shapes are not identical because `generate-skill-deps.ts` preserves broader manual metadata while `contracts-verify.ts` only needs enough shape to compare generated output. That supports an evidence gate for helper extraction, not a synthesis-level mandate. `.claude/workflow/scripts/classify-merge-for-docs-review.ts`; `.claude/workflow/scripts/check-merge-recipe-coverage.ts`; `.claude/workflow/scripts/generate-skill-deps.ts`; `.claude/workflow/scripts/contracts-verify.ts`
+
+The `process.cwd()` output-path issue in `generate-skill-deps.ts` is worth recording, but it is not behavior-preserving under this leaf's contract. Changing it to anchor from `__dirname` would change where `bun .claude/workflow/scripts/generate-skill-deps.ts` writes when invoked from a subdirectory, so the implementation plan should classify it as an operator-approval item or deferred finding rather than include it in the default polish pass. `.claude/workflow/scripts/generate-skill-deps.ts`; `package.json`
+
+The same caution applies to `git-executor.ts`: Claude is right that the `as any`, empty catch, broad catch, and success-shaped unknown-action branch are quality tensions, but they are also tied to queue-drain behavior and stdout/stderr contracts. Synthesis should require either mechanically identical edits with a focused test lane or an explicit deferred finding; `hooks:git-drain` is a live queue drain, so verification should prefer hook tests or an isolated state fixture instead of casually running the operator queue as a baseline. `.claude/workflow/scripts/git-executor.ts`; `package.json`
+
+So my rebuttal narrows the disagreement to one planning rule: adopt Claude's detailed inventory, but keep the implementation contract conservative. Shared helpers, path anchoring, and error-path changes are allowed only after proof that the specific call sites keep identical output, exit behavior, and write targets; otherwise the result is a recorded deferred finding, not a polish edit. `.claude/docs/quality-standards.md`; `.claude/workflow/scripts/`
+
+Deeper debate addendum (2026-07-01): Claude's rebuttal correctly catches one overbroad grounding claim in my independent position. `framework:verify` runs `contracts:verify`, `docs:audit-drift`, `docs:classify-merge`, `docs:check-merge-recipe-coverage`, and `test:satellite-network-blueprint`, but it does not run `issues:pull-init-payload`; that sync lane must stay a separate explicit baseline and verification entry. `package.json`
+
+I also accept Claude's refinement that the freeze list should be concrete rather than category-only. The synthesized implementation plan should name `KNOWN_COVERAGE`, `REGISTRY_HEADER_LINE`, the ordered `expectedPhases` comparison, `BLOCKLIST_PATTERNS`, self-test success lines, JSON keys, failure prefixes, and generated-header behavior as diff-audit targets, and it should use `hooks:test-git` as the focused git-executor parity lane instead of treating `hooks:git-drain` itself as the primary probe. `.claude/workflow/scripts/check-merge-recipe-coverage.ts`; `.claude/workflow/scripts/test-satellite-network-blueprint.ts`; `.claude/workflow/scripts/git-executor.ts`; `package.json`
+
+On dedup, I concede the narrower point but keep the boundary. The byte-identical `assert()` helper and `defaultRoot()` helper can be planned for extraction because their sameness is already live-verified; the plan does not need to defer that decision to implementation discovery. That concession does not extend to `normalizeRepoPath`, which is live-diverged, or to behavior-sensitive error/path anchoring changes such as `process.cwd()` in `generate-skill-deps.ts`; those still need input-domain proof, operator approval, or a deferred finding. `.claude/workflow/scripts/classify-merge-for-docs-review.ts`; `.claude/workflow/scripts/check-merge-recipe-coverage.ts`; `.claude/workflow/scripts/test-satellite-network-blueprint.ts`; `.claude/workflow/scripts/generate-skill-deps.ts`
+
+For `ExistingDeps` and `ExistingProducerEntry`, I would phrase synthesis as "prefer producer-owned exported types if the verifier can import them without widening its runtime assumptions or public API surface." The current shapes are related but not identical: the generator preserves broader manual metadata while the verifier only needs comparison data, so type sharing is acceptable only if it stays a type-only import and does not make the verifier depend on generator-only behavior. `.claude/workflow/scripts/generate-skill-deps.ts`; `.claude/workflow/scripts/contracts-verify.ts`
+
+Net result: Claude's rebuttal improves the plan, but it does not overturn the conservative rule. Synthesis should choose a middle path: extract proven-identical tiny helpers, import producer-owned types only when that remains type-only and in-leaf, enumerate frozen surfaces by name, keep `pull-init-issues-payload.ts` byte-identical and separately verified, and defer or seek approval for any path anchoring, error-path, or diverged-helper behavior change. `.claude/docs/quality-standards.md`; `.claude/workflow/scripts/`
 
 ## Addendum Log
 
 - Scaffold created at series materialization; no consultant pass has run yet.
+- Codex independent planning position written from `planning/plan.md` and live workflow-script grounding; peer consultant file was not read (2026-07-01).
+- Codex planning rebuttal addendum written against Claude's independent planning position; Claude's rebuttal addendum was not read (2026-07-01).
+- Codex deeper planning rebuttal written against Claude's rebuttal after explicit operator request for a rebuttal-of-rebuttal (2026-07-01).
