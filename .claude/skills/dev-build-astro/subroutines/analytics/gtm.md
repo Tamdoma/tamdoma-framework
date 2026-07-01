@@ -32,6 +32,7 @@ Create `src/components/Analytics.astro`:
  * - script-src: 'self' https://www.googletagmanager.com https://www.clarity.ms https://*.clarity.ms https://c.bing.com
  * - connect-src: 'self' https://www.google-analytics.com https://analytics.google.com https://region1.google-analytics.com https://www.googletagmanager.com https://www.clarity.ms https://*.clarity.ms https://c.bing.com
  * - img-src: https://www.googletagmanager.com https://www.google-analytics.com https://region1.google-analytics.com https://www.clarity.ms https://*.clarity.ms https://c.bing.com
+ * - style-src: https://www.googletagmanager.com (GTM preview/debug badge stylesheet)
  * - frame-src: https://www.googletagmanager.com (for noscript iframe)
  * - NOTE: This component uses inline scripts; CSP must allow them via nonces/hashes (preferred) or 'unsafe-inline'
  *

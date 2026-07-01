@@ -146,6 +146,9 @@ security:
       - https://c.bing.com
       # Tamdoma first-party (always included):
       - "*.workers.dev"
+    style_src:
+      - self
+      - https://www.googletagmanager.com
     frame_src:
       - self
       - https://www.googletagmanager.com

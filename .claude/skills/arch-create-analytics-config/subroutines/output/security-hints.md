@@ -43,6 +43,8 @@ csp_hints:
     - self
   img_src:
     - self
+  style_src:
+    - self
   frame_src:
     - self
 ```
@@ -54,6 +56,7 @@ IF container.type == "gtm":
   csp_hints.script_src.push("https://www.googletagmanager.com")
   csp_hints.connect_src.push("https://www.googletagmanager.com")
   csp_hints.img_src.push("https://www.googletagmanager.com")
+  csp_hints.style_src.push("https://www.googletagmanager.com")
   csp_hints.frame_src.push("https://www.googletagmanager.com")
 
   Log: "Added GTM to CSP hints"
@@ -123,6 +126,7 @@ CSP_HINTS_GENERATED
 script_src: {csp_hints.script_src.length} domains
 connect_src: {csp_hints.connect_src.length} domains
 img_src: {csp_hints.img_src.length} domains
+style_src: {csp_hints.style_src.length} domains
 frame_src: {csp_hints.frame_src.length} domains
 
 # Note: wildcard domains (*.pages.dev, *.workers.dev) must be quoted in YAML output
@@ -141,6 +145,10 @@ security:
 {FOR each domain in csp_hints.img_src:}
       - {domain}
 {END FOR}
+    style_src:
+{FOR each domain in csp_hints.style_src:}
+      - {domain}
+{END FOR}
     frame_src:
 {FOR each domain in csp_hints.frame_src:}
       - {domain}
@@ -157,6 +165,7 @@ security:
 | `csp_hints.script_src` | array | Domains for script-src directive |
 | `csp_hints.connect_src` | array | Domains for connect-src directive |
 | `csp_hints.img_src` | array | Domains for img-src directive |
+| `csp_hints.style_src` | array | Domains for style-src directive |
 | `csp_hints.frame_src` | array | Domains for frame-src directive |
 | `csp_hints._notes` | object | Implementation notes |
 
@@ -164,7 +173,7 @@ security:
 
 ## Provider Evidence
 
-- Google's Tag Platform CSP guide lists `www.googletagmanager.com` for GTM script, image, and connect directives, and lists `frame-src https://www.googletagmanager.com` for GA4/advertising and service-worker flows. The same guide lists GA4 `img-src` and `connect-src` wildcard coverage for `*.google-analytics.com`, which includes `region1.google-analytics.com`.
+- Google's Tag Platform CSP guide lists `www.googletagmanager.com` for GTM script, image, and connect directives, lists `style-src https://www.googletagmanager.com` for Preview Mode, and lists `frame-src https://www.googletagmanager.com` for GA4/advertising and service-worker flows. The same guide lists GA4 `img-src` and `connect-src` wildcard coverage for `*.google-analytics.com`, which includes `region1.google-analytics.com`, without a GA4 `style-src` requirement.
 - Microsoft's Clarity CSP guide recommends `https://*.clarity.ms` plus `https://c.bing.com`, and names `https://www.clarity.ms` plus `[a-z].clarity.ms` as the individual-domain form. This contract uses the wildcard form consistently alongside the explicit `www.clarity.ms` host and `c.bing.com`.
 
 ## Domain Reference
@@ -173,7 +182,7 @@ security:
 
 | Domain | Directive | Purpose |
 |--------|-----------|---------|
-| `self` | script_src, connect_src, img_src, frame_src | Same-origin resources |
+| `self` | script_src, connect_src, img_src, style_src, frame_src | Same-origin resources |
 
 ### GTM Container
 
@@ -182,6 +191,7 @@ security:
 | `https://www.googletagmanager.com` | script_src | GTM script loading |
 | `https://www.googletagmanager.com` | connect_src | GTM beacon requests |
 | `https://www.googletagmanager.com` | img_src | GTM pixel beacons |
+| `https://www.googletagmanager.com` | style_src | GTM preview/debug badge stylesheet |
 | `https://www.googletagmanager.com` | frame_src | GTM noscript iframe |
 
 ### GA4 Analytics
@@ -236,6 +246,7 @@ The implementation guide will document this consideration.
 
 - [ ] Self included in all directives
 - [ ] GTM domains added to every directive the GTM runtime uses
+- [ ] GTM `style_src` includes the GTM origin for preview/debug badge stylesheets
 - [ ] GA4 domains added to every directive the GA4 runtime uses
 - [ ] Clarity domains added to every directive the Clarity runtime uses, if enabled
 - [ ] Tamdoma first-party domains added (Lens, Workers, Pages)

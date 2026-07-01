@@ -250,6 +250,7 @@ Files: {file_count}
 | `{script_src_yaml}` | From CSP hints |
 | `{connect_src_yaml}` | From CSP hints |
 | `{img_src_yaml}` | From CSP hints |
+| `{style_src_yaml}` | From CSP hints |
 
 ---
 

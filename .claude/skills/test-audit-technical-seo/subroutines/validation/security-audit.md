@@ -67,7 +67,7 @@ curl -I [URL] | grep -i "strict\|x-content\|x-frame\|content-security\|referrer"
 | Fixture | Oracle | Located CSP | Expected Result |
 |---------|--------|-------------|-----------------|
 | missing required origin | `connect_src: [self, https://region1.google-analytics.com]` | `default-src 'self'; connect-src 'self' https://www.google-analytics.com` | High: missing `https://region1.google-analytics.com` in `connect-src` |
-| complete named directives | `img_src: [self, https://www.googletagmanager.com]`; `frame_src: [self, https://www.googletagmanager.com]` | `default-src 'self'; img-src 'self' https://www.googletagmanager.com; frame-src 'self' https://www.googletagmanager.com` | No analytics CSP completeness finding |
+| complete named directives | `img_src: [self, https://www.googletagmanager.com]`; `style_src: [self, https://www.googletagmanager.com]`; `frame_src: [self, https://www.googletagmanager.com]` | `default-src 'self'; img-src 'self' https://www.googletagmanager.com; style-src 'self' https://www.googletagmanager.com; frame-src 'self' https://www.googletagmanager.com` | No analytics CSP completeness finding |
 | default-src fallback | `connect_src: [self, https://region1.google-analytics.com]` | `default-src 'self' https://region1.google-analytics.com` | No analytics CSP completeness finding because `connect-src` is absent and `default-src` permits the origin |
 
 ### HTTP Status Code Analysis
