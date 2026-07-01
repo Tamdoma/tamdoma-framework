@@ -19,25 +19,8 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-
-let passed = 0;
-let failed = 0;
-
-function test(name: string, fn: () => void): void {
-  try {
-    fn();
-    passed++;
-    console.log(`  \u2713 ${name}`);
-  } catch (e) {
-    failed++;
-    console.log(`  \u2717 ${name}`);
-    console.log(`    Error: ${(e as Error).message}`);
-  }
-}
-
-function assert(cond: boolean, msg: string): void {
-  if (!cond) throw new Error(msg);
-}
+import { test, finish } from './harness/test-harness';
+import { assert } from './harness/asserts';
 
 interface InstallResolution {
   present: boolean;
@@ -157,13 +140,4 @@ test('browser-core is installed on this machine', () => {
   console.log(`    ${r.message}`);
 });
 
-// ============================================================================
-// Summary
-// ============================================================================
-
-console.log('\n' + '='.repeat(50));
-console.log(`Browser-Core Install Presence Tests: ${passed} passed, ${failed} failed`);
-
-if (failed > 0) {
-  process.exit(1);
-}
+finish();

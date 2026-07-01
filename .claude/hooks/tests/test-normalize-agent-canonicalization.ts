@@ -3,13 +3,13 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
+import { test, finish } from './harness/test-harness';
+import { assertEqual, assertDeepEqual } from './harness/asserts';
+
 const { normalizeInvocation } = require('../infrastructure/enforcement/normalize');
 
 const handoffRepoPath = '/.spec/orchestrator/handoffs/normalize-agent-canonicalization.json';
 const handoffFullPath = path.join(process.cwd(), handoffRepoPath.replace(/^\//, ''));
-
-let passed = 0;
-let failed = 0;
 
 function writeHandoff(): void {
   fs.mkdirSync(path.dirname(handoffFullPath), { recursive: true });
@@ -41,30 +41,6 @@ function writeHandoff(): void {
 function cleanupHandoff(): void {
   if (fs.existsSync(handoffFullPath)) {
     fs.unlinkSync(handoffFullPath);
-  }
-}
-
-function test(name: string, fn: () => void): void {
-  try {
-    fn();
-    passed++;
-    console.log(`  [PASS] ${name}`);
-  } catch (e) {
-    failed++;
-    console.log(`  [FAIL] ${name}`);
-    console.log(`    ${(e as Error).message}`);
-  }
-}
-
-function assertEqual(actual: unknown, expected: unknown, msg: string): void {
-  if (actual !== expected) {
-    throw new Error(`${msg}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
-  }
-}
-
-function assertDeepEqual(actual: unknown, expected: unknown, msg: string): void {
-  if (JSON.stringify(actual) !== JSON.stringify(expected)) {
-    throw new Error(`${msg}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
   }
 }
 
@@ -105,5 +81,4 @@ try {
   cleanupHandoff();
 }
 
-console.log(`\nResults: ${passed} passed, ${failed} failed`);
-process.exit(failed > 0 ? 1 : 0);
+finish();

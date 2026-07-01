@@ -8,31 +8,12 @@
 
 import * as path from 'path';
 import { validateYamlFrontmatter } from '../validation/validate-yaml-frontmatter';
-
-let passed = 0;
-let failed = 0;
-
-function test(name: string, fn: () => void): void {
-  try {
-    fn();
-    passed++;
-    console.log(`  \u2713 ${name}`);
-  } catch (e) {
-    failed++;
-    console.log(`  \u2717 ${name}`);
-    console.log(`    Error: ${(e as Error).message}`);
-  }
-}
+import { test, finish } from './harness/test-harness';
+import { assertContains } from './harness/asserts';
 
 function assertEqual(actual: unknown, expected: unknown, msg: string): void {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) {
     throw new Error(`${msg}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
-  }
-}
-
-function assertContains(actual: string, expected: string, msg: string): void {
-  if (!actual.includes(expected)) {
-    throw new Error(`${msg}: expected ${JSON.stringify(actual)} to include ${JSON.stringify(expected)}`);
   }
 }
 
@@ -138,9 +119,4 @@ extension_points:
 
 // Bad id format, unknown after_phase, duplicate after_phase, and empty extension_ids are 06s framework:verify cases.
 
-console.log('\n' + '='.repeat(50));
-console.log(`Blueprint Extension Points Tests: ${passed} passed, ${failed} failed`);
-
-if (failed > 0) {
-  process.exit(1);
-}
+finish();

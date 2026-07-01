@@ -30,6 +30,8 @@ import {
   SECRET_ENV_NAME_PATTERN,
   isPackSecretEnvReference,
 } from '../infrastructure/pack-manifest-shared';
+import { test, finish } from './harness/test-harness';
+import { assert } from './harness/asserts';
 
 interface BrowserPackSchemaFile {
   fields?: {
@@ -41,25 +43,6 @@ interface BrowserPackSchemaFile {
       };
     };
   };
-}
-
-let passed = 0;
-let failed = 0;
-
-function test(name: string, fn: () => void): void {
-  try {
-    fn();
-    passed++;
-    console.log(`  \u2713 ${name}`);
-  } catch (e) {
-    failed++;
-    console.log(`  \u2717 ${name}`);
-    console.log(`    Error: ${(e as Error).message}`);
-  }
-}
-
-function assert(cond: boolean, msg: string): void {
-  if (!cond) throw new Error(msg);
 }
 
 function minimalValid() {
@@ -757,13 +740,4 @@ if (entries.length === 0) {
   }
 }
 
-// ============================================================================
-// Summary
-// ============================================================================
-
-console.log('\n' + '='.repeat(50));
-console.log(`Browser Pack Schema Tests: ${passed} passed, ${failed} failed`);
-
-if (failed > 0) {
-  process.exit(1);
-}
+finish();

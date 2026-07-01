@@ -16,46 +16,8 @@ import * as path from 'path';
 import * as fs from 'fs';
 import { resolvePhaseActor, parseBlueprintPhases, getCurrentPhaseActor } from '../infrastructure/phase-actor';
 import type { ParsedPhase } from '../infrastructure/phase-actor';
-
-// ============================================================================
-// Test Harness
-// ============================================================================
-
-let passed = 0;
-let failed = 0;
-const results: Array<{ name: string; status: string; error?: string }> = [];
-
-function test(name: string, fn: () => void): void {
-  try {
-    fn();
-    passed++;
-    results.push({ name, status: 'PASS' });
-    console.log(`  \u2713 ${name}`);
-  } catch (e) {
-    failed++;
-    results.push({ name, status: 'FAIL', error: (e as Error).message });
-    console.log(`  \u2717 ${name}`);
-    console.log(`    Error: ${(e as Error).message}`);
-  }
-}
-
-function assertEqual(actual: unknown, expected: unknown, msg: string): void {
-  if (actual !== expected) {
-    throw new Error(`${msg}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
-  }
-}
-
-function assertNotNull(actual: unknown, msg: string): void {
-  if (actual === null || actual === undefined) {
-    throw new Error(`${msg}: expected non-null value`);
-  }
-}
-
-function assertNull(actual: unknown, msg: string): void {
-  if (actual !== null && actual !== undefined) {
-    throw new Error(`${msg}: expected null, got ${JSON.stringify(actual)}`);
-  }
-}
+import { test, finish } from './harness/test-harness';
+import { assertEqual, assertNotNull, assertNull } from './harness/asserts';
 
 // ============================================================================
 // State File Helpers
@@ -427,9 +389,4 @@ current_phase_index: 1
 
 restoreState();
 
-console.log('\n' + '='.repeat(50));
-console.log(`Phase Actor Tests: ${passed} passed, ${failed} failed`);
-
-if (failed > 0) {
-  process.exit(1);
-}
+finish();

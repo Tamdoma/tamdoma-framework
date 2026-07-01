@@ -21,29 +21,7 @@ import {
   GATE_TYPES,
   GATE_STATUS
 } from '../infrastructure/gates';
-
-// ANSI colors
-const colors = {
-  reset: '\x1b[0m',
-  green: '\x1b[32m',
-  red: '\x1b[31m',
-  dim: '\x1b[2m'
-};
-
-let passed = 0;
-let failed = 0;
-
-function test(name: string, fn: () => void): void {
-  try {
-    fn();
-    console.log(`${colors.green}✓${colors.reset} ${name}`);
-    passed++;
-  } catch (e) {
-    console.log(`${colors.red}✗${colors.reset} ${name}`);
-    console.log(`  ${colors.dim}→ ${(e as Error).message}${colors.reset}`);
-    failed++;
-  }
-}
+import { test, finish } from './harness/test-harness';
 
 function assertEqual(actual: any, expected: any, message: string): void {
   if (actual !== expected) {
@@ -265,7 +243,4 @@ test('gate with PENDING status is active', () => {
 // SUMMARY
 // ============================================================================
 
-console.log('\n' + '='.repeat(40));
-const statusColor = failed === 0 ? colors.green : colors.red;
-console.log(`${statusColor}Tests: ${passed} passed, ${failed} failed${colors.reset}`);
-process.exit(failed > 0 ? 1 : 0);
+finish();

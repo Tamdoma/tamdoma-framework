@@ -15,41 +15,8 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { spawn } from 'child_process';
 import { repoRoot } from '../infrastructure/paths';
-
-// ANSI colors
-const colors = {
-  reset: '\x1b[0m',
-  green: '\x1b[32m',
-  red: '\x1b[31m',
-  dim: '\x1b[2m'
-};
-
-let passed = 0;
-let failed = 0;
-
-function test(name: string, fn: () => void): void {
-  try {
-    fn();
-    console.log(`${colors.green}✓${colors.reset} ${name}`);
-    passed++;
-  } catch (e) {
-    console.log(`${colors.red}✗${colors.reset} ${name}`);
-    console.log(`  ${colors.dim}→ ${(e as Error).message}${colors.reset}`);
-    failed++;
-  }
-}
-
-function assertEqual(actual: any, expected: any, message: string): void {
-  if (actual !== expected) {
-    throw new Error(`${message}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
-  }
-}
-
-function assert(condition: boolean, message: string): void {
-  if (!condition) {
-    throw new Error(message);
-  }
-}
+import { test, finish } from './harness/test-harness';
+import { assert, assertEqual } from './harness/asserts';
 
 const STATE_PATH = path.join(repoRoot(), '.spec', 'orchestrator', '.hook-state.json');
 const LOCK_PATH = STATE_PATH + '.lock';
@@ -144,7 +111,7 @@ test('releaseLock preserves lock owned by another PID', () => {
 });
 
 // Test 3: Concurrent writers produce valid state (not corrupted)
-test('concurrent writers produce valid JSON state', async () => {
+await test('concurrent writers produce valid JSON state', async () => {
   cleanLock();
 
   // Write baseline state
@@ -227,5 +194,4 @@ test('stale lock is cleaned up', () => {
 // Restore
 restoreOriginalState();
 
-console.log(`\n${passed} passed, ${failed} failed`);
-process.exit(failed > 0 ? 1 : 0);
+finish();

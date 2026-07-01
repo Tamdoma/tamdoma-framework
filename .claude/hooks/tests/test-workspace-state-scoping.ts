@@ -15,39 +15,14 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { spawnSync, SpawnSyncReturns } from 'child_process';
-
-let passed = 0;
-let failed = 0;
+import { test as runTest, finish } from './harness/test-harness';
+import { assertEqual, assertTrue, assertFalse } from './harness/asserts';
 
 function test(name: string, fn: () => void): void {
-  try {
+  runTest(name, () => {
     resetRepo();
     fn();
-    passed++;
-    console.log(`  \u2713 ${name}`);
-  } catch (error) {
-    failed++;
-    console.log(`  \u2717 ${name}`);
-    console.log(`    Error: ${(error as Error).message}`);
-  }
-}
-
-function assertEqual(actual: unknown, expected: unknown, message: string): void {
-  if (actual !== expected) {
-    throw new Error(`${message}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
-  }
-}
-
-function assertTrue(actual: unknown, message: string): void {
-  if (!actual) {
-    throw new Error(`${message}: expected truthy value`);
-  }
-}
-
-function assertFalse(actual: unknown, message: string): void {
-  if (actual) {
-    throw new Error(`${message}: expected falsy value`);
-  }
+  });
 }
 
 function assertContains(actual: string, needle: string, message: string): void {
@@ -685,9 +660,4 @@ Log: .spec/workspaces/website/logs/writing/write-content/2026-03-12-project.md`
   fs.rmSync(tempRoot, { recursive: true, force: true });
 }
 
-console.log('\n' + '='.repeat(50));
-console.log(`Workspace State Scoping Tests: ${passed} passed, ${failed} failed`);
-
-if (failed > 0) {
-  process.exit(1);
-}
+finish();

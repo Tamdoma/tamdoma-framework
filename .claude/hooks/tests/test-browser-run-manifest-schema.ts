@@ -3,25 +3,8 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { validateRunManifest } from '../infrastructure/run-manifest-validator';
-
-let passed = 0;
-let failed = 0;
-
-function test(name: string, fn: () => void): void {
-  try {
-    fn();
-    passed++;
-    console.log(`  \u2713 ${name}`);
-  } catch (error) {
-    failed++;
-    console.log(`  \u2717 ${name}`);
-    console.log(`    Error: ${(error as Error).message}`);
-  }
-}
-
-function assert(condition: boolean, message: string): void {
-  if (!condition) throw new Error(message);
-}
+import { test, finish } from './harness/test-harness';
+import { assert } from './harness/asserts';
 
 function loadFixture(): Record<string, unknown> {
   const fixturePath = path.join(__dirname, 'fixtures', 'runs', 'valid-run-manifest.json');
@@ -90,9 +73,4 @@ test('reserved interception op in a run manifest rejects deterministically while
   );
 });
 
-console.log('\n' + '='.repeat(50));
-console.log(`Browser Run Manifest Schema Tests: ${passed} passed, ${failed} failed`);
-
-if (failed > 0) {
-  process.exit(1);
-}
+finish();

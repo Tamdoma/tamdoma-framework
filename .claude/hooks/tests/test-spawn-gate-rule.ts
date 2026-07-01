@@ -9,23 +9,18 @@ const {
   setSpawnOverride
 } = require('../infrastructure/hook-state');
 
-let passed = 0;
-let failed = 0;
+import { test as runTest, finish } from './harness/test-harness';
 
 function test(name: string, fn: () => void): void {
-  try {
-    resetState();
-    fn();
-    passed++;
-    console.log(`  [PASS] ${name}`);
-  } catch (e) {
-    failed++;
-    console.log(`  [FAIL] ${name}`);
-    console.log(`    ${(e as Error).message}`);
-  } finally {
-    clearSpawnOverride();
-    resetState();
-  }
+  runTest(name, () => {
+    try {
+      resetState();
+      fn();
+    } finally {
+      clearSpawnOverride();
+      resetState();
+    }
+  });
 }
 
 function assertHasBlock(result: { blocks?: Array<{ code: string }> }, code: string): void {
@@ -110,5 +105,4 @@ test('spawn override is one-shot', () => {
   assertHasBlock(secondResult, 'spawn-confirmation-required');
 });
 
-console.log(`\nResults: ${passed} passed, ${failed} failed`);
-process.exit(failed > 0 ? 1 : 0);
+finish();

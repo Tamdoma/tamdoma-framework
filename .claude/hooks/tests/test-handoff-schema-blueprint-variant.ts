@@ -10,36 +10,7 @@
 
 const { validateHandoffSchema } = require('../validation/validate-handoff-schema');
 
-// ============================================================================
-// Test Harness
-// ============================================================================
-
-let passed = 0;
-let failed = 0;
-
-function test(name: string, fn: () => void): void {
-  try {
-    fn();
-    passed++;
-    console.log(`  \u2713 ${name}`);
-  } catch (e) {
-    failed++;
-    console.log(`  \u2717 ${name}`);
-    console.log(`    Error: ${(e as Error).message}`);
-  }
-}
-
-function assertEqual(actual: unknown, expected: unknown, msg: string): void {
-  if (actual !== expected) {
-    throw new Error(`${msg}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
-  }
-}
-
-function assertTrue(actual: unknown, msg: string): void {
-  if (!actual) {
-    throw new Error(`${msg}: expected truthy value`);
-  }
-}
+import { test, finish } from './harness/test-harness';
 
 function assertContains(arr: string[], needle: string, msg: string): void {
   const found = arr.some((s: string) => s.includes(needle));
@@ -170,10 +141,4 @@ test('blueprint-mode + blueprint present â†’ no blueprint warning', () => {
   assertNotContains(result.warnings, 'Blueprint field missing', 'Should NOT warn when blueprint is present');
 });
 
-// ============================================================================
-// Summary
-// ============================================================================
-
-console.log('');
-console.log(`Results: ${passed} passed, ${failed} failed`);
-process.exit(failed > 0 ? 1 : 0);
+finish();

@@ -5,26 +5,8 @@ const {
   validatePathSecurity
 } = require('../infrastructure/path-security');
 
-let passed = 0;
-let failed = 0;
-
-function test(name: string, fn: () => void): void {
-  try {
-    fn();
-    passed++;
-    console.log(`  \u2713 ${name}`);
-  } catch (e) {
-    failed++;
-    console.log(`  \u2717 ${name}`);
-    console.log(`    Error: ${(e as Error).message}`);
-  }
-}
-
-function assertEqual(actual: unknown, expected: unknown, msg: string): void {
-  if (actual !== expected) {
-    throw new Error(`${msg}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
-  }
-}
+import { test, finish } from './harness/test-harness';
+import { assertEqual } from './harness/asserts';
 
 console.log('Path Security Golden Tests');
 console.log('==========================');
@@ -94,6 +76,4 @@ test('output path policy message stays stable', () => {
   );
 });
 
-console.log('');
-console.log(`Results: ${passed} passed, ${failed} failed`);
-process.exit(failed > 0 ? 1 : 0);
+finish();

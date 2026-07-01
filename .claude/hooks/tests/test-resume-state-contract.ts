@@ -34,24 +34,14 @@ const { validateYamlFrontmatter } = require('../validation/validate-yaml-frontma
   validateYamlFrontmatter: (filePath: string, content: string) => { allowed: boolean; message: string };
 };
 
-let passed = 0;
-let failed = 0;
+import { test as runTest, finish } from './harness/test-harness';
+import { assert } from './harness/asserts';
 
 function test(name: string, fn: () => void): void {
-  try {
+  runTest(name, () => {
     resetFixture();
     fn();
-    passed++;
-    console.log(`  [PASS] ${name}`);
-  } catch (e) {
-    failed++;
-    console.log(`  [FAIL] ${name}`);
-    console.log(`    ${(e as Error).message}`);
-  }
-}
-
-function assert(condition: boolean, message: string): void {
-  if (!condition) throw new Error(message);
+  });
 }
 
 function assertContains(actual: string | undefined, needle: string, message: string): void {
@@ -610,5 +600,4 @@ if (originalProjectDir === undefined) {
 
 fs.rmSync(tempRoot, { recursive: true, force: true });
 
-console.log(`\nResults: ${passed} passed, ${failed} failed`);
-process.exit(failed > 0 ? 1 : 0);
+finish();

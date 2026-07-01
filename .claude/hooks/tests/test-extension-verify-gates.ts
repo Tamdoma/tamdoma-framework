@@ -7,6 +7,8 @@ import { extractFrontmatter, isFrontmatterError } from '../infrastructure/frontm
 import { readExtensionRegistry, type ExtensionDefinition, type ExtensionPhase } from '../infrastructure/extension-registry';
 import { parseCoverageOnlyPhaseContracts, runPhaseContractsCoverageChecks, type CoverageFinding } from '../infrastructure/phase-contracts-coverage';
 import { resolveSubroutinePath, subroutineFileExists } from '../infrastructure/subroutine-registry';
+import { test, finish } from './harness/test-harness';
+import { assert } from './harness/asserts';
 
 interface BlueprintPhase {
   name: string;
@@ -45,25 +47,7 @@ interface FixtureTree {
   [relativePath: string]: string;
 }
 
-let passed = 0;
-let failed = 0;
 const cleanupPaths: string[] = [];
-
-function test(name: string, fn: () => void): void {
-  try {
-    fn();
-    passed++;
-    console.log(`  \u2713 ${name}`);
-  } catch (e) {
-    failed++;
-    console.log(`  \u2717 ${name}`);
-    console.log(`    Error: ${(e as Error).message}`);
-  }
-}
-
-function assert(condition: boolean, message: string): void {
-  if (!condition) throw new Error(message);
-}
 
 function normalizePath(root: string, filePath: string): string {
   return path.relative(root, filePath).replace(/\\/g, '/');
@@ -427,9 +411,4 @@ for (const cleanupPath of cleanupPaths) {
   fs.rmSync(cleanupPath, { recursive: true, force: true });
 }
 
-console.log('\n' + '='.repeat(50));
-console.log(`Extension Verify Gates Tests: ${passed} passed, ${failed} failed`);
-
-if (failed > 0) {
-  process.exit(1);
-}
+finish();

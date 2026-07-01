@@ -10,39 +10,8 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-
-let passed = 0;
-let failed = 0;
-
-function test(name: string, fn: () => void): void {
-  try {
-    fn();
-    passed++;
-    console.log(`  \u2713 ${name}`);
-  } catch (error) {
-    failed++;
-    console.log(`  \u2717 ${name}`);
-    console.log(`    Error: ${(error as Error).message}`);
-  }
-}
-
-function assertEqual(actual: unknown, expected: unknown, message: string): void {
-  if (actual !== expected) {
-    throw new Error(`${message}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
-  }
-}
-
-function assertTrue(actual: unknown, message: string): void {
-  if (!actual) {
-    throw new Error(`${message}: expected truthy value`);
-  }
-}
-
-function assertFalse(actual: unknown, message: string): void {
-  if (actual) {
-    throw new Error(`${message}: expected falsy value`);
-  }
-}
+import { test, finish } from './harness/test-harness';
+import { assertEqual, assertTrue, assertFalse } from './harness/asserts';
 
 const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'workspace-pathing-migration-'));
@@ -548,9 +517,4 @@ last_updated: null
   fs.rmSync(tempRoot, { recursive: true, force: true });
 }
 
-console.log('\n' + '='.repeat(50));
-console.log(`Workspace Pathing Migration Tests: ${passed} passed, ${failed} failed`);
-
-if (failed > 0) {
-  process.exit(1);
-}
+finish();

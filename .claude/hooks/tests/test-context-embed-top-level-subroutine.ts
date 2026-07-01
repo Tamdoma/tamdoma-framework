@@ -3,22 +3,9 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
+import { test, finish } from './harness/test-harness';
+
 const rule = require('../infrastructure/enforcement/rules/context-embed').default;
-
-let passed = 0;
-let failed = 0;
-
-function test(name: string, fn: () => void): void {
-  try {
-    fn();
-    passed++;
-    console.log(`  [PASS] ${name}`);
-  } catch (e) {
-    failed++;
-    console.log(`  [FAIL] ${name}`);
-    console.log(`    ${(e as Error).message}`);
-  }
-}
 
 function assertNoBlocks(result: any): void {
   const blocks = result.blocks || [];
@@ -124,5 +111,4 @@ test('plural mixed subroutines trigger unit execution context checks', () => {
   assertHasNotice(result, 'context-embed-validated');
 });
 
-console.log(`\nResults: ${passed} passed, ${failed} failed`);
-process.exit(failed > 0 ? 1 : 0);
+finish();

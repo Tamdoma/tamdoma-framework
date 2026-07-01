@@ -2,10 +2,8 @@
 
 import type { PackInfo } from '../infrastructure/pack-registry';
 import { checkOverrideRefIntegrity } from '../infrastructure/override-validator';
+import { assert } from './harness/asserts';
 
-function assert(condition: boolean, message: string): void {
-  if (!condition) throw new Error(message);
-}
 
 const pack: PackInfo = {
   id: 'fixture-pack',

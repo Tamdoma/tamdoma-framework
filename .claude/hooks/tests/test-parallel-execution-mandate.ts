@@ -10,26 +10,8 @@ const {
   validateParallelExecution
 } = require('../validation/validate-parallel-execution');
 
-let passed = 0;
-let failed = 0;
-
-function test(name: string, fn: () => void): void {
-  try {
-    fn();
-    passed++;
-    console.log(`  [PASS] ${name}`);
-  } catch (e) {
-    failed++;
-    console.log(`  [FAIL] ${name}`);
-    console.log(`    ${(e as Error).message}`);
-  }
-}
-
-function assertEqual(actual: unknown, expected: unknown, msg: string): void {
-  if (actual !== expected) {
-    throw new Error(`${msg}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
-  }
-}
+import { test, finish } from './harness/test-harness';
+import { assertEqual } from './harness/asserts';
 
 function assertHasBlockCode(result: { blocks?: Array<{ code: string }> }, code: string): void {
   const blocks = result.blocks || [];
@@ -285,9 +267,4 @@ test('(k) unit-based batching rejects unlisted prep by pure validator', () => {
   assertEqual(result.code, PARALLEL_EXECUTION_MANDATE_CODE, 'write-content mandate code');
 });
 
-console.log('\n==================================================');
-console.log(`Parallel Execution Mandate Tests: ${passed} passed, ${failed} failed\n`);
-
-if (failed > 0) {
-  process.exit(1);
-}
+finish();

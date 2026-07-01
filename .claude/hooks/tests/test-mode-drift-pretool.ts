@@ -4,39 +4,14 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { spawnSync, SpawnSyncReturns } from 'child_process';
-
-let passed = 0;
-let failed = 0;
+import { test as runTest, finish } from './harness/test-harness';
+import { assertEqual, assertContains, assertFalse } from './harness/asserts';
 
 function test(name: string, fn: () => void): void {
-  try {
+  runTest(name, () => {
     resetRepo();
     fn();
-    passed++;
-    console.log(`  \u2713 ${name}`);
-  } catch (error) {
-    failed++;
-    console.log(`  \u2717 ${name}`);
-    console.log(`    Error: ${(error as Error).message}`);
-  }
-}
-
-function assertEqual(actual: unknown, expected: unknown, message: string): void {
-  if (actual !== expected) {
-    throw new Error(`${message}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
-  }
-}
-
-function assertContains(actual: string, expected: string, message: string): void {
-  if (!actual.includes(expected)) {
-    throw new Error(`${message}: expected ${JSON.stringify(actual)} to include ${JSON.stringify(expected)}`);
-  }
-}
-
-function assertFalse(actual: unknown, message: string): void {
-  if (actual) {
-    throw new Error(`${message}: expected falsy value`);
-  }
+  });
 }
 
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mode-drift-pretool-'));
@@ -197,9 +172,4 @@ last_updated: null`);
   fs.rmSync(tempRoot, { recursive: true, force: true });
 }
 
-console.log('\n' + '='.repeat(50));
-console.log(`Mode Drift PreTool Tests: ${passed} passed, ${failed} failed`);
-
-if (failed > 0) {
-  process.exit(1);
-}
+finish();

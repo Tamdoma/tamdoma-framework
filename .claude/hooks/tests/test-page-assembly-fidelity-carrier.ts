@@ -2,21 +2,7 @@
 
 import * as fs from 'fs';
 import { resolveInRepo } from '../infrastructure/paths';
-
-let passed = 0;
-let failed = 0;
-
-function test(name: string, fn: () => void): void {
-  try {
-    fn();
-    passed++;
-    console.log(`  \u2713 ${name}`);
-  } catch (e) {
-    failed++;
-    console.log(`  \u2717 ${name}`);
-    console.log(`    Error: ${(e as Error).message}`);
-  }
-}
+import { test, finish } from './harness/test-harness';
 
 function assertContains(haystack: string, needle: string, msg: string): void {
   if (!haystack.includes(needle)) {
@@ -89,6 +75,4 @@ test('page assembly phase declares chosen variant input on mockup-bearing bluepr
   }
 });
 
-console.log('');
-console.log(`Results: ${passed} passed, ${failed} failed`);
-process.exit(failed > 0 ? 1 : 0);
+finish();

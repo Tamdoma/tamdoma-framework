@@ -22,32 +22,8 @@ const {
 const { extractFrontmatter, isFrontmatterError } = require('../infrastructure/frontmatter-utils');
 const { repoRoot, resolveInRepo } = require('../infrastructure/paths');
 
-let passed = 0;
-let failed = 0;
-
-function test(name: string, fn: () => void): void {
-  try {
-    fn();
-    passed++;
-    console.log(`  \u2713 ${name}`);
-  } catch (e) {
-    failed++;
-    console.log(`  \u2717 ${name}`);
-    console.log(`    Error: ${(e as Error).message}`);
-  }
-}
-
-function assertEqual(actual: unknown, expected: unknown, msg: string): void {
-  if (actual !== expected) {
-    throw new Error(`${msg}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
-  }
-}
-
-function assertTrue(actual: unknown, msg: string): void {
-  if (!actual) {
-    throw new Error(`${msg}: expected truthy value`);
-  }
-}
+import { test, finish } from './harness/test-harness';
+import { assertEqual, assertTrue } from './harness/asserts';
 
 function assertContains(haystack: string[], needle: string, msg: string): void {
   const found = haystack.some((s: string) => s.includes(needle));
@@ -825,6 +801,4 @@ test('dev-build-astro handoff without subroutine remains valid', () => {
 
 cleanupTestDir();
 
-console.log('');
-console.log(`Results: ${passed} passed, ${failed} failed`);
-process.exit(failed > 0 ? 1 : 0);
+finish();

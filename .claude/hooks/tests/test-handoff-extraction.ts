@@ -2,26 +2,8 @@
 
 const { extractHandoffPathFromText } = require('../infrastructure/handoff');
 
-let passed = 0;
-let failed = 0;
-
-function test(name: string, fn: () => void): void {
-  try {
-    fn();
-    passed++;
-    console.log(`  ✓ ${name}`);
-  } catch (error) {
-    failed++;
-    console.log(`  ✗ ${name}`);
-    console.log(`    Error: ${(error as Error).message}`);
-  }
-}
-
-function assertEqual(actual: unknown, expected: unknown, message: string): void {
-  if (actual !== expected) {
-    throw new Error(`${message}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
-  }
-}
+import { test, finish } from './harness/test-harness';
+import { assertEqual } from './harness/asserts';
 
 console.log('Handoff Path Extraction Tests');
 console.log('=============================');
@@ -70,6 +52,4 @@ test('returns null for empty input', () => {
   assertEqual(extractHandoffPathFromText(''), null, 'Empty input should return null');
 });
 
-console.log('');
-console.log(`Results: ${passed} passed, ${failed} failed`);
-process.exit(failed > 0 ? 1 : 0);
+finish();
