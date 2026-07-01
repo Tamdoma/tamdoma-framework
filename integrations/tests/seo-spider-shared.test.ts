@@ -7,7 +7,7 @@ import {
   buildScreamingFrogCommand,
   countCsvRows,
   getSeoWorkspaceArtifactRoot,
-  getSeoSpiderAppConfig,
+  getSeoSpiderSettings,
   repoRoot,
   resolveRemoteSfConfigDir,
   setSeoSpiderRuntimeForTests,
@@ -30,11 +30,8 @@ function makeContext(): IntegrationContext {
   return {
     integration: 'seo-spider',
     profile: 'local',
-    baseUrl: 'ssh://vps-host',
-    basePath: '/agent',
     args: {},
     artifactDir: path.join(repoRoot(), '.temp', 'integrations', 'seo-spider'),
-    requiredScopes: ['none'],
     apiKey: 'C:/keys/id_ed25519',
     apiKeyEnv: 'SEO_SPIDER_SSH_KEY_PATH',
     envValues: {
@@ -42,7 +39,7 @@ function makeContext(): IntegrationContext {
       SEO_SPIDER_SSH_USER: 'crawlbot',
       SEO_SPIDER_SSH_KEY_PATH: 'C:/keys/id_ed25519'
     },
-    appConfig: {
+    settings: {
       ssh_host_env: 'SEO_SPIDER_SSH_HOST',
       ssh_user_env: 'SEO_SPIDER_SSH_USER',
       sf_cli_path: 'C:/Program Files (x86)/Screaming Frog SEO Spider/ScreamingFrogSEOSpiderCli.exe',
@@ -56,18 +53,14 @@ function makeContext(): IntegrationContext {
       status: 'active',
       profiles: {
         local: {
-          base_url: 'ssh://vps-host',
           credentials: {
             api_key_env: 'SEO_SPIDER_SSH_KEY_PATH'
           },
           env_file: '.env'
         }
       },
-      agent_api: {
-        base_path: '/agent',
-        required_scopes: ['none']
-      },
-      app: {
+      commands: ['doctor', 'project', 'pull', 'resolve'],
+      settings: {
         ssh_host_env: 'SEO_SPIDER_SSH_HOST',
         ssh_user_env: 'SEO_SPIDER_SSH_USER',
         sf_cli_path: 'C:/Program Files (x86)/Screaming Frog SEO Spider/ScreamingFrogSEOSpiderCli.exe',
@@ -92,7 +85,7 @@ describe('seo-spider shared helpers', () => {
     expect(siteSlugFromUrl('https://blog.example.com/')).toBe('blog-example-com');
   });
 
-  test('extracts ssh params from app config env mapping', () => {
+  test('extracts ssh params from settings env mapping', () => {
     const params = sshParamsFromContext(makeContext());
     expect(params).toEqual({
       host: 'seo-vps',
@@ -149,10 +142,10 @@ describe('seo-spider shared helpers', () => {
     expect(fs.readFileSync(path.join(artifactRoot, 'latest.json'), 'utf8')).toContain('"crawls/2026-04-04T12-00-00Z"');
   });
 
-  test('reads the typed seo-spider app config', () => {
-    const appConfig = getSeoSpiderAppConfig(makeContext().appConfig);
-    expect(appConfig.defaultExportTier).toBe('extended');
-    expect(appConfig.defaultOutputDir).toBe('C:/data/crawls');
+  test('reads the typed seo-spider settings', () => {
+    const settings = getSeoSpiderSettings(makeContext().settings);
+    expect(settings.defaultExportTier).toBe('extended');
+    expect(settings.defaultOutputDir).toBe('C:/data/crawls');
   });
 
   test('resolves the remote Screaming Frog config dir from the SSH user placeholder', () => {
@@ -166,9 +159,9 @@ describe('seo-spider shared helpers', () => {
   });
 
   test('builds a crawl command that targets the Windows CLI and config directory', () => {
-    const appConfig = getSeoSpiderAppConfig(makeContext().appConfig);
+    const settings = getSeoSpiderSettings(makeContext().settings);
     const command = buildScreamingFrogCommand({
-      appConfig,
+      settings,
       sshUser: 'crawlbot',
       url: 'https://example.com',
       remoteSiteRoot: 'C:/data/crawls/example-com',
@@ -188,10 +181,10 @@ describe('seo-spider shared helpers', () => {
   });
 
   test('keeps core and extended export tiers stable while extending full', () => {
-    const appConfig = getSeoSpiderAppConfig(makeContext().appConfig);
+    const settings = getSeoSpiderSettings(makeContext().settings);
 
     const coreCommand = buildScreamingFrogCommand({
-      appConfig,
+      settings,
       sshUser: 'crawlbot',
       url: 'https://example.com',
       remoteSiteRoot: 'C:/data/crawls/example-com',
@@ -203,7 +196,7 @@ describe('seo-spider shared helpers', () => {
     expect(coreCommand).not.toContain('--bulk-export');
 
     const extendedCommand = buildScreamingFrogCommand({
-      appConfig,
+      settings,
       sshUser: 'crawlbot',
       url: 'https://example.com',
       remoteSiteRoot: 'C:/data/crawls/example-com',
@@ -219,9 +212,9 @@ describe('seo-spider shared helpers', () => {
   });
 
   test('extends the full tier with URL and hreflang without adding conditional tabs', () => {
-    const appConfig = getSeoSpiderAppConfig(makeContext().appConfig);
+    const settings = getSeoSpiderSettings(makeContext().settings);
     const command = buildScreamingFrogCommand({
-      appConfig,
+      settings,
       sshUser: 'crawlbot',
       url: 'https://example.com',
       remoteSiteRoot: 'C:/data/crawls/example-com',

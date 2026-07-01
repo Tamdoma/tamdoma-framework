@@ -25,11 +25,8 @@ function makeContext(overrides: Partial<IntegrationContext> = {}): IntegrationCo
   return {
     integration: 'seo-spider',
     profile: 'local',
-    baseUrl: 'ssh://vps-host',
-    basePath: '/agent',
     args: {},
     artifactDir: path.join(repoRoot, '.temp', 'integrations', 'seo-spider'),
-    requiredScopes: ['none'],
     apiKey: 'C:/keys/id_ed25519',
     apiKeyEnv: 'SEO_SPIDER_SSH_KEY_PATH',
     envValues: {
@@ -37,7 +34,7 @@ function makeContext(overrides: Partial<IntegrationContext> = {}): IntegrationCo
       SEO_SPIDER_SSH_USER: 'crawlbot',
       SEO_SPIDER_SSH_KEY_PATH: 'C:/keys/id_ed25519'
     },
-    appConfig: {
+    settings: {
       ssh_host_env: 'SEO_SPIDER_SSH_HOST',
       ssh_user_env: 'SEO_SPIDER_SSH_USER',
       sf_cli_path: 'C:/Program Files (x86)/Screaming Frog SEO Spider/ScreamingFrogSEOSpiderCli.exe',
@@ -51,16 +48,12 @@ function makeContext(overrides: Partial<IntegrationContext> = {}): IntegrationCo
       status: 'active',
       profiles: {
         local: {
-          base_url: 'ssh://vps-host',
           credentials: { api_key_env: 'SEO_SPIDER_SSH_KEY_PATH' },
           env_file: '.env'
         }
       },
-      agent_api: {
-        base_path: '/agent',
-        required_scopes: ['none']
-      },
-      app: {
+      commands: ['doctor', 'project', 'pull', 'resolve'],
+      settings: {
         ssh_host_env: 'SEO_SPIDER_SSH_HOST',
         ssh_user_env: 'SEO_SPIDER_SSH_USER',
         sf_cli_path: 'C:/Program Files (x86)/Screaming Frog SEO Spider/ScreamingFrogSEOSpiderCli.exe',
@@ -102,17 +95,16 @@ afterEach(() => {
 });
 
 describe('seo-spider module shape', () => {
-  test('registers all required commands as degraded with a fixed artifact id', () => {
+  // Migrated deliberately with the single-shape contract: seo-spider declares no
+  // auth block, so the runner never exchanges a session for it, credentials are
+  // enforced at profile resolution for every non-doctor command, and the module
+  // carries no degradedCommands, exchange-payload, or artifact-id stubs.
+  test('exports exactly the declared commands with resolve write-guarded and no auth stubs', () => {
     expect(Object.keys(seoSpider.commands).sort()).toEqual(['doctor', 'project', 'pull', 'resolve']);
     expect(seoSpider.writeCommands).toEqual(['resolve']);
-    expect(seoSpider.degradedCommands).toEqual(['doctor', 'project', 'pull', 'resolve']);
-    expect(seoSpider.artifactScopedCommands).toEqual([]);
-    expect(seoSpider.resolveArtifactId?.({
-      appConfig: {},
-      profile: 'local',
-      envValues: {},
-      config: makeContext().config
-    })).toBe('seo-spider');
+    expect(seoSpider.artifactScopedCommands).toBeUndefined();
+    expect(seoSpider.buildExchangePayload).toBeUndefined();
+    expect(seoSpider.resolveArtifactId).toBeUndefined();
   });
 });
 

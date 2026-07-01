@@ -1,7 +1,6 @@
 export type IntegrationStatus = 'active' | 'planned' | 'disabled';
 
 export interface IntegrationProfileConfig {
-  base_url: string;
   env_file?: string;
   credentials: {
     api_key_env: string;
@@ -10,43 +9,31 @@ export interface IntegrationProfileConfig {
   [key: string]: unknown;
 }
 
-export interface IntegrationAgentApiConfig {
+export interface IntegrationAuthConfig {
   base_path: string;
   required_scopes: string[];
+  base_urls: Record<string, string>;
 }
 
-export type IntegrationKind = 'http-runner' | 'cli-shellout';
-
-export interface BaseIntegrationConfig {
-  integration: string;
-  kind: IntegrationKind;
-  status: IntegrationStatus;
-}
-
-export interface HttpRunnerIntegrationConfig extends BaseIntegrationConfig {
-  kind: 'http-runner';
-  profiles: Record<string, IntegrationProfileConfig>;
-  agent_api: IntegrationAgentApiConfig;
-  app: Record<string, unknown>;
-}
-
-export interface CliShelloutConfig {
+export interface IntegrationCliConfig {
   package: string;
   binary: string;
   pinned_version: string;
   setup_doc: 'SETUP.md';
 }
 
-export interface CliShelloutIntegrationConfig extends BaseIntegrationConfig {
-  kind: 'cli-shellout';
-  cli: CliShelloutConfig;
+export interface IntegrationConfig {
+  integration: string;
+  status: IntegrationStatus;
+  profiles?: Record<string, IntegrationProfileConfig>;
+  auth?: IntegrationAuthConfig;
+  commands?: string[];
+  cli?: IntegrationCliConfig;
+  settings?: Record<string, unknown>;
 }
-
-export type IntegrationConfig = HttpRunnerIntegrationConfig | CliShelloutIntegrationConfig;
 
 export interface ResolvedProfile {
   name: string;
-  baseUrl: string;
   apiKey: string | null;
   apiKeyEnv: string;
   envValues: Record<string, string>;
@@ -57,35 +44,35 @@ export interface ResolvedProfile {
 export interface IntegrationContext {
   integration: string;
   profile: string;
-  baseUrl: string;
-  basePath: string;
   args: Record<string, string | boolean>;
   artifactDir: string;
-  requiredScopes: string[];
   apiKey: string | null;
-  apiKeyEnv: string;
+  apiKeyEnv?: string;
   envValues: Record<string, string>;
-  appConfig: Record<string, unknown>;
+  settings: Record<string, unknown>;
   missingCredentialEnv: string | null;
+  baseUrl?: string;
+  basePath?: string;
+  requiredScopes?: string[];
   agentToken?: string;
   grantedScopes?: string[];
-  config: HttpRunnerIntegrationConfig;
+  config: IntegrationConfig;
 }
 
 export interface ExchangePayloadBuilderInput {
   apiKey: string;
   scopes: string[];
-  appConfig: Record<string, unknown>;
+  settings: Record<string, unknown>;
   profile: string;
   envValues: Record<string, string>;
-  config: HttpRunnerIntegrationConfig;
+  config: IntegrationConfig;
 }
 
 export interface ResolveArtifactIdInput {
-  appConfig: Record<string, unknown>;
+  settings: Record<string, unknown>;
   profile: string;
   envValues: Record<string, string>;
-  config: HttpRunnerIntegrationConfig;
+  config: IntegrationConfig;
 }
 
 export type IntegrationCommandResult = Record<string, unknown>;
@@ -95,8 +82,12 @@ export interface IntegrationModule {
   integration: string;
   commands: Record<string, IntegrationCommand>;
   writeCommands: string[];
-  degradedCommands?: string[];
   artifactScopedCommands?: string[];
-  buildExchangePayload: (input: ExchangePayloadBuilderInput) => Record<string, unknown>;
+  buildExchangePayload?: (input: ExchangePayloadBuilderInput) => Record<string, unknown>;
   resolveArtifactId?: (input: ResolveArtifactIdInput) => string;
+}
+
+export interface IntegrationRegistryEntry {
+  config: IntegrationConfig;
+  module: IntegrationModule | null;
 }

@@ -1,6 +1,6 @@
 # Hyperframes Setup
 
-Hyperframes rendering runs locally through the verified npm package `hyperframes@0.7.17`, whose binary is `hyperframes`.
+Hyperframes rendering runs locally through the npm package `hyperframes`, whose binary is `hyperframes`. The version pin lives only in [config.yaml](config.yaml) as `cli.pinned_version`.
 
 ## Prerequisites
 
@@ -18,20 +18,10 @@ npx skills add heygen-com/hyperframes
 
 ```bash
 npm view hyperframes name version bin --json
-npx hyperframes@0.7.17 doctor
+npx <cli.package>@<cli.pinned_version> doctor
 ```
 
-The expected npm metadata is:
-
-```json
-{
-  "name": "hyperframes",
-  "version": "0.7.17",
-  "bin": {
-    "hyperframes": "dist/cli.js"
-  }
-}
-```
+The expected npm metadata is `name` = `hyperframes`, `version` = the `cli.pinned_version` declared in [config.yaml](config.yaml), and `bin.hyperframes` = `dist/cli.js`.
 
 ## Voice Caveat
 

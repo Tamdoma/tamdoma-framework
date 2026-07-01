@@ -32,7 +32,7 @@ Read the Screaming Frog export bundle and produce a deterministic `findings.json
 
 ## When to Use
 
-Invoke after `seo-spider:pull` or `seo-spider:resolve` has produced a crawl manifest and raw CSV exports in the SEO workspace artifact root.
+Invoke after `bun run integration seo-spider pull` or `bun run integration seo-spider resolve` has produced a crawl manifest and raw CSV exports in the SEO workspace artifact root.
 
 ## Input
 

@@ -115,7 +115,7 @@ Execution-plan entries must be specific enough for deterministic verification:
 ### consumption-finalize
 - Read the apply and verification logs, summarize applied changes, deferred items, and manual follow-up
 - Append a structured consumer record to the selected pack's `promotion.yaml`
-- Record the website consumer artifact directory, timestamp, and applied status only after verification PASS, then direct the operator back to the SEO workspace for verification re-crawl through `seo-spider:resolve`
+- Record the website consumer artifact directory, timestamp, and applied status only after verification PASS, then direct the operator back to the SEO workspace for verification re-crawl through `bun run integration seo-spider resolve`
 
 ```yaml
 consumers:

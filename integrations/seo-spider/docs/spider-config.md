@@ -60,13 +60,13 @@ Keep it simple — a few focused profiles instead of one giant config:
 Once a profile exists on the VPS, use it with `--config`:
 
 ```powershell
-bun run seo-spider:pull --url https://your-site.com --config recommended
+bun run integration seo-spider pull --url https://your-site.com --config recommended
 ```
 
 For a JavaScript-heavy site:
 
 ```powershell
-bun run seo-spider:pull --url https://your-site.com --config js-rendered
+bun run integration seo-spider pull --url https://your-site.com --config js-rendered
 ```
 
 You do not need the `.seospiderconfig` extension — just the name.

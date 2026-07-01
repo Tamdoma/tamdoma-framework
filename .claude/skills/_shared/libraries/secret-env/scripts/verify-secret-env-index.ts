@@ -8,7 +8,6 @@ import traverseModule from "@babel/traverse";
 import Ajv2020 from "ajv/dist/2020";
 import * as yaml from "js-yaml";
 import { isPackSecretEnvReference, isPlainRecord } from "../../../../../hooks/infrastructure/pack-manifest-shared";
-import { loadIntegrationConfig } from "../../../../../../integrations/_internal/config";
 import { loadRegistry } from "../../../../../../integrations/_internal/registry";
 import type { IntegrationConfig } from "../../../../../../integrations/_internal/types";
 import { FRAMEWORK_DEFAULT_SECRET_NAMES } from "../index";
@@ -42,7 +41,7 @@ type DeclaredNameSources = {
   browserPackSecretEnv: Set<string>;
   deployAccounts: Set<string>;
   frameworkDefaultSecrets: Set<string>;
-  httpRunnerIntegrationCredentials: Set<string>;
+  integrationProfileCredentials: Set<string>;
 };
 
 type CoverageExpectation = {
@@ -58,7 +57,7 @@ const LIVE_COVERAGE_EXPECTATIONS: readonly CoverageExpectation[] = [
   { source: "resolveSecretLiterals", names: ["AHREFS_API_KEY", "MONKEY_INDEXER_API_KEY"] },
   { source: "deployAccounts", names: ["TAMDOMA_CF_ACCOUNT_ID", "TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN", "TAMDOMA_GITHUB_REPO_TOKEN"] },
   { source: "frameworkDefaultSecrets", names: ["TAMDOMA_ELEVENLABS_API_KEY"] },
-  { source: "httpRunnerIntegrationCredentials", names: ["SEO_SPIDER_SSH_KEY_PATH", "LENS_PROJECT_API_KEY_LOCAL", "LENS_PROJECT_API_KEY_PROD"] },
+  { source: "integrationProfileCredentials", names: ["SEO_SPIDER_SSH_KEY_PATH", "LENS_PROJECT_API_KEY_LOCAL", "LENS_PROJECT_API_KEY_PROD"] },
 ];
 
 const normalizeRepoPath = (value: string): string => value.replace(/\\/g, "/");
@@ -211,10 +210,10 @@ function readDeployAccounts(repoRoot: string): DeployAccountsYaml {
   return parsed as DeployAccountsYaml;
 }
 
-export function collectActiveHttpRunnerCredentialNamesFromConfigs(configs: readonly IntegrationConfig[]): Set<string> {
+export function collectActiveIntegrationProfileCredentialNamesFromConfigs(configs: readonly IntegrationConfig[]): Set<string> {
   const names = new Set<string>();
   for (const config of configs) {
-    if (config.status !== "active" || config.kind !== "http-runner") continue;
+    if (config.status !== "active" || !config.profiles) continue;
     for (const profile of Object.values(config.profiles)) {
       names.add(profile.credentials.api_key_env);
     }
@@ -224,8 +223,8 @@ export function collectActiveHttpRunnerCredentialNamesFromConfigs(configs: reado
 
 async function collectActiveIntegrationCredentialNames(repoRoot: string): Promise<Set<string>> {
   const registry = await loadRegistry(repoRoot);
-  const configs = Object.keys(registry).map((integration) => loadIntegrationConfig(repoRoot, integration));
-  return collectActiveHttpRunnerCredentialNamesFromConfigs(configs);
+  const configs = Object.values(registry).map((entry) => entry.config);
+  return collectActiveIntegrationProfileCredentialNamesFromConfigs(configs);
 }
 
 function unionDeclaredNameSources(sources: DeclaredNameSources): Set<string> {
@@ -238,7 +237,7 @@ async function collectDeclaredNames(repoRoot: string): Promise<DeclaredNameSourc
     browserPackSecretEnv: collectBrowserPackSecretEnvNames(repoRoot),
     deployAccounts: collectDeployAccountEnvNamesFromRegistry(readDeployAccounts(repoRoot)),
     frameworkDefaultSecrets: new Set(Object.values(FRAMEWORK_DEFAULT_SECRET_NAMES)),
-    httpRunnerIntegrationCredentials: await collectActiveIntegrationCredentialNames(repoRoot),
+    integrationProfileCredentials: await collectActiveIntegrationCredentialNames(repoRoot),
   };
   assertConsumerCoverage(sources, LIVE_COVERAGE_EXPECTATIONS);
   return sources;
@@ -311,32 +310,37 @@ function runSelfTest(): void {
     "CF_FUTURE_TOKEN",
   ]);
 
-  const activeHttpRunner: IntegrationConfig = {
+  const activeIntegration: IntegrationConfig = {
     integration: "active",
-    kind: "http-runner",
     status: "active",
     profiles: {
-      local: { base_url: "http://localhost", credentials: { api_key_env: "ACTIVE_API_KEY" } },
+      local: { credentials: { api_key_env: "ACTIVE_API_KEY" } },
     },
-    agent_api: { base_path: "/agent", required_scopes: ["none"] },
-    app: { project_id_env: "APP_PROJECT_ID" },
+    settings: { project_id_env: "APP_PROJECT_ID" },
   };
-  const inactiveHttpRunner: IntegrationConfig = {
-    ...activeHttpRunner,
+  const plannedIntegration: IntegrationConfig = {
+    ...activeIntegration,
     integration: "planned",
     status: "planned",
     profiles: {
-      local: { base_url: "http://localhost", credentials: { api_key_env: "PLANNED_API_KEY" } },
+      local: { credentials: { api_key_env: "PLANNED_API_KEY" } },
     },
   };
-  assert.deepEqual([...collectActiveHttpRunnerCredentialNamesFromConfigs([activeHttpRunner, inactiveHttpRunner])], ["ACTIVE_API_KEY"]);
+  const configOnlyIntegration: IntegrationConfig = {
+    integration: "config-only",
+    status: "active",
+  };
+  assert.deepEqual(
+    [...collectActiveIntegrationProfileCredentialNamesFromConfigs([activeIntegration, plannedIntegration, configOnlyIntegration])],
+    ["ACTIVE_API_KEY"],
+  );
 
   const sources: DeclaredNameSources = {
     resolveSecretLiterals: new Set(["LIVE_API_KEY"]),
     browserPackSecretEnv: new Set(),
     deployAccounts: new Set(["CF_ACCOUNT_ID"]),
     frameworkDefaultSecrets: new Set(["ELEVENLABS_API_KEY"]),
-    httpRunnerIntegrationCredentials: new Set(["ACTIVE_API_KEY"]),
+    integrationProfileCredentials: new Set(["ACTIVE_API_KEY"]),
   };
   assertConsumerCoverage(sources, [{ source: "resolveSecretLiterals", names: ["LIVE_API_KEY"] }]);
   assertThrows(

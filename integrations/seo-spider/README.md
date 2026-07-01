@@ -5,7 +5,7 @@ This integration lets you run SEO crawls on a remote Windows server (VPS) and pu
 ## Quick Start
 
 ```powershell
-bun run seo-spider:doctor
+bun run integration seo-spider doctor
 ```
 
 Doctor walks you through setup one step at a time. Fix whatever it tells you, then run it again. Repeat until all checks pass.
@@ -13,7 +13,7 @@ Doctor walks you through setup one step at a time. Fix whatever it tells you, th
 Once doctor passes, run your first crawl:
 
 ```powershell
-bun run seo-spider:pull --url https://your-site.com
+bun run integration seo-spider pull --url https://your-site.com
 ```
 
 ## Two Setup Tracks
@@ -24,11 +24,11 @@ bun run seo-spider:pull --url https://your-site.com
 
 ## Commands
 
-### `seo-spider:doctor`
+### `bun run integration seo-spider doctor`
 
 Checks that everything is set up correctly: your `.env` file, SSH connection to the VPS, Screaming Frog installation, licence, and disk space. Stops at the first problem and tells you how to fix it.
 
-### `seo-spider:pull --url <site>`
+### `bun run integration seo-spider pull --url <site>`
 
 Runs a crawl on the VPS and downloads the results to your local project. This is the main command you will use.
 
@@ -37,11 +37,11 @@ Options:
 - `--export-tier <core|extended|full>` — control how much data to export (default: `extended`)
 - `--skip-crawl` — download the last crawl without running a new one
 
-### `seo-spider:project --url <site>`
+### `bun run integration seo-spider project --url <site>`
 
 Shows your VPS configuration and the last crawl results for a specific site. Useful for checking what happened on your last crawl.
 
-### `seo-spider:resolve --url <site>`
+### `bun run integration seo-spider resolve --url <site>`
 
 Runs a fresh verification crawl after you have fixed SEO issues. This is a write-protected command — you must add `--confirmed-by-user true` to confirm you want to run it. This exists so you do not accidentally overwrite results.
 
@@ -66,7 +66,7 @@ Follow the [VPS setup guide](docs/vps-setup.md) to prepare your Windows server.
 ### 3. Run doctor
 
 ```powershell
-bun run seo-spider:doctor
+bun run integration seo-spider doctor
 ```
 
 ## Team Setup
@@ -82,7 +82,7 @@ The Screaming Frog licence is per-machine, not per-user. Once installed and lice
 
 ## How the Agent Handles Setup
 
-When you start a technical SEO audit blueprint, the agent runs `seo-spider:doctor` automatically as part of preflight. If doctor fails, the agent reads the error and tries straightforward fixes it can safely perform over SSH or in the project.
+When you start a technical SEO audit blueprint, the agent runs `bun run integration seo-spider doctor` automatically as part of preflight. If doctor fails, the agent reads the error and tries straightforward fixes it can safely perform over SSH or in the project.
 
 The agent only asks you when it needs something it cannot get on its own:
 

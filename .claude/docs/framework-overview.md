@@ -390,7 +390,7 @@ specifically for the job at hand.
 
 ## Integrations
 
-The framework can bridge to external apps through an integrations layer at `integrations/`. Each integration provides a `config.yaml` and is auto-discovered by the framework's registry. Integrations are not services — they talk to external APIs the framework does not host.
+The framework can bridge to external apps and tools through an integrations layer at `integrations/`. Each integration provides a `config.yaml` and is auto-discovered by the framework's registry. Integrations are not services — the framework does not host or manage the external tool's runtime; it reaches it over HTTP, SSH, or a pinned local CLI. Command-bearing integrations run through the one canonical entrypoint: `bun run integration <slug> <command>`.
 
 ---
 
@@ -402,9 +402,9 @@ The `pitch` workspace owns client-facing pitch presentation workflows. Its first
 
 The `apps` workspace owns custom client apps. It has no blueprints; apps are planned and built through the root `issues/` lifecycle, write deliverables under `apps/<app-name>/`, consume `.spec/shared/deliverables/`, and promote nothing back.
 
-## Integration Kinds
+## Integration Capabilities
 
-Integrations declare a required `kind`: `http-runner` for app-side agent APIs, or `cli-shellout` for pinned local commands such as Hyperframes.
+Integrations declare no kind taxonomy. Each config carries the universal `integration` and `status` fields plus only the optional capability blocks the tool actually has: `profiles` (named credential environments), `auth` (HTTP session exchange, requires profiles), `commands` (runner commands, `doctor` mandatory), `cli` (pinned local CLI), and `settings` (the validated settings bucket). Lens declares profiles + auth + commands + settings; seo-spider declares profiles + commands + settings with SSH inside its own commands; Hyperframes is config-only with cli + settings.
 
 ---
 

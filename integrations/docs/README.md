@@ -2,17 +2,18 @@
 
 `integrations/` is the root-owned bridge layer for external Tamdoma apps and tools.
 
-## Shapes
+## Shape
 
-Every product keeps a flat root at `integrations/<slug>/` and declares its execution shape through `config.yaml`:
+Every integration keeps a flat root at `integrations/<slug>/` and declares one shape through `config.yaml`: the universal `integration` and `status` fields plus only the optional capability blocks it actually has (`profiles`, `auth`, `commands`, `cli`, `settings`). There is no kind taxonomy; validation branches on block presence and rejects unknown root fields.
 
-- `kind: http-runner` for integrations with an app-side agent API, `index.ts`, and runner commands.
-- `kind: cli-shellout` for integrations that Tamdoma invokes through a pinned local CLI.
+Command-bearing integrations run through the one canonical entrypoint:
 
-The discriminator is mandatory. Missing `kind` is a validation error in `integrations/_internal/config.ts`.
+```
+bun run integration <slug> <command> --flags
+```
 
 ## Canonical Docs
 
-- [HTTP Runner Contract](http-runner.md)
-- [CLI Shellout Contract](cli-shellout.md)
+- [Integration Contract](integration-contract.md)
 - [Add Integration Checklist](add-integration.md)
+- [App API Contract](app-api-contract.md)

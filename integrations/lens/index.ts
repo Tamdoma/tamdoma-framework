@@ -14,7 +14,6 @@ const lens: IntegrationModule = {
     resolve
   },
   writeCommands: ['resolve'],
-  degradedCommands: ['doctor'],
   artifactScopedCommands: ['pull'],
   buildExchangePayload: buildLensExchangePayload,
   resolveArtifactId: resolveLensArtifactId

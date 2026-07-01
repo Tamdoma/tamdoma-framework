@@ -59,7 +59,7 @@ interface ScpDownloadOptions extends SshParams {
   timeoutMs?: number;
 }
 
-interface SeoSpiderAppConfig {
+interface SeoSpiderSettings {
   sshHostEnv: string;
   sshUserEnv: string;
   sfCliPath: string;
@@ -78,7 +78,7 @@ interface CrawlExecutionOptions {
 }
 
 interface BuildCommandOptions {
-  appConfig: SeoSpiderAppConfig;
+  settings: SeoSpiderSettings;
   sshUser: string;
   url: string;
   remoteSiteRoot: string;
@@ -314,14 +314,6 @@ async function findLatestRemoteCrawlDir(runtime: RuntimeHooks, sshParams: SshPar
   return toScpRemotePath(result.stdout.trim().replace(/[\\/]+$/, ''));
 }
 
-export function buildSeoSpiderExchangePayload(): Record<string, unknown> {
-  return {};
-}
-
-export function resolveSeoSpiderArtifactId(): string {
-  return 'seo-spider';
-}
-
 function walkUpFind(startDir: string): string | null {
   let current = path.resolve(startDir);
   const root = path.parse(current).root;
@@ -398,27 +390,27 @@ export function siteSlugFromUrl(url: string): string {
   return slug;
 }
 
-export function getSeoSpiderAppConfig(appConfig: Record<string, unknown>): SeoSpiderAppConfig {
+export function getSeoSpiderSettings(settings: Record<string, unknown>): SeoSpiderSettings {
   return {
-    sshHostEnv: getString(appConfig.ssh_host_env, 'app.ssh_host_env'),
-    sshUserEnv: getString(appConfig.ssh_user_env, 'app.ssh_user_env'),
-    sfCliPath: getString(appConfig.sf_cli_path, 'app.sf_cli_path'),
-    sfConfigDir: getString(appConfig.sf_config_dir, 'app.sf_config_dir'),
-    defaultOutputDir: getString(appConfig.default_output_dir, 'app.default_output_dir'),
-    defaultExportTier: normalizeExportTier(appConfig.default_export_tier, 'extended')
+    sshHostEnv: getString(settings.ssh_host_env, 'settings.ssh_host_env'),
+    sshUserEnv: getString(settings.ssh_user_env, 'settings.ssh_user_env'),
+    sfCliPath: getString(settings.sf_cli_path, 'settings.sf_cli_path'),
+    sfConfigDir: getString(settings.sf_config_dir, 'settings.sf_config_dir'),
+    defaultOutputDir: getString(settings.default_output_dir, 'settings.default_output_dir'),
+    defaultExportTier: normalizeExportTier(settings.default_export_tier, 'extended')
   };
 }
 
-export function sshParamsFromContext(ctx: Pick<IntegrationContext, 'appConfig' | 'envValues'>): SshParams {
-  const appConfig = getSeoSpiderAppConfig(ctx.appConfig);
-  const host = ctx.envValues[appConfig.sshHostEnv]?.trim();
-  const user = ctx.envValues[appConfig.sshUserEnv]?.trim();
+export function sshParamsFromContext(ctx: Pick<IntegrationContext, 'settings' | 'envValues'>): SshParams {
+  const settings = getSeoSpiderSettings(ctx.settings);
+  const host = ctx.envValues[settings.sshHostEnv]?.trim();
+  const user = ctx.envValues[settings.sshUserEnv]?.trim();
   const keyPath = ctx.envValues['SEO_SPIDER_SSH_KEY_PATH']?.trim();
   if (!host) {
-    throw new Error(`Missing required seo-spider env var: ${appConfig.sshHostEnv}`);
+    throw new Error(`Missing required seo-spider env var: ${settings.sshHostEnv}`);
   }
   if (!user) {
-    throw new Error(`Missing required seo-spider env var: ${appConfig.sshUserEnv}`);
+    throw new Error(`Missing required seo-spider env var: ${settings.sshUserEnv}`);
   }
   if (!keyPath) {
     throw new Error('Missing required seo-spider env var: SEO_SPIDER_SSH_KEY_PATH');
@@ -478,16 +470,16 @@ export function setSeoSpiderRuntimeForTests(runtime: Partial<RuntimeHooks> | nul
   runtimeState.override = runtime;
 }
 
-export function resolveExportTier(ctx: Pick<IntegrationContext, 'args' | 'appConfig'>): ExportTier {
-  const appConfig = getSeoSpiderAppConfig(ctx.appConfig);
-  return normalizeExportTier(ctx.args['export-tier'], appConfig.defaultExportTier);
+export function resolveExportTier(ctx: Pick<IntegrationContext, 'args' | 'settings'>): ExportTier {
+  const settings = getSeoSpiderSettings(ctx.settings);
+  return normalizeExportTier(ctx.args['export-tier'], settings.defaultExportTier);
 }
 
 export function buildScreamingFrogCommand(options: BuildCommandOptions): string {
   const tier = EXPORT_TIER_FLAGS[options.exportTier];
-  const configDir = toRemoteWindowsPath(resolveRemoteSfConfigDir(options.appConfig.sfConfigDir, options.sshUser));
+  const configDir = toRemoteWindowsPath(resolveRemoteSfConfigDir(options.settings.sfConfigDir, options.sshUser));
   const commandParts: string[] = [
-    `& ${quoteForPowerShell(toRemoteWindowsPath(options.appConfig.sfCliPath))}`,
+    `& ${quoteForPowerShell(toRemoteWindowsPath(options.settings.sfCliPath))}`,
     '--crawl',
     quoteForPowerShell(options.url),
     '--headless',
@@ -636,7 +628,7 @@ export async function writeLatestPointer(options: {
 export async function executeCrawlAndFetch(options: CrawlExecutionOptions): Promise<CrawlResult> {
   const runtime = getRuntime();
   const url = ensureUrlArg(options.url, 'pull');
-  const appConfig = getSeoSpiderAppConfig(options.ctx.appConfig);
+  const settings = getSeoSpiderSettings(options.ctx.settings);
   const sshParams = sshParamsFromContext(options.ctx);
   const exportTier = options.exportTier ?? resolveExportTier(options.ctx);
   const siteSlug = siteSlugFromUrl(url);
@@ -644,12 +636,12 @@ export async function executeCrawlAndFetch(options: CrawlExecutionOptions): Prom
   const localArtifactRoot = getSeoSiteArtifactRoot(siteSlug);
   const localCrawlsRoot = path.join(localArtifactRoot, 'crawls');
   await fsp.mkdir(localCrawlsRoot, { recursive: true });
-  const remoteSiteRoot = joinRemoteWindowsPath(appConfig.defaultOutputDir, siteSlug);
+  const remoteSiteRoot = joinRemoteWindowsPath(settings.defaultOutputDir, siteSlug);
   const crawlStart = formatTimestamp(runtime.now());
 
   if (!options.skipCrawl) {
     const crawlCommand = buildScreamingFrogCommand({
-      appConfig,
+      settings,
       sshUser: sshParams.user,
       url,
       remoteSiteRoot,
@@ -694,7 +686,7 @@ export async function executeCrawlAndFetch(options: CrawlExecutionOptions): Prom
 
   await moveIntoRaw(crawlDir);
   const crawlEnd = formatTimestamp(runtime.now());
-  const sfVersion = await readSfVersion(runtime, sshParams, appConfig.sfCliPath);
+  const sfVersion = await readSfVersion(runtime, sshParams, settings.sfCliPath);
   const structuredDataExtraction: StructuredDataExtractionState = 'not_captured';
   const manifest = await writeManifest({
     dir: crawlDir,
@@ -756,9 +748,9 @@ export async function loadLatestManifest(siteSlug: string): Promise<{ latestPath
 
 export async function listRemoteConfigProfiles(ctx: IntegrationContext): Promise<string[]> {
   const runtime = getRuntime();
-  const appConfig = getSeoSpiderAppConfig(ctx.appConfig);
+  const settings = getSeoSpiderSettings(ctx.settings);
   const sshParams = sshParamsFromContext(ctx);
-  const configDir = resolveRemoteSfConfigDir(appConfig.sfConfigDir, sshParams.user);
+  const configDir = resolveRemoteSfConfigDir(settings.sfConfigDir, sshParams.user);
   const result = unwrapRemoteExit(
     await runtime.sshExec({
       ...sshParams,
@@ -835,7 +827,7 @@ function buildRemoteStep(args: {
 
 export async function runDoctorChecks(ctx: IntegrationContext): Promise<IntegrationCommandResult> {
   const runtime = getRuntime();
-  const appConfig = getSeoSpiderAppConfig(ctx.appConfig);
+  const settings = getSeoSpiderSettings(ctx.settings);
   const steps: DoctorStep[] = [];
 
   const addAndMaybeStop = (step: DoctorStep): IntegrationCommandResult | null => {
@@ -857,10 +849,10 @@ export async function runDoctorChecks(ctx: IntegrationContext): Promise<Integrat
     return null;
   };
 
-  const sshHost = ctx.envValues[appConfig.sshHostEnv]?.trim() ?? '';
-  const sshUser = ctx.envValues[appConfig.sshUserEnv]?.trim() ?? '';
+  const sshHost = ctx.envValues[settings.sshHostEnv]?.trim() ?? '';
+  const sshUser = ctx.envValues[settings.sshUserEnv]?.trim() ?? '';
   const sshKeyPath = ctx.envValues['SEO_SPIDER_SSH_KEY_PATH']?.trim() ?? '';
-  const missingEnvVars = [appConfig.sshHostEnv, appConfig.sshUserEnv, 'SEO_SPIDER_SSH_KEY_PATH'].filter((envName) => {
+  const missingEnvVars = [settings.sshHostEnv, settings.sshUserEnv, 'SEO_SPIDER_SSH_KEY_PATH'].filter((envName) => {
     const value = ctx.envValues[envName];
     return typeof value !== 'string' || value.trim() === '';
   });
@@ -918,7 +910,7 @@ export async function runDoctorChecks(ctx: IntegrationContext): Promise<Integrat
   }
 
   const sshParams: SshParams = { host: sshHost, user: sshUser, keyPath: sshKeyPath };
-  const configDir = resolveRemoteSfConfigDir(appConfig.sfConfigDir, sshParams.user);
+  const configDir = resolveRemoteSfConfigDir(settings.sfConfigDir, sshParams.user);
   const connectivity = await runtime.sshExec({
     ...sshParams,
     command: buildPowerShellCommand("[Console]::Out.Write('connected')")
@@ -944,7 +936,7 @@ export async function runDoctorChecks(ctx: IntegrationContext): Promise<Integrat
 
   const cliCheck = await runtime.sshExec({
     ...sshParams,
-    command: buildPowerShellCommand(buildCliAvailabilityScript(appConfig.sfCliPath))
+    command: buildPowerShellCommand(buildCliAvailabilityScript(settings.sfCliPath))
   });
   const cliStep = addAndMaybeStop(buildRemoteStep({
     name: 'sf-cli',
@@ -954,8 +946,8 @@ export async function runDoctorChecks(ctx: IntegrationContext): Promise<Integrat
       ok: result.exitCode === 0,
       detail:
         result.exitCode === 0
-          ? `Screaming Frog CLI is available as ${appConfig.sfCliPath}.`
-          : `Screaming Frog CLI not found on VPS. Install it and ensure ${appConfig.sfCliPath} is on PATH.`
+          ? `Screaming Frog CLI is available as ${settings.sfCliPath}.`
+          : `Screaming Frog CLI not found on VPS. Install it and ensure ${settings.sfCliPath} is on PATH.`
     }),
     onTransportError: (reason) => transportDetail('Screaming Frog CLI', reason),
     onTimeout: (elapsedMs) => timeoutDetail('Screaming Frog CLI', elapsedMs)
@@ -1024,7 +1016,7 @@ export async function runDoctorChecks(ctx: IntegrationContext): Promise<Integrat
 
   const versionResult = await runtime.sshExec({
     ...sshParams,
-    command: buildPowerShellCommand(buildPowerShellInvocation(appConfig.sfCliPath, ['--version']))
+    command: buildPowerShellCommand(buildPowerShellInvocation(settings.sfCliPath, ['--version']))
   });
   const versionStep = addAndMaybeStop(buildRemoteStep({
     name: 'version',
@@ -1048,7 +1040,7 @@ export async function runDoctorChecks(ctx: IntegrationContext): Promise<Integrat
     ...sshParams,
     command: buildPowerShellCommand(
       [
-        `$outputRoot = ${quoteForPowerShell(toRemoteWindowsPath(appConfig.defaultOutputDir))}`,
+        `$outputRoot = ${quoteForPowerShell(toRemoteWindowsPath(settings.defaultOutputDir))}`,
         '$driveRoot = [System.IO.Path]::GetPathRoot($outputRoot)',
         'if ([string]::IsNullOrWhiteSpace($driveRoot)) { exit 1 }',
         '$driveName = $driveRoot.Substring(0, 1)',
@@ -1069,12 +1061,12 @@ export async function runDoctorChecks(ctx: IntegrationContext): Promise<Integrat
         ok: result.exitCode === 0 && availableKilobytes !== null && availableKilobytes >= MIN_REMOTE_FREE_KB,
         detail:
           result.exitCode !== 0
-            ? `Could not inspect disk space for ${appConfig.defaultOutputDir}: ${result.stderr || result.stdout || 'no output'}`
+            ? `Could not inspect disk space for ${settings.defaultOutputDir}: ${result.stderr || result.stdout || 'no output'}`
             : availableKilobytes === null
               ? `Could not parse available disk space from: ${result.stdout.trim()}`
               : availableKilobytes < MIN_REMOTE_FREE_KB
                 ? `Remote output directory has only ${formatKilobytesAsGiB(availableKilobytes)} free. At least ${formatKilobytesAsGiB(MIN_REMOTE_FREE_KB)} is required.`
-                : `Remote output drive for ${appConfig.defaultOutputDir} has ${formatKilobytesAsGiB(availableKilobytes)} free.`
+                : `Remote output drive for ${settings.defaultOutputDir} has ${formatKilobytesAsGiB(availableKilobytes)} free.`
       };
     },
     onTransportError: (reason) => transportDetail('disk space', reason),

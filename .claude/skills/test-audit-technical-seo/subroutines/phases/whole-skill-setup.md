@@ -36,7 +36,7 @@ When this phase selects sibling leaf procedures, read each selected leaf subrout
 
 ### S1. Run Doctor First
 
-Run `bun run seo-spider:doctor`.
+Run `bun run integration seo-spider doctor`.
 
 ### S2. Drive Preflight Forward
 

@@ -3,12 +3,11 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
-import { loadIntegrationConfig } from './_internal/config';
+import { exchangeAgentSession, resolveAuthBaseUrl } from './_internal/auth';
 import { describeError } from './_internal/errors';
-import { resolveIntegrationProfile } from './_internal/http-runner/profile';
+import { normalizeEnv, resolveIntegrationProfile } from './_internal/profiles';
 import { loadRegistry } from './_internal/registry';
-import { exchangeAgentSession } from './_internal/http-runner/session';
-import type { IntegrationCommandResult } from './_internal/types';
+import type { IntegrationCommandResult, IntegrationContext } from './_internal/types';
 
 export function parseCliArgs(argv: string[]): {
   integration: string;
@@ -80,81 +79,88 @@ export async function runIntegrationCli(
   const { integration, command, args } = parseCliArgs(argv);
   const registry = await loadRegistry(repoRoot);
 
-  const module = registry[integration];
-  if (!module) {
+  const entry = registry[integration];
+  if (!entry) {
     throw new Error(`Unknown integration "${integration}"`);
   }
 
-  const config = loadIntegrationConfig(repoRoot, integration);
+  const { config, module } = entry;
   if (config.status === 'disabled') {
     throw new Error(`Integration "${integration}" is disabled`);
   }
-  if (config.kind !== 'http-runner') {
+  if (!module) {
     throw new Error(`Integration "${integration}" does not expose runner commands`);
   }
   if (!module.commands[command]) {
     throw new Error(`Unknown command "${command}" for integration "${integration}"`);
   }
-  const isDegraded = module.degradedCommands?.includes(command) ?? false;
-  const isArtifactScoped = module.artifactScopedCommands?.includes(command) ?? false;
 
-  const resolvedProfile = resolveIntegrationProfile({
-    repoRoot,
-    config,
-    args,
-    ambientEnv,
-    allowMissingCredentials: isDegraded
-  });
+  const isDoctor = command === 'doctor';
+  const isArtifactScoped = module.artifactScopedCommands?.includes(command) ?? false;
+  const settings = config.settings ?? {};
+
+  // Question one: does this integration have credentials? Declared profiles
+  // enforce the credential env for every command except doctor, which always
+  // resolves credential-tolerant and reports missing names as findings.
+  const resolvedProfile = config.profiles
+    ? resolveIntegrationProfile({ repoRoot, config, args, ambientEnv, allowMissingCredentials: isDoctor })
+    : null;
 
   assertWriteGuard(command, args, module.writeCommands);
 
-  if (!isDegraded && !resolvedProfile.apiKey) {
-    throw new Error(`Missing required credential env var: ${resolvedProfile.apiKeyEnv}`);
-  }
+  const profile = resolvedProfile?.name ?? 'default';
+  const envValues = resolvedProfile?.envValues ?? normalizeEnv(ambientEnv);
+  const apiKey = resolvedProfile?.apiKey ?? null;
 
   const artifactDir = await resolveArtifactDir(repoRoot, integration, isArtifactScoped, () =>
     module.resolveArtifactId
       ? module.resolveArtifactId({
-          appConfig: config.app,
-          profile: resolvedProfile.name,
-          envValues: resolvedProfile.envValues,
+          settings,
+          profile,
+          envValues,
           config
         })
       : integration
   );
 
-  const context = {
+  const context: IntegrationContext = {
     integration,
-    profile: resolvedProfile.name,
-    baseUrl: resolvedProfile.baseUrl,
-    basePath: config.agent_api.base_path,
+    profile,
     args,
     artifactDir,
-    requiredScopes: config.agent_api.required_scopes,
-    apiKey: resolvedProfile.apiKey,
-    apiKeyEnv: resolvedProfile.apiKeyEnv,
-    envValues: resolvedProfile.envValues,
-    appConfig: config.app,
-    missingCredentialEnv: resolvedProfile.missingCredentialEnv,
+    apiKey,
+    envValues,
+    settings,
+    missingCredentialEnv: resolvedProfile?.missingCredentialEnv ?? null,
     config
   };
+  if (resolvedProfile) {
+    context.apiKeyEnv = resolvedProfile.apiKeyEnv;
+  }
 
-  if (!isDegraded && resolvedProfile.apiKey) {
-    const exchange = await exchangeAgentSession({
-      baseUrl: resolvedProfile.baseUrl,
-      basePath: config.agent_api.base_path,
-      apiKey: resolvedProfile.apiKey,
-      scopes: config.agent_api.required_scopes,
-      appConfig: config.app,
-      profile: resolvedProfile.name,
-      envValues: resolvedProfile.envValues,
-      config,
-      buildExchangePayload: module.buildExchangePayload
-    });
-    Object.assign(context, {
-      agentToken: exchange.agentToken,
-      grantedScopes: exchange.grantedScopes
-    });
+  // Question two: does this command need an HTTP session? Session exchange
+  // runs only when the config declares auth, and never for doctor.
+  if (config.auth) {
+    const baseUrl = resolveAuthBaseUrl(config.auth, profile);
+    context.baseUrl = baseUrl;
+    context.basePath = config.auth.base_path;
+    context.requiredScopes = config.auth.required_scopes;
+
+    if (!isDoctor) {
+      const exchange = await exchangeAgentSession({
+        baseUrl,
+        basePath: config.auth.base_path,
+        apiKey: apiKey!,
+        scopes: config.auth.required_scopes,
+        settings,
+        profile,
+        envValues,
+        config,
+        buildExchangePayload: module.buildExchangePayload!
+      });
+      context.agentToken = exchange.agentToken;
+      context.grantedScopes = exchange.grantedScopes;
+    }
   }
 
   return module.commands[command](context);

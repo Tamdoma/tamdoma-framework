@@ -1,24 +1,30 @@
 integration: lens
-kind: http-runner
 status: active
 
 profiles:
   local:
-    base_url: http://127.0.0.1:8787
     credentials:
       api_key_env: LENS_PROJECT_API_KEY_LOCAL
   prod:
-    base_url: https://lens.example.com
     credentials:
       api_key_env: LENS_PROJECT_API_KEY_PROD
 
-agent_api:
+auth:
   base_path: /agent
   required_scopes:
     - annotations.read
     - annotations.resolve
+  base_urls:
+    local: http://127.0.0.1:8787
+    prod: https://lens.example.com
 
-app:
+commands:
+  - doctor
+  - project
+  - pull
+  - resolve
+
+settings:
   project_id_env:
     local: LENS_PROJECT_ID_LOCAL
     prod: LENS_PROJECT_ID_PROD

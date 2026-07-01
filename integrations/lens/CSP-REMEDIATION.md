@@ -80,7 +80,7 @@ Joint: Lens team and framework team
 - Decide the Lens CSP guarantee level: product guarantee, best-effort support, or documented limitation.
 - Document the minimum verified CSP requirements for each Lens feature surface, including review mode and any overlay or annotation-specific behavior.
 - Align framework-owned docs and Lens-owned docs so they describe the same verified compatibility contract.
-- Treat machine-checkable CSP guidance via `lens:doctor` as future work only if a reliable input surface emerges later.
+- Treat machine-checkable CSP guidance via `bun run integration lens doctor` as future work only if a reliable input surface emerges later.
 
 **Acceptance criteria**
 

@@ -54,8 +54,8 @@ describe('seo-spider blueprint and subroutine contracts', () => {
 
     expect(skill).toContain('scope: setup');
     expect(skill).toContain('scope: crawl');
-    expect(skill).toContain('bun run seo-spider:doctor');
-    expect(skill).toContain('bun run seo-spider:pull --url <target>');
+    expect(skill).toContain('bun run integration seo-spider doctor');
+    expect(skill).toContain('bun run integration seo-spider pull --url <target>');
   });
 
   test('existing validation subroutines remain available alongside the spider additions', () => {

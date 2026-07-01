@@ -29,7 +29,7 @@ function createContext(overrides: Partial<IntegrationContext> = {}): Integration
     apiKey: 'api-key',
     apiKeyEnv: 'LENS_PROJECT_API_KEY_LOCAL',
     envValues: { LENS_PROJECT_ID_LOCAL: 'proj_123' },
-    appConfig: { project_id_env: { local: 'LENS_PROJECT_ID_LOCAL' } },
+    settings: { project_id_env: { local: 'LENS_PROJECT_ID_LOCAL' } },
     missingCredentialEnv: null,
     agentToken: 'agent-token',
     grantedScopes: ['annotations.read', 'annotations.resolve'],
@@ -38,12 +38,16 @@ function createContext(overrides: Partial<IntegrationContext> = {}): Integration
       status: 'active',
       profiles: {
         local: {
-          base_url: 'https://lens.example.com',
           credentials: { api_key_env: 'LENS_PROJECT_API_KEY_LOCAL' }
         }
       },
-      agent_api: { base_path: '/agent', required_scopes: ['annotations.read', 'annotations.resolve'] },
-      app: { project_id_env: { local: 'LENS_PROJECT_ID_LOCAL' } }
+      auth: {
+        base_path: '/agent',
+        required_scopes: ['annotations.read', 'annotations.resolve'],
+        base_urls: { local: 'https://lens.example.com' }
+      },
+      commands: ['doctor', 'project', 'pull', 'resolve'],
+      settings: { project_id_env: { local: 'LENS_PROJECT_ID_LOCAL' } }
     },
     ...overrides
   };

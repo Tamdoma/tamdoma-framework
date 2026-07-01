@@ -2,7 +2,7 @@ import type { Dirent } from 'node:fs';
 import { access, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import type { IntegrationModule } from './types';
+import type { IntegrationConfig, IntegrationModule, IntegrationRegistryEntry } from './types';
 import { loadIntegrationConfig } from './config';
 
 function isIntegrationDir(entry: Dirent): boolean {
@@ -28,7 +28,7 @@ function validateCommandArray(
   }
 }
 
-function validateModuleShape(slug: string, moduleValue: unknown): IntegrationModule {
+function validateModuleShape(slug: string, moduleValue: unknown, config: IntegrationConfig): IntegrationModule {
   if (!moduleValue || typeof moduleValue !== 'object' || Array.isArray(moduleValue)) {
     throw new Error(`${slug}: default export must be an object`);
   }
@@ -49,11 +49,25 @@ function validateModuleShape(slug: string, moduleValue: unknown): IntegrationMod
   ) {
     throw new Error(`${slug}: module.writeCommands must be a string array`);
   }
-  validateCommandArray(slug, 'degradedCommands', moduleRecord.degradedCommands, moduleRecord.commands);
-  validateCommandArray(slug, 'artifactScopedCommands', moduleRecord.artifactScopedCommands, moduleRecord.commands);
-  if (typeof moduleRecord.buildExchangePayload !== 'function') {
-    throw new Error(`${slug}: module.buildExchangePayload must be a function`);
+
+  const declared = [...(config.commands ?? [])].sort();
+  const exported = Object.keys(moduleRecord.commands as Record<string, unknown>).sort();
+  if (declared.length !== exported.length || declared.some((command, index) => command !== exported[index])) {
+    throw new Error(
+      `${slug}: module commands [${exported.join(', ')}] must exactly match declared config commands [${declared.join(', ')}]`
+    );
   }
+
+  validateCommandArray(slug, 'artifactScopedCommands', moduleRecord.artifactScopedCommands, moduleRecord.commands);
+
+  if (config.auth) {
+    if (typeof moduleRecord.buildExchangePayload !== 'function') {
+      throw new Error(`${slug}: module.buildExchangePayload must be a function for auth-declaring integrations`);
+    }
+  } else if (moduleRecord.buildExchangePayload !== undefined) {
+    throw new Error(`${slug}: module.buildExchangePayload requires a declared auth block`);
+  }
+
   if (
     'resolveArtifactId' in moduleRecord &&
     moduleRecord.resolveArtifactId !== undefined &&
@@ -65,10 +79,10 @@ function validateModuleShape(slug: string, moduleValue: unknown): IntegrationMod
   return moduleRecord as IntegrationModule;
 }
 
-export async function loadRegistry(repoRoot: string): Promise<Record<string, IntegrationModule>> {
+export async function loadRegistry(repoRoot: string): Promise<Record<string, IntegrationRegistryEntry>> {
   const integrationsRoot = path.join(repoRoot, 'integrations');
   const entries = await readdir(integrationsRoot, { withFileTypes: true });
-  const registry: Record<string, IntegrationModule> = {};
+  const registry: Record<string, IntegrationRegistryEntry> = {};
   const discoveredSlugs = new Map<string, string>();
   const errors: string[] = [];
 
@@ -86,18 +100,14 @@ export async function loadRegistry(repoRoot: string): Promise<Record<string, Int
       if (config.integration !== slug) {
         throw new Error(`${slug}: config.integration must match directory name`);
       }
-      if (config.kind === 'cli-shellout') {
-        const existingDir = discoveredSlugs.get(config.integration);
-        if (existingDir) {
-          throw new Error(`${slug}: duplicate integration slug "${config.integration}" also declared by "${existingDir}"`);
-        }
-        discoveredSlugs.set(config.integration, slug);
-        registry[config.integration] = {
-          integration: config.integration,
-          commands: {},
-          writeCommands: [],
-          buildExchangePayload: () => ({})
-        };
+      const existingDir = discoveredSlugs.get(config.integration);
+      if (existingDir) {
+        throw new Error(`${slug}: duplicate integration slug "${config.integration}" also declared by "${existingDir}"`);
+      }
+      discoveredSlugs.set(config.integration, slug);
+
+      if (!config.commands) {
+        registry[config.integration] = { config, module: null };
         continue;
       }
 
@@ -107,14 +117,8 @@ export async function loadRegistry(repoRoot: string): Promise<Record<string, Int
         throw new Error(`${slug}: module does not use export default`);
       }
 
-      const module = validateModuleShape(slug, importedModule.default);
-      const existingDir = discoveredSlugs.get(module.integration);
-      if (existingDir) {
-        throw new Error(`${slug}: duplicate integration slug "${module.integration}" also declared by "${existingDir}"`);
-      }
-
-      discoveredSlugs.set(module.integration, slug);
-      registry[module.integration] = module;
+      const module = validateModuleShape(slug, importedModule.default, config);
+      registry[config.integration] = { config, module };
     } catch (error) {
       errors.push(error instanceof Error ? error.message : `${slug}: failed to load module`);
     }
