@@ -90,21 +90,37 @@ Order is by data ownership and fail-fastness: the resolver entry exists first (e
 
 ### Review - Codex
 
-- Last review date: 2026-06-30
+- Last review date: 2026-07-01
 - Checked by agent: Codex
 - Checker LLM: GPT-5 Codex (current session)
 - Addendum authored by: Codex
-- Issue state: I-ready
+- Issue state: C-fix
 - Merge readiness: not yet merge-ready
-- Summary: QA reviewer pass found no blocking implementation defects. Two verification items remain unchecked because they cannot be demonstrated with the available executable repo surface in this pass.
+- Summary: Re-check verified the resolver C-fix and full hooks suite, then repaired the remaining schema-documentation drift. The top-level `fidelity_sources` field row now includes the page-assembly `page_id` discriminator and the carrier test rejects the stale structured shape.
 
 #### Fix Checklist
-- [x] No blocking code, contract, placement, or overscope finding requiring repair was identified in this QA pass.
+- [x] Align the top-level `handoff-schema.md` `fidelity_sources` field row with the page-assembly `page_id` discriminator.
+  - [x] Update `.claude/workflow/orchestrator/handoff-schema.md` line 74 so page-assembly structured entries include `page_id` or explicitly defer to the Page-Assembly Authority Convention.
+  - [x] Tighten `.claude/hooks/tests/test-page-assembly-fidelity-carrier.ts` so it asserts the top-level field row no longer contains the stale `[{path, authority, surface}]` page-assembly shape.
+  - [x] Re-run `bun .claude/hooks/tests/test-page-assembly-fidelity-carrier.ts` and `bun run hooks:verify`.
 
-#### Residual Unchecked Items
-- [ ] Byte-identical 37/40 non-mockup path verification remains unproven by this pass.
-- [x] Explicit resolver test coverage for overlay-provided `fidelity_sources` preservation was added after QA and verified.
-- [ ] End-to-end proof that `[FIDELITY]` gate and post-composition activity fire for HOME inside the inline batch unit remains unproven by this pass.
+### Review - Claude
+
+- Last review date: 2026-07-01
+- Checked by agent: Claude
+- Checker LLM: Claude Opus 4.8 (claude-opus-4-8, current session)
+- Addendum authored by: Claude
+- Issue state: C-fix
+- Merge readiness: not yet merge-ready
+- Summary: Re-check after Codex's 2026-07-01 repair found the consumption side fixed but the normal supply side missing. This pass repaired the supply path by declaring `chosen_variant_path` on `dev-build-astro`, threading the page-assembly phases through a canonical `final.html` chosen-variant path, and adding a real-blueprint multi-variant resolver regression.
+
+#### Fix Checklist
+- [x] Resolve the HOME canonical source from the operator-confirmed single `chosen_variant_path`, not a bare re-glob of the variants directory.
+  - [x] Consume the confirmed choice from `draftHandoff.inputs.chosen_variant_path` / `userOverlay.inputs.chosen_variant_path` before falling back to the producer glob.
+  - [x] Only treat a bare-glob multiple as `AMBIGUOUS` when no confirmed choice is available; a single confirmed path must resolve to one canonical entry.
+  - [x] Add a resolver regression with multiple `variant-*-*.html` present plus a confirmed `chosen_variant_path`, asserting one HOME canonical entry and `RESOLVED` (not `AMBIGUOUS`).
+  - [x] Supply the confirmed choice in the normal flow via the four blueprints' page-assembly-phase `inputs`, `dev-build-astro` manifest declaration, canonical `final.html` path, and real-blueprint resolver regression.
+- [x] Reconcile the wildcard fallback with the plan's stated idiom and keep the bare-glob ambiguity path covered.
 
 ## Regression Checklist
 
@@ -154,9 +170,17 @@ The resolver deterministically attaches the HOME canonical mockup to the page-as
 2. **Fail-closed = exception vs status — confirmed against live code.** "Fail closed at construction" reads as a throw, but the only `throw` in the resolver's `draft()` resolve path is the output-path policy error (`handoff-resolver.ts` line 505). HOME fail-closed is therefore a non-`RESOLVED` report (`ambiguous_fields`/`missing_fields` + `orchestrator_next_steps`), which the orchestrator refuses to spawn on; per-page failures are prose `HALT` in `compute-batch-assignments`. (confirmed)
 3. **Carrier = `_batch-assignments.yaml` vs batch handoff field — confirmed.** `batch/page-assembly-batch` declared inputs are fixed (`batch_id, manifest_path, batch_assignments_path, output_path`, `SKILL.md` line 213) and it runs `phases/page-assembly` inline; there is no per-batch resolver handoff to attach `fidelity_sources` to. The carrier is the `_batch-assignments.yaml` row keyed by the existing `page_id`. (confirmed)
 4. **`fidelity_sources` is `unknown` at the boundary — confirmed.** `HandoffObject.fidelity_sources` and the overlay/draft layer are both `unknown` (`contracts.ts` lines 106, 181), so the typed entry helper stays local to the deriving code; the boundary field is not widened. (confirmed)
+5. **Top-level handoff-schema row vs page-assembly authority convention — diverged in review, corrected in C-fix.** The HTML Artifact Fidelity table, Page-Assembly Authority Convention, and top-level `fidelity_sources` field row now use the same `[{path, authority, surface, page_id}]` page-assembly vocabulary so handoff authors do not omit the discriminator required by `_batch-assignments.yaml` and `batch/page-assembly-batch`. (diverged -> corrected)
+6. **Resolver expects a confirmed `chosen_variant_path` the page-assembly handoff never carries — diverged in review, corrected in C-fix.** `development-page-assembly` now carries `chosen_variant_path` from all four mockup-bearing blueprints via a single canonical `final.html` path, `dev-build-astro` declares the input, the input verification runbook persists the operator-confirmed variant to that path, and the resolver interpolates the phase-input path before deriving HOME `fidelity_sources`. A real-blueprint CLI regression covers multi-variant directories resolving through the canonical final path without overlay. (diverged -> corrected)
 
 ## Addendum Log
 
 - Scaffold created during seed import.
 - Implementation synthesis: merged both independent positions and both rebuttal addendums. Both consultants converged with no open fork; the decisive finding is that both independently rejected the inherited planning brief's "resolver acquires per-page identity + `pageType` via `manifest`" assumption. Locked the three-owner split (resolver HOME entry + fail-closed status; `compute-batch-assignments` per-page carrier + pageType HALT; `page-assembly-batch` inline reach), the typed-helper bound (local, not shared), the carrier (`_batch-assignments.yaml`, not a batch input), the fail-closed split (resolver non-`RESOLVED` for unresolvable HOME chosen-variant; prose HALT in prep for unmapped/unreached), and that the CUSTOM existence-gated branch ships in the final patch (HOME-only allowed only as an internal first commit). Re-confirmed `contracts.ts` 106/181, `handoff-resolver.ts` line-505 sole resolve-path throw, and `SKILL.md` line 213 batch inputs against live code during synthesis. State advances to `I-synth` pending execution approval.
 - 2026-06-30 Review - Codex / GPT-5 Codex (current session): QA reviewer pass found no blocking implementation defects. Verified resolver derivation/preservation/fail-closed behavior by code inspection, batch carrier prose, Phase Contract row shape, boundary typing, declared batch inputs, docs drift self-test, hooks typecheck, and contracts verifier. The follow-up implementation pass added explicit overlay-preservation resolver coverage. Byte-identical 37/40 path proof and end-to-end inline `[FIDELITY]` firing remain unchecked because this pass did not have an executable consumer-build fixture or executable page-assembly gate.
+- 2026-07-01 Review - Codex / GPT-5 Codex (current session): Contract review found one blocking resolver ordering defect. `userOverlay.inputs.chosen_variant_path` is applied after page-assembly fidelity derivation, so an operator-provided chosen variant can be present in `draft_handoff.inputs` while `fidelity_sources` remains missing and the report stays non-`RESOLVED`.
+- 2026-07-01 Review - Claude / Claude Opus 4.8 (claude-opus-4-8, current session): Contract review of Codex's implementation. Confirmed prose/schema/blueprint wiring, boundary types staying `unknown`, `_batch-assignments.yaml` carrier, package.json/reference-index registration, and green `hooks:typecheck` + `hooks:verify` (32 passed). Found one high-severity correctness defect: the `chosen_variant_path` producer pattern is a multi-variant glob (`variant-*-*.html`, `skill-dependencies.yaml` 37-44) and the operator confirms the chosen one at input-verification (`input-verification-prompts.md` 121-129), but the derivation ignores that confirmed choice and re-globs via the new `expandWildcardCandidate` walker, so a normal build with >1 variant reports `AMBIGUOUS` -> non-`RESOLVED` and page-assembly never spawns. The success test masks this by writing exactly one variant file. This is the general root cause of Codex's overlay-ordering finding. Supporting findings: the direct-fs wildcard walker is an unsurfaced parallel path outside the injected `fileExists` harness (plan said reuse `candidatePaths` + injected `fileExists`, add nothing parallel), and the `AMBIGUOUS` branch is untested. Composed target C-fix.
+- 2026-07-01 Re-check - Claude / Claude Opus 4.8 (claude-opus-4-8, current session): Re-checked Codex's 2026-07-01 repair. Consumption side verified fixed, but the supply side was unrepaired: `development-page-assembly` did not declare `chosen_variant_path` and `dev-build-astro` never declared the input, so a normal no-overlay multi-variant build still resolved via the bare glob to `AMBIGUOUS`/non-`RESOLVED`. Reopened the parent finding and added the supply-side sub-item.
+- 2026-07-01 Repair - Codex / GPT-5 Codex (current session): C-fix repair made page-assembly fidelity derivation consume confirmed `chosen_variant_path` from overlay or existing handoff inputs before producer-glob fallback. Added regressions for overlay repair, confirmed multi-variant resolution from overlay and existing handoff inputs, and bare multi-variant ambiguity. The real consumer-build byte-identical proof and executable inline `[FIDELITY]` activity proof remain open because this repository still lacks that fixture/gate harness.
+- 2026-07-01 Review - Codex / GPT-5 Codex (current session): Re-check verified the resolver repair, confirmed multi-variant behavior, carrier prose, boundary typing, blueprint rows, reference-index audit, focused resolver/carrier tests, `bun run hooks:typecheck`, and `bun run hooks:verify`. Found one remaining documentation-contract drift: the top-level `handoff-schema.md` `fidelity_sources` row still showed the old page-assembly structured shape without `page_id`.
+- 2026-07-01 QA - Codex / GPT-5 Codex (current session): Mandatory QA reviewer pass found the first supply-side repair incomplete because the blueprints supplied the literal `variant-*-*.html` glob instead of a concrete confirmed choice. Follow-up repair changed the normal page-assembly path to the canonical `final.html` chosen-variant artifact, declared `chosen_variant_path` on `dev-build-astro`, interpolated confirmed phase inputs before fidelity derivation, added a real-blueprint CLI multi-variant regression, and kept the schema-row stale-shape assertion. Focused resolver and carrier tests passed after repair; QA re-check found no remaining blocking issue.
