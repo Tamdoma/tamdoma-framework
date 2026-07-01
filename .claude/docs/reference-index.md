@@ -281,6 +281,7 @@ Read this section when an issue changes framework concepts, operator guidance, o
 | `.claude/docs/llm-context.md` | Compact agent-facing framework context, including state structure, Workspace Resume State placement, and canonical spawn-lane vocabulary. | `.claude/docs/framework-overview.md`; `.claude/docs/concepts.md` |
 | `.claude/docs/naming-convention.md` | Naming rules for skills and related framework surfaces. | `---` |
 | `.claude/docs/phase-lifecycle.md` | Runtime phase shapes and phase transitions. | `---` |
+| `.claude/docs/quality-standards.md` | Source-backed standards for TypeScript code and agent-facing Markdown prose, with the binding operator rule layer and the behavior-preserving application protocol for polish work. | `.claude/docs/validation.md`; `.claude/docs/naming-convention.md` |
 | `.claude/docs/reference-index.md` | Lookup map from framework files to purposes and related docs. | `---` |
 | `.claude/docs/semantic-routing.md` | How skills are discovered, selected, and routed. | `.claude/docs/troubleshooting.md` |
 | `.claude/docs/system-diagrams.md` | Visual map of major framework flows and components. | `---` |

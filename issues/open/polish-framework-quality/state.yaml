@@ -1,0 +1,58 @@
+series: polish-framework-quality
+created: '2026-07-01T20:35:52.262Z'
+seed_path: issues/open/polish-framework-quality.md
+leaves:
+  polish-hooks-infrastructure:
+    phase: P-draft
+    created: '2026-07-01T20:35:52.262Z'
+  polish-hooks-pipeline:
+    phase: P-draft
+    created: '2026-07-01T20:35:52.262Z'
+  polish-hooks-tests:
+    phase: P-draft
+    created: '2026-07-01T20:35:52.262Z'
+  polish-workflow-scripts:
+    phase: P-draft
+    created: '2026-07-01T20:35:52.262Z'
+  polish-shared-skills:
+    phase: P-draft
+    created: '2026-07-01T20:35:52.262Z'
+  polish-admin-meta:
+    phase: P-draft
+    created: '2026-07-01T20:35:52.262Z'
+  polish-arch-cast:
+    phase: P-draft
+    created: '2026-07-01T20:35:52.262Z'
+  polish-design-skills:
+    phase: P-draft
+    created: '2026-07-01T20:35:52.262Z'
+  polish-astro-builder:
+    phase: P-draft
+    created: '2026-07-01T20:35:52.262Z'
+  polish-dev-rest:
+    phase: P-draft
+    created: '2026-07-01T20:35:52.262Z'
+  polish-test-skills:
+    phase: P-draft
+    created: '2026-07-01T20:35:52.262Z'
+  polish-write-skills:
+    phase: P-draft
+    created: '2026-07-01T20:35:52.262Z'
+  polish-workflow-prose:
+    phase: P-draft
+    created: '2026-07-01T20:35:52.262Z'
+  polish-framework-docs:
+    phase: P-draft
+    created: '2026-07-01T20:35:52.262Z'
+  polish-workspaces-config:
+    phase: P-draft
+    created: '2026-07-01T20:35:52.262Z'
+  polish-browser-bridges:
+    phase: P-draft
+    created: '2026-07-01T20:35:52.262Z'
+  polish-issue-lifecycle:
+    phase: P-draft
+    created: '2026-07-01T20:35:52.262Z'
+  verify-series-closeout:
+    phase: P-draft
+    created: '2026-07-01T20:35:52.262Z'
