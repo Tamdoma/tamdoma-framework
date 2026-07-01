@@ -60,9 +60,24 @@ That is safer for blast radius, but it does not satisfy the synthesized planning
 
 ## Rebuttal Addendum
 
-Pending rebuttal against Claude's independent implementation position.
+Claude's implementation position improves the execution plan in three material ways that should be carried into synthesis.
+
+First, the props-blocking rule should not wait for `dataSource` to be present on the section. My independent position framed the rule as a dataSource-section check, but Claude correctly points out that the writer lane also applies composition `props` before required-field validation, and Step 3c currently says approved composition props may satisfy required fields. A writer-lane `related-links` section with `props.links` would therefore pass the new `links` requirement while still bypassing the canonical route source. The implementation plan should use a role/field ownership rule: if the declared role is `related-links`, `props.links` is illegal whether the section is writer-bound or dataSource-bound; service-area-grid framing props remain legal because they are not the dataSource-owned defining prop. `.claude/skills/dev-build-astro/subroutines/phases/content-extraction.md`; `.claude/skills/design-create-compositions/kit/contracts.md`; `.claude/skills/dev-build-astro/scripts/verify-composition-coverage.js`
+
+Second, Claude's proposed verifier placement is the better concrete shape. The existing `checkCanonicalDataset` function is the one shared canonical insertion point before both the custom and template branches `continue`, so dataset non-empty checking and `related-page-routes` explicit-variant checking should land there. The role-owned props check belongs immediately before that canonical continue in both loops so canonical sections cannot skip it, and writer-bound sections still get checked before normal content-source validation. `.claude/skills/dev-build-astro/scripts/verify-composition-coverage.js`
+
+Third, Claude found a real verification wiring gap: `test:canonical-data-sources` exists in `package.json`, but `framework:verify` includes `test:section-required-fields` and omits the canonical data-source fixture runner. Because this issue adds canonical fixture coverage as a blocking proof surface, implementation synthesis should include the one-line aggregate wiring unless the operator explicitly keeps canonical fixtures out of `framework:verify`. `package.json`
+
+I also accept Claude's sharper fixture guidance for the audit promotions. Empty-HALT fixtures should assert empty top-level arrays, not arrays of empty objects, because the required-field normalizer flattens arrays and stringifies objects as non-empty. That makes the `stats` promotion the likeliest audit verdict to overturn if a shape-conformant empty table cannot reach `SECTION_FIELD_EMPTY` before `SECTION_SHAPE_MISMATCH`; that is exactly the falsification gate working, not a reason to weaken the `related-links` fix. `.claude/skills/dev-build-astro/scripts/verify-composition-coverage.js`; `.claude/skills/_shared/schemas/section-shape-contract.ts`
+
+Two points should stay bounded during synthesis.
+
+The verifier should not grow a general data-shape validator while adding dataset emptiness. It should parse the consumed shared JSON dataset and require a non-empty top-level array, preserving the existing missing/orphan dataset behavior and the planning non-goal around per-item field validation. `.claude/skills/dev-build-astro/scripts/verify-composition-coverage.js`; `.claude/docs/canonical-data-sources.md`
+
+The variant-slug collision note is worth documenting, but it should remain a precise projection invariant rather than a broader routing abstraction. If implementation adds a collision HALT, it should be scoped to `related-page-routes` variant-stem derivation during Step 2.6 and covered by the projection fixtures; it should not introduce a new generic slug-disambiguation scheme. `.claude/skills/dev-build-astro/subroutines/phases/content-extraction.md`; `.claude/docs/canonical-data-sources.md`
 
 ## Addendum Log
 
 - 2026-07-01: Scaffold created during consult-issue seed import.
 - 2026-07-01: Codex independent implementation position written from the implementation scaffold, synthesized planning brief, and grounded live verifier/contract surfaces, without reading the peer implementation file.
+- 2026-07-01: Codex implementation rebuttal written against Claude's independent implementation position; accepted the role-owned props-blocking correction, canonical fixture aggregate wiring gap, and tighter fixture falsification guidance.
