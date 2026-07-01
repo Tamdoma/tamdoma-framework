@@ -3,6 +3,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { load } from 'js-yaml';
+import { ChangelogHalt, haltCodes } from './lib/halt-codes';
 import { readHandoff, resolveWorkspaceRoot, type HandoffEnvelope } from './lib/types';
 
 interface DeployYaml {
@@ -13,20 +14,28 @@ interface DeployYaml {
 
 export function deriveCanonicalDomain(handoff: HandoffEnvelope): string | undefined {
   const workspaceRoot = resolveWorkspaceRoot(handoff.inputs.workspace_root);
-  return deriveFromDeployConfig(workspaceRoot) || deriveFromSiteEnv(workspaceRoot) || normalizeHost(handoff.inputs.canonical_domain);
+  const deployHosts = deriveFromDeployConfig(workspaceRoot);
+  if (deployHosts.length === 1) return deployHosts[0];
+  if (deployHosts.length > 1) {
+    const explicitHost = normalizeHost(handoff.inputs.canonical_domain);
+    if (explicitHost !== undefined) return explicitHost;
+    throw new ChangelogHalt(haltCodes.canonicalDomainAmbiguous, deployHosts.join(','));
+  }
+  return deriveFromSiteEnv(workspaceRoot) || normalizeHost(handoff.inputs.canonical_domain);
 }
 
-function deriveFromDeployConfig(workspaceRoot: string): string | undefined {
+function deriveFromDeployConfig(workspaceRoot: string): string[] {
   const workspacesRoot = join(workspaceRoot, '.spec', 'workspaces');
-  if (!existsSync(workspacesRoot)) return undefined;
+  if (!existsSync(workspacesRoot)) return [];
+  const hosts: string[] = [];
   for (const workspace of readdirSync(workspacesRoot).sort((left, right) => left.localeCompare(right))) {
     const deployPath = join(workspacesRoot, workspace, 'infrastructure', 'deploy.yaml');
     if (!existsSync(deployPath)) continue;
     const document = load(readFileSync(deployPath, 'utf8')) as DeployYaml;
     const host = normalizeHost(document.worker?.canonical_host);
-    if (host !== undefined) return host;
+    if (host !== undefined) hosts.push(host);
   }
-  return undefined;
+  return Array.from(new Set(hosts)).sort((left, right) => left.localeCompare(right));
 }
 
 function deriveFromSiteEnv(workspaceRoot: string): string | undefined {

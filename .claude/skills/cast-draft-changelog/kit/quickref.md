@@ -34,6 +34,10 @@ Default-loaded context for `cast-draft-changelog`.
 | Canonical link | Link host equals derived canonical domain | `NON_CANONICAL_LINK` |
 | Humanizer | Shared validator exits `0` | `HUMANIZER_BLOCKED`, `HUMANIZER_CONFIG_HALT` |
 
+## Runtime Observation
+
+Fixture and deterministic CLI paths do not expose a live transcript, so they must provide `change_narrative`. Direct operator invocations may use boundary-captured session narrative; when neither lane supplies narrative text, the skill halts with `MISSING_NARRATIVE`.
+
 ## Canonical Domain Order
 
 1. `.spec/workspaces/<workspace>/infrastructure/deploy.yaml` `worker.canonical_host`

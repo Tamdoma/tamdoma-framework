@@ -1,7 +1,9 @@
 #!/usr/bin/env bun
 
 import { existsSync, readFileSync } from 'node:fs';
-import { isAbsolute, join, relative, resolve } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import Ajv2020, { type ValidateFunction } from 'ajv/dist/2020';
 import { ChangelogHalt, haltCodes } from './halt-codes';
 
 export interface HandoffEnvelope {
@@ -29,7 +31,6 @@ export interface ChangelogInputs {
 }
 
 export interface ChangelogOutputs {
-  output_path?: string;
   log_path?: string;
 }
 
@@ -57,23 +58,41 @@ export interface RenderedChangelog {
   deployGateNote?: string;
 }
 
-type JsonRecord = Record<string, unknown>;
+interface ValidatedHandoffEnvelope {
+  $schema: 'handoff-v1';
+  objective?: string;
+  inputs: ValidatedChangelogInputs;
+  outputs?: ChangelogOutputs;
+}
+
+interface ValidatedChangelogInputs {
+  workspace_root: string;
+  change_narrative?: string;
+  proof_source: ProofSource;
+  canonical_domain?: string;
+  link_overrides?: Record<string, string>;
+  mode?: ChangelogMode;
+  frozen_date?: string;
+  slug?: string;
+}
+
+const ajv = new Ajv2020({ strict: false, allErrors: true });
+const validateHandoffSchema: ValidateFunction = ajv.compile(JSON.parse(readFileSync(join(skillRoot(), 'data', 'handoff.schema.json'), 'utf8')) as object);
 
 export function readHandoff(path: string): HandoffEnvelope {
   if (path.length === 0) throw new ChangelogHalt(haltCodes.missingInput, 'handoff path');
   if (!existsSync(path)) throw new ChangelogHalt(haltCodes.missingInput, path);
-  return parseHandoff(JSON.parse(readFileSync(path, 'utf8')) as unknown, path);
+  return parseHandoff(JSON.parse(readFileSync(path, 'utf8')) as object, path);
 }
 
-export function parseHandoff(value: unknown, source: string): HandoffEnvelope {
-  const record = asRecord(value, source);
-  if (record.$schema !== 'handoff-v1') throw new ChangelogHalt(haltCodes.invalidHandoff, `${source}: expected $schema handoff-v1`);
-  const inputs = parseInputs(record.inputs, `${source}.inputs`);
+export function parseHandoff(value: object, source: string): HandoffEnvelope {
+  const record = validateHandoffValue(value, source);
+  const inputs = parseInputs(record.inputs);
   return {
     $schema: 'handoff-v1',
-    ...(typeof record.objective === 'string' ? { objective: record.objective } : {}),
+    ...(record.objective === undefined ? {} : { objective: record.objective }),
     inputs,
-    outputs: record.outputs === undefined ? {} : parseOutputs(record.outputs, `${source}.outputs`)
+    outputs: record.outputs === undefined ? {} : record.outputs
   };
 }
 
@@ -101,62 +120,27 @@ function normalizeAbsolute(value: string): string {
   return resolve(value).replace(/\\/g, '/').replace(/\/$/, '');
 }
 
-function parseInputs(value: unknown, field: string): ChangelogInputs {
-  const record = asRecord(value, field);
-  const workspaceRoot = asString(record.workspace_root, `${field}.workspace_root`);
-  const proofSource = parseProofSource(record.proof_source, `${field}.proof_source`);
-  const mode = record.mode === undefined ? 'write' : asMode(record.mode, `${field}.mode`);
+function parseInputs(record: ValidatedChangelogInputs): ChangelogInputs {
+  const proofSource = record.proof_source.type === 'provided-file-list'
+    ? { type: 'provided-file-list' as const, files: record.proof_source.files.map(normalizeRepoPath) }
+    : { type: 'git-workspace' as const };
   return {
-    workspace_root: workspaceRoot,
-    ...(typeof record.change_narrative === 'string' ? { change_narrative: record.change_narrative } : {}),
+    workspace_root: record.workspace_root,
+    ...(record.change_narrative === undefined ? {} : { change_narrative: record.change_narrative }),
     proof_source: proofSource,
-    ...(typeof record.canonical_domain === 'string' ? { canonical_domain: record.canonical_domain } : {}),
-    ...(record.link_overrides === undefined ? {} : { link_overrides: asStringMap(record.link_overrides, `${field}.link_overrides`) }),
-    mode,
-    ...(typeof record.frozen_date === 'string' ? { frozen_date: record.frozen_date } : {}),
-    ...(typeof record.slug === 'string' ? { slug: record.slug } : {})
+    ...(record.canonical_domain === undefined ? {} : { canonical_domain: record.canonical_domain }),
+    ...(record.link_overrides === undefined ? {} : { link_overrides: record.link_overrides }),
+    mode: record.mode || 'write',
+    ...(record.frozen_date === undefined ? {} : { frozen_date: record.frozen_date }),
+    ...(record.slug === undefined ? {} : { slug: record.slug })
   };
 }
 
-function parseOutputs(value: unknown, field: string): ChangelogOutputs {
-  const record = asRecord(value, field);
-  return {
-    ...(typeof record.output_path === 'string' ? { output_path: record.output_path } : {}),
-    ...(typeof record.log_path === 'string' ? { log_path: record.log_path } : {})
-  };
+function validateHandoffValue(value: object, source: string): ValidatedHandoffEnvelope {
+  if (!validateHandoffSchema(value)) throw new ChangelogHalt(haltCodes.invalidHandoff, `${source}:${ajv.errorsText(validateHandoffSchema.errors)}`);
+  return value as ValidatedHandoffEnvelope;
 }
 
-function parseProofSource(value: unknown, field: string): ProofSource {
-  const record = asRecord(value, field);
-  if (record.type === 'git-workspace') return { type: 'git-workspace' };
-  if (record.type === 'provided-file-list') {
-    const files = asStringArray(record.files, `${field}.files`).map(normalizeRepoPath);
-    return { type: 'provided-file-list', files };
-  }
-  throw new ChangelogHalt(haltCodes.invalidHandoff, `${field}.type`);
-}
-
-function asMode(value: unknown, field: string): ChangelogMode {
-  if (value === 'write' || value === 'dry-run') return value;
-  throw new ChangelogHalt(haltCodes.invalidHandoff, field);
-}
-
-function asString(value: unknown, field: string): string {
-  if (typeof value === 'string' && value.length > 0) return value;
-  throw new ChangelogHalt(haltCodes.invalidHandoff, field);
-}
-
-function asStringArray(value: unknown, field: string): string[] {
-  if (Array.isArray(value) && value.every((item) => typeof item === 'string' && item.length > 0)) return value;
-  throw new ChangelogHalt(haltCodes.invalidHandoff, field);
-}
-
-function asStringMap(value: unknown, field: string): Record<string, string> {
-  const record = asRecord(value, field);
-  return Object.fromEntries(Object.entries(record).map(([key, item]) => [key, asString(item, `${field}.${key}`)]));
-}
-
-function asRecord(value: unknown, field: string): JsonRecord {
-  if (value !== null && typeof value === 'object' && !Array.isArray(value)) return value as JsonRecord;
-  throw new ChangelogHalt(haltCodes.invalidHandoff, field);
+function skillRoot(): string {
+  return dirname(dirname(dirname(fileURLToPath(import.meta.url))));
 }

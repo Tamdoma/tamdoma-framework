@@ -14,8 +14,7 @@ export function runDryRun(handoff: HandoffEnvelope): RenderedChangelog {
   assertClaimsSourced(rendered.claims, proof);
   const linkResult = applyAndCheckLinks(handoff, rendered.claims, proof);
   const changelog = { ...rendered, claims: linkResult.claims, bodyMarkdown: renderBody(linkResult.claims), canonicalDomain: linkResult.canonicalDomain, deployGateNote: linkResult.deployGateNote };
-  const bodyMarkdown = renderDocument(changelog).split('<!-- METADATA -->')[0];
-  runHumanizer(bodyMarkdown);
+  runHumanizer(changelog.bodyMarkdown);
   return changelog;
 }
 

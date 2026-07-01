@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 
 import { ChangelogHalt, haltCodes } from './lib/halt-codes';
-import { readHandoff, type ChangeClaim, type HandoffEnvelope, type ProofResult } from './lib/types';
+import { normalizeRepoPath, readHandoff, uniqueSorted, type ChangeClaim, type HandoffEnvelope, type ProofResult } from './lib/types';
 import { deriveCanonicalDomain } from './derive-canonical';
 import { renderChangelog } from './render-changelog';
 import { reconcileProof } from './reconcile';
@@ -36,9 +36,19 @@ function checkClaimLink(claim: ChangeClaim, canonicalDomain: string | undefined,
     throw new ChangelogHalt(haltCodes.malformedLink, claim.url);
   }
   if (canonicalDomain === undefined || parsed.host !== canonicalDomain) throw new ChangelogHalt(haltCodes.nonCanonicalLink, claim.url);
-  const pageSlug = parsed.pathname.replace(/^\/+|\/+$/g, '').replace(/\/index$/, '') || 'index';
-  const mapsToChangedPage = claim.sourceFiles.some((file) => file.includes(pageSlug)) || proof.changedFiles.some((file) => file.includes(pageSlug));
+  const pageCandidates = pageRouteCandidates(parsed.pathname);
+  const changedClaimFiles = uniqueSorted([...claim.sourceFiles, ...proof.changedFiles].map(normalizeRepoPath));
+  const mapsToChangedPage = pageCandidates.some((file) => changedClaimFiles.includes(file));
   if (!mapsToChangedPage) throw new ChangelogHalt(haltCodes.linkUnmappedToChangedPage, `${claim.id}:${parsed.pathname}`);
+}
+
+function pageRouteCandidates(pathname: string): string[] {
+  const normalizedRoute = pathname.replace(/^\/+|\/+$/g, '').replace(/\/index$/, '');
+  const route = normalizedRoute.length === 0 ? 'index' : normalizedRoute;
+  const extensions = ['astro', 'md', 'mdx'];
+  const directFiles = extensions.map((extension) => `src/pages/${route}.${extension}`);
+  const indexFiles = route === 'index' ? [] : extensions.map((extension) => `src/pages/${route}/index.${extension}`);
+  return [...directFiles, ...indexFiles];
 }
 
 function absoluteUrl(rawLink: string, canonicalDomain: string | undefined): string {

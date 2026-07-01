@@ -7,6 +7,7 @@ export const haltCodes = {
   claimedFileUnchanged: 'CLAIMED_FILE_UNCHANGED',
   unsourcedClaim: 'UNSOURCED_CLAIM',
   canonicalDomainMissing: 'CANONICAL_DOMAIN_MISSING',
+  canonicalDomainAmbiguous: 'CANONICAL_DOMAIN_AMBIGUOUS',
   malformedLink: 'MALFORMED_LINK',
   nonCanonicalLink: 'NON_CANONICAL_LINK',
   linkUnmappedToChangedPage: 'LINK_UNMAPPED_TO_CHANGED_PAGE',
