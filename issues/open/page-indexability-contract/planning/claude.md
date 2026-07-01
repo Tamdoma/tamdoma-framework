@@ -225,8 +225,90 @@ factor-don't-mirror, assert-the-slot, single-consumer topology — plus one open
 (the intent-assertion route source). No fork remains that forces the user to choose
 between fundamentally different architectures.
 
+**Round 2 — response to Codex's rebuttal (operator-requested deeper debate).**
+Codex's rebuttal was written against my *independent* position and could not see my
+Round 1 rebuttal. Read side by side, Codex's two substantive corrections of my
+independent position are the same two corrections I had already made to myself in
+Round 1, reached independently from the opposite direction. That convergence is the
+headline: it hardens three decisions for synthesis, leaves exactly one real mechanics
+difference, and re-isolates one open item.
+
+**Double-confirmed 1 — single-consumer topology.** Codex's main correction (the
+archetype list should feed robots emission; the sitemap rewrite should feed from
+rendered robots metadata; if the rewrite also consumes the archetype list a route can
+drift between "declared non-indexable" and "actually emitted noindex") is the same
+insight as my Round 1 Precision 1 — the archetype set has exactly one direct consumer,
+the finalize noindex stamp, and the sitemap derives downstream from built robots meta
+(.claude/skills/dev-build-astro/scripts/verify-sitemap.js;
+.claude/skills/_shared/libraries/meta-slice/index.js). Two independent rebuttals landed
+on the same single-source topology, so synthesis should treat it as settled, not as a
+live fork.
+
+**Double-confirmed 2 — assert the slot, not the prop.** Codex's Risk-#4 correction (a
+verifier aimed at the prop can pass while the canonical head-slot path is broken; aim it
+at `<slot name="head" />`) is the same move as my Round 1 Concede 3, and the independent
+position it rebuts no longer exists — I already withdrew "assert the prop's robots
+line." Settled. One sharpening the deeper round should add so synthesis does not overread
+it: asserting `<slot name="head" />` survives proves the *carrier* survived assembly; it
+does not prove any archetype actually emits noindex. The head-slot source assertion (Fork
+B) and the archetype-intent assertion (Fork D) are therefore complementary, not
+redundant — synthesis must wire both, and must not let the head-slot check stand in for
+intent coverage (.claude/skills/dev-build-astro/subroutines/finalize/page-assembly-finalize.md;
+.claude/skills/dev-build-astro/scripts/verify-sitemap.js).
+
+**One real residual — how the prune relates to the flatten.** This is the single place
+our two rebuttals actually differ. Codex keeps pruning and flattening as separable steps
+with deterministic prune-then-flatten ordering, the prune "operating on whichever sitemap
+artifact shape exists at its execution point." My Round 1 Concede 1 went further and
+folded the prune *into* the existing `single-sitemap-output` hook to remove the inter-hook
+ordering hazard entirely. These reconcile into something stronger than either alone: one
+hook (`single-sitemap-output`), prune as its first internal operation over whatever
+`sitemap-*.xml` chunk artifacts exist — honoring Codex's multi-file/chunked-output
+risk — then the existing flatten/rename as the last internal step. That yields Codex's
+"handle whichever artifact shape exists" and my "no second hook to order" in one place
+(.claude/skills/dev-build-astro/kit/pattern-astro-config-template.mjs;
+.claude/skills/dev-build-astro/scripts/verify-sitemap.js).
+
+**One sharpening — "de-emphasize" the prop must be an explicit decision, not silence.**
+Codex says synthesis should "either standardize the prop or de-emphasize it, but should
+not silently preserve two directive forms." My Round 1 downgrade ("leave the prop as
+convenience; changing it is optional cleanup") satisfies the de-emphasize branch — once
+the head slot is the contract path, the prop's `noindex, nofollow` no longer gates
+coherence — but to honor Codex's "not silently," de-emphasizing must mean removing the
+prop from the coherence-critical path *and* recording, as a deliberate documented note,
+that its stronger `noindex, nofollow` output is retained only as an opt-in convenience.
+Low-priority and non-blocking, but written down, not implicit
+(.claude/skills/dev-build-astro/kit/pattern-layout-template.astro).
+
+**Still open — the intent assertion's route source.** Codex's closing "one flow"
+(archetype/declaration → rendered bare `noindex` via head slot → sitemap pruned from
+rendered robots → `sitemap-shape` verifies coherence + a new assertion verifies archetypes
+emit noindex) reads as fully closed, but its last node has an unspecified input: the intent
+assertion can only verify "known non-indexable archetypes emit noindex" if it has a
+site-specific source of truth for which routes were meant to be archetypes, and
+`verify-sitemap.js` is a pure dist coherence checker with no such notion
+(.claude/skills/dev-build-astro/scripts/verify-sitemap.js). Codex's rebuttal could not
+engage this — it answered my independent position, which did not raise it — so it stays
+where my Round 1 Precision 2 left it: the single genuinely open implementation-phase
+decision (composition/IA input vs a per-build manifest vs the finalize archetype
+recognizer). Synthesis should carry it as an explicit open item, not fold it into the
+"settled" flow.
+
+**Net after the deeper round.** The extra round surfaced no new architectural fork; it
+converted two of Codex's independent-position corrections into double-confirmed settled
+decisions, merged the one real mechanics difference (fold-and-prune-first over chunked
+artifacts inside `single-sitemap-output`), and re-isolated the one open item. Synthesis can
+commit all four fork directions; it needs the user only for the prop directive-form
+documentation note (non-blocking) and can defer the intent-assertion route source to
+implementation.
+
 ## Addendum Log
 
+- Round 2 rebuttal-of-rebuttal (operator-requested deeper debate) written against Codex's
+  rebuttal addendum: double-confirmed the single-consumer topology and assert-the-head-slot
+  decisions, merged the prune-vs-flatten mechanics into one hook that prunes chunked
+  artifacts first, upgraded the prop de-emphasis to an explicit documented decision, and
+  re-isolated the intent-assertion route source as the one open item.
 - Initial independent planning position written from the imported seed after
   re-resolving all grounding anchors against live build-skill surfaces; centered
   on the divergence that the robots-vs-sitemap coherence gate already exists.
