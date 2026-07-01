@@ -69,8 +69,7 @@ export const BRACKET_PLACEHOLDER_PATTERNS: RegExp[] = [
 ];
 
 // P1: Semantic placeholder patterns - ambiguous completion language
-// Source: 2025-12-17-astro-development-audit.md (lines 406-417)
-// These indicate incomplete work that wasn't flagged by bracket patterns
+// indicating incomplete work that isn't flagged by bracket patterns
 export const SEMANTIC_PLACEHOLDER_PATTERNS: RegExp[] = [
   /\bnot yet implemented\b/gi,
   /\bfuture phase\b/gi,
@@ -90,8 +89,7 @@ export const SEMANTIC_PLACEHOLDER_PATTERNS: RegExp[] = [
 ];
 
 // P2: HTML comment placeholder patterns - component-level markers
-// Source: 2025-12-18-missing-mega-menus-audit.md (lines 453-467)
-// These indicate planned but unimplemented components
+// indicating planned but unimplemented components
 export const HTML_COMMENT_PATTERNS: RegExp[] = [
   /<!--\s*.*Placeholder.*\s*-->/gi,   // Any comment containing "Placeholder"
   /<!--\s*Will be component\s*-->/gi, // Explicit "will be component" markers
@@ -132,19 +130,16 @@ export function isTemplatePath(filePath: string): boolean {
  * Only enforce on .spec/ deliverable paths - framework authoring files are permissive
  */
 export function shouldEnforcePlaceholders(filePath: string): boolean {
-  const normalized = String(filePath).replace(/\\/g, '/');
-  // Only enforce on .spec/ paths (deliverables)
-  // Skip .claude/**, .temp/**, and any other framework paths
+  const normalized = filePath.replace(/\\/g, '/');
+  // Only enforce on .spec/ paths (deliverables); .claude/**, .temp/**,
+  // and other framework paths are permissive
   return normalized.includes('/.spec/') || normalized.startsWith('.spec/');
 }
 
+const USER_APPROVAL_PATTERN = /user approved/i;
+
 /**
- * Find all placeholders in content
- * @param {string} content - The content to check
- * @param {Object} options - Options for detection
- * @param {boolean} options.includeSemanticPatterns - Include semantic patterns (default: true)
- * @param {boolean} options.includeHtmlComments - Include HTML comment patterns (default: true)
- * @param {boolean} options.checkDeferralApproval - Check for unapproved deferrals (default: true)
+ * Find all placeholders in content; each detection category defaults to enabled.
  */
 export function findPlaceholders(content: string, options: FindPlaceholderOptions = {}): PlaceholderFindings {
   const {
@@ -160,41 +155,29 @@ export function findPlaceholders(content: string, options: FindPlaceholderOption
     unapprovedDeferral: []
   };
 
-  // Always check bracket patterns
   for (const pattern of BRACKET_PLACEHOLDER_PATTERNS) {
-    const matches = content.match(pattern) || [];
-    matches.forEach(m => found.bracket.push(m));
+    found.bracket.push(...(content.match(pattern) || []));
   }
 
-  // P1: Check semantic patterns (ambiguous completion language)
   if (includeSemanticPatterns) {
     for (const pattern of SEMANTIC_PLACEHOLDER_PATTERNS) {
-      const matches = content.match(pattern) || [];
-      matches.forEach(m => found.semantic.push(m));
+      found.semantic.push(...(content.match(pattern) || []));
     }
   }
 
-  // P2: Check HTML comment patterns (component-level placeholders)
   if (includeHtmlComments) {
     for (const pattern of HTML_COMMENT_PATTERNS) {
-      const matches = content.match(pattern) || [];
-      matches.forEach(m => found.htmlComment.push(m));
+      found.htmlComment.push(...(content.match(pattern) || []));
     }
   }
 
-  // Check for deferral patterns that require "user approved"
-  // Source: 2025-12-18-missing-mega-menus-audit.md (lines 463-467)
-  if (checkDeferralApproval) {
-    const hasUserApproval = /user approved/i.test(content);
-    if (!hasUserApproval) {
-      for (const pattern of DEFERRAL_PATTERNS_REQUIRING_APPROVAL) {
-        const matches = content.match(pattern) || [];
-        matches.forEach(m => found.unapprovedDeferral.push(m));
-      }
+  // Deferral patterns are allowed only when "user approved" appears in the content
+  if (checkDeferralApproval && !USER_APPROVAL_PATTERN.test(content)) {
+    for (const pattern of DEFERRAL_PATTERNS_REQUIRING_APPROVAL) {
+      found.unapprovedDeferral.push(...(content.match(pattern) || []));
     }
   }
 
-  // Deduplicate each category
   found.bracket = [...new Set(found.bracket)];
   found.semantic = [...new Set(found.semantic)];
   found.htmlComment = [...new Set(found.htmlComment)];
@@ -215,8 +198,6 @@ export function getAllPlaceholders(content: string, options: FindPlaceholderOpti
  * Main validation function
  */
 export function validatePlaceholders(filePath: string, content: string): PlaceholderResult {
-  // Short-circuit for framework authoring files (non-.spec/ paths)
-  // Only enforce placeholder checks on deliverables
   if (!shouldEnforcePlaceholders(filePath)) {
     return { allowed: true, message: 'Placeholder checks skipped for framework files' };
   }
