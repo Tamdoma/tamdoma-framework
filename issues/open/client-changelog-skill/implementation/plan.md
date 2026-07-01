@@ -63,16 +63,28 @@ Prefer the lowest net complexity change that satisfies the issue. Reuse, reshape
 
 ## Review Addendum
 
-Pending.
+### QA Pass - 2026-07-01
+
+- [x] Contract compliance reviewed against the active worktree state.
+- [x] Fixed critical proof-observer defect: `git-workspace` mode now asks Git for `--untracked-files=all`, so untracked new files are observed individually instead of as one directory entry.
+- [x] Re-ran focused changelog fixtures after the proof fix; all seven pass.
+- [x] Re-ran strict TypeScript compile for the new changelog skill scripts after the proof fix; passed.
+- [x] Re-ran `skills:scan --json`; `cast-draft-changelog` shape checks pass.
+- [x] Re-ran `hooks:typecheck`; passed.
+- [x] Re-ran `test:cast-pbn-status-report`; passed.
+- [x] Confirmed placeholder scan over `.claude/skills/cast-draft-changelog` is clean.
+- [x] Confirmed changed scope remains the new skill folder plus `.claude/docs/reference-index.md` and `package.json`; no edits to `humanizer-validator`, `batch.schema.yaml`, `cast-pbn-status-report`, or hook code.
+- [ ] `framework:verify` remains blocked by the pre-existing `hooks:selftest` failure: `dev-build-astro legacy injection remains byte-equivalent`. The same baseline blocker was identified before QA and is not caused by this issue's changed files.
+- [ ] `meta-create-skill` two-trial self-test was not re-run during QA; leave open unless implementer has separate evidence.
 
 ## Regression Checklist
 
-1. Framework verification: `bun run skills:scan --json`, `bun run hooks:typecheck`, `bun run framework:verify` all pass with the new skill present.
-2. New fixture corpus (all seven): pass case with terse honest bullets clearing the settled humanizer subset; unsourced-claim fail; malformed/non-canonical-link fail; no-link non-site work pass; unpublished-site deploy-gate output; humanizer fail; `provided-file-list`-claims-unchanged-file fail.
-3. `bun run test:cast-pbn-status-report` still passes — the precedent skill is untouched.
-4. `humanizer-validator` library untouched (reused via CLI only); `batch.schema.yaml` untouched.
-5. `meta-create-skill` two-trial self-test passes; placeholder scan clean.
-6. Preservation: no cross-skill imports from `cast-pbn-status-report/scripts/lib/`; no new registry surface; no posttool gate registration.
+1. [ ] Framework verification: `bun run framework:verify` passes with the new skill present. QA rerun failed in baseline `hooks:selftest` on `dev-build-astro legacy injection remains byte-equivalent`; `bun run skills:scan --json` and `bun run hooks:typecheck` both pass.
+2. [x] New fixture corpus (all seven): pass case with terse honest bullets clearing the settled humanizer subset; unsourced-claim fail; malformed/non-canonical-link fail; no-link non-site work pass; unpublished-site deploy-gate output; humanizer fail; `provided-file-list`-claims-unchanged-file fail.
+3. [x] `bun run test:cast-pbn-status-report` still passes - the precedent skill is untouched.
+4. [x] `humanizer-validator` library untouched (reused via CLI only); `batch.schema.yaml` untouched.
+5. [ ] `meta-create-skill` two-trial self-test passes. Placeholder scan clean.
+6. [x] Preservation: no cross-skill imports from `cast-pbn-status-report/scripts/lib/`; no new registry surface; no posttool gate registration.
 
 ## Rollout Notes
 
