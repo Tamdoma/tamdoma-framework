@@ -94,17 +94,14 @@ No open required-fix items from this review; the peer subsection's former C-fix 
 - Checker LLM: GPT-5 Codex
 - Addendum authored by: Codex
 - Issue state: C-ready
-- Merge readiness: ready for independent review
-- Summary: The C-fix repair closes the final verification contract and restores an empty assertion-inventory proof while keeping the mechanical harness refactor scoped to the review addendum.
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Clean re-check after the C-fix repair: the implementation matches the plan, the assertion-inventory proof is empty, and all required gates exit 0.
 
 #### Fix Checklist
 
-- [x] Final required gates must be green before this leaf can return to C-ready.
-  - [x] Refreshed the stale `test-library-injection.ts` `dev-build-astro` legacy snapshot for the current CSP library text so `bun run hooks:selftest` exits 0.
-  - [x] Reran `bun run framework:verify` after `hooks:selftest` was green; it exited 0.
-- [x] Restore the empty assertion-inventory proof promised by the plan.
-  - [x] Removed the `testCallCount` diagnostic from the assertion-inventory parity artifact shape and normalized the stored baseline/closeout artifacts so `git --no-pager diff --no-index assertion-inventory-baseline.json assertion-inventory-closeout.json` exits 0.
-  - [x] Recorded the rerun result in the implementation artifacts and parity notes.
+- [x] No open required fixes. Verified `hooks:typecheck`, `hooks:parity`, focused `test-library-injection.ts`, `hooks:selftest`, and `framework:verify` exit 0.
+- [x] Assertion-inventory proof re-verified: generated worktree inventory matches the stored closeout artifact, stored baseline/closeout artifacts diff empty, and `testCallCount` is absent from scanner and artifacts.
+- [x] Scope and artifact placement re-verified: branch diff stays on `.claude/hooks/tests/**` plus four `reference-index.md` rows and active `plan.md`; `package.json`, `harness/run-hook.ts`, `test-enforcement-parity.ts`, `harness/fixtures/`, and modules under test remain untouched.
 
 ## Regression Checklist
 
@@ -160,3 +157,4 @@ The test suite reads clean and deduplicated through three shared `harness/` modu
 - Review - Codex (GPT-5 Codex), 2026-07-02: contract review found two required fixes; issue routed to C-fix.
 - Review - Claude (Claude Fable 5), 2026-07-02: independent contract review with a fresh-context reviewer agent; byte-freeze oracle, gates, exit-semantics equivalence, and overscope re-verified with no undisclosed behavior change and no new required fixes; composed phase over both reviewer subsections is C-fix (peer items open), current phase already C-fix, so held without a transition; control-root and worktree plan.md copies reconciled to identical content.
 - Implementation repair - Codex (GPT-5 Codex), 2026-07-02: fixed both C-fix checklist items; final gates and assertion-inventory artifact diff now exit 0.
+- Review - Codex (GPT-5 Codex), 2026-07-02: clean re-check after C-fix repair; required gates, worktree-vs-closeout inventory diff, stored baseline-vs-closeout inventory diff, scope, and review-subsection composition verified; issue remains C-ready and merge-ready pending operator approval.
