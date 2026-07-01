@@ -30,6 +30,9 @@ interface SkillInvocationResult {
 /** Skill name pattern with category prefixes */
 const SKILL_PREFIX_PATTERN: RegExp = /^(?:admin|arch|cast|design|dev|improve|meta|test|write)-[a-z0-9-]+$/;
 
+/** "You are {skill}" declaration in a task prompt */
+const YOU_ARE_SKILL_PATTERN = /You are ((?:admin|arch|cast|design|dev|improve|meta|test|write)-[a-z0-9-]+)/i;
+
 /**
  * Development skills that require explicit inputs to prevent nested project incidents
  */
@@ -45,13 +48,12 @@ const DEVELOPMENT_SKILLS_REQUIRED_INPUTS: Record<string, string[]> = {
  * Validate development skill inputs are present
  * @param skillName - The skill being invoked
  * @param prompt - The task prompt content
- * @returns { valid, error, hint }
  */
 function validateDevelopmentSkillInputs(skillName: string, prompt: string): DevSkillInputValidation {
-  const required: string[] | undefined = DEVELOPMENT_SKILLS_REQUIRED_INPUTS[skillName];
+  const required = DEVELOPMENT_SKILLS_REQUIRED_INPUTS[skillName];
   if (!required) return { valid: true };
 
-  const missing: string[] = required.filter((input: string) => !prompt.includes(`${input}:`));
+  const missing = required.filter((input) => !prompt.includes(`${input}:`));
 
   if (missing.length > 0) {
     return {
@@ -73,13 +75,11 @@ function validateDevelopmentSkillInputs(skillName: string, prompt: string): DevS
  * Looks for patterns like "You are arch-create-ia" or subagent_type
  */
 function extractAgentName(taskContent: string, subagentType?: string): string | null {
-  // Check subagent_type first - use registry validation
   if (subagentType && (isValidSkillName(subagentType) || SKILL_PREFIX_PATTERN.test(subagentType))) {
     return subagentType;
   }
 
-  // Look for skill prefix pattern in "You are {skill}" declarations
-  const match: RegExpMatchArray | null = taskContent.match(/You are ((?:admin|arch|cast|design|dev|improve|meta|test|write)-[a-z0-9-]+)/i);
+  const match = taskContent.match(YOU_ARE_SKILL_PATTERN);
   if (match) {
     return match[1].toLowerCase();
   }
@@ -96,16 +96,13 @@ function extractAgentName(taskContent: string, subagentType?: string): string | 
  *
  * @param taskContent - The task prompt content
  * @param subagentType - The subagent_type parameter (if any)
- * @returns { shouldWarn, warning, suggestion }
  */
 function validateSkillInvocation(taskContent: string, subagentType: string = ''): SkillInvocationResult {
-  // Skip non-framework skills (use registry or pattern check)
-  const agentName: string | null = extractAgentName(taskContent, subagentType);
+  const agentName = extractAgentName(taskContent, subagentType);
   if (!agentName || !(isValidSkillName(agentName) || SKILL_PREFIX_PATTERN.test(agentName))) {
     return { shouldWarn: false };
   }
 
-  // Check if skill path already included
   if (hasSkillPath(taskContent)) {
     return { shouldWarn: false };
   }
