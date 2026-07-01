@@ -30,6 +30,7 @@ import * as fs from 'fs';
 import { getCurrentPhaseActor } from '../infrastructure/phase-actor';
 import { activeWorkspace, businessDir, repoRoot, specPath, workspaceSpecRelative } from '../infrastructure/paths';
 import { evaluateResumeReadiness, loadFrontmatterFile, type FreshnessPredicateResult, type WorkspaceStateFrontmatter } from './freshness-predicates';
+import { escapeRegex } from './validate-spec-path';
 
 // ============================================================================
 // Types
@@ -56,10 +57,6 @@ interface ToolInput {
 // ============================================================================
 // Path Utilities
 // ============================================================================
-
-function escapeRegex(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
 
 function currentWorkspaceRuntimePrefix(): string | null {
   const workspace = activeWorkspace();
