@@ -44,6 +44,10 @@ export const EXCLUDED_FILES: string[] = [
   'template.md'
 ];
 
+const KEBAB_CASE_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const SECTIONS_HEADING_PATTERN = /## Sections/i;
+const SECTIONS_BLOCK_PATTERN = /## Sections[^\n]*\n([\s\S]*?)(?=\n## |$)/i;
+
 /**
  * Check if file should be validated
  */
@@ -51,10 +55,8 @@ export function shouldValidate(filePath: string): boolean {
   const normalized = repoRelativePath(filePath).toLowerCase();
   const fileName = path.basename(normalized);
 
-  // Only markdown files
   if (!normalized.endsWith('.md')) return false;
 
-  // Exclude specific files
   if (EXCLUDED_FILES.some(ex => fileName.includes(ex.toLowerCase()))) return false;
 
   return matchesContentPath(normalized, CONTENT_PATHS.ARCHITECTURE_WIREFRAMES);
@@ -64,14 +66,14 @@ export function shouldValidate(filePath: string): boolean {
  * Validate kebab-case section ID format
  */
 export function isValidSectionId(id: string): boolean {
-  return /^[a-z0-9]+(-[a-z0-9]+)*$/.test(id);
+  return KEBAB_CASE_PATTERN.test(id);
 }
 
 /**
  * Extract section list items from ## Sections heading
  */
 export function extractSectionOrder(content: string): SectionOrderItem[] | null {
-  const sectionsMatch = content.match(/## Sections[^\n]*\n([\s\S]*?)(?=\n## |$)/i);
+  const sectionsMatch = content.match(SECTIONS_BLOCK_PATTERN);
   if (!sectionsMatch) return null;
 
   const sectionsBlock = sectionsMatch[1];
@@ -92,15 +94,13 @@ export function extractSectionOrder(content: string): SectionOrderItem[] | null 
  * Main validation function — preserves export signature for hooks/index.ts
  */
 export function validateSectionContract(filePath: string, content: string): ContractResult {
-  // Only validate wireframe files
   if (!shouldValidate(filePath)) {
     return { allowed: true, message: 'Not a wireframe file - skipping section list validation' };
   }
 
   const violations: ContractViolation[] = [];
 
-  // Check for Sections heading
-  const hasSections = /## Sections/i.test(content);
+  const hasSections = SECTIONS_HEADING_PATTERN.test(content);
   if (!hasSections) {
     violations.push({
       type: 'missing-sections',
@@ -109,7 +109,6 @@ export function validateSectionContract(filePath: string, content: string): Cont
     });
   }
 
-  // Extract and validate section list
   const sectionList = extractSectionOrder(content);
   if (hasSections && (!sectionList || sectionList.length === 0)) {
     violations.push({
@@ -119,7 +118,6 @@ export function validateSectionContract(filePath: string, content: string): Cont
     });
   }
 
-  // Validate section IDs and numbering
   if (sectionList && sectionList.length > 0) {
     for (let i = 0; i < sectionList.length; i++) {
       const expected = i + 1;
@@ -133,7 +131,6 @@ export function validateSectionContract(filePath: string, content: string): Cont
         break;
       }
 
-      // Validate kebab-case ID format
       if (!isValidSectionId(sectionList[i].name)) {
         violations.push({
           type: 'invalid-section-id',
@@ -144,7 +141,6 @@ export function validateSectionContract(filePath: string, content: string): Cont
     }
   }
 
-  // Generate result
   if (violations.length > 0) {
     const highCount = violations.filter(v => v.severity === 'high').length;
     const mediumCount = violations.filter(v => v.severity === 'medium').length;
