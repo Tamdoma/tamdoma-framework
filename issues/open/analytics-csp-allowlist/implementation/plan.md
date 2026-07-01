@@ -10,18 +10,18 @@ Inherited planning brief: `issues/open/analytics-csp-allowlist/planning/plan.md`
 - Why this implementation matters now: A framework-built site shipped with GA4 beacons silently blocked; the defect recurs across every allowlist-CSP site by construction.
 - Constraints and exclusions: Transport-agnostic (no opinion on `_headers` vs middleware vs Astro-native); excludes nonce/hash and `unsafe-inline` decisions; excludes the already-patched affected site; excludes non-analytics origins (fonts, Lens, Workers, Pages) beyond keeping their existing entries intact.
 - Complexity posture: Prefer the lowest net complexity change that satisfies the issue. Reuse, reshape, or remove existing code when safe instead of layering parallel paths. The gate reuses the generator's own output as its oracle — it never re-encodes the provider map.
-- Execution trigger: Planning approved (A1/B1/C1 settled). Awaiting implementation-synthesis approval before execution (`I-synth → I-ready`).
+- Execution trigger: Planning approved (A1/B1/C1 settled) and implementation synthesis approved by the operator. Execution-ready (`I-ready`).
 
 ## Implementation Scope
 
-Six framework surfaces, in dependency order so each consumes an already-correct upstream:
+Framework surfaces, in dependency order so each consumes an already-correct upstream:
 
 1. `.claude/skills/arch-create-analytics-config/subroutines/output/security-hints.md` — the **generator**; the single authoritative producer of `security.csp_hints`.
 2. `.claude/skills/arch-create-analytics-config/kit/templates/analytics-config.yaml.j2` — the config **template** (placeholder injection).
 3. `.claude/skills/arch-create-analytics-config/kit/config-schema.yaml` — the config **schema** (definition + embedded example).
 4. `.claude/skills/arch-create-analytics-config/kit/contracts.md` — the **contract doc** for `csp_hints`.
 5. `.claude/skills/dev-build-astro/subroutines/analytics/apply-config.md` — the build-side **schema-reference echo**.
-6. `.claude/skills/dev-build-astro/libraries/csp-security-guide.md` and `.claude/skills/dev-build-astro/subroutines/analytics/gtm.md` — the two **derived copies** of the map.
+6. `.claude/skills/arch-create-analytics-config/kit/quickref.md`, `.claude/skills/dev-build-astro/libraries/csp-security-guide.md`, and `.claude/skills/dev-build-astro/subroutines/analytics/gtm.md` — the scoped **derived copies** of the map.
 7. `.claude/skills/test-audit-technical-seo/subroutines/validation/security-audit.md` — the **completeness gate** (Fork C1).
 
 The load-bearing execution constraint: the audit gate compares the located CSP against the generator's own `security.csp_hints` output and never re-encodes the provider→origin matrix. `security.csp_hints` is already enabled-provider-scoped at generation time, so it is the expected set; re-hardcoding the map inside the audit would create a fifth divergent copy and recreate the exact DRY defect this issue removes.
@@ -39,7 +39,7 @@ The load-bearing execution constraint: the audit gate compares the located CSP a
 
 - Corrected, single-sourced provider→origin map in `security-hints.md`, each origin assigned to every directive the provider actually contacts at runtime, with `frame_src` as a first-class directive.
 - `frame_src` plumbed end to end through the `csp_hints` contract: generator output, template placeholder, schema (definition + example), contract doc, and the build-side schema echo — landed as one atomic unit.
-- The two derived doc copies reconciled to the authoritative map, scoped to their analytics-derived blocks, explicitly labelled derived with a back-pointer to `security.csp_hints`.
+- The derived doc copies reconciled to the authoritative map, scoped to their analytics-derived blocks, explicitly labelled derived with a back-pointer to `security.csp_hints`.
 - A required, blocking High-severity completeness finding in `security-audit.md` codebase mode: for each directive, any `csp_hints` origin absent from the located CSP is a miss; comparison is `default-src`-fallback-aware; a missing oracle in an analytics-scoped audit is itself an explicit named finding.
 
 ## Complexity Posture
@@ -90,11 +90,12 @@ These five surfaces move together, or the directive ships half-wired:
 - Apply-config echo: add the `frame_src` key so the shape is complete (lines ~154-196). `.claude/skills/dev-build-astro/subroutines/analytics/apply-config.md`.
 - Verify the template renders with a real `frame_src` value (no leftover `{frame_src_yaml}`).
 
-### Step 3 — Reconcile the two derived copies (scoped + labelled)
+### Step 3 — Reconcile the derived copies (scoped + labelled)
 
+- `quickref.md`: update only the CSP Hints quick reference block; add `frame_src`, GTM/GA4/Clarity directive coverage, and a derived-source back-pointer. `.claude/skills/arch-create-analytics-config/kit/quickref.md`.
 - `csp-security-guide.md`: edit **only** the "Relaxed for Third-Party Services" block (lines ~149-159) — add `frame-src https://www.googletagmanager.com`; add `https://www.googletagmanager.com` and `https://region1.google-analytics.com` to `img-src`; add `https://region1.google-analytics.com` to `connect-src`; add the Clarity origins. Preserve the fonts (`fonts.googleapis.com`, `fonts.gstatic.com`), Lens, `*.pages.dev`, `*.workers.dev`, and `data:` allowances. Do not touch the generic Strict/Astro-native/middleware/platform examples. `.claude/skills/dev-build-astro/libraries/csp-security-guide.md`.
 - `gtm.md` header comment (lines ~30-38): add `region1.google-analytics.com` and the Clarity origins; it already carries `frame-src`/`img-src` for googletagmanager. `.claude/skills/dev-build-astro/subroutines/analytics/gtm.md`.
-- Add a one-line "derived from the analytics phase's `security.csp_hints`; edit that, not this" back-pointer to both, labelled explicitly derived (satisfies AC#2's authoritativeness test).
+- Add a one-line "derived from the analytics phase's `security.csp_hints`; edit that, not this" back-pointer to each, labelled explicitly derived (satisfies AC#2's authoritativeness test).
 
 ### Step 4 — Add the completeness gate (Fork C1, required blocking High)
 
@@ -121,15 +122,15 @@ Merged refinements carried into this brief:
 
 ## Regression Checklist
 
-- [ ] Enabling GTM + GA4 (+ Clarity) yields `csp_hints` whose per-directive union permits every provider runtime origin, `frame_src` included.
-- [ ] The gate fails a fixture whose CSP omits one required origin, and passes when the CSP is complete.
-- [ ] The gate does **not** raise a false positive when a required origin is served via a permissive `default-src` and the named directive is absent (`default-src` fallback honored).
-- [ ] The gate raises an explicit finding when analytics is in scope but no `analytics-config.yaml` / `csp_hints` oracle is found; it stays silent on a genuinely no-analytics audit.
-- [ ] Template renders with a real `frame_src` value — no leftover `{frame_src_yaml}` placeholder.
-- [ ] `bun run hooks:typecheck` and `bun run hooks:verify` pass if any `.ts` or schema-consuming hook is touched.
-- [ ] No regression to non-analytics origins (fonts, Lens, `*.pages.dev`, `*.workers.dev`, `data:`).
-- [ ] Post-change, no *authoritative* provider-origin table exists outside `security.csp_hints`; every retained doc example is labelled derived and back-points to it.
-- [ ] One Clarity host form used consistently across generator, contract doc, schema example, and both derived copies.
+- [x] Enabling GTM + GA4 (+ Clarity) yields `csp_hints` whose per-directive union permits every provider runtime origin, `frame_src` included.
+- [x] The gate fails a fixture whose CSP omits one required origin, and passes when the CSP is complete.
+- [x] The gate does **not** raise a false positive when a required origin is served via a permissive `default-src` and the named directive is absent (`default-src` fallback honored).
+- [x] The gate raises an explicit finding when analytics is in scope but no `analytics-config.yaml` / `csp_hints` oracle is found; it stays silent on a genuinely no-analytics audit.
+- [x] Template renders with a real `frame_src` value — no leftover `{frame_src_yaml}` placeholder.
+- [x] `bun run hooks:typecheck` and `bun run hooks:verify` pass if any `.ts` or schema-consuming hook is touched.
+- [x] No regression to non-analytics origins (fonts, Lens, `*.pages.dev`, `*.workers.dev`, `data:`).
+- [x] Post-change, no *authoritative* provider-origin table exists outside `security.csp_hints`; every retained doc example is labelled derived and back-points to it.
+- [x] One Clarity host form used consistently across generator, contract doc, schema example, and derived copies.
 
 ## Rollout Notes
 
@@ -147,6 +148,7 @@ Enabling any supported analytics provider yields a CSP that already permits ever
 - .claude/skills/arch-create-analytics-config/kit/templates/analytics-config.yaml.j2
 - .claude/skills/arch-create-analytics-config/kit/config-schema.yaml
 - .claude/skills/arch-create-analytics-config/kit/contracts.md
+- .claude/skills/arch-create-analytics-config/kit/quickref.md
 - .claude/skills/dev-build-astro/subroutines/analytics/apply-config.md
 - .claude/skills/dev-build-astro/libraries/csp-security-guide.md
 - .claude/skills/dev-build-astro/subroutines/analytics/gtm.md
@@ -164,3 +166,5 @@ Enabling any supported analytics provider yields a CSP that already permits ever
 
 - 2026-07-01 — Implementation scaffold created during seed import. Awaiting planning approval before implementation planning.
 - 2026-07-01 — Implementation synthesis: judged both independent implementation positions plus both rebuttal addendums. No decision fork remained — both converged on the oracle-reuse gate and A1/B1/C1. Merged Codex's evidence-first ordering and `default-src`-fallback-aware comparison into Claude's four-step structure; kept Claude's template atomicity and single-block guide scope; resolved the missing-oracle question by scoping the finding to analytics-in-scope audits, grounded in the blueprints' confirmed `analytics_config_path` handoff and the confirmed absence of any analytics-config awareness in `security-audit.md`. Execution brief written; phase advances `I-draft → I-synth` pending execution-ready approval.
+- 2026-07-01 — Operator approved the implementation synthesis. Lifecycle advanced `I-synth → I-ready`; the execution brief is now the execution contract for implement-issue.
+- 2026-07-01 — QA pass completed during implementation. Added the stale analytics quickref copy to the derived-copy scope and added explicit security-audit pass/fail/default-src fixture scenarios before marking the remaining regression items complete.
