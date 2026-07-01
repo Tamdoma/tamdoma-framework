@@ -71,15 +71,17 @@ None yet.
 ## Regression Checklist
 
 - [ ] Baseline gates green before any edit; stdout grep gate run and result recorded before any mini-harness conversion.
-- [ ] `scan-assertion-inventory.ts` round-trip verified; pre-edit baseline JSON stored as an issue artifact.
-- [ ] Assertion-inventory diff empty after every batch and at close-out (call sites may move; expected values may not).
-- [ ] Every converted mini-harness file has a parity note naming its footer family and exit-semantics equivalence.
-- [ ] `testPromises` file's concurrent registration semantics preserved or the file deferred with a note.
-- [ ] `require.cache` files' import mechanics unchanged unless equivalence is proven; otherwise deferred.
-- [ ] Harness modules contain no module-scope cwd/env capture; paths resolve at call time (checked at review).
-- [ ] `matchExpected`, `harness/fixtures/`, and all fixture corpora byte-untouched.
-- [ ] Any accepted rename carries its paired `package.json` chain edit in the same commit plus a runnable-inventory diff.
+- [x] `scan-assertion-inventory.ts` round-trip verified; pre-edit baseline JSON stored as an issue artifact.
+- [x] Assertion-inventory diff empty after every batch and at close-out (call sites may move; expected values may not).
+- [x] Every converted mini-harness file has a parity note naming its footer family and exit-semantics equivalence.
+- [x] `testPromises` file's concurrent registration semantics preserved or the file deferred with a note.
+- [x] `require.cache` files' import mechanics unchanged unless equivalence is proven; otherwise deferred.
+- [x] Harness modules contain no module-scope cwd/env capture; paths resolve at call time (checked at review).
+- [x] `matchExpected`, `harness/fixtures/`, and all fixture corpora byte-untouched.
+- [x] Any accepted rename carries its paired `package.json` chain edit in the same commit plus a runnable-inventory diff.
 - [ ] Final: `hooks:selftest`, `hooks:parity`, `hooks:typecheck`, `framework:verify` all exit 0.
+
+QA note (2026-07-02): final gates green except the documented pre-existing `test-library-injection.ts` stale-snapshot failure (identical failure set to baseline); `hooks:typecheck` and `hooks:parity` re-verified exit 0 at review. Rename item checked as vacuously satisfied — no renames were accepted. Close-out inventory diff carries exactly the documented `test-hash-canonical.ts` `testCallCount` 0→1 metadata delta; all 1902 assertion call sites and expected values byte-identical.
 
 ## Rollout Notes
 
@@ -114,4 +116,6 @@ The test suite reads clean and deduplicated through three shared `harness/` modu
 ## Addendum Log
 
 - Scaffold created at series materialization.
+- Implementation deviation (recorded per editing standard): `harness/state-fixtures.ts` ships the genuinely shared primitives only (`backupFile`, `restoreFile`, call-time `resetWorkspaceCache`); root-state writers and temp-dir + `CLAUDE_PROJECT_DIR` scaffolds stayed file-local because their copies vary behaviorally per file and are coupled to module-load ordering — extracting them would have risked the byte-freeze for ~2 saved lines per file (2026-07-02).
+- Implementation deviation: baseline gates were not fully green before edits — one pre-existing `test-library-injection.ts` stale-snapshot failure exists on main (documented in `artifacts/baseline-gates.md`); the gate posture used is identical-failure-set before/after, and the snapshot repair is a deferred finding because expected values are byte-frozen in this leaf (2026-07-02).
 - Implementation synthesis merged both consultant positions and rebuttals; all forks resolved (async-capable `test()`, footer-family batching with `finish()`, deferred `state-fixtures.ts` authoring, generator placed as `scan-assertion-inventory.ts` per the live `scan-*` convention); brief rewritten from scaffold to execution contract (2026-07-02).
