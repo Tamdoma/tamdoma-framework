@@ -34,16 +34,6 @@ try {
  * Required fields for each input_producer entry
  */
 const REQUIRED_ENTRY_FIELDS: string[] = ['description'];
-const OPTIONAL_ENTRY_FIELDS: string[] = [
-  'producer_agent',
-  'producer_skill',
-  'output_path_pattern',
-  'fallback_option',
-  'fallback_description',
-  'prerequisite',
-  'disambiguation',
-  'note'
-];
 
 interface SkillDepsValidationResult {
   allowed: boolean;
@@ -63,7 +53,6 @@ interface InputProducerEntry {
 function validateEntry(name: string, entry: unknown): string[] {
   const errors: string[] = [];
 
-  // Check it's an object
   if (typeof entry !== 'object' || entry === null) {
     errors.push(`${name}: must be an object`);
     return errors;
@@ -71,30 +60,25 @@ function validateEntry(name: string, entry: unknown): string[] {
 
   const typedEntry = entry as InputProducerEntry;
 
-  // Check required fields
   for (const field of REQUIRED_ENTRY_FIELDS) {
-    if ((typedEntry as Record<string, unknown>)[field] === undefined) {
+    if (typedEntry[field] === undefined) {
       errors.push(`${name}: missing required field '${field}'`);
     }
   }
 
-  // Validate producer_skill type (string or array of strings)
   if (typedEntry.producer_skill !== undefined && typedEntry.producer_skill !== null) {
-    if (typeof typedEntry.producer_skill === 'string') {
-      // Valid
-    } else if (Array.isArray(typedEntry.producer_skill)) {
+    if (Array.isArray(typedEntry.producer_skill)) {
       for (const skill of typedEntry.producer_skill) {
         if (typeof skill !== 'string') {
           errors.push(`${name}: producer_skill array must contain only strings`);
           break;
         }
       }
-    } else {
+    } else if (typeof typedEntry.producer_skill !== 'string') {
       errors.push(`${name}: producer_skill must be string or array of strings`);
     }
   }
 
-  // Validate fallback_option is string or null
   if (typedEntry.fallback_option !== undefined && typedEntry.fallback_option !== null) {
     if (typeof typedEntry.fallback_option !== 'string') {
       errors.push(`${name}: fallback_option must be string or null`);
@@ -117,12 +101,10 @@ interface ParsedSkillDepsYaml {
 export function validateSkillDeps(filePath: string, content: string): SkillDepsValidationResult {
   const filename = path.basename(filePath);
 
-  // Only validate skill-dependencies.yaml
   if (filename !== 'skill-dependencies.yaml') {
     return { allowed: true, message: 'Not skill-dependencies.yaml' };
   }
 
-  // Try to parse YAML
   let data: ParsedSkillDepsYaml;
   try {
     data = yaml.load(content) as ParsedSkillDepsYaml;
@@ -140,21 +122,17 @@ export function validateSkillDeps(filePath: string, content: string): SkillDepsV
 
   const errors: string[] = [];
 
-  // Check version field exists
   if (!data.version) {
     errors.push('Missing version field');
   }
 
-  // Check input_producers section exists
   if (!data.input_producers) {
     errors.push('Missing input_producers section');
   } else if (typeof data.input_producers !== 'object') {
     errors.push('input_producers must be an object');
   } else {
-    // Validate each entry
     for (const [name, entry] of Object.entries(data.input_producers)) {
-      const entryErrors = validateEntry(name, entry);
-      errors.push(...entryErrors);
+      errors.push(...validateEntry(name, entry));
     }
   }
 
