@@ -11,6 +11,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
+import { assertEqual, assertNotNull } from './harness/asserts';
 
 const ROOT = process.cwd();
 const ROOT_STATE_PATH = path.join(ROOT, '.spec', 'orchestrator', 'state.md');
@@ -139,21 +140,9 @@ function getStringField(frontmatter: string, key: string): string {
   return match[1].trim();
 }
 
-function assertEqual(actual: unknown, expected: unknown, msg: string): void {
-  if (actual !== expected) {
-    throw new Error(`${msg}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
-  }
-}
-
 function assertNull(actual: unknown, msg: string): void {
   if (actual !== null) {
     throw new Error(`${msg}: expected null, got ${JSON.stringify(actual)}`);
-  }
-}
-
-function assertNotNull(actual: unknown, msg: string): void {
-  if (actual === null || actual === undefined) {
-    throw new Error(`${msg}: expected non-null value`);
   }
 }
 

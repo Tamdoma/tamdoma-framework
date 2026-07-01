@@ -6,6 +6,7 @@
 import { spawnSync, SpawnSyncReturns } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
+import { assertEqual, assertNotNull, assertNull } from './harness/asserts';
 
 const CWD = process.cwd();
 const STATE_DIR = path.join(CWD, '.spec', 'orchestrator');
@@ -171,24 +172,6 @@ function test(name: string, fn: () => void): void {
     failed++;
     console.log(`  \u2717 ${name}`);
     console.log(`    Error: ${(e as Error).message}`);
-  }
-}
-
-function assertEqual(actual: any, expected: any, msg: string): void {
-  if (actual !== expected) {
-    throw new Error(`${msg}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
-  }
-}
-
-function assertNotNull(actual: any, msg: string): void {
-  if (actual === null || actual === undefined) {
-    throw new Error(`${msg}: expected non-null value`);
-  }
-}
-
-function assertNull(actual: any, msg: string): void {
-  if (actual !== null && actual !== undefined) {
-    throw new Error(`${msg}: expected null, got ${JSON.stringify(actual)}`);
   }
 }
 

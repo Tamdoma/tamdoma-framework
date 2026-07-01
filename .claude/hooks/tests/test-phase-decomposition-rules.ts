@@ -20,6 +20,7 @@ import * as fs from 'fs';
 import { parseBlueprintPhases } from '../infrastructure/phase-actor';
 import type { ParsedPhase } from '../infrastructure/phase-actor';
 import { validateYamlFrontmatter } from '../validation/validate-yaml-frontmatter';
+import { assertEqual, assertNotNull } from './harness/asserts';
 
 process.chdir(path.join(__dirname, '../../..'));
 
@@ -90,18 +91,6 @@ function test(name: string, fn: () => void): void {
     results.push({ name, status: 'FAIL', error: (e as Error).message });
     console.log(`  \u2717 ${name}`);
     console.log(`    Error: ${(e as Error).message}`);
-  }
-}
-
-function assertEqual(actual: unknown, expected: unknown, msg: string): void {
-  if (actual !== expected) {
-    throw new Error(`${msg}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
-  }
-}
-
-function assertNotNull(actual: unknown, msg: string): void {
-  if (actual === null || actual === undefined) {
-    throw new Error(`${msg}: expected non-null value`);
   }
 }
 

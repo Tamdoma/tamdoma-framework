@@ -7,6 +7,8 @@ import { setCheckpointGate, getCheckpointGate, readHookState } from '../infrastr
 import { approvePbnGate } from '../../skills/admin-pbn-approve/scripts/resolve-gate';
 import { rejectPbnGate } from '../../skills/admin-pbn-reject/scripts/resolve-gate';
 import { stableJsonForHash } from '../infrastructure/hash-canonical';
+import { test as runTest, finish } from './harness/test-harness';
+import { assert } from './harness/asserts';
 
 const rootStateMdPath = join('.spec', 'orchestrator', 'state.md');
 const statePath = join('.spec', 'workspaces', 'seo', 'orchestrator', '.hook-state.json');
@@ -16,9 +18,6 @@ const backupStateMdPath = `${stateMdPath}.pbn-backup`;
 const backupRootStateMdPath = `${rootStateMdPath}.pbn-backup`;
 const networkId = 'fixture-network-2026-q2';
 const networkRoot = join('.spec', 'workspaces', 'seo', 'deliverables', 'seo', 'satellite-network', networkId);
-
-let passed = 0;
-let failed = 0;
 
 function writeJson(path: string, value: object): void {
   mkdirSync(dirname(path), { recursive: true });
@@ -112,22 +111,12 @@ function restore(): void {
 }
 
 async function test(name: string, fn: () => Promise<void> | void): Promise<void> {
-  try {
+  await runTest(name, async () => {
     restore();
     writeFixture();
     writeStateMd();
     await fn();
-    passed += 1;
-    console.log(`  PASS ${name}`);
-  } catch (error) {
-    failed += 1;
-    console.log(`  FAIL ${name}`);
-    console.log(`    ${(error as Error).message}`);
-  }
-}
-
-function assert(condition: boolean, message: string): void {
-  if (!condition) throw new Error(message);
+  });
 }
 
 console.log('\nPBN Approve Trust Boundary Tests\n');
@@ -171,5 +160,4 @@ await test('reject all leaves stopped gate active', async () => {
 });
 
 restore();
-console.log(`\nResults: ${passed} passed, ${failed} failed\n`);
-process.exit(failed > 0 ? 1 : 0);
+finish();

@@ -4,6 +4,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { scanRepo, toExitCode } from '../scripts/scan-skill-shape';
+import { assert } from './harness/asserts';
 
 interface FixtureTree {
   [relativePath: string]: string;
@@ -26,10 +27,6 @@ function test(name: string, fn: () => void | Promise<void>): void {
       console.log(`  [FAIL] ${name}`);
       console.log(`    ${(e as Error).message}`);
     }));
-}
-
-function assert(condition: boolean, message: string): void {
-  if (!condition) throw new Error(message);
 }
 
 function setupFixture(tree: FixtureTree): { root: string } {

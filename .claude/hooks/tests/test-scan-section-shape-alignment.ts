@@ -5,6 +5,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { scanRepo, toExitCode } from '../scripts/scan-section-shape-alignment';
 import { SECTION_SHAPE_VOCABULARY } from '../../skills/_shared/schemas/section-shape-contract';
+import { assert } from './harness/asserts';
 
 interface FixtureTree {
   [relativePath: string]: string;
@@ -27,10 +28,6 @@ function test(name: string, fn: () => void | Promise<void>): void {
       console.log(`  [FAIL] ${name}`);
       console.log(`    ${(error as Error).message}`);
     }));
-}
-
-function assert(condition: boolean, message: string): void {
-  if (!condition) throw new Error(message);
 }
 
 function setupFixture(tree: FixtureTree): string {
