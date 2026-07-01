@@ -72,9 +72,9 @@ Both consultants converged through the rebuttal round; every fork is resolved on
 - Checked by agent: Claude
 - Checker LLM: Claude Fable 5 (claude-fable-5)
 - Addendum authored by: Claude
-- Issue state: C-fix
-- Merge readiness: not yet merge-ready
-- Summary: Independent re-verification (byte-freeze oracle, gates, overscope, fresh-context reviewer agent) found no undisclosed behavior change and no code-level required fixes; merge readiness is held solely by the peer subsection's open gate and artifact items, which need implementer/operator disposition.
+- Issue state: C-ready
+- Merge readiness: ready for independent review
+- Summary: Independent re-verification (byte-freeze oracle, gates, overscope, fresh-context reviewer agent) found no undisclosed behavior change and no code-level required fixes; the peer subsection's former gate and artifact items are now closed by the C-fix repair.
 
 #### Fix Checklist
 
@@ -85,7 +85,7 @@ Both consultants converged through the rebuttal round; every fork is resolved on
 - [x] Disclosed deviation accepted: `test-lock-ownership.ts` async test now awaited — strictly stronger exit semantics (old code could exit 0 while a failing promise was abandoned); recorded in parity notes and deferred findings.
 - [x] Plan-copy drift reconciled: control-root and worktree `implementation/plan.md` merged to identical content (QA checklist state plus both reviewer subsections).
 
-No open required-fix items from this review; the peer subsection's two open items govern the C-fix hold.
+No open required-fix items from this review; the peer subsection's former C-fix hold is now closed.
 
 ### Review - Codex
 
@@ -93,9 +93,9 @@ No open required-fix items from this review; the peer subsection's two open item
 - Checked by agent: Codex
 - Checker LLM: GPT-5 Codex
 - Addendum authored by: Codex
-- Issue state: C-fix
-- Merge readiness: not yet merge-ready
-- Summary: The mechanical harness refactor is broadly aligned with the scoped code changes, but the implementation does not satisfy its own final verification contract and the recorded assertion-inventory proof is not an empty diff.
+- Issue state: C-ready
+- Merge readiness: ready for independent review
+- Summary: The C-fix repair closes the final verification contract and restores an empty assertion-inventory proof while keeping the mechanical harness refactor scoped to the review addendum.
 
 #### Fix Checklist
 
