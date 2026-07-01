@@ -32,7 +32,7 @@ interface SpecPathResult {
   message: string;
 }
 
-function escapeRegex(value: string): string {
+export function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
@@ -103,7 +103,15 @@ function loadKnownAgents(): string[] {
   }
 }
 
-export const KNOWN_AGENTS: string[] = loadKnownAgents();
+let knownAgents: string[] | null = null;
+
+/** Memoized accessor: defers the orchestrator.md read from import time to first use. */
+function getKnownAgents(): string[] {
+  if (knownAgents === null) {
+    knownAgents = loadKnownAgents();
+  }
+  return knownAgents;
+}
 
 function buildValidSpecPatterns(): SpecPatternDef[] {
   const rootPrefix = rootSpecPrefixPattern();
@@ -363,7 +371,7 @@ function suggestCorrection(invalidPath: string, agentName: string | null): strin
   const workspacePrefix = workspaceSpecRelative();
 
   if (agentName) {
-    for (const known of KNOWN_AGENTS) {
+    for (const known of getKnownAgents()) {
       const distance = levenshteinDistance(agentName, known);
       if (distance > 0 && distance <= 2) {
         suggestions.push(`Did you mean agent "${known}" instead of "${agentName}"?`);
@@ -415,12 +423,12 @@ export function validateSpecPath(filePath: string): SpecPathResult {
     if (!match) continue;
 
     const agent = extractAgent(match);
-    if (agent && !KNOWN_AGENTS.includes(agent)) {
+    if (agent && !getKnownAgents().includes(agent)) {
       const suggestions = suggestCorrection(normalized, agent);
       return {
         allowed: false,
         message: `BLOCKED: Unknown agent "${agent}" in path: ${normalized}\n` +
-          `Known agents: ${KNOWN_AGENTS.join(', ')}\n` +
+          `Known agents: ${getKnownAgents().join(', ')}\n` +
           (suggestions.length > 0 ? suggestions.join('\n') : '')
       };
     }
@@ -465,8 +473,6 @@ export function validateSpecPath(filePath: string): SpecPathResult {
 }
 
 export function reloadKnownAgents(): string[] {
-  const newAgents = loadKnownAgents();
-  KNOWN_AGENTS.length = 0;
-  KNOWN_AGENTS.push(...newAgents);
-  return KNOWN_AGENTS;
+  knownAgents = loadKnownAgents();
+  return knownAgents;
 }

@@ -1,5 +1,5 @@
 {
-  "_generated": "2026-07-01T22:55:15.897Z",
+  "_generated": "2026-07-01T23:07:44.205Z",
   "_version": "1.0.0",
   "files": {
     "index.ts": "22a9ac4b16b2af9725d598a2e6fbcbde1a8050fb45f2c1215635cfe95d3cddcb",
@@ -166,16 +166,16 @@
     "validation/validate-handoff-schema.ts": "a758225560aa55a3b20fc7da29670acffb6b52783637788654024583ace8afd0",
     "validation/validate-log-size.ts": "fa20251eae2cb476aa92f8a83a26e48dd377fcd2909109097a4c1c3edc3e0d0d",
     "validation/validate-mode-source.ts": "6f157c68bcf4eee19db5bdbe0dd71cc0a770919f325c1418a48edfc1fb51d488",
-    "validation/validate-orchestrator-work.ts": "ece9b14dda85d9559538b2c4e8f7aba0629365cf953097c0fc9cfd8be1653c86",
+    "validation/validate-orchestrator-work.ts": "07728f99c47084a2c03508fa67f59e1618eea89e619df85a1593dd72700559ef",
     "validation/validate-paragraph-rhythm.ts": "f6deaac46f9250dbf239b702b7367c08828be5db626636d882986406b307366b",
-    "validation/validate-parallel-execution.ts": "451e543b58c1fe2915d01a7b0e363d30777c3e64dfda608d31898a2b4f9ee4d0",
+    "validation/validate-parallel-execution.ts": "89aa49ae227df340650e79259f4ceb83826b7040f392ae551b5b90b164494843",
     "validation/validate-phase-sequence.ts": "270c9d750799ece23e2734c8ea5ba40b517805a10d100852dddad4f5b958a92b",
     "validation/validate-placeholders.ts": "260978fa371d70359dc77a2234d8139185f96432441a68606e94425295ffd459",
     "validation/validate-producer-consumer-bindings.ts": "4df4755512a5da9344eeb78fe18b96d99a94eab6a2a6dff99bd041db83421147",
     "validation/validate-section-contract.ts": "c655e06748ef2273d396095c150e659cf6b9434a76509943608335ef33d90c60",
     "validation/validate-skill-deps.ts": "b45e8ac1c369cb10b1b2c4a4175e0542c1c3d92fb48363dc5f272c2f68f3f8a7",
     "validation/validate-skill-invocation.ts": "4fce739b1eac4bea0d6d9fa53e44d2a2cd52ae081ff6efa6bde65f65b1e0e540",
-    "validation/validate-spec-path.ts": "59550f72df92c259a0320309b2c2fe2e3ecb521b06d91900f7209c3de98d6090",
+    "validation/validate-spec-path.ts": "b598469c04f26fbd366bc9d94615bfdc629313eb0fb8258f460e903f5b3a42d2",
     "validation/validate-state-transition.ts": "b81938d57795f3f38560f51fd3fc274aa80f500bca5cf8802b83994d5f3f8aa4",
     "validation/validate-tool-budget.ts": "179bc9eba8fe63c57398af189db7352cbbbbeb543dedad0d5c729da435b12a83",
     "validation/validate-yaml-frontmatter.ts": "04ab43ac192b95700c1c476f09951e6b04a9403e4f2d5c2d987395752823cd83"
