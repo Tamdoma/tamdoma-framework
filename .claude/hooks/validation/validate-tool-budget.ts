@@ -11,10 +11,8 @@
  */
 
 import * as fs from 'fs';
-import * as path from 'path';
 import { resolveInRepo } from '../infrastructure/paths';
 
-// Constants
 export const BASE_OUTPUT_BUDGET = 30000; // Max output tokens
 export const MIN_OUTPUT_BUDGET = 20000;  // Minimum usable output
 export const DEFAULT_TOOL_TOKENS = 500;  // Default for unknown tools
@@ -50,8 +48,8 @@ export function loadToolRegistry(): ToolRegistry {
   const configPath = resolveInRepo('.claude', 'mcp-tools.json');
   try {
     return JSON.parse(fs.readFileSync(configPath, 'utf8')) as ToolRegistry;
-  } catch (err) {
-    // Return empty registry if file doesn't exist or is invalid
+  } catch {
+    // Empty registry when the file is missing or invalid
     return { version: '1.0', tools: {} };
   }
 }
@@ -60,8 +58,11 @@ export function loadToolRegistry(): ToolRegistry {
  * Parse mcp_tools from skill frontmatter
  * Simple YAML parsing for the mcp_tools array
  */
+const FRONTMATTER_PATTERN = /^---\n([\s\S]*?)\n---/;
+const INLINE_TOOLS_PATTERN = /mcp_tools:\s*\[(.*)\]/;
+
 export function parseSkillMcpTools(content: string): string[] {
-  const match = content.match(/^---\n([\s\S]*?)\n---/);
+  const match = content.match(FRONTMATTER_PATTERN);
   if (!match) return [];
 
   const lines = match[1].split('\n');
@@ -71,13 +72,11 @@ export function parseSkillMcpTools(content: string): string[] {
   for (const line of lines) {
     if (line.startsWith('mcp_tools:')) {
       inToolsArray = true;
-      // Check for inline array: mcp_tools: []
-      const inlineMatch = line.match(/mcp_tools:\s*\[(.*)\]/);
+      const inlineMatch = line.match(INLINE_TOOLS_PATTERN);
       if (inlineMatch) {
-        const inlineTools = inlineMatch[1].split(',')
+        return inlineMatch[1].split(',')
           .map(t => t.trim().replace(/['"]/g, ''))
           .filter(t => t.length > 0);
-        return inlineTools;
       }
       continue;
     }
@@ -97,7 +96,7 @@ export function parseSkillMcpTools(content: string): string[] {
  * Calculate budget for a skill based on its declared MCP tools
  */
 export function calculateSkillBudget(skillTools: string[], registry: ToolRegistry): SkillBudget {
-  const toolTokens = skillTools.reduce((sum: number, toolName: string): number => {
+  const toolTokens = skillTools.reduce((sum, toolName) => {
     const tool = registry.tools[toolName];
     return sum + (tool?.estimated_tokens || DEFAULT_TOOL_TOKENS);
   }, 0);
@@ -118,7 +117,6 @@ export function calculateSkillBudget(skillTools: string[], registry: ToolRegistr
  * Returns warnings, not errors (tools load anyway)
  */
 export function validateToolBudget(filePath: string, content: string): ToolBudgetResult {
-  // Only validate SKILL.md files
   const normalized = filePath.replace(/\\/g, '/');
   if (!normalized.endsWith('/SKILL.md')) {
     return { valid: true, warnings: [] };
@@ -126,7 +124,6 @@ export function validateToolBudget(filePath: string, content: string): ToolBudge
 
   const skillTools = parseSkillMcpTools(content);
 
-  // No tools declared = no validation needed
   if (skillTools.length === 0) {
     return { valid: true, warnings: [], budget: null };
   }
@@ -134,7 +131,6 @@ export function validateToolBudget(filePath: string, content: string): ToolBudge
   const registry = loadToolRegistry();
   const warnings: string[] = [];
 
-  // Check for unknown tools
   for (const toolName of skillTools) {
     if (!registry.tools[toolName]) {
       warnings.push(`Unknown MCP tool: ${toolName} (using default ${DEFAULT_TOOL_TOKENS} token estimate)`);
@@ -143,10 +139,8 @@ export function validateToolBudget(filePath: string, content: string): ToolBudge
     }
   }
 
-  // Calculate budget
   const budget = calculateSkillBudget(skillTools, registry);
 
-  // Warn if below minimum output budget
   if (budget.belowMinimum) {
     warnings.push(
       `WARNING: Skill tools consume ${budget.toolTokens.toLocaleString()} tokens.\n` +
@@ -172,8 +166,8 @@ export function getSkillBudget(skillPath: string): SkillBudget {
     const skillTools = parseSkillMcpTools(content);
     const registry = loadToolRegistry();
     return calculateSkillBudget(skillTools, registry);
-  } catch (err) {
-    // Return default budget if skill can't be read
+  } catch {
+    // Default budget when the skill file cannot be read
     return {
       toolTokens: 0,
       availableOutput: BASE_OUTPUT_BUDGET,
