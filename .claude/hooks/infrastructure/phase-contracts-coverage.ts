@@ -173,7 +173,7 @@ export function parseTable(
   filePath: string,
   section: NumberedLine[],
   heading: string,
-  expectedHeaders: string[]
+  expectedHeaders: readonly string[]
 ): MarkdownTable {
   const headingPattern = new RegExp(`^###\\s+${heading.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`);
   const headingIndex = section.findIndex((line) => headingPattern.test(line.text.trim()));
@@ -226,25 +226,45 @@ export function parseTable(
   return { rows, lines: rowLines, findings };
 }
 
+interface CoverageParseSetup {
+  root: string;
+  phaseNames: Set<string>;
+  section: NumberedLine[] | null;
+  emptyReport: PhaseContractsCoverageReport;
+}
+
+function prepareCoverageParse(
+  sourcePath: string,
+  repoRoot: string,
+  markdownBody: string,
+  phases: PhaseInfo[]
+): CoverageParseSetup {
+  const root = path.resolve(repoRoot);
+  const content = normalizeNewlines(markdownBody);
+  const lines = content.split('\n').map((text, index) => ({ text, line: index + 1 }));
+  const phaseNames = new Set(phases.map((phase) => phase.name));
+  return {
+    root,
+    phaseNames,
+    section: findPhaseContractsSection(lines),
+    emptyReport: {
+      blueprintPath: normalizePathForReport(root, sourcePath),
+      phases,
+      phaseNames,
+      blocking: [],
+      advisory: [],
+      noBlocking: []
+    }
+  };
+}
+
 export function parsePhaseContractsCoverage(
   sourcePath: string,
   repoRoot: string,
   markdownBody: string,
   phases: PhaseInfo[]
 ): ParsedPhaseContractsCoverage {
-  const root = path.resolve(repoRoot);
-  const content = normalizeNewlines(markdownBody);
-  const lines = content.split('\n').map((text, index) => ({ text, line: index + 1 }));
-  const phaseNames = new Set(phases.map((phase) => phase.name));
-  const section = findPhaseContractsSection(lines);
-  const emptyReport: PhaseContractsCoverageReport = {
-    blueprintPath: normalizePathForReport(root, sourcePath),
-    phases,
-    phaseNames,
-    blocking: [],
-    advisory: [],
-    noBlocking: []
-  };
+  const { root, phaseNames, section, emptyReport } = prepareCoverageParse(sourcePath, repoRoot, markdownBody, phases);
 
   if (!section) {
     return {
@@ -306,19 +326,7 @@ export function parseCoverageOnlyPhaseContracts(
   markdownBody: string,
   phases: PhaseInfo[]
 ): ParsedPhaseContractsCoverage {
-  const root = path.resolve(repoRoot);
-  const content = normalizeNewlines(markdownBody);
-  const lines = content.split('\n').map((text, index) => ({ text, line: index + 1 }));
-  const phaseNames = new Set(phases.map((phase) => phase.name));
-  const section = findPhaseContractsSection(lines);
-  const emptyReport: PhaseContractsCoverageReport = {
-    blueprintPath: normalizePathForReport(root, sourcePath),
-    phases,
-    phaseNames,
-    blocking: [],
-    advisory: [],
-    noBlocking: []
-  };
+  const { root, phaseNames, section, emptyReport } = prepareCoverageParse(sourcePath, repoRoot, markdownBody, phases);
 
   if (!section) {
     return {
