@@ -67,7 +67,7 @@ Verify hreflang tags, language targeting, regional content.
 
 See: `libraries/security-technical-guide.md`
 
-Check HTTPS, security headers, HTTP status codes, redirect chains.
+Check HTTPS, security headers, HTTP status codes, redirect chains. When `validation/security-audit` is selected, pass `handoff.inputs.analytics_config_path` through with `target_url` so analytics-in-scope audits can read `security.csp_hints`.
 
 ### V7. Mobile Indexing Analysis
 

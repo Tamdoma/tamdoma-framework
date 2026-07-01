@@ -155,6 +155,8 @@ phases:
     skill: test-audit-technical-seo
     checkpoint: true
     scope: validation
+    inputs:
+      analytics_config_path: /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml
     subroutines:
       - validation/crawling-analysis
       - validation/security-audit
@@ -815,6 +817,7 @@ Phase group with fork/join parallelism. See SPLIT-02 in phase-decomposition-rule
 **Input:**
 - Built website (URL or codebase path)
 - Prior meta mapping from Phase 2c (for implementation verification)
+- `analytics_config_path`: `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml`
 
 **Output:**
 - `/.spec/workspaces/[workspace]/deliverables/testing/seo-audits/[YYYY-MM-DD]-[project].md`
@@ -1127,7 +1130,7 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 - Built website URL or codebase path
 - Prior meta mapping from Phase 2c (for verification)
 - Business name and type
-- Analytics config path (for implementation reference)
+- `analytics_config_path`: `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml`
 
 **Validation criteria:**
 - Website is built and accessible

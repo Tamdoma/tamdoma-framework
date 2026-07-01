@@ -54,6 +54,9 @@ inputs:
     - key: prior_audit_path
       type: path
       description: "Prior audit path for comparison (optional)"
+    - key: analytics_config_path
+      type: path
+      description: "Analytics config path used by validation/security-audit to read security.csp_hints when analytics is in scope"
     - key: subroutines
       type: array
       description: "Optional ordered subroutine targets to execute exactly. Omit or pass [] for Direct Mode local planning."
@@ -200,7 +203,7 @@ Before dispatching or local-planning, read the handoff JSON from `$ARGUMENTS`, v
 | `validation/content-cluster-validation` | Verify pillar-spoke link integrity. | National validation includes content clusters. | yes | target_url or project path | cluster findings |
 | `validation/crawling-analysis` | Analyze robots.txt, sitemap, canonicals, and indexation. | Crawlability and indexation validation is needed. | yes | target_url or project path | crawlability findings |
 | `validation/ecommerce-seo-validation` | Validate product schema, canonical variants, pagination, and faceted navigation. | Ecommerce validation is in scope. | yes | target_url or project path | ecommerce SEO findings |
-| `validation/security-audit` | Check HTTPS, security headers, status codes, and redirects. | Security or technical validation is in scope. | yes | target_url or project path | security findings |
+| `validation/security-audit` | Check HTTPS, security headers, status codes, redirects, and analytics CSP completeness. | Security or technical validation is in scope. | yes | target_url or project path, optional analytics_config_path | security findings |
 | `validation/spider-findings-ingest` | Normalize Screaming Frog crawl exports into factual per-URL findings. | Spider exports need ingestion before triage. | yes | crawl export files | normalized findings |
 | `validation/spider-findings-triage` | Turn normalized spider findings into a remediation plan. | Spider findings need prioritization. | yes | normalized findings | remediation plan |
 

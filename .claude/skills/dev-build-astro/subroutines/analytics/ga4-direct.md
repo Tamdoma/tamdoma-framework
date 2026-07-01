@@ -30,10 +30,10 @@ Create `src/components/Analytics.astro`:
  * Public ID source:
  * - src/data/analytics.public.json: ga4_measurement_id
  *
- * CSP Requirements:
+ * CSP Requirements (derived from analytics-config `security.csp_hints`; edit that oracle first):
  * - script-src: 'self' https://www.googletagmanager.com
- * - connect-src: 'self' https://www.google-analytics.com https://analytics.google.com
- * - img-src: https://www.google-analytics.com
+ * - connect-src: 'self' https://www.google-analytics.com https://analytics.google.com https://region1.google-analytics.com
+ * - img-src: 'self' https://www.google-analytics.com https://region1.google-analytics.com
  * - NOTE: This component uses inline scripts; CSP must allow them via nonces/hashes (preferred) or 'unsafe-inline'
  */
 

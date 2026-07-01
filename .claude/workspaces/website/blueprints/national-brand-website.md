@@ -156,6 +156,8 @@ phases:
     skill: test-audit-technical-seo
     checkpoint: true
     scope: validation
+    inputs:
+      analytics_config_path: /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml
     subroutines:
       - validation/crawling-analysis
       - validation/security-audit
@@ -865,6 +867,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - Built website (URL or codebase path)
 - Prior meta mapping from Phase 2c
 - Content cluster map from Phase 2c
+- `analytics_config_path`: `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml`
 
 **Output:**
 - `/.spec/workspaces/[workspace]/deliverables/testing/seo-audits/[YYYY-MM-DD]-[project].md`
@@ -1206,7 +1209,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - Built website URL or codebase path
 - Prior meta mapping from Phase 2c
 - Content cluster map from Phase 2c
-- Analytics config path
+- `analytics_config_path`: `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml`
 
 **Validation criteria:**
 - Website is built and accessible

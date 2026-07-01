@@ -449,7 +449,7 @@ Do NOT include content samples, explanations, or next steps.
 - [ ] If Clarity enabled, GTM Custom HTML tag in gtm-desired-state.json
 - [ ] If Clarity enabled, tag fires on All Pages trigger
 - [ ] If Clarity enabled, tag has consent settings
-- [ ] If Clarity enabled, CSP hints include clarity.ms
+- [ ] If Clarity enabled, `security.csp_hints` includes Clarity script, connect, and image origins
 - [ ] If Clarity enabled with ga4-direct container: HALT
 
 ### Config Quality
