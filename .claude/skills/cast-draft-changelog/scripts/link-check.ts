@@ -1,0 +1,55 @@
+#!/usr/bin/env bun
+
+import { ChangelogHalt, haltCodes } from './lib/halt-codes';
+import { readHandoff, type ChangeClaim, type HandoffEnvelope, type ProofResult } from './lib/types';
+import { deriveCanonicalDomain } from './derive-canonical';
+import { renderChangelog } from './render-changelog';
+import { reconcileProof } from './reconcile';
+
+export function applyAndCheckLinks(handoff: HandoffEnvelope, claims: ChangeClaim[], proof: ProofResult): { claims: ChangeClaim[]; canonicalDomain?: string; deployGateNote?: string } {
+  const linkRequired = claims.some((claim) => claim.urlPath !== undefined) || handoff.inputs.link_overrides !== undefined;
+  const canonicalDomain = deriveCanonicalDomain(handoff);
+  if (linkRequired && canonicalDomain === undefined) throw new ChangelogHalt(haltCodes.canonicalDomainMissing, 'links require canonical_domain or deploy-derived canonical host');
+  const linkedClaims = claims.map((claim) => applyLink(handoff, claim, canonicalDomain));
+  for (const claim of linkedClaims) checkClaimLink(claim, canonicalDomain, proof);
+  return {
+    claims: linkedClaims,
+    ...(canonicalDomain === undefined ? {} : { canonicalDomain }),
+    ...(linkRequired ? { deployGateNote: 'Links are structurally verified only; publish before sending.' } : {})
+  };
+}
+
+function applyLink(handoff: HandoffEnvelope, claim: ChangeClaim, canonicalDomain: string | undefined): ChangeClaim {
+  const override = handoff.inputs.link_overrides?.[claim.id];
+  const rawLink = override || claim.urlPath;
+  if (rawLink === undefined) return claim;
+  const url = absoluteUrl(rawLink, canonicalDomain);
+  return { ...claim, url };
+}
+
+function checkClaimLink(claim: ChangeClaim, canonicalDomain: string | undefined, proof: ProofResult): void {
+  if (claim.url === undefined) return;
+  let parsed: URL;
+  try {
+    parsed = new URL(claim.url);
+  } catch {
+    throw new ChangelogHalt(haltCodes.malformedLink, claim.url);
+  }
+  if (canonicalDomain === undefined || parsed.host !== canonicalDomain) throw new ChangelogHalt(haltCodes.nonCanonicalLink, claim.url);
+  const pageSlug = parsed.pathname.replace(/^\/+|\/+$/g, '').replace(/\/index$/, '') || 'index';
+  const mapsToChangedPage = claim.sourceFiles.some((file) => file.includes(pageSlug)) || proof.changedFiles.some((file) => file.includes(pageSlug));
+  if (!mapsToChangedPage) throw new ChangelogHalt(haltCodes.linkUnmappedToChangedPage, `${claim.id}:${parsed.pathname}`);
+}
+
+function absoluteUrl(rawLink: string, canonicalDomain: string | undefined): string {
+  if (rawLink.startsWith('http://') || rawLink.startsWith('https://')) return rawLink;
+  if (!rawLink.startsWith('/')) throw new ChangelogHalt(haltCodes.malformedLink, rawLink);
+  if (canonicalDomain === undefined) throw new ChangelogHalt(haltCodes.canonicalDomainMissing, rawLink);
+  return `https://${canonicalDomain}${rawLink}`;
+}
+
+if (import.meta.main) {
+  const handoff = readHandoff(Bun.argv[2] || '');
+  const rendered = renderChangelog(handoff);
+  console.log(JSON.stringify(applyAndCheckLinks(handoff, rendered.claims, reconcileProof(handoff)), null, 2));
+}
