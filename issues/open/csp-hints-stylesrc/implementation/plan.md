@@ -133,17 +133,30 @@ In `security-hints.md`, leaving `script_src`/`connect_src`/`img_src` byte-for-by
 
 ## Review Addendum
 
-Pending. Populated during checking (`C-*`) if repair items surface.
+### Review - Codex
+
+- Last review date: 2026-07-01
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex
+- Addendum authored by: Codex
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: QA found no contract-blocking issues. The implementation keeps the delta scoped to `style_src` plus the GTM origin, with sibling-owned directives unchanged.
+
+#### Fix Checklist
+- [x] No required fixes from this review.
+  - [x] Verified GTM-only `style_src` generation, non-GTM self-only behavior, template/schema plumbing, echo surfaces, and audit-gate extension against the sibling completeness gate.
+  - [x] Verified GA4/Clarity did not gain `style_src` origins without proof.
 
 ## Regression Checklist
 
-- [ ] A GTM build's `csp_hints` emits `style_src` with `https://www.googletagmanager.com`.
-- [ ] A non-GTM build (`ga4-direct`) emits `style_src: [self]` with no origin — no regression to non-GTM builds.
-- [ ] Existing `style-src` allowances (`'unsafe-inline'`, font hosts) are unchanged.
-- [ ] All non-`style` directives (`script`/`connect`/`img`/`frame`) are unchanged.
-- [ ] Template renders with no leftover `{style_src_yaml}` placeholder and no key-with-nothing serialization.
-- [ ] The three echo surfaces advertise `style_src` consistently (no half-wired key).
-- [ ] `bun run hooks:typecheck` / `bun run hooks:verify` — run only if an actual `.ts` is touched; N/A for the expected `.md`/`.yaml`/`.j2` surface set.
+- [x] A GTM build's `csp_hints` emits `style_src` with `https://www.googletagmanager.com`.
+- [x] A non-GTM build (`ga4-direct`) emits `style_src: [self]` with no origin — no regression to non-GTM builds.
+- [x] Existing `style-src` allowances (`'unsafe-inline'`, font hosts) are unchanged.
+- [x] All non-`style` directives (`script`/`connect`/`img`/`frame`) are unchanged.
+- [x] Template renders with no leftover `{style_src_yaml}` placeholder and no key-with-nothing serialization.
+- [x] The three echo surfaces advertise `style_src` consistently (no half-wired key).
+- [x] `bun run hooks:typecheck` / `bun run hooks:verify` — run only if an actual `.ts` is touched; N/A for the expected `.md`/`.yaml`/`.j2` surface set.
 
 ## Rollout Notes
 
@@ -158,6 +171,7 @@ A GTM-enabled build's generated `csp_hints` carries a `style_src` class with the
 ## Grounding Anchors
 
 - .claude/skills/arch-create-analytics-config/subroutines/output/security-hints.md
+- .claude/skills/arch-create-analytics-config/subroutines/output/write-deliverables.md
 - .claude/skills/arch-create-analytics-config/kit/templates/analytics-config.yaml.j2
 - .claude/skills/arch-create-analytics-config/kit/config-schema.yaml
 - .claude/skills/arch-create-analytics-config/kit/contracts.md
@@ -181,7 +195,11 @@ A GTM-enabled build's generated `csp_hints` carries a `style_src` class with the
 - No live evidence GA4/Clarity load external stylesheets (`gtm.md`, `ga4-direct.md` note inline scripts only); Step 5's required investigation may confirm "nothing to add." (noted)
 - Build-guidance copies (`csp-security-guide.md`, `gtm.md`): functional-vs-documentary label unresolved but immaterial — mandatory either way. Step 0 confirms the build's consumption path so the brief states the right reason. (noted)
 
+- Execution discovered `output/write-deliverables.md` as the template variable table for `analytics-config.yaml.j2`; it now includes `{style_src_yaml}` so the new template placeholder has an assembly contract. The pre-existing `{frame_src_yaml}` omission is sibling-owned and was intentionally left unchanged. (diverged -> resolved)
+- GA4/Clarity stylesheet investigation used official docs plus live framework notes: Google's Tag Platform CSP guide lists Preview Mode `style-src` for GTM, its GA4 section lists script/img/connect/frame without `style-src`, and Microsoft's Clarity CSP guidance names Clarity hosts via `default-src`/allowed sites without a separate stylesheet directive. No GA4 or Clarity `style_src` origins were added. (confirmed)
+
 ## Addendum Log
 
 - 2026-07-01 — Implementation scaffold created during seed import. Awaiting planning approval before implementation planning.
 - 2026-07-01 — Implementation synthesis: merged both independent implementation positions plus both rebuttal addendums into this execution-grade brief. Folded Claude's three echo surfaces into Step 4 (Codex's rebuttal accepted them); made `contracts.md` conditional (Step 6, both converged); adopted Codex's inspect-the-real-root Step 0; recorded the docs-grounded GA4/Clarity evidence bar (Step 5); re-derived the sibling to `D-merge` (unmerged) and reconciled the `C-ready`/`D-merge` divergence; added a canonical key-order coordination step (Step 7) and the build-consumption-path confirmation (Step 0). No unresolved fork; awaiting operator `I-ready` approval.
+- 2026-07-01 — Review - Codex / GPT-5 Codex: checked the implemented worktree diff against the execution brief and regression checklist. No required fixes found; targeted verification covered generator scope, template placeholder rendering, schema parse/default/example, echo surfaces, audit-gate extension, and GA4/Clarity non-addition. Marked merge-ready pending operator approval.
