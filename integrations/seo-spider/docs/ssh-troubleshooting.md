@@ -14,7 +14,7 @@ From the same shell where you run Tamdoma, test SSH manually:
 ssh -i "C:/path/to/id_ed25519" <ssh-user>@<host>
 ```
 
-If manual SSH succeeds, the problem may have been intermittent. Retry `bun run seo-spider:doctor`; the integration already retries short-lived handshake failures.
+If manual SSH succeeds, the problem may have been intermittent. Retry `bun run integration seo-spider doctor`; the integration already retries short-lived handshake failures.
 
 If manual SSH fails, continue below based on the reported reason.
 

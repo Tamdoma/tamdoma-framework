@@ -3,8 +3,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
-import { loadIntegrationConfig } from './_internal/config';
 import { loadRegistry } from './_internal/registry';
+
+const ENV_NAME_PATTERN = /^[A-Z][A-Z0-9_]*$/;
 
 function ensureExists(repoRoot: string, relativePath: string): void {
   if (!fs.existsSync(path.join(repoRoot, relativePath))) {
@@ -28,8 +29,7 @@ async function main(): Promise<void> {
   const repoRoot = process.cwd();
   ensureExists(repoRoot, 'integrations/docs/README.md');
   ensureExists(repoRoot, 'integrations/docs/app-api-contract.md');
-  ensureExists(repoRoot, 'integrations/docs/http-runner.md');
-  ensureExists(repoRoot, 'integrations/docs/cli-shellout.md');
+  ensureExists(repoRoot, 'integrations/docs/integration-contract.md');
   ensureExists(repoRoot, 'integrations/docs/add-integration.md');
 
   if (fs.existsSync(path.join(repoRoot, 'integrations', 'README.md'))) {
@@ -37,23 +37,33 @@ async function main(): Promise<void> {
   }
 
   const registry = await loadRegistry(repoRoot);
-  for (const [integration, module] of Object.entries(registry)) {
-    const config = loadIntegrationConfig(repoRoot, integration);
-    if (config.kind === 'cli-shellout') {
-      for (const file of ['README.md', 'SETUP.md', 'config.yaml', 'secret-env.md']) {
-        ensureExists(repoRoot, `integrations/${integration}/${file}`);
+  for (const [integration, { config, module }] of Object.entries(registry)) {
+    ensureExists(repoRoot, `integrations/${integration}/README.md`);
+
+    if (config.profiles) {
+      for (const [profileName, profile] of Object.entries(config.profiles)) {
+        if (!ENV_NAME_PATTERN.test(profile.credentials.api_key_env)) {
+          throw new Error(
+            `Integration "${integration}" profile "${profileName}" declares invalid credential env name "${profile.credentials.api_key_env}"`
+          );
+        }
       }
-      continue;
     }
 
-    for (const command of ['doctor', 'project', 'pull', 'resolve']) {
-      if (!module.commands[command]) {
-        throw new Error(`Integration "${integration}" is missing command "${command}"`);
+    if (config.commands) {
+      ensureExists(repoRoot, `integrations/${integration}/index.ts`);
+      for (const command of config.commands) {
+        ensureExists(repoRoot, `integrations/${integration}/commands/${command}.ts`);
       }
-      ensureExists(repoRoot, `integrations/${integration}/commands/${command}.ts`);
     }
-    ensureExists(repoRoot, `integrations/${integration}/README.md`);
-    ensureExists(repoRoot, `integrations/${integration}/index.ts`);
+
+    if (config.cli) {
+      ensureExists(repoRoot, `integrations/${integration}/${config.cli.setup_doc}`);
+    }
+
+    if (!module) {
+      ensureExists(repoRoot, `integrations/${integration}/secret-env.md`);
+    }
   }
 
   const runnerSource = fs.readFileSync(path.join(repoRoot, 'integrations', '_runner.ts'), 'utf8');

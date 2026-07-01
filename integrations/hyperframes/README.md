@@ -1,20 +1,21 @@
 # Hyperframes Integration
 
-Hyperframes is a CLI-shellout integration. The framework does not import an `index.ts` module for it and does not expose runner commands through `integrations/_runner.ts`.
+Hyperframes is a config-only integration declaring the `cli` capability. The framework does not import an `index.ts` module for it and does not expose runner commands through `integrations/_runner.ts`.
 
-The pitch workflow invokes the verified npm package directly:
+The pitch workflow invokes the pinned npm package directly, reading the pin from [config.yaml](config.yaml):
 
 ```bash
-npx hyperframes@0.7.17 render <project-dir> --output <clip-output>
+npx <cli.package>@<cli.pinned_version> render <project-dir> --output <clip-output>
 ```
 
-Runtime ownership stays with the upstream `hyperframes` CLI. Tamdoma owns only the pinned dependency, setup instructions, secret-env contract, and the pitch skill handoff that calls the binary.
+Runtime ownership stays with the upstream `hyperframes` CLI. Tamdoma owns only the pinned invocation, setup instructions, secret-env contract, and the pitch skill handoff that calls the binary.
 
 ## Contract
 
-- `config.yaml` declares `kind: cli-shellout`.
+- `config.yaml` declares the `cli` capability block.
 - `cli.package` is `hyperframes`.
 - `cli.binary` is `hyperframes`.
-- `cli.pinned_version` is `0.7.17`.
+- `cli.pinned_version` is the single source of the version pin.
+- `settings` carries `default_fallback_voice` and `render_env_mode` (currently zero-consumer fields).
 - `SETUP.md` documents local prerequisites.
 - `secret-env.md` documents narration credentials consumed by the pitch workflow.

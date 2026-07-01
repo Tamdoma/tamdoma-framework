@@ -35,7 +35,7 @@ If the VPS is already set up and running, a new team member only needs to:
 3. That person adds the key to `C:\ProgramData\ssh\administrators_authorized_keys` on the VPS (see Step 3)
 4. Fix file permissions with the `icacls` command from Step 3
 5. Fill in `.env` with the shared VPS IP, SSH username, and their local key path
-6. Run `bun run seo-spider:doctor` — should pass in 1-2 runs
+6. Run `bun run integration seo-spider doctor` — should pass in 1-2 runs
 
 If this is a brand new VPS that nobody has set up yet, follow the full guide starting at Step 1.
 
@@ -268,7 +268,7 @@ After it finishes, check that a folder appeared inside `C:\data\crawls\test\` wi
 You are done with VPS setup. Go back to your local machine and run:
 
 ```powershell
-bun run seo-spider:doctor
+bun run integration seo-spider doctor
 ```
 
 Doctor will verify the connection from your local machine to the VPS. Fix anything it reports and rerun until all checks pass.

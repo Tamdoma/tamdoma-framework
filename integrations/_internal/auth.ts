@@ -1,15 +1,19 @@
-import { describeHttpError } from '../errors';
-import type { ExchangePayloadBuilderInput, HttpRunnerIntegrationConfig } from '../types';
+import { describeHttpError } from './errors';
+import type { ExchangePayloadBuilderInput, IntegrationAuthConfig, IntegrationConfig } from './types';
+
+export function resolveAuthBaseUrl(auth: IntegrationAuthConfig, profileName: string): string {
+  return auth.base_urls[profileName]!.replace(/\/+$/, '');
+}
 
 interface ExchangeSessionOptions {
   baseUrl: string;
   basePath: string;
   apiKey: string;
   scopes: string[];
-  appConfig: Record<string, unknown>;
+  settings: Record<string, unknown>;
   profile: string;
   envValues: Record<string, string>;
-  config: HttpRunnerIntegrationConfig;
+  config: IntegrationConfig;
   buildExchangePayload: (input: ExchangePayloadBuilderInput) => Record<string, unknown>;
 }
 
@@ -18,7 +22,7 @@ export async function exchangeAgentSession({
   basePath,
   apiKey,
   scopes,
-  appConfig,
+  settings,
   profile,
   envValues,
   config,
@@ -27,7 +31,7 @@ export async function exchangeAgentSession({
   const payload = buildExchangePayload({
     apiKey,
     scopes,
-    appConfig,
+    settings,
     profile,
     envValues,
     config

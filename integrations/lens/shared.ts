@@ -32,8 +32,8 @@ function normalizePath(basePath: string, suffix: string): string {
   return `${left}${right}`;
 }
 
-function getProjectIdEnvName(profile: string, appConfig: Record<string, unknown>): string {
-  const raw = appConfig.project_id_env;
+function getProjectIdEnvName(profile: string, settings: Record<string, unknown>): string {
+  const raw = settings.project_id_env;
   if (typeof raw === 'string' && raw.trim()) {
     return raw.trim();
   }
@@ -43,11 +43,11 @@ function getProjectIdEnvName(profile: string, appConfig: Record<string, unknown>
       return value.trim();
     }
   }
-  throw new Error(`Lens app config is missing app.project_id_env for profile "${profile}"`);
+  throw new Error(`Lens config is missing settings.project_id_env for profile "${profile}"`);
 }
 
-export function getLensProjectId(profile: string, appConfig: Record<string, unknown>, envValues: Record<string, string>): string {
-  const envName = getProjectIdEnvName(profile, appConfig);
+export function getLensProjectId(profile: string, settings: Record<string, unknown>, envValues: Record<string, string>): string {
+  const envName = getProjectIdEnvName(profile, settings);
   const value = envValues[envName];
   if (!value || !value.trim()) {
     throw new Error(`Missing required Lens project id env var: ${envName}`);
@@ -56,12 +56,12 @@ export function getLensProjectId(profile: string, appConfig: Record<string, unkn
 }
 
 export function resolveLensArtifactId(input: ResolveArtifactIdInput): string {
-  return getLensProjectId(input.profile, input.appConfig, input.envValues);
+  return getLensProjectId(input.profile, input.settings, input.envValues);
 }
 
 export function buildLensExchangePayload(input: ExchangePayloadBuilderInput): Record<string, unknown> {
   return {
-    projectId: getLensProjectId(input.profile, input.appConfig, input.envValues),
+    projectId: getLensProjectId(input.profile, input.settings, input.envValues),
     projectApiKey: input.apiKey,
     requestedScopes: input.scopes,
     ttlSec: 900

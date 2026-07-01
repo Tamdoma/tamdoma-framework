@@ -1,6 +1,6 @@
 import type { IntegrationCommand } from '../../_internal/types';
 import {
-  getSeoSpiderAppConfig,
+  getSeoSpiderSettings,
   listRemoteConfigProfiles,
   loadLatestManifest,
   siteSlugFromUrl
@@ -12,7 +12,7 @@ const project: IntegrationCommand = async (ctx) => {
     throw new Error('project requires --url <target>');
   }
 
-  const appConfig = getSeoSpiderAppConfig(ctx.appConfig);
+  const settings = getSeoSpiderSettings(ctx.settings);
   const siteSlug = siteSlugFromUrl(url);
   const lastCrawl = await loadLatestManifest(siteSlug);
   const remoteProfiles = await listRemoteConfigProfiles(ctx);
@@ -25,12 +25,12 @@ const project: IntegrationCommand = async (ctx) => {
       slug: siteSlug
     },
     config: {
-      hostEnv: appConfig.sshHostEnv,
-      userEnv: appConfig.sshUserEnv,
-      sfCliPath: appConfig.sfCliPath,
-      sfConfigDir: appConfig.sfConfigDir,
-      defaultOutputDir: appConfig.defaultOutputDir,
-      defaultExportTier: appConfig.defaultExportTier
+      hostEnv: settings.sshHostEnv,
+      userEnv: settings.sshUserEnv,
+      sfCliPath: settings.sfCliPath,
+      sfConfigDir: settings.sfConfigDir,
+      defaultOutputDir: settings.defaultOutputDir,
+      defaultExportTier: settings.defaultExportTier
     },
     lastCrawl:
       lastCrawl === null

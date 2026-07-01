@@ -4,10 +4,10 @@
 
 ## Commands
 
-- `bun run lens:doctor`
-- `bun run lens:project`
-- `bun run lens:pull`
-- `bun run lens:resolve --id <annotation-id> --confirmed-by-user true`
+- `bun run integration lens doctor`
+- `bun run integration lens project`
+- `bun run integration lens pull`
+- `bun run integration lens resolve --id <annotation-id> --confirmed-by-user true`
 
 ## Required Env Vars
 
@@ -20,7 +20,7 @@
 
 In a clean environment without credentials:
 
-- `bun run lens:doctor` still checks config loading and `/agent/schema`
+- `bun run integration lens doctor` still checks config loading and `/agent/schema`
 - the `env` step reports the missing credential env var
 - the `session` step reports that session exchange was skipped because credentials are missing
 
@@ -36,7 +36,7 @@ This is expected behavior, not a framework crash.
 
 ## Artifacts
 
-`lens:pull` writes:
+`bun run integration lens pull` writes:
 
 - `.temp/integrations/lens/<project-id>/annotations.latest.json`
 - `.temp/integrations/lens/<project-id>/annotations.latest.md`
@@ -45,7 +45,7 @@ The Markdown artifact is human-readable and groups annotations by page URL. The 
 
 ## Write Guard
 
-`lens:resolve` is the only write command in v1. The runner refuses to dispatch it unless `--confirmed-by-user true` is present and the command also requires one explicit `--id`.
+`bun run integration lens resolve` is the only write command in v1. The runner refuses to dispatch it unless `--confirmed-by-user true` is present and the command also requires one explicit `--id`.
 
 ## CSP Requirements
 

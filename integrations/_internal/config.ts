@@ -2,17 +2,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import * as yaml from 'js-yaml';
 import type {
-  CliShelloutConfig,
-  CliShelloutIntegrationConfig,
-  HttpRunnerIntegrationConfig,
+  IntegrationAuthConfig,
+  IntegrationCliConfig,
   IntegrationConfig,
-  IntegrationKind,
   IntegrationProfileConfig,
   IntegrationStatus
 } from './types';
 
 const VALID_STATUSES = new Set<IntegrationStatus>(['active', 'planned', 'disabled']);
-const VALID_KINDS = new Set<IntegrationKind>(['http-runner', 'cli-shellout']);
+const ROOT_FIELDS = new Set(['integration', 'status', 'profiles', 'auth', 'commands', 'cli', 'settings']);
 
 function ensureObject(value: unknown, field: string): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
@@ -35,12 +33,11 @@ function ensureStringArray(value: unknown, field: string): string[] {
   return value.map((entry) => entry.trim());
 }
 
-function validateProfile(profileName: string, raw: unknown, field: string): IntegrationProfileConfig {
+function validateProfile(raw: unknown, field: string): IntegrationProfileConfig {
   const profile = ensureObject(raw, field);
   const credentials = ensureObject(profile.credentials, `${field}.credentials`);
   return {
     ...profile,
-    base_url: ensureString(profile.base_url, `${field}.base_url`),
     env_file: typeof profile.env_file === 'string' ? profile.env_file.trim() : undefined,
     credentials: {
       ...credentials,
@@ -49,28 +46,8 @@ function validateProfile(profileName: string, raw: unknown, field: string): Inte
   };
 }
 
-function validateBaseConfig(config: Record<string, unknown>): {
-  integration: string;
-  kind: IntegrationKind;
-  status: IntegrationStatus;
-} {
-  const integration = ensureString(config.integration, 'integration');
-  const kind = ensureString(config.kind, 'kind') as IntegrationKind;
-  if (!VALID_KINDS.has(kind)) {
-    throw new Error(`Invalid config field "kind": expected one of http-runner, cli-shellout`);
-  }
-  const status = ensureString(config.status, 'status') as IntegrationStatus;
-  if (!VALID_STATUSES.has(status)) {
-    throw new Error(`Invalid config field "status": expected one of active, planned, disabled`);
-  }
-  return { integration, kind, status };
-}
-
-function validateHttpRunnerConfig(
-  config: Record<string, unknown>,
-  base: { integration: string; kind: 'http-runner'; status: IntegrationStatus }
-): HttpRunnerIntegrationConfig {
-  const rawProfiles = ensureObject(config.profiles, 'profiles');
+function validateProfiles(raw: unknown): Record<string, IntegrationProfileConfig> {
+  const rawProfiles = ensureObject(raw, 'profiles');
   const profileEntries = Object.entries(rawProfiles);
   if (profileEntries.length === 0) {
     throw new Error('Invalid config field "profiles": expected at least one profile');
@@ -81,42 +58,66 @@ function validateHttpRunnerConfig(
     if (!profileName.trim()) {
       throw new Error('Invalid config field "profiles": profile key must be non-empty');
     }
-    profiles[profileName] = validateProfile(profileName, profileValue, `profiles.${profileName}`);
+    profiles[profileName] = validateProfile(profileValue, `profiles.${profileName}`);
+  }
+  return profiles;
+}
+
+function validateAuth(
+  raw: unknown,
+  profiles: Record<string, IntegrationProfileConfig> | undefined
+): IntegrationAuthConfig {
+  const auth = ensureObject(raw, 'auth');
+  if (!profiles) {
+    throw new Error('Invalid config field "auth": requires declared profiles');
   }
 
-  const agentApi = ensureObject(config.agent_api, 'agent_api');
-  const app = ensureObject(config.app ?? {}, 'app');
+  const rawBaseUrls = ensureObject(auth.base_urls, 'auth.base_urls');
+  const baseUrls: Record<string, string> = {};
+  for (const [profileName, value] of Object.entries(rawBaseUrls)) {
+    if (!(profileName in profiles)) {
+      throw new Error(`Invalid config field "auth.base_urls": "${profileName}" is not a declared profile`);
+    }
+    baseUrls[profileName] = ensureString(value, `auth.base_urls.${profileName}`);
+  }
+  for (const profileName of Object.keys(profiles)) {
+    if (!(profileName in baseUrls)) {
+      throw new Error(`Invalid config field "auth.base_urls": missing base URL for profile "${profileName}"`);
+    }
+  }
 
   return {
-    ...base,
-    profiles,
-    agent_api: {
-      base_path: ensureString(agentApi.base_path, 'agent_api.base_path'),
-      required_scopes: ensureStringArray(agentApi.required_scopes, 'agent_api.required_scopes')
-    },
-    app
+    base_path: ensureString(auth.base_path, 'auth.base_path'),
+    required_scopes: ensureStringArray(auth.required_scopes, 'auth.required_scopes'),
+    base_urls: baseUrls
   };
 }
 
-function validateCliShelloutConfig(
-  config: Record<string, unknown>,
-  base: { integration: string; kind: 'cli-shellout'; status: IntegrationStatus }
-): CliShelloutIntegrationConfig {
-  const cli = ensureObject(config.cli, 'cli');
+function validateCommands(raw: unknown): string[] {
+  const commands = ensureStringArray(raw, 'commands');
+  if (commands.length === 0) {
+    throw new Error('Invalid config field "commands": expected at least one command');
+  }
+  if (new Set(commands).size !== commands.length) {
+    throw new Error('Invalid config field "commands": duplicate command names');
+  }
+  if (!commands.includes('doctor')) {
+    throw new Error('Invalid config field "commands": command-bearing integrations must declare "doctor"');
+  }
+  return commands;
+}
+
+function validateCli(raw: unknown): IntegrationCliConfig {
+  const cli = ensureObject(raw, 'cli');
   const setupDoc = ensureString(cli.setup_doc, 'cli.setup_doc');
   if (setupDoc !== 'SETUP.md') {
     throw new Error(`Invalid config field "cli.setup_doc": expected SETUP.md`);
   }
-  const validatedCli: CliShelloutConfig = {
+  return {
     package: ensureString(cli.package, 'cli.package'),
     binary: ensureString(cli.binary, 'cli.binary'),
     pinned_version: ensureString(cli.pinned_version, 'cli.pinned_version'),
     setup_doc: 'SETUP.md'
-  };
-
-  return {
-    ...base,
-    cli: validatedCli
   };
 }
 
@@ -126,11 +127,33 @@ export function getIntegrationConfigPath(repoRoot: string, integration: string):
 
 export function validateIntegrationConfig(raw: unknown, sourceLabel = 'config.yaml'): IntegrationConfig {
   const config = ensureObject(raw, sourceLabel);
-  const base = validateBaseConfig(config);
-  if (base.kind === 'http-runner') {
-    return validateHttpRunnerConfig(config, base);
+  for (const key of Object.keys(config)) {
+    if (!ROOT_FIELDS.has(key)) {
+      throw new Error(`Invalid config field "${key}": unknown root field`);
+    }
   }
-  return validateCliShelloutConfig(config, base);
+
+  const integration = ensureString(config.integration, 'integration');
+  const status = ensureString(config.status, 'status') as IntegrationStatus;
+  if (!VALID_STATUSES.has(status)) {
+    throw new Error(`Invalid config field "status": expected one of active, planned, disabled`);
+  }
+
+  const profiles = config.profiles === undefined ? undefined : validateProfiles(config.profiles);
+  const auth = config.auth === undefined ? undefined : validateAuth(config.auth, profiles);
+  const commands = config.commands === undefined ? undefined : validateCommands(config.commands);
+  const cli = config.cli === undefined ? undefined : validateCli(config.cli);
+  const settings = config.settings === undefined ? undefined : { ...ensureObject(config.settings, 'settings') };
+
+  return {
+    integration,
+    status,
+    ...(profiles ? { profiles } : {}),
+    ...(auth ? { auth } : {}),
+    ...(commands ? { commands } : {}),
+    ...(cli ? { cli } : {}),
+    ...(settings ? { settings } : {})
+  };
 }
 
 export function loadIntegrationConfig(repoRoot: string, integration: string): IntegrationConfig {

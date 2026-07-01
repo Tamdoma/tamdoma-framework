@@ -3,7 +3,6 @@ import doctor from './commands/doctor';
 import project from './commands/project';
 import pull from './commands/pull';
 import resolve from './commands/resolve';
-import { buildSeoSpiderExchangePayload, resolveSeoSpiderArtifactId } from './shared';
 
 const seoSpider: IntegrationModule = {
   integration: 'seo-spider',
@@ -13,11 +12,7 @@ const seoSpider: IntegrationModule = {
     pull,
     resolve
   },
-  writeCommands: ['resolve'],
-  degradedCommands: ['doctor', 'project', 'pull', 'resolve'],
-  artifactScopedCommands: [],
-  buildExchangePayload: buildSeoSpiderExchangePayload,
-  resolveArtifactId: resolveSeoSpiderArtifactId
+  writeCommands: ['resolve']
 };
 
 export default seoSpider;

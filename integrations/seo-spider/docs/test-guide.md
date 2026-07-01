@@ -166,20 +166,20 @@ In Terminal 2, run these one by one:
 ```powershell
 bun run integrations:verify
 bun run framework:verify
-bun run seo-spider:doctor
+bun run integration seo-spider doctor
 ```
 
 What should happen:
 
 - `integrations:verify` passes
 - `framework:verify` passes
-- `seo-spider:doctor` passes all required steps
+- `bun run integration seo-spider doctor` passes all required steps
 
 If `doctor` fails:
 
 1. stop
 2. fix only the first failing thing
-3. run `bun run seo-spider:doctor` again
+3. run `bun run integration seo-spider doctor` again
 
 Keep doing that until doctor passes.
 
@@ -327,7 +327,7 @@ The test is successful if all of these are true:
 
 - stop
 - fix the first failing step only
-- rerun `bun run seo-spider:doctor`
+- rerun `bun run integration seo-spider doctor`
 
 ### If crawl files never appear in `seo\...`
 

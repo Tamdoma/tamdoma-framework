@@ -1,5 +1,4 @@
 integration: hyperframes
-kind: cli-shellout
 status: active
 
 cli:
@@ -8,5 +7,7 @@ cli:
   pinned_version: "0.7.17"
   setup_doc: SETUP.md
 
-default_fallback_voice: kokoro://am_michael
-render_env_mode: local
+# Both settings fields are zero-consumer: nothing in the repo reads them yet.
+settings:
+  default_fallback_voice: kokoro://am_michael
+  render_env_mode: local

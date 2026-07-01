@@ -21,8 +21,7 @@ function makeTempRepo(): string {
   fs.mkdirSync(path.join(repoRoot, 'integrations', 'docs'), { recursive: true });
   fs.writeFileSync(path.join(repoRoot, 'integrations', 'docs', 'README.md'), '# docs\n');
   fs.writeFileSync(path.join(repoRoot, 'integrations', 'docs', 'app-api-contract.md'), '# app api\n');
-  fs.writeFileSync(path.join(repoRoot, 'integrations', 'docs', 'http-runner.md'), '# http\n');
-  fs.writeFileSync(path.join(repoRoot, 'integrations', 'docs', 'cli-shellout.md'), '# cli\n');
+  fs.writeFileSync(path.join(repoRoot, 'integrations', 'docs', 'integration-contract.md'), '# contract\n');
   fs.writeFileSync(path.join(repoRoot, 'integrations', 'docs', 'add-integration.md'), '# add\n');
   fs.writeFileSync(path.join(repoRoot, 'integrations', '_runner.ts'), 'export const runnerFixture = true;\n');
 
@@ -31,7 +30,6 @@ function makeTempRepo(): string {
   fs.writeFileSync(
     path.join(integrationRoot, 'config.yaml'),
     `integration: hyperframes
-kind: cli-shellout
 status: active
 
 cli:
@@ -47,13 +45,12 @@ cli:
   return repoRoot;
 }
 
-describe('hyperframes cli-shellout integration', () => {
+describe('hyperframes config-only integration', () => {
   test('validates config and registers without an index module', async () => {
     const repoRoot = makeTempRepo();
     const config = loadIntegrationConfig(repoRoot, 'hyperframes');
     expect(config).toMatchObject({
       integration: 'hyperframes',
-      kind: 'cli-shellout',
       cli: {
         package: 'hyperframes',
         binary: 'hyperframes',
@@ -63,10 +60,10 @@ describe('hyperframes cli-shellout integration', () => {
     });
 
     const registry = await loadRegistry(repoRoot);
-    expect(registry.hyperframes).toMatchObject({
+    expect(registry.hyperframes?.module).toBeNull();
+    expect(registry.hyperframes?.config).toMatchObject({
       integration: 'hyperframes',
-      commands: {},
-      writeCommands: []
+      status: 'active'
     });
 
     const verifyResult = spawnSync('bun', [path.resolve(import.meta.dir, '..', 'verify.ts')], {
@@ -77,7 +74,7 @@ describe('hyperframes cli-shellout integration', () => {
     expect(verifyResult.status).toBe(0);
   });
 
-  test('runner rejects cli-shellout integrations before command lookup', async () => {
+  test('runner rejects config-only integrations before command lookup', async () => {
     const repoRoot = makeTempRepo();
     await expect(runIntegrationCli(['hyperframes', 'doctor'], { cwd: repoRoot })).rejects.toThrow(
       'Integration "hyperframes" does not expose runner commands'

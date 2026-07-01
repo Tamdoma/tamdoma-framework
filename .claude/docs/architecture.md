@@ -75,7 +75,7 @@ Hooks under `/.claude/hooks/` enforce:
 
 Use this distinction:
 - service: the framework starts and manages the process locally
-- integration: the framework talks to an external app API it does not host
+- integration: the framework bridges to an external tool it does not own — an app API, a remote machine, or a pinned local CLI — through one declared contract under `integrations/<slug>/`
 
 Examples:
 - browser automation is a global skill installed at `~/.claude/skills/browser-core/` and `~/.codex/skills/browser-core/` (dev home: `/.claude/browser-core/`)
@@ -112,19 +112,22 @@ External integrations live under `integrations/` at the repo root. The `loadRegi
 
 1. Scanning `integrations/` for directories (excluding `_internal`, `docs`, `tests`)
 2. Checking each directory for a `config.yaml` file
-3. Loading and validating the module shape (must export `integration`, `commands`, `writeCommands`, `buildExchangePayload`)
-4. Building a registry keyed by directory slug
+3. Validating the config's declared capability blocks and, when the config declares `commands`, importing `index.ts` and cross-checking the module's command keys against the declared list
+4. Building a registry of `{ config, module }` entries keyed by directory slug (config-only integrations carry no module)
 
-This means adding a new integration requires only creating a directory with `config.yaml` and the required module exports — no manual registration.
+Adding a new integration requires only creating `integrations/<slug>/` with a `config.yaml` (plus `index.ts` when it declares commands) — no manual registration and no package.json edit. Commands run through the one canonical entrypoint: `bun run integration <slug> <command>`.
 
-### Integration Kinds
+### Integration Capability Blocks
 
-Each integration root declares a mandatory `kind` in `config.yaml`.
+There is no kind taxonomy. Every integration declares the universal `integration` and `status` fields plus only the optional capability blocks it actually has:
 
-- `http-runner` integrations expose an app-side agent API, `index.ts`, and runner commands.
-- `cli-shellout` integrations expose a pinned local CLI contract and do not require `index.ts` or command files.
+- `profiles` — named credential environments; the credential env is enforced for every command except the always-tolerant `doctor`
+- `auth` — HTTP session exchange against an app-side agent API, with per-profile base URLs (requires `profiles`)
+- `commands` — runner commands exposed through `index.ts`; `doctor` is mandatory whenever commands are declared
+- `cli` — a pinned local CLI contract
+- `settings` — the single validated bucket for integration-specific configuration
 
-The current contracts are documented under `integrations/docs/http-runner.md` and `integrations/docs/cli-shellout.md`.
+The contract is documented under `integrations/docs/integration-contract.md`.
 
 ## Skill Discovery
 

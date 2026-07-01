@@ -1,4 +1,4 @@
-import { exchangeAgentSession } from '../../_internal/http-runner/session';
+import { exchangeAgentSession } from '../../_internal/auth';
 import type { IntegrationCommand } from '../../_internal/types';
 import { buildLensExchangePayload, lensRequestJson } from '../shared';
 
@@ -50,11 +50,11 @@ const doctor: IntegrationCommand = async (ctx) => {
   } else {
     try {
       const exchange = await exchangeAgentSession({
-        baseUrl: ctx.baseUrl,
-        basePath: ctx.basePath,
+        baseUrl: ctx.baseUrl!,
+        basePath: ctx.basePath!,
         apiKey: ctx.apiKey,
-        scopes: ctx.requiredScopes,
-        appConfig: ctx.appConfig,
+        scopes: ctx.requiredScopes!,
+        settings: ctx.settings,
         profile: ctx.profile,
         envValues: ctx.envValues,
         config: ctx.config,

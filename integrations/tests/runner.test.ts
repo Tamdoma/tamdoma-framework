@@ -4,8 +4,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 import { validateIntegrationConfig } from '../_internal/config';
 import { loadRegistry } from '../_internal/registry';
-import { resolveIntegrationProfile } from '../_internal/http-runner/profile';
-import lens from '../lens/index';
+import { resolveIntegrationProfile } from '../_internal/profiles';
 import { assertWriteGuard, resolveArtifactDir, runIntegrationCli } from '../_runner';
 
 const originalFetch = globalThis.fetch;
@@ -30,50 +29,56 @@ function makeTempDir(): string {
 
 interface TestIntegrationOptions {
   commands?: string[];
-  degradedCommands?: string[];
+  declaredCommands?: string[];
+  includeAuth?: boolean;
+  includeProfiles?: boolean;
   artifactScopedCommands?: string[];
   includeResolveArtifactId?: boolean;
+  includeExchangePayload?: boolean;
   writeCommandsSource?: string;
 }
 
 function createIntegrationRepo({
-  commands = ['doctor', 'pull', 'resolve'],
-  degradedCommands,
+  commands = ['doctor', 'pull'],
+  declaredCommands,
+  includeAuth = false,
+  includeProfiles = true,
   artifactScopedCommands,
   includeResolveArtifactId = false,
+  includeExchangePayload = includeAuth,
   writeCommandsSource = '[]'
 }: TestIntegrationOptions = {}): string {
   const repoRoot = makeTempDir();
   const integrationDir = path.join(repoRoot, 'integrations', 'demo');
   fs.mkdirSync(integrationDir, { recursive: true });
 
-  fs.writeFileSync(
-    path.join(integrationDir, 'config.yaml'),
-    `integration: demo
-kind: http-runner
-status: active
-
-profiles:
-  local:
-    base_url: https://demo.example.com
-    credentials:
-      api_key_env: DEMO_API_KEY
-
-agent_api:
-  base_path: /agent
-  required_scopes:
-    - demo.read
-
-app: {}
-`
-  );
+  const declared = declaredCommands ?? commands;
+  const configLines = ['integration: demo', 'status: active', ''];
+  if (includeProfiles) {
+    configLines.push('profiles:', '  local:', '    credentials:', '      api_key_env: DEMO_API_KEY', '');
+  }
+  if (includeAuth) {
+    configLines.push(
+      'auth:',
+      '  base_path: /agent',
+      '  required_scopes:',
+      '    - demo.read',
+      '  base_urls:',
+      '    local: https://demo.example.com',
+      ''
+    );
+  }
+  if (declared.length > 0) {
+    configLines.push('commands:', ...declared.map((command) => `  - ${command}`), '');
+  }
+  fs.writeFileSync(path.join(integrationDir, 'config.yaml'), `${configLines.join('\n')}\n`);
 
   const commandEntries = commands.map((command) => `    ${command}: handler`).join(',\n');
-  const degradedSource = degradedCommands ? `,\n  degradedCommands: ${JSON.stringify(degradedCommands)}` : '';
   const artifactScopedSource = artifactScopedCommands
     ? `,\n  artifactScopedCommands: ${JSON.stringify(artifactScopedCommands)}`
     : '';
   const resolveArtifactIdSource = includeResolveArtifactId ? `,\n  resolveArtifactId: () => 'artifact_123'` : '';
+  const exchangePayloadSource = includeExchangePayload ? `,\n  buildExchangePayload: () => ({ ok: true })` : '';
 
   fs.writeFileSync(
     path.join(integrationDir, 'index.ts'),
@@ -91,8 +96,7 @@ export default {
   commands: {
 ${commandEntries}
   },
-  writeCommands: ${writeCommandsSource}${degradedSource}${artifactScopedSource},
-  buildExchangePayload: () => ({ ok: true })${resolveArtifactIdSource}
+  writeCommands: ${writeCommandsSource}${artifactScopedSource}${exchangePayloadSource}${resolveArtifactIdSource}
 };
 `
   );
@@ -100,80 +104,116 @@ ${commandEntries}
   return repoRoot;
 }
 
+function createConfigOnlyRepo(): string {
+  const repoRoot = makeTempDir();
+  const integrationDir = path.join(repoRoot, 'integrations', 'demo');
+  fs.mkdirSync(integrationDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(integrationDir, 'config.yaml'),
+    `integration: demo
+status: active
+
+cli:
+  package: demo
+  binary: demo
+  pinned_version: "1.0.0"
+  setup_doc: SETUP.md
+`
+  );
+  return repoRoot;
+}
+
 describe('integration config validation', () => {
   test('names missing integration field', () => {
     expect(() =>
       validateIntegrationConfig({
-        status: 'active',
-        profiles: {},
-        agent_api: { base_path: '/agent', required_scopes: ['annotations.read'] },
-        app: {}
+        status: 'active'
       })
     ).toThrow('integration');
   });
 
-  test('rejects missing kind field', () => {
+  test('rejects unknown root fields including the deleted kind taxonomy', () => {
     expect(() =>
       validateIntegrationConfig({
         integration: 'lens',
-        status: 'active',
-        profiles: {
-          local: {
-            base_url: 'http://127.0.0.1:8787',
-            credentials: { api_key_env: 'LENS_PROJECT_API_KEY_LOCAL' }
-          }
-        },
-        agent_api: { base_path: '/agent', required_scopes: ['annotations.read'] },
-        app: {}
+        kind: 'http-runner',
+        status: 'active'
       })
-    ).toThrow('kind');
+    ).toThrow('Invalid config field "kind": unknown root field');
   });
 
   test('names invalid status field', () => {
     expect(() =>
       validateIntegrationConfig({
         integration: 'lens',
-        kind: 'http-runner',
-        status: 'broken',
-        profiles: {
-          local: {
-            base_url: 'http://127.0.0.1:8787',
-            credentials: { api_key_env: 'LENS_PROJECT_API_KEY_LOCAL' }
-          }
-        },
-        agent_api: { base_path: '/agent', required_scopes: ['annotations.read'] },
-        app: {}
+        status: 'broken'
       })
     ).toThrow('status');
   });
 
-  test('names missing profiles field', () => {
+  test('rejects auth without declared profiles', () => {
     expect(() =>
       validateIntegrationConfig({
         integration: 'lens',
-        kind: 'http-runner',
         status: 'active',
-        agent_api: { base_path: '/agent', required_scopes: ['annotations.read'] },
-        app: {}
+        auth: { base_path: '/agent', required_scopes: ['annotations.read'], base_urls: {} }
       })
-    ).toThrow('profiles');
+    ).toThrow('Invalid config field "auth": requires declared profiles');
   });
 
-  test('names missing agent_api field', () => {
+  test('rejects auth base_urls keys that are not declared profiles', () => {
     expect(() =>
       validateIntegrationConfig({
         integration: 'lens',
-        kind: 'http-runner',
         status: 'active',
         profiles: {
-          local: {
-            base_url: 'http://127.0.0.1:8787',
-            credentials: { api_key_env: 'LENS_PROJECT_API_KEY_LOCAL' }
-          }
+          local: { credentials: { api_key_env: 'LENS_PROJECT_API_KEY_LOCAL' } }
         },
-        app: {}
+        auth: {
+          base_path: '/agent',
+          required_scopes: ['annotations.read'],
+          base_urls: { local: 'http://127.0.0.1:8787', staging: 'https://staging.example.com' }
+        }
       })
-    ).toThrow('agent_api');
+    ).toThrow('"staging" is not a declared profile');
+  });
+
+  test('rejects declared profiles without an auth base URL', () => {
+    expect(() =>
+      validateIntegrationConfig({
+        integration: 'lens',
+        status: 'active',
+        profiles: {
+          local: { credentials: { api_key_env: 'LENS_PROJECT_API_KEY_LOCAL' } },
+          prod: { credentials: { api_key_env: 'LENS_PROJECT_API_KEY_PROD' } }
+        },
+        auth: {
+          base_path: '/agent',
+          required_scopes: ['annotations.read'],
+          base_urls: { local: 'http://127.0.0.1:8787' }
+        }
+      })
+    ).toThrow('missing base URL for profile "prod"');
+  });
+
+  test('requires doctor whenever commands are declared', () => {
+    expect(() =>
+      validateIntegrationConfig({
+        integration: 'lens',
+        status: 'active',
+        commands: ['pull']
+      })
+    ).toThrow('must declare "doctor"');
+  });
+
+  test('rejects a non-object settings bucket', () => {
+    expect(() =>
+      validateIntegrationConfig({
+        integration: 'lens',
+        status: 'active',
+        settings: 'nope'
+      })
+    ).toThrow('settings');
   });
 });
 
@@ -181,20 +221,11 @@ describe('profile resolution', () => {
   test('prefers CLI profile over env profile over default local', () => {
     const config = validateIntegrationConfig({
       integration: 'lens',
-      kind: 'http-runner',
       status: 'active',
       profiles: {
-        local: {
-          base_url: 'http://127.0.0.1:8787',
-          credentials: { api_key_env: 'LOCAL_KEY' }
-        },
-        prod: {
-          base_url: 'https://lens.example.com',
-          credentials: { api_key_env: 'PROD_KEY' }
-        }
-      },
-      agent_api: { base_path: '/agent', required_scopes: ['annotations.read'] },
-      app: {}
+        local: { credentials: { api_key_env: 'LOCAL_KEY' } },
+        prod: { credentials: { api_key_env: 'PROD_KEY' } }
+      }
     });
 
     const fromCli = resolveIntegrationProfile({
@@ -222,6 +253,22 @@ describe('profile resolution', () => {
     });
     expect(fromDefault.name).toBe('local');
   });
+
+  test('rejects integrations that do not declare profiles', () => {
+    const config = validateIntegrationConfig({
+      integration: 'lens',
+      status: 'active'
+    });
+
+    expect(() =>
+      resolveIntegrationProfile({
+        repoRoot: makeTempDir(),
+        config,
+        args: {},
+        ambientEnv: {}
+      })
+    ).toThrow('Integration "lens" does not declare profiles');
+  });
 });
 
 describe('runner guardrails', () => {
@@ -230,28 +277,9 @@ describe('runner guardrails', () => {
     expect(() => assertWriteGuard('resolve', { 'confirmed-by-user': 'true' }, ['resolve'])).not.toThrow();
   });
 
-  test('normalizes pull artifact directory under .temp/integrations/<app>/<project-id>', async () => {
+  test('normalizes pull artifact directory under .temp/integrations/<app>/<artifact-id>', async () => {
     const repoRoot = makeTempDir();
-    const artifactDir = await resolveArtifactDir(repoRoot, 'lens', true, () =>
-      lens.resolveArtifactId!({
-        profile: 'local',
-        envValues: { LENS_PROJECT_ID_LOCAL: 'proj_123' },
-        appConfig: { project_id_env: { local: 'LENS_PROJECT_ID_LOCAL' } },
-        config: validateIntegrationConfig({
-          integration: 'lens',
-          kind: 'http-runner',
-          status: 'active',
-          profiles: {
-            local: {
-              base_url: 'http://127.0.0.1:8787',
-              credentials: { api_key_env: 'LENS_PROJECT_API_KEY_LOCAL' }
-            }
-          },
-          agent_api: { base_path: '/agent', required_scopes: ['annotations.read'] },
-          app: { project_id_env: { local: 'LENS_PROJECT_ID_LOCAL' } }
-        })
-      })
-    );
+    const artifactDir = await resolveArtifactDir(repoRoot, 'lens', true, () => 'proj_123');
 
     expect(artifactDir).toBe(path.join(repoRoot, '.temp', 'integrations', 'lens', 'proj_123'));
   });
@@ -264,20 +292,17 @@ describe('runner guardrails', () => {
   });
 
   test('rejects unknown commands before running the integration', async () => {
-    const repoRoot = createIntegrationRepo({ commands: ['pull'] });
+    const repoRoot = createIntegrationRepo();
 
     await expect(runIntegrationCli(['demo', 'missing'], { cwd: repoRoot, ambientEnv: {} })).rejects.toThrow(
       'Unknown command "missing" for integration "demo"'
     );
   });
 
-  test('allows declared degraded commands to run without credentials', async () => {
-    const repoRoot = createIntegrationRepo({
-      commands: ['pull'],
-      degradedCommands: ['pull']
-    });
+  test('runs doctor credential-tolerant when the credential env is missing', async () => {
+    const repoRoot = createIntegrationRepo();
 
-    const result = await runIntegrationCli(['demo', 'pull'], { cwd: repoRoot, ambientEnv: {} });
+    const result = await runIntegrationCli(['demo', 'doctor'], { cwd: repoRoot, ambientEnv: {} });
 
     expect(result).toMatchObject({
       ok: true,
@@ -287,11 +312,16 @@ describe('runner guardrails', () => {
     });
   });
 
-  test('skips runner-managed session exchange for declared degraded commands even when credentials exist', async () => {
-    const repoRoot = createIntegrationRepo({
-      commands: ['pull'],
-      degradedCommands: ['pull']
-    });
+  test('requires credentials for every non-doctor command on profile-declaring integrations', async () => {
+    const repoRoot = createIntegrationRepo();
+
+    await expect(runIntegrationCli(['demo', 'pull'], { cwd: repoRoot, ambientEnv: {} })).rejects.toThrow(
+      'Missing required credential env var: DEMO_API_KEY'
+    );
+  });
+
+  test('skips session exchange for integrations without auth even when credentials exist', async () => {
+    const repoRoot = createIntegrationRepo();
     globalThis.fetch = mock(() => {
       throw new Error('runner-managed session exchange should be skipped');
     }) as typeof fetch;
@@ -308,48 +338,69 @@ describe('runner guardrails', () => {
     });
   });
 
-  test('requires credentials for commands not declared as degraded', async () => {
-    const repoRoot = createIntegrationRepo({ commands: ['pull'] });
+  test('runs session exchange for auth-declaring integrations on non-doctor commands', async () => {
+    const repoRoot = createIntegrationRepo({ includeAuth: true });
+    const requests: string[] = [];
+    globalThis.fetch = mock((input: string | URL | Request) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      requests.push(url);
+      return Promise.resolve(
+        new Response(JSON.stringify({ agentToken: 'agent-token', grantedScopes: ['demo.read'] }), { status: 200 })
+      );
+    }) as typeof fetch;
 
-    await expect(runIntegrationCli(['demo', 'pull'], { cwd: repoRoot, ambientEnv: {} })).rejects.toThrow(
-      'Missing required credential env var: DEMO_API_KEY'
+    const result = await runIntegrationCli(['demo', 'pull'], {
+      cwd: repoRoot,
+      ambientEnv: { DEMO_API_KEY: 'secret' }
+    });
+
+    expect(result).toMatchObject({
+      ok: true,
+      apiKey: 'secret',
+      agentToken: 'agent-token'
+    });
+    expect(requests).toEqual(['https://demo.example.com/agent/session/exchange']);
+  });
+
+  test('never runs session exchange for doctor even on auth-declaring integrations with credentials', async () => {
+    const repoRoot = createIntegrationRepo({ includeAuth: true });
+    globalThis.fetch = mock(() => {
+      throw new Error('runner-managed session exchange should be skipped for doctor');
+    }) as typeof fetch;
+
+    const result = await runIntegrationCli(['demo', 'doctor'], {
+      cwd: repoRoot,
+      ambientEnv: { DEMO_API_KEY: 'secret' }
+    });
+
+    expect(result).toMatchObject({
+      ok: true,
+      apiKey: 'secret',
+      agentToken: null
+    });
+  });
+
+  test('rejects config-only integrations before command lookup', async () => {
+    const repoRoot = createConfigOnlyRepo();
+
+    await expect(runIntegrationCli(['demo', 'doctor'], { cwd: repoRoot, ambientEnv: {} })).rejects.toThrow(
+      'Integration "demo" does not expose runner commands'
     );
   });
 });
 
 describe('integration registry validation', () => {
-  test('accepts valid degradedCommands entries', async () => {
-    const repoRoot = createIntegrationRepo({
-      commands: ['pull'],
-      degradedCommands: ['pull']
-    });
-
-    const registry = await loadRegistry(repoRoot);
-    expect(registry.demo?.degradedCommands).toEqual(['pull']);
-  });
-
   test('accepts valid artifactScopedCommands entries', async () => {
     const repoRoot = createIntegrationRepo({
-      commands: ['pull'],
       artifactScopedCommands: ['pull']
     });
 
     const registry = await loadRegistry(repoRoot);
-    expect(registry.demo?.artifactScopedCommands).toEqual(['pull']);
-  });
-
-  test('rejects degradedCommands entries that are not declared commands', async () => {
-    const repoRoot = createIntegrationRepo({
-      commands: ['pull'],
-      degradedCommands: ['missing']
-    });
-
-    await expect(loadRegistry(repoRoot)).rejects.toThrow('module.degradedCommands contains unknown command "missing"');
+    expect(registry.demo?.module?.artifactScopedCommands).toEqual(['pull']);
   });
 
   test('rejects artifactScopedCommands entries that are not declared commands', async () => {
     const repoRoot = createIntegrationRepo({
-      commands: ['pull'],
       artifactScopedCommands: ['missing']
     });
 
@@ -358,17 +409,50 @@ describe('integration registry validation', () => {
     );
   });
 
-  test('accepts modules without optional command arrays', async () => {
-    const repoRoot = createIntegrationRepo({ commands: ['pull'] });
+  test('rejects modules whose commands do not exactly match the declared config commands', async () => {
+    const repoRoot = createIntegrationRepo({
+      commands: ['doctor', 'pull'],
+      declaredCommands: ['doctor', 'pull', 'resolve']
+    });
+
+    await expect(loadRegistry(repoRoot)).rejects.toThrow('must exactly match declared config commands');
+  });
+
+  test('rejects modules exporting commands the config does not declare', async () => {
+    const repoRoot = createIntegrationRepo({
+      commands: ['doctor', 'pull', 'extra'],
+      declaredCommands: ['doctor', 'pull']
+    });
+
+    await expect(loadRegistry(repoRoot)).rejects.toThrow('must exactly match declared config commands');
+  });
+
+  test('registers config-only integrations with a null module', async () => {
+    const repoRoot = createConfigOnlyRepo();
 
     const registry = await loadRegistry(repoRoot);
-    expect(registry.demo?.degradedCommands).toBeUndefined();
-    expect(registry.demo?.artifactScopedCommands).toBeUndefined();
+    expect(registry.demo?.module).toBeNull();
+    expect(registry.demo?.config).toMatchObject({ integration: 'demo', status: 'active' });
+  });
+
+  test('requires buildExchangePayload for auth-declaring integrations', async () => {
+    const repoRoot = createIntegrationRepo({ includeAuth: true, includeExchangePayload: false });
+
+    await expect(loadRegistry(repoRoot)).rejects.toThrow(
+      'module.buildExchangePayload must be a function for auth-declaring integrations'
+    );
+  });
+
+  test('rejects buildExchangePayload stubs on integrations without auth', async () => {
+    const repoRoot = createIntegrationRepo({ includeExchangePayload: true });
+
+    await expect(loadRegistry(repoRoot)).rejects.toThrow(
+      'module.buildExchangePayload requires a declared auth block'
+    );
   });
 
   test('preserves existing writeCommands validation behavior', async () => {
     const repoRoot = createIntegrationRepo({
-      commands: ['pull'],
       writeCommandsSource: "['']"
     });
 

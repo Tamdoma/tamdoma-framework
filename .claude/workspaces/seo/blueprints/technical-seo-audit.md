@@ -57,12 +57,12 @@ PROMOTE REMEDIATION PLAN
 ## Phase Intent
 
 ### seo-spider-preflight
-- Run `seo-spider:doctor`
+- Run `bun run integration seo-spider doctor`
 - Collect the target URL
 - Block until required setup checks pass
 
 ### seo-spider-crawl
-- Run `seo-spider:pull --url <target>`
+- Run `bun run integration seo-spider pull --url <target>`
 - Write raw evidence to `seo/<site-slug>/crawls/<timestamp>/`
 
 ### seo-analysis
@@ -114,4 +114,4 @@ PROMOTE REMEDIATION PLAN
 
 - This blueprint stops at diagnosis and review
 - Website-side fixes belong in a separate website workspace flow
-- Verification re-crawls happen through a later SEO run using `seo-spider:resolve`
+- Verification re-crawls happen through a later SEO run using `bun run integration seo-spider resolve`

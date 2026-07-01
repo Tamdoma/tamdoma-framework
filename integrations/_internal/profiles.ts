@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import * as dotenv from 'dotenv';
-import type { IntegrationConfig, ResolvedProfile } from '../types';
+import type { IntegrationConfig, ResolvedProfile } from './types';
 
 interface ResolveProfileOptions {
   repoRoot: string;
@@ -11,7 +11,7 @@ interface ResolveProfileOptions {
   allowMissingCredentials?: boolean;
 }
 
-function normalizeEnv(env: NodeJS.ProcessEnv | Record<string, string | undefined>): Record<string, string> {
+export function normalizeEnv(env: NodeJS.ProcessEnv | Record<string, string | undefined>): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [key, value] of Object.entries(env)) {
     if (typeof value === 'string') {
@@ -35,8 +35,9 @@ export function resolveIntegrationProfile({
   ambientEnv = process.env,
   allowMissingCredentials = false
 }: ResolveProfileOptions): ResolvedProfile {
-  if (config.kind !== 'http-runner') {
-    throw new Error(`Integration "${config.integration}" does not expose runner profiles`);
+  const profiles = config.profiles;
+  if (!profiles) {
+    throw new Error(`Integration "${config.integration}" does not declare profiles`);
   }
   const requestedProfile = typeof args.profile === 'string'
     ? args.profile.trim()
@@ -44,7 +45,7 @@ export function resolveIntegrationProfile({
       ? ambientEnv.TAMDOMA_PROFILE.trim()
       : 'local';
 
-  const profileConfig = config.profiles[requestedProfile];
+  const profileConfig = profiles[requestedProfile];
   if (!profileConfig) {
     throw new Error(`Unknown profile "${requestedProfile}" for integration "${config.integration}"`);
   }
@@ -62,7 +63,6 @@ export function resolveIntegrationProfile({
 
   return {
     name: requestedProfile,
-    baseUrl: profileConfig.base_url.replace(/\/+$/, ''),
     apiKey,
     apiKeyEnv,
     envValues,

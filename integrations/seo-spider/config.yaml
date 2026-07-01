@@ -1,20 +1,19 @@
 integration: seo-spider
-kind: http-runner
 status: active
 
 profiles:
   local:
-    base_url: ssh://vps-host
     credentials:
       api_key_env: SEO_SPIDER_SSH_KEY_PATH
     env_file: .env
 
-agent_api:
-  base_path: /agent
-  required_scopes:
-    - none
+commands:
+  - doctor
+  - project
+  - pull
+  - resolve
 
-app:
+settings:
   ssh_host_env: SEO_SPIDER_SSH_HOST
   ssh_user_env: SEO_SPIDER_SSH_USER
   sf_cli_path: C:/Program Files (x86)/Screaming Frog SEO Spider/ScreamingFrogSEOSpiderCli.exe

@@ -1,44 +1,42 @@
 # App API Contract
 
-Use this guide when building a Tamdoma app that should be consumable through the framework `integrations/` layer.
+The canonical statement of what Tamdoma expects from any app that wants to be consumable through the framework `integrations/` layer. An app team can implement this contract without any knowledge of the framework: the app exposes a small agent-facing HTTP API and stays framework-unaware.
 
-## Required Endpoints
+## Baseline Endpoints
 
-- `GET /agent/schema`
-- `POST /agent/session/exchange`
+Under one agent base path (for example `/agent`):
 
-Lens also exposes:
+- `GET <base_path>/schema` — credential-tolerant discovery and health endpoint. It must respond without any credential so integration health checks can probe reachability, and it returns at least an API version.
+- `POST <base_path>/session/exchange` — exchanges a long-lived API key for a short-lived agent token.
 
-- `GET /agent/project`
-- `GET /agent/annotations`
-- `POST /agent/annotations/:id/resolve`
-
-Future apps can add app-specific endpoints, but the framework baseline starts with schema discovery and session exchange.
+Apps add their own domain endpoints under the same base path; the framework baseline is discovery plus session exchange.
 
 ## Auth Model
 
-The expected flow is:
+1. The caller holds a long-lived API key scoped to one project or account.
+2. The caller POSTs that key plus its requested scopes to `session/exchange`. The request payload shape is app-defined, but it must at minimum carry the API key and the requested scopes.
+3. The app responds with a short-lived agent token and the scopes it actually granted:
 
-1. The framework starts with a project-scoped API key.
-2. The framework exchanges that key for a short-lived agent token.
-3. The framework uses the agent token as a bearer token for read or write actions.
+```json
+{
+  "agentToken": "<opaque-token>",
+  "grantedScopes": ["example.read"]
+}
+```
 
-The framework expects least-privilege scopes and short-lived tokens.
+`agentToken` must be a non-empty string; `grantedScopes` lists the granted subset.
 
-## Scope Convention
+4. The caller sends the agent token as a bearer token on subsequent reads and writes.
 
-- keep read scopes separate from write scopes
-- include only the scopes required by the requested action
-- make write scopes opt-in
+## Scopes
 
-Lens uses:
-
-- `annotations.read`
-- `annotations.resolve`
+- Least privilege: grant only what was requested and allowed.
+- Keep read scopes separate from write scopes; write scopes are opt-in.
+- Keep agent-token TTLs short.
 
 ## Error Contract
 
-Apps should return explicit machine-readable errors. The current Lens shape is:
+Return explicit machine-readable errors with proper HTTP status codes:
 
 ```json
 {
@@ -49,14 +47,18 @@ Apps should return explicit machine-readable errors. The current Lens shape is:
 }
 ```
 
+`code` is a stable machine-matchable identifier; `message` is for humans.
+
 ## Write Safety
 
-Write commands must:
+- Every write endpoint targets one explicit item ID.
+- No bulk write behavior by default.
+- Writes report already-applied state explicitly instead of failing opaquely.
 
-- target one explicit item ID
-- require explicit human confirmation in the framework CLI
-- refuse bulk write behavior by default
+## Feature Flags
 
-## Feature Flag
+If the agent API is gated behind a feature flag, document the flag. When the flag is off, the endpoints should fail with a machine-readable error rather than disappear silently.
 
-If the app gates `/agent/*` behind a feature flag, document the expected flag clearly. Lens currently expects `AGENT_API_ENABLED=1`.
+## Framework Unawareness
+
+The app must not know about the framework: no framework paths, config names, or repo layout leak into the app. The integration folder (`integrations/<slug>/`) owns all mapping between the framework and the app API.

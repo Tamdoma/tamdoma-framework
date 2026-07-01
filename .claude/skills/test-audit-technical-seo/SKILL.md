@@ -228,8 +228,8 @@ Halt with `NEEDS_CLARIFICATION` when no safe advertised route exists or required
 SEO Spider setup and crawl commands:
 
 ```bash
-bun run seo-spider:doctor
-bun run seo-spider:pull --url <target>
+bun run integration seo-spider doctor
+bun run integration seo-spider pull --url <target>
 ```
 
 ```yaml
