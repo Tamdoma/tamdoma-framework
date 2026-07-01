@@ -23,12 +23,14 @@ import {
   shouldValidate
 } from '../validation/validate-section-contract';
 
+type ContractViolation = NonNullable<ReturnType<typeof validateSectionContract>['violations']>[number];
+
 interface ValidationResult {
   filePath: string;
   allowed: boolean;
   originalAllowed?: boolean;
   strict?: boolean;
-  violations?: any[];
+  violations?: ContractViolation[];
   message?: string;
 }
 
@@ -56,7 +58,7 @@ function validateOneFile(filePath: string, strict: boolean): ValidationResult {
   const content: string = fs.readFileSync(filePath, 'utf8');
   const result = validateSectionContract(filePath, content);
 
-  const violations: any[] = Array.isArray(result.violations) ? result.violations : [];
+  const violations: ContractViolation[] = Array.isArray(result.violations) ? result.violations : [];
   const strictFail: boolean = strict && violations.length > 0;
 
   return {

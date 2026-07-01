@@ -126,10 +126,10 @@ interface ScanOptions {
 }
 
 const HARD_THRESHOLD = 500;
-const STATUS_VALUES: Status[] = ['oversized', 'in-migration', 'migrated', 'intentionally-deferred', 'exempt'];
-const ALLOWLIST_STATUSES: Status[] = ['oversized', 'in-migration', 'intentionally-deferred', 'exempt'];
-const BUDGET_REQUIRING_STATUSES: Status[] = ['oversized', 'in-migration'];
-const SCANNER_ERROR_KINDS: ScannerErrorKind[] = [
+const STATUS_VALUES: readonly Status[] = ['oversized', 'in-migration', 'migrated', 'intentionally-deferred', 'exempt'];
+const ALLOWLIST_STATUSES: readonly Status[] = ['oversized', 'in-migration', 'intentionally-deferred', 'exempt'];
+const BUDGET_REQUIRING_STATUSES: readonly Status[] = ['oversized', 'in-migration'];
+const SCANNER_ERROR_KINDS: readonly ScannerErrorKind[] = [
   'tracker_missing',
   'header_drift',
   'unknown_status',
@@ -525,11 +525,11 @@ function classifyFindings(findings: Finding[], row: TrackerRow | undefined): { v
 }
 
 function sortFindings(findings: Finding[]): Finding[] {
-  return findings.sort((a, b) => (
+  return [...findings].sort((a, b) => (
     a.skill.localeCompare(b.skill)
     || a.kind.localeCompare(b.kind)
     || a.path.localeCompare(b.path)
-    || (a.line || 0) - (b.line || 0)
+    || (a.line ?? 0) - (b.line ?? 0)
     || a.message.localeCompare(b.message)
   ));
 }
@@ -601,7 +601,7 @@ export function scanRepo(options: ScanOptions = {}): ScanReport {
     scanner_errors: scanner_errors.sort((a, b) => (
       a.kind.localeCompare(b.kind)
       || a.path.localeCompare(b.path)
-      || (a.line || 0) - (b.line || 0)
+      || (a.line ?? 0) - (b.line ?? 0)
       || a.message.localeCompare(b.message)
     ))
   };
@@ -642,14 +642,14 @@ export function renderHumanReport(report: ScanReport): string {
   const lines: string[] = [];
   const findingBySkill = new Map<string, Finding[]>();
   for (const finding of [...report.violations, ...report.shape_findings, ...report.regressions]) {
-    findingBySkill.set(finding.skill, [...(findingBySkill.get(finding.skill) || []), finding]);
+    findingBySkill.set(finding.skill, [...(findingBySkill.get(finding.skill) ?? []), finding]);
   }
 
   for (const skill of report.skills) {
-    const findings = findingBySkill.get(skill.skill) || [];
+    const findings = findingBySkill.get(skill.skill) ?? [];
     if (findings.length === 0 && skill.exempt_via) {
       const match = skill.exempt_via.match(/^Migration Status: ([^ ]+) \(owner=([^,]+), line-budget=(\d+)\)$/);
-      lines.push(`${skill.skill}: EXEMPT (tracker: ${match?.[1] || 'unknown'}, owner=${match?.[2] || 'unknown'}, line-budget=${match?.[3] || 'unknown'})`);
+      lines.push(`${skill.skill}: EXEMPT (tracker: ${match?.[1] ?? 'unknown'}, owner=${match?.[2] ?? 'unknown'}, line-budget=${match?.[3] ?? 'unknown'})`);
     } else if (findings.length === 0) {
       lines.push(`${skill.skill}: COMPLIANT`);
     } else {

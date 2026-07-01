@@ -2,7 +2,6 @@
 /**
  * Generate checksums for all hook files
  * H7: Creates checksums.json for integrity verification
- * Source: 2025-12-18-hook-robustness-audit.md (lines 627-651)
  */
 
 import * as crypto from 'crypto';
@@ -48,9 +47,6 @@ function generateChecksum(filePath: string): string {
   return crypto.createHash('sha256').update(content).digest('hex');
 }
 
-/**
- * Main function
- */
 function main(): void {
   console.log('Generating checksums for hook files...\n');
 
@@ -62,14 +58,12 @@ function main(): void {
   };
 
   for (const file of files) {
-    // Use relative path from hooks root
     const relativePath: string = path.relative(HOOKS_ROOT, file).replace(/\\/g, '/');
     const checksum: string = generateChecksum(file);
     checksums.files[relativePath] = checksum;
     console.log(`  ${relativePath}: ${checksum.substring(0, 12)}...`);
   }
 
-  // Write checksums file
   fs.writeFileSync(OUTPUT_FILE, JSON.stringify(checksums, null, 2));
   console.log(`\nWrote ${Object.keys(checksums.files).length} checksums to checksums.json`);
 }

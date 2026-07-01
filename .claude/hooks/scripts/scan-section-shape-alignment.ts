@@ -279,8 +279,9 @@ function scanFixtures(root: string): { results: FixtureResult[]; violations: Fin
       continue;
     }
 
-    const observedViolations = fixture.cases.flatMap((testCase) => validateSectionCase(root, fixturePath, testCase).violations);
-    const observedLegacy = fixture.cases.flatMap((testCase) => validateSectionCase(root, fixturePath, testCase).legacy);
+    const caseResults = fixture.cases.map((testCase) => validateSectionCase(root, fixturePath, testCase));
+    const observedViolations = caseResults.flatMap((result) => result.violations);
+    const observedLegacy = caseResults.flatMap((result) => result.legacy);
     const observedViolationKinds = uniqueKinds(observedViolations);
     const observedLegacyKinds = uniqueKinds(observedLegacy);
     const matches = sameKinds(observedViolationKinds, fixture.expected_violations)
@@ -415,18 +416,13 @@ function validateComponentMaps(root: string, reportMode: boolean): { violations:
     for (const [id, entryValue] of Object.entries(components)) {
       const entry = asRecord(entryValue);
       if (!entry) continue;
-      violations.push(...validateComponentEntry(root, mapPath, {
-        id,
-        consumes_shape: entry.consumes_shape,
-        content_rendering: entry.content_rendering === true || entry.source === 'content' || Boolean(entry.contentArea),
-        astroComponent: entry.astroComponent
-      }));
-      const component = {
+      const component: ComponentEntry = {
         id,
         consumes_shape: entry.consumes_shape,
         content_rendering: entry.content_rendering === true || entry.source === 'content' || Boolean(entry.contentArea),
         astroComponent: entry.astroComponent
       };
+      violations.push(...validateComponentEntry(root, mapPath, component));
       const templatePath = componentTemplatePath(root, component);
       if (templatePath) {
         const template = readText(templatePath);

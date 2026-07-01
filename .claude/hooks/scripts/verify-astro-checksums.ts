@@ -3,7 +3,6 @@
  * ASTRO PROJECT CHECKSUM VERIFICATION
  *
  * I2: Verifies integrity of critical Astro configuration files
- * Source: 2024-12-18-astro-development-audit.md
  *
  * Tracked files (from SKILL.md):
  * - astro.config.mjs - Project configuration
@@ -26,7 +25,7 @@ interface AstroEntry {
 }
 
 interface ChecksumRegistry {
-  files: Record<string, any>;
+  files: Record<string, unknown>;
   astro: Record<string, AstroEntry>;
   created: string;
   updated: string;
@@ -35,12 +34,12 @@ interface ChecksumRegistry {
 interface UpdateResult {
   file: string;
   hash: string;
-  status: string;
+  status: 'UNCHANGED' | 'UPDATED' | 'ADDED';
 }
 
 interface VerifyDetail {
   file: string;
-  status: string;
+  status: 'MATCH' | 'MODIFIED' | 'MISSING' | 'UNTRACKED';
   expected?: string;
   actual?: string;
   hint?: string;
@@ -60,7 +59,6 @@ interface InitResult {
   files?: UpdateResult[];
 }
 
-// Critical Astro configuration files to track
 const TRACKED_FILES: string[] = [
   'astro.config.mjs',
   'astro.config.ts',
@@ -81,7 +79,7 @@ function hashFile(filePath: string): string | null {
   try {
     const content: string = fs.readFileSync(filePath, 'utf8');
     return crypto.createHash('sha256').update(content, 'utf8').digest('hex');
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -93,7 +91,7 @@ function loadRegistry(projectPath: string): ChecksumRegistry {
   const registryPath: string = path.join(projectPath, CHECKSUM_FILE);
   try {
     return JSON.parse(fs.readFileSync(registryPath, 'utf8'));
-  } catch (e) {
+  } catch {
     return {
       files: {},
       astro: {},
@@ -142,7 +140,6 @@ function updateChecksums(projectPath: string): UpdateResult[] {
   const foundFiles: string[] = findConfigFiles(projectPath);
   const results: UpdateResult[] = [];
 
-  // Initialize astro section if needed
   if (!registry.astro) {
     registry.astro = {};
   }
@@ -184,7 +181,6 @@ function verifyChecksums(projectPath: string): VerifyResults {
     details: []
   };
 
-  // Check tracked files against registry
   if (registry.astro) {
     for (const [file, data] of Object.entries(registry.astro)) {
       const filePath: string = path.join(projectPath, file);
@@ -216,7 +212,6 @@ function verifyChecksums(projectPath: string): VerifyResults {
     }
   }
 
-  // Check for untracked files
   for (const file of foundFiles) {
     if (!registry.astro || !registry.astro[file]) {
       results.untracked++;
@@ -297,7 +292,6 @@ function main(): void {
   let command: string = 'verify';
   let projectPath: string = process.cwd();
 
-  // Parse arguments
   for (let i: number = 0; i < args.length; i++) {
     if (args[i] === '--update') {
       command = 'update';
@@ -356,7 +350,6 @@ function main(): void {
       const verifyResults: VerifyResults = verifyChecksums(projectPath);
       console.log(formatReport(verifyResults));
 
-      // Exit with error if any files modified or missing
       if (verifyResults.modified > 0 || verifyResults.missing > 0) {
         console.log('WARNING: Configuration files have been modified or are missing!');
         process.exit(1);
@@ -365,7 +358,6 @@ function main(): void {
   }
 }
 
-// Run if executed directly
 if (require.main === module) {
   main();
 }
