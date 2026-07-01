@@ -24,6 +24,7 @@ import { parseBlueprintPhases } from '../infrastructure/phase-actor';
 import { getPack, invalidateCache, listPackDirectories } from '../infrastructure/pack-registry';
 import { test, finish } from './harness/test-harness';
 import { assert } from './harness/asserts';
+import { backupFile, restoreFile } from './harness/state-fixtures';
 
 const PACK_ID_PATTERN = /^[a-z][a-z0-9-]*$/;
 
@@ -90,22 +91,6 @@ function writeFile(p: string, content: string): void {
   fs.mkdirSync(path.dirname(p), { recursive: true });
   fs.writeFileSync(p, content, 'utf8');
   resetWorkspaceCache();
-}
-
-function backupFile(src: string, dst: string): void {
-  if (!fs.existsSync(src)) return;
-  fs.mkdirSync(path.dirname(dst), { recursive: true });
-  fs.copyFileSync(src, dst);
-}
-
-function restoreFile(src: string, dst: string): void {
-  if (fs.existsSync(dst)) {
-    fs.mkdirSync(path.dirname(src), { recursive: true });
-    fs.copyFileSync(dst, src);
-    fs.unlinkSync(dst);
-    return;
-  }
-  if (fs.existsSync(src)) fs.rmSync(src, { force: true });
 }
 
 function setupFixtureBlueprint(body: string): void {

@@ -18,6 +18,7 @@ import { resolvePhaseActor, parseBlueprintPhases, getCurrentPhaseActor } from '.
 import type { ParsedPhase } from '../infrastructure/phase-actor';
 import { test, finish } from './harness/test-harness';
 import { assertEqual, assertNotNull, assertNull } from './harness/asserts';
+import { backupFile, restoreFile, resetWorkspaceCache } from './harness/state-fixtures';
 
 // ============================================================================
 // State File Helpers
@@ -31,33 +32,6 @@ const WEBSITE_STATE_PATH = path.join(process.cwd(), '.spec', 'workspaces', WEBSI
 const WEBSITE_STATE_BACKUP = WEBSITE_STATE_PATH + '.phase-actor-test-backup';
 const SYNTHETIC_WORKSPACE_STATE_PATH = path.join(process.cwd(), '.spec', 'workspaces', SYNTHETIC_WORKSPACE, 'orchestrator', 'state.md');
 const SYNTHETIC_WORKSPACE_STATE_BACKUP = SYNTHETIC_WORKSPACE_STATE_PATH + '.phase-actor-test-backup';
-
-function resetWorkspaceCache(): void {
-  const pathsModule = require('../infrastructure/paths');
-  pathsModule.resetWorkspaceCache();
-}
-
-function backupFile(source: string, backup: string): void {
-  if (!fs.existsSync(source)) {
-    return;
-  }
-
-  fs.mkdirSync(path.dirname(backup), { recursive: true });
-  fs.copyFileSync(source, backup);
-}
-
-function restoreFile(source: string, backup: string): void {
-  if (fs.existsSync(backup)) {
-    fs.mkdirSync(path.dirname(source), { recursive: true });
-    fs.copyFileSync(backup, source);
-    fs.unlinkSync(backup);
-    return;
-  }
-
-  if (fs.existsSync(source)) {
-    fs.rmSync(source, { force: true });
-  }
-}
 
 function backupState(): void {
   backupFile(ROOT_STATE_PATH, ROOT_STATE_BACKUP);

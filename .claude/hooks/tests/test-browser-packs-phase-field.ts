@@ -13,6 +13,7 @@ import * as fs from 'fs';
 import { parseBlueprintPhases } from '../infrastructure/phase-actor';
 import { test, finish } from './harness/test-harness';
 import { assertNotNull } from './harness/asserts';
+import { backupFile, restoreFile } from './harness/state-fixtures';
 
 function assertEqual(actual: unknown, expected: unknown, msg: string): void {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) {
@@ -33,24 +34,6 @@ const WORKSPACE_SPEC_DIR = path.join(process.cwd(), '.spec', 'workspaces', SYNTH
 function resetWorkspaceCache(): void {
   const pathsModule = require('../infrastructure/paths');
   pathsModule.resetWorkspaceCache();
-}
-
-function backupFile(source: string, backup: string): void {
-  if (!fs.existsSync(source)) return;
-  fs.mkdirSync(path.dirname(backup), { recursive: true });
-  fs.copyFileSync(source, backup);
-}
-
-function restoreFile(source: string, backup: string): void {
-  if (fs.existsSync(backup)) {
-    fs.mkdirSync(path.dirname(source), { recursive: true });
-    fs.copyFileSync(backup, source);
-    fs.unlinkSync(backup);
-    return;
-  }
-  if (fs.existsSync(source)) {
-    fs.rmSync(source, { force: true });
-  }
 }
 
 function writeFile(targetPath: string, content: string): void {
