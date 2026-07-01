@@ -50,6 +50,7 @@ Operator APPROVED `process.cwd()` → `__dirname` anchor change in `generate-ski
 - Frozen-surface diff audit: `git diff a2895e85..HEAD` covers exactly the six intended scripts + new `shared-utils.ts` + one reference-index row. `KNOWN_COVERAGE`, `BLOCKLIST_PATTERNS`, `REGISTRY_HEADER_LINE`, `expectedPhases`, exit-code semantics, CLI usage strings, stdout contracts, and all exported symbols appear in the diff only as unchanged context or moved-verbatim lines (audited line-by-line).
 - `pull-init-issues-payload.ts` diff: empty (0 lines).
 - `issues:pull-init-payload` re-dirtied `issues/.scripts/` again (same three files); restored via `git checkout --` before the diff audit, per the Stage A finding.
+- C-fix repair re-run (2026-07-02, per the Codex fix checklist): `bun run framework:verify` in the worktree exits 1 with the identical single failure (`test-library-injection` 16/17); every other sub-command passes; no probe dirt left in the worktree. Green under the operator-approved Stage C exception recorded in `plan.md` `## Review Addendum`.
 
 ## Per-File Parity Notes
 
