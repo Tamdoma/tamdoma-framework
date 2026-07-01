@@ -87,9 +87,12 @@ function verifyDist(projectPath) {
     const { expected, noindex } = expectedRoutes(records);
     findings.push(...findLocProblems(locs, expected, noindex));
   } else if (artifacts.hasIndex && artifacts.chunks.length >= 2) {
+    const locs = [];
     for (const chunk of artifacts.chunks) {
-      readUrlset(path.join(distPath, chunk), findings);
+      locs.push(...readUrlset(path.join(distPath, chunk), findings));
     }
+    const { expected, noindex } = expectedRoutes(records);
+    findings.push(...findLocProblems(locs, expected, noindex));
   } else if (artifacts.hasIndex && artifacts.chunks.length === 1) {
     findings.push(`SITEMAP_UNNECESSARILY_SPLIT:${artifacts.chunks[0]}`);
   } else {
@@ -145,7 +148,8 @@ function selfTest() {
     ['relative-loc', path.join(fixtureRoot, 'relative-loc'), 1, 'SITEMAP_RELATIVE_LOC'],
     ['mixed-host-loc', path.join(fixtureRoot, 'mixed-host-loc'), 1, 'SITEMAP_MIXED_HOST_LOC'],
     ['over-limit-multifile-pass', path.join(fixtureRoot, 'over-limit-multifile-pass'), 0],
-    ['noindex-listed', path.join(fixtureRoot, 'noindex-listed'), 1, 'SITEMAP_NOINDEX_LISTED']
+    ['noindex-listed', path.join(fixtureRoot, 'noindex-listed'), 1, 'SITEMAP_NOINDEX_LISTED'],
+    ['noindex-listed-multifile', path.join(fixtureRoot, 'noindex-listed-multifile'), 1, 'SITEMAP_NOINDEX_LISTED']
   ];
 
   for (const [name, projectPath, expectedStatus, expectedFinding] of cases) {
