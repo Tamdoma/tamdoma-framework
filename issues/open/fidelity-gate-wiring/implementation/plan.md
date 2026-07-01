@@ -94,8 +94,8 @@ Order is by data ownership and fail-fastness: the resolver entry exists first (e
 - Checked by agent: Codex
 - Checker LLM: GPT-5 Codex (current session)
 - Addendum authored by: Codex
-- Issue state: C-fix
-- Merge readiness: not yet merge-ready
+- Issue state: C-ready
+- Merge readiness: ready for independent check-issue review
 - Summary: C-ready review verified the resolver, carrier, typecheck, full hooks suite, and docs drift audit, but found one remaining invocation-contract gap. The new canonical `final.html` supply path depends on `--project` for `[project]` interpolation, while the documented resolver command surfaces still omitted that flag. C-fix repair now aligns those command surfaces and adds regression coverage.
 
 #### Fix Checklist
