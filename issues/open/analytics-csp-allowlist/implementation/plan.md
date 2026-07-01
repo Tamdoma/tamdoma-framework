@@ -120,6 +120,47 @@ Merged refinements carried into this brief:
 - **Single-block guide scope (Claude held; Codex's own "doc overreach" risk agrees).** Edit only the analytics-derived block; leave the generic examples intact.
 - **One Clarity host form (Codex sharpened; Claude agreed).** Choose one Clarity host form after evidence and use it on every surface.
 
+### Review - Claude
+
+- Last review date: 2026-07-01
+- Checked by agent: Claude
+- Checker LLM: claude-opus-4-8
+- Addendum authored by: Claude
+- Issue state: C-fix
+- Merge readiness: not yet merge-ready
+- Summary: Steps 0–3 map-correctness is clean and consistent across all seven touched surfaces (plus the hook test fixture — the `dev-build-astro` library-injection snapshot passes 17/17, byte-equivalent), and the gate spec is correct (`default-src`-fallback-aware comparison, scoped missing-oracle finding, three fixtures). One distinct High finding held, complementary to Codex's stale-copy findings: the completeness gate's oracle is never delivered in the deploy/review lane, so AC#3's block-before-deploy guarantee does not hold there.
+
+#### Fix Checklist
+
+- [x] Deliver the `security.csp_hints` oracle to the completeness gate in the deploy/review lane (Step 4 / AC#3 wiring gap; distinct from the stale-copy findings below).
+  - [x] The new `analytics_config_path` input in `.claude/skills/test-audit-technical-seo/subroutines/validation/security-audit.md` (Required: No) is unfed — the parent `.claude/skills/test-audit-technical-seo/SKILL.md` `validation/security-audit` registry row still lists inputs as "target_url or project path" and was not updated to forward it.
+  - [x] Both blueprints route `analytics_config_path` only to the Analytics Apply phases (4e/6a), never to Phase 5d SEO Validation: `.claude/workspaces/website/blueprints/local-business-website.md` Phase 5d Input and `.claude/workspaces/website/blueprints/national-brand-website.md` Phase 5d Input + Phase 5c→5d "Context to pass" carry only the built site, meta mapping (+ cluster map). In the deploy lane the audit targets the built site (workers.dev URL / built output), where the `.spec` `analytics-config.yaml` is not co-located, so the subroutine's "locate analytics-config.yaml in the audited project" fallback cannot reach the oracle; the gate then emits a spurious missing-oracle High on every analytics deploy or silently no-ops. This makes the plan's Risk #2 mitigation and the `## Doc/Code Tensions` claim (line ~185, "both blueprints pass it into their SEO/validation phases") factually incorrect for the validation phase.
+  - [x] Smallest safe fix: add `analytics_config_path` to Phase 5d Input (and the national-brand Phase 5c→5d "Context to pass") in both blueprints — it already exists from Phase 4e — and forward it through the parent `test-audit-technical-seo` validation dispatch to `security-audit` (update the SKILL.md registry input column); correct the line ~185 Doc/Code Tension. These three surfaces sit outside the plan's listed 7-surface scope, so either authorize the scope expansion or explicitly record that full-repo codebase-mode auditing (target = project root containing `.spec/`) is the only supported gate lane.
+  - [x] Re-verify after the fix: a deploy-lane audit obtains `security.csp_hints`, and the missing-origin / missing-oracle findings fire on the intended inputs (live-URL and built-output targets included).
+
+### Review - Codex
+
+- Last review date: 2026-07-01
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex (session system label)
+- Addendum authored by: Codex
+- Issue state: C-fix
+- Merge readiness: not yet merge-ready
+- Summary: The main generator, template, schema, contract, derived-copy, and audit surfaces are mostly aligned and verification passes. Merge readiness is blocked because stale provider-origin CSP guidance remains outside the authoritative `security.csp_hints` source.
+
+#### Fix Checklist
+
+- [x] Remove or reconcile stale provider-origin CSP guidance outside authoritative `security.csp_hints`.
+  - [x] `.claude/skills/arch-create-analytics-config/subroutines/decisions/clarity-decision.md:95` no longer emits partial `csp_additions` for only `https://www.clarity.ms`, or it labels a complete derived form with a back-pointer to `security.csp_hints`.
+  - [x] `.claude/skills/arch-create-analytics-config/subroutines/decisions/clarity-decision.md:120`, `.claude/skills/arch-create-analytics-config/subroutines/output/clarity-config.md:121`, and `.claude/skills/arch-create-analytics-config/kit/contracts.md:452` no longer narrow Clarity CSP to `clarity.ms` / `script-src` only; they point to `security.csp_hints` or list complete derived coverage.
+  - [x] `.claude/skills/dev-build-astro/subroutines/analytics/ga4-direct.md:33` is reconciled with the GA4 CSP origin set, including `https://region1.google-analytics.com`, and labelled derived from `security.csp_hints` if retained.
+  - [x] `.claude/skills/arch-create-analytics-config/SKILL.md:115` no longer advertises only `csp_hints.script_src` / `csp_hints.connect_src` when the output contract now includes `img_src` and `frame_src`.
+- [x] Re-run the existing implementation verification after the stale-copy cleanup.
+  - [x] `bun run hooks:typecheck`
+  - [x] `bun run hooks:analytics-contracts`
+  - [x] Template render check confirms no leftover `{frame_src_yaml}`.
+  - [x] `bun run hooks:verify`
+
 ## Regression Checklist
 
 - [x] Enabling GTM + GA4 (+ Clarity) yields `csp_hints` whose per-directive union permits every provider runtime origin, `frame_src` included.
@@ -168,3 +209,6 @@ Enabling any supported analytics provider yields a CSP that already permits ever
 - 2026-07-01 — Implementation synthesis: judged both independent implementation positions plus both rebuttal addendums. No decision fork remained — both converged on the oracle-reuse gate and A1/B1/C1. Merged Codex's evidence-first ordering and `default-src`-fallback-aware comparison into Claude's four-step structure; kept Claude's template atomicity and single-block guide scope; resolved the missing-oracle question by scoping the finding to analytics-in-scope audits, grounded in the blueprints' confirmed `analytics_config_path` handoff and the confirmed absence of any analytics-config awareness in `security-audit.md`. Execution brief written; phase advances `I-draft → I-synth` pending execution-ready approval.
 - 2026-07-01 — Operator approved the implementation synthesis. Lifecycle advanced `I-synth → I-ready`; the execution brief is now the execution contract for implement-issue.
 - 2026-07-01 — QA pass completed during implementation. Added the stale analytics quickref copy to the derived-copy scope and added explicit security-audit pass/fail/default-src fixture scenarios before marking the remaining regression items complete.
+- 2026-07-01 - Review - Codex (GPT-5 Codex session system label): Contract review found stale CSP guidance outside the edited derived-copy set; lifecycle routes to C-fix. Verification run: `bun run hooks:typecheck`, `bun run hooks:analytics-contracts`, template render check, and `bun run hooks:verify` passed; `git --no-pager diff --check` passed with a line-ending warning only.
+- 2026-07-01 — Review - Claude (claude-opus-4-8): Contract review verified Steps 0–3 map-correctness across all seven surfaces plus the hook fixture (library-injection snapshot 17/17, `dev-build-astro` byte-equivalent) and the gate spec. Held one distinct High finding: the completeness gate's oracle is unfed in the deploy/review lane (new `analytics_config_path` input not forwarded by the parent dispatch; both blueprints omit it from Phase 5d), so AC#3 does not hold at deploy. Composed target C-fix equals current phase — held without transition; Codex's open stale-copy items remain mandatory repair inputs.
+- 2026-07-01 — Repair QA - Codex (GPT-5 Codex session system label): Verified the C-fix repair against both active review checklists. Marked Claude and Codex fix items complete; reran `bun run hooks:typecheck`, `bun run hooks:analytics-contracts`, `bun run skills:scan --json`, `bun run hooks:verify`, and `git --no-pager diff --check` (line-ending warnings only).
