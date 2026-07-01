@@ -52,15 +52,6 @@ function normalizePackageName(name: string): string {
   return String(name || '').trim().replace(/^["']|["']$/g, '');
 }
 
-function normalizeRelativePath(value: unknown): string | null {
-  if (value === null || value === undefined) {
-    return null;
-  }
-
-  const normalized = String(value).trim().replace(/^["']|["']$/g, '').replace(/\\/g, '/');
-  return normalized ? normalized.replace(/\/+$/, '') : null;
-}
-
 function normalizeRelativeDir(value: unknown): string | null {
   if (value === null || value === undefined) {
     return null;
@@ -155,15 +146,7 @@ function existingBlueprintPath(packageName: string, name: string): string | null
 function validatePlacement(
   manifest: WorkspaceManifest,
   blueprintPath: string
-): {
-  artifact_root: string | null;
-  planning_root: string | null;
-  workspace_package: string;
-  workspace_scope: WorkspacePackageScope;
-  scope: BlueprintScope;
-  workspace: string | null;
-  qualified_name: string;
-} | null {
+): Omit<ResolvedBlueprint, 'name' | 'path'> | null {
   let artifactRoot = manifest.default_artifact_root;
   let planningRoot = manifest.default_planning_root;
   let workspacePackage = manifest.name;
@@ -176,11 +159,10 @@ function validatePlacement(
     }
 
     if (frontmatter) {
-      const metadata = frontmatter as Record<string, unknown>;
-      workspacePackage = normalizePackageName(String(metadata.workspace_package ?? workspacePackage));
-      workspaceScope = metadata.workspace_scope === 'global' ? 'global' : manifest.scope;
-      artifactRoot = normalizeRelativeDir(metadata.artifact_root ?? artifactRoot);
-      planningRoot = normalizeRelativeDir(metadata.planning_root ?? planningRoot);
+      workspacePackage = normalizePackageName(String(frontmatter.workspace_package ?? workspacePackage));
+      workspaceScope = frontmatter.workspace_scope === 'global' ? 'global' : manifest.scope;
+      artifactRoot = normalizeRelativeDir(frontmatter.artifact_root ?? artifactRoot);
+      planningRoot = normalizeRelativeDir(frontmatter.planning_root ?? planningRoot);
     }
   } catch {
     return null;

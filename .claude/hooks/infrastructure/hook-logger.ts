@@ -58,6 +58,19 @@ export function emitVerbose(title: string, lines: string[]): void {
 // HOOK PROTOCOL HELPERS
 // ============================================================================
 
+type RawHookStdin = Record<string, unknown> & {
+  tool_name?: string;
+  toolName?: string;
+  tool?: string;
+  tool_input?: Record<string, unknown>;
+  toolInput?: Record<string, unknown>;
+  input?: Record<string, unknown>;
+  tool_output?: string;
+  toolOutput?: string;
+  output?: string;
+  result?: string;
+};
+
 /**
  * Reads and parses JSON from stdin (Claude Code hook protocol).
  */
@@ -67,7 +80,8 @@ export async function readHookStdinJson(): Promise<HookStdinData | null> {
     input += chunk;
   }
   try {
-    const data = JSON.parse(input);
+    // Unvalidated boundary: stdin JSON is trusted to carry these field shapes.
+    const data = JSON.parse(input) as RawHookStdin;
     return {
       toolName: data.tool_name || data.toolName || data.tool || '',
       toolInput: data.tool_input || data.toolInput || data.input || {},

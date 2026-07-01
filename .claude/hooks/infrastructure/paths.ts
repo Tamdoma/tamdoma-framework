@@ -8,13 +8,11 @@
 import * as path from 'path';
 import * as fs from 'fs';
 
-// Honor CLAUDE_PATH env var (defaults to '.claude')
 const CLAUDE_REL = process.env.CLAUDE_PATH || '.claude';
 
-// Cached results for walk-up discovery
-let _cachedRepoRoot: string | null = null;
-let _cachedClaudeDir: string | null = null;
-let _cachedWorkspace: string | null | undefined = undefined;
+let cachedRepoRoot: string | null = null;
+let cachedClaudeDir: string | null = null;
+let cachedWorkspace: string | null | undefined = undefined;
 
 /**
  * Walk up from a starting directory to find the repo root.
@@ -39,29 +37,27 @@ function walkUpFind(startDir: string): string | null {
  * Priority: CLAUDE_PROJECT_DIR env -> cwd walk-up -> __dirname walk-up
  */
 export function detectRepoRoot(): string {
-  if (_cachedRepoRoot) return _cachedRepoRoot;
+  if (cachedRepoRoot) return cachedRepoRoot;
 
-  // 1. Environment variable (highest priority, explicit)
   if (process.env.CLAUDE_PROJECT_DIR) {
-    _cachedRepoRoot = process.env.CLAUDE_PROJECT_DIR;
-    _cachedClaudeDir = path.join(_cachedRepoRoot, CLAUDE_REL);
-    return _cachedRepoRoot;
+    cachedRepoRoot = process.env.CLAUDE_PROJECT_DIR;
+    cachedClaudeDir = path.join(cachedRepoRoot, CLAUDE_REL);
+    return cachedRepoRoot;
   }
 
-  // 2. Walk up from cwd
   const fromCwd = walkUpFind(process.cwd());
   if (fromCwd) {
-    _cachedRepoRoot = fromCwd;
-    _cachedClaudeDir = path.join(fromCwd, CLAUDE_REL);
-    return _cachedRepoRoot;
+    cachedRepoRoot = fromCwd;
+    cachedClaudeDir = path.join(fromCwd, CLAUDE_REL);
+    return cachedRepoRoot;
   }
 
-  // 3. Walk up from __dirname (works even if cwd is outside repo)
+  // The __dirname walk-up succeeds even when cwd is outside the repo.
   const fromDirname = walkUpFind(__dirname);
   if (fromDirname) {
-    _cachedRepoRoot = fromDirname;
-    _cachedClaudeDir = path.join(fromDirname, CLAUDE_REL);
-    return _cachedRepoRoot;
+    cachedRepoRoot = fromDirname;
+    cachedClaudeDir = path.join(fromDirname, CLAUDE_REL);
+    return cachedRepoRoot;
   }
 
   throw new Error(
@@ -74,9 +70,10 @@ export function detectRepoRoot(): string {
  * Uses detectRepoRoot() for reliable resolution.
  */
 export function claudeDir(): string {
-  if (_cachedClaudeDir) return _cachedClaudeDir;
+  if (cachedClaudeDir) return cachedClaudeDir;
   detectRepoRoot();
-  return _cachedClaudeDir!;
+  // detectRepoRoot() either sets cachedClaudeDir or throws.
+  return cachedClaudeDir!;
 }
 
 /**
@@ -122,7 +119,7 @@ export function resolveInRepo(...segments: string[]): string {
   return path.join(repoRoot(), ...segments);
 }
 
-export const REPO_ROOT_MARKERS = new Set(['.spec', '.claude', '.temp']);
+export const REPO_ROOT_MARKERS: ReadonlySet<string> = new Set(['.spec', '.claude', '.temp']);
 
 /**
  * Resolve a handoff path field to an on-disk path.
@@ -242,30 +239,30 @@ export function ensureDirExists(dirPath: string): void {
  * Returns null when no workspace is selected or state is missing.
  */
 export function activeWorkspace(): string | null {
-  if (_cachedWorkspace !== undefined) {
-    return _cachedWorkspace;
+  if (cachedWorkspace !== undefined) {
+    return cachedWorkspace;
   }
 
   // Root bootstrap sentinel: this read determines workspace selection itself.
   const statePath = rootSpecPath('orchestrator', 'state.md');
   if (!fs.existsSync(statePath)) {
-    _cachedWorkspace = null;
-    return _cachedWorkspace;
+    cachedWorkspace = null;
+    return cachedWorkspace;
   }
 
   const content = fs.readFileSync(statePath, 'utf8').replace(/\r\n/g, '\n');
   const fmMatch = content.match(/^---\n([\s\S]*?)\n---/);
   if (!fmMatch) {
-    _cachedWorkspace = null;
-    return _cachedWorkspace;
+    cachedWorkspace = null;
+    return cachedWorkspace;
   }
 
   const workspaceMatch = fmMatch[1].match(/^workspace:[^\S\r\n]*([^\r\n]*)[^\S\r\n]*$/m);
   const workspaceValue = workspaceMatch?.[1]?.trim() || '';
-  _cachedWorkspace = workspaceValue && workspaceValue !== 'null'
+  cachedWorkspace = workspaceValue && workspaceValue !== 'null'
     ? workspaceValue.replace(/^["']|["']$/g, '')
     : null;
-  return _cachedWorkspace;
+  return cachedWorkspace;
 }
 
 /**
@@ -388,7 +385,8 @@ export function isWorkspaceScoped(): boolean {
 
 /**
  * Test helper to invalidate the cached workspace selection.
+ * Intentionally leaves the repo-root and .claude-dir caches intact.
  */
 export function resetWorkspaceCache(): void {
-  _cachedWorkspace = undefined;
+  cachedWorkspace = undefined;
 }

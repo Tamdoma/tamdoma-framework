@@ -79,8 +79,5 @@ export function extractHandoffPathFromText(text: string | null | undefined): str
   );
   if (!match) return null;
 
-  let p = match[1].replace(/\\/g, '/');
-  p = p.replace(/[),.;]+$/g, '');
-
-  return p;
+  return match[1].replace(/\\/g, '/').replace(/[),.;]+$/g, '');
 }

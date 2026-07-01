@@ -100,7 +100,7 @@ const VALIDATOR_CATEGORIES: Record<string, ValidatorCategory> = {
 
 let cachedProfile: CachedProfile | null = null;
 let lastProfileCheck = 0;
-const PROFILE_CACHE_TTL = 5000;
+const PROFILE_CACHE_TTL_MS = 5000;
 
 function getProfileName(): string {
   if (process.env.TAMDOMA_VALIDATION_PROFILE) {
@@ -133,7 +133,7 @@ function getProfileName(): string {
 export function getProfile(bypassCache = false): CachedProfile {
   const now = Date.now();
 
-  if (!bypassCache && cachedProfile && (now - lastProfileCheck) < PROFILE_CACHE_TTL) {
+  if (!bypassCache && cachedProfile && (now - lastProfileCheck) < PROFILE_CACHE_TTL_MS) {
     return cachedProfile;
   }
 
@@ -149,7 +149,7 @@ export function getProfile(bypassCache = false): CachedProfile {
 
 export function getSeverity(validatorId: string): Severity {
   const profile = getProfile();
-  return (profile.validators[validatorId] as Severity) || 'OFF';
+  return profile.validators[validatorId] || 'OFF';
 }
 
 export function shouldBlock(validatorId: string): boolean {
@@ -180,7 +180,6 @@ export function getAllProfiles(): Record<string, ProfileDef> {
 
 export { PROFILES, VALIDATOR_CATEGORIES };
 
-// CLI mode
 if (require.main === module) {
   const profile = getProfile();
   console.log('Validation Profile System');
