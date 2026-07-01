@@ -4,7 +4,7 @@
  * Usage:
  *   bun verify-astro-architecture.js <project-path> [--mockup-path <path>] [--component-library-path <path>] [--composition-maps-path <path>] [--strict] [--skip-render-report-check]
  *
- * Checks (1-24):
+ * Checks (1-25):
  * BLOCKING (always fail):
  *  1. No prohibited centralized bundles (pages.json, services.ts, etc.)
  *  2. No disallowed HTML tags in page files (composition-only rule)
@@ -21,6 +21,7 @@
  * 22. Global CSS in BaseLayout.astro must be imported via frontmatter, not a <style> tag
  * 23. Motion observer mounted at layout level with global CSS, reduced-motion CSS, and View Transitions teardown
  * 24. No inline URL synthesis from sibling slugs in components or pages
+ * 25. BaseLayout.astro must preserve the page-specific named head slot carrier
  *
  * WARNING by default (BLOCKING with --strict):
  *  5. No literal text content in pages (text should come from data files)
@@ -1853,6 +1854,39 @@ function checkGlobalCssImportMethod(projectPath) {
   };
 }
 
+// Check 25: Page-specific head slot carrier in BaseLayout.astro (BLOCKING)
+function checkHeadSlotCarrier(projectPath) {
+  const baseLayoutPath = path.join(projectPath, 'src', 'layouts', 'BaseLayout.astro');
+  if (!fs.existsSync(baseLayoutPath)) {
+    return {
+      ok: false,
+      files: [{
+        file: 'src/layouts/BaseLayout.astro',
+        line: 1,
+        detail: 'Missing BaseLayout.astro for page-specific head slot carrier'
+      }],
+      message: 'LAYOUT_HEADSLOT_MISSING: BaseLayout.astro must preserve <slot name="head" />'
+    };
+  }
+
+  const relativeFile = path.relative(projectPath, baseLayoutPath);
+  const content = fs.readFileSync(baseLayoutPath, 'utf-8');
+  const headSlotPattern = /<slot\b(?=[^>]*\bname=(?:"head"|'head'))[^>]*(?:\/>|>\s*<\/slot>)/i;
+  const match = headSlotPattern.exec(content.replace(/<!--[\s\S]*?-->/g, ''));
+
+  return {
+    ok: match !== null,
+    files: match === null ? [{
+      file: relativeFile,
+      line: 1,
+      detail: 'Missing <slot name="head" /> carrier for page-specific robots/preload/meta tags'
+    }] : [],
+    message: match === null
+      ? 'LAYOUT_HEADSLOT_MISSING: BaseLayout.astro must preserve <slot name="head" />'
+      : 'BaseLayout.astro preserves the page-specific head slot carrier'
+  };
+}
+
 // Check 23: Motion mount contract (BLOCKING)
 function checkMotionMount(projectPath) {
   const violations = [];
@@ -2115,6 +2149,21 @@ function main() {
       process.exit(1);
     }
     console.log('[PASS] markdown field fixtures verified');
+    process.exit(0);
+  }
+  if (args.includes('--self-test-layout-head-slot')) {
+    const fixtureRoot = path.join(__dirname, '..', 'test', 'layout-head-slot-fixtures');
+    const pass = checkHeadSlotCarrier(path.join(fixtureRoot, 'pass', 'project'));
+    if (!pass.ok) {
+      console.error(`[FAIL] layout head slot positive fixture failed: ${pass.message}`);
+      process.exit(1);
+    }
+    const fail = checkHeadSlotCarrier(path.join(fixtureRoot, 'fail', 'project'));
+    if (fail.ok || !fail.message.includes('LAYOUT_HEADSLOT_MISSING')) {
+      console.error('[FAIL] layout head slot negative fixture should fail');
+      process.exit(1);
+    }
+    console.log('[PASS] layout head slot fixtures verified');
     process.exit(0);
   }
   const projectPath = path.resolve(args.find(a => !a.startsWith('--')) || '.');
@@ -2549,6 +2598,20 @@ function main() {
   }
   console.log('');
 
+  // Check 25: Page-specific head slot carrier (BLOCKING)
+  console.log('--- Check 25: BaseLayout Head Slot Carrier ---');
+  const headSlotCarrierCheck = checkHeadSlotCarrier(projectPath);
+  if (!headSlotCarrierCheck.ok) {
+    console.log(`[FAIL] ${headSlotCarrierCheck.message}`);
+    for (const v of headSlotCarrierCheck.files) {
+      console.log(`   - ${v.file}:${v.line} - ${v.detail}`);
+    }
+    failures++;
+  } else {
+    console.log(`[PASS] ${headSlotCarrierCheck.message}`);
+  }
+  console.log('');
+
   // Summary
   console.log('================================================================');
   if (failures > 0) {
@@ -2578,6 +2641,7 @@ function main() {
     if (!globalCssImportCheck.ok) console.log('   - BaseLayout.astro imports global CSS incorrectly');
     if (!motionMountCheck.ok) console.log('   - Motion observer mount contract violation');
     if (!inlineUrlSynthesisCheck.ok) console.log('   - Inline URL synthesis found in components or pages');
+    if (!headSlotCarrierCheck.ok) console.log('   - BaseLayout.astro dropped the page-specific head slot carrier');
     console.log('\nRefer to skill specification for correction guidance.');
     process.exit(1);
   } else {
@@ -2594,4 +2658,4 @@ if (require.main === module) {
   main();
 }
 
-module.exports = { checkInlineUrlSynthesis };
+module.exports = { checkHeadSlotCarrier, checkInlineUrlSynthesis };

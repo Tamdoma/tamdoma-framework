@@ -66,6 +66,15 @@
       "timeout_ms": 15000
     },
     {
+      "id": "archetype-intent",
+      "phases": ["development"],
+      "blocking": true,
+      "script": "scripts/verify-archetype-intent.js",
+      "args": ["${project_path}", "--indexability-intent-path", ".indexability-intent.json"],
+      "description": "Verifies routes stamped through the nonindexable archetype intent manifest are built and carry robots noindex in dist output.",
+      "timeout_ms": 15000
+    },
+    {
       "id": "consent-lifecycle",
       "phases": ["development"],
       "blocking": true,

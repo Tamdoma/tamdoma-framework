@@ -24,7 +24,7 @@ inputs:
 outputs:
   - key: page_files
     type: array
-    description: "Shared page files written by the finalization pass"
+    description: "Shared page files and machine artifacts written by the finalization pass"
 ---
 
 # Page Assembly Finalize
@@ -104,17 +104,55 @@ Additional links may be added only from signals already available during page as
 
 Do not branch on blueprint identity. Do not invent links. Do not request a canonical projection that is not documented in `.claude/docs/canonical-data-sources.md`.
 
-### Step 5: Return
+### Step 5: Stamp Nonindexable Archetype Pages
+
+After the 404 writer, read `../../kit/nonindexable-archetypes.json`. Its `segments`
+array is matched by exact terminal route segment equality only: `/thank-you`,
+`/shop/thank-you`, and `/thank-you/` match `thank-you`; `/thank-you-note`,
+`/thank-you/archive`, and substring matches do not. The 404 page keeps its dedicated
+writer and is not driven by this constant.
+
+For each built page under `src/pages/` whose terminal route segment matches the
+constant, stamp this exact page-level head-slot directive inside the page's
+`BaseLayout` body:
+
+```astro
+<meta name="robots" content="noindex" slot="head" />
+```
+
+Do not use `noIndex={true}`; the layout prop emits `noindex, nofollow`, which is off
+the indexability contract path. If a project-authored page already carries an
+explicit robots/indexability declaration, leave it unchanged and treat that project
+override as authoritative.
+
+### Step 6: Write Indexability Intent Manifest
+
+Write `[output_path]/.indexability-intent.json` after archetype stamping. Use this
+exact schema:
+
+```json
+{
+  "schemaVersion": 1,
+  "routes": [
+    { "route": "/thank-you", "reason": "nonindexable-archetype:thank-you" }
+  ]
+}
+```
+
+List only routes stamped through Step 5. Do not include the 404 route and do not infer
+intent from routes the project override kept indexable.
+
+### Step 7: Return
 
 ```
 DONE
 Log: [handoff.outputs.log_path]
-Page files: [src/pages/404.astro or unchanged]
+Page files: [src/pages/404.astro or unchanged; archetype pages stamped or unchanged; .indexability-intent.json]
 ```
 
 ## Output
 
-After finalize completes, the Astro project has a real `src/pages/404.astro` unless a project-authored override was already present.
+After finalize completes, the Astro project has a real `src/pages/404.astro` unless a project-authored override was already present, and `.indexability-intent.json` records the nonindexable archetype routes stamped by this finalization pass.
 
 ## Validation Checklist
 
@@ -126,3 +164,7 @@ After finalize completes, the Astro project has a real `src/pages/404.astro` unl
 - [ ] Page renders one friendly H1 and a homepage link.
 - [ ] Optional links are backed by existing route or navigation evidence.
 - [ ] No page-batch subroutine writes or coordinates the default 404 page.
+- [ ] Nonindexable archetype routes are matched by exact terminal segment equality.
+- [ ] Archetype pages are stamped with exact bare `noindex` through `slot="head"`.
+- [ ] Project-authored indexability overrides are left unchanged.
+- [ ] `.indexability-intent.json` lists only the routes stamped through the archetype mechanism.

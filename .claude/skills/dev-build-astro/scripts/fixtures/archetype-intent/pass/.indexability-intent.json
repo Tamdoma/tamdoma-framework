@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "routes": [
+    { "route": "/thank-you", "reason": "nonindexable-archetype:thank-you" }
+  ]
+}

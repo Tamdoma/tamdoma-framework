@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "match": "terminal-segment-exact",
+  "segments": [
+    "thank-you",
+    "confirmation",
+    "order-received",
+    "order-confirmation",
+    "search",
+    "search-results"
+  ]
+}

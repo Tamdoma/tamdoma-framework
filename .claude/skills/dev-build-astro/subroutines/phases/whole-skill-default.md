@@ -1324,6 +1324,15 @@ Run production build and verify:
 npm run build
 ```
 
+Then run the skill-side sitemap prune before any post-build gates. This step mutates
+the built sitemap artifacts from the rendered robots meta in `dist/**/*.html`; do not
+hand-edit `sitemap({ filter })` in `astro.config.mjs`, and leave the
+`single-sitemap-output` hook unchanged.
+
+```bash
+bun .claude/skills/dev-build-astro/scripts/prune-sitemap-noindex.js .
+```
+
 **Verification:**
 - 0 build errors
 - dist/ folder populated
