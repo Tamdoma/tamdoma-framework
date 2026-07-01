@@ -22,6 +22,9 @@ inputs:
     - key: mockup_path
       type: path
       description: "Path to HTML/Tailwind mockup file(s) to convert"
+    - key: chosen_variant_path
+      type: path
+      description: "Path to the client-chosen mockup variant HTML file for page-assembly fidelity authority"
     - key: design_system_path
       type: path
       description: "Path to design system with tokens"

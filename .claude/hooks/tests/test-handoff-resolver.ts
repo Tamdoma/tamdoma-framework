@@ -60,16 +60,19 @@ interface TestPageAssemblyFidelitySource {
 }
 
 const TEST_DIR = resolveInRepo('.temp', 'handoff-resolver-tests');
+const BLUEPRINT_MOCKUP_DIR = resolveInRepo('.spec', 'workspaces', 'website', 'deliverables', 'design', 'mockups', 'handoff-resolver-tests');
 const STATE_PATH = resolveInRepo('.spec', 'orchestrator', 'state.md');
 const ORIGINAL_STATE = fs.existsSync(STATE_PATH) ? fs.readFileSync(STATE_PATH, 'utf8') : null;
 
 function setup(): void {
   fs.rmSync(TEST_DIR, { recursive: true, force: true });
+  fs.rmSync(BLUEPRINT_MOCKUP_DIR, { recursive: true, force: true });
   fs.mkdirSync(TEST_DIR, { recursive: true });
 }
 
 function cleanup(): void {
   fs.rmSync(TEST_DIR, { recursive: true, force: true });
+  fs.rmSync(BLUEPRINT_MOCKUP_DIR, { recursive: true, force: true });
 }
 
 function existsFromSet(paths: string[]): (repoRelativePath: string) => boolean {
@@ -541,6 +544,85 @@ test('page-assembly existing handoff chosen variant resolves when multiple varia
   assertEqual(sources.length, 1, 'Should derive one canonical source');
   assertEqual(sources[0].path, '/.temp/handoff-resolver-tests/variant-01-clean.html', 'Should use the existing handoff chosen variant');
   assertTrue(report.ambiguous_fields.length === 0, 'Existing handoff chosen variant should not produce ambiguity');
+});
+
+test('page-assembly blueprint phase chosen variant resolves when multiple variants exist', () => {
+  fs.rmSync(TEST_DIR, { recursive: true, force: true });
+  fs.mkdirSync(TEST_DIR, { recursive: true });
+  fs.writeFileSync(path.join(TEST_DIR, 'variant-01-clean.html'), '<html><body>clean</body></html>', 'utf8');
+  fs.writeFileSync(path.join(TEST_DIR, 'variant-02-bold.html'), '<html><body>bold</body></html>', 'utf8');
+
+  const report = draft({
+    skillName: 'dev-build-astro',
+    mode: 'blueprint',
+    scope: 'page-assembly',
+    workspace: 'website',
+    project: 'acme-site',
+    manifest: { required: [] },
+    dependencyRegistry,
+    phaseInputs: {
+      chosen_variant_path: '/.temp/handoff-resolver-tests/variant-02-bold.html'
+    }
+  });
+  const sources = report.draft_handoff.fidelity_sources as TestPageAssemblyFidelitySource[];
+
+  assertEqual(report.status, 'RESOLVED', 'Blueprint phase chosen variant should beat the producer glob without overlay');
+  assertEqual(sources.length, 1, 'Should derive one canonical source');
+  assertEqual(sources[0].path, '/.temp/handoff-resolver-tests/variant-02-bold.html', 'Should use the phase-declared chosen variant');
+  assertEqual(report.draft_handoff.inputs?.chosen_variant_path, '/.temp/handoff-resolver-tests/variant-02-bold.html', 'Phase chosen variant should round-trip into inputs');
+  assertTrue(report.ambiguous_fields.length === 0, 'Blueprint phase chosen variant should not produce ambiguity');
+});
+
+test('page-assembly real blueprint phase chosen variant resolves from canonical final path', () => {
+  fs.rmSync(BLUEPRINT_MOCKUP_DIR, { recursive: true, force: true });
+  fs.mkdirSync(BLUEPRINT_MOCKUP_DIR, { recursive: true });
+  fs.writeFileSync(path.join(BLUEPRINT_MOCKUP_DIR, 'variant-01-clean.html'), '<html><body>clean</body></html>', 'utf8');
+  fs.writeFileSync(path.join(BLUEPRINT_MOCKUP_DIR, 'variant-02-bold.html'), '<html><body>bold</body></html>', 'utf8');
+  fs.writeFileSync(path.join(BLUEPRINT_MOCKUP_DIR, 'final.html'), '<html><body>final</body></html>', 'utf8');
+  const existingHandoffPath = path.join(TEST_DIR, 'complete-page-assembly-handoff.json');
+  fs.writeFileSync(existingHandoffPath, JSON.stringify({
+    inputs: {
+      output_path: '.',
+      project_name: 'handoff-resolver-tests',
+      component_library_path: '/.spec/workspaces/website/deliverables/design/components/handoff-resolver-tests/',
+      composition_maps_path: '/.spec/workspaces/website/deliverables/design/compositions/handoff-resolver-tests/',
+      writer_content_path: '/.spec/workspaces/website/deliverables/writing/pages/handoff-resolver-tests/',
+      analytics_config_path: '/.spec/workspaces/website/deliverables/architecture/analytics-config/handoff-resolver-tests/analytics-config.yaml'
+    }
+  }), 'utf8');
+
+  const result = spawnSync('bun', [
+    '.claude/hooks/infrastructure/handoff-resolver.ts',
+    'draft',
+    'dev-build-astro',
+    '--mode',
+    'blueprint',
+    '--blueprint',
+    'local-business-website',
+    '--phase',
+    'development-page-assembly',
+    '--scope',
+    'page-assembly',
+    '--workspace',
+    'website',
+    '--project',
+    'handoff-resolver-tests',
+    '--existing-handoff',
+    existingHandoffPath
+  ], {
+    cwd: resolveInRepo(),
+    encoding: 'utf8'
+  });
+
+  assertEqual(result.status, 0, `CLI should pass: ${result.stderr}`);
+  const report = JSON.parse(result.stdout) as ResolverReport;
+  const sources = report.draft_handoff.fidelity_sources as TestPageAssemblyFidelitySource[];
+
+  assertEqual(report.status, 'RESOLVED', 'Real blueprint phase chosen variant should resolve despite multiple variant files');
+  assertEqual(sources.length, 1, 'Should derive one canonical source');
+  assertEqual(sources[0].path, '/.spec/workspaces/website/deliverables/design/mockups/handoff-resolver-tests/final.html', 'Should use canonical final path');
+  assertEqual(report.draft_handoff.inputs?.chosen_variant_path, '/.spec/workspaces/website/deliverables/design/mockups/handoff-resolver-tests/final.html', 'Draft handoff should carry interpolated final path');
+  assertTrue(report.ambiguous_fields.length === 0, 'Real blueprint final path should not produce ambiguity');
 });
 
 test('page-assembly bare producer glob is ambiguous when multiple variants exist', () => {

@@ -116,6 +116,8 @@ phases:
     skill: dev-build-astro
     checkpoint: true
     scope: page-assembly
+    inputs:
+      chosen_variant_path: /.spec/workspaces/[workspace]/deliverables/design/mockups/[project]/final.html
   - name: development-render-verify
     skill: test-verify
     checkpoint: false

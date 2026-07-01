@@ -283,10 +283,10 @@ function addHtmlArtifactFidelityLibrary(libraries: HandoffObject['libraries']): 
 
 function confirmedChosenVariantPath(input: ResolverInput, draftHandoff: HandoffObject): string | undefined {
   const overlayValue = input.userOverlay?.inputs?.[CHOSEN_VARIANT_KEY];
-  if (typeof overlayValue === 'string' && overlayValue.trim() !== '') return overlayValue;
+  if (typeof overlayValue === 'string' && overlayValue.trim() !== '') return interpolatePattern(overlayValue, input);
 
   const handoffValue = draftHandoff.inputs?.[CHOSEN_VARIANT_KEY];
-  return typeof handoffValue === 'string' && handoffValue.trim() !== '' ? handoffValue : undefined;
+  return typeof handoffValue === 'string' && handoffValue.trim() !== '' ? interpolatePattern(handoffValue, input) : undefined;
 }
 
 function resolveChosenVariant(input: ResolverInput, draftHandoff: HandoffObject, dependencies: Record<string, DependencyEntry>, fileExists: (repoRelativePath: string) => boolean): ChosenVariantResolution {
@@ -319,6 +319,7 @@ function applyPageAssemblyFidelityDerivation(
   const resolution = resolveChosenVariant(input, draftHandoff, dependencies, fileExists);
   if (resolution.existingCandidates.length === 1) {
     const sourcePath = resolution.existingCandidates[0];
+    draftHandoff.inputs = { ...(draftHandoff.inputs || {}), [CHOSEN_VARIANT_KEY]: sourcePath };
     draftHandoff.fidelity_sources = [makePageAssemblyFidelitySource(sourcePath)];
     draftHandoff.libraries = addHtmlArtifactFidelityLibrary(draftHandoff.libraries);
     resolvedFields.push(makeField(PAGE_ASSEMBLY_FIDELITY_KEY, 'RESOLVED', 'canonical_path', true, { value: sourcePath }));
