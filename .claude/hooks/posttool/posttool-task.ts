@@ -167,15 +167,6 @@ function resolveTaskPhase(
     const currentIdx = blueprintPhases.findIndex((phase) => phase.name === currentPhaseName);
     if (currentIdx >= 0 && blueprintPhases[currentIdx].skill === completedSkill) {
       const authoritativePhase = blueprintPhases[currentIdx];
-      if (authoritativePhase.checkpoint) {
-        return {
-          kind: 'progression',
-          phaseIndex: currentIdx,
-          phaseName: authoritativePhase.name,
-          scope: authoritativePhase.scope || undefined
-        };
-      }
-
       return {
         kind: 'progression',
         phaseIndex: currentIdx,

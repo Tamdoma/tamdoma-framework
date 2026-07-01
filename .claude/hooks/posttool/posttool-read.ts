@@ -11,8 +11,14 @@
  * 3. Orchestrator can now spawn more Tasks
  */
 
-import { isMatchingPendingLog, findMatchingPendingLogPath, clearPendingLogRead } from '../infrastructure/hook-state';
+import { findMatchingPendingLogPath, clearPendingLogRead } from '../infrastructure/hook-state';
 import { emit, readHookStdinJson, exitAllow } from '../infrastructure/hook-logger';
+
+/** Shape of the Read tool_input fields this hook consumes. */
+interface ReadToolInput {
+  file_path?: string;
+  path?: string;
+}
 
 async function main(): Promise<void> {
   const hookData = await readHookStdinJson();
@@ -25,7 +31,8 @@ async function main(): Promise<void> {
       exitAllow();
     }
 
-    const filePath: string = (toolInput as any).file_path || (toolInput as any).path || '';
+    const readInput = toolInput as ReadToolInput;
+    const filePath: string = readInput.file_path || readInput.path || '';
 
     if (!filePath) {
       exitAllow();
@@ -40,9 +47,9 @@ async function main(): Promise<void> {
 
     exitAllow();
 
-  } catch (e: any) {
+  } catch (e) {
     // PostToolUse hooks should fail open
-    emit('WARN', 'posttool-read', e.message);
+    emit('WARN', 'posttool-read', (e as Error).message);
     exitAllow();
   }
 }

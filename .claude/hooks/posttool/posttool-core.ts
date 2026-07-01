@@ -93,14 +93,17 @@ function getBlueprintQaDisposition(
   return { blueprintPhases, matchedPhase };
 }
 
-function emitBlueprintGitSignals(
-  blueprintName: string,
-  matchedPhase: ParsedPhase,
-  matchedIdx: number,
-  totalPhases: number,
-  skillName: string,
-  logPath: string | null
-): void {
+interface BlueprintGitSignalParams {
+  blueprintName: string;
+  matchedPhase: ParsedPhase;
+  matchedIdx: number;
+  totalPhases: number;
+  skillName: string;
+  logPath: string | null;
+}
+
+function emitBlueprintGitSignals(params: BlueprintGitSignalParams): void {
+  const { blueprintName, matchedPhase, matchedIdx, totalPhases, skillName, logPath } = params;
   try {
     const gitState = getGitState();
     if (!gitState || !gitState.active_branch) {
@@ -207,9 +210,13 @@ export function evaluateVerificationDisposition(params: VerificationEvalParams):
   return { disposition: 'skip', blueprintPhases };
 }
 
+const HALT_MISSING_INPUT_PATTERN = /HALT:\s*MISSING_INPUT:\s*\[([^\]]+)\]/i;
+const INVENTED_DATA_PATTERN = /\b(invented|assumed|placeholder|made up|default(?:ed)?|inferred from context)\b/i;
+const MISSING_DATA_PATTERN = /\b(missing|not found|not provided|unavailable|unknown)\b/i;
+
 export function analyzeToolOutput(output: string, skillName: string): ToolOutputAnalysis {
   const normalizedSkill = skillName || 'unknown';
-  const haltMatch = output.match(/HALT:\s*MISSING_INPUT:\s*\[([^\]]+)\]/i);
+  const haltMatch = output.match(HALT_MISSING_INPUT_PATTERN);
   const halt = haltMatch
     ? {
         skill: normalizedSkill,
@@ -225,10 +232,7 @@ export function analyzeToolOutput(output: string, skillName: string): ToolOutput
     });
   }
 
-  const inventedPatterns = /\b(invented|assumed|placeholder|made up|default(?:ed)?|inferred from context)\b/i;
-  const missingPatterns = /\b(missing|not found|not provided|unavailable|unknown)\b/i;
-
-  if (inventedPatterns.test(output) && missingPatterns.test(output) && shouldEmitNotice('missing-halt', 60000)) {
+  if (INVENTED_DATA_PATTERN.test(output) && MISSING_DATA_PATTERN.test(output) && shouldEmitNotice('missing-halt', 60000)) {
     emit('WARN', 'missing-halt', 'Skill may have used invented data instead of HALTing', {
       suggestion: 'Skills should HALT: MISSING_INPUT when required inputs are missing'
     });
@@ -317,14 +321,14 @@ export function processProgression(ctx: ProgressionContext): void {
       return;
     }
 
-    emitBlueprintGitSignals(
-      ctx.blueprintName,
+    emitBlueprintGitSignals({
+      blueprintName: ctx.blueprintName,
       matchedPhase,
       matchedIdx,
-      blueprintPhases.length,
-      ctx.skillName,
-      ctx.logPath
-    );
+      totalPhases: blueprintPhases.length,
+      skillName: ctx.skillName,
+      logPath: ctx.logPath
+    });
 
     const result = advancePhase();
     if (result) {

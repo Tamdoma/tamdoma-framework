@@ -1,5 +1,5 @@
 {
-  "_generated": "2026-07-01T22:53:11.780Z",
+  "_generated": "2026-07-01T22:55:15.897Z",
   "_version": "1.0.0",
   "files": {
     "index.ts": "22a9ac4b16b2af9725d598a2e6fbcbde1a8050fb45f2c1215635cfe95d3cddcb",
@@ -59,11 +59,11 @@
     "infrastructure/subroutine-registry.ts": "c62fc938e732e9aff087a010560142164b080cbe19e695924e24e0a68774c4fc",
     "infrastructure/validation-profile.ts": "ff83864cb689434f5a65065b82c866fbef7c15f13babba396a0a9d00dcce1b39",
     "infrastructure/verify-deliverables.ts": "cad2a649ad4dc7429be9d15b9c948ea276812cde894e72db4a73641524ac30e8",
-    "posttool/posttool-core.ts": "ab2405ddf61e5a3a9e1de412a734bb7437786b26b125c20a9b75927bf3cf1f95",
+    "posttool/posttool-core.ts": "afe6e30863c8c09b6012c8af06b91377455dae6e5fc871f87dcbc5a4a7252d43",
     "posttool/posttool-git-executor.ts": "218514911260f36b46f3c1d1dc1ee46ace001196a2bc9ad9f95ee09178d8ad64",
-    "posttool/posttool-read.ts": "3cc318139842ce25e40610b7badd902810403ad8738e4fe0fcec6703533aa8dc",
+    "posttool/posttool-read.ts": "f5c7c561be8dbe12bf0fc167a3c3c9d8a7219eb30dfb037c1cc7e1e3a40c67e7",
     "posttool/posttool-skill.ts": "ffcaf7d049f743e8d26e7e1d5d74ebc9cd0f497e4b874cd1e7f9508a49e61250",
-    "posttool/posttool-task.ts": "14aa35688a1133dac6ce01088e74a0971587098805ee12f6fb8e53b18b841dbc",
+    "posttool/posttool-task.ts": "bf0abfc27ce2621e8a7886ef0bb740408a8ca7d8d3a1327b79b762277dd443c0",
     "pretool/pretool-bash-astro-init.ts": "5612c785ad5d989b3e2c20de0124cb7021c9024352ebbefcf35dbec3fd47b723",
     "pretool/pretool-grep.ts": "2477204c988eaeb1542a1f97056c984869a6c5ed4156f1efaa7f4f742896ce3b",
     "pretool/pretool-read.ts": "a14fecdd326918740578d042300680ae435a179845af42ad1568bb8473dfb912",
