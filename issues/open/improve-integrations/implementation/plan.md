@@ -1,7 +1,7 @@
 # Implementation Brief
 
 Issue root: `issues/open/improve-integrations/`
-Status: Synthesized — awaiting operator approval to advance to `I-ready`.
+Status: Approved — execution-ready (`I-ready`).
 
 ## Inherited Intent Snapshot
 
@@ -65,16 +65,16 @@ None yet.
 
 ## Regression Checklist
 
-- [ ] Lens HTTP requests byte-identical: `integrations/tests/lens.test.ts` passes without edits beyond config-fixture shape.
-- [ ] Write guard (`--confirmed-by-user true` for declared `writeCommands`) and artifact-dir scoping behavior byte-identical (`integrations/_runner.ts`).
-- [ ] Profile env-file merge semantics byte-identical (merge order preserved from the old `http-runner/profile.ts`).
-- [ ] `doctor` runs credential-tolerant for all three command-bearing paths and reports missing env names as findings.
-- [ ] seo-spider SSH execution behavior unchanged in `integrations/seo-spider/shared.ts`; only the missing-credential failure point and message shift, and only with deliberately migrated assertions.
-- [ ] Secret-env coverage tripwire: `SEO_SPIDER_SSH_KEY_PATH`, `LENS_PROJECT_API_KEY_LOCAL`, `LENS_PROJECT_API_KEY_PROD` verbatim in `LIVE_COVERAGE_EXPECTATIONS`; SSH host/user env names stay out of the index.
-- [ ] Duplicate-slug and slug-match guards preserved in `integrations/_internal/registry.ts`.
-- [ ] Hyperframes required docs (`README.md`, `SETUP.md`, `secret-env.md`) retained; pin readable only from `integrations/hyperframes/config.yaml`.
-- [ ] `bun.lock` diff contains only the `hyperframes` removal.
-- [ ] Verifier's import-boundary assertion and placement guards (`integrations/README.md` absence, `.claude/integrations` absence) preserved.
+- [x] Lens HTTP requests byte-identical: `integrations/tests/lens.test.ts` passes without edits beyond config-fixture shape. (QA: full diff reviewed — only the `createContext` fixture changed, `appConfig`→`settings` rename plus new config shape; all HTTP assertions untouched; suite green.)
+- [x] Write guard (`--confirmed-by-user true` for declared `writeCommands`) and artifact-dir scoping behavior byte-identical (`integrations/_runner.ts`). (QA: `assertWriteGuard` and `resolveArtifactDir` bodies unchanged in the runner diff; covered by runner.test.ts guardrail tests.)
+- [x] Profile env-file merge semantics byte-identical (merge order preserved from the old `http-runner/profile.ts`). (QA: diffed old `http-runner/profile.ts` against `_internal/profiles.ts` — the `{ ...parseEnvFile, ...normalizeEnv(ambientEnv) }` merge block is untouched; only the kind-guard→profiles-presence guard and the `baseUrl` field removal changed.)
+- [x] `doctor` runs credential-tolerant for all three command-bearing paths and reports missing env names as findings. (QA: live `bun run integration lens doctor` and `seo-spider doctor` both executed credential-tolerant reporting missing env names as findings; runner.test.ts covers the tolerant doctor path and the config-only rejection path.)
+- [x] seo-spider SSH execution behavior unchanged in `integrations/seo-spider/shared.ts`; only the missing-credential failure point and message shift, and only with deliberately migrated assertions. (QA: shared.ts diff is mechanical `appConfig`→`settings` renames plus stub deletion; seo-spider.test.ts module-shape test migrated with an explicit migration comment, not loosened.)
+- [x] Secret-env coverage tripwire: `SEO_SPIDER_SSH_KEY_PATH`, `LENS_PROJECT_API_KEY_LOCAL`, `LENS_PROJECT_API_KEY_PROD` verbatim in `LIVE_COVERAGE_EXPECTATIONS`; SSH host/user env names stay out of the index. (QA: all three names verbatim at verify-secret-env-index.ts:60 under `integrationProfileCredentials`; zero `SEO_SPIDER_SSH_HOST`/`SEO_SPIDER_SSH_USER` hits in the indexer sources; verifier green.)
+- [x] Duplicate-slug and slug-match guards preserved in `integrations/_internal/registry.ts`. (QA: config-side slug-match and duplicate-slug guard present at registry.ts:100-107; the old module-side duplicate check is subsumed by the module.integration-must-match-slug check plus the config-side guard.)
+- [x] Hyperframes required docs (`README.md`, `SETUP.md`, `secret-env.md`) retained; pin readable only from `integrations/hyperframes/config.yaml`. (QA: verify.ts enforces README always, SETUP.md via `cli.setup_doc`, secret-env.md for module-less integrations — `integrations:verify` green; repo-wide grep finds zero `hyperframes@`/dependency-form pins; quickref/render-clip/README/SETUP prose all read the pin from config.yaml.)
+- [x] `bun.lock` diff contains only the `hyperframes` removal. (QA: zero added or modified lines in the lock diff; every removal is the hyperframes transitive closure, guaranteed consistent by `bun install` regeneration from the single dependency deletion.)
+- [x] Verifier's import-boundary assertion and placement guards (`integrations/README.md` absence, `.claude/integrations` absence) preserved. (QA: `assertImportBoundary`, the `integrations/README.md` guard, and the `.claude/integrations` guard all present unchanged in the new verify.ts.)
 
 ## Rollout Notes
 
@@ -124,4 +124,6 @@ The single-shape contract is live with all three integrations migrated and stub-
 ## Addendum Log
 
 - 2026-07-01: Scaffold created at issue creation.
-- 2026-07-01: Implementation synthesis — brief rewritten from both independent implementation positions plus both rebuttal addendums (`implementation/claude.md`, `implementation/codex.md`); all four forks closed on evidence (closing gate = explicit checks + `framework:verify` umbrella; declared `commands` array as import signal and contract check; seo-spider assertion migration owned; secret-env indexer sequenced to stage 3); awaiting operator approval to advance to `I-ready`.
+- 2026-07-01: Implementation synthesis — brief rewritten from both independent implementation positions plus both rebuttal addendums (`implementation/claude.md`, `implementation/codex.md`); all four forks closed on evidence (closing gate = explicit checks + `framework:verify` umbrella; declared `commands` array as import signal and contract check; seo-spider assertion migration owned; secret-env indexer sequenced to stage 3).
+- 2026-07-01: Operator approved the implementation synthesis; issue transitioned `I-synth → I-ready`. Zero-consumer hyperframes settings fields remain carried and marked (operator did not elect deletion).
+- 2026-07-02: Implementation executed in the issue worktree. Two review-material notes: (1) the stale-token scan found a tracked root `package-lock.json` (stale npm lock, 267 packages incl. `zod` and `hyperframes`) that no inventory listed; it was regenerated via `npm install --package-lock-only` so it now mirrors the current `package.json` (57 packages, hyperframes gone) — regeneration chosen over deletion to stay minimal. (2) `bun run framework:verify` has one pre-existing failure, `bun .claude/hooks/tests/test-library-injection.ts` ("dev-build-astro legacy injection remains byte-equivalent"), which fails identically on the pre-migration main checkout and touches no surface this issue changed; all other 67 hooks:selftest components and all 37 remaining framework:verify components pass individually. The seo-spider failure-mode shift (Risk 2) must appear in the merge description.
