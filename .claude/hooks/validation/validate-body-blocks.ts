@@ -40,13 +40,14 @@ export const BODY_BLOCK_PATTERNS: Record<string, RegExp> = {
   codeBlock: /```[\s\S]*?```/gm
 };
 
+const H2_HEADING_PATTERN = /^##\s+/;
+
 /**
  * Check if file should be validated
  */
 export function shouldValidate(filePath: string): boolean {
   const normalized = repoRelativePath(filePath).toLowerCase();
 
-  // Only markdown files
   if (!normalized.endsWith('.md')) return false;
 
   return matchesContentPath(normalized, CONTENT_PATHS.WRITING_PAGES);
@@ -62,23 +63,20 @@ export function extractH2Sections(content: string): H2Section[] {
   let currentContent: string[] = [];
 
   for (const line of lines) {
-    if (line.match(/^##\s+/)) {
-      // Save previous section
+    if (H2_HEADING_PATTERN.test(line)) {
       if (currentSection) {
         sections.push({
           heading: currentSection,
           content: currentContent.join('\n')
         });
       }
-      // Start new section
-      currentSection = line.replace(/^##\s+/, '').trim();
+      currentSection = line.replace(H2_HEADING_PATTERN, '').trim();
       currentContent = [];
     } else if (currentSection) {
       currentContent.push(line);
     }
   }
 
-  // Save last section
   if (currentSection) {
     sections.push({
       heading: currentSection,
@@ -93,13 +91,12 @@ export function extractH2Sections(content: string): H2Section[] {
  * Check if content has at least one body block
  */
 export function hasBodyBlock(content: string): boolean {
-  // Check for code blocks first (they span multiple lines)
+  // Code blocks first: they span multiple lines
   if (BODY_BLOCK_PATTERNS.codeBlock.test(content)) return true;
 
-  // Check for other patterns
   for (const [type, pattern] of Object.entries(BODY_BLOCK_PATTERNS)) {
-    if (type === 'codeBlock') continue; // Already checked
-    pattern.lastIndex = 0; // Reset regex state
+    if (type === 'codeBlock') continue;
+    pattern.lastIndex = 0; // g-flag regexes retain lastIndex between calls
     if (pattern.test(content)) return true;
   }
 
@@ -110,7 +107,6 @@ export function hasBodyBlock(content: string): boolean {
  * Main validation function
  */
 export function validateBodyBlocks(filePath: string, content: string): BodyBlockResult {
-  // Only validate content files
   if (!shouldValidate(filePath)) {
     return { allowed: true, message: 'Not a content file - skipping body block validation' };
   }
@@ -120,9 +116,10 @@ export function validateBodyBlocks(filePath: string, content: string): BodyBlock
 
   for (const section of sections) {
     // Skip sections that are just metadata or navigation
-    if (section.heading.toLowerCase().includes('frontmatter') ||
-        section.heading.toLowerCase().includes('metadata') ||
-        section.heading.toLowerCase().includes('navigation')) {
+    const heading = section.heading.toLowerCase();
+    if (heading.includes('frontmatter') ||
+        heading.includes('metadata') ||
+        heading.includes('navigation')) {
       continue;
     }
 
