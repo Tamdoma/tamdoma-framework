@@ -9,7 +9,7 @@ export interface DocsReviewClassification {
   reasons: string[];
 }
 
-const DOC_REVIEW_PATH_PREFIXES: string[] = [
+const DOC_REVIEW_PATH_PREFIXES: readonly string[] = [
   '.claude/docs/',
   '.claude/skills/',
   '.claude/workflow/',
