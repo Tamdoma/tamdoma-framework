@@ -81,6 +81,7 @@ Key rule: Local-business projects with `business_scope` `PLB` or `SAB`, supporte
 
 **cast/** — team communications
 - `cast-pbn-status-report` — Render a no-JS HTML status report for a satellite network at `seo/satellite-network/<network_id>/STATUS.html`
+- `cast-draft-changelog` — Draft an honest client-facing changelog from the session narrative and real modified files, emitted under `.spec/broadcasting/deliverables/client-changelog/`
 
 ## Init Lifecycle
 
