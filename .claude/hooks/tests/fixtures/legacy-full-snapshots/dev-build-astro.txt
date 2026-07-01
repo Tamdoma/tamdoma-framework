@@ -3509,16 +3509,20 @@ export default defineConfig({
 });
 ```
 
-### Custom Sitemap Options
+### Indexability Coupling
 
-```javascript
-sitemap({
-  filter: (page) => !page.includes('/admin/'),
-  changefreq: 'weekly',
-  priority: 0.7,
-  lastmod: new Date(),
-})
-```
+A page's robots indexability and sitemap membership are one contract. Pages that
+carry `<meta name="robots" content="noindex" />` in built HTML must not be listed in
+the built sitemap. The dev-build-astro Phase 15 prune enforces this from rendered
+robots meta after `npm run build`, before the `sitemap-shape` gate.
+
+Do not hand-edit `sitemap({ filter })` for page-level noindex exclusions. Use the
+page-level bare `noindex` head-slot directive as the declaration, let
+`prune-sitemap-noindex.js` remove it from the built sitemap, and let
+`verify-sitemap.js` fail if sitemap membership drifts.
+
+The `BaseLayout` `noIndex` prop emits `noindex, nofollow`; that prop remains
+available but is off the framework's bare-`noindex` indexability contract path.
 
 ## Robots.txt
 
