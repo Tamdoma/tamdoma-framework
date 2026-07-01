@@ -1,0 +1,33 @@
+{
+  "fixtureOnly": "agent-mediated contract check for the related-page-routes navigation-residency HALT",
+  "expectedFailure": "CANONICAL_VARIANT_UNKNOWN",
+  "pageHref": "/blog/spring-maintenance/",
+  "navigationSpec": {
+    "desktop": {
+      "items": [
+        {
+          "type": "dropdown",
+          "label": "Services",
+          "groups": [
+            {
+              "header": "Core Services",
+              "items": [
+                { "label": "Plumbing", "href": "/services/plumbing/" }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "footer": {
+      "columns": [
+        {
+          "heading": "Services",
+          "links": [
+            { "label": "Plumbing", "href": "/services/plumbing/" }
+          ]
+        }
+      ]
+    }
+  }
+}

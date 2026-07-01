@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "sections": {
+    "hero": {
+      "canonicalDataKey": "hero",
+      "pages": ["homepage"],
+      "source": "wireframe"
+    },
+    "related-links": {
+      "canonicalDataKey": "related-links",
+      "pages": ["homepage"],
+      "source": "canonical",
+      "projection": "related-page-routes",
+      "variant": "home"
+    }
+  }
+}

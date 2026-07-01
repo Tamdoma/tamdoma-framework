@@ -35,6 +35,7 @@ Sections must declare exactly one content authority:
 | `county-grouped-cities` | `default`, `<service-slug>` | `navigation-spec-v1` | County-parent `dropdown.groups[]`, or `footer.columns[]` with county labels | `src/data/shared/county-grouped-cities.json` or `src/data/shared/county-grouped-cities--<service-slug>.json` | `Array<{ county: string; cities: Array<{ label: string; href: string; isFeatured?: boolean }> }>` |
 | `service-family-routes` | `default`, `<location-slug>` | `navigation-spec-v1` | Service-family navigation items, optionally sliced to services available under one location route | `src/data/shared/service-family-routes.json` or `src/data/shared/service-family-routes--<location-slug>.json` | `Array<{ id: string; slug: string; label: string; href: string; isFeatured?: boolean }>` |
 | `location-family-routes` | `default`, `<service-slug>` | `navigation-spec-v1` | Location-family navigation items, optionally sliced to locations available under one service route | `src/data/shared/location-family-routes.json` or `src/data/shared/location-family-routes--<service-slug>.json` | `Array<{ id: string; slug: string; label: string; href: string; isFeatured?: boolean }>` |
+| `related-page-routes` | `<page-route-slug>` (mandatory) | `navigation-spec-v1` | The consuming page's navigation container, resolved dropdown `groups[]` -> mega-menu `categories[]` -> `footer.columns[]`, minus the page's own route (exact normalized-href self-exclusion) | `src/data/shared/related-page-routes--<page-route-slug>.json` | `Array<{ id: string; slug: string; label: string; href: string; isFeatured?: boolean }>` |
 
 The generated output must be assignable to the consuming component's typed Props interface. Component Props are the source of truth; do not add a parallel `acceptedProjections` field.
 
@@ -45,6 +46,10 @@ Route projections are render-eligible URL inventories. They let page assembly pa
 `service-family-routes` entries are limited to `{ id: string; slug: string; label: string; href: string; isFeatured?: boolean }`. The default variant emits the service family. A `<location-slug>` variant emits the service links valid for that location route.
 
 `location-family-routes` entries are limited to `{ id: string; slug: string; label: string; href: string; isFeatured?: boolean }`. The default variant emits the location family. A `<service-slug>` variant emits the location links valid for that service route.
+
+`related-page-routes` entries are limited to `{ id: string; slug: string; label: string; href: string; isFeatured?: boolean }`. Unlike the other route projections it has no default variant: every consumer declares a mandatory `--<page-route-slug>` variant derived from the consuming page's full route path (slashes stripped, segments kebab-joined; the root route `/` uses `home`). The slice is the consuming page's own navigation container — resolved in dropdown `groups[]` -> mega-menu `categories[]` -> `footer.columns[]` order — minus the page's own route by exact normalized-href self-exclusion. Generation is demand-driven per Step 2.6 of `dev-build-astro/subroutines/phases/content-extraction.md`. Residual: two declaring pages whose route paths kebab-join to the same `<page-route-slug>` collide on one dataset stem; Step 2.6 HALTs at generation instead of disambiguating.
+
+`related-page-routes` carries a navigation-residency obligation: a page declaring a dataSource-fed `related-links` section must resolve to a navigation container in `_navigation-spec.json`. A non-resident page HALTs with `CANONICAL_VARIANT_UNKNOWN`, and a page whose container is a family of one (empty after self-exclusion) HALTs with `CANONICAL_DATASET_EMPTY`; both HALTs name the page, which must switch its `related-links` section to conditional absence instead. The full data path is IA/navigation (`_navigation-spec.json`) -> Step 2.6 `related-page-routes--<page-route-slug>.json` projection -> the component's `links` props. Composition `props` cannot supply `links` on a `related-links` section; the build verifier blocks that as a dataSource-owned defining prop.
 
 Future route projections must remain route inventories only. Entries must not carry body copy, SEO meta, image fields, descriptions, or other content-bundle fields.
 
@@ -62,9 +67,9 @@ Unknown production projection names HALT. Unknown production variants HALT with 
 
 ## Fixture Coverage Boundary
 
-The executable fixture harness verifies canonical `dataSource` fixtures. Six fixtures invoke the production coverage script through subprocesses: `pass-county-grouped`, `variant-default-positive`, `variant-service-slug-positive`, `variant-unknown-negative`, `fail-missing-dataset`, and `fail-orphan-dataset`.
+The executable fixture harness verifies canonical `dataSource` fixtures. Nine fixtures invoke the production coverage script through subprocesses: `pass-county-grouped`, `variant-default-positive`, `variant-service-slug-positive`, `variant-unknown-negative`, `variant-mandatory-negative`, `fail-missing-dataset`, `fail-empty-dataset`, `fail-orphan-dataset`, and `fail-props-owned-links`.
 
-Four fixtures are agent-mediated contract checks: `pass-flat-link-list`, `fail-empty-source`, `fail-props-mismatch`, and `fail-writer-enumeration`. For those four, the fixture harness exercises an inline reference implementation, not the production Gate 8, Step 2.6, or Step 2.6b agent procedure.
+Seven fixtures are agent-mediated contract checks: `pass-flat-link-list`, `pass-related-page-routes`, `fail-empty-source`, `fail-props-mismatch`, `fail-writer-enumeration`, `fail-related-page-routes-family-of-one`, and `fail-related-page-routes-non-resident`. For those seven, the fixture harness exercises an inline reference implementation, not the production Gate 8, Step 2.6, or Step 2.6b agent procedure.
 
 ## Migration
 

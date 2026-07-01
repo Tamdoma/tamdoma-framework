@@ -99,7 +99,7 @@ Additional links may be added only from signals already available during page as
 
 - built pages in `src/pages/`
 - navigation entries from the navigation spec
-- present route-family projections such as `service-family-routes` or `location-family-routes`
+- present route projections such as `service-family-routes`, `location-family-routes`, or already-generated `related-page-routes--<page-route-slug>` slices
 - component-map evidence for an existing search affordance
 
 Do not branch on blueprint identity. Do not invent links. Do not request a canonical projection that is not documented in `.claude/docs/canonical-data-sources.md`.

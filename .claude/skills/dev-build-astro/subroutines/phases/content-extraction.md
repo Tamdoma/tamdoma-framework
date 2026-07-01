@@ -198,12 +198,23 @@ When `composition_maps_path` is provided, read `_vocabulary-manifest.json` after
    - Input slice: location-family navigation items, optionally narrowed by a `<service-slug>` variant when the spec exposes location availability under that service route.
    - Output: `src/data/shared/location-family-routes.json` for the default variant, or `src/data/shared/location-family-routes--<service-slug>.json` for a per-service variant.
    - Shape: `Array<{ id: string; slug: string; label: string; href: string; isFeatured?: boolean }>` with no body copy, SEO meta, image fields, or descriptions.
-6. Default variant (`variant` absent or `"default"`) preserves existing URLs.
-7. Per-service-slug and per-location-slug variants use explicit IA projection data from `_navigation-spec.json` or an optional project IA `projection_variants` map. Do not guess URL transforms from titles or slugs alone.
-8. Extension points `flat-link-list` and `category-grouped-services` are documented in `.claude/docs/canonical-data-sources.md` but are not production dispatch targets in this step.
-9. Unknown production projection names -> `HALT: UNKNOWN_CANONICAL_PROJECTION`.
-10. Unknown production variants -> `HALT: CANONICAL_VARIANT_UNKNOWN`.
-11. Empty resolved dataset -> `HALT: CANONICAL_DATASET_EMPTY` with the projection, variant, and `.claude/docs/canonical-data-sources.md`.
+6. Production projection: `related-page-routes`.
+   - Source: `_navigation-spec.json` with `$schema: "navigation-spec-v1"`.
+   - Demand-driven: generate only the per-page variants consumed by current compositions.
+   - Mandatory per-consuming-page variant `--<page-route-slug>`, where `<page-route-slug>` is the consuming page's full route path with slashes stripped and segments kebab-joined (`/services/plumbing/` -> `services-plumbing`; the root route `/` uses `home`). A bare or `default` variant -> `HALT: CANONICAL_VARIANT_UNKNOWN`.
+   - Input slice: the first navigation container whose normalized hrefs include the consuming page's route, resolved in order dropdown `groups[]` -> mega-menu `categories[]` -> `footer.columns[]`. A page resident in no container -> `HALT: CANONICAL_VARIANT_UNKNOWN`.
+   - Exact normalized-href self-exclusion: the consuming page's own route is removed from its rail. Normalize hrefs by lowercasing, stripping fragments, retaining the leading slash, and trimming trailing slashes except `/`.
+   - Navigation order is preserved; `isFeatured` passes through.
+   - Output: `src/data/shared/related-page-routes--<page-route-slug>.json`.
+   - Shape: `Array<{ id: string; slug: string; label: string; href: string; isFeatured?: boolean }>` with no body copy, SEO meta, image fields, or descriptions. `slug` is the final path segment of the linked route's normalized href; `id` is the linked route's kebab-joined full-route slug (same derivation as the variant stem).
+   - Resolved slice empty after self-exclusion (family of one) -> `HALT: CANONICAL_DATASET_EMPTY` naming the consuming page that must move to conditional absence.
+   - Two declaring pages whose route paths kebab-join to the same `<page-route-slug>` -> HALT at generation.
+7. Default variant (`variant` absent or `"default"`) preserves existing URLs.
+8. Per-service-slug and per-location-slug variants use explicit IA projection data from `_navigation-spec.json` or an optional project IA `projection_variants` map. Do not guess URL transforms from titles or slugs alone.
+9. Extension points `flat-link-list` and `category-grouped-services` are documented in `.claude/docs/canonical-data-sources.md` but are not production dispatch targets in this step.
+10. Unknown production projection names -> `HALT: UNKNOWN_CANONICAL_PROJECTION`.
+11. Unknown production variants -> `HALT: CANONICAL_VARIANT_UNKNOWN`.
+12. Empty resolved dataset -> `HALT: CANONICAL_DATASET_EMPTY` with the projection, variant, and `.claude/docs/canonical-data-sources.md`.
 
 Run this inside the same single-writer pre-pass window as navigation generation. Page workers MUST NOT rewrite `src/data/shared/<projection>.json` or `src/data/shared/<projection>--<variant>.json`.
 
@@ -306,12 +317,12 @@ When `writer_content_path` is provided:
       **Logging:** When a composition-override merge is applied, record in the execution log: `COMPOSITION_OVERRIDE: Section [sectionId] on [page] - [N] prop overrides, [M] image slots preserved.`
    3c. **Required-field validation**:
       After the composition-override merge, read the composition section's declared public role from `content_atoms[].role` in atom mode or top-level `shape` in legacy mode. Resolve that role through `.claude/skills/_shared/schemas/section-shape-contract.ts`. For each `required_fields[]` entry on the role, inspect the structured section entry's top-level field of the same name. If the field is missing or normalizes to an empty string, HALT with `SECTION_FIELD_EMPTY:<page>/<sectionId>:<role>:<field>`.
-      This check runs after composition overrides so approved composition `props` can satisfy required fields, and before Step 4 data-file write so invalid hero sections never reach `src/data/`.
+      This check runs after composition overrides so approved composition `props` can satisfy required fields, and before Step 4 data-file write so invalid hero sections never reach `src/data/`. Exception: composition `props` cannot satisfy a dataSource-owned defining prop — for a section whose declared role is `related-links`, `props.links` never satisfies the required `links` field; `links` values come only from the `related-page-routes` canonical projection, and the composition-coverage verifier blocks `props.links` on both writer-bound and dataSource-bound sections.
    4. For unresolved non-conditional sections: **HALT** with `UNRESOLVED_CONTENT_SOURCE` error
    5. For unresolved conditional sections: skip with INFO log
    6. Emit WARN for parsed section IDs that no composition section references (orphan content)
    7. **HALT** with `COMPOSITION_IGNORED` if any composition-driven page produces zero structured entries. This catches the failure mode where an agent skips composition-driven extraction entirely.
-   8. **Block Detection Gap Warning / HALT (deterministic):** After extracting content units for a section, if ALL of the following are true: (a) page is CUSTOM (composition JSON `pageType: "CUSTOM"`), (b) extraction found <= 1 content unit (no block structure), (c) raw markdown has paragraph_count >= 2 OR list_item_count >= 2 — emit: `WARNING: BLOCK_DETECTION_GAP: Section [sectionId] on [page] has [N] paragraphs / [M] list items but no block structure detected.` When the detected `shape_kind` is `paragraphs` and the declared role is structured (`list-items`, `faq`, `stats`, `process-steps`, `client-gallery`, or `service-area-grid`), escalate to `HALT: SECTION_SHAPE_MISMATCH` with declared role, detected shape, and writer pattern hint.
+   8. **Block Detection Gap Warning / HALT (deterministic):** After extracting content units for a section, if ALL of the following are true: (a) page is CUSTOM (composition JSON `pageType: "CUSTOM"`), (b) extraction found <= 1 content unit (no block structure), (c) raw markdown has paragraph_count >= 2 OR list_item_count >= 2 — emit: `WARNING: BLOCK_DETECTION_GAP: Section [sectionId] on [page] has [N] paragraphs / [M] list items but no block structure detected.` When the detected `shape_kind` is `paragraphs` and the declared role is structured (`list-items`, `faq`, `stats`, `process-steps`, `client-gallery`, `related-links`, or `service-area-grid`), escalate to `HALT: SECTION_SHAPE_MISMATCH` with declared role, detected shape, and writer pattern hint.
    9. For CUSTOM N:1 groups: if any consumer cannot be matched, if there are fewer H3 content units than consumers, or if two consumers derive the same key, **HALT** with `N1_SOURCE_UNRESOLVED` listing all unmatched consumers and the full available H3 heading set. If a source has extra H3 units after all consumers match, emit an orphan WARN. On success, emit `N1_SOURCE_SLICED` with source, consumer count, and derived keys.
 
    See `kit/contracts.md` for the component-to-parser registry, data file output schema, and key derivation precedence rules.

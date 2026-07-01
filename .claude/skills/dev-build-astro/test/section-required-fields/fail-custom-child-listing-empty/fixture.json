@@ -1,0 +1,35 @@
+{
+  "kind": "custom",
+  "slug": "homepage",
+  "expectStatus": "fail",
+  "expectIncludes": [
+    "SECTION_FIELD_EMPTY:homepage/child-listing:child-listing:items"
+  ],
+  "composition": {
+    "$schema": "composition-v1",
+    "page": "/",
+    "pageType": "CUSTOM",
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-child-listing",
+        "shape": "child-listing",
+        "content_source": "child-listing"
+      }
+    ]
+  },
+  "data": {
+    "meta": {
+      "title": "Home"
+    },
+    "sections": {
+      "child-listing": {
+        "sectionId": "child-listing",
+        "parseStatus": "structured",
+        "component": "comp-child-listing",
+        "items": [],
+        "blocks": []
+      }
+    }
+  }
+}

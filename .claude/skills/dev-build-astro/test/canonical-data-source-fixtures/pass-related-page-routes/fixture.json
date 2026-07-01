@@ -1,0 +1,39 @@
+{
+  "fixtureOnly": "agent-mediated contract check for the related-page-routes projection reference implementation",
+  "pageHref": "/services/plumbing",
+  "navigationSpec": {
+    "desktop": {
+      "items": [
+        {
+          "type": "dropdown",
+          "label": "Services",
+          "groups": [
+            {
+              "header": "Core Services",
+              "items": [
+                { "label": "Plumbing", "href": "/services/plumbing/" },
+                { "label": "Electrical", "href": "/services/electrical/", "isFeatured": true },
+                { "label": "HVAC", "href": "/services/hvac/" }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "footer": {
+      "columns": [
+        {
+          "heading": "Services",
+          "links": [
+            { "label": "Plumbing", "href": "/services/plumbing/" },
+            { "label": "Roofing", "href": "/services/roofing/" }
+          ]
+        }
+      ]
+    }
+  },
+  "expectedDataset": [
+    { "id": "services-electrical", "slug": "electrical", "label": "Electrical", "href": "/services/electrical/", "isFeatured": true },
+    { "id": "services-hvac", "slug": "hvac", "label": "HVAC", "href": "/services/hvac/" }
+  ]
+}

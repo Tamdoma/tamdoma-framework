@@ -1,0 +1,4 @@
+[
+  { "id": "services-plumbing", "slug": "plumbing", "label": "Plumbing", "href": "/services/plumbing/" },
+  { "id": "services-electrical", "slug": "electrical", "label": "Electrical", "href": "/services/electrical/" }
+]

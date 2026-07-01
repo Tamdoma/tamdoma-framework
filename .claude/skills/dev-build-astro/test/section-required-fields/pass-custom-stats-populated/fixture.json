@@ -1,0 +1,35 @@
+{
+  "kind": "custom",
+  "slug": "homepage",
+  "expectStatus": "pass",
+  "composition": {
+    "$schema": "composition-v1",
+    "page": "/",
+    "pageType": "CUSTOM",
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-stats",
+        "shape": "stats",
+        "content_source": "stats"
+      }
+    ]
+  },
+  "data": {
+    "meta": {
+      "title": "Home"
+    },
+    "sections": {
+      "stats": {
+        "sectionId": "stats",
+        "parseStatus": "structured",
+        "component": "comp-stats",
+        "stats": [
+          { "value": "25+", "label": "Years in business" },
+          { "value": "1,200", "label": "Projects completed" }
+        ],
+        "blocks": []
+      }
+    }
+  }
+}

@@ -194,7 +194,7 @@ Emit `_vocabulary-manifest.json` alongside composition deliverables. This is the
 - For CUSTOM N:1 sources, omit `canonicalDataKey` and record `consumerCountByPage`; the manifest is a visibility aid and cardinality cross-check, not the proof source for derived keys
 - `pages` lists every page slug that declares this section
 - `source` records where the section ID originated (typically `"wireframe"`)
-- Canonical entries use `source: "canonical"` plus `projection` and `variant` fields. Absent `dataSource.variant` emits `"default"`. `_vocabulary-manifest.json` remains `version: 2` unless a consumer hard-validates the `source` enum.
+- Canonical entries use `source: "canonical"` plus `projection` and `variant` fields. Absent `dataSource.variant` emits `"default"` — never for `related-page-routes`, whose rows always carry an explicit `--<page-route-slug>` variant because Gate 8 rejects an absent or `"default"` variant for that projection. `_vocabulary-manifest.json` remains `version: 2` unless a consumer hard-validates the `source` enum.
 - When the same section ID appears across multiple compositions, merge `pages`
 - No heading-text heuristic derivation is needed — the section identifier is used directly
 - `dataSource` manifest rows are emitted only after Gate 8 succeeds, so invalid canonical rows cannot leak into downstream build steps.
@@ -206,10 +206,11 @@ Emit `_vocabulary-manifest.json` alongside composition deliverables. This is the
 Run this gate for every section with `dataSource` before Gate 7 writes any canonical manifest entry:
 
 1. **Mutual exclusion:** HALT if a `composition-v1` section has both `dataSource` and `content_source`, or a `template-composition-v1` section has both `dataSource` and `content_mapping`.
-2. **Projection validation:** `dataSource.kind` must be `"canonical"`, `dataSource.source` must be `"navigation-spec-v1"`, and `dataSource.projection` must be a production projection in `.claude/docs/canonical-data-sources.md`. Initial production projection: `county-grouped-cities`. Documented extension points are not production behavior.
-3. **Variant validation:** `dataSource.variant` is optional. Absent or `"default"` uses the default dataset identity. A per-service-slug variant must match the production variant vocabulary in `.claude/docs/canonical-data-sources.md`. Unknown variants -> `HALT: CANONICAL_VARIANT_UNKNOWN: [section_id, variant_value]`.
+2. **Projection validation:** `dataSource.kind` must be `"canonical"`, `dataSource.source` must be `"navigation-spec-v1"`, and `dataSource.projection` must be a production projection in `.claude/docs/canonical-data-sources.md`: `county-grouped-cities`, `service-family-routes`, `location-family-routes`, or `related-page-routes`. Documented extension points are not production behavior.
+3. **Variant validation:** `dataSource.variant` is optional. Absent or `"default"` uses the default dataset identity. A per-service-slug variant must match the production variant vocabulary in `.claude/docs/canonical-data-sources.md`. Unknown variants -> `HALT: CANONICAL_VARIANT_UNKNOWN: [section_id, variant_value]`. Exception: `related-page-routes` has no default identity — its per-consuming-page `--<page-route-slug>` variant is mandatory, and an absent or `"default"` variant -> `HALT: CANONICAL_VARIANT_UNKNOWN: [section_id, default]`.
 4. **Nav-spec input presence:** For `county-grouped-cities`, `_navigation-spec.json` must expose a non-empty county slice: either `dropdown.groups[]` with at least one county-parent group, or `footer.columns[]` with county labels.
 5. **Props compatibility:** Parse the consuming component's typed Props interface using the existing `dev-build-astro` Props parser surface where reusable. Extract a narrow shared helper only if no existing parser covers the need. HALT when the projection output shape cannot be assigned to the Props interface. Do not add a parallel `acceptedProjections` schema.
+6. **DataSource-owned props:** A section whose declared role is `related-links` must not supply `props.links` — `links` is a dataSource-owned defining prop fed only by the `related-page-routes` projection (see `.claude/skills/_shared/schemas/section-shape-contract.md`). Reject it here so the row never reaches manifest emission; the `dev-build-astro` composition-coverage verifier blocks the same rule at build time.
 
 Failures -> **HALT** with explicit projection, component, and source path details. Unknown projection names and empty source slices are blocking.
 
