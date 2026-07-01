@@ -5,9 +5,7 @@
  * skill prefixes, phase data, and blueprint context.
  */
 
-import * as fs from 'fs';
 import { sanitizeBranchName } from './git-ops';
-import { resolveInRepo } from './paths';
 
 // ============================================================================
 // Branch Type Resolution
@@ -16,28 +14,15 @@ import { resolveInRepo } from './paths';
 /**
  * Map skill prefix to git branch type prefix.
  */
-export function resolveBranchType(skillName: string): string {
+export function resolveBranchType(skillName: string): 'bugfix/' | 'feature/' | 'refactor/' | 'test/' | 'chore/' {
   const lower = skillName.toLowerCase();
 
-  // dev-fix-* => bugfix/
   if (lower.startsWith('dev-fix-')) return 'bugfix/';
-
-  // dev-* (not dev-fix-*) => feature/
   if (lower.startsWith('dev-')) return 'feature/';
-
-  // arch-*, design-*, write-* => feature/
   if (lower.startsWith('arch-') || lower.startsWith('design-') || lower.startsWith('write-')) return 'feature/';
-
-  // improve-* => refactor/
   if (lower.startsWith('improve-')) return 'refactor/';
-
-  // test-* => test/
   if (lower.startsWith('test-')) return 'test/';
-
-  // admin-*, meta-* => chore/
   if (lower.startsWith('admin-') || lower.startsWith('meta-')) return 'chore/';
-
-  // cast-* => chore/
   if (lower.startsWith('cast-')) return 'chore/';
 
   return 'feature/';
@@ -58,11 +43,9 @@ export function buildBranchName(opts: {
   let raw: string;
 
   if (opts.mode === 'blueprint' && opts.blueprint) {
-    // Blueprint mode: type/blueprint-name
     const typePrefix = opts.skill ? resolveBranchType(opts.skill) : 'feature/';
     raw = typePrefix + opts.blueprint;
   } else if (opts.skill) {
-    // Direct mode: type/skill-name
     const typePrefix = resolveBranchType(opts.skill);
     raw = typePrefix + opts.skill;
   } else {
@@ -94,13 +77,11 @@ export function buildPhaseCommitMessage(opts: {
 
   let message = `${type}(${scope}): ${subject}`;
 
-  // Body: list deliverables if any
   if (opts.deliverables && opts.deliverables.length > 0) {
     message += '\n\n';
     message += opts.deliverables.map(d => `- ${d}`).join('\n');
   }
 
-  // Co-author trailer
   if (opts.coAuthor) {
     message += `\n\nCo-Authored-By: ${opts.coAuthor}`;
   }
@@ -164,7 +145,6 @@ export function buildMergeCommitMessage(opts: {
  * Returns the first non-frontmatter paragraph, truncated to 72 chars.
  */
 export function extractLogSummary(logContent: string): string {
-  // Strip YAML frontmatter
   let body = logContent;
   if (body.startsWith('---')) {
     const endIdx = body.indexOf('---', 3);
@@ -173,7 +153,6 @@ export function extractLogSummary(logContent: string): string {
     }
   }
 
-  // Find first non-empty paragraph
   const lines = body.split('\n');
   let paragraph = '';
   for (const line of lines) {
@@ -182,14 +161,12 @@ export function extractLogSummary(logContent: string): string {
       if (paragraph) break;
       continue;
     }
-    // Skip markdown headers
     if (trimmed.startsWith('#')) continue;
 
     if (paragraph) paragraph += ' ';
     paragraph += trimmed;
   }
 
-  // Truncate
   if (paragraph.length > 72) {
     paragraph = paragraph.slice(0, 69) + '...';
   }
@@ -204,7 +181,7 @@ export function extractLogSummary(logContent: string): string {
 /**
  * Map skill prefix to conventional commit type.
  */
-function resolveCommitType(skillName: string): string {
+function resolveCommitType(skillName: string): 'fix' | 'feat' | 'docs' | 'refactor' | 'test' | 'chore' {
   const lower = skillName.toLowerCase();
 
   if (lower.startsWith('dev-fix-')) return 'fix';

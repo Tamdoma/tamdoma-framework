@@ -7,8 +7,8 @@ import {
 } from './pack-manifest-shared';
 import type { ValidationError, ValidationResult } from './pack-manifest-shared';
 
-const ALLOWED_OVERRIDE_KEYS = new Set(['pack_id', 'inputs']);
-const FORBIDDEN_OVERRIDE_KEYS = new Set(['id', 'version', 'ops', 'selectors', 'outputs', 'if', 'when', 'loop', 'retry', 'wait', 'assert']);
+const ALLOWED_OVERRIDE_KEYS: ReadonlySet<string> = new Set(['pack_id', 'inputs']);
+const FORBIDDEN_OVERRIDE_KEYS: ReadonlySet<string> = new Set(['id', 'version', 'ops', 'selectors', 'outputs', 'if', 'when', 'loop', 'retry', 'wait', 'assert']);
 
 export interface OverrideManifest {
   pack_id: string;

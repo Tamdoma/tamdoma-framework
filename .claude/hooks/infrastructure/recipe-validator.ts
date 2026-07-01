@@ -3,6 +3,7 @@ import {
   DESCRIPTION_MAX_LENGTH,
   PACK_ID_PATTERN,
   SEMVER_PATTERN,
+  isPlainRecord,
   validatePackInputs,
   validatePackOps,
   validatePackOutputs,
@@ -16,7 +17,7 @@ import type {
 } from './pack-manifest-shared';
 
 const FORKED_FROM_PATTERN = new RegExp(`^${PACK_ID_PATTERN.source.slice(1, -1)}@${SEMVER_PATTERN.source.slice(1, -1)}$`);
-const ALLOWED_RECIPE_KEYS = new Set(['description', 'forked_from', 'inputs', 'ops', 'outputs']);
+const ALLOWED_RECIPE_KEYS: ReadonlySet<string> = new Set(['description', 'forked_from', 'inputs', 'ops', 'outputs']);
 
 export interface RecipeManifest {
   description: string;
@@ -60,12 +61,12 @@ function opsMatch(left: readonly PackOp[], right: readonly PackOp[]): boolean {
 export function validateRecipeManifest(raw: unknown, source: string): ValidationResult {
   const errors: ValidationError[] = [];
 
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+  if (!isPlainRecord(raw)) {
     push(errors, source, '<root>', 'manifest must be a YAML mapping');
     return { valid: false, errors, warnings: [] };
   }
 
-  const record = raw as Record<string, unknown>;
+  const record = raw;
 
   for (const key of Object.keys(record)) {
     if (!ALLOWED_RECIPE_KEYS.has(key)) {
@@ -91,7 +92,7 @@ export function validateRecipeManifest(raw: unknown, source: string): Validation
   const declaredInputNames =
     Array.isArray(record.inputs)
       ? record.inputs
-          .filter((input): input is Record<string, unknown> => typeof input === 'object' && input !== null && !Array.isArray(input))
+          .filter((input): input is Record<string, unknown> => isPlainRecord(input))
           .map((input) => input.name)
           .filter((name): name is string => typeof name === 'string')
       : [];
@@ -163,8 +164,8 @@ export function checkRecipePackIdCollision(recipeId: string, registeredPacks: re
 }
 
 export function coerceRecipeForValidation(raw: unknown): RecipeManifest | null {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+  if (!isPlainRecord(raw)) {
     return null;
   }
-  return coerceRecipeManifest(raw as Record<string, unknown>);
+  return coerceRecipeManifest(raw);
 }

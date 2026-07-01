@@ -8,13 +8,8 @@
  * their own frontmatter extraction to ensure consistent behavior.
  */
 
+import * as yaml from 'js-yaml';
 import type { Frontmatter } from '../types';
-
-interface YamlLoader {
-  load(content: string): unknown;
-}
-
-const yaml = require('js-yaml') as YamlLoader;
 
 /**
  * Normalize line endings to LF for consistent parsing.

@@ -23,7 +23,12 @@ export interface GitConfigFile {
   git_automation: GitAutomationConfig;
 }
 
-const DEFAULTS: GitAutomationConfig = {
+/** Shape of the YAML file before validation — field values are untrusted. */
+interface RawGitConfigFile {
+  git_automation?: Partial<Record<keyof GitAutomationConfig, unknown>>;
+}
+
+const DEFAULTS: Readonly<GitAutomationConfig> = {
   enabled: true,
   commit_on_phase_complete: true,
   commit_on_task_complete: true,
@@ -52,7 +57,7 @@ export function loadGitConfig(): GitAutomationConfig {
     }
 
     const content = fs.readFileSync(configPath, 'utf8');
-    const parsed = yaml.load(content) as GitConfigFile | null;
+    const parsed = yaml.load(content) as RawGitConfigFile | null;
 
     if (!parsed || typeof parsed !== 'object' || !parsed.git_automation) {
       cachedConfig = { ...DEFAULTS };
@@ -71,7 +76,7 @@ export function loadGitConfig(): GitAutomationConfig {
     };
 
     return cachedConfig;
-  } catch (e) {
+  } catch {
     cachedConfig = { ...DEFAULTS };
     return cachedConfig;
   }

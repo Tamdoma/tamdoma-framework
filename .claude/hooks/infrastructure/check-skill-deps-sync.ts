@@ -9,16 +9,15 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { repoRoot, resolveInClaude } from './paths';
+import { resolveInClaude } from './paths';
 
-// Try to load js-yaml
 interface YamlLoader {
   load(content: string): Record<string, unknown>;
 }
 
 let yaml: YamlLoader | null;
 try {
-  yaml = require('js-yaml');
+  yaml = require('js-yaml') as YamlLoader;
 } catch {
   console.error('Warning: js-yaml not available. Install with: bun add js-yaml');
   console.error('Falling back to basic checks only.');
@@ -134,7 +133,7 @@ export function checkSync(): number {
       }
 
       if (entry.prerequisite) {
-        if (!deps.input_producers![entry.prerequisite]) {
+        if (!deps.input_producers[entry.prerequisite]) {
           warnings.push(`${inputName}: prerequisite '${entry.prerequisite}' not defined in registry`);
         }
       }
