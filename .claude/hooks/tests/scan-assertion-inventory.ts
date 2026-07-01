@@ -25,7 +25,6 @@ interface AssertionCall {
 
 interface FileInventory {
   assertionCalls: AssertionCall[];
-  testCallCount: number;
 }
 
 const TESTS_DIR = path.join(process.cwd(), '.claude', 'hooks', 'tests');
@@ -43,9 +42,8 @@ function isIdentifierChar(ch: string): boolean {
  * corrupt the capture. Declarations (function assertX / const assertX =)
  * are excluded; only invocations are inventoried.
  */
-function extractCalls(source: string): { calls: AssertionCall[]; testCallCount: number } {
+function extractCalls(source: string): AssertionCall[] {
   const calls: AssertionCall[] = [];
-  let testCallCount = 0;
   let i = 0;
   const n = source.length;
 
@@ -84,9 +82,6 @@ function extractCalls(source: string): { calls: AssertionCall[]; testCallCount: 
           i = closing + 1;
           continue;
         }
-        if (ident === 'test') {
-          testCallCount++;
-        }
       }
       i = j;
       continue;
@@ -95,7 +90,7 @@ function extractCalls(source: string): { calls: AssertionCall[]; testCallCount: 
     i++;
   }
 
-  return { calls, testCallCount };
+  return calls;
 }
 
 function skipString(source: string, start: number): number {
@@ -205,8 +200,8 @@ function main(): void {
   for (const name of files) {
     const source = fs.readFileSync(path.join(TESTS_DIR, name), 'utf8').replace(/\r\n/g, '\n');
     try {
-      const { calls, testCallCount } = extractCalls(source);
-      inventory[name] = { assertionCalls: calls, testCallCount };
+      const calls = extractCalls(source);
+      inventory[name] = { assertionCalls: calls };
     } catch (e) {
       throw new Error(`${name}: ${(e as Error).message}`);
     }
