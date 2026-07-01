@@ -382,7 +382,10 @@ export function drainQueue(): { processed: number; failures: number } {
         success = executeMerge(signal);
         break;
       default:
-        console.log(`[git-executor] Unknown action: ${(signal as any).action}`);
+        // Statically unreachable, but a corrupt queue entry can carry an
+        // out-of-contract action at runtime; log it and continue so the
+        // signal is removed from the queue instead of blocking the drain.
+        console.log(`[git-executor] Unknown action: ${(signal as { action: string }).action}`);
         success = true; // Don't block on unknown actions
     }
 
