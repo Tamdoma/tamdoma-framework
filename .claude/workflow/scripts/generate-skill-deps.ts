@@ -12,7 +12,8 @@ import * as yaml from 'js-yaml';
 import { getSkillContract, getSkillRegistry, invalidateCache } from '../../hooks/infrastructure/skill-registry';
 import type { SkillContract } from '../../hooks/types/contracts';
 
-const OUTPUT_PATH: string = path.join(process.cwd(), '.claude', 'workflow', 'skill-dependencies.yaml');
+// Anchored on the script location so the write target is the repo's own file regardless of cwd (operator-approved G1).
+const OUTPUT_PATH: string = path.join(__dirname, '..', 'skill-dependencies.yaml');
 
 interface ExistingProducerEntry {
   producer_skill?: string;
@@ -64,25 +65,27 @@ function generateYaml(contracts: SkillContract[], existingDeps: ExistingDeps): s
     for (const produce of contract.produces || []) {
       if (!produce.key) continue;
 
-      inputProducers[produce.key] = {
+      const entry: Record<string, unknown> = {
         producer_skill: contract.name,
         output_path_pattern: produce.output_path_pattern || null
       };
 
-      if (produce.format) inputProducers[produce.key].format = produce.format;
-      if (produce.description) inputProducers[produce.key].description = produce.description;
+      if (produce.format) entry.format = produce.format;
+      if (produce.description) entry.description = produce.description;
 
       const existing = existingProducers[produce.key];
       if (existing) {
-        if (!produce.description && existing.description) inputProducers[produce.key].description = existing.description;
-        if (existing.fallback_option) inputProducers[produce.key].fallback_option = existing.fallback_option;
-        if (existing.fallback_description) inputProducers[produce.key].fallback_description = existing.fallback_description;
-        if (existing.prerequisite) inputProducers[produce.key].prerequisite = existing.prerequisite;
-        if (existing.note) inputProducers[produce.key].note = existing.note;
-        if (existing.canonical_paths) inputProducers[produce.key].canonical_paths = existing.canonical_paths;
-        if (existing.shared_business_mode) inputProducers[produce.key].shared_business_mode = existing.shared_business_mode;
-        if (existing.resolver_skip) inputProducers[produce.key].resolver_skip = existing.resolver_skip;
+        if (!produce.description && existing.description) entry.description = existing.description;
+        if (existing.fallback_option) entry.fallback_option = existing.fallback_option;
+        if (existing.fallback_description) entry.fallback_description = existing.fallback_description;
+        if (existing.prerequisite) entry.prerequisite = existing.prerequisite;
+        if (existing.note) entry.note = existing.note;
+        if (existing.canonical_paths) entry.canonical_paths = existing.canonical_paths;
+        if (existing.shared_business_mode) entry.shared_business_mode = existing.shared_business_mode;
+        if (existing.resolver_skip) entry.resolver_skip = existing.resolver_skip;
       }
+
+      inputProducers[produce.key] = entry;
     }
   }
 
@@ -163,3 +166,4 @@ if (require.main === module) {
 }
 
 export { collectSkillContracts, generateYaml, loadExistingDeps };
+export type { ExistingDeps, ExistingProducerEntry };
