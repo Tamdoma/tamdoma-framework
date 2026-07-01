@@ -58,40 +58,40 @@ Codex's stale-plan hazard (two conflicting authorities on disk) is discharged by
 
 ### E1 — Contract promotion + writer-lane fixtures (no verifier code)
 
-- [ ] Promote `related-links: ['links']` in `.claude/skills/_shared/schemas/section-shape-contract.ts`, preserving `allows_absent_when`; mirror in `section-shape-contract.md`.
-- [ ] Stage `cta: ['ctaText','ctaHref']`, `stats: ['stats']`, `child-listing: ['items']` as separable edits, each in the same change as its populated-pass/empty-HALT fixture pair; an unconstructible empty-HALT fixture (must assert `field: []` — `normalizeRequiredFieldValue` flattens arrays; an array of empty objects stringifies non-empty, `verify-composition-coverage.js:289-294`) overturns that verdict to covered-with-evidence and ships no contract diff for that role.
-- [ ] Add to `test/section-required-fields/`: `pass-custom-related-links-populated`, `fail-custom-related-links-empty` (entry `links: []`, expect `SECTION_FIELD_EMPTY:<page>/<id>:related-links:links`), `pass-custom-related-links-conditional-absent`, plus one pass/HALT pair per surviving promoted role — `fixture.json` clones of `fail-custom-hero-empty` (`verify-section-required-fields-fixtures.js:29-45`).
-- [ ] Green `bun run test:section-required-fields`.
+- [x] Promote `related-links: ['links']` in `.claude/skills/_shared/schemas/section-shape-contract.ts`, preserving `allows_absent_when`; mirror in `section-shape-contract.md`.
+- [x] Stage `cta: ['ctaText','ctaHref']`, `stats: ['stats']`, `child-listing: ['items']` as separable edits, each in the same change as its populated-pass/empty-HALT fixture pair; an unconstructible empty-HALT fixture (must assert `field: []` — `normalizeRequiredFieldValue` flattens arrays; an array of empty objects stringifies non-empty, `verify-composition-coverage.js:289-294`) overturns that verdict to covered-with-evidence and ships no contract diff for that role.
+- [x] Add to `test/section-required-fields/`: `pass-custom-related-links-populated`, `fail-custom-related-links-empty` (entry `links: []`, expect `SECTION_FIELD_EMPTY:<page>/<id>:related-links:links`), `pass-custom-related-links-conditional-absent`, plus one pass/HALT pair per surviving promoted role — `fixture.json` clones of `fail-custom-hero-empty` (`verify-section-required-fields-fixtures.js:29-45`).
+- [x] Green `bun run test:section-required-fields`.
 
 ### E2 — Verifier insertions (one region, both branches covered)
 
-- [ ] In `checkCanonicalDataset` after the existence check (`verify-composition-coverage.js:993-997`): parse the dataset file; record a violation in the existing `dataSource projection ...` family when it does not parse to a non-empty top-level array (parse failure counts as a violation; no deep-shape validation).
-- [ ] In the same function: record a violation when `related-page-routes` resolves with variant `default` (the projection is per-consuming-page by contract).
-- [ ] Add `DATASOURCE_OWNED_DEFINING_PROPS = { 'related-links': ['links'] }` and a role-keyed check via `declaredSectionRoles` (`:280-287`), called from both per-section loops *before* the `checkCanonicalDataset` `continue` (`:1070-1073`, `:1269`), recording a violation when `section.props` supplies an owned prop for a matching declared role — writer-bound and dataSource-bound alike; framing props unaffected.
-- [ ] Extend `test/canonical-data-source-fixtures/` with `fail-empty-dataset` (exists-but-`[]`) and `fail-props-owned-links` subprocess fixtures; assert both in `verify-canonical-data-source-fixtures.js`; green `bun run test:canonical-data-sources`.
+- [x] In `checkCanonicalDataset` after the existence check (`verify-composition-coverage.js:993-997`): parse the dataset file; record a violation in the existing `dataSource projection ...` family when it does not parse to a non-empty top-level array (parse failure counts as a violation; no deep-shape validation).
+- [x] In the same function: record a violation when `related-page-routes` resolves with variant `default` (the projection is per-consuming-page by contract).
+- [x] Add `DATASOURCE_OWNED_DEFINING_PROPS = { 'related-links': ['links'] }` and a role-keyed check via `declaredSectionRoles` (`:280-287`), called from both per-section loops *before* the `checkCanonicalDataset` `continue` (`:1070-1073`, `:1269`), recording a violation when `section.props` supplies an owned prop for a matching declared role — writer-bound and dataSource-bound alike; framing props unaffected.
+- [x] Extend `test/canonical-data-source-fixtures/` with `fail-empty-dataset` (exists-but-`[]`) and `fail-props-owned-links` subprocess fixtures; assert both in `verify-canonical-data-source-fixtures.js`; green `bun run test:canonical-data-sources`.
 
 ### E3 — Canonical projection (source path)
 
-- [ ] Add `related-page-routes` as production projection entry 6 in `content-extraction.md` Step 2.6, format-matching entries 3-5: source `_navigation-spec.json`; mandatory `--<page-route-slug>` variant with the derivation rule stated once precisely (full route path, slashes stripped, segments kebab-joined: `/services/plumbing/` → `services-plumbing`); bare/absent variant → `HALT: CANONICAL_VARIANT_UNKNOWN`; container resolution order dropdown `groups[]` → mega-menu `categories[]` → `footer.columns[]` → not-resident → `CANONICAL_VARIANT_UNKNOWN`; exact normalized-href self-exclusion; navigation order preserved; `isFeatured` pass-through; output `src/data/shared/related-page-routes--<page-route-slug>.json`, shape `Array<{id, slug, label, href, isFeatured?}>`; family-of-one after self-exclusion → `HALT: CANONICAL_DATASET_EMPTY` naming the page that must move to conditional absence; demand-driven generation; same-stem collision across declaring pages → HALT at generation.
-- [ ] Add the registry row and a Route Projections paragraph in `canonical-data-sources.md` (variant-mandatory divergence from other projections; collision residual sentence).
-- [ ] Add agent-mediated fixtures with a `projectRelatedPageRoutes` inline reference implementation covering populated / self-exclusion / family-of-one / non-resident, mirroring `projectCountyGroupedCities` (`verify-canonical-data-source-fixtures.js:52-72`) per the documented harness boundary (`canonical-data-sources.md:63-67`).
+- [x] Add `related-page-routes` as production projection entry 6 in `content-extraction.md` Step 2.6, format-matching entries 3-5: source `_navigation-spec.json`; mandatory `--<page-route-slug>` variant with the derivation rule stated once precisely (full route path, slashes stripped, segments kebab-joined: `/services/plumbing/` → `services-plumbing`); bare/absent variant → `HALT: CANONICAL_VARIANT_UNKNOWN`; container resolution order dropdown `groups[]` → mega-menu `categories[]` → `footer.columns[]` → not-resident → `CANONICAL_VARIANT_UNKNOWN`; exact normalized-href self-exclusion; navigation order preserved; `isFeatured` pass-through; output `src/data/shared/related-page-routes--<page-route-slug>.json`, shape `Array<{id, slug, label, href, isFeatured?}>`; family-of-one after self-exclusion → `HALT: CANONICAL_DATASET_EMPTY` naming the page that must move to conditional absence; demand-driven generation; same-stem collision across declaring pages → HALT at generation.
+- [x] Add the registry row and a Route Projections paragraph in `canonical-data-sources.md` (variant-mandatory divergence from other projections; collision residual sentence).
+- [x] Add agent-mediated fixtures with a `projectRelatedPageRoutes` inline reference implementation covering populated / self-exclusion / family-of-one / non-resident, mirroring `projectCountyGroupedCities` (`verify-canonical-data-source-fixtures.js:52-72`) per the documented harness boundary (`canonical-data-sources.md:63-67`).
 
 ### E4 — Procedure and doc alignment
 
-- [ ] Add `related-links` to the Step 3.8 escalation role list (`content-extraction.md:314`; already in `CANONICAL_ATOM_ROLES`, `verify-composition-coverage.js:258-270` — procedure-text edit only).
-- [ ] Add the Step 3c carve-out sentence at `content-extraction.md:309`: composition `props` cannot satisfy a dataSource-owned defining prop.
-- [ ] Record the two-lane gate model and the full audit verdict table (fixed vs covered-with-evidence, residuals, any overturned verdicts) in `section-shape-contract.md`; record the props-override-lane deferral there.
-- [ ] Add a short paragraph to `validation.md` under the build-gate layer for the new behaviors (dataset emptiness, props blocking — existing message families, no new codes).
+- [x] Add `related-links` to the Step 3.8 escalation role list (`content-extraction.md:314`; already in `CANONICAL_ATOM_ROLES`, `verify-composition-coverage.js:258-270` — procedure-text edit only).
+- [x] Add the Step 3c carve-out sentence at `content-extraction.md:309`: composition `props` cannot satisfy a dataSource-owned defining prop.
+- [x] Record the two-lane gate model and the full audit verdict table (fixed vs covered-with-evidence, residuals, any overturned verdicts) in `section-shape-contract.md`; record the props-override-lane deferral there.
+- [x] Add a short paragraph to `validation.md` under the build-gate layer for the new behaviors (dataset emptiness, props blocking — existing message families, no new codes).
 
 ### E5 — IA bridge doc
 
-- [ ] Document the navigation-residency obligation in `canonical-data-sources.md` and the registry row: a page declaring a dataSource-fed `related-links` section must resolve to a navigation container; `CANONICAL_VARIANT_UNKNOWN`/`CANONICAL_DATASET_EMPTY` name pages that must use conditional absence instead. Document the full path IA/navigation → Step 2.6 projection → component `links` props.
+- [x] Document the navigation-residency obligation in `canonical-data-sources.md` and the registry row: a page declaring a dataSource-fed `related-links` section must resolve to a navigation container; `CANONICAL_VARIANT_UNKNOWN`/`CANONICAL_DATASET_EMPTY` name pages that must use conditional absence instead. Document the full path IA/navigation → Step 2.6 projection → component `links` props.
 
 ### E6 — Verification sweep
 
-- [ ] `bun run hooks:typecheck`; `bun run test:section-required-fields`; `bun run test:canonical-data-sources`; `bun .claude/hooks/tests/test-scan-section-shape-alignment.ts` (non-ripple expected: the test builds synthetic vocabulary with `required_fields: []` literals, `test-scan-section-shape-alignment.ts:7,50-58`).
-- [ ] Propose the one-line `framework:verify` addition of `test:canonical-data-sources` to the operator (`package.json:33,54`) — without it the new canonical fixtures never run in the aggregate sweep.
-- [ ] Refresh touched-surface rows in `reference-index.md` at merge time.
+- [x] `bun run hooks:typecheck`; `bun run test:section-required-fields`; `bun run test:canonical-data-sources`; `bun .claude/hooks/tests/test-scan-section-shape-alignment.ts` (non-ripple expected: the test builds synthetic vocabulary with `required_fields: []` literals, `test-scan-section-shape-alignment.ts:7,50-58`).
+- [x] Propose the one-line `framework:verify` addition of `test:canonical-data-sources` to the operator (`package.json:33,54`) — without it the new canonical fixtures never run in the aggregate sweep.
+- [x] Refresh touched-surface rows in `reference-index.md` at merge time.
 
 ## Review Addendum
 
@@ -99,13 +99,13 @@ None yet.
 
 ## Regression Checklist
 
-- [ ] Hero required-field behavior unchanged (`required_fields: ['heading']` exemplar).
-- [ ] `allows_absent_when` conditional-absence INFO-skip unchanged; a present-but-empty section is the only HALT case.
-- [ ] Media-manifest `IMAGE_PROP_*` HALTs, `county-grouped-cities`/`service-family-routes`/`location-family-routes` projections, and existing canonical-dataset HALTs unchanged.
-- [ ] Service-area-grid writer-owned framing `props` (`eyebrow`, `headline`, `subhead`) stay legal on dataSource sections.
-- [ ] N:1 `content_source` slicing unchanged.
-- [ ] `fail-orphan-dataset` stays green (stale per-page variants caught by the existing orphan check).
-- [ ] `internal_links[]` allowlist in `extract-unit-specs.md` untouched; no writer-carried route fields.
+- [x] Hero required-field behavior unchanged (`required_fields: ['heading']` exemplar).
+- [x] `allows_absent_when` conditional-absence INFO-skip unchanged; a present-but-empty section is the only HALT case.
+- [x] Media-manifest `IMAGE_PROP_*` HALTs, `county-grouped-cities`/`service-family-routes`/`location-family-routes` projections, and existing canonical-dataset HALTs unchanged.
+- [x] Service-area-grid writer-owned framing `props` (`eyebrow`, `headline`, `subhead`) stay legal on dataSource sections.
+- [x] N:1 `content_source` slicing unchanged.
+- [x] `fail-orphan-dataset` stays green (stale per-page variants caught by the existing orphan check).
+- [x] `internal_links[]` allowlist in `extract-unit-specs.md` untouched; no writer-carried route fields.
 
 ## Rollout Notes
 
@@ -140,3 +140,4 @@ Both lanes gate a present-but-empty `related-links` section (writer lane `SECTIO
 
 - 2026-07-01: Scaffold created during consult-issue seed import; awaiting planning approval.
 - 2026-07-01: Implementation synthesis: both independent positions plus both rebuttal addendums merged; role-keyed props rule with Step 3c carve-out, projection fixture harness, verifier insertion points, wiring/parse/collision sweep items, and Codex's bounding constraints adopted; `checkCanonicalDataset`, Step 3b/3c, and the `framework:verify` aggregate re-confirmed against live surfaces during the pass. No unresolved forks; awaiting operator approval to `I-ready`.
+- 2026-07-02: QA reviewer pass complete: all E1-E6 items and all regression items verified against the worktree diffs and fixtures; typecheck, both fixture runners, alignment test (7/7), N:1 runner, and image-prop runner green; service-area-grid framing props proven legal by ad-hoc verifier run. Five implementer deviations judged acceptable (third subprocess fixture `variant-mandatory-negative` closes a plan gap; navigation-residency landed as a Route Projections paragraph plus registry row; reference-index refreshed in-worktree instead of at merge; `framework:verify` wiring applied and operator-flagged — vetoable at check; fork-2 overturned nothing, `stats` extraction-lane residual recorded). Residual observations for check phase: no fixture for the JSON-parse-failure emptiness path or for writer-bound `props.links`, and no fixture invokes `checkDataSourceOwnedProps` on the template branch — all beyond the plan's fixture contract.
