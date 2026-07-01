@@ -168,6 +168,15 @@ function run(): CaseResult[] {
   }
 
   {
+    const root = workspace('ambiguous-domain-no-link');
+    addDeployConfig(root, 'site-a', 'a.example.test');
+    addDeployConfig(root, 'site-b', 'b.example.test');
+    change(root, 'src/lib/pricing.ts', 'export const price = 42;\n');
+    const changelog = runDryRun(handoff(root, '- Pricing rules were simplified for invoices. [area:Billing] [source:src/lib/pricing.ts]'));
+    results.push({ name: 'AMBIGUOUS_DOMAIN_NO_LINK_PASS', status: changelog.canonicalDomain === undefined ? 'pass' : 'fail' });
+  }
+
+  {
     const root = workspace('deploy-gate');
     addDeployConfig(root);
     change(root, 'src/pages/checkout.astro', '<h1>Checkout is clearer</h1>\n');

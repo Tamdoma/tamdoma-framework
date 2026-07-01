@@ -12,8 +12,7 @@ export const haltCodes = {
   nonCanonicalLink: 'NON_CANONICAL_LINK',
   linkUnmappedToChangedPage: 'LINK_UNMAPPED_TO_CHANGED_PAGE',
   humanizerBlocked: 'HUMANIZER_BLOCKED',
-  humanizerConfigHalt: 'HUMANIZER_CONFIG_HALT',
-  outputDirNotWritable: 'OUTPUT_DIR_NOT_WRITABLE'
+  humanizerConfigHalt: 'HUMANIZER_CONFIG_HALT'
 } as const;
 
 export type ChangelogHaltCode = (typeof haltCodes)[keyof typeof haltCodes];

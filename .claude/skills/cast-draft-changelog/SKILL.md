@@ -30,7 +30,7 @@ context_loading:
 | `phases/dry-run` | Run the full pipeline without writing. | Tests, previews, or review need the rendered markdown only. | ordered-only | workspace_root, narrative, proof_source | rendered markdown |
 | `prep/gather-change-proof` | Observe or validate the changed-file proof set. | Claims need file-backed evidence before render. | ordered-only | proof_source | changed file list |
 | `mapping/render-changelog` | Convert sourced narrative claims into grouped client-facing changelog markdown. | Proof exists and changelog body must be produced. | ordered-only | change_narrative, changed files | claim map, body markdown |
-| `validation/preflight` | Validate handoff inputs and writable output location. | Every invocation before proof or render. | ordered-only | handoff | preflight evidence |
+| `validation/preflight` | Validate handoff schema and narrative-lane inputs. | Every invocation before proof or render. | ordered-only | handoff | preflight evidence |
 | `validation/post-render` | Enforce claim sourcing, link structure, and humanizer validation. | Changelog claims and body have been rendered. | ordered-only | claim map, body markdown | validation result |
 | `finalize/atomic-write` | Atomically write the verified markdown deliverable. | Draft mode passed every validation gate. | ordered-only | rendered document | write result |
 

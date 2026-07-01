@@ -8,7 +8,7 @@ import { reconcileProof } from './reconcile';
 
 export function applyAndCheckLinks(handoff: HandoffEnvelope, claims: ChangeClaim[], proof: ProofResult): { claims: ChangeClaim[]; canonicalDomain?: string; deployGateNote?: string } {
   const linkRequired = claims.some((claim) => claim.urlPath !== undefined) || handoff.inputs.link_overrides !== undefined;
-  const canonicalDomain = deriveCanonicalDomain(handoff);
+  const canonicalDomain = linkRequired ? deriveCanonicalDomain(handoff) : undefined;
   if (linkRequired && canonicalDomain === undefined) throw new ChangelogHalt(haltCodes.canonicalDomainMissing, 'links require canonical_domain or deploy-derived canonical host');
   const linkedClaims = claims.map((claim) => applyLink(handoff, claim, canonicalDomain));
   for (const claim of linkedClaims) checkClaimLink(claim, canonicalDomain, proof);
