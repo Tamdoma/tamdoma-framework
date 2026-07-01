@@ -37,6 +37,20 @@ interface DependencyRegistry {
   input_producers?: Record<string, DependencyEntry>;
 }
 
+interface PageAssemblyFidelitySource {
+  path: string;
+  authority: 'canonical';
+  surface: 'page';
+  page_id: string;
+}
+
+interface ChosenVariantResolution {
+  candidates: string[];
+  existingCandidates: string[];
+  dependency?: DependencyEntry;
+  confirmed: boolean;
+}
+
 export interface ResolverInput {
   skillName: string;
   mode: 'blueprint' | 'direct';
@@ -67,6 +81,11 @@ const OVERLAY_KEYS: Set<string> = new Set([
   'options',
   'delta'
 ]);
+const PAGE_ASSEMBLY_SCOPE = 'page-assembly';
+const CHOSEN_VARIANT_KEY = 'chosen_variant_path';
+const PAGE_ASSEMBLY_FIDELITY_KEY = 'fidelity_sources';
+const HOME_PAGE_ID = 'homepage';
+const HTML_ARTIFACT_FIDELITY_LIBRARY = '../_shared/libraries/html-artifact-fidelity.md';
 
 function loadYamlFile<T>(filePath: string): T {
   const content = fs.readFileSync(filePath, 'utf8');
@@ -170,8 +189,47 @@ function repoRelative(value: string): string {
   return value.replace(/^\/+/, '');
 }
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 function defaultFileExists(repoRelativePath: string): boolean {
   return fs.existsSync(resolveInRepo(repoRelativePath));
+}
+
+function wildcardSegmentMatches(pattern: string, value: string): boolean {
+  return new RegExp(`^${pattern.split('*').map(escapeRegExp).join('.*')}$`).test(value);
+}
+
+function expandWildcardSegments(currentDir: string, remainingSegments: string[], matchedSegments: string[]): string[] {
+  if (remainingSegments.length === 0) {
+    return [`/${matchedSegments.join('/')}`];
+  }
+
+  const [segment, ...rest] = remainingSegments;
+  if (!segment.includes('*')) {
+    const nextDir = path.join(currentDir, segment);
+    return fs.existsSync(nextDir) ? expandWildcardSegments(nextDir, rest, [...matchedSegments, segment]) : [];
+  }
+
+  if (!fs.existsSync(currentDir)) {
+    return [];
+  }
+
+  return fs.readdirSync(currentDir, { withFileTypes: true })
+    .filter(entry => wildcardSegmentMatches(segment, entry.name))
+    .filter(entry => rest.length === 0 || entry.isDirectory())
+    .flatMap(entry => expandWildcardSegments(path.join(currentDir, entry.name), rest, [...matchedSegments, entry.name]));
+}
+
+function expandWildcardCandidate(candidate: string): string[] {
+  const repoRelativeCandidate = repoRelative(candidate);
+  if (!repoRelativeCandidate.includes('*')) {
+    return [];
+  }
+
+  const segments = repoRelativeCandidate.split(/[\\/]+/).filter(segment => segment !== '');
+  return expandWildcardSegments(repoRoot(), segments, []);
 }
 
 function interpolatePattern(pattern: string, input: ResolverInput): string {
@@ -194,6 +252,108 @@ function candidatePaths(entry: DependencyEntry | undefined, input: ResolverInput
     candidates.push(interpolatePattern(entry.output_path_pattern, input));
   }
   return Array.from(new Set(candidates));
+}
+
+function existingCandidatePaths(candidates: string[], input: ResolverInput, fileExists: (repoRelativePath: string) => boolean): string[] {
+  const exactCandidates = candidates.filter(candidate => fileExists(repoRelative(candidate)));
+  const wildcardCandidates = input.fileExists
+    ? []
+    : candidates.flatMap(candidate => expandWildcardCandidate(candidate));
+  return Array.from(new Set([...exactCandidates, ...wildcardCandidates]));
+}
+
+function makePageAssemblyFidelitySource(sourcePath: string): PageAssemblyFidelitySource {
+  return {
+    path: sourcePath,
+    authority: 'canonical',
+    surface: 'page',
+    page_id: HOME_PAGE_ID
+  };
+}
+
+function addHtmlArtifactFidelityLibrary(libraries: HandoffObject['libraries']): HandoffObject['libraries'] {
+  const forceLoad = Array.isArray(libraries?.force_load)
+    ? libraries.force_load.filter((entry): entry is string => typeof entry === 'string')
+    : [];
+  return {
+    ...(libraries || {}),
+    force_load: Array.from(new Set([...forceLoad, HTML_ARTIFACT_FIDELITY_LIBRARY]))
+  };
+}
+
+function confirmedChosenVariantPath(input: ResolverInput, draftHandoff: HandoffObject): string | undefined {
+  const overlayValue = input.userOverlay?.inputs?.[CHOSEN_VARIANT_KEY];
+  if (typeof overlayValue === 'string' && overlayValue.trim() !== '') return interpolatePattern(overlayValue, input);
+
+  const handoffValue = draftHandoff.inputs?.[CHOSEN_VARIANT_KEY];
+  return typeof handoffValue === 'string' && handoffValue.trim() !== '' ? interpolatePattern(handoffValue, input) : undefined;
+}
+
+function resolveChosenVariant(input: ResolverInput, draftHandoff: HandoffObject, dependencies: Record<string, DependencyEntry>, fileExists: (repoRelativePath: string) => boolean): ChosenVariantResolution {
+  const dependency = dependencies[CHOSEN_VARIANT_KEY];
+  const confirmedPath = confirmedChosenVariantPath(input, draftHandoff);
+  const candidates = confirmedPath ? [confirmedPath] : candidatePaths(dependency, input);
+  return {
+    candidates,
+    existingCandidates: existingCandidatePaths(candidates, input, fileExists),
+    dependency,
+    confirmed: confirmedPath !== undefined
+  };
+}
+
+function applyPageAssemblyFidelityDerivation(
+  input: ResolverInput,
+  draftHandoff: HandoffObject,
+  dependencies: Record<string, DependencyEntry>,
+  resolvedFields: ResolverField[],
+  ambiguousFields: ResolverField[],
+  missingFields: ResolverField[],
+  verificationActions: VerificationAction[],
+  nextSteps: OrchestratorNextStep[],
+  fileExists: (repoRelativePath: string) => boolean
+): void {
+  if (input.scope !== PAGE_ASSEMBLY_SCOPE || draftHandoff.fidelity_sources !== undefined) {
+    return;
+  }
+
+  const resolution = resolveChosenVariant(input, draftHandoff, dependencies, fileExists);
+  if (resolution.existingCandidates.length === 1) {
+    const sourcePath = resolution.existingCandidates[0];
+    draftHandoff.inputs = { ...(draftHandoff.inputs || {}), [CHOSEN_VARIANT_KEY]: sourcePath };
+    draftHandoff.fidelity_sources = [makePageAssemblyFidelitySource(sourcePath)];
+    draftHandoff.libraries = addHtmlArtifactFidelityLibrary(draftHandoff.libraries);
+    resolvedFields.push(makeField(PAGE_ASSEMBLY_FIDELITY_KEY, 'RESOLVED', 'canonical_path', true, { value: sourcePath }));
+    addVerification(verificationActions, PAGE_ASSEMBLY_FIDELITY_KEY, sourcePath, 'page-assembly canonical mockup must exist before spawn');
+    return;
+  }
+
+  if (resolution.existingCandidates.length > 1) {
+    ambiguousFields.push(makeField(PAGE_ASSEMBLY_FIDELITY_KEY, 'AMBIGUOUS', 'canonical_path', true, {
+      reason: resolution.confirmed ? 'chosen_variant_path_multiple_confirmed_candidates' : 'chosen_variant_path_multiple_candidates',
+      candidates: resolution.existingCandidates
+    }));
+    addNextStep(nextSteps, {
+      type: 'ask_user',
+      field: CHOSEN_VARIANT_KEY,
+      candidates: resolution.existingCandidates,
+      message: 'Multiple chosen variant candidates found for page-assembly fidelity source'
+    });
+    return;
+  }
+
+  for (const candidate of resolution.candidates) {
+    addVerification(verificationActions, PAGE_ASSEMBLY_FIDELITY_KEY, candidate, 'page-assembly canonical mockup candidate must be verified before handoff writing');
+  }
+  missingFields.push(makeField(PAGE_ASSEMBLY_FIDELITY_KEY, 'MISSING', 'skill_dependencies', true, {
+    reason: 'chosen_variant_path_missing',
+    producer_skill: resolution.dependency?.producer_skill || null
+  }));
+  addNextStep(nextSteps, {
+    type: resolution.dependency?.producer_skill ? 'producer_skill' : 'ask_user',
+    field: CHOSEN_VARIANT_KEY,
+    producer_skill: resolution.dependency?.producer_skill || null,
+    message: 'Resolve chosen_variant_path before page-assembly fidelity source construction'
+  });
 }
 
 function makeField(
@@ -366,6 +526,18 @@ export function draft(input: ResolverInput): ResolverReport {
   const handledInputKeys = new Set<string>();
   const excludedKeys = deltaExcludedKeys(draftHandoff.delta);
 
+  applyPageAssemblyFidelityDerivation(
+    input,
+    draftHandoff,
+    dependencies,
+    resolvedFields,
+    ambiguousFields,
+    missingFields,
+    verificationActions,
+    nextSteps,
+    fileExists
+  );
+
   for (const entry of requiredEntries) {
     handledInputKeys.add(entry.key);
     const dependency = dependencies[entry.key];
@@ -537,7 +709,7 @@ function resolveUniqueBlueprintName(blueprint: string): string {
 
 function parseCliArgs(args: string[]): ResolverInput {
   if (args[0] !== 'draft' || !args[1]) {
-    throw new Error('Usage: handoff-resolver.ts draft <skill-name> --mode <blueprint|direct> [--overlay <json-file>] [--existing-handoff <json-file>]');
+    throw new Error('Usage: handoff-resolver.ts draft <skill-name> --mode <blueprint|direct> [--blueprint <name>] [--phase <name>] [--scope <name>] [--subroutines <partition/name>]... [--workspace <name>] [--project <name>] [--overlay <json-file>] [--existing-handoff <json-file>] [--delta-scope <json-file>] [--state <json-file>]');
   }
 
   const skillName = args[1];

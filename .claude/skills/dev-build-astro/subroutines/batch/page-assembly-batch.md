@@ -112,10 +112,12 @@ Read `batch_assignments_path` and find this batch:
 batch = batches.find(b => b.batch_id === inputs.batch_id)
 page_ids = batch.page_ids
 page_count = batch.page_count
+page_fidelity_sources = batch.page_fidelity_sources || {}
 ```
 
 **Validation:**
 - If batch not found: `HALT: Invalid batch_id`
+- If `page_fidelity_sources` contains a key not listed in `page_ids`: `HALT: Invalid page_fidelity_sources page_id`
 
 ### Step 2: Load Shared Context
 
@@ -138,6 +140,8 @@ FOR page_id IN page_ids:
 
   // Step 3.3: Execute page assembly INLINE
   TRY:
+    page_fidelity_source = page_fidelity_sources[page_id]
+
     // Follow phases/page-assembly.md logic directly:
     // 1. Read composition map for this page
     // 2. Read content data file
@@ -146,6 +150,9 @@ FOR page_id IN page_ids:
     // 5. Write to src/pages/{route}.astro
     EXECUTE_INLINE: phases/page-assembly logic
       WITH: page_id, composition_map, content_data, components
+      AND IF page_fidelity_source EXISTS:
+        fidelity_sources = [page_fidelity_source]
+        libraries.force_load includes "../_shared/libraries/html-artifact-fidelity.md"
 
     // Step 3.4: Update manifest (complete)
     UPDATE manifest: page.status = 'complete'
@@ -188,3 +195,5 @@ Re-run with same `batch_id` — skips pages already `complete` or `failed`.
 - [ ] Astro page files written for all completed pages
 - [ ] All component imports reference existing components
 - [ ] No Task spawns within batch execution
+- [ ] Page-level `fidelity_sources` entries are passed into inline page assembly only for their matching `page_id`
+- [ ] Pages without a `page_fidelity_sources` entry execute the original no-fidelity path

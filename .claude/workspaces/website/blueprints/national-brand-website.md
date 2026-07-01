@@ -139,6 +139,7 @@ phases:
     checkpoint: true
     scope: page-assembly
     inputs:
+      chosen_variant_path: /.spec/workspaces/[workspace]/deliverables/design/mockups/[project]/final.html
       schema_recommendations_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/schema-recommendations.md
       meta_mapping_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/meta-mapping.md
   - name: development-render-verify
@@ -1297,6 +1298,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 | `national-brand-data-component-handoff` | development-data-extraction | development-component-build | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-020 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `national-brand-component-foundation-handoff` | development-component-build | development-foundation-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-021 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `national-brand-foundation-page-handoff` | development-foundation-verify | development-page-assembly | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-022 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `national-brand-page-assembly-fidelity-source` | mockups-impeccable-audit | development-page-assembly | .claude/workflow/skill-dependencies.yaml | .claude/skills/dev-build-astro/subroutines/prep/compute-batch-assignments.md | hook | hook | handoff-resolver | PCC-NBW-930 | .claude/hooks/infrastructure/handoff-resolver.ts |
 | `national-brand-page-render-handoff` | development-page-assembly | development-render-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-023 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `national-brand-render-seo-validation-handoff` | development-render-verify | seo-validation | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-024 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `national-brand-seo-deployment-handoff` | seo-validation | deployment-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-025 | .claude/hooks/validation/validate-handoff-schema.ts |

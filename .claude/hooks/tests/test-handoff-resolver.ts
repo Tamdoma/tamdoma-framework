@@ -52,17 +52,27 @@ function assertField(report: ResolverReport, key: string, bucket: 'resolved_fiel
   }
 }
 
+interface TestPageAssemblyFidelitySource {
+  path: string;
+  authority: 'canonical';
+  surface: 'page';
+  page_id: string;
+}
+
 const TEST_DIR = resolveInRepo('.temp', 'handoff-resolver-tests');
+const BLUEPRINT_MOCKUP_DIR = resolveInRepo('.spec', 'workspaces', 'website', 'deliverables', 'design', 'mockups', 'handoff-resolver-tests');
 const STATE_PATH = resolveInRepo('.spec', 'orchestrator', 'state.md');
 const ORIGINAL_STATE = fs.existsSync(STATE_PATH) ? fs.readFileSync(STATE_PATH, 'utf8') : null;
 
 function setup(): void {
   fs.rmSync(TEST_DIR, { recursive: true, force: true });
+  fs.rmSync(BLUEPRINT_MOCKUP_DIR, { recursive: true, force: true });
   fs.mkdirSync(TEST_DIR, { recursive: true });
 }
 
 function cleanup(): void {
   fs.rmSync(TEST_DIR, { recursive: true, force: true });
+  fs.rmSync(BLUEPRINT_MOCKUP_DIR, { recursive: true, force: true });
 }
 
 function existsFromSet(paths: string[]): (repoRelativePath: string) => boolean {
@@ -112,6 +122,10 @@ const dependencyRegistry = {
       producer_skill: null,
       output_path_pattern: '/.spec/shared/business/media/photos/',
       resolver_skip: true
+    },
+    chosen_variant_path: {
+      producer_skill: 'design-create-mockup',
+      output_path_pattern: '/.temp/handoff-resolver-tests/variant-*-*.html'
     }
   }
 };
@@ -407,6 +421,318 @@ test('media_path is resolver-skipped from declarative host', () => {
   assertEqual(report.status, 'RESOLVED', 'Resolver skip should not block');
   assertEqual(report.resolved_fields[0].source, 'resolver_skip', 'Should declare resolver skip owner');
   assertEqual(report.draft_handoff.inputs?.media_path, undefined, 'Resolver must not write media_path when skipped');
+});
+
+test('page-assembly derives HOME canonical fidelity source from chosen variant', () => {
+  const variantPath = path.join(TEST_DIR, 'variant-01-clean.html');
+  fs.writeFileSync(variantPath, '<html><body>mockup</body></html>', 'utf8');
+  const report = draft({
+    skillName: 'dev-build-astro',
+    mode: 'blueprint',
+    scope: 'page-assembly',
+    workspace: 'website',
+    project: 'acme-site',
+    manifest: { required: [] },
+    dependencyRegistry
+  });
+  const sources = report.draft_handoff.fidelity_sources as TestPageAssemblyFidelitySource[];
+
+  assertEqual(report.status, 'RESOLVED', 'Chosen variant should resolve page-assembly fidelity source');
+  assertField(report, 'fidelity_sources', 'resolved_fields');
+  assertEqual(sources.length, 1, 'Should derive one canonical source');
+  assertEqual(sources[0].path, '/.temp/handoff-resolver-tests/variant-01-clean.html', 'Should use chosen variant path');
+  assertEqual(sources[0].authority, 'canonical', 'Should mark source canonical');
+  assertEqual(sources[0].surface, 'page', 'Should mark page surface');
+  assertEqual(sources[0].page_id, 'homepage', 'Should key HOME source by page_id');
+  assertEqual(JSON.stringify(report.draft_handoff.libraries?.force_load), JSON.stringify(['../_shared/libraries/html-artifact-fidelity.md']), 'Should force-load HTML fidelity library');
+});
+
+test('page-assembly chosen variant absence produces non-RESOLVED report', () => {
+  const report = draft({
+    skillName: 'dev-build-astro',
+    mode: 'blueprint',
+    scope: 'page-assembly',
+    workspace: 'website',
+    project: 'acme-site',
+    manifest: { required: [] },
+    dependencyRegistry,
+    fileExists: existsFromSet([])
+  });
+
+  assertEqual(report.status, 'MISSING', 'Missing chosen variant should make report non-RESOLVED');
+  assertField(report, 'fidelity_sources', 'missing_fields');
+  assertEqual(report.missing_fields[0].reason, 'chosen_variant_path_missing', 'Should explain missing chosen variant');
+  assertEqual(report.orchestrator_next_steps[0].field, 'chosen_variant_path', 'Should direct repair at chosen variant');
+});
+
+test('page-assembly derives HOME canonical fidelity source from overlay chosen variant', () => {
+  const report = draft({
+    skillName: 'dev-build-astro',
+    mode: 'blueprint',
+    scope: 'page-assembly',
+    workspace: 'website',
+    project: 'acme-site',
+    manifest: { required: [] },
+    dependencyRegistry,
+    userOverlay: {
+      inputs: {
+        chosen_variant_path: '/.temp/handoff-resolver-tests/variant-02-bold.html'
+      }
+    },
+    fileExists: existsFromSet(['.temp/handoff-resolver-tests/variant-02-bold.html'])
+  });
+  const sources = report.draft_handoff.fidelity_sources as TestPageAssemblyFidelitySource[];
+
+  assertEqual(report.status, 'RESOLVED', 'Overlay chosen variant should resolve page-assembly fidelity source');
+  assertField(report, 'fidelity_sources', 'resolved_fields');
+  assertEqual(sources.length, 1, 'Should derive one canonical source');
+  assertEqual(sources[0].path, '/.temp/handoff-resolver-tests/variant-02-bold.html', 'Should use overlay chosen variant path');
+  assertEqual(report.draft_handoff.inputs?.chosen_variant_path, '/.temp/handoff-resolver-tests/variant-02-bold.html', 'Overlay chosen variant should round-trip into inputs');
+});
+
+test('page-assembly confirmed chosen variant resolves when multiple variants exist', () => {
+  fs.rmSync(TEST_DIR, { recursive: true, force: true });
+  fs.mkdirSync(TEST_DIR, { recursive: true });
+  fs.writeFileSync(path.join(TEST_DIR, 'variant-01-clean.html'), '<html><body>clean</body></html>', 'utf8');
+  fs.writeFileSync(path.join(TEST_DIR, 'variant-02-bold.html'), '<html><body>bold</body></html>', 'utf8');
+
+  const report = draft({
+    skillName: 'dev-build-astro',
+    mode: 'blueprint',
+    scope: 'page-assembly',
+    workspace: 'website',
+    project: 'acme-site',
+    manifest: { required: [] },
+    dependencyRegistry,
+    userOverlay: {
+      inputs: {
+        chosen_variant_path: '/.temp/handoff-resolver-tests/variant-02-bold.html'
+      }
+    }
+  });
+  const sources = report.draft_handoff.fidelity_sources as TestPageAssemblyFidelitySource[];
+
+  assertEqual(report.status, 'RESOLVED', 'Confirmed chosen variant should beat the producer glob');
+  assertEqual(sources.length, 1, 'Should derive one canonical source');
+  assertEqual(sources[0].path, '/.temp/handoff-resolver-tests/variant-02-bold.html', 'Should use the confirmed chosen variant');
+  assertTrue(report.ambiguous_fields.length === 0, 'Confirmed chosen variant should not produce ambiguity');
+});
+
+test('page-assembly existing handoff chosen variant resolves when multiple variants exist', () => {
+  fs.rmSync(TEST_DIR, { recursive: true, force: true });
+  fs.mkdirSync(TEST_DIR, { recursive: true });
+  fs.writeFileSync(path.join(TEST_DIR, 'variant-01-clean.html'), '<html><body>clean</body></html>', 'utf8');
+  fs.writeFileSync(path.join(TEST_DIR, 'variant-02-bold.html'), '<html><body>bold</body></html>', 'utf8');
+
+  const report = draft({
+    skillName: 'dev-build-astro',
+    mode: 'blueprint',
+    scope: 'page-assembly',
+    workspace: 'website',
+    project: 'acme-site',
+    manifest: { required: [] },
+    dependencyRegistry,
+    existingHandoff: {
+      inputs: {
+        chosen_variant_path: '/.temp/handoff-resolver-tests/variant-01-clean.html'
+      }
+    }
+  });
+  const sources = report.draft_handoff.fidelity_sources as TestPageAssemblyFidelitySource[];
+
+  assertEqual(report.status, 'RESOLVED', 'Existing handoff chosen variant should beat the producer glob');
+  assertEqual(sources.length, 1, 'Should derive one canonical source');
+  assertEqual(sources[0].path, '/.temp/handoff-resolver-tests/variant-01-clean.html', 'Should use the existing handoff chosen variant');
+  assertTrue(report.ambiguous_fields.length === 0, 'Existing handoff chosen variant should not produce ambiguity');
+});
+
+test('page-assembly blueprint phase chosen variant resolves when multiple variants exist', () => {
+  fs.rmSync(TEST_DIR, { recursive: true, force: true });
+  fs.mkdirSync(TEST_DIR, { recursive: true });
+  fs.writeFileSync(path.join(TEST_DIR, 'variant-01-clean.html'), '<html><body>clean</body></html>', 'utf8');
+  fs.writeFileSync(path.join(TEST_DIR, 'variant-02-bold.html'), '<html><body>bold</body></html>', 'utf8');
+
+  const report = draft({
+    skillName: 'dev-build-astro',
+    mode: 'blueprint',
+    scope: 'page-assembly',
+    workspace: 'website',
+    project: 'acme-site',
+    manifest: { required: [] },
+    dependencyRegistry,
+    phaseInputs: {
+      chosen_variant_path: '/.temp/handoff-resolver-tests/variant-02-bold.html'
+    }
+  });
+  const sources = report.draft_handoff.fidelity_sources as TestPageAssemblyFidelitySource[];
+
+  assertEqual(report.status, 'RESOLVED', 'Blueprint phase chosen variant should beat the producer glob without overlay');
+  assertEqual(sources.length, 1, 'Should derive one canonical source');
+  assertEqual(sources[0].path, '/.temp/handoff-resolver-tests/variant-02-bold.html', 'Should use the phase-declared chosen variant');
+  assertEqual(report.draft_handoff.inputs?.chosen_variant_path, '/.temp/handoff-resolver-tests/variant-02-bold.html', 'Phase chosen variant should round-trip into inputs');
+  assertTrue(report.ambiguous_fields.length === 0, 'Blueprint phase chosen variant should not produce ambiguity');
+});
+
+test('page-assembly real blueprint phase chosen variant resolves from canonical final path', () => {
+  fs.rmSync(BLUEPRINT_MOCKUP_DIR, { recursive: true, force: true });
+  fs.mkdirSync(BLUEPRINT_MOCKUP_DIR, { recursive: true });
+  fs.writeFileSync(path.join(BLUEPRINT_MOCKUP_DIR, 'variant-01-clean.html'), '<html><body>clean</body></html>', 'utf8');
+  fs.writeFileSync(path.join(BLUEPRINT_MOCKUP_DIR, 'variant-02-bold.html'), '<html><body>bold</body></html>', 'utf8');
+  fs.writeFileSync(path.join(BLUEPRINT_MOCKUP_DIR, 'final.html'), '<html><body>final</body></html>', 'utf8');
+  const existingHandoffPath = path.join(TEST_DIR, 'complete-page-assembly-handoff.json');
+  fs.writeFileSync(existingHandoffPath, JSON.stringify({
+    inputs: {
+      output_path: '.',
+      project_name: 'handoff-resolver-tests',
+      component_library_path: '/.spec/workspaces/website/deliverables/design/components/handoff-resolver-tests/',
+      composition_maps_path: '/.spec/workspaces/website/deliverables/design/compositions/handoff-resolver-tests/',
+      writer_content_path: '/.spec/workspaces/website/deliverables/writing/pages/handoff-resolver-tests/',
+      analytics_config_path: '/.spec/workspaces/website/deliverables/architecture/analytics-config/handoff-resolver-tests/analytics-config.yaml'
+    }
+  }), 'utf8');
+
+  const result = spawnSync('bun', [
+    '.claude/hooks/infrastructure/handoff-resolver.ts',
+    'draft',
+    'dev-build-astro',
+    '--mode',
+    'blueprint',
+    '--blueprint',
+    'local-business-website',
+    '--phase',
+    'development-page-assembly',
+    '--scope',
+    'page-assembly',
+    '--workspace',
+    'website',
+    '--project',
+    'handoff-resolver-tests',
+    '--existing-handoff',
+    existingHandoffPath
+  ], {
+    cwd: resolveInRepo(),
+    encoding: 'utf8'
+  });
+
+  assertEqual(result.status, 0, `CLI should pass: ${result.stderr}`);
+  const report = JSON.parse(result.stdout) as ResolverReport;
+  const sources = report.draft_handoff.fidelity_sources as TestPageAssemblyFidelitySource[];
+
+  assertEqual(report.status, 'RESOLVED', 'Real blueprint phase chosen variant should resolve despite multiple variant files');
+  assertEqual(sources.length, 1, 'Should derive one canonical source');
+  assertEqual(sources[0].path, '/.spec/workspaces/website/deliverables/design/mockups/handoff-resolver-tests/final.html', 'Should use canonical final path');
+  assertEqual(report.draft_handoff.inputs?.chosen_variant_path, '/.spec/workspaces/website/deliverables/design/mockups/handoff-resolver-tests/final.html', 'Draft handoff should carry interpolated final path');
+  assertTrue(report.ambiguous_fields.length === 0, 'Real blueprint final path should not produce ambiguity');
+});
+
+test('resolver documented command surfaces expose project interpolation flag', () => {
+  const projectFlag = '[--project <name>]';
+  const commandDocs = [
+    '.claude/workflow/orchestrator/invoke-contract.md',
+    '.claude/workflow/orchestrator/handoff-drafting.md',
+    '.claude/workflow/orchestrator/input-resolution.md'
+  ];
+
+  for (const commandDoc of commandDocs) {
+    assertContains(fs.readFileSync(resolveInRepo(commandDoc), 'utf8'), projectFlag, `${commandDoc} must expose --project`);
+  }
+
+  const result = spawnSync('bun', ['.claude/hooks/infrastructure/handoff-resolver.ts'], {
+    cwd: resolveInRepo(),
+    encoding: 'utf8'
+  });
+
+  assertTrue(result.status !== 0, 'CLI usage should fail without draft args');
+  assertEqual(result.stdout.trim(), '', 'CLI usage failure should not emit stdout JSON');
+  assertContains(result.stderr, projectFlag, 'CLI usage must expose --project');
+});
+
+test('page-assembly bare producer glob is ambiguous when multiple variants exist', () => {
+  fs.rmSync(TEST_DIR, { recursive: true, force: true });
+  fs.mkdirSync(TEST_DIR, { recursive: true });
+  fs.writeFileSync(path.join(TEST_DIR, 'variant-01-clean.html'), '<html><body>clean</body></html>', 'utf8');
+  fs.writeFileSync(path.join(TEST_DIR, 'variant-02-bold.html'), '<html><body>bold</body></html>', 'utf8');
+
+  const report = draft({
+    skillName: 'dev-build-astro',
+    mode: 'blueprint',
+    scope: 'page-assembly',
+    workspace: 'website',
+    project: 'acme-site',
+    manifest: { required: [] },
+    dependencyRegistry
+  });
+
+  assertEqual(report.status, 'AMBIGUOUS', 'Multiple unconfirmed variants should make report ambiguous');
+  assertField(report, 'fidelity_sources', 'ambiguous_fields');
+  assertEqual(report.ambiguous_fields[0].reason, 'chosen_variant_path_multiple_candidates', 'Should explain multiple chosen variant candidates');
+  assertEqual(report.orchestrator_next_steps[0].field, 'chosen_variant_path', 'Should ask for a confirmed chosen variant');
+});
+
+test('page-assembly preserves existing fidelity sources without derivation', () => {
+  const existingSources: TestPageAssemblyFidelitySource[] = [{
+    path: '/.spec/custom/operator.html',
+    authority: 'canonical',
+    surface: 'page',
+    page_id: 'homepage'
+  }];
+  const report = draft({
+    skillName: 'dev-build-astro',
+    mode: 'blueprint',
+    scope: 'page-assembly',
+    workspace: 'website',
+    project: 'acme-site',
+    manifest: { required: [] },
+    dependencyRegistry,
+    existingHandoff: {
+      fidelity_sources: existingSources
+    }
+  });
+
+  assertEqual(report.status, 'RESOLVED', 'Existing fidelity sources should not block');
+  assertEqual(JSON.stringify(report.draft_handoff.fidelity_sources), JSON.stringify(existingSources), 'Existing fidelity sources should be preserved');
+  assertTrue(!report.resolved_fields.some(field => field.key === 'fidelity_sources'), 'Should not report derivation when existing authority is present');
+});
+
+test('page-assembly preserves overlay fidelity sources without derivation', () => {
+  const overlaySources: TestPageAssemblyFidelitySource[] = [{
+    path: '/.spec/custom/overlay.html',
+    authority: 'canonical',
+    surface: 'page',
+    page_id: 'homepage'
+  }];
+  const report = draft({
+    skillName: 'dev-build-astro',
+    mode: 'blueprint',
+    scope: 'page-assembly',
+    workspace: 'website',
+    project: 'acme-site',
+    manifest: { required: [] },
+    dependencyRegistry,
+    userOverlay: {
+      fidelity_sources: overlaySources
+    }
+  });
+
+  assertEqual(report.status, 'RESOLVED', 'Overlay fidelity sources should not block');
+  assertEqual(JSON.stringify(report.draft_handoff.fidelity_sources), JSON.stringify(overlaySources), 'Overlay fidelity sources should be preserved');
+  assertTrue(!report.resolved_fields.some(field => field.key === 'fidelity_sources'), 'Should not report derivation when overlay authority is present');
+});
+
+test('non-page-assembly scope does not derive fidelity sources', () => {
+  const report = draft({
+    skillName: 'dev-build-astro',
+    mode: 'blueprint',
+    scope: 'component-build',
+    workspace: 'website',
+    project: 'acme-site',
+    manifest: { required: [] },
+    dependencyRegistry,
+    fileExists: existsFromSet(['.temp/handoff-resolver-tests/variant-01-clean.html'])
+  });
+
+  assertEqual(report.status, 'RESOLVED', 'Non-page-assembly scope should remain resolved');
+  assertEqual(report.draft_handoff.fidelity_sources, undefined, 'Should not derive fidelity sources outside page-assembly');
 });
 
 test('canonical-path drift source includes the IA verification runbook path', () => {

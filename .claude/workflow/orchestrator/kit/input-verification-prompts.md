@@ -126,6 +126,7 @@ Navigation structure is produced as `_navigation-spec.json` inside `composition_
 1. Glob: /.spec/workspaces/[workspace]/deliverables/design/mockups/[project]/variant-*-*.html
    → List available variants
    → Confirm the chosen variant file exists
+   → Persist the confirmed choice at /.spec/workspaces/[workspace]/deliverables/design/mockups/[project]/final.html before downstream handoffs
 ```
 
 **Producer:** `design-create-mockup`
@@ -223,6 +224,7 @@ Step 3 checklist for dev-build-astro:
 [ ] ia_path                 → Glob (confirm IA file)
 [ ] media_manifest_path     → Glob (if media_manifest_mode == require). Auto mode generates the manifest at runtime — do not require it pre-existing.
 [ ] media_path              → Glob /.spec/shared/business/media/photos/ (if media_manifest_mode == auto or unset). If directory exists and contains files, set media_path. If directory is empty or absent, leave media_path unset — Phase 4D gracefully no-ops. Do NOT HALT on missing/empty photos directory in auto mode.
+[ ] chosen_variant_path     → Glob (page-assembly only; confirm final.html is the client-chosen variant HTML file)
 
 If any FAIL → HALT with specific missing input and producer skill reference.
 ```

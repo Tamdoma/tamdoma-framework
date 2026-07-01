@@ -47,7 +47,33 @@ IF components.length === 0:
 
 ### Step 2: Collect Pages to Assemble
 
-Read the composition maps directory or content manifest to get the list of pages that need assembly.
+Read the composition maps directory or content manifest to get the list of pages that need assembly. Keep each page's existing `page_id` and `pageType`; page identity is owned here, not by the handoff resolver.
+
+### Step 2.1: Attach Page-Assembly Fidelity Sources
+
+When the incoming page-assembly handoff has a `canonical` `fidelity_sources` entry, carry it to the HOME page row. Do not re-derive the HOME source here.
+
+For CUSTOM pages, check only definitive page-mockup artifacts in:
+
+```
+/.spec/workspaces/[workspace]/deliverables/design/page-mockups/[project]/
+```
+
+A CUSTOM page has a definitive page-mockup artifact only when exactly one explicit artifact path for that `page_id` exists, either from page-mockup assignment metadata or `[page_id].html` in the page-mockups directory. Attach that artifact as:
+
+```yaml
+path: "/.spec/workspaces/[workspace]/deliverables/design/page-mockups/[project]/[page_id].html"
+authority: canonical
+surface: page
+page_id: "[page_id]"
+```
+
+Do not attach `fidelity_sources` for template pages, SECONDARY pages, or CUSTOM pages with no definitive page-mockup artifact.
+
+HALT conditions:
+- `HALT: PAGE_ASSEMBLY_FIDELITY_UNMAPPED_HOME` when the HOME handoff-level entry exists but no HOME row can receive it.
+- `HALT: PAGE_ASSEMBLY_FIDELITY_CUSTOM_UNREACHED` when a CUSTOM page has a definitive page-mockup artifact but no unambiguous canonical entry reaches its row.
+- `HALT: PAGE_ASSEMBLY_FIDELITY_DUPLICATE_CANONICAL` when more than one canonical entry maps to the same `page_id` and `surface`.
 
 ### Step 3: Partition into Batches
 
@@ -60,6 +86,17 @@ total_batches = ceil(total_pages / batch_size)
 batches:
   - batch_id: 1
     page_ids: [homepage, about, contact]
+    page_fidelity_sources:
+      homepage:
+        path: "/.spec/workspaces/website/deliverables/design/mockups/acme-site/variant-01-clean.html"
+        authority: canonical
+        surface: page
+        page_id: homepage
+      about:
+        path: "/.spec/workspaces/website/deliverables/design/page-mockups/acme-site/about.html"
+        authority: canonical
+        surface: page
+        page_id: about
     page_count: 3
   - batch_id: 2
     page_ids: [services-plumbing, services-electrical, services-hvac]
@@ -85,3 +122,6 @@ Total batches: [N]
 - [ ] _batch-assignments.yaml written
 - [ ] Every page in manifest has a batch assignment
 - [ ] No page appears in more than one batch
+- [ ] HOME canonical fidelity source, when present, is mapped to the HOME row
+- [ ] CUSTOM page-mockup artifacts map only to the matching `page_id`
+- [ ] Template and SECONDARY pages do not receive `fidelity_sources`
