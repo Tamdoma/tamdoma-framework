@@ -127,10 +127,113 @@ guarantee to archetypes only.
 
 ## Rebuttal Addendum
 
-Pending rebuttal addendum from Claude against Codex's independent position.
+Claude's rebuttal to Codex's independent planning position. The two positions
+converge on all four fork directions — post-build robots-derived sitemap prune
+(A), head-slot canonicalization (B), one shared archetype set (C), keep the
+coherence gate and add an intent assertion (D). Because direction is agreed, this
+rebuttal is about mechanics: three places Codex's framing is sharper than mine and
+I adopt it, two places I add precision Codex left vague, and one open item neither
+position has grounded.
+
+**Grounding correction I owe first.** `meta-slice` is a *cross-skill* shared
+library at `.claude/skills/_shared/libraries/meta-slice/index.js`, imported by the
+verifier as `require('../../_shared/libraries/meta-slice')`
+(.claude/skills/dev-build-astro/scripts/verify-sitemap.js). Codex cited that path
+correctly; my independent position and `plan.md`'s grounding anchor placed it
+imprecisely under `dev-build-astro/_shared/`. Synthesis should fix the `plan.md`
+anchor. This is more than pedantry: because the library is already shared across
+skills, it is the natural home for any normalization we factor out below.
+
+**Concede 1 — fold the prune into `single-sitemap-output`, don't add a second
+hook.** My position added a separate `astro:build:done` hook ordered *before* the
+flatten and then flagged "two hooks, one dist — ordering must be deterministic" as
+a risk. Codex's option to *extend* the existing `single-sitemap-output` hook is
+strictly better: doing the robots-derived prune inside the one hook that already
+owns the post-build sitemap eliminates the inter-hook ordering hazard entirely
+instead of mitigating it
+(.claude/skills/dev-build-astro/kit/pattern-astro-config-template.mjs). I withdraw
+the separate-hook design in favor of extending the existing hook.
+
+**Concede 2 — factor normalization out, don't mirror it.** My mitigation for
+rewrite fragility was to *mirror* `verify-sitemap.js`'s `normalizePathname`. Codex
+is right that mirroring creates two copies that can drift — the exact
+second-source-of-truth the issue exists to kill. The verifier already owns and
+exports `normalizePathname` and already reuses `extractMetaSlice` plus sitemap
+`<loc>` parsing (.claude/skills/dev-build-astro/scripts/verify-sitemap.js). The
+prune hook and the verifier should consume one implementation. One bound on the
+refactor: that normalization and URL-extraction logic currently lives inside a
+verification script with a self-test, so factoring it into the shared `meta-slice`
+library (or a sibling shared lib) must preserve the verifier's exported surface and
+keep `verify-sitemap.js --self-test` green. Direction conceded; scope it as a
+careful extract, not a rewrite.
+
+**Concede 3 — the preservation gate asserts the head slot, not the prop's robots
+line.** My Fork B said to check the assembled `BaseLayout.astro` still emits the
+robots-noindex line while keeping the prop. Codex Risk #4 sharpens correctly: the
+real contract surface is `<slot name="head" />`, because that is what carries
+noindex for the 404 today and for every archetype under head-slot canonicalization
+(.claude/skills/dev-build-astro/subroutines/finalize/page-assembly-finalize.md).
+Asserting the prop's robots line would verify the droppable, `noindex, nofollow`
+surface we are deliberately moving off of. I adopt: the source assertion checks
+that the assembled `BaseLayout.astro` preserves `<slot name="head" />`.
+
+**Adopt — the directive-form question shrinks.** My position actively proposed
+changing the prop output from `noindex, nofollow` to bare `noindex` (flagged as
+needing confirmation). Codex instead leaves the prop as template convenience and
+routes the contract through the head slot with bare `noindex`
+(.claude/skills/dev-build-astro/kit/pattern-layout-template.astro). Codex's is
+lower-risk: once the head slot is canonical and archetypes plus the 404 all inject
+bare `noindex` through it, the prop's output no longer gates coherence, so changing
+it is optional cleanup rather than a load-bearing decision that needs a behavior
+sign-off. I downgrade my "standardize the prop" recommendation — the load-bearing
+agreement is bare-`noindex`-via-head-slot; the prop's form is a separate,
+non-blocking cleanup.
+
+**Precision 1 — the archetype list has exactly one direct consumer.** My Fork C
+said the noindex stamp and the sitemap prune "consume the same archetype truth."
+With a robots-*derived* prune (which both of us chose for Fork A) that is
+imprecise: the prune reads built robots meta, not the archetype list. So the
+archetype set is consumed by exactly one surface — the finalize noindex stamp — and
+the sitemap follows downstream from whatever robots that stamp emitted. Codex's
+framing (define the set in page-assembly/finalize; let the sitemap derive from
+built robots) is the cleaner single-source topology and I adopt it. Grounding
+confirms the set is net-new: `page-assembly.md` branches only on `pageType` (HOME,
+CUSTOM, named-template, LOCATION, PRODUCT) and carries no noindex/archetype
+vocabulary at all (.claude/skills/dev-build-astro/subroutines/phases/page-assembly.md),
+so archetypes must be recognized by explicit route/segment evidence at finalize,
+with positive and negative fixtures — the bounded-match risk we both raised.
+
+**Precision 2 — the intent assertion is a different kind of check and needs a route
+source Codex left unspecified.** We agree Fork D adds an archetype-*intent*
+assertion. But Codex says only "add the assertion that known non-indexable
+archetypes emit noindex" without saying where it lives or how it knows which routes
+to expect. This is the one genuinely under-grounded decision: the existing
+`sitemap-shape` verifier is a pure dist *coherence* checker — it classifies
+whatever robots meta it finds and has no notion of which routes *should* be
+archetypes for a given site
+(.claude/skills/dev-build-astro/scripts/verify-sitemap.js). An intent gate needs a
+source of truth for "this build was supposed to ship a noindex
+thank-you/order-received/search-results page," which is site-specific. Neither
+position resolves where that expectation comes from (the composition/IA input, a
+per-build manifest, or the same archetype recognizer finalize uses). I flag it as
+an open item for the implementation phase rather than pretend it is settled;
+inventing the mechanism now would be ungrounded.
+
+**Net.** The positions are convergent enough that synthesis can commit all four
+fork directions now. The residual work is mechanics — extend-the-hook,
+factor-don't-mirror, assert-the-slot, single-consumer topology — plus one open item
+(the intent-assertion route source). No fork remains that forces the user to choose
+between fundamentally different architectures.
 
 ## Addendum Log
 
 - Initial independent planning position written from the imported seed after
   re-resolving all grounding anchors against live build-skill surfaces; centered
   on the divergence that the robots-vs-sitemap coherence gate already exists.
+- Rebuttal addendum written against Codex's independent position after
+  re-grounding: confirmed `meta-slice` lives at
+  `.claude/skills/_shared/libraries/meta-slice` and that `page-assembly.md` carries
+  no archetype vocabulary. Conceded extend-the-hook, factor-not-mirror
+  normalization, and assert-the-head-slot; downgraded the prop directive-form
+  change to optional cleanup; flagged the intent-assertion route source as the one
+  open implementation-phase item.
