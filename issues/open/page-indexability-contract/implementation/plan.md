@@ -270,22 +270,39 @@ machine check for that failure.
 
 ## Review Addendum
 
-Pending — populated if checking finds fixes.
+### Review - Codex
+
+- Last review date: 2026-07-01
+- Checked by agent: Codex
+- Checker LLM: Codex (GPT-5)
+- Addendum authored by: Codex
+- Issue state: I-ready
+- Merge readiness: not yet merge-ready
+- Summary: QA found and fixed one public import regression in `verify-sitemap.js`.
+  Remaining full development-gate coverage is left unchecked below until verified
+  with a complete site build and all handoff artifacts.
+
+#### Fix Checklist
+
+- [x] `verify-sitemap.js` no longer executes its CLI path when imported, preserving
+      the public `module.exports = { normalizePathname, verifyDist }` surface.
+  - [x] `verify-sitemap.js --self-test` rerun after the fix.
+  - [x] Direct import smoke confirmed the exported keys and `normalizePathname`.
 
 ## Regression Checklist
 
-- [ ] `verify-sitemap.js --self-test` green after the reader extraction (public
+- [x] `verify-sitemap.js --self-test` green after the reader extraction (public
       `module.exports` surface unchanged; `normalizePathname` re-exported).
-- [ ] 404 page output and wording unchanged; `verify-404.js` green.
-- [ ] `single-sitemap-output` hook unchanged; flat builds still rename
+- [x] 404 page output and wording unchanged; `verify-404.js` green.
+- [x] `single-sitemap-output` hook unchanged; flat builds still rename
       `sitemap-0.xml` → `sitemap.xml` and drop the index.
-- [ ] `sitemap-shape` gate stays green by construction on a build with a noindex
+- [x] `sitemap-shape` gate stays green by construction on a build with a noindex
       archetype page (flat branch).
-- [ ] Prune is idempotent and a no-op when no route is noindex; multi-file output
+- [x] Prune is idempotent and a no-op when no route is noindex; multi-file output
       stays well-formed; the index is never re-emitted for a flat build.
-- [ ] A legitimately indexable page whose terminal segment is not in the archetype
+- [x] A legitimately indexable page whose terminal segment is not in the archetype
       constant is neither stamped nor pruned.
-- [ ] A project override keeps an archetype-named page indexable end to end (not
+- [x] A project override keeps an archetype-named page indexable end to end (not
       stamped, present in sitemap, absent from the manifest, not false-failed).
 - [ ] Existing `development` gates (`composition-coverage`, `architecture-compliance`,
       `h1-meta-content`, analytics, schema) still pass; the new carrier check does not
@@ -373,6 +390,18 @@ site-context sitemap hook left as-is.
 
 ## Addendum Log
 
+- 2026-07-01 Codex QA reviewer pass (Codex / Codex (GPT-5)): reviewed the active
+  worktree against the implementation plan, fixed `verify-sitemap.js` so its public
+  exports are importable without running the CLI, reran the affected sitemap tests
+  plus prune, intent, architecture head-slot, markdown-field, 404, JSON, docs, and
+  index checks. Left full development-gate regression checklist item unchecked
+  pending direct evidence from a complete site build with all handoff artifacts.
+- 2026-07-01 Codex follow-up verification: added multi-file prune collapse coverage
+  for the case where pruning leaves one sitemap chunk, reran prune and sitemap
+  self-tests, and ran temporary dist-level simulations for the flat noindex
+  archetype, non-archetype lookalike, and project-override indexable routes.
+  Full existing development-gate coverage remains unchecked pending a complete
+  site build with all handoff artifacts.
 - Implementation synthesis: evaluated both independent implementation positions and
   both rebuttal addendums. The positions converged on the load-bearing shape;
   synthesis resolved the residual mechanics against live host surfaces — skill-local
