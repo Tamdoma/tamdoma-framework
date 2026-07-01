@@ -11,11 +11,11 @@ This shared contract binds writer markdown patterns, composition roles, extracto
 | `callout` | `quote-attribution` | `quote`, `attribution`, `blocks[].shape` | `[]` | blockquote plus attribution | Project blockquote content into quote and attribution fields. | `quote`, `attribution`, `blocks` | conditional composition section is absent |
 | `section-intro` | `paragraphs` | `heading`, `body`, `blocks[].shape` | `[]` | H3 plus short introductory paragraphs | Project intro copy into heading and body fields. | `heading`, `body`, `blocks` | conditional composition section is absent |
 | `faq` | `qa-pairs` | `items[].question`, `items[].answer`, `blocks[].shape` | `[]` | H3 question plus answer paragraph | Project question headings and following paragraphs into QA pairs. | `items`, `blocks` | conditional composition section is absent |
-| `stats` | `card-grid` | `stats[].value`, `stats[].label`, `blocks[].shape` | `[]` | markdown table | Project table rows into stat cards. | `stats`, `blocks` | conditional composition section is absent |
+| `stats` | `card-grid` | `stats[].value`, `stats[].label`, `blocks[].shape` | `stats` | markdown table | Project table rows into stat cards. | `stats`, `blocks` | conditional composition section is absent |
 | `process-steps` | `process-steps` | `steps[].step`, `steps[].title`, `steps[].description`, `blocks[].shape` | `[]` | H3 plus numbered ordered list | Project ordered steps into step records. | `steps`, `blocks` | conditional composition section is absent |
-| `cta` | `cards` | `headline`, `body`, `ctaText`, `ctaHref`, `blocks[].shape` | `[]` | H3 plus card-shaped paragraph with CTA line | Project CTA copy into headline, body, and CTA fields. | `headline`, `body`, `ctaText`, `ctaHref`, `blocks` | conditional composition section is absent |
-| `related-links` | `bullets` | `links[].label`, `links[].href`, `blocks[].shape` | `[]` | H3 plus unordered list of links | Project linked list items into link records. | `links`, `blocks` | conditional composition section is absent |
-| `child-listing` | `card-grid` | `items[].title`, `items[].href`, `items[].description`, `blocks[].shape` | `[]` | markdown table or repeated card-shaped H3 groups | Project child page rows into listing cards. | `items`, `blocks` | conditional composition section is absent |
+| `cta` | `cards` | `headline`, `body`, `ctaText`, `ctaHref`, `blocks[].shape` | `ctaText`, `ctaHref` | H3 plus card-shaped paragraph with CTA line | Project CTA copy into headline, body, and CTA fields. | `headline`, `body`, `ctaText`, `ctaHref`, `blocks` | conditional composition section is absent |
+| `related-links` | `bullets` | `links[].label`, `links[].href`, `blocks[].shape` | `links` | H3 plus unordered list of links | Project linked list items into link records. | `links`, `blocks` | conditional composition section is absent |
+| `child-listing` | `card-grid` | `items[].title`, `items[].href`, `items[].description`, `blocks[].shape` | `items` | markdown table or repeated card-shaped H3 groups | Project child page rows into listing cards. | `items`, `blocks` | conditional composition section is absent |
 | `client-gallery` | `cards` | `images[].slot`, `images[].media_path`, `blocks[].shape` | `[]` | H3 plus card-shaped project summaries | Project gallery framing and composition images into gallery cards. | `images`, `items`, `blocks` | mediaSource manifest resolves empty only when the section is conditional and absent |
 | `service-area-grid` | `card-grid` | `items[].county`, `items[].links`, `blocks[].shape` | `[]` | canonical dataSource projection plus markdown table framing | Project canonical county-grouped-cities rows into card-grid data. | `items`, `eyebrow`, `headline`, `subhead`, `blocks` | canonical projection is conditional and absent |
 | `hero` | `paragraphs` | `heading`, `body`, `blocks[].shape` | `heading` | H1 plus value-prop prose with optional CTA or stats | Project hero H1 into heading field; project subsequent paragraphs into body and blocks. | `heading`, `body`, `blocks` | conditional composition section is absent |
@@ -32,6 +32,30 @@ type SectionBlock =
   | { shape: 'quote-attribution'; quote: string; attribution: string }
   | { shape: 'process-steps'; steps: Array<{ step: number; title: string; description: string }> };
 ```
+
+## Required-Field Enforcement
+
+A `required_fields[]` entry on a role gates a present section on both lanes:
+
+- **Writer lane**: content-extraction Step 3c HALTs with `SECTION_FIELD_EMPTY:<page>/<sectionId>:<role>:<field>` after the composition-override merge, and `verify-composition-coverage.js` re-checks the same rule at build time through `validateRequiredSectionFields`.
+- **Canonical lane**: sections bound through `dataSource` skip required-field validation; their gate is generation-time (`CANONICAL_VARIANT_UNKNOWN` / `CANONICAL_DATASET_EMPTY` in content-extraction Step 2.6) plus the build-time consumed-dataset check — the generated dataset file must parse to a non-empty top-level JSON array.
+
+Enforcement is empty-vs-populated only, on top-level fields. Arrays flatten element-wise during normalization, so a required array field is empty exactly when it is `[]`; per-item field vocabulary is out of scope. Conditional absence (`allows_absent_when`) keeps its INFO-skip path — a present-but-empty section is the only HALT case. Enforcement blocks from day one; there is no WARN variant or migration window.
+
+Composition `props` cannot satisfy a dataSource-owned defining prop. For `related-links`, `links` is owned by the `related-page-routes` canonical projection, and `props.links` is a build violation on writer-bound and dataSource-bound sections alike. Writer-owned framing props (for example `eyebrow`, `headline`, `subhead` on `service-area-grid`) remain legal. A props editorial-override lane (approved literal `links` values supplied via composition `props`) was considered and deferred; any future version must be an explicit allowlist decision, not a relaxation of the ownership rule.
+
+### Audit Verdicts (required-field audit)
+
+| role | verdict | `required_fields` shipped | fixture evidence |
+|---|---|---|---|
+| `related-links` | fixed | `links` | `pass-custom-related-links-populated` / `fail-custom-related-links-empty` / `pass-custom-related-links-conditional-absent` |
+| `cta` | fixed | `ctaText`, `ctaHref` | `pass-custom-cta-populated` / `fail-custom-cta-empty` |
+| `stats` | fixed | `stats` | `pass-custom-stats-populated` / `fail-custom-stats-empty` |
+| `child-listing` | fixed | `items` | `pass-custom-child-listing-populated` / `fail-custom-child-listing-empty` |
+| `hero` | already covered | `heading` | `pass-custom-hero-heading` / `fail-custom-hero-empty` |
+| all other roles | covered-with-evidence | `[]` | audit found no present-but-empty failure mode requiring a promotion; no contract diff |
+
+No promotion was overturned: every empty-HALT fixture was constructible as a shape-conformant `[]` (or empty-string) top-level value reaching `SECTION_FIELD_EMPTY` in the build verifier. Residual for `stats`: at extraction time an empty markdown table may trip `SECTION_SHAPE_MISMATCH` before `SECTION_FIELD_EMPTY`; either path HALTs, and the fixture pair proves the build-lane gate.
 
 ## Migration Notes
 

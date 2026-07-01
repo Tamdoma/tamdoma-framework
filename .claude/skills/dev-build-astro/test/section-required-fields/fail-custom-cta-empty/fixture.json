@@ -1,0 +1,39 @@
+{
+  "kind": "custom",
+  "slug": "homepage",
+  "expectStatus": "fail",
+  "expectIncludes": [
+    "SECTION_FIELD_EMPTY:homepage/cta:cta:ctaText",
+    "SECTION_FIELD_EMPTY:homepage/cta:cta:ctaHref"
+  ],
+  "composition": {
+    "$schema": "composition-v1",
+    "page": "/",
+    "pageType": "CUSTOM",
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-cta",
+        "shape": "cta",
+        "content_source": "cta"
+      }
+    ]
+  },
+  "data": {
+    "meta": {
+      "title": "Home"
+    },
+    "sections": {
+      "cta": {
+        "sectionId": "cta",
+        "parseStatus": "structured",
+        "component": "comp-cta",
+        "headline": "Ready to start?",
+        "body": "Call our team today.",
+        "ctaText": "",
+        "ctaHref": "",
+        "blocks": []
+      }
+    }
+  }
+}

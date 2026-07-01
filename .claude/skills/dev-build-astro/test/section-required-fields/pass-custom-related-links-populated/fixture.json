@@ -1,0 +1,35 @@
+{
+  "kind": "custom",
+  "slug": "homepage",
+  "expectStatus": "pass",
+  "composition": {
+    "$schema": "composition-v1",
+    "page": "/",
+    "pageType": "CUSTOM",
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-related-links",
+        "shape": "related-links",
+        "content_source": "related-links"
+      }
+    ]
+  },
+  "data": {
+    "meta": {
+      "title": "Home"
+    },
+    "sections": {
+      "related-links": {
+        "sectionId": "related-links",
+        "parseStatus": "structured",
+        "component": "comp-related-links",
+        "links": [
+          { "label": "Plumbing", "href": "/services/plumbing/" },
+          { "label": "Electrical", "href": "/services/electrical/" }
+        ],
+        "blocks": []
+      }
+    }
+  }
+}

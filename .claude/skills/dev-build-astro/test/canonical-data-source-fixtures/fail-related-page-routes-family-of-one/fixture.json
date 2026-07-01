@@ -1,0 +1,26 @@
+{
+  "fixtureOnly": "agent-mediated contract check for the related-page-routes family-of-one HALT",
+  "expectedFailure": "CANONICAL_DATASET_EMPTY",
+  "pageHref": "/about/",
+  "navigationSpec": {
+    "desktop": {
+      "items": [
+        {
+          "type": "mega-menu",
+          "label": "Company",
+          "categories": [
+            {
+              "header": "Company",
+              "items": [
+                { "label": "About", "href": "/about/" }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "footer": {
+      "columns": []
+    }
+  }
+}

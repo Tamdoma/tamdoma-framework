@@ -1,0 +1,34 @@
+{
+  "kind": "custom",
+  "slug": "homepage",
+  "expectStatus": "pass",
+  "composition": {
+    "$schema": "composition-v1",
+    "page": "/",
+    "pageType": "CUSTOM",
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-child-listing",
+        "shape": "child-listing",
+        "content_source": "child-listing"
+      }
+    ]
+  },
+  "data": {
+    "meta": {
+      "title": "Home"
+    },
+    "sections": {
+      "child-listing": {
+        "sectionId": "child-listing",
+        "parseStatus": "structured",
+        "component": "comp-child-listing",
+        "items": [
+          { "title": "Drain Cleaning", "href": "/services/plumbing/drain-cleaning/", "description": "Clog removal and drain maintenance." }
+        ],
+        "blocks": []
+      }
+    }
+  }
+}

@@ -271,6 +271,13 @@ const CANONICAL_ATOM_ROLES = new Set([
 const CANONICAL_DATA_SOURCE_KIND = 'canonical';
 const CANONICAL_DATA_SOURCE_SOURCE = 'navigation-spec-v1';
 const SECTION_REQUIRED_FIELDS_BY_ROLE = loadSectionRequiredFields(repoRoot);
+// Defining props owned by the canonical dataSource pipeline per declared role.
+// Composition props must never supply these — writer-bound and dataSource-bound alike.
+const DATASOURCE_OWNED_DEFINING_PROPS = {
+  'related-links': ['links']
+};
+// Projections that are per-consuming-page by contract: an explicit variant is mandatory.
+const VARIANT_MANDATORY_PROJECTIONS = new Set(['related-page-routes']);
 
 function recordMessage(message, strict, violations, warnings) {
   if (strict) violations.push(message);
@@ -987,6 +994,11 @@ function main() {
     }
 
     const variant = canonicalVariant(dataSource);
+    if (VARIANT_MANDATORY_PROJECTIONS.has(dataSource.projection) && variant === 'default') {
+      const msg = `${scope}: dataSource projection "${dataSource.projection}" requires an explicit per-page variant — variant "default" is not a valid dataset slice`;
+      if (strict) violations.push(msg);
+      else warnings.push(msg);
+    }
     const datasetStem = canonicalDatasetStem(dataSource.projection, variant);
     consumedCanonicalProjections.add(datasetStem);
     const datasetPath = path.join(projectPath, 'src', 'data', 'shared', `${datasetStem}.json`);
@@ -994,8 +1006,36 @@ function main() {
       const msg = `${scope}: dataSource projection "${dataSource.projection}" variant "${variant}" missing generated dataset at ${datasetPath}`;
       if (strict) violations.push(msg);
       else warnings.push(msg);
+    } else {
+      let dataset;
+      try {
+        dataset = JSON.parse(fs.readFileSync(datasetPath, 'utf8'));
+      } catch (_) {
+        dataset = undefined;
+      }
+      // Emptiness contract only: consumed datasets must parse to a non-empty
+      // top-level array (parse failure counts as a violation). No deep-shape validation.
+      if (!Array.isArray(dataset) || dataset.length === 0) {
+        const msg = `${scope}: dataSource projection "${dataSource.projection}" variant "${variant}" generated dataset at ${datasetPath} must parse to a non-empty JSON array`;
+        if (strict) violations.push(msg);
+        else warnings.push(msg);
+      }
     }
     return true;
+  }
+
+  function checkDataSourceOwnedProps(scope, section) {
+    if (!section.props || typeof section.props !== 'object' || Array.isArray(section.props)) return;
+    for (const role of declaredSectionRoles(section)) {
+      const ownedProps = DATASOURCE_OWNED_DEFINING_PROPS[role] || [];
+      for (const prop of ownedProps) {
+        if (Object.prototype.hasOwnProperty.call(section.props, prop)) {
+          const msg = `${scope}: Section order=${section.order} role "${role}" supplies dataSource-owned defining prop "${prop}" via composition props — "${prop}" values must come from the canonical projection dataset`;
+          if (strict) violations.push(msg);
+          else warnings.push(msg);
+        }
+      }
+    }
   }
 
   function customSectionExpectsStructuredEntry(section, sectionKeys, keyIndex) {
@@ -1067,6 +1107,7 @@ function main() {
 
         for (const section of composition.sections) {
           totalSections++;
+          checkDataSourceOwnedProps(`custom/${slug}`, section);
           if (checkCanonicalDataset(`custom/${slug}`, section)) {
             mappedSections++;
             continue;
@@ -1266,6 +1307,7 @@ function main() {
         const expectedTemplateKeys = [];
         for (const section of sections) {
           totalSections++;
+          checkDataSourceOwnedProps(`template/${templateType}`, section);
           if (checkCanonicalDataset(`template/${templateType}`, section)) {
             mappedSections++;
             continue;

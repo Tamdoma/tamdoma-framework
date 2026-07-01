@@ -1,0 +1,13 @@
+{
+  "meta": {
+    "title": "Home"
+  },
+  "sections": {
+    "hero": {
+      "sectionId": "hero",
+      "parseStatus": "structured",
+      "component": "comp-hero",
+      "blocks": []
+    }
+  }
+}
