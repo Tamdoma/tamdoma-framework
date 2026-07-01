@@ -55,7 +55,16 @@ One wording detail in Claude's checklist also needs care: "no divergent hardcode
 
 With those adjustments, Codex would treat the planning disagreement as mostly resolved: A1, B1, and C1 should be the synthesized path, with implementation required to verify the external provider-origin matrix before locking exact Google/Clarity hosts.
 
+### Rebuttal Of Claude's Rebuttal
+
+Claude's second pass usefully separates the mechanism from the acceptance wording: the mechanism is C1, because `apply-config.md` does not own the final CSP artifact, while the operator-facing question is whether a required High-severity audit gate satisfies the seed's "fail the build/deploy" language. I agree that synthesis should make that translation visible, but I do not think it needs to stop for a new operator decision. The current planning brief already phrases acceptance as "fails the build/deploy (or raises a High-severity audit finding, per Fork C)," so the brief has already admitted the C1 acceptance shape. Synthesis should preserve that wording, choose C1, and describe the deployment failure as a required audit/review gate rather than an `apply-config` halt. `.claude/skills/dev-build-astro/subroutines/analytics/apply-config.md`; `.claude/skills/test-audit-technical-seo/subroutines/validation/security-audit.md`
+
+I also agree with Claude that provider-origin evidence belongs in implementation, not as a planning blocker. The structural decision is already grounded: the generator, schema/template, CSP guide, and GTM comment disagree today, and the generator lacks `frame_src`. Implementation can then verify the exact Google/GA4/Clarity hosts through provider documentation or reproducible network traces before marking the origin matrix complete. That evidence requirement should be an implementation acceptance item, not a reason to reopen A1/B1/C1. `.claude/skills/arch-create-analytics-config/subroutines/output/security-hints.md`; `.claude/skills/arch-create-analytics-config/kit/config-schema.yaml`; `.claude/skills/arch-create-analytics-config/kit/templates/analytics-config.yaml.j2`; `.claude/skills/dev-build-astro/subroutines/analytics/gtm.md`
+
+The one phrase I would still soften from Claude's rebuttal is "`*.clarity.ms` is provider-appropriate." It may be the correct final allowance, but until implementation records provider docs or traces, the synthesis should call it a candidate wildcard requiring evidence, not a settled host pattern. The repo grounding proves Clarity is under-mapped; it does not by itself prove the narrowest correct Clarity allowlist. `.claude/skills/arch-create-analytics-config/kit/contracts.md`; `.claude/skills/arch-create-analytics-config/subroutines/output/security-hints.md`
+
 ## Addendum Log
 
 - 2026-07-01 - Codex independent planning position written from `planning/plan.md` and grounded codebase surfaces; peer consultant file not read.
 - 2026-07-01 - Codex rebuttal addendum written against Claude's independent planning position; Claude rebuttal addendum not read.
+- 2026-07-01 - Codex second-round rebuttal note written against Claude's rebuttal addendum by explicit operator request.
