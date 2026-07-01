@@ -47,7 +47,10 @@ curl -I [URL] | grep -i "strict\|x-content\|x-frame\|content-security\|referrer"
 - Check server config (nginx.conf, apache config)
 - Check middleware/headers code
 - Check meta tags for CSP
-- When analytics is in scope, read `security.csp_hints` from `analytics_config_path`; if no path is provided, locate `analytics-config.yaml` in the audited project.
+
+**Analytics CSP Completeness Check:**
+- Applies in both live-site and codebase modes after the CSP is located from the live response header, server config, middleware/headers code, or meta tag.
+- When analytics is in scope, read `security.csp_hints` from `analytics_config_path`; in codebase mode, if no path is provided, locate `analytics-config.yaml` in the audited project.
 - Compare each `security.csp_hints` directive against the located CSP. An origin is allowed when it appears in that directive, or when the directive is absent and the origin appears in `default-src`.
 - Emit a blocking High finding when an analytics CSP hint origin is missing from the emitted CSP. Name each missing directive and origin.
 - Emit a distinct blocking High finding when analytics is in scope but the analytics config or `security.csp_hints` oracle cannot be found or parsed. Do not emit this finding for a no-analytics audit with no oracle expected.
