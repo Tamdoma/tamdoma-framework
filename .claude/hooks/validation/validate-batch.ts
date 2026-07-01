@@ -23,7 +23,6 @@
  * Reliability gain: Prevents context overflow in sub-agents
  */
 
-import * as path from 'path';
 import { CONTENT_PATHS, matchesContentPath, repoRelativePath } from '../infrastructure/paths';
 
 // Token limits
@@ -33,7 +32,6 @@ export const MAX_BATCH_TOKENS: number = 30000;         // Hard block for batch o
 const MAX_BATCH_CHARS: number = MAX_BATCH_TOKENS * 4;
 export const WARNING_THRESHOLD_TOKENS: number = 25000; // Warning threshold
 const WARNING_THRESHOLD_CHARS: number = WARNING_THRESHOLD_TOKENS * 4;
-const TARGET_BATCH_TOKENS: number = 20000;      // Recommended target (safe margin)
 
 // Overall context budget (for documentation, not enforced here)
 export const CONTEXT_BUDGET_TOKENS: number = 80000;    // Target context size for sub-agents
@@ -95,6 +93,15 @@ const REQUIRED_MANIFEST_FIELDS: string[] = [
 // Valid status values
 const VALID_STATUS_VALUES: string[] = ['in_progress', 'complete', 'failed'];
 
+const BATCH_FILE_PATTERN = /\/batch-\d{3}\.md$/;
+const MANIFEST_STATUS_PATTERN = /^status:\s*(\S+)/m;
+const MANIFEST_AGENT_PATTERN = /^agent:\s*(\S+)/m;
+const AGENT_PREFIX_PATTERN = /^(admin|arch|cast|design|dev|improve|meta|test|write)-[a-z0-9-]+$/;
+const SPEC_PATH_PATTERN = /^(?:[^/]+\/)?\.spec\//i;
+
+const REQUIRED_FIELD_PATTERNS: ReadonlyArray<{ field: string; pattern: RegExp }> =
+  REQUIRED_MANIFEST_FIELDS.map((field) => ({ field, pattern: new RegExp(`^${field}:`, 'm') }));
+
 interface BatchValidationResult {
   allowed: boolean;
   message?: string;
@@ -117,16 +124,14 @@ export function estimateTokens(content: string): number {
  * Check if path is a batch file (batch-NNN.md)
  */
 export function isBatchFile(filePath: string): boolean {
-  const normalized = filePath.replace(/\\/g, '/');
-  return /\/batch-\d{3}\.md$/.test(normalized);
+  return BATCH_FILE_PATTERN.test(filePath.replace(/\\/g, '/'));
 }
 
 /**
  * Check if path is a batch manifest (_batch.yaml)
  */
 export function isBatchManifest(filePath: string): boolean {
-  const normalized = filePath.replace(/\\/g, '/');
-  return normalized.endsWith('/_batch.yaml');
+  return filePath.replace(/\\/g, '/').endsWith('/_batch.yaml');
 }
 
 /**
@@ -191,10 +196,7 @@ export function validateBatchFile(filePath: string, content: string): BatchValid
 export function validateBatchManifest(filePath: string, content: string): BatchValidationResult {
   const missingFields: string[] = [];
 
-  // Check required fields
-  for (const field of REQUIRED_MANIFEST_FIELDS) {
-    // Check for field presence (simple YAML key detection)
-    const pattern = new RegExp(`^${field}:`, 'm');
+  for (const { field, pattern } of REQUIRED_FIELD_PATTERNS) {
     if (!pattern.test(content)) {
       missingFields.push(field);
     }
@@ -209,8 +211,7 @@ export function validateBatchManifest(filePath: string, content: string): BatchV
     };
   }
 
-  // Validate status value
-  const statusMatch = content.match(/^status:\s*(\S+)/m);
+  const statusMatch = content.match(MANIFEST_STATUS_PATTERN);
   if (statusMatch) {
     const status = statusMatch[1].replace(/['"]/g, '');
     if (!VALID_STATUS_VALUES.includes(status)) {
@@ -222,12 +223,10 @@ export function validateBatchManifest(filePath: string, content: string): BatchV
     }
   }
 
-  // Validate agent name pattern (category prefix format)
-  const agentMatch = content.match(/^agent:\s*(\S+)/m);
+  const agentMatch = content.match(MANIFEST_AGENT_PATTERN);
   if (agentMatch) {
     const agent = agentMatch[1].replace(/['"]/g, '');
-    const validPrefixPattern = /^(admin|arch|cast|design|dev|improve|meta|test|write)-[a-z0-9-]+$/;
-    if (!validPrefixPattern.test(agent)) {
+    if (!AGENT_PREFIX_PATTERN.test(agent)) {
       return {
         allowed: false,
         message: `BLOCKED: Invalid agent name: "${agent}"\n` +
@@ -247,9 +246,8 @@ export function validateBatchManifest(filePath: string, content: string): BatchV
  * Returns warning object if file is large but not blocked
  */
 export function checkSingleFileSize(filePath: string, content: string): SingleFileSizeResult {
-  // Only check .spec/ deliverable files
   const normalized = repoRelativePath(filePath);
-  if (!/^(?:[^/]+\/)?\.spec\//i.test(normalized) || !normalized.includes('/deliverables/')) {
+  if (!SPEC_PATH_PATTERN.test(normalized) || !normalized.includes('/deliverables/')) {
     return { shouldWarn: false };
   }
 
@@ -300,16 +298,14 @@ export function validateBatch(filePath: string, content: string): BatchValidatio
     };
   }
 
-  // Validate batch files
   if (isBatchFile(filePath)) {
     return validateBatchFile(filePath, content);
   }
 
-  // Validate batch manifests
   if (isBatchManifest(filePath)) {
     return validateBatchManifest(filePath, content);
   }
 
-  // For non-batch files, just return allowed (warnings handled separately)
+  // Non-batch files: size warnings are handled separately
   return { allowed: true };
 }
