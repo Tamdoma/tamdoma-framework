@@ -28,11 +28,9 @@ interface Sentence {
   wordCount: number;
 }
 
-interface StackingResult {
-  violation: boolean;
-  message?: string;
-  wordCounts?: number[];
-}
+type StackingResult =
+  | { violation: true; message: string; wordCounts: number[] }
+  | { violation: false };
 
 interface WallViolation {
   startLine: number | null;
@@ -62,6 +60,17 @@ export const THRESHOLDS = {
   longParagraphWords: 40 // What counts as "long" for wall detection
 } as const;
 
+const FRONTMATTER_PATTERN = /^---[\s\S]*?---\n?/;
+const BLANK_LINE_SPLIT_PATTERN = /\n\s*\n/;
+const WHITESPACE_PATTERN = /\s+/;
+const SENTENCE_SPLIT_PATTERN = /(?<=[.!?])\s+/;
+const HEADING_PATTERN = /^#{1,6}\s/;
+const UNORDERED_LIST_PATTERN = /^[-*+]\s/;
+const ORDERED_LIST_PATTERN = /^\d+\.\s/;
+const TABLE_PATTERN = /^\|/;
+const BLOCKQUOTE_PATTERN = /^>/;
+const HORIZONTAL_RULE_PATTERN = /^---+$/;
+
 /**
  * Check if file should be validated
  */
@@ -76,7 +85,7 @@ export function shouldValidate(filePath: string): boolean {
  * Count words in a string
  */
 export function countWords(text: string): number {
-  return text.trim().split(/\s+/).filter(w => w.length > 0).length;
+  return text.trim().split(WHITESPACE_PATTERN).filter(w => w.length > 0).length;
 }
 
 /**
@@ -87,37 +96,21 @@ export function countWords(text: string): number {
 export function extractParagraphs(content: string): Paragraph[] {
   const paragraphs: Paragraph[] = [];
 
-  // Remove frontmatter
-  const withoutFrontmatter = content.replace(/^---[\s\S]*?---\n?/, '');
-
-  // Remove code blocks
+  const withoutFrontmatter = content.replace(FRONTMATTER_PATTERN, '');
   const withoutCode = withoutFrontmatter.replace(/```[\s\S]*?```/g, '');
-
-  // Split by blank lines
-  const blocks = withoutCode.split(/\n\s*\n/);
+  const blocks = withoutCode.split(BLANK_LINE_SPLIT_PATTERN);
 
   for (const block of blocks) {
     const trimmed = block.trim();
 
-    // Skip if empty
     if (!trimmed) continue;
+    if (HEADING_PATTERN.test(trimmed)) continue;
+    if (UNORDERED_LIST_PATTERN.test(trimmed) || ORDERED_LIST_PATTERN.test(trimmed)) continue;
+    if (TABLE_PATTERN.test(trimmed)) continue;
+    // Blockquotes/callouts have their own rhythm
+    if (BLOCKQUOTE_PATTERN.test(trimmed)) continue;
+    if (HORIZONTAL_RULE_PATTERN.test(trimmed)) continue;
 
-    // Skip headings
-    if (trimmed.match(/^#{1,6}\s/)) continue;
-
-    // Skip lists (unordered and ordered)
-    if (trimmed.match(/^[-*+]\s/) || trimmed.match(/^\d+\.\s/)) continue;
-
-    // Skip tables
-    if (trimmed.match(/^\|/)) continue;
-
-    // Skip blockquotes/callouts (they have their own rhythm)
-    if (trimmed.match(/^>/)) continue;
-
-    // Skip horizontal rules
-    if (trimmed.match(/^---+$/)) continue;
-
-    // This is a paragraph
     paragraphs.push({
       text: trimmed,
       wordCount: countWords(trimmed),
@@ -132,8 +125,7 @@ export function extractParagraphs(content: string): Paragraph[] {
  * Extract sentences from a paragraph
  */
 export function extractSentences(text: string): Sentence[] {
-  // Split on sentence-ending punctuation followed by space or end
-  const sentences = text.split(/(?<=[.!?])\s+/);
+  const sentences = text.split(SENTENCE_SPLIT_PATTERN);
   return sentences.map(s => ({
     text: s.trim(),
     wordCount: countWords(s)
@@ -192,7 +184,6 @@ export function checkWallsOfText(paragraphs: Paragraph[]): WallViolation[] {
  * Main validation function
  */
 export function validateParagraphRhythm(filePath: string, content: string): RhythmResult {
-  // Only validate content files
   if (!shouldValidate(filePath)) {
     return { allowed: true, message: 'Not a content file - skipping rhythm validation' };
   }
@@ -200,9 +191,7 @@ export function validateParagraphRhythm(filePath: string, content: string): Rhyt
   const paragraphs = extractParagraphs(content);
   const violations: RhythmViolation[] = [];
 
-  // Check each paragraph
   for (const para of paragraphs) {
-    // Check max words
     if (para.wordCount > THRESHOLDS.maxWordsPerParagraph) {
       violations.push({
         type: 'max-words',
@@ -212,7 +201,6 @@ export function validateParagraphRhythm(filePath: string, content: string): Rhyt
       });
     }
 
-    // Check max sentences
     const sentences = extractSentences(para.text);
     if (sentences.length > THRESHOLDS.maxSentencesPerParagraph) {
       violations.push({
@@ -222,18 +210,16 @@ export function validateParagraphRhythm(filePath: string, content: string): Rhyt
       });
     }
 
-    // Check long sentence stacking
     const stackingResult = checkLongSentenceStacking(para);
     if (stackingResult.violation) {
       violations.push({
         type: 'sentence-stacking',
         line: para.lineNumber,
-        message: stackingResult.message!
+        message: stackingResult.message
       });
     }
   }
 
-  // Check for walls of text
   const wallViolations = checkWallsOfText(paragraphs);
   for (const wall of wallViolations) {
     violations.push({
