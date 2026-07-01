@@ -51,7 +51,7 @@ Surfaces this issue touches:
 - Imported seed report: `issues/open/csp-hints-stylesrc.md`.
 - Operator grill answers (this invocation): minimal `style_src` delta scope; ship the GTM origin in production `style_src`; GA4/Clarity investigation required; contract-level acceptance + conditional gate extension.
 - Live surfaces: the generator, config template, config schema, contracts CSP Hints section, the two derived CSP copies, font-setup CSP note, and the technical-SEO security audit (see `## Grounding Anchors`).
-- Overlapping sibling issue for coordination: `issues/open/analytics-csp-allowlist.md`, its `planning/plan.md`, and its `state.yaml` (phase `I-draft`).
+- Overlapping sibling issue for coordination: `issues/open/analytics-csp-allowlist.md`, its `planning/plan.md`, and its `state.yaml` (phase `C-ready` — its `frame_src` implementation is complete, checking next, not yet merged).
 
 ## Findings
 
@@ -59,7 +59,7 @@ Surfaces this issue touches:
 - **The contract surfaces mirror the three classes.** The template emits exactly `script_src`/`connect_src`/`img_src` (`analytics-config.yaml.j2` lines 44–51); the schema defines those three keys (`config-schema.yaml` lines 158–176) plus an example block. Adding `style_src` = one key added in each surface.
 - **`style-src` already exists in the assembled header.** It carries `'unsafe-inline'` + font hosts today (`csp-security-guide.md:155`; `font-setup.md:130`). The new class contributes the GTM origin into that existing directive — the generator gains a channel it currently lacks.
 - **This is a QA-tooling fix, distinct from the sibling.** The blocked resource is GTM's debug badge stylesheet, loaded only under GTM Preview / Tag Assistant — not on normal production visits. That differs from `analytics-csp-allowlist`, which fixes production measurement beacons silently blocked. The operator elected to ship the origin in production `style_src` anyway (a bounded, single first-party Google origin).
-- **Heavy overlap with the sibling.** `analytics-csp-allowlist` (currently `I-draft`) touches the same generator, template, schema, contracts, derived copies, and audit gate, and adds a *different* new `csp_hints` key (`frame_src`) through the identical plumbing. Fully-parallel execution would collide on the shared `csp_hints` YAML blocks and the Domain Reference. Minimal-delta scope plus merge coordination is required.
+- **Heavy overlap with the sibling.** `analytics-csp-allowlist` (now `C-ready` — its `frame_src` implementation is complete and unmerged, checking next) touches the same generator, template, schema, contracts, derived copies, and audit gate, and adds a *different* new `csp_hints` key (`frame_src`) through the identical plumbing. Because the sibling is ahead, sibling-first is now the practical reality rather than a hope; this issue layers `style_src` onto the sibling's final `frame_src` shape. Fully-parallel execution would still collide on the shared `csp_hints` YAML blocks and the Domain Reference, so merge coordination remains required.
 - **No repo evidence GA4/Clarity load external stylesheets.** The GTM and GA4 components note only inline scripts (`gtm.md:35`, `ga4-direct.md:37`); no external-stylesheet reference exists. The required investigation is an implementation-time evidence task likely to land "nothing to add."
 - **`style_src` maps to the base `style-src` directive** (consistent with `script_src` → `script-src`). External `<link rel=stylesheet>` loads are governed by `style-src-elem` with `style-src` fallback, so a base `style-src` origin covers the badge unless a site later defines `style-src-elem` explicitly. The framework emits only base directives today, so this is consistent now (flagged in Doc/Code Tensions).
 
@@ -71,7 +71,31 @@ The planning-grill pass resolved the material forks. The following are **operato
 - **Fork 2 — production vs debug scope → LOCKED: ship the GTM origin in production `style_src`.** Accepted as a bounded, single first-party-origin widening for clean QA.
 - **Fork 3 — GA4/Clarity → LOCKED: investigation is required work with a documented finding; add origins only if proven.** `frame_src` stays out of scope (the sibling owns it).
 - **Fork 4 — verification → LOCKED: contract-level acceptance.** Extend the sibling's completeness gate to cover `style_src` only when it exists; a live GTM Preview check is a manual verification note, not a hard gate.
-- **Coordination default (recommended; confirm at synthesis):** sequence this issue's shared-plumbing edits *after* — or at minimum merge-coordinate with — `analytics-csp-allowlist`, because both add a `csp_hints` key to the same template/schema/contracts/Domain-Reference blocks. Running them fully parallel guarantees a merge conflict on those blocks. This is the one item the consultants and synthesis should confirm rather than assume.
+- **Coordination default — CONFIRMED at synthesis: coordinate the shared `csp_hints` merge surfaces; prefer sibling-first; do not hard-gate this issue on the sibling.** Both consultants converged here (Claude moved off a hard "sequence after" recommendation toward Codex's merge-coordination framing). Because the sibling is already at `C-ready`, sibling-first is the practical reality — this issue layers `style_src` onto the sibling's final `frame_src` shape — but the badge fix stays independently landable, so a sibling stall must never block it. Fully-parallel edits on the same template/schema/contracts/Domain-Reference blocks would conflict, so those blocks are handled as coordinated merge surfaces whichever order they land.
+
+## Judge Synthesis
+
+Both consultants ran an independent position, a rebuttal, and — at the operator's request — a deeper rebuttal-of-rebuttal round. Judged on host-codebase fit and the six planning lenses (authorship set aside), the two positions converge on the entire substance: add `style_src` as a first-class analytics hint carrying `https://www.googletagmanager.com` for GTM containers, plumb the one key through the generator → template → schema → contracts, reconcile only the analytics-derived derived copies, keep GA4/Clarity as a required documented investigation, and ride the sibling's completeness gate rather than spawn a parallel one. On all four operator-locked forks there is zero daylight. The debate resolved four wording-level items and surfaced one implementation-time residual — none of them a planning fork requiring the operator's call.
+
+- **Sequencing → coordinate merge surfaces, prefer sibling-first, no hard-gate (merged toward Codex).** Claude's independent position recommended hard-sequencing after the sibling; Codex framed the overlap as merge-coordination. Claude moved to Codex's framing on the reasoning that a hard "sequence after" turns a merge-mechanics problem into a cross-issue scheduling dependency that would strand this independently-shippable badge fix if the sibling stalled. The live fact settles it further: the sibling is at `C-ready`, so its `frame_src` shape already exists to layer onto — sibling-first is the reality, not a blocker.
+- **Audit gate → "no parallel gate / record the dependency" (merged toward Codex's sharper wording).** Claude's looser "do not build an audit gate" could be misread as "drop coverage." Codex's precise reading wins: the technical-SEO audit checks only header/CSP *presence* today — there is no provider-origin completeness gate to extend — so "record the dependency" is the live branch now, and "extend the sibling's gate" is conditional on the sibling actually landing one.
+- **GA4/Clarity → required documented evidence-backed finding; evidence-*bar* is an implementation note.** Both hold the finding must be documented and never pre-decided; repo grounding (GA4 component + Clarity contract list only script/connect/img, no stylesheet) makes "nothing to add" the likely result, with the Clarity contract as the documented baseline. The one genuine residual is depth: does a contract/docs read satisfy "required investigation," or does the lock demand a reproducible network capture? The operator locked *that* it happens, not its depth — so this is an implementation-time evidence-bar decision, recorded as an open note, not a planning fork.
+- **`style-src` vs `style-src-elem` → awareness only, no new key.** Both flag that external `<link rel=stylesheet>` loads use `style-src-elem` with `style-src` fallback; the framework emits base directives only, so a base `style-src` origin covers the badge today. No `style_src_elem` key is added.
+- **Simpler-alternative floor.** Codex's doc-only note is rejected (it preserves the exact generator drift the issue removes); Claude's reduced-scope variant is the meaningful floor and is also rejected because the operator locked the required investigation and the conditional gate extension, which sit just above it. The Recommended Direction stands.
+
+No unresolved fork remains; the decision below is ready to approve.
+
+## Decision
+
+Approve the minimal `style_src` delta as the planning direction:
+
+1. **Generator (`security-hints.md`), GTM-only:** init `style_src: [self]`, push `https://www.googletagmanager.com` in the GTM step, emit it in Step 7, add one Domain Reference row and one Validation line. Leave `script_src`/`connect_src`/`img_src` untouched (sibling-owned).
+2. **Contract plumbing as one coordinated change:** add the `style_src` key to the template, schema (definition + example), and contracts, merge-coordinated with the sibling's `frame_src` addition on the shared `csp_hints` blocks.
+3. **Reconcile only the analytics-derived derived copies:** the `csp-security-guide.md` "Relaxed for Third-Party Services" `style-src` example and the `gtm.md` component comment, preserving existing `'unsafe-inline'`/font allowances and keeping both explicitly derived with a back-pointer.
+4. **GA4/Clarity investigation is required** with a documented, evidence-backed finding (Clarity contract as baseline); add origins only if positively proven; the evidence-bar depth is an implementation-time open note.
+5. **No parallel audit gate:** record the dependency now; extend the sibling's completeness gate to cover `style_src` only if/when that gate exists.
+
+Coordination posture: prefer sibling-first (already the reality at `C-ready`), coordinate the shared merge surfaces either way, and do not hard-gate this issue on the sibling merging.
 
 ## Detailed Checklist
 
@@ -100,7 +124,8 @@ The planning-grill pass resolved the material forks. The following are **operato
 
 ### Workstream 4 — GA4/Clarity external-stylesheet investigation (required)
 
-- [ ] Investigate via the analytics skill's docs lane and/or reproducible network capture whether GA4 and Clarity load external stylesheets.
+- [ ] Investigate via the analytics skill's docs lane and/or reproducible network capture whether GA4 and Clarity load external stylesheets. Use the Clarity contract (`script_src`/`connect_src` only, no stylesheet directive) and the GA4 component (script/connect/img only) as the documented baseline.
+- [ ] Open implementation-time note (from synthesis): the operator locked *that* the investigation happens, not its depth. Decide at implementation whether a contract/docs read satisfies "required investigation" or a reproducible network capture is warranted; record which bar was used.
 - [ ] Record the evidence-backed finding in the implementation notes.
 - [ ] Add GA4/Clarity origins to `style_src` only if positively proven; otherwise document "no external stylesheet — nothing added."
 
@@ -159,3 +184,4 @@ A GTM-enabled build's generated `csp_hints` carries a `style_src` class with the
 
 - 2026-07-01 — Imported from seed `issues/open/csp-hints-stylesrc.md`; planning brief authored; Claude independent planning position written; Codex position pending. Grounding pass surfaced heavy overlap with the open `analytics-csp-allowlist` issue (shared generator/template/schema/contracts/derived-copies/audit-gate; sibling adds `frame_src`, at `I-draft`).
 - 2026-07-01 — Planning grill pass (operator-invoked): locked scope to the minimal `style_src` delta; ship the GTM origin in production `style_src`; GA4/Clarity external-stylesheet investigation required; contract-level acceptance with conditional extension of the sibling's audit gate; `frame_src` out of scope (sibling-owned).
+- 2026-07-01 — Planning synthesis: merged both independent positions plus both rebuttal addendums and both operator-requested deeper rounds into `## Judge Synthesis` and `## Decision`. Confirmed the coordination default (coordinate merge surfaces, prefer sibling-first, no hard-gate); adopted Codex's "no parallel gate / record the dependency" audit wording; recorded the GA4/Clarity evidence-bar depth as an implementation-time open note; refreshed the sibling's live phase to `C-ready` (implementation complete, unmerged). No unresolved fork; planning ready for approval.
