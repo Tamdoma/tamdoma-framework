@@ -90,6 +90,10 @@ interface YamlFrontmatterResult {
   message: string;
 }
 
+const WORKSPACE_STATE_PATH_PATTERN = /(^|\/)\.spec\/workspaces\/[^/]+\/orchestrator\/state\.md$/;
+const ROOT_STATE_PATH_PATTERN = /(^|\/)\.spec\/orchestrator\/state\.md$/;
+const RESUME_STATE_PATH_PATTERN = /(^|\/)\.spec\/workspaces\/[^/]+\/orchestrator\/resume-state\.md$/;
+
 /**
  * Get schema file for a given file path
  * Supports both filename matching and path pattern matching
@@ -99,20 +103,19 @@ function getSchemaForPath(filePath: string): string | null {
   const normalizedPath = filePath.replace(/\\/g, '/');
 
   if (filename === 'state.md') {
-    if (/(^|\/)\.spec\/workspaces\/[^/]+\/orchestrator\/state\.md$/.test(normalizedPath)) {
+    if (WORKSPACE_STATE_PATH_PATTERN.test(normalizedPath)) {
       return 'state-workspace.schema.yaml';
     }
 
-    if (/(^|\/)\.spec\/orchestrator\/state\.md$/.test(normalizedPath)) {
+    if (ROOT_STATE_PATH_PATTERN.test(normalizedPath)) {
       return 'state-root.schema.yaml';
     }
   }
 
-  if (/(^|\/)\.spec\/workspaces\/[^/]+\/orchestrator\/resume-state\.md$/.test(normalizedPath)) {
+  if (RESUME_STATE_PATH_PATTERN.test(normalizedPath)) {
     return 'resume-state.schema.yaml';
   }
 
-  // Check filename-based mapping first
   if (SCHEMA_MAP[filename]) {
     return SCHEMA_MAP[filename];
   }
@@ -140,7 +143,7 @@ function loadSchema(filePath: string): Schema | null {
   try {
     const content = fs.readFileSync(schemaPath, 'utf8');
     return yaml!.load(content) as Schema;
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -156,7 +159,7 @@ function getSchemaVersion(schemaFile: string): string {
     const content = fs.readFileSync(schemaPath, 'utf8');
     const schema = yaml!.load(content) as Schema;
     return schema.version || '1.0.0';
-  } catch (e) {
+  } catch {
     return '1.0.0';
   }
 }
@@ -200,7 +203,6 @@ function validateFrontmatter(
   const errors: string[] = [];
   const warnings: string[] = [];
 
-  // Check document schema version
   const docVersion = frontmatter._schema_version as string | undefined;
   const currentVersion = getSchemaVersion(schemaFile);
   if (schemaFile === 'resume-state.schema.yaml' && docVersion !== currentVersion) {
@@ -213,39 +215,32 @@ function validateFrontmatter(
   }
   const isLegacy = compareVersions(docVersion, currentVersion) < 0;
 
-  // If document is from older schema version, use compatibility mode
+  // Compatibility mode for older schema versions: new requirements are not enforced
   if (isLegacy) {
     warnings.push(`[COMPATIBILITY] Document uses schema v${docVersion || 'unknown'}, current is v${currentVersion}`);
     warnings.push(`Your file works but may be missing new features.`);
-    // In compatibility mode, we don't enforce new requirements
-    // Just do basic validation
     return { errors: [], warnings, isLegacy: true };
   }
 
-  // Check required fields
   for (const field of schema.required_fields || []) {
     if (frontmatter[field] === undefined) {
       errors.push(`Missing required field: ${field}`);
     }
   }
 
-  // Check field rules
   for (const [field, rules] of Object.entries(schema.fields || {})) {
     const value = frontmatter[field];
 
-    // Skip if nullable and null/undefined
     if (rules.nullable && (value === null || value === undefined)) {
       continue;
     }
 
-    // Check enum values
     if (rules.type === 'enum' && rules.values) {
       if (!rules.values.includes(value as string)) {
         errors.push(`${field}: must be one of [${rules.values.join(', ')}], got "${value}"`);
       }
     }
 
-    // Check patterns
     if (rules.pattern && value) {
       const regex = new RegExp(rules.pattern);
       if (!regex.test(String(value))) {
@@ -253,29 +248,24 @@ function validateFrontmatter(
       }
     }
 
-    // Check boolean
     if (rules.type === 'boolean' && typeof value !== 'boolean') {
       errors.push(`${field}: must be true or false`);
     }
 
-    // Check string
     if (rules.type === 'string' && value !== undefined && value !== null && typeof value !== 'string') {
       errors.push(`${field}: must be a string`);
     }
 
-    // Check object
     if (rules.type === 'object' && value !== undefined && value !== null) {
       if (typeof value !== 'object' || Array.isArray(value)) {
         errors.push(`${field}: must be an object`);
       }
     }
 
-    // Check datetime
     if (rules.type === 'datetime' && value !== undefined && value !== null && !isValidDateTime(value)) {
       errors.push(`${field}: must be a valid datetime`);
     }
 
-    // Check min_length
     if (rules.min_length && typeof value === 'string' && value.length < rules.min_length) {
       errors.push(`${field}: must be at least ${rules.min_length} characters`);
     }
@@ -288,7 +278,7 @@ function validateFrontmatter(
         if (!item || typeof item !== 'object') continue;
 
         for (const [itemField, itemRules] of Object.entries(itemFields)) {
-          const itemValue = item[itemField === 'parallel-with' ? 'parallel-with' : itemField];
+          const itemValue = item[itemField];
 
           // Skip optional fields that are absent
           if (itemRules.required === false && (itemValue === undefined || itemValue === null)) {
@@ -301,35 +291,30 @@ function validateFrontmatter(
             continue;
           }
 
-          // Check enum values on item fields
           if (itemRules.type === 'enum' && itemRules.values && itemValue !== undefined && itemValue !== null) {
             if (!itemRules.values.includes(itemValue as string)) {
               errors.push(`${field}[${i}].${itemField}: must be one of [${itemRules.values.join(', ')}], got "${itemValue}"`);
             }
           }
 
-          // Check string on item fields
           if (itemRules.type === 'string' && itemValue !== undefined && itemValue !== null) {
             if (typeof itemValue !== 'string') {
               errors.push(`${field}[${i}].${itemField}: must be a string`);
             }
           }
 
-          // Check boolean on item fields
           if (itemRules.type === 'boolean' && itemValue !== undefined && itemValue !== null) {
             if (typeof itemValue !== 'boolean') {
               errors.push(`${field}[${i}].${itemField}: must be true or false, got "${itemValue}"`);
             }
           }
 
-          // Check object on item fields
           if (itemRules.type === 'object' && itemValue !== undefined && itemValue !== null) {
             if (typeof itemValue !== 'object' || Array.isArray(itemValue)) {
               errors.push(`${field}[${i}].${itemField}: must be an object`);
             }
           }
 
-          // Check datetime on item fields
           if (itemRules.type === 'datetime' && itemValue !== undefined && itemValue !== null) {
             if (!isValidDateTime(itemValue)) {
               errors.push(`${field}[${i}].${itemField}: must be a valid datetime`);
@@ -339,7 +324,7 @@ function validateFrontmatter(
       }
 
       // Cross-item referential integrity for parallel-with
-      if (rules.item_fields && (rules.item_fields as Record<string, unknown>)['parallel-with']) {
+      if (itemFields['parallel-with']) {
         const allNames = new Set((value as Record<string, unknown>[]).map(item => item?.name as string).filter(Boolean));
         for (let i = 0; i < (value as unknown[]).length; i++) {
           const item = (value as Record<string, unknown>[])[i];
@@ -364,12 +349,10 @@ export function validateYamlFrontmatter(filePath: string, content: string): Yaml
   const schemaFile = getSchemaForPath(filePath);
   const schema = loadSchema(filePath);
 
-  // No schema for this file type - allow
   if (!schema) {
     return { allowed: true, message: 'No schema defined for this file type' };
   }
 
-  // Extract frontmatter
   const frontmatter = extractFrontmatter(content);
 
   if (!frontmatter) {
@@ -386,14 +369,13 @@ export function validateYamlFrontmatter(filePath: string, content: string): Yaml
     };
   }
 
-  // Validate against schema (with compatibility mode support)
   const { errors, warnings, isLegacy } = validateFrontmatter(
     frontmatter as Record<string, unknown>,
     schema,
     schemaFile!
   );
 
-  // If legacy document, allow with warnings
+  // Legacy documents are allowed with compatibility warnings
   if (isLegacy && warnings.length > 0) {
     return {
       allowed: true,
@@ -401,7 +383,6 @@ export function validateYamlFrontmatter(filePath: string, content: string): Yaml
     };
   }
 
-  // If current document has errors, block
   if (errors.length > 0) {
     return {
       allowed: false,
