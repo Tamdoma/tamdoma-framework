@@ -7,19 +7,19 @@
  */
 
 import { makeRuleResult, pushBlock, pushWarn } from '../../hook-logger';
-import type { NormalizedInvocation, EnforcementContext, RuleResult } from '../../../types';
+import type { NormalizedInvocation, EnforcementContext, Rule, RuleResult } from '../../../types';
 import { getAllPendingLogReads, updateToolCallCount } from '../../hook-state';
 
 const PENDING_LOG_READ_MAX_TOOL_CALLS = 5;
 
-const rule = {
+const rule: Rule = {
   id: 'pending-log-read',
   appliesTo: {
     tools: ['Task', 'Skill'],
-    phase: 'pre' as const
+    phase: 'pre'
   },
 
-  run(invocation: NormalizedInvocation, ctx: EnforcementContext): RuleResult {
+  run(invocation: NormalizedInvocation, _ctx: EnforcementContext): RuleResult {
     const result = makeRuleResult();
 
     const allPending = getAllPendingLogReads();

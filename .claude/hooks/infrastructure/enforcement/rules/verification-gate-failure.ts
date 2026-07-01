@@ -7,17 +7,17 @@
  */
 
 import { makeRuleResult, pushBlock } from '../../hook-logger';
-import type { NormalizedInvocation, EnforcementContext, RuleResult } from '../../../types';
+import type { NormalizedInvocation, EnforcementContext, Rule, RuleResult } from '../../../types';
 import { getPendingVerificationGate } from '../../hook-state';
 
-const rule = {
+const rule: Rule = {
   id: 'verification-gate-failure',
   appliesTo: {
     tools: ['Task', 'Skill'],
-    phase: 'pre' as const
+    phase: 'pre'
   },
 
-  run(invocation: NormalizedInvocation, ctx: EnforcementContext): RuleResult {
+  run(invocation: NormalizedInvocation, _ctx: EnforcementContext): RuleResult {
     const result = makeRuleResult();
 
     const pendingGate = getPendingVerificationGate();
@@ -28,7 +28,7 @@ const rule = {
     // Allow same skill + same phase to re-run — this is the recovery path
     // Scoped to exact failed context to prevent unrelated invocations of the same skill from bypassing
     if (invocation.skillName && invocation.skillName.toLowerCase() === pendingGate.skill.toLowerCase()) {
-      const invocationPhase = (invocation.handoff as any)?.phase as string | undefined;
+      const invocationPhase: unknown = invocation.handoff?.phase;
       // Allow if phase matches, or if no phase info available (direct-mode retry)
       if (!invocationPhase || !pendingGate.phase || invocationPhase === pendingGate.phase) {
         return result;

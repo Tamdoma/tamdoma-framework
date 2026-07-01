@@ -12,22 +12,24 @@
 import { makeRuleResult, pushBlock, pushNotice, pushWarn } from '../../hook-logger';
 import { isTamdomaSkill } from '../normalize';
 import type { NormalizedInvocation, EnforcementContext, RuleResult } from '../../../types';
+import type { HandoffObject } from '../../../types/contracts';
 import { clearParallelOverride } from '../../hook-state';
 import { getCanonicalSubroutines } from '../../subroutine-registry';
 
-// Not yet converted to TS
+// Untyped require: this rule passes nullable skillName/skillPath and unknown-typed
+// handoff options that validateParallelExecution's declared signature rejects.
 const { validateParallelExecution } = require('../../../validation/validate-parallel-execution');
 
-function workItemsFromHandoff(handoff: Record<string, unknown> | null): string[] | undefined {
+function workItemsFromHandoff(handoff: HandoffObject | null): string[] | undefined {
   const work = handoff?.work;
   if (!work || typeof work !== 'object') return undefined;
-  const items = (work as Record<string, unknown>).items;
+  const items = work.items;
   return Array.isArray(items) ? items.filter((item): item is string => typeof item === 'string' && item.trim() !== '') : undefined;
 }
 
 function runParallelCheck(
   invocation: NormalizedInvocation,
-  handoff: Record<string, unknown> | null,
+  handoff: HandoffObject | null,
   subroutineEntries: string[],
   result: RuleResult
 ): void {
@@ -81,7 +83,7 @@ const rule = {
       return result;
     }
 
-    const handoff = invocation.handoff as Record<string, unknown> | null;
+    const handoff: HandoffObject | null = invocation.handoff;
     const subroutineEntries = getCanonicalSubroutines(handoff).entries;
 
     runParallelCheck(invocation, handoff, subroutineEntries, result);

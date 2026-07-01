@@ -11,7 +11,7 @@
  */
 
 import { makeRuleResult, pushBlock, pushWarn } from '../../hook-logger';
-import type { ParsedHandoff, NormalizedInvocation, EnforcementContext, RuleResult } from '../../../types';
+import type { ParsedHandoff, NormalizedInvocation, EnforcementContext, Rule, RuleResult } from '../../../types';
 import { getCheckpointGate } from '../../hook-state';
 import { parseBlueprintPhases, computePhaseSlots, getSlotForPhaseIndex } from '../../phase-actor';
 
@@ -25,14 +25,14 @@ function readHandoffString(handoff: ParsedHandoff | null, key: string): string |
   return trimmed ? trimmed : null;
 }
 
-const rule = {
+const rule: Rule = {
   id: 'checkpoint-gate',
   appliesTo: {
     tools: ['Task', 'Skill'],
-    phase: 'pre' as const
+    phase: 'pre'
   },
 
-  run(invocation: NormalizedInvocation, ctx: EnforcementContext): RuleResult {
+  run(invocation: NormalizedInvocation, _ctx: EnforcementContext): RuleResult {
     const result = makeRuleResult();
 
     const checkpointGate = getCheckpointGate();

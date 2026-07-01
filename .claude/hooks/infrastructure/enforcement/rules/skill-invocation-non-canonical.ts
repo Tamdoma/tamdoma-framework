@@ -9,13 +9,13 @@
 
 import { makeRuleResult, pushBlock } from '../../hook-logger';
 import { getSkillByName } from '../../skill-registry';
-import type { NormalizedInvocation, EnforcementContext, RuleResult } from '../../../types';
+import type { NormalizedInvocation, EnforcementContext, Rule, RuleResult } from '../../../types';
 
-const rule = {
+const rule: Rule = {
   id: 'skill-invocation-non-canonical',
   appliesTo: {
     tools: ['Skill'],
-    phase: 'pre' as const
+    phase: 'pre'
   },
 
   run(invocation: NormalizedInvocation, _ctx: EnforcementContext): RuleResult {

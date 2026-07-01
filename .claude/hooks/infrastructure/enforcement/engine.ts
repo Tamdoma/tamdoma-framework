@@ -20,7 +20,7 @@ import type { Rule, EnforcementResult, EnforcementContext, NormalizedInvocation 
  * Rule priority definitions
  * Lower numbers execute first (higher priority)
  */
-const RULE_PRIORITIES: Record<string, number> = {
+const RULE_PRIORITIES: Readonly<Record<string, number>> = {
   // Critical blocking rules (10-19) - run first
   'pending-log-read': 10,
   'checkpoint-gate': 11,
@@ -130,7 +130,6 @@ async function runEnforcement(invocation: NormalizedInvocation, ctx: Enforcement
       const ruleResult = await rule.run(invocation, ctx);
 
       if (ruleResult) {
-        // Collect blocks
         if (ruleResult.blocks && ruleResult.blocks.length > 0) {
           result.blocks.push(...ruleResult.blocks);
           result.allowed = false;
@@ -142,12 +141,10 @@ async function runEnforcement(invocation: NormalizedInvocation, ctx: Enforcement
           }
         }
 
-        // Collect warnings
         if (ruleResult.warnings) {
           result.warnings.push(...ruleResult.warnings);
         }
 
-        // Collect notices
         if (ruleResult.notices) {
           result.notices.push(...ruleResult.notices);
         }

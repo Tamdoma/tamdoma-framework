@@ -1,6 +1,6 @@
 /**
  * LIBRARY INJECTION RULE
- * Priority: 23
+ * Priority: 22 (Schema/contract)
  *
  * Injects skill libraries into Task spawn prompts via updatedInput.
  * This ensures deterministic library loading (100%) instead of probabilistic (~70%).
@@ -22,7 +22,9 @@ import { isTamdomaSkill } from '../normalize';
 import { makeRuleResult, pushBlock, pushNotice } from '../../hook-logger';
 import { repoRoot, resolveInClaude } from '../../paths';
 import type { NormalizedInvocation, EnforcementContext, RuleResult } from '../../../types';
+import type { HandoffObject } from '../../../types/contracts';
 import { getSkillLibraries, getSkillByName, getSkillContextLoadingContract } from '../../skill-registry';
+import type { SkillContextLoadingContract } from '../../skill-registry';
 import { getCanonicalSubroutines } from '../../subroutine-registry';
 
 const INJECTION_START_MARKER = '<!-- BEGIN INJECTED LIBRARIES -->';
@@ -64,7 +66,7 @@ function pushLibraryEntry(entries: LibraryEntry[], injectedPaths: Set<string>, e
   injectedPaths.add(entry.path);
 }
 
-function selectedLoadSet(contract: NonNullable<ReturnType<typeof getSkillContextLoadingContract>>, handoff: Record<string, unknown> | null): LoadSelection | null {
+function selectedLoadSet(contract: SkillContextLoadingContract, handoff: HandoffObject | null): LoadSelection | null {
   if (contract.mode !== 'conditional') {
     return null;
   }
@@ -113,7 +115,7 @@ const rule = {
 
     const skillName = invocation.skillName;
     const taskPrompt = invocation.taskPrompt || '';
-    const handoff = invocation.handoff as Record<string, unknown> | null;
+    const handoff: HandoffObject | null = invocation.handoff;
 
     // Idempotence check: skip if already injected
     if (taskPrompt.includes(INJECTION_START_MARKER)) {
@@ -209,7 +211,7 @@ const rule = {
     }
 
     // Source 2: force_load libraries from handoff
-    const handoffLibraries = handoff?.libraries as Record<string, unknown> | undefined;
+    const handoffLibraries = handoff?.libraries;
     if (handoffLibraries?.force_load && Array.isArray(handoffLibraries.force_load)) {
       if (skillPath) {
         for (const libPath of handoffLibraries.force_load) {

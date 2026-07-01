@@ -22,6 +22,7 @@ import { isTamdomaSkill } from '../normalize';
 import { repoRoot } from '../../paths';
 import { extractFrontmatter, isFrontmatterError } from '../../frontmatter-utils';
 import type { NormalizedInvocation, EnforcementContext, RuleResult } from '../../../types';
+import type { HandoffObject } from '../../../types/contracts';
 import { getSkillByName } from '../../skill-registry';
 import { getCanonicalSubroutines } from '../../subroutine-registry';
 
@@ -66,7 +67,7 @@ function readUnitSpec(specPath: string): Record<string, unknown> | null {
       return null;
     }
     return frontmatter;
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -88,7 +89,7 @@ const rule = {
 
     // Only applies to unit execution (units/* subroutines)
     const taskPrompt = invocation.taskPrompt || '';
-    const handoff = invocation.handoff as Record<string, unknown> | null;
+    const handoff: HandoffObject | null = invocation.handoff;
     const subroutineEntries = getCanonicalSubroutines(handoff).entries;
 
     // Check if this is a unit execution by looking for units/ in prompt or subroutine
@@ -100,7 +101,7 @@ const rule = {
     }
 
     // Must have unit_spec_path in handoff
-    const handoffInputs = handoff?.inputs as Record<string, unknown> | undefined;
+    const handoffInputs = handoff?.inputs;
     const unitSpecPath = handoffInputs?.unit_spec_path as string | undefined;
     if (!unitSpecPath) {
       // No unit spec path - required input validation happens elsewhere
@@ -118,7 +119,7 @@ const rule = {
     }
 
     // Find inputs with embed_as defined
-    const contextInputs = inputs.optional.filter((input: Record<string, unknown>) =>
+    const contextInputs = inputs.optional.filter((input) =>
       input && typeof input === 'object' && input.embed_as
     );
 
