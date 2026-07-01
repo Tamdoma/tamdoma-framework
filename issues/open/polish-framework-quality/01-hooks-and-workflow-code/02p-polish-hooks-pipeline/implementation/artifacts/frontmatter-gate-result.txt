@@ -1,0 +1,13 @@
+ordinary: IDENTICAL
+  regex: {"mode":"blueprint","blueprintName":"landing-page","currentPhaseName":"build","currentPhaseIndex":2}
+  yaml:  {"mode":"blueprint","blueprintName":"landing-page","currentPhaseName":"build","currentPhaseIndex":2}
+quoted: DIVERGED
+  regex: {"mode":"direct","blueprintName":"'landing-page'","currentPhaseName":"build","currentPhaseIndex":2}
+  yaml:  {"mode":"blueprint","blueprintName":"landing-page","currentPhaseName":"build","currentPhaseIndex":2}
+malformed: DIVERGED
+  regex: {"mode":"blueprint"}
+  yaml:  {"mode":null}
+missing: IDENTICAL
+  regex: {"mode":null}
+  yaml:  {"mode":null}
+GATE FAIL — keep hand-rolled parser

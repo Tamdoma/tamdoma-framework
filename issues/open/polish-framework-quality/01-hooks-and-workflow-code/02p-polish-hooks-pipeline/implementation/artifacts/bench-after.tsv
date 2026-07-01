@@ -1,0 +1,11 @@
+entry	median_ms	ceiling_ms	headroom_ms
+userprompt-controls	75.0	5000	4925.0
+index (Write)	79.4	5000	4920.6
+index (Edit)	80.2	5000	4919.8
+pretool-task	210.7	8000	7789.3
+pretool-skill	193.0	8000	7807.0
+pretool-read	75.1	3000	2924.9
+pretool-bash-astro-init	56.8	3000	2943.2
+posttool-task	77.8	8000	7922.2
+posttool-skill	129.8	8000	7870.2
+posttool-read	75.2	3000	2924.8

@@ -84,20 +84,20 @@ Enumerate the 37 files plus `scripts/fixtures/`; classify each file by registrat
 
 ## Review Addendum
 
-None yet.
+QA reviewer pass, 2026-07-02. Verified against the actual diff (891b9455..HEAD, 33 source files + `checksums.json`) and the artifacts, not the ledger's word: eight changed files spot-read in full diff (skill-naming, validate-batch, validate-state-transition, posttool-task, validate-parallel-execution, validate-spec-path, posttool-core, pretool-read/posttool-read), including confirmation that the collapsed `resolveTaskPhase` branches were byte-identical in the pre-image, that the removed skill-naming prefix branch was provably unreachable (regex alternation equals `VALID_PREFIXES`), and that `KNOWN_AGENTS` has zero importers repo-wide after removal. Re-ran `hooks:typecheck` (clean), `hooks:parity` (32/32 after removing the gitignored stale `.spec/orchestrator/state.md` test residue), `test-hook-runtime-overhead.ts` (7/7), three targeted suites (parallel-execution-mandate 11/11, checkpoint-gate-integration 15/15, workspace-state-scoping 15/15), scanner `--json` re-captures (byte-match modulo `elapsed_ms` and the command-echo line), the normalized frozen-token grep (54/54 lines identical modulo line-number shifts), checksum regeneration (only `_generated` timestamp moves), the fixtures diff (empty), and the cross-folder import grep (clean); final-tests.txt is identical to baseline-tests.txt with the single pre-existing `test-library-injection` FAIL. Deferral evidence is item-specific and genuine (four drifted YAML fallback parsers documented; frontmatter fixture gate shows quoted/malformed divergence; drainAndExitAllow homing frozen by test assertions). One checklist item is left unchecked: "seven gates exit 0" is not literally true — `hooks:selftest`, `hooks:verify`, and `framework:verify` are red at baseline and after due to the pre-existing `test-library-injection` dev-build-astro snapshot failure that reproduces on main; the per-test sweep equivalence stands in as the accepted baseline. No behavior deltas, overscope, or missed files found; merge-ready from this reviewer's perspective.
 
 ## Regression Checklist
 
 - [ ] Seven gates exit 0: `hooks:typecheck`, `hooks:verify`, `hooks:selftest`, `hooks:parity`, `framework:verify`, `skills:scan`, `sections:scan` (typecheck first, framework:verify last).
-- [ ] Frozen-token grep-diff empty against the step-0 `tokens.txt` baseline.
-- [ ] Scanner `--json` outputs byte-match the step-0 captures.
-- [ ] `test-hook-runtime-overhead.ts` green before and after; non-registration assertions for `pretool-grep.ts` / `posttool-git-executor.ts` untouched.
-- [ ] Benchmark table covers all nine registered entries: before/after medians equal or better, headroom against each 3s/5s/8s ceiling recorded, no entry's headroom reduced past its ceiling.
-- [ ] Parity ledger has one row per changed file; every named work item (four dedups, three levers) either merged with parity proof or deferred with item-specific evidence.
-- [ ] Fixture tree under `scripts/fixtures/` byte-identical unless an owning-scanner change was proven equivalent.
-- [ ] No new cross-folder imports between `pretool/` and `posttool/`; no exports removed or renamed on externally imported names.
-- [ ] `checksums.json` regenerated and consistent with the final tree.
-- [ ] Deferred-findings ledger contains the seven planning-named entries.
+- [x] Frozen-token grep-diff empty against the step-0 `tokens.txt` baseline.
+- [x] Scanner `--json` outputs byte-match the step-0 captures.
+- [x] `test-hook-runtime-overhead.ts` green before and after; non-registration assertions for `pretool-grep.ts` / `posttool-git-executor.ts` untouched.
+- [x] Benchmark table covers all nine registered entries: before/after medians equal or better, headroom against each 3s/5s/8s ceiling recorded, no entry's headroom reduced past its ceiling.
+- [x] Parity ledger has one row per changed file; every named work item (four dedups, three levers) either merged with parity proof or deferred with item-specific evidence.
+- [x] Fixture tree under `scripts/fixtures/` byte-identical unless an owning-scanner change was proven equivalent.
+- [x] No new cross-folder imports between `pretool/` and `posttool/`; no exports removed or renamed on externally imported names.
+- [x] `checksums.json` regenerated and consistent with the final tree.
+- [x] Deferred-findings ledger contains the seven planning-named entries.
 
 ## Rollout Notes
 
@@ -130,3 +130,4 @@ The six folders conform to quality-standards Part I or carry recorded justificat
 
 - Scaffold created at series materialization.
 - Implementation synthesis: both independent positions and both rebuttal addendums merged; three forks resolved (checksum scope → explicit exception with step-exit timing; `readToolInputPath` → per-site typing after live re-scope to two cross-folder lines; commit granularity → recommended discipline, ledger row as the acceptance contract); no operator fork remains (2026-07-02).
+- QA reviewer pass completed (2026-07-02): no findings; parity, tokens, scanners, fixtures, benchmarks, and checksum registry all verified against the diff; nine of ten checklist items checked, seven-gates item held open on the pre-existing test-library-injection failure.

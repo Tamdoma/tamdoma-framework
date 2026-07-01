@@ -1,0 +1,42 @@
+[tamdoma][BLOCK][batch-inputs-missing]
+[tamdoma][BLOCK][frontmatter-error]
+[tamdoma][BLOCK][frontmatter-parse-error]
+[tamdoma][BLOCK][internal-parallel-required]
+[tamdoma][BLOCK][log-size]
+[tamdoma][BLOCK][missing-batch-infrastructure]
+[tamdoma][BLOCK][mixed-parallel-mode]
+[tamdoma][BLOCK][orchestrator-write]
+[tamdoma][BLOCK][parallel-required]
+[tamdoma][BLOCK][phase-reset-invariant]
+[tamdoma][BLOCK][phase-sequence]
+[tamdoma][BLOCK][resume-dispatch]
+[tamdoma][BLOCK][revision-scope]
+[tamdoma][BLOCK][scaffolding]
+[tamdoma][BLOCK][skill-not-found]
+[tamdoma][BLOCK][subagent-skill-bypass]
+[tamdoma][BLOCK][unit-execution-required]
+[tamdoma][BLOCK][unit-spec-missing]
+[tamdoma][BLOCK][user-phase-write]
+[tamdoma][NOTICE][parallel-mandate-override]
+[tamdoma][NOTICE][parallel-recommended]
+[tamdoma][NOTICE][parallel-unknown]
+[tamdoma][NOTICE][skill-path-required]
+[tamdoma][WARN][log-size]
+[tamdoma][WARN][skill-naming]
+HALT: MISSING_INPUT
+PARALLEL_EXECUTION_MANDATE_VIOLATION
+^PROCEED(?:\s+(B\d+))?[.!]?$
+^(A|APPROVE|APPROVED?)[.!]?$
+^(B|REVIEW)[.!]?$
+^(C|CHANGES?|REVISE|REVISION)[.!]?$
+^(D|STOP)[.!]?$
+^RESUME[.!]?$
+CHECKPOINT OVERRIDE:\s*SKIP
+SPAWN OVERRIDE:\s*NO PROCEED
+PARALLEL OVERRIDE:\s*ALLOW_SEQUENTIAL
+Usage: bun .claude/hooks/scripts/scan-skill-shape.ts [--json] [--root <path>] [--tracker <path>] [--help]
+Usage: bun .claude/hooks/scripts/scan-section-shape-alignment.ts [--json] [--root <path>] [--report] [--help]
+kind: 'parse'
+kind: 'size'
+gateId: 'parse-error'
+gateId: 'runner-error'
