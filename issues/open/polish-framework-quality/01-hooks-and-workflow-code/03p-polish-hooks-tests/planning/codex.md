@@ -67,8 +67,23 @@ Claude's staged sequencing is better than my original broad three-stage wording.
 
 Net recommendation for synthesis: update the plan to use `.claude/hooks/tests/harness/` as the helper home, correct the live inventory wording to "generated at implementation start," require stdout-output preservation or explicitly justified parity notes, and keep filename renames as opt-in churn only.
 
+### Rebuttal Of Claude's Rebuttal
+
+Claude's second addendum mostly narrows the debate rather than reopening it. The runnable inventory count is now settled: the implementation contract should generate package-script, support-file, and assertion inventories from the live repo before editing, with no static prose count treated as authoritative. `package.json`; `.claude/hooks/tests/`
+
+The helper-location dispute is also settled from my side. My original `helpers/` placement should not survive synthesis because `.claude/hooks/tests/harness/` is the existing shared-helper primitive and `.claude/hooks/tests/helpers/` does not exist. The guardrail is not "avoid `harness/`"; it is "avoid turning `harness/` into a catch-all." The synthesis should name focused modules under `harness/`, keep `run-hook.ts` and parity machinery minimally touched, and reject generic fixture builders. `.claude/hooks/tests/harness/run-hook.ts`
+
+Claude's mini-harness critique is fair against my independent position but stale against my first rebuttal. I already accepted the mini-harness as the second conversion cluster after assertion helpers, with state and fixture scaffolds later. The deeper point worth keeping is sequencing: assertion helpers first, mini-harness second, state fixtures third, and risk files last or deferred. `.claude/hooks/tests/test-handoff-schema-delta.ts`; `.claude/hooks/tests/test-phase-actor.ts`
+
+I still would not phrase a shared `test()` as necessarily requiring stdout unification. The conservative synthesis should require one of two explicit outcomes: either preserve each file family's current pass/fail output while adopting shared mechanics, or prove with a repo-wide negative grep that nothing consumes test stdout and record any unification as an intentional parity note. That keeps observable output churn visible instead of incidental. `.claude/docs/quality-standards.md`; `package.json`
+
+I agree with risk-file sequencing, but not with a blanket requirement for new constraint comments in the test files. The plan should list module-scope `process.chdir`, `require.cache` deletion, live-tree writes, and parity-lane machinery as last-touch surfaces with parity notes and deferred findings. Add code comments only where the local code would otherwise be misleading after extraction. `.claude/hooks/tests/harness/run-hook.ts`
+
+Net deeper-debate position: Claude has the better host-placement argument, Codex has the stricter stdout-preservation framing, and both sides now converge on baseline-first staged conversion. I see no remaining planning fork that needs another rebuttal loop before synthesis.
+
 ## Addendum Log
 
 - Scaffold created at series materialization; no consultant pass has run yet.
 - Codex independent planning position written from `planning/plan.md`, configured grounding docs, `package.json`, and representative live hook tests; peer consultant file was not read.
 - Codex rebuttal addendum written against Claude's independent planning position only; Claude rebuttal addendum was not read.
+- Codex deeper planning rebuttal written against Claude's rebuttal addendum by explicit operator request.
