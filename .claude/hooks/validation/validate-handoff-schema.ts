@@ -95,6 +95,11 @@ function validateNoFillInputValue(value: unknown, key: string): string | null {
 
 const SUBROUTINE_ID_PATTERN = /^[a-z][a-z0-9-]*\/[a-z][a-z0-9-]*$/;
 
+const VALID_DELTA_REASONS: string[] = ['revision', 'followup', 'retry'];
+
+/** Framework/operational skill prefixes exempt from the business_data_path check */
+const BUSINESS_DATA_EXEMPT_PREFIXES: string[] = ['admin-', 'meta-', 'improve-', 'cast-'];
+
 function formatSubroutineFileNotFound(skillName: string, entry: string): string {
   return [
     `Subroutine file not found for ${skillName}: ${entry}`,
@@ -458,7 +463,7 @@ function validateInputsAgainstManifest(handoff: HandoffObject, manifest: InputMa
   if (manifest.variants && Array.isArray(manifest.variants)) {
     // Warn if blueprint-mode handoff omits blueprint but variants reference it
     const hasBlueprintVariant = manifest.variants.some(
-      (v: any) => v.when && ('blueprint' in v.when)
+      (v: ManifestVariant) => v.when && ('blueprint' in v.when)
     );
     if (hasBlueprintVariant && handoff.mode === 'blueprint' && !handoff.blueprint && warningsOut) {
       warningsOut.push('Blueprint field missing from blueprint-mode handoff; variant-required inputs cannot be evaluated');
@@ -592,6 +597,29 @@ function requiresVerification(entry: ManifestEntry): boolean {
   return entry.type === 'path' || entry.source === 'deliverable';
 }
 
+function manifestHasVerifiableEntries(m: InputManifest): boolean {
+  if (Array.isArray(m.required)) {
+    for (const entry of m.required) {
+      if (entry && requiresVerification(entry)) return true;
+    }
+  }
+  if (Array.isArray(m.optional)) {
+    for (const entry of m.optional) {
+      if (entry && requiresVerification(entry)) return true;
+    }
+  }
+  if (Array.isArray(m.variants)) {
+    for (const variant of m.variants) {
+      if (variant && Array.isArray(variant.required)) {
+        for (const entry of variant.required) {
+          if (entry && requiresVerification(entry)) return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
 /**
  * Validate the verified_inputs field on a handoff.
  *
@@ -621,7 +649,7 @@ function validateVerifiedInputs(
 
     // Structural: each element must be non-empty string
     for (let i = 0; i < h.verified_inputs.length; i++) {
-      if (typeof h.verified_inputs[i] !== 'string' || (h.verified_inputs[i] as string).trim() === '') {
+      if (typeof h.verified_inputs[i] !== 'string' || h.verified_inputs[i].trim() === '') {
         errors.push(`verified_inputs[${i}] must be a non-empty string`);
       }
     }
@@ -650,30 +678,6 @@ function validateVerifiedInputs(
   }
 
   if (!resolvedManifest) return;
-
-  // Check if manifest has any entries requiring verification
-  function manifestHasVerifiableEntries(m: InputManifest): boolean {
-    if (Array.isArray(m.required)) {
-      for (const entry of m.required) {
-        if (entry && requiresVerification(entry)) return true;
-      }
-    }
-    if (Array.isArray(m.optional)) {
-      for (const entry of m.optional) {
-        if (entry && requiresVerification(entry)) return true;
-      }
-    }
-    if (Array.isArray(m.variants)) {
-      for (const variant of m.variants) {
-        if (variant && Array.isArray(variant.required)) {
-          for (const entry of variant.required) {
-            if (entry && requiresVerification(entry)) return true;
-          }
-        }
-      }
-    }
-    return false;
-  }
 
   // If verified_inputs is missing but manifest has verifiable entries, require it
   if (h.verified_inputs === undefined) {
@@ -955,7 +959,12 @@ function validateHandoffSchema(
   validateSubroutineEntries(h, canonicalSubroutines.entries, errors);
   validateBlueprintContinuity(h, canonicalSubroutines.entries, errors);
   if (canonicalSubroutines.entries.length > 1 && h.skill) {
-    const ownership = resolveEffectiveOwnership(h as any, h.skill);
+    // HandoffObject and ParsedHandoff disagree on inputs value types; ownership
+    // resolution only reads structural fields, so the bridge cast is safe here.
+    const ownership = resolveEffectiveOwnership(
+      h as unknown as Parameters<typeof resolveEffectiveOwnership>[0],
+      h.skill
+    );
     if (ownership.source === 'subroutine-conflict') {
       errors.push('cross-entry-ownership-conflict: selected subroutines declare conflicting output ownership for this handoff output');
     }
@@ -964,7 +973,6 @@ function validateHandoffSchema(
   // Delta field validation (optional extension — backward compatible)
   if (h.delta) {
     const d = h.delta;
-    const VALID_DELTA_REASONS = ['revision', 'followup', 'retry'];
 
     if (d.enabled !== true) {
       errors.push('delta.enabled must be true when delta object is present');
@@ -979,7 +987,7 @@ function validateHandoffSchema(
       errors.push('delta.items_in_scope must be a non-empty array');
     } else {
       for (let i = 0; i < d.items_in_scope.length; i++) {
-        if (typeof d.items_in_scope[i] !== 'string' || (d.items_in_scope[i] as string).trim() === '') {
+        if (typeof d.items_in_scope[i] !== 'string' || d.items_in_scope[i].trim() === '') {
           errors.push(`delta.items_in_scope[${i}] must be a non-empty string`);
         }
       }
@@ -1008,7 +1016,7 @@ function validateHandoffSchema(
         errors.push('delta.context_sources must be non-empty when provided');
       } else {
         for (let i = 0; i < d.context_sources.length; i++) {
-          if (typeof d.context_sources[i] !== 'string' || (d.context_sources[i] as string).trim() === '') {
+          if (typeof d.context_sources[i] !== 'string' || d.context_sources[i].trim() === '') {
             errors.push(`delta.context_sources[${i}] must be a non-empty string`);
           }
         }
@@ -1124,8 +1132,7 @@ function validateHandoffSchema(
   // Production skills should always receive business_data_path from the orchestrator.
   // Exempt prefixes: admin, meta, improve, cast (framework/operational skills)
   if (h.skill && h.inputs) {
-    const exemptPrefixes = ['admin-', 'meta-', 'improve-', 'cast-'];
-    const isExempt = exemptPrefixes.some(p => h.skill!.startsWith(p));
+    const isExempt = BUSINESS_DATA_EXEMPT_PREFIXES.some(p => h.skill!.startsWith(p));
     if (!isExempt) {
       if (!h.inputs.business_data_path) {
         warnings.push('Missing framework input: business_data_path (.spec/shared/business/) — orchestrator should always include this');
