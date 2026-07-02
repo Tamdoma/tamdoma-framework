@@ -438,9 +438,7 @@ Run startup before dispatch. Non-empty `handoff.subroutines` arrays execute exac
 - Complete skill gap analysis with actionable suggestions
 - Complete Phase Contracts coverage that passes `bun run contracts:verify`
 - Validation criteria that are binary (pass/fail)
-- One markdown file per blueprint, frontmatter + prose only, 50-200 lines
-- Co-located domain artifacts (schemas, examples, templates, contracts) live under the sibling umbrella folder `/.claude/workspaces/<package>/<blueprint-name>/`, referenced from the manifest body by path
-- Per-blueprint init is the first phase of the blueprint, not a separate `admin-*` bootstrap skill (precedent: `backlink-preflight` is the first phase of `backlink-portfolio-audit`)
+- Conform to the Pure-Manifest Convention (section 2.2): one manifest file, co-located domain artifacts, init as the blueprint's first phase
 
 **Bad blueprints:**
 - Phases with vague purposes ("Do the work")
@@ -448,9 +446,7 @@ Run startup before dispatch. Non-empty `handoff.subroutines` arrays execute exac
 - Missing Phase Contracts section, prose-only cross-phase promises, or stale Phase Contracts that fail `contracts:verify`
 - No handoff validation criteria
 - Placeholder text remaining
-- Embedded JSON Schemas, reference examples, directory trees, or other domain artifacts inline in the manifest body (manifests are frontmatter + prose only)
-- Sibling files or directories created under `/.claude/workspaces/<package>/blueprints/<blueprint-name>/` instead of the umbrella `/.claude/workspaces/<package>/<blueprint-name>/`
-- Generated `admin-*` bootstrap skills for per-blueprint init that duplicate what the blueprint's first phase already owns
+- Violations of the Pure-Manifest Convention (section 2.2): embedded domain artifacts in the manifest body, sibling files under `blueprints/`, or a generated `admin-*` bootstrap skill for per-blueprint init
 
 ## Handoff Requirements
 

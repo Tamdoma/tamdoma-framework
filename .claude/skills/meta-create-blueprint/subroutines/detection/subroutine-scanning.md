@@ -13,7 +13,7 @@ Invoke during Step 3g of meta-create-blueprint after skill existence is confirme
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `skill_path` | path | Yes | Path to skill's SKILL.md file |
-| `phase_scope` | string | No | Phase scope parameter (planning, validation, full, etc.) |
+| `phase_scope` | string | No | Phase scope parameter (such as planning, validation, or full) |
 
 ## Process
 
