@@ -143,16 +143,16 @@ function readTestVerifyHandoff(path: string): TestVerifyHandoff {
   return {
     inputs: {
       phase_handoff_path: phaseHandoffPath,
-      previous_phase_handoff_path: optionalStringField(inputs, 'previous_phase_handoff_path'),
+      previous_phase_handoff_path: stringField(inputs, 'previous_phase_handoff_path'),
       known_external_allowlist: allowlistField(inputs),
-      approved_image_sources: approvedImageSourcesField(inputs),
-      local_provenance_exceptions: localProvenanceExceptionsField(inputs),
-      dist_path: optionalStringField(inputs, 'dist_path'),
-      project_path: optionalStringField(inputs, 'project_path'),
-      render_coverage_report_path: optionalStringField(inputs, 'render_coverage_report_path'),
-      image_slots_path: optionalStringField(inputs, 'image_slots_path'),
-      component_library_path: optionalStringField(inputs, 'component_library_path'),
-      composition_maps_path: optionalStringField(inputs, 'composition_maps_path'),
+      approved_image_sources: provenanceSourceField(inputs, 'approved_image_sources'),
+      local_provenance_exceptions: provenanceSourceField(inputs, 'local_provenance_exceptions'),
+      dist_path: stringField(inputs, 'dist_path'),
+      project_path: stringField(inputs, 'project_path'),
+      render_coverage_report_path: stringField(inputs, 'render_coverage_report_path'),
+      image_slots_path: stringField(inputs, 'image_slots_path'),
+      component_library_path: stringField(inputs, 'component_library_path'),
+      composition_maps_path: stringField(inputs, 'composition_maps_path'),
     },
     outputs: {
       log_path: logPath,
@@ -169,19 +169,19 @@ function readProducerHandoff(path: string): ProducerHandoff {
   const outputs = optionalRecordField(value, 'outputs');
   return {
     inputs: {
-      output_path: optionalStringField(inputs, 'output_path'),
-      project_path: optionalStringField(inputs, 'project_path'),
-      dist_path: optionalStringField(inputs, 'dist_path'),
-      component_library_path: optionalStringField(inputs, 'component_library_path'),
-      composition_maps_path: optionalStringField(inputs, 'composition_maps_path'),
-      image_slots_path: optionalStringField(inputs, 'image_slots_path'),
-      render_coverage_report_path: optionalStringField(inputs, 'render_coverage_report_path'),
+      output_path: stringField(inputs, 'output_path'),
+      project_path: stringField(inputs, 'project_path'),
+      dist_path: stringField(inputs, 'dist_path'),
+      component_library_path: stringField(inputs, 'component_library_path'),
+      composition_maps_path: stringField(inputs, 'composition_maps_path'),
+      image_slots_path: stringField(inputs, 'image_slots_path'),
+      render_coverage_report_path: stringField(inputs, 'render_coverage_report_path'),
     },
     outputs: {
-      log_path: optionalStringField(outputs, 'log_path'),
-      deliverable_dir: optionalStringField(outputs, 'deliverable_dir'),
-      dist_path: optionalStringField(outputs, 'dist_path'),
-      project_path: optionalStringField(outputs, 'project_path'),
+      log_path: stringField(outputs, 'log_path'),
+      deliverable_dir: stringField(outputs, 'deliverable_dir'),
+      dist_path: stringField(outputs, 'dist_path'),
+      project_path: stringField(outputs, 'project_path'),
     },
   };
 }
@@ -236,7 +236,7 @@ function runBuildFallback(projectPath: string): BuildAttempt {
   const value = readJson(packageJsonPath);
   if (!isRecord(value)) return emptyBuildAttempt;
   const scripts = optionalRecordField(value, 'scripts');
-  const buildScript = optionalStringField(scripts, 'build');
+  const buildScript = stringField(scripts, 'build');
   if (buildScript.length === 0) return emptyBuildAttempt;
   const command = 'npm run build';
   const result = spawnSync('npm', ['run', 'build'], {
@@ -293,14 +293,6 @@ function allowlistField(record: Record<string, unknown>): KnownExternalAllowlist
   });
 }
 
-function approvedImageSourcesField(record: Record<string, unknown>): ApprovedImageSource[] {
-  return provenanceSourceField(record, 'approved_image_sources');
-}
-
-function localProvenanceExceptionsField(record: Record<string, unknown>): LocalProvenanceException[] {
-  return provenanceSourceField(record, 'local_provenance_exceptions');
-}
-
 function provenanceSourceField(record: Record<string, unknown>, field: 'approved_image_sources' | 'local_provenance_exceptions'): ApprovedImageSource[] {
   const value = record[field];
   if (value === undefined) return [];
@@ -325,11 +317,6 @@ function provenanceSourceField(record: Record<string, unknown>, field: 'approved
 function stringField(record: Record<string, unknown>, key: string): string {
   const value = record[key];
   return typeof value === 'string' ? value : '';
-}
-
-function optionalStringField(record: Record<string, unknown>, key: string): string {
-  const value = record[key];
-  return value === undefined ? '' : stringField(record, key);
 }
 
 function recordField(record: Record<string, unknown>, key: string): Record<string, unknown> {

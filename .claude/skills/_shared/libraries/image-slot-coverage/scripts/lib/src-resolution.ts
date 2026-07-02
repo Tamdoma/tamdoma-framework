@@ -91,15 +91,15 @@ function resolveLocalSrc(src: string, pageFile: string, distPath: string): Local
   const candidate = cleaned.startsWith('/')
     ? resolve(distRoot, cleaned.replace(/^\/+/, ''))
     : resolve(dirname(pageFile), cleaned);
-  const prefix = `${distRoot}${distRoot.endsWith('/') || distRoot.endsWith('\\') ? '' : '/'}`;
   const normalizedCandidate = candidate.replace(/\\/g, '/');
-  const normalizedPrefix = prefix.replace(/\\/g, '/');
-  if (normalizedCandidate !== distRoot.replace(/\\/g, '/') && !normalizedCandidate.startsWith(normalizedPrefix)) {
+  const normalizedRoot = distRoot.replace(/\\/g, '/');
+  const normalizedPrefix = normalizedRoot.endsWith('/') ? normalizedRoot : `${normalizedRoot}/`;
+  if (normalizedCandidate !== normalizedRoot && !normalizedCandidate.startsWith(normalizedPrefix)) {
     return { path: '', normalized_src: normalizeProvenanceSrc(cleaned) };
   }
   return {
     path: candidate,
-    normalized_src: normalizedCandidate === distRoot.replace(/\\/g, '/')
+    normalized_src: normalizedCandidate === normalizedRoot
       ? ''
       : normalizedCandidate.slice(normalizedPrefix.length),
   };

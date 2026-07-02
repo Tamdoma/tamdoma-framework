@@ -162,14 +162,14 @@ function slotsFromSatelliteManifest(imageSlotsPath: string): ImageSlot[] {
   return value.pages.flatMap((page) => {
     if (!isRecord(page) || typeof page.slug !== 'string' || !Array.isArray(page.slots)) return [];
     const route = page.slug === 'home' || page.slug === 'homepage' ? '/' : `/${page.slug}/`;
-    return page.slots.flatMap((slot) => {
+    return page.slots.flatMap((slot): ImageSlot[] => {
       if (!isRecord(slot) || typeof slot.slot_id !== 'string') return [];
       return [{
         page_route: route,
         component_or_section_id: `satellite-${page.slug}`,
         slot_id: slot.slot_id,
         expected_src: '',
-        source: 'satellite-image-manifest' as EvidenceSource,
+        source: 'satellite-image-manifest',
       }];
     });
   });
