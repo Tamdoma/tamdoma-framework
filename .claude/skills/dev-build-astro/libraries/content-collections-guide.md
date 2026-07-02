@@ -234,7 +234,7 @@ interface Props {
 
 ## Migration from JSON Data
 
-If you have JSON data files, you can migrate to Content Collections:
+To migrate existing JSON data files to Content Collections:
 
 **Before (src/data/blog.json):**
 ```json

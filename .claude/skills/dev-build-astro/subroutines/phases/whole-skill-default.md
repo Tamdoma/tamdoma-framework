@@ -110,7 +110,7 @@ Documentation only; execute the process below inline.
 
 ### Step 0: Load Handoff (BLOCKING)
 
-**CRITICAL: This step runs FIRST before any other work.**
+**CRITICAL: This step runs before any other work.**
 
 1. Read handoff JSON from `$ARGUMENTS`
 2. If `$ARGUMENTS` is empty: `HALT: MISSING_INPUT: [handoff_path]`
@@ -1396,9 +1396,9 @@ bun .claude/skills/dev-build-astro/scripts/verify-content-specimen.js <_componen
 
 **Content safety checks:**
 ```bash
-# Raw markdown leak check
-grep -rl '^\#\# \|^\*\*' dist/ --include='*.html' | head -5
-# Expect: empty -- no raw markdown syntax in built HTML
+# Raw markdown leak check (same semantics as the markdown-leak-dist gate)
+bun .claude/skills/dev-build-astro/scripts/verify-markdown-leak.js <project-path>
+# Expect: exit 0 -- no markdown emphasis, link, heading, or backtick tokens in dist HTML outside <script>/<style>/<pre>/<code>
 
 # Metadata leak check
 grep -rl 'SEO Principles\|Handoff Notes' src/data/ | head -5
@@ -1430,18 +1430,39 @@ Data Granularity Checks:
 - [ ] Largest JSON: [filename] ([size])
 
 Content Safety Checks:
-- [ ] No raw markdown in HTML output: [PASS/FAIL]
+- [ ] `markdown-leak-dist` found no raw markdown in HTML output: [PASS/FAIL]
+- [ ] `h1-meta-content` found exactly one non-empty H1 per route: [PASS/FAIL]
+- [ ] `sitemap-shape` found a flat below-limit sitemap with indexable-route parity and no malformed, duplicate, relative, mixed-host, or `noindex`-listed `<loc>` entries: [PASS/FAIL]
+- [ ] `archetype-intent` found every manifest-listed archetype route built and noindexed: [PASS/FAIL]
+- [ ] `consent-lifecycle` found no permanently closed consent state: [PASS/FAIL]
+- [ ] `schema-conformance` found exactly one JSON-LD script containing one bound schema graph per indexable route with resolved same-page `@id` references and no producer tokens: [PASS/FAIL]
 - [ ] No writer metadata in data files: [PASS/FAIL]
 - [ ] All set:html sinks use md() or sanitize: [PASS/FAIL]
 
 Content Completeness Checks:
-- [ ] No substring(0, in *PageContent*.astro: [PASS/FAIL]
-- [ ] No blocks[0] cherry-picking in *PageContent*.astro: [PASS/FAIL]
+- [ ] No substring(0, in any .astro render file: [PASS/FAIL]
+- [ ] No blocks[0] cherry-picking in any .astro render file: [PASS/FAIL]
+- [ ] 0 unaccounted render-eligible keys per page (strict mode): [PASS/FAIL]
 - [ ] No <p set:html={md( nesting in any component: [PASS/FAIL]
 - [ ] No RichBlocks imports remaining: [PASS/FAIL]
 - [ ] All sections props consumed (not just destructured): [PASS/FAIL]
 - [ ] All <div set:html={md( include map-specified proseClasses or fallback contentAreaClasses: [PASS/FAIL]
 - [ ] Content Specimen present in component library: [PASS/FAIL]
+
+Font Loading Checks:
+- [ ] No @import url() external font stylesheet in source CSS: [PASS/FAIL] (automated: check 20)
+- [ ] Font delivery evidence in built output (@font-face or <link> stylesheet): [PASS/FAIL] (automated: check 21)
+- [ ] BaseLayout frontmatter imports ../styles/app.css and no <style>@import loads ../styles/: [PASS/FAIL] (automated: check 22)
+- [ ] Motion mount contract: [PASS/FAIL] (automated: check 23)
+- [ ] Font preload <link> tags present in built HTML <head> for 1-2 critical weights: [PASS/FAIL]
+- [ ] font-display: swap present in @font-face declarations (if Fontsource path): [PASS/FAIL]
+- [ ] If <link> fallback path: external origin documented, CSP relaxation noted: [PASS/FAIL]
+- [ ] Visual spot-check: heading and body fonts render as specified, not as fallback: [PASS/FAIL]
+
+Composition Fidelity Checks (when composition_maps_path provided):
+- [ ] Composition consumption proof: [N] structured per page: [PASS/FAIL]
+- [ ] CUSTOM pages have sections wrapper: [PASS/FAIL]
+- [ ] Zero composition-driven pages with 0 structured entries: [PASS/FAIL]
 
 Final Status: [PASS/FAIL]
 ```

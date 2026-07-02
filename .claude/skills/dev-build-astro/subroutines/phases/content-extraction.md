@@ -56,8 +56,6 @@ Invoke after mockup-analysis (Phase 3). This covers Phase 4 and Phase 4C of dev-
 
 ## Execution Model: Three-Phase Split
 
-The sequential pre-pass consists of Steps 2.5, 1.6, 2.6, and 2.7.
-
 Content extraction uses a pre-pass → batch → finalize model when processing multiple pages:
 
 1. **Sequential pre-pass** (Steps 2.5, 1.6, 2.6, and 2.7 below): Navigation extraction, parity verification, derived canonical dataset generation, and meta-mapping lookup generation. Single-writer — produces `src/data/shared/navigation.json`, canonical `src/data/shared/<projection>.json` or `src/data/shared/<projection>--<variant>.json` datasets, and `src/data/shared/meta-lookup.json` when `meta_mapping_path` is present.

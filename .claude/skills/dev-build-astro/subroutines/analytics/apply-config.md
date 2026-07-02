@@ -223,7 +223,7 @@ Want flexibility to add marketing pixels later?
 
 ### Consent Mode v2 Requirements
 
-As of March 2024, Consent Mode v2 is required for EU users. Consent lifecycle is
+Consent Mode v2 is required for EU users. Consent lifecycle is
 owned by `analytics/consent-lifecycle` and driven by
 `privacy.consent.mode`, `privacy.consent.default`, and
 `privacy.consent.regions`.

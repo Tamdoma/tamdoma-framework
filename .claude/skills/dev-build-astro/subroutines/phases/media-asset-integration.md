@@ -85,7 +85,7 @@ Document the variant selection decisions in the execution log.
 | Absent/null | `require` | **HALT: MISSING_INPUT: media_manifest_path - manifest is required (media_manifest_mode=require). Set mode to 'auto' to generate, or 'skip' to proceed without photos** |
 | Absent/null | `skip` | **No-op** + emit `INFO: media_manifest_mode=skip - skipping photo integration` |
 
-**Key change from v2:** Default mode is now `auto` (was `require`). When no manifest is provided, the subroutine auto-generates one from available photos instead of halting. Existing handoffs that relied on the halt behavior should explicitly set `require`.
+**Default mode is `auto`:** when no manifest is provided, the subroutine auto-generates one from available photos instead of halting. Handoffs that require the halt behavior must explicitly set `require`.
 
 **Provisioning paths:**
 - Auto mode (no manifest): provisioning happens through Step 1A -> `media/resolve-assets` -> `prep/media-asset-preparation`
