@@ -59,10 +59,10 @@
 | meta-create-skill | legacy_full | 2 | 0 | - |
 | meta-update-skill-subroutines | conditional | 2 | 5 | always: libraries/dispatcher-contract.md<br>full: libraries/subroutine-spec-schema.md<br>migration/legacy-structure: []<br>spec/validate-schema: libraries/subroutine-spec-schema.md<br>updater/skill-table: []<br>writer/subroutine-file: libraries/subroutine-spec-schema.md |
 | regenerate-layout-only | no_libraries | 0 | 0 | - |
-| test-audit-7r | legacy_full | 2 | 0 | - |
 | test-audit-backlink-portfolio | legacy_full | 4 | 0 | - |
 | test-audit-deliverable | legacy_full | 7 | 0 | - |
 | test-audit-design-impeccable | legacy_full | 1 | 0 | - |
+| test-audit-journey-strategy | legacy_full | 2 | 0 | - |
 | test-audit-pbn-network | no_libraries | 0 | 0 | - |
 | test-audit-technical-seo | legacy_full | 8 | 0 | - |
 | test-content-quality | legacy_full | 1 | 0 | - |

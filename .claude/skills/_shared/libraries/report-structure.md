@@ -1,12 +1,12 @@
 ---
 type: reference
-title: Report Structure — the 7R Interactive Deliverable
+title: Report Structure — the Journey Strategy Interactive Deliverable
 description: The conversion-first section order for the final HTML report — a 17-section PAS arc with the 7R journey as its spine, headlines, trust placement, and plain-language footers.
 tags: [report, structure, sections, conversion, pas, reference]
 timestamp: 2026-06-18
 ---
 
-# Report Structure (the 7R interactive deliverable)
+# Report Structure (the Journey Strategy interactive deliverable)
 
 The conversion-first section order for the final HTML report. A client narrative with the **7R journey visible** as its spine, shaped as a PAS arc (Problem → Agitate → Solve), ordered old→limbic→new. Adapted from Copyhackers section-sequencing + trust-signal placement. Pairs with `conversion-copy.md`.
 
@@ -26,7 +26,7 @@ an SEO audit. SEO/technical is one slice inside the R1/R7 playbook rows.
 9. **Where you win — the FCB grid** *(positioning)* — place the brand + rivals on the Foote-Cone-Belding grid (thinking↔feeling × high↔low involvement; Vaughn 1980). Names the quadrant the brand owns and the persuasion order it implies (e.g. Affective = feel→learn→do). Placement is analyst judgement (directional).
 10. **The market & the chasm** *(diffusion)* — Rogers' diffusion curve (1962) + Moore's chasm (1991): where the category sits, where the differentiated offer sits, and the concrete mechanism that bridges the chasm (usually the fear-killing reassurance content). Directional unless hard adoption data exists.
 11. **How this persuades — the three-brain method** *(method bridge)* — the persuasion architecture behind every page: Relevance→Authority→Credibility→Personal-Trust mapped to frontal/limbic/old/social brain, with the **hand-authored brain figure** (four regions lit green). Frames it as *more complete than Sinek* (4 brain systems, trust decomposed, attention-led). See `three-brain-blueprint.md`.
-12. **The 7R Tamdoma Framework** *(the named methodology — brand it as such)* — **the prescriptive body and center of gravity.** For each R element: *what the VOC shows → what to DO → which channel executes it* (the 7R × channel table below). This is the bulk of the report; substantial, concrete, sequenced. 7R is shown and **named as the 7R Tamdoma Framework** — it is Tamdoma's owned IP and proof of rigor, never a generic acronym.
+12. **The Tamdoma Journey Strategy** *(the named methodology — brand it as such)* — **the prescriptive body and center of gravity.** For each R element: *what the VOC shows → what to DO → which channel executes it* (the 7R × channel table below). This is the bulk of the report; substantial, concrete, sequenced. The R1–R7 journey is shown and **named as the Tamdoma Journey Strategy** — it is Tamdoma’s owned IP and proof of rigor, never a generic label.
 13. **What to do first** — the recommendation, prioritized by impact × effort; the ONE first move + the supporting sequence.
 14. **The first 90 days** *(roadmap + KPIs + budget)* — the playbook sequenced into a phased timeline (foundation → amplify → capture), a KPI table (baseline → 90-day target, labelled planning figures), and an effort/budget split. Turns strategy into an operator plan.
 15. **The page blueprint** *(design-team-ready)* — the six-part three-brain copy blueprint applied to the client (Headline→WHAT→HOW→WHY→WHO→TRUST+CTA), ~2,000 words, each block tagged with its brain region + the question it answers + concrete copy direction. The buildable first asset. See `three-brain-blueprint.md`.
@@ -41,7 +41,7 @@ The bold names in the sequence above are the **topics**, not the literal `<h2>` 
 
 Headline formula (pick the sharpest per section): **tension** ("Your guests don't book a boat — they book the best day of their holiday"), **benefit/stakes** ("Your calm is the antidote to their anxiety"), or **provocation/claim** ("Nobody in the harbour owns the quiet local day — you can"). ~6–12 words, concrete, no jargon. Write all 17 — the hero headline is the sharpest; the exec/first-move/CTA headlines drive action.
 
-**Brand the methodology — the 7R Tamdoma Framework.** Name it explicitly: a one-line method note near the hero/exec ("This plan runs on the **7R Tamdoma Framework**"), and title the playbook section **"The 7R Tamdoma Framework"** (kicker `THE METHOD · R1–R7`). Each of the seven Rs also gets its own punchy headline — its customer question sharpened (R1 "Can they even find you?", R4 "Do they want your world?"). 7R is Tamdoma's named, ownable IP — surface it as a framework, not a bare acronym.
+**Brand the methodology — the Tamdoma Journey Strategy.** Name it explicitly: a one-line method note near the hero/exec ("This plan runs on the **Tamdoma Journey Strategy**"), and title the playbook section **"The Tamdoma Journey Strategy"** (kicker `THE METHOD · R1–R7`). Each of the seven Rs also gets its own punchy headline — its customer question sharpened (R1 "Can they even find you?", R4 "Do they want your world?"). Journey Strategy is Tamdoma’s named, ownable IP — surface it as a framework, not a bare label.
 
 Adapt to evidence: render a component only where the corpus supports it; where data is thin (seasonality volume, audience OCEAN, KPI baselines) mark it **directional/planning** rather than fabricate. Personas/competitor/roadmap are now standard, not optional — but their depth scales with corpus richness.
 

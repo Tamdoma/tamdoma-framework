@@ -1,14 +1,14 @@
 ---
 type: reference
-title: Conversion Copy — for the 7R Report
-description: Copywriting discipline for the client-facing 7R report — Rule of One, voice-of-customer mirrors, awareness-to-depth mapping, and the Seven Sweeps edit passes.
+title: Conversion Copy — for the Journey Strategy Report
+description: Copywriting discipline for the client-facing Journey Strategy report — Rule of One, voice-of-customer mirrors, awareness-to-depth mapping, and the Seven Sweeps edit passes.
 tags: [conversion, copywriting, voc, rule-of-one, report, reference]
 timestamp: 2026-06-18
 ---
 
-# Conversion Copy (for the 7R report)
+# Conversion Copy (for the Journey Strategy report)
 
-Copywriting discipline for the final client-facing report — the artifact that turns the 7R analysis into a decision. Adapted from Joanna Wiebe / Copyhackers (Rule of One, Seven Sweeps, VOC, awareness stages). Maps onto our lenses: VOC = relatability (mirror), PAS = old→limbic→new ordering, Rule of One = "frame before you inform". See `resonance-model.md` and `relatability-model.md`.
+Copywriting discipline for the final client-facing report — the artifact that turns the Journey Strategy analysis into a decision. Adapted from Joanna Wiebe / Copyhackers (Rule of One, Seven Sweeps, VOC, awareness stages). Maps onto our lenses: VOC = relatability (mirror), PAS = old→limbic→new ordering, Rule of One = "frame before you inform". See `resonance-model.md` and `relatability-model.md`.
 
 ## Rule of One — define before writing a word
 
@@ -31,7 +31,7 @@ Use real quotes; label any inferred phrasing as a hypothesis. Recognition over t
 Adapt depth to how aware the client is of their own situation (Schwartz/Wiebe stages):
 - **Pain/Solution aware** (they feel something's wrong but not the cause) → **Long**: educate, agitate the cost, then resolve.
 - **Product/Most aware** (they know what they need) → **Short**: lead with the recommendation and proof.
-Default to a Long, educational report with a Short executive summary up top, since the 7R method itself is part of the value being shown.
+Default to a Long, educational report with a Short executive summary up top, since the Journey Strategy method itself is part of the value being shown.
 
 ## Seven Sweeps — edit every line, one pass at a time
 

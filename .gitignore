@@ -12,11 +12,15 @@
 .spec/shared/deliverables/*
 !.spec/shared/deliverables/audit/
 .spec/shared/deliverables/audit/*
+# Historical reference pack promoted before the Journey Strategy rename; stays at the old path.
 !.spec/shared/deliverables/audit/7r-audit/
 .spec/shared/deliverables/audit/7r-audit/*
 !.spec/shared/deliverables/audit/7r-audit/promotion.yaml
 !.spec/shared/deliverables/audit/7r-audit/reference-7r-audit/
 !.spec/shared/deliverables/audit/7r-audit/reference-7r-audit/**
+!.spec/shared/deliverables/audit/journey-strategy/
+.spec/shared/deliverables/audit/journey-strategy/*
+!.spec/shared/deliverables/audit/journey-strategy/promotion.yaml
 !.spec/workspaces/
 .spec/workspaces/*
 !.spec/workspaces/strategy/
@@ -25,9 +29,13 @@
 .spec/workspaces/strategy/deliverables/*
 !.spec/workspaces/strategy/deliverables/audit/
 .spec/workspaces/strategy/deliverables/audit/*
+# Historical pre-rename run path; keeps the tracked promoted-to.txt marker visible.
 !.spec/workspaces/strategy/deliverables/audit/7r-audit/
 .spec/workspaces/strategy/deliverables/audit/7r-audit/*
 !.spec/workspaces/strategy/deliverables/audit/7r-audit/promoted-to.txt
+!.spec/workspaces/strategy/deliverables/audit/journey-strategy/
+.spec/workspaces/strategy/deliverables/audit/journey-strategy/*
+!.spec/workspaces/strategy/deliverables/audit/journey-strategy/promoted-to.txt
 .temp/
 #issues/
 

@@ -8,7 +8,7 @@ timestamp: 2026-06-18
 
 # Input Distillation
 
-Distill the harvest corpus into the **16 structured audience / concept inputs** that fuel the whole 7R program — including the brand and audience OCEAN profiles, the archetype, and the awareness-stage read. The corpus is real, provenance-bearing documents; this turns them into models. **Every claim cites corpus evidence (doc id / url); inferences are labelled `(hypothesis)` and confidence-tagged (high / medium / low). Never invent.**
+Distill the harvest corpus into the **16 structured audience / concept inputs** that fuel the whole Journey Strategy program — including the brand and audience OCEAN profiles, the archetype, and the awareness-stage read. The corpus is real, provenance-bearing documents; this turns them into models. **Every claim cites corpus evidence (doc id / url); inferences are labelled `(hypothesis)` and confidence-tagged (high / medium / low). Never invent.**
 
 ## The 16 inputs
 

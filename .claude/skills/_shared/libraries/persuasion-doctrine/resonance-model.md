@@ -1,12 +1,12 @@
 ---
 type: methodology
 title: Resonance Model — Old/Limbic/New Brain-Ordering Law
-description: The old→limbic→new brain-ordering law — lead with trust and emotion, let reason justify afterward; the operating lens for the whole 7R program.
+description: The old→limbic→new brain-ordering law — lead with trust and emotion, let reason justify afterward; the operating lens for the whole Journey Strategy program.
 tags: [persuasion, neuromarketing, brain-ordering, resonance, voc]
 timestamp: 2026-06-18
 ---
 
-The operating lens for the whole 7R program. Relatability and resonance are the primary fuel: the audience's motivational energy is unconscious and emotional. Persuasion is processed in a fixed order — **lead with trust and emotion; let reason justify afterward.**
+The operating lens for the whole Journey Strategy program. Relatability and resonance are the primary fuel: the audience's motivational energy is unconscious and emotional. Persuasion is processed in a fixed order — **lead with trust and emotion; let reason justify afterward.**
 
 The old/limbic/new brain-layer mapping is a persuasion heuristic, not a literal neuroanatomy claim — treat it as a lens for ordering a message, not as validated localisation.
 
