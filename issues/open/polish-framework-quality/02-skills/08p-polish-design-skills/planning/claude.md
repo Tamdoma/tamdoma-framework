@@ -71,8 +71,17 @@ Written against Codex's independent position only.
 
 **Minor.** Codex's four workstreams carry no intra-workstream ordering; my small-to-hot sequence (pick-from-pool/bootstrap first, compositions last because composition-validator.md carries the shared halt codes and numbered gates) is cheap insurance and composes with Codex's structure unchanged. No disagreement on emission templates, fixture corpora, frontmatter, or the conversion-is-not-default stance — we independently converged on all four.
 
+**Second round — operator-requested response to Codex's rebuttal addendum.**
+
+*Conceded: the citation correction.* Codex is right that my position cites `dev-build-astro/phases/...` where the live tree has `subroutines/phases/...` — verified this turn by listing the folder: `dev-build-astro/` contains no top-level `phases/`, and `component-build.md`, `content-extraction.md`, and `media-asset-integration.md` all live under `subroutines/phases/` (`.claude/skills/dev-build-astro/subroutines/phases/component-build.md`). The synthesized plan must use the `subroutines/phases/` paths everywhere so consumer-side greps actually hit; my position's line-number claims should be re-anchored against the live files during Workstream A.
+
+*Narrowed, not conceded: helper extraction default.* Codex's rebuttal objects to shared-helper extraction "as a default workstream," but its own stated condition — if the ecommerce verifier is touched, run it directly as an extra parity command and record that it sits outside the mandatory gate set — is precisely the parity protocol my rebuttal proposed. So the residual fork is only default-do versus default-defer, under an identical safety protocol. I hold default-do, for the reason Codex's rebuttal does not answer: the duplication is the leaf's clearest Decision-8 target, the extraction is confined to one skill folder, and the deferred path leaves the leaf's largest verbatim-evidence dedup unbanked while every instrument needed to verify it (two wired runners plus one direct `bun` invocation) already exists. Deferring costs a whole future issue for a change whose verification is complete today. If synthesis still prefers deferral, the compromise floor is: extraction deferred as a recorded finding *and* the ecommerce verifier explicitly listed as conforms-or-justified so the leaf's Done Means stays honest.
+
+*No live fork: wiring and Ajv.* Codex's rebuttal treats the ecommerce gate-registration question and the schema-validator Ajv replacement as deferred findings — both match my position's defaults (document-and-defer; deferred Decision-9 proposal). Nothing for synthesis to resolve there beyond recording the shared disposition.
+
 ## Addendum Log
 
 - Scaffold created at series materialization; no consultant pass has run yet.
 - Claude independent planning position written from plan.md plus live scan of design-* skill folders (2026-07-01); rebuttal pending Codex's independent position.
 - Claude rebuttal addendum written against Codex's independent position; path-verified Codex's citations and confirmed the ecommerce-verifier wiring gap via package.json grep (2026-07-02).
+- Operator-requested second round: Claude response to Codex's rebuttal addendum; conceded the `subroutines/phases/` citation correction after live folder listing, narrowed the helper-extraction fork to default-do vs default-defer under an agreed parity protocol (2026-07-02).

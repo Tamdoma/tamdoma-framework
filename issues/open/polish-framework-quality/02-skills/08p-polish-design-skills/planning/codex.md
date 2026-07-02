@@ -79,7 +79,24 @@ I agree that replacing `design-pick-from-pool/scripts/schema-validator.mjs` with
 
 Net: the merged plan should adopt Claude's stronger freeze map, stale-reference list, and leave-templates-untouched decision, while keeping Codex's conservative boundary around package gates, ecommerce verifier scope, and behavioral validator rewrites.
 
+### Rebuttal Of Rebuttal
+
+This second-round note exists only because the operator explicitly requested deeper debate. It should inform synthesis, not reset the normal one-rebuttal lifecycle or create another required response round.
+
+Claude's pushback on per-token consumer mapping is correct. The synthesized plan should not stop at token categories; it should name the consumer file for each frozen token family so implementation can grep the exact contract before and after edits. That means pairing `markdownFields` with component build and architecture verification, `requiresImage` with image-prop wiring, `consumes_shape` with the section-shape hook, `county-grouped-cities` and `CANONICAL_VARIANT_UNKNOWN` with canonical data-source consumers, and the Tailwind preview CDN pin with both design templates and the Astro Tailwind integration note. `.claude/skills/dev-build-astro/subroutines/phases/component-build.md`; `.claude/skills/dev-build-astro/subroutines/phases/image-prop-wiring.md`; `.claude/hooks/scripts/scan-section-shape-alignment.ts`; `.claude/docs/canonical-data-sources.md`; `.claude/skills/dev-build-astro/libraries/tailwind-integration.md`
+
+Claude's skipped-file point is also correct. My selective-edit wording needs one synthesis-time refinement: every in-scope non-fixture file should receive a disposition, even when untouched. That can be a short `conforms`, `touched with parity proof`, or `deferred finding` note, rather than a mandate to edit every file. This fits the brief's "conform or carry justifications" done state without turning the work into blanket churn. `issues/open/polish-framework-quality/02-skills/08p-polish-design-skills/planning/plan.md`; `.claude/docs/quality-standards.md`
+
+On ecommerce coverage, I partly accept Claude's correction and keep one boundary. If implementation extracts a shared helper from `verify-local-business-coverage.ts` and that helper would otherwise leave duplicated private copies in `verify-ecommerce-coverage.ts`, then the ecommerce verifier should be in the touched-file parity set and run directly with `bun .claude/skills/design-create-components/scripts/verify-ecommerce-coverage.ts`. That is a better DRY-preserving plan than extracting for only one side of the duplication. `.claude/skills/design-create-components/scripts/verify-local-business-coverage.ts`; `.claude/skills/design-create-components/scripts/verify-ecommerce-coverage.ts`
+
+The boundary is package-gate scope: direct ecommerce verifier parity is acceptable when the file is touched, but registering a new `package.json` script or adding it to `framework:verify` remains out of scope for this behavior-preserving polish leaf. `package.json` wires `test:local-business-coverage`, `test:markdown-field-coverage`, and `test:canonical-section-coherence`, but not ecommerce coverage, so gate registration should stay a deferred finding unless a future issue explicitly approves that new failure surface. `package.json`
+
+I also agree with Claude's small-to-hot sequencing as an implementation convenience, with one caveat: it should be guidance, not an acceptance dependency. Starting with `design-pick-from-pool` and `design-bootstrap-image-slots` can bank low-risk polish, while `design-create-compositions` should remain late because canonical data-source, halt-code, and Gate-number prose has more cross-leaf coupling. `.claude/skills/design-create-compositions/subroutines/finalize/composition-validator.md`; `.claude/skills/design-create-compositions/scripts/verify-canonical-section-coherence-fixtures.js`
+
+Final synthesis recommendation after the extra round: merge Claude's three refinements into the plan, but phrase them as bounded preservation mechanics: per-token consumer map, per-file disposition notes, and ecommerce direct parity only if touched. Do not add package gate wiring, schema-validator replacement, template edits, or another rebuttal requirement.
+
 ## Addendum Log
 
 - Codex independent planning position written from `planning/plan.md` and live codebase grounding only; peer consultant file intentionally not read.
 - Codex rebuttal addendum written against Claude's independent planning position; Claude rebuttal addendum intentionally not read.
+- Operator-requested Codex rebuttal-of-rebuttal added against Claude's rebuttal addendum; no lifecycle transition made because the leaf remains in `P-synth`.
