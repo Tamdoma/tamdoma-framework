@@ -96,11 +96,38 @@ Register in `integrations/lens/index.ts` (`commands` + `credentialTolerantComman
   - `ApiScope` enum includes `keys.read` and `keys.manage`; scope names in the plan are valid.
   - Non-gating observations: `/v1/auth/token` carries `security: []` (unauthenticated route, key in body); a parallel `partner-self` surface (`/v1/partner/api-key[/rotate]`) exists and stays out of scope.
 
+### Review - Claude
+
+- Last review date: 2026-07-03
+- Checked by agent: Claude
+- Checker LLM: Claude Fable 5 (claude-fable-5)
+- Addendum authored by: Claude
+- Issue state: C-fix
+- Merge readiness: repair required at review time; fixed and re-verified by Codex QA on 2026-07-03
+- Summary: Implementation matches the execution brief on every code, test, verifier, and docs surface; the full verification battery was independently re-run green. The open `.env.example:13` stale-description finding has been fixed and re-verified.
+
+#### Fix Checklist
+
+- [x] Fix the stale `.env.example:13` partner-key description ("operator bootstrap/automation credential, runtime-unused") to say the partner set is consumed command-locally by `mint-key` and `rotate-key` (Deliverable 5; verified by Codex QA on 2026-07-03)
+  - [x] Re-run `bun run validators:verify-secret-env-index` after the edit to confirm name parity still holds
+
+Non-blocking observations (no fix required): rotate's write guard now has a Lens-level dispatch regression in `integrations/tests/lens.test.ts`; `rotate-key` prints no reveal when `oneTimeApiKey` is null, a branch the recorded schema makes unreachable on a 200 (the result JSON still reports `minted: false`); root `.env` partner-key parity remains the operator follow-up already recorded in the Step 0 entry.
+
+### QA Review - Codex
+
+- Last review date: 2026-07-03
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex
+- Issue state: C-fix
+- Merge readiness: ready for C-ready after worktree finalization and control-root transition
+- Findings: none blocking. Step 0/0b evidence is recorded; the recorded `keys.manage` grant supports shipping `rotate-key`; key-route success bodies are parsed through `parseLensApiKeyReveal`; malformed success tests assert plaintext-free error text; `.env.example` no longer says `LENS_PARTNER_API_KEY_PROD` is runtime-unused; `rotate-key` remains write-guarded with Lens-level coverage.
+- Verification: `bun test integrations/tests/lens.test.ts` (17 pass); `bun test integrations/tests/runner.test.ts` (40 pass); `bun run validators:verify-secret-env-index` (ok); `bun run integrations:verify` (ok); `bun run hooks:typecheck` (ok); stale runtime-unused grep matches only historical review notes in this plan; committed env assignment scan found no Lens key values.
+
 ## Regression Checklist
 
 - [x] Step 1 tests (`integrations/tests/runner.test.ts`): extend `createIntegrationRepo` with a `credentialTolerantCommands` option; tolerant non-doctor command runs with the credential env missing (`apiKey: null`, no throw); tolerant command on an auth-declaring integration skips the runner exchange (fetch mock throws if called, mirroring `runner.test.ts:502-518`); non-tolerant command still throws `Missing required credential env var`; registry rejects `credentialTolerantCommands: ['missing']`; existing doctor and seo-spider behavior unchanged.
-- [x] Step 2 tests (`integrations/tests/lens.test.ts`): fresh mint — `JSON.stringify(result)` contains no plaintext, `revealed: true`, `console.log` spy saw the delimited block with the env-var instruction; existing key — `oneTimeApiKey: null`, `hasActiveKey: true`, no reveal output, no rotate call; missing `LENS_PARTNER_API_KEY_PROD` and missing `partner_api_key_env` declaration each produce their specific error; exchange payload requested exactly `['projects.read', 'keys.read']`; failure-path thrown-error text asserted plaintext-free.
-- [x] Step 3 tests (conditional): rotate refused without `--confirmed-by-user true`; scopes exactly `['projects.read', 'keys.read', 'keys.manage']`; same reveal/mask assertions.
+- [x] Step 2 tests (`integrations/tests/lens.test.ts`): fresh mint — `JSON.stringify(result)` contains no plaintext, `revealed: true`, `console.log` spy saw the delimited block with the env-var instruction; existing key — `oneTimeApiKey: null`, `hasActiveKey: true`, no reveal output, no rotate call; missing `LENS_PARTNER_API_KEY_PROD` and missing `partner_api_key_env` declaration each produce their specific error; exchange payload requested exactly `['projects.read', 'keys.read']`; failure-path and malformed-success thrown-error text asserted plaintext-free.
+- [x] Step 3 tests (conditional): rotate refused without `--confirmed-by-user true`; scopes exactly `['projects.read', 'keys.read', 'keys.manage']`; same reveal/mask assertions; malformed-success thrown-error text asserted plaintext-free.
 - [x] Step 4 gates: widened-collector pinning test; `bun run validators:verify-secret-env-index` passes with no double declaration and no lost coverage; `.env.example` parity.
 - [x] All four existing Lens commands behaviorally untouched — existing `lens.test.ts` suites green unmodified.
 - [x] `bun run hooks:typecheck`, `bun test integrations/tests/lens.test.ts`, `bun test integrations/tests/runner.test.ts`, `bun run integrations:verify`, `bun run validators:verify-secret-env-index` all pass.
@@ -150,3 +177,5 @@ An operator with only the partner key and project id in the root `.env` runs one
 - 2026-07-02: Scaffold created at issue import; awaiting planning approval.
 - 2026-07-02: Implementation synthesis — both independent positions plus both rebuttal addendums merged; shared skeleton adopted unchanged; fork on Step 0 schema capture resolved as non-gating mandatory Step 0b (Codex's gate purity + Claude's before-parser timing); fork on lane-collector deletion resolved for full retirement per planning Decision 2/Workstream 4 with an enumerated deletion inventory.
 - 2026-07-02: Execution start — worktree `issues/worktrees/lens-mint-key` created; Step 0b schema shapes captured live and recorded in `## Review Addendum`; Step 0 ceiling probe blocked on operator-held `LENS_PARTNER_API_KEY_PROD` (implementation session cannot read root `.env`), probe script prepared for operator execution.
+- 2026-07-03: check-issue review by Claude (Claude Fable 5) — implementation at `096c6692` verified against the brief on all code, test, verifier, and docs surfaces; battery independently re-run green (typecheck, 54/54 tests, `integrations:verify`, secret-env verifier); one finding: stale `.env.example:13` "runtime-unused" partner-key description (Deliverable 5), fix requires `.env*` write permission; phase `C-ready` → `C-fix`; control-root and worktree `plan.md` copies synced.
+- 2026-07-03: QA review by Codex (GPT-5 Codex) — reviewed the repaired C-fix slice, marked Claude's stale `.env.example` checklist fixed, confirmed parser and write-guard repair coverage, and reran the verification battery green.
