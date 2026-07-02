@@ -28,6 +28,9 @@ export async function exchangeAgentSession({
   config,
   buildExchangePayload
 }: ExchangeSessionOptions): Promise<{ agentToken: string; grantedScopes: string[]; payload: Record<string, unknown> }> {
+  const exchangePath = config.auth?.exchange_path ?? '/session/exchange';
+  const tokenField = config.auth?.token_field ?? 'agentToken';
+
   const payload = buildExchangePayload({
     apiKey,
     scopes,
@@ -37,19 +40,20 @@ export async function exchangeAgentSession({
     config
   });
 
-  const response = await fetch(`${baseUrl}${basePath}/session/exchange`, {
+  const response = await fetch(`${baseUrl}${basePath}${exchangePath}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(payload)
   });
 
   if (!response.ok) {
-    throw new Error(`Session exchange failed: ${await describeHttpError(response)}`);
+    throw new Error(`Session exchange failed (POST ${basePath}${exchangePath}): ${await describeHttpError(response)}`);
   }
 
   const data = (await response.json()) as Record<string, unknown>;
-  if (typeof data.agentToken !== 'string' || data.agentToken.trim() === '') {
-    throw new Error('Session exchange failed: missing agentToken in response');
+  const token = data[tokenField];
+  if (typeof token !== 'string' || token.trim() === '') {
+    throw new Error(`Session exchange failed: missing "${tokenField}" in response`);
   }
 
   const grantedScopes = Array.isArray(data.grantedScopes)
@@ -57,7 +61,7 @@ export async function exchangeAgentSession({
     : [];
 
   return {
-    agentToken: data.agentToken,
+    agentToken: token,
     grantedScopes,
     payload
   };

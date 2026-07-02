@@ -36,6 +36,7 @@ interface TestIntegrationOptions {
   includeResolveArtifactId?: boolean;
   includeExchangePayload?: boolean;
   writeCommandsSource?: string;
+  authExtraLines?: string[];
 }
 
 function createIntegrationRepo({
@@ -46,7 +47,8 @@ function createIntegrationRepo({
   artifactScopedCommands,
   includeResolveArtifactId = false,
   includeExchangePayload = includeAuth,
-  writeCommandsSource = '[]'
+  writeCommandsSource = '[]',
+  authExtraLines = []
 }: TestIntegrationOptions = {}): string {
   const repoRoot = makeTempDir();
   const integrationDir = path.join(repoRoot, 'integrations', 'demo');
@@ -65,6 +67,7 @@ function createIntegrationRepo({
       '    - demo.read',
       '  base_urls:',
       '    local: https://demo.example.com',
+      ...authExtraLines,
       ''
     );
   }
@@ -206,6 +209,79 @@ describe('integration config validation', () => {
     ).toThrow('must declare "doctor"');
   });
 
+  test('rejects an empty auth.exchange_path', () => {
+    expect(() =>
+      validateIntegrationConfig({
+        integration: 'lens',
+        status: 'active',
+        profiles: {
+          local: { credentials: { api_key_env: 'LENS_PROJECT_API_KEY_LOCAL' } }
+        },
+        auth: {
+          base_path: '/v1',
+          required_scopes: ['annotations.read'],
+          base_urls: { local: 'http://127.0.0.1:8787' },
+          exchange_path: '  '
+        }
+      })
+    ).toThrow('Invalid config field "auth.exchange_path": expected non-empty string');
+  });
+
+  test('rejects an auth.exchange_path without a leading slash', () => {
+    expect(() =>
+      validateIntegrationConfig({
+        integration: 'lens',
+        status: 'active',
+        profiles: {
+          local: { credentials: { api_key_env: 'LENS_PROJECT_API_KEY_LOCAL' } }
+        },
+        auth: {
+          base_path: '/v1',
+          required_scopes: ['annotations.read'],
+          base_urls: { local: 'http://127.0.0.1:8787' },
+          exchange_path: 'auth/token'
+        }
+      })
+    ).toThrow('Invalid config field "auth.exchange_path": expected leading slash');
+  });
+
+  test('rejects an empty auth.token_field', () => {
+    expect(() =>
+      validateIntegrationConfig({
+        integration: 'lens',
+        status: 'active',
+        profiles: {
+          local: { credentials: { api_key_env: 'LENS_PROJECT_API_KEY_LOCAL' } }
+        },
+        auth: {
+          base_path: '/v1',
+          required_scopes: ['annotations.read'],
+          base_urls: { local: 'http://127.0.0.1:8787' },
+          token_field: ''
+        }
+      })
+    ).toThrow('Invalid config field "auth.token_field": expected non-empty string');
+  });
+
+  test('preserves configured auth.exchange_path and auth.token_field', () => {
+    const config = validateIntegrationConfig({
+      integration: 'lens',
+      status: 'active',
+      profiles: {
+        local: { credentials: { api_key_env: 'LENS_PROJECT_API_KEY_LOCAL' } }
+      },
+      auth: {
+        base_path: '/v1',
+        required_scopes: ['annotations.read'],
+        base_urls: { local: 'http://127.0.0.1:8787' },
+        exchange_path: '/auth/token',
+        token_field: 'token'
+      }
+    });
+
+    expect(config.auth).toMatchObject({ exchange_path: '/auth/token', token_field: 'token' });
+  });
+
   test('rejects a non-object settings bucket', () => {
     expect(() =>
       validateIntegrationConfig({
@@ -252,6 +328,25 @@ describe('profile resolution', () => {
       ambientEnv: { LOCAL_KEY: 'local', PROD_KEY: 'prod' }
     });
     expect(fromDefault.name).toBe('local');
+  });
+
+  test('defaults to the sole declared profile when neither flag nor env selects one', () => {
+    const config = validateIntegrationConfig({
+      integration: 'lens',
+      status: 'active',
+      profiles: {
+        prod: { credentials: { api_key_env: 'PROD_KEY' } }
+      }
+    });
+
+    const resolved = resolveIntegrationProfile({
+      repoRoot: makeTempDir(),
+      config,
+      args: {},
+      ambientEnv: { PROD_KEY: 'prod' }
+    });
+    expect(resolved.name).toBe('prod');
+    expect(resolved.apiKey).toBe('prod');
   });
 
   test('rejects integrations that do not declare profiles', () => {
@@ -360,6 +455,48 @@ describe('runner guardrails', () => {
       agentToken: 'agent-token'
     });
     expect(requests).toEqual(['https://demo.example.com/agent/session/exchange']);
+  });
+
+  test('uses configured exchange_path and token_field for session exchange', async () => {
+    const repoRoot = createIntegrationRepo({
+      includeAuth: true,
+      authExtraLines: ['  exchange_path: /auth/token', '  token_field: token']
+    });
+    const requests: string[] = [];
+    globalThis.fetch = mock((input: string | URL | Request) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      requests.push(url);
+      return Promise.resolve(
+        new Response(JSON.stringify({ token: 'scoped-token', grantedScopes: ['demo.read'] }), { status: 200 })
+      );
+    }) as typeof fetch;
+
+    const result = await runIntegrationCli(['demo', 'pull'], {
+      cwd: repoRoot,
+      ambientEnv: { DEMO_API_KEY: 'secret' }
+    });
+
+    expect(result).toMatchObject({
+      ok: true,
+      agentToken: 'scoped-token'
+    });
+    expect(requests).toEqual(['https://demo.example.com/agent/auth/token']);
+  });
+
+  test('names the configured token field when the exchange response omits it', async () => {
+    const repoRoot = createIntegrationRepo({
+      includeAuth: true,
+      authExtraLines: ['  exchange_path: /auth/token', '  token_field: token']
+    });
+    globalThis.fetch = mock(() =>
+      Promise.resolve(
+        new Response(JSON.stringify({ agentToken: 'wrong-field', grantedScopes: [] }), { status: 200 })
+      )
+    ) as typeof fetch;
+
+    await expect(
+      runIntegrationCli(['demo', 'pull'], { cwd: repoRoot, ambientEnv: { DEMO_API_KEY: 'secret' } })
+    ).rejects.toThrow('Session exchange failed: missing "token" in response');
   });
 
   test('never runs session exchange for doctor even on auth-declaring integrations with credentials', async () => {

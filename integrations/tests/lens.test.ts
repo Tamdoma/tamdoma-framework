@@ -17,37 +17,50 @@ function makeTempDir(): string {
   return tempDir;
 }
 
+const projectFixture = {
+  id: 'proj_123',
+  name: 'Demo Project',
+  primary_host: 'example.com',
+  open_count: 4,
+  annotations_updated_at: 1700000000000
+};
+
 function createContext(overrides: Partial<IntegrationContext> = {}): IntegrationContext {
   return {
     integration: 'lens',
-    profile: 'local',
+    profile: 'prod',
     baseUrl: 'https://lens.example.com',
-    basePath: '/agent',
+    basePath: '/v1',
     args: {},
     artifactDir: makeTempDir(),
-    requiredScopes: ['annotations.read', 'annotations.resolve'],
+    requiredScopes: ['projects.read', 'annotations.read', 'annotations.resolve'],
     apiKey: 'api-key',
-    apiKeyEnv: 'LENS_PROJECT_API_KEY_LOCAL',
-    envValues: { LENS_PROJECT_ID_LOCAL: 'proj_123' },
-    settings: { project_id_env: { local: 'LENS_PROJECT_ID_LOCAL' } },
+    apiKeyEnv: 'LENS_PROJECT_API_KEY_PROD',
+    envValues: { LENS_PROJECT_ID_PROD: 'proj_123' },
+    settings: { project_id_env: 'LENS_PROJECT_ID_PROD' },
     missingCredentialEnv: null,
     agentToken: 'agent-token',
-    grantedScopes: ['annotations.read', 'annotations.resolve'],
+    grantedScopes: ['projects.read', 'annotations.read', 'annotations.resolve'],
     config: {
       integration: 'lens',
       status: 'active',
       profiles: {
-        local: {
-          credentials: { api_key_env: 'LENS_PROJECT_API_KEY_LOCAL' }
+        prod: {
+          credentials: { api_key_env: 'LENS_PROJECT_API_KEY_PROD' }
         }
       },
       auth: {
-        base_path: '/agent',
-        required_scopes: ['annotations.read', 'annotations.resolve'],
-        base_urls: { local: 'https://lens.example.com' }
+        base_path: '/v1',
+        exchange_path: '/auth/token',
+        token_field: 'token',
+        required_scopes: ['projects.read', 'annotations.read', 'annotations.resolve'],
+        base_urls: { prod: 'https://lens.example.com' }
       },
       commands: ['doctor', 'project', 'pull', 'resolve'],
-      settings: { project_id_env: { local: 'LENS_PROJECT_ID_LOCAL' } }
+      settings: {
+        project_id_env: 'LENS_PROJECT_ID_PROD',
+        documented_credential_envs: ['LENS_PARTNER_API_KEY_PROD']
+      }
     },
     ...overrides
   };
@@ -68,8 +81,13 @@ describe('lens doctor', () => {
   test('reports partial failure instead of throwing on env problems', async () => {
     globalThis.fetch = mock((input: string | URL | Request) => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
-      if (url.endsWith('/agent/schema')) {
-        return Promise.resolve(new Response(JSON.stringify({ apiVersion: 'v1' }), { status: 200 }));
+      if (url.endsWith('/v1/schema')) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({ name: 'tamdoma-lens-api', apiVersion: 'v1', openapi: '/v1/openapi.json' }),
+            { status: 200 }
+          )
+        );
       }
       throw new Error(`Unexpected request: ${url}`);
     }) as typeof fetch;
@@ -90,15 +108,22 @@ describe('lens doctor', () => {
     globalThis.fetch = mock((input: string | URL | Request) => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
       requests.push(url);
-      if (url.endsWith('/agent/schema')) {
-        return Promise.resolve(new Response(JSON.stringify({ apiVersion: 'v1' }), { status: 200 }));
+      if (url.endsWith('/v1/schema')) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({ name: 'tamdoma-lens-api', apiVersion: 'v1', openapi: '/v1/openapi.json' }),
+            { status: 200 }
+          )
+        );
       }
-      if (url.endsWith('/agent/session/exchange')) {
+      if (url.endsWith('/v1/auth/token')) {
         return Promise.resolve(
           new Response(
             JSON.stringify({
-              agentToken: 'agent-token',
-              grantedScopes: ['annotations.read', 'annotations.resolve']
+              token: 'scoped-token',
+              expiresAt: 1700000900000,
+              kind: 'project',
+              grantedScopes: ['projects.read', 'annotations.read', 'annotations.resolve']
             }),
             { status: 200 }
           )
@@ -111,97 +136,87 @@ describe('lens doctor', () => {
 
     expect(result.ok).toBe(true);
     expect((result.steps as Array<{ name: string; ok: boolean }>).find((step) => step.name === 'session')?.ok).toBe(true);
-    expect(requests).toContain('https://lens.example.com/agent/session/exchange');
+    expect(requests).toContain('https://lens.example.com/v1/auth/token');
   });
 });
 
 describe('lens project', () => {
-  test('returns project metadata', async () => {
-    globalThis.fetch = mock(() =>
-      Promise.resolve(
-        new Response(
-          JSON.stringify({
-            project: {
-              id: 'proj_123',
-              name: 'Demo Project',
-              primaryHost: 'example.com',
-              openCount: 4,
-              annotationsUpdatedAt: 1700000000000
-            }
-          }),
-          { status: 200 }
-        )
-      )
-    ) as typeof fetch;
+  test('returns project metadata mapped to the artifact shape', async () => {
+    const requests: string[] = [];
+    globalThis.fetch = mock((input: string | URL | Request) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      requests.push(url);
+      return Promise.resolve(new Response(JSON.stringify({ project: projectFixture }), { status: 200 }));
+    }) as typeof fetch;
 
     const result = await project(createContext());
     expect(result.ok).toBe(true);
-    expect((result.project as { name: string }).name).toBe('Demo Project');
+    expect(result.project).toEqual({
+      id: 'proj_123',
+      name: 'Demo Project',
+      primaryHost: 'example.com',
+      openCount: 4,
+      annotationsUpdatedAt: 1700000000000
+    });
+    expect(requests).toEqual(['https://lens.example.com/v1/projects/proj_123']);
   });
 });
 
 describe('lens pull', () => {
-  test('paginates and writes both artifact files', async () => {
-    let annotationsCalls = 0;
+  test('pulls the bounded annotation list and writes both artifact files', async () => {
+    const requests: string[] = [];
     globalThis.fetch = mock((input: string | URL | Request) => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
-      if (url.endsWith('/agent/project')) {
+      requests.push(url);
+      if (url.endsWith('/v1/projects/proj_123')) {
+        return Promise.resolve(new Response(JSON.stringify({ project: projectFixture }), { status: 200 }));
+      }
+      if (url.includes('/v1/projects/proj_123/annotations?')) {
         return Promise.resolve(
           new Response(
             JSON.stringify({
-              project: {
-                id: 'proj_123',
-                name: 'Demo Project',
-                primaryHost: 'example.com',
-                openCount: 2,
-                annotationsUpdatedAt: 1700000000000
-              }
+              annotations: [
+                {
+                  id: 'ann_1',
+                  page_url: 'https://example.com/a',
+                  page_title: 'Page A',
+                  target_type: 'text',
+                  target_json: JSON.stringify({ quote: 'First note' }),
+                  comment: 'Fix spacing',
+                  status: 'open',
+                  created_at: 1700000000000,
+                  updated_at: 1700000000000,
+                  resolved_at: null
+                },
+                {
+                  id: 'ann_2',
+                  page_url: 'https://example.com/a',
+                  page_title: 'Page A',
+                  target_type: 'element',
+                  target_json: JSON.stringify({ selector: '#hero' }),
+                  comment: 'Tighten heading',
+                  status: 'resolved',
+                  created_at: 1700000000100,
+                  updated_at: 1700000000200,
+                  resolved_at: 1700000000300
+                },
+                {
+                  id: 'ann_3',
+                  page_url: 'https://example.com/b',
+                  page_title: 'Page B',
+                  target_type: 'page',
+                  target_json: JSON.stringify({}),
+                  comment: 'Rework this page',
+                  status: 'open',
+                  created_at: 1700000000400,
+                  updated_at: 1700000000400,
+                  resolved_at: null
+                }
+              ]
             }),
             { status: 200 }
           )
         );
-      }
-      if (url.includes('/agent/annotations?')) {
-        annotationsCalls += 1;
-        const body =
-          annotationsCalls === 1
-            ? {
-                annotations: [
-                  {
-                    id: 'ann_1',
-                    projectId: 'proj_123',
-                    pageUrl: 'https://example.com/a',
-                    pageTitle: 'Page A',
-                    targetType: 'text',
-                    target: { quote: 'First note' },
-                    comment: 'Fix spacing',
-                    status: 'open',
-                    createdAt: 1700000000000,
-                    updatedAt: 1700000000000,
-                    resolvedAt: null
-                  }
-                ],
-                pageInfo: { nextCursor: 'cursor-1', limit: 200 }
-              }
-            : {
-                annotations: [
-                  {
-                    id: 'ann_2',
-                    projectId: 'proj_123',
-                    pageUrl: 'https://example.com/a',
-                    pageTitle: 'Page A',
-                    targetType: 'element',
-                    target: { selector: '#hero' },
-                    comment: 'Tighten heading',
-                    status: 'resolved',
-                    createdAt: 1700000000100,
-                    updatedAt: 1700000000200,
-                    resolvedAt: 1700000000300
-                  }
-                ],
-                pageInfo: { nextCursor: null, limit: 200 }
-              };
-        return Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
       }
       throw new Error(`Unexpected request: ${url}`);
     }) as typeof fetch;
@@ -211,10 +226,64 @@ describe('lens pull', () => {
     const output = result.output as { json: string; markdown: string };
 
     expect(result.ok).toBe(true);
-    expect(fs.existsSync(output.json)).toBe(true);
-    expect(fs.existsSync(output.markdown)).toBe(true);
-    expect(fs.readFileSync(output.markdown, 'utf8')).toContain('## https://example.com/a');
-    expect(fs.readFileSync(output.markdown, 'utf8')).toContain('Fix spacing');
+    expect(result.count).toBe(3);
+    expect(requests).toEqual([
+      'https://lens.example.com/v1/projects/proj_123',
+      'https://lens.example.com/v1/projects/proj_123/annotations?status=open'
+    ]);
+
+    const snapshot = JSON.parse(fs.readFileSync(output.json, 'utf8')) as {
+      annotations: Array<Record<string, unknown>>;
+    };
+    expect(snapshot.annotations[0]).toMatchObject({
+      id: 'ann_1',
+      pageUrl: 'https://example.com/a',
+      targetType: 'text',
+      target: { quote: 'First note' },
+      createdAt: 1700000000000
+    });
+    expect(snapshot.annotations[2]).toMatchObject({
+      id: 'ann_3',
+      targetType: 'page',
+      target: {}
+    });
+
+    const markdown = fs.readFileSync(output.markdown, 'utf8');
+    expect(markdown).toContain('## https://example.com/a');
+    expect(markdown).toContain('Fix spacing');
+    expect(markdown).toContain('Whole page');
+  });
+
+  test('fails loudly on invalid target_json instead of writing artifacts', async () => {
+    globalThis.fetch = mock((input: string | URL | Request) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.endsWith('/v1/projects/proj_123')) {
+        return Promise.resolve(new Response(JSON.stringify({ project: projectFixture }), { status: 200 }));
+      }
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            annotations: [
+              {
+                id: 'ann_bad',
+                page_url: 'https://example.com/a',
+                page_title: null,
+                target_type: 'element',
+                target_json: 'not-json',
+                comment: 'Broken target',
+                status: 'open',
+                created_at: 1700000000000,
+                updated_at: 1700000000000,
+                resolved_at: null
+              }
+            ]
+          }),
+          { status: 200 }
+        )
+      );
+    }) as typeof fetch;
+
+    await expect(pull(createContext())).rejects.toThrow('Lens annotation "ann_bad" carries invalid target_json');
   });
 });
 
@@ -223,24 +292,16 @@ describe('lens resolve', () => {
     await expect(resolve(createContext())).rejects.toThrow('--id');
   });
 
-  test('posts resolve request and returns response', async () => {
-    const requests: Array<{ url: string; method: string | undefined }> = [];
+  test('patches the annotation status and returns the generic Ok response', async () => {
+    const requests: Array<{ url: string; method: string | undefined; body: string | undefined }> = [];
     globalThis.fetch = mock((input: string | URL | Request, init?: RequestInit) => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
       requests.push({
         url,
-        method: init?.method
+        method: init?.method,
+        body: typeof init?.body === 'string' ? init.body : undefined
       });
-      return Promise.resolve(
-        new Response(
-          JSON.stringify({
-            ok: true,
-            annotationId: 'ann_1',
-            status: 'resolved'
-          }),
-          { status: 200 }
-        )
-      );
+      return Promise.resolve(new Response(JSON.stringify({ ok: true }), { status: 200 }));
     }) as typeof fetch;
 
     const result = await resolve(
@@ -250,10 +311,12 @@ describe('lens resolve', () => {
     );
 
     expect(result.ok).toBe(true);
-    expect((result.response as { annotationId: string }).annotationId).toBe('ann_1');
+    expect(result.annotationId).toBe('ann_1');
+    expect(result.response).toEqual({ ok: true });
     expect(requests[0]).toEqual({
-      url: 'https://lens.example.com/agent/annotations/ann_1/resolve',
-      method: 'POST'
+      url: 'https://lens.example.com/v1/projects/proj_123/annotations/ann_1',
+      method: 'PATCH',
+      body: JSON.stringify({ status: 'resolved' })
     });
   });
 });

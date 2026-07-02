@@ -13,6 +13,8 @@ export interface IntegrationAuthConfig {
   base_path: string;
   required_scopes: string[];
   base_urls: Record<string, string>;
+  exchange_path?: string;
+  token_field?: string;
 }
 
 export interface IntegrationCliConfig {

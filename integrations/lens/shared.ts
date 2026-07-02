@@ -4,12 +4,13 @@ import { describeHttpError } from '../_internal/errors';
 import type { ExchangePayloadBuilderInput, IntegrationContext, ResolveArtifactIdInput } from '../_internal/types';
 
 type AnnotationStatus = 'open' | 'resolved';
+type AnnotationTargetType = 'element' | 'text' | 'page';
 
-interface LensAnnotation {
+export interface LensAnnotation {
   id: string;
   pageUrl: string;
   pageTitle: string | null;
-  targetType: 'text' | 'element';
+  targetType: AnnotationTargetType;
   target: Record<string, unknown>;
   comment: string;
   status: AnnotationStatus;
@@ -18,12 +19,77 @@ interface LensAnnotation {
   resolvedAt: number | null;
 }
 
-interface LensProject {
+export interface LensProject {
   id: string;
   name: string;
   primaryHost: string | null;
   openCount: number;
   annotationsUpdatedAt: number | null;
+}
+
+export interface LensProjectResponse {
+  id: string;
+  name: string;
+  primary_host: string | null;
+  open_count: number;
+  annotations_updated_at: number | null;
+}
+
+export interface LensAnnotationResponse {
+  id: string;
+  page_url: string;
+  page_title: string | null;
+  target_type: AnnotationTargetType;
+  target_json: string;
+  comment: string;
+  status: AnnotationStatus;
+  created_at: number;
+  updated_at: number;
+  resolved_at: number | null;
+}
+
+export function lensProjectRoute(projectId: string, suffix = ''): string {
+  return `/projects/${encodeURIComponent(projectId)}${suffix}`;
+}
+
+export function parseLensProject(raw: LensProjectResponse): LensProject {
+  return {
+    id: raw.id,
+    name: raw.name,
+    primaryHost: raw.primary_host ?? null,
+    openCount: raw.open_count,
+    annotationsUpdatedAt: raw.annotations_updated_at ?? null
+  };
+}
+
+function parseAnnotationTarget(annotationId: string, targetJson: string): Record<string, unknown> {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(targetJson);
+  } catch (error) {
+    throw new Error(
+      `Lens annotation "${annotationId}" carries invalid target_json: ${error instanceof Error ? error.message : String(error)}`
+    );
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error(`Lens annotation "${annotationId}" carries a non-object target_json`);
+  }
+  return parsed as Record<string, unknown>;
+}
+
+export function parseLensAnnotation(raw: LensAnnotationResponse): LensAnnotation {
+  return {
+    id: raw.id,
+    pageUrl: raw.page_url,
+    pageTitle: raw.page_title ?? null,
+    targetType: raw.target_type,
+    target: parseAnnotationTarget(raw.id, raw.target_json),
+    comment: raw.comment,
+    status: raw.status,
+    createdAt: raw.created_at,
+    updatedAt: raw.updated_at,
+    resolvedAt: raw.resolved_at ?? null
+  };
 }
 
 function normalizePath(basePath: string, suffix: string): string {
@@ -61,8 +127,7 @@ export function resolveLensArtifactId(input: ResolveArtifactIdInput): string {
 
 export function buildLensExchangePayload(input: ExchangePayloadBuilderInput): Record<string, unknown> {
   return {
-    projectId: getLensProjectId(input.profile, input.settings, input.envValues),
-    projectApiKey: input.apiKey,
+    apiKey: input.apiKey,
     requestedScopes: input.scopes,
     ttlSec: 900
   };
@@ -101,6 +166,9 @@ function formatTargetSummary(targetType: string, target: Record<string, unknown>
   }
   if (targetType === 'element' && typeof target.selector === 'string' && target.selector.trim()) {
     return target.selector.trim();
+  }
+  if (targetType === 'page') {
+    return 'Whole page';
   }
   if (typeof target.text === 'string' && target.text.trim()) {
     return target.text.trim();

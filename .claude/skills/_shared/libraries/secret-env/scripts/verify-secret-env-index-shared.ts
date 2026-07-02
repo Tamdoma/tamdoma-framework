@@ -31,6 +31,8 @@ export type DeclaredNameSources = {
   deployAccounts: Set<string>;
   frameworkDefaultSecrets: Set<string>;
   integrationProfileCredentials: Set<string>;
+  integrationSettingsEnvs: Set<string>;
+  integrationDocumentedCredentialEnvs: Set<string>;
 };
 
 export type CoverageExpectation = {
@@ -142,6 +144,49 @@ export function collectActiveIntegrationProfileCredentialNamesFromConfigs(config
     if (config.status !== "active" || !config.profiles) continue;
     for (const profile of Object.values(config.profiles)) {
       names.add(profile.credentials.api_key_env);
+    }
+  }
+  return names;
+}
+
+function ensureSettingsEnvName(value: unknown, label: string): string {
+  if (typeof value !== "string" || value.trim() === "") {
+    throw new Error(`${label}: expected a non-empty env var name string`);
+  }
+  return value.trim();
+}
+
+export function collectActiveIntegrationSettingsEnvNamesFromConfigs(configs: readonly IntegrationConfig[]): Set<string> {
+  const names = new Set<string>();
+  for (const config of configs) {
+    if (config.status !== "active" || !config.settings) continue;
+    for (const [key, value] of Object.entries(config.settings)) {
+      if (!key.endsWith("_env")) continue;
+      const label = `integration "${config.integration}" settings.${key}`;
+      if (isPlainRecord(value)) {
+        for (const [profileName, profileValue] of Object.entries(value)) {
+          names.add(ensureSettingsEnvName(profileValue, `${label}.${profileName}`));
+        }
+        continue;
+      }
+      names.add(ensureSettingsEnvName(value, label));
+    }
+  }
+  return names;
+}
+
+export function collectActiveIntegrationDocumentedCredentialEnvNamesFromConfigs(configs: readonly IntegrationConfig[]): Set<string> {
+  const names = new Set<string>();
+  for (const config of configs) {
+    if (config.status !== "active" || !config.settings) continue;
+    const declared = config.settings.documented_credential_envs;
+    if (declared === undefined) continue;
+    const label = `integration "${config.integration}" settings.documented_credential_envs`;
+    if (!Array.isArray(declared)) {
+      throw new Error(`${label}: expected a string array`);
+    }
+    for (const entry of declared) {
+      names.add(ensureSettingsEnvName(entry, label));
     }
   }
   return names;

@@ -3,7 +3,9 @@ import type { IntegrationConfig } from "../../../../../../integrations/_internal
 import {
   assertConsumerCoverage,
   assertNoDrift,
+  collectActiveIntegrationDocumentedCredentialEnvNamesFromConfigs,
   collectActiveIntegrationProfileCredentialNamesFromConfigs,
+  collectActiveIntegrationSettingsEnvNamesFromConfigs,
   collectDeployAccountEnvNamesFromRegistry,
   collectResolveSecretNamesFromSource,
   collectSecretEnvNamesFromValue,
@@ -89,12 +91,69 @@ export function runSelfTest(): void {
     ["ACTIVE_API_KEY"],
   );
 
+  const perProfileSettingsIntegration: IntegrationConfig = {
+    integration: "per-profile",
+    status: "active",
+    settings: {
+      project_id_env: { local: "APP_PROJECT_ID_LOCAL", prod: "APP_PROJECT_ID_PROD" },
+      unrelated_setting: "not-an-env-name",
+    },
+  };
+  assert.deepEqual(
+    sorted(collectActiveIntegrationSettingsEnvNamesFromConfigs([activeIntegration, plannedIntegration, perProfileSettingsIntegration, configOnlyIntegration])),
+    ["APP_PROJECT_ID", "APP_PROJECT_ID_LOCAL", "APP_PROJECT_ID_PROD"],
+  );
+  assertThrows(
+    () => collectActiveIntegrationSettingsEnvNamesFromConfigs([{
+      integration: "malformed",
+      status: "active",
+      settings: { project_id_env: 7 },
+    }]),
+    'integration "malformed" settings.project_id_env: expected a non-empty env var name string',
+  );
+  assertThrows(
+    () => collectActiveIntegrationSettingsEnvNamesFromConfigs([{
+      integration: "malformed",
+      status: "active",
+      settings: { project_id_env: { local: "" } },
+    }]),
+    'integration "malformed" settings.project_id_env.local: expected a non-empty env var name string',
+  );
+
+  const documentedCredentialsIntegration: IntegrationConfig = {
+    integration: "documented",
+    status: "active",
+    settings: { documented_credential_envs: ["PARTNER_KEY_LOCAL", "PARTNER_KEY_PROD"] },
+  };
+  assert.deepEqual(
+    sorted(collectActiveIntegrationDocumentedCredentialEnvNamesFromConfigs([documentedCredentialsIntegration, activeIntegration, plannedIntegration, configOnlyIntegration])),
+    ["PARTNER_KEY_LOCAL", "PARTNER_KEY_PROD"],
+  );
+  assertThrows(
+    () => collectActiveIntegrationDocumentedCredentialEnvNamesFromConfigs([{
+      integration: "malformed",
+      status: "active",
+      settings: { documented_credential_envs: "PARTNER_KEY" },
+    }]),
+    'integration "malformed" settings.documented_credential_envs: expected a string array',
+  );
+  assertThrows(
+    () => collectActiveIntegrationDocumentedCredentialEnvNamesFromConfigs([{
+      integration: "malformed",
+      status: "active",
+      settings: { documented_credential_envs: [""] },
+    }]),
+    'integration "malformed" settings.documented_credential_envs: expected a non-empty env var name string',
+  );
+
   const sources: DeclaredNameSources = {
     resolveSecretLiterals: new Set(["LIVE_API_KEY"]),
     browserPackSecretEnv: new Set(),
     deployAccounts: new Set(["CF_ACCOUNT_ID"]),
     frameworkDefaultSecrets: new Set(["ELEVENLABS_API_KEY"]),
     integrationProfileCredentials: new Set(["ACTIVE_API_KEY"]),
+    integrationSettingsEnvs: new Set(["APP_PROJECT_ID"]),
+    integrationDocumentedCredentialEnvs: new Set(["PARTNER_KEY_LOCAL"]),
   };
   assertConsumerCoverage(sources, [{ source: "resolveSecretLiterals", names: ["LIVE_API_KEY"] }]);
   assertThrows(

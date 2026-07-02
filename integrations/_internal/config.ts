@@ -86,10 +86,18 @@ function validateAuth(
     }
   }
 
+  const exchangePath = auth.exchange_path === undefined ? undefined : ensureString(auth.exchange_path, 'auth.exchange_path');
+  if (exchangePath !== undefined && !exchangePath.startsWith('/')) {
+    throw new Error('Invalid config field "auth.exchange_path": expected leading slash');
+  }
+  const tokenField = auth.token_field === undefined ? undefined : ensureString(auth.token_field, 'auth.token_field');
+
   return {
     base_path: ensureString(auth.base_path, 'auth.base_path'),
     required_scopes: ensureStringArray(auth.required_scopes, 'auth.required_scopes'),
-    base_urls: baseUrls
+    base_urls: baseUrls,
+    ...(exchangePath !== undefined ? { exchange_path: exchangePath } : {}),
+    ...(tokenField !== undefined ? { token_field: tokenField } : {})
   };
 }
 
