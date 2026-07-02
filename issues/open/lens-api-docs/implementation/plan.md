@@ -113,6 +113,20 @@ Implementation pass evidence (2026-07-02, worktree `issues/worktrees/lens-api-do
   4. `resolve` — operator chose disposable annotation `8e9d2954-00e8-4a91-88db-0807da9d7c67`; PATCH returned `{ok: true}`; a follow-up `pull` confirmed openCount dropped 3 → 2. Write guard exercised with `--confirmed-by-user true`.
   Cosmetic observation (no defect): live `target_json` payloads carry `kind`/`css_selector` keys, while the pre-existing `formatTargetSummary` looks for `selector`/`quote`, so the markdown "Target:" line falls back to "No target summary available"; the full target object is preserved intact in the JSON artifact. Recorded in `## Doc/Code Tensions`; behavior unchanged per plan scope.
 
+### Review - Claude
+
+- Last review date: 2026-07-02
+- Checked by agent: Claude
+- Checker LLM: Claude Fable 5 (claude-fable-5, Claude Code)
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Addendum authored by: Claude
+- Summary: Full contract review of the worktree branch (3 commits, 19 files) against this plan found no required fixes. Changed-file surface matches the plan scope plus the two recorded deviations (integration-contract.md sentence updates; operator-directed prod-only narrowing). Verification re-run fresh in the worktree this pass: `hooks:typecheck` clean, 42/42 tests, `integrations:verify` ok, `verify-secret-env-index` self-test + live ok. Generic `_internal` diffs inspected line-by-line — optional `exchange_path`/`token_field` preserve `/session/exchange`/`agentToken` defaults and the sole-profile default only fires when exactly one profile is declared (multi-profile integrations keep `local`). Resolve/doctor/project/pull match pinned facts 1, 4, 5, 7. Credentialed production smoke evidence above is complete and secret-free (ids only). Grounding Anchors and Doc/Code Tensions sections present and current; reference-index rows updated. Residual risks, none blocking: cosmetic `formatTargetSummary` key mismatch (candidate follow-up recorded above); partner-key scope ceiling still unverified live (explicitly deferred to `issues/open/lens-mint-project-key.md`).
+
+#### Fix Checklist
+
+- [x] None — no required fixes found this pass.
+
 ## Regression Checklist
 
 - [x] Generic exchange defaults byte-identical: existing runner test asserting `https://demo.example.com/agent/session/exchange` and required `agentToken` field passes unmodified. (QA: assertion appears as unchanged context in the diff; 41/41 tests pass.)
@@ -172,6 +186,7 @@ All four `bun run integration lens` commands work against production Lens, the R
 
 ## Addendum Log
 
+- 2026-07-02: Contract review (checked by agent: Claude; checker LLM: Claude Fable 5, claude-fable-5, Claude Code) — no findings; verification suite re-run green in the worktree; verdict merge-ready, awaiting operator approval; issue held at `C-ready`. Worktree `plan.md` copy synced byte-identical from the control root in the same pass to clear issue-folder drift.
 - 2026-07-02: Credentialed production smoke completed (Claude + operator). Operator minted the project key via the documented bootstrap chain and placed both prod values in the worktree `.env`; `doctor`/`project`/`pull` green, `resolve` on operator-chosen disposable annotation `8e9d2954-00e8-4a91-88db-0807da9d7c67` confirmed by re-pull (openCount 3 → 2). One cosmetic observation recorded (live `target_json` uses `kind`/`css_selector`, so target summaries fall back — candidate follow-up issue, not a defect). Blocked status cleared; issue transitioned `I-ready` → `C-ready`.
 - 2026-07-02: Scaffold created at issue import; content pending planning approval.
 - 2026-07-02: Session handoff (pre-compaction save point). Current state: phase `I-ready`, Status: Blocked solely on the credentialed production smoke. Worktree `issues/worktrees/lens-api-docs` (branch `worktree-lens-api-docs`) carries three commits — `a7273a00` (full Steps 0–6 implementation, 17 files), `b8b74fe5` (operator-run `.env.example` reconciliation), `8ae415a2` (operator-directed prod-only narrowing: local profile removed, sole-declared-profile runner default, 8 files). All verification green in the worktree: typecheck, 42 tests, `integrations:verify`, `verify-secret-env-index` (self-test + live). QA reviewer pass: no defects; 9/9 regression items now ticked. Remaining to close this issue: operator puts `LENS_PROJECT_ID_PROD` + `LENS_PROJECT_API_KEY_PROD` into root `.env` (manual mint chain is documented in the README bootstrap section) and provides a disposable annotation id → run `doctor`/`project`/`pull`/`resolve` smoke → record secret-free evidence here → `transition issue lens-api-docs C-ready`. Related follow-up seeded at `issues/open/lens-mint-project-key.md` (partner-key-driven programmatic project-key minting; awaiting consult-issue import); operator intends to work that issue next and may prefer finishing this issue's smoke with a key minted by that command, or with the read-only legs only.
