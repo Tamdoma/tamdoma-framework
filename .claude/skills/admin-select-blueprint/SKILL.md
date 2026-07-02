@@ -24,7 +24,7 @@ Does not write:
 
 ## Path Resolution
 
-This command assumes you're running Claude Code from inside the `tamdoma-framework` folder.
+This command requires Claude Code to run from inside the `tamdoma-framework` folder.
 
 - Blueprints live in workspace packages: `/.claude/workspaces/<package>/blueprints/`
 - Bare names resolve through the active workspace package first, then `/.claude/workspaces/global/blueprints/`

@@ -9,6 +9,12 @@ user-invocable: true
 
 Check for and apply schema updates.
 
+## Usage
+
+```
+/admin-schema-sync
+```
+
 ## Version Logic
 
 - **Patch (1.0.x):** Auto-update, typos/clarifications

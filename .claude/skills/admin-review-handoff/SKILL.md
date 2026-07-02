@@ -22,4 +22,4 @@ Cross-check deliverables before spawning next agent (Blueprint mode).
 - Handoff Notes section present
 - QA log exists
 
-Read schema for agent-specific requirements.
+Read `/.spec/schema.md` for agent-specific requirements.
