@@ -1,7 +1,7 @@
 # Implementation Plan
 
 Issue root: `issues/open/polish-framework-quality/02-skills/09p-polish-astro-builder/`
-Status: implemented; C-fix repair verified by Codex and Claude re-checks; leaf in C-ready, merge-ready awaiting explicit operator approval.
+Status: implemented and reviewed; operator approved merge; leaf in D-merge awaiting merge-issue.
 
 ## Inherited Intent Snapshot
 
