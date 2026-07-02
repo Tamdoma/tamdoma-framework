@@ -1,70 +1,42 @@
 import type { IntegrationCommand } from '../../_internal/types';
-import { lensRequestJson, writeLensArtifacts } from '../shared';
-
-interface LensAnnotationsResponse {
-  annotations: Array<{
-    id: string;
-    projectId: string;
-    pageUrl: string;
-    pageTitle: string | null;
-    targetType: 'text' | 'element';
-    target: Record<string, unknown>;
-    comment: string;
-    status: 'open' | 'resolved';
-    createdAt: number;
-    updatedAt: number;
-    resolvedAt: number | null;
-  }>;
-  pageInfo: {
-    nextCursor: string | null;
-    limit: number;
-  };
-}
+import {
+  getLensProjectId,
+  lensProjectRoute,
+  lensRequestJson,
+  parseLensAnnotation,
+  parseLensProject,
+  writeLensArtifacts
+} from '../shared';
+import type { LensAnnotationResponse, LensProjectResponse } from '../shared';
 
 const pull: IntegrationCommand = async (ctx) => {
   const status = typeof ctx.args.status === 'string' ? ctx.args.status : 'open';
   const url = typeof ctx.args.url === 'string' ? ctx.args.url : null;
+  const projectId = getLensProjectId(ctx.profile, ctx.settings, ctx.envValues);
 
-  const projectPayload = await lensRequestJson<{
-    project: {
-      id: string;
-      name: string;
-      primaryHost: string | null;
-      openCount: number;
-      annotationsUpdatedAt: number | null;
-    };
-  }>(ctx, 'GET', '/project');
+  const projectPayload = await lensRequestJson<{ project: LensProjectResponse }>(
+    ctx,
+    'GET',
+    lensProjectRoute(projectId)
+  );
+  const project = parseLensProject(projectPayload.project);
 
-  const annotations: LensAnnotationsResponse['annotations'] = [];
-  let cursor: string | null = null;
+  const params = new URLSearchParams({ status });
+  if (url) params.set('url', url);
 
-  for (let page = 0; page < 200; page += 1) {
-    const params = new URLSearchParams({
-      status,
-      limit: '200'
-    });
-    if (url) params.set('url', url);
-    if (cursor) params.set('cursor', cursor);
-
-    const payload = await lensRequestJson<LensAnnotationsResponse>(
-      ctx,
-      'GET',
-      `/annotations?${params.toString()}`
-    );
-    annotations.push(...payload.annotations);
-    cursor = payload.pageInfo.nextCursor;
-    if (!cursor) break;
-    if (page === 199) {
-      throw new Error('Pagination guard triggered after 200 pages');
-    }
-  }
+  const annotationsPayload = await lensRequestJson<{ annotations: LensAnnotationResponse[] }>(
+    ctx,
+    'GET',
+    lensProjectRoute(projectId, `/annotations?${params.toString()}`)
+  );
+  const annotations = annotationsPayload.annotations.map(parseLensAnnotation);
 
   const pulledAtMs = Date.now();
   const artifact = await writeLensArtifacts({
     artifactDir: ctx.artifactDir,
     profile: ctx.profile,
     pulledAtMs,
-    project: projectPayload.project,
+    project,
     filters: {
       status,
       url
@@ -78,7 +50,7 @@ const pull: IntegrationCommand = async (ctx) => {
   return {
     ok: true,
     action: 'pull',
-    project: projectPayload.project,
+    project,
     count: annotations.length,
     pulledAt: artifact.pulledAtIso,
     output: {

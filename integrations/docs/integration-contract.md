@@ -28,11 +28,11 @@ profiles:
 Declaring profiles has two effects:
 
 - The runner enforces the credential env for every command except `doctor`; `doctor` always runs credential-tolerant and reports missing env names as findings.
-- The secret-env index collects every declared `credentials.api_key_env` from active integrations into the root `.env.example` (`.claude/skills/_shared/libraries/secret-env/scripts/verify-secret-env-index.ts`).
+- The secret-env index collects every declared `credentials.api_key_env`, every `settings.*_env` name, and every `settings.documented_credential_envs` entry from active integrations into the root `.env.example` (`.claude/skills/_shared/libraries/secret-env/scripts/verify-secret-env-index.ts`).
 
 Profile selection order: `--profile <name>` flag, then `TAMDOMA_PROFILE`, then `local`.
 
-Secret material belongs in `profiles.credentials`. Non-secret operational env names (hosts, users) belong in `settings` and stay out of the secret index.
+Secret material belongs in `profiles.credentials`. Non-secret operational env names (hosts, users, project ids) belong in `settings` as `*_env` keys (a plain string or a per-profile map); the index verifier collects them so the root `.env.example` names every env var an integration reads. Credentials that are documented for operators but consumed by no runner command are declared through `settings.documented_credential_envs` (a string array).
 
 ### auth — HTTP session exchange
 
@@ -49,7 +49,7 @@ auth:
 
 Validation cross-checks both directions: every `auth.base_urls` key must name a declared profile, and every declared profile must have a base URL.
 
-When `auth` is declared, the runner exchanges the profile credential for a short-lived agent token at `${base_url}${base_path}/session/exchange` before every command except `doctor`, using the module's `buildExchangePayload` hook. The app-side expectations live in the [App API Contract](app-api-contract.md).
+When `auth` is declared, the runner exchanges the profile credential for a short-lived agent token at `${base_url}${base_path}${exchange_path}` before every command except `doctor`, using the module's `buildExchangePayload` hook. The optional `auth.exchange_path` (default `/session/exchange`; must start with `/`; relative to `base_path`) and `auth.token_field` (default `agentToken`) fields let an integration map an app whose exchange route or token response field intentionally diverges from the generic contract. The app-side expectations live in the [App API Contract](app-api-contract.md).
 
 ### commands — runner commands
 

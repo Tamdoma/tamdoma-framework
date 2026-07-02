@@ -1,5 +1,5 @@
 import type { IntegrationCommand } from '../../_internal/types';
-import { lensRequestJson } from '../shared';
+import { getLensProjectId, lensProjectRoute, lensRequestJson } from '../shared';
 
 const resolve: IntegrationCommand = async (ctx) => {
   const annotationId = typeof ctx.args.id === 'string' ? ctx.args.id.trim() : '';
@@ -7,12 +7,13 @@ const resolve: IntegrationCommand = async (ctx) => {
     throw new Error('Resolve requires --id <annotation-id>');
   }
 
-  const payload = await lensRequestJson<{
-    ok: boolean;
-    annotationId: string;
-    status: 'resolved';
-    alreadyResolved?: boolean;
-  }>(ctx, 'POST', `/annotations/${encodeURIComponent(annotationId)}/resolve`);
+  const projectId = getLensProjectId(ctx.profile, ctx.settings, ctx.envValues);
+  const payload = await lensRequestJson<{ ok: true }>(
+    ctx,
+    'PATCH',
+    lensProjectRoute(projectId, `/annotations/${encodeURIComponent(annotationId)}`),
+    { status: 'resolved' }
+  );
 
   return {
     ok: true,

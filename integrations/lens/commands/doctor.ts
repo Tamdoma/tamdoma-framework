@@ -22,7 +22,7 @@ const doctor: IntegrationCommand = async (ctx) => {
 
   let schemaOk = false;
   try {
-    await lensRequestJson<{ apiVersion: string }>(
+    const schema = await lensRequestJson<{ name: string; apiVersion: string; openapi: string }>(
       { baseUrl: ctx.baseUrl, basePath: ctx.basePath },
       'GET',
       '/schema'
@@ -31,7 +31,7 @@ const doctor: IntegrationCommand = async (ctx) => {
     steps.push({
       name: 'schema',
       ok: true,
-      detail: 'GET /agent/schema responded successfully.'
+      detail: `GET ${ctx.basePath}/schema responded with apiVersion ${schema.apiVersion} (OpenAPI at ${schema.openapi}).`
     });
   } catch (error) {
     steps.push({

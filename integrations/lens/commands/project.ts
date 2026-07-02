@@ -1,21 +1,19 @@
 import type { IntegrationCommand } from '../../_internal/types';
-import { lensRequestJson } from '../shared';
+import { getLensProjectId, lensProjectRoute, lensRequestJson, parseLensProject } from '../shared';
+import type { LensProjectResponse } from '../shared';
 
 const project: IntegrationCommand = async (ctx) => {
-  const payload = await lensRequestJson<{
-    project: {
-      id: string;
-      name: string;
-      primaryHost: string | null;
-      openCount: number;
-      annotationsUpdatedAt: number | null;
-    };
-  }>(ctx, 'GET', '/project');
+  const projectId = getLensProjectId(ctx.profile, ctx.settings, ctx.envValues);
+  const payload = await lensRequestJson<{ project: LensProjectResponse }>(
+    ctx,
+    'GET',
+    lensProjectRoute(projectId)
+  );
 
   return {
     ok: true,
     action: 'project',
-    project: payload.project
+    project: parseLensProject(payload.project)
   };
 };
 
