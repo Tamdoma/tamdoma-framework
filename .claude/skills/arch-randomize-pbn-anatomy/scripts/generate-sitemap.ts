@@ -1,9 +1,9 @@
-import { createHash } from 'crypto';
+import { createHash } from 'node:crypto';
 import Ajv2020 from 'ajv/dist/2020';
-import * as fs from 'fs';
-import * as path from 'path';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import { resolveRepoPathField } from '../../../hooks/infrastructure/paths';
-import { fileURLToPath } from 'url';
+import { fileURLToPath } from 'node:url';
 
 type SiteType = 'fake_business' | 'review_or_comparison' | 'info_or_blog' | 'local_qa';
 type PageKind =
@@ -333,8 +333,9 @@ export function validateSitemap(sitemap: Sitemap): void {
     if (page.page_kind !== 'geo_cluster' && page.geo_scope !== undefined) throw new SitemapGenerationError('SCHEMA_VALIDATION_FAILED', { reason: 'unexpected geo_scope' });
   }
   if (homeCount !== 1) throw new SitemapGenerationError('SCHEMA_VALIDATION_FAILED', { reason: 'home count', count: homeCount });
-  for (const page of sitemap.pages.filter((item) => item.parent_url_path !== null)) {
-    if (!urlPaths.has(page.parent_url_path as string)) throw new SitemapGenerationError('SCHEMA_VALIDATION_FAILED', { reason: 'orphan parent', url_path: page.url_path });
+  for (const page of sitemap.pages) {
+    if (page.parent_url_path === null) continue;
+    if (!urlPaths.has(page.parent_url_path)) throw new SitemapGenerationError('SCHEMA_VALIDATION_FAILED', { reason: 'orphan parent', url_path: page.url_path });
     if (page.depth !== page.url_path.split('/').length - 1) throw new SitemapGenerationError('SCHEMA_VALIDATION_FAILED', { reason: 'depth mismatch', url_path: page.url_path });
   }
 }
