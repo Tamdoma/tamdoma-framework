@@ -97,13 +97,27 @@ All 6 write skills conform or carry justifications, runners are green, and conte
 ## Grounding Anchors
 
 - `.claude/docs/reference-index.md`
+- `.claude/docs/framework-overview.md`
+- `.claude/docs/llm-context.md`
 - `.claude/docs/quality-standards.md`
 - `package.json`
+- `.claude/skills/_shared/libraries/humanizer-validator/INDEX.md`
+- `.claude/skills/_shared/libraries/humanizer-validator/SKILL.md`
+- `.claude/skills/write-content/SKILL.md`
+- `.claude/skills/write-content/kit/contracts.md`
+- `.claude/skills/write-pbn-content/SKILL.md`
+- `.claude/skills/write-pbn-content/scripts/content-weaver-contract.ts`
+- `.claude/skills/write-pbn-drip-cadence/SKILL.md`
+- `.claude/skills/write-pbn-drip-cadence/scripts/run-drip-cadence.ts`
+- `.claude/workflow/skill-shape-contract.md`
+- `.claude/hooks/infrastructure/enforcement/rules/library-injection.ts`
+- `.claude/hooks/tests/test-library-injection.ts`
 - `issue-series-structure.md` - the structural reference this series materialization honors.
 
 ## Doc/Code Tensions
 
-None observed during the materialization grounding pass.
+- The brief's shorthand "humanizer-validator rules" resolves to humanizer-contract pass-1 rules plus paragraph-structure rules enforced by `.claude/skills/_shared/libraries/humanizer-validator/`; implementation should freeze the source contracts and the validator-matched strings, not treat the validator as the prose source of truth.
+- `write-content` advertises selected unit subroutines in its input variants, while the current library-injection rule blocks `context_loading.mode: legacy_full` skills when `handoff.subroutines` is non-empty; dedup that replaces repeated unit-level humanizer prose with references must first prove the execution path loads the referenced libraries, otherwise canonicalize the repeated text or defer.
 
 ## Addendum Log
 
