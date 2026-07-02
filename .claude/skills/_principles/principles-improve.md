@@ -6,7 +6,7 @@ These principles guide all improvement skills (framework hardening, performance 
 Never optimize without baseline metrics. You can't prove improvement without a before/after comparison. Gut feelings are not evidence.
 
 ## Small Changes, Big Impact
-Prefer targeted fixes over broad rewrites. Surgical precision beats shotgun approach. One well-placed improvement often outperforms ten scattered changes.
+Prefer targeted fixes over broad rewrites. Surgical precision beats a shotgun approach. One well-placed improvement often outperforms ten scattered changes.
 
 ## Regression Awareness
 Every optimization risks breaking something. Verify existing behavior survives the change. Improvements that break functionality aren't improvements.

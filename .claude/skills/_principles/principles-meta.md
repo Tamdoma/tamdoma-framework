@@ -41,7 +41,7 @@ Skills must OUTPUT visible proof of validation and progress - not just perform c
 Why: Validation that happens "mentally" has no audit trail. Explicit output makes deviations obvious and provides proof that steps were followed.
 
 ## Minimal Surface Area
-If a skill is under 80 lines, you're missing detail. Every line costs context - make each one earn its place.
+If a skill is under 80 lines, you're missing detail. Every line costs context - make each one earn its place. The 500-line skill ceiling is enforced by the scanner at `.claude/hooks/scripts/scan-skill-shape.ts` (`bun run skills:scan`).
 
 ## Teachable Output
 Created artifacts should be self-documenting. Someone reading a created skill should understand the mechanisms from the skill itself.
