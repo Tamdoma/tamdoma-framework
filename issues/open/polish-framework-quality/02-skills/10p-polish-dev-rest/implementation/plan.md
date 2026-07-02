@@ -1,7 +1,7 @@
 # Implementation Plan
 
 Issue root: `issues/open/polish-framework-quality/02-skills/10p-polish-dev-rest/`
-Status: synthesized; awaiting operator approval to advance to I-ready.
+Status: implementation executed in worktree `issues/worktrees/polish-dev-rest`; all gates green; awaiting check phase.
 
 ## Inherited Intent Snapshot
 
@@ -98,17 +98,79 @@ Skill-specific bindings:
 
 ## Review Addendum
 
-None yet. Execution populates this section with: the materialized freeze-map pattern set, baseline evidence per gate, the smoke-test exclusion record, per-skill re-grep results, parity notes per changed file, and the nine-entry deferred ledger.
+Execution completed 2026-07-02 in worktree `issues/worktrees/polish-dev-rest` (branch `worktree-polish-dev-rest`).
+
+### Materialized freeze-map pattern set
+
+39 grep patterns (ERE), run via `grep -r -E -f <pattern-file> --exclude-dir=fixtures` over the seven skill folders, output whitespace-normalized and sorted. Tokens: `HALT_CODES`, `handoff-v1`, `_schema_version`, `"0\.3\.0"`, `"0\.2\.0"`, `api_preserved`, `config_declared`, `keep_enabled`, `disable_after_config_sync`, `markdown-leak-dist-pitch`, `pitch-motion-mount`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `MONKEY_INDEXER_API_KEY`, `npx wrangler deploy`, `npx wrangler versions upload`, `vnd\.github\+json`, `X-GitHub-Api-Version`, `2022-11-28`, `User-Agent`, `tamdoma-dev-cf-domain-purchase`, `Retry-After`, `REDACTED`, `"go_live"`, `"bring_up"`, `"prep"`, `setup_action`, `ledger\.schema\.json`, `deploy-error\.schema\.json`, `workspaces/seo/satellite-network`. Behaviors: `quota`, `billing`, `currency`, `retries`, `backoff`, `\[100, 500, 2000\]`, `2 \*\* attempt`. Prose boundaries: `billable`, `Y/N`. Baseline snapshot: 516 matched lines. Re-grep ran after every skill pass and at closing; every diff was empty (raw snapshots kept as transient scratchpad evidence, not repo content).
+
+### Baseline and closing gate evidence
+
+All nine gates green at baseline (pre-edit) and at closing, identical counts:
+
+1. `bun run skills:scan` — compliant=67, failures=0.
+2. `bun run skills:generate-schemas` + `git --no-pager diff --exit-code` on `deploy-error.schema.json` — byte-clean (generator emits LF; working-copy CRLF normalization restored via checkout; content identical).
+3. `bun run test:index-urls-runner` — 21 pass.
+4. `bun run test:migrate-deploy-workers:typecheck` — clean.
+5. `bun test .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts` — 60 pass.
+6. `bun test` on pages-deploy `test/deploy-core.test.ts` + `test/subroutines/` + `test/regression/` — 47 pass across 4 files.
+7. `bun test .claude/skills/dev-cf-workers-setup/test/setup-core.test.ts` — 19 pass.
+8. `bun test .claude/skills/dev-anonymize-dom/test/` — 28 pass across 18 files (full folder).
+9. `bun .claude/skills/dev-cf-domain-purchase/test/run-fixtures.ts` — exit 0.
+
+Closing also ran `bun run framework:verify` — PASS. One-time generator sweep confirmed `dev-cf-pages-deploy/scripts/libraries/generate-schemas.ts` is the only schema generator (`package.json:18`). No `*.test.ts` file has any diff.
+
+### Smoke-test exclusion record
+
+`dev-cf-pages-deploy/test/smoke/real-cloudflare.test.ts` was never invoked. All pages-deploy verification used the three explicitly named mocked paths above; no folder-wide `bun test` ran against that skill's `test/` directory.
+
+### Parity notes per changed file
+
+- `dev-index-urls/scripts/libraries/monkey-indexer-rest.ts` — removed the dead `lastHalt` store (value thrown immediately; trailing rethrow could only ever see null) and made the trailing throw an explicit unreachable `Error` with a constraint comment. No reachable path changed; halt codes, retry bounds, redaction, envelope parsing untouched. Gate: `test:index-urls-runner` (21 pass).
+- `dev-cf-workers-setup/scripts/setup-core.ts` — two no-op `{} as object` assertions reduced to `{}` (identical runtime value). Gate: `setup-core.test.ts` (19 pass).
+- `dev-cf-domain-purchase/libraries/domain-purchase-core.ts` — two unused catch bindings dropped (`catch (error)` → `catch` in `canonicalHostname`, `extractHomepageLinks`). Gate: `run-fixtures.ts` (exit 0).
+- `dev-cf-domain-purchase/SKILL.md` — added one concrete checklist command (fixture self-test exits 0). The planned subroutine-table multi-fit column already existed in the live file — recorded as pre-satisfied. Billable Y/N approval wording untouched. Gate: `skills:scan`.
+- `dev-cf-pages-deploy/SKILL.md` — body H1 fact fix: `# Cloudflare Workers Deployer` → `# Cloudflare Satellite And Pitch Deployer`. Gate: `skills:scan` (compliant=67).
+
+Unchanged-by-review (Part I/II conformance verified, no edit needed): dev-cf-workers-deploy (all libraries + prose), dev-anonymize-dom (all libraries/scripts + prose), dev-create-pitch (scripts stay frozen gate surfaces; prose conforms), dev-cf-pages-deploy code (see execution finding below). All descriptions already sat in the 40–80 word band; none changed, so no reference-index rows changed.
+
+### Execution finding — "unreachable" throws are compiler-required
+
+The recurring `throw new Error("unreachable")` after `halt(...)` calls and the `title ?? ""` in pages-deploy liveness are not dead code: `halt` is a const arrow function and tsc's never-call control-flow narrowing does not apply to it. Verified live — removing them turned `test:migrate-deploy-workers:typecheck` red (TS2366/TS2322/TS2339); the removals were reverted and the lane returned green. This also keeps the two wrangler-runner candidates (`retry!`, `if (last === null) throw`) in place in both twins.
+
+### Stage 2 outcomes
+
+- Wrangler-runner pair verified byte-identical except exactly the two allowed parameters (quota regex; default `failureCode`) — the planning target state already held; extraction rejected on layout grounds (`_shared/libraries/` is leaf 05's; an in-leaf shared home breaks one-folder-per-skill).
+- Halt shapes: workers-deploy, pages-deploy, setup already shape-aligned (`*_HALT_CODES as const` → literal union → `Error` subclass `code`/`phase`/`context` → `halt(): never`). Anonymizer, domain-purchase, and index-urls halt shapes diverge because their fields feed their own artifact schemas — divergence is contract; no merge.
+- HALT-prefix style: leaf-02 scanner pattern read live — `/HALT:\s*MISSING_INPUT:\s*\[([^\]]+)\]/i` at `.claude/hooks/posttool/posttool-core.ts:212`. The non-bracketed `HALT: MISSING_INPUT: handoff_path` form (dev-anonymize-dom, dev-cf-domain-purchase SKILL.md) is inert to the scanner; normalizing it to the bracketed form would create new machine matches (halt detection + pending-halt spawn gate) — a hook-behavior change, so normalization was deferred, not applied.
+
+### Deferred-findings ledger (nine entries; recorded, not fixed)
+
+1. Broad-catch misclassification, retried-as-transient: `dev-cf-domain-purchase/libraries/domain-purchase-core.ts` `cfApiRequest` classifies malformed-JSON parse failures (`response.json() as T` inside the try) as `network-error` inside the `Result` contract, and `cfApiRequestWithRetry`/`registrationRequestWithLookupRetry` then retry `network-error` as if transient.
+2. Classify-by-substring: same file, `classifyCloudflareError` substring-matches `quota`/`billing`/`currency` on raw response bodies.
+3. Liveness-swallow: `dev-cf-pages-deploy` liveness polling swallows non-halt errors and matches halts by `error.message.startsWith("LIVENESS_HTTP_ERROR")` instead of `instanceof` (`scripts/deploy-core.ts` `checkPitchLiveness` catch; `subroutines/validation/liveness/index.ts:28`).
+4. Pitch src-walk: `dev-create-pitch/scripts/verify-pitch-motion-mount.js` walks `src/pages`, `src/layouts`, `src/styles`, `src/components` — if the gate's intent is rendered-output validation this is a defect, but a `dist/` walk changes gate outcomes.
+5. Quota-regex divergence ×3: workers-deploy wrangler-runner `/quota|too many workers|worker limit|script limit/i`, pages-deploy wrangler-runner `/quota|too many pages projects|project limit/i`, `_shared/cf-transport` `quotaExhausted` — documented, not unified (divergence is behavior).
+6. Atomic-write divergence: pages-deploy local rename-retry waits `[100, 500, 2000]` vs `_shared/atomic-write` no-retry — recorded for leaf 05's visibility.
+7. Monkey-indexer Retry-After cap: `dev-index-urls/scripts/libraries/monkey-indexer-rest.ts` sleeps at most 5 seconds per retry with `retries = 2` default.
+8. GitHub flat-429: `dev-cf-workers-deploy/scripts/libraries/github-rest.ts` uses a flat 2s Retry-After fallback on 429 vs `2 * 2 ** attempt` exponential on 5xx.
+9. Setup missing unknown-action HALT: `dev-cf-workers-setup` unknown `setup_action` falls through to `runGuardedSmoke` (`scripts/setup-core.ts`; `SETUP_HALT_CODES` carries no unknown-action code — adding one is new behavior).
+
+Additionally deferred from Stage 2 (tenth, discovered during execution): bracketing the non-scanner-matched `HALT: MISSING_INPUT: <name>` prose forms in dev-anonymize-dom and dev-cf-domain-purchase would create new machine matches for the leaf-02 scanner — a hook-behavior change, left as recorded.
+
+### QA findings
+
+All clear — no defects found. QA re-ran on the worktree tip: `skills:scan` (compliant=67, failures=0), `test:migrate-deploy-workers:typecheck` (exit 0), `test:index-urls-runner` (21 pass), setup-core (19 pass), domain-purchase fixtures (exit 0), pages-deploy mocked suites (47 pass, 4 files), workers-deploy deploy-core (60 pass), anonymize-dom folder (28 pass, 18 files), and `skills:generate-schemas` byte-clean check (content identical; CRLF-only churn restored via checkout). The live smoke test was never invoked. Diff inspected hunk-by-hunk: exactly the five claimed files, all behavior-preserving (the removed `lastHalt` was write-only — every assignment was immediately followed by `throw`; the trailing throw is statically unreachable because `continue` is gated on `attempt < retries`); no test-file, frontmatter, halt-code, retry, redaction, wire, or exported-type change; no new files or parallel helpers. Addendum spot-checks confirmed live: wrangler-runner twins parameter-only (quota regex + two `failureCode` defaults), scanner pattern at `.claude/hooks/posttool/posttool-core.ts:212`, `classifyCloudflareError` at `domain-purchase-core.ts:428` with network-error retry at `:492`, pages-deploy H1 matching actual satellite+pitch purpose, and the domain-purchase multi-fit column pre-satisfied. Minor precision note (no action): the deferred-ledger line reference `:449` sits inside `cfApiRequest` (declared at `:447`, broad catch at `:464`–`:466`) — directionally correct, carried verbatim from planning. (2026-07-02)
 
 ## Regression Checklist
 
-- [ ] Stage 0: freeze map materialized; before-snapshot captured; no-other-generators sweep done; all nine baseline gates green (halt-on-red otherwise).
-- [ ] Stage 1: seven skills polished in settled order; per skill: Part I, Part II, description 40–80 words, own gates + token re-grep clean, parity note with nearest-gate citation.
-- [ ] Deploy pair: `test:migrate-deploy-workers:typecheck` green after every edit session; no exported type-shape change at the teardown boundary.
-- [ ] Pages-deploy: mocked suites only, smoke never invoked, exclusion recorded; `deploy-error.schema.json` byte-clean after regeneration.
-- [ ] Test files: no diff in any `*.test.ts` beyond format/comments.
-- [ ] Stage 2: runner pair aligned-not-merged with rejection recorded; halt shapes aligned; HALT-style pass gated on scanner-pattern read; H1 fixed; setup tensions recorded, not repaired.
-- [ ] Stage 3: full gate re-run + `framework:verify` green; grep-diff empty; nine-entry ledger complete; parity notes complete; index rows touched only where purposes changed.
+- [x] Stage 0: freeze map materialized; before-snapshot captured; no-other-generators sweep done; all nine baseline gates green (halt-on-red otherwise). *(QA: pattern set recorded in addendum; generator sweep re-confirmed — `generate-schemas.ts` is the only generator, `package.json:18`; all nine gates re-run green on the tip by QA. Baseline-time snapshots are transient scratchpad evidence, accepted on end-state verification.)*
+- [x] Stage 1: seven skills polished in settled order; per skill: Part I, Part II, description 40–80 words, own gates + token re-grep clean, parity note with nearest-gate citation. *(QA: parity notes present per changed file with gate citations; full diff inspected — no frozen token touched; per-skill re-grep evidence transient, accepted on empty end-state drift.)*
+- [x] Deploy pair: `test:migrate-deploy-workers:typecheck` green after every edit session; no exported type-shape change at the teardown boundary. *(QA: lane re-run, exit 0; no deploy-pair code file changed at all.)*
+- [x] Pages-deploy: mocked suites only, smoke never invoked, exclusion recorded; `deploy-error.schema.json` byte-clean after regeneration. *(QA: mocked command re-run — 47 pass across 4 files; smoke file never invoked by QA either; regeneration re-run — content byte-identical, LF/CRLF normalization only, restored via checkout.)*
+- [x] Test files: no diff in any `*.test.ts` beyond format/comments. *(QA: zero `*.test.ts` files in the diff.)*
+- [x] Stage 2: runner pair aligned-not-merged with rejection recorded; halt shapes aligned; HALT-style pass gated on scanner-pattern read; H1 fixed; setup tensions recorded, not repaired. *(QA: twin diff re-run — exactly the quota regex and two `failureCode` defaults differ; scanner pattern confirmed live at `posttool-core.ts:212`; H1 verified against the skill's satellite+pitch purpose.)*
+- [x] Stage 3: full gate re-run + `framework:verify` green; grep-diff empty; nine-entry ledger complete; parity notes complete; index rows touched only where purposes changed. *(QA: eight gates re-run directly green; `framework:verify` not separately re-run — its leaf-relevant members `skills:scan` and `test:index-urls-runner` ran directly green; ledger carries nine entries plus the tenth Stage-2 deferral; no index-row changes needed since no descriptions changed.)*
 
 ## Rollout Notes
 
@@ -134,9 +196,15 @@ The seven skills conform to quality-standards Parts I–II or carry justificatio
 
 ## Doc/Code Tensions
 
-None new observed during the implementation grounding pass. Planning's recorded tensions carry forward unchanged and are handled by name in Stages 1–2: the pages-deploy H1 fact fix, setup's readiness-naming mismatch (recorded, not renamed), and the pitch gate's `src/`-walk (evidence check, fix deferred).
+Planning's recorded tensions carried forward and were handled by name in Stages 1–2: the pages-deploy H1 fact fix (applied), setup's readiness-naming mismatch (recorded, not renamed), and the pitch gate's `src/`-walk (evidence check confirmed live, fix deferred).
+
+New from execution:
+
+- The plan's "21 suites" count for `dev-anonymize-dom/test/` does not match the live tree: 18 test files exist and all ran green (28 tests). The parity instrument is the full folder, which is what every pass invoked.
+- The planned "add multi-fit column to the domain-purchase subroutine table" was already satisfied by the live `SKILL.md` before this leaf executed; recorded as pre-satisfied rather than re-applied.
 
 ## Addendum Log
 
 - Scaffold created at series materialization.
 - Implementation synthesis merged both consultant positions after one rebuttal round each; Codex's artifact/commit narrowings and Claude's verification inventory (typecheck lane, smoke exclusion, direct gates, per-skill grep-diff) both adopted; no fork escalated (2026-07-02).
+- Implementation executed: Stage 0 baseline (nine gates green, freeze map materialized, 516-line snapshot), Stage 1 seven-skill loop, Stage 2 cross-skill items, Stage 3 closing verification all green; Review Addendum populated with gate evidence, parity notes, smoke-exclusion record, and the deferred ledger; QA reviewer pass pending (2026-07-02).
