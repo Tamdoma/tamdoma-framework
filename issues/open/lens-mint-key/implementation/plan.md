@@ -102,9 +102,9 @@ Register in `integrations/lens/index.ts` (`commands` + `credentialTolerantComman
 - Checked by agent: Claude
 - Checker LLM: Claude Fable 5 (claude-fable-5)
 - Addendum authored by: Claude
-- Issue state: C-fix
-- Merge readiness: repair required at review time; fixed and re-verified by Codex QA on 2026-07-03
-- Summary: Implementation matches the execution brief on every code, test, verifier, and docs surface; the full verification battery was independently re-run green. The open `.env.example:13` stale-description finding has been fixed and re-verified.
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Re-check of the repair slice (`6dc00c4c`) verified clean: the stale `.env.example` partner-key description is fixed (confirmed via tracked-content grep), the new `parseLensApiKeyReveal` boundary parser embeds only expected-type names and the route in error text (no body, no plaintext), and the battery was independently re-run green (typecheck; 57/57 tests including the new dispatch-level rotate refusal and two malformed-success plaintext-free tests; `integrations:verify`; secret-env verifier). No open findings.
 
 #### Fix Checklist
 
@@ -179,3 +179,4 @@ An operator with only the partner key and project id in the root `.env` runs one
 - 2026-07-02: Execution start — worktree `issues/worktrees/lens-mint-key` created; Step 0b schema shapes captured live and recorded in `## Review Addendum`; Step 0 ceiling probe blocked on operator-held `LENS_PARTNER_API_KEY_PROD` (implementation session cannot read root `.env`), probe script prepared for operator execution.
 - 2026-07-03: check-issue review by Claude (Claude Fable 5) — implementation at `096c6692` verified against the brief on all code, test, verifier, and docs surfaces; battery independently re-run green (typecheck, 54/54 tests, `integrations:verify`, secret-env verifier); one finding: stale `.env.example:13` "runtime-unused" partner-key description (Deliverable 5), fix requires `.env*` write permission; phase `C-ready` → `C-fix`; control-root and worktree `plan.md` copies synced.
 - 2026-07-03: QA review by Codex (GPT-5 Codex) — reviewed the repaired C-fix slice, marked Claude's stale `.env.example` checklist fixed, confirmed parser and write-guard repair coverage, and reran the verification battery green.
+- 2026-07-03: Re-check by Claude (Claude Fable 5) — repair commit `6dc00c4c` verified: stale description fixed, `parseLensApiKeyReveal` error text plaintext-free by construction, battery independently re-run green (typecheck, 57/57 tests, `integrations:verify`, secret-env verifier); verdict merge-ready, awaiting operator approval; phase held at `C-ready`; control-root and worktree `plan.md` copies synced.
