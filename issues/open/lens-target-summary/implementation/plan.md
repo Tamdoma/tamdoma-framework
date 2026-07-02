@@ -79,15 +79,15 @@ None yet.
 
 ## Regression Checklist
 
-- [ ] Existing branches render unchanged: `quote` → `- Target: First note`, `selector` → `- Target: #hero`, page → `- Target: Whole page`.
-- [ ] A payload carrying both `selector` and `css_selector` would render the `selector` value (branch order preserved; locked by placement after the `selector` branch).
-- [ ] Unknown shape (`ann_5`) renders `- Target: No target summary available` through the deliberate fallback, not the `text` branch.
-- [ ] JSON artifact preserves the live fixture's full parsed `target` object verbatim (`toEqual`).
-- [ ] Existing index-based JSON matchers (`annotations[0]`, `annotations[2]`) pass unmodified.
-- [ ] Existing invalid-`target_json` failure test still passes (no boundary-parsing change).
-- [ ] No edits outside `integrations/lens/shared.ts` and `integrations/tests/lens.test.ts`.
-- [ ] `bun test integrations/tests/lens.test.ts` passes credential-free.
-- [ ] `bun run integrations:verify` only if exports, config, or command registration unexpectedly change (not expected; skip otherwise).
+- [x] Existing branches render unchanged: `quote` → `- Target: First note`, `selector` → `- Target: #hero`, page → `- Target: Whole page`.
+- [x] A payload carrying both `selector` and `css_selector` would render the `selector` value (branch order preserved; locked by placement after the `selector` branch).
+- [x] Unknown shape (`ann_5`) renders `- Target: No target summary available` through the deliberate fallback, not the `text` branch.
+- [x] JSON artifact preserves the live fixture's full parsed `target` object verbatim (`toEqual`).
+- [x] Existing index-based JSON matchers (`annotations[0]`, `annotations[2]`) pass unmodified.
+- [x] Existing invalid-`target_json` failure test still passes (no boundary-parsing change).
+- [x] No edits outside `integrations/lens/shared.ts` and `integrations/tests/lens.test.ts`.
+- [x] `bun test integrations/tests/lens.test.ts` passes credential-free.
+- [x] `bun run integrations:verify` only if exports, config, or command registration unexpectedly change (not expected; skip otherwise) — verified skip condition: diff touches no exports, config, or registration; run skipped.
 
 ## Rollout Notes
 
