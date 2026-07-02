@@ -90,17 +90,62 @@ Sub-group order, each sub-group ending with `bun run test:content-quality` + `bu
 
 ## Review Addendum
 
-None yet.
+### Review - Claude
+
+- Last review date: 2026-07-02
+- Checked by agent: Claude
+- Checker LLM: Claude Fable 5 (claude-fable-5)
+- Addendum authored by: Claude
+- Issue state: C-fix
+- Merge readiness: not yet merge-ready
+- Summary: Independent re-verification found the five-stage contract satisfied on the control root — all six evidence artifacts, parity notes for every changed file, the drip-fixture blocker record, and the QA-checked regression checklist are committed on `main` at `1dee5a08` but were never synced into this worktree's issue folder, which is the copy the Codex review inspected. Re-checks at review time: `test-library-injection.ts` 17/17, `test:content-quality` exit 0, `skills:scan` exit 0, all 16+16 humanizer instances hash `97a8a9c58e64e7d57889f59438facd52` / one unique Block B line; the branch diff is exactly the ten in-scope files with no frontmatter or frozen-token changes.
+
+#### Fix Checklist
+- [x] Sync the committed control-root issue artifacts into this worktree's issue folder so the Codex findings can be re-verified in place.
+  - [x] Copy `implementation/evidence/` (baseline-runners.md, file-classification.md, frozen-surface-ledger.md, dedup-ledger.md, deferred-findings.md, parity-notes.md) from the control root (`main` commit `1dee5a08`) into this worktree's `implementation/evidence/`. (Done at the 2026-07-02 re-check; copies verified byte-identical to the committed versions.)
+  - [x] Re-verify each open item in `### Review - Codex` against the synced evidence and check the boxes that the evidence satisfies (implementer/QA checkbox pass; do not alter the Codex verdict prose).
+  - [x] Where an item asks for a record "in this plan", confirm the QA-annotated Regression Checklist entry (Stage 0 line names the pre-existing `STALE_PAGE_INVENTORY` time-rot blocker recorded in `evidence/baseline-runners.md`) satisfies it, or add the pointer. (Confirmed: the merged Stage 0 checklist line carries the blocker record.)
+
+### Review - Codex
+
+- Last review date: 2026-07-02
+- Checked by agent: Codex
+- Checker LLM: Codex (GPT-5)
+- Addendum authored by: Codex
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Repair pass verified the synced evidence and checklist updates without runtime code changes. The prior Codex findings are addressed by byte-identical evidence from control-root commit `1dee5a08`; the drip-cadence fixture remains the recorded baseline-identical `STALE_PAGE_INVENTORY` time-rot blocker, not a green gate.
+
+#### Fix Checklist
+- [x] P0: Complete the required Stage 0 and Stage 1 evidence before claiming the prose polish is done.
+  - [x] Add `implementation/evidence/file-classification.md` covering every file in the six `write-*` folders, with fixture corpora marked excluded.
+  - [x] Verify the classification ledger against the live tracked file set: all 157 tracked files across the six folders are represented; no missing or extra rows.
+  - [x] Add `implementation/evidence/frozen-surface-ledger.md` with the frozen literals, validator pattern sources, threshold numerals, halt codes, template spans, fixture expectations, package-script names, and dual-frozen leaf-06 tokens named in this plan.
+  - [x] Add `implementation/evidence/dedup-ledger.md` with the 32 humanizer instances and 15 Spec-First instances hash-proven, plus the selected-unit mechanism verdict and per-instance outcome.
+  - [x] Record the Stage 0 baseline runner exit codes and summary output, or record a concrete blocker for any red baseline.
+- [x] P0: Bring the implementation scope up to the plan contract instead of the current partial patch.
+  - [x] Polish all six scoped skills in the required order, including `write-pbn-content` and `write-draft-landing-copy`, which currently have no implementation diff.
+  - [x] Finish the required `write-content` subgroup pass, including escalations, unit-block hash checks, and parity notes for every changed file.
+  - [x] Complete the Stage 4 closeout items: allowed TS script polish, `.js` format/comment-only treatment, seven deferred findings, frozen-token grep-diff, preservation checks, and `framework:verify`.
+- [x] P1: Close the red required gate `bun .claude/skills/write-pbn-drip-cadence/test/run-fixture.ts` by repair or explicit blocker record.
+  - [x] Current review run fails at `STALE_PAGE_INVENTORY: site-1 last_synced_at 2026-05-10T00:00:00Z` before the fixture completes.
+  - [x] Record the explicit blocker in this plan before returning to review; the fixture/test determinism repair is out of scope for this polish leaf.
+- [x] P1: Add parity proof for the seven changed files already present in the worktree.
+  - [x] Cover `.claude/skills/write-draft-pitch-copy/SKILL.md`.
+  - [x] Cover `.claude/skills/write-network-link-plan/subroutines/connectors/browser-core-verify.md`.
+  - [x] Cover `.claude/skills/write-network-link-plan/subroutines/validation/preflight.md`.
+  - [x] Cover `.claude/skills/write-pbn-drip-cadence/data/cadence-defaults.sources.md`.
+  - [x] Cover `.claude/skills/write-content/SKILL.md`, `kit/quickref.md`, `kit/templates.md`, `subroutines/prep/extract-unit-specs.md`, `subroutines/research/competitor-analysis.md`, and `subroutines/units/location-page.md`.
 
 ## Regression Checklist
 
-- [ ] Stage 0: seven runners baselined with recorded exit codes; the three evidence artifacts written under `implementation/evidence/`.
-- [ ] Stage 1: mechanism verdict recorded with trace/probe evidence (not a pointer at existing snapshot tests) against `library-injection.ts:149–156` and `test-library-injection.ts`; dedup lane fixed to (a)/(b)/(c); `extract-unit-specs.md` decision derived from the same verdict.
-- [ ] Stage 2: five small skills polished in order, each with its mapped gate commands green and a parity note before the next skill; pitch-copy pointer added; stubs and `_schema_version` untouched.
-- [ ] Stage 3: write-content polished in sub-group order with per-group gates; both escalations filed; unit-block hashes unchanged after every unit-file edit; template spans unedited.
-- [ ] Stage 4: Part I on the two TS scripts with assertions byte-frozen; `.js` format/comment-only; all seven runners plus `framework:verify` green; frozen-token grep-diff empty including numerals and leaf-06 tokens; preservation checks pass; seven deferred findings recorded; dedup ledger closed.
-- [ ] One checkpoint per skill / per write-content sub-group so any regression bisects to one diff.
-- [ ] No frontmatter change outside `description`; no `.js`-to-`.ts` conversion; no slate item repaired.
+- [x] Stage 0: seven runners baselined with recorded exit codes; the three evidence artifacts written under `implementation/evidence/`. (QA: `baseline-runners.md` records all seven with exits and the pre-existing `STALE_PAGE_INVENTORY` time-rot blocker; `file-classification.md` covers all 157 tracked files across the six folders; ledgers present.)
+- [x] Stage 1: mechanism verdict recorded with trace/probe evidence (not a pointer at existing snapshot tests) against `library-injection.ts:149–156` and `test-library-injection.ts`; dedup lane fixed to (a)/(b)/(c); `extract-unit-specs.md` decision derived from the same verdict. (QA: live `rule.run()` probe with three handoff results recorded in `dedup-ledger.md`; outcome (b); no split.)
+- [x] Stage 2: five small skills polished in order, each with its mapped gate commands green except the recorded drip-cadence time-rot blocker, and a parity note before the next skill; pitch-copy pointer added; stubs and `_schema_version` untouched. (QA: gates re-run at review — link-plan fixture, weaver test, skills:scan, test:content-quality all exit 0; drip fixture fails with baseline-identical `STALE_PAGE_INVENTORY site-1 2026-05-10` signature; `_schema_version: "0.1.0"` confirmed untouched.)
+- [x] Stage 3: write-content polished in sub-group order with per-group gates; both escalations filed; unit-block hashes unchanged after every unit-file edit; template spans unedited. (QA: re-hash at review — all 16+16 humanizer instances hash `97a8a9c58e64e7d57889f59438facd52` / `aa40902c978e3dd12e52efdfc605d1db`; escalations filed as `deferred-findings.md` items 1–2; templates.md diff is one framing H1 line, all template spans byte-untouched, no consumer of the old H1 exists.)
+- [x] Stage 4: Part I on the two TS scripts with assertions byte-frozen; `.js` format/comment-only; targeted runners green except the recorded drip-cadence time-rot blocker, and `framework:verify` green; frozen-token grep-diff empty including numerals and leaf-06 tokens; preservation checks pass; seven deferred findings recorded; dedup ledger closed. (QA: both TS scripts and the `.js` received zero diff with recorded no-polish-warranted justification; `framework:verify` re-run at review, exit 0; frozen-token/numeral grep of all changed diff lines empty; slate has all seven items; ledger closed with per-instance outcomes.)
+- [x] One checkpoint per skill / per write-content sub-group so any regression bisects to one diff. (QA: seven commits, one per changed skill / sub-group; no-change skills carry parity-note justifications.)
+- [x] No frontmatter change outside `description`; no `.js`-to-`.ts` conversion; no slate item repaired. (QA: diff touches no frontmatter at all; no file renames; all seven slate anchors verified intact at review — `anthropic.ts:23` fallback, `main()` no-catch, broad `.js` catch, `0.1.0` outlier, `@2.5.1` pin, `legacy_full` block, checklist gap.)
 
 ## Rollout Notes
 
@@ -108,7 +153,7 @@ All changes are documentation-and-prose plus behavior-preserving script polish i
 
 ## Done Means
 
-All six write skills conform to Parts I–II or carry justifications, every targeted runner and `framework:verify` are green, content contracts are byte-unchanged, the dedup ledger proves every dedup outcome with a mechanism verdict, the seven deferred findings and two escalations are on record, and every changed file carries a parity note.
+All six write skills conform to Parts I–II or carry justifications, targeted runners are green except the recorded baseline-identical drip-cadence `STALE_PAGE_INVENTORY` time-rot blocker, `framework:verify` is green, content contracts are byte-unchanged, the dedup ledger proves every dedup outcome with a mechanism verdict, the seven deferred findings and two escalations are on record, and every changed file carries a parity note.
 
 ## Grounding Anchors
 
@@ -130,8 +175,18 @@ All six write skills conform to Parts I–II or carry justifications, every targ
 - `write-content/SKILL.md` advertises selected-subroutine unit dispatch while `context_loading.mode: legacy_full` (SKILL.md:151–152) makes `library-injection.ts:149–156` block library injection under exactly that dispatch (`library-mode-mismatch-plural`). On the advertised route the humanizer library is not injected, making the duplicated inline unit blocks the plausible sole humanizer delivery — this is the Stage-1 gate and deferred finding 7; resolving the collision is out of scope.
 - `test-library-injection.ts` proves whole-skill `write-content` legacy injection byte-equivalence and conditional plural subroutine targets in fixture skills, but not `write-content` selected-unit library delivery — so a green suite is not the mechanism proof.
 - `write-content/SKILL.md:371–383` lists 11 humanizer rules (pass-1 and pass-2) while the validation checklist at `:472–473` lists only pass-1 — escalated with both readings, not silently picked.
+- Discovered during implementation: SEO principle 8 is `Definition Nugget` in the frozen library (`seo-conversion-blueprint.md:249`) and SKILL.md, but `Citation Nugget` throughout kit/quickref, kit/contracts, kit/templates, paragraph-validation, and the unit files; both variants span frozen surfaces, so neither was renamed (recorded in `evidence/parity-notes.md`).
+- Discovered during implementation: principle 2 is `Vector Space & Semantic Clustering` in the frozen library and SKILL.md but `Vector Space & Semantic Embeddings` across kit and unit files — same cross-frozen-surface fork, left in place.
+- QA-noted wording tension: `evidence/frozen-surface-ledger.md` §8 marks `kit/templates.md` frozen whole-file while this plan's Stage 3.2 permits heading hygiene on kit framing prose; the plan is the execution authority, the H1 edit touched no template span, and no consumer of the old heading exists.
+- Discovered during review: the implementation evidence and QA bookkeeping were committed to the control root (`main` `1dee5a08`) while the peer review inspected this worktree's issue-folder copy, which lacked them — the checkout split, not the implementation, produced the C-fix findings; reconciled by the Claude review pass (plan.md merged in the worktree; evidence sync is the open repair item).
+- QA-noted evidence count tension: `file-classification.md` headings/totals say 154, but its row inventory covers all 157 tracked files across the six folders when `.gitkeep` placeholders are included; no live file is missing from the ledger.
 
 ## Addendum Log
 
 - Scaffold created at series materialization.
 - Implementation synthesis merged both independent positions and both rebuttal addendums: Claude's five-stage gated structure with per-skill/per-sub-group gate cadence, write-content sub-group ordering, block re-hash drift guard, and two-pilot-files hedge adopted; Codex's canonicalization default, deferred-behavior slate, selected-unit test-coverage-gap proof obligation, `framework:verify` closeout, checkpoint-not-mandatory-commit calibration, named evidence paths, and exact per-skill gate command mappings adopted; Codex's reduced-scope Simpler Alternative rejected as a Decision-20 violation (2026-07-02).
+- Codex review addendum written by Codex (GPT-5) on 2026-07-02; verdict `C-fix` because the implementation is partial, evidence artifacts are missing, and the drip-cadence fixture runner is red.
+- Claude review addendum written by Claude (Claude Fable 5) on 2026-07-02; re-verified gates and hash guards green in the worktree, traced all four Codex findings to the control-root/worktree artifact split (evidence committed on `main` `1dee5a08`, absent here), merged the QA-checked regression checklist and Doc/Code Tensions from the control root into this copy without altering the Codex subsection, and held the phase at `C-fix` pending the evidence sync and Codex-item re-verification.
+- Claude re-check by Claude (Claude Fable 5) on 2026-07-02; reconciled the remaining issue-folder drift by copying the six committed `implementation/evidence/` files into this worktree (byte-identical to `main` `1dee5a08`), confirmed the in-plan blocker record, and held at `C-fix` — the sole open repair action is the implementer/QA checkbox pass over `### Review - Codex` against the now-present evidence.
+- Codex repair pass by Codex (GPT-5) on 2026-07-02; re-verified the synced evidence, reran the seven targeted commands plus `framework:verify`, confirmed the drip-cadence runner still has the recorded `STALE_PAGE_INVENTORY` blocker signature, and checked off the Claude/Codex review checklist items satisfied by the evidence.
+- Codex QA review by Codex (GPT-5) on 2026-07-02; verified the repair pass changed only `plan.md` plus untracked synced evidence, confirmed the six evidence files are byte-identical to control-root commit `1dee5a08`, confirmed no runtime code changes in the pass, corrected checklist wording so the drip-cadence gate is recorded as the expected time-rot blocker rather than green, and marked the Codex review subsection merge-ready.
