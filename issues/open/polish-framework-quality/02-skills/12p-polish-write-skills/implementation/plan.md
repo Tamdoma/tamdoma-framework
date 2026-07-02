@@ -96,9 +96,9 @@ Sub-group order, each sub-group ending with `bun run test:content-quality` + `bu
 - Checked by agent: Claude
 - Checker LLM: Claude Fable 5 (claude-fable-5)
 - Addendum authored by: Claude
-- Issue state: C-fix
-- Merge readiness: not yet merge-ready
-- Summary: Independent re-verification found the five-stage contract satisfied on the control root — all six evidence artifacts, parity notes for every changed file, the drip-fixture blocker record, and the QA-checked regression checklist are committed on `main` at `1dee5a08` but were never synced into this worktree's issue folder, which is the copy the Codex review inspected. Re-checks at review time: `test-library-injection.ts` 17/17, `test:content-quality` exit 0, `skills:scan` exit 0, all 16+16 humanizer instances hash `97a8a9c58e64e7d57889f59438facd52` / one unique Block B line; the branch diff is exactly the ten in-scope files with no frontmatter or frozen-token changes.
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Re-check verified the C-fix repair complete: the six evidence artifacts are committed on the worktree branch (`4838391f`, byte-identical to control-root `1dee5a08`), the repair commit touches only issue artifacts, the implementation code diff is still exactly the ten in-scope files ending at `7714178a`, and both reviewer checklists are fully verified-and-checked. Earlier review verification stands: `test-library-injection.ts` 17/17, `test:content-quality` and `skills:scan` exit 0, all 16+16 humanizer instances hash-identical to the ledger, no frontmatter or frozen-token changes.
 
 #### Fix Checklist
 - [x] Sync the committed control-root issue artifacts into this worktree's issue folder so the Codex findings can be re-verified in place.
@@ -114,7 +114,7 @@ Sub-group order, each sub-group ending with `bun run test:content-quality` + `bu
 - Addendum authored by: Codex
 - Issue state: C-ready
 - Merge readiness: merge-ready, awaiting operator approval
-- Summary: Repair pass verified the synced evidence and checklist updates without runtime code changes. The prior Codex findings are addressed by byte-identical evidence from control-root commit `1dee5a08`; the drip-cadence fixture remains the recorded baseline-identical `STALE_PAGE_INVENTORY` time-rot blocker, not a green gate.
+- Summary: Contract re-check found no remaining required-fix items. The synced evidence, branch diff, targeted gates, and `framework:verify` satisfy the plan; the drip-cadence fixture remains the recorded baseline-identical `STALE_PAGE_INVENTORY` time-rot blocker, not a new regression.
 
 #### Fix Checklist
 - [x] P0: Complete the required Stage 0 and Stage 1 evidence before claiming the prose polish is done.
@@ -190,3 +190,5 @@ All six write skills conform to Parts I–II or carry justifications, targeted r
 - Claude re-check by Claude (Claude Fable 5) on 2026-07-02; reconciled the remaining issue-folder drift by copying the six committed `implementation/evidence/` files into this worktree (byte-identical to `main` `1dee5a08`), confirmed the in-plan blocker record, and held at `C-fix` — the sole open repair action is the implementer/QA checkbox pass over `### Review - Codex` against the now-present evidence.
 - Codex repair pass by Codex (GPT-5) on 2026-07-02; re-verified the synced evidence, reran the seven targeted commands plus `framework:verify`, confirmed the drip-cadence runner still has the recorded `STALE_PAGE_INVENTORY` blocker signature, and checked off the Claude/Codex review checklist items satisfied by the evidence.
 - Codex QA review by Codex (GPT-5) on 2026-07-02; verified the repair pass changed only `plan.md` plus untracked synced evidence, confirmed the six evidence files are byte-identical to control-root commit `1dee5a08`, confirmed no runtime code changes in the pass, corrected checklist wording so the drip-cadence gate is recorded as the expected time-rot blocker rather than green, and marked the Codex review subsection merge-ready.
+- Claude re-check by Claude (Claude Fable 5) on 2026-07-02; confirmed the repair evidence committed on the worktree branch (`4838391f`, artifacts only, byte-identical to `1dee5a08`), the code diff still exactly the ten in-scope files at `7714178a`, and both reviewer checklists fully verified-and-checked; composed result merge-ready with phase held at `C-ready`, awaiting operator approval for `D-merge`.
+- Codex check-issue review by Codex (GPT-5) on 2026-07-02; re-read the active worktree plan, verified all reviewer checklist items checked, confirmed the implementation diff and 157-file classification coverage, reran six targeted green gates plus the documented drip-cadence blocker and `framework:verify`, and held lifecycle at `C-ready` as merge-ready pending operator approval.
