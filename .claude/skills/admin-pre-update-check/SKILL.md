@@ -1,6 +1,7 @@
 ---
 name: admin-pre-update-check
-description: Check for uncommitted changes in .claude/ before updating the framework to prevent loss of local improvements
+description: |
+  Checks for uncommitted changes in .claude/ before a framework update so local improvements are not lost to git pull. Reports a SAFE verdict when the tree is clean; otherwise lists the at-risk files with stash or patch-reapply options and reminds the operator that patches stored under /.spec/learnings/patches/ survive updates even when inline .claude/ edits are lost.
 disable-model-invocation: true
 user-invocable: true
 ---

@@ -2,7 +2,8 @@
 name: admin-pbn-teardown-abort
 aliases:
   - pbn-teardown-abort
-description: Abort an in-progress satellite-network teardown before stage 2 starts.
+description: |
+  Aborts an in-progress satellite-network teardown before stage 2 starts. Requires the network to be in tearing_down or cooldown state, invokes admin-pbn-network-teardown with the abort action, preserves the full teardown audit trail and snapshots, and regenerates STATUS.html after the transition. Refuses to abort once stage 2 has started, so domain and hosting retirement are never interrupted mid-flight.
 version: "1.0.0"
 _schema_version: "3.0.0"
 model: sonnet

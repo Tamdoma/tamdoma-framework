@@ -2,7 +2,8 @@
 name: admin-pbn-help
 aliases:
   - pbn-help
-description: Show the operator command reference for satellite-network PBN workflows.
+description: |
+  Shows the operator command reference for satellite-network PBN workflows: the ten pbn-* commands, their intent ids, and their preconditions from the satellite-network runbook. Covers status, resume, approve, reject, drip, teardown staging, teardown abort, and handoff marking. Read-only; when alias exposure is unavailable in a runtime it points operators at the canonical /admin-pbn-* command names.
 version: "1.0.0"
 _schema_version: "3.0.0"
 model: sonnet

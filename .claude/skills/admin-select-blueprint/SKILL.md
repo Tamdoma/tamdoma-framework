@@ -1,6 +1,7 @@
 ---
 name: admin-select-blueprint
-description: Select a blueprint within the active workspace to start a guided workflow
+description: |
+  Selects a blueprint inside the active workspace to start a guided workflow. Lists workspace-package blueprints without guessing across duplicate slugs, copies the selection to /.spec/schema.md with a derived header, flips /.spec/config.md to blueprint mode, writes blueprint execution state to the workspace runtime state, and records initial extension-offer answers. Does not activate workspaces and does not run the blueprint.
 disable-model-invocation: true
 user-invocable: true
 ---

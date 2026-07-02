@@ -1,6 +1,7 @@
 ---
 name: admin-project-status
-description: Display current project status from config.md and workspace-aware state, including mode, phase, active agent, progress, blockers, and next action
+description: |
+  Displays current project status from /.spec/config.md, the root activation sentinel, and workspace-aware runtime state. Reads the authoritative mode, the active workspace, and Blueprint runtime fields such as blueprint, phase, and active_skill, falling back to root runtime state only when no workspace is active. Reports mode, current phase, active agent, progress, recent actions, blockers, and the next action.
 disable-model-invocation: true
 user-invocable: true
 ---

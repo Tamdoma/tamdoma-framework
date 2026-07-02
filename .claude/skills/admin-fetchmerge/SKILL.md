@@ -1,6 +1,7 @@
 ---
 name: admin-fetchmerge
-description: Fetch and merge the latest tamdoma-framework updates, setting up remotes on first run
+description: |
+  Fetches and merges the latest tamdoma-framework updates from the tamdomasource remote, setting up remotes on first run. Prefers upstream on merge conflicts because framework files should match the canonical source, reports the files changed by the merge, and reminds the operator to push and to run /admin-factory-update when skills, blueprints, or schemas changed so workspace runtime state gets reconciled.
 disable-model-invocation: true
 user-invocable: true
 ---

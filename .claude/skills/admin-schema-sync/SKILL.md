@@ -1,6 +1,7 @@
 ---
 name: admin-schema-sync
-description: Check for and apply schema updates with version-aware update logic (patch auto-update, minor show diff, major show migration guide)
+description: |
+  Checks for and applies schema updates with version-aware update logic: patch versions auto-update for typos and clarifications, minor versions show a diff and confirm before applying, and major versions show a migration guide and require explicit decisions. Agent workspace folders in .spec/ are never auto-deleted, even when an agent is removed from the schema.
 disable-model-invocation: true
 user-invocable: true
 ---

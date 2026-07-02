@@ -2,7 +2,8 @@
 name: admin-pbn-teardown-stage2
 aliases:
   - pbn-teardown-stage2
-description: Complete stage 2 teardown after the satellite-network cooldown has elapsed.
+description: |
+  Completes stage 2 teardown for a satellite network after the cooldown has elapsed. Requires network state cooldown, verifies cooldown timing through the teardown skill preflight, invokes admin-pbn-network-teardown with the stage_2 action to retire domains and hosting, records the terminal archived state from the teardown output, and regenerates STATUS.html. Never retires domains before the cooldown window ends.
 version: "1.0.0"
 _schema_version: "3.0.0"
 model: sonnet

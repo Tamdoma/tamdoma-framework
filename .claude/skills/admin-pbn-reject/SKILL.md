@@ -2,7 +2,8 @@
 name: admin-pbn-reject
 aliases:
   - pbn-reject
-description: Reject selected satellite-network sites or stop the whole network at the human gate.
+description: |
+  Rejects selected satellite-network sites with explicit halt reasons or freezes the whole network at the human gate. Site-level rejection writes per-site halt_reason, marks each site halted, and resolves the checkpoint gate with approve so accepted sites continue; whole-network rejection resolves the gate with stop. Regenerates STATUS.html and never clears stopped checkpoint gates without the operator typing RESUME.
 version: "1.0.0"
 _schema_version: "3.0.0"
 model: sonnet

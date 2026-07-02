@@ -2,7 +2,8 @@
 name: admin-pbn-drip
 aliases:
   - pbn-drip
-description: Run the PBN drip cadence engine for live or handed-off satellite-network sites.
+description: |
+  Runs the PBN drip cadence engine for satellite-network sites that are live or handed off. Verifies at least one qualifying site exists, passes through to write-pbn-drip-cadence with the active network handoff, appends the emitted cadence record to drip_history, and regenerates STATUS.html. Never runs drip suggestions for non-live networks and never mutates deploy or teardown state.
 version: "1.0.0"
 _schema_version: "3.0.0"
 model: sonnet
