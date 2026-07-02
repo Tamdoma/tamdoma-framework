@@ -5,7 +5,7 @@ bindings:
   - path: libraries/seo-conversion-blueprint.md
 ---
 
-# Local Business Content Quick Reference
+# Write Content Quick Reference
 
 Default-loaded context for `write-content`. Provides 80/20 guidance for page writing.
 

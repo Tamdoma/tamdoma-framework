@@ -1,4 +1,4 @@
-# Local Business Content Templates
+# Write Content Templates
 
 Unit skeletons for `write-content`. Copy structure, fill with vectorized content.
 
