@@ -1,0 +1,18 @@
+id: quality-extra
+version: "1.0.0"
+description: Adds extra quality evidence after the build finishes.
+activation_mode: insert-or-skip
+nesting: forbidden
+phases:
+  - name: extra-prep
+    skill: test-verify
+    checkpoint: false
+    subroutines:
+      - validation/phase-check
+  - name: extra-review
+    skill: test-verify
+    checkpoint: false
+contributions:
+  - target_phase: build
+    subroutines:
+      - validation/contribution-check

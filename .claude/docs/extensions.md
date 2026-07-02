@@ -41,8 +41,10 @@ the target phase's own `subroutines[]`, then continues through
 `contributions[]` in manifest order.
 
 Input contributions merge into the target phase's `inputs` object.
-Colliding keys are composition errors, never silent overrides, because
-handoff inputs are verified before skill invocation.
+A colliding key whose value is identical after YAML parsing (structural
+equality) merges cleanly. Colliding keys with differing values are
+composition errors, never silent overrides, because handoff inputs are
+verified before skill invocation.
 
 ## V1 Limits
 

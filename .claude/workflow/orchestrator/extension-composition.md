@@ -53,7 +53,7 @@ For a target phase handoff:
 5. Append contributed `subroutines` after the target phase's own `subroutines[]`.
 6. Merge contributed `inputs` into the target phase `inputs` object.
 7. Halt on an exact duplicate final `subroutines` entry.
-8. Halt on an `inputs` key collision.
+8. On an `inputs` key collision, merge cleanly when both values are identical after YAML parsing (structural equality); halt when the values differ.
 
 The single-extension append and input-collision authoring rule lives in [Extensions](../../docs/extensions.md#contribution-merge). Keep that page as the authoring contract and this section as the multi-extension runtime merge order.
 
@@ -174,16 +174,16 @@ The contributed subroutine is indistinguishable from a blueprint-declared select
 
 ## Forward Verification Handoff
 
-`06s-verify-gates` should encode blocking checks for:
+`06s-verify-gates` encodes blocking checks for:
 
 - attach points that reference missing `after_phase` names
 - missing or dangling extension ids
 - selected ids that do not resolve
 - duplicate final `subroutines` entries after contribution merge
-- contributed `inputs` key collisions
+- contributed `inputs` key collisions with differing values (identical values after YAML parsing dedupe cleanly)
 - invalid merged `subroutines` targets
 
-Until that wave lands, this runbook is the authoritative human-readable runtime contract.
+This runbook remains the authoritative human-readable runtime contract.
 
 ## Non-Goals
 

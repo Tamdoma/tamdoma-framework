@@ -13,6 +13,8 @@ import { assert } from './harness/asserts';
 interface BlueprintPhase {
   name: string;
   skill: string;
+  inputs?: Record<string, unknown>;
+  subroutines?: string[];
 }
 
 interface BlueprintExtensionPoint {
@@ -28,7 +30,7 @@ interface BlueprintInfo {
   extensionPoints: BlueprintExtensionPoint[];
 }
 
-type ExtensionVerifyCheck = 'attach-point' | 'extension-schema' | 'phase-contracts' | 'subroutine';
+type ExtensionVerifyCheck = 'attach-point' | 'extension-schema' | 'merge-conflict' | 'phase-contracts' | 'subroutine';
 
 interface ExtensionVerifyFinding {
   check: ExtensionVerifyCheck;
@@ -94,7 +96,14 @@ function readBlueprint(filePath: string, root: string): BlueprintInfo | null {
     ? frontmatter.phases
         .filter((entry): entry is Record<string, unknown> => isRecord(entry))
         .filter((entry) => typeof entry.name === 'string' && typeof entry.skill === 'string')
-        .map((entry) => ({ name: String(entry.name), skill: String(entry.skill) }))
+        .map((entry) => ({
+          name: String(entry.name),
+          skill: String(entry.skill),
+          inputs: isRecord(entry.inputs) ? entry.inputs : undefined,
+          subroutines: Array.isArray(entry.subroutines)
+            ? entry.subroutines.filter((item): item is string => typeof item === 'string')
+            : undefined
+        }))
     : [];
   const extensionPoints = Array.isArray(frontmatter.extension_points)
     ? frontmatter.extension_points
@@ -303,6 +312,84 @@ function contributionSubroutineFindings(root: string, extension: ExtensionDefini
   return findings;
 }
 
+function mergeConflictFindings(root: string, blueprints: BlueprintInfo[], extensions: ExtensionDefinition[]): ExtensionVerifyFinding[] {
+  const findings: ExtensionVerifyFinding[] = [];
+  const extensionsById = new Map(extensions.map((extension) => [extension.id, extension]));
+
+  for (const blueprint of blueprints) {
+    const orderedExtensions: ExtensionDefinition[] = [];
+    const seenIds = new Set<string>();
+    for (const point of blueprint.extensionPoints) {
+      if (!Array.isArray(point.extension_ids)) continue;
+      for (const rawId of point.extension_ids) {
+        const extension = extensionsById.get(String(rawId));
+        if (!extension || seenIds.has(extension.id)) continue;
+        seenIds.add(extension.id);
+        orderedExtensions.push(extension);
+      }
+    }
+    if (orderedExtensions.length === 0) continue;
+
+    for (const phase of blueprint.phases) {
+      const inputOwners = new Map<string, { owner: string; value: unknown }>();
+      for (const [key, value] of Object.entries(phase.inputs ?? {})) {
+        inputOwners.set(key, { owner: `phase "${phase.name}"`, value });
+      }
+      const subroutineOwners = new Map<string, string>();
+      for (const entry of phase.subroutines ?? []) {
+        subroutineOwners.set(entry, `phase "${phase.name}"`);
+      }
+
+      for (const extension of orderedExtensions) {
+        for (let contributionIndex = 0; contributionIndex < extension.manifest.contributions.length; contributionIndex++) {
+          const contribution = extension.manifest.contributions[contributionIndex];
+          if (contribution.target_phase !== phase.name) continue;
+
+          const subroutines = contribution.subroutines ?? [];
+          for (let index = 0; index < subroutines.length; index++) {
+            const subroutine = subroutines[index];
+            const priorOwner = subroutineOwners.get(subroutine);
+            if (priorOwner !== undefined) {
+              findings.push({
+                check: 'merge-conflict',
+                file: extension.manifestPath,
+                field: `contributions[${contributionIndex}].subroutines[${index}]`,
+                extension_id: extension.id,
+                reason: `contributed subroutine duplicates the merged entry owned by ${priorOwner}`,
+                blueprint: blueprint.qualifiedName,
+                phase: phase.name,
+                subroutine
+              });
+              continue;
+            }
+            subroutineOwners.set(subroutine, `extension "${extension.id}"`);
+          }
+
+          for (const [key, value] of Object.entries(contribution.inputs ?? {})) {
+            const prior = inputOwners.get(key);
+            if (prior === undefined) {
+              inputOwners.set(key, { owner: `extension "${extension.id}"`, value });
+              continue;
+            }
+            if (Bun.deepEquals(prior.value, value, true)) continue;
+            findings.push({
+              check: 'merge-conflict',
+              file: extension.manifestPath,
+              field: `contributions[${contributionIndex}].inputs.${key}`,
+              extension_id: extension.id,
+              reason: `contributed inputs key "${key}" collides with a differing value owned by ${prior.owner}`,
+              blueprint: blueprint.qualifiedName,
+              phase: phase.name
+            });
+          }
+        }
+      }
+    }
+  }
+
+  return findings;
+}
+
 function collectExtensionVerifyFindings(root: string): ExtensionVerifyFinding[] {
   const registry = readExtensionRegistry(root);
   const blueprints = listBlueprints(root);
@@ -318,7 +405,8 @@ function collectExtensionVerifyFindings(root: string): ExtensionVerifyFinding[] 
     ...attachPointFindings(root, blueprints, extensionIds),
     ...registry.extensions.flatMap((extension) => phaseContractFindings(root, extension)),
     ...registry.extensions.flatMap((extension) => phaseSubroutineFindings(root, extension)),
-    ...registry.extensions.flatMap((extension) => contributionSubroutineFindings(root, extension, blueprints))
+    ...registry.extensions.flatMap((extension) => contributionSubroutineFindings(root, extension, blueprints)),
+    ...mergeConflictFindings(root, blueprints, registry.extensions)
   ].sort((left, right) => (
     left.check.localeCompare(right.check)
     || left.file.localeCompare(right.file)
@@ -400,6 +488,65 @@ test('subroutine fixture proves phase-level and contribution subroutines resolve
   assert(findings.some((finding) => finding.field.includes('contributions[0].subroutines')), 'expected contribution missing subroutine finding');
   assert(findings.some((finding) => finding.resolved_path?.endsWith('.claude/skills/test-verify/subroutines/validation/missing-phase-check.md')), 'expected phase-level resolved missing path');
   assert(findings.some((finding) => finding.blueprint === 'fixture/site' && finding.phase === 'build' && finding.skill === 'dev-build-astro' && finding.resolved_path?.endsWith('.claude/skills/dev-build-astro/subroutines/validation/missing-contribution-check.md')), 'expected contribution blueprint, phase, skill, and resolved missing path');
+});
+
+test('merge-conflict fixture proves phase-vs-extension inputs collision is blocking', () => {
+  const findings = fixtureFindings('fail-merge-input-phase');
+  assert(hasCheck(findings, 'merge-conflict'), `expected merge-conflict findings, got ${JSON.stringify(findings, null, 2)}`);
+  assert(findings.length === 1, `expected exactly one finding, got ${JSON.stringify(findings, null, 2)}`);
+  assert(findings[0].field === 'contributions[0].inputs.evidence_path', 'expected colliding inputs key field');
+  assert(findings[0].extension_id === 'quality-audit', 'expected contributing extension attribution');
+  assert(findings[0].reason.includes('phase "build"'), 'expected prior phase owner in reason');
+});
+
+test('merge-conflict fixture proves extension-vs-extension inputs collision across attach points is blocking', () => {
+  const findings = fixtureFindings('fail-merge-input-ext');
+  assert(hasCheck(findings, 'merge-conflict'), `expected merge-conflict findings, got ${JSON.stringify(findings, null, 2)}`);
+  assert(findings.length === 1, `expected exactly one finding, got ${JSON.stringify(findings, null, 2)}`);
+  assert(findings[0].field === 'contributions[0].inputs.report_path', 'expected colliding inputs key field');
+  assert(findings[0].extension_id === 'quality-extra', 'expected later-union contributor attribution');
+  assert(findings[0].reason.includes('extension "quality-audit"'), 'expected earlier-union prior owner in reason');
+});
+
+test('merge-conflict fixture proves self-conflict inputs collision is blocking', () => {
+  const findings = fixtureFindings('fail-merge-input-self');
+  assert(hasCheck(findings, 'merge-conflict'), `expected merge-conflict findings, got ${JSON.stringify(findings, null, 2)}`);
+  assert(findings.length === 1, `expected exactly one finding, got ${JSON.stringify(findings, null, 2)}`);
+  assert(findings[0].field === 'contributions[1].inputs.report_path', 'expected second contribution inputs key field');
+  assert(findings[0].extension_id === 'quality-audit', 'expected self-conflicting extension attribution');
+  assert(findings[0].reason.includes('extension "quality-audit"'), 'expected same extension as prior owner in reason');
+});
+
+test('merge-conflict fixture proves phase-vs-extension duplicate subroutine is blocking', () => {
+  const findings = fixtureFindings('fail-merge-subroutine-phase');
+  assert(hasCheck(findings, 'merge-conflict'), `expected merge-conflict findings, got ${JSON.stringify(findings, null, 2)}`);
+  assert(findings.length === 1, `expected exactly one finding, got ${JSON.stringify(findings, null, 2)}`);
+  assert(findings[0].field === 'contributions[0].subroutines[0]', 'expected duplicate subroutine entry field');
+  assert(findings[0].subroutine === 'validation/contribution-check', 'expected duplicated subroutine identity');
+  assert(findings[0].reason.includes('phase "build"'), 'expected prior phase owner in reason');
+});
+
+test('merge-conflict fixture proves extension-vs-extension duplicate subroutine is blocking', () => {
+  const findings = fixtureFindings('fail-merge-subroutine-ext');
+  assert(hasCheck(findings, 'merge-conflict'), `expected merge-conflict findings, got ${JSON.stringify(findings, null, 2)}`);
+  assert(findings.length === 1, `expected exactly one finding, got ${JSON.stringify(findings, null, 2)}`);
+  assert(findings[0].field === 'contributions[0].subroutines[0]', 'expected duplicate subroutine entry field');
+  assert(findings[0].extension_id === 'quality-extra', 'expected later-union contributor attribution');
+  assert(findings[0].reason.includes('extension "quality-audit"'), 'expected earlier-union prior owner in reason');
+});
+
+test('merge-conflict fixture proves self-conflict duplicate subroutine is blocking', () => {
+  const findings = fixtureFindings('fail-merge-subroutine-self');
+  assert(hasCheck(findings, 'merge-conflict'), `expected merge-conflict findings, got ${JSON.stringify(findings, null, 2)}`);
+  assert(findings.length === 1, `expected exactly one finding, got ${JSON.stringify(findings, null, 2)}`);
+  assert(findings[0].field === 'contributions[1].subroutines[0]', 'expected second contribution subroutine field');
+  assert(findings[0].extension_id === 'quality-audit', 'expected self-conflicting extension attribution');
+  assert(findings[0].reason.includes('extension "quality-audit"'), 'expected same extension as prior owner in reason');
+});
+
+test('identical-value inputs collision dedupes cleanly with zero findings', () => {
+  const findings = fixtureFindings('pass-input-dedupe');
+  assert(findings.length === 0, `expected no findings, got ${JSON.stringify(findings, null, 2)}`);
 });
 
 test('production extension registry and blueprint attach points verify cleanly', () => {
