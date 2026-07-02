@@ -706,7 +706,7 @@ All development sub-phases must use the shared execution-log convention at `/.cl
 1. Verify the ad promise and the landing-page promise still match.
 2. Verify no navigation distracts from the primary landing conversion path.
 3. Verify the build succeeds, the required routes exist, and assets are present.
-4. Verify form configuration, field mapping, and required environment setup.
+4. Verify form configuration, field mapping, required environment setup, the `forms.yaml` provenance chain back to operator intake, and — with per-run operator consent — live delivery evidence (`validation/form-integration` PASSes only on recorded delivery evidence; declined or unavailable probes report a delivery-unverified WARN).
 5. Verify page-speed readiness and variant drift against `variant-manifest.json`.
 6. Block deployment until all validation checks pass or are resolved.
 
@@ -992,7 +992,7 @@ These two phases are a continuous post-build handoff. Preflight validates the li
 **Validation criteria:**
 - Validation report shows all required checks passed
 - Variant drift check passed
-- Form integration check passed
+- Form integration check passed under the delivery-evidence verdict contract (PASS requires recorded delivery evidence; a delivery-unverified WARN is surfaced to the operator, never silently treated as PASS)
 
 **Failure action:** block
 
@@ -1175,7 +1175,8 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 - Pre-deploy validation must reject variants that diverge outside the approved variant-bearing slots.
 
 ### Form Requirements
-- All forms submit through the configured form provider.
+- All forms submit through the configured form provider, wired via the shared `forms/formspark` subroutine (provider rules live in `.claude/skills/_shared/libraries/formspark/INDEX.md`).
+- Every provider-backed form is declared in `/.spec/workspaces/[workspace]/deliverables/development/forms/forms.yaml` (`forms-config-v1`) with `source_ref` resolving to the operator intake artifact (`form-access-key.txt`).
 - `FORM_ACCESS_KEY` or equivalent required key is stored in environment configuration.
 - Field names and user-facing labels are documented in `field-mapping.md`.
 - Form validation, confirmation, and error states must be implemented before deployment.

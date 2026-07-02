@@ -126,7 +126,7 @@ For each CUSTOM page:
    - `"subsection"`: Split content, render overflow partition as a separate visual block below the parent section using `contentArea.overflow` classes
    - `"accordion"`: Render overflow items as `<details>`/`<summary>` elements within the parent section (CSS-only, no island)
    - `"readmore"`: Render overflow content in a truncated container with a show/hide toggle within the parent section
-6. **Wire Svelte islands** for interactive components (mobile menu, form validation, etc.)
+6. **Wire Svelte islands** for interactive components (mobile menu, form validation, etc.). When a page section renders a provider-backed form (Formspark), wire it by invoking `forms/formspark` (`.claude/skills/_shared/subroutines/forms/formspark.md`) instead of hand-writing submission code. Collect the returned `forms-config-v1` entry into the batch result for `finalize/page-assembly-finalize` — never write `forms.yaml` from this batch context.
 
 **Structured data consumption:** `data.sections[key]` is the primary content source for composition-mode CUSTOM pages. For a `content_source` with exactly one consumer, `key` is the bare metadata section identifier (e.g., `data.sections.hero`, `data.sections.faq`). For an N:1 writer source shared by multiple CUSTOM consumers, derive `key` from `kit/contracts.md` Section C as `<content_source>--<slug>` using the current composition section's `props.eyebrow` first and `props.heading` second. Every resolved-composition section has an entry (never absent). Each entry contains a `blocks[]` array of content units. Section container components render these blocks as child subcomponents — each block has optional `heading`, `content`, and `shape`.
 

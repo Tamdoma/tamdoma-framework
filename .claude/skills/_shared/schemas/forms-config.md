@@ -1,0 +1,78 @@
+---
+name: forms-config-v1
+type: schema
+version: "1.0.0"
+description: |
+  YAML schema for the per-project form declaration file. Declares every
+  provider-backed form a built project renders, with provenance back to the
+  operator intake artifact, so validation can trace rendered action URLs to
+  operator-supplied form IDs. Provider-neutral.
+---
+
+# Forms Config Schema (v1)
+
+## Purpose
+
+Defines the structure of `forms.yaml` — the build-time declaration of every
+provider-backed form in a project. Entries are produced by form-wiring
+subroutines (e.g., `forms/formspark`) and merged by the building skill's
+single-writer finalize pass. `validation/form-integration` consumes this file
+as the middle link of its provenance chain: rendered action URL → `forms.yaml`
+entry → operator intake artifact (`source_ref`).
+
+**Canonical path:** `/.spec/workspaces/[workspace]/deliverables/development/forms/forms.yaml`
+
+## Top-Level Structure
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `$schema` | string | Yes | Must be `"forms-config-v1"` |
+| `generated` | string | Yes | ISO 8601 date the file was last merged |
+| `forms` | array | Yes | One entry per declared form |
+
+## Per-Form Entry
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `provider` | string | Yes | Form backend identifier (e.g., `formspark`). Not an enum — new providers add values, not schema versions. |
+| `form_id` | string | Yes | Provider-issued form identifier |
+| `name` | string | Yes | Human-readable form name |
+| `owner` | string | Yes | Business/client identifier the form belongs to |
+| `action` | string | Yes | Full rendered action/submission URL |
+| `mode` | enum | Yes | `static` (full-page HTML submission) or `ajax` (scripted submission) |
+| `source` | string | Yes | Page or route identifier where the form renders |
+| `source_ref` | path | Yes | Operator intake artifact the `form_id` was taken from. Must resolve to an existing file. |
+
+## Example
+
+```yaml
+$schema: forms-config-v1
+generated: "2026-07-02"
+forms:
+  - provider: formspark
+    form_id: "AbCdEfGh"
+    name: "Lead capture"
+    owner: "acme-dental"
+    action: "https://submit-form.com/AbCdEfGh"
+    mode: ajax
+    source: "/"
+    source_ref: "/.spec/shared/business/integrations/form-access-key.txt"
+```
+
+## Validation Rules
+
+Consumed by `validation/form-integration` on provider-form-bearing projects:
+
+1. Every rendered form action URL must match the `action` of exactly one
+   entry — an undeclared rendered form ID is a FAIL.
+2. Every entry's `source_ref` must resolve to an existing operator intake
+   artifact — an untraceable declaration is a FAIL.
+3. A provider-form-bearing project with no `forms.yaml` at the canonical path
+   is a FAIL.
+
+## Single-Writer Rule
+
+`forms.yaml` is written only from a single-writer finalize context (e.g.,
+`dev-build-astro` `finalize/page-assembly-finalize`). Per-page or per-batch
+contexts hand their entries to finalize; they never create or update this
+file directly. This prevents lost updates from bounded parallel batches.

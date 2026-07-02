@@ -142,17 +142,35 @@ exact schema:
 List only routes stamped through Step 5. Do not include the 404 route and do not infer
 intent from routes the project override kept indexable.
 
-### Step 7: Return
+### Step 7: Merge Form Declarations
+
+Collect the `forms-config-v1` entries returned by the page batches (pages that
+invoked `forms/formspark` during island wiring). When at least one entry
+exists, create or update
+`/.spec/workspaces/[workspace]/deliverables/development/forms/forms.yaml` per
+`.claude/skills/_shared/schemas/forms-config.md`:
+
+1. Read the existing `forms.yaml` when present; otherwise start a new
+   `$schema: forms-config-v1` document.
+2. Merge each collected entry, keyed by (`action`, `source`): replace an
+   existing entry with the same key, append otherwise. Never drop entries for
+   pages outside this run's batches.
+3. Update `generated` and write the file once.
+
+This finalize pass is the single writer of `forms.yaml`; page batches only
+hand entries here. When no batch returned entries, do not create the file.
+
+### Step 8: Return
 
 ```
 DONE
 Log: [handoff.outputs.log_path]
-Page files: [src/pages/404.astro or unchanged; archetype pages stamped or unchanged; .indexability-intent.json]
+Page files: [src/pages/404.astro or unchanged; archetype pages stamped or unchanged; .indexability-intent.json; forms.yaml when form entries were merged]
 ```
 
 ## Output
 
-After finalize completes, the Astro project has a real `src/pages/404.astro` unless a project-authored override was already present, and `.indexability-intent.json` records the nonindexable archetype routes stamped by this finalization pass.
+After finalize completes, the Astro project has a real `src/pages/404.astro` unless a project-authored override was already present, `.indexability-intent.json` records the nonindexable archetype routes stamped by this finalization pass, and `forms.yaml` declares every provider-backed form the batches wired (when any).
 
 ## Validation Checklist
 
@@ -168,3 +186,4 @@ After finalize completes, the Astro project has a real `src/pages/404.astro` unl
 - [ ] Archetype pages are stamped with exact bare `noindex` through `slot="head"`.
 - [ ] Project-authored indexability overrides are left unchanged.
 - [ ] `.indexability-intent.json` lists only the routes stamped through the archetype mechanism.
+- [ ] `forms.yaml` is written only by this finalize pass, merges without dropping entries from other batches, and is not created when no form entries were returned.
