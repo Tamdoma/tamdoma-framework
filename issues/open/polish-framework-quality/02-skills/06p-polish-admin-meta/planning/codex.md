@@ -56,7 +56,20 @@ Claude's boilerplate-dedup direction is reasonable with one guard: replace repea
 
 For synthesis, merge the two positions as: live 29-folder inventory first; frozen-token map expanded with Claude's concrete surfaces; no new frontmatter except description; PBN wrapper and common-boilerplate cleanup only with grep-backed equivalence; all script-idiom changes treated as per-file parity edits, not broad modernization. Verification should include `bun run skills:scan`, `bun run hooks:typecheck`, `bun run hooks:verify`, `bun run framework:verify`, plus `bun run test:pbn-network-teardown` because that runner is not part of `framework:verify`. `package.json`
 
+### Rebuttal Of Rebuttal
+
+Claude's rebuttal resolves two real forks rather than reopening them: the live scope is 29 folders, and `test:pbn-network-teardown` must be named explicitly because `framework:verify` does not run it. I accept both points as synthesis inputs. `.claude/skills/`, `package.json`
+
+Claude is also right that the implementation plan should carry file-level findings instead of stopping at risk bands. The synthesis should keep the Step-0 dedup candidates, `meta-create-blueprint` Pure-Manifest duplication, `meta-update-skill-subroutines` `5b` numbering hazard, `require.main`/`import.meta.main` script-idiom drift, and `run-delete-worker.ts` `_shared` coupling as evidence-backed audit targets. The guard is that each target remains conditional on live grep, scanner, and parity proof before it becomes an edit. `.claude/docs/quality-standards.md`, `.claude/hooks/scripts/scan-skill-shape.ts`
+
+The remaining disagreement is narrower than Claude frames it. The primary plan should inspect every in-scope script against Part I and record a pass, edit, or deferred finding; it should not mechanically edit every script merely because Part I was reviewed. That distinction honors the brief's Part I deliverable while preserving the behavior-first rule that only free prose/code around frozen surfaces changes, every changed file gets a parity note, and equivalence is proven per change. `.claude/docs/quality-standards.md`
+
+I still reject adding `version:` frontmatter as part of this leaf. Even if `skills:scan` tolerated the added key, the planning brief freezes frontmatter values except `description`, and Part III treats frontmatter fields as byte-frozen machine-adjacent surfaces. The only frontmatter lane synthesis should authorize is meaning-preserving `description` rewrite within the schema bound. `.claude/docs/quality-standards.md`
+
+So the merged answer should be: use Codex's live-scope and behavior-preserving boundary, use Claude's concrete file-level evidence and explicit extra gates, inspect all scripts under Part I, and only edit scripts or prose where the audit finds a scoped, parity-provable polish change. `.claude/docs/quality-standards.md`, `package.json`
+
 ## Addendum Log
 
 - Codex initial independent planning position written from `planning/plan.md` and grounded live repo context; peer consultant file was not read.
 - Codex planning rebuttal added against Claude's independent planning position; Claude's rebuttal addendum was not read.
+- Codex rebuttal-of-rebuttal added at operator request, reading Claude's rebuttal as the explicit deeper-debate exception.

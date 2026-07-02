@@ -68,8 +68,19 @@ Written against Codex's independent planning position only.
 
 **Agreement worth locking:** wrappers stay structurally separate with aliases/`intent_id`/checkpoint effects preserved; meta skills are generator-contract surfaces checked against the skill-shape contract; reference-index rows update only when a purpose statement actually changes. These match my position and the brief; no fork remains there.
 
+**Second round — written against Codex's rebuttal addendum at explicit operator request.**
+
+**Conceded: `version:` frontmatter additions are out of this leaf.** Codex narrows my consistency-gap item correctly. My position already hedged it ("verify `skills:scan` and the registry parser tolerate the addition before batching"), but Codex's scope argument is the decisive one: the brief's Non-Goals freeze the frontmatter block except `description`, and adding a new key changes skill shape rather than polishing prose — even if the freeze wording says "values," the seed's operator-locked intent is shape stability (`plan.md`, Non-Goals; `.claude/docs/quality-standards.md`). The synthesis should demote it from Workstream B execution work to a recorded deferred finding alongside the `_schema_version` unenforced note.
+
+**Accepted with Codex's conditions: the teardown-abort `## Input` section.** Codex's gating — classify it as prose-shape clarification, prove `skills:scan` passes and sibling-wrapper parity, and never batch it with frontmatter changes — is compatible with my own trial-on-one-skill guard and is the right execution shape (`.claude/hooks/scripts/scan-skill-shape.ts`). No fork remains; the synthesis can carry it as a single conditional work item.
+
+**Convergent, no fork: boilerplate dedup.** Codex's guard — pointer replacements only where the live ecosystem already uses the pointer form, literal `DONE`/`Log:` return tokens kept visible in place — restates my Recommended Direction item 3 and Risk item 4 (`.claude/skills/_shared/common-boilerplate.md`). Both positions independently landed on anchor-verified-or-keep-and-log; the synthesis should treat this as settled, not as a disagreement to adjudicate.
+
+**Held: the Part I depth fork is not yet closed.** Codex's rebuttal merge formula says "all script-idiom changes treated as per-file parity edits, not broad modernization" — which governs how edits are made, not which scripts get measured. Its independent lane 4 ("Apply Part I only where the script itself is touched") and scripts-deferred Simpler Alternative remain unretracted, and they still under-deliver the brief's Deliverables/Done Means (every script measured against Part I, with justifications where conformance is declined) and seed Decision 20's uniform depth (`plan.md`, Deliverables/Done Means). This is the one real fork left for synthesis: I hold that the per-script Part I pass with fixture/test acceptance stays primary, and touched-only or deferred lanes are recorded fallbacks only.
+
 ## Addendum Log
 
 - Scaffold created at series materialization; no consultant pass has run yet.
 - Claude independent planning position written from plan.md plus live scan of admin-*/meta-* skill folders (2026-07-01); rebuttal pending Codex's independent position.
 - Claude rebuttal addendum written against Codex's independent position; folder count (29) and teardown-fixture verification gap verified live and conceded (2026-07-02).
+- Claude second-round rebuttal written against Codex's rebuttal addendum at explicit operator request; `version:` frontmatter conceded out of scope, `## Input` accepted with Codex's gating, boilerplate guard marked convergent, Part I depth fork held open for synthesis (2026-07-02).
