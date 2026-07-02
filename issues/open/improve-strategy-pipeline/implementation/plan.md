@@ -90,14 +90,14 @@ Pending.
 
 ## Regression Checklist
 
-- [ ] Unselected extension: composed sequence and ordinary handoffs byte-identical to baseline `phases[]` for all three website blueprints.
-- [ ] Standalone strategy runs (outside the extension) unchanged apart from the rename; every producer scope still dispatches to its leaf subroutine.
-- [ ] `.spec/shared/business/` intake structure and required-file validation unchanged.
-- [ ] Post-rename scan: every surviving `7R` classified as intentional R1–R7 slice terminology.
-- [ ] Post-distill-addition grep: no residual "18"-count sentence contradicting the enum.
-- [ ] Member-diff clean per improved phase (no artifact member added or removed).
-- [ ] `bun run hooks:verify`, `bun run framework:verify`, `bun .claude/hooks/tests/test-blueprint-extension-points.ts`, `bun .claude/hooks/tests/test-extension-verify-gates.ts` all green at each change-set boundary that touches their surfaces.
-- [ ] Final diff inspected for accidental runtime behavior.
+- [x] Unselected extension: composed sequence and ordinary handoffs byte-identical to baseline `phases[]` for all three website blueprints.
+- [x] Standalone strategy runs (outside the extension) unchanged apart from the rename; every producer scope still dispatches to its leaf subroutine.
+- [x] `.spec/shared/business/` intake structure and required-file validation unchanged.
+- [x] Post-rename scan: every surviving `7R` classified as intentional R1–R7 slice terminology.
+- [x] Post-distill-addition grep: no residual "18"-count sentence contradicting the enum.
+- [x] Member-diff clean per improved phase (no artifact member added or removed).
+- [x] `bun run hooks:verify`, `bun run framework:verify`, `bun .claude/hooks/tests/test-blueprint-extension-points.ts`, `bun .claude/hooks/tests/test-extension-verify-gates.ts` all green at each change-set boundary that touches their surfaces.
+- [x] Final diff inspected for accidental runtime behavior.
 
 ## Rollout Notes
 
