@@ -20,7 +20,7 @@ Invoke during Step 3 of arch-design-landing-wireframe.
 
 ### Hero Section Requirements
 
-The above-fold area MUST include:
+The above-fold area must include:
 
 **1. H1 (Message Match):**
 - Matches ad promise exactly

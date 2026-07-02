@@ -1,12 +1,12 @@
 # Analytics Config Contracts
 
-Hard rules and schemas for `arch-create-analytics-config`. All subroutines MUST follow these contracts.
+Hard rules and schemas for `arch-create-analytics-config`. All subroutines must follow these contracts.
 
 ## Handoff Validation Contract
 
 ### Required Schema
 
-The handoff file MUST have:
+The handoff file must have:
 ```yaml
 $schema: handoff-v1
 ```
@@ -98,10 +98,10 @@ gsc:
 
 When `analytics_requirements` is null/missing:
 
-1. Skill MUST read goals from `/.spec/shared/business/goals/conversion.md`
-2. Skill MUST map plain-English goals to structured `goals[]` (see Goal Parsing Contract)
-3. Skill MUST prompt user for consent preferences
-4. Skill MUST write derived inputs to `inputs-derived.json` for audit
+1. Skill must read goals from `/.spec/shared/business/goals/conversion.md`
+2. Skill must map plain-English goals to structured `goals[]` (see Goal Parsing Contract)
+3. Skill must prompt user for consent preferences
+4. Skill must write derived inputs to `inputs-derived.json` for audit
 5. Derived `analytics_requirements` has same schema as explicit input
 
 ### Goal Parsing Contract
@@ -191,7 +191,7 @@ For reliable apply mode execution:
 
 ### Required Resources
 
-Every execution MUST create:
+Every execution must create:
 
 1. **All Pages trigger** (via Tamdoma, not GTM built-in)
 2. **GA4 Configuration tag** (fires on All Pages, before event tags)
@@ -200,7 +200,7 @@ Every execution MUST create:
 
 ### E-commerce Goals
 
-E-commerce goal_types (view_item, add_to_cart, purchase, etc.) MUST include:
+E-commerce goal_types (view_item, add_to_cart, purchase, etc.) must include:
 - `transaction_id` parameter
 - `items` parameter
 - `value` parameter
@@ -243,13 +243,13 @@ Default conversions (mark in GA4 Admin when mode=apply):
 
 ### Config File Rules
 
-1. `$schema` MUST be `analytics-config-v1`
-2. `project_slug` MUST match handoff input
-3. Container type SHOULD be `gtm` (recommended); `ga4-direct` supported but limits features (no Clarity, no custom tags)
-4. `mode` and `api_mode` fields MUST reflect actual execution
-5. Consent default MUST be `denied` when consent is required or jurisdiction is unknown; it MAY be `granted` only for confirmed opt-out-only/no-consent-required analytics, and that grant means `analytics_storage` only
+1. `$schema` must be `analytics-config-v1`
+2. `project_slug` must match handoff input
+3. Container type should be `gtm` (recommended); `ga4-direct` supported but limits features (no Clarity, no custom tags)
+4. `mode` and `api_mode` fields must reflect actual execution
+5. Consent default must be `denied` when consent is required or jurisdiction is unknown; it may be `granted` only for confirmed opt-out-only/no-consent-required analytics, and that grant means `analytics_storage` only
 6. Public analytics IDs are non-secret and must be written to the committed generated-project sink `src/data/analytics.public.json`
-7. `container.public_id_sink.key` MUST be `gtm_container_id` for `gtm` and `ga4_measurement_id` for `ga4-direct`
+7. `container.public_id_sink.key` must be `gtm_container_id` for `gtm` and `ga4_measurement_id` for `ga4-direct`
 
 ## Apply Branch Contract
 
@@ -366,14 +366,14 @@ array as its only signal; use an explicit region such as `us_ca` and
 ### Consent Gating Requirement
 
 When `privacy.consent.default: denied`:
-- Site MUST set Consent Mode defaults BEFORE loading GTM
+- Site must set Consent Mode defaults before loading GTM
 - OR delay loading GTM until consent granted
 
 See `libraries/consent-patterns.md` for implementation patterns.
 
 ### Clarity Consent Note
 
-Clarity does NOT automatically respect Consent Mode. The GTM tag MUST be explicitly configured with `consentSettings.consentStatus: "required"` for `analytics_storage`.
+Clarity does not automatically respect Consent Mode. The GTM tag must be explicitly configured with `consentSettings.consentStatus: "required"` for `analytics_storage`.
 
 ## Execution Log Contract
 

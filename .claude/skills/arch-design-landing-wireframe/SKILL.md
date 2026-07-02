@@ -127,7 +127,7 @@ This skill runs Step 0 and any Step 0.x startup/context-loading steps before tar
 
 ### Step 0: Load Handoff (BLOCKING)
 
-**CRITICAL: This step runs FIRST before any other work.**
+**This step runs first, before any other work.**
 
 1. Read handoff JSON from `$ARGUMENTS`
 2. If `$ARGUMENTS` is empty: `HALT: MISSING_INPUT: [handoff_path]`
@@ -141,7 +141,7 @@ This skill runs Step 0 and any Step 0.x startup/context-loading steps before tar
 
 ### 1. Input Validation (BLOCKING)
 
-Before proceeding, verify ALL required inputs.
+Before proceeding, verify all required inputs.
 
 **Required Inputs:**
 - [ ] Offer description: [value or MISSING]
@@ -156,14 +156,14 @@ Before proceeding, verify ALL required inputs.
    - Check `/.spec/shared/business/campaigns/` for campaign info
    - Check `/.spec/shared/business/goals/` for objectives and audience
    - Check orchestrator context for offer details
-3. **HALT if still missing** - If ANY required input is MISSING after search:
-   - DO NOT proceed with invented data
+3. **HALT if still missing** - If any required input is MISSING after search:
+   - Do not proceed with invented data
    - Return immediately: "HALT: MISSING_INPUT: [list of missing inputs]"
    - Orchestrator will gather inputs and re-spawn
 
-**REQUIRED OUTPUT (before proceeding to Step 2):**
+**Required output (before proceeding to Step 2):**
 
-You MUST output this validation block before any processing:
+Output this validation block before any processing:
 
 ```
 INPUT VALIDATION
@@ -244,7 +244,7 @@ Use `subroutines/ascii/wireframe-generation.md` for the standard landing page AS
 
 ### 8. Reference Conversion Patterns
 
-**REQUIRED:** Load `libraries/conversion-patterns.md` for proven high-converting layouts (hero, benefits, social proof, form, CTA, urgency/scarcity, FAQ, footer).
+Load `libraries/conversion-patterns.md` for proven high-converting layouts (hero, benefits, social proof, form, CTA, urgency/scarcity, FAQ, footer).
 
 Use these patterns as starting points. Document any deviations in wireframe notes.
 
@@ -252,7 +252,7 @@ Use these patterns as starting points. Document any deviations in wireframe note
 
 Use `kit/wireframe.template.md` format.
 
-**CRITICAL STRUCTURE:** Wireframe MUST follow this structure:
+The wireframe must follow this structure:
 
 1. **Page Wireframe (Full Page ASCII)** - Complete page layout showing all sections
 2. **Section Explanations** - Purpose, Content, Conversion Role for each section
@@ -299,7 +299,7 @@ Log must include:
 
 ### Return Format (CC2.x Uniform)
 
-**CRITICAL: Return ONLY this format:**
+**Return only this format:**
 ```
 DONE
 Log: [handoff.outputs.log_path]
@@ -392,7 +392,7 @@ Before completing, verify:
 - [ ] Footer minimal (no navigation, legal only)
 
 ### Landing Page Characteristics
-- [ ] NO main navigation menu
+- [ ] No main navigation menu
 - [ ] Single primary CTA (not multiple competing actions)
 - [ ] Every section drives toward conversion
 - [ ] Mobile-first CTA placement considered

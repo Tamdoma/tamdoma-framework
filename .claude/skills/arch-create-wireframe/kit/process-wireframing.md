@@ -247,9 +247,9 @@ Competitors analyzed: [N URLs across M template types]
 
 - [ ] Each wireframe uses section-list format (ordered list of kebab-case IDs)
 - [ ] Section list exists and is numbered in every wireframe
-- [ ] NO Required/Optional element lists in wireframes
-- [ ] NO character/word count limits specified anywhere
-- [ ] NO paragraph count mandates specified anywhere
+- [ ] No Required/Optional element lists in wireframes
+- [ ] No character/word count limits specified anywhere
+- [ ] No paragraph count mandates specified anywhere
 
 ### Content Validation
 

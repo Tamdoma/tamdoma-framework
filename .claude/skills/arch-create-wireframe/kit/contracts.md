@@ -8,7 +8,7 @@ purpose: Wireframe contracts for all scopes
 
 ## Section List Format
 
-Every wireframe MUST use this simplified format — section names and order only:
+Every wireframe must use this simplified format — section names and order only:
 
 ```markdown
 ---
@@ -32,7 +32,7 @@ See `/.claude/skills/_shared/constants/section-markers.json` for the formal sect
 
 Traceability metadata must not be embedded in public `wireframes/<wireframe_stem>.md` files. The public markdown contract remains only the numbered `## Sections` list.
 
-## What Wireframes Do NOT Contain
+## What Wireframes Do Not Contain
 
 - **No Required/Optional element lists** — the writer decides what elements go in each section
 - **No paragraph mandates** — content depth is determined by the writer
@@ -100,7 +100,7 @@ Validated waiver records are promoted from each template sidecar into `_wirefram
 |------------------|--------|
 | < 20K tokens | Ideal — write all wireframes in one pass |
 | 20-30K tokens | Near limit, batch if many custom pages |
-| > 30K tokens | **MUST use batched delivery** |
+| > 30K tokens | Batched delivery required |
 
 ### Estimation Formula
 

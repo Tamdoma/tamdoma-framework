@@ -21,9 +21,9 @@ Count physical locations. Determine if single or multi-location.
 
 Group services into 3-5 categories. Each service becomes a page.
 
-**CRITICAL — Category Pages Rule:**
+**Category Pages Rule:**
 - When `category_hub_pages = false` (default): Categories are **navigation groupings only**. No `/services/<category>/` URLs are created. Services are direct children of `/services/`.
-- When `category_hub_pages = true`: Create category hub pages at `/services/<category>/`. Services remain at `/services/<service>/` (flat URLs, NOT nested under categories).
+- When `category_hub_pages = true`: Create category hub pages at `/services/<category>/`. Services remain at `/services/<service>/` (flat URLs, not nested under categories).
 
 ### PLB-3. Identify Important Services
 
@@ -47,12 +47,12 @@ Create SERVICE-LOCATION pages for competitive markets (3-level URLs).
 ### PLB-6. Design Navigation
 
 1. Home
-2. **Locations** (dropdown with all locations) — TOP PRIORITY
+2. **Locations** (dropdown with all locations) — top priority
 3. Services (dropdown)
 4. About
 5. Contact (CTA)
 
-**CRITICAL:** Locations BEFORE Services in navigation.
+Locations come **before** Services in navigation.
 
 ---
 
@@ -71,9 +71,9 @@ See `libraries/geo-hierarchy-guide.md` for full rules.
 
 Group services into 3-5 categories. Each service becomes a page.
 
-**CRITICAL — Category Pages Rule:**
+**Category Pages Rule:**
 - When `category_hub_pages = false` (default): Categories are **navigation groupings only**. No `/services/<category>/` URLs are created. Services are direct children of `/services/`.
-- When `category_hub_pages = true`: Create category hub pages at `/services/<category>/`. Services remain at `/services/<service>/` (flat URLs, NOT nested under categories).
+- When `category_hub_pages = true`: Create category hub pages at `/services/<category>/`. Services remain at `/services/<service>/` (flat URLs, not nested under categories).
 
 ### SAB-4. Identify Important Services
 
@@ -98,12 +98,12 @@ Create SERVICE-AREA-COMBO pages for competitive markets (3-level URLs).
 ### SAB-7. Design Navigation
 
 1. Home
-2. **Service Areas** (dropdown with all areas) — TOP PRIORITY
+2. **Service Areas** (dropdown with all areas) — top priority
 3. Services (dropdown)
 4. About
 5. Contact (CTA)
 
-**CRITICAL:** Service Areas BEFORE Services in navigation.
+Service Areas come **before** Services in navigation.
 
 ---
 
@@ -144,18 +144,18 @@ Run through all validation items from `kit/contracts.md` before completion.
 
 ### Category Hub Validation
 - [ ] If `category_hub_pages = false`: No `/services/<category>/` URLs exist
-- [ ] If `category_hub_pages = false`: Categories do NOT appear in the site tree diagram
+- [ ] If `category_hub_pages = false`: Categories do not appear in the site tree diagram
 - [ ] If `category_hub_pages = false`: Service URLs are flat
 - [ ] If `category_hub_pages = true`: Category hub pages exist and are counted in CUSTOM total
 
 ### PLB-Specific
-- [ ] **Locations appears BEFORE Services in navigation**
+- [ ] Locations appears before Services in navigation
 - [ ] Location keywords: `[business type] in [city]`
 - [ ] Each location has physical address
 
 ### SAB-Specific
-- [ ] **Service Areas appears BEFORE Services in navigation**
-- [ ] **Service areas target PARENT GEO (county, not city)**
+- [ ] Service Areas appears before Services in navigation
+- [ ] Service areas target PARENT GEO (county, not city)
 - [ ] Service Area keywords include base location in parentheses
 
 ## Quality Criteria

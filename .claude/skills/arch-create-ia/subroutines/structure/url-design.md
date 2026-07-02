@@ -81,12 +81,12 @@ Hub pages are CUSTOM template type.
 **Category Hub Pages (Only When `category_hub_pages = true` — Local scope):**
 - Create additional pages at `/services/[category-slug]/` for each service category
 - These are CUSTOM template type
-- Services remain at `/services/[service-slug]/` (NOT nested under category URLs)
+- Services remain at `/services/[service-slug]/` (not nested under category URLs)
 
 **Default Behavior (`category_hub_pages = false` — Local scope):**
 - No `/services/[category]/` URLs exist
 - Categories are visual groupings on the `/services/` hub page and in navigation
-- Categories are NOT pages and have NO URLs
+- Categories are not pages and have no URLs
 
 ### URL Uniqueness
 

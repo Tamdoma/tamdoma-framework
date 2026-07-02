@@ -171,8 +171,8 @@ analytics:
 **Key points:**
 - Requires GTM container (not supported with `ga4-direct`)
 - Skill asks user if they want Clarity unless handoff has `providers.clarity: true`
-- **Consent gating is REQUIRED**: The GTM tag must be configured to require `analytics_storage` consent
-- **Clarity does NOT auto-pause** based on Consent Mode - the tag must be explicitly gated
+- **Consent gating is required**: The GTM tag must be configured to require `analytics_storage` consent
+- Clarity does not auto-pause based on Consent Mode - the tag must be explicitly gated
 - GTM variable `{{Clarity Project ID}}` must exist (Constant type) or the tag will not work
 - See `kit/config-schema.yaml` for canonical config format
 

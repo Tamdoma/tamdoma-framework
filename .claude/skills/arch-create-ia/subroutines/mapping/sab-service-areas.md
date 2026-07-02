@@ -61,12 +61,12 @@ Services Hub
     └── Annual Inspection
 ```
 
-**CRITICAL - Category Pages Rule:**
+**Category Pages Rule:**
 
 When `category_hub_pages = false` (default):
-- Categories are **navigation/taxonomy groupings only** — they are NOT pages
-- Categories have NO URLs
-- Categories do NOT appear in page counts or site tree diagram
+- Categories are **navigation/taxonomy groupings only** — they are not pages
+- Categories have no URLs
+- Categories do not appear in page counts or site tree diagram
 - Categories appear only in `navigation.md` as non-clickable headers
 - Each service becomes a page at `/services/[service-slug]/` (flat structure)
 

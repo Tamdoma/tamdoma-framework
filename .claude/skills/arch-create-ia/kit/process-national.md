@@ -160,7 +160,7 @@ Run through all validation items.
 - [ ] Spoke articles link back to their pillar
 
 ### B2B-Specific
-- [ ] Solutions appear BEFORE Industries in navigation
+- [ ] Solutions appear before Industries in navigation
 - [ ] Industry pages cross-link to relevant solutions
 - [ ] Case studies linked from industry pages
 - [ ] Pricing page exists (or explicit decision to omit with rationale)

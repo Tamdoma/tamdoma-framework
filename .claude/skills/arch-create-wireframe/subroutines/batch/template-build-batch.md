@@ -64,11 +64,11 @@ Processes definition and pattern-referencing steps for a batch of template types
 | Write template-local sidecar at `output_path/_section-source-map/<wireframe_stem>.yaml` | Yes | Template-local output, parallel-safe |
 | Execute `definition/section-skeleton` | Yes | Template-local |
 | Execute `patterns/section-referencing` | Yes | Template-local |
-| Execute `research/page-section-intelligence` | **NO** | External fan-out — prep only |
-| Write `_section-research.yaml` | **NO** | Shared artifact — immutable |
-| Write `_wireframe-notes.md` | **NO** | Shared artifact — finalize only |
-| Use WebSearch or browser automation | **NO** | External research — prep only |
-| Spawn Task for individual types | **NO** | Inline execution only |
+| Execute `research/page-section-intelligence` | No | External fan-out — prep only |
+| Write `_section-research.yaml` | No | Shared artifact — immutable |
+| Write `_wireframe-notes.md` | No | Shared artifact — finalize only |
+| Use WebSearch or browser automation | No | External research — prep only |
+| Spawn Task for individual types | No | Inline execution only |
 
 ## Input
 
