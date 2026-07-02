@@ -175,7 +175,7 @@ Write wireframes to the deliverable directory specified in the handoff:
 
 ## Step 7: Run Section Traceability Gate
 
-Run cross-reference traceability gate (`finalize/section-traceability`). On HALT, the run aborts before any further finalize writes.
+Run the cross-reference traceability gate (`finalize/section-traceability`). On HALT, the run aborts before any further finalize writes.
 
 ### Gate Inputs
 

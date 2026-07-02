@@ -119,7 +119,6 @@ Section identifiers use the format defined in `/.claude/skills/_shared/constants
 
 > **BLOCKING PREREQUISITE:** Before dispatching, execute Step 0 and all Step 0.x steps in ## Process. Skipping causes silent data loss.
 
-
 Supported partitions: `extraction`, `research`, `definition`, `patterns`, `prep`, `batch`, `finalize`
 
 ### Return Format (CC2.x Uniform)
