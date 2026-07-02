@@ -204,12 +204,12 @@ function halt(code: string, message: string, context: object): never {
   throw new Error(JSON.stringify({ code, message, context }));
 }
 
-function isBrandArchetype(value: string): value is BrandArchetype {
-  return (BRAND_ARCHETYPES as readonly string[]).includes(value);
+function isBrandArchetype(value: unknown): value is BrandArchetype {
+  return (BRAND_ARCHETYPES as readonly string[]).includes(String(value));
 }
 
-function isTemperament(value: string): value is Temperament {
-  return (TEMPERAMENTS as readonly string[]).includes(value);
+function isTemperament(value: unknown): value is Temperament {
+  return (TEMPERAMENTS as readonly string[]).includes(String(value));
 }
 
 function isSiteType(value: string): value is SiteType {
@@ -248,7 +248,7 @@ function validateHandoff(handoff: PartialPersonaHandoff): PersonaHandoff {
     halt('invalid_handoff', 'Handoff is missing archetype_blacklist array.', { path: 'inputs.archetype_blacklist' });
   }
   const archetypeBlacklist = handoff.inputs.archetype_blacklist.map((cell, index): BlacklistCell => {
-    if (cell === null || !isBrandArchetype(String(cell.brand_archetype)) || !isTemperament(String(cell.temperament))) {
+    if (cell === null || !isBrandArchetype(cell.brand_archetype) || !isTemperament(cell.temperament)) {
       halt('invalid_blacklist_cell', 'Blacklist cells must use the v1 taxonomy.', { index, cell });
     }
     return {
@@ -260,7 +260,7 @@ function validateHandoff(handoff: PartialPersonaHandoff): PersonaHandoff {
   let archetypeOverride: ArchetypeOverride | undefined;
   if (handoff.inputs.archetype_override !== undefined && handoff.inputs.archetype_override !== null) {
     const override = handoff.inputs.archetype_override;
-    if (!isBrandArchetype(String(override.brand_archetype)) || (override.temperament !== undefined && !isTemperament(String(override.temperament)))) {
+    if (!isBrandArchetype(override.brand_archetype) || (override.temperament !== undefined && !isTemperament(override.temperament))) {
       halt('invalid_archetype_override', 'Override must use the v1 taxonomy.', { override });
     }
     archetypeOverride = override.temperament === undefined
@@ -497,7 +497,7 @@ function validatePersona(persona: Persona): void {
   const schema = readJson<object>(join(skillDir, 'data', 'persona.schema.json'));
   const ajv = new Ajv2020({ allErrors: true, strict: false });
   const validate = ajv.compile(schema);
-  if (!validate(persona as object)) {
+  if (!validate(persona)) {
     halt('persona_schema_invalid', ajv.errorsText(validate.errors), { persona_id: personaId });
   }
 }
