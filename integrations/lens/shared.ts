@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { exchangeAgentSession } from '../_internal/auth';
 import { describeHttpError } from '../_internal/errors';
 import type { ExchangePayloadBuilderInput, IntegrationContext, ResolveArtifactIdInput } from '../_internal/types';
 
@@ -131,6 +132,71 @@ export function buildLensExchangePayload(input: ExchangePayloadBuilderInput): Re
     requestedScopes: input.scopes,
     ttlSec: 900
   };
+}
+
+export interface LensApiKeyReveal {
+  hasActiveKey: boolean;
+  keyPrefix: string;
+  keyLast4: string;
+  createdAt: number;
+  oneTimeApiKey: string | null;
+}
+
+function getLensPartnerApiKey(ctx: IntegrationContext): string {
+  const raw = ctx.config.profiles?.[ctx.profile]?.credentials.partner_api_key_env;
+  if (typeof raw !== 'string' || !raw.trim()) {
+    throw new Error(`Lens config is missing profiles.${ctx.profile}.credentials.partner_api_key_env`);
+  }
+  const envName = raw.trim();
+  const value = ctx.envValues[envName];
+  if (!value || !value.trim()) {
+    throw new Error(`Missing required Lens partner key env var: ${envName}`);
+  }
+  return value.trim();
+}
+
+export async function exchangeLensPartnerSession(ctx: IntegrationContext, scopes: string[]): Promise<string> {
+  const exchange = await exchangeAgentSession({
+    baseUrl: ctx.baseUrl!,
+    basePath: ctx.basePath!,
+    apiKey: getLensPartnerApiKey(ctx),
+    scopes,
+    settings: ctx.settings,
+    profile: ctx.profile,
+    envValues: ctx.envValues,
+    config: ctx.config,
+    buildExchangePayload: buildLensExchangePayload
+  });
+  return exchange.agentToken;
+}
+
+export function buildLensKeyResult(
+  action: 'mint-key' | 'rotate-key',
+  reveal: LensApiKeyReveal,
+  storeAsEnvVar: string
+): Record<string, unknown> {
+  return {
+    ok: true,
+    action,
+    hasActiveKey: reveal.hasActiveKey,
+    keyPrefix: reveal.keyPrefix,
+    keyLast4: reveal.keyLast4,
+    minted: reveal.oneTimeApiKey !== null,
+    revealed: reveal.oneTimeApiKey !== null,
+    storeAsEnvVar
+  };
+}
+
+export function printLensKeyReveal(oneTimeApiKey: string, storeAsEnvVar: string): void {
+  console.log(
+    [
+      '================ LENS PROJECT API KEY — SHOWN ONCE ================',
+      oneTimeApiKey,
+      `Store this value as ${storeAsEnvVar} in the root .env now.`,
+      'It cannot be retrieved again; rotation is the only remedy.',
+      '==================================================================='
+    ].join('\n')
+  );
 }
 
 export async function lensRequestJson<T>(

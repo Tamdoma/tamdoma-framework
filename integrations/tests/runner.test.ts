@@ -33,6 +33,7 @@ interface TestIntegrationOptions {
   includeAuth?: boolean;
   includeProfiles?: boolean;
   artifactScopedCommands?: string[];
+  credentialTolerantCommands?: string[];
   includeResolveArtifactId?: boolean;
   includeExchangePayload?: boolean;
   writeCommandsSource?: string;
@@ -45,6 +46,7 @@ function createIntegrationRepo({
   includeAuth = false,
   includeProfiles = true,
   artifactScopedCommands,
+  credentialTolerantCommands,
   includeResolveArtifactId = false,
   includeExchangePayload = includeAuth,
   writeCommandsSource = '[]',
@@ -80,6 +82,9 @@ function createIntegrationRepo({
   const artifactScopedSource = artifactScopedCommands
     ? `,\n  artifactScopedCommands: ${JSON.stringify(artifactScopedCommands)}`
     : '';
+  const credentialTolerantSource = credentialTolerantCommands
+    ? `,\n  credentialTolerantCommands: ${JSON.stringify(credentialTolerantCommands)}`
+    : '';
   const resolveArtifactIdSource = includeResolveArtifactId ? `,\n  resolveArtifactId: () => 'artifact_123'` : '';
   const exchangePayloadSource = includeExchangePayload ? `,\n  buildExchangePayload: () => ({ ok: true })` : '';
 
@@ -99,7 +104,7 @@ export default {
   commands: {
 ${commandEntries}
   },
-  writeCommands: ${writeCommandsSource}${artifactScopedSource}${exchangePayloadSource}${resolveArtifactIdSource}
+  writeCommands: ${writeCommandsSource}${artifactScopedSource}${credentialTolerantSource}${exchangePayloadSource}${resolveArtifactIdSource}
 };
 `
   );
@@ -517,6 +522,47 @@ describe('runner guardrails', () => {
     });
   });
 
+  test('runs declared credential-tolerant commands when the credential env is missing', async () => {
+    const repoRoot = createIntegrationRepo({ credentialTolerantCommands: ['pull'] });
+
+    const result = await runIntegrationCli(['demo', 'pull'], { cwd: repoRoot, ambientEnv: {} });
+
+    expect(result).toMatchObject({
+      ok: true,
+      apiKey: null,
+      agentToken: null
+    });
+  });
+
+  test('skips the runner-managed exchange for credential-tolerant commands on auth-declaring integrations', async () => {
+    const repoRoot = createIntegrationRepo({ includeAuth: true, credentialTolerantCommands: ['pull'] });
+    globalThis.fetch = mock(() => {
+      throw new Error('runner-managed session exchange should be skipped for credential-tolerant commands');
+    }) as typeof fetch;
+
+    const result = await runIntegrationCli(['demo', 'pull'], {
+      cwd: repoRoot,
+      ambientEnv: { DEMO_API_KEY: 'secret' }
+    });
+
+    expect(result).toMatchObject({
+      ok: true,
+      apiKey: 'secret',
+      agentToken: null
+    });
+  });
+
+  test('still requires credentials for commands outside credentialTolerantCommands', async () => {
+    const repoRoot = createIntegrationRepo({
+      commands: ['doctor', 'pull', 'mint'],
+      credentialTolerantCommands: ['mint']
+    });
+
+    await expect(runIntegrationCli(['demo', 'pull'], { cwd: repoRoot, ambientEnv: {} })).rejects.toThrow(
+      'Missing required credential env var: DEMO_API_KEY'
+    );
+  });
+
   test('rejects config-only integrations before command lookup', async () => {
     const repoRoot = createConfigOnlyRepo();
 
@@ -543,6 +589,25 @@ describe('integration registry validation', () => {
 
     await expect(loadRegistry(repoRoot)).rejects.toThrow(
       'module.artifactScopedCommands contains unknown command "missing"'
+    );
+  });
+
+  test('accepts valid credentialTolerantCommands entries', async () => {
+    const repoRoot = createIntegrationRepo({
+      credentialTolerantCommands: ['pull']
+    });
+
+    const registry = await loadRegistry(repoRoot);
+    expect(registry.demo?.module?.credentialTolerantCommands).toEqual(['pull']);
+  });
+
+  test('rejects credentialTolerantCommands entries that are not declared commands', async () => {
+    const repoRoot = createIntegrationRepo({
+      credentialTolerantCommands: ['missing']
+    });
+
+    await expect(loadRegistry(repoRoot)).rejects.toThrow(
+      'module.credentialTolerantCommands contains unknown command "missing"'
     );
   });
 

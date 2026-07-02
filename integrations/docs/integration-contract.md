@@ -27,12 +27,12 @@ profiles:
 
 Declaring profiles has two effects:
 
-- The runner enforces the credential env for every command except `doctor`; `doctor` always runs credential-tolerant and reports missing env names as findings.
-- The secret-env index collects every declared `credentials.api_key_env`, every `settings.*_env` name, and every `settings.documented_credential_envs` entry from active integrations into the root `.env.example` (`.claude/skills/_shared/libraries/secret-env/scripts/verify-secret-env-index.ts`).
+- The runner enforces the credential env for every command except credential-tolerant ones: `doctor` (always) plus any module-declared `credentialTolerantCommands`. Credential-tolerant commands resolve without the profile credential and own their credential checks.
+- The secret-env index collects every declared `credentials.*_env` name and every `settings.*_env` name from active integrations into the root `.env.example` (`.claude/skills/_shared/libraries/secret-env/scripts/verify-secret-env-index.ts`).
 
 Profile selection order: `--profile <name>` flag, then `TAMDOMA_PROFILE`, then the sole declared profile when exactly one exists, then `local`.
 
-Secret material belongs in `profiles.credentials`. Non-secret operational env names (hosts, users, project ids) belong in `settings` as `*_env` keys (a plain string or a per-profile map); the index verifier collects them so the root `.env.example` names every env var an integration reads. Credentials that are documented for operators but consumed by no runner command are declared through `settings.documented_credential_envs` (a string array).
+Secret material belongs in `profiles.credentials`. Profile resolution consumes only `credentials.api_key_env`; extra `credentials.*_env` entries (for example a bootstrap partner key) are declared for the index and read command-locally by the commands that need them. Non-secret operational env names (hosts, users, project ids) belong in `settings` as `*_env` keys (a plain string or a per-profile map); the index verifier collects them so the root `.env.example` names every env var an integration reads.
 
 ### auth — HTTP session exchange
 
@@ -49,7 +49,7 @@ auth:
 
 Validation cross-checks both directions: every `auth.base_urls` key must name a declared profile, and every declared profile must have a base URL.
 
-When `auth` is declared, the runner exchanges the profile credential for a short-lived agent token at `${base_url}${base_path}${exchange_path}` before every command except `doctor`, using the module's `buildExchangePayload` hook. The optional `auth.exchange_path` (default `/session/exchange`; must start with `/`; relative to `base_path`) and `auth.token_field` (default `agentToken`) fields let an integration map an app whose exchange route or token response field intentionally diverges from the generic contract. The app-side expectations live in the [App API Contract](app-api-contract.md).
+When `auth` is declared, the runner exchanges the profile credential for a short-lived agent token at `${base_url}${base_path}${exchange_path}` before every command except credential-tolerant ones (`doctor` plus declared `credentialTolerantCommands`, which run their own exchange when they need one), using the module's `buildExchangePayload` hook. The optional `auth.exchange_path` (default `/session/exchange`; must start with `/`; relative to `base_path`) and `auth.token_field` (default `agentToken`) fields let an integration map an app whose exchange route or token response field intentionally diverges from the generic contract. The app-side expectations live in the [App API Contract](app-api-contract.md).
 
 ### commands — runner commands
 
@@ -67,6 +67,7 @@ The module's default export owns behavior:
 - `commands` — one handler per declared command
 - `writeCommands` — commands that require `--confirmed-by-user true`
 - `artifactScopedCommands` / `resolveArtifactId` — optional artifact-dir scoping under `.temp/integrations/<slug>/`
+- `credentialTolerantCommands` — commands that run without the profile credential and skip the runner-managed session exchange. Admission is narrow: only a command that cannot hold the profile credential yet (for example a key bootstrap that mints it) qualifies, and each such command performs its own credential checks and, when needed, its own exchange.
 - `buildExchangePayload` — required exactly when `auth` is declared, forbidden otherwise
 
 Run commands through the canonical entrypoint:

@@ -95,15 +95,16 @@ export async function runIntegrationCli(
     throw new Error(`Unknown command "${command}" for integration "${integration}"`);
   }
 
-  const isDoctor = command === 'doctor';
+  const isCredentialTolerant = command === 'doctor' || (module.credentialTolerantCommands?.includes(command) ?? false);
   const isArtifactScoped = module.artifactScopedCommands?.includes(command) ?? false;
   const settings = config.settings ?? {};
 
   // Question one: does this integration have credentials? Declared profiles
-  // enforce the credential env for every command except doctor, which always
-  // resolves credential-tolerant and reports missing names as findings.
+  // enforce the credential env for every command except credential-tolerant
+  // ones (doctor plus module-declared bootstrap commands), which resolve
+  // without the key and handle their own credential checks.
   const resolvedProfile = config.profiles
-    ? resolveIntegrationProfile({ repoRoot, config, args, ambientEnv, allowMissingCredentials: isDoctor })
+    ? resolveIntegrationProfile({ repoRoot, config, args, ambientEnv, allowMissingCredentials: isCredentialTolerant })
     : null;
 
   assertWriteGuard(command, args, module.writeCommands);
@@ -139,14 +140,15 @@ export async function runIntegrationCli(
   }
 
   // Question two: does this command need an HTTP session? Session exchange
-  // runs only when the config declares auth, and never for doctor.
+  // runs only when the config declares auth, and never for credential-tolerant
+  // commands, which perform their own exchange when they need one.
   if (config.auth) {
     const baseUrl = resolveAuthBaseUrl(config.auth, profile);
     context.baseUrl = baseUrl;
     context.basePath = config.auth.base_path;
     context.requiredScopes = config.auth.required_scopes;
 
-    if (!isDoctor) {
+    if (!isCredentialTolerant) {
       const exchange = await exchangeAgentSession({
         baseUrl,
         basePath: config.auth.base_path,

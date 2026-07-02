@@ -59,6 +59,7 @@ function validateModuleShape(slug: string, moduleValue: unknown, config: Integra
   }
 
   validateCommandArray(slug, 'artifactScopedCommands', moduleRecord.artifactScopedCommands, moduleRecord.commands);
+  validateCommandArray(slug, 'credentialTolerantCommands', moduleRecord.credentialTolerantCommands, moduleRecord.commands);
 
   if (config.auth) {
     if (typeof moduleRecord.buildExchangePayload !== 'function') {

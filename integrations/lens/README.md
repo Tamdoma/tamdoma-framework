@@ -5,9 +5,11 @@
 ## Commands
 
 - `bun run integration lens doctor`
+- `bun run integration lens mint-key`
 - `bun run integration lens project`
 - `bun run integration lens pull`
 - `bun run integration lens resolve --id <annotation-id> --confirmed-by-user true`
+- `bun run integration lens rotate-key --confirmed-by-user true`
 
 The integration declares a single `prod` profile — the framework always talks to production Lens, and the runner defaults to an integration's sole declared profile, so no `--profile` flag is needed.
 
@@ -28,9 +30,11 @@ Project set — consumed by the runner commands. Project API keys start with `le
 - `LENS_PROJECT_API_KEY_PROD`
 - `LENS_PROJECT_ID_PROD`
 
-Partner set — bootstrap/automation credential for operators; no runner command consumes it. Partner API keys start with `lenspp_`:
+Partner set — bootstrap/automation credential consumed command-locally by `mint-key` and `rotate-key` (declared as `profiles.prod.credentials.partner_api_key_env`; profile resolution itself never reads it). Partner API keys start with `lenspp_`:
 
 - `LENS_PARTNER_API_KEY_PROD`
+
+`mint-key` and `rotate-key` are credential-tolerant: they run without `LENS_PROJECT_API_KEY_PROD` because their purpose is to produce it.
 
 ## How Agents Reach Lens
 
@@ -58,6 +62,8 @@ Scopes the runner commands need:
 - `annotations.read` — `GET /v1/projects/{projectId}/annotations`
 - `annotations.resolve` — `PATCH /v1/projects/{projectId}/annotations/{annotationId}`
 
+`mint-key` and `rotate-key` skip the runner-managed exchange and exchange the partner key command-locally instead: `mint-key` requests `projects.read` + `keys.read`; `rotate-key` requests `projects.read` + `keys.read` + `keys.manage`.
+
 Errors are machine-readable `{ "error": { "code", "message" } }` envelopes with proper HTTP status codes.
 
 Additional read surface not wrapped by runner commands (call directly with a bearer token):
@@ -67,7 +73,14 @@ Additional read surface not wrapped by runner commands (call directly with a bea
 
 ## Credential Bootstrap
 
-All plaintext credentials are revealed exactly once at mint/rotate time and are never retrievable again:
+All plaintext credentials are revealed exactly once at mint/rotate time and are never retrievable again.
+
+The framework-native project-key bootstrap is the primary path. With `LENS_PARTNER_API_KEY_PROD` and `LENS_PROJECT_ID_PROD` in the root `.env`:
+
+1. `bun run integration lens mint-key` — exchanges the partner key command-locally (`projects.read`, `keys.read`), then calls `GET /v1/projects/{projectId}/api-key` (ensure-on-read). A freshly minted key's plaintext prints once to the terminal in a delimited reveal block; paste it into the root `.env` as `LENS_PROJECT_API_KEY_PROD` yourself — the command never reads or writes `.env`. The returned JSON carries only masked metadata (`keyPrefix`, `keyLast4`).
+2. If a key is already active, `mint-key` reports its masked metadata; the plaintext is unrecoverable. `bun run integration lens rotate-key --confirmed-by-user true` (`keys.manage`) mints a replacement and reveals it once; the previous key stops working immediately.
+
+The manual master-login chain remains the fallback when no partner API key exists yet:
 
 1. Master login: `POST /v1/auth/login` with the reserved `master` identifier.
 2. Partner credential issue/reset: `POST /v1/partners/{partnerId}/credentials` — the partner password is revealed once as `oneTimePassword`.
@@ -75,7 +88,7 @@ All plaintext credentials are revealed exactly once at mint/rotate time and are 
 4. Partner API key: `GET /v1/partner/api-key` (ensure-on-read, requires a partner principal with `keys.read`); rotate via `POST /v1/partner/api-key/rotate` (`keys.manage`). Plaintext appears once as `oneTimeApiKey`.
 5. Project API key: `GET /v1/projects/{projectId}/api-key` (ensure-on-read, requires `keys.read` and tenancy access); rotate via `POST /v1/projects/{projectId}/api-key/rotate` (`keys.manage`). Plaintext appears once as `oneTimeApiKey`.
 
-The canonical project-key mint path is a master or partner password-login session holding the key scopes. The partner API key is the automation-friendly partner-level alternative: exchange it at `POST /v1/auth/token` and request the key scopes, which are granted subject to the partner key's scope ceiling.
+Requested scopes at `POST /v1/auth/token` are granted subject to the partner key's scope ceiling; `mint-key` and `rotate-key` fail with a scope error when the ceiling is below what they request.
 
 ## Old `/agent/*` → `/v1` Mapping
 
@@ -106,7 +119,7 @@ The Markdown artifact is human-readable and groups annotations by page URL. The 
 
 ## Write Guard
 
-`bun run integration lens resolve` is the only write command in v1. The runner refuses to dispatch it unless `--confirmed-by-user true` is present and the command also requires one explicit `--id`.
+`resolve` and `rotate-key` are the write commands. The runner refuses to dispatch either without `--confirmed-by-user true`; `resolve` additionally requires one explicit `--id`.
 
 ## CSP Requirements
 

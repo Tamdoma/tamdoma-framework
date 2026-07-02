@@ -5,6 +5,7 @@ profiles:
   prod:
     credentials:
       api_key_env: LENS_PROJECT_API_KEY_PROD
+      partner_api_key_env: LENS_PARTNER_API_KEY_PROD
 
 auth:
   base_path: /v1
@@ -19,11 +20,11 @@ auth:
 
 commands:
   - doctor
+  - mint-key
   - project
   - pull
   - resolve
+  - rotate-key
 
 settings:
   project_id_env: LENS_PROJECT_ID_PROD
-  documented_credential_envs:
-    - LENS_PARTNER_API_KEY_PROD

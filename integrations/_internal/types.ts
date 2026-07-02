@@ -85,6 +85,7 @@ export interface IntegrationModule {
   commands: Record<string, IntegrationCommand>;
   writeCommands: string[];
   artifactScopedCommands?: string[];
+  credentialTolerantCommands?: string[];
   buildExchangePayload?: (input: ExchangePayloadBuilderInput) => Record<string, unknown>;
   resolveArtifactId?: (input: ResolveArtifactIdInput) => string;
 }

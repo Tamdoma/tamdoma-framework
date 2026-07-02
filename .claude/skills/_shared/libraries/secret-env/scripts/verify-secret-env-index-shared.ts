@@ -32,7 +32,6 @@ export type DeclaredNameSources = {
   frameworkDefaultSecrets: Set<string>;
   integrationProfileCredentials: Set<string>;
   integrationSettingsEnvs: Set<string>;
-  integrationDocumentedCredentialEnvs: Set<string>;
 };
 
 export type CoverageExpectation = {
@@ -142,8 +141,11 @@ export function collectActiveIntegrationProfileCredentialNamesFromConfigs(config
   const names = new Set<string>();
   for (const config of configs) {
     if (config.status !== "active" || !config.profiles) continue;
-    for (const profile of Object.values(config.profiles)) {
-      names.add(profile.credentials.api_key_env);
+    for (const [profileName, profile] of Object.entries(config.profiles)) {
+      for (const [key, value] of Object.entries(profile.credentials)) {
+        if (!key.endsWith("_env")) continue;
+        names.add(ensureSettingsEnvName(value, `integration "${config.integration}" profiles.${profileName}.credentials.${key}`));
+      }
     }
   }
   return names;
@@ -170,23 +172,6 @@ export function collectActiveIntegrationSettingsEnvNamesFromConfigs(configs: rea
         continue;
       }
       names.add(ensureSettingsEnvName(value, label));
-    }
-  }
-  return names;
-}
-
-export function collectActiveIntegrationDocumentedCredentialEnvNamesFromConfigs(configs: readonly IntegrationConfig[]): Set<string> {
-  const names = new Set<string>();
-  for (const config of configs) {
-    if (config.status !== "active" || !config.settings) continue;
-    const declared = config.settings.documented_credential_envs;
-    if (declared === undefined) continue;
-    const label = `integration "${config.integration}" settings.documented_credential_envs`;
-    if (!Array.isArray(declared)) {
-      throw new Error(`${label}: expected a string array`);
-    }
-    for (const entry of declared) {
-      names.add(ensureSettingsEnvName(entry, label));
     }
   }
   return names;
