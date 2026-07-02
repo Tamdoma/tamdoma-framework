@@ -53,7 +53,7 @@ PARSED=$(echo "$RESPONSE" | jq -r '.field')
 Never pass secrets in handoff paths or store them in artifacts:
 
 - OAuth tokens, API keys live in environment variables only
-- Reference by name: `$GTM_OAUTH_CLIENT_ID`
+- Reference by name: `$GOOGLE_OAUTH_CLIENT_ID`
 - Never echo or log secret values
 - Redact from all outputs
 

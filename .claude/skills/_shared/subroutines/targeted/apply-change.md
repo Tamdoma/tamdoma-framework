@@ -1,5 +1,6 @@
 ---
 name: targeted/apply-change
+type: shared
 version: "1.0.0"
 description: |
   Shared focused-change skeleton for parent skills that need to apply one bounded edit to an existing artifact without running the full skill pipeline.

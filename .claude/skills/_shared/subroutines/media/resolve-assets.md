@@ -83,7 +83,7 @@ Photo directory maps to template type:
 
 **Note:** `team/` is excluded from resolver matching. Team headshots are handled separately by `prep/parse-team-csv` and integrated via the team data pipeline, not the media manifest.
 
-**Fallback rule:** Any source subdirectory not matching a known directory name above is assigned to `pages` with filename-based slug matching (Tier 2 rules still apply). Existing Tier 3 directory mappings remain unchanged; the new directories are additive.
+**Fallback rule:** Any source subdirectory not matching a known directory name above is assigned to `pages` with filename-based slug matching (Tier 2 rules still apply). Existing Tier 3 directory mappings remain unchanged; unlisted directories are additive.
 
 #### Tier 4: Content Keyword Match
 

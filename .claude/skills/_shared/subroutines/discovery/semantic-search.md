@@ -2,7 +2,7 @@
 name: discovery/semantic-search
 type: shared
 version: "1.0.0"
-description: >
+description: |
   General-purpose keyword search for any path received via handoff.
   When a skill receives a path-based input and structural discovery (Glob/Read)
   returns nothing, invoke this subroutine to keyword-search within that path

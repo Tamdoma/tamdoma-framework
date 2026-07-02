@@ -1,3 +1,12 @@
+---
+name: conventions/deliverable-metadata-boundary
+type: shared
+version: "1.0.0"
+description: |
+  Framework-wide convention for separating renderable page content from
+  producer-internal metadata in markdown deliverables.
+---
+
 # Deliverable Metadata Boundary Convention
 
 ## Purpose
