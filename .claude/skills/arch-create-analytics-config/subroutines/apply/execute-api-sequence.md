@@ -50,8 +50,6 @@ Executes the full API sequence to create GTM resources and publish the container
 - After desired state is generated
 - After workspace is resolved
 
----
-
 ## Skip Conditions
 
 ```
@@ -64,8 +62,6 @@ IF api_mode == "disabled":
   RETURN: api_results = null
 ```
 
----
-
 ## Input
 
 | Input | Source | Description |
@@ -74,8 +70,6 @@ IF api_mode == "disabled":
 | `workspace_path` | From workspace-resolver | GTM workspace path |
 | `container_path` | From container creation | GTM container path |
 | `property_name` | From GA4 property creation | GA4 property path |
-
----
 
 ## Process
 
@@ -413,8 +407,6 @@ previous_version: {previous_version}
 --- END PUBLISH_INFO ---
 ```
 
----
-
 ## Output
 
 | Field | Type | Description |
@@ -424,8 +416,6 @@ previous_version: {previous_version}
 | `published_version` | string | Published version ID |
 | `previous_version` | string | Previous version ID |
 | `api_log` | array | Full API call log |
-
----
 
 ## Execution Order (Critical)
 
@@ -439,8 +429,6 @@ previous_version: {previous_version}
 - Triggers must exist before tags (tags reference trigger IDs)
 - Tags must exist before version (version captures current state)
 - Version must exist before publish
-
----
 
 ## Error Handling
 
@@ -459,8 +447,6 @@ previous_version: {previous_version}
 update-in-place and no rollback machinery. Re-applying a *changed* desired state
 against an already-Tamdoma-published container is guarded earlier by
 `api/resolve-target` (`ALREADY_CONFIGURED`), not here.
-
----
 
 ## Validation
 

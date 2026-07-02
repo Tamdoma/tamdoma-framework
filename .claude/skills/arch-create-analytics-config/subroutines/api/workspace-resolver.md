@@ -43,8 +43,6 @@ Dynamically resolves the GTM workspace to use for creating triggers, tags, and v
 - Before creating triggers, tags, or variables
 - Only in `mode=apply` with `api_mode=enabled`
 
----
-
 ## Input
 
 | Input | Source | Description |
@@ -52,8 +50,6 @@ Dynamically resolves the GTM workspace to use for creating triggers, tags, and v
 | `container_path` | From container creation | GTM container path |
 | `mode` | From load-handoff | Execution mode |
 | `api_mode` | From check-credentials | API availability |
-
----
 
 ## Skip Conditions
 
@@ -66,8 +62,6 @@ IF api_mode == "disabled":
   Log: "Skipping workspace resolution (API disabled)"
   RETURN: workspace_path = null
 ```
-
----
 
 ## Process
 
@@ -141,8 +135,6 @@ selection_reason: {selection_reason}
 --- END WORKSPACE ---
 ```
 
----
-
 ## Output
 
 | Field | Type | Description |
@@ -151,16 +143,6 @@ selection_reason: {selection_reason}
 | `workspace_path` | string | Full workspace path for API calls |
 | `workspace_name` | string | Human-readable workspace name |
 | `selection_reason` | string | Why this workspace was selected |
-
----
-
-## Workspace Selection Priority
-
-1. **Single workspace**: Use it (no choice)
-2. **Workspace named "Default"**: Prefer it
-3. **Multiple without Default**: Use lowest ID (oldest/original)
-
----
 
 ## Why Dynamic Resolution?
 
@@ -171,8 +153,6 @@ selection_reason: {selection_reason}
 - Workspace IDs are not guaranteed to be sequential
 - Container imports may have different workspace numbering
 
----
-
 ## Error Handling
 
 | Error | Condition | Message |
@@ -180,8 +160,6 @@ selection_reason: {selection_reason}
 | `NO_WORKSPACE` | Empty workspace list | `HALT: NO_WORKSPACE: No workspaces found...` |
 | `INVALID_WORKSPACE_PATH` | Bad path format | `HALT: INVALID_WORKSPACE_PATH: ...` |
 | API errors | From gtm-api connector | Propagated from connector |
-
----
 
 ## Validation
 

@@ -68,15 +68,11 @@ Validates that API credentials are configured and determines if API calls can be
 - Before any API calls
 - To determine if `api_mode` should be "enabled" or "disabled"
 
----
-
 ## Input
 
 | Input | Source | Description |
 |-------|--------|-------------|
 | `mode` | From load-handoff | "plan" or "apply" |
-
----
 
 ## Process
 
@@ -322,8 +318,6 @@ gsc:
 --- END CREDENTIALS ---
 ```
 
----
-
 ## Output
 
 | Field | Type | Description |
@@ -341,8 +335,6 @@ gsc:
 | `integrations.ga4_measurement_id` | string | Existing GA4 measurement ID (configure-existing) |
 | `gsc.configured` | boolean | GSC site URL configured (optional) |
 | `gsc.site_url` | string | URL-encoded GSC site URL |
-
----
 
 ## Integrations Config Format
 
@@ -376,8 +368,6 @@ default_currency: "USD"
 Provide EITHER the greenfield parent accounts OR the configure-existing target
 IDs. When both are present, the existing target IDs win (`target_mode: existing`).
 
----
-
 ## Error Handling
 
 | Error | Condition | Message |
@@ -387,16 +377,12 @@ IDs. When both are present, the existing target IDs win (`target_mode: existing`
 A declined run does **not** halt: it records `decision: declined` and ships
 un-configured. Re-running preflight after configuring credentials applies later.
 
----
-
 ## Downstream Effects
 
 - `decision: apply-elected` → Proceed to target resolution, create/configure, publish, and write `outputs.json`
 - `decision: declined` → Skip API calls; build ships un-configured; the branch artifact records the deliberate decision and the apply-output gate passes
 - `target_mode: existing` → `api/resolve-target` resolves the operator container/property before the apply sequence
 - `api_mode: disabled` (plan) → Skip API calls; build phase resolves the public analytics ID into the committed sink
-
----
 
 ## Validation
 

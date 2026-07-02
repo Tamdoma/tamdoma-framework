@@ -19,8 +19,6 @@ Generates the `gtm-desired-state.json` file containing all GTM resources that wi
 - After Clarity decision is made
 - Before writing deliverables
 
----
-
 ## Input
 
 | Input | Source | Description |
@@ -30,8 +28,6 @@ Generates the `gtm-desired-state.json` file containing all GTM resources that wi
 | `clarity_enabled` | From decisions | Clarity status |
 | `mode` | From load-handoff | plan or apply |
 | `project_slug` | From load-handoff | Project identifier |
-
----
 
 ## Process
 
@@ -140,8 +136,6 @@ Clarity: {clarity_enabled}
 --- END DESIRED_STATE ---
 ```
 
----
-
 ## Output
 
 | Field | Type | Description |
@@ -151,8 +145,6 @@ Clarity: {clarity_enabled}
 | `tags` | array | GTM tag payloads |
 | `variables` | array | GTM variable payloads |
 | `conversions` | array | Events to mark as conversions |
-
----
 
 ## Trigger Reference System
 
@@ -172,8 +164,6 @@ Trigger references (`__TRIGGER_REF__*__`) allow tags to reference triggers witho
 
 - **Plan mode**: References remain as placeholders
 - **Apply mode**: References resolved to actual trigger IDs after creation
-
----
 
 ## Desired State Structure
 
@@ -219,16 +209,12 @@ Trigger references (`__TRIGGER_REF__*__`) allow tags to reference triggers witho
 }
 ```
 
----
-
 ## Error Handling
 
 | Error | Condition | Message |
 |-------|-----------|---------|
 | `INVALID_TRIGGER_REF` | Unknown trigger ref | `HALT: INVALID_TRIGGER_REF: ...` |
 | Mapping errors | From goal-to-gtm | Propagated from mapping |
-
----
 
 ## Validation
 

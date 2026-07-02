@@ -18,16 +18,12 @@ Determines the analytics container type and generates the container configuratio
 - After `prep/analyze-requirements` completes
 - Before generating analytics-config.yaml
 
----
-
 ## Input
 
 | Input | Source | Description |
 |-------|--------|-------------|
 | `container.type` | From analyze-requirements | Requested container type |
 | `providers` | From analyze-requirements | Provider configuration |
-
----
 
 ## Process
 
@@ -116,8 +112,6 @@ load:
 --- END CONTAINER_CONFIG ---
 ```
 
----
-
 ## Output
 
 | Field | Type | Description |
@@ -127,8 +121,6 @@ load:
 | `container.public_id_sink.key` | string | Provider-specific public ID key (`gtm_container_id` or `ga4_measurement_id`) |
 | `container.load.strategy` | enum | "async" (always) |
 | `container.load.inject` | enum | "head" (always) |
-
----
 
 ## GTM vs GA4-Direct Comparison
 
@@ -141,15 +133,11 @@ load:
 | Debugging | GTM Preview Mode | Browser DevTools only |
 | Recommended | Yes | Only for minimal setups |
 
----
-
 ## Error Handling
 
 | Error | Condition | Message |
 |-------|-----------|---------|
 | `INVALID_CONFIG` | GA4-direct + Clarity | `HALT: INVALID_CONFIG: Clarity requires GTM...` |
-
----
 
 ## Validation
 

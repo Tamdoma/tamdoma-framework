@@ -42,15 +42,11 @@ Verifies that a site is verified in Google Search Console and retrieves existing
 - Before generating analytics config (to include GSC status)
 - To verify site ownership before creating analytics resources
 
----
-
 ## Input
 
 | Input | Source | Description |
 |-------|--------|-------------|
 | `gsc_site_url` | From check-credentials | Raw site URL from integrations config (not encoded) |
-
----
 
 ## Process
 
@@ -156,8 +152,6 @@ sitemaps: {sitemaps}
 --- END GSC STATUS ---
 ```
 
----
-
 ## Output
 
 | Field | Type | Description |
@@ -167,8 +161,6 @@ sitemaps: {sitemaps}
 | `permission_level` | string | GSC permission level (siteOwner, siteFullUser, siteRestrictedUser) |
 | `sitemaps_count` | number | Number of sitemaps registered |
 | `sitemaps` | array | List of sitemap details |
-
----
 
 ## Error Handling
 
@@ -181,15 +173,11 @@ sitemaps: {sitemaps}
 
 **Note:** This subroutine is non-blocking. API errors (4xx/5xx) do not halt the parent skill execution. Only network/credential errors halt.
 
----
-
 ## Downstream Effects
 
 - `site_verified: true` -> Include GSC status in analytics config
 - `site_verified: false` -> Skip GSC integration, config still valid
 - Sitemap info can inform implementation guide recommendations
-
----
 
 ## Validation
 

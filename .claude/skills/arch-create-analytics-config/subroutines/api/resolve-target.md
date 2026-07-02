@@ -73,8 +73,6 @@ downstream values they already expect.
 - At the head of Phase 5 (Apply), before `api/workspace-resolver`
 - After `api/check-credentials` has set `target_mode`
 
----
-
 ## Input
 
 | Input | Source | Description |
@@ -84,8 +82,6 @@ downstream values they already expect.
 | `target_mode` | check-credentials | "greenfield" or "existing" |
 | existing-target IDs | check-credentials / integrations | Operator container/property IDs |
 | parent accounts | check-credentials / integrations | Greenfield create IDs |
-
----
 
 ## Skip Conditions
 
@@ -98,8 +94,6 @@ IF api_mode == "disabled":
   Log: "Skipping target resolution (API disabled)"
   RETURN: container_path = null
 ```
-
----
 
 ## Process
 
@@ -188,8 +182,6 @@ Both branches return: container_path, public_container_id, property_name, measur
 These feed api/workspace-resolver (container_path) and apply/execute-api-sequence.
 ```
 
----
-
 ## Output
 
 | Field | Type | Description |
@@ -200,8 +192,6 @@ These feed api/workspace-resolver (container_path) and apply/execute-api-sequenc
 | `measurement_id` | string | GA4 measurement ID |
 | `target_resolution_mode` | string | "greenfield-created" or "existing-resolved" |
 
----
-
 ## Error Handling
 
 | Error | Condition | Message |
@@ -210,8 +200,6 @@ These feed api/workspace-resolver (container_path) and apply/execute-api-sequenc
 | `TARGET_AMBIGUOUS` | measurement_id without property_id | `HALT: TARGET_AMBIGUOUS: ...` |
 | `ALREADY_CONFIGURED` | Container already Tamdoma-published | `HALT: ALREADY_CONFIGURED: ...` |
 | API errors | From gtm-api / ga4-admin-api | Propagated from connector |
-
----
 
 ## Validation
 

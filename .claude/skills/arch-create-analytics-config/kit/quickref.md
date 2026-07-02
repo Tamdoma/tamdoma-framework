@@ -154,7 +154,7 @@ security:
       - https://www.googletagmanager.com
 ```
 
-Tamdoma first-party integration domains (Lens, Workers, Pages) are always included. If using additional services (Facebook Pixel, etc.), add their domains.
+Tamdoma first-party integration domains (Lens, Workers, Pages) are always included. If using additional services such as Facebook Pixel, add their domains.
 
 ## Microsoft Clarity (Optional)
 

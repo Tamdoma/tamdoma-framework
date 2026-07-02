@@ -19,8 +19,6 @@ Generates CSP (Content Security Policy) hints based on the analytics providers b
 - Before writing analytics-config.yaml
 - Part of output preparation
 
----
-
 ## Input
 
 | Input | Source | Description |
@@ -28,8 +26,6 @@ Generates CSP (Content Security Policy) hints based on the analytics providers b
 | `container.type` | From decisions | Container type |
 | `clarity_enabled` | From decisions | Clarity status |
 | `providers` | From analyze-requirements | Provider configuration |
-
----
 
 ## Process
 
@@ -156,8 +152,6 @@ security:
 --- END CSP_HINTS ---
 ```
 
----
-
 ## Output
 
 | Field | Type | Description |
@@ -168,8 +162,6 @@ security:
 | `csp_hints.style_src` | array | Domains for style-src directive |
 | `csp_hints.frame_src` | array | Domains for frame-src directive |
 | `csp_hints._notes` | object | Implementation notes |
-
----
 
 ## Provider Evidence
 
@@ -228,8 +220,6 @@ security:
 | `*.workers.dev` | connect_src | Lens Workers API backend |
 | `*.workers.dev` | img_src | Lens image serving |
 
----
-
 ## Inline Scripts Note
 
 GTM containers often require inline scripts. Build skills should handle this via:
@@ -239,8 +229,6 @@ GTM containers often require inline scripts. Build skills should handle this via
 3. **unsafe-inline** (fallback): Less secure but simplest
 
 The implementation guide will document this consideration.
-
----
 
 ## Validation
 

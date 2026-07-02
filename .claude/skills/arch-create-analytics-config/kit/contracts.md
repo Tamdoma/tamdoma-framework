@@ -2,8 +2,6 @@
 
 Hard rules and schemas for `arch-create-analytics-config`. All subroutines MUST follow these contracts.
 
----
-
 ## Handoff Validation Contract
 
 ### Required Schema
@@ -41,8 +39,6 @@ $schema: handoff-v1
 | `$ARGUMENTS` empty | `HALT: MISSING_INPUT: [handoff_path]` |
 | `$schema` not `handoff-v1` | `HALT: INVALID_HANDOFF` |
 | Missing required field | `HALT: MISSING_INPUT: [field_list]` |
-
----
 
 ## Mode Handling Contract
 
@@ -98,8 +94,6 @@ gsc:
 
 **Note:** GSC scope (`https://www.googleapis.com/auth/webmasters`) must be included in OAuth credentials for GSC features to work.
 
----
-
 ## Derivation Contract
 
 When `analytics_requirements` is null/missing:
@@ -144,15 +138,11 @@ When derivation occurs, write to `deliverable_dir/inputs-derived.json`:
 }
 ```
 
----
-
 ## Deprecated Fields
 
 | Field | Status | Migration |
 |-------|--------|-----------|
 | `analytics_requirements.events[]` | Deprecated | Use `goals[]` instead; events derived internally |
-
----
 
 ## Analytics Requirements Contract
 
@@ -184,8 +174,6 @@ analytics_requirements:
 IF clarity_enabled == true AND container.type != "gtm":
   HALT: INVALID_CONFIG: Clarity requires GTM container. Set container.type to "gtm" or disable Clarity.
 ```
-
----
 
 ## Goal Processing Contract
 
@@ -233,8 +221,6 @@ Default conversions (mark in GA4 Admin when mode=apply):
 - `begin_checkout`
 - `purchase`
 
----
-
 ## Output Artifacts Contract
 
 ### Required Files (All Modes)
@@ -264,8 +250,6 @@ Default conversions (mark in GA4 Admin when mode=apply):
 5. Consent default MUST be `denied` when consent is required or jurisdiction is unknown; it MAY be `granted` only for confirmed opt-out-only/no-consent-required analytics, and that grant means `analytics_storage` only
 6. Public analytics IDs are non-secret and must be written to the committed generated-project sink `src/data/analytics.public.json`
 7. `container.public_id_sink.key` MUST be `gtm_container_id` for `gtm` and `ga4_measurement_id` for `ga4-direct`
-
----
 
 ## Apply Branch Contract
 
@@ -322,8 +306,6 @@ missing-env-var NAMES. OAuth secret values are env-only and never written here.
 is bounded-idempotent (create-or-skip on exact name; HALT on ambiguity) and HALTs
 on an already Tamdoma-published container. Update-in-place is out of scope.
 
----
-
 ## Clarity Configuration Contract
 
 ### GTM Tag Requirements
@@ -366,8 +348,6 @@ When GTM is enabled, add `https://www.googletagmanager.com` to `script_src`, `co
 
 When GA4 is enabled, add `https://www.google-analytics.com` and `https://region1.google-analytics.com` to `img_src`, and add `https://www.google-analytics.com`, `https://analytics.google.com`, and `https://region1.google-analytics.com` to `connect_src`.
 
----
-
 ## Consent Mode Contract
 
 ### Consent Modes
@@ -395,8 +375,6 @@ See `libraries/consent-patterns.md` for implementation patterns.
 
 Clarity does NOT automatically respect Consent Mode. The GTM tag MUST be explicitly configured with `consentSettings.consentStatus: "required"` for `analytics_storage`.
 
----
-
 ## Execution Log Contract
 
 ### Required Sections
@@ -417,8 +395,6 @@ Log: [handoff.outputs.log_path]
 ```
 
 Do NOT include content samples, explanations, or next steps.
-
----
 
 ## Validation Checklist
 

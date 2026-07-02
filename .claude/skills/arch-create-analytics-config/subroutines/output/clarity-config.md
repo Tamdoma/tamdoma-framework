@@ -19,8 +19,6 @@ Generates all Clarity-specific configuration elements when Microsoft Clarity is 
 - After Clarity decision is made
 - Part of output preparation
 
----
-
 ## Skip Conditions
 
 ```
@@ -29,16 +27,12 @@ IF clarity_enabled == false:
   RETURN: clarity_config = null
 ```
 
----
-
 ## Input
 
 | Input | Source | Description |
 |-------|--------|-------------|
 | `clarity_enabled` | From decisions | Clarity status |
 | `clarity_source` | From decisions | How decision was made |
-
----
 
 ## Process
 
@@ -144,8 +138,6 @@ analytics:
 --- END GUIDE_SECTION ---
 ```
 
----
-
 ## Output
 
 | Field | Type | Description |
@@ -153,8 +145,6 @@ analytics:
 | `config_yaml` | object | Entry for analytics-config.yaml |
 | `gtm_tag` | object | Custom HTML tag payload |
 | `guide_section` | string | Implementation guide content |
-
----
 
 ## Critical Requirements
 
@@ -177,8 +167,6 @@ Clarity project ID is stored in GTM (not environment variables) because:
 1. Simplifies deployment (no env var management)
 2. Keeps Clarity configuration within GTM
 3. Easy to update without code changes
-
----
 
 ## Validation
 

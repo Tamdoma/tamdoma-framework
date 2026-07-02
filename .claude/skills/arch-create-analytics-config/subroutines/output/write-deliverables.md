@@ -19,8 +19,6 @@ Writes all output files to `deliverable_dir`. Assembles content from templates a
 - After API execution (if apply mode)
 - Final step before writing execution log
 
----
-
 ## Input
 
 | Input | Source | Description |
@@ -34,8 +32,6 @@ Writes all output files to `deliverable_dir`. Assembles content from templates a
 | `csp_hints` | From security-hints | CSP configuration |
 | `api_results` | From execute-api-sequence | API call results (apply mode) |
 | `fetched_docs` | From fetch-docs | Documentation content |
-
----
 
 ## Process
 
@@ -214,8 +210,6 @@ Files: {file_count}
 --- END FILES ---
 ```
 
----
-
 ## Output
 
 | File | Purpose | Always Created |
@@ -227,8 +221,6 @@ Files: {file_count}
 | `api-log.md` | API call log | Yes |
 | `notes.md` | Assumptions and guidance | Yes |
 | `outputs.json` | Applied resource IDs | Only if mode=apply |
-
----
 
 ## Template Variables
 
@@ -252,8 +244,6 @@ Files: {file_count}
 | `{img_src_yaml}` | From CSP hints |
 | `{style_src_yaml}` | From CSP hints |
 
----
-
 ## Error Handling
 
 | Error | Condition | Message |
@@ -261,8 +251,6 @@ Files: {file_count}
 | Directory creation fails | Permission error | HALT with error |
 | File write fails | Disk error | HALT with error |
 | Template not found | Missing template | HALT with error |
-
----
 
 ## Validation
 
