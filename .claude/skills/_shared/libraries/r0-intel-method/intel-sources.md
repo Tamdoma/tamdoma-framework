@@ -33,15 +33,17 @@ Before gathering, resolve which sources are available and record the resolved se
   - Brand-search presence.
   - NAP / citation consistency (for local).
 
+  Treat an indirect indicator as signal only when at least two independent surfaces agree (triangulation; Denzin, *The Research Act*, 1978); a single-surface read stays a labelled hypothesis.
+
 ## The Ahrefs non-substitution doctrine
 
-**Never pass a web estimate off as an Ahrefs metric.** Domain Rating, referring domains, and organic-keyword counts are authoritative measures; a native-web guess is a different kind of claim. Degradation is allowed, but only *labelled*:
+**Never pass a web estimate off as an Ahrefs metric.** Domain Rating, referring domains, and organic-keyword counts are authoritative measures — and Domain Rating specifically measures backlink-profile strength, not traffic or content quality (Ahrefs, Domain Rating documentation); a native-web guess is a different kind of claim. Degradation is allowed, but only *labelled*:
 
 - **Ahrefs absent** → estimate authority from the native SERP + visible backlinks, and mark every such line `estimate`.
 - **GSC absent** → infer demand from SERP / keyword reading, and mark it `estimate`.
 - **Halt only on total source absence** — when no source (Ahrefs, GSC, *or* web) is reachable, there is nothing to snapshot.
 
-A labelled estimate is honest and usable; an unlabelled estimate dressed as a measured Ahrefs number is a silent error.
+A labelled estimate that states its uncertainty is a legitimate measurement in its own right (Hubbard, *How to Measure Anything*, 2007); an unlabelled estimate dressed as a measured Ahrefs number is a silent error.
 
 ## The breaker-vs-doctrine split
 

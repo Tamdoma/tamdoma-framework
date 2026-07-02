@@ -34,7 +34,7 @@ outputs:
 
 1. Validate `client_slug`, `run_path`, and upstream `identity.md`.
 2. Read `libraries/run-spine.md`, `r1-r7-execution-method.md`, and `conversion-copy.md`.
-3. Build nurture findings for relationship depth, awareness calibration, and conversion continuity.
+3. Build nurture findings for relationship depth, awareness calibration, and conversion continuity — checking flow triggers and exits fire on observed behavior, not elapsed time (Halligan & Shah, *Inbound Marketing*, 2009), and every touch delivers value the recipient anticipates (Godin, *Permission Marketing*, 1999).
 4. Write `nurture.md` under `run_path`.
 5. Log handoff readiness for `crm`.
 

@@ -34,7 +34,7 @@ outputs:
 
 1. Validate `client_slug`, `run_path`, and upstream `harvest.md`.
 2. Read `libraries/run-spine.md`, `recon.md`, and `intel-sources.md`.
-3. Record category themes, competitors, search context, intent, valence, and brain-layer signals.
+3. Record category themes, competitors with the angle each leads with as its strategy-in-use (Porter, *Competitive Strategy*, 1980), search context with the SERP feature mix as intent evidence (cf. Google, *Search Quality Evaluator Guidelines*), intent classified from what actually ranks rather than query phrasing alone (Broder, 2002; Moz, Search Intent Guide), valence, and brain-layer signals.
 4. Write `recon.md` under `run_path`.
 5. Log category coverage and handoff readiness for `sweep`.
 

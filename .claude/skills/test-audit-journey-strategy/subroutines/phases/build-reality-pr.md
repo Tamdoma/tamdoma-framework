@@ -35,7 +35,7 @@ outputs:
 
 1. Validate `client_slug`, `run_path`, and upstream `reliance.md`.
 2. Read `libraries/run-spine.md`, `r1-r7-execution-method.md`, `digital-pr-angle-library.md`, and `pr-angle-agent-checklist.md`.
-3. Build reality PR findings for externally legible proof, PR angles, and evidence readiness.
+3. Build reality PR findings for externally legible proof, PR angles, and evidence readiness — ranking targets by topical relevance and E-E-A-T signal value (Google, *Search Quality Rater Guidelines*, 2022) and holding angles to novel, evidence-backed insight (Edelman & LinkedIn, *B2B Thought Leadership Impact Study*, 2020).
 4. Write `reality-pr.md` under `run_path`.
 5. Log handoff readiness for `reality-audit`.
 

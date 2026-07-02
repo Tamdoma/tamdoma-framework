@@ -34,7 +34,7 @@ outputs:
 
 1. Validate `client_slug`, `run_path`, and upstream `crm.md`.
 2. Read `libraries/run-spine.md`, `r1-r7-execution-method.md`, and `three-brain-blueprint.md`.
-3. Build reliance findings for proof, trust, decision confidence, and brain-layer sequencing.
+3. Build reliance findings for proof, trust, decision confidence, and brain-layer sequencing — checking default-positioning proof leads with what similar others already do (Cialdini, *Influence*, 1984) and trust evidence is independently verifiable, not brand self-claims (Edelman, *Trust Barometer*, 2024).
 4. Write `reliance.md` under `run_path`.
 5. Log handoff readiness for `reality-pr`.
 

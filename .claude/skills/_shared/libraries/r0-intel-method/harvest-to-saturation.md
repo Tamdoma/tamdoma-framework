@@ -15,7 +15,7 @@ Discover the environment around the brand and harvest it to **saturation** — k
 Assemble a harvest seed from the parsed brief: `brand`, `domain`, `locales`, `competitors`, `category`, `geo`.
 
 - **Every target locale gets its own full pass — no auto-translate.** Demand, voice, and SERP differ per market; a translated pass hides that.
-- **Competitors are premium: aim for 8–15, not 2–3** — direct + adjacent + aggregator. A thin competitor set starves the harvest.
+- **Competitors are premium: aim for 8–15, not 2–3** — direct + adjacent + aggregator, spanning the category's strategic groups rather than just the nearest lookalikes (Porter, *Competitive Strategy*, 1980). A thin competitor set starves the harvest.
 
 ## Source classes and depth floors
 
@@ -35,7 +35,7 @@ Go **wide before deep**: discover concrete URLs per source class across every lo
 
 ## The saturation cutoff
 
-Saturation is reached when a fresh batch of documents stops adding new signal. The operational cutoff: **a batch that adds fewer than 10% new documents stops that source class.** For every high-value source class that has not yet saturated and still has discoverable surface (next review page, more threads, more competitors), discover more and harvest again until the class either saturates or its discoverable surface is exhausted. Record, per class, what saturated and what hit a ceiling.
+Saturation is reached when a fresh batch of documents stops adding new signal — the grounded-theory test: new material yields only repetition, no new themes or properties (Glaser & Strauss, *The Discovery of Grounded Theory*, 1967). The operational cutoff: **a batch that adds fewer than 10% new documents stops that source class.** Judge saturation **per source class, never for the corpus as a whole** — most new themes surface in the earliest batches and returns diminish fast, so an unsaturated class can hide behind an apparently saturated corpus (Guest, Bunce & Johnson, "How Many Interviews Are Enough?", *Field Methods*, 2006). For every high-value source class that has not yet saturated and still has discoverable surface (next review page, more threads, more competitors), discover more and harvest again until the class either saturates or its discoverable surface is exhausted. Record, per class, what saturated and what hit a ceiling.
 
 ## Provenance and the SERP map
 

@@ -18,7 +18,7 @@ Tag each corpus signal with the input it feeds.
 1. **geography** — where demand originates: regions, locales, languages, seasonality, local anchors (from locale mix in reviews, geotags, SERP-by-locale, trends).
 2. **culture** — shared codes: register, idioms, references, humour, taboos, rituals, holidays (from in-language reviews / social / forums).
 3. **psychology** — emotional drivers, anxieties (old-brain), aspirations (limbic), decision criteria (new); plus the audience OCEAN (below).
-4. **jtbd** — functional + emotional + social jobs as "when… I want… so I can…" (from "we used it to…" and "best X for Y" intent).
+4. **jtbd** — functional + emotional + social jobs (Christensen et al., "Know Your Customers' 'Jobs to Be Done'", *HBR*, 2016) as "when… I want… so I can…" — the circumstance clause is mandatory, since the job only exists in a circumstance (from "we used it to…" and "best X for Y" intent).
 
 ### Concept
 - **brand-job** — the singular transformation the brand uniquely enables (before → after); the controlling idea.
@@ -47,11 +47,11 @@ The **measurement primitive itself** — the affect lexicon, the minimum-hit flo
 
 ## Archetype
 
-Classify the **dominant + one supporting** archetype from the 12-archetype Jungian set (Explorer, Sage, Caregiver, Creator, Ruler, Hero, Outlaw, Magician, Innocent, Everyman, Lover, Jester), drawn from brand narrative + customer story-language. OCEAN scores the personality; the archetype gives it a story engine for R3 / R4 content. **Justify the choice from evidence.**
+Classify the **dominant + one supporting** archetype from the 12-archetype Jungian set (Explorer, Sage, Caregiver, Creator, Ruler, Hero, Outlaw, Magician, Innocent, Everyman, Lover, Jester; Mark & Pearson, *The Hero and the Outlaw*, 2001), drawn from brand narrative + customer story-language. OCEAN scores the personality; the archetype gives it a story engine for R3 / R4 content. **Justify the choice from evidence** — one dominant archetype held consistently; hedging across several dilutes the meaning the archetype exists to manage (Mark & Pearson, 2001).
 
 ## Awareness stages (Schwartz)
 
-Read the audience's awareness-stage spread per segment along the Schwartz ladder — **unaware → problem-aware → solution-aware → product-aware → most-aware**. The stage conditions both message depth and channel: an unaware segment needs problem framing before proof; a most-aware segment needs the offer, not the education.
+Read the audience's awareness-stage spread per segment along the Schwartz ladder — **unaware → problem-aware → solution-aware → product-aware → most-aware** (Schwartz, *Breakthrough Advertising*, 1966). Lead each segment's read with its modal stage — the stage where the bulk of the segment sits — not a flat spread. The stage conditions both message depth and channel: an unaware segment needs problem framing before proof; a most-aware segment needs the offer, not the education.
 
 ## Output discipline
 

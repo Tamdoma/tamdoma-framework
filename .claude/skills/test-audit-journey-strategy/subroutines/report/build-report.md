@@ -34,12 +34,12 @@ outputs:
 
 1. Validate `client_slug`, `run_path`, and upstream `substrate.md`, `reach.md`, `relevance.md`, `relatability.md`, `manifesto.md`, `identity.md`, `nurture.md`, `crm.md`, `reliance.md`, `reality-pr.md`, and `reality-audit.md`.
 2. Read `libraries/run-spine.md`, `report-build-method.md`, and `report-structure.md`.
-3. Build the client report from the audit parts without changing upstream findings.
+3. Build the client report from the audit parts without changing upstream findings; lead each section with its conclusion and stack the part evidence beneath it (Minto, *The Pyramid Principle*).
 4. Write `report.md` under `run_path`.
 5. Log report coverage and handoff readiness for report verification.
 
 ## Verification
 
 - [ ] `report.md` exists under the client run path.
-- [ ] Every R0-R7 producer part is represented or explicitly gap-labeled.
+- [ ] Every R0-R7 producer part is represented or explicitly gap-labeled — stated gaps over fabricated numbers (Fogg, *Stanford Web Credibility Project*).
 - [ ] The output is ready for `test-verify` with `scope=report-coverage`.

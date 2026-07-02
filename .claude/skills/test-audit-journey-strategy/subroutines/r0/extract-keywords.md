@@ -33,7 +33,7 @@ outputs:
 
 1. Validate `client_slug`, `run_path`, and upstream `sweep.md`.
 2. Read `libraries/run-spine.md` and `keyword-opportunity.md`.
-3. Extract demand signals, search intents, opportunity notes, and fork seeds.
+3. Extract demand signals, search intents classified against the live SERP rather than phrasing alone (Broder, 2002; Moz, Search Intent Guide), opportunity notes reading KD as link-competition intensity paired with the brand's own authority (Ahrefs, Keyword Difficulty documentation) and quick wins by volume-versus-difficulty with brand-fit as tiebreaker (Moz, Keyword Research Guide), and fork seeds.
 4. Write `keywords.md` under `run_path`.
 5. Log keyword evidence and handoff readiness for `substrate`.
 

@@ -30,9 +30,9 @@ Different sources reveal different layers of the customer's voice; choose the so
 ## What to extract
 
 - **Pains** — the problems in the customer's own words.
-- **Desired outcomes** — the "better state" they describe.
+- **Desired outcomes** — the "better state" they describe; where the phrasing allows, capture it as a directional outcome statement (minimize / increase + what + in which circumstance), not a vague benefit (Ulwick, *Jobs to Be Done*, 2016).
 - **Objections / hesitations** — why they don't buy or switch.
-- **Trigger moments** — what makes them start looking.
+- **Trigger moments** — what makes them start looking: the struggling moment plus the push / pull forces that start a switch, not just the calendar event (Moesta, *Demand-Side Sales 101*, 2020).
 - **Vocabulary** — the exact nouns / verbs they use, not the brand's jargon.
 - **Emotional register** — frustration, aspiration, fear, pride.
 
@@ -58,7 +58,7 @@ Capture real language with a source tag and a one-word theme; build a vocabulary
 1. <theme> — frequency / intensity — representative quote
 ```
 
-**Rank themes by frequency × intensity, not frequency alone** — a rarely-stated but intensely-felt pain can outrank a common shallow one. This ranking drives the R2 message map.
+**Rank themes by frequency × intensity, not frequency alone** — a rarely-stated but intensely-felt pain can outrank a common shallow one; this is the importance-versus-satisfaction logic of opportunity scoring, where the underserved outcome wins (Ulwick, *Jobs to Be Done*, 2016). This ranking drives the R2 message map.
 
 ## Gaps taxonomy
 

@@ -24,14 +24,14 @@ Copywriting discipline for the final client-facing report — the artifact that 
 The report mirrors language back so the client feels understood:
 - **The owner's own words** from the brief (their framing of their problem and pride).
 - **Their audience's words** from the resonance substrate (sticky copy, pain, desire, objections).
-Use real quotes; label any inferred phrasing as a hypothesis. Recognition over translation.
+Swipe quotes verbatim — keep the customer's word order and emotional charge; never "clean up" their phrasing into marketese (Wiebe, Copyhackers). Label any inferred phrasing as a hypothesis. Recognition over translation.
 
 ## Awareness → report depth
 
 Adapt depth to how aware the client is of their own situation (Schwartz/Wiebe stages):
 - **Pain/Solution aware** (they feel something's wrong but not the cause) → **Long**: educate, agitate the cost, then resolve.
 - **Product/Most aware** (they know what they need) → **Short**: lead with the recommendation and proof.
-Default to a Long, educational report with a Short executive summary up top, since the Journey Strategy method itself is part of the value being shown.
+The more aware the reader, the more direct the lead — never re-educate a Most-aware reader (Schwartz, *Breakthrough Advertising*). Default to a Long, educational report with a Short executive summary up top, since the Journey Strategy method itself is part of the value being shown.
 
 ## Seven Sweeps — edit every line, one pass at a time
 
@@ -44,5 +44,5 @@ Default to a Long, educational report with a Short executive summary up top, sin
 7. **Zero risk** — near CTAs remove friction words (Submit→Show me; Buy→Start; Commit→Try).
 
 ## Discipline
-- No placeholder/filler. No generic agency-speak. No big-brand cosplay (honors the client's authenticity guardrail).
+- No placeholder/filler. No generic agency-speak — promotional "marketese" measurably degrades comprehension; objective wording outperforms it (Nielsen Norman Group, "How Users Read on the Web"). No big-brand cosplay (honors the client's authenticity guardrail).
 - Lead with old-brain trust + limbic recognition; let the data justify after (neocortex).

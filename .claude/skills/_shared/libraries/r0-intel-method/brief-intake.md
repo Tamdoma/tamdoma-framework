@@ -12,13 +12,13 @@ Normalize a raw client brief (any format) into a structured parsed brief. This i
 
 ## The seven intake categories
 
-Read the brief (plus any pasted extra notes) and extract, with a short evidence quote where possible:
+Read the brief (plus any pasted extra notes) and extract, with a short verbatim evidence quote where possible — verbatim wording resists the interpretation drift that paraphrase invites (Fitzpatrick, *The Mom Test*, 2013):
 
 | Category | What to pull |
 |---|---|
 | **Business identity** | name, what it does, category, stage |
 | **Offerings** | products / services, pricing posture |
-| **Audience** | segments, jobs-to-be-done, pains |
+| **Audience** | segments, jobs-to-be-done (captured as progress-in-circumstance statements, not demographic labels — Christensen et al., "Know Your Customers' 'Jobs to Be Done'", *HBR*, 2016), pains |
 | **Goals** | business and marketing objectives, time horizon |
 | **Constraints** | budget, brand rules, channels in / out, compliance |
 | **Differentiators** | claimed and credible |

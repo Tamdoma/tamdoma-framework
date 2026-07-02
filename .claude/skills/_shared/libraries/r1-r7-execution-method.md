@@ -65,7 +65,7 @@ Per-stage source-fidelity trail. Each row records where the method came from, th
 (checks: indexability; site speed / core web vitals; metadata / structured data; mobile / crawlability)
 ```
 
-**Method.** Inventory every reachable channel and record presence, primary/secondary role, a factual current-state snapshot with metrics, and the opportunity gap. Catalog demand by intent and attach a per-cluster demand signal. Identify the segments each channel reaches. Fold a baseline technical checklist into the reach doc, which bridges into Layer B.
+**Method.** Inventory every reachable channel and record presence, primary/secondary role, a factual current-state snapshot with metrics, and the opportunity gap; then rank the channels Bullseye-style — score all of them for expected impact and flag the two or three most promising for cheap tests before any deeper commitment (Weinberg & Mares, *Traction*, 2015). Catalog demand by intent and attach a per-cluster demand signal. Identify the segments each channel reaches, sizing each one — a segment earns a row only when it is measurable, substantial, and accessible, with any sizing estimate labeled (Kotler & Keller, *Marketing Management*, 2016). Fold a baseline technical checklist into the reach doc, which bridges into Layer B.
 
 ### Layer B — Technical-SEO audit
 
@@ -113,7 +113,7 @@ n/a  — Dimension not applicable (e.g., International SEO for a single-language
 
 The Executive Summary table opens every audit report — one row per dimension with Status and Critical/High/Medium/Low counts, a TOTAL row, and a `Verdict: [pass | needs-work | critical-issues]` with a one-to-two-sentence rationale.
 
-**Discipline.** Every finding cites evidence; estimates are labeled (no false precision). Rank technical findings by severity × effort. Where a data source was unavailable, mark those rows as estimates. Run deterministic checks (indexability, metadata) before judgment calls (content gap).
+**Discipline.** Every finding cites evidence; estimates are labeled (no false precision). Rank technical findings by severity × effort, scoring impact and ease explicitly rather than by gut feel, as in ICE prioritization (Ellis & Brown, *Hacking Growth*, 2017). Where a data source was unavailable, mark those rows as estimates. Run deterministic checks (indexability, metadata) before judgment calls (content gap).
 
 **Scope variants.** International SEO is `n/a` for single-language/region sites. Every check supplies both a live-site method and a codebase method so the audit runs whether or not the site is live.
 
@@ -129,7 +129,7 @@ The Executive Summary table opens every audit report — one row per dimension w
 
 **Artifact shape.** One `relevance-architecture.md` with a `## Positioning` section and a `## Message Map` section.
 
-**Method.** Write a positioning statement that takes a stance, using the seven-slot template, and trace one message-map row per segment to VOC:
+**Method.** Write a positioning statement that takes a stance, using the seven-slot template — the "unlike" slot must name the real competitive alternative, what the segment would actually do or use instead (including "do nothing"), never a strawman competitor (Dunford, *Obviously Awesome*, 2019) — and trace one message-map row per segment to VOC:
 
 ```
 - For [specific segment]
@@ -141,7 +141,7 @@ The Executive Summary table opens every audit report — one row per dimension w
 - We are deliberately NOT [the trade-off — who/what we don't serve]
 ```
 
-The trade-off slot is a hard contract: **"The 'deliberately NOT' line is mandatory. A position without a trade-off is a slogan."** The message map is one row per segment — `segment | core pain (VOC ref) | promise | proof | primary message` — and every core pain must cite a VOC lexicon reference; do not invent pains. The promise is singular; the primary message uses the customer's vocabulary.
+The trade-off slot is a hard contract: **"The 'deliberately NOT' line is mandatory. A position without a trade-off is a slogan."** The message map is one row per segment — `segment | core pain (VOC ref) | promise | proof | primary message` — and every core pain must cite a VOC lexicon reference; do not invent pains. The promise is singular — one differentiated idea the segment's mind can hold against the incumbent frame, never a feature list (Ries & Trout, *Positioning: The Battle for Your Mind*, 1981); the primary message uses the customer's vocabulary.
 
 ### Information architecture
 
@@ -192,7 +192,7 @@ E-commerce · Comparison        → [A] vs [B]                         ("Herman 
 
 Navigation ordering is load-bearing: PLB leads with Locations, SAB leads with Service Areas (top priority, before Services).
 
-**Discipline.** Good IA: value-proposition pages first in nav; consistent hierarchy depth; every page has a target keyword and a pageType; internal linking and breadcrumbs support SEO; no orphans. Bad IA: flat structure, inconsistent URL patterns, missing pages for core offerings, keyword cannibalization, placeholder content.
+**Discipline.** Good IA: value-proposition pages first in nav, with labels in the customer's own words so every navigation choice is self-evident (Krug, *Don't Make Me Think*, 2000); consistent hierarchy depth; every page has a target keyword and a pageType; internal linking and breadcrumbs support SEO; no orphans. Bad IA: flat structure, inconsistent URL patterns, missing pages for core offerings, keyword cannibalization, placeholder content.
 
 **Scope variants.** The detected scope and model select the template-type registry, the navigation order, the keyword formats, and the URL-depth ceiling above.
 
@@ -219,7 +219,7 @@ Written in customer language (from VOC), one idea per beat.
 3-5 pillars. Each: name, the audience question it answers, why it matters, example angles.
 ```
 
-**Method.** Build a three-beat narrative arc in the customer's language. Derive 3–5 voice attributes, each with a "we sound like / we never sound like" line and a do/don't pair. Define 3–5 content pillars, each naming the audience question it answers, why it matters, and example angles.
+**Method.** Build a three-beat narrative arc in the customer's language, casting the customer as the hero and the brand as the guide — the brand never plays the hero (Miller, *Building a StoryBrand*, 2017). Derive 3–5 voice attributes, positioning each along the four tone-of-voice dimensions — funny vs. serious, formal vs. casual, respectful vs. irreverent, enthusiastic vs. matter-of-fact (Nielsen Norman Group, "The Four Dimensions of Tone of Voice," 2016) — each with a "we sound like / we never sound like" line and a do/don't pair. Define 3–5 content pillars, each naming the audience question it answers (drawn from VOC, not invented — a pillar without a demonstrated audience need is cut; Halvorson & Rach, *Content Strategy for the Web*, 2012), why it matters, and example angles.
 
 **Discipline (shared with R4).**
 
@@ -270,9 +270,9 @@ specific enough to be ownable. Builds on the narrative and positioning. 150-400 
 - Consistency rules: how the identity holds across touchpoints
 ```
 
-**Method.** Write a 150–400-word first-person manifesto of belief (not of what the brand sells), standing on 3–6 named convictions. Compress those into a worldview seed (Enemy / Belief / Shift / Role / one-line worldview) specific enough to generate copy, programs, and PR angles. Derive the identity, binding each of the 3–5 visual tokens to a manifesto belief.
+**Method.** Write a 150–400-word first-person manifesto of belief (not of what the brand sells), standing on 3–6 named convictions — the manifesto opens with why the brand exists before any what or how (Sinek, *Start with Why*, 2009). Compress those into a worldview seed (Enemy / Belief / Shift / Role / one-line worldview) specific enough to generate copy, programs, and PR angles. Derive the identity from a single primary archetype rather than a blend — consistent archetypal meaning compounds over time; mixed archetypes blur it (Mark & Pearson, *The Hero and the Outlaw*, 2001) — binding each of the 3–5 visual tokens to a manifesto belief.
 
-**Discipline.** Every identity choice traces to a manifesto belief (cite it); decoration without belief is cut. Apply the distinctiveness test — if the identity could be mistaken for a competitor, sharpen it. Keep it small and coherent over sprawling and complete. The same writing discipline as R3 (customer vocabulary, one idea per section, show with evidence) applies.
+**Discipline.** Every identity choice traces to a manifesto belief (cite it); decoration without belief is cut. Apply the distinctiveness test — if the identity could be mistaken for a competitor, sharpen it; judge distinctive assets on uniqueness and fame with the audience, not on aesthetic preference (Romaniuk, *Building Distinctive Brand Assets*, 2018). Keep it small and coherent over sprawling and complete. The same writing discipline as R3 (customer vocabulary, one idea per section, show with evidence) applies.
 
 **Scope variants.** The resonance artifacts are produced when the resonance scope is active. The worldview seed is a cross-stage input: R5 nurturing flows must sound like it, and R7's POV and PR angles come from it.
 
@@ -320,9 +320,9 @@ CRM model:
 - Health metrics: how the relationship is measured per stage
 ```
 
-**Method.** Map the lifecycle, then design one flow per stage (trigger / goal / cadence / channels / message arc / exit). Define the always-on Consistency Playbook so the brand shows up coherently between flows. Build the CRM model: segments from VOC/positioning, lifecycle stages with explicit entry/exit signals, the data model worth capturing, the touchpoint map, and per-stage health metrics.
+**Method.** Map the lifecycle, then design one flow per stage (trigger / goal / cadence / channels / message arc / exit); triggers and exits fire on observed behavior — an action taken, not time elapsed — so contacts advance by lifecycle stage, not by calendar (Halligan & Shah, *Inbound Marketing*, 2009). Define the always-on Consistency Playbook so the brand shows up coherently between flows. Build the CRM model: segments from VOC/positioning, lifecycle stages with explicit entry/exit signals, the data model worth capturing — a field earns its place only with a named decision it informs (Kumar & Reinartz, *Customer Relationship Management*, 2018) — the touchpoint map, and per-stage health metrics.
 
-**Discipline.** Tie cadence to a stage goal, not to a sending habit. Every flow expresses the worldview; consistency is the relationship. Customer language from VOC; one idea per touch; no filler. Trace stages to real audience behavior (entry/exit signals), not wishful design.
+**Discipline.** Tie cadence to a stage goal, not to a sending habit — every touch must deliver value the recipient anticipates; permission, once granted, is spent by irrelevance (Godin, *Permission Marketing*, 1999). Every flow expresses the worldview; consistency is the relationship. Customer language from VOC; one idea per touch; no filler. Trace stages to real audience behavior (entry/exit signals), not wishful design.
 
 **Scope variants.** The relationship scope produces the CRM model; the reliance scope produces the R6 reliance system (below). Lifecycle stages run awareness → consideration → onboarding → retention → advocacy.
 
@@ -350,9 +350,9 @@ The behavioral loops that make using the brand automatic.
   the reliance claim that R7 Reality will make real.
 ```
 
-**Method.** Design habit loops as cue → routine → reward, naming the brand's role in each. Plan the ecosystem so offerings, content, and touchpoints interlock into the default surface for the job-to-be-done. State the default-positioning argument and its proof.
+**Method.** Design habit loops as cue → routine → reward, naming the brand's role in each and the specific cue that fires the loop — a loop without a named cue is a wish (Duhigg, *The Power of Habit*, 2012); a mature loop graduates from external prompts to internal triggers (Eyal, *Hooked*, 2014). Plan the ecosystem so offerings, content, and touchpoints interlock into the default surface for the job-to-be-done. State the default-positioning argument and its proof, leading with social proof — evidence of what similar others already do carries more force than self-assertion (Cialdini, *Influence*, 1984).
 
-**Discipline.** Default positioning needs proof, not assertion. Trace habit loops and lifecycle stages to real audience behavior (VOC), not wishful design. The default-positioning claim is what R7 Reality makes real — keep the three structures distinct, not folded into one line.
+**Discipline.** Default positioning needs proof, not assertion — and the proof must be independently verifiable (reviews, third-party voices), since audiences trust peers and independent sources over brand self-claims (Edelman, *Trust Barometer*, 2024). Trace habit loops and lifecycle stages to real audience behavior (VOC), not wishful design. The default-positioning claim is what R7 Reality makes real — keep the three structures distinct, not folded into one line.
 
 **Scope variants.** Produced under the reliance scope.
 
@@ -405,7 +405,7 @@ The behavioral loops that make using the brand automatic.
 | finding | severity | evidence | action |
 ```
 
-**Method.** Define or coin the category, its rules, and the credible authorship claim grounded in default-positioning proof. Set the POV from the worldview seed and name the pillar pieces and spokesperson. Build the PR plan as target → angle → proof → outcome, naming the backlink/authority targets the audit will check. Then audit the portfolio against that plan: snapshot referring domains and DR/authority distribution and velocity; break links into the three quality tiers; analyze the gap between the current portfolio and the category claim; and record findings with severity, evidence, and a concrete action.
+**Method.** Define or coin the category, its rules, and the credible authorship claim grounded in default-positioning proof — frame the problem the category solves before the solution, since the company that frames the problem defines the category (Ramadan, Peterson, Lochhead & Maney, *Play Bigger*, 2016). Set the POV from the worldview seed and name the pillar pieces and spokesperson; the POV must carry novel, evidence-backed insight — decision-makers reward fresh thinking and punish generic volume (Edelman & LinkedIn, *B2B Thought Leadership Impact Study*, 2020). Build the PR plan as target → angle → proof → outcome, naming the backlink/authority targets the audit will check; rank targets by topical relevance and by whether earned coverage there demonstrates experience, expertise, authoritativeness, and trust (Google, *Search Quality Rater Guidelines* E-E-A-T, 2022). Then audit the portfolio against that plan: snapshot referring domains and DR/authority distribution and velocity; break links into the three quality tiers; analyze the gap between the current portfolio and the category claim; and record findings with severity, evidence, and a concrete action.
 
 **Discipline.** The category claim must be earnable, not grandiose; tie it to default-positioning proof. PR angles come from the worldview seed, not from product features. Name the links the audit checks — the plan is what the audit audits against. On the audit side: read the plan first; cite evidence and label estimates; rank findings by severity; tie every gap to a concrete PR/link action.
 

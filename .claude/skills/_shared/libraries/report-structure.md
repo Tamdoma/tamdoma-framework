@@ -16,7 +16,7 @@ The spine is the audience/concept substrate (the 16 voc-distillation inputs), no
 an SEO audit. SEO/technical is one slice inside the R1/R7 playbook rows.
 
 1. **Hero** — mirror the audience in their own words (relatability) + the **brand-job** (the one transformation). Open the old/limbic gate before any data. **Client slot.**
-2. **Executive summary** — the short version for the skimmer: who their customer is, the opportunity (whitespace), the recommended first move.
+2. **Executive summary** — the short version for the skimmer: who their customer is, the opportunity (whitespace), the recommended first move. Answer first: the skimmer must leave with the recommended move even if they read nothing below it (Minto, *The Pyramid Principle*).
 3. **Who your customer really is** *(audience inputs: geography, culture, psychology, JTBD)* — the VOC mirror: what they want, fear, and are trying to get done, in their words. *Old + limbic.* *Problem/recognition.*
 4. **Your guests, as 2–3 personas** *(segments + awareness)* — resolve the VOC into concrete personas (share, JTBD, old-brain fear, reach-channel) + a **Schwartz awareness-stage** track that sets message depth per segment. Drives where the highest-leverage content sits.
 5. **When they want you** *(demand + seasonality)* — the demand curve across the year + the **meet vs create** split (capture in peak, publish/nurture in shoulders). Shape is directional unless a Trends/Ads pull is available — label it so.
@@ -39,7 +39,7 @@ The bold names in the sequence above are the **topics**, not the literal `<h2>` 
 - a **mono-kicker** (small uppercase eyebrow) carrying the structural code — e.g. `R3 · RELATABILITY`, `POSITIONING · FCB GRID`, `METHOD · FOUR TRUSTS`, `THE METHOD · R1–R7`. The 7R/stage label lives here.
 - an **impactful `<h2>` headline**: a client-specific claim, tension, or benefit in the reader's own stakes — **never** a generic label like "Who your customer really is".
 
-Headline formula (pick the sharpest per section): **tension** ("Your guests don't book a boat — they book the best day of their holiday"), **benefit/stakes** ("Your calm is the antidote to their anxiety"), or **provocation/claim** ("Nobody in the harbour owns the quiet local day — you can"). ~6–12 words, concrete, no jargon. Write all 17 — the hero headline is the sharpest; the exec/first-move/CTA headlines drive action.
+Headline formula (pick the sharpest per section): **tension** ("Your guests don't book a boat — they book the best day of their holiday"), **benefit/stakes** ("Your calm is the antidote to their anxiety"), or **provocation/claim** ("Nobody in the harbour owns the quiet local day — you can"). ~6–12 words, concrete, no jargon; front-load the payoff word — scanners weigh roughly the first two words of a line (Nielsen Norman Group, "First 2 Words"). Write all 17 — the hero headline is the sharpest; the exec/first-move/CTA headlines drive action.
 
 **Brand the methodology — the Tamdoma Journey Strategy.** Name it explicitly: a one-line method note near the hero/exec ("This plan runs on the **Tamdoma Journey Strategy**"), and title the playbook section **"The Tamdoma Journey Strategy"** (kicker `THE METHOD · R1–R7`). Each of the seven Rs also gets its own punchy headline — its customer question sharpened (R1 "Can they even find you?", R4 "Do they want your world?"). Journey Strategy is Tamdoma’s named, ownable IP — surface it as a framework, not a bare label.
 
@@ -50,7 +50,7 @@ Adapt to evidence: render a component only where the corpus supports it; where d
 The report is expert and dense; a premium client must still understand it without a jargon translator AND feel they received substantial, actionable material. So **every narrative section ends with a plain-language footer** — a `.foryou` block — written as if explaining to a smart 14-year-old:
 
 - a short **label** in the report language ("Za vas — bez žargona" / "What this means for you" / "Was das für Sie heißt"),
-- **2–4 plain sentences** restating the section in everyday language (expert terms may stay, but each is explained inline in parentheses on the spot — this layer **adds** explanation, it never removes the expert content),
+- **2–4 plain sentences** restating the section in everyday language (expert terms may stay, but each is explained inline in parentheses on the spot — this layer **adds** explanation, it never removes the expert content; plain language saves expert readers effort too, it never talks down (Nielsen Norman Group, "Plain Language Is for Everyone, Even Experts")),
 - a bold **action line** ("Konkretno sada: …" / "In practice: …") — what it means for the client + the next step.
 
 This is a **communication layer added on top** — it must not change any data, finding, chart, or number (the recon/intel analysis is untouched). No padding: each footer is either a plain translation or a concrete action. Honor readability limits and the report language; no foreign words. Place it just before each section's close, after the section's existing content (the data/charts come first, the plain takeaway lands last).

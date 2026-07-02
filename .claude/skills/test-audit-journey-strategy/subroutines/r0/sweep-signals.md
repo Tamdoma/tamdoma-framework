@@ -33,7 +33,7 @@ outputs:
 
 1. Validate `client_slug`, `run_path`, and upstream `recon.md`.
 2. Read `libraries/run-spine.md` and `intel-sources.md`.
-3. Sweep gathered evidence for marketing-health signals, breaker signals, and doctrine signals.
+3. Sweep gathered evidence for marketing-health signals, breaker signals, and doctrine signals; label every estimate with its uncertainty stated (Hubbard, *How to Measure Anything*, 2007), and hold single-surface indirect reads as hypotheses until a second independent surface agrees (Denzin, *The Research Act*, 1978).
 4. Write `sweep.md` under `run_path`.
 5. Log signal classes and handoff readiness for `keywords`.
 

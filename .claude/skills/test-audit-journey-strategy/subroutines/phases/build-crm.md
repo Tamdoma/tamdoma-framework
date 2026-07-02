@@ -34,7 +34,7 @@ outputs:
 
 1. Validate `client_slug`, `run_path`, and upstream `nurture.md`.
 2. Read `libraries/run-spine.md`, `r1-r7-execution-method.md`, and `conversion-copy.md`.
-3. Build CRM findings for segmentation, retention, lifecycle messaging, and relationship continuity.
+3. Build CRM findings for segmentation, retention, lifecycle messaging, and relationship continuity — checking each captured field names the decision it informs and per-stage health metrics tie to retention and customer-value outcomes (Kumar & Reinartz, *Customer Relationship Management*, 2018).
 4. Write `crm.md` under `run_path`.
 5. Log handoff readiness for `reliance`.
 

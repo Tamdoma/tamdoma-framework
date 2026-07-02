@@ -34,7 +34,7 @@ outputs:
 
 1. Validate `client_slug`, `run_path`, and upstream `substrate.md`.
 2. Read `libraries/run-spine.md`, `r1-r7-execution-method.md`, and `seo-conversion-manual.md`.
-3. Build the reach audit part with ranked demand, audience entry points, and conversion implications.
+3. Build the reach audit part with ranked demand, Bullseye-ordered channels (Weinberg & Mares, *Traction*, 2015), sized segments with labeled estimates (Kotler & Keller, *Marketing Management*, 2016), audience entry points, and conversion implications.
 4. Write `reach.md` under `run_path`.
 5. Log handoff readiness for `relevance`.
 

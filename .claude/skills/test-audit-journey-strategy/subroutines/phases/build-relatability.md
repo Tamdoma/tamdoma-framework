@@ -34,7 +34,7 @@ outputs:
 
 1. Validate `client_slug`, `run_path`, and upstream `relevance.md`.
 2. Read `libraries/run-spine.md`, `r1-r7-execution-method.md`, and `relatability-model.md`.
-3. Build recognition, mirror-before-lead, audience language, and trust-entry findings.
+3. Build recognition, mirror-before-lead, audience language, and trust-entry findings — checking the narrative casts the customer as hero and the brand as guide (Miller, *Building a StoryBrand*, 2017) and voice attributes sit on the four tone-of-voice dimensions (Nielsen Norman Group, "The Four Dimensions of Tone of Voice," 2016).
 4. Write `relatability.md` under `run_path`.
 5. Log handoff readiness for `manifesto`.
 

@@ -34,7 +34,7 @@ outputs:
 
 1. Validate `client_slug`, `run_path`, and upstream `intake.md`, `harvest.md`, `recon.md`, `sweep.md`, and `keywords.md`.
 2. Read `libraries/run-spine.md`, `input-distillation.md`, and `audience-concept-substrate.md`.
-3. Synthesize the 16 audience/concept inputs, OCEAN application notes, awareness stage, and 7R feed.
+3. Synthesize the 16 audience/concept inputs — jtbd with the circumstance clause mandatory (Christensen et al., *HBR*, 2016), one evidence-justified dominant archetype held consistently (Mark & Pearson, *The Hero and the Outlaw*, 2001) — OCEAN application notes, the awareness stage led by each segment's modal Schwartz stage (Schwartz, *Breakthrough Advertising*, 1966), and 7R feed.
 4. Write `substrate.md` under `run_path`.
 5. Log substrate coverage and handoff readiness for substrate verification.
 

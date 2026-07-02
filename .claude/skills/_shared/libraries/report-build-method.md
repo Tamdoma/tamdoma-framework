@@ -12,7 +12,7 @@ How the 14 journey deliverables + pricing become the final Journey Strategy repo
 
 ## Inputs → sections (synthesis map)
 
-Read every provided deliverable; render only what exists, with provenance. Map each section to its primary source:
+Read every provided deliverable; render only what exists, with provenance. Within each synthesized section, lead with the conclusion and stack the deliverable evidence beneath it — answer first, analysis after (Minto, *The Pyramid Principle*). Map each section to its primary source:
 
 | Section (order owned by `report-structure.md`) | Primary source |
 |---|---|
@@ -27,7 +27,7 @@ Read every provided deliverable; render only what exists, with provenance. Map e
 
 SEO/technical audit material is a **single slice** inside the R1/R7 playbook rows — never a standalone "what we found" section. The center of gravity is the audience/concept substrate.
 
-Missing a source → render the section honestly ("we did not yet measure X") or omit it; never fabricate numbers.
+Missing a source → render the section honestly ("we did not yet measure X") or omit it; never fabricate numbers — stating limits openly is itself a credibility signal (Fogg, *Stanford Web Credibility Project*).
 
 ## Services-catalog doctrine
 
@@ -35,7 +35,7 @@ Build the services catalog from the journey's gap→offer map (the data-driven C
 
 1. **Real service lines:** **Google Ads · Meta Ads (paid social) · Authority & PR · Agentic Automation · Web / Jamstack · Ecommerce / Headless · Growth Factory** — there is no organic-SMM line (paid social = Meta Ads). Each package states what it fixes (cite the gap), what's included, the price for the client's market, and the ROI framing (gap cost vs package).
 2. **Cover the funnel.** Select packages so the offer spans the funnel — **Discover** (Meta Ads / paid social), **Capture** (Google Ads / SEO), **Convert** (Web), **Trust & return** (Authority & PR / reviews). Tag each package with its funnel stage and add a one-line funnel strip. Don't propose a package for a stage the journey doesn't need, and don't imply a service the catalogue lacks (e.g. organic SMM).
-3. **Recommend ONE primary package** by severity × effort. Show client-facing prices only — never expose internal module IDs or cost rationale.
+3. **Recommend ONE primary package** by severity × effort — secondary packages appear as the supporting sequence, never as equally weighted alternatives; one offer, no competing asks (Wiebe, Copyhackers Rule of One). Show client-facing prices only — never expose internal module IDs or cost rationale.
 
 ## Report language (mandatory)
 

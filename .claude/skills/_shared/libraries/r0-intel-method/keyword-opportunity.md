@@ -23,13 +23,13 @@ Seed terms = the brand's services + jobs-to-be-done + category terms **in the au
 
 ## KD is competition intensity, not difficulty-to-you
 
-KD (keyword difficulty) is **competition intensity, not difficulty-to-you alone** — pair it with the brand's own Domain Rating for realism. A high-KD term can still be winnable for a high-DR brand, and a low-KD term can be hard for a brand with no authority.
+KD (keyword difficulty) is **competition intensity, not difficulty-to-you alone** — it is computed from the backlink profiles of the current top-ranking pages, so it reads link competition, not content difficulty (Ahrefs, Keyword Difficulty documentation) — pair it with the brand's own Domain Rating for realism. A high-KD term can still be winnable for a high-DR brand, and a low-KD term can be hard for a brand with no authority.
 
 **Field-name asymmetry:** the KD field is named differently across the two data surfaces — `keyword_difficulty` in site-explorer (organic-competitors / keyword-gap) vs `difficulty` in keywords-explorer (keyword-ideas / keyword-overview). **Both are 0–100 competition intensity** and mean the same thing.
 
 ## Intent → brain layer
 
-Classify each keyword's intent and tie it to a brain layer (brain-layer model in [`../persuasion-doctrine/resonance-model.md`](../persuasion-doctrine/resonance-model.md)):
+Classify each keyword's intent (taxonomy after Broder, "A Taxonomy of Web Search", 2002) and tie it to a brain layer (brain-layer model in [`../persuasion-doctrine/resonance-model.md`](../persuasion-doctrine/resonance-model.md)); where phrasing is ambiguous, the live SERP's result mix is the ground truth for intent, not the phrasing signal alone (Moz, Search Intent Guide):
 
 | Intent | Phrasing signal | Brain layer | Typical use |
 |---|---|---|---|
@@ -42,7 +42,7 @@ Lead the read with **demand framed emotionally (old / limbic / new)**, not a raw
 
 ## Opportunity score (analyst judgement — label it)
 
-`score = demand × winnability × brand-fit`, where demand≈volume (log-scaled), winnability≈(100 − KD) tempered by the brand's DR, fit≈does serving this advance the brand-job. Surface **quick wins** explicitly: real volume **and** low KD **and** high fit. Drop high-volume / low-fit noise (don't chase vanity terms).
+`score = demand × winnability × brand-fit`, where demand≈volume (log-scaled), winnability≈(100 − KD) tempered by the brand's DR, fit≈does serving this advance the brand-job. Surface **quick wins** explicitly: real volume **and** low KD **and** high fit — the standard volume-versus-difficulty prioritization, with brand-fit as the tiebreaker (Moz, Keyword Research Guide). Drop high-volume / low-fit noise (don't chase vanity terms).
 
 This score is **analyst judgement, not a measured metric** — the volume and KD inputs are real data, but the composed score, the intent read, and the fit read are inference and must be labelled as such. The Ahrefs numbers are real; everything inferred (intent, fit, score) is marked.
 

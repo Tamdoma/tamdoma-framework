@@ -32,9 +32,9 @@ Capture for every record: `text`, `source_url`, `query`, `date`, `source_type`. 
 
 For each core / seed term (and its top variants from autocomplete / related), observe the live SERP and capture:
 
-- **Intent** — informational / commercial-investigational / transactional / navigational / local.
-- **Ranking competitors (top ~10)** — domain, page type, content format, the angle they lead with.
-- **SERP features present** — organic, ads (count), People-Also-Ask, local pack, featured snippet (claimed? by whom?), video, images, shopping, reviews / stars, sitelinks, knowledge panel.
+- **Intent** — informational / commercial-investigational / transactional / navigational / local (taxonomy after Broder, "A Taxonomy of Web Search", 2002); classify from what actually ranks, not the query's surface phrasing (Moz, Search Intent Guide).
+- **Ranking competitors (top ~10)** — domain, page type, content format, the angle they lead with; read the angle as the rival's strategy-in-use — evidence of what it assumes the audience wants (Porter, *Competitive Strategy*, 1980).
+- **SERP features present** — organic, ads (count), People-Also-Ask, local pack, featured snippet (claimed? by whom?), video, images, shopping, reviews / stars, sitelinks, knowledge panel. The feature mix is the strongest observable evidence of how the engine reads the intent (cf. Google, *Search Quality Evaluator Guidelines* — Know / Do / Website / Visit-in-person).
 - **Content-type that wins** — the format Google rewards here (long-form guide, gallery / showcase, product page, listicle, video, local profile…).
 - **PAA tree** — the chained questions in demand-side language; **expand 1–2 levels**.
 - **Gap / opportunity** — weak / outdated results, unclaimed featured snippet, missing format, intent mismatch, thin local presence. **Every gap pairs with a concrete opportunity.**
