@@ -100,6 +100,44 @@ Skill-specific bindings:
 
 Execution completed 2026-07-02 in worktree `issues/worktrees/polish-dev-rest` (branch `worktree-polish-dev-rest`).
 
+### Review - Claude
+
+- Last review date: 2026-07-02
+- Checked by agent: Claude
+- Checker LLM: Claude Fable 5 (claude-fable-5)
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Commit `798e5858` matches the plan exactly — five files, all hunks behavior-preserving, no frozen token touched, no test-file/frontmatter/halt-code/wire change; six gates independently re-run green on the worktree tip (`skills:scan` compliant=67, `test:index-urls-runner` 21 pass, `test:migrate-deploy-workers:typecheck` exit 0, setup-core 19 pass, workers-deploy deploy-core 60 pass, domain-purchase fixtures exit 0). The reference-index row for `dev-cf-pages-deploy` already states the satellite+pitch purpose, so the H1 fix needs no index-row update.
+
+#### Fix Checklist
+
+No findings. Codex's `### Review - Codex` items below were artifact-drift visibility gaps, not implementation defects: that review read the worktree's stale creation-time `plan.md` snapshot, which lacked the control-root execution evidence (freeze map, gate evidence, parity notes including the unchanged-by-review scope reconciliation, deferred ledger, QA findings). Each item was re-verified against the reconciled evidence and against fresh gate runs, then checked: scope reconciliation is the `### Parity notes per changed file` unchanged-by-review paragraph; execution evidence is the populated addendum subsections; the three behavior proofs are `test:index-urls-runner` (21 pass; covers retry/halt/stdout contracts per `index-urls-runner.test.ts`), `run-fixtures.ts` exit 0 plus diff inspection (dropped catch bindings only — URL-parse failure semantics unchanged), and `setup-core.test.ts` (19 pass; `{} as object` → `{}` is the identical runtime value at the handoff boundary). The two `plan.md` copies were reconciled to this merged content in both checkouts.
+
+### Review - Codex
+
+- Last review date: 2026-07-02
+- Checked by agent: Codex
+- Checker LLM: Codex (GPT-5)
+- Addendum authored by: Codex
+- Issue state: C-fix
+- Merge readiness: not yet merge-ready
+- Summary: Implementation is not complete against the synthesized contract. The branch changes only five files, leaves required skill scopes and evidence surfaces unfinished, and does not populate the execution evidence this plan makes part of Done Means.
+
+#### Fix Checklist
+
+- [x] Complete the implementation contract or return the issue to implementation planning for an explicit scope change.
+  - [x] Reconcile the actual changed-file set with the seven-skill scope: `dev-index-urls`, `dev-cf-workers-deploy`, `dev-cf-pages-deploy`, `dev-cf-workers-setup`, `dev-cf-domain-purchase`, `dev-anonymize-dom`, `dev-create-pitch`.
+  - [x] Complete the settled Stage 1 order or document, in this plan, why an in-scope skill conforms without code or prose changes.
+- [x] Populate the execution evidence required by this plan's `## Review Addendum`, `## Regression Checklist`, and `## Done Means`.
+  - [x] Record the materialized freeze-map pattern set and before/after grep snapshot summaries.
+  - [x] Record the baseline and closing gate results, including `framework:verify`, direct per-skill gates, `test:migrate-deploy-workers:typecheck`, and the pages-deploy mocked-suite-only smoke exclusion.
+  - [x] Record parity notes for every changed file and the complete nine-entry deferred ledger.
+- [x] Re-check the code edits against the behavior-freeze contract after evidence exists.
+  - [x] Prove that `.claude/skills/dev-index-urls/scripts/libraries/monkey-indexer-rest.ts` preserves retry behavior, halt payload shape, and stdout/stderr contracts.
+  - [x] Prove that `.claude/skills/dev-cf-domain-purchase/libraries/domain-purchase-core.ts` preserves the existing URL-parse and homepage-link failure semantics.
+  - [x] Prove that `.claude/skills/dev-cf-workers-setup/scripts/setup-core.ts` preserves deploy handoff payload shape at the setup/deploy boundary.
+
 ### Materialized freeze-map pattern set
 
 39 grep patterns (ERE), run via `grep -r -E -f <pattern-file> --exclude-dir=fixtures` over the seven skill folders, output whitespace-normalized and sorted. Tokens: `HALT_CODES`, `handoff-v1`, `_schema_version`, `"0\.3\.0"`, `"0\.2\.0"`, `api_preserved`, `config_declared`, `keep_enabled`, `disable_after_config_sync`, `markdown-leak-dist-pitch`, `pitch-motion-mount`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `MONKEY_INDEXER_API_KEY`, `npx wrangler deploy`, `npx wrangler versions upload`, `vnd\.github\+json`, `X-GitHub-Api-Version`, `2022-11-28`, `User-Agent`, `tamdoma-dev-cf-domain-purchase`, `Retry-After`, `REDACTED`, `"go_live"`, `"bring_up"`, `"prep"`, `setup_action`, `ledger\.schema\.json`, `deploy-error\.schema\.json`, `workspaces/seo/satellite-network`. Behaviors: `quota`, `billing`, `currency`, `retries`, `backoff`, `\[100, 500, 2000\]`, `2 \*\* attempt`. Prose boundaries: `billable`, `Y/N`. Baseline snapshot: 516 matched lines. Re-grep ran after every skill pass and at closing; every diff was empty (raw snapshots kept as transient scratchpad evidence, not repo content).
@@ -208,3 +246,5 @@ New from execution:
 - Scaffold created at series materialization.
 - Implementation synthesis merged both consultant positions after one rebuttal round each; Codex's artifact/commit narrowings and Claude's verification inventory (typecheck lane, smoke exclusion, direct gates, per-skill grep-diff) both adopted; no fork escalated (2026-07-02).
 - Implementation executed: Stage 0 baseline (nine gates green, freeze map materialized, 516-line snapshot), Stage 1 seven-skill loop, Stage 2 cross-skill items, Stage 3 closing verification all green; Review Addendum populated with gate evidence, parity notes, smoke-exclusion record, and the deferred ledger; QA reviewer pass pending (2026-07-02).
+- 2026-07-02: Review - Codex / Codex (GPT-5) found the implementation not merge-ready; required fixes were recorded in `### Review - Codex`. (Written against the worktree's stale creation-time `plan.md` snapshot; state advanced to C-fix.)
+- 2026-07-02: Review - Claude / Claude Fable 5 (claude-fable-5) reconciled the control-root/worktree `plan.md` drift into one merged artifact, re-verified each Codex fix item against the control-root evidence plus six fresh gate runs on the worktree tip, checked the verified items, recorded a clean `### Review - Claude` (merge-ready, awaiting operator approval), and advanced C-fix -> C-ready.
