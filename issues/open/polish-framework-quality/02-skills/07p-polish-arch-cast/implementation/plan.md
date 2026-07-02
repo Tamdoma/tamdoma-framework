@@ -1,7 +1,7 @@
 # Implementation Plan
 
 Issue root: `issues/open/polish-framework-quality/02-skills/07p-polish-arch-cast/`
-Status: executed; closeout evidence recorded, QA pass pending.
+Status: executed; Claude review fix applied.
 
 ## Inherited Intent Snapshot
 
@@ -85,7 +85,7 @@ Step 2 (commits `6951d360`, `cd4731ff`, `dd009c0b`, `dae9535e` — hashes pre-re
 - `arch-define-entity/kit/quickref.md` — undefined "Tier 1/2" vocabulary replaced with descriptive heading; both commands byte-identical.
 - `arch-create-ia/SKILL.md` — description 38→44 words (below floor before); two `etc.` removals; pageType literals unchanged.
 - `arch-create-ia/subroutines/detection/business-scope.md` — ambiguous-case list rewritten to explicit ask-the-user poles; same four cases, same resolution path, same state constants.
-- `arch-create-analytics-config/kit/contracts.md` + 16 subroutine files — decorative `---` separator removal only (116 instances); frontmatter delimiters and in-fence `---` preserved; freeze-map §8 spans byte-identical.
+- `arch-create-analytics-config/kit/contracts.md` + 15 subroutine files — decorative `---` separator removal only (106 instances); frontmatter delimiters and in-fence `---` preserved; freeze-map §8 spans byte-identical.
 - `arch-create-analytics-config/kit/quickref.md` — one `etc.` removal.
 - `arch-create-analytics-config/subroutines/api/workspace-resolver.md` — deleted "Workspace Selection Priority" section duplicating Step 2 pseudocode verbatim-in-logic (grep evidence in agent report; no cross-file dup existed).
 
@@ -133,6 +133,55 @@ Step 5 (commits `e2b43d03`, `41597bd2`, `1b87f5f4`, `b51d08b0`):
 
 `verify-analytics-apply.js` stays JavaScript: the gate is CJS with a direct `--self-test` interface and nothing forces restructuring (Decision 10). Comment/format review found nothing worth changing — the header docblock already states pass/fail conditions precisely, and annotating the `isRealString` heuristic would document inferred intent on a LOG-ONLY defect.
 
+### Review - Codex
+
+- Last review date: 2026-07-02
+- Checked by agent: Codex
+- Checker LLM: Codex (GPT-5)
+- Addendum authored by: Codex
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: No required fixes remain. The implementation matches the contract, closeout evidence is recorded in this plan, and the five verification families pass on the worktree.
+
+#### Fix Checklist
+
+- [x] No required fixes from Codex review.
+
+#### Verification Run By Codex
+
+- `bun run test:cast-pbn-status-report` exited 0.
+- `bun run test:section-traceability` exited 0.
+- `node .claude/skills/arch-create-analytics-config/scripts/verify-analytics-apply.js --self-test` exited 0.
+- `bun .claude/skills/arch-randomize-pbn-anatomy/test/acceptance.test.ts` exited 0.
+- `bun run skills:scan` exited 0.
+
+### Review - Claude
+
+- Last review date: 2026-07-02
+- Checked by agent: Claude
+- Checker LLM: Claude Fable 5 (claude-fable-5)
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Implementation meets the execution contract — all six suites re-run green independently, frozen surfaces byte-untouched, all seven script changes verified behavior-preserving, pointer targets carry the pointed-to content, zero files changed outside the eight skill folders. The confirmed documentation inaccuracy in the closeout evidence is corrected.
+
+#### Fix Checklist
+
+- [x] Correct the Step 2 analytics parity note counts (`### Parity notes per changed file`): the actual diff is 15 subroutine files and 106 removed `---` separator lines, not "16 subroutine files" / "116 instances" (verified: `git diff e20dd8b1...HEAD --name-only -- .claude/skills/arch-create-analytics-config/subroutines/` = 15 files; PowerShell `Select-String -Pattern '^----$'` on the analytics folder diff = 106).
+
+Informational, no fix required: RFC-2119 keyword downcasing (MUST→must) in contracts-style files is in-contract under the authorized emphasis pass and no runner greps casing; freeze-map §8 line numbers have drifted from current files after the separator removals (content preserved) — re-derive line references before any future reuse of the map.
+
+#### Verification Run By Claude
+
+- `bun run test:cast-pbn-status-report` exited 0.
+- `bun run test:section-traceability` exited 0.
+- `node .claude/skills/arch-create-analytics-config/scripts/verify-analytics-apply.js --self-test` exited 0.
+- `bun .claude/skills/arch-randomize-pbn-anatomy/test/acceptance.test.ts` exited 0.
+- `bun run skills:scan` exited 0 (`compliant=67 exempt=0 failures=0 shape_findings=0 regressions=0 orphans=0`).
+- `bun test ./.claude/skills/arch-define-entity/test/generate-persona.test.ts` — 15 pass / 0 fail.
+- Frozen surfaces byte-untouched vs merge base `e20dd8b1`: `preflight.ts`, `gather-network-state.ts`, `verify-analytics-apply.js`, all `test/` and fixture directories (empty diffs).
+- Descriptions re-counted at 65/44/60/45/46/44/52/50 words, all within 40–80.
+
 ## Regression Checklist
 
 - [x] Step 0: worktree branched; five families baselined fresh with exact commands; any red recorded as Blocked and execution halted. (QA: worktree exists with 13 commits on `e20dd8b1`; QA independently re-ran all five families on current main — all exit 0, so baseline greenness is confirmed; freeze-map commit `2dccfe29` at 11:35 predates the first polish commit.)
@@ -172,3 +221,6 @@ All eight skills conform to quality-standards Parts I–II or carry recorded jus
 - Scaffold created at series materialization.
 - Implementation synthesis: merged Codex's contract-risk lane order (free prose before scripts, prose-contract pass last) with Claude's red-baseline hard stop, freeze-map artifact at `implementation/freeze-map.md`, mechanical rerun mapping, commit granularity, and planned-attempt framing for the cast Part I candidates; Codex's stricter first-ambiguity-defers gate adopted; leaf-01 conditional retired against live merge evidence (2026-07-02).
 - Implementation executed: Steps 0–6 complete in `worktree-polish-arch-cast` (13 commits, rebased onto main `e20dd8b1`); five families + supplemental persona suite green post-rebase; frozen-token grep-diff empty modulo the planned H3 duplicate removal; both Part I candidates and shared-constants deferred with recorded reasons; closeout evidence, parity notes, 15 deferred findings, and the no-conversion justification recorded in the Review Addendum; generate-persona location divergence recorded in Doc/Code Tensions (2026-07-02).
+- Review - Codex, checked by Codex, checker LLM Codex (GPT-5), addendum authored by Codex: contract review found no required fixes; five verification families reran green; issue returned to C-ready for operator approval (2026-07-02).
+- Review - Claude, checked by Claude, checker LLM Claude Fable 5 (claude-fable-5), addendum authored by Claude: independent diff review plus six-suite rerun found the implementation contract-compliant with one confirmed doc-accuracy fix required (analytics parity-note counts 16/116 → 15/106); composed over both present reviewer subsections the target is C-fix (2026-07-02).
+- Repair - Codex, checked by Codex, checker LLM Codex (GPT-5), addendum authored by Codex: corrected the analytics parity-note counts to 15 subroutine files and 106 removed separator lines, rechecked both counts from the live diff, and marked the Claude fix checklist complete (2026-07-02).
