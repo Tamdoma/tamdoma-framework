@@ -18,7 +18,7 @@ intent_id: status
 
 # admin-pbn-status
 
-Use this operator command to inspect the active satellite network without mutating the ledger.
+Inspects the active satellite network without mutating the ledger.
 
 ## Input
 

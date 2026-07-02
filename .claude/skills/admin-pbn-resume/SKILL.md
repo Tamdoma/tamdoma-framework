@@ -18,7 +18,7 @@ intent_id: resume
 
 # admin-pbn-resume
 
-Use this operator command to re-enter a halted site or reset failed deliverables into an archive envelope.
+Re-enters a halted site or resets failed deliverables into an archive envelope.
 
 ## Input
 
