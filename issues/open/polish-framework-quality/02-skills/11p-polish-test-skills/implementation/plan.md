@@ -1,7 +1,7 @@
 # Implementation Plan
 
 Issue root: `issues/open/polish-framework-quality/02-skills/11p-polish-test-skills/`
-Status: synthesized; awaiting operator approval to advance to I-ready.
+Status: checking phase; C-fix repairs completed and awaiting re-check.
 
 ## Inherited Intent Snapshot
 
@@ -86,6 +86,36 @@ QA reviewer pass (2026-07-02):
 
 QA verification run in this pass: `bun run test:audit-pbn-network`, `bun run hooks:typecheck`, `bun run framework:verify`, `git --no-pager diff --check`, frozen-token `rg` scan, targeted diff review of all listed implementation files, and reference-index `audit-io` lookup.
 
+### Review - Claude
+
+- Last review date: 2026-07-02
+- Checked by agent: Claude
+- Checker LLM: Claude Fable 5 (claude-fable-5)
+- Addendum authored by: Claude
+- Issue state: C-fix
+- Merge readiness: not yet merge-ready
+- Summary: All gates independently re-verified green (four family runners, `hooks:typecheck`, `framework:verify` exit 0); facade split, frozen tokens, and 21 `./audit-core` import sites confirmed intact. Three record-keeping repairs remain before merge; no code changes required.
+
+#### Fix Checklist
+
+- [x] Record a per-skill Part II disposition in `implementation/ledger.md` for the body prose of the nine skills. Resolved by adding one disposition line per skill under `## Part II Body-Prose Disposition`.
+  - [x] One line per skill: conforms, or the reason no provably-identical de-hedge was safe under the frozen-token constraints.
+- [x] Record the deliberate `audit-core.ts` ↔ `audit-io.ts` circular dependency in the ledger's Stage 2a parity note (`audit-io.ts:5` imports `AuditHalt` back from the facade; safe because usage is deferred to call time and all 44 PBN fixtures pass) and add breaking it to the deferred `audit-checks.ts`/`audit-report.ts` remainder for leaf 18.
+- [x] Update this plan's `Status:` line (line 4) — it now records checking-phase C-fix repair completion.
+
+### Review - Codex
+
+- Last review date: 2026-07-02
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex
+- Addendum authored by: Codex
+- Issue state: C-fix
+- Merge readiness: not yet merge-ready
+- Summary: The implementation is functionally consistent with the contract in the reviewed surfaces, but one required whitespace fix remains because `git --no-pager diff --check main...HEAD` fails on the new `audit-io.ts` file.
+
+#### Fix Checklist
+- [x] Remove the extra blank line at EOF in `.claude/skills/test-audit-pbn-network/scripts/audit-io.ts` so `git --no-pager diff --check main...HEAD` passes.
+
 ## Regression Checklist
 
 - [x] Stage 0: four family runners + `framework:verify` baselined in the worktree; family-runner red halts; framework-only red recorded as discriminator.
@@ -130,3 +160,7 @@ All nine audit skills conform or carry justifications, the four family runners a
 
 - Scaffold created at series materialization.
 - Implementation synthesis written from both consultant positions plus both rebuttal addendums; forks resolved: facade split with named module boundaries adopted, `implementation/ledger.md` adopted, scripts-before-prose order adopted with explicit recording, gate-zero absorbed into this synthesis, baseline halt policy differentiated per Codex, deliverable verification widened to four surfaces (2026-07-02).
+- Review cycle 1 — checked by Claude (Claude Fable 5): independently re-ran the four family runners, `hooks:typecheck`, and `framework:verify` (all green); verified facade split, frozen tokens, wrapper import sites, and reference-index row. Found three record-keeping repairs (per-skill Part II disposition, circular-dependency parity note, stale Status line); routed `C-ready -> C-fix` (2026-07-02).
+- 2026-07-02 Codex review (GPT-5 Codex): one required `diff --check` whitespace fix recorded; issue routed to C-fix.
+- 2026-07-02 reconciliation (Claude, Claude Fable 5): Codex's review subsection was written into the stale worktree copy of this plan; copied verbatim into this canonical primary copy per this plan's consult-artifact rule. Codex's `C-ready -> C-fix` transition landed first; Claude's identical composed target held without a second write.
+- 2026-07-02 C-fix repair (Codex, GPT-5 Codex): completed Claude's three record-keeping repairs in the primary plan/ledger and Codex's EOF whitespace repair in the worktree `audit-io.ts`.

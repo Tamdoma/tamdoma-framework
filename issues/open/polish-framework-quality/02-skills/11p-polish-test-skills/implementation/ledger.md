@@ -30,6 +30,20 @@ Worktree: `issues/worktrees/polish-test-skills`
 | `test-audit-technical-seo` | prose-only | `framework:verify` shape scan only |
 | `test-review-code` | prose-only | `framework:verify` shape scan only |
 
+## Part II Body-Prose Disposition
+
+| Skill | Disposition |
+| --- | --- |
+| `test-audit-7r` | Body prose preserved with no provably-identical de-hedge identified; frontmatter description only, report status/severity prose kept frozen. |
+| `test-audit-backlink-portfolio` | Body prose preserved with no provably-identical de-hedge identified; pass-2 HALT contract and validation wording kept byte-identical. |
+| `test-audit-deliverable` | Body prose conforms after adding the `finalize/check-merge` pointer; duplicate verdict tables remain because each distinct load path needs its own contract. |
+| `test-audit-design-impeccable` | Body prose preserved with no provably-identical de-hedge identified; anti-AI HALT prose and waiver-order contracts kept frozen. |
+| `test-audit-pbn-network` | Body prose preserved with no threshold, halt-code, schema, or wrapper-command change; Part I work is recorded in parity notes. |
+| `test-audit-technical-seo` | Body prose preserved because the severity-order and threshold-summary spans need operator resolution before any safe semantic edit. |
+| `test-content-quality` | Body prose preserved with no provably-identical de-hedge identified; `CONTENT_DEPTH_FLOORS`, advisory-only behavior, and report contracts kept frozen. |
+| `test-review-code` | Body prose conforms after the fact-only embedded template version alignment; criteria overlap with quality standards remains inventoried, not rewritten. |
+| `test-verify` | Body prose preserved with no provably-identical de-hedge identified; handoff-driven verification and `PASS`/`FAIL` contracts kept frozen. |
+
 ## Verdict Vocabulary
 
 | Skill | Frozen vocabulary | Primary surfaces |
@@ -106,8 +120,8 @@ Raised from Stage 1:
 
 | File | Change | Parity note |
 | --- | --- | --- |
-| `.claude/skills/test-audit-pbn-network/scripts/audit-core.ts` | Stage 2a IO extraction behind the existing `audit-core.ts` facade. | Public imports remain on `./audit-core`; `readHandoff`, `sha256`, and `stableJson` are re-exported; `runNamedCheck`, preflight halt codes, `INSUFFICIENT_SITES`, heuristic engines, report shapes, and wrapper imports are unchanged. `bun run test:audit-pbn-network` and `bun run hooks:typecheck` passed immediately after extraction. |
-| `.claude/skills/test-audit-pbn-network/scripts/audit-io.ts` | New internal IO helper module for `readHandoff`, `readConfig`, JSON/text writes, hashing, tree walk, phase-log append, command output, and runtime package version lookup. | Bodies were moved from `audit-core.ts` without changing call sites or observable output. PBN fixtures passed after the move. |
+| `.claude/skills/test-audit-pbn-network/scripts/audit-core.ts` | Stage 2a IO extraction behind the existing `audit-core.ts` facade. | Public imports remain on `./audit-core`; `readHandoff`, `sha256`, and `stableJson` are re-exported; `runNamedCheck`, preflight halt codes, `INSUFFICIENT_SITES`, heuristic engines, report shapes, and wrapper imports are unchanged. The deliberate `audit-core.ts` to `audit-io.ts` facade cycle is safe because `AuditHalt` usage in `audit-io.ts` is deferred to call time. `bun run test:audit-pbn-network` and `bun run hooks:typecheck` passed immediately after extraction. |
+| `.claude/skills/test-audit-pbn-network/scripts/audit-io.ts` | New internal IO helper module for `readHandoff`, `readConfig`, JSON/text writes, hashing, tree walk, phase-log append, command output, and runtime package version lookup. | Bodies were moved from `audit-core.ts` without changing call sites or observable output. `audit-io.ts` imports `AuditHalt` from the facade intentionally until the deferred checks/report split can break the cycle. PBN fixtures passed after the move. |
 | `.claude/skills/test-audit-7r/SKILL.md` | Frontmatter `description` only. | Description clarifies existing dispatch/deliverable behavior without changing inputs, outputs, subroutines, or verdict tokens. |
 | `.claude/skills/test-audit-backlink-portfolio/SKILL.md` | Frontmatter `description` only. | Description clarifies the existing setup/pull/analysis/review scopes; validation contracts and pass-2 HALT strings remain byte-identical. |
 | `.claude/skills/test-audit-deliverable/SKILL.md` | Frontmatter `description` only. | Description names the existing `pass`, `fail`, and `needs-revision` contract without changing report templates or verdict tables. |
@@ -119,7 +133,7 @@ Raised from Stage 1:
 | `.claude/skills/test-verify/SKILL.md` | Frontmatter `description` only. | Description clarifies existing handoff-driven verification checks and `PASS`/`FAIL` outcomes; proper-noun fixture runner passed. |
 | `.claude/docs/reference-index.md` | Added a row for `.claude/skills/test-audit-pbn-network/scripts/audit-io.ts`. | Required for a new file under indexed scope; row describes the internal helper module and points back to `audit-core.ts` and quality standards. |
 
-Stage 2b abort record: attempted `audit-checks.ts` extraction crossed into post-audit/runtime helpers and produced a facade export mismatch before any semantic gate passed. The attempt was removed, the worktree was restored to the Stage 2a state, and `bun run test:audit-pbn-network` plus `bun run hooks:typecheck` passed again. Remaining `audit-checks.ts` and `audit-report.ts` extraction work is deferred to leaf 18 or a follow-up polish leaf.
+Stage 2b abort record: attempted `audit-checks.ts` extraction crossed into post-audit/runtime helpers and produced a facade export mismatch before any semantic gate passed. The attempt was removed, the worktree was restored to the Stage 2a state, and `bun run test:audit-pbn-network` plus `bun run hooks:typecheck` passed again. Remaining `audit-checks.ts` and `audit-report.ts` extraction work, including breaking the deliberate `audit-core.ts` to `audit-io.ts` facade cycle, is deferred to leaf 18 or a follow-up polish leaf.
 
 Stage 2d closeout: `run-ahrefs.ts`, `content-depth-core.ts`, content-quality/test-verify proper-noun scripts, local `walkMarkdown` copies, and CJS extractor surfaces were inventoried. No behavior-preserving edits were made: the Ahrefs competitor soft-fail behavior, `CONTENT_DEPTH_FLOORS`, advisory-only content-depth behavior, proper-noun source-record-key behavior, and local `walkMarkdown` duplication are intentionally preserved. Any further TS cleanup is deferred rather than broadened.
 
@@ -145,4 +159,4 @@ Verification completed so far:
 - Technical SEO severity ordering and threshold-summary ambiguity listed under Operator Escalations.
 - Technical SEO `review-needed` triage vocabulary is not harmonized with report verdict vocabulary.
 - Design-impeccable dead pass-2 path remains `VALIDATION_BLOCKED`.
-- PBN `audit-checks.ts` and `audit-report.ts` extraction remainder after Stage 2b abort.
+- PBN `audit-checks.ts` and `audit-report.ts` extraction remainder after Stage 2b abort, including breaking the deliberate `audit-core.ts` to `audit-io.ts` facade cycle.
