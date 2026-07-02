@@ -20,6 +20,10 @@ intent_id: teardown
 
 Aborts teardown while the network is in `tearing_down` or `cooldown`.
 
+## Input
+
+- `network_id`
+
 ## Process
 
 1. Require network state `tearing_down` or `cooldown`.
