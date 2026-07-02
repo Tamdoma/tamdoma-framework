@@ -21,7 +21,7 @@ leaves:
     phase: C-ready
     created: '2026-07-01T23:31:05+02:00'
   polish-arch-cast:
-    phase: C-fix
+    phase: C-ready
     created: '2026-07-01T23:31:05+02:00'
   polish-design-skills:
     phase: I-synth
