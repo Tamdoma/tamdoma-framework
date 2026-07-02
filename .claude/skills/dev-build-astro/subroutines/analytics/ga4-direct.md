@@ -205,7 +205,7 @@ The `astro:page-load` event fires:
 - On initial page load
 - After every View Transitions navigation
 
-The `{ once: false }` parameter is critical - ensures the handler fires on every navigation, not just the first.
+The `{ once: false }` parameter is critical - it ensures the handler fires on every navigation, not just the first.
 
 ### Consent Mode v2
 

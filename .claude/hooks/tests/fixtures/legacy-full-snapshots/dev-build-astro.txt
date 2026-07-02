@@ -647,7 +647,7 @@ interface Props {
 
 ## Migration from JSON Data
 
-If you have JSON data files, you can migrate to Content Collections:
+To migrate existing JSON data files to Content Collections:
 
 **Before (src/data/blog.json):**
 ```json
@@ -1058,7 +1058,7 @@ interface ServiceData {
 
 ## Overflow Rendering Pattern
 
-The detailed overflow and content area class declarations formerly lived in SKILL.md; they are now owned here and consumed by component/page assembly.
+This section owns the detailed overflow and content area class declarations consumed by component/page assembly.
 
 When a section's content is too large to fit gracefully, the overflow goes into a **subsection** below. Subsections are distinct visual regions -- not merged blobs, not unrelated blocks.
 
@@ -1192,13 +1192,9 @@ When a section's content is too large to fit gracefully, the overflow goes into 
   - `"subsection"`: Render overflow items in a separate visual block using `contentArea.overflow` classes. Items keep their title/description structure -- do not merge into a prose block.
 
   Notes:
-  - Split on source markdown paragraphs, then render. Never split post-render HTML -- violates Prohibition 6.
   - Partitioning content-unit arrays with `.slice()` is allowed -- it preserves all content across partitions (no truncation). See Prohibition 6 clarification.
   - `set:html` requires `md()` -- same sanitization invariant as Step 3b.
   - Overflow wrapper class MUST differ from parent section background. The fallback classes (`bg-gray-50`, generic prose) are a safety net -- component map overflow config should always be preferred.
-  - When `section.overflow === true` but `maxParagraphs` is absent, content splits at the midpoint to guarantee a non-empty overflow subsection.
-  - Strategy branches: `"subsection"` renders a new visual block; `"accordion"` uses native `<details>`/`<summary>`; `"readmore"` uses a JS-toggled hidden region with `aria-expanded`/`aria-controls`/`aria-hidden` state management.
-
 
 #### Content Rendering Pattern: `md()` + `contentAreaClasses`
 

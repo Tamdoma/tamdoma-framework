@@ -280,10 +280,10 @@ Final Status: [PASS/FAIL]
 
 ## Hook-Enforced Gates
 
-As of v1.1.0, verification gates are enforced by the posttool-skill hook via `verification-gates.json` in the skill directory. Key behaviors:
+Verification gates are enforced by the posttool-skill hook via `verification-gates.json` in the skill directory. Key behaviors:
 
 - **Execution before phase advance**: Gate scripts run _before_ the auto-advance logic, so a failing gate blocks progression to the next phase.
-- **No bypass**: The `skipVerificationGates` flag has been removed. Gates always run when a `verification-gates.json` exists.
+- **No bypass**: There is no `skipVerificationGates` flag. Gates always run when a `verification-gates.json` exists.
 - **Same-skill retry recovery**: When a gate fails, the enforcement rule blocks all Task/Skill spawns _except_ re-running the same skill. This allows the agent to fix issues and re-run without deadlocking.
 - **Shell-safe execution**: Gate scripts are executed via `spawnSync(process.execPath, [script, ...args])` with `shell: false` — no shell interpolation of arguments.
 - **`phases` array matching**: Gates use `"phases": ["development"]` (array) instead of the legacy `"phase"` string. The hook supports both formats for backward compatibility.
@@ -293,7 +293,7 @@ As of v1.1.0, verification gates are enforced by the posttool-skill hook via `ve
 
 **TypeScript composition binding (composition-coverage gate):**
 
-The `composition-coverage` gate now covers both JSON and TypeScript composition paths. When `_compositions.ts` files exist in `src/data/` subdirectories, the gate:
+The `composition-coverage` gate covers both JSON and TypeScript composition paths. When `_compositions.ts` files exist in `src/data/` subdirectories, the gate:
 
 - Discovers TS composition declarations and extracts expected section types
 - If `_vocabulary-manifest.json` exists in `composition_maps_path`: uses canonical keys from the manifest (deterministic validation)
@@ -333,7 +333,7 @@ The `composition-coverage` gate now covers both JSON and TypeScript composition 
 
 ## Prohibition Enforcement Commands
 
-The complete prohibition checks formerly lived in SKILL.md; verification owns the executable commands now.
+This subroutine owns the executable prohibition-check commands.
 
 ## PROHIBITED Operations (BLOCKING)
 
@@ -494,10 +494,7 @@ grep -rn "<p.*set:html={md" src/components/
 
 ### Prohibition Enforcement Script
 
-**MANDATORY:** Run before Phase 10 AND after Phase 15:
-```bash
-bun .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js <project-path> --mockup-path <mockup-path> --component-library-path <library-path> --strict
-```
+**MANDATORY:** Run the strict `verify-astro-architecture.js` command from the Gate 3 Commands block above, before Phase 10 AND after Phase 15.
 
 **Exit code 0 = PASS, Exit code 1 = BLOCK (do not proceed)**
 

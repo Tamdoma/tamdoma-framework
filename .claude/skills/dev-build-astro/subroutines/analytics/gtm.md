@@ -312,7 +312,7 @@ This implementation uses GTM as the container. GA4 is configured inside GTM, not
 
 ### Consent Mode v2
 
-Required for EU compliance as of March 2024. Consent defaults and opener wiring
+Required for EU compliance. Consent defaults and opener wiring
 come from `analytics/consent-lifecycle`. When the config allows immediate
 tracking, only analytics storage is granted:
 - `analytics_storage`: GA4 cookies
