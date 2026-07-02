@@ -120,15 +120,16 @@ Stage C exception (2026-07-02): operator-approved plan exception replacing Stage
 - Checked by agent: Codex
 - Checker LLM: GPT-5 Codex
 - Addendum authored by: Codex
-- Issue state: C-fix
-- Merge readiness: not yet merge-ready
-- Summary: The workflow-script code lanes I reran are green, and the primary implementation evidence was reconciled into the active worktree. The remaining blocker is that Stage C still claims `framework:verify` is green while the recorded evidence and this review both show exit 1.
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Re-check verified the Stage C exception repair and the workflow-script implementation remains behavior-preserving. All focused lanes are green; `framework:verify` exits 1 only for the documented pre-existing `test-library-injection` failure covered by the operator-approved exception.
 
 #### Fix Checklist
 - [x] Resolve the Stage C verification contract mismatch.
   - [x] Either make `bun run framework:verify` exit 0 or obtain an operator-approved plan exception that replaces the current "full suite green" requirement. (Operator-approved Stage C exception recorded above, 2026-07-02.)
   - [x] Update the Stage C checklist/result text so it no longer checks "framework:verify green" while `parity-notes.md` records exit 1. (Stage C regression-checklist line reworded to cite the exception.)
-  - [x] Re-run `bun run framework:verify` and record the resulting verdict in the implementation evidence. (Re-run 2026-07-02: exit 1 with the identical single pre-existing failure; recorded in `parity-notes.md` Stage C.)
+  - [x] Re-run `bun run framework:verify` and record the resulting verdict in the implementation evidence. (Re-run 2026-07-02: exit 1 with the identical single pre-existing failure; recorded in `parity-notes.md` Stage C and confirmed again by Codex re-check.)
+- [x] Codex re-check found no additional required fixes.
 
 ### Review - Claude
 
@@ -197,3 +198,4 @@ None observed during the implementation grounding pass. Two consultation-time re
 - Lifecycle-infrastructure workaround, operator-approved: the C-ready transition was blocked by a pre-existing `lifecycle.ts` defect — `createdRepresentativePath` derives a leaf's `created` from the first-sorted tracked file, so leaf 03's newly committed `implementation/artifacts/` files shifted the derived timestamp and `assertSeriesMatchesPhysical` failed for every series transition. Per operator decision, `state.yaml`'s `polish-hooks-tests.created` was patched to the now-derived `2026-07-02T01:09:24+02:00`; the real heuristic fix is routed to leaf 17 (2026-07-02).
 - Codex review: required C-fix for the Stage C `framework:verify` mismatch; primary implementation evidence reconciled into the active worktree before review addendum write; Codex subsection originally written to the worktree plan copy, reconciled verbatim into this control-root plan during the Claude repair pass (2026-07-02).
 - Claude review + C-fix repair (Checked by agent: Claude; Checker LLM: Claude Fable 5): independent fresh-context reviewer confirmed the code diff clean and all focused lanes green; Codex's blocker repaired via the operator-approved Stage C exception, Stage C checklist reword, and a `framework:verify` re-run (identical single pre-existing failure); worktree `issues/` artifact duplicates reverted; leaf advanced C-fix → C-ready (2026-07-02).
+- Codex re-check (Checked by agent: Codex; Checker LLM: GPT-5 Codex): verified the C-fix repair, reran focused workflow lanes plus `framework:verify`, reconciled the primary evidence into the active worktree for this review record, and found the leaf merge-ready under the operator-approved Stage C exception (2026-07-02).
