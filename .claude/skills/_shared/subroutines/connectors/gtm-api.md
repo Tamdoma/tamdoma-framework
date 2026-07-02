@@ -24,7 +24,7 @@ The following environment variables MUST be configured:
 | `GOOGLE_OAUTH_CLIENT_SECRET` | OAuth 2.0 client secret |
 | `GOOGLE_OAUTH_REFRESH_TOKEN` | Refresh token from initial OAuth flow |
 
-**Note:** Uses shared Google OAuth credentials (same as GA4 Admin API).
+**Note:** Uses shared Google OAuth credentials (same as GA4 Admin and GSC APIs).
 
 **Required OAuth Scopes:**
 - `https://www.googleapis.com/auth/tagmanager.edit.containers` (create/modify containers)
@@ -37,7 +37,7 @@ The following environment variables MUST be configured:
 4. Complete OAuth flow to get refresh token
 5. Store credentials in environment variables
 
-See `/.claude/skills/connectors/setup/google-oauth.md` for detailed setup instructions.
+See `/.claude/skills/_shared/subroutines/connectors/setup/google-oauth.md` for detailed setup instructions.
 
 ## Inputs
 

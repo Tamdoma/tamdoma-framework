@@ -32,13 +32,21 @@ When invoking `validation/blocking-input`:
 | `connectors/gtm-api` | Authenticated GTM API calls (OAuth 2.0) | Analytics config, GTM connector skills |
 | `connectors/ga4-admin-api` | Authenticated GA4 Admin API calls (OAuth 2.0) | Analytics config skills |
 | `connectors/gsc-api` | Authenticated GSC API calls (OAuth 2.0) | Analytics config skills |
+| `connectors/browser-automation` | Browser automation via the `browser-core` global skill (CDP control + synthetic render) | Any skill that needs browser control; `invoke/browser-pack` |
 | `invoke/browser-pack` | Invoke a browser pack by id — resolves from the pack registry at `.claude/browser-packs/`, validates caller inputs, expands the flat ops list into `connectors/browser-automation` calls | Any skill that needs a reusable browser workflow |
 | `mapping/extension-selection` | Resolve active blueprint extension offers and the shared workspace state write recipe for selection fields | admin-select-blueprint, admin-select-extensions |
+| `mapping/goal-to-gtm` | Transform goal definitions into GTM trigger and tag payloads | Analytics config skills |
+| `media/resolve-assets` | Resolve user photos to page assignments and produce a media manifest | Development skills |
 | `targeted/apply-change` | Focused-change subroutine - apply one bounded edit to the parent skill's artifact class via the canonical shared skeleton | arch-create-ia, arch-create-wireframe, arch-create-analytics-config, design-create-design-system, design-create-components, design-create-compositions, design-create-mockup, write-content, write-draft-landing-copy, dev-build-astro |
+| `validation/build-check` | Verify the five landing-page release gates: build success, page render, no 404s, asset loading, redirects | Landing-page validation phases |
+| `validation/form-integration` | Validate landing-page form structure and client-side behavior | Landing-page validation phases |
+| `validation/message-match` | Check keyword message match between campaign ad copy and the landing-page hero | Landing-page validation phases |
+| `validation/no-navigation` | Classify landing-page links as CTA-path or navigation leakage | Landing-page validation phases |
+| `validation/page-speed` | Measure landing-page performance from a preview, with static-asset fallback | Landing-page validation phases |
 
 ## Composition Partition
 
-`composition/` hosts artifact-composition procedures such as pitch clip planning. Skill-specific composition subroutines stay under their owning skill until another consumer needs the same procedure.
+`composition/` is the partition for shared artifact-composition procedures such as pitch clip planning. Skill-specific composition subroutines stay under their owning skill until another consumer needs the same procedure.
 
 ## Invocation Partition
 

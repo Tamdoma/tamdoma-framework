@@ -20,7 +20,9 @@ export function runCoverage(testVerifyHandoffPath: string): CoverageReport {
   const pairs = pairMockups(producerHandoff.outputs.deliverable_dir, writers, mode);
   const reports: MockupFileReport[] = pairs.map((pair) => {
     const corpus = extractMockupCorpus(pair.mockup_file);
-    const paragraphs = pair.writer_files.flatMap((writer) => writer.paragraphs.map((paragraph) => paragraphReport(paragraph, matchParagraph(paragraph, corpus))));
+    const paragraphs = pair.writer_files.flatMap((writer) =>
+      writer.paragraphs.map((paragraph) => paragraphReport(paragraph, matchParagraph(paragraph, corpus))),
+    );
     return {
       mockup_file: pair.mockup_file,
       status: paragraphs.some((paragraph) => paragraph.status === 'MISSING') ? 'fail' : 'pass',

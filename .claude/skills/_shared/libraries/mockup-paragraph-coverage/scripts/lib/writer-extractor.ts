@@ -86,7 +86,8 @@ function extractWriterParagraphs(file: string): WriterParagraph[] {
   }
 
   for (const line of lines) {
-    const fence = readFenceMarker(line.text.trim());
+    const trimmed = line.text.trim();
+    const fence = readFenceMarker(trimmed);
     if (fence !== undefined && (activeFence === undefined || closesFence(activeFence, fence))) {
       flush();
       activeFence = activeFence === undefined ? fence : undefined;
@@ -94,7 +95,7 @@ function extractWriterParagraphs(file: string): WriterParagraph[] {
     }
     if (activeFence !== undefined) continue;
 
-    const marker = readSkipMarker(line.text.trim(), line.line);
+    const marker = readSkipMarker(trimmed, line.line);
     if (marker !== undefined) {
       flush();
       if (pendingSkip !== undefined) haltNoTarget(pendingSkip);
@@ -102,30 +103,30 @@ function extractWriterParagraphs(file: string): WriterParagraph[] {
       continue;
     }
 
-    if (line.text.trim().length === 0) {
+    if (trimmed.length === 0) {
       flush();
       if (pendingSkip !== undefined) haltNoTarget(pendingSkip);
       continue;
     }
 
-    if (isSetextUnderline(line.text)) {
+    if (isSetextUnderline(trimmed)) {
       buffer = [];
       continue;
     }
 
-    if (isHeading(line.text)) {
+    if (isHeading(trimmed)) {
       flush();
       continue;
     }
 
-    if (isListItem(line.text)) {
+    if (isListItem(trimmed)) {
       flush();
-      buffer.push({ text: stripListMarker(line.text.trim()), line: line.line });
+      buffer.push({ text: stripListMarker(trimmed), line: line.line });
       flush();
       continue;
     }
 
-    buffer.push({ text: line.text.trim(), line: line.line });
+    buffer.push({ text: trimmed, line: line.line });
   }
 
   flush();
@@ -152,8 +153,7 @@ function frontmatterEndIndex(lines: string[]): number {
 }
 
 function isHeading(line: string): boolean {
-  const trimmed = line.trim();
-  return /^#{1,6}\s+/.test(trimmed);
+  return /^#{1,6}\s+/.test(line);
 }
 
 function readFenceMarker(line: string): FenceMarker | undefined {
@@ -171,13 +171,11 @@ function closesFence(activeFence: FenceMarker, candidate: FenceMarker): boolean 
 }
 
 function isSetextUnderline(line: string): boolean {
-  const trimmed = line.trim();
-  return /^={3,}$/.test(trimmed) || /^-{3,}$/.test(trimmed);
+  return /^={3,}$/.test(line) || /^-{3,}$/.test(line);
 }
 
 function isListItem(line: string): boolean {
-  const trimmed = line.trim();
-  return /^[-*+]\s+/.test(trimmed) || /^\d+[.)]\s+/.test(trimmed);
+  return /^[-*+]\s+/.test(line) || /^\d+[.)]\s+/.test(line);
 }
 
 function stripListMarker(line: string): string {

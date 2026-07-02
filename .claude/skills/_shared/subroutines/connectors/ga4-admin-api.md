@@ -24,7 +24,7 @@ The following environment variables MUST be configured:
 | `GOOGLE_OAUTH_CLIENT_SECRET` | OAuth 2.0 client secret |
 | `GOOGLE_OAUTH_REFRESH_TOKEN` | Refresh token from initial OAuth flow |
 
-**Note:** These are shared with GTM API - one OAuth app with both scopes is recommended.
+**Note:** These are shared with the GTM and GSC APIs - one OAuth app with all required scopes is recommended.
 
 **Required OAuth Scopes:**
 - `https://www.googleapis.com/auth/analytics.edit` (create/modify properties)
@@ -38,7 +38,7 @@ The following environment variables MUST be configured:
 5. Complete OAuth flow to get refresh token
 6. Store credentials in environment variables
 
-See `/.claude/skills/connectors/setup/google-oauth.md` for detailed setup instructions.
+See `/.claude/skills/_shared/subroutines/connectors/setup/google-oauth.md` for detailed setup instructions.
 
 ## Inputs
 

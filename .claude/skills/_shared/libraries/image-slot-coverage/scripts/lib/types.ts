@@ -6,8 +6,10 @@ export type ApprovedAuthority = 'present' | 'absent';
 
 export const FAIL_CLASSIFICATIONS = ['EMPTY', 'BROKEN_SRC', 'STAND_IN_SRC', 'UNAPPROVED_SRC'] as const satisfies readonly SlotClassification[];
 
+const failClassificationSet: ReadonlySet<SlotClassification> = new Set(FAIL_CLASSIFICATIONS);
+
 export function isFailClassification(classification: SlotClassification): boolean {
-  return FAIL_CLASSIFICATIONS.includes(classification as (typeof FAIL_CLASSIFICATIONS)[number]);
+  return failClassificationSet.has(classification);
 }
 
 export interface KnownExternalAllowlistEntry {

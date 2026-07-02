@@ -1,6 +1,6 @@
 ---
 name: connectors/gsc-api-cookbook
-type: reference
+type: shared
 version: "1.0.0"
 description: |
   Common endpoints and usage examples for the GSC API connector.
