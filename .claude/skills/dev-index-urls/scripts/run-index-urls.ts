@@ -104,6 +104,8 @@ const haltWithRemainingUrls = (halt: RunnerHalt, batches: string[][], index: num
   remaining_urls: batches.slice(index).flat(),
 });
 
+const emptyUrlListHalt = (): RunnerHalt => haltFrom("EMPTY_URL_LIST", "urls must be non-empty", null, null, null);
+
 const insufficientCreditsHalt = (available: number, required: number): RunnerHalt =>
   haltFrom("INSUFFICIENT_CREDITS", `available=${available}; required=${required}`, null, { method: "GET", path: "/me" }, null);
 
@@ -145,6 +147,7 @@ const pace = async (rateLimit: RateLimitSnapshot, nextBatchSize: number): Promis
 };
 
 export const runIndexUrls = async (request: IndexRequest): Promise<RunnerContract> => {
+  if (request.urls.length === 0) return halted(emptyContract(request, 0), emptyUrlListHalt());
   const batches = batchesFor(request.urls);
   const contract = emptyContract(request, batches.length);
   let currentRateLimit = defaultRateLimit;

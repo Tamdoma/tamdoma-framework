@@ -14,12 +14,12 @@ Fetch the canonical sitemap, validate every URL belongs to the canonical host, s
 3. Fetch `sitemap_url` with WebFetch.
 4. Extract `<loc>...</loc>` entries from the sitemap body.
 5. HALT when the sitemap is missing, unreachable, has no entries, includes a relative URL, or includes a URL whose host differs from the canonical host.
-6. Write a request JSON file with:
+6. Write a request JSON file with `mode: "sitemap"` and `urls` populated with every validated `<loc>` entry from step 4, in sitemap order. The placeholders below stand for those validated entries; never submit a placeholder or an empty array:
 
 ```json
 {
   "mode": "sitemap",
-  "urls": []
+  "urls": ["<validated-loc-1>", "<validated-loc-2>"]
 }
 ```
 
@@ -31,7 +31,7 @@ bun .claude/skills/dev-index-urls/scripts/run-index-urls.ts --request <request-j
 
 8. Parse the runner's single stdout line as JSON.
 9. Write a log summary with accepted, rejected, invalid URL, tracking ID, rate-limit, and `secret_refs` fields.
-10. HALT when `status` is `halted`; otherwise return `DONE`.
+10. HALT when `status` is `halted`. HALT when the length of `submitted` differs from the count of validated `<loc>` entries from step 4. Otherwise return `DONE`.
 
 ## Host Guard
 The host guard lives here, not in the runner. The runner accepts already-authorized URL lists and does no sitemap host validation.
@@ -41,5 +41,7 @@ The host guard lives here, not in the runner. The runner accepts already-authori
 - [ ] Every `<loc>` entry was absolute.
 - [ ] Every URL host matched `canonical_domain`.
 - [ ] Request JSON used `mode: "sitemap"`.
+- [ ] Request `urls` carried every validated `<loc>` entry.
 - [ ] Runner stdout parsed as exactly one JSON object.
+- [ ] Submitted count equaled extracted count.
 - [ ] HALT propagated when the runner returned `status: "halted"`.

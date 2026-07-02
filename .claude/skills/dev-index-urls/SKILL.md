@@ -55,6 +55,8 @@ If Direct Mode inputs are missing, halt with `NEEDS_CLARIFICATION`.
 ## Runner Contract
 The runner prints exactly one line to stdout: `JSON.stringify(result)`. All progress and warnings go to stderr. Subroutines must parse stdout as JSON and halt when `result.status == "halted"`.
 
+`mode` is provenance metadata only — the runner never fetches or expands sitemaps. An empty `urls` array halts with `EMPTY_URL_LIST` before any network request, alongside the existing preflight and submit-loop halt behaviors.
+
 The result always includes:
 
 - `status: "accepted" | "halted"`

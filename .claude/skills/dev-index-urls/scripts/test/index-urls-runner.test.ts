@@ -267,6 +267,22 @@ test("mid-run halt keeps accepted URLs and exact remaining URLs", async () => {
   expect(requests.filter((request) => request.url.includes("/submit"))).toHaveLength(2);
 });
 
+test("empty urls in direct mode halts with EMPTY_URL_LIST before any fetch", async () => {
+  const result = await runIndexUrls({ mode: "direct", urls: [] });
+  expect(result.status).toBe("halted");
+  expect(result.halt?.code).toBe("EMPTY_URL_LIST");
+  expect(result.input.url_count).toBe(0);
+  expect(requests).toHaveLength(0);
+});
+
+test("empty urls in sitemap mode halts with EMPTY_URL_LIST before any fetch", async () => {
+  const result = await runIndexUrls({ mode: "sitemap", urls: [] });
+  expect(result.status).toBe("halted");
+  expect(result.halt?.code).toBe("EMPTY_URL_LIST");
+  expect(result.input.url_count).toBe(0);
+  expect(requests).toHaveLength(0);
+});
+
 test("main prints exactly one parseable JSON object", async () => {
   const root = mkdtempSync(join(tmpdir(), "mi-runner-"));
   const lines: string[] = [];

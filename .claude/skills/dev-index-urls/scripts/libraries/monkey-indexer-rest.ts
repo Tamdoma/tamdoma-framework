@@ -1,6 +1,7 @@
 import { redact, resolveSecret } from "../../../_shared/libraries/secret-env";
 
 export type MonkeyIndexerHaltCode =
+  | "EMPTY_URL_LIST"
   | "MISSING_ENV"
   | "HEALTH_PREFLIGHT_FAILED"
   | "INSUFFICIENT_CREDITS"
