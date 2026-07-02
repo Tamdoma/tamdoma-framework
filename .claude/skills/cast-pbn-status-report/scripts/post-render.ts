@@ -30,7 +30,7 @@ export function postRender(html: string): void {
       throw new StatusHalt(haltCodes.statusHtmlMissingSection, id);
     }
   }
-  const forbiddenTags = nodes.filter((node) => ['script', 'iframe', 'object', 'embed'].includes(node.tagName || '')).map((node) => node.tagName as string);
+  const forbiddenTags = nodes.map((node) => node.tagName || '').filter((tagName) => ['script', 'iframe', 'object', 'embed'].includes(tagName));
   if (forbiddenTags.length > 0) throw new StatusHalt(haltCodes.statusHtmlForbiddenElement, forbiddenTags.join(','));
   const forbiddenAttrs = nodes.flatMap((node) => node.attrs || []).filter((attr) => attr.name.toLowerCase().startsWith('on'));
   if (forbiddenAttrs.length > 0) throw new StatusHalt(haltCodes.statusHtmlForbiddenAttribute, forbiddenAttrs.map((attr) => attr.name).join(','));

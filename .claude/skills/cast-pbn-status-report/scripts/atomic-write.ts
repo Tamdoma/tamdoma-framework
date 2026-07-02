@@ -47,7 +47,9 @@ function extractHash(html: string): string | null {
 }
 
 function isLockError(error: unknown): error is SystemError {
-  return error instanceof Error && ('code' in error) && ((error as SystemError).code === 'EBUSY' || (error as SystemError).code === 'EPERM');
+  if (!(error instanceof Error)) return false;
+  const { code } = error as SystemError;
+  return code === 'EBUSY' || code === 'EPERM';
 }
 
 function renameTempFile(tempPath: string, outputPath: string, simulateLockedWrite: boolean): void {

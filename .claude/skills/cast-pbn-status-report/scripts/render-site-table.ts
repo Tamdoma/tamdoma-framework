@@ -2,7 +2,7 @@
 
 import { escapeForIdAttribute, escapeHtml, safeHref } from './lib/escape';
 import { gatherNetworkState } from './gather-network-state';
-import { readHandoff, type NetworkState } from './lib/state-types';
+import { readHandoff, type NetworkState, type SiteLifecycleState } from './lib/state-types';
 
 export function renderSiteTable(state: NetworkState): string {
   const rows = [...state.sites].sort((left, right) => left.site_id.localeCompare(right.site_id)).map((site) => {
@@ -29,7 +29,7 @@ function renderUrl(value: string): string {
   return href.ok ? `<a href="${escapeHtml(href.href)}">${escapeHtml(value)}</a>` : escapeHtml(href.text);
 }
 
-function iconForState(state: string): string {
+function iconForState(state: SiteLifecycleState): string {
   if (state === 'halted' || state === 'aborted') return 'icon-cross';
   if (state === 'handed_off' || state === 'live') return 'icon-check';
   return 'icon-info';
