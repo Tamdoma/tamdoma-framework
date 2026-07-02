@@ -50,7 +50,7 @@ Pick 1-2 representative keywords per page type.
 
 Run competitor analysis script:
 ```bash
-bun .claude/write-content/scripts/competitor-content-metrics.js --urls <url1> <url2> ...
+bun .claude/skills/write-content/scripts/competitor-content-metrics.js --urls <url1> <url2> ...
 ```
 
 Use `summary.avgWordCount` as `target_word_count` for that page type.

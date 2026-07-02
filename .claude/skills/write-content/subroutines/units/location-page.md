@@ -76,6 +76,7 @@ If required data is missing from unit spec:
 
 **From Kit (pre-loaded):**
 - `kit/quickref.md`: SEO principles summary
+- `kit/contracts.md`: Page structure rules
 - `kit/templates.md`: Location page skeleton
 
 ## Process

@@ -182,7 +182,7 @@ parallel_notes: |
   Recommended: 5 pages per wave for optimal performance.
 ---
 
-# Local Business Content
+# Write Content
 
 ## Subroutines
 
@@ -236,7 +236,7 @@ execution_log_entry:
 
 ## Purpose
 
-Creates ready-to-use markdown website copy for local businesses, optimizing for both topical entity vectors (services, expertise) and geographical entity vectors (locations, service areas). Produces content that ranks in local search while converting visitors through emotionally resonant copy.
+Creates ready-to-use markdown website copy for any business scope — local (PLB/SAB), national (B2B/B2C), and e-commerce — optimizing for both topical entity vectors (services, expertise) and geographical entity vectors (locations, service areas) where the scope calls for them. Produces content that ranks in search while converting visitors through emotionally resonant copy.
 
 ## Scaling
 
@@ -245,7 +245,7 @@ Creates ready-to-use markdown website copy for local businesses, optimizing for 
 ## When This Skill Is Used
 
 Orchestrator spawns write-agent with this skill when:
-- Creating website copy for a local business
+- Creating website copy for a business in any supported scope
 - Writing location-specific service pages
 - Developing page content from an information architecture
 
