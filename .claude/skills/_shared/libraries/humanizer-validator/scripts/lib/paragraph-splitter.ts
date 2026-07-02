@@ -9,6 +9,8 @@ export interface ParagraphSplitResult {
   violations: Violation[];
 }
 
+const LIST_MARKER_PATTERN = /^([-*]|\d+\.)\s+/;
+
 export function splitParagraphs(body: string, lineOffset: number, file: string): ParagraphSplitResult {
   const lines = body.split('\n');
   const paragraphs: Paragraph[] = [];
@@ -18,20 +20,28 @@ export function splitParagraphs(body: string, lineOffset: number, file: string):
   let pendingSkip: SkipMarker | null = null;
   let inFence = false;
 
+  const pushParagraph = (paragraph: Paragraph): void => {
+    if (pendingSkip) skipped.push(pendingSkip);
+    paragraphs.push({ ...paragraph, ...(pendingSkip ? { skip: pendingSkip } : {}) });
+    pendingSkip = null;
+  };
+
+  const discardPendingSkip = (): void => {
+    if (!pendingSkip) return;
+    violations.push(noTargetViolation(file, pendingSkip.line));
+    pendingSkip = null;
+  };
+
   const flush = (): void => {
     if (pendingLines.length === 0) return;
     const text = pendingLines.map((line) => line.text.trim()).join(' ').trim();
-    const paragraph: Paragraph = {
+    pushParagraph({
       start_line: pendingLines[0].line,
       end_line: pendingLines[pendingLines.length - 1].line,
       text,
-      sentences: sentencesFor(text, isListParagraph(text)),
-      ...(pendingSkip ? { skip: pendingSkip } : {})
-    };
-    if (pendingSkip) skipped.push(pendingSkip);
-    paragraphs.push(paragraph);
+      sentences: sentencesFor(text, LIST_MARKER_PATTERN.test(text))
+    });
     pendingLines = [];
-    pendingSkip = null;
   };
 
   for (let index = 0; index < lines.length; index += 1) {
@@ -40,10 +50,7 @@ export function splitParagraphs(body: string, lineOffset: number, file: string):
     const trimmed = rawLine.trim();
     if (trimmed.startsWith('```')) {
       flush();
-      if (pendingSkip) {
-        violations.push(noTargetViolation(file, pendingSkip.line));
-        pendingSkip = null;
-      }
+      discardPendingSkip();
       inFence = !inFence;
       continue;
     }
@@ -51,65 +58,46 @@ export function splitParagraphs(body: string, lineOffset: number, file: string):
     const skip = parseSkipMarker(rawLine, lineNumber);
     if (skip) {
       flush();
-      if (pendingSkip) violations.push(noTargetViolation(file, pendingSkip.line));
+      discardPendingSkip();
       pendingSkip = skip;
       continue;
     }
     if (trimmed.length === 0) {
       flush();
-      if (pendingSkip) {
-        violations.push(noTargetViolation(file, pendingSkip.line));
-        pendingSkip = null;
-      }
+      discardPendingSkip();
       continue;
     }
     const tableBlock = markdownTableBlock(lines, index, lineOffset);
     if (tableBlock) {
       flush();
       const text = tableBlock.lines.map((line) => line.text.trim()).join('\n');
-      const paragraph: Paragraph = {
+      pushParagraph({
         start_line: tableBlock.lines[0].line,
         end_line: tableBlock.lines[tableBlock.lines.length - 1].line,
         text,
         sentences: [text],
-        kind: 'table',
-        ...(pendingSkip ? { skip: pendingSkip } : {})
-      };
-      if (pendingSkip) skipped.push(pendingSkip);
-      paragraphs.push(paragraph);
-      pendingSkip = null;
+        kind: 'table'
+      });
       index = tableBlock.endIndex;
       continue;
     }
-    if (isListLine(trimmed)) {
+    if (LIST_MARKER_PATTERN.test(trimmed)) {
       flush();
-      const text = trimmed.replace(/^([-*]|\d+\.)\s+/, '');
-      const paragraph: Paragraph = {
+      const text = trimmed.replace(LIST_MARKER_PATTERN, '');
+      pushParagraph({
         start_line: lineNumber,
         end_line: lineNumber,
         text,
-        sentences: [text],
-        ...(pendingSkip ? { skip: pendingSkip } : {})
-      };
-      if (pendingSkip) skipped.push(pendingSkip);
-      paragraphs.push(paragraph);
-      pendingSkip = null;
+        sentences: [text]
+      });
       continue;
     }
     pendingLines.push({ line: lineNumber, text: rawLine });
   }
 
   flush();
-  if (pendingSkip) violations.push(noTargetViolation(file, pendingSkip.line));
+  discardPendingSkip();
   return { paragraphs, skipped, violations };
-}
-
-function isListLine(line: string): boolean {
-  return /^([-*]|\d+\.)\s+/.test(line);
-}
-
-function isListParagraph(text: string): boolean {
-  return /^([-*]|\d+\.)\s+/.test(text);
 }
 
 function markdownTableBlock(lines: string[], startIndex: number, lineOffset: number): { endIndex: number; lines: Array<{ line: number; text: string }> } | null {
