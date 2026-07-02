@@ -1,7 +1,7 @@
 ---
 name: arch-create-ia
 description: |
-  Designs website information architecture for any business scope: local (PLB/SAB), national (B2B/B2C), and e-commerce. Creates URL hierarchies, page taxonomy, and navigation structure. Detects scope automatically and loads appropriate process kit. Does NOT write page content — only defines structure.
+  Designs website information architecture for any business scope: local (PLB/SAB), national (B2B/B2C), and e-commerce. Creates URL hierarchies, page taxonomy, and navigation structure. Detects business scope automatically and loads the appropriate process kit. Does not write page content — this skill only defines site structure.
 version: "3.0.0"
 _schema_version: "3.0.0"
 model: opus
@@ -204,7 +204,7 @@ Every page in the site tree must receive a `pageType` classification. This drive
 
 **pageType values:**
 - `CUSTOM` — Bespoke composition; each page gets its own composition JSON
-- `SECONDARY` — Simple prose wrapper; legal pages, terms, etc.
+- `SECONDARY` — Simple prose wrapper for pages such as legal and terms pages
 - Named template types — Project-defined (e.g., `SERVICE`, `LOCATION`, `PRODUCT`, `CATEGORY`); share a template composition
 
 **Classification rules:**
@@ -214,7 +214,7 @@ Every page in the site tree must receive a `pageType` classification. This drive
 | About page | `CUSTOM` |
 | Pricing page | `CUSTOM` |
 | 404 page | `CUSTOM` |
-| Dynamic route pages (services, locations, products, categories, industries, etc.) | Named template type matching their TYPE column |
+| Dynamic route pages (such as services, locations, products, categories, industries) | Named template type matching their TYPE column |
 | Legal pages (privacy, terms) | `SECONDARY` |
 | Contact page | `CUSTOM` (unless generic form-only → `SECONDARY`) |
 | When uncertain | `CUSTOM` |
