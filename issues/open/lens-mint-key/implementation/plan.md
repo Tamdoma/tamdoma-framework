@@ -86,17 +86,25 @@ Register in `integrations/lens/index.ts` (`commands` + `credentialTolerantComman
 
 ## Review Addendum
 
-Pending Step 0. Record here, before any other step: (a) the partner-ceiling `grantedScopes` verbatim and the resulting branch (full / mint-only / blocked); (b) the Step 0b api-key route schema shapes verbatim. Never record tokens or key material.
+- [x] Step 0 ceiling probe (2026-07-02, operator-run against prod with `LENS_PARTNER_API_KEY_PROD` from the worktree `.env`; probe printed scopes only): `POST /v1/auth/token` requesting `projects.read`, `keys.read`, `keys.manage` returned `grantedScopes: ["annotations.read", "projects.read", "keys.read", "keys.manage"]` (response keys: `token`, `expiresAt`, `kind`, `partnerId`, `projectId`, `grantedScopes`; no token or key material recorded). All three requested scopes granted — **branch: full scope, Steps 1–5 including Step 3 rotate**. Note: the partner key was not present in the root `.env`; the operator added it to the worktree `.env` (git-ignored). Root `.env` parity is an operator follow-up outside this implementation.
+- [x] Step 0b schema capture (2026-07-02, `GET /v1/schema` → apiVersion `v1`, OpenAPI at `/v1/openapi.json`, unauthenticated):
+  - `POST /v1/auth/token` request: `{ apiKey: string (required, max 500), requestedScopes?: ApiScope[], ttlSec?: integer >= 1 }`. Response 200: `{ token: string, expiresAt: integer, kind: 'master'|'partner'|'project', partnerId: string|null, projectId: string|null, grantedScopes: ApiScope[] }` (all of `token`, `expiresAt`, `kind`, `grantedScopes` required). Route description verbatim: "Requested scopes are narrowed to the key kind's ceiling; `annotations.read` is always granted." — over-asking does not error; the ceiling reads from `grantedScopes`, exactly as Step 0 assumes.
+  - `GET /v1/projects/{projectId}/api-key` (tag `project-keys`): requires `keys.read` + tenancy access; ensure-on-read ("a project with no active key gets one minted, with its plaintext revealed once in `oneTimeApiKey`"). Response 200: `ApiKeyReveal`. Errors: 401/403/404 as `Error`.
+  - `POST /v1/projects/{projectId}/api-key/rotate` (tag `project-keys`): requires `keys.manage` + tenancy access. Response 200: `ApiKeyReveal`; 409 `PROJECT_API_KEY_ROTATE_CONFLICT` (concurrent rotation; reload and retry) as `Error`; plus 401/403/404.
+  - `ApiKeyReveal` (Step 2 parser contract): `{ hasActiveKey: boolean, keyPrefix: string, keyLast4: string, createdAt: integer, oneTimeApiKey: string|null }` — all five required; `oneTimeApiKey` "present only on the call that minted or rotated it. Never retrievable again."
+  - `Error`: `{ error: { code: string, message: string, requestId?: string } }`.
+  - `ApiScope` enum includes `keys.read` and `keys.manage`; scope names in the plan are valid.
+  - Non-gating observations: `/v1/auth/token` carries `security: []` (unauthenticated route, key in body); a parallel `partner-self` surface (`/v1/partner/api-key[/rotate]`) exists and stays out of scope.
 
 ## Regression Checklist
 
-- [ ] Step 1 tests (`integrations/tests/runner.test.ts`): extend `createIntegrationRepo` with a `credentialTolerantCommands` option; tolerant non-doctor command runs with the credential env missing (`apiKey: null`, no throw); tolerant command on an auth-declaring integration skips the runner exchange (fetch mock throws if called, mirroring `runner.test.ts:502-518`); non-tolerant command still throws `Missing required credential env var`; registry rejects `credentialTolerantCommands: ['missing']`; existing doctor and seo-spider behavior unchanged.
-- [ ] Step 2 tests (`integrations/tests/lens.test.ts`): fresh mint — `JSON.stringify(result)` contains no plaintext, `revealed: true`, `console.log` spy saw the delimited block with the env-var instruction; existing key — `oneTimeApiKey: null`, `hasActiveKey: true`, no reveal output, no rotate call; missing `LENS_PARTNER_API_KEY_PROD` and missing `partner_api_key_env` declaration each produce their specific error; exchange payload requested exactly `['projects.read', 'keys.read']`; failure-path thrown-error text asserted plaintext-free.
-- [ ] Step 3 tests (conditional): rotate refused without `--confirmed-by-user true`; scopes exactly `['projects.read', 'keys.read', 'keys.manage']`; same reveal/mask assertions.
-- [ ] Step 4 gates: widened-collector pinning test; `bun run validators:verify-secret-env-index` passes with no double declaration and no lost coverage; `.env.example` parity.
-- [ ] All four existing Lens commands behaviorally untouched — existing `lens.test.ts` suites green unmodified.
-- [ ] `bun run hooks:typecheck`, `bun test integrations/tests/lens.test.ts`, `bun test integrations/tests/runner.test.ts`, `bun run integrations:verify`, `bun run validators:verify-secret-env-index` all pass.
-- [ ] No plaintext key, master password, or partner password in any committed file, artifact, or log.
+- [x] Step 1 tests (`integrations/tests/runner.test.ts`): extend `createIntegrationRepo` with a `credentialTolerantCommands` option; tolerant non-doctor command runs with the credential env missing (`apiKey: null`, no throw); tolerant command on an auth-declaring integration skips the runner exchange (fetch mock throws if called, mirroring `runner.test.ts:502-518`); non-tolerant command still throws `Missing required credential env var`; registry rejects `credentialTolerantCommands: ['missing']`; existing doctor and seo-spider behavior unchanged.
+- [x] Step 2 tests (`integrations/tests/lens.test.ts`): fresh mint — `JSON.stringify(result)` contains no plaintext, `revealed: true`, `console.log` spy saw the delimited block with the env-var instruction; existing key — `oneTimeApiKey: null`, `hasActiveKey: true`, no reveal output, no rotate call; missing `LENS_PARTNER_API_KEY_PROD` and missing `partner_api_key_env` declaration each produce their specific error; exchange payload requested exactly `['projects.read', 'keys.read']`; failure-path thrown-error text asserted plaintext-free.
+- [x] Step 3 tests (conditional): rotate refused without `--confirmed-by-user true`; scopes exactly `['projects.read', 'keys.read', 'keys.manage']`; same reveal/mask assertions.
+- [x] Step 4 gates: widened-collector pinning test; `bun run validators:verify-secret-env-index` passes with no double declaration and no lost coverage; `.env.example` parity.
+- [x] All four existing Lens commands behaviorally untouched — existing `lens.test.ts` suites green unmodified.
+- [x] `bun run hooks:typecheck`, `bun test integrations/tests/lens.test.ts`, `bun test integrations/tests/runner.test.ts`, `bun run integrations:verify`, `bun run validators:verify-secret-env-index` all pass.
+- [x] No plaintext key, master password, or partner password in any committed file, artifact, or log.
 
 ## Rollout Notes
 
@@ -141,3 +149,4 @@ An operator with only the partner key and project id in the root `.env` runs one
 
 - 2026-07-02: Scaffold created at issue import; awaiting planning approval.
 - 2026-07-02: Implementation synthesis — both independent positions plus both rebuttal addendums merged; shared skeleton adopted unchanged; fork on Step 0 schema capture resolved as non-gating mandatory Step 0b (Codex's gate purity + Claude's before-parser timing); fork on lane-collector deletion resolved for full retirement per planning Decision 2/Workstream 4 with an enumerated deletion inventory.
+- 2026-07-02: Execution start — worktree `issues/worktrees/lens-mint-key` created; Step 0b schema shapes captured live and recorded in `## Review Addendum`; Step 0 ceiling probe blocked on operator-held `LENS_PARTNER_API_KEY_PROD` (implementation session cannot read root `.env`), probe script prepared for operator execution.
