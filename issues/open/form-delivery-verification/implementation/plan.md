@@ -63,34 +63,40 @@ Steps 1–4 are verifiable before the highest-blast-radius edit begins; all five
 
 ## Review Addendum
 
-Pending.
+- Intake-shape decision gate resolved to the **weaker documented check**: no real `form-access-key.txt` exists anywhere under the local checkout tree to inspect (glob for `**/form-access-key.txt` under `D:\Code\Tamdoma` returned nothing), so no parseable shape could be pinned as a contract decision. The shipped provenance rule is: rendered action ID matches `forms.yaml`, and `forms.yaml.source_ref` resolves to the intake artifact. The subroutine's Notes section documents that the caller extracts `form_id` from the unpinned intake artifact.
+- `formspark-status` response-header semantics are absent from official Formspark documentation (verified 2026-07-02 across setup, AJAX, and troubleshooting pages); the library pins them as `observed-behavior` provenance from the reproduced production incidents, with official troubleshooting corroborating the silent-discard mechanism ("Formspark may treat the body as something other than JSON and silently discard it").
+- QA review (2026-07-02): all eight deliverables verified present and contract-conformant in the worktree; all nine fixture cases walked against the rewritten `validation/form-integration.md` text and each yields the specified verdict; every `forms.yaml` write path is finalize-owned in both the subroutine's single-writer contract and the dev-build-astro finalize Step 7 (page-assembly step 6 explicitly forbids batch-context writes); every `forms/formspark` doc citation (creating-components, input-manifests, input-manifest, input-resolution, blueprint-quickref, `_template`) now resolves to the shipped surface; no findings required worktree fixes.
+- QA note — reachability probe removed: the pre-change browser-mode `HEAD`/`OPTIONS` reachability probe and the "action-URL concerns" report field no longer exist for any form, including non-Formspark ones. This is a behavior deviation from a strict reading of the non-Formspark preservation constraint, but it is the direct consequence of the approved Fork 4 reconciliation (planning identified reachability probes as passing by construction and removed the "action path invalid" FAIL they fed); non-Formspark verdict semantics are unchanged. Accepted, not fixed.
+- QA note — Return Values wording: the shipped Return Values match the plan's deliverable-6 compressed Fork 4 rendition clause-for-clause; they are not word-for-word identical to the planning `plan.md` Fork 4 bullets (e.g., "probe declined, unavailable, or errored" vs planning's "probe declined, browser/network unavailable, or probe errored before a completed provider response"). Semantics are identical; every verdict is achievable from permitted evidence. Also inherited from Fork 4 verbatim: the PASS bullet's provenance/probe clauses read as vacuous for non-Formspark forms — a strict-reading ambiguity carried from the approved planning wording, not an implementation defect.
+- QA note — reference-index scope: four rows were added (library, wiring subroutine, schema, validator), where the plan's scope line said "two new entries" (deliverable 4 named only `forms/formspark` and `validation/form-integration`). The two extra rows register the library and schema surfaces the deliverables themselves created; judged in-spirit registration, not overreach requiring removal.
+- QA note — the `git status` entry for `.claude/hooks/tests/context-loading-coverage.md` in the worktree is a line-ending (LF→CRLF) artifact with an empty content diff; no unlisted file was actually modified.
 
 ## Regression Checklist
 
 Nine-case fixture matrix (each walked against the rewritten subroutine text, both modes where applicable):
 
-- [ ] Raw `FormData` posted to a Formspark action → FAIL (static gate), browser and fallback alike.
-- [ ] Rendered action ID undeclared in `forms.yaml` → FAIL.
-- [ ] Declaration whose `source_ref` does not resolve to the intake artifact → FAIL.
-- [ ] Formspark-form-bearing project with no `forms.yaml` → FAIL.
-- [ ] Consent declined → WARN with delivery-unverified marker; probe never fires.
-- [ ] Consented probe, completed response `formspark-status: empty` → FAIL (both modes).
-- [ ] Consented probe, `formspark-status: ok` → PASS in browser mode; WARN cap holds in fallback mode with the `ok` evidence recorded.
-- [ ] Fallback mode without probe → coherent verdict, honest evidence labels, capped at WARN.
-- [ ] No form on target page → SKIP.
+- [x] Raw `FormData` posted to a Formspark action → FAIL (static gate), browser and fallback alike.
+- [x] Rendered action ID undeclared in `forms.yaml` → FAIL.
+- [x] Declaration whose `source_ref` does not resolve to the intake artifact → FAIL.
+- [x] Formspark-form-bearing project with no `forms.yaml` → FAIL.
+- [x] Consent declined → WARN with delivery-unverified marker; probe never fires.
+- [x] Consented probe, completed response `formspark-status: empty` → FAIL (both modes).
+- [x] Consented probe, `formspark-status: ok` → PASS in browser mode; WARN cap holds in fallback mode with the `ok` evidence recorded.
+- [x] Fallback mode without probe → coherent verdict, honest evidence labels, capped at WARN.
+- [x] No form on target page → SKIP.
 
 Preservation constraints:
 
-- [ ] Healthy declared urlencoded static form: existing structure checks unchanged; no false FAILs.
-- [ ] Non-Formspark and no-form surfaces: behavior identical to pre-change.
-- [ ] `new URLSearchParams(new FormData(form))` wiring: not flagged by the static gate.
-- [ ] dev-build-astro batch partitioning, state machine, and verification gates: unchanged semantics.
-- [ ] No normative Formspark rule stated outside `_shared/libraries/formspark/INDEX.md` (subroutine, validator, blueprint cite rule IDs only).
+- [x] Healthy declared urlencoded static form: existing structure checks unchanged; no false FAILs.
+- [x] Non-Formspark and no-form surfaces: behavior identical to pre-change. (Verdict-level behavior verified identical; one intentional deviation — the old browser-mode `HEAD`/`OPTIONS` reachability probe and the "action-URL concerns" report field were removed for all forms. Documented in the QA addendum bullet below; consistent with the approved Fork 4 reconciliation, which removed the "action path invalid" FAIL that probe existed to feed.)
+- [x] `new URLSearchParams(new FormData(form))` wiring: not flagged by the static gate.
+- [x] dev-build-astro batch partitioning, state machine, and verification gates: unchanged semantics.
+- [x] No normative Formspark rule stated outside `_shared/libraries/formspark/INDEX.md` (subroutine, validator, blueprint cite rule IDs only).
 
 Verification commands:
 
-- [ ] `bun run hooks:verify` after steps touching skill surfaces.
-- [ ] `bun run framework:verify` as the final gate (superset: contracts, docs drift, skills scan — `package.json:56`).
+- [x] `bun run hooks:verify` after steps touching skill surfaces.
+- [x] `bun run framework:verify` as the final gate (superset: contracts, docs drift, skills scan — `package.json:56`).
 
 ## Rollout Notes
 
