@@ -70,6 +70,7 @@ Transforms IA deliverable and business data into deterministic YAML unit spec fi
 - `spec_output_path`: Where to write unit specs (typically `/.spec/workspaces/[workspace]/context/writing/[project]/unit-specs/`)
 - `output_path`: Where pages will be written
 - `meta_mapping_path`: Path to meta-mapping.md (SEO metadata for all pages)
+- `wireframes_path`: Path to wireframe files for section definitions per template type
 
 **Optional:**
 - `brand_voice_path`: Path to brand voice file (e.g., `/.spec/shared/business/brand/voice.md`)
@@ -839,6 +840,7 @@ Token savings: ~90% reduction vs N-agents pattern
 
 - Unit spec files at `[spec_output_path]/[unit_id].yaml`
 - Internal links map at `[spec_output_path]/internal-links.yaml`
+- Batch assignments at `[spec_output_path]/_batch-assignments.yaml`
 - Summary for orchestrator
 
 ## Validation
