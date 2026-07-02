@@ -1,7 +1,7 @@
 # Implementation Plan
 
 Issue root: `issues/open/polish-framework-quality/01-hooks-and-workflow-code/01p-polish-hooks-infrastructure/`
-Status: synthesized execution brief awaiting operator approval to execute (I-synth gate).
+Status: implemented with QA pass; C-fix findings repaired (see `### C-fix repair pass` and `## Review Addendum`); awaiting re-check.
 
 ## Inherited Intent Snapshot
 
@@ -304,9 +304,17 @@ Recorded semantics note: tests that reset hook-state via `delete require.cache[r
 - Checkpoints on branch `worktree-polish-hooks-infrastructure`: cc53468b (stage 1), 0e5e54ff (stage 2/3/4 core), d21697f0 (stage 2), b5cdb200 (stage 3), 8c1255f6 (stage 4), f6cab0bd (stage 6). Stage 5 shipped no code by measurement; Stage 0 shipped no code by design.
 - Deferred-findings ledger and reference-index rows finalized below/above.
 
+### C-fix repair pass (2026-07-02)
+
+Repairs for the Codex review findings (see `### Review - Codex`), executed under explicit operator authorization ("fix those"):
+
+1. **`dev-build-astro.txt` snapshot fixture regenerated** (`.claude/hooks/tests/fixtures/legacy-full-snapshots/dev-build-astro.txt`, worktree). This is a leaf-03 surface excluded by Non-Goals; the edit is an operator-authorized scope exception recorded here. The fixture was regenerated from the live `library-injection` rule output using the exact invocation shape of the byte-equivalence test (scratchpad script, never committed); the diff is one line — the CSP `style-src` gains `https://www.googletagmanager.com`, matching the `improve-integrations` library change that stranded the fixture. Convergence proof: leaf 03 independently landed the same fix on `main` during this session (merge `d2a405dc`); the worktree-regenerated fixture is byte-identical to `main`'s committed fixture and to the prompt the rule generates against `main`'s live library content (normalized compare, 144,772 chars each), so the merge is conflict-free and the fixture cannot re-stale on merge.
+2. **Gate chains re-run natively in the worktree** — with the fixture fixed there is no known-red left, so the full-coverage runner workaround is retired for this leaf: `test-library-injection.ts` 17/0; `bun run hooks:verify` green end-to-end (chains `hooks:typecheck && hooks:selftest && hooks:parity && hooks:verify-libraries && hooks:verify-mojibake && test:image-prop-wiring`); `bun run framework:verify` exit 0.
+3. **Forked plan copies reconciled.** Codex wrote its review into the worktree's stale creation-time snapshot of this file (the lifecycle tooling excludes issue folders from worktree commits, so that copy froze at materialization). Codex's `### Review - Codex` subsection, divergence note, and log entry are merged verbatim into this authoritative control-root ledger, and the worktree copy is overwritten with this file's full content so both copies agree. Codex's ledger-completeness findings (missing inventory, matrices, side-effect rows, parity notes, benchmarks, Stage-6 proof) were artifacts of reading that stale snapshot — every named artifact already exists in this file's Execution Evidence sections.
+
 ### Deferred-findings ledger
 
-1. Stale snapshot fixture `dev-build-astro.txt` (leaf 03 surface): regenerate after the `improve-integrations` CSP change; `test-library-injection.ts` byte-equivalence test red on `main` since that merge.
+1. ~~Stale snapshot fixture `dev-build-astro.txt` (leaf 03 surface): regenerate after the `improve-integrations` CSP change; `test-library-injection.ts` byte-equivalence test red on `main` since that merge.~~ Repaired in the C-fix pass (operator-authorized; see `### C-fix repair pass`); leaf 03 landed the identical fix on `main` independently.
 2. Fail-open-before-enforcement / fail-closed-during-enforcement entrypoint shape and the engine's log-and-continue rule loading (`enforcement/engine.ts:77-80,161-168`): cross-leaf-observable runtime contracts, recorded not repaired (carried from Non-Goals).
 3. Enforcement rules keep default exports; engine loads `mod.default || mod` (`enforcement/engine.ts:72`): deferred stylistic finding (carried from Non-Goals).
 4. Stage-1 operator-layer violations left frozen (behavior contracts): `git-config.ts` whole-function try/catch returning defaults on unreadable YAML plus per-field success-shaped coercion; `git-messages.ts` `||` fallbacks that drop empty summaries/zero counts and the catch-all `'feature/'`/`'feat'` prefix fallback; `git-ops.ts` never-throw `GitResult` contract with non-discriminated `ok/value?/error?` shape (external consumer `.claude/workflow/scripts/git-executor.ts` relies on it, incl. `value!`); `git-signals.ts` queue functions mutating the state object in place; `frontmatter-utils.ts` `{ _error }` in-band error sentinel; `safe-require.ts` broad catches, flag parameters (`silent`, `clearCache`), and `result.errorType!` forced by non-discriminated `SafeRequireResult` in read-only `types/`; `checksum-utils.ts` empty-registry fallback and parameter mutation in `saveRegistry`; `subroutine-registry.ts` warn-and-null broad catch and unvalidated `as InputManifest` boundary cast; `operator-invariants.ts` module-load-time schema read+compile side effect; `browser-default-chain.ts` caller-duplicating `?.` guard and parameter `push` mutation; `recipe-validator.ts` unvalidated element-level casts with silent-null coercion path.
@@ -339,6 +347,45 @@ Documentation nits (no action required; for the check-issue reviewer's awareness
 2. Stage-6 note says hook-state's "private `TIMING_DEFAULTS`/`getTiming` deleted in favor of the gates.ts export." The duplicated `TIMING_DEFAULTS` map is deleted, but `hook-state-gates.ts:19` re-declares a private one-line `getTiming` accessor over the shared map (as does `gates.ts:26` privately). Runtime-equivalent, trivial residual duplication of a one-line accessor only.
 
 Checklist wording note: the Stage-2 item "`resolveInRepo` clones deleted" is checked on the strength of the plan's own recorded resolution — the Stage-2 I/O equivalence table falsified the clone premise and the Doc/Code Tensions section records the deferral (ledger item 8); byte-identical enforcement outranked the dedup line item. Not re-verified by this reviewer: the full-coverage `framework:verify` runner results (107 commands) at Stage 0/pre-split/Stage 7 and the N=30 benchmark tables are accepted from the plan's recorded evidence; the scoped gates re-run above covers the changed surface directly.
+
+### Review - Claude
+
+- Last review date: 2026-07-02
+- Checked by agent: Claude
+- Checker LLM: Claude Fable 5 (claude-fable-5)
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Contract review found no required fixes. Independent re-verification in the worktree (a2895e85..f6cab0bd): diff scope confined to `.claude/hooks/infrastructure/**` plus `.claude/docs/reference-index.md`; all seven frozen-token occurrence counts identical baseline vs HEAD; facade exports exactly 58 runtime names plus `HookStateData`; `hooks:typecheck` green; `hooks:parity` 32/32; resume-state 26/0, spawn-gate 4/0, phase-advancement 6/0; reference-index rows present for the facade and all four `hook-state-*` modules; worktree clean; exactly one prefixed issue root for the slug in both checkouts and the git index.
+
+#### Fix Checklist
+
+No required-fix items. Residual risk, accepted with recorded evidence: the full-coverage `framework:verify` runner totals and N=30 benchmark tables are taken from this ledger rather than re-run; the pre-existing known-red `dev-build-astro` snapshot failure remains on `main` (ledger item 1, leaf-03 surface); the lifecycle `transition series` tooling defect (ledger item 13) is out of this leaf's scope and its C-ready state write was verified correct by fresh phase reads. Reconciliation note: the worktree's copy of this file is a stale creation-time snapshot; this control-root copy is the authoritative ledger per the Execution Evidence preamble, so review results persist here. (Superseded on the same day: the known-red no longer exists after the C-fix repair — fixture regenerated in the worktree and independently fixed on `main` by leaf 03; both copies of this file now agree.)
+
+### Review - Codex
+
+- Last review date: 2026-07-02
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex
+- Addendum authored by: Codex
+- Issue state: C-fix
+- Merge readiness: not yet merge-ready
+- Summary: The implementation is not contract-complete. `hooks:typecheck` and `hooks:parity` pass, but `hooks:selftest` fails and this plan was not updated with the evidence ledger required by the execution brief.
+
+#### Fix Checklist
+- [x] Restore required verification to green.
+  - [x] Make `bun .claude/hooks/tests/test-library-injection.ts` pass; current failure is `dev-build-astro legacy injection remains byte-equivalent`, with the generated prompt diverging from `.claude/hooks/tests/fixtures/legacy-full-snapshots/dev-build-astro.txt`. (Repaired: fixture regenerated from live rule output, 17/0 in the worktree; see `### C-fix repair pass` item 1.)
+  - [x] Re-run `bun run hooks:selftest` after the repair. (Green inside the `hooks:verify` chain re-run.)
+  - [x] Re-run `bun run hooks:verify` and `bun run framework:verify`, or record a valid blocked reason in this plan if a pre-existing out-of-scope failure prevents the contracted gate. (Both green natively in the worktree, no exception needed; `framework:verify` exit 0.)
+- [x] Bring `implementation/plan.md` up to the execution contract before marking the leaf complete. (The review read the worktree's stale creation-time snapshot; this control-root copy has carried the full evidence ledger since Stage 0. Copies reconciled — see `### C-fix repair pass` item 3.)
+  - [x] Replace the stale pre-execution status with implementation results. (Status line updated; it was stale in both copies.)
+  - [x] Add the Stage 0 inventory, hot/cold matrix, side-effect map rows, baseline benchmark table, and `loadRules()` trace. (Present: `### Stage 0 — inventory and hot/cold matrix`, `### Side-effect map`, `### Stage 0 — spawned-process baselines`, `### Stage 0 — loadRules() per-event trace`.)
+  - [x] Add parity notes for changed files, equivalence notes for dedups, before/after benchmark tables for kept performance changes, the deferred-findings ledger, and final frozen-token/export-name diff results. (Present in the Stage 1–7 sections; no perf change was kept, by measurement.)
+  - [x] Check the regression checklist items only after their evidence is present. (Checked with QA annotations tied to evidence.)
+- [x] Prove or adjust the Stage 6 `hook-state` split. (Proven in `### Side-effect map` and `### Stage 6 — hook-state facade split`.)
+  - [x] Add the side-effect map rows for every moved group. (Five rows, all complete.)
+  - [x] Document why the `git-signals` and `phase-actor` imports in `.claude/hooks/infrastructure/hook-state-checkpoint.ts` are safe as top-level imports, or restore the inline require shape with constraint comments. (Cycle evidence recorded: `git-signals` retargeted to `hook-state-core` breaks the sole true cycle; `phase-actor` imports nothing from hook-state and was already top-level-imported by the facade; both modules load unconditionally on every hook-state lane, so the moved failure point is unobservable.)
+  - [x] Reconfirm the facade export set against the pre-split `hook-state.ts` API in the plan. (58 runtime names + `export type { HookStateData }` = the baseline's 59 top-level names; verified live and by QA byte-compare of all 52 moved bodies.)
 
 ## Regression Checklist
 
@@ -381,9 +428,14 @@ Every file in `.claude/hooks/infrastructure/` conforms to quality-standards Part
 - Plan's Stage-1 dedup wording ("single source in gates.ts") collides with its own Risk constraint ("no other `hook-state.ts` body edit lands before Stage 6"). Resolved: gates.ts exports the single source at Stage 1; hook-state.ts adopts it inside the Stage-6 split checkpoint.
 - Plan records `loadRules()` caching as an open Stage-5 candidate; Stage-0 trace shows exactly one `loadRules()` per event, so the candidate is closed as rejected.
 
+Review divergence recorded by Codex on 2026-07-02: the implementation surface does not currently satisfy the plan's Stage 7 verification contract because `bun run hooks:selftest` fails in the active worktree at `.claude/hooks/tests/test-library-injection.ts` (`dev-build-astro legacy injection remains byte-equivalent`). The first observed generated-prompt/fixture mismatch is in the injected CSP text around `style-src` / `img-src`. `bun run hooks:typecheck` and `bun run hooks:parity` were green in the same review pass. — Resolved in the C-fix repair pass: the fixture was stranded by the `improve-integrations` CSP change (pre-existing at this leaf's baseline, recorded as ledger item 1); regenerated under operator authorization, byte-identical to the fix leaf 03 landed on `main`; all gates now green natively in the worktree.
+
 None else diverged during the implementation grounding pass. Two consultant-cited contracts were re-confirmed live at synthesis: the gate chains (`hooks:verify` chains six suites including `test:image-prop-wiring`, and `framework:verify` re-runs `hooks:verify` — `package.json:55,73`), which decided the two-tier gate cadence wording; and the four `fromLegacyFormat` double-cast sites all residing in `hook-state.ts` (lines 823, 1356, 1468, 1520 against `gates.ts:185`), which forced the explicit call-site-only early-touch authorization.
 
 ## Addendum Log
 
 - Scaffold created at series materialization.
 - Implementation synthesis: merged both consultant positions and both rebuttals into this execution brief; execution-control properties adopted with commit mechanics left to the runner, gate cadence de-duplicated per live `package.json` chains, `escapeRegex` dedup confirmed as landing per planning Decision 4, `hook-state.ts` early-touch collision resolved with explicit call-site-only authorization, side-effect map defined as schema-now/rows-from-live-evidence (2026-07-02).
+- check-issue contract review by Claude (Checker LLM: Claude Fable 5, claude-fable-5): no required fixes; scope, frozen tokens, export surface, typecheck, parity, and three gated behavior suites independently re-verified in the worktree; verdict merge-ready, awaiting operator approval; phase held at C-ready with no transition call (2026-07-02).
+- Review - Codex / GPT-5 Codex: contract review found the implementation not merge-ready; `hooks:selftest` fails and the required implementation evidence ledger is stale/missing; phase advanced to C-fix; review written into the worktree copy of this file (2026-07-02).
+- C-fix repair pass by Claude (implementer, Claude Fable 5): `dev-build-astro.txt` fixture regenerated under operator authorization (converged byte-identical with leaf 03's independent fix on `main`); `hooks:verify` and `framework:verify` green natively in the worktree; forked plan copies reconciled — Codex subsection merged verbatim into this control-root ledger with verified fix items checked, worktree copy synced to full ledger content; ledger item 1 closed (2026-07-02).
