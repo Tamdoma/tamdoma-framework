@@ -4,13 +4,27 @@
 // Halt codes: all test-audit-pbn-network halt codes are owned here and surfaced by the thin wrapper scripts.
 // Fixtures: .claude/skills/test-audit-pbn-network/test/run-fixtures.ts recorded Lighthouse and ExifTool evidence.
 
-import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync, rmSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import Ajv2020 from 'ajv/dist/2020';
 import { normalizeOrigin } from '../../../workspaces/seo/satellite-network/lib/origin';
 import { resolveRepoPathField } from '../../../hooks/infrastructure/paths';
 import { auditRuleFor } from './audit-rules';
+import {
+  appendPhaseLogEvent,
+  commandOutput,
+  hashFile,
+  hashTree,
+  readConfig,
+  readHandoff,
+  readJson,
+  runtimePackageVersion,
+  sha256,
+  stableJson,
+  walkFiles,
+  writeJson,
+  writeText
+} from './audit-io';
 
 declare const Bun: {
   argv: string[];
@@ -44,7 +58,7 @@ export interface AuditHandoff {
   };
 }
 
-interface AuditConfig {
+export interface AuditConfig {
   network_id?: string;
   client?: {
     primary_site?: string;
@@ -80,7 +94,7 @@ interface CheckResult {
   evidence_paths: string[];
 }
 
-interface LinkPlan {
+export interface LinkPlan {
   links?: Array<{ url: string; required?: boolean }>;
   pages?: Array<{
     slug: string;
@@ -93,15 +107,15 @@ interface LinkPlan {
   }>;
 }
 
-interface DilutorManifest {
+export interface DilutorManifest {
   urls?: Array<{ url: string; status?: number; live?: boolean }>;
 }
 
-interface ImageManifest {
+export interface ImageManifest {
   slots?: Array<{ path: string; output_path?: string; exif_stripped?: boolean }>;
 }
 
-interface WeaveManifest {
+export interface WeaveManifest {
   placed_dilutor_urls?: Array<{ site_id: string; page_slug: string; url: string }>;
   pages?: Array<{
     slug: string;
@@ -114,7 +128,7 @@ interface WeaveManifest {
   }>;
 }
 
-interface LighthouseRecordedOutput {
+export interface LighthouseRecordedOutput {
   pages: Array<{
     path: string;
     scores: {
@@ -126,7 +140,7 @@ interface LighthouseRecordedOutput {
   }>;
 }
 
-interface SitemapDocument {
+export interface SitemapDocument {
   pages?: Array<{ slug: string; page_kind?: string; kind?: string; pageKind?: string }>;
 }
 
@@ -150,7 +164,7 @@ interface Readiness {
   halt_code?: string;
 }
 
-interface Payload {
+export interface Payload {
   _schema_version: '1.0.0';
   site_id: string;
   audit_run_id: string;
@@ -188,7 +202,7 @@ interface PreflightContext {
   embedding_fixture_hash: string;
 }
 
-interface PhaseLogItem {
+export interface PhaseLogItem {
   phase: string;
   site_id: string | null;
   started_at: string;
@@ -200,7 +214,7 @@ interface PhaseLogItem {
   error: string | null;
 }
 
-interface LedgerDocument {
+export interface LedgerDocument {
   phase_log: PhaseLogItem[];
   [key: string]: unknown;
 }
@@ -224,81 +238,27 @@ const requiredThresholdFields = [
   'sentence_length_variance_max'
 ] as const;
 
-export function sha256(input: string): string {
-  return createHash('sha256').update(input).digest('hex');
-}
-
-export function stableJson(value: object): string {
-  return `${JSON.stringify(sortValue(value), null, 2)}\n`;
-}
-
-function sortValue(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(sortValue);
-  if (value !== null && typeof value === 'object') {
-    return Object.fromEntries(Object.entries(value as Record<string, unknown>)
-      .sort(([left], [right]) => left.localeCompare(right))
-      .map(([key, entry]) => [key, sortValue(entry)]));
-  }
-  return value;
-}
-
-function readJson<T>(filePath: string): T {
-  return JSON.parse(readFileSync(filePath, 'utf8')) as T;
-}
-
-function writeJson(filePath: string, value: object): void {
-  mkdirSync(dirname(filePath), { recursive: true });
-  writeFileSync(filePath, stableJson(value));
-}
-
-function writeText(filePath: string, value: string): void {
-  mkdirSync(dirname(filePath), { recursive: true });
-  writeFileSync(filePath, value);
-}
+export { readHandoff, sha256, stableJson };
 
 function nowIso(handoff: AuditHandoff): string {
   return handoff.inputs.frozen_time_iso ?? new Date().toISOString();
 }
 
-function appendPhaseLogEvent(handoff: AuditHandoff, event: PhaseLogItem): number | null {
-  if (handoff.inputs.ledger_path === undefined) return null;
-  const ledgerPath = resolveRepoPathField(handoff.inputs.ledger_path);
-  if (!existsSync(ledgerPath)) throw new AuditHalt('MISSING_INPUTS', ledgerPath);
-  const ledger = readJson<LedgerDocument>(ledgerPath);
-  const index = ledger.phase_log.length;
-  writeJson(ledgerPath, { ...ledger, phase_log: [...ledger.phase_log, event] });
-  return index;
+function majorVersion(version: string): number {
+  return Number(version.split('.')[0]);
 }
 
-function hashFile(filePath: string): string {
-  return existsSync(filePath) ? sha256(readFileSync(filePath, 'utf8')) : sha256('');
+function majorInRange(version: string, minimum: number, maximum: number): boolean {
+  const major = majorVersion(version);
+  return major >= minimum && major <= maximum;
 }
 
-function hashTree(rootPath: string): string {
-  if (!existsSync(rootPath)) return sha256('');
-  const entries = walkFiles(rootPath).map((filePath) => `${filePath}:${hashFile(filePath)}`);
-  return sha256(entries.sort().join('\n'));
-}
-
-function walkFiles(rootPath: string): string[] {
-  if (!existsSync(rootPath)) return [];
-  return readdirSync(rootPath, { withFileTypes: true }).flatMap((entry) => {
-    const fullPath = join(rootPath, entry.name);
-    if (entry.isDirectory()) return walkFiles(fullPath);
-    return statSync(fullPath).isFile() ? [fullPath] : [];
-  });
-}
-
-export function readHandoff(pathArg: string): AuditHandoff {
-  const handoff = readJson<AuditHandoff>(pathArg);
-  if (handoff.$schema !== 'handoff-v1') throw new AuditHalt('INVALID_HANDOFF', 'handoff schema must be handoff-v1');
-  return handoff;
-}
-
-function readConfig(handoff: AuditHandoff): AuditConfig {
-  const networkConfigPath = resolveRepoPathField(handoff.inputs.network_config_path);
-  if (!existsSync(networkConfigPath)) throw new AuditHalt('MISSING_INPUTS', networkConfigPath);
-  return readJson<AuditConfig>(networkConfigPath);
+function embeddingFixtureHash(config: AuditConfig): string {
+  const provider = config.embedding_provider || 'local-sentence-transformers';
+  const modelId = config.embedding_model_id || modelByProvider()[provider];
+  const fixture = readJson<{ entries: Array<{ provider: EmbeddingProvider; model_id: string; embedding_sha256: string }> }>('.claude/skills/test-audit-pbn-network/data/embedding-fixture.json');
+  const entry = fixture.entries.find((current) => current.provider === provider && current.model_id === modelId);
+  return entry?.embedding_sha256 || '';
 }
 
 export function preflight(handoff: AuditHandoff): void {
@@ -587,23 +547,6 @@ function allHtml(siteRoot: string): string {
   return htmlFiles(join(siteRoot, 'dist')).map((filePath) => readFileSync(filePath, 'utf8')).join('\n');
 }
 
-function majorVersion(version: string): number {
-  return Number(version.split('.')[0]);
-}
-
-function majorInRange(version: string, minimum: number, maximum: number): boolean {
-  const major = majorVersion(version);
-  return major >= minimum && major <= maximum;
-}
-
-function embeddingFixtureHash(config: AuditConfig): string {
-  const provider = config.embedding_provider || 'local-sentence-transformers';
-  const modelId = config.embedding_model_id || modelByProvider()[provider];
-  const fixture = readJson<{ entries: Array<{ provider: EmbeddingProvider; model_id: string; embedding_sha256: string }> }>('.claude/skills/test-audit-pbn-network/data/embedding-fixture.json');
-  const entry = fixture.entries.find((current) => current.provider === provider && current.model_id === modelId);
-  return entry?.embedding_sha256 || '';
-}
-
 function pageKindEntries(siteRoot: string): Array<{ slug: string; page_kind: string; file_path: string }> {
   const dist = join(siteRoot, 'dist');
   const sitemap = readJson<SitemapDocument>(join(siteRoot, '03-ia', 'sitemap.json'));
@@ -791,22 +734,6 @@ function exifMetadataKeysForImage(imagePath: string, handoff: AuditHandoff): str
   return entries.flatMap((entry) => Object.keys(entry).filter((key) => key !== 'SourceFile').map((key) => `${imagePath}:${key}`));
 }
 
-function commandOutput(cmd: string[], haltCode: string): string {
-  let result: { exitCode: number; stdout: Uint8Array; stderr: Uint8Array };
-  try {
-    result = Bun.spawnSync({ cmd, stdout: 'pipe', stderr: 'pipe' });
-  } catch (error) {
-    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') throw new AuditHalt(haltCode, cmd[0]);
-    throw error;
-  }
-  if (result.exitCode !== 0) throw new AuditHalt(haltCode, new TextDecoder().decode(result.stderr).trim());
-  return new TextDecoder().decode(result.stdout).trim();
-}
-
-function runtimePackageVersion(packageName: string, haltCode: string): string {
-  return commandOutput(['node', '-p', "require(process.argv[1] + '/package.json').version", packageName], haltCode);
-}
-
 function runtimePackageLabel(packageName: string): string {
   return `${packageName}@${runtimePackageVersion(packageName, 'TOKENIZER_VERSION_MISMATCH')}`;
 }
@@ -950,6 +877,7 @@ function verifyPayloadFreshness(payloadPaths: string[], payloads: Payload[]): vo
     if (stale.length > 0) throw new AuditHalt('STALE_PAYLOAD_DETECTED', `${payload.site_id}:${stale.join(',')}`);
   });
 }
+
 
 function buildPairwiseResults(payloads: Payload[], config: AuditConfig): NetworkPairwiseResult[] {
   return payloads.flatMap((left, leftIndex) => payloads.slice(leftIndex + 1).flatMap((right) => pairwiseResults(left, right, config)));

@@ -3,7 +3,7 @@ name: test-audit-technical-seo
 version: "2.2.0"
 _schema_version: "3.0.0"
 description: |
-  Operates in planning, validation, and SEO Spider workflow support modes. Planning mode generates title tags, meta descriptions, and schema recommendations from information architecture deliverables. Supports local, national, and e-commerce scopes. Validation mode audits built websites for crawlability, indexation, site architecture, canonical implementation, redirect chains, hreflang tags, security headers, and mobile-first readiness. SEO Spider setup and crawl modes support the remote technical-seo-audit blueprint by driving doctor-first preflight and remote crawl execution. Planning artifacts feed directly to development skills.
+  Runs technical SEO planning, validation, and SEO Spider workflow support from handoff inputs. Planning produces title tags, meta descriptions, and schema recommendations for local, national, and e-commerce scopes; validation audits built sites for crawlability, indexation, architecture, canonical behavior, redirects, hreflang, security headers, and mobile readiness; spider modes drive doctor-first remote crawl execution.
 model: opus
 tools: Read, Write, Glob, Grep, Bash, WebFetch
 output-type: artifact

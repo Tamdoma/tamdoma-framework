@@ -3,7 +3,7 @@ name: test-review-code
 version: "2.1.0"
 _schema_version: "3.0.0"
 description: |
-  Performs systematic code review using Google's 3-pass methodology for comprehensive validation. Identifies bugs, security vulnerabilities, and maintainability issues through structured analysis. Categorizes findings by severity with actionable fix recommendations. Validates coding standards compliance, error handling patterns, and architectural consistency before merge approval.
+  Performs systematic code review with a three-pass workflow: overview, main components, then systematic review. It identifies bugs, security vulnerabilities, maintainability risks, standards violations, and architectural drift; classifies findings by severity and feedback prefix; and returns the existing approve, block, or fix-required verdict before merge approval.
 model: opus
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact
@@ -306,7 +306,7 @@ Example only, not authoritative:
 ---
 created: [YYYY-MM-DD]
 skill: test-review-code
-version: 2.0.0
+version: 2.1.0
 scope: [files reviewed]
 status: complete
 verdict: [approve|block|fix-required]
