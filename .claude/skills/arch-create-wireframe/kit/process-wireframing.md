@@ -175,7 +175,7 @@ Write wireframes to the deliverable directory specified in the handoff:
 
 ## Step 7: Run Section Traceability Gate
 
-Run cross-reference traceability gate (`finalize/section-traceability`). On HALT, the run aborts before any further finalize writes.
+Run the cross-reference traceability gate (`finalize/section-traceability`). On HALT, the run aborts before any further finalize writes.
 
 ### Gate Inputs
 
@@ -247,9 +247,9 @@ Competitors analyzed: [N URLs across M template types]
 
 - [ ] Each wireframe uses section-list format (ordered list of kebab-case IDs)
 - [ ] Section list exists and is numbered in every wireframe
-- [ ] NO Required/Optional element lists in wireframes
-- [ ] NO character/word count limits specified anywhere
-- [ ] NO paragraph count mandates specified anywhere
+- [ ] No Required/Optional element lists in wireframes
+- [ ] No character/word count limits specified anywhere
+- [ ] No paragraph count mandates specified anywhere
 
 ### Content Validation
 

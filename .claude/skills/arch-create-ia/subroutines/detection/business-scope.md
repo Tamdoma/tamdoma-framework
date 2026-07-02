@@ -82,10 +82,12 @@ Set `has_ecommerce = true` if the business sells physical or digital products on
 
 ### Ambiguous Cases (Ask User)
 
-- Franchise businesses (LOCAL per location or NATIONAL brand?)
-- Regional chains (LOCAL if 2-3 states, NATIONAL if 10+?)
-- Online service providers (NATIONAL if no geo-targeting, LOCAL if geo-specific?)
-- Hybrid retail (physical store + significant online sales)
+Indicators alone cannot settle these cases; ask the user which pole applies before routing:
+
+- Franchise businesses: one location's site (LOCAL) or the national brand site (NATIONAL)
+- Regional chains: a small footprint (2-3 states) can still be LOCAL; a wide footprint (10+ states) points to NATIONAL
+- Online service providers: geo-specific targeting (LOCAL) or no geo-targeting (NATIONAL)
+- Hybrid retail: physical store plus significant online sales — LOCAL with `has_ecommerce = true` or ECOMMERCE, depending on which revenue stream is primary
 
 ## Output
 

@@ -28,9 +28,9 @@ The core seed is `sha256(niche|geography|site_type|seed|canonical_blacklist)`. T
 
 `data/voice-pools/universal-bans.json` is the network-level list with shape `{_schema_version, phrases}`. This skill prevents overlap between universal bans and per-site `voice_seed.banned_transitions`. Leaf 10 unions the two lists at prompt assembly time.
 
-## Tier 1 And Tier 2
+## Verification
 
-Run Tier 1 with:
+Run the deterministic test suite with:
 
 ```bash
 bun test ./.claude/skills/arch-define-entity/test

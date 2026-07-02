@@ -60,16 +60,12 @@ Parses the `analytics_requirements` object and determines configuration decision
 - After `prep/load-handoff` completes successfully
 - Before making API calls or generating artifacts
 
----
-
 ## Input
 
 | Input | Source | Description |
 |-------|--------|-------------|
 | `analytics_requirements` | From load-handoff | Raw requirements object |
 | `goals` | From load-handoff | Goal definitions array |
-
----
 
 ## Process
 
@@ -191,8 +187,6 @@ Log: analytics_requirements as YAML
 Log: "--- DERIVED GOALS ---"
 Log: derived_goals as YAML
 ```
-
----
 
 ### Step 1: Determine Container Type
 
@@ -348,8 +342,6 @@ ecommerce:
 --- END CONFIG ---
 ```
 
----
-
 ## Output
 
 Returns normalized configuration object:
@@ -368,16 +360,12 @@ Returns normalized configuration object:
 | `tracking.custom_events` | array | Custom events to track |
 | `ecommerce.enabled` | boolean | Has e-commerce goals |
 
----
-
 ## Error Handling
 
 | Error | Condition | Message |
 |-------|-----------|---------|
 | `INVALID_CONFIG` | Clarity without GTM | `HALT: INVALID_CONFIG: Clarity requires GTM...` |
 | `INVALID_CONFIG` | GA4 disabled | `HALT: INVALID_CONFIG: GA4 is required...` |
-
----
 
 ## Validation
 

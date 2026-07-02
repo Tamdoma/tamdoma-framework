@@ -79,7 +79,7 @@ Default-loaded context. Load `libraries/*` files only when deeper reference is n
 ## Common Gotchas
 
 1. **Local SAB targeting city instead of county** — SABs target PARENT GEO (county)
-2. **Local PLB: Services before Locations in nav** — Locations MUST come first
+2. **Local PLB: Services before Locations in nav** — Locations come first
 3. **National: no content hub** — National sites need pillar-spoke architecture
 4. **E-commerce: flat product listing** — Products need category hierarchy
 5. **Addon: shop displacing primary nav** — Shop is additive, not primary

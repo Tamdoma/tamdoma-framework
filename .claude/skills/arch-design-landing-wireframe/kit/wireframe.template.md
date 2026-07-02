@@ -319,8 +319,8 @@ status: [draft|review|final]
 
 **Conversion Role:**
 - Legal requirement (not conversion-focused)
-- NO navigation menu (prevents exit)
-- NO social media (prevents distraction)
+- No navigation menu (prevents exit)
+- No social media (prevents distraction)
 
 **Mobile Behavior:**
 - Text may stack
@@ -368,7 +368,7 @@ status: [draft|review|final]
 ## Writer Notes
 
 ### Message Match Priority
-- H1 MUST match ad promise word-for-word (first 3 words minimum)
+- H1 must match ad promise word-for-word (first 3 words minimum)
 - Value proposition should extend ad promise, not contradict
 - Throughout page, maintain consistent language from ad
 
@@ -385,7 +385,7 @@ status: [draft|review|final]
 - FAQ answers (real objections from sales team)
 
 ### SEO Considerations (Secondary)
-- Landing pages prioritize CONVERSION over SEO
+- Landing pages prioritize conversion over SEO
 - H1 should match ad promise (conversion) even if not optimal keyword
 - Focus on persuasive copy, not keyword density
 
@@ -415,7 +415,7 @@ status: [draft|review|final]
 - [Form field requirements from sales team?]
 
 ### Critical Reminders
-- NO navigation menu (landing pages are conversion-focused, not site exploration)
+- No navigation menu (landing pages are conversion-focused, not site exploration)
 - Primary CTA must be repeated 2-4 times with identical appearance
 - H1 must match ad promise (message continuity critical for conversion)
 - Every section should address a conversion objection

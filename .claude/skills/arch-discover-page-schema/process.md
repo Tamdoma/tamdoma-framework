@@ -56,7 +56,7 @@ Error codes are `MAPPING_MISS`, `MISSING_TOKEN`, `REVIEWER_POOL_EXHAUSTED`, `SIT
 1. `content-weaver` resolves every `$ref` marker listed in `slots.md`.
 2. `dom-anonymizer` reads the same-page `@id` convention.
 3. `test-audit-pbn-network` validates JSON parse cleanliness, curated `@type` membership, same-page `@id` resolution, positive top-entity match, negative forbidden-entity invariants, slot membership, and `_fabrication_seed` re-derivation.
-4. Leaf 2 `arch-define-entity` inherits the same digest convention when it ships.
+4. `arch-define-entity` inherits the same digest convention.
 5. Orchestrator registration happens in the orchestrator leaf, not in this skill.
 
 ## Producer-Bound Token Sources

@@ -55,15 +55,11 @@ Parses the handoff JSON file, validates its schema, and extracts all inputs and 
 - Always first step in skill execution
 - Dispatcher calls this before any other subroutine
 
----
-
 ## Input
 
 | Input | Source | Description |
 |-------|--------|-------------|
 | `$ARGUMENTS` | Skill invocation | Path to handoff JSON file |
-
----
 
 ## Process
 
@@ -180,8 +176,6 @@ deliverable_dir: {deliverable_dir}
 --- END OUTPUT_PATHS ---
 ```
 
----
-
 ## Output
 
 Returns extracted handoff data for use by subsequent subroutines:
@@ -199,8 +193,6 @@ Returns extracted handoff data for use by subsequent subroutines:
 | `log_path` | path | Where to write execution log |
 | `deliverable_dir` | path | Where to write deliverables |
 
----
-
 ## Error Handling
 
 | Error | Condition | Message |
@@ -211,8 +203,6 @@ Returns extracted handoff data for use by subsequent subroutines:
 | `MISSING_INPUT` | Required field missing | `HALT: MISSING_INPUT: [field_list]` |
 | `MISSING_OUTPUT_PATH` | Output path missing | `HALT: MISSING_OUTPUT_PATH: [field]` |
 | `INVALID_MODE` | Mode not plan/apply | `HALT: INVALID_MODE: ...` |
-
----
 
 ## Validation
 

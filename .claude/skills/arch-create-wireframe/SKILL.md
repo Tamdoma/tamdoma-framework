@@ -117,21 +117,7 @@ A **section list** per template type: an ordered list of section identifiers (ke
 
 Section identifiers use the format defined in `/.claude/skills/_shared/constants/section-markers.json`. These same IDs are used by the writer as `<!-- section: {id} -->` markers, by the composition skill for section mapping, and by dev-build for content extraction.
 
-### Subroutines
-
-| Subroutine | Description |
-|------------|-------------|
-| `extraction/ia-deliverable` | Read and extract template types from IA deliverable |
-| `research/page-section-intelligence` | Research competitive landscape, integrate domain knowledge - outputs `_section-research.yaml` |
-| `definition/section-skeleton` | Define section list (names + order) per template type, consuming research |
-| `patterns/section-referencing` | Reference standard section names from library |
-| `prep/compute-template-batches` | Partition template types into batches for parallel wireframe building |
-| `batch/template-build-batch` | Process a batch of template types for definition + patterns |
-| `finalize/section-traceability` | Cross-reference gate verifying every emitted section traces to research or IA extraction; HALTs on unbacked or unaddressed sections |
-| `finalize/wireframe-merge` | Merge per-template outputs into final wireframes; write _wireframe-notes.md |
-
 > **BLOCKING PREREQUISITE:** Before dispatching, execute Step 0 and all Step 0.x steps in ## Process. Skipping causes silent data loss.
-
 
 Supported partitions: `extraction`, `research`, `definition`, `patterns`, `prep`, `batch`, `finalize`
 

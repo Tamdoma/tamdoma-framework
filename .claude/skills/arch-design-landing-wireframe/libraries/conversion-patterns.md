@@ -39,7 +39,7 @@ Proven high-converting layout patterns for advertising landing pages. These patt
 **Mobile:** Text stacks first (H1, value, trust, CTA), then image below. CTA full-width and sticky.
 
 **Conversion Notes:**
-- Trust signal MUST be above fold (addresses "Is this legit?" immediately)
+- Trust signal must be above fold (addresses "Is this legit?" immediately)
 - H1 word-for-word match prevents bounce from ad scent mismatch
 - CTA color should contrast 70%+ with background
 
@@ -117,14 +117,14 @@ Proven high-converting layout patterns for advertising landing pages. These patt
 - H1: What they get (outcome-focused)
 - Benefits: 3 bullet points max, each 4-7 words
 - Trust signal: Number of users/customers
-- Form: 3 fields ONLY (name, email, phone)
+- Form: 3 fields only (name, email, phone)
 - Privacy note: Explicit data safety message
 - Submit: Benefit-driven (e.g., "Send My Free Quote")
 
 **Mobile:** Form appears first, benefits below. Tap-friendly field height (44px minimum).
 
 **Conversion Notes:**
-- ONLY use for warm/bottom-funnel traffic (cold traffic will bounce)
+- Only use for warm/bottom-funnel traffic (cold traffic will bounce)
 - Every field removed increases conversion by ~10% (minimize fields)
 - Privacy note essential - appears before submit button
 
@@ -248,7 +248,7 @@ Proven high-converting layout patterns for advertising landing pages. These patt
 **Conversion Notes:**
 - Specificity sells (Good: "Saved $1,200" / Bad: "Great service")
 - Include verified badges if available (Google, Yelp, Trustpilot)
-- Photos are CRITICAL - no photos = 40% less trust
+- Photos are critical - no photos = 40% less trust
 
 ---
 
@@ -315,8 +315,8 @@ Proven high-converting layout patterns for advertising landing pages. These patt
 **Mobile:** Full-width fields, large tap targets (44px+)
 
 **Conversion Notes:**
-- Multi-step works ONLY if total fields exceed 6 (otherwise single-step converts better)
-- First step should be easiest (name/email, NOT phone)
+- Multi-step works only if total fields exceed 6 (otherwise single-step converts better)
+- First step should be easiest (name/email, not phone)
 - Final step should include CTA copy from hero (message continuity)
 
 ---
@@ -446,7 +446,7 @@ Proven high-converting layout patterns for advertising landing pages. These patt
 **Mobile:** Slightly smaller, still sticky
 
 **Conversion Notes:**
-- NEVER use fake countdowns (resets on refresh = destroyed trust)
+- Never use fake countdowns (resets on refresh = destroyed trust)
 - Must be tied to real deadline (sale end, event date, limited inventory)
 - Include deadline context (e.g., "Sale ends Friday")
 
@@ -552,7 +552,7 @@ Proven high-converting layout patterns for advertising landing pages. These patt
 **Mobile:** Text shrinks slightly, stacks if needed
 
 **Conversion Notes:**
-- NO navigation menu in footer (landing pages are conversion-focused)
-- NO social media links (distraction from conversion)
+- No navigation menu in footer (landing pages are conversion-focused)
+- No social media links (distraction from conversion)
 - Privacy/Terms required by ad platforms (Google, Facebook)
 - Contact info present but not emphasized (CTA should be primary contact method)

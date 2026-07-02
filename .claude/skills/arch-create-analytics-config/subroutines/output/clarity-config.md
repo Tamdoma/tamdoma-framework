@@ -19,8 +19,6 @@ Generates all Clarity-specific configuration elements when Microsoft Clarity is 
 - After Clarity decision is made
 - Part of output preparation
 
----
-
 ## Skip Conditions
 
 ```
@@ -29,16 +27,12 @@ IF clarity_enabled == false:
   RETURN: clarity_config = null
 ```
 
----
-
 ## Input
 
 | Input | Source | Description |
 |-------|--------|-------------|
 | `clarity_enabled` | From decisions | Clarity status |
 | `clarity_source` | From decisions | How decision was made |
-
----
 
 ## Process
 
@@ -85,9 +79,9 @@ Create a **Constant** variable in GTM:
 3. Go to **Settings > Setup > Install tracking code**
 4. Copy the project ID (alphanumeric string, e.g., "abc123xyz")
 
-### Consent Mode (CRITICAL)
+### Consent Mode (required)
 
-**Clarity does NOT automatically respect Consent Mode.** The GTM tag is configured with:
+**Clarity does not automatically respect Consent Mode.** The GTM tag is configured with:
 
 ```json
 "consentSettings": {
@@ -101,7 +95,7 @@ This ensures Clarity only fires when `analytics_storage` consent is granted.
 **Verification:**
 1. Load site with consent denied
 2. Open Network tab in DevTools
-3. Clarity should make NO requests
+3. Clarity should make no requests
 4. Grant consent → Clarity should start
 
 ### Tag Configuration
@@ -144,8 +138,6 @@ analytics:
 --- END GUIDE_SECTION ---
 ```
 
----
-
 ## Output
 
 | Field | Type | Description |
@@ -154,13 +146,11 @@ analytics:
 | `gtm_tag` | object | Custom HTML tag payload |
 | `guide_section` | string | Implementation guide content |
 
----
-
 ## Critical Requirements
 
 ### Consent Gating
 
-Clarity does NOT automatically respect Google Consent Mode. The GTM tag MUST have:
+Clarity does not automatically respect Google Consent Mode. The GTM tag must have:
 
 ```json
 "consentSettings": {
@@ -177,8 +167,6 @@ Clarity project ID is stored in GTM (not environment variables) because:
 1. Simplifies deployment (no env var management)
 2. Keeps Clarity configuration within GTM
 3. Easy to update without code changes
-
----
 
 ## Validation
 

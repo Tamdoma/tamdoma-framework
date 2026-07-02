@@ -40,8 +40,6 @@ Retrieves relevant implementation documentation from external sources (via conte
 - Before writing implementation-guide.md
 - Documentation improves build skill output quality
 
----
-
 ## Input
 
 | Input | Source | Description |
@@ -49,8 +47,6 @@ Retrieves relevant implementation documentation from external sources (via conte
 | `container.type` | From decisions | Container type |
 | `tracking.spa_mode` | From analyze-requirements | SPA tracking enabled |
 | `consent.mode` | From analyze-requirements | Consent configuration |
-
----
 
 ## Process
 
@@ -158,8 +154,6 @@ Source: {doc.source}
 --- END FETCH_ERRORS ---
 ```
 
----
-
 ## Output
 
 | Field | Type | Description |
@@ -167,8 +161,6 @@ Source: {doc.source}
 | `fetched_docs` | array | Successfully fetched documentation |
 | `fetch_errors` | array | Documentation that failed to fetch |
 | `docs_to_fetch` | array | List of attempted fetches |
-
----
 
 ## Documentation Topics
 
@@ -185,8 +177,6 @@ Source: {doc.source}
 |-------|---------|
 | `view-transitions` | astro:page-load event, SPA navigation tracking |
 
----
-
 ## Failure Handling
 
 Documentation fetching is **non-blocking**:
@@ -195,8 +185,6 @@ Documentation fetching is **non-blocking**:
 2. If specific topic fails → Log warning, continue
 3. Implementation guide notes what docs were unavailable
 4. Build skill can invoke context7 directly if needed
-
----
 
 ## Error Handling
 
@@ -207,8 +195,6 @@ Documentation fetching is **non-blocking**:
 | context7 unavailable | Log warning, return empty fetched_docs |
 
 **No HALT conditions** - documentation is supplementary.
-
----
 
 ## Validation
 

@@ -149,8 +149,9 @@ export function resolvePaths(handoff: StatusHandoff): ResolvedPaths {
 
 export function readJson<T>(path: string): T {
   if (!existsSync(path)) throw new StatusHalt(haltCodes.missingInput, path);
+  const text = readFileSync(path, 'utf8');
   try {
-    return JSON.parse(readFileSync(path, 'utf8')) as T;
+    return JSON.parse(text) as T;
   } catch (error) {
     if (error instanceof SyntaxError) throw new StatusHalt(haltCodes.missingInput, `${path}:${error.message}`);
     throw error;

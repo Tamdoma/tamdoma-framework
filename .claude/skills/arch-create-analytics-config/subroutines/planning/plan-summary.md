@@ -19,8 +19,6 @@ Generates a human-readable summary of what would be created in apply mode. This 
 - After desired state is generated
 - Before writing deliverables
 
----
-
 ## Input
 
 | Input | Source | Description |
@@ -29,8 +27,6 @@ Generates a human-readable summary of what would be created in apply mode. This 
 | `config` | From analyze-requirements | Configuration decisions |
 | `clarity_enabled` | From decisions | Clarity status |
 | `goals` | From load-handoff | Original goal definitions |
-
----
 
 ## Process
 
@@ -164,8 +160,6 @@ Before applying:
 --- END PLAN_SUMMARY ---
 ```
 
----
-
 ## Output
 
 | Field | Type | Description |
@@ -173,8 +167,6 @@ Before applying:
 | `summary` | string | Human-readable plan summary |
 | `resource_counts` | object | Counts of each resource type |
 | `goal_mappings` | array | Goal to event mappings |
-
----
 
 ## Plan vs Apply Comparison
 
@@ -184,8 +176,6 @@ Before applying:
 | Trigger IDs | `__TRIGGER_REF__*__` | Real IDs |
 | outputs.json | Not created | Created with real IDs |
 | Reversible | Yes (no changes made) | No (resources created) |
-
----
 
 ## Validation
 

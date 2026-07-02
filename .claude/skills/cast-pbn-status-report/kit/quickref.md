@@ -48,7 +48,7 @@ Use dry-run when checking a network before a write, testing renderer changes, or
 
 ```text
 OPERATOR_DS_MISSING
-  Run Leaf 14 operator-tooling DS bootstrap first.
+  Run the operator-tooling DS bootstrap first.
 
 OUTPUT_DIR_NOT_WRITABLE
   Fix permissions or choose a writable output path, then re-run.

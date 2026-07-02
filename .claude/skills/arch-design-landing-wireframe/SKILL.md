@@ -87,7 +87,7 @@ Creates conversion-first wireframes for advertising landing pages optimized for 
 ## When This Skill Is Used
 
 Orchestrator spawns arch-agent with this skill when:
-- Creating landing pages for paid advertising campaigns (Google Ads, Facebook Ads, etc.)
+- Creating landing pages for paid advertising campaigns (Google Ads, Facebook Ads)
 - Building conversion-focused pages without site navigation
 - Optimizing single-page funnels for specific offers
 - A/B testing variations need structural templates
@@ -98,7 +98,7 @@ What this skill needs to start:
 
 - **Required:** Offer description (what's being promoted)
 - **Required:** Target audience (who the ads are targeting)
-- **Required:** Primary CTA goal (call, form submission, purchase, etc.)
+- **Required:** Primary CTA goal (call, form submission, purchase)
 - **Required:** Ad campaign context (which platform, campaign type)
 - **Optional:** Existing ad copy or messaging
 - **Optional:** Social proof available (testimonials, stats, badges)
@@ -127,7 +127,7 @@ This skill runs Step 0 and any Step 0.x startup/context-loading steps before tar
 
 ### Step 0: Load Handoff (BLOCKING)
 
-**CRITICAL: This step runs FIRST before any other work.**
+**This step runs first, before any other work.**
 
 1. Read handoff JSON from `$ARGUMENTS`
 2. If `$ARGUMENTS` is empty: `HALT: MISSING_INPUT: [handoff_path]`
@@ -141,7 +141,7 @@ This skill runs Step 0 and any Step 0.x startup/context-loading steps before tar
 
 ### 1. Input Validation (BLOCKING)
 
-Before proceeding, verify ALL required inputs.
+Before proceeding, verify all required inputs.
 
 **Required Inputs:**
 - [ ] Offer description: [value or MISSING]
@@ -156,14 +156,14 @@ Before proceeding, verify ALL required inputs.
    - Check `/.spec/shared/business/campaigns/` for campaign info
    - Check `/.spec/shared/business/goals/` for objectives and audience
    - Check orchestrator context for offer details
-3. **HALT if still missing** - If ANY required input is MISSING after search:
-   - DO NOT proceed with invented data
+3. **HALT if still missing** - If any required input is MISSING after search:
+   - Do not proceed with invented data
    - Return immediately: "HALT: MISSING_INPUT: [list of missing inputs]"
    - Orchestrator will gather inputs and re-spawn
 
-**REQUIRED OUTPUT (before proceeding to Step 2):**
+**Required output (before proceeding to Step 2):**
 
-You MUST output this validation block before any processing:
+Output this validation block before any processing:
 
 ```
 INPUT VALIDATION
@@ -195,93 +195,33 @@ Reason: Cannot optimize conversion structure without knowing who to convert and 
 
 ### Execution Progress Tracking
 
-As you complete each step, output progress updates to demonstrate blueprint adherence:
+Output a progress checklist at key milestones (after validation, before writing, after completion), covering Steps 1-11 in this format:
 
 ```
 PROGRESS: Step 2 of 11 - Analyzing Conversion Path
 [✓] Step 1: Input Validation
 [→] Step 2: Analyze Conversion Path (IN PROGRESS)
 [ ] Step 3: Define Above-Fold Strategy
-[ ] Step 4: Structure Social Proof Placement
-[ ] Step 5: Design Form/CTA Hierarchy
-[ ] Step 6: Map Objection Handling
-[ ] Step 7: Create ASCII Wireframe
-[ ] Step 8: Reference Conversion Patterns
-[ ] Step 9: Write Wireframe File
-[ ] Step 10: Validate Against Checklist
-[ ] Step 11: Write Execution Log
+[ ] (remaining steps through Step 11: Write Execution Log)
 ```
-
-Update this checklist at key milestones (after validation, before writing, after completion).
 
 ### 2. Analyze Conversion Path
 
-Map the visitor journey from ad click to conversion:
-
-1. **Ad Scent** - What promise/offer is in the ad creative?
-2. **Landing Expectation** - What does visitor expect to see when they land?
-3. **Primary Conversion** - What action do you want them to take immediately?
-4. **Secondary Conversion** - What's the backup if they're not ready for primary?
-5. **Exit Intent** - What keeps them engaged if they try to leave?
-
-Document this flow to ensure wireframe maintains message match from ad to conversion.
+Use `subroutines/conversion/path-mapping.md` to map the visitor journey from ad click to conversion (ad scent, landing expectation, primary conversion, secondary conversion, exit intent) and to document message match from ad to page.
 
 ### 3. Define Above-Fold Strategy
 
-The top 600-800 pixels are CRITICAL for conversion. Define:
-
-**Hero Section Must Include:**
-- H1 that matches ad promise (message continuity)
-- Value proposition (benefit-focused, not feature-focused)
-- Primary CTA button (above the fold, highly visible)
-- Trust signal (rating, certification, or social proof)
-- Supporting image (relevant to offer, not generic stock)
-
-**Above-Fold Layout:**
-- 40% space to headline + value prop
-- 30% space to CTA
-- 20% space to trust signal
-- 10% space to supporting visual
-
-No navigation menu. No distractions. Pure conversion focus.
+Use `subroutines/layout/above-fold-strategy.md` for the required hero elements, the space-allocation percentages, and the no-navigation rules that keep the top 600-800 pixels focused on conversion.
 
 ### 4. Structure Social Proof Placement
 
-Social proof must be strategic, not overwhelming. Place by conversion stage:
-
-**Immediate Trust (Above Fold):**
-- Star rating + review count (e.g., "4.9/5 stars - 500+ reviews")
-- Certification badge (BBB, Google Guaranteed, industry certification)
-
-**Consideration Stage (Mid-Page):**
-- 2-3 testimonials with photos and names
-- Specific results (e.g., "Saved $1,200 on AC replacement")
-- Video testimonial embed (if available)
-
-**Pre-Conversion (Near Form/CTA):**
-- Trust badges (secure payment, money-back guarantee, privacy)
-- "As seen in" media logos (if available)
-
-**Avoid:** Don't cluster all social proof in one section. Distribute strategically.
+Use `subroutines/social/proof-placement.md` to place proof by conversion stage — immediate trust above fold, consideration proof mid-page, trust badges near the form/CTA — and to distribute it across the page instead of clustering it in one section.
 
 ### 5. Design Form/CTA Hierarchy
 
-**Single Primary CTA Strategy:**
-- One primary action (call OR form, not both equally weighted)
-- Primary CTA appears 2-3 times down the page
-- Same color, same message, same prominence each time
+Commit to one primary action — call OR form, never both equally weighted — repeated 2-3 times down the page with identical color, message, and prominence.
 
-**If Form is Primary:**
-- Keep fields to 3-5 maximum (name, email, phone required)
-- Label with benefit, not just "Contact Form" (e.g., "Get Your Free Quote")
-- Submit button uses action language (e.g., "Claim My Discount")
-- Privacy note below form (e.g., "Your info is safe. We never sell data.")
-
-**If Phone is Primary:**
-- Click-to-call button on mobile
-- Phone number visible in 24pt+ font
-- Hours of operation if not 24/7
-- Form as secondary option below phone CTA
+Use `libraries/conversion-patterns.md` (Form Sections, CTA Sections) and `libraries/section-library.md` (sections 8-11) for field limits, benefit-driven form labels and submit copy, privacy notes, click-to-call requirements, phone font sizing, hours display, and callback fallbacks.
 
 ### 6. Map Objection Handling
 
@@ -304,15 +244,7 @@ Use `subroutines/ascii/wireframe-generation.md` for the standard landing page AS
 
 ### 8. Reference Conversion Patterns
 
-**REQUIRED:** Load `libraries/conversion-patterns.md` for high-converting layouts.
-
-This file contains proven conversion patterns for:
-- Hero layouts optimized for different offers
-- Social proof placement strategies
-- Form designs that maximize completion
-- Benefit section structures
-- CTA button optimization
-- Urgency/scarcity integration
+Load `libraries/conversion-patterns.md` for proven high-converting layouts (hero, benefits, social proof, form, CTA, urgency/scarcity, FAQ, footer).
 
 Use these patterns as starting points. Document any deviations in wireframe notes.
 
@@ -320,7 +252,7 @@ Use these patterns as starting points. Document any deviations in wireframe note
 
 Use `kit/wireframe.template.md` format.
 
-**CRITICAL STRUCTURE:** Wireframe MUST follow this structure:
+The wireframe must follow this structure:
 
 1. **Page Wireframe (Full Page ASCII)** - Complete page layout showing all sections
 2. **Section Explanations** - Purpose, Content, Conversion Role for each section
@@ -367,7 +299,7 @@ Log must include:
 
 ### Return Format (CC2.x Uniform)
 
-**CRITICAL: Return ONLY this format:**
+**Return only this format:**
 ```
 DONE
 Log: [handoff.outputs.log_path]
@@ -460,7 +392,7 @@ Before completing, verify:
 - [ ] Footer minimal (no navigation, legal only)
 
 ### Landing Page Characteristics
-- [ ] NO main navigation menu
+- [ ] No main navigation menu
 - [ ] Single primary CTA (not multiple competing actions)
 - [ ] Every section drives toward conversion
 - [ ] Mobile-first CTA placement considered
