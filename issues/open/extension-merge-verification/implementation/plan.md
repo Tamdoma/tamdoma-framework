@@ -59,17 +59,21 @@ Adopted from Codex: this plan rewrite itself as a named synthesis obligation, th
 
 ## Review Addendum
 
-None yet.
+QA review 2026-07-02 (all gates rerun independently; no code fixes required):
+
+- [x] Minor, accepted: `.claude/docs/reference-index.md` was edited (two rows) although not listed in Implementation Scope. Justified — the merge-time drift audit (`issues/.scripts/audit-reference-index-drift.ts`, wired into `classify-merge-for-docs-review.ts`) requires index rows to track indexed-file changes; content of both rows is accurate.
+- [x] Minor, no fix needed: the `root` parameter of `mergeConflictFindings` is unused in the body. It matches the plan-specified signature `mergeConflictFindings(root, blueprints, registry)` and the file's collector convention; `hooks:typecheck` does not cover this file, so no diagnostic fires.
+- [x] Minor test-coverage nit, fixed post-QA: the `fail-merge-subroutine-ext` test block now asserts `field === 'contributions[0].subroutines[0]'` like its sibling red blocks; test file rerun green (14 passed) after the one-line addition.
 
 ## Regression Checklist
 
-- [ ] All six pre-existing fixtures (`pass`, `fail-attach`, `fail-schema`, `fail-missing-doc`, `fail-contracts`, `fail-subroutine`) pass unchanged.
-- [ ] Production-registry test passes with the collector active.
-- [ ] Each red fixture's findings are `merge-conflict`-only (exact count asserted).
-- [ ] `pass-input-dedupe` yields zero findings.
-- [ ] Cross-read: verifier behavior, `extension-composition.md`, and `extensions.md` state the same rule; Forward Verification Handoff no longer lists the two checks as pending.
-- [ ] `bun .claude/hooks/tests/test-extension-verify-gates.ts`, `bun run hooks:typecheck`, `bun run hooks:verify` all clean.
-- [ ] `git --no-pager diff` review: no schema, hook, manifest-field, activation-mode, merge-order, or splice-order changes; no edits outside the scoped surfaces.
+- [x] All six pre-existing fixtures (`pass`, `fail-attach`, `fail-schema`, `fail-missing-doc`, `fail-contracts`, `fail-subroutine`) pass unchanged.
+- [x] Production-registry test passes with the collector active.
+- [x] Each red fixture's findings are `merge-conflict`-only (exact count asserted).
+- [x] `pass-input-dedupe` yields zero findings.
+- [x] Cross-read: verifier behavior, `extension-composition.md`, and `extensions.md` state the same rule; Forward Verification Handoff no longer lists the two checks as pending.
+- [x] `bun .claude/hooks/tests/test-extension-verify-gates.ts`, `bun run hooks:typecheck`, `bun run hooks:verify` all clean.
+- [x] `git --no-pager diff` review: no schema, hook, manifest-field, activation-mode, merge-order, or splice-order changes; no edits outside the scoped surfaces.
 
 ## Rollout Notes
 
@@ -102,3 +106,4 @@ Single-change rollout; no migration or runtime-state impact. The only behavior c
 
 - 2026-07-02: Scaffold created during issue import.
 - 2026-07-02: Implementation synthesis: both positions plus both rebuttals merged; `Bun.deepEquals` condition dropped as vacuous (typecheck excludes tests), conflict-only fixture constraint made explicit, skip-contract reuse adopted, production pair verified conflict-free live; plan rewritten from scaffold to execution grade. No operator fork remains.
+- 2026-07-02: Implementation executed in the issue worktree per the Ordered Execution Structure; QA reviewer pass returned merge-ready with three minor notes (one fixed post-QA, two accepted); all verification gates green.
