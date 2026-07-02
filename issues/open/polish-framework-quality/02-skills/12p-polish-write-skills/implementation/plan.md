@@ -1,36 +1,92 @@
 # Implementation Plan
 
 Issue root: `issues/open/polish-framework-quality/02-skills/12p-polish-write-skills/`
-Status: awaiting implementation planning (I-draft has not begun; planning phase must complete first).
 
 ## Inherited Intent Snapshot
 
-Requested change: Polish write-* skills (~15.3k lines).
-Execution outcome sought: the leaf's scope conforms to `.claude/docs/quality-standards.md` with observable behavior byte-for-byte preserved.
-Why this implementation matters now: inherited from the series seed `issues/open/polish-framework-quality.md`; planning will refine.
-Constraints and exclusions: the Operator-Locked Decisions in the series seed bind this leaf in full.
-Complexity posture: prefer the lowest net complexity change that satisfies the issue. Reuse, reshape, or remove existing code when safe instead of layering parallel paths.
-Execution trigger: issue reaches I-ready after implementation synthesis and operator approval.
+Requested change: Polish the six `write-*` skill folders (~15.3k lines) to quality-standards Parts I–II.
+Execution outcome sought: identical content contracts and validators with deduplicated prose — all named runners green, validator-matched strings and threshold numerals byte-identical, writer-facing section contracts unchanged.
+Why this implementation matters now: content methodology prose is the framework's largest duplication-prone surface; `write-content` alone is 10,158 markdown lines, and the series' largest verbatim-duplication finding (32 humanizer block instances + 15 Spec-First blocks) lives in its unit files.
+Constraints and exclusions: seed Operator-Locked Decisions 1, 2, 4, 5, 6, 7, 8, 9, 16, 19, 20 bind; humanizer-contract rules and validator-matched strings frozen; drip-cadence halt/alias tokens dual-frozen with leaf 06; leaf-05 shared sources untouchable from this leaf; no JS-to-TS conversion.
+Complexity posture: prefer the lowest net complexity change that satisfies the issue. Reuse, reshape, or remove existing code when safe instead of layering parallel paths. Here that means: no new tooling, no new abstractions — ledgers are markdown evidence files, gates are existing package scripts and fixture runners.
+Execution trigger: issue reaches I-ready after operator approval of this synthesis.
 
 ## Implementation Scope
 
-To be synthesized from planning/plan.md during I-draft.
+`.claude/skills/write-*/**` excluding fixture corpora, executed as five strictly ordered stages with hard gates between them. No prose edit lands before the frozen-surface ledger, the dedup ledger, the mechanism verdict, and a green runner baseline exist as evidence artifacts. Skill order inside the prose lane is small-to-large with `write-content` last and budgeted as roughly half the leaf (Decision 20): `write-draft-pitch-copy` (73 md) → `write-network-link-plan` (441 md) → `write-pbn-drip-cadence` (265 md + 932 TS) → `write-pbn-content` (759 md + 1,463 TS) → `write-draft-landing-copy` (1,460 md) → `write-content` (10,158 md + 158-line CJS).
 
 ## Non-Goals
 
-To be synthesized during I-draft.
+- No content-rule changes: humanizer thresholds, paragraph-structure rules, and link-plan constraints are behavior.
+- No frontmatter edits except meaning-preserving `description` (40–80 words, schema-bounded).
+- No resolution of the `write-content` SKILL.md vs `library-injection.ts` contract collision (deferred finding only).
+- No enrichment of the 20 drip-cadence subroutine stubs (new authoring, not polish).
+- No JS-to-TS conversion; `competitor-content-metrics.js` stays `.js`, format/comment-only. The rule is flat — no "unless restructured" carve-out.
+- No repair of any item on the seven-item deferred-findings slate; those are behavior changes and land only as recorded findings.
+- No reduced-scope fallback lane. A units-canonicalization-only pass would violate Decision 20 uniform depth; if the budget cannot sustain uniform depth, the honest exit is `Status: Blocked` with the operator deciding, never a thinner pass.
 
 ## Deliverables
 
-To be synthesized during I-draft.
+- Polished methodology prose across all six skills with a parity note per changed file.
+- Evidence artifacts under this issue root, subordinate to this plan (this plan is the sole execution authority; the artifacts are proof, not policy):
+  - `implementation/evidence/file-classification.md` — every file in the six folders classified (editable prose / frozen contract / script / schema / fixture / generated example).
+  - `implementation/evidence/frozen-surface-ledger.md` — every frozen literal as a grep-able string (see Stage 0).
+  - `implementation/evidence/dedup-ledger.md` — the 32 + 15 duplicate instances with per-file hash proof, the Stage-1 mechanism verdict with its evidence, and per-instance execution outcomes.
+- Deferred-findings slate (seven items, each with the reason it is behavior).
+- The two escalations filed: pass-1/pass-2 checklist gap (both readings), version-pin desync.
+- Index rows updated only where purposes changed.
 
 ## Risks
 
-To be synthesized during I-draft.
+- **Frozen-string near-miss:** a Part II rewording changes a sentence the validator partially matches. Mitigation: the frozen-surface ledger includes the validator pattern sources (humanizer-validator kit/rules YAML), not just the numerals; a string adjacent to a matched phrase is treated as frozen — restructure around it or leave it alone.
+- **Silent enforcement removal via dedup:** replacing inline humanizer blocks with a reference on a route where the reference is never resolved would strip pass-1 enforcement from 16 content units while every runner stays green. Mitigation: the Stage-1 mechanism verdict is a hard blocker for the dedup lane, and the existing test suite does not count as the proof — `test-library-injection.ts` exercises whole-skill `write-content` injection only, so the verdict requires an actual trace or purpose-run probe of the selected-unit spawn path.
+- **Canonicalization drift during Stage 3:** editing framing prose in the 16 unit files can smuggle whitespace/wording drift into adjacent frozen blocks. Mitigation: after every unit-file edit, re-hash all 32 + 15 block instances against the Stage-0 ledger; any hash change is an automatic revert.
+- **Mechanism verdict surprises:** if Stage 1 proves reference-replacement viable (outcome a), deleting 32 blocks in one motion is a proof-was-subtly-wrong hazard. Mitigation: replace in two pilot unit files first, run `test:content-quality`, record a ledger entry, then proceed to the remaining 14.
+- **write-content fatigue regression:** 10k lines reviewed late invites mechanical, unverified edits. Mitigation: per-sub-group gate cadence in Stage 3; if uniform depth cannot be sustained, stop and record `Status: Blocked`.
+- **Cross-leaf token breakage:** drip-cadence halt/alias tokens are dual-frozen with the leaf-06 `admin-pbn-drip` wrapper. Mitigation: ledger marks them dual-frozen; the leaf-06 wrapper surface is grepped read-only in Stage 4.
+- **Behavior repair sneaking in as polish:** the slate items (broad catch, model fallback, missing main() catch, schema-version outlier, checklist gap, version pins, injection collision) are tempting one-line "fixes." Mitigation: all seven are named in this plan as deferred-only; touching any of them fails review.
 
 ## Ordered Execution Structure
 
-To be synthesized during I-draft.
+Checkpoint rule across all stages: one rollback checkpoint per skill (per sub-group inside `write-content`) — a recorded diff snapshot plus parity note at minimum, realized as a commit where the implement-issue workflow's commit conventions apply — so any red gate bisects to a single skill's or sub-group's diff.
+
+**Stage 0 — Baseline and ledgers (no skill file edited).**
+1. Run and record exit codes plus summary output for all seven targeted runners: `bun run test:content-quality`, `bun run validators:rule-consistency`, `bun run validators:verify-fixtures`, `bun .claude/skills/write-network-link-plan/test/fixture.ts`, `bun .claude/skills/write-pbn-content/test/content-weaver-contract.test.ts`, `bun .claude/skills/write-pbn-drip-cadence/test/run-fixture.ts`, `bun run skills:scan`. Record any environmental blocker concretely.
+2. Write `implementation/evidence/file-classification.md` for all six folders; fixture corpora marked excluded.
+3. Write `implementation/evidence/frozen-surface-ledger.md`: humanizer-validator thresholds (em-dash 12/1000w and 2/paragraph; 34 banned words at 18/1000w and 3/paragraph; 24 hard-fail phrases; 5 knowledge-cutoff patterns) plus their rules-YAML pattern sources; weaver exports (`BODY_LINK_SENTINEL "[[BODY_LINK_HOST]]"`, `DILUTOR_TOKEN_PATTERN`, 14-member `CANONICAL_PAGE_KINDS`, `RefusalReason`, `DRIFT_HALT_CODES`); drip `DripCadenceError` codes and version regex `^# version: (\d+\.\d+\.\d+)$`; the `DONE\nLog:` return format; dual-frozen leaf-06 halt/alias tokens; registry-consumed frontmatter keys; CLI flags; package-script names; fixture expectations; template spans in `kit/templates.md` and unit files.
+4. Write `implementation/evidence/dedup-ledger.md`: all 32 humanizer instances and 15 Spec-First instances enumerated with per-file block hashes (identical hashes are the byte-diff proof).
+
+**Stage 1 — Mechanism verdict (hard gate for the dedup lane).**
+Trace the `write-content` selected-unit spawn/load path against `library-injection.ts:149–156` (`library-mode-mismatch-plural` fires when `legacy_full` combines with selected subroutines) and `SKILL.md:151–152` (`context_loading.mode: legacy_full` beside advertised `subroutines/units/` dispatch). The existing snapshot tests do not settle this — run an actual trace or probe. Record the three-outcome verdict in the dedup ledger with evidence inline:
+- (a) proven delivery → reference-replace, two pilot unit files first (see Risks);
+- (b) no proven delivery → canonicalize byte-identically in place: verify all instances still hash-identical, add one drift-check note in the ledger (not in the blocks), leave the duplicated spans untouched — Stage 3 then edits only framing prose around them;
+- (c) proof incomplete → defer that deletion with evidence.
+Presumed outcome: (b). The same verdict answers whether multi-file subroutine dispatch is confirmed for this skill, which decides the `extract-unit-specs.md` split-vs-in-place question in Stage 3.
+
+**Stage 2 — Small-skill Part II passes (rehearsal lane).**
+In order, with the exact per-skill gate commands mapped (a red gate halts the lane before the next skill):
+1. `write-draft-pitch-copy` — add the PAS / Rule of One / Seven Sweeps pointer (in-scope Part II §1 clarity). Gates: `bun run skills:scan`, `bun run test:content-quality`, frozen-ledger grep against the diff.
+2. `write-network-link-plan` — Gates: `bun .claude/skills/write-network-link-plan/test/fixture.ts`, `bun run skills:scan`, ledger grep. The `_schema_version "0.1.0"` outlier stays untouched (deferred finding 3).
+3. `write-pbn-drip-cadence` — markdown only in this stage; the 20 four-line stubs untouched. Gates: `bun .claude/skills/write-pbn-drip-cadence/test/run-fixture.ts`, `bun run skills:scan`, ledger grep including the dual-frozen leaf-06 tokens.
+4. `write-pbn-content` — markdown only in this stage. Gates: `bun .claude/skills/write-pbn-content/test/content-weaver-contract.test.ts`, `bun run skills:scan`, ledger grep.
+5. `write-draft-landing-copy` — Gates: `bun run test:content-quality`, `bun run skills:scan`, ledger grep.
+After each skill: parity note written, checkpoint recorded, then the next skill starts.
+
+**Stage 3 — write-content (the budgeted half).**
+Sub-group order, each sub-group ending with `bun run test:content-quality` + `bun run skills:scan` + ledger grep + checkpoint:
+1. `SKILL.md` — description tune, structure pass; file the two escalations verbatim (pass-1/pass-2 checklist gap at `:371–383` vs `:472–473` with both readings; `humanizer-contract@2.5.1` / `seo-conversion-blueprint@6.0` version pins).
+2. `kit/` — template spans pre-marked frozen; heading-hygiene confined to framing prose.
+3. `libraries/` — version-pin lines untouched.
+4. `subroutines/` non-unit files — `extract-unit-specs.md` split only if Stage 1 confirmed multi-file dispatch; otherwise in-place structure pass with a deferred split note.
+5. `subroutines/units/` last — edits touch only framing prose outside the canonicalized blocks; after every unit-file edit, re-hash all 32 + 15 blocks against the Stage-0 ledger; any hash change reverts.
+
+**Stage 4 — Script polish and closeout.**
+1. Part I on `content-weaver-contract.ts` and `run-drip-cadence.ts`: exported names, halt codes, version regex, and test assertions byte-frozen; test-helper types polishable.
+2. `competitor-content-metrics.js` format/comment-only; stays `.js`.
+3. Full battery: all seven targeted runners, then `bun run framework:verify` once as the closeout umbrella (its ~30 gates catch cross-skill fallout the targeted runners cannot).
+4. Frozen-token grep-diff empty, including a numeral check on every threshold value and a read-only grep of the leaf-06 wrapper surface.
+5. Preservation checks per the planning brief: write-content render-ready/paragraph-validation/section-pattern/metadata-delimiter/SEO-evidence; write-network-link-plan body-link/dilutor/anchor-allocation and fixture/live-test boundaries; write-pbn-content sentinel/refusal/drift/dry-run/reroll/render; write-pbn-drip-cadence cap/stale-inventory/sibling-domain/provenance/audit-log/dry-run/`--apply` ledger boundaries.
+6. Deferred-findings slate written in full (seven items); dedup ledger closed with per-instance evidence; index rows updated only where purposes changed.
 
 ## Review Addendum
 
@@ -38,16 +94,44 @@ None yet.
 
 ## Regression Checklist
 
-To be synthesized during I-draft; must include the series parity gates for this leaf's scope.
+- [ ] Stage 0: seven runners baselined with recorded exit codes; the three evidence artifacts written under `implementation/evidence/`.
+- [ ] Stage 1: mechanism verdict recorded with trace/probe evidence (not a pointer at existing snapshot tests) against `library-injection.ts:149–156` and `test-library-injection.ts`; dedup lane fixed to (a)/(b)/(c); `extract-unit-specs.md` decision derived from the same verdict.
+- [ ] Stage 2: five small skills polished in order, each with its mapped gate commands green and a parity note before the next skill; pitch-copy pointer added; stubs and `_schema_version` untouched.
+- [ ] Stage 3: write-content polished in sub-group order with per-group gates; both escalations filed; unit-block hashes unchanged after every unit-file edit; template spans unedited.
+- [ ] Stage 4: Part I on the two TS scripts with assertions byte-frozen; `.js` format/comment-only; all seven runners plus `framework:verify` green; frozen-token grep-diff empty including numerals and leaf-06 tokens; preservation checks pass; seven deferred findings recorded; dedup ledger closed.
+- [ ] One checkpoint per skill / per write-content sub-group so any regression bisects to one diff.
+- [ ] No frontmatter change outside `description`; no `.js`-to-`.ts` conversion; no slate item repaired.
 
 ## Rollout Notes
 
-To be synthesized during I-draft.
+All changes are documentation-and-prose plus behavior-preserving script polish inside one leaf; no runtime deploy surface. The rollback unit is the per-skill / per-sub-group checkpoint. If any gate stays red after a revert, the leaf stops with `Status: Blocked`, the blocking evidence, and the unblock condition — it does not proceed around a red gate or thin the pass to fit budget.
 
 ## Done Means
 
-To be synthesized during I-draft.
+All six write skills conform to Parts I–II or carry justifications, every targeted runner and `framework:verify` are green, content contracts are byte-unchanged, the dedup ledger proves every dedup outcome with a mechanism verdict, the seven deferred findings and two escalations are on record, and every changed file carries a parity note.
+
+## Grounding Anchors
+
+- `.claude/docs/reference-index.md`
+- `.claude/docs/quality-standards.md`
+- `package.json`
+- `.claude/skills/_shared/libraries/humanizer-validator/INDEX.md`
+- `.claude/skills/write-content/SKILL.md`
+- `.claude/skills/write-content/subroutines/units/`
+- `.claude/skills/write-pbn-content/scripts/content-weaver-contract.ts`
+- `.claude/skills/write-pbn-content/scripts/llm/anthropic.ts`
+- `.claude/skills/write-pbn-drip-cadence/scripts/run-drip-cadence.ts`
+- `.claude/workflow/skill-shape-contract.md`
+- `.claude/hooks/infrastructure/enforcement/rules/library-injection.ts`
+- `.claude/hooks/tests/test-library-injection.ts`
+
+## Doc/Code Tensions
+
+- `write-content/SKILL.md` advertises selected-subroutine unit dispatch while `context_loading.mode: legacy_full` (SKILL.md:151–152) makes `library-injection.ts:149–156` block library injection under exactly that dispatch (`library-mode-mismatch-plural`). On the advertised route the humanizer library is not injected, making the duplicated inline unit blocks the plausible sole humanizer delivery — this is the Stage-1 gate and deferred finding 7; resolving the collision is out of scope.
+- `test-library-injection.ts` proves whole-skill `write-content` legacy injection byte-equivalence and conditional plural subroutine targets in fixture skills, but not `write-content` selected-unit library delivery — so a green suite is not the mechanism proof.
+- `write-content/SKILL.md:371–383` lists 11 humanizer rules (pass-1 and pass-2) while the validation checklist at `:472–473` lists only pass-1 — escalated with both readings, not silently picked.
 
 ## Addendum Log
 
 - Scaffold created at series materialization.
+- Implementation synthesis merged both independent positions and both rebuttal addendums: Claude's five-stage gated structure with per-skill/per-sub-group gate cadence, write-content sub-group ordering, block re-hash drift guard, and two-pilot-files hedge adopted; Codex's canonicalization default, deferred-behavior slate, selected-unit test-coverage-gap proof obligation, `framework:verify` closeout, checkpoint-not-mandatory-commit calibration, named evidence paths, and exact per-skill gate command mappings adopted; Codex's reduced-scope Simpler Alternative rejected as a Decision-20 violation (2026-07-02).
