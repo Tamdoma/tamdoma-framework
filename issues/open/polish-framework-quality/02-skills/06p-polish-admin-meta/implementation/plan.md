@@ -122,9 +122,9 @@ Frozen-token audit at closeout: token+file set identical to Lane 0 baseline exce
 - Checked by agent: Codex
 - Checker LLM: Codex (GPT-5)
 - Addendum authored by: Codex
-- Issue state: C-fix
-- Merge readiness: not yet merge-ready
-- Summary: Implementation behavior gates pass after review rerun, but the required durable closeout record is missing, one changed file is outside the issue scope, and the bootstrap gate command in this plan is not reproducible as written.
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Fresh QA re-check found no remaining contract findings; repaired checklist items are verified and the force-reset ordering fix preserves the existing same-process regression contract.
 
 #### Fix Checklist
 - [x] Persist the completion record required by this plan in `## Review Addendum`.
@@ -143,6 +143,7 @@ Frozen-token audit at closeout: token+file set identical to Lane 0 baseline exce
 - `.claude/hooks/tests/context-loading-coverage.md` row justification: `package.json` wires `hooks:verify` through `hooks:verify-libraries`, and `.claude/hooks/tests/scan-context-loading.ts` rewrites `context-loading-coverage.md` from the live skill inventory on each run. The `cast-draft-changelog` row is therefore required generated coverage for the current skill set; reverting it would be undone by the next required `hooks:verify`.
 - Bootstrap gate citations now prescribe `bun test ./.claude/skills/admin-bootstrap-operator-ds/test/pre-gate-core.test.ts`; the corrected command passed on the repair rerun.
 - Force-reset repair verification: `bun .claude/hooks/tests/test-pbn-resume-force-reset.ts`, `bun run hooks:verify`, and `bun run framework:verify` pass after adding same-process per-network ticket ordering.
+- Fresh QA re-check: active/control plan copies compared identical before this active-worktree bookkeeping update; changed-file scope is unchanged except the justified generated `context-loading-coverage.md` row; stale bootstrap command text remains only as negative evidence documenting the failing direct invocation.
 
 #### Verification Performed
 
@@ -154,6 +155,9 @@ Frozen-token audit at closeout: token+file set identical to Lane 0 baseline exce
 - `bun run test:satellite-network-blueprint`: pass.
 - `bun test ./.claude/skills/admin-bootstrap-operator-ds/test/pre-gate-core.test.ts`: pass.
 - `bun .claude/skills/admin-bootstrap-operator-ds/test/pre-gate-core.test.ts`: fail; Bun reports `Cannot use afterEach() outside of the test runner`.
+- Fresh QA re-check: `bun .claude/hooks/tests/test-pbn-resume-force-reset.ts`: pass.
+- Fresh QA re-check: `bun run skills:scan`: pass.
+- Fresh QA re-check: `git --no-pager diff --check`: clean except line-ending warnings.
 
 ### Review - Claude
 
@@ -233,3 +237,4 @@ All live admin-*/meta-* skills conform to Parts I–II or carry recorded justifi
 - Review - Codex (Codex/GPT-5, 2026-07-02): contract review found missing durable closeout tables, one out-of-scope context-loading coverage edit, and a non-reproducible bootstrap gate command; issue routed to C-fix.
 - Review - Claude (Claude, Claude Fable 5, 2026-07-02): contract review over the reconciled record; Codex finding 1 verified satisfied in the control-root record (plan-copy drift — Codex reviewed the stale worktree copy; both copies reconciled into one identical Review Addendum), findings 2 and 3 confirmed open (coverage row is scanner-regenerated per `scan-context-loading.ts:261`, so the justification route applies; Lane 0 body still cites the direct bootstrap command). Phase held at C-fix.
 - Repair implementation (Codex/GPT-5, 2026-07-02): checked off Codex and Claude review findings after recording the scanner-generated coverage-row justification, replacing prescribed bootstrap gate citations with the `bun test` command, and fixing the same-process `admin-pbn-resume/scripts/force-reset.ts` ordering regression that blocked `framework:verify`.
+- Review - Codex (Codex/GPT-5, 2026-07-02): fresh QA re-check found no remaining findings; targeted force-reset regression and `skills:scan` passed, plan-copy sync was confirmed before active-worktree review bookkeeping, and the issue is merge-ready pending operator approval.
