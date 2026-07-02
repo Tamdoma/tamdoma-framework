@@ -57,42 +57,42 @@ Inner-loop gate posture: after each edit, run only the focused gate(s) for the t
 
 ### Stage A — inventory, freeze map, baseline (no edits)
 
-- [ ] Per-file classification table for all six skill roots (non-fixture): free prose, contract prose, validator source, emission-adjacent template, deterministic generator, data-schema JSON. The pick-from-pool and bootstrap-image-slots JSON data/schema files are contract material, not prose — classify frozen unless a comment-only defect is found.
-- [ ] Per-token freeze map with named out-of-leaf consumers: `$schema` ids (`component-map-v1`, `composition-v1`, `template-composition-v1`, `navigation-spec-v1`, `handoff-v1`), the 10 taxonomy slugs, `consumes_shape` values, `markdownFields`/`requiresImage`/`image` vs `images[]`, halt codes (`CANONICAL_VARIANT_UNKNOWN`, `SECTION_SHAPE_UNDECLARED`, `COMPONENT_SHAPE_UNDECLARED`), canonical component names (`comp-section-client-gallery`, `comp-section-service-area-grid`), `county-grouped-cities`, Gate numbers 1–9, the Tailwind CDN pin `https://cdn.tailwindcss.com/3.4.17?plugins=typography`; consumer paths under `dev-build-astro/subroutines/phases/`, `dev-build-astro/libraries/tailwind-integration.md`, `.claude/hooks/scripts/scan-section-shape-alignment.ts`, and the `canonical-data-sources.md` row-format coupling (flagged for leaf 14's plan).
-- [ ] Re-anchor inherited line-number citations against live files (mockup `kit/contracts.md:61`, compositions `SKILL.md:270`, coherence verifier `:122`).
-- [ ] Start the per-file disposition table (completed during Stage D).
-- [ ] Baseline green with outputs captured verbatim: `bun run test:local-business-coverage`, `bun run test:markdown-field-coverage`, `bun run test:canonical-section-coherence`, `bun run skills:scan`, plus direct `bun .claude/skills/design-create-components/scripts/verify-ecommerce-coverage.ts`.
+- [x] Per-file classification table for all six skill roots (non-fixture): free prose, contract prose, validator source, emission-adjacent template, deterministic generator, data-schema JSON. The pick-from-pool and bootstrap-image-slots JSON data/schema files are contract material, not prose — classify frozen unless a comment-only defect is found.
+- [x] Per-token freeze map with named out-of-leaf consumers: `$schema` ids (`component-map-v1`, `composition-v1`, `template-composition-v1`, `navigation-spec-v1`, `handoff-v1`), the 10 taxonomy slugs, `consumes_shape` values, `markdownFields`/`requiresImage`/`image` vs `images[]`, halt codes (`CANONICAL_VARIANT_UNKNOWN`, `SECTION_SHAPE_UNDECLARED`, `COMPONENT_SHAPE_UNDECLARED`), canonical component names (`comp-section-client-gallery`, `comp-section-service-area-grid`), `county-grouped-cities`, Gate numbers 1–9, the Tailwind CDN pin `https://cdn.tailwindcss.com/3.4.17?plugins=typography`; consumer paths under `dev-build-astro/subroutines/phases/`, `dev-build-astro/libraries/tailwind-integration.md`, `.claude/hooks/scripts/scan-section-shape-alignment.ts`, and the `canonical-data-sources.md` row-format coupling (flagged for leaf 14's plan).
+- [x] Re-anchor inherited line-number citations against live files (mockup `kit/contracts.md:61`, compositions `SKILL.md:270`, coherence verifier `:122`).
+- [x] Start the per-file disposition table (completed during Stage D).
+- [x] Baseline green with outputs captured verbatim: `bun run test:local-business-coverage`, `bun run test:markdown-field-coverage`, `bun run test:canonical-section-coherence`, `bun run skills:scan`, plus direct `bun .claude/skills/design-create-components/scripts/verify-ecommerce-coverage.ts`.
 
 ### Stage C — script polish
 
-- [ ] Byte-diff the helper quartet between `verify-local-business-coverage.ts` and `verify-ecommerce-coverage.ts`; extract only identical members.
-- [ ] Extract to one kebab-case module under `design-create-components/scripts/lib/` (named per the folder's existing convention); import from the local-business and ecommerce verifiers only. `verify-markdown-field-coverage.ts` gets a "no shared duplication — no lib import" disposition.
-- [ ] Part I pass on the three TS verifiers: naming, dead code, comment accuracy — fixture expected values, thrown halt messages, parser markers, and console pass strings byte-stable (string-literal grep-diff before/after).
-- [ ] `verify-canonical-section-coherence-fixtures.js`: polish only defects named in the disposition, format/comment level; shebang, CommonJS style, and node compatibility preserved; the `canonical-data-sources.md` row-format assertion string frozen.
-- [ ] `.mjs` scripts in pick-from-pool and bootstrap-image-slots: touch only where a named Part I defect exists, with a one-line no-conversion justification per touched file; `schema-validator.mjs` logic untouched.
-- [ ] Per-edit parity: the focused runner (or direct bun run) for the touched verifier green before moving on.
+- [x] Byte-diff the helper quartet between `verify-local-business-coverage.ts` and `verify-ecommerce-coverage.ts`; extract only identical members.
+- [x] Extract to one kebab-case module under `design-create-components/scripts/lib/` (named per the folder's existing convention); import from the local-business and ecommerce verifiers only. `verify-markdown-field-coverage.ts` gets a "no shared duplication — no lib import" disposition.
+- [x] Part I pass on the three TS verifiers: naming, dead code, comment accuracy — fixture expected values, thrown halt messages, parser markers, and console pass strings byte-stable (string-literal grep-diff before/after).
+- [x] `verify-canonical-section-coherence-fixtures.js`: polish only defects named in the disposition, format/comment level; shebang, CommonJS style, and node compatibility preserved; the `canonical-data-sources.md` row-format assertion string frozen.
+- [x] `.mjs` scripts in pick-from-pool and bootstrap-image-slots: touch only where a named Part I defect exists, with a one-line no-conversion justification per touched file; `schema-validator.mjs` logic untouched.
+- [x] Per-edit parity: the focused runner (or direct bun run) for the touched verifier green before moving on.
 
 ### Stage B — prose polish (small-to-hot order)
 
 Order: `design-pick-from-pool` → `design-bootstrap-image-slots` → `design-create-mockup` libraries → `design-create-design-system` → `design-create-components` → `design-create-compositions` last.
 
-- [ ] Per skill: description tune-up (frontmatter otherwise byte-identical), then Part II pass on SKILL.md/subroutines/quickrefs/libraries with all mapped tokens frozen.
-- [ ] Two stale-reference fact fixes with inline evidence: mockup `kit/contracts.md:61` ("SKILL.md:426-438" in a 188-line file); compositions "Step 2.5" → Step 4.5.
-- [ ] Dispatch-block dedup per the leaf-05 anchor decision; `execution_log_entry` YAML frozen.
-- [ ] Duplicate `## Subroutine Execution Contract` heading dedup in compositions and design-system, scanner-verified per file.
-- [ ] One-term-per-concept pass on the "section" collision in compositions; canonical-section names frozen.
-- [ ] `design-dna.md` version-header hygiene, grep-gated for parsers of `Version:` / `Last Updated:` first.
-- [ ] Run `bun run skills:scan` after each skill's SKILL.md/subroutine edits; re-run the coherence runner after every compositions edit; freeze-map greps after every SKILL.md edit.
-- [ ] Kit emission templates: zero edits; considered-and-rejected justification recorded once.
+- [x] Per skill: description tune-up (frontmatter otherwise byte-identical), then Part II pass on SKILL.md/subroutines/quickrefs/libraries with all mapped tokens frozen.
+- [x] Two stale-reference fact fixes with inline evidence: mockup `kit/contracts.md:61` ("SKILL.md:426-438" in a 188-line file); compositions "Step 2.5" → Step 4.5.
+- [x] Dispatch-block dedup per the leaf-05 anchor decision; `execution_log_entry` YAML frozen.
+- [x] Duplicate `## Subroutine Execution Contract` heading dedup in compositions and design-system, scanner-verified per file.
+- [x] One-term-per-concept pass on the "section" collision in compositions; canonical-section names frozen.
+- [x] `design-dna.md` version-header hygiene, grep-gated for parsers of `Version:` / `Last Updated:` first.
+- [x] Run `bun run skills:scan` after each skill's SKILL.md/subroutine edits; re-run the coherence runner after every compositions edit; freeze-map greps after every SKILL.md edit.
+- [x] Kit emission templates: zero edits; considered-and-rejected justification recorded once.
 
 ### Stage D — closeout
 
-- [ ] Full gate sweep: three wired runners, `skills:scan`, direct ecommerce run — all green; `framework:verify` for final confidence.
-- [ ] Consumer-side frozen-token grep-diff against dev-build-astro and hook surfaces — empty diff required.
-- [ ] Stale-reference verification greps: `rg 'SKILL\.md:[0-9]'`, `rg 'Step 2\.5'`, `rg 'Version:'`, `rg 'Last Updated:'` across the six skill roots.
-- [ ] Complete the conforms-or-justified disposition table for every non-fixture file.
-- [ ] Record deferred findings verbatim: ecommerce gate wiring (operator fork, default document), Ajv proposal, module-system unification; record the leaf-14 coupling flag.
-- [ ] Index-row updates in `reference-index.md` where purposes changed.
+- [x] Full gate sweep: three wired runners, `skills:scan`, direct ecommerce run — all green; `framework:verify` for final confidence.
+- [x] Consumer-side frozen-token grep-diff against dev-build-astro and hook surfaces — empty diff required.
+- [x] Stale-reference verification greps: `rg 'SKILL\.md:[0-9]'`, `rg 'Step 2\.5'`, `rg 'Version:'`, `rg 'Last Updated:'` across the six skill roots.
+- [x] Complete the conforms-or-justified disposition table for every non-fixture file.
+- [x] Record deferred findings verbatim: ecommerce gate wiring (operator fork, default document), Ajv proposal, module-system unification; record the leaf-14 coupling flag.
+- [x] Index-row updates in `reference-index.md` where purposes changed.
 
 ## Review Addendum
 
@@ -100,16 +100,16 @@ None yet.
 
 ## Regression Checklist
 
-- [ ] `bun run test:local-business-coverage` exits 0.
-- [ ] `bun run test:markdown-field-coverage` exits 0.
-- [ ] `bun run test:canonical-section-coherence` exits 0 (node runtime).
-- [ ] `bun run skills:scan` clean.
-- [ ] Direct `bun .claude/skills/design-create-components/scripts/verify-ecommerce-coverage.ts` exits 0 (recorded as outside the mandatory gate set).
-- [ ] Frozen-token grep-diff empty, including consumer-side greps (dev-build-astro `subroutines/phases/`, `tailwind-integration.md`, hook scanner).
-- [ ] Kit emission templates byte-identical (untouched).
-- [ ] Frontmatter byte-identical except `description` lines.
-- [ ] Coherence verifier still node/CommonJS: shebang intact, no ESM syntax, no bun-only APIs.
-- [ ] `execution_log_entry` YAML byte-identical across the four SKILL.mds.
+- [x] `bun run test:local-business-coverage` exits 0.
+- [x] `bun run test:markdown-field-coverage` exits 0.
+- [x] `bun run test:canonical-section-coherence` exits 0 (node runtime).
+- [x] `bun run skills:scan` clean.
+- [x] Direct `bun .claude/skills/design-create-components/scripts/verify-ecommerce-coverage.ts` exits 0 (recorded as outside the mandatory gate set).
+- [x] Frozen-token grep-diff empty, including consumer-side greps (dev-build-astro `subroutines/phases/`, `tailwind-integration.md`, hook scanner).
+- [x] Kit emission templates byte-identical (untouched).
+- [x] Frontmatter byte-identical except `description` lines.
+- [x] Coherence verifier still node/CommonJS: shebang intact, no ESM syntax, no bun-only APIs.
+- [x] `execution_log_entry` YAML byte-identical across the four SKILL.mds.
 
 ## Rollout Notes
 
