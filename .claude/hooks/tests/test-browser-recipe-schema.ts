@@ -10,25 +10,8 @@ import {
   validateForkedFromRule,
   validateRecipeManifest,
 } from '../infrastructure/recipe-validator';
-
-let passed = 0;
-let failed = 0;
-
-function test(name: string, fn: () => void): void {
-  try {
-    fn();
-    passed++;
-    console.log(`  \u2713 ${name}`);
-  } catch (error) {
-    failed++;
-    console.log(`  \u2717 ${name}`);
-    console.log(`    Error: ${(error as Error).message}`);
-  }
-}
-
-function assert(condition: boolean, message: string): void {
-  if (!condition) throw new Error(message);
-}
+import { test, finish } from './harness/test-harness';
+import { assert } from './harness/asserts';
 
 function loadFixture(): Record<string, unknown> {
   const fixturePath = path.join(__dirname, 'fixtures', 'recipes', 'valid-recipe.yaml');
@@ -174,9 +157,4 @@ test('collision helper fails when recipe id matches a registered pack id', () =>
   assert(result.errors.some((error) => error.message.includes('recipe-pack-id-collision')), 'expected collision-specific error code');
 });
 
-console.log('\n' + '='.repeat(50));
-console.log(`Browser Recipe Schema Tests: ${passed} passed, ${failed} failed`);
-
-if (failed > 0) {
-  process.exit(1);
-}
+finish();

@@ -11,36 +11,18 @@ import * as os from 'os';
 import * as path from 'path';
 import { getNoticeStats, invalidateCache, resetState } from '../infrastructure/hook-state';
 import { analyzeToolOutput } from '../posttool/posttool-core';
+import { test as runTest, finish } from './harness/test-harness';
+import { assert, assertEqual } from './harness/asserts';
 
-let passed = 0;
-let failed = 0;
 const STATE_DIR = path.join(process.cwd(), '.spec', 'orchestrator');
 
 function test(name: string, fn: () => void): void {
-  resetState();
-  invalidateCache();
-  fs.mkdirSync(STATE_DIR, { recursive: true });
-  try {
+  runTest(name, () => {
+    resetState();
+    invalidateCache();
+    fs.mkdirSync(STATE_DIR, { recursive: true });
     fn();
-    passed++;
-    console.log(`  [PASS] ${name}`);
-  } catch (error) {
-    failed++;
-    console.log(`  [FAIL] ${name}`);
-    console.log(`    ${(error as Error).message}`);
-  }
-}
-
-function assert(condition: boolean, message: string): void {
-  if (!condition) {
-    throw new Error(message);
-  }
-}
-
-function assertEqual(actual: unknown, expected: unknown, message: string): void {
-  if (actual !== expected) {
-    throw new Error(`${message}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
-  }
+  });
 }
 
 function readRepoFile(relativePath: string): string {
@@ -184,12 +166,7 @@ test('settings remove no-op grep hook and extra git executor hooks', () => {
   assert(!settings.includes('posttool-git-executor.ts'), 'settings should not register posttool-git-executor');
 });
 
-console.log('\n==================================================');
-console.log(`Hook Runtime Overhead Tests: ${passed} passed, ${failed} failed`);
-
 resetState();
 invalidateCache();
 
-if (failed > 0) {
-  process.exit(1);
-}
+finish();

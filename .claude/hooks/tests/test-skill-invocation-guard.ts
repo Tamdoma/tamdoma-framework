@@ -1,5 +1,7 @@
 #!/usr/bin/env bun
 
+import { test, finish } from './harness/test-harness';
+
 const rule = require('../infrastructure/enforcement/rules/skill-invocation-non-canonical').default;
 const { getApplicableRules } = require('../infrastructure/enforcement/engine');
 const { getSkillRegistry } = require('../infrastructure/skill-registry');
@@ -10,21 +12,6 @@ interface DiagnosticEntry {
 
 interface RuleResultLike {
   blocks?: DiagnosticEntry[];
-}
-
-let passed = 0;
-let failed = 0;
-
-function test(name: string, fn: () => void): void {
-  try {
-    fn();
-    passed++;
-    console.log(`  [PASS] ${name}`);
-  } catch (e) {
-    failed++;
-    console.log(`  [FAIL] ${name}`);
-    console.log(`    ${(e as Error).message}`);
-  }
 }
 
 function assertHasBlock(result: RuleResultLike, code: string): void {
@@ -102,5 +89,4 @@ test('Skill guard runs before handoff-schema for native Skill pre-tool checks', 
   assertOrderedSubset(ruleIds, ['skill-invocation-non-canonical', 'handoff-schema'], 'Expected Skill rule order');
 });
 
-console.log(`\nResults: ${passed} passed, ${failed} failed`);
-process.exit(failed > 0 ? 1 : 0);
+finish();

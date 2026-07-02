@@ -2,44 +2,12 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
+import { test, finish } from './harness/test-harness';
+import { assertEqual } from './harness/asserts';
 
 const { getApplicableRules, runEnforcement } = require('../infrastructure/enforcement/engine');
 const { setSpawnOverride, clearSpawnOverride } = require('../infrastructure/hook-state');
 const { invalidateCache } = require('../infrastructure/skill-registry');
-
-let passed = 0;
-let failed = 0;
-
-function test(name: string, fn: () => Promise<void> | void): Promise<void> | void {
-  try {
-    const result = fn();
-    if (result && typeof (result as Promise<void>).then === 'function') {
-      return (result as Promise<void>)
-        .then(() => {
-          passed++;
-          console.log(`  [PASS] ${name}`);
-        })
-        .catch((e) => {
-          failed++;
-          console.log(`  [FAIL] ${name}`);
-          console.log(`    ${(e as Error).message}`);
-        });
-    }
-
-    passed++;
-    console.log(`  [PASS] ${name}`);
-  } catch (e) {
-    failed++;
-    console.log(`  [FAIL] ${name}`);
-    console.log(`    ${(e as Error).message}`);
-  }
-}
-
-function assertEqual(actual: unknown, expected: unknown, msg: string): void {
-  if (actual !== expected) {
-    throw new Error(`${msg}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
-  }
-}
 
 function assertOrderedSubset(haystack: string[], expected: string[], msg: string): void {
   let cursor = -1;
@@ -277,8 +245,7 @@ async function main(): Promise<void> {
     );
   });
 
-  console.log(`\nResults: ${passed} passed, ${failed} failed`);
-  process.exit(failed > 0 ? 1 : 0);
+  finish();
 }
 
 main().catch((e) => {

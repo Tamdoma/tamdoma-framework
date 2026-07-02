@@ -5,25 +5,8 @@ import * as path from 'path';
 import * as yaml from 'js-yaml';
 import type { PackInfo } from '../infrastructure/pack-registry';
 import { checkOverrideRefIntegrity, validateOverrideManifest } from '../infrastructure/override-validator';
-
-let passed = 0;
-let failed = 0;
-
-function test(name: string, fn: () => void): void {
-  try {
-    fn();
-    passed++;
-    console.log(`  \u2713 ${name}`);
-  } catch (error) {
-    failed++;
-    console.log(`  \u2717 ${name}`);
-    console.log(`    Error: ${(error as Error).message}`);
-  }
-}
-
-function assert(condition: boolean, message: string): void {
-  if (!condition) throw new Error(message);
-}
+import { test, finish } from './harness/test-harness';
+import { assert } from './harness/asserts';
 
 function loadFixture(): Record<string, unknown> {
   const fixturePath = path.join(__dirname, 'fixtures', 'overrides', 'valid-override.yaml');
@@ -111,9 +94,4 @@ test('override with type-mismatched input value fails', () => {
   assert(result.errors.some((error) => error.field.endsWith(':inputs.viewport_width')), 'expected type mismatch error');
 });
 
-console.log('\n' + '='.repeat(50));
-console.log(`Browser Override Schema Tests: ${passed} passed, ${failed} failed`);
-
-if (failed > 0) {
-  process.exit(1);
-}
+finish();

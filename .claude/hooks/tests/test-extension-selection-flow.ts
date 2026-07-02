@@ -2,21 +2,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-
-let passed = 0;
-let failed = 0;
-
-function test(name: string, fn: () => void): void {
-  try {
-    fn();
-    passed++;
-    console.log(`  PASS ${name}`);
-  } catch (error) {
-    failed++;
-    console.log(`  FAIL ${name}`);
-    console.log(`    ${(error as Error).message}`);
-  }
-}
+import { test, finish } from './harness/test-harness';
 
 function read(relativePath: string): string {
   return fs.readFileSync(path.join(process.cwd(), relativePath), 'utf8');
@@ -97,8 +83,4 @@ test('startup and compact resume re-read extension selections from workspace sta
   assertContains(compactResume, 'Keep `selected_extension_ids` and `extension_selection_log` from the freshly-read workspace runtime `state.md`', 'compact resume should preserve workspace-state source');
 });
 
-console.log(`\nResults: ${passed} passed, ${failed} failed\n`);
-
-if (failed > 0) {
-  process.exit(1);
-}
+finish();

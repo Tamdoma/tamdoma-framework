@@ -8,39 +8,8 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-
-let passed = 0;
-let failed = 0;
-
-function test(name: string, fn: () => void): void {
-  try {
-    fn();
-    passed++;
-    console.log(`  PASS ${name}`);
-  } catch (error) {
-    failed++;
-    console.log(`  FAIL ${name}`);
-    console.log(`    Error: ${(error as Error).message}`);
-  }
-}
-
-function assertEqual(actual: unknown, expected: unknown, message: string): void {
-  if (actual !== expected) {
-    throw new Error(`${message}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
-  }
-}
-
-function assertTrue(actual: unknown, message: string): void {
-  if (!actual) {
-    throw new Error(`${message}: expected truthy value`);
-  }
-}
-
-function assertFalse(actual: unknown, message: string): void {
-  if (actual) {
-    throw new Error(`${message}: expected falsy value`);
-  }
-}
+import { test, finish } from './harness/test-harness';
+import { assertEqual, assertTrue, assertFalse } from './harness/asserts';
 
 const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'content-path-matching-'));
@@ -301,9 +270,4 @@ workspace: website
   fs.rmSync(tempRoot, { recursive: true, force: true });
 }
 
-console.log('\n' + '='.repeat(50));
-console.log(`Content Path Matching Tests: ${passed} passed, ${failed} failed`);
-
-if (failed > 0) {
-  process.exit(1);
-}
+finish();

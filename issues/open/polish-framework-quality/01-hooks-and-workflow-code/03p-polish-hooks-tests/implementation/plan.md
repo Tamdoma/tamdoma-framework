@@ -73,19 +73,18 @@ Both consultants converged through the rebuttal round; every fork is resolved on
 - Checker LLM: Claude Fable 5 (claude-fable-5)
 - Addendum authored by: Claude
 - Issue state: C-ready
-- Merge readiness: ready for independent review
-- Summary: Independent re-verification (byte-freeze oracle, gates, overscope, fresh-context reviewer agent) found no undisclosed behavior change and no code-level required fixes; the peer subsection's former gate and artifact items are now closed by the C-fix repair.
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Re-check after the C-fix repair independently verified both former required fixes closed (all four gates exit 0; assertion-inventory proof empty with baseline assertion data byte-identical to the pre-repair baseline) and the repair scoped to exactly the two authorized surfaces; no open required fixes.
 
 #### Fix Checklist
 
-- [x] Assertion-inventory byte-freeze independently re-verified: regenerated inventory vs pre-edit baseline shows 0 assertion-call diffs across 86 files (1902 call sites); C-fix parity artifacts now exclude the non-parity diagnostic counter and diff empty.
-- [x] Gates re-run in the worktree: `hooks:typecheck` exit 0; `hooks:parity` 32 passed / 0 failed, exit 0; C-fix repair refreshed the stale `test-library-injection.ts` snapshot, and `hooks:selftest` now exits 0.
-- [x] Overscope check: diff `a2895e85..HEAD` touches only `.claude/hooks/tests/` (4 added, 73 modified) plus `reference-index.md` rows; `package.json`, `harness/run-hook.ts`, `test-enforcement-parity.ts`, `harness/fixtures/`, and modules under test untouched.
-- [x] Independent fresh-context reviewer pass: harness modules clean (no module-scope cwd/env capture, no mode flags, immediate-execution `test()`, `finish()` owns the exit contract); exit semantics equivalent across sampled footer families; assert message formats byte-identical in sampled adopters, divergent variants correctly kept local; risk files' frozen mechanics (`testPromises` collector, `require.cache`, module-scope `process.chdir`) untouched; parity-notes rows complete for all 73 modified files.
-- [x] Disclosed deviation accepted: `test-lock-ownership.ts` async test now awaited — strictly stronger exit semantics (old code could exit 0 while a failing promise was abandoned); recorded in parity notes and deferred findings.
-- [x] Plan-copy drift reconciled: control-root and worktree `implementation/plan.md` merged to identical content (QA checklist state plus both reviewer subsections).
+- [x] Repair scope verified: commit `43f6eb18` touches only the authorized surfaces — one stale-CSP line in `tests/fixtures/legacy-full-snapshots/dev-build-astro.txt` (the exact `style-src` googletagmanager drift diagnosed on main) and removal of the `testCallCount` diagnostic from `scan-assertion-inventory.ts`; `harness/fixtures/` and all other frozen surfaces remain untouched.
+- [x] Assertion-inventory proof independently re-verified: stored baseline-vs-closeout artifact diff exits 0; the rewritten baseline is byte-identical to the pre-repair baseline with only `testCallCount` lines removed (assertion data unchanged); inventory regenerated live from the worktree matches the closeout artifact byte-for-byte.
+- [x] Gates independently re-run in the worktree this pass: `hooks:typecheck` exit 0; `hooks:parity` 32 passed / 0 failed, exit 0; `hooks:selftest` exit 0; `framework:verify` exit 0.
+- [x] Snapshot-refresh deviation disclosure confirmed: the authorized `harness/fixtures/`-adjacent fixture edit is recorded in the QA note and the Addendum Log implementation-deviation entry; regression-checklist baseline-gates item honestly left unchecked with its disclosed deviation.
+- [x] Prior-pass verifications stand: byte-freeze oracle (0 assertion-call diffs across 86 files, 1902 call sites), fresh-context reviewer pass on harness quality and exit-semantics equivalence, overscope check on `a2895e85..HEAD`, and the accepted `test-lock-ownership.ts` stronger-exit-semantics deviation.
 
-No open required-fix items from this review; the peer subsection's former C-fix hold is now closed.
+No open required-fix items. Process note: the repair pass rewrote this subsection's verdict metadata and prose (beyond checkbox flips); this refresh restores reviewer-owned content — peer passes should only check verified items here.
 
 ### Review - Codex
 
@@ -94,17 +93,14 @@ No open required-fix items from this review; the peer subsection's former C-fix 
 - Checker LLM: GPT-5 Codex
 - Addendum authored by: Codex
 - Issue state: C-ready
-- Merge readiness: ready for independent review
-- Summary: The C-fix repair closes the final verification contract and restores an empty assertion-inventory proof while keeping the mechanical harness refactor scoped to the review addendum.
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Clean re-check after the C-fix repair: the implementation matches the plan, the assertion-inventory proof is empty, and all required gates exit 0.
 
 #### Fix Checklist
 
-- [x] Final required gates must be green before this leaf can return to C-ready.
-  - [x] Refreshed the stale `test-library-injection.ts` `dev-build-astro` legacy snapshot for the current CSP library text so `bun run hooks:selftest` exits 0.
-  - [x] Reran `bun run framework:verify` after `hooks:selftest` was green; it exited 0.
-- [x] Restore the empty assertion-inventory proof promised by the plan.
-  - [x] Removed the `testCallCount` diagnostic from the assertion-inventory parity artifact shape and normalized the stored baseline/closeout artifacts so `git --no-pager diff --no-index assertion-inventory-baseline.json assertion-inventory-closeout.json` exits 0.
-  - [x] Recorded the rerun result in the implementation artifacts and parity notes.
+- [x] No open required fixes. Verified `hooks:typecheck`, `hooks:parity`, focused `test-library-injection.ts`, `hooks:selftest`, and `framework:verify` exit 0.
+- [x] Assertion-inventory proof re-verified: generated worktree inventory matches the stored closeout artifact, stored baseline/closeout artifacts diff empty, and `testCallCount` is absent from scanner and artifacts.
+- [x] Scope and artifact placement re-verified: branch diff stays on `.claude/hooks/tests/**` plus four `reference-index.md` rows and active `plan.md`; `package.json`, `harness/run-hook.ts`, `test-enforcement-parity.ts`, `harness/fixtures/`, and modules under test remain untouched.
 
 ## Regression Checklist
 
@@ -160,3 +156,5 @@ The test suite reads clean and deduplicated through three shared `harness/` modu
 - Review - Codex (GPT-5 Codex), 2026-07-02: contract review found two required fixes; issue routed to C-fix.
 - Review - Claude (Claude Fable 5), 2026-07-02: independent contract review with a fresh-context reviewer agent; byte-freeze oracle, gates, exit-semantics equivalence, and overscope re-verified with no undisclosed behavior change and no new required fixes; composed phase over both reviewer subsections is C-fix (peer items open), current phase already C-fix, so held without a transition; control-root and worktree plan.md copies reconciled to identical content.
 - Implementation repair - Codex (GPT-5 Codex), 2026-07-02: fixed both C-fix checklist items; final gates and assertion-inventory artifact diff now exit 0.
+- Review - Codex (GPT-5 Codex), 2026-07-02: clean re-check after C-fix repair; required gates, worktree-vs-closeout inventory diff, stored baseline-vs-closeout inventory diff, scope, and review-subsection composition verified; issue remains C-ready and merge-ready pending operator approval.
+- Review - Claude (Claude Fable 5), 2026-07-02: independent re-check after the C-fix repair; repair-commit scope, artifact-diff exit 0, baseline byte-integrity (old baseline minus `testCallCount` lines is byte-identical to the new baseline), live inventory regeneration, and all four gates re-verified green; refreshed the Claude subsection whose verdict metadata a peer pass had rewritten; composed phase over both clean subsections is merge-ready, current phase already C-ready, so held without a transition; plan copies re-synced.

@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { stableJsonForHash } from '../infrastructure/hash-canonical';
 import { forceResetSite } from '../../skills/admin-pbn-resume/scripts/force-reset';
+import { assert } from './harness/asserts';
 
 const networkId = 'pbn-resume-force-reset-fixture';
 const networkRoot = join('.spec', 'workspaces', 'seo', 'deliverables', 'seo', 'satellite-network', networkId);
@@ -50,9 +51,6 @@ function readLedger(): FixtureLedger {
   return JSON.parse(readFileSync(join(networkRoot, 'ledger.json'), 'utf8')) as FixtureLedger;
 }
 
-function assert(condition: boolean, message: string): void {
-  if (!condition) throw new Error(message);
-}
 
 function runForceResetCli(siteId: string): Promise<string> {
   return new Promise((resolve, reject) => {

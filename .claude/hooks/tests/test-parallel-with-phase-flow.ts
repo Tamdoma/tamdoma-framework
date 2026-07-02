@@ -7,6 +7,7 @@
 
 import * as path from 'path';
 import * as fs from 'fs';
+import { assertEqual } from './harness/asserts';
 
 process.chdir(path.join(__dirname, '../../..'));
 
@@ -25,12 +26,6 @@ function test(name: string, fn: () => void): void {
     results.push({ name, status: 'FAIL', error: (e as Error).message });
     console.log(`  \u2717 ${name}`);
     console.log(`    Error: ${(e as Error).message}`);
-  }
-}
-
-function assertEqual(actual: any, expected: any, msg: string): void {
-  if (actual !== expected) {
-    throw new Error(`${msg}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
   }
 }
 

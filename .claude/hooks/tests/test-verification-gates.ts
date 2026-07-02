@@ -20,31 +20,18 @@ import {
   resetState
 } from '../infrastructure/hook-state';
 import { makeRuleResult } from '../infrastructure/hook-logger';
+import { test as runTest, finish } from './harness/test-harness';
+import { assertEqual } from './harness/asserts';
 
 // ============================================================================
 // Test Harness
 // ============================================================================
 
-let passed = 0;
-let failed = 0;
-
 function test(name: string, fn: () => void): void {
-  resetState();
-  try {
+  runTest(name, () => {
+    resetState();
     fn();
-    passed++;
-    console.log(`  [PASS] ${name}`);
-  } catch (e) {
-    failed++;
-    console.log(`  [FAIL] ${name}`);
-    console.log(`    Error: ${(e as Error).message}`);
-  }
-}
-
-function assertEqual(actual: unknown, expected: unknown, msg: string): void {
-  if (actual !== expected) {
-    throw new Error(`${msg}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
-  }
+  });
 }
 
 function assertNull(actual: unknown, msg: string): void {
@@ -601,11 +588,6 @@ test('same skill + no handoff phase (direct-mode) is allowed through', () => {
 // Summary
 // ============================================================================
 
-console.log('\n==================================================');
-console.log(`Verification Gates Lifecycle Tests: ${passed} passed, ${failed} failed`);
-
 resetState();
 
-if (failed > 0) {
-  process.exit(1);
-}
+finish();

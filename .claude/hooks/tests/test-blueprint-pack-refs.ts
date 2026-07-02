@@ -22,25 +22,9 @@ import * as fs from 'fs';
 import { listAvailableBlueprints } from '../infrastructure/blueprint-resolution';
 import { parseBlueprintPhases } from '../infrastructure/phase-actor';
 import { getPack, invalidateCache, listPackDirectories } from '../infrastructure/pack-registry';
-
-let passed = 0;
-let failed = 0;
-
-function test(name: string, fn: () => void): void {
-  try {
-    fn();
-    passed++;
-    console.log(`  \u2713 ${name}`);
-  } catch (e) {
-    failed++;
-    console.log(`  \u2717 ${name}`);
-    console.log(`    Error: ${(e as Error).message}`);
-  }
-}
-
-function assert(cond: boolean, msg: string): void {
-  if (!cond) throw new Error(msg);
-}
+import { test, finish } from './harness/test-harness';
+import { assert } from './harness/asserts';
+import { backupFile, restoreFile } from './harness/state-fixtures';
 
 const PACK_ID_PATTERN = /^[a-z][a-z0-9-]*$/;
 
@@ -107,22 +91,6 @@ function writeFile(p: string, content: string): void {
   fs.mkdirSync(path.dirname(p), { recursive: true });
   fs.writeFileSync(p, content, 'utf8');
   resetWorkspaceCache();
-}
-
-function backupFile(src: string, dst: string): void {
-  if (!fs.existsSync(src)) return;
-  fs.mkdirSync(path.dirname(dst), { recursive: true });
-  fs.copyFileSync(src, dst);
-}
-
-function restoreFile(src: string, dst: string): void {
-  if (fs.existsSync(dst)) {
-    fs.mkdirSync(path.dirname(src), { recursive: true });
-    fs.copyFileSync(dst, src);
-    fs.unlinkSync(dst);
-    return;
-  }
-  if (fs.existsSync(src)) fs.rmSync(src, { force: true });
 }
 
 function setupFixtureBlueprint(body: string): void {
@@ -322,13 +290,4 @@ test('every production blueprint browser_packs reference resolves', () => {
   throw new Error(`unresolved pack references:${detail}`);
 });
 
-// ============================================================================
-// Summary
-// ============================================================================
-
-console.log('\n' + '='.repeat(50));
-console.log(`Blueprint Pack-Reference Resolution Tests: ${passed} passed, ${failed} failed`);
-
-if (failed > 0) {
-  process.exit(1);
-}
+finish();

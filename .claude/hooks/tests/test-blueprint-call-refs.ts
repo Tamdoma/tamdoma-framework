@@ -15,35 +15,12 @@ import * as path from 'path';
 import * as fs from 'fs';
 import { listAvailableBlueprints, resolveBlueprint } from '../infrastructure/blueprint-resolution';
 import { parseBlueprintPhases } from '../infrastructure/phase-actor';
-
-let passed = 0;
-let failed = 0;
-
-function test(name: string, fn: () => void): void {
-  try {
-    fn();
-    passed++;
-    console.log(`  \u2713 ${name}`);
-  } catch (e) {
-    failed++;
-    console.log(`  \u2717 ${name}`);
-    console.log(`    Error: ${(e as Error).message}`);
-  }
-}
-
-function assert(cond: boolean, msg: string): void {
-  if (!cond) throw new Error(msg);
-}
+import { test, finish } from './harness/test-harness';
+import { assert, assertNotNull } from './harness/asserts';
 
 function assertEqual(actual: unknown, expected: unknown, msg: string): void {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) {
     throw new Error(`${msg}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
-  }
-}
-
-function assertNotNull(actual: unknown, msg: string): void {
-  if (actual === null || actual === undefined) {
-    throw new Error(`${msg}: expected non-null value`);
   }
 }
 
@@ -423,9 +400,4 @@ test('every production blueprint call reference resolves and stays one-level/man
   throw new Error(`invalid blueprint call references:${detail}`);
 });
 
-console.log('\n' + '='.repeat(50));
-console.log(`Blueprint Call-Reference Resolution Tests: ${passed} passed, ${failed} failed`);
-
-if (failed > 0) {
-  process.exit(1);
-}
+finish();

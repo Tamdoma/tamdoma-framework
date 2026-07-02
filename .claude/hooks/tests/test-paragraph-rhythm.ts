@@ -15,37 +15,8 @@ import {
   shouldValidate,
   THRESHOLDS
 } from '../validation/validate-paragraph-rhythm';
-
-// Test results
-let passed = 0;
-let failed = 0;
-const results: Array<{ name: string; status: string; error?: string }> = [];
-
-function test(name: string, fn: () => void): void {
-  try {
-    fn();
-    passed++;
-    results.push({ name, status: 'PASS' });
-    console.log(`  ✓ ${name}`);
-  } catch (e) {
-    failed++;
-    results.push({ name, status: 'FAIL', error: (e as Error).message });
-    console.log(`  ✗ ${name}`);
-    console.log(`    Error: ${(e as Error).message}`);
-  }
-}
-
-function assertEqual(actual: any, expected: any, msg: string): void {
-  if (actual !== expected) {
-    throw new Error(`${msg}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
-  }
-}
-
-function assertTrue(actual: any, msg: string): void {
-  if (!actual) {
-    throw new Error(`${msg}: expected truthy value`);
-  }
-}
+import { test, finish } from './harness/test-harness';
+import { assertEqual, assertTrue } from './harness/asserts';
 
 // Content path prefix that triggers validation
 const CONTENT_PATH = '/.spec/writing/deliverables/pages/test/service-page.md';
@@ -154,14 +125,4 @@ test('Non-content file path is skipped', () => {
 // Summary
 // ============================================================================
 
-console.log(`\nResults: ${passed} passed, ${failed} failed out of ${passed + failed}`);
-
-if (failed > 0) {
-  console.log('\nFailed tests:');
-  results.filter(r => r.status === 'FAIL').forEach(r => {
-    console.log(`  - ${r.name}: ${r.error}`);
-  });
-  process.exit(1);
-}
-
-console.log('\nAll paragraph rhythm tests passed!');
+finish();

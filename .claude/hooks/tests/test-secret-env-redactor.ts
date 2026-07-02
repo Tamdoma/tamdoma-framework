@@ -5,25 +5,8 @@ import {
   redactInterceptedRequest,
   redactSecretBindings,
 } from '../infrastructure/pack-manifest-shared';
-
-let passed = 0;
-let failed = 0;
-
-function test(name: string, fn: () => void): void {
-  try {
-    fn();
-    passed++;
-    console.log(`  \u2713 ${name}`);
-  } catch (e) {
-    failed++;
-    console.log(`  \u2717 ${name}`);
-    console.log(`    Error: ${(e as Error).message}`);
-  }
-}
-
-function assert(cond: boolean, msg: string): void {
-  if (!cond) throw new Error(msg);
-}
+import { test, finish } from './harness/test-harness';
+import { assert } from './harness/asserts';
 
 console.log('\nSecret Env Redactor Tests');
 console.log('='.repeat(50));
@@ -102,9 +85,4 @@ test('redactInterceptedRequest delegates secret_env-shaped nested records to red
   );
 });
 
-console.log('\n' + '='.repeat(50));
-console.log(`Secret Env Redactor Tests: ${passed} passed, ${failed} failed`);
-
-if (failed > 0) {
-  process.exit(1);
-}
+finish();

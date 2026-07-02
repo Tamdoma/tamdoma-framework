@@ -6,6 +6,7 @@ import { auditReferenceIndexDriftFromInputs, buildWorktreeAuditPlan, parseWorktr
 import { classifyMergeForDocsReview } from '../../workflow/scripts/classify-merge-for-docs-review';
 import { checkMergeRecipeCoverageContent } from '../../workflow/scripts/check-merge-recipe-coverage';
 import { classifyIssueRoot, classifyIssueRootEntry, classifyRootSeed, issuePlanCandidates, parseDeliverablePaths } from '../../../issues/.scripts/classify-merged-issue-roots';
+import { assert } from './harness/asserts';
 
 let passed = 0;
 let failed = 0;
@@ -30,10 +31,6 @@ function test(name: string, fn: () => void | Promise<void>): void {
       console.log(`  [FAIL] ${name}`);
       console.log(`    ${(e as Error).message}`);
     }));
-}
-
-function assert(condition: boolean, message: string): void {
-  if (!condition) throw new Error(message);
 }
 
 function referenceIndex(): string {

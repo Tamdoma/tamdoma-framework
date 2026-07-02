@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 import { stableJsonForHash } from '../infrastructure/hash-canonical';
 import { appendPhaseLog } from '../../workspaces/seo/satellite-network/scripts/pbn-ledger';
 import { buildDevBuildAstroHandoffInputs, SatelliteNetworkOrchestratorWrapper } from '../../workspaces/seo/satellite-network/scripts/orchestrator-wrapper';
+import { assert } from './harness/asserts';
 
 const networkId = 'orchestrator-wrapper-fixture';
 const networkRoot = join('.spec', 'workspaces', 'seo', 'deliverables', 'seo', 'satellite-network', networkId);
@@ -38,9 +39,6 @@ function readLedger(): { phase_log: Array<{ status: string; input_hash: string; 
   return JSON.parse(readFileSync(join(networkRoot, 'ledger.json'), 'utf8')) as { phase_log: Array<{ status: string; input_hash: string; event_type?: string }> };
 }
 
-function assert(condition: boolean, message: string): void {
-  if (!condition) throw new Error(message);
-}
 
 console.log('\nSatellite Network Orchestrator Wrapper Tests\n');
 

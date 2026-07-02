@@ -16,31 +16,12 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
+import { test, finish } from './harness/test-harness';
+
 const rule = require('../infrastructure/enforcement/rules/manifest-enforcement').default;
 const ROOT_STATE_PATH = path.join(process.cwd(), '.spec', 'orchestrator', 'state.md');
 const ROOT_STATE_BACKUP = ROOT_STATE_PATH + '.manifest-enforcement-backup';
 const WORKSPACE_NAME = '__workspace-manifest-enforcement__';
-
-let passed = 0;
-let failed = 0;
-
-function test(name: string, fn: () => void): void {
-  try {
-    fn();
-    passed++;
-    console.log(`  [PASS] ${name}`);
-  } catch (e) {
-    failed++;
-    console.log(`  [FAIL] ${name}`);
-    console.log(`    ${(e as Error).message}`);
-  }
-}
-
-function assertEqual(actual: unknown, expected: unknown, msg: string): void {
-  if (actual !== expected) {
-    throw new Error(`${msg}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
-  }
-}
 
 function assertHasBlock(result: any, blockCode: string): void {
   const blocks = result.blocks || [];
@@ -541,9 +522,4 @@ workspace: ${WORKSPACE_NAME}`);
   }
 });
 
-console.log('\n==================================================');
-console.log(`Manifest Enforcement Tests: ${passed} passed, ${failed} failed\n`);
-
-if (failed > 0) {
-  process.exit(1);
-}
+finish();

@@ -8,26 +8,8 @@ import * as path from 'path';
 import { runDeliverableVerification } from '../infrastructure/deliverable-verification';
 import { evaluateVerificationDisposition } from '../posttool/posttool-core';
 
-let passed = 0;
-let failed = 0;
-
-function test(name: string, fn: () => void): void {
-  try {
-    fn();
-    passed++;
-    console.log(`  [PASS] ${name}`);
-  } catch (e) {
-    failed++;
-    console.log(`  [FAIL] ${name}`);
-    console.log(`    Error: ${(e as Error).message}`);
-  }
-}
-
-function assertEqual(actual: unknown, expected: unknown, msg: string): void {
-  if (actual !== expected) {
-    throw new Error(`${msg}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
-  }
-}
+import { test, finish } from './harness/test-harness';
+import { assertEqual } from './harness/asserts';
 
 function assertTrue(actual: boolean, msg: string): void {
   if (!actual) {
@@ -110,11 +92,6 @@ test('evaluateVerificationDisposition blocks shared outputs when handoff path is
   assertEqual(result.disposition, 'blocked', 'shared outputs should block without handoff path');
 });
 
-console.log('\n==================================================');
-console.log(`Deliverable Verification Lifecycle Tests: ${passed} passed, ${failed} failed`);
-
 fs.rmSync(TEMP_ROOT, { recursive: true, force: true });
 
-if (failed > 0) {
-  process.exit(1);
-}
+finish();

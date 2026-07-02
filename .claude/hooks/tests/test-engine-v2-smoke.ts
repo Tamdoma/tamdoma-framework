@@ -13,37 +13,8 @@
  */
 
 import { loadRules, listRules, RULE_PRIORITIES } from '../infrastructure/enforcement/engine';
-
-// ============================================================================
-// Test Harness
-// ============================================================================
-
-let passed = 0;
-let failed = 0;
-
-function test(name: string, fn: () => void): void {
-  try {
-    fn();
-    passed++;
-    console.log(`  \u2713 ${name}`);
-  } catch (e) {
-    failed++;
-    console.log(`  \u2717 ${name}`);
-    console.log(`    Error: ${(e as Error).message}`);
-  }
-}
-
-function assertEqual(actual: unknown, expected: unknown, msg: string): void {
-  if (actual !== expected) {
-    throw new Error(`${msg}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
-  }
-}
-
-function assertTrue(actual: unknown, msg: string): void {
-  if (!actual) {
-    throw new Error(`${msg}: expected truthy value`);
-  }
-}
+import { test, finish } from './harness/test-harness';
+import { assertEqual, assertTrue } from './harness/asserts';
 
 // ============================================================================
 // Tests
@@ -95,13 +66,4 @@ test('no duplicate rule IDs', () => {
   assertEqual(ids.length, unique.size, 'Duplicate rule IDs detected');
 });
 
-// ============================================================================
-// Summary
-// ============================================================================
-
-console.log('\n' + '='.repeat(50));
-console.log(`V2 Engine Smoke Tests: ${passed} passed, ${failed} failed`);
-
-if (failed > 0) {
-  process.exit(1);
-}
+finish();

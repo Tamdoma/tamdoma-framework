@@ -11,15 +11,11 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
+import { assert } from './harness/asserts';
 const yaml = require('js-yaml');
 
 function readText(relativePath: string): string {
   return fs.readFileSync(path.join(process.cwd(), relativePath), 'utf8');
-}
-
-function assert(condition: boolean, message: string): void {
-  if (condition) return;
-  throw new Error(message);
 }
 
 function expectAssertionFailure(fn: () => void, message: string): void {

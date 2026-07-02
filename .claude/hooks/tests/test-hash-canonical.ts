@@ -4,6 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { hashCanonicalContent, hashCanonicalPath } from '../infrastructure/hash-canonical';
+import { test, finish } from './harness/test-harness';
 
 interface TestCase {
   name: string;
@@ -123,22 +124,10 @@ const tests: TestCase[] = [
   }
 ];
 
-let passed = 0;
-let failed = 0;
-
 console.log('\nCanonical Hash Tests\n');
 
-for (const test of tests) {
-  try {
-    await test.run();
-    passed += 1;
-    console.log(`  PASS ${test.name}`);
-  } catch (error) {
-    failed += 1;
-    console.log(`  FAIL ${test.name}`);
-    console.log(`    ${(error as Error).message}`);
-  }
+for (const testCase of tests) {
+  await test(testCase.name, testCase.run);
 }
 
-console.log(`\nResults: ${passed} passed, ${failed} failed\n`);
-process.exit(failed > 0 ? 1 : 0);
+finish();

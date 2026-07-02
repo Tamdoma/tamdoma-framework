@@ -12,33 +12,8 @@ import { loadSubroutineInputs } from '../infrastructure/subroutine-registry';
 import { validateHandoffSchema } from '../validation/validate-handoff-schema';
 import { resetWorkspaceCache, resolveInRepo } from '../infrastructure/paths';
 import type { HandoffObject, InputManifest, OperatorInvariantDeclaration, ResolverReport } from '../types/contracts';
-
-let passed = 0;
-let failed = 0;
-
-function test(name: string, fn: () => void): void {
-  try {
-    fn();
-    passed++;
-    console.log(`  \u2713 ${name}`);
-  } catch (e) {
-    failed++;
-    console.log(`  \u2717 ${name}`);
-    console.log(`    Error: ${(e as Error).message}`);
-  }
-}
-
-function assertEqual(actual: unknown, expected: unknown, msg: string): void {
-  if (actual !== expected) {
-    throw new Error(`${msg}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
-  }
-}
-
-function assertTrue(actual: unknown, msg: string): void {
-  if (!actual) {
-    throw new Error(`${msg}: expected truthy value`);
-  }
-}
+import { test, finish } from './harness/test-harness';
+import { assertEqual, assertTrue } from './harness/asserts';
 
 function assertContains(haystack: string, needle: string, msg: string): void {
   if (!haystack.includes(needle)) {
@@ -913,6 +888,4 @@ test('CLI overlay overrides blueprint phase inputs for required keys', () => {
 
 cleanup();
 
-console.log('');
-console.log(`Results: ${passed} passed, ${failed} failed`);
-process.exit(failed > 0 ? 1 : 0);
+finish();

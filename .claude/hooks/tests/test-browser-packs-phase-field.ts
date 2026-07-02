@@ -11,31 +11,13 @@
 import * as path from 'path';
 import * as fs from 'fs';
 import { parseBlueprintPhases } from '../infrastructure/phase-actor';
-
-let passed = 0;
-let failed = 0;
-
-function test(name: string, fn: () => void): void {
-  try {
-    fn();
-    passed++;
-    console.log(`  \u2713 ${name}`);
-  } catch (e) {
-    failed++;
-    console.log(`  \u2717 ${name}`);
-    console.log(`    Error: ${(e as Error).message}`);
-  }
-}
+import { test, finish } from './harness/test-harness';
+import { assertNotNull } from './harness/asserts';
+import { backupFile, restoreFile } from './harness/state-fixtures';
 
 function assertEqual(actual: unknown, expected: unknown, msg: string): void {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) {
     throw new Error(`${msg}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
-  }
-}
-
-function assertNotNull(actual: unknown, msg: string): void {
-  if (actual === null || actual === undefined) {
-    throw new Error(`${msg}: expected non-null value`);
   }
 }
 
@@ -52,24 +34,6 @@ const WORKSPACE_SPEC_DIR = path.join(process.cwd(), '.spec', 'workspaces', SYNTH
 function resetWorkspaceCache(): void {
   const pathsModule = require('../infrastructure/paths');
   pathsModule.resetWorkspaceCache();
-}
-
-function backupFile(source: string, backup: string): void {
-  if (!fs.existsSync(source)) return;
-  fs.mkdirSync(path.dirname(backup), { recursive: true });
-  fs.copyFileSync(source, backup);
-}
-
-function restoreFile(source: string, backup: string): void {
-  if (fs.existsSync(backup)) {
-    fs.mkdirSync(path.dirname(source), { recursive: true });
-    fs.copyFileSync(backup, source);
-    fs.unlinkSync(backup);
-    return;
-  }
-  if (fs.existsSync(source)) {
-    fs.rmSync(source, { force: true });
-  }
 }
 
 function writeFile(targetPath: string, content: string): void {
@@ -224,13 +188,4 @@ phases:
   }
 });
 
-// ============================================================================
-// Summary
-// ============================================================================
-
-console.log('\n' + '='.repeat(50));
-console.log(`Browser Packs Phase Field Tests: ${passed} passed, ${failed} failed`);
-
-if (failed > 0) {
-  process.exit(1);
-}
+finish();

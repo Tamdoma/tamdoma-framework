@@ -2,10 +2,8 @@
 
 import type { PackInfo } from '../infrastructure/pack-registry';
 import { checkRecipePackIdCollision } from '../infrastructure/recipe-validator';
+import { assert } from './harness/asserts';
 
-function assert(condition: boolean, message: string): void {
-  if (!condition) throw new Error(message);
-}
 
 function makePack(id: string): PackInfo {
   return {

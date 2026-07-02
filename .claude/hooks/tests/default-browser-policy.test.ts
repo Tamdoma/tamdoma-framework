@@ -1,25 +1,8 @@
 #!/usr/bin/env bun
 
 import { scanDefaultBrowserPolicy } from '../infrastructure/default-browser-policy';
-
-let passed = 0;
-let failed = 0;
-
-function test(name: string, fn: () => void): void {
-  try {
-    fn();
-    passed++;
-    console.log(`  ✓ ${name}`);
-  } catch (e) {
-    failed++;
-    console.log(`  ✗ ${name}`);
-    console.log(`    Error: ${(e as Error).message}`);
-  }
-}
-
-function assert(condition: boolean, message: string): void {
-  if (!condition) throw new Error(message);
-}
+import { test, finish } from './harness/test-harness';
+import { assert } from './harness/asserts';
 
 console.log('\nDefault Browser Policy Tests');
 console.log('='.repeat(50));
@@ -47,9 +30,4 @@ test('fixture is flagged when its allowlist entry is force-disabled for the self
   assert(hit!.expectedReplacement.includes('connectors/browser-automation'), 'expected replacement should point at the connector');
 });
 
-console.log('\n' + '='.repeat(50));
-console.log(`Default Browser Policy Tests: ${passed} passed, ${failed} failed`);
-
-if (failed > 0) {
-  process.exit(1);
-}
+finish();

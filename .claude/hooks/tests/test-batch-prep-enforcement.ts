@@ -10,28 +10,10 @@
  * - Cross-skill safety: write-content prep follows allowed_prep
  */
 
+import { test, finish } from './harness/test-harness';
+import { assertEqual } from './harness/asserts';
+
 const v = require('../validation/validate-parallel-execution');
-
-let passed = 0;
-let failed = 0;
-
-function test(name: string, fn: () => void): void {
-  try {
-    fn();
-    passed++;
-    console.log(`  [PASS] ${name}`);
-  } catch (e) {
-    failed++;
-    console.log(`  [FAIL] ${name}`);
-    console.log(`    ${(e as Error).message}`);
-  }
-}
-
-function assertEqual(actual: unknown, expected: unknown, msg: string): void {
-  if (actual !== expected) {
-    throw new Error(`${msg}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
-  }
-}
 
 function assertIncludes(actual: string, substring: string, msg: string): void {
   if (!actual.includes(substring)) {
@@ -360,9 +342,4 @@ test('direct-mode style spawn without subroutine stays blocked', () => {
 restoreState();
 cleanupTestSkill();
 
-console.log('\n==================================================');
-console.log(`Batch Prep Enforcement Tests: ${passed} passed, ${failed} failed\n`);
-
-if (failed > 0) {
-  process.exit(1);
-}
+finish();

@@ -12,6 +12,7 @@
 
 import * as path from 'path';
 import * as fs from 'fs';
+import { assertEqual, assertNotNull, assertTrue } from './harness/asserts';
 
 // Setup: Point to test state file to avoid affecting real state
 const STATE_DIR = path.join(process.cwd(), '.spec', 'orchestrator');
@@ -76,27 +77,9 @@ function test(name: string, fn: () => void): void {
   }
 }
 
-function assertEqual(actual: any, expected: any, msg: string): void {
-  if (actual !== expected) {
-    throw new Error(`${msg}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
-  }
-}
-
-function assertNotNull(actual: any, msg: string): void {
-  if (actual === null || actual === undefined) {
-    throw new Error(`${msg}: expected non-null value`);
-  }
-}
-
 function assertNull(actual: any, msg: string): void {
   if (actual !== null) {
     throw new Error(`${msg}: expected null, got ${JSON.stringify(actual)}`);
-  }
-}
-
-function assertTrue(actual: any, msg: string): void {
-  if (!actual) {
-    throw new Error(`${msg}: expected truthy value`);
   }
 }
 

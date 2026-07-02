@@ -9,26 +9,8 @@ const { validateHandoffSchema } = require('../validation/validate-handoff-schema
 const { resolveInRepo } = require('../infrastructure/paths');
 const fs = require('fs');
 
-let passed = 0;
-let failed = 0;
-
-function test(name: string, fn: () => void): void {
-  try {
-    fn();
-    passed++;
-    console.log(`  \u2713 ${name}`);
-  } catch (error) {
-    failed++;
-    console.log(`  \u2717 ${name}`);
-    console.log(`    Error: ${(error as Error).message}`);
-  }
-}
-
-function assertEqual(actual: unknown, expected: unknown, message: string): void {
-  if (actual !== expected) {
-    throw new Error(`${message}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
-  }
-}
+import { test, finish } from './harness/test-harness';
+import { assertEqual } from './harness/asserts';
 
 function assertContains(haystack: string[], needle: string, message: string): void {
   const found = haystack.some((entry) => entry.includes(needle));
@@ -99,5 +81,4 @@ test('invalid ownership is rejected', () => {
 
 cleanupTestDir();
 
-console.log(`\nResults: ${passed} passed, ${failed} failed`);
-process.exit(failed > 0 ? 1 : 0);
+finish();
