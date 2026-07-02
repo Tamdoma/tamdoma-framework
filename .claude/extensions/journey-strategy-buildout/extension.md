@@ -41,6 +41,15 @@ five operator gates runs between `info-gathering` and
 `information-architecture`. Surface this when offering the extension at
 blueprint selection.
 
+**Intake-source resolution.** During this extension's
+`journey-strategy-audit-call` excursion, the caller supplies
+`client_brief_path: .spec/shared/business/` to the callee's
+`r0-intake-brief` handoff. That directory is the concrete business source
+populated by the website blueprint's `info-gathering` phase. The consuming
+contract is `r0/record-intake`: a directory-valued `client_brief_path` means
+derive the brief from the populated business folders, while a file-valued
+`client_brief_path` remains the standalone strategy-audit brief lane.
+
 ## Consumption
 
 Two lanes, both declarative:
