@@ -35,6 +35,7 @@
 | arch-design-landing-wireframe | legacy_full | 2 | 0 | - |
 | arch-discover-page-schema | no_libraries | 0 | 0 | - |
 | arch-randomize-pbn-anatomy | no_libraries | 0 | 0 | - |
+| cast-draft-changelog | no_libraries | 0 | 0 | - |
 | cast-pbn-status-report | no_libraries | 0 | 0 | - |
 | design-bootstrap-image-slots | no_libraries | 0 | 0 | - |
 | design-create-components | legacy_full | 4 | 0 | - |
