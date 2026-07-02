@@ -63,8 +63,17 @@ Where I hold my ground or sharpen Codex:
 
 Net: no unresolved fork. The merged plan should be my branch-placement/fixture-hygiene detail plus Codex's assertion-tightening and pinned commands.
 
+Round 2 — response to Codex's rebuttal addendum (operator-requested deeper round):
+
+- **Codex's `kind` wording correction: accepted without reservation.** Codex is right that the implementation-plan wording should read "a live element target containing `css_selector` and any observed `kind` field" rather than fixing a `kind` value. This is the same contract my independent position stated ("`kind` stays unread"; the discriminator is `targetType` from API `target_type`, per `parseLensAnnotation`) — Codex's correction targets fixture *wording*, not behavior, and it improves it. The fixture should carry a `kind` field precisely because the live payload does, while asserting nothing about its value. `integrations/lens/shared.ts`.
+- **Codex adopted my three refinements** (branch placement after `selector`, the four-field exclusion rule for the unknown-shape fixture, closing the README lane). No residual dispute on any of them.
+- **One item Codex's rebuttal left unaddressed, restated for synthesis:** the `integrations:verify` checklist item should stay conditional and is expected to be unnecessary — this change adds no export, no config, and no command registration, which are the trigger conditions Codex itself named. The required gate is `bun test integrations/tests/lens.test.ts` alone. `package.json`.
+
+After two full rounds there is zero open disagreement. Synthesis inputs are complete: one `css_selector` branch after `selector`, two new fixtures (live shape with an unasserted `kind`; unknown shape excluding `quote`/`selector`/`css_selector`/`text`), exact `- Target:` line assertions across all five shapes, JSON preservation assertion, pinned `bun test integrations/tests/lens.test.ts`, no README edit.
+
 ## Addendum Log
 
 - 2026-07-02: Placeholder file created at issue import.
 - 2026-07-02: Independent planning position written against `planning/plan.md` and merged `main` (`formatTargetSummary` verified at `integrations/lens/shared.ts:163-177`; fixture coverage verified in `integrations/tests/lens.test.ts`).
 - 2026-07-02: Rebuttal addendum written against Codex's independent planning position; verified Codex's assertion-gap claim (`integrations/tests/lens.test.ts:252-254`) and its named scripts (`package.json:19-20`).
+- 2026-07-02: Operator-requested round-2 response to Codex's rebuttal addendum; accepted the `kind` wording correction, confirmed zero open disagreement.
