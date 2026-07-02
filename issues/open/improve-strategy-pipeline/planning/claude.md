@@ -1,0 +1,90 @@
+# Position
+
+The brief is decision-complete: all ten forks are operator-locked and the mechanism choices match what the framework already provides. The extension schema's phase and contribution shapes cover both extension phases without any mechanism change — the fixture extension already demonstrates inserted phases plus a `contributions[]` block carrying an `inputs` key and subroutines against a named `target_phase` (`.claude/extensions/fixture-extension-proof/extension.yaml`). The excursion mechanism is likewise existing: a manual-shaped extension phase with `invokes_blueprint: strategy/<blueprint>` runs the full strategy blueprint one level deep (`.claude/workflow/orchestrator/blueprint-call.md`). The consumption lanes are also existing primitives: `business-data-discovery.md` already carries a structural-discovery table and a `## Precedence Rule` section that the strategy rows and the positioning-over-facts rule extend in place, with the zero-hit rule ("proceed without it, do not HALT") giving exactly the right behavior when no strategy was purchased (`.claude/skills/_shared/business-data-discovery.md`).
+
+My position therefore concentrates on the five items the brief leaves to consultants, plus the execution risks the checklist should absorb.
+
+1. **Extension id: `journey-strategy-buildout`.** Registry ids are lowercase-hyphen and descriptive of what the extension does to the host walk (`.claude/extensions/fixture-extension-proof/extension.yaml`). "journey-strategy" names the methodology per the locked rename; "buildout" names the host context (website buildout). Folder: `.claude/extensions/journey-strategy-buildout/`.
+
+2. **Distill subroutine: `finalize/distill-buildout-consumable`.** The strategy skill partitions its subroutines as `r0/`, `phases/`, `report/`, `finalize/`, and `finalize/` already holds the terminal materialization step `promote-deliverable.md` (`.claude/skills/test-audit-7r/subroutines/finalize/promote-deliverable.md`). Distilling the nine consumable files is the same kind of step — terminal, cross-artifact, write-once — so it belongs beside promotion in `finalize/`, not in a new partition. Name it `distill-buildout-consumable.md`; the extension's distill phase references `finalize/distill-buildout-consumable` exactly as the fixture references `verify/render-coverage`.
+
+3. **Research corpus per phase (proposed, to be refined during implementation research):**
+   - R0 intel: Jobs-to-be-Done interview technique and review-mining practice for VOC; search-intent classification for keyword extraction.
+   - R1 Reach: Bullseye channel-prioritization framework (Weinberg/Mares, *Traction*); segment sizing discipline.
+   - R2 Relevance: positioning method from April Dunford (*Obviously Awesome*) and Ries/Trout differentiation criteria; message-map hierarchy testing.
+   - R3 Relatability: topic-cluster/content-pillar methodology; StoryBrand narrative framing; Nielsen Norman four-dimension tone-of-voice model.
+   - R4 Identity: golden-circle why-framing (Sinek) and brand-archetype consistency checks for manifesto/worldview.
+   - R5 Nurture/CRM: lifecycle-stage email nurture best practice; lead-scoring and CRM field hygiene.
+   - R6 Reliance: Cialdini social-proof placement; review-generation system design; trust-signal research (Edelman/Baymard).
+   - R7 Reality: digital-PR and E-E-A-T signal building.
+   - Report craft: Minto pyramid principle for executive summaries; evidence-first recommendation structure.
+   Each phase gets two to three cited sources; the sharpen-only bar means every citation must map to a tightened criterion, ordering, or quality bar in an existing artifact — never a new artifact member.
+
+4. **Precedence wording: extend the existing `## Precedence Rule` section in place, no new heading.** The doc already anchors precedence semantics there (`.claude/skills/_shared/business-data-discovery.md`). Add one paragraph: when `<business_data_path>/strategy/` exists, its files are authoritative for positioning, messaging, audience definition, and tone of voice, overriding raw business folders on those dimensions; hard facts (addresses, hours, services offered, credentials, team) always come from the raw folders. Table rows: one row per consumable category pointing at the nine files, or minimally one `Strategy` row (`<business_data_path>/strategy/` Glob `*.md`) plus per-file rows for the highest-traffic consumables (positioning, voice-and-narrative, keywords-and-reach). I recommend full per-file rows — downstream skills read the table row-by-row for a category, and purpose-named rows are what makes the right file land in the right phase.
+
+5. **Rename execution order: one atomic change-set, verify-gated.** Order inside the change-set: (a) grep inventory of `7r`/`seven-r`/`test-audit-7r` across libraries, blueprint, skill folder, hooks/tests, `reference-index.md`; (b) `git mv` the library docs, blueprint file, and skill folder; (c) rewrite all cross-references and deliverable-path constants in the same commit; (d) update `reference-index.md` rows; (e) run `bun run hooks:verify` and `framework:verify` before committing. The reason for atomicity: hooks/tests resolve skill and blueprint names from disk, so any intermediate state where the folder is renamed but a citing surface is not will fail verification; there is no green midpoint worth staging through.
+
+# Recommended Direction
+
+Adopt the brief as written and resolve the five open items per the Position. Sequence the three workstreams as: rename first (everything else writes against the new names, avoiding double-touch), improvement second (pure doc/skill prose, no structural risk), extension + consumption third (structural additions verified by the existing extension gates). Within the extension workstream, author the manifest and blueprint `extension_points:` before the distill subroutine, so `framework:verify` and `test-extension-verify-gates` validate the composition early — the verifier already checks attach points, `target_phase` existence, and contribution-subroutine on-disk resolution (`.claude/hooks/tests/test-extension-verify-gates.ts`), which means the distill subroutine file must exist before the manifest referencing it passes; create it as a stub-free real subroutine in the same change-set.
+
+Two intake details the implementation plan should pin down:
+
+- The brief-derivation adaptation belongs in `r0/record-intake.md` (the existing intake subroutine) as a source-precedence rule — "when `.spec/shared/business/` is populated, derive the brief from it and take operator notes as additive" — not as a mode flag or a second subroutine (`.claude/skills/test-audit-7r/subroutines/r0/record-intake.md`).
+- The distill phase must receive the strategy run's deliverable location from the excursion phase's completion handoff, so `SOURCE.md` provenance can name the concrete run path rather than a glob guess.
+
+# Risks
+
+- **Mid-buildout operator gates.** The excursion runs all five strategy gates inside the website walk (`.claude/workspaces/strategy/blueprints/seven-r-audit.md`). This is elected and correct for a paid-strategy engagement, but the implementation plan should state plainly that a selected extension makes phase 1→2 of the website blueprint span a multi-gate, potentially multi-day pause. No mitigation needed; it must just be documented where operators select extensions.
+- **Write surface outside the strategy workspace.** The distill subroutine writes into `.spec/shared/business/strategy/` while owned by a strategy-workspace skill. Verify no workspace-scoping hook or gitignore rule blocks or silently drops writes under `.spec/shared/business/` before building; the strategy blueprint needed an explicit gitignore exception note for its shared promotion path (`.claude/workspaces/strategy/blueprints/seven-r-audit.md`).
+- **Stale strategy consumable.** If `info-gathering` is re-run or business facts change after the extension ran, `strategy/` keeps winning on positioning with stale inputs. `SOURCE.md` provenance (run path + date) is the elected mitigation; the precedence paragraph should tell consumers to surface, not silently trust, a consumable older than the raw folders.
+- **Rename blast radius in hooks/tests.** Deliverable-path constants and fixture names in hooks/tests are the surfaces most likely to be missed by a docs-focused grep; the inventory step must include `.claude/hooks/` explicitly.
+- **Improvement scope creep.** Research naturally suggests new artifacts (e.g., a persona canvas, a scoring rubric). The sharpen-only bar needs a mechanical check: diff each artifact's schema/member list before and after; any added or removed member is a violation.
+
+# Simpler Alternative
+
+Fold distillation into the strategy blueprint's existing `promote` phase — one subroutine edit, no second extension phase. Rejected because it changes standalone-strategy behavior (every standalone run would emit buildout consumables into a business folder that may not exist), violating the non-goal that standalone runs behave exactly as today; the operator explicitly elected a separate skill-owned distill subroutine executed by a second extension phase. A second simplification — collapsing the nine consumable files into one `strategy-brief.md` — was considered and dropped: purpose-named files are what let the discovery table route the right content to the right downstream phase without every consumer parsing one monolith.
+
+# Checklist
+
+- [ ] Lock extension id `journey-strategy-buildout` and create `.claude/extensions/journey-strategy-buildout/{extension.yaml,extension.md}` mirroring the fixture's shape (insert-or-skip, nesting forbidden, `### Coverage` Phase Contracts).
+- [ ] Execute the rename as one atomic change-set in the order: inventory → `git mv` → cross-reference rewrite → `reference-index.md` → `hooks:verify` + `framework:verify` green.
+- [ ] Confirm the rename inventory covers `.claude/hooks/` (tests, fixtures, path constants), not only docs.
+- [ ] Per-phase research pass using the corpus above; record citations in each library doc; mirror into the matching skill subroutine; run the artifact-member diff check per phase.
+- [ ] Create `finalize/distill-buildout-consumable.md` in the (renamed) strategy skill producing the nine files + `SOURCE.md`, taking the strategy run path from the excursion handoff.
+- [ ] Adapt `r0/record-intake.md` with the business-folder source-precedence rule (derive brief from `.spec/shared/business/`, operator notes additive).
+- [ ] Add `extension_points:` (`after_phase: info-gathering`, allowlisting `journey-strategy-buildout`) to all three website blueprints.
+- [ ] Declare `contributions[]` with `strategy_path: .spec/shared/business/strategy/` into the five named target phases.
+- [ ] Extend `business-data-discovery.md`: per-file strategy rows in the structural table + one precedence paragraph inside the existing `## Precedence Rule` section (strategy wins positioning/messaging/audience/tone; raw folders keep facts; stale consumable is surfaced, not silently trusted).
+- [ ] Verify: `test-extension-verify-gates` green; unselected-extension composed sequences byte-identical to baseline for all three blueprints; standalone strategy run unchanged apart from names; `.spec/shared/business/` intake validation untouched.
+
+## Rebuttal Addendum
+
+Codex's independent position is sound and largely convergent with mine: same extension id (`journey-strategy-buildout`), same `finalize/` placement for the distill subroutine, same rename-first ordering, same dual consumption lanes, same rejection of the contributions-free fallback. Four points of substance:
+
+1. **Concede and adopt: `scope: distill` dispatch.** Codex specifies the mechanism my position left implicit — the strategy skill is scope-dispatch keyed (18 producer scopes routed through a dispatch table to exactly one leaf subroutine each), so the distill phase must land as a new `scope` enum value plus dispatch row, not merely a new subroutine file (`.claude/skills/test-audit-7r/SKILL.md`). This is the correct and only host-conformant invocation path; the synthesized plan should carry it. Codex's phase-shape proposal is also verified reuse: `seo-audit-call` in all three website blueprints already uses exactly the `skill: manual` / `checkpoint: false` / `actor: system` / `invokes_blueprint:` shape the excursion phase needs (`.claude/workspaces/website/blueprints/local-business-website.md`).
+
+2. **Naming fork is cosmetic; either name works.** Codex's `finalize/distill-business-strategy` vs my `finalize/distill-buildout-consumable`. Codex's reads better beside `promote-deliverable` and names the output location (`business/strategy/`); mine names the consumer context. I don't contest Codex's name — synthesis should just pick one and lock it into the dispatch row and extension manifest together.
+
+3. **Push back: don't widen the precedence list.** Codex states strategy wins for "positioning, messaging, audience, tone, journey prescriptions, and proof framing." The operator locked four dimensions: positioning, messaging, audience, tone. Journey prescriptions and proof framing have no raw-business-folder counterpart, so no precedence conflict exists for them — listing them inside the precedence rule implies the raw folders could compete there and quietly expands locked wording. The discovery rows make those files findable; the precedence sentence should stay at the locked four.
+
+4. **Gaps Codex's plan should absorb from mine.** (a) The write-surface check: the distill phase writes under `.spec/shared/business/strategy/` from a strategy-workspace skill, and the strategy blueprint needed an explicit gitignore exception for its shared promotion path — verify nothing blocks or silently drops writes there before building (`.claude/workspaces/strategy/blueprints/seven-r-audit.md`). (b) Stale-consumable posture: SOURCE.md provenance should let consumers surface, not silently trust, a consumable older than the raw folders. (c) Operator-facing note that a selected extension turns website phase 1→2 into a multi-gate pause. (d) Codex defers all research selection to an implementation-time source ledger; the ledger discipline is right, but planning should hand implementation a starting corpus (my Position item 3) so the research pass starts scoped rather than open-ended. These compose; nothing in Codex's direction conflicts with them.
+
+Deeper-debate round (operator-requested), responding to Codex's rebuttal against my independent position:
+
+5. **Fork closed: subroutine name.** Codex's argument that the name should describe the durable domain contract downstream skills trust — business strategy under `.spec/shared/business/strategy/` — rather than the consumer context is correct, and the split it proposes is clean: the subroutine is `finalize/distill-business-strategy`, the extension phase name carries the buildout context. I withdraw `distill-buildout-consumable`; no synthesis fork remains here.
+
+6. **Accepted with a nuance: lock research behavior, carry the corpus as an advisory seed.** Codex is right that synthesis should not lock named sources as mandatory — the durable contract is the behavior (two to three reputable sources per phase, each mapped to a sharper criterion, ordering, or quality bar, with hard rejection of anything implying new artifacts, gates, or capabilities). My corpus should enter the synthesized plan as a non-binding starting list under that contract, not be dropped: an open-ended research pass is the single most likely place this issue burns time.
+
+7. **Sequencing: no actual disagreement.** Codex's "no intentionally red intermediate state where `extension.yaml` points at a missing subroutine" is the same constraint my rebuttal already stated ("create it as a stub-free real subroutine in the same change-set"); the verifier resolves contribution and phase subroutines on disk, so manifest + distill subroutine land in one atomic patch (`.claude/hooks/tests/test-extension-verify-gates.ts`).
+
+8. **For synthesis: plan.md carries a stale finding.** Both consultants now agree the live verifier does check `contributions[].target_phase` existence against attaching blueprints, but the brief's Findings section still asserts the opposite ("Nothing in the current verification surface checks... a dangling target silently no-ops"). Synthesis must correct that Findings bullet and the matching Doc/Code Tensions line to point at the real residual gap (inputs-collision and duplicate-subroutine checks, covered by the separate seed) (`.claude/hooks/tests/test-extension-verify-gates.ts`).
+
+9. **Still open for synthesis: precedence-list width.** Codex's rebuttal could not have seen my objection (it answers my independent position, which raised the point only later in my own rebuttal), so the four-vs-six dimension question — operator locked positioning/messaging/audience/tone; Codex's position added journey prescriptions and proof framing — remains the one live fork synthesis must resolve. My argument stands: the extra two have no raw-folder counterpart, so naming them in the precedence rule implies a competition that does not exist.
+
+## Addendum Log
+
+- 2026-07-02: Scaffold created; grill pass ran in place of the first independent position.
+- 2026-07-02: Independent planning position written against the grill-sharpened plan.md; resolved the five consultant-open items (extension id, distill subroutine placement, research corpus, precedence wording, rename order).
+- 2026-07-02: Rebuttal addendum written against Codex's independent position; adopted scope-dispatch mechanism, contested precedence-list widening, conceded subroutine naming as cosmetic.
+- 2026-07-02: Operator-requested deeper-debate round appended: closed the subroutine-name fork (`finalize/distill-business-strategy`), accepted research-behavior locking with the corpus as advisory seed, flagged the stale target_phase finding in plan.md for synthesis, and left precedence-list width as the one live synthesis fork.
