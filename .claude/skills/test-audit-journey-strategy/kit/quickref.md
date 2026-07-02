@@ -27,6 +27,7 @@ skill: test-audit-journey-strategy
 | reality-audit | phases/build-reality-audit |
 | report | report/build-report |
 | promote | finalize/promote-deliverable |
+| distill | finalize/distill-business-strategy |
 
 ## Required Path
 
@@ -36,11 +37,13 @@ All producer scopes write under:
 .spec/workspaces/strategy/deliverables/audit/journey-strategy/<client-slug>/
 ```
 
+`distill` reads that run directory and writes the consumables under `strategy_output_path` (default `.spec/shared/business/strategy/`).
+
 ## Checks
 
 | Check | Pass Condition |
 |---|---|
-| Blueprint scopes | 18 `test-audit-journey-strategy` scope tokens map to catalog rows. |
+| Blueprint scopes | 19 `test-audit-journey-strategy` scope tokens (18 blueprint producers plus `distill`) map to catalog rows. |
 | Method source | Leaves read the shared Journey Strategy libraries instead of inlining methodology. |
 | Promotion | `promote` declares shared ownership for `audit/journey-strategy`. |
 | Verification | `test-verify` owns coverage scopes; this skill does not fabricate them. |

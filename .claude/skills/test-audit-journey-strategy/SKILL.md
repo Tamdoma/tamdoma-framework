@@ -12,8 +12,8 @@ inputs:
   required:
     - key: scope
       type: enum
-      values: [intake, harvest, recon, sweep, keywords, substrate, reach, relevance, relatability, manifesto, identity, nurture, crm, reliance, reality-pr, reality-audit, report, promote]
-      description: "Blueprint phase scope for the Journey Strategy audit producer."
+      values: [intake, harvest, recon, sweep, keywords, substrate, reach, relevance, relatability, manifesto, identity, nurture, crm, reliance, reality-pr, reality-audit, report, promote, distill]
+      description: "Blueprint or extension phase scope: one of the 18 Journey Strategy audit producers, or `distill` for the extension-context consumable transform."
     - key: client_slug
       type: string
       description: "Client slug for .spec/workspaces/strategy/deliverables/audit/journey-strategy/<client-slug>/."
@@ -30,6 +30,9 @@ inputs:
     - key: approval_path
       type: path
       description: "Operator approval evidence required by promote."
+    - key: strategy_output_path
+      type: path
+      description: "Target folder for the distilled business-strategy consumables. Used by distill only; defaults to .spec/shared/business/strategy/ when omitted."
 
 # CC2.x Skill Tool Configuration
 context: fork
@@ -60,14 +63,15 @@ Provide the `test-audit-journey-strategy` destination for the `journey-strategy-
 Orchestrator spawns this skill when the strategy workspace enters a `journey-strategy-audit` phase with `skill: test-audit-journey-strategy`. The two coverage checks stay owned by `test-verify`; the report review stays manual.
 
 ## Dispatch
-This skill dispatches the 18 blueprint producer scopes through the table below. Explicit `handoff.subroutines` still execute exactly as supplied. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
+This skill dispatches 19 scopes — the 18 blueprint producer scopes plus the extension-context `distill` — through the table below. Explicit `handoff.subroutines` still execute exactly as supplied. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
 
-Scope dispatch map: `intake -> r0/record-intake`; `harvest -> r0/harvest-surfaces`; `recon -> r0/recon-category`; `sweep -> r0/sweep-signals`; `keywords -> r0/extract-keywords`; `substrate -> r0/synthesize-substrate`; `reach -> phases/build-reach`; `relevance -> phases/build-relevance`; `relatability -> phases/build-relatability`; `manifesto -> phases/build-manifesto`; `identity -> phases/build-identity`; `nurture -> phases/build-nurture`; `crm -> phases/build-crm`; `reliance -> phases/build-reliance`; `reality-pr -> phases/build-reality-pr`; `reality-audit -> phases/build-reality-audit`; `report -> report/build-report`; `promote -> finalize/promote-deliverable`.
+Scope dispatch map: `intake -> r0/record-intake`; `harvest -> r0/harvest-surfaces`; `recon -> r0/recon-category`; `sweep -> r0/sweep-signals`; `keywords -> r0/extract-keywords`; `substrate -> r0/synthesize-substrate`; `reach -> phases/build-reach`; `relevance -> phases/build-relevance`; `relatability -> phases/build-relatability`; `manifesto -> phases/build-manifesto`; `identity -> phases/build-identity`; `nurture -> phases/build-nurture`; `crm -> phases/build-crm`; `reliance -> phases/build-reliance`; `reality-pr -> phases/build-reality-pr`; `reality-audit -> phases/build-reality-audit`; `report -> report/build-report`; `promote -> finalize/promote-deliverable`; `distill -> finalize/distill-business-strategy`.
 
 ## Subroutines
 
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
+| `finalize/distill-business-strategy` | Distill the completed Journey Strategy audit run into the nine business-strategy consumables plus `SOURCE.md`. | `scope=distill` in `journey-strategy-buildout` extension context after the audit excursion completes. | ordered-only | client_slug, run_path, strategy_output_path | nine strategy consumables + SOURCE.md |
 | `finalize/promote-deliverable` | Declare the approved Journey Strategy audit run as shared-owned for infrastructure promotion. | `scope=promote` after manual report approval. | ordered-only | client_slug, run_path, approval_path | shared promotion declaration |
 | `phases/build-crm` | Build the R5 CRM audit part. | `scope=crm`. | ordered-only | client_slug, run_path | crm.md |
 | `phases/build-identity` | Build the R4 resonance identity audit part. | `scope=identity`. | ordered-only | client_slug, run_path | identity.md |
@@ -107,12 +111,12 @@ Run handoff loading before dispatch. If `$ARGUMENTS` is empty, return `HALT: MIS
 See: `/.claude/skills/_shared/common-boilerplate.md#input-validation`
 
 Required inputs:
-- `scope`: one of the 18 producer scopes.
+- `scope`: one of the 19 scopes (18 producers plus `distill`).
 - `client_slug`: client slug for the Journey Strategy audit run.
 - `client_brief_path`: required when `scope == intake`.
 - `approval_path`: required when `scope == promote`.
 
-Resolve `run_path` from the handoff or from `.spec/workspaces/strategy/deliverables/audit/journey-strategy/<client-slug>/`. If required inputs are missing, HALT with `MISSING_INPUT`; do not invent source material.
+Resolve `run_path` from the handoff or from `.spec/workspaces/strategy/deliverables/audit/journey-strategy/<client-slug>/`. For `scope == distill`, resolve `strategy_output_path` from the handoff or default it to `.spec/shared/business/strategy/`. If required inputs are missing, HALT with `MISSING_INPUT`; do not invent source material.
 
 ### Step 2: Dispatch
 If `handoff.subroutines` is non-empty, read each target in array order and execute only those targets inline.
@@ -134,11 +138,11 @@ Log: [handoff.outputs.log_path]
 ## Validation Checklist
 
 - [ ] Step 0 ran before dispatch.
-- [ ] `scope` is one of the 18 blueprint tokens.
+- [ ] `scope` is one of the 19 tokens (18 blueprint producers plus `distill`).
 - [ ] Every blueprint `test-audit-journey-strategy` scope maps to exactly one catalog row.
 - [ ] Explicit `handoff.subroutines` executed exactly as supplied.
 - [ ] The selected leaf read `libraries/run-spine.md` and its mapped method library.
-- [ ] The output landed under `.spec/workspaces/strategy/deliverables/audit/journey-strategy/<client-slug>/`.
+- [ ] The output landed under `.spec/workspaces/strategy/deliverables/audit/journey-strategy/<client-slug>/` (producer scopes) or under the resolved `strategy_output_path` (`distill`).
 - [ ] `test-verify` remains untouched for `substrate-coverage` and `report-coverage`.
 - [ ] `report-review` remains manual.
 - [ ] No invented audit data or placeholder output remains.

@@ -28,5 +28,6 @@ same id.
 ## Verification
 
 Extension-aware verification scans this registry during `framework:verify`.
-The registry holds one definition, `fixture-extension-proof/`, an integration
-fixture that proves the extension mechanism end to end.
+The registry holds `fixture-extension-proof/`, an integration fixture that
+proves the extension mechanism end to end, and `journey-strategy-buildout/`,
+the production strategy-buildout extension for the website blueprints.

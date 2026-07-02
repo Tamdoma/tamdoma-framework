@@ -35,10 +35,11 @@ outputs:
 ## Procedure
 
 1. Validate `client_slug`, `client_brief_path`, and `run_path`; HALT `MISSING_INPUT` on any miss.
-2. Read the client brief, `libraries/run-spine.md`, and the brief-intake method.
-3. Normalize the brief into the seven R0 intake categories — verbatim evidence quotes over paraphrase (Fitzpatrick, *The Mom Test*, 2013), jobs-to-be-done as progress-in-circumstance statements, not demographic labels (Christensen et al., *HBR*, 2016) — and label genuine gaps `unknown - to gather in R0 intel`.
-4. Write `intake.md` under `run_path`.
-5. Log method sources, brief source, gap labels, and handoff readiness for `harvest`.
+2. Resolve the brief source by precedence: a file `client_brief_path` is the standalone client brief; a directory `client_brief_path` (extension context, e.g. `.spec/shared/business/`) means the brief is derived from its populated business folders (business info, USP, competitors, goals, services), with any operator notes treated as additive on top — never as a replacement source.
+3. Read the resolved brief source, `libraries/run-spine.md`, and the brief-intake method.
+4. Normalize the brief into the seven R0 intake categories — verbatim evidence quotes over paraphrase (Fitzpatrick, *The Mom Test*, 2013), jobs-to-be-done as progress-in-circumstance statements, not demographic labels (Christensen et al., *HBR*, 2016) — and label genuine gaps `unknown - to gather in R0 intel`.
+5. Write `intake.md` under `run_path`.
+6. Log method sources, the resolved brief source, gap labels, and handoff readiness for `harvest`.
 
 ## Verification
 

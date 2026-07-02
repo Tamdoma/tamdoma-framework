@@ -8,6 +8,8 @@ When your handoff includes `business_data_path`, use this guide to discover rele
 
 Explicit handoff paths always override discovery. If your handoff already includes `brand_voice_path`, do NOT re-discover brand voice from `business_data_path`. Discovery is for data not already in the handoff.
 
+When `<business_data_path>/strategy/` exists, its files are authoritative for positioning, messaging, audience definition, and tone of voice — they override the raw business folders on those four dimensions. Hard facts (addresses, hours, services offered, credentials, team) always come from the raw business folders. `journey-prescriptions.md` and `proof-and-trust.md` have no raw-folder counterpart, so no precedence applies to them. When the `strategy/SOURCE.md` provenance is older than the raw business folders, surface the staleness to the operator instead of silently trusting the consumable.
+
 ## Discovery Algorithm
 
 1. **Check explicit paths first** - skip discovery for data already provided via named inputs
@@ -25,6 +27,15 @@ Explicit handoff paths always override discovery. If your handoff already includ
    | Goals | `<business_data_path>/goals/` | Glob `*.md` |
    | Solutions | `<business_data_path>/solutions/` | Glob `*.md` |
    | Industries | `<business_data_path>/industries/` | Glob `*.md` |
+   | Strategy: positioning | `<business_data_path>/strategy/positioning.md` | Read |
+   | Strategy: audience substrate | `<business_data_path>/strategy/audience-substrate.md` | Read |
+   | Strategy: voice and narrative | `<business_data_path>/strategy/voice-and-narrative.md` | Read |
+   | Strategy: content pillars | `<business_data_path>/strategy/content-pillars.md` | Read |
+   | Strategy: journey prescriptions | `<business_data_path>/strategy/journey-prescriptions.md` | Read |
+   | Strategy: keywords and reach | `<business_data_path>/strategy/keywords-and-reach.md` | Read |
+   | Strategy: conversion and nurture | `<business_data_path>/strategy/conversion-and-nurture.md` | Read |
+   | Strategy: proof and trust | `<business_data_path>/strategy/proof-and-trust.md` | Read |
+   | Strategy: provenance | `<business_data_path>/strategy/SOURCE.md` | Read |
 3. **Semantic discovery** - when structural paths return nothing for a category, invoke
    `discovery/semantic-search` with the category's query keywords from the templates table.
    Read: `/.claude/skills/_shared/subroutines/discovery/semantic-search.md`
