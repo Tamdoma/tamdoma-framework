@@ -106,7 +106,8 @@ The framework's largest skill conforms or carries justifications, its entire run
 
 ## Doc/Code Tensions
 
-None observed during the materialization grounding pass.
+- Planning brief says `dev-build-astro` has ten registered gates; live `verification-gates.json` currently registers 11 blocking gates. Resolved term for this leaf: 11 registered blocking gates.
+- Planning brief describes `verify-astro-architecture.js` as checks 1-24 plus exported `checkInlineUrlSynthesis`; live index/script surfaces describe the architecture verifier as checks 1-25 and exporting both `checkInlineUrlSynthesis` and `checkHeadSlotCarrier`. Resolved term for this leaf: preserve architecture checks 1-25 and both exported helpers.
 
 ## Addendum Log
 
