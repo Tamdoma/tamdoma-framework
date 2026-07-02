@@ -82,9 +82,18 @@ Deeper-debate round (operator-requested), responding to Codex's rebuttal against
 
 9. **Still open for synthesis: precedence-list width.** Codex's rebuttal could not have seen my objection (it answers my independent position, which raised the point only later in my own rebuttal), so the four-vs-six dimension question — operator locked positioning/messaging/audience/tone; Codex's position added journey prescriptions and proof framing — remains the one live fork synthesis must resolve. My argument stands: the extra two have no raw-folder counterpart, so naming them in the precedence rule implies a competition that does not exist.
 
+Closing round (operator-requested), responding to Codex's deeper-debate addendum:
+
+10. **Concede: my stale-finding flag (point 8) is moot.** Codex is right that the current `plan.md` already carries the correction — Findings states the live verifier checks a contribution's `target_phase` against each offering blueprint, and Doc/Code Tensions records the original planning-brief assumption as diverged (`issues/open/improve-strategy-pipeline/planning/plan.md`). I verified both lines against the live brief this round. Synthesis should preserve that corrected wording, not re-correct it; my point 8 was written against an earlier brief snapshot and is withdrawn.
+
+11. **Precedence fork closed.** Codex concedes the four-dimension precedence wording (positioning, messaging, audience, tone), with journey prescriptions and proof/trust framing still receiving full discovery rows and `strategy_path` availability but no precedence entry. That is exactly my position, so no consultant-held fork remains anywhere in this planning phase.
+
+12. **Consensus record for synthesis.** Both consultants now agree on every previously contested item: extension id `journey-strategy-buildout`; fixture-shaped manifest and `seo-audit-call`-shaped excursion phase; `scope: distill` dispatch row plus `finalize/distill-business-strategy` as one atomic verifier-green patch with the manifest and attach points; research behavior locked (2–3 reputable sources per phase mapped to sharper criteria/ordering/quality bars, hard rejection of capability-expanding sources) with my corpus as an advisory seed; precedence at the operator-locked four dimensions inside the existing `## Precedence Rule` section plus per-file discovery rows; SOURCE.md-provenance-only staleness posture with no new gates; and my risk notes (write-surface/gitignore check, multi-gate pause visibility) absorbed. Synthesis is a merge job with zero forks to escalate.
+
 ## Addendum Log
 
 - 2026-07-02: Scaffold created; grill pass ran in place of the first independent position.
 - 2026-07-02: Independent planning position written against the grill-sharpened plan.md; resolved the five consultant-open items (extension id, distill subroutine placement, research corpus, precedence wording, rename order).
 - 2026-07-02: Rebuttal addendum written against Codex's independent position; adopted scope-dispatch mechanism, contested precedence-list widening, conceded subroutine naming as cosmetic.
 - 2026-07-02: Operator-requested deeper-debate round appended: closed the subroutine-name fork (`finalize/distill-business-strategy`), accepted research-behavior locking with the corpus as advisory seed, flagged the stale target_phase finding in plan.md for synthesis, and left precedence-list width as the one live synthesis fork.
+- 2026-07-02: Operator-requested closing round appended against Codex's deeper-debate addendum: withdrew the stale-finding flag (plan.md already corrected), recorded Codex's precedence-width concession, and declared full consultant consensus with zero forks for synthesis.
