@@ -86,10 +86,10 @@
 
 ## Pool Extension
 
-1. This PR ships only `name-pools/streets/default.json` and `name-pools/reviewers/default.json`.
+1. This skill ships only `name-pools/streets/default.json` and `name-pools/reviewers/default.json`.
 2. Future per-region pools use `name-pools/streets/<geo>.json` and `name-pools/reviewers/<geo>.json`.
 3. A per-region pool must satisfy the same denylist, size, and reviewer-format rules before it replaces the default pool.
 
-## Known residual risks
+## Known Residual Risks
 
 Pool-based fabrication cannot guarantee non-collision against real-world business records because this skill does not query external business databases. `cf-domain-purchaser` is the final collision gate. The deployer's pre-purchase reality check remains the load-bearing real-world step.
