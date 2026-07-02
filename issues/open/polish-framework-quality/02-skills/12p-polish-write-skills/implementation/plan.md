@@ -94,13 +94,13 @@ None yet.
 
 ## Regression Checklist
 
-- [ ] Stage 0: seven runners baselined with recorded exit codes; the three evidence artifacts written under `implementation/evidence/`.
-- [ ] Stage 1: mechanism verdict recorded with trace/probe evidence (not a pointer at existing snapshot tests) against `library-injection.ts:149–156` and `test-library-injection.ts`; dedup lane fixed to (a)/(b)/(c); `extract-unit-specs.md` decision derived from the same verdict.
-- [ ] Stage 2: five small skills polished in order, each with its mapped gate commands green and a parity note before the next skill; pitch-copy pointer added; stubs and `_schema_version` untouched.
-- [ ] Stage 3: write-content polished in sub-group order with per-group gates; both escalations filed; unit-block hashes unchanged after every unit-file edit; template spans unedited.
-- [ ] Stage 4: Part I on the two TS scripts with assertions byte-frozen; `.js` format/comment-only; all seven runners plus `framework:verify` green; frozen-token grep-diff empty including numerals and leaf-06 tokens; preservation checks pass; seven deferred findings recorded; dedup ledger closed.
-- [ ] One checkpoint per skill / per write-content sub-group so any regression bisects to one diff.
-- [ ] No frontmatter change outside `description`; no `.js`-to-`.ts` conversion; no slate item repaired.
+- [x] Stage 0: seven runners baselined with recorded exit codes; the three evidence artifacts written under `implementation/evidence/`. (QA: `baseline-runners.md` records all seven with exits and the pre-existing `STALE_PAGE_INVENTORY` time-rot blocker; `file-classification.md` covers 154 files; ledgers present.)
+- [x] Stage 1: mechanism verdict recorded with trace/probe evidence (not a pointer at existing snapshot tests) against `library-injection.ts:149–156` and `test-library-injection.ts`; dedup lane fixed to (a)/(b)/(c); `extract-unit-specs.md` decision derived from the same verdict. (QA: live `rule.run()` probe with three handoff results recorded in `dedup-ledger.md`; outcome (b); no split.)
+- [x] Stage 2: five small skills polished in order, each with its mapped gate commands green and a parity note before the next skill; pitch-copy pointer added; stubs and `_schema_version` untouched. (QA: gates re-run at review — link-plan fixture, weaver test, skills:scan, test:content-quality all exit 0; drip fixture fails with baseline-identical `STALE_PAGE_INVENTORY site-1 2026-05-10` signature; `_schema_version: "0.1.0"` confirmed untouched.)
+- [x] Stage 3: write-content polished in sub-group order with per-group gates; both escalations filed; unit-block hashes unchanged after every unit-file edit; template spans unedited. (QA: re-hash at review — all 16+16 humanizer instances hash `97a8a9c58e64e7d57889f59438facd52` / `aa40902c978e3dd12e52efdfc605d1db`; escalations filed as `deferred-findings.md` items 1–2; templates.md diff is one framing H1 line, all template spans byte-untouched, no consumer of the old H1 exists.)
+- [x] Stage 4: Part I on the two TS scripts with assertions byte-frozen; `.js` format/comment-only; all seven runners plus `framework:verify` green; frozen-token grep-diff empty including numerals and leaf-06 tokens; preservation checks pass; seven deferred findings recorded; dedup ledger closed. (QA: both TS scripts and the `.js` received zero diff with recorded no-polish-warranted justification; `framework:verify` re-run at review, exit 0; frozen-token/numeral grep of all changed diff lines empty; slate has all seven items; ledger closed with per-instance outcomes.)
+- [x] One checkpoint per skill / per write-content sub-group so any regression bisects to one diff. (QA: seven commits, one per changed skill / sub-group; no-change skills carry parity-note justifications.)
+- [x] No frontmatter change outside `description`; no `.js`-to-`.ts` conversion; no slate item repaired. (QA: diff touches no frontmatter at all; no file renames; all seven slate anchors verified intact at review — `anthropic.ts:23` fallback, `main()` no-catch, broad `.js` catch, `0.1.0` outlier, `@2.5.1` pin, `legacy_full` block, checklist gap.)
 
 ## Rollout Notes
 
@@ -130,6 +130,9 @@ All six write skills conform to Parts I–II or carry justifications, every targ
 - `write-content/SKILL.md` advertises selected-subroutine unit dispatch while `context_loading.mode: legacy_full` (SKILL.md:151–152) makes `library-injection.ts:149–156` block library injection under exactly that dispatch (`library-mode-mismatch-plural`). On the advertised route the humanizer library is not injected, making the duplicated inline unit blocks the plausible sole humanizer delivery — this is the Stage-1 gate and deferred finding 7; resolving the collision is out of scope.
 - `test-library-injection.ts` proves whole-skill `write-content` legacy injection byte-equivalence and conditional plural subroutine targets in fixture skills, but not `write-content` selected-unit library delivery — so a green suite is not the mechanism proof.
 - `write-content/SKILL.md:371–383` lists 11 humanizer rules (pass-1 and pass-2) while the validation checklist at `:472–473` lists only pass-1 — escalated with both readings, not silently picked.
+- Discovered during implementation: SEO principle 8 is `Definition Nugget` in the frozen library (`seo-conversion-blueprint.md:249`) and SKILL.md, but `Citation Nugget` throughout kit/quickref, kit/contracts, kit/templates, paragraph-validation, and the unit files; both variants span frozen surfaces, so neither was renamed (recorded in `evidence/parity-notes.md`).
+- Discovered during implementation: principle 2 is `Vector Space & Semantic Clustering` in the frozen library and SKILL.md but `Vector Space & Semantic Embeddings` across kit and unit files — same cross-frozen-surface fork, left in place.
+- QA-noted wording tension: `evidence/frozen-surface-ledger.md` §8 marks `kit/templates.md` frozen whole-file while this plan's Stage 3.2 permits heading hygiene on kit framing prose; the plan is the execution authority, the H1 edit touched no template span, and no consumer of the old heading exists.
 
 ## Addendum Log
 
