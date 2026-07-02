@@ -122,6 +122,7 @@ Write the execution log exactly to `handoff.outputs.log_path`.
 - [ ] Premium domains are not auto-registered.
 - [ ] Purchase logs and indexes are written atomically.
 - [ ] Account-status-report mode makes no purchase, zone mutation, registration mutation, or ledger-advancement calls.
+- [ ] Library self-test passes: `bun .claude/skills/dev-cf-domain-purchase/test/run-fixtures.ts` exits 0.
 
 ## Handoff Requirements
 

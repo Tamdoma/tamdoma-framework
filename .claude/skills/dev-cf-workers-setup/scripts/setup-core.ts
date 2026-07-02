@@ -606,7 +606,7 @@ const writePrepHandoff = async (project: DeployProjectInput, logPath: string, dr
       dry_run: dryRun,
     },
     outputs: { log_path: path.join(path.dirname(logPath), dryRun ? "workers-smoke-prep.log" : "workers-prep.log") },
-  }, {} as object);
+  }, {});
 };
 
 const runSmokeHandoff = async (handoff: SetupHandoff): Promise<string[]> => {
@@ -634,7 +634,7 @@ const runSmokeHandoff = async (handoff: SetupHandoff): Promise<string[]> => {
       dry_run: true,
     },
     outputs: { log_path: path.join(path.dirname(handoff.outputs.log_path), "workers-smoke-bring-up.log") },
-  }, {} as object);
+  }, {});
   return [smoke.project_config_path, smoke.prep_handoff_path, smoke.bring_up_handoff_path];
 };
 

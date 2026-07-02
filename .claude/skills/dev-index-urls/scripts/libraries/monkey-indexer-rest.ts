@@ -207,7 +207,6 @@ export const createMonkeyIndexerRestClient = (retries = 2): MonkeyIndexerRestCli
     parse: (data: JsonValue, status: number, redactedBody: string, request: RequestSummary) => T,
   ): Promise<RestResult<T>> => {
     const summary: RequestSummary = { method, path, ...(body === undefined ? {} : { body }) };
-    let lastHalt: MonkeyIndexerHalt | null = null;
     for (let attempt = 0; attempt <= retries; attempt += 1) {
       const response = await fetch(`${baseUrl}${path}`, {
         method,
@@ -232,11 +231,10 @@ export const createMonkeyIndexerRestClient = (retries = 2): MonkeyIndexerRestCli
         continue;
       }
       const parsed = parseEnvelope(redactedBody, response.status, summary);
-      const halt = new MonkeyIndexerHalt(haltCodeFor(response.status, parsed.data), response.status, redactedBody, summary);
-      lastHalt = halt;
-      throw halt;
+      throw new MonkeyIndexerHalt(haltCodeFor(response.status, parsed.data), response.status, redactedBody, summary);
     }
-    throw lastHalt;
+    // The final attempt always returns or throws above; this line only satisfies control-flow analysis.
+    throw new Error("Unreachable: request loop exhausted without returning");
   };
 
   return {

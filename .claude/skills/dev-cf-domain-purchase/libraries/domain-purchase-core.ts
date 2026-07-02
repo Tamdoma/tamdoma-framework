@@ -605,7 +605,7 @@ export function canonicalHostname(value: string): string | null {
     const url = new URL(withProtocol);
     const port = url.port === '80' || url.port === '443' ? '' : url.port;
     return `${url.hostname.toLowerCase().replace(/^www\./, '')}${port ? `:${port}` : ''}`;
-  } catch (error) {
+  } catch {
     return null;
   }
 }
@@ -620,7 +620,7 @@ export function extractHomepageLinks(html: string, finalUrl: string): HomepageLi
     let url: URL;
     try {
       url = new URL(match[2], base);
-    } catch (error) {
+    } catch {
       return acc;
     }
     const host = canonicalHostname(url.toString());

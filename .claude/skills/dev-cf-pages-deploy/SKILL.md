@@ -89,7 +89,7 @@ libraries:
   required: []
 ---
 
-# Cloudflare Workers Deployer
+# Cloudflare Satellite And Pitch Deployer
 
 ## Purpose
 
