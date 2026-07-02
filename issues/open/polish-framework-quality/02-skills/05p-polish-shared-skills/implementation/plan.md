@@ -1,7 +1,7 @@
 # Implementation Plan
 
 Issue root: `issues/open/polish-framework-quality/02-skills/05p-polish-shared-skills/`
-Status: synthesized; awaiting operator approval to advance to I-ready.
+Status: implemented and reviewed; C-ready, merge-ready pending operator approval.
 
 ## Inherited Intent Snapshot
 
@@ -148,6 +148,20 @@ Final `framework:verify=0` after all checkpoints.
 
 QA verdict (mandatory reviewer pass, 2026-07-02): APPROVE. Independently re-ran all ten targeted gates plus `framework:verify` at worktree HEAD — every exit code 0 (`skills:scan` regenerated `context-loading-coverage.md` with only the known unrelated `cast-draft-changelog` drift row; reverted, worktree clean). Full diff `d8306364..HEAD` audited: all 28 changed files inside the sanctioned surface (`_shared`/`_principles`/`_template` + two `reference-index.md` rows); `common-boilerplate.md` and `patterns/index.md` untouched by git; 11/11 anchors present; subroutine IDs 29→30 with the single sanctioned `conventions/deliverable-metadata-boundary` addition; entry-module exported surface of the secret-env verifier re-exported name-for-name; deleted helpers in `handoff.ts`/`paragraph-splitter.ts` verified private and behaviorally identical (`stringField` returns `''` for non-strings, so the `optionalStringField` removal is equivalent for all inputs, not only `undefined`). Prose fact-checks: `report-structure.md` genuinely has 17 sections with the 7R table as section 12; the corrected setup-guide path `connectors/setup/google-oauth.md` exists; all 8 added README catalog rows match on-disk subroutine `name:` frontmatter; no validator literal-matches the `March–April` example. Two non-blocking observations: (a) the final commit `3b7d3d07` (reference-index rows) is absent from the Step 2/3 checkpoint list, though the change itself is the sanctioned index-rows deliverable; (b) `discovery/semantic-search.md` `>`→`|` changes YAML scalar folding (description whitespace), scanner-neutral and candidate-sanctioned.
 
+### Review - Claude
+
+- Last review date: 2026-07-02
+- Checked by agent: Claude
+- Checker LLM: Claude Fable 5 (claude-fable-5, Claude Code CLI)
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Independent re-verification at worktree HEAD `3b7d3d07` found no contract misses, regressions, or overscope. All ten targeted gates plus `framework:verify` re-run green; frozen surfaces re-checked live (11/11 anchors, humanizer machine-block sha256s match recorded values, secret-env export surface re-exported name-for-name, `optionalStringField` deletion behavior-identical for all inputs, reference-index rows present and well-formed); all 28 changed files inside the sanctioned surface. Stale plan `Status:` line corrected during this review pass.
+
+#### Fix Checklist
+
+No required fixes. Residual risk: freeze-artifact staleness if sibling leaves merge before this branch does — mitigated by re-running the closeout diff-audit commands at merge time; the `context-loading-coverage.md` regeneration drift (unrelated `cast-draft-changelog` row) belongs to main, not this leaf.
+
 ## Regression Checklist
 
 - [x] Baseline recorded: `validators:verify-fixtures`, `validators:verify-mockup-coverage-fixtures`, `validators:verify-image-slot-coverage-fixtures`, `validators:verify-secret-env`, `validators:verify-secret-env-index`, `validators:rule-consistency`, `sections:scan`, `skills:scan`, `test:migrate-deploy-workers:typecheck`, `framework:verify` — all green before any edit.
@@ -191,3 +205,4 @@ Every changed file has its parity note, all ten targeted gates and `framework:ve
 
 - Scaffold created at series materialization.
 - Implementation synthesis merged both independent implementation positions and both rebuttal addendums into this execution brief (2026-07-02).
+- Check-issue review by Claude (Claude Fable 5): independent gate re-run and freeze spot-checks all green, no findings, merge-ready recorded awaiting operator approval; issue held at C-ready (2026-07-02).
