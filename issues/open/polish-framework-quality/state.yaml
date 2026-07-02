@@ -6,7 +6,7 @@ leaves:
     phase: D-merge
     created: '2026-07-01T23:31:05+02:00'
   polish-hooks-pipeline:
-    phase: C-ready
+    phase: D-merge
     created: '2026-07-02T01:46:38+02:00'
   polish-hooks-tests:
     phase: D-merge
@@ -18,7 +18,7 @@ leaves:
     phase: P-draft
     created: '2026-07-01T23:31:05+02:00'
   polish-admin-meta:
-    phase: P-draft
+    phase: P-synth
     created: '2026-07-01T23:31:05+02:00'
   polish-arch-cast:
     phase: P-draft

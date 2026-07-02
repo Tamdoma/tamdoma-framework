@@ -56,9 +56,20 @@ Prose-only, wrappers-only: polish the 11 pbn wrappers and thin admin skills, lea
 
 ## Rebuttal Addendum
 
-Pending rebuttal against the peer's independent planning position.
+Written against Codex's independent planning position only.
+
+**Conceded: the folder count. Codex is right and my position repeated the brief's stale number.** A live glob returns 25 `admin-*` folders plus 4 `meta-*` folders — 29 in scope, not 21 (`.claude/skills/`). My own findings actually cite more than 17 admin skills (review-handoff, schema-sync, select-blueprint, select-extensions, create-resume-state, design-mini-blueprint, bootstrap-operator-ds are all outside the pbn family and outside a 17-count that includes 11 wrappers), so my headline inventory contradicted my own evidence. Codex's fix is the correct one: the brief's path glob (`admin-*/**`, `meta-*/**`) is the authority, the numeric count is not, and Workstream A must enumerate from the live tree so folders like `admin-activate-workspace`, `admin-fetchmerge`, `admin-pre-update-check`, `admin-project-init`, and `admin-project-status` cannot silently fall outside the audit. The synthesized plan should correct the brief's "21" wherever it appears (intent snapshot, scope, done-means).
+
+**Conceded and strengthened: the verification gap.** Codex's claim checks out against `package.json`: `framework:verify` chains `test:factory-update-delta-scan`, `test:apply-framework-update-reconcile`, and `test:satellite-network-blueprint`, but `test:pbn-network-teardown` is a separate script not in that chain (`package.json`). My checklist already required "teardown fixtures green" but did not name the reason; Codex's framing — run it explicitly whenever teardown-adjacent files change because no umbrella gate catches it — is the sharper acceptance wording and should be adopted verbatim. Same logic extends to the bootstrap test (`pre-gate-core.test.ts`), which is also outside every umbrella script; the plan should name both as explicit-run gates.
+
+**Where Codex's position is thinner and mine should prevail in synthesis: file-level evidence.** Codex's risk-banded lanes are sound framing, but the position carries no line-level work items — no Step-0 handoff dedup candidates, no Pure-Manifest triplication in `meta-create-blueprint`, no `### 5b.` renumbering hazard in `meta-update-skill-subroutines`, no `require.main`-vs-`import.meta.main` idiom drift, no `run-delete-worker.ts` `_shared` coupling, and no note that the `intent_id` freeze is enforced by a specific workflow test with a shared teardown-intent branch (`.claude/workflow/scripts/test-satellite-network-blueprint.ts:373`). Risk bands without a frozen-token map are a posture, not a plan; the synthesis should pour my concrete findings into Codex's banding rather than choosing between them.
+
+**Pushback: Part I depth.** Codex's lane 4 says "Apply Part I only where the script itself is touched," and its Simpler Alternative defers scripts entirely. The brief's Deliverables and Done Means require every script measured against Part I (with justifications where conformance is declined), and seed Decision 20 requires uniform depth across leaves — a touched-only Part I pass under-delivers that contract (`plan.md`, Deliverables/Done Means). The prose-only fallback is acceptable solely as an explicitly recorded deferral with the script findings logged, which Codex itself concedes leaves Part I incomplete; the primary plan should keep my per-script Part I pass with fixture/test acceptance.
+
+**Agreement worth locking:** wrappers stay structurally separate with aliases/`intent_id`/checkpoint effects preserved; meta skills are generator-contract surfaces checked against the skill-shape contract; reference-index rows update only when a purpose statement actually changes. These match my position and the brief; no fork remains there.
 
 ## Addendum Log
 
 - Scaffold created at series materialization; no consultant pass has run yet.
 - Claude independent planning position written from plan.md plus live scan of admin-*/meta-* skill folders (2026-07-01); rebuttal pending Codex's independent position.
+- Claude rebuttal addendum written against Codex's independent position; folder count (29) and teardown-fixture verification gap verified live and conceded (2026-07-02).
