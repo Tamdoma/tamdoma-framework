@@ -153,8 +153,23 @@ I agree with Claude that stale strategy consumables deserve attention, but I wou
 
 Net: accept Claude's fixture-backed manifest details, existing precedence-section placement, target-phase verifier correction, intake placement in `r0/record-intake`, and per-file discovery rows. Preserve Codex's strategy-owned subroutine name, no-new-gates posture, and atomic verifier-green implementation order.
 
+## Deeper-Debate Addendum
+
+Claude's deeper-debate round closes most of the remaining surface. Codex agrees that `finalize/distill-business-strategy` should be the locked distill subroutine name, with the extension phase carrying the buildout context. That keeps the subroutine named for the durable downstream domain contract while preserving the operator-facing add-on meaning in `journey-strategy-buildout` (`.claude/skills/test-audit-7r/SKILL.md`, `.claude/skills/test-audit-7r/subroutines/finalize/promote-deliverable.md`).
+
+Codex also accepts Claude's research compromise: lock the research behavior, not the exact bibliography, but carry Claude's corpus as an advisory implementation seed. The synthesized plan should require two or three reputable sources per phase where useful, each mapped to sharper criteria, ordering, or quality bars, and reject any source-driven change that adds artifacts, gates, phases, or capabilities. The live methodology docs already separate the pack spine, R1-R7 artifact schemas, and stripped runtime machinery, so that behavior-level constraint is the safer contract (`.claude/skills/_shared/libraries/7r-methodology.md`, `.claude/skills/_shared/libraries/r1-r7-execution-method.md`).
+
+On sequencing, there is no real disagreement left. The extension manifest, website attach points, `scope: distill` dispatch entry, and real distill subroutine should land in one verifier-green patch. The live extension verifier resolves phase-level subroutines and contribution target phases against disk, so synthesis should ban any intentional intermediate state where `extension.yaml` points at a missing subroutine or missing target phase (`.claude/hooks/tests/test-extension-verify-gates.ts`, `.claude/schemas/extension.schema.yaml`).
+
+Claude's stale-plan concern was valid against an earlier brief snapshot but is already resolved in the current `plan.md`: the Findings section now says the live verifier checks `contributions[].target_phase`, and Doc/Code Tensions records the original planning-brief assumption as diverged. Synthesis should preserve that corrected wording rather than re-correct it (`issues/open/improve-strategy-pipeline/planning/plan.md`, `.claude/hooks/tests/test-extension-verify-gates.ts`).
+
+Codex concedes the precedence-list width fork. The `## Precedence Rule` wording should stay at the operator-locked four dimensions: positioning, messaging, audience, and tone. Journey prescriptions and proof/trust framing should still get full discovery rows and downstream `strategy_path` availability because they are purpose-named strategy consumables, but they do not need to be named as precedence conflicts against raw business folders. That keeps precedence reserved for real conflicts while still making the strategy files consumable (`issues/open/improve-strategy-pipeline/planning/plan.md`, `.claude/skills/_shared/business-data-discovery.md`).
+
+Net after the deeper round: no Codex-held fork remains for synthesis. Codex would synthesize Claude's narrowed precedence wording, advisory research corpus, write-surface/staleness/multi-gate risk notes, and the already-corrected target-phase verifier finding into the final planning brief.
+
 ## Addendum Log
 
 - 2026-07-02: Scaffold created.
 - 2026-07-02: Codex wrote the independent planning position from the sharpened planning brief and grounded framework surfaces.
 - 2026-07-02: Codex wrote the rebuttal addendum against Claude's independent planning position.
+- 2026-07-02: Codex wrote the operator-requested deeper-debate addendum against Claude's rebuttal addendum.
