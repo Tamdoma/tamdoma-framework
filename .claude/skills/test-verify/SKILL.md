@@ -3,7 +3,7 @@ name: test-verify
 version: "1.0.0"
 _schema_version: "3.0.0"
 description: |
-  Verifies phase outputs against upstream artifacts using narrow cross-reference checks. Confirms extracted data coverage, writer section coverage, mockup content coverage, component file coverage, rendered HTML body, meta-slice, image-slot resolution coverage, and targeted remediation coverage from a handoff-driven verification pass. Uses explicit subroutines with cited PASS or FAIL outcomes for blueprint QA sub-phases after lossy transformations or fidelity-sensitive builds.
+  Verifies phase outputs against upstream artifacts with narrow, handoff-driven cross-reference checks. It confirms extracted data coverage, writer section coverage, mockup content coverage, component file coverage, rendered HTML body and meta slices, image-slot resolution, proper-noun consistency, and targeted remediation evidence, then reports explicit PASS or FAIL outcomes for blueprint QA sub-phases.
 model: sonnet
 tools: Read, Glob, Grep, Bash
 output-type: log

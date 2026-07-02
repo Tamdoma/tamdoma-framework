@@ -3,7 +3,7 @@ name: test-audit-design-impeccable
 version: "1.0.0"
 _schema_version: "3.0.0"
 description: |
-  test-audit-design-impeccable validates Tamdoma design artifacts for generated-interface tells. test-audit-design-impeccable loads the shared impeccable-design-contract rule library, audits mockups and component libraries, records pass-1 findings, captures browser evidence through the framework connector, and blocks unwaived hard-fail anti-patterns before blueprint progression.
+  Validates Tamdoma design artifacts for generated-interface tells before blueprint progression. It loads the shared impeccable-design-contract library, audits mockups and component libraries, records pass-1 findings, captures browser evidence through the framework connector, applies waivers after findings, and blocks unwaived hard-fail anti-patterns.
 model: sonnet
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact

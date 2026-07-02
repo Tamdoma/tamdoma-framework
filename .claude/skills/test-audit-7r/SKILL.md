@@ -3,7 +3,7 @@ name: test-audit-7r
 version: "1.0.0"
 _schema_version: "3.0.0"
 description: |
-  Dispatches the strategy workspace 7R audit producers. It records R0 intelligence, builds each R1-R7 audit part, renders the client report, and declares post-approval shared promotion for audit/7r-audit using scope-keyed verb-object leaf subroutines.
+  Dispatches the strategy workspace 7R audit producers from one scoped handoff. It records R0 intelligence, builds each R1-R7 audit part, renders the client report, and declares post-approval shared promotion for audit/7r-audit through scope-keyed leaf subroutines with explicit deliverable paths.
 model: sonnet
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact

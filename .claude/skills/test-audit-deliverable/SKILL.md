@@ -3,7 +3,7 @@ name: test-audit-deliverable
 version: "1.1.0"
 _schema_version: "3.0.0"
 description: |
-  Validates skill deliverables against specifications for completeness, quality criteria compliance, and domain principle adherence. Reviews outputs from any category skill using parameterized rule packs. Produces structured QA reports with severity classifications and actionable remediation. Use for quality gates, pre-handoff verification, and blueprint phase transitions.
+  Validates skill deliverables against their specifications before handoff or phase transition. It checks completeness, quality criteria, category rules, and domain principles with parameterized rule packs, then writes structured QA reports with severity counts, concrete findings, and the existing pass, fail, or needs-revision verdict contract.
 model: opus
 tools: Read, Write, Glob, Grep
 output-type: artifact
@@ -345,6 +345,8 @@ verdict: [pass|fail|needs-revision]
 | High findings > 0 | `needs-revision` |
 | Medium findings > 5 | `needs-revision` |
 | Otherwise | `pass` |
+
+`finalize/check-merge` uses its separate `PASS|FAIL|PARTIAL` merge status and owns the cross-category escalation rule for CRITICAL findings across 2+ categories.
 
 ### Final Step: Write Execution Log
 

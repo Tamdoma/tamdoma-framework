@@ -1,0 +1,99 @@
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { resolveRepoPathField } from '../../../hooks/infrastructure/paths';
+import { AuditHalt, type AuditConfig, type AuditHandoff, type LedgerDocument, type PhaseLogItem } from './audit-core';
+
+declare const Bun: {
+  spawnSync: (options: { cmd: string[]; stdout?: 'pipe'; stderr?: 'pipe' }) => { exitCode: number; stdout: Uint8Array; stderr: Uint8Array };
+};
+
+export function sha256(input: string): string {
+  return createHash('sha256').update(input).digest('hex');
+}
+
+export function stableJson(value: object): string {
+  return `${JSON.stringify(sortValue(value), null, 2)}\n`;
+}
+
+function sortValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(sortValue);
+  if (value !== null && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value as Record<string, unknown>)
+      .sort(([left], [right]) => left.localeCompare(right))
+      .map(([key, entry]) => [key, sortValue(entry)]));
+  }
+  return value;
+}
+
+export function readJson<T>(filePath: string): T {
+  return JSON.parse(readFileSync(filePath, 'utf8')) as T;
+}
+
+export function writeJson(filePath: string, value: object): void {
+  mkdirSync(dirname(filePath), { recursive: true });
+  writeFileSync(filePath, stableJson(value));
+}
+
+export function writeText(filePath: string, value: string): void {
+  mkdirSync(dirname(filePath), { recursive: true });
+  writeFileSync(filePath, value);
+}
+
+export function appendPhaseLogEvent(handoff: AuditHandoff, event: PhaseLogItem): number | null {
+  if (handoff.inputs.ledger_path === undefined) return null;
+  const ledgerPath = resolveRepoPathField(handoff.inputs.ledger_path);
+  if (!existsSync(ledgerPath)) throw new AuditHalt('MISSING_INPUTS', ledgerPath);
+  const ledger = readJson<LedgerDocument>(ledgerPath);
+  const index = ledger.phase_log.length;
+  writeJson(ledgerPath, { ...ledger, phase_log: [...ledger.phase_log, event] });
+  return index;
+}
+
+export function hashFile(filePath: string): string {
+  return existsSync(filePath) ? sha256(readFileSync(filePath, 'utf8')) : sha256('');
+}
+
+export function hashTree(rootPath: string): string {
+  if (!existsSync(rootPath)) return sha256('');
+  const entries = walkFiles(rootPath).map((filePath) => `${filePath}:${hashFile(filePath)}`);
+  return sha256(entries.sort().join('\n'));
+}
+
+export function walkFiles(rootPath: string): string[] {
+  if (!existsSync(rootPath)) return [];
+  return readdirSync(rootPath, { withFileTypes: true }).flatMap((entry) => {
+    const fullPath = join(rootPath, entry.name);
+    if (entry.isDirectory()) return walkFiles(fullPath);
+    return statSync(fullPath).isFile() ? [fullPath] : [];
+  });
+}
+
+export function readHandoff(pathArg: string): AuditHandoff {
+  const handoff = readJson<AuditHandoff>(pathArg);
+  if (handoff.$schema !== 'handoff-v1') throw new AuditHalt('INVALID_HANDOFF', 'handoff schema must be handoff-v1');
+  return handoff;
+}
+
+export function readConfig(handoff: AuditHandoff): AuditConfig {
+  const networkConfigPath = resolveRepoPathField(handoff.inputs.network_config_path);
+  if (!existsSync(networkConfigPath)) throw new AuditHalt('MISSING_INPUTS', networkConfigPath);
+  return readJson<AuditConfig>(networkConfigPath);
+}
+
+export function commandOutput(cmd: string[], haltCode: string): string {
+  let result: { exitCode: number; stdout: Uint8Array; stderr: Uint8Array };
+  try {
+    result = Bun.spawnSync({ cmd, stdout: 'pipe', stderr: 'pipe' });
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') throw new AuditHalt(haltCode, cmd[0]);
+    throw error;
+  }
+  if (result.exitCode !== 0) throw new AuditHalt(haltCode, new TextDecoder().decode(result.stderr).trim());
+  return new TextDecoder().decode(result.stdout).trim();
+}
+
+export function runtimePackageVersion(packageName: string, haltCode: string): string {
+  return commandOutput(['node', '-p', "require(process.argv[1] + '/package.json').version", packageName], haltCode);
+}
+

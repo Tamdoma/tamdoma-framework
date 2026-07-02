@@ -3,7 +3,7 @@ name: test-audit-backlink-portfolio
 version: "1.0.0"
 _schema_version: "3.0.0"
 description: |
-  Dispatches backlink portfolio audit phases for the seo workspace. The setup scope runs the backlink input-source, target-resolution, source-doctor, and justification preflight pipeline; the pull scope dispatches source-agnostic target and competitor data ingest; analysis dispatches the canonical detector, reporting, and validation pipeline; review dispatches approved curated promotion.
+  Dispatches backlink portfolio audit phases for the seo workspace. Setup validates input source, target resolution, source credentials, and justification; pull ingests target and competitor data; analysis runs detector, reporting, and validation lanes; review promotes approved curated outputs without changing the source-agnostic audit contract.
 model: sonnet
 tools: Read, Write, Glob, Grep, Bash, WebFetch
 output-type: artifact

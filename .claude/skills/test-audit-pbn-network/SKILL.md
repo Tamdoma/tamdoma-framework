@@ -1,7 +1,7 @@
 ---
 name: test-audit-pbn-network
 description: |
-  Audits satellite-network sites before deployment by running strict per-site Quality Gates, browser-backed dilutor liveness checks, deterministic artifact validation, and network-wide similarity comparisons. Emits deploy-readiness JSON, audit reports, comparison payloads, and halt evidence for PBN networks without bypass flags or soft-failure modes.
+  Audits satellite-network sites before deployment with strict per-site gates, browser-backed dilutor liveness checks, deterministic artifact validation, and network-wide similarity comparisons. It emits deploy-readiness JSON, audit reports, comparison payloads, and halt evidence for PBN networks without bypass flags or soft-failure modes.
 version: "1.0.0"
 _schema_version: "3.0.0"
 model: opus
