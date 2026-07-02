@@ -96,4 +96,3 @@ export function commandOutput(cmd: string[], haltCode: string): string {
 export function runtimePackageVersion(packageName: string, haltCode: string): string {
   return commandOutput(['node', '-p', "require(process.argv[1] + '/package.json').version", packageName], haltCode);
 }
-
