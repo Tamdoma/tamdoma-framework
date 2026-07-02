@@ -1,7 +1,7 @@
 ---
 name: design-create-design-system
 description: |
-  Defines color palette brand. Creates design tokens brand colors. Defines typography scale font families. Establishes visual identity design foundation. Picks brand colors fonts typography for client. Generates Tailwind CSS color tokens semantic palette. Builds brand identity foundation.
+  Creates the brand design system for a client: color palette, design tokens with full brand color scales, typography scale with font families, and a semantic Tailwind CSS token palette. Establishes the visual identity foundation that mockups, components, and builds consume.
 version: "3.0.0"
 _schema_version: "3.0.0"
 model: opus

@@ -1,7 +1,7 @@
 ---
 name: design-create-mockup
 description: |
-  Creates multiple homepage variants different styles. Generates diverse design explorations visual directions. Produces variant mockups client chooses direction. Creates interactive HTML prototypes browser preview. Builds responsive homepage variants Tailwind tiered animations (CSS/GSAP/Motion.js). Explores aesthetic directions brutalist luxury minimal editorial.
+  Creates multiple homepage mockup variants in different visual styles so the client can choose a direction. Produces interactive, responsive HTML prototypes for browser preview, built with Tailwind and tiered animations (CSS/GSAP/Motion.js), exploring diverse aesthetic directions such as brutalist, luxury, minimal, and editorial.
 version: "3.0.0"
 _schema_version: "3.0.0"
 model: opus

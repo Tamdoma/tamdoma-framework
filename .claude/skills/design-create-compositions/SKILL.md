@@ -267,7 +267,7 @@ For each named template type, produce a template composition JSON:
 
 ### Step 4.5: Write Navigation Specification (conditional)
 
-When `navigation.md` exists alongside the IA deliverable (checked in Step 2.5), produce `_navigation-spec.json` with `$schema: "navigation-spec-v1"`:
+When `navigation.md` exists alongside the IA deliverable (checked in Step 2), produce `_navigation-spec.json` with `$schema: "navigation-spec-v1"`:
 
 ```json
 {
@@ -319,7 +319,7 @@ Run validation across all composition files:
 - Every CUSTOM page in the IA must have a composition file
 - Every named template type must have a template composition
 - All image media_path references must use safe paths (no `../`, no external URLs)
-- Section ordering must be sequential (no gaps)
+- Composition section ordering must be sequential (no gaps)
 - SECONDARY pages are excluded (they use prose wrapper)
 
 ### Final Step: Write Execution Log
@@ -370,8 +370,8 @@ Log: [handoff.outputs.log_path]
 - [ ] All paths are repo-relative (start with `/.spec/` or `/public/`)
 
 ### Content Mapping
-- [ ] Every section has exactly one content authority: `content_source`, `content_mapping`, or canonical `dataSource`
-- [ ] No content gaps (sections without content assignment)
+- [ ] Every composition section has exactly one content authority: `content_source`, `content_mapping`, or canonical `dataSource`
+- [ ] No content gaps (composition sections without content assignment)
 
 ## Quality Criteria
 

@@ -58,7 +58,7 @@ Each variant HTML file must:
 
 ## Per-Variant Validation Checklist
 
-Canonical checklist used by `build/variant-builder` (self-check) and `finalize/variant-assembler` (verification). Referenced from SKILL.md:426-438.
+Canonical checklist used by `build/variant-builder` (self-check) and `finalize/variant-assembler` (verification). Referenced from `subroutines/build/variant-builder.md` and `subroutines/finalize/variant-assembler.md`.
 
 - [ ] ALL tokens from tokens.yaml injected into Tailwind config (not just colors)
 - [ ] Bold aesthetic direction committed to (not generic)

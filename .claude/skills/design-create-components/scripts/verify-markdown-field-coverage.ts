@@ -1,7 +1,6 @@
 import { existsSync, readFileSync } from "fs";
-import { join, resolve } from "path";
+import { dirname, join, resolve } from "path";
 import { fileURLToPath } from "url";
-import { dirname } from "path";
 
 interface ComponentEntry {
   source?: string;
