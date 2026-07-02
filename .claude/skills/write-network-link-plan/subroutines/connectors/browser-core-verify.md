@@ -8,7 +8,6 @@ Verify that each authority candidate is live and has a usable title.
 
 1. Open or reuse a browser-core target from `list_tabs`.
 2. For each candidate, invoke the approved browser connector against the browser-core operations `navigate <target> <url>`, `eval <target> 'document.title'`, and `network <target>`.
-
 3. Retry once only for `WebSocketDroppedError` or `ConnectionRefusedError`.
 4. Do not retry `ActionFailedError`.
 5. Treat network 4xx/5xx responses as `DILUTOR_CANDIDATE_VERIFY_FAILED` for that candidate.
