@@ -49,9 +49,20 @@ This smaller lane should still keep the deferred-findings slate and no-conversio
 
 ## Rebuttal Addendum
 
-Pending rebuttal against the peer's independent implementation position.
+Claude's five-stage gate model is the right synthesis spine. It sharpens my four workstreams into execution checkpoints: baseline and ledgers first, mechanism verdict second, the smaller Part II skills as rehearsal, `write-content` last, then touched-script polish and the full verification closeout. That ordering matches the planning contract's frozen-surface discipline, the quality standards' proof-before-edit posture, and the live `write-content` selected-unit/library-injection uncertainty: `write-content` advertises selected `subroutines/units/*`, still uses `context_loading.mode: legacy_full`, and the hook blocks `legacy_full` plus selected subroutines before library injection (`.claude/skills/write-content/SKILL.md`, `.claude/hooks/infrastructure/enforcement/rules/library-injection.ts`, `.claude/workflow/skill-shape-contract.md`, `.claude/docs/quality-standards.md`).
+
+I agree especially with making the mechanism verdict a hard Stage 1 blocker before any dedup rewrite. The current tests prove whole-skill legacy injection remains byte-equivalent and prove conditional plural subroutine targets in fixture skills, but they do not by themselves prove that `write-content` selected unit spawns can safely inherit the shared humanizer libraries (`.claude/hooks/tests/test-library-injection.ts`). So synthesis should keep canonicalization as the default for the repeated unit blocks unless an explicit selected-unit proof shows reference loading works for the actual `write-content` path.
+
+Two details need calibration before synthesis. First, Claude's "one commit per skill / per write-content sub-group" should become one rollback/checkpoint boundary per skill or subgroup, with commits only if the implementation workflow or operator chooses them. The consult workflow keeps canonical planning authority in issue files and the repo instructions do not authorize unsolicited commits; the plan can still require diff snapshots, parity notes, and clear rollback boundaries without prescribing git commits.
+
+Second, the ledger artifacts should not become an implicit second source of authority. The synthesized `implementation/plan.md` should either keep the frozen-surface ledger, dedup hash ledger, and file classification inventory as sections in the plan, or name exact evidence paths such as `implementation/evidence/frozen-surface-ledger.md`, `implementation/evidence/dedup-ledger.md`, and `implementation/evidence/file-classification.md`. That preserves the consult contract that `implementation/plan.md` is the execution judge while still giving the implementer durable proof artifacts.
+
+One smaller precision point: Stage 2 should map exact commands per skill rather than say each skill's "own runner(s)" generically. Some small skills have explicit fixture runners, while others may only have shared gates such as `skills:scan`, frozen-ledger grep, and the humanizer validator scripts listed in `package.json`. The synthesized plan should spell out those command mappings so the implementer is not left to infer verification coverage.
+
+Net: adopt Claude's staged execution plan, keep my canonicalization default and deferred-behavior slate, replace mandatory commits with checkpoint boundaries, put evidence under the implementation plan's authority, and require exact verification commands for each stage.
 
 ## Addendum Log
 
 - Scaffold created at series materialization; no consultant pass had run yet.
 - Codex independent implementation position written from `implementation/plan.md`, inherited `planning/plan.md`, configured grounding docs, and live codebase surfaces without reading the peer implementation consultant file.
+- Codex implementation rebuttal addendum written against Claude's independent implementation position only; Claude's rebuttal addendum was not read.
