@@ -27,7 +27,7 @@ leaves:
     phase: C-ready
     created: '2026-07-01T23:31:05+02:00'
   polish-astro-builder:
-    phase: C-fix
+    phase: C-ready
     created: '2026-07-01T23:31:05+02:00'
   polish-dev-rest:
     phase: I-ready
