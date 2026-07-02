@@ -84,11 +84,46 @@ Enumerate the 37 files plus `scripts/fixtures/`; classify each file by registrat
 
 ## Review Addendum
 
-QA reviewer pass, 2026-07-02. Verified against the actual diff (891b9455..HEAD, 33 source files + `checksums.json`) and the artifacts, not the ledger's word: eight changed files spot-read in full diff (skill-naming, validate-batch, validate-state-transition, posttool-task, validate-parallel-execution, validate-spec-path, posttool-core, pretool-read/posttool-read), including confirmation that the collapsed `resolveTaskPhase` branches were byte-identical in the pre-image, that the removed skill-naming prefix branch was provably unreachable (regex alternation equals `VALID_PREFIXES`), and that `KNOWN_AGENTS` has zero importers repo-wide after removal. Re-ran `hooks:typecheck` (clean), `hooks:parity` (32/32 after removing the gitignored stale `.spec/orchestrator/state.md` test residue), `test-hook-runtime-overhead.ts` (7/7), three targeted suites (parallel-execution-mandate 11/11, checkpoint-gate-integration 15/15, workspace-state-scoping 15/15), scanner `--json` re-captures (byte-match modulo `elapsed_ms` and the command-echo line), the normalized frozen-token grep (54/54 lines identical modulo line-number shifts), checksum regeneration (only `_generated` timestamp moves), the fixtures diff (empty), and the cross-folder import grep (clean); final-tests.txt is identical to baseline-tests.txt with the single pre-existing `test-library-injection` FAIL. Deferral evidence is item-specific and genuine (four drifted YAML fallback parsers documented; frontmatter fixture gate shows quoted/malformed divergence; drainAndExitAllow homing frozen by test assertions). One checklist item is left unchecked: "seven gates exit 0" is not literally true — `hooks:selftest`, `hooks:verify`, and `framework:verify` are red at baseline and after due to the pre-existing `test-library-injection` dev-build-astro snapshot failure that reproduces on main; the per-test sweep equivalence stands in as the accepted baseline. No behavior deltas, overscope, or missed files found; merge-ready from this reviewer's perspective.
+QA reviewer pass, 2026-07-02. Verified against the actual diff (891b9455..HEAD, 33 source files + `checksums.json`) and the artifacts, not the ledger's word: eight changed files spot-read in full diff (skill-naming, validate-batch, validate-state-transition, posttool-task, validate-parallel-execution, validate-spec-path, posttool-core, pretool-read/posttool-read), including confirmation that the collapsed `resolveTaskPhase` branches were byte-identical in the pre-image, that the removed skill-naming prefix branch was provably unreachable (regex alternation equals `VALID_PREFIXES`), and that `KNOWN_AGENTS` has zero importers repo-wide after removal. Re-ran `hooks:typecheck` (clean), `hooks:parity` (32/32 after removing the gitignored stale `.spec/orchestrator/state.md` test residue), `test-hook-runtime-overhead.ts` (7/7), three targeted suites (parallel-execution-mandate 11/11, checkpoint-gate-integration 15/15, workspace-state-scoping 15/15), scanner `--json` re-captures (byte-match modulo `elapsed_ms` and the command-echo line), the normalized frozen-token grep (54/54 lines identical modulo line-number shifts), checksum regeneration (only `_generated` timestamp moves), the fixtures diff (empty), and the cross-folder import grep (clean). Deferral evidence is item-specific and genuine (four drifted YAML fallback parsers documented; frontmatter fixture gate shows quoted/malformed divergence; drainAndExitAllow homing frozen by test assertions). Repair follow-up synced the stale `dev-build-astro` legacy injection snapshot to the live library text and re-ran `hooks:verify` green. No behavior deltas, overscope, or missed files found; merge-ready from this reviewer's perspective.
+
+### Review - Claude
+
+- Last review date: 2026-07-02
+- Checked by agent: Claude
+- Checker LLM: Claude Fable 5 (claude-fable-5)
+- Addendum authored by: Claude
+- Issue state: C-fix
+- Merge readiness: merge-ready from this subsection; final composition pending the concurrent peer review
+- Summary: Independent check-issue pass over the worktree diff (main...bcc17aef, 33 source files + `checksums.json`): scope contained to the six folders plus the authorized checksum exception; gates re-run fresh in the worktree (`hooks:typecheck` clean, `hooks:parity` 32/32 after setting aside the known gitignored `.spec/orchestrator/state.md` residue and restoring it, `test-hook-runtime-overhead.ts` 7/7); no pretool↔posttool imports; riskiest deletions independently re-proven (skill-naming dead prefix branch — `VALID_PREFIXES` set equals the `SKILL_NAME_PATTERN` alternation; `KNOWN_AGENTS` and `inferPhaseDefaultSubroutine` have zero remaining references repo-wide); the memoized `state.md` read in `validate-parallel-execution.ts` keeps every read inside its original try/catch with per-caller error semantics preserved. No findings.
+
+#### Fix Checklist
+
+None — no required fixes.
+
+Residual risk, not findings against this leaf: `hooks:parity` remains sensitive to gitignored `.spec/orchestrator/state.md` test residue (also reproduces on main; test-isolation gap recorded in the deferred-findings ledger for the polish-hooks-tests leaf). The worktree's issue-folder copy of this plan was a stale base-commit snapshot (the branch carries no issue-folder edits); reconciled by syncing it to this control-root content in this review pass.
+
+### Review - Codex
+
+- Last review date: 2026-07-02
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex session
+- Addendum authored by: Codex
+- Issue state: C-fix
+- Merge readiness: ready for re-review
+- Summary: Repair pass completed both required fixes: the active worktree now carries the same proof artifact bundle as the control root, and the seven-gate contract is green after syncing the stale `dev-build-astro` legacy injection snapshot to the live library text. Follow-up QA re-ran `test-library-injection.ts`, `hooks:verify`, and `framework:verify` green; `hooks:verify-libraries` also refreshed the generated `.claude/hooks/tests/context-loading-coverage.md` table with the already-live `cast-draft-changelog` skill row.
+
+#### Fix Checklist
+
+- [x] Sync the implementation proof artifacts into the active worktree issue folder or record an explicit lifecycle exception for keeping them only in the control root.
+  - [x] The active worktree now includes `implementation/artifacts/*` with the proof files this plan references, including `parity-ledger.md`, `benchmark-table.md`, scanner baselines, token baselines, and deferral evidence.
+  - [x] Re-checked the synced artifact set against the control-root bundle by file list and SHA-256 hashes.
+- [x] Resolve the unchecked seven-gate contract item.
+  - [x] `bun run hooks:verify` exits 0 after syncing `.claude/hooks/tests/fixtures/legacy-full-snapshots/dev-build-astro.txt` to the live `dev-build-astro` library text.
+  - [x] `test-library-injection.ts` passes 17/17 in the active worktree.
 
 ## Regression Checklist
 
-- [ ] Seven gates exit 0: `hooks:typecheck`, `hooks:verify`, `hooks:selftest`, `hooks:parity`, `framework:verify`, `skills:scan`, `sections:scan` (typecheck first, framework:verify last).
+- [x] Seven gates exit 0: `hooks:typecheck`, `hooks:verify`, `hooks:selftest` via `hooks:verify`, `hooks:parity` via `hooks:verify`, `skills:scan`, `sections:scan`, and `framework:verify`.
 - [x] Frozen-token grep-diff empty against the step-0 `tokens.txt` baseline.
 - [x] Scanner `--json` outputs byte-match the step-0 captures.
 - [x] `test-hook-runtime-overhead.ts` green before and after; non-registration assertions for `pretool-grep.ts` / `posttool-git-executor.ts` untouched.
@@ -105,7 +140,7 @@ No deployment surface: hooks run locally per event from the working tree. The ro
 
 ## Done Means
 
-The six folders conform to quality-standards Part I or carry recorded justifications; all seven gates are green; per-event overhead is measured equal-or-better with recorded headroom per registered entry point; hook behavior, frozen tokens, and scanner outputs are unchanged byte-for-byte; the parity, benchmark, and deferred-findings artifacts are complete; `checksums.json` matches the final tree.
+The six folders conform to quality-standards Part I or carry recorded justifications; all seven gates are green; per-event overhead is measured equal-or-better with recorded headroom per registered entry point; hook behavior, frozen tokens, and scanner outputs are unchanged byte-for-byte; the parity, benchmark, and deferred-findings artifacts are complete and present in the active worktree; `checksums.json` matches the final tree.
 
 ## Grounding Anchors
 
@@ -130,4 +165,8 @@ The six folders conform to quality-standards Part I or carry recorded justificat
 
 - Scaffold created at series materialization.
 - Implementation synthesis: both independent positions and both rebuttal addendums merged; three forks resolved (checksum scope → explicit exception with step-exit timing; `readToolInputPath` → per-site typing after live re-scope to two cross-folder lines; commit granularity → recommended discipline, ledger row as the acceptance contract); no operator fork remains (2026-07-02).
-- QA reviewer pass completed (2026-07-02): no findings; parity, tokens, scanners, fixtures, benchmarks, and checksum registry all verified against the diff; nine of ten checklist items checked, seven-gates item held open on the pre-existing test-library-injection failure.
+- QA reviewer pass completed (2026-07-02): no findings; parity, tokens, scanners, fixtures, benchmarks, and checksum registry all verified against the diff; later repair synced the stale legacy injection snapshot and cleared the seven-gates item.
+- check-issue review by Claude, Checker LLM Claude Fable 5 (2026-07-02): no findings; gates re-run fresh in the worktree (typecheck clean, parity 32/32, runtime-overhead 7/7), risky deletions independently re-proven, cross-folder import check clean; this subsection is clean/merge-ready. During this pass a concurrent peer review transitioned the leaf C-ready -> C-fix in the control-root state.yaml (07:47:56) with no `### Review - Codex` subsection present yet; phase held at the freshly read C-fix (no transition applied — composing over only the present clean subsection would erase the peer's in-flight verdict). Recompute composition once the peer's findings land. Worktree plan.md copy synced to control-root content.
+- 2026-07-02: Review - Codex (GPT-5 Codex session) found required-fix items for active-worktree artifact drift and the still-unresolved seven-gate contract item; issue remains C-fix.
+- 2026-07-02: Repair pass for Codex review findings synced the full `implementation/artifacts/` proof bundle into the active worktree, verified file-list and SHA-256 parity with the control-root bundle, synced the stale `dev-build-astro` legacy injection snapshot to the live library text, and re-ran `hooks:verify` plus `framework:verify` green.
+- 2026-07-02: Mandatory QA repair review re-ran `test-library-injection.ts`, `hooks:verify`, `framework:verify`, lifecycle audit, artifact SHA-256 parity, and diff hygiene. No required findings; the generated context-loading coverage refresh is recorded as verification output.

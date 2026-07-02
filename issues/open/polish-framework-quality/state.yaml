@@ -6,7 +6,7 @@ leaves:
     phase: C-ready
     created: '2026-07-01T23:31:05+02:00'
   polish-hooks-pipeline:
-    phase: C-fix
+    phase: C-ready
     created: '2026-07-02T01:46:38+02:00'
   polish-hooks-tests:
     phase: D-merge
