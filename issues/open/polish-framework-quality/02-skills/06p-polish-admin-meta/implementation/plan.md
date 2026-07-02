@@ -61,21 +61,73 @@ Gate cadence: `skills:scan` after every lane touching any SKILL.md — it is a s
 
 ## Review Addendum
 
-None yet.
+Execution completed 2026-07-02 on worktree branch `worktree-polish-admin-meta` (seven checkpoint commits — Lane 1 produced two by design, wrapper prose plus the isolated Input trial: cad06970, 521db13d, b580a1cf, a4270cec, b44eb224, 15db07ec, de28e099).
+
+### Parity table (every changed file)
+
+| File | Change | Parity basis |
+|---|---|---|
+| admin-pbn-resume/SKILL.md | Body opener to verb-first third person; description rewrite | Free prose + description only; frontmatter keys/intent_id/aliases byte-identical; scan + satellite green |
+| admin-pbn-status/SKILL.md | Same opener fix; description rewrite | Same |
+| admin-pbn-teardown-abort/SKILL.md | `## Input` (network_id) added in sibling shape, isolated commit; description rewrite | Additive prose; confirm intentionally absent (teardown-core requires confirm only for stage_1/stage_2); scan + sibling structural diff green |
+| admin-pbn-approve, -drip, -help, -mark-handoff, -reject, -teardown, -teardown-stage2/SKILL.md | Description rewrites only | Description is the one mutable frontmatter key; no gate matches description content; 40–80 words, meaning-preserving |
+| admin-schema-sync/SKILL.md | Missing `## Usage` command line; description rewrite | Additive prose |
+| admin-review-handoff/SKILL.md | "Read schema" sharpened to `/.spec/schema.md`; description rewrite | Referent grounded in admin-select-blueprint ownership |
+| admin-select-blueprint/SKILL.md | Second-person opener fixed; description rewrite | Free prose only |
+| admin-fetchmerge, admin-project-init, admin-pre-update-check, admin-select-extensions, admin-project-status, admin-factory-update/SKILL.md | Description rewrites only | As above |
+| admin-bootstrap-operator-ds/SKILL.md | One appended description sentence (no-op behavior) | Additive, from Purpose section |
+| admin-pbn-network-teardown/SKILL.md | One sentence documenting run-delete-worker.ts `_shared` dependency | Additive prose; no frozen token touched |
+| admin-pbn-network-teardown/subroutines/phases/stage-2.md | Purpose + step 10: per-platform hosting retirement (Pages archives + Workers deletions) | Matches live stage-2 dispatch in teardown-core.ts; no step added/removed/reordered; teardown fixtures green |
+| meta-create-blueprint/SKILL.md | Quality Criteria Pure-Manifest restatements reduced to §2.2 references; appended description sentence | Rule content unchanged; Validation Checklist rows kept as operational gate |
+| meta-update-skill-subroutines/SKILL.md | `### 5b.` renumbered to `### Step 8.1:` | Repo-wide grep: zero step-number references |
+| meta-create-blueprint/subroutines/{analysis/skill-gap.md, detection/subroutine-scanning.md} | `etc.` removed | Enumerations made explicit, semantics unchanged |
+| meta-create-skill/subroutines/phases/whole-skill-default.md | `and/or` removed; appended SKILL.md description sentence | `_template` diff clean after edit |
+| meta-update-skill-subroutines/subroutines/updater/skill-table.md | `etc.` removed | Semantics unchanged |
+
+Frozen-token audit at closeout: token+file set identical to Lane 0 baseline except four additive prose references (`write-pbn-drip-cadence`, `cast-pbn-status-report`, `stage_1`, `stage_2` named inside their own wrappers' new descriptions); zero losses, zero moves.
+
+### Script Part I outcomes (all 10 in-scope scripts)
+
+| Script | Outcome |
+|---|---|
+| admin-pbn-network-teardown/scripts/run-teardown.ts | Conformed as-is |
+| admin-factory-update/scripts/run-delta-scan.ts | Conformed as-is (minor type-vs-interface deferred) |
+| admin-pbn-network-teardown/scripts/teardown-core.ts | Deferred: readJson/readConnectorJson `as T` boundary casts, empty-string env sentinels, 8-param stageReportBase, dead unreachable-throw at :667 — fixes add validation behavior or lack a covering typecheck gate (Part III rule 6) |
+| admin-pbn-network-teardown/scripts/run-delete-worker.ts | Deferred: boundary `as` cast, type-vs-interface |
+| admin-pbn-network-teardown/scripts/contracts.ts | Deferred: optional-heavy TeardownInputs (union redesign is a behavior-surface change) |
+| admin-bootstrap-operator-ds/libraries/admin-bootstrap-operator-ds-core.ts | Deferred: two unverified `as NodeJS.ErrnoException` catch casts, env truthiness test at :355, uncommented assertion at :533 |
+| admin-apply-framework-update/scripts/run-reconcile.ts | Deferred: CLI boundary `as ReconcileHandoff`, partial frontmatter cast, type-vs-interface |
+| admin-pbn-approve/scripts/resolve-gate.ts | Declined with proof: `require.main === module` → `import.meta.main` conversion attempted with full consumption proof (ESM imports test-satellite-network-blueprint.ts:14-16 + hooks tests; CLI spawn test-pbn-resume-force-reset.ts:58), but tsconfig.hooks.json `module: commonjs` rejects `import.meta` (TS1343) — hooks:typecheck gate failed, reverted; covering tests stayed green throughout |
+| admin-pbn-reject/scripts/resolve-gate.ts | Declined (same proof and gate failure) |
+| admin-pbn-resume/scripts/force-reset.ts | Declined (same); minor `as never` includes cast and ErrnoException cast deferred |
+
+### Deferred findings
+
+- `version:` frontmatter gaps: 12 admin skills carry no `version:` key (no new keys allowed in this leaf).
+- Missing `connectors/delete-cf-worker` subroutine doc + catalog row in admin-pbn-network-teardown (new file + catalog row exceeds prose polish; stage-2.md prose now names the behavior).
+- Step-0 handoff-load blocks near-duplicated across admin skills; no pointer form exists in `_shared/common-boilerplate.md`, so kept inline per plan.
+- Entrypoint idiom modernization blocked repo-wide by tsconfig.hooks.json `module: commonjs`; revisit only alongside a tsconfig change owned elsewhere.
+- Rejected cross-skill `writeAtomic`/`readJson`/`writeJson` dedup stands (planning Decision 4).
+- Environment repair (not repo code): the gitignored fixture `.spec/workspaces/seo/fixtures/peer-skill-mocks/cf-workers-delete-mock.ts` was missing on this machine, making `test:pbn-network-teardown` red at baseline in both control root and worktree; recreated from the delete-worker handoff contract (mirrors cf-pages-archive-mock) in both checkouts. The file is untracked by design; other machines may need the same provisioning.
+
+### Lane deviations
+
+- Lane 0 produced no checkpoint commit (zero tracked files changed; baseline + freeze map are scratch artifacts).
+- The bootstrap gate command in this brief (`bun <path>`) fails because the test uses bun:test hooks; the working invocation is `bun test ./<path>`. Recorded under Doc/Code Tensions.
 
 ## Regression Checklist
 
-- [ ] Frontmatter byte-identical except `description`; no new keys anywhere.
-- [ ] Halt codes, gate names, aliases, `intent_id` values, dispatch tables, schema keys, JSON contract fields, fixture expectations byte-identical (frozen-token grep-diff empty per lane and at closeout).
-- [ ] Literal `DONE`/`Log:` return tokens present in place wherever a skill or spawned agent must emit them.
-- [ ] The three shared-`teardown`-intent wrappers pass `test:satellite-network-blueprint` as a unit.
-- [ ] Teardown stage ordering, confirmation requirements, cooldown semantics, archive/report artifact names unchanged; `test:pbn-network-teardown` green.
-- [ ] Bootstrap 12-halt tuple untouched; `bun .claude/skills/admin-bootstrap-operator-ds/test/pre-gate-core.test.ts` green on any bootstrap touch.
-- [ ] Update skills' merge-range and set-aware reconciliation semantics unchanged; targeted runners green on touch.
-- [ ] Meta generator/template behavior unchanged: template paths, selected-target semantics, local-planning behavior, routed-owner boundaries; `meta-create-skill` consistent with `_template`.
-- [ ] Every `description` change within 40–80 words, meaning-preserving, no test-substring breakage.
-- [ ] Every changed file has a parity note; every script has a recorded Part I outcome.
-- [ ] Final: `skills:scan`, `hooks:typecheck`, `hooks:verify`, `framework:verify`, `test:pbn-network-teardown`, bootstrap test all green.
+- [x] Frontmatter byte-identical except `description`; no new keys anywhere.
+- [x] Halt codes, gate names, aliases, `intent_id` values, dispatch tables, schema keys, JSON contract fields, fixture expectations byte-identical (frozen-token grep-diff empty per lane and at closeout).
+- [x] Literal `DONE`/`Log:` return tokens present in place wherever a skill or spawned agent must emit them.
+- [x] The three shared-`teardown`-intent wrappers pass `test:satellite-network-blueprint` as a unit.
+- [x] Teardown stage ordering, confirmation requirements, cooldown semantics, archive/report artifact names unchanged; `test:pbn-network-teardown` green.
+- [x] Bootstrap 12-halt tuple untouched; `bun .claude/skills/admin-bootstrap-operator-ds/test/pre-gate-core.test.ts` green on any bootstrap touch.
+- [x] Update skills' merge-range and set-aware reconciliation semantics unchanged; targeted runners green on touch.
+- [x] Meta generator/template behavior unchanged: template paths, selected-target semantics, local-planning behavior, routed-owner boundaries; `meta-create-skill` consistent with `_template`.
+- [x] Every `description` change within 40–80 words, meaning-preserving, no test-substring breakage.
+- [x] Every changed file has a parity note; every script has a recorded Part I outcome.
+- [x] Final: `skills:scan`, `hooks:typecheck`, `hooks:verify`, `framework:verify`, `test:pbn-network-teardown`, bootstrap test all green.
 
 ## Rollout Notes
 
@@ -108,8 +160,11 @@ All live admin-*/meta-* skills conform to Parts I–II or carry recorded justifi
 - The planning brief and both consultants' early citations placed the bootstrap gate at `admin-bootstrap-operator-ds/scripts/pre-gate-core.test.ts`; the live file is `admin-bootstrap-operator-ds/test/pre-gate-core.test.ts`. Corrected throughout this brief. (`.claude/skills/admin-bootstrap-operator-ds/test/pre-gate-core.test.ts`, confirmed 2026-07-02)
 - A `require(`-only consumption grep was proposed as the idiom-edit gate; live surfaces show the three candidate files are ESM-imported (`test-satellite-network-blueprint.ts:14-16`, hooks tests) and CLI-spawned (`test-pbn-resume-force-reset.ts:58`). Resolved: proof surface widened to all consumption forms. (confirmed 2026-07-02)
 - `skills:scan` was implicitly treated as a behavior gate in earlier drafts; it is a static markdown/filesystem shape scanner. Resolved: fixture runners are the behavior instrument. (`.claude/hooks/scripts/scan-skill-shape.ts`)
+- The bootstrap gate command written throughout this brief, `bun .claude/skills/admin-bootstrap-operator-ds/test/pre-gate-core.test.ts`, fails with "Cannot use afterEach() outside of the test runner"; the file uses bun:test lifecycle hooks and must run as `bun test ./.claude/skills/admin-bootstrap-operator-ds/test/pre-gate-core.test.ts`. (confirmed during Lane 0 baseline, 2026-07-02)
+- The three `require.main === module` files are compiled by `tsconfig.hooks.json` (`module: commonjs`) through the hooks tests that import them, which rejects `import.meta` (TS1343); the consumption-proof gate correctly blocked the idiom conversion. (confirmed during Lane 3, 2026-07-02)
 
 ## Addendum Log
 
 - Scaffold created at series materialization.
 - Implementation synthesis: merged both independent implementation positions and both rebuttal addendums into this execution brief; bootstrap gate path corrected to `test/`, idiom-edit set bounded to three named files with widened consumption proof, script audit ordered before script-bearing prose (Codex adopted Claude's reorder), frozen-token list kept as scratch artifact feeding the `## Review Addendum` parity table (2026-07-02).
+- Implementation executed: all six lanes completed in worktree `polish-admin-meta`; `## Review Addendum` now carries the consolidated parity table, script Part I outcomes, deferred findings, and two new Doc/Code Tensions (bootstrap gate invocation form; commonjs typecheck blocking the idiom conversion). All umbrella and explicit-run gates green at closeout (2026-07-02).
