@@ -142,6 +142,37 @@ export interface LensApiKeyReveal {
   oneTimeApiKey: string | null;
 }
 
+export function parseLensApiKeyReveal(raw: unknown, route: string): LensApiKeyReveal {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new Error(`Lens api-key response for ${route} is invalid: expected object`);
+  }
+
+  const response = raw as Record<string, unknown>;
+  if (typeof response.hasActiveKey !== 'boolean') {
+    throw new Error(`Lens api-key response for ${route} is invalid: expected boolean hasActiveKey`);
+  }
+  if (typeof response.keyPrefix !== 'string') {
+    throw new Error(`Lens api-key response for ${route} is invalid: expected string keyPrefix`);
+  }
+  if (typeof response.keyLast4 !== 'string') {
+    throw new Error(`Lens api-key response for ${route} is invalid: expected string keyLast4`);
+  }
+  if (typeof response.createdAt !== 'number') {
+    throw new Error(`Lens api-key response for ${route} is invalid: expected number createdAt`);
+  }
+  if (response.oneTimeApiKey !== null && typeof response.oneTimeApiKey !== 'string') {
+    throw new Error(`Lens api-key response for ${route} is invalid: expected string or null oneTimeApiKey`);
+  }
+
+  return {
+    hasActiveKey: response.hasActiveKey,
+    keyPrefix: response.keyPrefix,
+    keyLast4: response.keyLast4,
+    createdAt: response.createdAt,
+    oneTimeApiKey: response.oneTimeApiKey
+  };
+}
+
 function getLensPartnerApiKey(ctx: IntegrationContext): string {
   const raw = ctx.config.profiles?.[ctx.profile]?.credentials.partner_api_key_env;
   if (typeof raw !== 'string' || !raw.trim()) {

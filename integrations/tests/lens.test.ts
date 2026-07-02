@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 import type { IntegrationContext } from '../_internal/types';
+import { runIntegrationCli } from '../_runner';
 import lens from '../lens/index';
 import doctor from '../lens/commands/doctor';
 import mintKey from '../lens/commands/mint-key';
@@ -425,6 +426,12 @@ describe('lens mint-key', () => {
     expect(lens.credentialTolerantCommands).toEqual(['mint-key', 'rotate-key']);
   });
 
+  test('runner refuses rotate-key without explicit confirmation', async () => {
+    await expect(runIntegrationCli(['lens', 'rotate-key'], { cwd: process.cwd(), ambientEnv: {} })).rejects.toThrow(
+      'Command "rotate-key" requires --confirmed-by-user true'
+    );
+  });
+
   test('fresh mint reveals once on stdout and returns a plaintext-free result', async () => {
     const { exchangeBodies, keyRequests } = mockKeyRoutes({
       reveal: { hasActiveKey: true, keyPrefix: 'lens_pk_', keyLast4: 'ALUE', createdAt: 1700000000000, oneTimeApiKey: PLAINTEXT_KEY }
@@ -516,6 +523,29 @@ describe('lens mint-key', () => {
     expect(thrown!.message).not.toContain(PLAINTEXT_KEY);
     expect(thrown!.message).not.toContain('partner-key');
   });
+
+  test('malformed success body error text stays plaintext-free', async () => {
+    mockKeyRoutes({
+      reveal: {
+        hasActiveKey: true,
+        keyPrefix: 'lens_pk_',
+        keyLast4: 'ALUE',
+        createdAt: 'bad-created-at',
+        oneTimeApiKey: PLAINTEXT_KEY
+      }
+    });
+    let thrown: Error | null = null;
+    try {
+      await mintKey(createBootstrapContext());
+    } catch (error) {
+      thrown = error as Error;
+    }
+    expect(thrown).not.toBeNull();
+    expect(thrown!.message).toContain('expected number createdAt');
+    expect(thrown!.message).toContain('/projects/proj_123/api-key');
+    expect(thrown!.message).not.toContain(PLAINTEXT_KEY);
+    expect(thrown!.message).not.toContain('partner-key');
+  });
 });
 
 describe('lens rotate-key', () => {
@@ -558,5 +588,28 @@ describe('lens rotate-key', () => {
     } finally {
       spy.restore();
     }
+  });
+
+  test('malformed success body error text stays plaintext-free', async () => {
+    mockKeyRoutes({
+      reveal: {
+        hasActiveKey: true,
+        keyPrefix: 'lens_pk_',
+        keyLast4: 'NEW1',
+        createdAt: 1700000001000,
+        oneTimeApiKey: 123
+      }
+    });
+    let thrown: Error | null = null;
+    try {
+      await rotateKey(createBootstrapContext());
+    } catch (error) {
+      thrown = error as Error;
+    }
+    expect(thrown).not.toBeNull();
+    expect(thrown!.message).toContain('expected string or null oneTimeApiKey');
+    expect(thrown!.message).toContain('/projects/proj_123/api-key/rotate');
+    expect(thrown!.message).not.toContain(PLAINTEXT_KEY);
+    expect(thrown!.message).not.toContain('partner-key');
   });
 });
