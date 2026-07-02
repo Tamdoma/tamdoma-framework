@@ -77,16 +77,27 @@ Execution order is Stage 0 → 1 → 2 (scripts) → 3 (prose) → 4. The planni
 
 ## Review Addendum
 
-None yet.
+QA reviewer pass (2026-07-02):
+
+- [x] Add or explicitly waive a `.claude/docs/reference-index.md` row for the new `.claude/skills/test-audit-pbn-network/scripts/audit-io.ts` module. Resolved by adding the `audit-io.ts` row in the worktree reference index.
+- [x] Complete or explicitly defer the Stage 2d remaining-TS pass. Resolved as an explicit no-change/defer: `run-ahrefs.ts`, `content-depth-core.ts`, test-verify scripts, `walkMarkdown` duplication, and CJS extractors were inventoried; no safe behavior-preserving edits were necessary, and speculative cleanup remains deferred under the non-goals.
+- [x] Complete or explicitly defer the Stage 3 deliverable consolidation/pointer work. Resolved by adding the `finalize/check-merge` pointer to `test-audit-deliverable/SKILL.md` and retaining the four verdict surfaces because each is a distinct load path; table removal would risk dropping a contract from at least one surface.
+- [x] Record final closeout evidence in the ledger if already run: QA reran `bun run framework:verify` and recorded the closeout gate in the ledger.
+
+QA verification run in this pass: `bun run test:audit-pbn-network`, `bun run hooks:typecheck`, `bun run framework:verify`, `git --no-pager diff --check`, frozen-token `rg` scan, targeted diff review of all listed implementation files, and reference-index `audit-io` lookup.
 
 ## Regression Checklist
 
-- [ ] Stage 0: four family runners + `framework:verify` baselined in the worktree; family-runner red halts; framework-only red recorded as discriminator.
-- [ ] Stage 1: `implementation/ledger.md` complete (verdict ledger + appendix, grep-able frozen map, pinned imports + re-run triggers, criteria inventory, skill classification); escalations raised with both readings.
-- [ ] Stage 2a–2c: three-step facade split, pbn runner + `hooks:typecheck` green per step; `runNamedCheck` fallthrough and minSites skip byte-preserved and logged; 21 wrapper import sites untouched.
-- [ ] Stage 2d: remaining TS Part I pass; heuristic engines untouched; `walkMarkdown` aligned with rejection note; CJS extractors format-only.
-- [ ] Stage 3: prose polished in order; anti-ai files last with per-edit impeccable runs; deliverable four-surface verify-then-consolidate; version fact fix; descriptions checked against reference-index.
-- [ ] Stage 4: frozen-token grep-diff empty; all gates green vs baseline; parity notes complete; deferred findings handed to leaf 18; index rows updated only where purposes changed.
+- [x] Stage 0: four family runners + `framework:verify` baselined in the worktree; family-runner red halts; framework-only red recorded as discriminator.
+- [x] Stage 1: `implementation/ledger.md` complete (verdict ledger + appendix, grep-able frozen map, pinned imports + re-run triggers, criteria inventory, skill classification); escalations raised with both readings.
+- [x] Stage 2a–2c: three-step facade split, pbn runner + `hooks:typecheck` green per step; `runNamedCheck` fallthrough and minSites skip byte-preserved and logged; 21 wrapper import sites untouched.
+  - QA note: Stage 2a is complete and re-verified; Stage 2b/2c are explicitly deferred after the recorded abort, satisfying the plan's bounded abort path.
+- [x] Stage 2d: remaining TS Part I pass; heuristic engines untouched; `walkMarkdown` aligned with rejection note; CJS extractors format-only.
+  - QA note: completed as explicit no-change/defer after inventory. Existing behavior is preserved; `walkMarkdown` remains local x3 under the non-goal rejecting cross-skill extraction.
+- [x] Stage 3: prose polished in order; anti-ai files last with per-edit impeccable runs; deliverable four-surface verify-then-consolidate; version fact fix; descriptions checked against reference-index.
+  - QA note: description changes, review-code version fact fix, and deliverable `finalize/check-merge` pointer are evidenced; duplicate verdict tables are retained because their load paths are distinct.
+- [x] Stage 4: frozen-token grep-diff empty; all gates green vs baseline; parity notes complete; deferred findings handed to leaf 18; index rows updated only where purposes changed.
+  - QA note: PBN/typecheck/framework/frozen-token evidence exists, and the new `audit-io.ts` indexed-scope row is present.
 
 ## Rollout Notes
 
