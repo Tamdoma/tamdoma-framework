@@ -1,6 +1,7 @@
 ---
 name: admin-review-handoff
-description: Cross-check deliverables before spawning next agent (Blueprint mode) - verifies deliverable/change log, placeholder text, handoff notes, and QA log
+description: |
+  Cross-checks deliverables before spawning the next agent in Blueprint mode. Verifies the deliverable or change log exists at the expected path, no placeholder text remains, the Handoff Notes section is present, and the QA log exists, reading /.spec/schema.md for agent-specific requirements. Use it between phases to catch incomplete handoffs before they propagate to the next agent.
 disable-model-invocation: true
 user-invocable: true
 ---
@@ -22,4 +23,4 @@ Cross-check deliverables before spawning next agent (Blueprint mode).
 - Handoff Notes section present
 - QA log exists
 
-Read schema for agent-specific requirements.
+Read `/.spec/schema.md` for agent-specific requirements.

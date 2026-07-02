@@ -26,7 +26,7 @@ For phases with gaps:
 ### Search Adjacent Categories
 
 Look for skills in related categories:
-- Same category (architecture, writing, etc.)
+- Same category (for example architecture or writing)
 - Adjacent domains (design ↔ development)
 - Generic patterns (testing, review)
 

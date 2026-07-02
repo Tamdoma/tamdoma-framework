@@ -3,7 +3,7 @@ name: admin-bootstrap-operator-ds
 version: "1.0.0"
 _schema_version: "3.0.0"
 description: |
-  Bootstraps the shared Tamdoma operator-tooling design system once per framework install. Validates a fixed operator persona, acquires a concurrency lock, short-circuits when the existing `_operator` deliverable is valid, and coordinates with `design-create-design-system` through the operator-tooling system-font mode.
+  Bootstraps the shared Tamdoma operator-tooling design system once per framework install. Validates a fixed operator persona, acquires a concurrency lock, short-circuits when the existing `_operator` deliverable is valid, and coordinates with `design-create-design-system` through the operator-tooling system-font mode. Later default invocations return a clean no-op without writing files.
 model: sonnet
 tools: Read, Write, Glob, Grep, Bash, Task
 output-type: artifact

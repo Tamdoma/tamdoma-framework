@@ -2,7 +2,8 @@
 name: admin-pbn-status
 aliases:
   - pbn-status
-description: Regenerate and report the active satellite-network STATUS.html surface.
+description: |
+  Regenerates and reports the active satellite network's STATUS.html surface without mutating any ledger or blueprint state. Resolves the active network id, reads the network ledger, refreshes the status surface through cast-pbn-status-report when it is stale, and returns the STATUS.html path with a network state summary. Use it to inspect satellite-network progress, site states, and teardown posture at any time.
 version: "1.0.0"
 _schema_version: "3.0.0"
 model: sonnet
@@ -18,7 +19,7 @@ intent_id: status
 
 # admin-pbn-status
 
-Use this operator command to inspect the active satellite network without mutating the ledger.
+Inspects the active satellite network without mutating the ledger.
 
 ## Input
 

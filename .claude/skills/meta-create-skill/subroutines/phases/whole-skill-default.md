@@ -110,7 +110,7 @@ All skills use the kit/libraries structure (with `kit/quickref.md` default-loade
 
 **Add when needed:**
 - `libraries/` + SKILL frontmatter `libraries.required` (bind with digests)
-- `kit/contracts.md` and/or `kit/templates.md` (schemas/templates)
+- `kit/contracts.md`, `kit/templates.md`, or both (schemas/templates)
 - `subroutines/` + SKILL frontmatter `unit_execution:` (parallel unit execution)
 
 ### Format

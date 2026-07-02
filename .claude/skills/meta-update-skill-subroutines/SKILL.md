@@ -295,7 +295,7 @@ When the new subroutine requires additional inputs beyond the base skill's requi
    ```
 3. Derive variant required inputs from `inputs_required` in the subroutine spec
 
-### 5b. Update Context Loading Contract When Conditional
+### Step 8.1: Update Context Loading Contract When Conditional
 
 If the target skill has `context_loading.mode: conditional`, the subroutine spec MUST provide `context_targets` for every new or changed callable subroutine. Verify each target key is lowercase `partition/name`, each referenced library is already present in `libraries.required[]`, and every callable subroutine remains covered. If context targets are missing or incomplete, HALT:
 

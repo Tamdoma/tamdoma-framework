@@ -1,6 +1,7 @@
 ---
 name: admin-select-extensions
-description: Add or remove an allowed extension before its attach point has passed in the active blueprint walk
+description: |
+  Adds or removes one allowed extension from the active blueprint's selected extensions before that extension's attach point has passed. Validates the requested id against the blueprint's extension_points allowlist, re-checks the attach-point boundary against fresh state immediately before writing, appends exactly one selection-log row per applied change, and refuses terminally after the boundary, pointing at /admin-design-mini-blueprint for post-attach upgrades.
 disable-model-invocation: true
 user-invocable: true
 ---

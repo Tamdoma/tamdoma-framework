@@ -2,7 +2,7 @@
 
 ## Purpose
 
-After cooldown, record domain retirement and CF Pages archival outcomes, then archive or mark retryable failure.
+After cooldown, record domain retirement and per-platform hosting retirement outcomes, then archive or mark retryable failure.
 
 ## Required Inputs
 
@@ -23,7 +23,7 @@ After cooldown, record domain retirement and CF Pages archival outcomes, then ar
 7. Load purchase logs.
 8. Record domain retirement decisions.
 9. Record auto-renew warnings without mutation.
-10. Record CF Pages archive operations.
+10. Record hosting retirement operations per platform: CF Pages archives and CF Workers deletions.
 11. Transition to `stage_2_failed` on retryable failures.
 12. Transition to `archived` only when all outcomes are terminal.
 

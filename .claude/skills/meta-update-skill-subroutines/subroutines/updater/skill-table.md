@@ -120,7 +120,7 @@ Replace the Subroutines section with updated content.
 
 Preserve:
 - All content before `## Subroutines`
-- All content after the table (dispatcher pattern note, etc.)
+- All content after the table, including the dispatcher pattern note
 - Table header format
 
 Write the updated file.

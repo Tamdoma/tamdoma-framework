@@ -1,6 +1,7 @@
 ---
 name: admin-factory-update
-description: Gated framework-update entrypoint that fetch/merges upstream, scans the exact merge delta, and conditionally reconciles workspace runtime state so a contract-bearing merge can never silently leave orchestrator state pointing at an obsolete blueprint
+description: |
+  Gated framework-update entrypoint that fetch/merges upstream, scans the exact merge delta, and conditionally reconciles workspace runtime state so a contract-bearing merge can never silently leave orchestrator state pointing at an obsolete blueprint. Use it instead of a bare /admin-fetchmerge whenever pulling framework updates that may rename skills, renumber blueprint phases, or change schemas.
 disable-model-invocation: true
 user-invocable: true
 argument-hint: "(no arguments)"

@@ -2,7 +2,8 @@
 name: admin-pbn-resume
 aliases:
   - pbn-resume
-description: Resume halted satellite-network work or force-reset a non-live site from a known phase.
+description: |
+  Resumes halted satellite-network work or force-resets a non-live site from a known phase. Default mode requires current_state halted and re-enters the halted phase; force-reset mode calls scripts/force-reset.ts, which refuses live and handed-off sites, archives 08-audit/ into an event-indexed failure envelope, and appends a force_reset phase-log entry. Regenerates STATUS.html and never deletes failed evidence.
 version: "1.0.0"
 _schema_version: "3.0.0"
 model: sonnet
@@ -18,7 +19,7 @@ intent_id: resume
 
 # admin-pbn-resume
 
-Use this operator command to re-enter a halted site or reset failed deliverables into an archive envelope.
+Re-enters a halted site or resets failed deliverables into an archive envelope.
 
 ## Input
 

@@ -51,7 +51,7 @@ Startup reads the handoff JSON path from `$ARGUMENTS`, validates `$schema: hando
 bun .claude/skills/admin-pbn-network-teardown/scripts/run-teardown.ts <handoff-path>
 ```
 
-The runtime enforces stable boundary halt codes: `MISSING_INPUT`, `INVALID_HANDOFF`, `MISSING_CONFIRM`, and `MISSING_FIXTURE_ENV`. Stage selection, cooldown, snapshot hashing, report writing, and fixture smoke behavior live in `scripts/teardown-core.ts`.
+The runtime enforces stable boundary halt codes: `MISSING_INPUT`, `INVALID_HANDOFF`, `MISSING_CONFIRM`, and `MISSING_FIXTURE_ENV`. Stage selection, cooldown, snapshot hashing, report writing, and fixture smoke behavior live in `scripts/teardown-core.ts`. Worker deletion (`scripts/run-delete-worker.ts`) depends on the shared libraries `_shared/libraries/cf-workers-deploy` and `_shared/libraries/secret-env`, which are owned outside this skill.
 
 ## Purpose
 
