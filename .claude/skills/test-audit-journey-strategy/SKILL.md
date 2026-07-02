@@ -71,7 +71,7 @@ Scope dispatch map: `intake -> r0/record-intake`; `harvest -> r0/harvest-surface
 
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
-| `finalize/distill-business-strategy` | Distill the completed Journey Strategy audit run into the nine business-strategy consumables plus `SOURCE.md`. | `scope=distill` in `journey-strategy-buildout` extension context after the audit excursion completes. | ordered-only | client_slug, run_path, strategy_output_path | nine strategy consumables + SOURCE.md |
+| `finalize/distill-business-strategy` | Distill the completed Journey Strategy audit run into the nine business-strategy consumables (eight purpose-named files plus `SOURCE.md`). | `scope=distill` in `journey-strategy-buildout` extension context after the audit excursion completes. | ordered-only | client_slug, run_path, strategy_output_path | nine strategy consumables + SOURCE.md |
 | `finalize/promote-deliverable` | Declare the approved Journey Strategy audit run as shared-owned for infrastructure promotion. | `scope=promote` after manual report approval. | ordered-only | client_slug, run_path, approval_path | shared promotion declaration |
 | `phases/build-crm` | Build the R5 CRM audit part. | `scope=crm`. | ordered-only | client_slug, run_path | crm.md |
 | `phases/build-identity` | Build the R4 resonance identity audit part. | `scope=identity`. | ordered-only | client_slug, run_path | identity.md |
