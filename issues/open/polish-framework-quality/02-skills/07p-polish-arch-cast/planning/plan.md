@@ -148,3 +148,4 @@ All 8 skills conform or carry justifications, every relevant runner is green, an
 
 - Materialized from `issues/open/polish-framework-quality.md`; grill rounds 1–4 plus the Phase-02 round bound this brief (2026-07-01).
 - Planning synthesis: merged Codex's four-lane skeleton with Claude's risk ordering, five-family baseline, prose-contract span marking, three-tier rerun policy, conditional shared-constants rule, and LOG-ONLY defect inventory; all forks resolved without operator escalation (2026-07-02).
+- Operator approved the planning synthesis; leaf transitioned P-synth → I-draft (2026-07-02).
