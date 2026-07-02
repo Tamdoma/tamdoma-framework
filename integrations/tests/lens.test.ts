@@ -211,6 +211,30 @@ describe('lens pull', () => {
                   created_at: 1700000000400,
                   updated_at: 1700000000400,
                   resolved_at: null
+                },
+                {
+                  id: 'ann_4',
+                  page_url: 'https://example.com/c',
+                  page_title: 'Page C',
+                  target_type: 'element',
+                  target_json: JSON.stringify({ kind: 'css', css_selector: '.cta-button' }),
+                  comment: 'Adjust button contrast',
+                  status: 'open',
+                  created_at: 1700000000500,
+                  updated_at: 1700000000500,
+                  resolved_at: null
+                },
+                {
+                  id: 'ann_5',
+                  page_url: 'https://example.com/c',
+                  page_title: 'Page C',
+                  target_type: 'element',
+                  target_json: JSON.stringify({ kind: 'css' }),
+                  comment: 'Check this element',
+                  status: 'open',
+                  created_at: 1700000000600,
+                  updated_at: 1700000000600,
+                  resolved_at: null
                 }
               ]
             }),
@@ -226,7 +250,7 @@ describe('lens pull', () => {
     const output = result.output as { json: string; markdown: string };
 
     expect(result.ok).toBe(true);
-    expect(result.count).toBe(3);
+    expect(result.count).toBe(5);
     expect(requests).toEqual([
       'https://lens.example.com/v1/projects/proj_123',
       'https://lens.example.com/v1/projects/proj_123/annotations?status=open'
@@ -247,11 +271,17 @@ describe('lens pull', () => {
       targetType: 'page',
       target: {}
     });
+    expect(snapshot.annotations[3].target).toEqual({ kind: 'css', css_selector: '.cta-button' });
 
     const markdown = fs.readFileSync(output.markdown, 'utf8');
     expect(markdown).toContain('## https://example.com/a');
     expect(markdown).toContain('Fix spacing');
-    expect(markdown).toContain('Whole page');
+    const markdownLines = markdown.split('\n');
+    expect(markdownLines).toContain('- Target: First note');
+    expect(markdownLines).toContain('- Target: #hero');
+    expect(markdownLines).toContain('- Target: .cta-button');
+    expect(markdownLines).toContain('- Target: Whole page');
+    expect(markdownLines).toContain('- Target: No target summary available');
   });
 
   test('fails loudly on invalid target_json instead of writing artifacts', async () => {

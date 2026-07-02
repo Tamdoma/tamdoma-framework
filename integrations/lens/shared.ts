@@ -167,6 +167,9 @@ function formatTargetSummary(targetType: string, target: Record<string, unknown>
   if (targetType === 'element' && typeof target.selector === 'string' && target.selector.trim()) {
     return target.selector.trim();
   }
+  if (targetType === 'element' && typeof target.css_selector === 'string' && target.css_selector.trim()) {
+    return target.css_selector.trim();
+  }
   if (targetType === 'page') {
     return 'Whole page';
   }
