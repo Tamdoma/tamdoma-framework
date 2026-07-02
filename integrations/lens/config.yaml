@@ -2,9 +2,6 @@ integration: lens
 status: active
 
 profiles:
-  local:
-    credentials:
-      api_key_env: LENS_PROJECT_API_KEY_LOCAL
   prod:
     credentials:
       api_key_env: LENS_PROJECT_API_KEY_PROD
@@ -18,7 +15,6 @@ auth:
     - annotations.read
     - annotations.resolve
   base_urls:
-    local: http://127.0.0.1:8787
     prod: https://tamdoma-lens-api-production.withered-silence-050f.workers.dev
 
 commands:
@@ -28,9 +24,6 @@ commands:
   - resolve
 
 settings:
-  project_id_env:
-    local: LENS_PROJECT_ID_LOCAL
-    prod: LENS_PROJECT_ID_PROD
+  project_id_env: LENS_PROJECT_ID_PROD
   documented_credential_envs:
-    - LENS_PARTNER_API_KEY_LOCAL
     - LENS_PARTNER_API_KEY_PROD

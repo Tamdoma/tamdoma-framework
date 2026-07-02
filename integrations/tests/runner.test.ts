@@ -330,6 +330,25 @@ describe('profile resolution', () => {
     expect(fromDefault.name).toBe('local');
   });
 
+  test('defaults to the sole declared profile when neither flag nor env selects one', () => {
+    const config = validateIntegrationConfig({
+      integration: 'lens',
+      status: 'active',
+      profiles: {
+        prod: { credentials: { api_key_env: 'PROD_KEY' } }
+      }
+    });
+
+    const resolved = resolveIntegrationProfile({
+      repoRoot: makeTempDir(),
+      config,
+      args: {},
+      ambientEnv: { PROD_KEY: 'prod' }
+    });
+    expect(resolved.name).toBe('prod');
+    expect(resolved.apiKey).toBe('prod');
+  });
+
   test('rejects integrations that do not declare profiles', () => {
     const config = validateIntegrationConfig({
       integration: 'lens',

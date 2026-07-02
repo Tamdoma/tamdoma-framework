@@ -9,7 +9,7 @@
 - `bun run integration lens pull`
 - `bun run integration lens resolve --id <annotation-id> --confirmed-by-user true`
 
-All commands accept `--profile local|prod` (default `local`, or `TAMDOMA_PROFILE`).
+The integration declares a single `prod` profile — the framework always talks to production Lens, and the runner defaults to an integration's sole declared profile, so no `--profile` flag is needed.
 
 In a clean environment without credentials:
 
@@ -25,19 +25,16 @@ Two distinct, non-interchangeable credential sets with different scope ceilings:
 
 Project set — consumed by the runner commands. Project API keys start with `lenspk_`:
 
-- `LENS_PROJECT_API_KEY_LOCAL` / `LENS_PROJECT_API_KEY_PROD`
-- `LENS_PROJECT_ID_LOCAL` / `LENS_PROJECT_ID_PROD`
+- `LENS_PROJECT_API_KEY_PROD`
+- `LENS_PROJECT_ID_PROD`
 
 Partner set — bootstrap/automation credential for operators; no runner command consumes it. Partner API keys start with `lenspp_`:
 
-- `LENS_PARTNER_API_KEY_LOCAL` / `LENS_PARTNER_API_KEY_PROD`
+- `LENS_PARTNER_API_KEY_PROD`
 
 ## How Agents Reach Lens
 
-Base URLs (from `config.yaml`):
-
-- `prod`: `https://tamdoma-lens-api-production.withered-silence-050f.workers.dev`
-- `local`: `http://127.0.0.1:8787` — presumes a locally running Lens dev server exposing the same `/v1` surface; production smoke verification applies to `prod` only
+Base URL (from `config.yaml`): `https://tamdoma-lens-api-production.withered-silence-050f.workers.dev` — the framework is always attached to production Lens; there is no local profile.
 
 Discovery chain:
 

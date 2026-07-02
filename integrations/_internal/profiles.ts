@@ -39,11 +39,14 @@ export function resolveIntegrationProfile({
   if (!profiles) {
     throw new Error(`Integration "${config.integration}" does not declare profiles`);
   }
+  const profileNames = Object.keys(profiles);
   const requestedProfile = typeof args.profile === 'string'
     ? args.profile.trim()
     : typeof ambientEnv.TAMDOMA_PROFILE === 'string' && ambientEnv.TAMDOMA_PROFILE.trim()
       ? ambientEnv.TAMDOMA_PROFILE.trim()
-      : 'local';
+      : profileNames.length === 1
+        ? profileNames[0]!
+        : 'local';
 
   const profileConfig = profiles[requestedProfile];
   if (!profileConfig) {

@@ -30,7 +30,7 @@ Declaring profiles has two effects:
 - The runner enforces the credential env for every command except `doctor`; `doctor` always runs credential-tolerant and reports missing env names as findings.
 - The secret-env index collects every declared `credentials.api_key_env`, every `settings.*_env` name, and every `settings.documented_credential_envs` entry from active integrations into the root `.env.example` (`.claude/skills/_shared/libraries/secret-env/scripts/verify-secret-env-index.ts`).
 
-Profile selection order: `--profile <name>` flag, then `TAMDOMA_PROFILE`, then `local`.
+Profile selection order: `--profile <name>` flag, then `TAMDOMA_PROFILE`, then the sole declared profile when exactly one exists, then `local`.
 
 Secret material belongs in `profiles.credentials`. Non-secret operational env names (hosts, users, project ids) belong in `settings` as `*_env` keys (a plain string or a per-profile map); the index verifier collects them so the root `.env.example` names every env var an integration reads. Credentials that are documented for operators but consumed by no runner command are declared through `settings.documented_credential_envs` (a string array).
 

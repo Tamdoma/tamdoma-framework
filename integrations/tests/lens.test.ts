@@ -28,16 +28,16 @@ const projectFixture = {
 function createContext(overrides: Partial<IntegrationContext> = {}): IntegrationContext {
   return {
     integration: 'lens',
-    profile: 'local',
+    profile: 'prod',
     baseUrl: 'https://lens.example.com',
     basePath: '/v1',
     args: {},
     artifactDir: makeTempDir(),
     requiredScopes: ['projects.read', 'annotations.read', 'annotations.resolve'],
     apiKey: 'api-key',
-    apiKeyEnv: 'LENS_PROJECT_API_KEY_LOCAL',
-    envValues: { LENS_PROJECT_ID_LOCAL: 'proj_123' },
-    settings: { project_id_env: { local: 'LENS_PROJECT_ID_LOCAL' } },
+    apiKeyEnv: 'LENS_PROJECT_API_KEY_PROD',
+    envValues: { LENS_PROJECT_ID_PROD: 'proj_123' },
+    settings: { project_id_env: 'LENS_PROJECT_ID_PROD' },
     missingCredentialEnv: null,
     agentToken: 'agent-token',
     grantedScopes: ['projects.read', 'annotations.read', 'annotations.resolve'],
@@ -45,8 +45,8 @@ function createContext(overrides: Partial<IntegrationContext> = {}): Integration
       integration: 'lens',
       status: 'active',
       profiles: {
-        local: {
-          credentials: { api_key_env: 'LENS_PROJECT_API_KEY_LOCAL' }
+        prod: {
+          credentials: { api_key_env: 'LENS_PROJECT_API_KEY_PROD' }
         }
       },
       auth: {
@@ -54,12 +54,12 @@ function createContext(overrides: Partial<IntegrationContext> = {}): Integration
         exchange_path: '/auth/token',
         token_field: 'token',
         required_scopes: ['projects.read', 'annotations.read', 'annotations.resolve'],
-        base_urls: { local: 'https://lens.example.com' }
+        base_urls: { prod: 'https://lens.example.com' }
       },
       commands: ['doctor', 'project', 'pull', 'resolve'],
       settings: {
-        project_id_env: { local: 'LENS_PROJECT_ID_LOCAL' },
-        documented_credential_envs: ['LENS_PARTNER_API_KEY_LOCAL', 'LENS_PARTNER_API_KEY_PROD']
+        project_id_env: 'LENS_PROJECT_ID_PROD',
+        documented_credential_envs: ['LENS_PARTNER_API_KEY_PROD']
       }
     },
     ...overrides

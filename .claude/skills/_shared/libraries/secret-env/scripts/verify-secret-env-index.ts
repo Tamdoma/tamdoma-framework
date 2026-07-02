@@ -40,9 +40,9 @@ const LIVE_COVERAGE_EXPECTATIONS: readonly CoverageExpectation[] = [
   { source: "resolveSecretLiterals", names: ["AHREFS_API_KEY", "MONKEY_INDEXER_API_KEY"] },
   { source: "deployAccounts", names: ["TAMDOMA_CF_ACCOUNT_ID", "TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN", "TAMDOMA_GITHUB_REPO_TOKEN"] },
   { source: "frameworkDefaultSecrets", names: ["TAMDOMA_ELEVENLABS_API_KEY"] },
-  { source: "integrationProfileCredentials", names: ["SEO_SPIDER_SSH_KEY_PATH", "LENS_PROJECT_API_KEY_LOCAL", "LENS_PROJECT_API_KEY_PROD"] },
-  { source: "integrationSettingsEnvs", names: ["LENS_PROJECT_ID_LOCAL", "LENS_PROJECT_ID_PROD", "SEO_SPIDER_SSH_HOST", "SEO_SPIDER_SSH_USER"] },
-  { source: "integrationDocumentedCredentialEnvs", names: ["LENS_PARTNER_API_KEY_LOCAL", "LENS_PARTNER_API_KEY_PROD"] },
+  { source: "integrationProfileCredentials", names: ["SEO_SPIDER_SSH_KEY_PATH", "LENS_PROJECT_API_KEY_PROD"] },
+  { source: "integrationSettingsEnvs", names: ["LENS_PROJECT_ID_PROD", "SEO_SPIDER_SSH_HOST", "SEO_SPIDER_SSH_USER"] },
+  { source: "integrationDocumentedCredentialEnvs", names: ["LENS_PARTNER_API_KEY_PROD"] },
 ];
 
 const normalizeRepoPath = (value: string): string => value.replace(/\\/g, "/");
