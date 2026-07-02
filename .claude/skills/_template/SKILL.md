@@ -271,7 +271,7 @@ OUTPUT the INPUT VALIDATION block before proceeding.
 See: `/.claude/skills/_shared/common-boilerplate.md#log-requirements`
 
 Write exactly to `handoff.outputs.log_path`
-Conventional path examples below are example only, not authoritative.
+Conventional path examples below are examples only, not authoritative.
 
 ### Return Format (CC2.x Uniform)
 
