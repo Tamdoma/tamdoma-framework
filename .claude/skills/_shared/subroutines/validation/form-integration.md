@@ -33,28 +33,26 @@ If no form exists on the target page, report **SKIP** and stop.
 
 ### Step 2: Detect the Form Provider
 
-For each form, match the `action` URL against known provider endpoints:
+For each form, classify the `action` URL against known provider rules:
 
-- `https://submit-form.com/<id>` → **Formspark**. Load
-  `.claude/skills/_shared/libraries/formspark/INDEX.md` and run Steps 3–5
-  (the provider branch) in addition to the mode-based checks in Step 6.
-- Any other action URL → no provider branch; run Steps 6–7 only, as before.
+- An action URL satisfying Formspark library rule `endpoint-shape` maps to
+  **Formspark**. Load `.claude/skills/_shared/libraries/formspark/INDEX.md`
+  and run Steps 3-5 (the provider branch) in addition to the mode-based
+  checks in Step 6.
+- Any other action URL -> no provider branch; run Steps 6-7 only, as before.
 
 ### Step 3: Static Delivery Gate (always-on, both modes)
 
-Per library rule `no-raw-formdata`: inspect the submission JavaScript for each
-Formspark form. **FAIL** when a raw `FormData` object is used as the POST body
-sent to a Formspark action.
+Per library rule `no-raw-formdata`: inspect the submission JavaScript for
+Formspark forms and **FAIL** when the POST body expression violates that rule.
 
-- Match the POST **body expression**, not the constructor —
-  `new URLSearchParams(new FormData(form))` is a legitimate URL-encoded body
-  and must not be flagged.
-- Check the sanctioned emitted patterns from `forms/formspark` first (JSON
-  body with both JSON headers per rules `ajax-json-headers` and
-  `ajax-json-body`); fall back to generic heuristics only for hand-written
-  submission code.
-- Scope the gate to code paths posting to a Formspark action; unrelated
-  `FormData` usage (analytics, uploads to other services) is out of scope.
+- Match the POST **body expression**, not setup or constructor code.
+- Do not flag transformations that rule `no-raw-formdata` explicitly allows.
+- Check the sanctioned emitted patterns from `forms/formspark` first by rule ID
+  (`ajax-json-headers`, `ajax-json-body`, `no-raw-formdata`); fall back to
+  generic heuristics only for hand-written submission code.
+- Scope the gate to code paths posting to a Formspark action; unrelated form
+  data handling is out of scope.
 
 This gate needs no browser and no consent; it runs identically in browser and
 fallback modes.
@@ -86,28 +84,27 @@ Immediately before probing, ask the operator one blocking Y/N question:
 > submission.
 
 - **Consent granted:** send exactly one direct HTTP POST to the action URL
-  with both JSON headers and a `JSON.stringify` body (library rules
-  `ajax-json-headers`, `ajax-json-body`). Every field value and
-  `_email.subject` carry the literal label
-  `TAMDOMA VALIDATION TEST — ignore`. The probe is a direct POST — never a
-  browser-driven page submission. Read the `formspark-status` response header
-  (rule `status-header`):
-  - `ok` — delivery evidence recorded.
-  - `empty` on a completed response — the provider dropped the submission:
-    **FAIL** in both modes.
-  - request errored or response incomplete — record
-    `delivery-unverified` and treat as probe-unavailable (**WARN**, not FAIL).
+  using the probe transport required by library rules `ajax-json-headers` and
+  `ajax-json-body`. Every submitted test value and any probe subject/control
+  label carry the literal label `TAMDOMA VALIDATION TEST — ignore`. The probe
+  is a direct POST, never a browser-driven page submission. Interpret the
+  completed response through library rule `status-header`:
+  - recorded-delivery value -> delivery evidence recorded.
+  - dropped-empty value on a completed response -> **FAIL** in both modes.
+  - request errored or response incomplete -> record `delivery-unverified` and
+    treat as probe-unavailable (**WARN**, not FAIL).
 - **Consent declined:** record `delivery-unverified`; verdict is at most
   **WARN**. The probe never fires.
-- **Prompt unanswerable** (non-interactive run): resolve as declined — record
-  `delivery-unverified` and cap at **WARN**. Never assume consent, never
-  hang. This mirrors the `blocked_pending_operator_approval` posture in
+- **Prompt unanswerable** (non-interactive run): resolve as declined - record
+  `delivery-unverified` and cap at **WARN**. Never assume consent, never hang.
+  This mirrors the `blocked_pending_operator_approval` posture in
   `.claude/skills/dev-cf-domain-purchase/libraries/domain-purchase-core.ts`.
 
 In fallback mode a consented probe still runs as a delivery diagnostic: a
-completed response proving `empty` is a **FAIL**; `ok` is recorded as evidence
-but the fallback verdict stays capped at **WARN** because client-side behavior
-was not verified.
+completed response with the library-defined dropped-empty value is a **FAIL**;
+the library-defined recorded-delivery value is recorded as evidence, but the
+fallback verdict stays capped at **WARN** because client-side behavior was not
+verified.
 
 ### Step 6: Check Browser Automation Availability
 
@@ -135,16 +132,16 @@ Step 5 direct POST is the only sanctioned test submission.
 
 Inspect the HTML or template for the Step 1 structure checks and report that
 client-side validation could not be tested from static evidence alone. Steps
-3–5 still apply in full; the verdict is capped at WARN even when a consented
-probe returned `ok`.
+3-5 still apply in full; the verdict is capped at WARN even when a consented
+probe returned the library-defined recorded-delivery value.
 
 ### Step 7: Report Results
 
 Report the mode used, the evidence type inspected, structure results,
 client-side validation status, focus-order findings, provider detection
 outcome, static-gate result, provenance-chain result, the consent decision,
-the probe outcome (`ok` / `empty` / errored / not-run), and whether the
-`delivery-unverified` marker applies.
+the probe outcome from library rule `status-header` (or errored / not-run),
+and whether the `delivery-unverified` marker applies.
 
 ## Output
 
@@ -158,13 +155,15 @@ findings, provider/provenance findings, consent decision, probe outcome, the
 
 - **PASS** - structure checks pass, browser checks confirm healthy
   client-side behavior, the two-link provenance chain holds, and a consented
-  probe asserted `formspark-status: ok`
+  probe asserted the library-defined recorded-delivery value from
+  `status-header`
 - **WARN** - structure passes but delivery is unverified (probe declined,
   unavailable, or errored), with the explicit `delivery-unverified` marker;
   fallback mode never exceeds WARN
 - **FAIL** - structure is broken, client-side validation is missing, the
   static delivery gate is hit, the provenance chain is violated, or a
-  consented completed response proved `formspark-status: empty`
+  consented completed response asserted the library-defined dropped-empty value
+  from `status-header`
 - **SKIP** - no form exists on the target page
 
 ## Usage from Skills

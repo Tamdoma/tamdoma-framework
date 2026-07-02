@@ -34,24 +34,19 @@ emit Formspark form wiring.
 
 ### Step 1: Resolve the Action URL
 
-Build the action URL per library rule `endpoint-shape`:
-`https://submit-form.com/<form_id>`. Never emit the provider echo endpoint.
+Build the action URL per library rule `endpoint-shape`. Do not inline or
+reinterpret provider endpoint details in this subroutine.
 
 ### Step 2: Emit the Form Wiring
 
-Both modes: every `input`, `select`, and `textarea` carries a `name`
-attribute (rule `named-inputs`); include the honeypot field per rule
-`honeypot`.
+Both modes: apply library rules `named-inputs` and `honeypot`.
 
-**Static mode** (rule `static-post`): set the form `action` to the resolved
-URL with a `type="submit"` button; add control fields such as `_redirect` as
-hidden inputs (rule `control-fields`). No submission JavaScript is emitted.
+**Static mode:** emit markup that satisfies library rules `endpoint-shape`,
+`static-post`, and `control-fields`. No submission JavaScript is emitted.
 
-**AJAX mode** (rules `ajax-json-headers`, `ajax-json-body`): the submission
-handler sends one POST to the resolved URL with both JSON headers and a
-`JSON.stringify` body; control fields travel as JSON keys. Never pass a raw
-`FormData` object as the request body (rule `no-raw-formdata`) — collect
-field values into a plain object before serializing.
+**AJAX mode:** emit a submission handler that satisfies library rules
+`endpoint-shape`, `ajax-json-headers`, `ajax-json-body`, `control-fields`,
+and `no-raw-formdata`.
 
 ### Step 3: Hand Off the Declaration Entry
 
@@ -63,7 +58,7 @@ provider: formspark
 form_id: "<form_id>"
 name: "<form_name>"
 owner: "<owner>"
-action: "https://submit-form.com/<form_id>"
+action: "<resolved action URL from endpoint-shape>"
 mode: <static|ajax>
 source: "<caller page/route identifier>"
 source_ref: "<source_ref>"
