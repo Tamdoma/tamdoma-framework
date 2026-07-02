@@ -1,7 +1,7 @@
 # Implementation Plan
 
 Issue root: `issues/open/polish-framework-quality/02-skills/11p-polish-test-skills/`
-Status: checking phase; C-fix repairs completed and awaiting re-check.
+Status: C-ready; review addendum repairs completed and re-check is next.
 
 ## Inherited Intent Snapshot
 
@@ -101,7 +101,7 @@ QA verification run in this pass: `bun run test:audit-pbn-network`, `bun run hoo
 - [x] Record a per-skill Part II disposition in `implementation/ledger.md` for the body prose of the nine skills. Resolved by adding one disposition line per skill under `## Part II Body-Prose Disposition`.
   - [x] One line per skill: conforms, or the reason no provably-identical de-hedge was safe under the frozen-token constraints.
 - [x] Record the deliberate `audit-core.ts` ↔ `audit-io.ts` circular dependency in the ledger's Stage 2a parity note (`audit-io.ts:5` imports `AuditHalt` back from the facade; safe because usage is deferred to call time and all 44 PBN fixtures pass) and add breaking it to the deferred `audit-checks.ts`/`audit-report.ts` remainder for leaf 18.
-- [x] Update this plan's `Status:` line (line 4) — it now records checking-phase C-fix repair completion.
+- [x] Update this plan's `Status:` line (line 4) — it now records C-ready re-check readiness.
 
 ### Review - Codex
 
