@@ -57,12 +57,12 @@ None yet — populated by check-issue when checking runs.
 
 ## Regression Checklist
 
-- [ ] Existing runner tests (happy-path, preflight halts, rate-limit, partial-reject, retry, stdout contract) pass unchanged.
-- [ ] Runner contract shape (fields, one-line stdout JSON) unchanged apart from the new halt code value.
-- [ ] `main()` exit behavior untouched (halted → exit 1).
-- [ ] Host Guard stays in the subroutine; runner performs no sitemap fetch or host validation.
-- [ ] `monkey-indexer-rest.ts` unchanged beyond the single union member; no REST request/parsing behavior change.
-- [ ] Never write or log the resolved `MONKEY_INDEXER_API_KEY`; logs carry only `secret_refs: ["MONKEY_INDEXER_API_KEY"]`.
+- [x] Existing runner tests (happy-path, preflight halts, rate-limit, partial-reject, retry, stdout contract) pass unchanged.
+- [x] Runner contract shape (fields, one-line stdout JSON) unchanged apart from the new halt code value.
+- [x] `main()` exit behavior untouched (halted → exit 1).
+- [x] Host Guard stays in the subroutine; runner performs no sitemap fetch or host validation.
+- [x] `monkey-indexer-rest.ts` unchanged beyond the single union member; no REST request/parsing behavior change.
+- [x] Never write or log the resolved `MONKEY_INDEXER_API_KEY`; logs carry only `secret_refs: ["MONKEY_INDEXER_API_KEY"]`.
 
 ## Rollout Notes
 
