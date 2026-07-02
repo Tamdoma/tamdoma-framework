@@ -1,7 +1,7 @@
 # Implementation Plan
 
 Issue root: `issues/open/polish-framework-quality/02-skills/09p-polish-astro-builder/`
-Status: implemented; check-issue found required fixes (see `## Review Addendum`); leaf in C-fix awaiting repair and re-check.
+Status: implemented; C-fix repair verified by Codex and Claude re-checks; leaf in C-ready, merge-ready awaiting explicit operator approval.
 
 ## Inherited Intent Snapshot
 
@@ -57,7 +57,7 @@ Target surfaces:
 **Stage 0 — baseline and parity harness (no file touched before this completes).**
 
 1. Fresh inventory of all 24 `scripts/` files: line counts, exports, self-test lanes; reconcile against planning counts and record drift.
-2. Registry snapshot into `frozen-tokens.md`: all 11 gate ids, script paths, and per-gate args from `verification-gates.json` (the registry carries no timeout field; snapshot the fields that exist).
+2. Registry snapshot into `frozen-tokens.md`: all 11 gate ids, script paths, per-gate args, and `timeout_ms` fields from `verification-gates.json`.
 3. Build the parity harness: capture per-gate stdout, stderr, and exit codes for every fixture lane into the issue worktree scratch area; `git hash-object` every `kit/` template. The harness is implementation evidence, not a production verifier.
 4. Complete the three-tier frozen-token map: tier 1 byte-exact stdout (canonical-data-source `expected.txt` lane), tier 2 assertion-matched strings (all eight fixture runners), tier 3 prose-cited contract sentences (`kit/contracts.md` §C, `IMAGE_PROP_*`, `SECTION_FIELD_EMPTY`), plus HALT codes and both exports.
 5. Record per-gate baseline runtimes (Decision 6). Confirm `bun run hooks:verify` and the dev-build-astro slice of `framework:verify` green pre-edit.
@@ -101,17 +101,17 @@ Target surfaces:
 - Checked by agent: Claude
 - Checker LLM: Claude Fable 5 (claude-fable-5, Claude Code session)
 - Addendum authored by: Claude
-- Issue state: C-fix
-- Merge readiness: not yet merge-ready
-- Summary: Decomposition, frozen surfaces, and six fixture lanes independently verified green in the worktree, but `bun run hooks:verify` exits 1 there — the dev-build-astro legacy-injection byte snapshot broke on the two library prose edits — so `framework:verify` (which starts with `hooks:verify`) is red too; Codex's findings 2 and 4 trace to issue-folder drift (evidence artifacts lived only in the control root) now reconciled by syncing them into the worktree.
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Re-check independently verified the C-fix repair: the refreshed dev-build-astro legacy-injection snapshot diff exactly mirrors the two intentional library prose edits (same 2 insertions / 6 deletions), and `bun run hooks:verify` plus `bun run framework:verify` pass in the worktree; `frozen-tokens.md` and `parity-notes.md` document the deliberate snapshot refresh. One transient `hooks:parity` failure (1/32) appeared in a single `framework:verify` run and did not reproduce standalone or across two immediate full re-runs; outside this leaf's changed surfaces.
 
 #### Fix Checklist
 
-- [ ] (Confirmed, High) `bun run hooks:verify` exits 1 in the worktree: `✗ dev-build-astro legacy injection remains byte-equivalent` (`.claude/hooks/tests/test-library-injection.ts:212` against `.claude/hooks/tests/fixtures/legacy-full-snapshots/dev-build-astro.txt`, introduced by the polish-hooks-tests leaf and present in this worktree's base). The Stage-3 edits to `libraries/content-collections-guide.md` and `libraries/content-separation-patterns.md` changed injected bytes this cross-leaf snapshot locks; the frozen-token map never captured hook-injection snapshots as a frozen tier, and the stage-boundary "green" runs did not reflect the final worktree state.
-  - [ ] Decide the repair: update `dev-build-astro.txt` to the polished prose (deliberate, documented change recorded in `parity-notes.md`) OR revert the two library edits (pure byte-parity posture). Do not weaken the test.
-  - [ ] Re-run `bun run hooks:verify` in the worktree and record green.
-  - [ ] Re-run `bun run framework:verify` in the worktree and record green.
-  - [ ] Re-check regression items 2 and 3 (unchecked by this review) and add the two `legacy-full-snapshots/*.txt` surfaces to `frozen-tokens.md`.
+- [x] (Confirmed, High) Restore `bun run hooks:verify` in the worktree after the Stage-3 library prose edits changed the dev-build-astro legacy-injection byte snapshot locked by `.claude/hooks/tests/test-library-injection.ts:212`.
+  - [x] Repair chosen: update `dev-build-astro.txt` to the polished prose and document the deliberate change in `parity-notes.md`; the test remains unchanged.
+  - [x] Re-run `bun run hooks:verify` in the worktree and record green.
+  - [x] Re-run `bun run framework:verify` in the worktree and record green.
+  - [x] Re-check regression items 2 and 3 and add the two `legacy-full-snapshots/*.txt` surfaces to `frozen-tokens.md`.
 
 Verified with no required fix: both entrypoint no-arg lanes (exit 1 / exit 2, output shape unchanged) and the `module.exports = { checkHeadSlotCarrier, checkInlineUrlSynthesis };` identity line; `test:canonical-data-sources`, `test:section-required-fields`, `test:n1-content-source`, `test:image-prop-wiring` green in the worktree; `verification-gates.json` and all `kit/` files byte-unchanged versus base `39a9d579`; the four `reference-index.md` rows present and shaped per existing index conventions (directory rows are established, 170+ precedents). On the peer findings: Codex items 2 and 4 reflect the pre-reconciliation worktree snapshot — `frozen-tokens.md`, `parity-notes.md`, and `deferred-ledger.md` exist and are current in the control root (the `## Doc/Code Tensions` there already records `timeout_ms`) and are now synced into the worktree implementation folder; Codex item 3 should be answered against `parity-notes.md` Stage-3 (all 15 libraries were passed with tightening-only edits) or by expanding the pass. Out-of-scope dirt noted: hooks test runs regenerate `.claude/hooks/tests/context-loading-coverage.md` with a `test-library-default-load-missing` row (stale committed doc owned by the hooks-tests surface); restored via checkout during this review.
 
@@ -121,33 +121,22 @@ Verified with no required fix: both entrypoint no-arg lanes (exit 1 / exit 2, ou
 - Checked by agent: Codex
 - Checker LLM: GPT-5 Codex session
 - Addendum authored by: Codex
-- Issue state: C-fix
-- Merge readiness: not yet merge-ready
-- Summary: The verifier split is present and the eight dev-build-astro fixture/self-test lanes pass, but the implementation misses required evidence artifacts, leaves required prose scope incomplete, carries stale grounding, and leaves `hooks:verify` red.
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Re-check verified the C-fix repair. The legacy injection snapshot, issue evidence artifacts, grounding tension, prose-scope reconciliation, and framework verification are clean.
 
 #### Fix Checklist
 
-- [ ] Restore `hooks:verify` green after the library prose edits.
-  - [ ] Reconcile `.claude/hooks/tests/fixtures/legacy-full-snapshots/dev-build-astro.txt` or the prose edits so `.claude/hooks/tests/test-library-injection.ts` passes its dev-build-astro snapshot assertion.
-  - [ ] Re-run `bun run hooks:verify` in the worktree and record the result.
-  - [ ] Re-run `bun run framework:verify` or record an explicit external blocker before re-check.
-- [ ] Add the required issue-root evidence artifacts under this implementation folder.
-  - [ ] Create `implementation/frozen-tokens.md` with the three-tier token map, 11 gate ids, script paths, args, timeout fields, HALT codes, and both verifier exports.
-  - [ ] Create `implementation/parity-notes.md` with per changed file notes, template hash evidence, runtime before/after evidence, and check-22/23/25 lockstep notes.
-  - [ ] Create `implementation/deferred-ledger.md` with the silent catches, regex-vs-parser extraction proposal, three unmigrated walker duplicates, CommonJS/no-TS justification, and any deferred prose forks.
-- [ ] Complete or explicitly reconcile the planned prose scope.
-  - [ ] Address why only 2 of the live 15 `libraries/` files changed when the plan required the library pass plus `SKILL.md` and phase subroutines.
-  - [ ] Polish the remaining scoped prose surfaces or update the plan/artifacts with a reviewer-checkable reason each untouched surface already satisfied Part II.
-  - [ ] Preserve or document frozen-token grep evidence for each changed prose file.
-- [ ] Repair the stale grounding/documentation tension around `verification-gates.json`.
-  - [ ] Update `## Doc/Code Tensions` to reflect that the live registry includes `timeout_ms` fields.
-  - [ ] Ensure the registry snapshot in `frozen-tokens.md` includes those timeout fields instead of repeating the stale "no timeout field" resolution.
+- [x] No required fixes remain after re-check.
+  - [x] `.claude/hooks/tests/test-library-injection.ts` passes with the refreshed dev-build-astro snapshot.
+  - [x] `bun run framework:verify` passes in the active worktree.
+  - [x] Required issue evidence artifacts remain present and current in the active worktree.
 
 ## Regression Checklist
 
 - [x] All eight Node-invoked fixture runners green after every module move in their lane; canonical-data-source `expected.txt` byte-exact.
-- [ ] `bun run hooks:verify` green at every stage boundary and at each Stage-2 module move (embeds `test:image-prop-wiring`). (Unchecked by check-issue 2026-07-02: red in the final worktree state — dev-build-astro legacy-injection snapshot mismatch; see `## Review Addendum`.)
-- [ ] `framework:verify` umbrella green at Stage 0 (baseline) and Stage 4 (final). (Unchecked by check-issue 2026-07-02: `framework:verify` begins with `hooks:verify`, which is red; re-verify after the snapshot repair.)
+- [x] `bun run hooks:verify` green at every stage boundary and at each Stage-2 module move (embeds `test:image-prop-wiring`). (C-fix verification 2026-07-02: `bun run hooks:verify` passed after the dev-build-astro legacy-injection snapshot refresh.)
+- [x] `framework:verify` umbrella green at Stage 0 (baseline) and Stage 4 (final). (C-fix verification 2026-07-02: `bun run framework:verify` passed after the snapshot repair.)
 - [x] Parity-harness stdout/stderr/exit diff empty after every cluster or module move.
 - [x] `verification-gates.json` byte-unchanged; both entrypoint filenames and `module.exports` shape unchanged; check numbering and verdict text byte-stable.
 - [x] `kit/` template `git hash-object` values identical pre/post.
@@ -187,3 +176,6 @@ Both giant verifiers are decomposed behind unchanged entrypoints, all prose meet
 - Implementation synthesis merged both consultant positions and both rebuttal addendums: shared five-stage skeleton adopted; Codex's registry snapshot and plan-before-edit trigger folded in; Claude's parity harness, issue-root artifact placement, in-stage helper adoption, and all-CommonJS default adopted; no fork required an operator call (2026-07-02).
 - Codex review found required fixes: missing evidence artifacts, incomplete prose scope, stale registry grounding, and `hooks:verify` failure after prose edits; routed the leaf back to C-fix (2026-07-02).
 - Claude review (agent: Claude, LLM: Claude Fable 5) confirmed the `hooks:verify` failure as the one substantive defect, verified frozen surfaces and six fixture lanes green, unchecked regression items 2–3, and reconciled the issue-folder drift by merging both reviewer subsections and syncing the three evidence artifacts into the worktree copy — Codex findings 2 and 4 were satisfied in the control root all along; phase already C-fix, no transition written (2026-07-02).
+- C-fix repair refreshed the dev-build-astro legacy injection snapshot to match intentional library prose polish, extended frozen-token evidence to cover both legacy snapshots, verified all eight dev-build-astro lanes, `hooks:verify`, and `framework:verify` green, and closed the Claude/Codex review checklists (2026-07-02).
+- Codex re-check (agent: Codex, LLM: GPT-5 Codex session) found no remaining required fixes, verified `test-library-injection.ts` and `framework:verify` green, and marked the leaf merge-ready pending explicit operator approval (2026-07-02).
+- Claude re-check (agent: Claude, LLM: Claude Fable 5) independently confirmed the C-fix repair — snapshot diff matches the two library edits exactly, `hooks:verify` and `framework:verify` green in the worktree, evidence artifacts current — refreshed the Claude subsection to merge-ready awaiting operator approval, noted one non-reproducing transient `hooks:parity` flake, and reconciled the control-root plan/artifact copies to the worktree state; phase already C-ready, no transition written (2026-07-02).

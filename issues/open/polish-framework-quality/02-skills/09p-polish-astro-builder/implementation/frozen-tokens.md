@@ -30,6 +30,7 @@ All gates `"phases": ["development"]`, `"blocking": true`.
 ## Tier 1 — byte-exact stdout
 
 - `scripts/fixtures/canonical-data-source/*/expected.txt` — the canonical-data-source fixture runner diffs verifier stdout byte-for-byte.
+- `.claude/hooks/tests/fixtures/legacy-full-snapshots/write-content.txt` and `.claude/hooks/tests/fixtures/legacy-full-snapshots/dev-build-astro.txt` — legacy library-injection prompt snapshots asserted by `.claude/hooks/tests/test-library-injection.ts`; the dev-build-astro snapshot was intentionally refreshed during C-fix to match the polished prose.
 - Parity-harness before-image (all 13 lanes' stdout+stderr+exit): session scratchpad `baseline/` (implementation evidence, non-committed). Lanes: canonical-data-sources, section-required-fields, n1-content-source, image-prop-wiring, route-source, analytics-id-gate, schema-conformance, sitemap-shape, nonindexable-archetypes, arch-self-test-markdown, arch-self-test-head-slot, arch-usage-noargs (exit 1), composition-usage-noargs (exit 2, stderr usage line).
 - `kit/` template identities: `git hash-object` of all 22 kit files captured in `baseline/kit-hashes.txt`; kit templates are byte-frozen (comments included).
 

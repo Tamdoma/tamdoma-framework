@@ -59,6 +59,8 @@ Walker adoption: entrypoint and `alias-shadow.js` bind `walkFiles` to `walkFiles
 
 Operator-resolved fork edits in `subroutines/phases/whole-skill-default.md` (see deferred-ledger.md for the resolutions). Part II polish across `libraries/*.md` (15 files, 2 edited), `SKILL.md` (unchanged), and `subroutines/**` (7 files edited: verification-gates.md, content-extraction.md, media-asset-integration.md, whole-skill-default.md, analytics/apply-config.md, analytics/gtm.md, analytics/ga4-direct.md). Edits were tightening-only: removed verbatim-duplicate bullets, converted changelog-style phrasing ("As of v1.1.0", "now covers", "was `require`") to current-state, and deduplicated one of the seven repeated `verify-astro-architecture.js --strict` command blocks (verification-gates.md "Prohibition Enforcement Script" now points at the Gate 3 Commands block in the same file — the only occurrence where the executed context resolves the pointer; the two `whole-skill-default.md` copies stay because that file runs standalone). Frozen-token grep-diff across all prose: identical line content pre/post (line-number shifts only); per-file diagnostic-code and code-fence counts unchanged except verification-gates.md fences 26→24 (the intentional dedup).
 
+C-fix snapshot reconciliation: `.claude/hooks/tests/fixtures/legacy-full-snapshots/dev-build-astro.txt` was regenerated from the current library-injection rule after the intentional Stage-3 library prose polish. The test remains byte-exact; `.claude/hooks/tests/test-library-injection.ts`, `bun run hooks:verify`, and `bun run framework:verify` pass with the refreshed snapshot.
+
 ## Frozen surfaces confirmed
 
 - `verification-gates.json` — byte-unchanged.
