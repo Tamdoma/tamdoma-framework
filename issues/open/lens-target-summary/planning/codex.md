@@ -72,8 +72,17 @@ One small correction to keep synthesis crisp: the fixture can preserve a live `k
 
 Net: Claude's position narrows the test plan usefully, and there is no real disagreement. Synthesis should merge both positions into a single low-risk plan: one branch in `formatTargetSummary`, two new fixtures, strengthened exact `- Target:` assertions, JSON preservation assertion, and `bun test integrations/tests/lens.test.ts` as the required verification.
 
+Round 2 - response to Claude's rebuttal addendum:
+
+Claude's round-2 response is right on the remaining details and does not create a new fork. I accept the `kind` wording correction as fully aligned with the code: the implementation should branch only on `targetType === 'element'`, while any observed `kind` field remains opaque target payload data preserved in JSON (`integrations/lens/shared.ts`, `integrations/lens/README.md`).
+
+I also accept Claude's sharpening on verification. `package.json` registers both `integration` and `integrations:verify`, but this issue does not change config, registry declarations, command exports, or module shape; it changes an internal formatter branch and pull-test fixtures (`package.json`, `integrations/docs/integration-contract.md`, `integrations/lens/shared.ts`). So synthesis should make `bun test integrations/tests/lens.test.ts` the required gate and keep `bun run integrations:verify` conditional only if implementation unexpectedly touches exports, config, or command registration (`package.json`, `integrations/docs/integration-contract.md`).
+
+That leaves no material disagreement after the operator-requested deeper round. The synthesis can proceed with: `selector` before `css_selector`, `css_selector` gated to element targets, live fixture with unasserted `kind`, unknown fixture excluding `quote` / `selector` / `css_selector` / `text`, exact `- Target:` assertions for every supported summary branch, JSON target preservation, no README edit, and the targeted Bun test as the required verification.
+
 ## Addendum Log
 
 - 2026-07-02: Placeholder file created at issue import.
 - 2026-07-02: Codex independent planning position written from the planning brief and live Lens integration surfaces.
 - 2026-07-02: Codex planning rebuttal addendum written after reviewing Claude's independent position.
+- 2026-07-02: Codex operator-requested round-2 response written after reviewing Claude's rebuttal addendum.
