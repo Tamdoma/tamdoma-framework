@@ -39,7 +39,7 @@ The bold names in the sequence above are the **topics**, not the literal `<h2>` 
 - a **mono-kicker** (small uppercase eyebrow) carrying the structural code — e.g. `R3 · RELATABILITY`, `POSITIONING · FCB GRID`, `METHOD · FOUR TRUSTS`, `THE METHOD · R1–R7`. The 7R/stage label lives here.
 - an **impactful `<h2>` headline**: a client-specific claim, tension, or benefit in the reader's own stakes — **never** a generic label like "Who your customer really is".
 
-Headline formula (pick the sharpest per section): **tension** ("Your guests don't book a boat — they book the best day of their holiday"), **benefit/stakes** ("Your calm is the antidote to their anxiety"), or **provocation/claim** ("Nobody in the harbour owns the quiet local day — you can"). ~6–12 words, concrete, no jargon. Write all 16 — the hero headline is the sharpest; the exec/first-move/CTA headlines drive action.
+Headline formula (pick the sharpest per section): **tension** ("Your guests don't book a boat — they book the best day of their holiday"), **benefit/stakes** ("Your calm is the antidote to their anxiety"), or **provocation/claim** ("Nobody in the harbour owns the quiet local day — you can"). ~6–12 words, concrete, no jargon. Write all 17 — the hero headline is the sharpest; the exec/first-move/CTA headlines drive action.
 
 **Brand the methodology — the 7R Tamdoma Framework.** Name it explicitly: a one-line method note near the hero/exec ("This plan runs on the **7R Tamdoma Framework**"), and title the playbook section **"The 7R Tamdoma Framework"** (kicker `THE METHOD · R1–R7`). Each of the seven Rs also gets its own punchy headline — its customer question sharpened (R1 "Can they even find you?", R4 "Do they want your world?"). 7R is Tamdoma's named, ownable IP — surface it as a framework, not a bare acronym.
 
@@ -57,7 +57,7 @@ This is a **communication layer added on top** — it must not change any data, 
 
 Adapt: strong existing brand → shorten recognition, lengthen the playbook; thin intel → say so (honor confidence tags), don't invent. SEO findings live inside the R1/R7 rows — never let them become the whole report.
 
-## The 7R × channel prescription (the body of section 5)
+## The 7R × channel prescription (the body of section 12)
 
 Each row: finding (from VOC) → what to DO → channel. This replaces the old
 SEO-dominated "what we found".
