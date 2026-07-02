@@ -15,7 +15,7 @@ import * as fs from 'fs';
 import * as vm from 'vm';
 import type { SafeRequireErrorType, SafeRequireResult, SafeRequireOptions } from '../types';
 
-export const ErrorTypes: Record<string, SafeRequireErrorType> = {
+export const ErrorTypes: { readonly [K in SafeRequireErrorType]: K } = {
   SYNTAX_ERROR: 'SYNTAX_ERROR',
   REFERENCE_ERROR: 'REFERENCE_ERROR',
   MODULE_NOT_FOUND: 'MODULE_NOT_FOUND',

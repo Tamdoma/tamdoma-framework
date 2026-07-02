@@ -17,6 +17,7 @@ import { parseYamlObject } from '../../frontmatter-utils';
 import { repoRoot, rootSpecDir, workspaceSpecDir } from '../../paths';
 import { getCanonicalSubroutines } from '../../subroutine-registry';
 import type { NormalizedInvocation, EnforcementContext, RuleResult } from '../../../types';
+import type { HandoffObject } from '../../../types/contracts';
 
 interface ManifestUnit {
   unit_id?: string;
@@ -28,6 +29,9 @@ interface ParsedManifest {
   units: ManifestUnit[];
 }
 
+// Not interchangeable with a paths.ts resolveInRepo composition: drive-absolute
+// and backslash-prefixed inputs pass through unchanged here, and unifying that
+// away would flip the enforcement decision for absolute manifest paths.
 function resolveRepoRelativePath(inputPath: string): string {
   if (inputPath.startsWith('/')) {
     return path.join(repoRoot(), inputPath.slice(1));
@@ -82,7 +86,7 @@ function parseManifest(content: string): ParsedManifest | null {
 /**
  * Validate batch execution inputs
  */
-function validateBatchExecution(invocation: NormalizedInvocation, _ctx: EnforcementContext): RuleResult {
+function validateBatchExecution(invocation: NormalizedInvocation): RuleResult {
   const result = makeRuleResult();
 
   // Only validate tamdoma skills
@@ -90,13 +94,15 @@ function validateBatchExecution(invocation: NormalizedInvocation, _ctx: Enforcem
     return result;
   }
 
+  const handoff: HandoffObject | null = invocation.handoff;
+
   // Only validate if handoff exists with inputs
-  if (!invocation.handoff || !(invocation.handoff as Record<string, unknown>).inputs) {
+  if (!handoff || !handoff.inputs) {
     return result;
   }
 
-  const inputs = (invocation.handoff as Record<string, unknown>).inputs as Record<string, unknown>;
-  const subroutines = getCanonicalSubroutines(invocation.handoff as Record<string, unknown>).entries;
+  const inputs = handoff.inputs;
+  const subroutines = getCanonicalSubroutines(handoff).entries;
 
   // Check if this is a batch execution (has batch_id and batch_assignments_path)
   const batchId = inputs.batch_id;
@@ -132,7 +138,6 @@ function validateBatchExecution(invocation: NormalizedInvocation, _ctx: Enforcem
     return result;
   }
 
-  // Resolve path
   const resolvedPath = resolveRepoRelativePath(batchAssignmentsPath);
 
   // File must exist for realpath to work
@@ -180,7 +185,6 @@ function validateBatchExecution(invocation: NormalizedInvocation, _ctx: Enforcem
     return result;
   }
 
-  // Batch validated
   pushNotice(result, 'batch-validated',
     `Batch ${batchId} validated in batch assignments`,
     { skill: invocation.skillName || '', batchId: String(batchId), batchAssignmentsPath });
@@ -203,17 +207,19 @@ const rule = {
       return result;
     }
 
+    const handoff: HandoffObject | null = invocation.handoff;
+
     // Only validate if handoff exists with inputs
-    if (!invocation.handoff || !(invocation.handoff as Record<string, unknown>).inputs) {
+    if (!handoff || !handoff.inputs) {
       return result;
     }
 
-    const inputs = (invocation.handoff as Record<string, unknown>).inputs as Record<string, unknown>;
-    const subroutines = getCanonicalSubroutines(invocation.handoff as Record<string, unknown>).entries;
+    const inputs = handoff.inputs;
+    const subroutines = getCanonicalSubroutines(handoff).entries;
 
     // Check if this is a batch execution - validate batch assignments first
     if (subroutines.some((entry) => entry.startsWith('batch/'))) {
-      return validateBatchExecution(invocation, ctx);
+      return validateBatchExecution(invocation);
     }
 
     // Check if this is a unit execution (has manifest_path and unit_id)
@@ -242,7 +248,6 @@ const rule = {
       return result;
     }
 
-    // Check manifest exists
     if (!fs.existsSync(resolvedPath)) {
       pushBlock(result, 'manifest-not-found',
         `Manifest file not found: ${manifestPath}`,
@@ -250,7 +255,6 @@ const rule = {
       return result;
     }
 
-    // Read and parse manifest
     let manifestContent: string;
     try {
       manifestContent = fs.readFileSync(resolvedPath, 'utf-8');
@@ -269,7 +273,6 @@ const rule = {
       return result;
     }
 
-    // Find unit by ID
     const unit = manifest.units.find(u => u.unit_id === unitId);
     if (!unit) {
       pushBlock(result, 'unit-not-found',
@@ -283,7 +286,6 @@ const rule = {
       return result;
     }
 
-    // Check unit status
     const status = (unit.status || '').toLowerCase();
     if (status !== 'pending') {
       pushBlock(result, 'unit-not-pending',
@@ -292,7 +294,6 @@ const rule = {
       return result;
     }
 
-    // Unit is pending - allow with notice
     pushNotice(result, 'manifest-validated',
       `Unit '${unitId}' validated as pending in manifest`,
       { skill: invocation.skillName || '', unitId, manifestPath });

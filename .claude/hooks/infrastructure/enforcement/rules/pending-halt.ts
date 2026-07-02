@@ -7,17 +7,17 @@
  */
 
 import { makeRuleResult, pushBlock } from '../../hook-logger';
-import type { NormalizedInvocation, EnforcementContext, RuleResult } from '../../../types';
+import type { NormalizedInvocation, EnforcementContext, Rule, RuleResult } from '../../../types';
 import { getPendingHalt } from '../../hook-state';
 
-const rule = {
+const rule: Rule = {
   id: 'pending-halt',
   appliesTo: {
     tools: ['Task', 'Skill'],
-    phase: 'pre' as const
+    phase: 'pre'
   },
 
-  run(invocation: NormalizedInvocation, ctx: EnforcementContext): RuleResult {
+  run(_invocation: NormalizedInvocation, _ctx: EnforcementContext): RuleResult {
     const result = makeRuleResult();
 
     const pendingHalt = getPendingHalt();

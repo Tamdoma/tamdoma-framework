@@ -11,7 +11,8 @@ import { makeRuleResult, pushBlock, pushWarn } from '../../hook-logger';
 import { isTamdomaSkill } from '../normalize';
 import type { NormalizedInvocation, EnforcementContext, RuleResult } from '../../../types';
 
-// validation/ not yet converted to TS
+// Untyped require: these call sites pass skillName as string | null, which the
+// validator's declared invokedSkill?: string parameter rejects under a typed import.
 const { createHandoffValidationContext, validateHandoffSchema } = require('../../../validation/validate-handoff-schema');
 
 const rule = {

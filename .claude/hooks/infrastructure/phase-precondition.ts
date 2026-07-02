@@ -5,7 +5,7 @@ export interface PhaseInputEvaluation {
   shouldRun: boolean;
 }
 
-export async function hashPhaseInputs(phaseInputs: string[]): Promise<string> {
+export async function hashPhaseInputs(phaseInputs: readonly string[]): Promise<string> {
   const entries = await Promise.all(phaseInputs.map(async (inputPath) => ({
     path: inputPath.replace(/\\/g, '/'),
     hash: await hashCanonicalPath(inputPath)
@@ -14,7 +14,7 @@ export async function hashPhaseInputs(phaseInputs: string[]): Promise<string> {
 }
 
 export async function evaluatePhaseInputs(
-  phaseInputs: string[],
+  phaseInputs: readonly string[],
   lastInputHash: string | null,
 ): Promise<PhaseInputEvaluation> {
   const inputHash = await hashPhaseInputs(phaseInputs);
@@ -25,8 +25,8 @@ export async function evaluatePhaseInputs(
 }
 
 export async function shouldRunPhase(
-  phaseInputs: string[],
-  lastHashes: string[],
+  phaseInputs: readonly string[],
+  lastHashes: readonly string[],
 ): Promise<boolean> {
   const evaluation = await evaluatePhaseInputs(phaseInputs, lastHashes.length === 0 ? null : lastHashes[lastHashes.length - 1]);
   return evaluation.shouldRun;

@@ -14,10 +14,9 @@
  */
 
 import * as fs from 'fs';
-import * as path from 'path';
 import { extractFrontmatter, isFrontmatterError, normalizeNewlines } from './frontmatter-utils';
 import { readBlueprint } from './blueprint-resolution';
-import { repoRoot, resolveInClaude, specPath } from './paths';
+import { resolveInClaude, specPath } from './paths';
 
 // ============================================================================
 // Types
@@ -71,17 +70,14 @@ export interface PhaseActorResult {
  * 4. Any named skill -> skill
  */
 export function resolvePhaseActor(phase: ParsedPhase): PhaseActor {
-  // 1. Explicit actor takes precedence
   if (phase.actor) {
     return phase.actor;
   }
 
-  // 2-3. Manual skill: infer from checkpoint
   if (phase.skill === 'manual') {
     return phase.checkpoint ? 'user' : 'system';
   }
 
-  // 4. Named skill
   return 'skill';
 }
 
@@ -100,7 +96,7 @@ function readBlueprintFrontmatter(blueprintName: string): Record<string, unknown
     return null;
   }
 
-  return frontmatter as Record<string, unknown>;
+  return frontmatter;
 }
 
 export function parseBlueprintPhases(blueprintName: string): ParsedPhase[] | null {
@@ -114,7 +110,7 @@ export function parseBlueprintPhases(blueprintName: string): ParsedPhase[] | nul
     return null;
   }
 
-  const validActors: PhaseActor[] = ['user', 'system', 'skill'];
+  const validActors: readonly string[] = ['user', 'system', 'skill'];
   const phases: ParsedPhase[] = [];
 
   for (const item of rawPhases) {
@@ -142,7 +138,7 @@ export function parseBlueprintPhases(blueprintName: string): ParsedPhase[] | nul
       name: phase.name,
       skill: phase.skill.toLowerCase(),
       checkpoint: phase.checkpoint === true,
-      actor: actorValue && validActors.includes(actorValue as PhaseActor)
+      actor: actorValue && validActors.includes(actorValue)
         ? actorValue as PhaseActor
         : null,
       scope: typeof phase.scope === 'string' ? phase.scope : null,
@@ -225,7 +221,7 @@ export interface ActivePhaseSkill {
 
 // Cache for getActivePhaseSkill() — reduces hot-path I/O
 let phaseSkillCache: { key: string; result: ActivePhaseSkill | null; at: number } | null = null;
-const PHASE_SKILL_CACHE_TTL = 2000; // 2 seconds
+const PHASE_SKILL_CACHE_TTL_MS = 2000;
 
 export function invalidatePhaseSkillCache(): void {
   phaseSkillCache = null;
@@ -239,7 +235,7 @@ function hasRegisteredSkill(skillName: string): boolean {
   if (!normalized) return false;
 
   try {
-    const { getSkillByName } = require('./skill-registry');
+    const { getSkillByName } = require('./skill-registry') as typeof import('./skill-registry');
     if (typeof getSkillByName === 'function') {
       return Boolean(getSkillByName(normalized));
     }
@@ -286,10 +282,9 @@ export function getActivePhaseSkill(): ActivePhaseSkill | null {
     if (!indexMatch) return null;
     const currentPhaseIndex = parseInt(indexMatch[1], 10);
 
-    // Check cache
     const cacheKey = `${statePath}:${blueprintName}:${currentPhaseIndex}`;
     if (phaseSkillCache && phaseSkillCache.key === cacheKey &&
-        (Date.now() - phaseSkillCache.at) < PHASE_SKILL_CACHE_TTL) {
+        (Date.now() - phaseSkillCache.at) < PHASE_SKILL_CACHE_TTL_MS) {
       return phaseSkillCache.result;
     }
 
@@ -366,27 +361,23 @@ export function getCurrentPhaseActor(): PhaseActorResult | null {
 
     const stateFm = stateFmMatch[1];
 
-    // Must be in blueprint mode
     const modeMatch = stateFm.match(/mode:\s*(\S+)/);
     if (!modeMatch || modeMatch[1] !== 'blueprint') {
       return null;
     }
 
-    // Need blueprint name
     const blueprintMatch = stateFm.match(/blueprint:\s*(\S+)/);
     if (!blueprintMatch) {
       return null;
     }
     const blueprintName = blueprintMatch[1];
 
-    // Need current_phase_index
     const indexMatch = stateFm.match(/current_phase_index:\s*(\d+)/);
     if (!indexMatch) {
       return null;
     }
     const currentPhaseIndex = parseInt(indexMatch[1], 10);
 
-    // Parse blueprint phases
     const phases = parseBlueprintPhases(blueprintName);
     if (!phases || currentPhaseIndex >= phases.length) {
       return null;

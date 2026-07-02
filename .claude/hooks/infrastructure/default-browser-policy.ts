@@ -80,10 +80,12 @@ function shouldAllowlist(repoRelativePath: string, forceScanPaths: ReadonlySet<s
   return ALLOWLIST_PREFIXES.some(prefix => repoRelativePath.startsWith(prefix));
 }
 
+function listRepoRelativeFiles(rootDir: string, ...segments: string[]): string[] {
+  return walkFiles(path.join(rootDir, ...segments)).map(fullPath => toRepoRelative(rootDir, fullPath));
+}
+
 function gatherSkillMarkdown(rootDir: string): string[] {
-  const skillsRoot = path.join(rootDir, '.claude', 'skills');
-  return walkFiles(skillsRoot)
-    .map(fullPath => toRepoRelative(rootDir, fullPath))
+  return listRepoRelativeFiles(rootDir, '.claude', 'skills')
     .filter(repoRelativePath => {
       if (!repoRelativePath.endsWith('.md')) return false;
       return path.basename(repoRelativePath) === 'SKILL.md' || repoRelativePath.includes('/subroutines/');
@@ -91,30 +93,22 @@ function gatherSkillMarkdown(rootDir: string): string[] {
 }
 
 function gatherHookTypescript(rootDir: string): string[] {
-  const hooksRoot = path.join(rootDir, '.claude', 'hooks');
-  return walkFiles(hooksRoot)
-    .map(fullPath => toRepoRelative(rootDir, fullPath))
+  return listRepoRelativeFiles(rootDir, '.claude', 'hooks')
     .filter(repoRelativePath => repoRelativePath.endsWith('.ts'));
 }
 
 function gatherWorkflowFiles(rootDir: string): string[] {
-  const workflowRoot = path.join(rootDir, '.claude', 'workflow');
-  return walkFiles(workflowRoot)
-    .map(fullPath => toRepoRelative(rootDir, fullPath))
+  return listRepoRelativeFiles(rootDir, '.claude', 'workflow')
     .filter(repoRelativePath => WORKFLOW_TEXT_EXTENSIONS.has(path.extname(repoRelativePath)));
 }
 
 function gatherSkillScripts(rootDir: string): string[] {
-  const skillsRoot = path.join(rootDir, '.claude', 'skills');
-  return walkFiles(skillsRoot)
-    .map(fullPath => toRepoRelative(rootDir, fullPath))
+  return listRepoRelativeFiles(rootDir, '.claude', 'skills')
     .filter(repoRelativePath => repoRelativePath.includes('/scripts/'));
 }
 
 function gatherPackManifests(rootDir: string): string[] {
-  const packsRoot = path.join(rootDir, '.claude', 'browser-packs');
-  return walkFiles(packsRoot)
-    .map(fullPath => toRepoRelative(rootDir, fullPath))
+  return listRepoRelativeFiles(rootDir, '.claude', 'browser-packs')
     .filter(repoRelativePath => repoRelativePath.endsWith('/pack.yaml'));
 }
 
@@ -277,10 +271,11 @@ export function scanDefaultBrowserPolicy(
   const violations = scannedFiles.flatMap(filePath => scanTextFile(filePath, readNormalized(rootDir, filePath)));
   const mcpViolations = scanMcpTools(rootDir);
   const allViolations = [...violations, ...mcpViolations];
+  const filesScanned = scannedFiles.length + (fs.existsSync(path.join(rootDir, '.claude', 'mcp-tools.json')) ? 1 : 0);
 
   return {
     violations: allViolations,
-    filesScanned: scannedFiles.length + (fs.existsSync(path.join(rootDir, '.claude', 'mcp-tools.json')) ? 1 : 0),
-    summary: `default-browser-policy: ${allViolations.length} violations across ${scannedFiles.length + (fs.existsSync(path.join(rootDir, '.claude', 'mcp-tools.json')) ? 1 : 0)} files scanned`,
+    filesScanned,
+    summary: `default-browser-policy: ${allViolations.length} violations across ${filesScanned} files scanned`,
   };
 }

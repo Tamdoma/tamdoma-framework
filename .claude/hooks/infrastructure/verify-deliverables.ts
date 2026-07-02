@@ -134,7 +134,7 @@ export function verifyBatchedDeliverable(manifestPath: string): BatchVerifyResul
     }
 
     const batchDir = path.dirname(absolutePath);
-    const completedBatches = (manifest.completed_batches as number) || 0;
+    const completedBatches = manifest.completed_batches || 0;
 
     for (let i = 1; i <= completedBatches; i++) {
       const batchFilename = `batch-${String(i).padStart(3, '0')}.md`;
@@ -258,9 +258,9 @@ export function generateExpectedPaths(context: ExpectedPathContext): { deliverab
     taskName
   } = context;
 
-  const paths = {
-    deliverables: [] as string[],
-    qaLogs: [] as string[]
+  const paths: { deliverables: string[]; qaLogs: string[] } = {
+    deliverables: [],
+    qaLogs: []
   };
 
   if (agent && deliverableType && deliverableName) {
@@ -278,7 +278,6 @@ export function generateExpectedPaths(context: ExpectedPathContext): { deliverab
   return paths;
 }
 
-// CLI entry point
 if (require.main === module) {
   const args = process.argv.slice(2);
 

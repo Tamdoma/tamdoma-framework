@@ -52,15 +52,12 @@ export function sanitizeBranchName(raw: string): string {
     .replace(/\/-/g, '/')
     .replace(/-\//g, '/');
 
-  // Ensure it starts with alphanumeric
   name = name.replace(/^[^a-z0-9]+/, '');
 
-  // Clamp length
   if (name.length > 50) {
     name = name.slice(0, 50).replace(/-+$/, '');
   }
 
-  // Ensure minimum length
   if (name.length < 3) {
     name = name + '-branch';
   }
@@ -97,8 +94,10 @@ function git(...args: string[]): GitResult<string> {
       timeout: 30_000
     });
     return { ok: true, value: output.trim() };
-  } catch (e: any) {
-    return { ok: false, error: e.stderr?.trim() || e.message };
+  } catch (e) {
+    // execFileSync failures carry the child's stderr (a string under encoding: 'utf8') on the thrown Error
+    const err = e as Error & { stderr?: string };
+    return { ok: false, error: err.stderr?.trim() || err.message };
   }
 }
 
@@ -169,25 +168,21 @@ export function gitHasChanges(): boolean {
 export function gitTrackedChanges(): string[] {
   const files: string[] = [];
 
-  // Modified tracked files (staged and unstaged)
   const diff = git('diff', '--name-only', 'HEAD');
   if (diff.ok && diff.value) {
     files.push(...diff.value.split('\n').filter(Boolean));
   }
 
-  // Staged files not yet committed
   const staged = git('diff', '--name-only', '--cached');
   if (staged.ok && staged.value) {
     files.push(...staged.value.split('\n').filter(Boolean));
   }
 
-  // Untracked files
   const untracked = git('ls-files', '--others', '--exclude-standard');
   if (untracked.ok && untracked.value) {
     files.push(...untracked.value.split('\n').filter(Boolean));
   }
 
-  // Deduplicate
   return [...new Set(files)];
 }
 
@@ -211,9 +206,7 @@ export function gitCommit(message: string): GitResult<string> {
   const commitResult = git('commit', '-m', sanitized);
   if (!commitResult.ok) return commitResult;
 
-  // Get the SHA of the commit we just made
-  const sha = git('rev-parse', 'HEAD');
-  return sha;
+  return git('rev-parse', 'HEAD');
 }
 
 // ============================================================================
@@ -225,19 +218,17 @@ export function gitCommit(message: string): GitResult<string> {
  * Switches to target first, then merges source.
  */
 export function gitMerge(source: string, target: string): GitMergeResult {
-  // Switch to target
   const switchResult = gitSwitchBranch(target);
   if (!switchResult.ok) {
     return { success: false, conflict: false, error: switchResult.error };
   }
 
-  // Merge source
   const mergeResult = git('merge', source, '--no-ff');
   if (mergeResult.ok) {
     return { success: true, conflict: false };
   }
 
-  // Check if it's a merge conflict
+  // Porcelain status "UU" marks unmerged paths, i.e. a conflict rather than another merge failure
   const status = git('status', '--porcelain');
   const isConflict = status.ok && status.value?.includes('UU');
 

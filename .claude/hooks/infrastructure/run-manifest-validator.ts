@@ -5,7 +5,7 @@ import {
 } from './pack-manifest-shared';
 import type { ValidationError, ValidationResult } from './pack-manifest-shared';
 
-const ALLOWED_RUN_KEYS = new Set([
+const ALLOWED_RUN_KEYS: ReadonlySet<string> = new Set([
   'workspace',
   'phase',
   'pack_id',

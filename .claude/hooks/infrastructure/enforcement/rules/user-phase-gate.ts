@@ -17,16 +17,16 @@
 
 import { makeRuleResult, pushBlock } from '../../hook-logger';
 import { getCurrentPhaseActor } from '../../phase-actor';
-import type { NormalizedInvocation, EnforcementContext, RuleResult } from '../../../types';
+import type { NormalizedInvocation, EnforcementContext, Rule, RuleResult } from '../../../types';
 
-const rule = {
+const rule: Rule = {
   id: 'user-phase-gate',
   appliesTo: {
     tools: ['Task', 'Skill'],
-    phase: 'pre' as const
+    phase: 'pre'
   },
 
-  run(invocation: NormalizedInvocation, ctx: EnforcementContext): RuleResult {
+  run(invocation: NormalizedInvocation, _ctx: EnforcementContext): RuleResult {
     const result = makeRuleResult();
 
     const phaseInfo = getCurrentPhaseActor();

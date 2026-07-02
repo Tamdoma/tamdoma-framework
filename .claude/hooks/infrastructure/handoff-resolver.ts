@@ -10,6 +10,7 @@ import { validateOutputPathPolicy, validatePathSecurity } from './path-security'
 import { parseBlueprintPhases } from './phase-actor';
 import { listAvailableBlueprints } from './blueprint-resolution';
 import { activeApplicableRefs, loadActiveInvariants, releasedBySupersession } from './operator-invariants';
+import { escapeRegex } from './enforcement/normalize';
 import type {
   HandoffObject,
   InputManifest,
@@ -189,16 +190,12 @@ function repoRelative(value: string): string {
   return value.replace(/^\/+/, '');
 }
 
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
 function defaultFileExists(repoRelativePath: string): boolean {
   return fs.existsSync(resolveInRepo(repoRelativePath));
 }
 
 function wildcardSegmentMatches(pattern: string, value: string): boolean {
-  return new RegExp(`^${pattern.split('*').map(escapeRegExp).join('.*')}$`).test(value);
+  return new RegExp(`^${pattern.split('*').map((segment) => escapeRegex(segment)).join('.*')}$`).test(value);
 }
 
 function expandWildcardSegments(currentDir: string, remainingSegments: string[], matchedSegments: string[]): string[] {
@@ -301,17 +298,29 @@ function resolveChosenVariant(input: ResolverInput, draftHandoff: HandoffObject,
   };
 }
 
-function applyPageAssemblyFidelityDerivation(
-  input: ResolverInput,
-  draftHandoff: HandoffObject,
-  dependencies: Record<string, DependencyEntry>,
-  resolvedFields: ResolverField[],
-  ambiguousFields: ResolverField[],
-  missingFields: ResolverField[],
-  verificationActions: VerificationAction[],
-  nextSteps: OrchestratorNextStep[],
-  fileExists: (repoRelativePath: string) => boolean
-): void {
+interface PageAssemblyFidelityDerivationTarget {
+  input: ResolverInput;
+  draftHandoff: HandoffObject;
+  dependencies: Record<string, DependencyEntry>;
+  resolvedFields: ResolverField[];
+  ambiguousFields: ResolverField[];
+  missingFields: ResolverField[];
+  verificationActions: VerificationAction[];
+  nextSteps: OrchestratorNextStep[];
+  fileExists: (repoRelativePath: string) => boolean;
+}
+
+function applyPageAssemblyFidelityDerivation({
+  input,
+  draftHandoff,
+  dependencies,
+  resolvedFields,
+  ambiguousFields,
+  missingFields,
+  verificationActions,
+  nextSteps,
+  fileExists
+}: PageAssemblyFidelityDerivationTarget): void {
   if (input.scope !== PAGE_ASSEMBLY_SCOPE || draftHandoff.fidelity_sources !== undefined) {
     return;
   }
@@ -526,7 +535,7 @@ export function draft(input: ResolverInput): ResolverReport {
   const handledInputKeys = new Set<string>();
   const excludedKeys = deltaExcludedKeys(draftHandoff.delta);
 
-  applyPageAssemblyFidelityDerivation(
+  applyPageAssemblyFidelityDerivation({
     input,
     draftHandoff,
     dependencies,
@@ -536,7 +545,7 @@ export function draft(input: ResolverInput): ResolverReport {
     verificationActions,
     nextSteps,
     fileExists
-  );
+  });
 
   for (const entry of requiredEntries) {
     handledInputKeys.add(entry.key);

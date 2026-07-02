@@ -28,7 +28,7 @@ export interface ResolvedInvariantRef {
 }
 
 const INVARIANT_ID_PATTERN = /^INV-[0-9]+$/;
-const SUPPORTED_RECIPE_KINDS = new Set<string>(['artifact-matrix', 'artifact-presence']);
+const SUPPORTED_RECIPE_KINDS: ReadonlySet<string> = new Set(['artifact-matrix', 'artifact-presence']);
 
 function defaultFileExists(relativePath: string): boolean {
   return fs.existsSync(resolveInRepo(relativePath));
@@ -59,7 +59,19 @@ function loadSchema(): Record<string, unknown> {
   return yaml.load(defaultReadFile(schemaPath())) as Record<string, unknown>;
 }
 
-const validateDeclaration = new Ajv2020({ allErrors: true, strict: false }).compile(loadSchema());
+// Mirrors operator-invariant.schema.yaml: superseded_by is required exactly when status is "superseded".
+interface ParsedDeclarationBase {
+  id: string;
+  declared_at: OperatorInvariantDeclaration['declared_at'];
+  applies_to?: OperatorInvariantDeclaration['applies_to'];
+  verify_recipe: OperatorInvariantDeclaration['verify_recipe'];
+}
+
+type ParsedDeclarationFrontmatter =
+  | (ParsedDeclarationBase & { status: 'active'; superseded_by?: string })
+  | (ParsedDeclarationBase & { status: 'superseded'; superseded_by: string });
+
+const validateDeclaration = new Ajv2020({ allErrors: true, strict: false }).compile<ParsedDeclarationFrontmatter>(loadSchema());
 
 function parseFrontmatter(content: string, sourcePath: string): Record<string, unknown> {
   const normalized = content.replace(/\r\n/g, '\n');
@@ -93,14 +105,7 @@ function parseDeclaration(content: string, sourcePath: string): OperatorInvarian
       .join('; ');
     throw new Error(`INV_INVALID_DECLARATION: ${sourcePath}: ${detail}`);
   }
-  const parsed = raw as {
-    id: string;
-    declared_at: OperatorInvariantDeclaration['declared_at'];
-    applies_to?: OperatorInvariantDeclaration['applies_to'];
-    status: 'active' | 'superseded';
-    superseded_by?: string;
-    verify_recipe: OperatorInvariantDeclaration['verify_recipe'];
-  };
+  const parsed: ParsedDeclarationFrontmatter = raw;
   if (parsed.status === 'active') {
     return {
       id: parsed.id,
@@ -116,7 +121,7 @@ function parseDeclaration(content: string, sourcePath: string): OperatorInvarian
     declared_at: parsed.declared_at,
     applies_to: parsed.applies_to,
     status: 'superseded',
-    superseded_by: parsed.superseded_by as string,
+    superseded_by: parsed.superseded_by,
     verify_recipe: parsed.verify_recipe,
     path: sourcePath
   };

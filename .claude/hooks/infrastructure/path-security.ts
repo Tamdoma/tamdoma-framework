@@ -30,7 +30,7 @@ export function validatePathSecurity(inputPath: unknown, key: string): string | 
     return `Invalid path for input ${key}: UNC paths not allowed`;
   }
 
-  const sensitivePatterns: RegExp[] = [
+  const sensitivePatterns = [
     /^\.git([/\\]|$)/i,
     /[/\\]\.git([/\\]|$)/i,
     /^\.env/i,
@@ -43,15 +43,15 @@ export function validatePathSecurity(inputPath: unknown, key: string): string | 
     }
   }
 
-  const validPrefixes: string[] = [
+  const validPrefixes = [
     '/.spec/', '.spec/',
     '/.claude/', '.claude/',
     '/.temp/', '.temp/',
     './',
     ...getWorkspaceSpecPrefixes()
   ];
-  const isValidPrefix: boolean = validPrefixes.some(prefix => inputPath.startsWith(prefix));
-  const isRelative: boolean = inputPath === '.' || /^[a-zA-Z0-9_]/.test(inputPath);
+  const isValidPrefix = validPrefixes.some(prefix => inputPath.startsWith(prefix));
+  const isRelative = inputPath === '.' || /^[a-zA-Z0-9_]/.test(inputPath);
 
   if (!isValidPrefix && !isRelative) {
     return `Invalid path for input ${key}: must be repo-relative (start with /.spec/, .spec/, /.claude/, .claude/, /.temp/, .temp/, or relative path)`;
@@ -61,12 +61,12 @@ export function validatePathSecurity(inputPath: unknown, key: string): string | 
 }
 
 export function validateOutputPathPolicy(outputPath: string, key: string): string | null {
-  const allowedOutputPrefixes: string[] = [
+  const allowedOutputPrefixes = [
     '/.spec/', '.spec/',
     '/.temp/', '.temp/',
     ...getWorkspaceSpecPrefixes()
   ];
-  const hasAllowedPrefix: boolean = allowedOutputPrefixes.some(prefix => outputPath.startsWith(prefix));
+  const hasAllowedPrefix = allowedOutputPrefixes.some(prefix => outputPath.startsWith(prefix));
 
   if (!hasAllowedPrefix) {
     return `Invalid output path for ${key}: outputs must target /.spec/ or /.temp/ directories, got: ${outputPath}`;

@@ -15,9 +15,8 @@ import { specPath } from '../../paths';
 import { parseBlueprintPhases, computePhaseSlots, getSlotForPhaseIndex } from '../../phase-actor';
 import { getCanonicalSubroutines } from '../../subroutine-registry';
 import type { NormalizedInvocation, EnforcementContext, RuleResult } from '../../../types';
-
-// validation/ not yet converted to TS
-const { validatePhaseSequence } = require('../../../validation/validate-phase-sequence');
+import type { HandoffObject } from '../../../types/contracts';
+import { validatePhaseSequence } from '../../../validation/validate-phase-sequence';
 
 const rule = {
   id: 'phase-sequence',
@@ -35,16 +34,16 @@ const rule = {
     }
 
     // For Task tool, use handoff-derived validation
-    const handoff = invocation.handoff as Record<string, unknown> | null;
+    const handoff: HandoffObject | null = invocation.handoff;
     if (invocation.tool === 'Task' && handoff) {
-      const handoffWork = handoff.work as Record<string, unknown> | undefined;
-      const handoffDelta = handoff.delta as Record<string, unknown> | undefined;
-      const handoffInputs = handoff.inputs as Record<string, unknown> | undefined;
+      const handoffWork = handoff.work;
+      const handoffDelta = handoff.delta;
+      const handoffInputs = handoff.inputs;
       const subroutines = getCanonicalSubroutines(handoff).entries;
       const phaseResult = validatePhaseSequence({
         skillName: invocation.skillName,
-        phaseName: (handoff.phase as string | null) || null,
-        scope: (handoff.scope as string | null) || null,
+        phaseName: handoff.phase || null,
+        scope: handoff.scope || null,
         subroutine: subroutines[0] || null,
         workItems: Array.isArray(handoffWork?.items) ? handoffWork.items as string[] : null,
         deltaItemsInScope: Array.isArray(handoffDelta?.items_in_scope) ? handoffDelta.items_in_scope as string[] : null,
@@ -77,7 +76,7 @@ const rule = {
       }
 
       try {
-        const phases = parseBlueprintPhases(handoff.blueprint as string);
+        const phases = parseBlueprintPhases(handoff.blueprint);
         if (!phases || phases.length === 0) {
           pushBlock(result, 'phase-sequence', `Blueprint ${handoff.blueprint} not found or has no readable phases`);
           return result;
@@ -87,8 +86,8 @@ const rule = {
 
         // Find requested phase index
         let requestedPhaseIndex = -1;
-        const requestedPhase = handoff.phase as string | undefined;
-        const requestedScope = (handoff.scope as string)?.toLowerCase();
+        const requestedPhase = handoff.phase;
+        const requestedScope = handoff.scope?.toLowerCase();
         const skillName = invocation.skillName!.toLowerCase();
 
         for (let i = 0; i < phases.length; i++) {
@@ -126,7 +125,7 @@ const rule = {
               `Unknown phase "${requestedPhase || requestedScope}" for skill ${invocation.skillName} in blueprint ${handoff.blueprint}`);
             return result;
           }
-          // No phase/scope provided and skill not in blueprint â€” utility skill, allow
+          // No phase/scope provided and skill not in blueprint - utility skill, allow
           return result;
         }
 

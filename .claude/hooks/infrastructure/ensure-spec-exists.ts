@@ -62,8 +62,7 @@ function ensureActiveWorkspaceArtifactRoot(): boolean {
   }
 
   const parsed = parseYamlObject(fs.readFileSync(manifestPath, 'utf8'));
-  const scope = parsed.scope === 'global' ? 'global' : 'named';
-  if (scope !== 'named') {
+  if (parsed.scope === 'global') {
     return false;
   }
 

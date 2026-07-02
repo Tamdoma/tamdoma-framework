@@ -22,6 +22,7 @@ import {
   coerceOps,
   coerceOutputs,
   DESCRIPTION_MAX_LENGTH,
+  isPlainRecord,
   PACK_ID_PATTERN,
   SEMVER_PATTERN,
   validateInterceptionManifestFields,
@@ -120,6 +121,10 @@ export function isValidPackId(id: string): boolean {
   return PACK_ID_PATTERN.test(id);
 }
 
+function isPackStatus(value: string): value is PackStatus {
+  return (PACK_STATUSES as readonly string[]).includes(value);
+}
+
 function packsRoot(): string {
   return resolveInClaude('browser-packs');
 }
@@ -175,21 +180,20 @@ function parsePackYaml(manifestPath: string): { data: unknown; error: string | n
 }
 
 function coerceManifest(raw: unknown): PackManifest | null {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
-  const record = raw as Record<string, unknown>;
-  const id = typeof record.id === 'string' ? record.id : null;
-  const version = typeof record.version === 'string' ? record.version : null;
-  const description = typeof record.description === 'string' ? record.description : null;
-  const status = typeof record.status === 'string' ? record.status : 'candidate';
+  if (!isPlainRecord(raw)) return null;
+  const id = typeof raw.id === 'string' ? raw.id : null;
+  const version = typeof raw.version === 'string' ? raw.version : null;
+  const description = typeof raw.description === 'string' ? raw.description : null;
+  const status = typeof raw.status === 'string' ? raw.status : 'candidate';
   if (!id || !version || !description) return null;
-  if (!PACK_STATUSES.includes(status as PackStatus)) return null;
+  if (!isPackStatus(status)) return null;
 
-  const inputs = coerceInputs(record.inputs);
-  const ops = coerceOps(record.ops);
-  const outputs = coerceOutputs(record.outputs);
+  const inputs = coerceInputs(raw.inputs);
+  const ops = coerceOps(raw.ops);
+  const outputs = coerceOutputs(raw.outputs);
   if (inputs === null || ops === null || outputs === null) return null;
 
-  return { id, version, description, status: status as PackStatus, inputs, ops, outputs };
+  return { id, version, description, status, inputs, ops, outputs };
 }
 
 // ============================================================================
@@ -206,12 +210,12 @@ export function validateManifest(raw: unknown, source: string): ValidationResult
   const errors: ValidationError[] = [];
   const push = (field: string, message: string) => errors.push({ field: `${source}:${field}`, message });
 
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+  if (!isPlainRecord(raw)) {
     push('<root>', 'manifest must be a YAML mapping');
     return { valid: false, errors };
   }
 
-  const record = raw as Record<string, unknown>;
+  const record = raw;
 
   const id = record.id;
   if (typeof id !== 'string') push('id', 'required string is missing');
@@ -231,7 +235,7 @@ export function validateManifest(raw: unknown, source: string): ValidationResult
   if (status !== undefined) {
     if (typeof status !== 'string') {
       push('status', 'must be a string when present');
-    } else if (!PACK_STATUSES.includes(status as PackStatus)) {
+    } else if (!isPackStatus(status)) {
       push('status', `must be one of [${PACK_STATUSES.join(', ')}], got "${status}"`);
     }
   }
@@ -241,7 +245,7 @@ export function validateManifest(raw: unknown, source: string): ValidationResult
   const declaredInputNames =
     Array.isArray(record.inputs)
       ? record.inputs
-          .filter((input): input is Record<string, unknown> => typeof input === 'object' && input !== null && !Array.isArray(input))
+          .filter(isPlainRecord)
           .map((input) => input.name)
           .filter((name): name is string => typeof name === 'string')
       : [];
@@ -269,7 +273,7 @@ export function validatePack(id: string): ValidationResult {
   const source = normalizeRegistryPath(manifestPath);
 
   if (!fs.existsSync(docPath)) {
-    errors.push({ field: `${normalizeRegistryPath(docPath)}`, message: 'pack.md (prose doc) is required alongside pack.yaml' });
+    errors.push({ field: normalizeRegistryPath(docPath), message: 'pack.md (prose doc) is required alongside pack.yaml' });
   }
 
   if (!fs.existsSync(manifestPath)) {
@@ -286,8 +290,8 @@ export function validatePack(id: string): ValidationResult {
   const result = validateManifest(parsed.data, source);
   errors.push(...result.errors);
 
-  if (result.valid && parsed.data && typeof parsed.data === 'object' && !Array.isArray(parsed.data)) {
-    const manifestId = (parsed.data as Record<string, unknown>).id;
+  if (result.valid && isPlainRecord(parsed.data)) {
+    const manifestId = parsed.data.id;
     if (typeof manifestId === 'string' && manifestId !== id) {
       errors.push({
         field: `${source}:id`,

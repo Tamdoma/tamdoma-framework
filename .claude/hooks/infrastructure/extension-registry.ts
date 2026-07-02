@@ -82,10 +82,6 @@ export interface ExtensionRegistryResult {
 
 const EXTENSION_ID_PATTERN = /^[a-z][a-z0-9-]*$/;
 
-function defaultRoot(): string {
-  return repoRoot();
-}
-
 function extensionRoot(root: string): string {
   return path.join(root, '.claude', 'extensions');
 }
@@ -319,7 +315,7 @@ function coerceManifest(raw: Record<string, unknown>): ExtensionManifest {
   };
 }
 
-export function listExtensionDirectories(rootDir: string = defaultRoot()): ExtensionDirectoryEntry[] {
+export function listExtensionDirectories(rootDir: string = repoRoot()): ExtensionDirectoryEntry[] {
   const root = path.resolve(rootDir);
   const extensionsRoot = extensionRoot(root);
   if (!fs.existsSync(extensionsRoot)) return [];
@@ -342,7 +338,7 @@ export function listExtensionDirectories(rootDir: string = defaultRoot()): Exten
     .sort((left, right) => left.id.localeCompare(right.id));
 }
 
-export function readExtensionRegistry(rootDir: string = defaultRoot()): ExtensionRegistryResult {
+export function readExtensionRegistry(rootDir: string = repoRoot()): ExtensionRegistryResult {
   const root = path.resolve(rootDir);
   const extensions: ExtensionDefinition[] = [];
   const findings: ExtensionRegistryFinding[] = [];

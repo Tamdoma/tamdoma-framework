@@ -50,10 +50,7 @@ interface PromotionResult {
 }
 
 function normalizeOwnership(value: unknown): OutputOwnership | null {
-  if (value === 'workspace' || value === 'shared') {
-    return value;
-  }
-  return null;
+  return value === 'workspace' || value === 'shared' ? value : null;
 }
 
 function getPrimaryDeliverablePath(handoff: ParsedHandoff | null | undefined): string | null {
@@ -280,7 +277,7 @@ function runGit(args: string[]): Error | null {
     return null;
   }
 
-  const message = `${result.stderr?.toString() || result.stdout?.toString() || 'git command failed'}`.trim();
+  const message = (result.stderr?.toString() || result.stdout?.toString() || 'git command failed').trim();
   return new Error(message || 'git command failed');
 }
 
@@ -368,17 +365,10 @@ export function promoteSharedDeliverableForHandoff(inputPath: string): Promotion
   }
 
   const promotedMarker = readPromotedMarker(roots.localRootPath);
-  if (promotedMarker === roots.sharedRootRelative && fs.existsSync(roots.sharedRootPath)) {
-    return {
-      attempted: true,
-      promoted: false,
-      alreadyPromoted: true,
-      localRootRelative: roots.localRootRelative,
-      sharedRootRelative: roots.sharedRootRelative
-    };
-  }
-
-  if (fs.existsSync(roots.sharedRootPath) && !fs.existsSync(roots.localRootPath)) {
+  if (
+    (promotedMarker === roots.sharedRootRelative && fs.existsSync(roots.sharedRootPath)) ||
+    (fs.existsSync(roots.sharedRootPath) && !fs.existsSync(roots.localRootPath))
+  ) {
     return {
       attempted: true,
       promoted: false,

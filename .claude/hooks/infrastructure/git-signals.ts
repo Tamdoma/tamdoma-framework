@@ -8,7 +8,7 @@
  */
 
 import * as crypto from 'crypto';
-import { readHookState, writeHookState } from './hook-state';
+import { readHookState, writeHookState } from './hook-state-core';
 import { loadGitConfig } from './git-config';
 
 // ============================================================================
@@ -65,7 +65,7 @@ export function enqueueGitSignal(signal: Omit<GitSignal, 'id' | 'createdAt'>): v
     createdAt: new Date().toISOString()
   };
 
-  (state.git_queue as GitSignal[]).push(fullSignal);
+  state.git_queue.push(fullSignal);
   writeHookState(state);
 }
 
@@ -75,7 +75,7 @@ export function enqueueGitSignal(signal: Omit<GitSignal, 'id' | 'createdAt'>): v
  */
 export function dequeueGitSignal(): GitSignal | undefined {
   const state = readHookState(true);
-  const queue = state.git_queue as GitSignal[] | undefined;
+  const queue = state.git_queue;
 
   if (!queue || queue.length === 0) {
     return undefined;
@@ -92,7 +92,7 @@ export function dequeueGitSignal(): GitSignal | undefined {
  */
 export function peekGitSignal(): GitSignal | undefined {
   const state = readHookState();
-  const queue = (state.git_queue as GitSignal[] | undefined) || [];
+  const queue = state.git_queue || [];
   return queue.length > 0 ? queue[0] : undefined;
 }
 
@@ -101,7 +101,7 @@ export function peekGitSignal(): GitSignal | undefined {
  */
 export function peekGitQueue(): GitSignal[] {
   const state = readHookState();
-  return (state.git_queue as GitSignal[] | undefined) || [];
+  return state.git_queue || [];
 }
 
 /**
@@ -110,7 +110,7 @@ export function peekGitQueue(): GitSignal[] {
  */
 export function removeGitSignal(signalId: string): boolean {
   const state = readHookState(true);
-  const queue = state.git_queue as GitSignal[] | undefined;
+  const queue = state.git_queue;
 
   if (!queue || queue.length === 0) {
     return false;
@@ -133,8 +133,6 @@ export function removeGitSignal(signalId: string): boolean {
 
 /**
  * Shared emitter for git commit signals.
- * Used by posttool-task, posttool-skill, and resolveCheckpointGate
- * to avoid code divergence.
  */
 export function emitGitCommitSignal(opts: {
   phase?: string;
@@ -145,7 +143,6 @@ export function emitGitCommitSignal(opts: {
   const config = loadGitConfig();
   if (!config.enabled) return;
 
-  // Check granular config
   if (opts.phase && !config.commit_on_phase_complete) return;
   if (!opts.phase && opts.skill && !config.commit_on_task_complete) return;
 
@@ -167,7 +164,7 @@ export function emitGitCommitSignal(opts: {
  */
 export function getGitState(): GitState | undefined {
   const state = readHookState();
-  return state.git_state as GitState | undefined;
+  return state.git_state;
 }
 
 /**

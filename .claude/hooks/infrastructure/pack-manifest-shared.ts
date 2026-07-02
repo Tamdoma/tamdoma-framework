@@ -131,6 +131,26 @@ export function isPackSecretEnvReference(value: unknown): value is PackSecretEnv
   return isPackInputReference(value.secret_env);
 }
 
+function isPackInputType(value: string): value is PackInputType {
+  return (VALID_INPUT_TYPES as readonly string[]).includes(value);
+}
+
+function isPackOutputFormat(value: string): value is PackOutputFormat {
+  return (VALID_OUTPUT_FORMATS as readonly string[]).includes(value);
+}
+
+function isPackManifestBrowserOp(value: string): value is PackManifestBrowserOp {
+  return (PACK_MANIFEST_BROWSER_OPS as readonly string[]).includes(value);
+}
+
+function isPackInterceptionMutationMode(value: string): value is PackInterceptionMutationMode {
+  return (PACK_INTERCEPTION_MUTATION_MODES as readonly string[]).includes(value);
+}
+
+function isPackInterceptionScopeScheme(value: string): value is PackInterceptionScopeScheme {
+  return (PACK_INTERCEPTION_SCOPE_SCHEMES as readonly string[]).includes(value);
+}
+
 function hasSecretEnvBindingKey(value: unknown): value is Record<'secret_env', unknown> {
   if (!isPlainRecord(value)) return false;
   return Object.prototype.hasOwnProperty.call(value, 'secret_env');
@@ -222,7 +242,7 @@ function validateInterceptionMutationModes(
       });
       return;
     }
-    if (!PACK_INTERCEPTION_MUTATION_MODES.includes(mode as PackInterceptionMutationMode)) {
+    if (!isPackInterceptionMutationMode(mode)) {
       errors.push({
         field: `${source}:mutation_modes[${index}]`,
         message: `must be one of [${PACK_INTERCEPTION_MUTATION_MODES.join(', ')}], got "${mode}"`,
@@ -262,7 +282,7 @@ function validateInterceptionScope(
 
     if (typeof entry.scheme !== 'string') {
       errors.push({ field: `${fieldBase}.scheme`, message: 'required string is missing' });
-    } else if (!PACK_INTERCEPTION_SCOPE_SCHEMES.includes(entry.scheme as PackInterceptionScopeScheme)) {
+    } else if (!isPackInterceptionScopeScheme(entry.scheme)) {
       errors.push({
         field: `${fieldBase}.scheme`,
         message: `must be one of [${PACK_INTERCEPTION_SCOPE_SCHEMES.join(', ')}], got "${entry.scheme}"`,
@@ -341,9 +361,9 @@ export function coerceInputs(raw: unknown): PackInput[] | null {
     const name = typeof item.name === 'string' ? item.name : null;
     const type = typeof item.type === 'string' ? item.type : null;
     if (!name || !type) return null;
-    if (!VALID_INPUT_TYPES.includes(type as PackInputType)) return null;
+    if (!isPackInputType(type)) return null;
 
-    const entry: PackInput = { name, type: type as PackInputType };
+    const entry: PackInput = { name, type };
     if (typeof item.required === 'boolean') entry.required = item.required;
     if (typeof item.default === 'string') entry.default = item.default;
     if (Array.isArray(item.values)) {
@@ -362,9 +382,9 @@ export function coerceOps(raw: unknown): PackOp[] | null {
     if (!isPlainRecord(item)) return null;
     const op = typeof item.op === 'string' ? item.op : null;
     if (!op) return null;
-    if (!(PACK_MANIFEST_BROWSER_OPS as readonly string[]).includes(op)) return null;
+    if (!isPackManifestBrowserOp(op)) return null;
 
-    const entry: PackOp = { op: op as PackManifestBrowserOp };
+    const entry: PackOp = { op };
     if (item.with !== undefined) {
       if (!isPlainRecord(item.with)) return null;
       entry.with = item.with;
@@ -387,9 +407,9 @@ export function coerceOutputs(raw: unknown): PackOutput[] | null {
     const format = typeof item.format === 'string' ? item.format : null;
     if (!name || !format) return null;
     if (!PACK_OUTPUT_NAME_PATTERN.test(name)) return null;
-    if (!VALID_OUTPUT_FORMATS.includes(format as PackOutputFormat)) return null;
+    if (!isPackOutputFormat(format)) return null;
 
-    const entry: PackOutput = { name, format: format as PackOutputFormat };
+    const entry: PackOutput = { name, format };
     if (typeof item.description === 'string') entry.description = item.description;
     outputs.push(entry);
   }
@@ -403,34 +423,35 @@ export function validatePackInputs(raw: unknown, source: string, field: string, 
   }
 
   raw.forEach((input, idx) => {
+    const fieldBase = `${source}:${field}[${idx}]`;
     if (!isPlainRecord(input)) {
-      errors.push({ field: `${source}:${field}[${idx}]`, message: 'must be a YAML mapping' });
+      errors.push({ field: fieldBase, message: 'must be a YAML mapping' });
       return;
     }
     if (typeof input.name !== 'string') {
-      errors.push({ field: `${source}:${field}[${idx}].name`, message: 'required string is missing' });
+      errors.push({ field: `${fieldBase}.name`, message: 'required string is missing' });
     } else if (!PACK_INPUT_NAME_PATTERN.test(input.name)) {
       errors.push({
-        field: `${source}:${field}[${idx}].name`,
+        field: `${fieldBase}.name`,
         message: `must match pattern ${PACK_INPUT_NAME_PATTERN.source}`,
       });
     }
 
     if (typeof input.type !== 'string') {
-      errors.push({ field: `${source}:${field}[${idx}].type`, message: 'required string is missing' });
-    } else if (!VALID_INPUT_TYPES.includes(input.type as PackInputType)) {
+      errors.push({ field: `${fieldBase}.type`, message: 'required string is missing' });
+    } else if (!isPackInputType(input.type)) {
       errors.push({
-        field: `${source}:${field}[${idx}].type`,
+        field: `${fieldBase}.type`,
         message: `must be one of [${VALID_INPUT_TYPES.join(', ')}], got "${input.type}"`,
       });
     }
 
     if (input.required !== undefined && typeof input.required !== 'boolean') {
-      errors.push({ field: `${source}:${field}[${idx}].required`, message: 'must be true or false' });
+      errors.push({ field: `${fieldBase}.required`, message: 'must be true or false' });
     }
     if (input.values !== undefined) {
       if (!Array.isArray(input.values) || !input.values.every((value) => typeof value === 'string')) {
-        errors.push({ field: `${source}:${field}[${idx}].values`, message: 'must be an array of strings' });
+        errors.push({ field: `${fieldBase}.values`, message: 'must be an array of strings' });
       }
     }
   });
@@ -454,33 +475,34 @@ export function validatePackOps(
 
   const allowedOpKeys = new Set(['op', 'with']);
   raw.forEach((entry, idx) => {
+    const fieldBase = `${source}:${field}[${idx}]`;
     if (!isPlainRecord(entry)) {
-      errors.push({ field: `${source}:${field}[${idx}]`, message: 'must be a YAML mapping' });
+      errors.push({ field: fieldBase, message: 'must be a YAML mapping' });
       return;
     }
     for (const key of Object.keys(entry)) {
       if (!allowedOpKeys.has(key)) {
         errors.push({
-          field: `${source}:${field}[${idx}].${key}`,
+          field: `${fieldBase}.${key}`,
           message: `unknown op key "${key}" - only \`op\` and \`with\` are permitted`,
         });
       }
     }
     if (typeof entry.op !== 'string') {
-      errors.push({ field: `${source}:${field}[${idx}].op`, message: 'required string is missing' });
-    } else if (!(PACK_MANIFEST_BROWSER_OPS as readonly string[]).includes(entry.op)) {
+      errors.push({ field: `${fieldBase}.op`, message: 'required string is missing' });
+    } else if (!isPackManifestBrowserOp(entry.op)) {
       errors.push({
-        field: `${source}:${field}[${idx}].op`,
+        field: `${fieldBase}.op`,
         message: `must be one of [${PACK_MANIFEST_BROWSER_OPS.join(', ')}], got "${entry.op}"`,
       });
     } else if (isReservedInterceptionOp(entry.op) && !isInterceptionOpAllowed(entry.op)) {
       errors.push({
-        field: `${source}:${field}[${idx}].op`,
+        field: `${fieldBase}.op`,
         message: `reserved interception op "${entry.op}" is not activated; allowlisted ops: ${listAllowedInterceptionOps()}`,
       });
     }
     if (entry.with !== undefined && !isPlainRecord(entry.with)) {
-      errors.push({ field: `${source}:${field}[${idx}].with`, message: 'must be a YAML mapping when present' });
+      errors.push({ field: `${fieldBase}.with`, message: 'must be a YAML mapping when present' });
     }
     if (isPlainRecord(entry.with)) {
       const opName = typeof entry.op === 'string' ? entry.op : '<unknown-op>';
@@ -488,7 +510,7 @@ export function validatePackOps(
         if (hasSecretEnvBindingKey(withValue)) {
           if (!isPackSecretEnvReference(withValue)) {
             errors.push({
-              field: `${source}:${field}[${idx}].with.${withKey}`,
+              field: `${fieldBase}.with.${withKey}`,
               message: '{ secret_env } binding must be { secret_env: "<UPPER_SNAKE>" } or { secret_env: { input: "<name>" } }',
             });
             continue;
@@ -496,7 +518,7 @@ export function validatePackOps(
 
           if (typeof withValue.secret_env !== 'string' && !declaredInputs.includes(withValue.secret_env.input)) {
             errors.push({
-              field: `${source}:${field}[${idx}].with.${withKey}`,
+              field: `${fieldBase}.with.${withKey}`,
               message: `unknown input reference "${withValue.secret_env.input}"`,
             });
             continue;
@@ -504,7 +526,7 @@ export function validatePackOps(
 
           if (!isSecretFieldAllowed(opName, withKey)) {
             errors.push({
-              field: `${source}:${field}[${idx}].with.${withKey}`,
+              field: `${fieldBase}.with.${withKey}`,
               message: `{ secret_env } binding is not permitted on op field "${opName}.${withKey}"; allowlisted fields: ${listAllowlistedSecretFields()}`,
             });
           }
@@ -514,13 +536,13 @@ export function validatePackOps(
         if (!isPackInputReference(withValue)) continue;
         if (!declaredInputs.includes(withValue.input)) {
           errors.push({
-            field: `${source}:${field}[${idx}].with.${withKey}`,
+            field: `${fieldBase}.with.${withKey}`,
             message: `unknown input reference "${withValue.input}"`,
           });
         }
         if (isSecretFieldAllowed(opName, withKey)) {
           errors.push({
-            field: `${source}:${field}[${idx}].with.${withKey}`,
+            field: `${fieldBase}.with.${withKey}`,
             message: `input-reference binding is not permitted on secret-typed op field "${opName}.${withKey}"; use { secret_env: "<NAME>" } instead`,
           });
         }
@@ -537,40 +559,41 @@ export function validatePackOutputs(raw: unknown, source: string, field: string,
 
   const allowedOutputKeys = new Set(['name', 'format', 'description']);
   raw.forEach((entry, idx) => {
+    const fieldBase = `${source}:${field}[${idx}]`;
     if (!isPlainRecord(entry)) {
-      errors.push({ field: `${source}:${field}[${idx}]`, message: 'must be a YAML mapping' });
+      errors.push({ field: fieldBase, message: 'must be a YAML mapping' });
       return;
     }
 
     for (const key of Object.keys(entry)) {
       if (!allowedOutputKeys.has(key)) {
         errors.push({
-          field: `${source}:${field}[${idx}].${key}`,
+          field: `${fieldBase}.${key}`,
           message: `unknown output key "${key}" - only \`name\`, \`format\`, and \`description\` are permitted`,
         });
       }
     }
 
     if (typeof entry.name !== 'string') {
-      errors.push({ field: `${source}:${field}[${idx}].name`, message: 'required string is missing' });
+      errors.push({ field: `${fieldBase}.name`, message: 'required string is missing' });
     } else if (!PACK_OUTPUT_NAME_PATTERN.test(entry.name)) {
       errors.push({
-        field: `${source}:${field}[${idx}].name`,
+        field: `${fieldBase}.name`,
         message: `must match pattern ${PACK_OUTPUT_NAME_PATTERN.source}`,
       });
     }
 
     if (typeof entry.format !== 'string') {
-      errors.push({ field: `${source}:${field}[${idx}].format`, message: 'required string is missing' });
-    } else if (!VALID_OUTPUT_FORMATS.includes(entry.format as PackOutputFormat)) {
+      errors.push({ field: `${fieldBase}.format`, message: 'required string is missing' });
+    } else if (!isPackOutputFormat(entry.format)) {
       errors.push({
-        field: `${source}:${field}[${idx}].format`,
+        field: `${fieldBase}.format`,
         message: `must be one of [${VALID_OUTPUT_FORMATS.join(', ')}], got "${entry.format}"`,
       });
     }
 
     if (entry.description !== undefined && typeof entry.description !== 'string') {
-      errors.push({ field: `${source}:${field}[${idx}].description`, message: 'must be a string when present' });
+      errors.push({ field: `${fieldBase}.description`, message: 'must be a string when present' });
     }
   });
 }

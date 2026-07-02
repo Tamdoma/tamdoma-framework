@@ -36,7 +36,7 @@ interface SectionMetadata {
 
 interface VerifyResult {
   verified: boolean;
-  reason?: string;
+  reason?: 'not_tracked' | 'modified' | 'read_error';
   expected?: string;
   actual?: string;
   error?: string;
@@ -51,7 +51,7 @@ interface VerifyAllResult {
   matched: number;
   modified: number;
   missing: number;
-  details: Array<{ path: string; status: string }>;
+  details: Array<{ path: string; status: 'MATCH' | 'MODIFIED' | 'MISSING/ERROR' }>;
 }
 
 /**
@@ -66,7 +66,7 @@ export function hash(content: string): string {
  */
 export function loadRegistry(): ChecksumRegistry {
   try {
-    return JSON.parse(fs.readFileSync(registryPath(), 'utf8'));
+    return JSON.parse(fs.readFileSync(registryPath(), 'utf8')) as ChecksumRegistry;
   } catch {
     return { files: {}, updated: new Date().toISOString() };
   }

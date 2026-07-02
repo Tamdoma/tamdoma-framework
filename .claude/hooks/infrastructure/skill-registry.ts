@@ -118,7 +118,7 @@ function extractNameFallback(content: string): string | null {
 function parseSkillFile(filePath: string): SkillInfo | null {
   try {
     const content = fs.readFileSync(filePath, 'utf8');
-    const fm = extractFrontmatter(content) as Frontmatter | null;
+    const fm = extractFrontmatter(content);
 
     if (isFrontmatterError(fm)) {
       const fallbackName = extractNameFallback(content);
@@ -260,7 +260,7 @@ function readSkillFrontmatter(skillName: string): { frontmatter: Frontmatter; sk
     return null;
   }
 
-  const fm = extractFrontmatter(skillContent) as Frontmatter | null;
+  const fm = extractFrontmatter(skillContent);
   if (!fm || isFrontmatterError(fm)) return null;
 
   return { frontmatter: fm, skillPath: fullSkillPath };
@@ -380,9 +380,9 @@ function runSelfTest(): SelfTestResults {
       results.failed++;
       results.details.push({ test: 'registry_builds', status: 'FAIL', info: 'No skills found' });
     }
-  } catch (e: any) {
+  } catch (e) {
     results.failed++;
-    results.details.push({ test: 'registry_builds', status: 'FAIL', info: e.message });
+    results.details.push({ test: 'registry_builds', status: 'FAIL', info: (e as Error).message });
   }
 
   try {
@@ -395,9 +395,9 @@ function runSelfTest(): SelfTestResults {
       results.failed++;
       results.details.push({ test: 'manifest_loading', status: 'FAIL', info: 'Expected manifest not available' });
     }
-  } catch (e: any) {
+  } catch (e) {
     results.failed++;
-    results.details.push({ test: 'manifest_loading', status: 'FAIL', info: e.message });
+    results.details.push({ test: 'manifest_loading', status: 'FAIL', info: (e as Error).message });
   }
 
   try {
@@ -409,9 +409,9 @@ function runSelfTest(): SelfTestResults {
       results.failed++;
       results.details.push({ test: 'unknown_skill_returns_null', status: 'FAIL', info: 'Unknown skill did not return null' });
     }
-  } catch (e: any) {
+  } catch (e) {
     results.failed++;
-    results.details.push({ test: 'unknown_skill_returns_null', status: 'FAIL', info: e.message });
+    results.details.push({ test: 'unknown_skill_returns_null', status: 'FAIL', info: (e as Error).message });
   }
 
   return results;
