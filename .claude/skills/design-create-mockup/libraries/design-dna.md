@@ -1,11 +1,6 @@
 # Design DNA
 ## A Multi-Dimensional Classification System for Modern Web Design
 
-**Version:** 2.1  
-**Last Updated:** January 2026
-
----
-
 ## Overview
 
 Design aesthetics aren't a flat list of trends—they're **combinations of attributes across multiple dimensions**. This document provides a comprehensive framework for understanding, categorizing, and creating web design styles.

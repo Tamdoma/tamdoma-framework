@@ -40,7 +40,7 @@ The prep agent reads expensive shared context once. Each build agent reads only 
 | Resource | Prep Agent (reads once) | Build Agent (reads per-variant) |
 |----------|------------------------|-------------------------------|
 | `tokens.yaml` | ~8 KB | ~8 KB (must inject into Tailwind) |
-| `design-dna.md` (1785 lines) | ~25 KB | 0 (DNA selection already done) |
+| `design-dna.md` (~1800 lines) | ~25 KB | 0 (DNA selection already done) |
 | WebSearch results (2+ queries) | ~15 KB/query | 0 (trends in assignments) |
 | Industry Fit Guide analysis | ~5 KB | 0 (fit scores in assignments) |
 | `_variant-assignments.yaml` | Writes | ~1-2 KB (reads own entry only) |

@@ -1,7 +1,7 @@
 ---
 name: design-create-components
 description: |
-  Extracts reusable design component library from chosen mockup variant. Creates comp-* design component definitions as isolated blocks. Builds component map JSON with Astro mapping. Produces Atomic Design taxonomy categorized design components. Creates developer handoff component system for build.
+  Extracts a reusable design component library from the chosen mockup variant. Defines comp-* components as isolated blocks, builds the component-map JSON with Astro mapping, categorizes components with the Atomic Design taxonomy, and produces the developer handoff component system for the build.
 version: "1.0.0"
 _schema_version: "3.0.0"
 model: opus
