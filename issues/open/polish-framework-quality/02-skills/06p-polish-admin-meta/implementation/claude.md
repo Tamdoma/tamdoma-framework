@@ -1,27 +1,70 @@
 # Position
 
-Pending independent implementation position for `polish-admin-meta`. To be written from `implementation/plan.md` and inherited `planning/plan.md` and live codebase context only, without reading the peer consultant file.
+The planning brief resolved every fork, so the implementation question is purely operational: in what order to touch 29 live folders (25 `admin-*` + 4 `meta-*`, re-confirmed against the tree this pass) so that frozen surfaces are provably untouched, every script gets its Part I measurement, and each batch lands behind a green gate before the next batch starts. `.claude/skills/`
+
+My position: execute as gated lanes with a checkpoint commit and a frozen-token grep-diff after each lane, and reorder one planning workstream — run the script audit (Workstream C) *before* polishing script-bearing prose (planning Batch 3), not after. The script-bearing SKILL.mds describe what the scripts do (teardown stage ordering, reconciliation semantics, merge ranges); auditing the scripts first means the prose pass writes against audited script reality and each of those folders is opened exactly once. `.claude/skills/admin-pbn-network-teardown/scripts/teardown-core.ts`, `.claude/skills/admin-apply-framework-update/scripts/run-reconcile.ts`
+
+The frozen-token map must be a machine artifact, not prose: a flat greppable list (one token per line — the 12 bootstrap halt codes, the teardown `HaltCode` members, all 9 pbn `intent_id` values, `context_loading.mode` values, `context: fork`, `disable-model-invocation`, alias names, dispatch-table keys, checkpoint strings, `DONE`/`Log:` literals, `run-delete-worker.ts`'s `_shared` import names) kept in the scratch/work area during execution. After every lane, grep each token against the pre-edit and post-edit tree and require identical hit locations. A prose map cannot be mechanically diffed; a token list can. `.claude/skills/admin-pbn-network-teardown/scripts/contracts.ts`, `.claude/skills/admin-bootstrap-operator-ds/scripts/pre-gate-core.test.ts`, `.claude/workflow/scripts/test-satellite-network-blueprint.ts`, `.claude/hooks/infrastructure/skill-registry.ts`
+
+Parity notes should live in two places with distinct jobs: one line per changed file in the lane's checkpoint commit message (durable, diff-adjacent), and a consolidated per-file parity table plus the deferred-findings record appended to `implementation/plan.md` under `## Review Addendum` at completion (the surface check-issue reads). No new canonical files in the issue root.
 
 # Recommended Direction
 
-Pending.
+Ordered execution structure (each lane ends: gates green → frozen-token grep-diff empty → checkpoint commit):
+
+1. **Lane 0 — baseline.** Re-enumerate the glob live; build the token list; run and capture baseline output of `skills:scan`, `test:pbn-network-teardown`, `pre-gate-core.test.ts`, `test:satellite-network-blueprint`, `framework:verify`, `hooks:verify`. A pre-existing red gate halts the leaf before any edit — never polish on a red baseline. `package.json`
+2. **Lane 1 — 11 pbn wrappers (prose).** Part II §4 token economy; grep-prove boilerplate verbatim-ness first; aliases, `intent_id`, checkpoint effects byte-identical. The `admin-pbn-teardown-abort` `## Input` trial is its own commit inside this lane: add the section in the sibling wrappers' exact prose shape, run `skills:scan` plus a sibling structural diff, revert if either fails; never in the same commit as any other change. `.claude/hooks/scripts/scan-skill-shape.ts`
+3. **Lane 2 — ordinary admin lifecycle skills (prose).** Part II body pass; Step-0/DONE-format dedup only where the pointer form already exists in `_shared/common-boilerplate.md` (consume-only — leaf 05 owns that file); literal `DONE`/`Log:` tokens stay in place; add the missing command lines to `admin-review-handoff` and `admin-schema-sync` as parity-noted clarity fixes. `.claude/skills/_shared/common-boilerplate.md`
+4. **Lane 3 — script audit (all scripts, Part I).** Measure every script in code-weight order (`teardown-core.ts` 934, bootstrap core 724, `run-reconcile.ts` 432, `run-fixtures.ts` runners, `run-delta-scan.ts` 109, connectors, `resolve-gate.ts`, `force-reset.ts`), recording per script: conformed as-is / edited with parity note / declined with justification. Before any `require.main` → `import.meta.main` edit, grep the tree for `require(` consumption of that file; one idiom edit per file per commit, fixture runner green after each. Document `run-delete-worker.ts`'s `_shared` dependency (one line in the teardown SKILL.md). No benchmarks (Decision 6, cold paths). `.claude/docs/quality-standards.md`
+5. **Lane 4 — script-bearing skills' prose.** Teardown safety prose polished around the frozen halt codes, confirm gates, cooldown semantics, archive/report artifact names, and stage ordering; update skills' merge-range and reconciliation prose preserved exactly; written against Lane 3's audit findings. `.claude/skills/admin-pbn-network-teardown/SKILL.md`
+6. **Lane 5 — meta family.** Pure-Manifest Convention reduced to one statement in `meta-create-blueprint`; `### 5b.` renumbering in `meta-update-skill-subroutines` only after a repo-wide grep for step-number references ("step 5b", "5b.", section links); ALL-CAPS token-economy pass with every literal halt token intact; `meta-create-skill` diffed against `_template` structure after every edit (template wins on divergence, no template edits). `.claude/workflow/skill-shape-contract.md`
+7. **Lane 6 — descriptions + index + closeout.** `description` rewrites (third person, 40–80 words, meaning-preserving), each pbn wrapper description grepped against `test-satellite-network-blueprint.ts` for substring matches first; reference-index rows only where a purpose statement actually changed; full gate suite; final whole-leaf diff audit; consolidated parity table and deferred findings (`version:` gaps, `LIVE_WORKFLOW_STATES` drift, `_schema_version` unenforced, rejected helper dedup) into `## Review Addendum`. `.claude/docs/reference-index.md`
+
+Gate cadence: `skills:scan` after every lane touching any SKILL.md (it is a single fast bun script); `test:pbn-network-teardown` after any lane touching teardown owner/wrappers/connectors; `pre-gate-core.test.ts` after any bootstrap change; targeted runners on touch; `framework:verify` + `hooks:verify` + `hooks:typecheck` at Lane 3 exit and Lane 6. The teardown fixtures and bootstrap test are explicit-run — no umbrella covers them. `package.json`
+
+All code edits happen in the issue worktree per implement-issue mechanics; consult artifacts and state stay in the control root.
 
 # Risks
 
-Pending.
+- Baseline rot: the tree can change between this planning-time inventory and execution (this leaf is `p`-parallel with siblings in phase 02). Lane 0's live re-enumeration and baseline gate capture are the mitigation; if a sibling leaf merges mid-execution, re-run Lane 0 before continuing. `.claude/skills/`
+- Grep-diff false green: a frozen token can keep identical hit counts while the sentence around it inverts meaning (e.g. "halt with MISSING_CONFIRM" → "do not halt with MISSING_CONFIRM"). The token grep-diff is necessary, not sufficient — the per-file parity note must assert semantic preservation, and the diff audit reads the surrounding lines for every token hit that moved.
+- Shared `teardown` intent branch: three pbn skills share one `intent_id` on a single test branch of `test-satellite-network-blueprint.ts:373` — an edit that looks safe in one wrapper can break the assertion via a sibling. Treat those three wrappers as one parity unit inside Lane 1. `.claude/workflow/scripts/test-satellite-network-blueprint.ts`
+- Renumbering fallout: `### 5b.` references may hide in subroutine files, hooks prose, or fixtures outside `meta-update-skill-subroutines` itself; the pre-grep must be repo-wide, not folder-local.
+- Description substring coupling: wrapper descriptions may be asserted by the blueprint test; editing before grepping converts a prose fix into a red gate late in Lane 6.
+- Lane 3 scope temptation: measuring every script invites modernization drift. The discipline is binding: measurement is universal, edits are per-file parity changes, and "conformed as-is" or "declined with justification" are first-class outcomes, not failures.
 
 # Simpler Alternative
 
-Pending.
+If execution is cut short, the recorded-deferral path from planning applies: complete Lanes 0–2 and 5–6 (prose only), run Lane 3 as measurement-only with every script's Part I outcome recorded as "deferred with justification," and skip Lane 4's prose-against-audit rework. This keeps the Done Means honest (every script measured, justifications recorded) at the cost of shipping no script edits. It is a fallback to record explicitly if taken, not a default.
 
 # Checklist
 
-Pending.
+- [ ] Lane 0: live glob re-enumeration; frozen-token list built as a flat greppable file in the scratch area; all six baseline gates run and captured green.
+- [ ] Lane 1: wrapper token-economy pass; boilerplate verbatim-ness grep recorded; three shared-`teardown`-intent wrappers handled as one parity unit; `## Input` trial as isolated commit with `skills:scan` + sibling parity, reverted on failure.
+- [ ] Lane 2: ordinary admin Part II pass; anchor-backed dedup only; `DONE`/`Log:` literals byte-identical in place; `admin-review-handoff` + `admin-schema-sync` command lines added with parity notes.
+- [ ] Lane 3: Part I measurement table covering every script with per-script outcome (conform/edit/decline+justification); `require(` consumption grep before any idiom edit; one idiom edit per file per commit with fixture runner green; `run-delete-worker.ts` `_shared` dependency documented.
+- [ ] Lane 4: script-bearing prose polished against audit findings; halt codes, confirm gates, cooldown semantics, artifact names, stage ordering, merge-range and reconciliation prose byte-identical where frozen.
+- [ ] Lane 5: Pure-Manifest single statement; `5b` renumbering gated on repo-wide reference grep; ALL-CAPS economy with halt tokens intact; `meta-create-skill` vs `_template` diff after each edit.
+- [ ] Lane 6: description rewrites (40–80 words, third person) with test-substring grep first; index rows only on purpose change; full gate suite green; whole-leaf diff audit; consolidated parity table + deferred findings into `## Review Addendum`.
+- [ ] Every lane exits with: gates for touched surfaces green, frozen-token grep-diff empty, one checkpoint commit carrying per-file parity lines.
+- [ ] Final: umbrella gates plus both explicit-run gates green; live inventory in the implementation record matches the tree.
 
 ## Rebuttal Addendum
 
-Pending rebuttal against the peer's independent implementation position.
+Codex's path correction is right and I was wrong with it: `pre-gate-core.test.ts` lives at `.claude/skills/admin-bootstrap-operator-ds/test/pre-gate-core.test.ts`, not under `scripts/` — verified live this pass. My own independent position and the planning brief's Grounding Anchors both carry the stale `scripts/` path; the synthesized implementation plan must fix the path everywhere it appears and record the divergence under `## Doc/Code Tensions`. `.claude/skills/admin-bootstrap-operator-ds/test/pre-gate-core.test.ts`
+
+Codex's concretion of the CLI-idiom drift is also confirmed and better than my generic description: within this leaf's scope, `require.main === module` appears in exactly three files — `admin-pbn-approve/scripts/resolve-gate.ts`, `admin-pbn-reject/scripts/resolve-gate.ts`, `admin-pbn-resume/scripts/force-reset.ts` (the other 11 hits are dev-/test-/write- skills outside this leaf). Synthesis should name those three files as the entire idiom-edit candidate set, which shrinks my Lane 3 idiom work from an open-ended sweep to three bounded per-file parity edits. `.claude/skills/admin-pbn-approve/scripts/resolve-gate.ts`
+
+I adopt Codex's `skills:scan` framing verbatim: it is a static markdown/filesystem shape scanner, not runtime behavior proof, and the execution plan should state that explicitly so a green scan is never read as a parity result — fixture runners are the behavior instrument. `.claude/hooks/scripts/scan-skill-shape.ts`
+
+Where Codex's position is thinner than the execution contract needs: it restates the planning workstreams but leaves the operational mechanics unspecified — no per-lane gate-and-checkpoint-commit cadence, no machine-diffable frozen-token list (a prose freeze map cannot be mechanically verified between lanes), no defined home for parity notes (commit messages per file plus a consolidated table in `## Review Addendum`), and no treatment of the three wrappers sharing the `teardown` intent as a single parity unit under `test-satellite-network-blueprint.ts:373`. Those are the pieces check-issue will actually audit against; synthesis should carry them from my position. `.claude/workflow/scripts/test-satellite-network-blueprint.ts`
+
+The one real fork is sequencing. Codex keeps the planning order — all prose bands (including script-bearing skills' prose) before script measurement; I run the script audit before the script-bearing prose band. The script-bearing SKILL.mds paraphrase what the scripts do (teardown staging, reconciliation semantics, merge ranges), so polishing that prose before auditing the scripts either double-opens those folders or risks polishing prose against unaudited script reality. Codex gives no grounds for prose-first there beyond inheriting the planning batch numbering, which ordered workstreams, not intra-execution scheduling. I hold this fork open for synthesis with the recommendation to reorder.
+
+On everything else we converge independently: live-glob boundary, freeze-before-edit, measurement-universal/edit-narrow Part I discipline, wrapper separateness, description-edit caution, the `run-delete-worker.ts` prose-only dependency note, teardown as an explicit-run gate, and prose-only as a recorded cut-short fallback rather than the primary plan.
 
 ## Addendum Log
 
 - Scaffold created at series materialization; no consultant pass has run yet.
+- Claude initial independent implementation position written from `implementation/plan.md`, inherited `planning/plan.md`, and live repo verification (29-folder glob, package.json gate topology); peer consultant file was not read (2026-07-02).
+- Claude implementation rebuttal added against Codex's independent implementation position; Codex's rebuttal addendum was not read. Bootstrap test path and three-file idiom-drift set verified live (2026-07-02).
