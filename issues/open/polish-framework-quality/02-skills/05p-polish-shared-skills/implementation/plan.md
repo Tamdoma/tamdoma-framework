@@ -1,7 +1,7 @@
 # Implementation Plan
 
 Issue root: `issues/open/polish-framework-quality/02-skills/05p-polish-shared-skills/`
-Status: C-fix repair evidence recorded; awaiting independent re-check.
+Status: C-ready after clean Codex re-check; merge-ready pending operator approval.
 
 ## Inherited Intent Snapshot
 
@@ -200,22 +200,16 @@ Fallback if the leaf proves too large for one pass: split the review payload at 
 - Checked by agent: Codex
 - Checker LLM: GPT-5 Codex
 - Addendum authored by: Codex
-- Issue state: C-fix
-- Merge readiness: not yet merge-ready
-- Summary: The implementation branch is mechanically green in review-run gates, but the execution evidence required by this plan is missing from the issue artifact. This blocks merge readiness until the freeze artifacts, baseline/closeout evidence, parity ledger, deferred ledger, and stale status/checklist state are repaired or explicitly dispositioned.
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Re-check verified the C-fix repair evidence against the live branch. No contract misses, regressions, overscope, grounding drift, or verification gaps remain.
 
 #### Fix Checklist
 
-- [x] Persist the required execution evidence in this plan.
-  - [x] Add the five freeze artifacts with reproducible generation commands and closeout diff results.
-  - [x] Add the baseline exit-code record for all ten targeted gates plus `framework:verify`; if the pre-edit baseline was not captured before implementation commits, record that as unrecoverable and get explicit operator disposition before merge.
-  - [x] Add the parity-note ledger for every changed file, including exported API/runner evidence for code files and Part II/frozen-token evidence for prose files.
-  - [x] Add each executed candidate's named gate evidence and the deferred-findings ledger for skipped/rejected candidates.
-  - [x] Update the regression checklist from unchecked placeholders to evidence-backed checked or open items.
-- [x] Refresh stale lifecycle wording in this plan.
-  - [x] Replace `Status: synthesized; awaiting operator approval to advance to I-ready.` with the current implementation/review state.
-
-Review-run verification that passed: `validators:verify-fixtures`, `validators:verify-mockup-coverage-fixtures`, `validators:verify-image-slot-coverage-fixtures`, `validators:verify-secret-env`, `validators:verify-secret-env-index`, `validators:rule-consistency`, `sections:scan`, `skills:scan`, `test:migrate-deploy-workers:typecheck`, `framework:verify`, and `git --no-pager diff --check main...HEAD`.
+- [x] Required C-fix evidence is persisted: freeze artifacts, baseline disposition, parity ledger, candidate/deferred ledger, regression checklist, and verification record are present.
+- [x] Branch scope matches the implementation contract: 28 implementation files under the sanctioned `_shared`/`_principles`/`_template`/`reference-index.md` surfaces plus this issue plan artifact.
+- [x] Grounding capture is current: `## Grounding Anchors` names the consulted live surfaces, `## Doc/Code Tensions` records the live `_template/` three-entry divergence, and the new `reference-index.md` rows for the split secret-env verifier files are present.
+- [x] Re-check verification passed: `git --no-pager diff --check main...HEAD`, `bun run test:migrate-deploy-workers:typecheck`, and `bun run framework:verify` exit 0.
 
 ## Regression Checklist
 
@@ -264,3 +258,4 @@ Every changed file has its parity note, all ten targeted gates and `framework:ve
 - Implementation repair - Codex, GPT-5 Codex (2026-07-02): added execution evidence ledger, parity ledger, candidate/deferred ledger, baseline-timing disposition, template live-inventory tension, and checked the repaired review/regression items.
 - Implementation repair QA - Codex, GPT-5 Codex (2026-07-02): no unchecked checklist items, 28/28 changed files covered by parity entries, evidence sections present, `git --no-pager diff --check` and `framework:verify` green.
 - Review - Codex, GPT-5 Codex (2026-07-02): contract review found missing persisted execution evidence and stale plan status; review-run targeted gates and `framework:verify` passed, issue routed to C-fix.
+- Re-check - Codex, GPT-5 Codex (2026-07-02): verified the C-fix evidence repair against branch contents, re-ran `git --no-pager diff --check main...HEAD`, `test:migrate-deploy-workers:typecheck`, and `framework:verify` green, and marked the issue merge-ready awaiting operator approval.
