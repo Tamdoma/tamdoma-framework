@@ -1,0 +1,128 @@
+.claude/skills/_shared/libraries/atomic-write/index.ts:32:export const writeJsonAtomic = async <T>(filePath: string, value: T, schema: object): Promise<void> => {
+.claude/skills/_shared/libraries/atomic-write/index.ts:37:export const writeYamlAtomic = async <T>(filePath: string, value: T, schema: object): Promise<void> => {
+.claude/skills/_shared/libraries/atomic-write/index.ts:42:export const readJsonFile = async <T>(filePath: string): Promise<T> =>
+.claude/skills/_shared/libraries/cf-transport/index.ts:10:export class CfTransportError extends Error {
+.claude/skills/_shared/libraries/cf-transport/index.ts:26:export type CfEnvelope<T> = {
+.claude/skills/_shared/libraries/cf-transport/index.ts:3:export type CfTransportAuth = {
+.claude/skills/_shared/libraries/cf-transport/index.ts:32:export type CfRequestInput<T> = {
+.claude/skills/_shared/libraries/cf-transport/index.ts:45:export const quotaExhausted = (value: string): boolean =>
+.claude/skills/_shared/libraries/cf-transport/index.ts:64:export const requestCf = async <T>({
+.claude/skills/_shared/libraries/cf-transport/index.ts:8:export type CfTransportErrorKind = "rate_limit" | "quota" | "api_error" | "http";
+.claude/skills/_shared/libraries/cf-workers-deploy/index.ts:115:export const workerScriptDeleteOutcome = (
+.claude/skills/_shared/libraries/cf-workers-deploy/index.ts:18:export type WorkerScriptDeleteOutcome = "deleted" | "already_absent";
+.claude/skills/_shared/libraries/cf-workers-deploy/index.ts:2:export { quotaExhausted as workersQuotaExhausted } from "../cf-transport";
+.claude/skills/_shared/libraries/cf-workers-deploy/index.ts:20:export type CloudflareWorkersApiResult<T> = {
+.claude/skills/_shared/libraries/cf-workers-deploy/index.ts:27:export const requestCloudflareWorkersApi = async <T>(
+.claude/skills/_shared/libraries/cf-workers-deploy/index.ts:4:export type WorkersStaticAssetsConfig = {
+.claude/skills/_shared/libraries/cf-workers-deploy/index.ts:93:export const renderWorkersStaticAssetsConfig = (
+.claude/skills/_shared/libraries/humanizer-validator/scripts/lib/markdown-body.ts:3:export function extractMarkdownBody(markdown: string): ExtractedBody {
+.claude/skills/_shared/libraries/humanizer-validator/scripts/lib/paragraph-splitter.ts:12:export function splitParagraphs(body: string, lineOffset: number, file: string): ParagraphSplitResult {
+.claude/skills/_shared/libraries/humanizer-validator/scripts/lib/paragraph-splitter.ts:6:export interface ParagraphSplitResult {
+.claude/skills/_shared/libraries/humanizer-validator/scripts/lib/report-emitter.ts:4:export function emitReport(report: ValidationReport, format: 'json' | 'yaml'): string {
+.claude/skills/_shared/libraries/humanizer-validator/scripts/lib/rule-loader.ts:6:export function loadRules(ruleDirectory: string, selectedRuleIds: string[]): RuleAdapter[] {
+.claude/skills/_shared/libraries/humanizer-validator/scripts/lib/rule-runner.ts:3:export function runRules(file: string, paragraphs: Paragraph[], skippedViolations: Violation[], skipped: ValidationReport['skipped'], rules: RuleAdapter[]): ValidationReport {
+.claude/skills/_shared/libraries/humanizer-validator/scripts/lib/rule-runner.ts:90:export function wordCount(text: string): number {
+.claude/skills/_shared/libraries/humanizer-validator/scripts/lib/rule-runner.ts:94:export function excerpt(text: string): string {
+.claude/skills/_shared/libraries/humanizer-validator/scripts/lib/skip-marker.ts:13:export function noTargetViolation(file: string, line: number): Violation {
+.claude/skills/_shared/libraries/humanizer-validator/scripts/lib/skip-marker.ts:5:export function parseSkipMarker(line: string, lineNumber: number): SkipMarker | null {
+.claude/skills/_shared/libraries/humanizer-validator/scripts/lib/types.ts:1:export type RuleSeverity = 'hard-fail' | 'density-capped';
+.claude/skills/_shared/libraries/humanizer-validator/scripts/lib/types.ts:13:export interface RuleAdapter {
+.claude/skills/_shared/libraries/humanizer-validator/scripts/lib/types.ts:2:export type ThresholdState = 'seeded' | 'not_applicable' | 'requires-calibration';
+.claude/skills/_shared/libraries/humanizer-validator/scripts/lib/types.ts:24:export interface ExtractedBody {
+.claude/skills/_shared/libraries/humanizer-validator/scripts/lib/types.ts:29:export interface SkipMarker {
+.claude/skills/_shared/libraries/humanizer-validator/scripts/lib/types.ts:34:export interface Paragraph {
+.claude/skills/_shared/libraries/humanizer-validator/scripts/lib/types.ts:4:export interface RuleThreshold {
+.claude/skills/_shared/libraries/humanizer-validator/scripts/lib/types.ts:43:export interface Violation {
+.claude/skills/_shared/libraries/humanizer-validator/scripts/lib/types.ts:51:export interface ValidationReport {
+.claude/skills/_shared/libraries/humanizer-validator/scripts/lib/types.ts:59:export class ValidatorHalt extends Error {
+.claude/skills/_shared/libraries/humanizer-validator/scripts/lib/validator-core.ts:13:export function validateMarkdownFile(file: string, selectedRuleIds: string[] = []): ValidationReport {
+.claude/skills/_shared/libraries/humanizer-validator/scripts/lib/validator-core.ts:21:export function validatorRuleDirectory(): string {
+.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/classifier.ts:7:export function classifyCoverage(context: CoverageContext, slots: ImageSlot[], renderedPages: RenderedPageImages[]): PageCoverage[] {
+.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/coverage-core.ts:9:export function runCoverage(handoffPath: string): ImageCoverageReport {
+.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/handoff.ts:78:export function readCoverageContext(testVerifyHandoffPath: string): CoverageContext {
+.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/html-files.ts:5:export function enumerateHtmlPages(distPath: string): HtmlPage[] {
+.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/rendered-images.ts:11:export function extractRenderedPageImages(pages: HtmlPage[]): RenderedPageImages[] {
+.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/rendered-images.ts:5:export interface RenderedPageImages {
+.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/report-emitter.ts:18:export function buildNoDistReport(context: CoverageContext): ImageCoverageReport {
+.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/report-emitter.ts:39:export function writeCoverageReport(report: ImageCoverageReport, logPath: string): void {
+.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/report-emitter.ts:5:export function buildReport(context: CoverageContext, pages: PageCoverage[]): ImageCoverageReport {
+.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/slot-discovery.ts:21:export function discoverImageSlots(context: CoverageContext): ImageSlot[] {
+.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/slot-discovery.ts:31:export function slotFromMarkup(pageRoute: string, componentId: string, slotId: string): ImageSlot {
+.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/src-resolution.ts:16:export function resolveSrc(src: string, pageFile: string, distPath: string, allowlist: KnownExternalAllowlistEntry[], localProvenanceExceptions: LocalProvenanceException[]): SrcResolution {
+.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/src-resolution.ts:5:export interface SrcResolution {
+.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/src-resolution.ts:74:export function normalizeProvenanceSrc(src: string): string {
+.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/types.ts:1:export type CoverageStatus = 'PASS' | 'FAIL';
+.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/types.ts:101:export interface CoverageContext {
+.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/types.ts:118:export interface BuildAttempt {
+.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/types.ts:125:export class ImageCoverageError extends Error {
+.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/types.ts:13:export interface KnownExternalAllowlistEntry {
+.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/types.ts:18:export interface ApprovedImageSource {
+.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/types.ts:2:export type SlotClassification = 'RESOLVED' | 'EMPTY' | 'BROKEN_SRC' | 'KNOWN_EXTERNAL' | 'STAND_IN_SRC' | 'UNAPPROVED_SRC';
+.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/types.ts:23:export interface LocalProvenanceException {
+.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/types.ts:28:export interface HtmlPage {
+.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/types.ts:3:export type HaltCode = 'IMAGE_COVERAGE_NO_DIST' | 'MISSING_INPUT' | 'INVALID_HANDOFF';
+.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/types.ts:33:export interface ImageSlot {
+.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/types.ts:4:export type EvidenceSource = 'render-report-data-files' | 'component-map-requires-image' | 'satellite-image-manifest' | 'rendered-markup-data-slot';
+.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/types.ts:41:export interface RenderedImage {
+.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/types.ts:5:export type ApprovedAuthority = 'present' | 'absent';
+.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/types.ts:51:export interface RenderedMarkupSlot {
+.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/types.ts:60:export interface Citation {
+.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/types.ts:64:export interface ImageCoverageFinding {
+.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/types.ts:7:export const FAIL_CLASSIFICATIONS = ['EMPTY', 'BROKEN_SRC', 'STAND_IN_SRC', 'UNAPPROVED_SRC'] as const satisfies readonly SlotClassification[];
+.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/types.ts:75:export interface PageCoverage {
+.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/types.ts:84:export interface ImageCoverageHalt {
+.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/types.ts:89:export interface ImageCoverageReport {
+.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/types.ts:9:export function isFailClassification(classification: SlotClassification): boolean {
+.claude/skills/_shared/libraries/markdown-leak-walker/index.js:192:module.exports = {
+.claude/skills/_shared/libraries/meta-slice/index.js:72:module.exports = {
+.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/coverage-core.ts:10:export function runCoverage(testVerifyHandoffPath: string): CoverageReport {
+.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/matcher.ts:17:export function paragraphReport(paragraph: WriterParagraph, verdict: MatchVerdict): ParagraphReport {
+.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/matcher.ts:4:export function matchParagraph(paragraph: WriterParagraph, corpus: MockupCorpus): MatchVerdict {
+.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/mockup-extractor.ts:6:export function extractMockupCorpus(file: string): MockupCorpus {
+.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/normalizer.ts:1:export const MIN_PROSE_CHARS = 12;
+.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/normalizer.ts:3:export function normalizeText(text: string): string {
+.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/pairing.ts:12:export function pairMockups(deliverableDir: string, writers: WriterFile[], mode: MockupMode): CoveragePair[] {
+.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/pairing.ts:39:export function assertNoUnmatchedWriters(deliverableDir: string, writers: WriterFile[], mode: MockupMode): void {
+.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/pairing.ts:5:export function detectMockupMode(handoff: DesignMockupHandoff): MockupMode {
+.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/report-emitter.ts:5:export function writeCoverageReport(report: CoverageReport, logPath: string): void {
+.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/skip-marker.ts:15:export function haltNoTarget(marker: SkipMarker): never {
+.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/skip-marker.ts:5:export function readSkipMarker(line: string, lineNumber: number): SkipMarker | undefined {
+.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/types.ts:1:export type CoverageStatus = 'pass' | 'fail';
+.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/types.ts:11:export interface WriterParagraph {
+.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/types.ts:2:export type MockupMode = 'variant-fan-out' | 'per-page-mockup';
+.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/types.ts:20:export interface WriterFile {
+.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/types.ts:26:export interface MockupCorpus {
+.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/types.ts:3:export type ParagraphStatus = 'MATCHED' | 'MISSING' | 'SKIPPED:BELOW_MIN_PROSE_CHARS' | 'SKIPPED:MOCKUP_SKIP';
+.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/types.ts:31:export interface MatchVerdict {
+.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/types.ts:37:export interface ParagraphReport {
+.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/types.ts:4:export type HaltCode = 'MARKER_EMPTY_REASON' | 'MARKER_NO_TARGET' | 'PAIRING_UNMATCHED_FILE' | 'MANIFEST_SHAPE_MISMATCH' | 'MISSING_INPUT';
+.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/types.ts:46:export interface MockupFileReport {
+.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/types.ts:52:export interface CoverageReport {
+.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/types.ts:6:export interface SkipMarker {
+.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/types.ts:61:export interface CoveragePair {
+.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/types.ts:66:export interface TestVerifyHandoff {
+.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/types.ts:75:export interface DesignMockupHandoff {
+.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/types.ts:89:export class CoverageHalt extends Error {
+.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/writer-extractor.ts:28:export function extractWriterFiles(contentPath: string): WriterFile[] {
+.claude/skills/_shared/libraries/secret-env/index.ts:1:export type SecretRead =
+.claude/skills/_shared/libraries/secret-env/index.ts:12:export type SecretHaltCode = "MISSING_ENV";
+.claude/skills/_shared/libraries/secret-env/index.ts:14:export class SecretHalt extends Error {
+.claude/skills/_shared/libraries/secret-env/index.ts:30:export const FRAMEWORK_DEFAULT_SECRET_NAMES = {
+.claude/skills/_shared/libraries/secret-env/index.ts:34:export const registerSecret = (value: string): void => {
+.claude/skills/_shared/libraries/secret-env/index.ts:38:export const redact = (value: string): string => {
+.claude/skills/_shared/libraries/secret-env/index.ts:44:export const redactRecord = <T extends Record<string, unknown>>(value: T): T =>
+.claude/skills/_shared/libraries/secret-env/index.ts:47:export const readSecret = (envVar: string, remediation = ".env"): SecretRead => {
+.claude/skills/_shared/libraries/secret-env/index.ts:56:export const resolveSecret = (envVar: string, remediation = ".env"): string => {
+.claude/skills/_shared/libraries/secret-env/scripts/verify-secret-env-index.ts:118:export function collectResolveSecretNamesFromSource(source: string, repoPath: string): Set<string> {
+.claude/skills/_shared/libraries/secret-env/scripts/verify-secret-env-index.ts:166:export function collectSecretEnvNamesFromValue(value: unknown): Set<string> {
+.claude/skills/_shared/libraries/secret-env/scripts/verify-secret-env-index.ts:190:export function collectDeployAccountEnvNamesFromRegistry(registry: DeployAccountsYaml): Set<string> {
+.claude/skills/_shared/libraries/secret-env/scripts/verify-secret-env-index.ts:213:export function collectActiveIntegrationProfileCredentialNamesFromConfigs(configs: readonly IntegrationConfig[]): Set<string> {
+.claude/skills/_shared/libraries/secret-env/scripts/verify-secret-env-index.ts:34:export type SecretEnvDriftReport = {
+.claude/skills/_shared/libraries/secret-env/scripts/verify-secret-env-index.ts:67:export function computeIndexDrift(declaredNames: Set<string>, exampleKeys: Set<string>): SecretEnvDriftReport {
+.claude/skills/_shared/libraries/secret-env/scripts/verify-secret-env-index.ts:74:export function assertConsumerCoverage(sources: DeclaredNameSources, expectations: readonly CoverageExpectation[]): void {
+.claude/skills/_shared/libraries/secret-env/scripts/verify-secret-env-index.ts:84:export function parseExampleKeys(source: string, sourcePath: string): Set<string> {
+.claude/skills/_shared/schemas/section-shape-contract.ts:1:export const SECTION_SHAPE_VOCABULARY = [
+.claude/skills/_shared/schemas/section-shape-contract.ts:134:export type SectionShapeEntry = typeof SECTION_SHAPE_VOCABULARY[number];
+.claude/skills/_shared/schemas/section-shape-contract.ts:135:export type SectionRole = SectionShapeEntry['role'];
+.claude/skills/_shared/schemas/section-shape-contract.ts:136:export type ShapeKind = SectionShapeEntry['shape_kind'];
+.claude/skills/_shared/schemas/section-shape-contract.ts:138:export const SECTION_SHAPE_BY_ROLE = Object.fromEntries(

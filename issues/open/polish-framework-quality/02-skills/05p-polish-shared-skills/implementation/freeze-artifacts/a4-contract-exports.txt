@@ -1,0 +1,5 @@
+1:export const SECTION_SHAPE_VOCABULARY = [
+134:export type SectionShapeEntry = typeof SECTION_SHAPE_VOCABULARY[number];
+135:export type SectionRole = SectionShapeEntry['role'];
+136:export type ShapeKind = SectionShapeEntry['shape_kind'];
+138:export const SECTION_SHAPE_BY_ROLE = Object.fromEntries(

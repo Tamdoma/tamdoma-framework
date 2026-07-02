@@ -1,0 +1,11 @@
+input-validation 7
+no-fill-in-contract 2
+subroutine-execution-contract 38
+dispatch-contract 42
+subroutines-catalog 3
+size-check 2
+log-requirements 3
+validation-checklist 2
+halt-protocol 1
+acceptance-criteria 2
+delta-acceptance 2

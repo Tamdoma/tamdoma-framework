@@ -1,0 +1,11 @@
+8:{#input-validation}
+39:{#no-fill-in-contract}
+61:{#subroutine-execution-contract}
+80:{#dispatch-contract}
+96:{#subroutines-catalog}
+121:{#size-check}
+155:{#log-requirements}
+197:{#validation-checklist}
+219:{#halt-protocol}
+240:{#acceptance-criteria}
+266:{#delta-acceptance}

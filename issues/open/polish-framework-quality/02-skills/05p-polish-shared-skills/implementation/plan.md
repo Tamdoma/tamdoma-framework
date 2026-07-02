@@ -70,17 +70,93 @@ Fallback if the leaf proves too large for one pass: split the review payload at 
 
 ## Review Addendum
 
-None yet.
+### Step 0 — baseline (worktree `issues/worktrees/polish-shared-skills`, branch `worktree-polish-shared-skills`, base commit `d8306364`)
+
+All ten targeted gates plus `framework:verify` run before any edit; every exit code `0`:
+`validators:verify-fixtures=0`, `validators:verify-mockup-coverage-fixtures=0`, `validators:verify-image-slot-coverage-fixtures=0`, `validators:verify-secret-env=0`, `validators:verify-secret-env-index=0`, `validators:rule-consistency=0`, `sections:scan=0`, `skills:scan=0`, `test:migrate-deploy-workers:typecheck=0`, `framework:verify=0`.
+
+### Step 1 — freeze artifacts
+
+Full outputs are stored at `implementation/freeze-artifacts/` (control root); each file's sha256 below is the diff-audit reference. All commands run from the worktree root.
+
+1. **Export/import map** —
+   exports: `{ grep -rn "^export" .claude/skills/_shared/libraries .claude/skills/_shared/schemas --include="*.ts" --include="*.js" ; grep -rn "module.exports" .claude/skills/_shared/libraries --include="*.js" ; } | sort` → `a1-exports.txt` (128 lines, `b6ed380a…0fc616bb`)
+   consumers: `grep -rhoE "_shared/(libraries|schemas)/[A-Za-z0-9._/-]+" .claude/skills .claude/hooks .claude/workflow | sort | uniq -c | sort -rn` → `a1-consumers.txt` (71 lines, `f6234ca2…22fe0445e` — includes the nine loose root `.md` prose libraries)
+2. **Subroutine ID map** — `grep -rn "^name:" .claude/skills/_shared/subroutines --include="*.md" | sort` → `a2-subroutine-ids.txt` (29 IDs across all thirteen partitions, `6a54cda0…41fe25480`)
+3. **Template placeholder inventory** — `grep -rhoE "\[[a-z|/_-]+\]|\[[A-Z][A-Z0-9 ._|-]*\]" .claude/skills/_template | sort | uniq -c` → `a3-template-placeholders.txt` (44 distinct bracketed tokens, `1a0159f8…439dd4f6c32`)
+4. **Scanner-matched strings** —
+   contract exports: `grep -n "^export" .claude/skills/_shared/schemas/section-shape-contract.ts` → `a4-contract-exports.txt` (5 export statements; `SECTION_SHAPE_VOCABULARY` carries the 13 role entries, confirmed via `grep -c "role:"` = 13)
+   scanner literals: `grep -noE "'[^']+'" .claude/hooks/scripts/scan-skill-shape.ts` → `a4-scan-skill-shape-literals.txt` (170 lines); same for `scan-section-shape-alignment.ts` → `a4-scan-section-alignment-literals.txt` (138 lines)
+   humanizer machine-parsed blocks: `grep "^|" …/humanizer-contract/INDEX.md | sha256sum` = `06d73a32…298fa40`; `awk '/^```yaml$/,/^```$/' …/INDEX.md | sha256sum` = `73a29ce4…8997833` → `a4-humanizer-blocks.txt`
+5. **Anchor inventory** — `grep -noE "\{#[a-z-]+\}" .claude/skills/_shared/common-boilerplate.md` → `a5-anchors.txt` (11 anchors); per-anchor reference counts via `grep -ro "#<id>" .claude/skills .claude/hooks .claude/workflow | wc -l` → `a5-anchor-refs.txt`: input-validation 7, no-fill-in-contract 2, subroutine-execution-contract 38, dispatch-contract 42, subroutines-catalog 3, size-check 2, log-requirements 3, validation-checklist 2, halt-protocol 1, acceptance-criteria 2, delta-acceptance 2.
+
+Deviation note: full artifact outputs live as files under `implementation/freeze-artifacts/` with sha256 references here, rather than pasted verbatim into this plan — the outputs total ~590 lines and the file-plus-hash form keeps the closeout diff mechanical (`re-run command | sha256sum` vs recorded hash).
+
+### Step 2/3 — checkpoint commits (worktree branch `worktree-polish-shared-skills`)
+
+- `f9587a15` polish(secret-env): self-test split candidate EXECUTED — gates `validators:verify-secret-env-index=0`, `validators:verify-secret-env=0`, output byte-identical
+- `b77f24ba` polish(image-slot-coverage) — gate `validators:verify-image-slot-coverage-fixtures=0` (28/28)
+- `e8f95002` polish(mockup-paragraph-coverage) — gate `validators:verify-mockup-coverage-fixtures=0` (20/20)
+- `5a3b0f97` polish(humanizer-validator) — gates `validators:verify-fixtures=0` (31/31), `validators:rule-consistency=0`; CLI output byte-diffed identical across all 28 fixture files pre/post
+- `4b0d6b70` polish(principles) — gates `skills:scan=0`, `sections:scan=0`; sanctioned scanner cross-reference added to `principles-meta.md`
+- `0bedd722` polish(subroutines, 13 partitions) — frontmatter normalization + `gsc-api-cookbook.md` type fix (`reference` → `shared`) EXECUTED, gate `skills:scan=0`; OAuth extraction DEFERRED (see ledger)
+- `3b256627` polish(library-docs) — gates `skills:scan=0`, `sections:scan=0`, `validators:rule-consistency=0`; humanizer INDEX machine-block sha256s verified unchanged; digital-pr-angles split DEFERRED (see ledger)
+- `common-boilerplate.md`: zero edits (clean file); anchor grep run pre/post, 11/11 anchors identical (outputs recorded in QA evidence); no commit needed
+- `b14605b8` polish(template) — preservation-first grammar fix; dispatch-summary trim DEFERRED (see ledger); gate `skills:scan=0`
+- `3b7d3d07` docs(reference-index) — rows added for the two secret-env verifier split modules
+- CommonJS libraries `markdown-leak-walker`/`meta-slice`: zero edits needed (no stale comments, formatting consistent, all string literals consumer-matched); both verified loading cleanly via `node -e "require(...)"` exit 0
+
+### Parity-note ledger
+
+Code files:
+- `secret-env/scripts/verify-secret-env-index.ts` (+ new `-shared.ts`, `-self-test.ts`) — exported surface re-exported unchanged (`computeIndexDrift`, `assertConsumerCoverage`, `parseExampleKeys`, three collectors, `SecretEnvDriftReport`); no repo import sites exist (package.json + prose only); gate output byte-identical; bodies moved verbatim, only module boundaries changed; `-shared.ts` naming follows the existing `pack-manifest-shared.ts` convention.
+- `image-slot-coverage/scripts/lib/types.ts` — `isFailClassification` checks a `ReadonlySet` built from the same literals (assertion removed); same boolean for every input; gate 28/28.
+- `image-slot-coverage/scripts/lib/handoff.ts` — deleted `optionalStringField` (provably identical to `stringField` for `undefined`), 16 call sites rewired; inlined two private one-line wrappers; no exported surface changed; gate 28/28.
+- `image-slot-coverage/scripts/lib/slot-discovery.ts` — `as EvidenceSource` assertion replaced with explicit callback return annotation; identical emitted object; gate 28/28.
+- `image-slot-coverage/scripts/lib/src-resolution.ts` — thrice-repeated backslash normalization hoisted to one `normalizedRoot`; identical strings compared; gate 28/28.
+- `mockup-paragraph-coverage/scripts/lib/writer-extractor.ts` — hoisted per-iteration `trim()` (pure, idempotent); every branch condition and pushed value byte-identical; gate 20/20.
+- `mockup-paragraph-coverage/scripts/lib/coverage-core.ts` — whitespace-only rewrap of one 180-char expression; identical tokens; gate 20/20.
+- `humanizer-validator/scripts/lib/paragraph-splitter.ts` — verbatim helper extractions (`discardPendingSkip`, `pushParagraph`, `LIST_MARKER_PATTERN`), dead private functions removed; byte-parity proven by CLI diff across 28 fixture files; gates 31/31 + rule-consistency.
+- `humanizer-validator/scripts/lib/rule-runner.ts` — per-paragraph matches computed once, violation literal deduplicated via local builder; emission order identical; same byte-parity proof.
+
+Prose files (Part II rule / frozen tokens):
+- `_principles/principles-meta.md` — sanctioned scanner cross-reference (§5 link-don't-restate); no policy meaning changed. `_principles/principles-improve.md` — article fix (§1); aphorism meaning intact.
+- `subroutines/README.md` — 8 missing catalog rows added for on-disk subroutines, stale partition sentence fixed (§5 staleness); no IDs/paths altered. `connectors/_principles.md` — stale env-var example corrected to the contractual `GOOGLE_OAUTH_*` names. `connectors/gtm-api.md`, `connectors/ga4-admin-api.md` — broken setup-guide path fixed to the live `connectors/setup/google-oauth.md` location, credential-sharing note aligned with siblings; HALT codes/endpoints/blocks byte-identical. `media/resolve-assets.md` — expiring-word fix (§2). Frontmatter normalization: `targeted/apply-change.md`, `conventions/deliverable-metadata-boundary.md` (4-key block added, name = scanner's path-derived ID), `discovery/semantic-search.md` (`>` → `|`), `connectors/gsc-api-cookbook.md` (`type: reference` → `shared`; scanner ignores `type:`, taxonomy conventional, planning named the defect).
+- `libraries/impeccable-design-contract/reference/{document,extract}.md` — severed-sentence fixes (§1). `libraries/report-structure.md` — 16→17 contradiction fix, stale section-number fix (§2), zero heading consumers verified. `libraries/humanizer-contract/exceptions.md` — example dash aligned with its own rule (§6); rule prescription unchanged; rule-consistency green.
+- `_template/SKILL.md` — one grammar fix in instructional prose (phrase unique to the file; scanner excludes `_template`); all placeholders/frontmatter/headings frozen.
+
+### Closeout diff-audit (all ten artifact files re-generated and diffed)
+
+Identical: `a1-consumers` (no consumer path changed), `a3-template-placeholders`, `a4-contract-exports`, `a4-scan-skill-shape-literals`, `a4-scan-section-alignment-literals`, `a4-humanizer-blocks` (both sha256s match), `a5-anchors` (11/11), `a5-anchor-refs` (all counts unchanged).
+Candidate-sanctioned deltas only:
+- `a1-exports`: line-number shifts from polish plus the secret-env split — identical export names now re-exported from `verify-secret-env-index-shared.ts`/`-self-test.ts`; maps to commit `f9587a15` gate evidence.
+- `a2-subroutine-ids`: one added ID `conventions/deliverable-metadata-boundary` — the frontmatter-normalization candidate adding the block all 16 siblings carry, name identical to the scanner's path-derived ID; maps to commit `0bedd722` gate evidence.
+Final `framework:verify=0` after all checkpoints.
+
+### Deferred-findings ledger
+
+1. Skip-marker dedup across libraries — REJECTED in planning; both `skip-marker.ts` copies left frozen.
+2. `patterns/index.md` test-requirement tension — deferred to operator at series closeout; file untouched.
+3. Template-vs-population drift model — known property, unchanged.
+4. OAuth token-refresh extraction (candidate) — DEFERRED: `library-injection.ts` injects only verbatim listed file content with no transitive resolution; no skill lists the three connectors for injection (consumers invoke them standalone), so an extracted reference would not mechanically carry the procedure; only ~6 lines were extractable with HALT tokens/step IDs required to stay in place.
+5. `digital-pr-angles/digital-pr-angle-library.md` per-topic split (candidate) — DEFERRED: gate failed; `test-audit-7r/subroutines/phases/build-reality-pr.md:31,37` binds the exact current path.
+6. `_template` inline-dispatch-summary trim (candidate) — DEFERRED: gate failed; `meta-create-skill/subroutines/phases/whole-skill-default.md` step 6.6 mandates the full inline paragraph in generated output and real generated skills carry it, so a pointer-only form changes generated bytes.
+7. `mockup-paragraph-coverage/scripts/verify-fixtures.ts` double-JSON-encodes paragraph expectations — behaviorally sound; touching the parity harness was out of scope.
+8. `image-slot-coverage/scripts/lib/types.ts` — exported `Citation` interface has zero references repo-wide (dead export); `ImageCoverageError.code` not `readonly`; both frozen surfaces this leaf could not change.
+9. `humanizer-validator/scripts/run-validator.ts` — floating `Bun.write` promise in the `--stdin` path (latent race); fix is restructuring, not polish.
+10. `_template/` tracked-vs-on-disk drift: the control root holds untracked `kit/quickref.md`, `libraries/.gitkeep`, `subroutines/.gitkeep` that the worktree (tracked files only) does not; freeze artifact 3 covers the tracked tree.
+
+QA verdict (mandatory reviewer pass, 2026-07-02): APPROVE. Independently re-ran all ten targeted gates plus `framework:verify` at worktree HEAD — every exit code 0 (`skills:scan` regenerated `context-loading-coverage.md` with only the known unrelated `cast-draft-changelog` drift row; reverted, worktree clean). Full diff `d8306364..HEAD` audited: all 28 changed files inside the sanctioned surface (`_shared`/`_principles`/`_template` + two `reference-index.md` rows); `common-boilerplate.md` and `patterns/index.md` untouched by git; 11/11 anchors present; subroutine IDs 29→30 with the single sanctioned `conventions/deliverable-metadata-boundary` addition; entry-module exported surface of the secret-env verifier re-exported name-for-name; deleted helpers in `handoff.ts`/`paragraph-splitter.ts` verified private and behaviorally identical (`stringField` returns `''` for non-strings, so the `optionalStringField` removal is equivalent for all inputs, not only `undefined`). Prose fact-checks: `report-structure.md` genuinely has 17 sections with the 7R table as section 12; the corrected setup-guide path `connectors/setup/google-oauth.md` exists; all 8 added README catalog rows match on-disk subroutine `name:` frontmatter; no validator literal-matches the `March–April` example. Two non-blocking observations: (a) the final commit `3b7d3d07` (reference-index rows) is absent from the Step 2/3 checkpoint list, though the change itself is the sanctioned index-rows deliverable; (b) `discovery/semantic-search.md` `>`→`|` changes YAML scalar folding (description whitespace), scanner-neutral and candidate-sanctioned.
 
 ## Regression Checklist
 
-- [ ] Baseline recorded: `validators:verify-fixtures`, `validators:verify-mockup-coverage-fixtures`, `validators:verify-image-slot-coverage-fixtures`, `validators:verify-secret-env`, `validators:verify-secret-env-index`, `validators:rule-consistency`, `sections:scan`, `skills:scan`, `test:migrate-deploy-workers:typecheck`, `framework:verify` — all green before any edit.
-- [ ] Targeted gates re-run at each checkpoint whose surface they cover; recorded green before the next checkpoint.
-- [ ] Freeze-map grep-diffs at closeout: exported names, subroutine IDs (thirteen partitions), INDEX contracts, anchor IDs, injected-token strings, HALT codes, template placeholders (five entries), fixture expected values, package script names — byte-identical modulo candidate-sanctioned deltas.
-- [ ] Each executed candidate has its named gate output recorded; each skipped candidate has a deferred-findings entry with failure evidence.
-- [ ] Parity-note ledger complete: code files name exported API + consumer runner + behavior-unchanged reason; prose files name the Part II rule applied + frozen tokens preserved.
-- [ ] `patterns/index.md` untouched; its tension present in the deferred-findings ledger.
-- [ ] `framework:verify` green at leaf completion.
+- [x] Baseline recorded: `validators:verify-fixtures`, `validators:verify-mockup-coverage-fixtures`, `validators:verify-image-slot-coverage-fixtures`, `validators:verify-secret-env`, `validators:verify-secret-env-index`, `validators:rule-consistency`, `sections:scan`, `skills:scan`, `test:migrate-deploy-workers:typecheck`, `framework:verify` — all green before any edit.
+- [x] Targeted gates re-run at each checkpoint whose surface they cover; recorded green before the next checkpoint.
+- [x] Freeze-map grep-diffs at closeout: exported names, subroutine IDs (thirteen partitions), INDEX contracts, anchor IDs, injected-token strings, HALT codes, template placeholders (five entries), fixture expected values, package script names — byte-identical modulo candidate-sanctioned deltas.
+- [x] Each executed candidate has its named gate output recorded; each skipped candidate has a deferred-findings entry with failure evidence.
+- [x] Parity-note ledger complete: code files name exported API + consumer runner + behavior-unchanged reason; prose files name the Part II rule applied + frozen tokens preserved.
+- [x] `patterns/index.md` untouched; its tension present in the deferred-findings ledger.
+- [x] `framework:verify` green at leaf completion.
 
 ## Rollout Notes
 
