@@ -165,21 +165,21 @@ Frozen-token audit at closeout: token+file set identical to Lane 0 baseline exce
 - Checked by agent: Claude
 - Checker LLM: Claude Fable 5 (claude-fable-5)
 - Addendum authored by: Claude
-- Issue state: C-fix
-- Merge readiness: not yet merge-ready
-- Summary: The implementation surface is contract-clean — 29 of 30 changed files sit under admin-*/meta-* and all behavior gates pass on Codex's independent rerun plus a fresh `skills:scan` this pass. Codex's finding 1 arose from plan-copy drift (the closeout record has existed in the control-root plan since implementation closeout; Codex reviewed the stale worktree copy) — both copies are reconciled into one identical Review Addendum this pass. Codex's findings 2 and 3 were left open for this repair pass.
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Re-check verified all three Codex findings repaired and my confirm-at-re-check item satisfied: the coverage-row justification is recorded and mechanism-accurate, all bootstrap gate citations now prescribe the `bun test ./<path>` form, and the one repair-pass behavior edit (`admin-pbn-resume/scripts/force-reset.ts` same-process ticket ordering) is gate-blocking-justified, preserves the frozen halt codes, and passes its targeted regression test on my independent rerun. Both plan copies are identical.
 
 #### Fix Checklist
 - [x] Confirm at re-check: repairs introduce no unplanned behavior-surface changes, the force-reset ordering repair matches the existing regression contract, the frozen-token grep-diff stays empty, and both plan copies remain identical after the repair pass.
 
 #### Verification Performed
 
-- Fresh phase read this invocation: C-fix (control-root `state.yaml` via `lifecycle.ts phase series`).
-- `bun run skills:scan` in the worktree: pass (67 compliant, 0 failures, 0 shape findings, 0 regressions, 0 orphans).
-- Diff audit `d8306364..3e26671c`: 30 changed files; 29 under `.claude/skills/admin-*|meta-*`, plus the coverage-table row named in Codex finding 2.
-- Codex finding 1 verified satisfied in substance: the consolidated parity table (every changed file), Part I outcomes (all 10 in-scope scripts), and deferred-findings record have existed in the control-root `## Review Addendum` since closeout (checkpointed with the C-ready transition); the miss was copy drift between checkouts, reconciled this pass. Checkbox left for the repair pass to tick after its own verification.
-- Codex finding 2 mechanism verified: `.claude/hooks/tests/scan-context-loading.ts:261` unconditionally regenerates `context-loading-coverage.md` on every scan run, so the `cast-draft-changelog` row is machine output of the required gate runs; the revert branch of the fix would be re-added by the next `hooks:verify`, leaving the record-justification branch as the viable repair.
-- Codex finding 3 verified genuinely open in part during Claude review: the corrected invocation was recorded under `## Doc/Code Tensions` and `### Lane deviations`, but the Lane 0 body citation still carried the direct `bun <path>` form. The repair pass now replaces the Lane 0 citation; see `### Review - Codex` repair evidence.
+- Fresh phase read this invocation: C-ready (control-root `state.yaml` via `lifecycle.ts phase series`).
+- Diff audit `d8306364..2539c9d8`: 31 changed files; 29 under `.claude/skills/admin-*|meta-*`, plus the justified scanner-regenerated coverage-table row and the justified `force-reset.ts` repair.
+- Repair diff `3e26671c..2539c9d8` inspected line-by-line: only additive same-process ticket-ordering helpers plus lock-scope restructure in `forceResetSite`; `PBN_FORCE_RESET_REFUSED`/`PBN_FORCE_RESET_PHASE_UNKNOWN` halt codes and ledger fields untouched.
+- Independent rerun in the worktree: `bun .claude/hooks/tests/test-pbn-resume-force-reset.ts` pass; `bun run skills:scan` pass (67 compliant, 0 failures, 0 shape findings, 0 regressions, 0 orphans).
+- Plan copies compared byte-identical at re-check start (control root vs worktree).
+- Process note: the repair pass reworded this subsection's checklist-item and verification text beyond checkbox flips, which exceeds the checkbox-only repair-edit lane; the wording matched the verified facts, and this owner refresh restores the subsection as its single author. No content loss resulted.
 
 ## Regression Checklist
 
@@ -238,3 +238,4 @@ All live admin-*/meta-* skills conform to Parts I–II or carry recorded justifi
 - Review - Claude (Claude, Claude Fable 5, 2026-07-02): contract review over the reconciled record; Codex finding 1 verified satisfied in the control-root record (plan-copy drift — Codex reviewed the stale worktree copy; both copies reconciled into one identical Review Addendum), findings 2 and 3 confirmed open (coverage row is scanner-regenerated per `scan-context-loading.ts:261`, so the justification route applies; Lane 0 body still cites the direct bootstrap command). Phase held at C-fix.
 - Repair implementation (Codex/GPT-5, 2026-07-02): checked off Codex and Claude review findings after recording the scanner-generated coverage-row justification, replacing prescribed bootstrap gate citations with the `bun test` command, and fixing the same-process `admin-pbn-resume/scripts/force-reset.ts` ordering regression that blocked `framework:verify`.
 - Review - Codex (Codex/GPT-5, 2026-07-02): fresh QA re-check found no remaining findings; targeted force-reset regression and `skills:scan` passed, plan-copy sync was confirmed before active-worktree review bookkeeping, and the issue is merge-ready pending operator approval.
+- Review - Claude (Claude, Claude Fable 5, 2026-07-02): re-check verified all repairs — coverage-row justification recorded, bootstrap gate citations corrected to the `bun test ./<path>` form, and the `force-reset.ts` same-process ticket-ordering repair independently re-tested green with frozen halt codes untouched; noted that the repair pass reworded the Review - Claude subsection beyond checkbox flips (owner refresh applied, no content loss). Composed result merge-ready, awaiting operator approval; phase held at C-ready.
