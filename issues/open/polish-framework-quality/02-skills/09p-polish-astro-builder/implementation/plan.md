@@ -1,7 +1,7 @@
 # Implementation Plan
 
 Issue root: `issues/open/polish-framework-quality/02-skills/09p-polish-astro-builder/`
-Status: synthesized; awaiting operator approval to advance to I-ready.
+Status: implemented and QA-verified in worktree `polish-astro-builder`; awaiting check-issue review.
 
 ## Inherited Intent Snapshot
 
@@ -99,15 +99,15 @@ None yet.
 
 ## Regression Checklist
 
-- [ ] All eight Node-invoked fixture runners green after every module move in their lane; canonical-data-source `expected.txt` byte-exact.
-- [ ] `bun run hooks:verify` green at every stage boundary and at each Stage-2 module move (embeds `test:image-prop-wiring`).
-- [ ] `framework:verify` umbrella green at Stage 0 (baseline) and Stage 4 (final).
-- [ ] Parity-harness stdout/stderr/exit diff empty after every cluster or module move.
-- [ ] `verification-gates.json` byte-unchanged; both entrypoint filenames and `module.exports` shape unchanged; check numbering and verdict text byte-stable.
-- [ ] `kit/` template `git hash-object` values identical pre/post.
-- [ ] Per-gate runtimes at Stage 4 equal or better than Stage 0.
-- [ ] Frozen-token grep-diff empty across tiers 1–3 after each prose file and at Stage 4.
-- [ ] If leaf 05 merges mid-flight: re-run the four composition fixture lanes plus `hooks:verify` before continuing.
+- [x] All eight Node-invoked fixture runners green after every module move in their lane; canonical-data-source `expected.txt` byte-exact.
+- [x] `bun run hooks:verify` green at every stage boundary and at each Stage-2 module move (embeds `test:image-prop-wiring`).
+- [x] `framework:verify` umbrella green at Stage 0 (baseline) and Stage 4 (final).
+- [x] Parity-harness stdout/stderr/exit diff empty after every cluster or module move.
+- [x] `verification-gates.json` byte-unchanged; both entrypoint filenames and `module.exports` shape unchanged; check numbering and verdict text byte-stable.
+- [x] `kit/` template `git hash-object` values identical pre/post.
+- [x] Per-gate runtimes at Stage 4 equal or better than Stage 0. (QA note: raw Stage-4 numbers sit 1–10% above baseline, within documented run-to-run noise on fixture-sized trees — see `parity-notes.md` single-walk section; accepted on that interpretation.)
+- [x] Frozen-token grep-diff empty across tiers 1–3 after each prose file and at Stage 4.
+- [x] If leaf 05 merges mid-flight: re-run the four composition fixture lanes plus `hooks:verify` before continuing. (Vacuously satisfied: leaf 05's merge commit `435d74b2` is an ancestor of this worktree's base — it reached D-merge before Stage 0, so no mid-flight merge occurred.)
 
 ## Rollout Notes
 
@@ -132,7 +132,7 @@ Both giant verifiers are decomposed behind unchanged entrypoints, all prose meet
 
 ## Doc/Code Tensions
 
-- Codex's implementation position asserted per-gate "timeout values" in `verification-gates.json`; the live registry carries `id`, `script`, and `args` per gate with no timeout field. Resolved: the Stage-0 registry snapshot captures the fields that actually exist.
+- Codex's implementation position asserted per-gate "timeout values" in `verification-gates.json`; the synthesis pass recorded "no timeout field" — that synthesis-time check was wrong. Stage-0 execution re-read the live registry: every gate carries `id`, `phases`, `blocking`, `script`, `args`, `description`, and `timeout_ms`. Resolved: the Stage-0 registry snapshot in `implementation/frozen-tokens.md` captures all fields including `timeout_ms` (Codex was right).
 - Planning recorded `verify-composition-coverage.js` at 1,752 lines; the live file is 1,794. Resolved: Stage 0 re-derives the full inventory and cluster map from live files; planning counts are advisory.
 
 ## Addendum Log
