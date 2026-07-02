@@ -92,15 +92,15 @@ QA reviewer pass, 2026-07-02. Verified against the actual diff (891b9455..HEAD, 
 - Checked by agent: Claude
 - Checker LLM: Claude Fable 5 (claude-fable-5)
 - Addendum authored by: Claude
-- Issue state: C-fix
-- Merge readiness: merge-ready from this subsection; final composition pending the concurrent peer review
-- Summary: Independent check-issue pass over the worktree diff (main...bcc17aef, 33 source files + `checksums.json`): scope contained to the six folders plus the authorized checksum exception; gates re-run fresh in the worktree (`hooks:typecheck` clean, `hooks:parity` 32/32 after setting aside the known gitignored `.spec/orchestrator/state.md` residue and restoring it, `test-hook-runtime-overhead.ts` 7/7); no pretool↔posttool imports; riskiest deletions independently re-proven (skill-naming dead prefix branch — `VALID_PREFIXES` set equals the `SKILL_NAME_PATTERN` alternation; `KNOWN_AGENTS` and `inferPhaseDefaultSubroutine` have zero remaining references repo-wide); the memoized `state.md` read in `validate-parallel-execution.ts` keeps every read inside its original try/catch with per-caller error semantics preserved. No findings.
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Independent re-check of the Codex-review repairs (repair commit 49cc4b0a on top of the previously reviewed bcc17aef): the worktree `implementation/artifacts/` bundle matches the control-root bundle by file list and SHA-256 (22 files); the repaired `dev-build-astro` legacy snapshot matches the live library text (`csp-security-guide.md:157`) and `context-loading-coverage.md` adds only the already-live `cast-draft-changelog` row; `test-library-injection.ts` 17/17, `hooks:verify` exit 0 (parity 32/32) from a clean `.spec` state, and `framework:verify` exit 0 all re-run fresh in the worktree. Composed over both present-and-clean reviewer subsections: merge-ready; phase held at C-ready. The original independent pass over the 33-source-file diff (scope, gates, riskiest-deletion proofs, cross-folder import check) stands with no findings.
 
 #### Fix Checklist
 
 None — no required fixes.
 
-Residual risk, not findings against this leaf: `hooks:parity` remains sensitive to gitignored `.spec/orchestrator/state.md` test residue (also reproduces on main; test-isolation gap recorded in the deferred-findings ledger for the polish-hooks-tests leaf). The worktree's issue-folder copy of this plan was a stale base-commit snapshot (the branch carries no issue-folder edits); reconciled by syncing it to this control-root content in this review pass.
+Residual risk, not findings against this leaf: hook test suites remain sensitive to untracked `.spec` test residue — a run of `hooks:verify`/`framework:verify` can leave residue that fails a later run (`hooks:parity` cases, `test-pbn-resume-force-reset.ts`) until the untracked `.spec` files are cleared; both gates exit 0 from a clean state, and the isolation gap is ledgered for the polish-hooks-tests leaf. The repair commit's two files sit outside the six-folder scope but are fixture/generated syncs required by the plan's own seven-gate contract and are documented in the Addendum Log.
 
 ### Review - Codex
 
@@ -108,18 +108,13 @@ Residual risk, not findings against this leaf: `hooks:parity` remains sensitive 
 - Checked by agent: Codex
 - Checker LLM: GPT-5 Codex session
 - Addendum authored by: Codex
-- Issue state: C-fix
-- Merge readiness: ready for re-review
-- Summary: Repair pass completed both required fixes: the active worktree now carries the same proof artifact bundle as the control root, and the seven-gate contract is green after syncing the stale `dev-build-astro` legacy injection snapshot to the live library text. Follow-up QA re-ran `test-library-injection.ts`, `hooks:verify`, and `framework:verify` green; `hooks:verify-libraries` also refreshed the generated `.claude/hooks/tests/context-loading-coverage.md` table with the already-live `cast-draft-changelog` skill row.
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Re-check found no remaining required fixes. The active worktree artifact bundle matches the control-root bundle by file list and SHA-256, the repaired `dev-build-astro` legacy snapshot matches live library text, and fresh verification passed (`test-library-injection.ts`, `hooks:parity`, `hooks:verify`, `framework:verify`, lifecycle audit, and diff hygiene).
 
 #### Fix Checklist
 
-- [x] Sync the implementation proof artifacts into the active worktree issue folder or record an explicit lifecycle exception for keeping them only in the control root.
-  - [x] The active worktree now includes `implementation/artifacts/*` with the proof files this plan references, including `parity-ledger.md`, `benchmark-table.md`, scanner baselines, token baselines, and deferral evidence.
-  - [x] Re-checked the synced artifact set against the control-root bundle by file list and SHA-256 hashes.
-- [x] Resolve the unchecked seven-gate contract item.
-  - [x] `bun run hooks:verify` exits 0 after syncing `.claude/hooks/tests/fixtures/legacy-full-snapshots/dev-build-astro.txt` to the live `dev-build-astro` library text.
-  - [x] `test-library-injection.ts` passes 17/17 in the active worktree.
+None - no required fixes.
 
 ## Regression Checklist
 
@@ -170,3 +165,5 @@ The six folders conform to quality-standards Part I or carry recorded justificat
 - 2026-07-02: Review - Codex (GPT-5 Codex session) found required-fix items for active-worktree artifact drift and the still-unresolved seven-gate contract item; issue remains C-fix.
 - 2026-07-02: Repair pass for Codex review findings synced the full `implementation/artifacts/` proof bundle into the active worktree, verified file-list and SHA-256 parity with the control-root bundle, synced the stale `dev-build-astro` legacy injection snapshot to the live library text, and re-ran `hooks:verify` plus `framework:verify` green.
 - 2026-07-02: Mandatory QA repair review re-ran `test-library-injection.ts`, `hooks:verify`, `framework:verify`, lifecycle audit, artifact SHA-256 parity, and diff hygiene. No required findings; the generated context-loading coverage refresh is recorded as verification output.
+- 2026-07-02: Review - Codex (GPT-5 Codex session) re-checked the repaired worktree at C-ready. No findings; active-worktree proof artifacts match the control-root bundle by file list and SHA-256, `test-library-injection.ts` passed 17/17, `hooks:parity` passed 32/32, `hooks:verify` passed, `framework:verify` passed, lifecycle audit passed, and issue-folder naming stayed single-root in main and the worktree. Merge-ready, awaiting operator approval.
+- 2026-07-02: check-issue re-check by Claude, Checker LLM Claude Fable 5: independently verified both Codex repair items (artifact bundle SHA-256 parity, 22 files; `dev-build-astro` snapshot matches live library text; `test-library-injection.ts` 17/17; `hooks:verify` exit 0 with parity 32/32 from a clean `.spec` state; `framework:verify` exit 0). One `framework:verify` run failed on `test-pbn-resume-force-reset.ts` due to leftover untracked `.spec` residue and passed on re-run from settled state — same test-isolation family already ledgered for polish-hooks-tests, not a leaf regression (leaf diff touches no pbn/satellite/resume surface). Composition over both present-and-clean subsections: merge-ready, awaiting operator approval; phase held at C-ready (no transition). Control-root plan copy synced to this worktree content; the peer's re-check edits landed in the worktree copy first and were preserved.

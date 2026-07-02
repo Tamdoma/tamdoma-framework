@@ -108,6 +108,16 @@ Configuration and playbook surfaces conform or carry justifications, all gates a
 
 None observed during the materialization grounding pass.
 
+## Cross-Leaf Tripwire Notes (from leaf 04, polish-workflow-scripts)
+
+Leaf 04 polished `.claude/workflow/scripts/test-satellite-network-blueprint.ts`; these live couplings now bind this leaf's surfaces:
+
+- The script machine-walks `.claude/workspaces/seo/blueprints/satellite-network.md` frontmatter: an 18-element `expectedPhases` array is compared via order-sensitive `JSON.stringify` after field-order normalization. Any change to phase names, skills, checkpoint/actor/scope/parallelizable/parallel-with values — or their count — fails `test:satellite-network-blueprint`.
+- The script asserts the satellite-network blueprint body contains `foundation-init` and does NOT contain the strings `pbn-init` or `network-init` anywhere; narrative polish that introduces either string (even as a historical mention) fails the gate.
+- The script imports and behavior-tests `.claude/workspaces/seo/satellite-network/scripts/orchestrator-wrapper.ts` (`StatusDebouncer` flush thresholds 2999/3000/30100; `decideAndRecordPhaseRun` idempotency incl. rerun-on-input-change) and `pbn-ledger.ts` (`appendPhaseLog`). Run `test:satellite-network-blueprint` after any edit to those files — including the planned `phase-input-map.json` read-caching change, whose rerun-on-changed-seeds behavior this gate exercises directly.
+- The script also asserts `.claude/commands` does not exist and `.claude/workspaces/seo/satellite-network/coordination-ask-registry.json` does not exist (parallel-artifact absence).
+
 ## Addendum Log
 
 - Materialized from `issues/open/polish-framework-quality.md`; grill rounds 1–4 plus the Phase-03 round bound this brief (2026-07-01).
+- Cross-leaf tripwire notes delivered by leaf 04 implementation (2026-07-02).

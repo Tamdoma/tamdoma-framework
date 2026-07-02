@@ -38,6 +38,14 @@ Named surfaces: 16 global skill folders (8 × 2 mirrors) including the init-issu
 - No lifecycle semantics changes: phase names (`P-draft` … `D-merge`), CLI verbs (`phase`, `transition`), state.yaml fields, transition guards, and checkpoint-commit behavior are frozen.
 - No changes to the locked templates inside consult-issue (Breakdown Schema, SERIES.md template, Leaf Issue template, forbidden-term scan list) beyond wording the templates themselves mark as free prose — template-locked blocks are byte-frozen.
 - No direct edits to repo `issues/.scripts/` (sync lane only); no edits to repo workflow scripts (leaf 04).
+
+## Cross-Leaf Tripwire Notes (from leaf 04, polish-workflow-scripts)
+
+- **Live-confirmed during leaf 04 verification (2026-07-02): running `issues:pull-init-payload` in a checkout OVERWRITES that checkout's `issues/.scripts/` from the global payload.** In leaf 04's worktree it replaced `classify-merged-issue-roots.ts`, `lifecycle.ts`, and `prune-worktree.ts` with the older payload versions (repo HEAD is newer); the changes were restored via `git checkout -- issues/.scripts/`. This concretely confirms the port-repo-to-payload-first ordering: the sync lane regresses the repo if run before the port.
+- `pull-init-issues-payload.ts` left byte-identical by leaf 04 (its diff was verified empty), exactly as this leaf depends on.
+- `.claude/workflow/scripts/classify-merge-for-docs-review.ts` imports `type DiffEntry` from `issues/.scripts/audit-reference-index-drift.ts`; renaming or moving that export (or the file) breaks leaf-04 territory and `hooks:typecheck`.
+- Leaf 04 created `.claude/workflow/scripts/shared-utils.ts` housing single copies of `assert`, `defaultRoot`, and `normalizeRepoPath` for the workflow scripts. The third `normalizeRepoPath` copy and the `splitMarkdownRow` duplicate in `issues/.scripts/audit-reference-index-drift.ts` were recorded, not touched (this leaf's territory); note that `issues/.scripts/` must stay payload-portable, so it cannot import from `.claude/workflow/scripts/`.
+- **Live-confirmed lifecycle defect (2026-07-02): `createdRepresentativePath` in `lifecycle.ts` derives a leaf's `created` timestamp from the lexicographically first tracked file under the leaf folder. When a leaf's implementation later commits a file that sorts before the materialization scaffold (leaf 03's `implementation/artifacts/assertion-inventory-baseline.json`), the derived timestamp shifts and `assertSeriesMatchesPhysical` fails for EVERY transition on the series.** Leaf 04's C-ready transition was unblocked by an operator-approved patch of `state.yaml`'s `polish-hooks-tests.created` to the newly derived value; the heuristic itself (e.g., pinning the representative file at materialization, or taking the earliest creation date across the folder) needs a real fix in this leaf.
 - No mirror divergence: every edit lands in both mirrors with only the documented Claude↔Codex role swaps differing.
 
 ## Deliverables
@@ -122,3 +130,4 @@ All 8 issue skills in both mirrors conform or carry justifications, mirrors are 
 ## Addendum Log
 
 - Materialized from `issues/open/polish-framework-quality.md`; operator scope expansion (global issue skills, "all of them"), the Phase-01 lifecycle-sources ruling, and grill rounds 1–4 bound this brief (2026-07-01).
+- Cross-leaf tripwire notes delivered by leaf 04 implementation (2026-07-02).
