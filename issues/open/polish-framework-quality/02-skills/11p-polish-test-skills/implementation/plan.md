@@ -92,9 +92,9 @@ QA verification run in this pass: `bun run test:audit-pbn-network`, `bun run hoo
 - Checked by agent: Claude
 - Checker LLM: Claude Fable 5 (claude-fable-5)
 - Addendum authored by: Claude
-- Issue state: C-fix
-- Merge readiness: not yet merge-ready
-- Summary: All gates independently re-verified green (four family runners, `hooks:typecheck`, `framework:verify` exit 0); facade split, frozen tokens, and 21 `./audit-core` import sites confirmed intact. Three record-keeping repairs remain before merge; no code changes required.
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Re-check verified all four repair items against live surfaces (nine-skill Part II disposition table, circular-dependency parity note plus leaf-18 remainder, corrected Status line, single-newline `audit-io.ts` EOF with `diff --check` exit 0) and re-ran all gates green (four family runners, `hooks:typecheck`, `framework:verify`). Both reviewer subsections are clean; merge-ready pending operator approval.
 
 #### Fix Checklist
 
@@ -164,3 +164,4 @@ All nine audit skills conform or carry justifications, the four family runners a
 - 2026-07-02 Codex review (GPT-5 Codex): one required `diff --check` whitespace fix recorded; issue routed to C-fix.
 - 2026-07-02 reconciliation (Claude, Claude Fable 5): Codex's review subsection was written into the stale worktree copy of this plan; copied verbatim into this canonical primary copy per this plan's consult-artifact rule. Codex's `C-ready -> C-fix` transition landed first; Claude's identical composed target held without a second write.
 - 2026-07-02 C-fix repair (Codex, GPT-5 Codex): completed Claude's three record-keeping repairs in the primary plan/ledger and Codex's EOF whitespace repair in the worktree `audit-io.ts`.
+- Review cycle 2 — checked by Claude (Claude Fable 5): re-check of the repair pass; all four fix items verified against live surfaces and all gates re-run green (four family runners, `hooks:typecheck`, `framework:verify`, `diff --check` exit 0). Composed result merge-ready; phase already `C-ready`, held without transition; recorded merge-ready, awaiting operator approval (2026-07-02).
