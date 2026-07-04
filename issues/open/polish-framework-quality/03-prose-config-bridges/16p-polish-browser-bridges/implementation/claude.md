@@ -1,27 +1,75 @@
 # Position
 
-Pending independent implementation position for `polish-browser-bridges`. To be written from `implementation/plan.md` and inherited `planning/plan.md` and live codebase context only, without reading the peer consultant file.
+Independent implementation position for `polish-browser-bridges`, written from `implementation/plan.md`, the approved `planning/plan.md` (incl. the operator-locked reinstall verdict, 2026-07-04, and the integrations-revamp rebase), and a live scan of the execution surfaces. The peer consultant file was not read.
+
+The execution problem this leaf actually has is ordering, not discovery: planning already settled the decision (polish repo → sanctioned reinstall into both mirrors) and inventoried the candidates. What implementation must get right is (1) a baseline that distinguishes environment facts from regressions before any edit, (2) an inner verification loop tight enough that the frozen 26-operation surface can never drift silently, and (3) a reinstall step that runs exactly once, late, from verified code — because the mirror writes land outside git with no rollback.
+
+Live-verified execution facts the ordered plan builds on:
+
+- The verification lanes are exactly: `bun run browser-core:test` (`cd .claude/browser-core && npm test`), `browser-core:test-render` (`npm run test:integration`), `browser-core:install-verify` (`node scripts/verify-install.mjs`), `browser-core:install` (`node scripts/install.mjs`), and `bun run integrations:verify`. `package.json`
+- The dev home has its own `npm run typecheck` (`tsc --noEmit -p jsconfig.json`) — this is the verification instrument for the JSDoc `@type {any}` cleanup, and it is not wired into any repo-root lane, so it must be named explicitly or it will be skipped. `.claude/browser-core/package.json`
+- The dev-home `package.json` description states the shipped form is `SKILL.md` + `scripts/*.mjs` copied to both global skill homes by `scripts/install.mjs` — payload boundary confirmed at the execution surface. `.claude/browser-core/package.json`
+- The repo's own hook gate depends on the installed skill: `hooks:selftest` ends with `bun .claude/hooks/tests/test-browser-core-install.ts`. This is a regression instrument planning did not name — it must run green both before (baseline) and after the reinstall. `package.json`
+- The scripts payload is six `.mjs` files (`browser-core`, `cdp-core`, `render`, `install`, `uninstall`, `verify-install`); tests split `unit/` vs `integration/` with helpers. `.claude/browser-core/scripts/`
+- Integrations is the revamped tree: `_internal/` eight files incl. `ssh.ts` + `ssh.test.ts`, `verify.ts` 84 lines, `_runner.ts` 183, four consolidated docs; the retired round-one candidates (app-api-contract restructure, lens placeholder, hyperframes settings doc) are confirmed not-work-items. `integrations/_internal/`; `integrations/docs/`
 
 # Recommended Direction
 
-Pending.
+Six ordered steps; each step's gate must pass before the next starts.
+
+**Step 0 — worktree + baseline.** Enter the issue worktree for code edits (consult artifacts stay in the primary checkout). Record the baseline: `bun run browser-core:test`, `browser-core:test-render`, `browser-core:install-verify`, `integrations:verify`, plus `npm run typecheck` in the dev home and `bun .claude/hooks/tests/test-browser-core-install.ts`. Name which integration tests `t.skip` without live Chrome — those are environment facts, not regressions. Capture the staleness evidence: recursive diff of the two mirrors (expect byte-identical), mirror-vs-repo op-set diff (14 vs 26), version-string collision, Playwright label. This artifact is the before-state for the reinstall. `package.json`; `.claude/browser-core/package.json`
+
+**Step 1 — browser-core code polish (Part I).** Smallest-risk-first inside `.claude/browser-core/scripts/`: (a) `sleep` dedup — render already imports from cdp-core, so this is one import line plus one deletion; (b) JSDoc-type the 15 `@type {any}` sites in `cdp-core.mjs`, gated by `npm run typecheck`; (c) `waitForDevToolsActivePort` readability restructure with timing behavior frozen; (d) silent-catch sites are ledgered, not edited. Inner loop after every edit batch: `npm test` — `adapter.test.mjs` asserts the exact 26-key `COMMAND_MAP` set, so op-surface drift fails fast. `.claude/browser-core/scripts/cdp-core.mjs`; `.claude/browser-core/tests/unit/adapter.test.mjs`
+
+**Step 2 — browser-core docs (Part II, repo only).** Complete the repo SKILL.md op table (16 → 26 with the exact `COMMAND_MAP` names); remove the dead `BROWSER_CORE_PROFILE_DIR` reference with zero-reference grep evidence in the parity note. No global-mirror doc edits in this step — truth-source rule: before propagation the mirrors describe the installed 14-op build, and the reinstall replaces them wholesale anyway, so pre-install mirror edits are wasted or harmful work. `.claude/browser-core/SKILL.md`
+
+**Step 3 — integrations polish (light-touch, revamped tree).** Part I over `_internal/` (incl. `ssh.ts`/`ssh.test.ts`), `verify.ts`, `_runner.ts`, and per-integration `commands/` + `shared.ts`; Part II over the four `docs/` files plus per-integration README/SETUP docs, verifying each describes the revamped layout. Frozen and untouched: `ROOT_FIELDS` and the capability-block contract, config.yaml keys, the `bun run integration <slug> <command>` dispatch surface, write-confirmation behavior. Gate: `bun run integrations:verify` plus the integrations test suite matching baseline. `integrations/_internal/config.ts`; `integrations/_runner.ts`
+
+**Step 4 — reinstall (operator-locked, once, last code step).** Only after Steps 1–3 are green: run `bun run browser-core:install` once — it writes both `~/.claude/skills/browser-core/` and `~/.codex/skills/browser-core/` in a single invocation. Then verify in order: `browser-core:install-verify` green; recursive no-index diff across the two mirrors empty; installed payload diffed against the repo's `SKILL.md` + `scripts/` (payload match, the strengthened acceptance); `bun .claude/hooks/tests/test-browser-core-install.ts` green. Blocker escape armed: on evidence propagation breaks an operator-owned workflow, stop, record `Status: Blocked` in the phase plan, do not hand-edit mirrors as a workaround. Re-run rule: if any later C-fix touches `SKILL.md` or `scripts/*.mjs`, the install + all four verifications re-run — the mirrors must match the *final* merged payload, not an intermediate one. `.claude/browser-core/scripts/install.mjs`; `.claude/browser-core/scripts/verify-install.mjs`
+
+**Step 5 — closeout verification.** All baseline lanes match-or-beat; frozen-token grep-diff empty (26 op names, config.yaml keys, env vars `BROWSER_CORE_QUIET`/`CDP_PORT_FILE`/`CDP_HOST`/`BROWSER_CORE_RUNTIME_DIR`/`CHROME_PATH`/`SEO_SPIDER_SSH_*`, NDJSON `render.start`/`render.ok`); parity note per changed file; deferred-findings ledger complete (silent-catch cluster with daemon-probe detail-loss flagged, `browser-core.zip` disposition — compare zip contents against the installed folder and the install payload; retain or remove only with evidence); mirror-parity + payload-match diff report shipped.
 
 # Risks
 
-Pending.
+- **Un-versioned mirror writes.** `install.mjs` overwrites `~/.claude` and `~/.codex` content with no git safety net. Mitigation is ordering (install runs once, last, from verified code) plus the Step 0 staleness artifact serving as the recorded before-state; the old payload is otherwise unrecoverable. Nothing under the global roots gets git-initialized. `.claude/browser-core/scripts/install.mjs`
+- **Worktree-vs-merge drift.** If the reinstall runs from the issue worktree and check/fix later amends payload files, the mirrors silently lag the merged result. The Step 4 re-run rule closes this; the final payload-match check must execute against the state that merges, and re-verification belongs in the C-ready checklist.
+- **Environment-dependent lanes.** `test:integration` skips without live Chrome and `verify-install` depends on current global-skill state (it will judge the *stale* mirrors at baseline — a pre-existing result to record, not fix early). Baseline classification (environment / pre-existing / regression) must happen before any edit or these signals are uninterpretable. `.claude/browser-core/package.json`
+- **Hidden repo dependency on the installed skill.** `hooks:selftest` runs `test-browser-core-install.ts`, so the reinstall can change a repo gate's result. Run it in baseline and immediately post-install; a post-install failure there is a blocker-escape trigger, not a deferred finding. `package.json`
+- **Typecheck lane is off the repo gate path.** The `@type {any}` cleanup is only verified by the dev home's own `npm run typecheck`; if the executor forgets it, type errors ship silently. It is named in Steps 0/1 and the regression checklist for that reason. `.claude/browser-core/package.json`
 
 # Simpler Alternative
 
-Pending.
+Collapse Steps 1–2 to docs-only (op-table completion, dead env var) plus the reinstall, deferring all code reshaping (JSDoc types, sleep dedup, waitFor restructure) to the ledger. This still delivers the operator's primary outcome — current, truthful mirrors — with near-zero code risk. Rejected as the default because the three code items are small, behavior-preserving, and each has a dedicated instrument (`typecheck`, both test lanes) already in place; but it is the correct fallback if the Step 0 baseline turns up an unstable test lane.
 
 # Checklist
 
-Pending.
+- [ ] Step 0: worktree entered; six baseline lanes recorded with environment classification; staleness artifact captured (mirror diff, 14-vs-26 op diff, version collision, Playwright label).
+- [ ] Step 1: `sleep` dedup; 15 JSDoc `any`s typed with `npm run typecheck` green; `waitForDevToolsActivePort` restructured, timing frozen; `npm test` green after every batch; silent catches ledgered untouched.
+- [ ] Step 2: repo SKILL.md op table lists all 26 `COMMAND_MAP` names; `BROWSER_CORE_PROFILE_DIR` removed with grep evidence; zero global-mirror edits before install.
+- [ ] Step 3: integrations Part I/II over the revamped tree; frozen surfaces untouched (`ROOT_FIELDS`, config keys, dispatch, write-confirmation); `integrations:verify` + integrations tests match baseline; retired candidates not re-litigated.
+- [ ] Step 4: `bun run browser-core:install` run once post-green; `install-verify` green; mirrors byte-identical; payload matches repo `SKILL.md` + `scripts/`; `test-browser-core-install.ts` green; blocker escape armed; re-run rule recorded for C-fix.
+- [ ] Step 5: all lanes match-or-beat baseline; frozen-token grep-diff empty; parity notes per changed file; deferred ledger complete incl. zip disposition; mirror-parity + payload-match report shipped.
 
 ## Rebuttal Addendum
 
-Pending rebuttal against the peer's independent implementation position.
+Rebuttal against Codex's independent implementation position only; Codex's rebuttal addendum was not read.
+
+**Broad agreement on the spine.** Codex's four workstreams (baseline → repo polish → single sanctioned install → parity proof) and my six steps are the same ordered plan at different granularity; there is no fork on sequencing, on the mirrors-are-payload-not-source rule, on `COMMAND_MAP` + `adapter.test.mjs` as the inner-loop freeze point, or on ledgering behavior-changing candidates. Synthesis can merge these structurally without adjudicating a disagreement.
+
+**Adopt from Codex.** Two of its contributions are better than my equivalents and should carry into synthesis: (1) naming `bun test integrations/tests` as an explicit baseline lane — my position said "integrations test suite" without pinning the command; Codex's exact-command discipline is right. `integrations/tests/runner.test.ts` (2) The preserved-current-state framing of the retired round-one findings with live evidence (hyperframes data under the allowed `settings` bucket, lens on the live `/v1` auth shape, tests already rejecting the deleted `kind` taxonomy) — stronger than my bare "retired, not re-litigated" because it tells the executor what correct looks like, not just what to skip. `integrations/hyperframes/config.yaml`; `integrations/lens/config.yaml`
+
+**Gap 1 — Codex's baseline misses the repo's own dependency on the installed skill.** Its six baseline commands omit `bun .claude/hooks/tests/test-browser-core-install.ts`, which `hooks:selftest` runs and which exercises the *installed* global skill. The reinstall is the one step in this leaf that can flip a repo gate; without a before-reading, a post-install failure there is uninterpretable (regression vs pre-existing). This instrument must be in the baseline set and in the immediate post-install checks, with a post-install failure classified as a blocker-escape trigger. `package.json`
+
+**Gap 2 — no worktree-vs-merge drift handling.** Codex's install gate runs "once after repo work is green" but does not say from which tree state, nor what happens when C-fix later amends `SKILL.md` or `scripts/*.mjs`. Because mirror writes land outside git, a mirror installed from an intermediate worktree state silently lags the merged result and nothing re-fails. Synthesis should carry my Step 4 re-run rule: any post-install change to a payload file re-triggers the install plus all four verifications, and the final payload-match check executes against the state that merges. `.claude/browser-core/scripts/install.mjs`
+
+**Gap 3 — the `sleep` dedup hedge is already resolved by the live surface.** Codex conditions the dedup on it "not introducing a new cross-module abstraction burden." That condition is decidable now: `render.mjs` already imports from `cdp-core.mjs`, so exporting `sleep` from cdp-core adds one name to an existing import edge — no new module relationship. The hedge should not survive into the execution plan as an open question; it is a settled one-line change gated by `npm test`. `.claude/browser-core/scripts/render.mjs`; `.claude/browser-core/scripts/cdp-core.mjs`
+
+**Fork worth naming — fallback shape.** Codex's simpler alternative defers integrations *and the reinstall*; mine keeps the reinstall and drops only the code reshaping. Codex correctly arms its version only on blocker-escape evidence, so the positions don't conflict on the trigger — but synthesis should state the precedence explicitly: the operator-locked reinstall survives every fallback except the blocker escape itself, so the default degraded path is docs-only + reinstall, and reinstall-deferral exists only behind `Status: Blocked`.
+
+**Scope note.** Codex frames its deliverable as "rewrite `implementation/plan.md` into the four-workstream plan" — that rewrite is the synthesis pass's output, not a consultant's. No harm done since Codex didn't actually write the plan file, but the checklist item should be read as input to synthesis, not as a pending consultant action.
 
 ## Addendum Log
 
 - Scaffold created at series materialization; no consultant pass has run yet.
+- Claude independent implementation position written from `implementation/plan.md`, approved `planning/plan.md`, and live scan of `package.json` lanes, `.claude/browser-core/` dev home, and the revamped `integrations/` tree; peer file not read (2026-07-04).
+- Claude rebuttal addendum written against Codex's independent implementation position; Codex's rebuttal addendum not read (2026-07-04).
