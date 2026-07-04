@@ -137,6 +137,7 @@ All 8 issue skills in both mirrors conform or carry justifications, mirrors are 
 - `sync-payload.ts` exists only in the `.claude` mirror — asymmetry to resolve during planning; its `SELF_TEST_FILES` also omits `prune-worktree.ts`, which the repo version now self-tests.
 - The stamped payload lacks the `phase` CLI verb that the global SKILL.md files mandate, so repos freshly stamped today are broken until the port lands — a live defect this leaf's first milestone repairs.
 - Global skill folders have no version control; operator declined git init — parity diffs and scratch copies are the only rollback evidence.
+- The brief's Workstream A baseline "`issues:pull-init-payload` in report mode" references a mode that does not exist: `.claude/workflow/scripts/pull-init-issues-payload.ts` delegates to `sync-payload.ts --into <repo-root>` with no dry-run/report flag, and `sync-payload.ts` parses only `--into` and always copies to the `.codex` payload mirror first. Discovered during the rebuttal grounding pass (2026-07-04); synthesis must replace the baseline with read-only hash/diff commands.
 
 ## Addendum Log
 
