@@ -149,7 +149,7 @@ Log: /.spec/workspaces/[workspace]/logs/architecture/arch-create-ia/2026-01-22-p
 
 Read the log file for execution details. The return itself stays minimal.
 
-Do not invoke a registered framework skill through the native `Skill` tool. The `skill-invocation-non-canonical` rule refuses that lane before `handoff-schema`, because native Skill calls do not currently prove the same injected prompt and spawn-authority contract as the Task path.
+Do not invoke a registered framework skill through the native `Skill` tool. The `skill-invocation-non-canonical` rule refuses that lane before `handoff-schema`, because native Skill calls do not prove the same injected prompt and spawn-authority contract as the Task path.
 
 When native `Skill` invocation rejects a `disable-model-invocation: true` skill, the rejection is not permission to inline the skill. Draft the handoff with `.claude/hooks/infrastructure/handoff-resolver.ts`, write the resolved handoff artifact, and delegate the resolved handoff through the canonical spawn lane. Reading the `SKILL.md` to understand the contract is permitted; treating it as a procedure to run directly is not.
 

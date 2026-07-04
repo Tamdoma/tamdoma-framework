@@ -5,7 +5,7 @@
 **Read this when:** A skill returns a HALT signal with missing inputs, or the canonical spawn lane is unavailable before execution.
 **Skip this when:** Normal task completion, no HALT signal received.
 
-## HALT Response Protocol
+## Missing-Input HALT
 
 **CRITICAL:** Skills may return HALT signals when required inputs are missing, and the orchestrator may HALT before spawn when the canonical spawn lane is unavailable. The orchestrator MUST handle these correctly.
 

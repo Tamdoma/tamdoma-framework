@@ -83,7 +83,7 @@ Blueprints that dispatch `write-content` for website page copy insert `content-q
 
 The phase uses `test-content-quality` with `subroutines: [validation/run-content-quality]`, sets `checkpoint: true`, and keeps `content-writing-execution` at `checkpoint: false`. This creates one content-review checkpoint between writing and design while preserving deterministic verification before the operator approves downstream work.
 
-Currently wired blueprints:
+Wired blueprints:
 
 - `.claude/workspaces/website/blueprints/local-business-website.md`
 - `.claude/workspaces/website/blueprints/national-brand-website.md`

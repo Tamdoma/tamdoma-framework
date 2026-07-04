@@ -40,9 +40,9 @@ bun .claude/hooks/infrastructure/skill-registry.ts manifest <skill-name>
 }
 ```
 
-**Fallback (if exit code 1 or `inputs: null`):** Read skill's `## Input` section directly. This is the exception for skills that don't have manifests yet.
+**Fallback (if exit code 1 or `inputs: null`):** Read skill's `## Input` section directly. This is the exception for skills without manifests.
 
-**Note:** Manifests are being added to all skills. Use manifest-first; fallback only when necessary.
+**Note:** Use manifest-first; fall back to the skill's `## Input` section only when the skill has no manifest.
 
 ### Step 2: Resolve Inputs Based on Mode
 
