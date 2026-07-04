@@ -4,55 +4,55 @@ seed_path: issues/open/polish-framework-quality.md
 leaves:
   polish-hooks-infrastructure:
     phase: D-merge
-    created: '2026-07-01T23:31:05+02:00'
+    created: '2026-07-03T08:55:01+02:00'
   polish-hooks-pipeline:
     phase: D-merge
-    created: '2026-07-02T01:46:38+02:00'
+    created: '2026-07-03T08:55:01+02:00'
   polish-hooks-tests:
     phase: D-merge
-    created: '2026-07-02T01:09:24+02:00'
+    created: '2026-07-03T08:55:01+02:00'
   polish-workflow-scripts:
     phase: D-merge
-    created: '2026-07-01T23:31:05+02:00'
+    created: '2026-07-03T08:55:01+02:00'
   polish-shared-skills:
     phase: D-merge
-    created: '2026-07-01T23:31:05+02:00'
+    created: '2026-07-03T08:55:01+02:00'
   polish-admin-meta:
     phase: D-merge
-    created: '2026-07-01T23:31:05+02:00'
+    created: '2026-07-03T08:55:01+02:00'
   polish-arch-cast:
     phase: D-merge
-    created: '2026-07-01T23:31:05+02:00'
+    created: '2026-07-03T08:55:01+02:00'
   polish-design-skills:
     phase: D-merge
-    created: '2026-07-01T23:31:05+02:00'
+    created: '2026-07-03T08:55:01+02:00'
   polish-astro-builder:
     phase: D-merge
-    created: '2026-07-01T23:31:05+02:00'
+    created: '2026-07-03T08:55:01+02:00'
   polish-dev-rest:
     phase: D-merge
-    created: '2026-07-01T23:31:05+02:00'
+    created: '2026-07-03T08:55:01+02:00'
   polish-test-skills:
     phase: D-merge
-    created: '2026-07-01T23:31:05+02:00'
+    created: '2026-07-03T08:55:01+02:00'
   polish-write-skills:
     phase: D-merge
-    created: '2026-07-01T23:31:05+02:00'
+    created: '2026-07-03T08:55:01+02:00'
   polish-workflow-prose:
-    phase: P-draft
-    created: '2026-07-01T23:31:05+02:00'
+    phase: P-synth
+    created: '2026-07-03T08:55:01+02:00'
   polish-framework-docs:
     phase: P-draft
-    created: '2026-07-01T23:31:05+02:00'
+    created: '2026-07-03T08:55:01+02:00'
   polish-workspaces-config:
-    phase: P-draft
-    created: '2026-07-01T23:31:05+02:00'
+    phase: P-synth
+    created: '2026-07-03T08:55:01+02:00'
   polish-browser-bridges:
-    phase: P-draft
-    created: '2026-07-01T23:31:05+02:00'
+    phase: P-synth
+    created: '2026-07-03T08:55:01+02:00'
   polish-issue-lifecycle:
     phase: P-draft
-    created: '2026-07-01T23:31:05+02:00'
+    created: '2026-07-03T08:55:01+02:00'
   verify-series-closeout:
     phase: P-draft
-    created: '2026-07-01T23:31:05+02:00'
+    created: '2026-07-03T08:55:01+02:00'

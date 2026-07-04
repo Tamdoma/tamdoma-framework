@@ -108,6 +108,8 @@ All bridge surfaces conform or carry justifications, every verification lane mat
 
 `browser-core.zip` exists beside the global skill folder with unknown role; recorded for investigation during planning.
 
+This brief's Non-Goals says "no integration `kind` contract changes," but the live integrations surface has no kind discriminator: `integrations/docs/integration-contract.md` states consumers branch on capability-block presence, and `integrations/_internal/config.ts` validates universal fields plus optional blocks via `ROOT_FIELDS` (confirmed 2026-07-04 during the rebuttal pass). Resolved term: freeze the capability-block contract (universal fields, presence-branched blocks, `ROOT_FIELDS`), not a `kind` field.
+
 ## Addendum Log
 
 - Materialized from `issues/open/polish-framework-quality.md`; operator scope expansion (global browser-core) plus grill rounds bound this brief (2026-07-01).
