@@ -8,8 +8,8 @@
  *   ~/.claude/skills/browser-core/
  *   ~/.codex/skills/browser-core/
  *
- * Cross-target atomicity: either both locations update, or neither does.
- * If the second target fails, the first target is rolled back.
+ * Cross-target rollback is best-effort, not transactional. If a later target
+ * fails, already-completed targets are removed as rollback cleanup.
  *
  * Per-target atomicity is best-effort. We remove the existing install and
  * copy the payload directly — no stage-and-rename. This avoids Windows
