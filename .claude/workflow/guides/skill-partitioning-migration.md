@@ -1,6 +1,6 @@
 # Unit Execution Migration Guide
 
-How to migrate an existing skill to unit execution for reduced token usage in parallel execution.
+Migrate an existing skill to unit execution to reduce token usage in parallel execution.
 
 ---
 
@@ -85,7 +85,7 @@ Move page/unit skeletons:
 ### Step 4: Move References to libraries/
 
 1. Copy reference files to `libraries/`
-2. Use `context_loading.mode: legacy_full` and mark libraries with `default_load: true` when all workers need the methodology
+2. When all workers need the methodology, use `context_loading.mode: legacy_full` and mark libraries with `default_load: true`
 
 ### Step 5: Create Prep Subroutines
 
