@@ -105,6 +105,10 @@ All workflow prose conforms to Part II or carries justifications, every prose-ma
 
 The canonical-spawn-lane explanation is triplicated across leaf 13 and leaf 14 surfaces; cross-leaf dedup is deferred to the closeout leaf's consistency pass.
 
+The 43-versus-46 file-count tension is resolved: `rg --files` skips hidden directories by default and misses three git-tracked scaffolds under `.claude/workflow/.spec-template/`, while a hidden-inclusive walk returns 46. The implementation baseline must name a hidden-inclusive discovery command (`git ls-files` or `find`); the 46 tracked files partition into 9 excluded fixtures, 3 `.spec-template` template scaffolds, and 34 prose-editable files.
+
+Live workflow prose also contains contract-adjacent contradictions surfaced during rebuttal grounding, including batching's >70K trigger versus >30K blocked threshold and checkpoint mandatory/optional wording; treat these as escalation/deferred-finding candidates, not silent prose-polish fixes.
+
 ## Addendum Log
 
 - Materialized from `issues/open/polish-framework-quality.md`; grill rounds 1–4 plus the Phase-03 round bound this brief (2026-07-01).
