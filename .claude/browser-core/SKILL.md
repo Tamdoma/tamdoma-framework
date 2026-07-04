@@ -32,7 +32,7 @@ browser-core/
     ├── browser-core.mjs            ← unified adapter: canonical ops, engine dispatch (Phase D)
     ├── cdp-core.mjs                ← CDP control engine (Phase B)
     ├── render.mjs                  ← internal managed-CDP render engine (Phase C)
-    ├── install.mjs                 ← installer (copies to both global skill locations atomically)
+    ├── install.mjs                 ← installer (updates both global skill locations with best-effort rollback)
     ├── uninstall.mjs               ← uninstaller
     └── verify-install.mjs          ← post-install verification
 ```
