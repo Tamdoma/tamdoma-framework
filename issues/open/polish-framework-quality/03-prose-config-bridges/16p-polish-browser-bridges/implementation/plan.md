@@ -93,7 +93,46 @@ Fallback precedence: if the Step 0 baseline shows an unstable test lane, degrade
 
 ## Review Addendum
 
-None yet.
+### Review - Claude
+
+- Last review date: 2026-07-04
+- Checked by agent: Claude
+- Checker LLM: Claude Fable 5 (claude-fable-5)
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Independent re-run of the verification lanes matched the recorded baseline classifications (mirrors byte-identical and payload-exact, installed/repo adapter command sets identical at 26 ops, SKILL.md op table set-diff empty, integrations 94/94 + verify ok, hooks install test 5/5, typecheck 305, same three pre-existing test failures); one real defect confirmed — the SKILL.md Layout line still says "atomically". Codex's lane/evidence findings trace to plan-copy drift: the baseline, classifications, and closeout artifacts live in `implementation/evidence.md` and this plan's Doc/Code Tensions in the primary checkout, which were invisible from the stale worktree plan copy Codex reviewed; that drift is reconciled in this file.
+
+#### Fix Checklist
+- [x] `.claude/browser-core/SKILL.md:35` Layout annotation "copies to both global skill locations atomically" contradicts the same file's corrected Install section and the plan's best-effort, non-transactional installer contract; replaced with non-transactional best-effort rollback wording.
+  - [x] `SKILL.md` is shipped payload — per the Step 4 re-run rule, re-ran `bun run browser-core:install` plus all four post-install verifications (`browser-core:install-verify`, mirror-to-mirror diff, payload-match diff, `bun .claude/hooks/tests/test-browser-core-install.ts`).
+- [x] Plan-copy split-brain reconciled: QA bookkeeping (primary) and the Codex review addendum (worktree) merged into one canonical plan.md, synced to both the primary checkout and the worktree copy (done during this review pass).
+
+### Review - Codex
+
+- Last review date: 2026-07-04
+- Checked by agent: Codex
+- Checker LLM: Codex session model label not exposed
+- Addendum authored by: Codex
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: C-fix re-check found the shipped SKILL wording corrected, both installed mirrors byte-identical and payload-exact, all prior Codex required-fix checklist items verified, and the failing browser-core lanes classified against the recorded baseline.
+
+#### Fix Checklist
+- [x] Required verification lanes are either green or explicitly classified against a recorded baseline.
+  - [x] `cd .claude/browser-core && npm run typecheck` no longer fails unclassified; C-fix re-run via `npm.cmd run typecheck` matches the documented pre-existing type debt bucket in `implementation/evidence.md`.
+  - [x] `bun run browser-core:test` no longer fails unclassified; C-fix re-run on 2026-07-04 matched the recorded baseline at 113 pass / 3 fail (`render CLI preserves observable NDJSON field names`, `render.parity.test.mjs`, `render.pipeline.test.mjs`).
+  - [x] `bun run browser-core:test-render` no longer fails unclassified; C-fix re-run on 2026-07-04 matched the recorded baseline at 3 pass / 3 fail with the same three integration-test failures.
+  - [x] Accepted pre-existing failures are recorded and classified in this plan and `implementation/evidence.md` before requesting review again.
+- [x] Missing closeout evidence artifacts are added to this plan or a directly linked issue artifact.
+  - [x] Seven-lane baseline record with ran/skipped/pre-existing classification.
+  - [x] Staleness report: mirror-to-mirror diff, 14-vs-26 op diff, version collision, and Playwright label before-state.
+  - [x] Per-file parity notes for every changed code or agent-prose file.
+  - [x] Deferred-findings ledger including the silent-catch cluster, daemon-probe detail-loss note, `browser-core.zip` disposition, and candidates not changed under the behavior-preserving bar.
+  - [x] Post-install mirror-parity plus payload-match report. C-fix re-run on 2026-07-04 confirmed both global mirrors match each other and match repo `SKILL.md` plus `scripts/`; result is persisted in `implementation/evidence.md`.
+- [x] Stale installer wording is corrected in `.claude/browser-core/SKILL.md`.
+  - [x] Revised the Layout line that still said `install.mjs` "copies to both global skill locations atomically"; the line now matches the best-effort rollback wording.
+  - [x] Because `.claude/browser-core/SKILL.md` is shipped payload, re-ran `bun run browser-core:install`, `bun run browser-core:install-verify`, mirror diff, payload-match diff, and `bun .claude/hooks/tests/test-browser-core-install.ts` after this payload doc fix.
 
 ## Regression Checklist
 
@@ -140,8 +179,13 @@ All bridge surfaces conform or carry ledgered justifications, every lane matches
 - Step 0 baseline (2026-07-04): the plan's Step 1 gate "`npm run typecheck` green" is unattainable — the lane fails at baseline with 315 errors (168 leak in from untyped `node_modules/pngjs` via the test harness import; 72 live in `scripts/`). Resolved: the operative Step 1 gate is match-or-beat — no new errors, touched-file counts strictly reduced. Full breakdown in `implementation/evidence.md`.
 - Step 0 baseline (2026-07-04): lanes 1–2 carry three pre-existing failures on the untouched checkout (NDJSON key-order assertion in `render.launch.test.mjs`; `render.parity`/`render.pipeline` fixtures for archived issue `06-unify-render-engine` missing repo-wide). Match-or-beat baseline is the operative gate; nothing was environment-skipped (live Chrome present).
 - Inherited from planning (still live): `browser-core.zip` beside the Claude mirror only, role unknown — investigation item; the version string `0.4.0-phase-d` is identical across stale mirrors and repo, so version checks cannot detect drift — resolved by the reinstall itself.
+- Review check found `.claude/browser-core/SKILL.md` still described `install.mjs` in the Layout block as copying to both global skill locations "atomically", while the live installer contract and this plan define best-effort, non-transactional rollback. Resolved in C-fix: removed the atomic wording, reinstalled the shipped payload, and re-ran the payload-install checks because `SKILL.md` ships to both mirrors.
 
 ## Addendum Log
 
 - Scaffold created at series materialization.
 - Implementation synthesis: merged both independent positions and both rebuttal addendums; two factual corrections verified live (`sleep` not exported, installer best-effort rollback); seven-lane baseline, truth-source rule, blocker escape, C-fix re-run rule, and fallback precedence consolidated into the six-step ordered plan (2026-07-04).
+- Review - Codex / Codex session model label not exposed (2026-07-04): C-ready check found required browser-core lanes red or unclassified, closeout evidence artifacts missing, and stale atomic installer wording in the shipped browser-core SKILL; review result targets C-fix.
+- Review - Claude / Claude Fable 5 (claude-fable-5) (2026-07-04): independent re-run of the verification lanes matched the recorded baseline classifications in `implementation/evidence.md`; mirrors byte-identical and payload-exact with 26-op parity; confirmed Codex's stale "atomically" Layout line at `SKILL.md:35` as the one real defect; reconciled the drifted primary/worktree plan copies into this canonical file (Codex's lane/evidence findings had reviewed the stale worktree snapshot that lacked the evidence links); composed review result stays C-fix — no transition needed, phase already C-fix.
+- C-fix implementation - Codex / Codex session model label not exposed (2026-07-04): corrected the shipped `SKILL.md` Layout wording, synced `implementation/evidence.md` into the active worktree, reinstalled browser-core into both mirrors, re-ran the post-install checks, and re-confirmed the classified seven-lane closeout state.
+- Review - Codex / Codex session model label not exposed (2026-07-04): C-fix QA re-check found no blocking issues; all present required-fix checkboxes are verified, post-install mirror and payload parity are clean, and the composed review result is C-ready pending operator approval.
