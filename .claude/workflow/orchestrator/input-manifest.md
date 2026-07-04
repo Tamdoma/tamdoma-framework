@@ -55,7 +55,7 @@ inputs:
 
 ### Array item typing (optional)
 
-For `type: array`, you can optionally specify `items_type` for basic element validation:
+For `type: array`, optionally specify `items_type` for basic element validation:
 
 ```yaml
 inputs:

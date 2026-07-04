@@ -13,7 +13,7 @@ The compact-boundary warning is advisory and literal. It fires for compact-class
 1. Identify the next phase handoff that should be cheap to dispatch after resume.
 2. Ensure the parked handoff has `user_confirmation.proceed: false`.
 3. Invoke `admin-create-resume-state` with the active workspace and parked handoff path.
-4. Confirm workspace state now has:
+4. Confirm workspace state has:
    - `workflow_state: awaiting_operator_resume`
    - `resume_state_path: .spec/workspaces/<workspace>/orchestrator/resume-state.md`
 5. Compact only after the skill logs success.

@@ -1,6 +1,6 @@
 # Verification
 
-Verification now has two layers:
+Verification has two layers:
 
 1. hook-owned deterministic deliverable verification
 2. explicit blueprint-authored `test-verify` phases

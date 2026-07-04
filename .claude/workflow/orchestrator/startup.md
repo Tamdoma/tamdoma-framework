@@ -77,7 +77,7 @@ Create only the folders that the project actually needs under `/.spec/shared/bus
 └── goals/
 ```
 
-There is no mandatory fixed subtree beyond the shared-business root.
+No fixed subtree is mandatory beyond the shared-business root.
 
 ### Step 5: Ask Targeted Questions
 
