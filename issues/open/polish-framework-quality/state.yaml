@@ -39,7 +39,7 @@ leaves:
     phase: D-merge
     created: '2026-07-03T08:55:01+02:00'
   polish-workflow-prose:
-    phase: I-synth
+    phase: I-ready
     created: '2026-07-03T08:55:01+02:00'
   polish-framework-docs:
     phase: I-synth
