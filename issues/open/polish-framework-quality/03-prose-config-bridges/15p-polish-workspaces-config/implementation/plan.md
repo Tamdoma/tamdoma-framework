@@ -72,6 +72,20 @@ Inherited from planning verbatim: no schema structural edits; no blueprint phase
 
 QA review 2026-07-04: all six checklist items verified clean. Tests: satellite blueprint 23/23 PASS, data-led PR campaign 55 pass 0 fail, orchestrator wrapper ok, hooks:typecheck clean, framework:verify exit 0. Runbook Phase Reference 18 rows match blueprint frontmatter order exactly. Verifier needles present verbatim. 11 helpers in draft-script-shared.mjs, assertTokenAlignment absent from shared (stays in each draft). Only reference-index.md changed under .claude/docs/. No pbn-init/network-init in satellite blueprint. No findings.
 
+### Review - Claude
+
+- Last review date: 2026-07-04
+- Checked by agent: Claude
+- Checker LLM: Claude Fable 5 (claude-fable-5)
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Independent contract review of branch `worktree-polish-workspaces-config` (commit 75df1a1c, 15 files, 234+/404-). Every hunk sits in its plan-assigned lane; all instruments re-run clean by the reviewer (framework:verify exit 0, satellite verifier all PASS, wrapper test ok, data-led tests 55/0 with test files unmodified); runbook 18 rows match blueprint frontmatter order; forbidden strings absent, needles present; schema diff is description-strings-only; grounding anchors, tensions, and the reference-index row for `draft-script-shared.mjs` are all in place. No findings.
+
+#### Fix Checklist
+
+(none)
+
 ## Regression Checklist
 
 - [x] Workstream A: both baselines green and recorded; frozen maps, path-freeze list (grep-built, consumers named), per-schema hash verdicts, and lane classification all present in `implementation/freeze-artifacts.md`.
@@ -117,3 +131,4 @@ Every editable surface is polished or carries a justification, both baselines an
 - Scaffold created at series materialization.
 - Implementation synthesis: both independent positions and both rebuttal addendums merged. Adopted from Claude: baseline `framework:verify` before any edit, pre-change CLI reference capture for Gate C1, byte-identical-helper-body bound on extraction, `package.json`/tsconfigs reclassified as freeze-only surfaces. Adopted from Codex: deliverables siblings diagnostic-only, commit cadence left to the operator (per-lane verification mandatory instead), the freeze note named as a durable artifact (`implementation/freeze-artifacts.md`), planning's lane order retained (root files close Workstream B). No fork required an operator call (2026-07-04).
 - Implementation executed end to end in the managed worktree: Workstream A baselines green and freeze evidence captured (`freeze-artifacts.md`); Workstream B prose/description polish with frozen maps byte-stable; Gate C1 executed clean (11 byte-identical helpers to `scripts/draft-script-shared.mjs`; `assertTokenAlignment` excluded — depends on per-draft `meaningfulWords`/`normalizeWords`; 55/0 tests, CLI byte-parity vs pre-change captures); Gate C2 executed clean (lazy map cache; 23/23 verifier, wrapper test ok); closeout `framework:verify` exit 0; QA reviewer pass clean, checklists updated (2026-07-04).
+- Contract review by Claude (Claude Fable 5): commit 75df1a1c inspected hunk-by-hunk against the plan lanes; all verification instruments independently re-run clean in the worktree; no findings; verdict merge-ready, awaiting operator approval; phase held at C-ready with no transition (2026-07-04).

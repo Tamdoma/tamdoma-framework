@@ -45,7 +45,7 @@ leaves:
     phase: C-ready
     created: '2026-07-03T08:55:01+02:00'
   polish-workspaces-config:
-    phase: C-fix
+    phase: C-ready
     created: '2026-07-03T08:55:01+02:00'
   polish-browser-bridges:
     phase: C-fix
