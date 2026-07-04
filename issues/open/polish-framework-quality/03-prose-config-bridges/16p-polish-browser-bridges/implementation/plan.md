@@ -116,9 +116,12 @@ Fallback precedence: if the Step 0 baseline shows an unstable test lane, degrade
 - Addendum authored by: Codex
 - Issue state: C-ready
 - Merge readiness: merge-ready, awaiting operator approval
-- Summary: C-fix re-check found the shipped SKILL wording corrected, both installed mirrors byte-identical and payload-exact, all prior Codex required-fix checklist items verified, and the failing browser-core lanes classified against the recorded baseline.
+- Summary: C-fix QA re-check confirmed the shipped `install.mjs` header now matches the best-effort, non-transactional rollback contract. Mirrors are byte-identical and payload-exact, the old cross-target atomicity wording is gone from repo plus both mirrors, and the post-install checks are green.
 
 #### Fix Checklist
+- [x] `.claude/browser-core/scripts/install.mjs` header comment still says "Cross-target atomicity: either both locations update, or neither does", contradicting the plan's best-effort, non-transactional installer contract and the corrected shipped SKILL wording.
+  - [x] Replace the header comment with best-effort rollback / non-transactional wording that matches `SKILL.md` and the actual rollback behavior.
+  - [x] Because `install.mjs` is shipped payload, re-run `bun run browser-core:install` plus `bun run browser-core:install-verify`, mirror-to-mirror diff, repo-to-installed `SKILL.md` + `scripts/` payload diff, and `bun .claude/hooks/tests/test-browser-core-install.ts`.
 - [x] Required verification lanes are either green or explicitly classified against a recorded baseline.
   - [x] `cd .claude/browser-core && npm run typecheck` no longer fails unclassified; C-fix re-run via `npm.cmd run typecheck` matches the documented pre-existing type debt bucket in `implementation/evidence.md`.
   - [x] `bun run browser-core:test` no longer fails unclassified; C-fix re-run on 2026-07-04 matched the recorded baseline at 113 pass / 3 fail (`render CLI preserves observable NDJSON field names`, `render.parity.test.mjs`, `render.pipeline.test.mjs`).
@@ -181,8 +184,12 @@ All bridge surfaces conform or carry ledgered justifications, every lane matches
 - Inherited from planning (still live): `browser-core.zip` beside the Claude mirror only, role unknown — investigation item; the version string `0.4.0-phase-d` is identical across stale mirrors and repo, so version checks cannot detect drift — resolved by the reinstall itself.
 - Review check found `.claude/browser-core/SKILL.md` still described `install.mjs` in the Layout block as copying to both global skill locations "atomically", while the live installer contract and this plan define best-effort, non-transactional rollback. Resolved in C-fix: removed the atomic wording, reinstalled the shipped payload, and re-ran the payload-install checks because `SKILL.md` ships to both mirrors.
 
+- Review check found `.claude/browser-core/scripts/install.mjs` still had a shipped header comment claiming cross-target atomicity even though the corrected SKILL and plan define best-effort, non-transactional rollback. Resolved in C-fix: the script header now states best-effort, non-transactional rollback cleanup; browser-core was reinstalled; QA re-verified install-verify, mirror parity, repo-to-installed payload parity, hooks install test, and the wording grep across repo plus both mirrors.
+
 ## Addendum Log
 
+- QA - Codex / Codex session model label not exposed (2026-07-04): C-fix reviewer pass verified the `install.mjs` header repair and post-install payload state; marked the Review - Codex install.mjs checklist complete, resolved the Doc/Code Tension, and found no blocking contract, scope, regression, duplication, or placement issues. Review result is C-ready pending operator approval.
+- Review - Codex / Codex session model label not exposed (2026-07-04): C-ready re-check found one remaining shipped-payload prose defect in `install.mjs`'s header comment: it still claims cross-target atomicity while the plan, corrected SKILL, and live behavior are best-effort/non-transactional. Review result targets C-fix.
 - Scaffold created at series materialization.
 - Implementation synthesis: merged both independent positions and both rebuttal addendums; two factual corrections verified live (`sleep` not exported, installer best-effort rollback); seven-lane baseline, truth-source rule, blocker escape, C-fix re-run rule, and fallback precedence consolidated into the six-step ordered plan (2026-07-04).
 - Review - Codex / Codex session model label not exposed (2026-07-04): C-ready check found required browser-core lanes red or unclassified, closeout evidence artifacts missing, and stale atomic installer wording in the shipped browser-core SKILL; review result targets C-fix.

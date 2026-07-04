@@ -68,6 +68,15 @@ Environment note: the fresh worktree required dependency setup before the lanes 
 - `bun .claude/hooks/tests/test-browser-core-install.ts` → 5 passed, 0 failed.
 - `rg "atomically|best-effort rollback|best-effort" .claude/browser-core/SKILL.md ~/.claude/skills/browser-core/SKILL.md ~/.codex/skills/browser-core/SKILL.md` found no `atomically` hit and confirmed the best-effort rollback wording in repo plus both mirrors.
 
+### C-fix install.mjs payload re-run (2026-07-04)
+
+- `bun run browser-core:install` re-ran after the shipped `install.mjs` header wording fix; installer reported both targets updated (`OK: both locations updated`, exit 0).
+- QA re-ran `bun run browser-core:install-verify` → green for both global skill locations.
+- QA re-ran `git --no-pager diff --no-index -- C:\Users\ijura\.claude\skills\browser-core C:\Users\ijura\.codex\skills\browser-core` → empty (warnings only about future CRLF normalization).
+- QA re-ran installed payload diffs: repo `scripts/` vs `C:\Users\ijura\.claude\skills\browser-core\scripts` empty; repo `SKILL.md` vs `C:\Users\ijura\.claude\skills\browser-core\SKILL.md` empty.
+- QA re-ran `bun .claude/hooks/tests/test-browser-core-install.ts` → 5 passed, 0 failed.
+- QA re-ran `rg -n "Cross-target atomicity|either both locations update|best-effort, not transactional|rollback cleanup" ...install.mjs` → only best-effort / rollback cleanup hits in repo plus both mirrors; no stale atomicity wording remains.
+
 ## Closeout Verification (Step 5, 2026-07-04)
 
 | # | Lane | Baseline | Closeout | Verdict |

@@ -48,7 +48,7 @@ leaves:
     phase: D-merge
     created: '2026-07-03T08:55:01+02:00'
   polish-browser-bridges:
-    phase: C-fix
+    phase: C-ready
     created: '2026-07-03T08:55:01+02:00'
   polish-issue-lifecycle:
     phase: P-draft
