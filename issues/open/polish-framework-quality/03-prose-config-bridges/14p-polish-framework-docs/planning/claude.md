@@ -58,9 +58,27 @@ Index-plus-staleness only: normalize the reference-index rows and ship the five 
 
 ## Rebuttal Addendum
 
-Pending rebuttal against the peer's independent planning position.
+Written against Codex's independent position only; Codex's rebuttal addendum was not read.
+
+**Where Codex is right and I stand corrected.** Codex's file arithmetic is correct: the live tree holds 29 files, which is the brief's 28 polish targets (reference-index included) plus the exempt `quality-standards.md` (`.claude/docs/`). My position's framing — "28 docs plus the 487-line reference-index plus the exempt standard" — double-counted the index; the brief's 28 already contains it. The classification ledger should carry exactly 28 rows. I also adopt two of Codex's formulations as sharper than mine: "preservation pass first, prose-quality pass second" is the right ordering principle for every workstream, and the asymmetric burden of proof on `llm-context.md` growth (additions need stronger justification than edits) is a crisper rule than my "quality-not-quantity" phrasing (`.claude/docs/llm-context.md`).
+
+**The material gap: Codex's frozen-token ledger is category-complete but instance-blind.** Codex lists ledger categories (paths, commands, schema keys, halt codes, table headers, test-matched examples) but names only one machine coupling — the drift auditor's row parsing (`issues/.scripts/audit-reference-index-drift.ts`). Two live couplings that a category checklist won't surface by itself:
+
+1. `canonical-data-sources.md` is parsed from *outside* the docs tree — `design-create-compositions`' coherence verifier asserts its table row format (`.claude/skills/design-create-compositions/scripts/verify-canonical-section-coherence-fixtures.js:122`). Under Codex's plan this file classifies as an ordinary reference doc and its tables become fair polish targets; a well-executed Part II table cleanup would redden a leaf-08 design gate. The ledger must carry this as a named file-level entry, not rely on the category "table headers."
+2. `issues/config.yaml` hardcodes `grounding.index` and both `grounding.docs` paths — `reference-index.md`, `llm-context.md`, `framework-overview.md` are rename-frozen, or every future issue's grounding breaks (`issues/config.yaml`).
+
+Synthesis should require the ledger to enumerate named instances (these two plus the llm-context vocabulary section), not just categories.
+
+**Second gap: no staleness inventory.** Codex's position is preservation-heavy but staleness-light — it proposes no concrete corrections, yet the brief's Workstream B explicitly requires stale references fixed as evidence-backed corrections. My position carries five: the goal-type count divergence in `analytics-tracking.md`, the nonexistent "SvelteKit apps" target in `framework-overview.md:263`, the `creating-components.md` filename/H1/index-label three-way divergence, the missing `intel` prefix in `naming-convention.md:28` vs `llm-context.md:75`, and the batched-delivery token figures. A pure preservation pass that ships zero corrections under-delivers the brief's Expected Behavior ("the index is style-consistent and truthful").
+
+**Third gap: the leaf-13 token-number tripwire.** Codex correctly defers the spawn-lane dedup to leaf 18 but doesn't flag that `batched-delivery.md`'s ~32K/~80K figures overlap leaf 13's batching-contradiction cluster. Without that exclusion named, Codex's own "fix stale phrasing" lane could correct those numbers unilaterally and desynchronize the cross-leaf escalation. The exclusion must be explicit in the plan.
+
+**Fourth: the decision question is left unanswered.** The brief's first Decision-Framing item asks consultants to propose the index-row target density from the best existing rows. Codex answers with a direction ("concise factual Purpose cells") but no operational rule, and no treatment for the pathological extremes — the 500-word rows need trim-with-relocation evidence and the 3-word rows need one honest sentence, or "normalize density" is unenforceable at review. My one-to-three-sentence rule stands as the concrete proposal for synthesis to adopt or amend.
+
+**Where we genuinely agree** (synthesis can treat as settled): scope boundary, quality-standards exemption, table-schema freeze, byte-preservation of contract sentences, evidence-gated deletions only, teaching-voice register split, per-file parity notes, cross-leaf dedup deferred to leaf 18, and both verification gates.
 
 ## Addendum Log
 
 - Scaffold created at series materialization; no consultant pass has run yet.
 - Claude independent planning position written from plan.md plus live scan of .claude/docs (2026-07-01); rebuttal pending Codex's independent position.
+- Claude rebuttal addendum written against Codex's independent position; conceded the 29-file count, pressed the instance-blind frozen ledger, missing staleness inventory, leaf-13 token-number exclusion, and unanswered index-row density question (2026-07-04).
