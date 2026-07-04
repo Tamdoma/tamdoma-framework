@@ -72,19 +72,40 @@ Re-run the frozen-token sweep and diff against the Stage 1 snapshot — the diff
 
 ## Review Addendum
 
-None yet. Stage 3 writes the escalate-with-evidence batch and the deferred-findings list here during execution.
+Stage 3 record (2026-07-04). Prose polish resolved none of these; each needs an operator or follow-up-issue decision.
+
+### Escalate-with-evidence batch
+
+- [ ] **Batching threshold contradiction (`batching.md`).** Line 22 triggers batched delivery for deliverables ">70K tokens"; the Batch Thresholds table blocks anything ">30K tokens"; the stated output limit is "~32K"; the spawn template says "Max batch size: 30K tokens". All constants left byte-identical. Deciding which threshold governs is a behavior change.
+- [ ] **Checkpoint mandatory/optional tension (`interaction-checkpoints.md`).** Line 44: "**UNIVERSAL RULE:** The orchestrator MUST pause for user input at defined interaction points. This applies to ALL projects, ALL modes, ALL times." versus line 307 (Direct mode post-phase checkpoint "**Optional** for single deliverable"), line 308 (Quick Task pre-phase "**Optional** (trivial changes)"), and line 60 (ADVISORY severity "Acknowledge (or auto-continue after 30s)" — an auto-continue path under a MUST-pause rule). Lines 15/32 tie the post-phase mandate to `checkpoint: true`. The plausible reconciliation — scoping the universal rule to `checkpoint: true` phases — is a semantic decision, not polish.
+- [ ] **Partitioning-guide trigger-map gap.** `orchestrator.md`'s Runbook Trigger Map has no row reaching `guides/skill-partitioning-migration.md`; the guide is unreachable from the orchestrator's dispatch surface. Adding a trigger-map row is a dispatch-surface change excluded by Non-Goals. Related: the file is named `skill-partitioning-migration.md` but titled "Unit Execution Migration Guide" and covers only unit-execution migration — a rename is also a dispatch/index decision.
+- [ ] **Orphaned severity table verdict (`interaction-checkpoints.md` lines 54–60).** The CRITICAL/STANDARD/ADVISORY table's "Required Action" column is consumed by nothing: no enforcement, no other prose routes on it. Only the lowercase enum `critical | standard | advisory` recurs (interaction-checkpoints.md line 441 schema block, `templates/state-template.md` line 66). Verdict needed: live contract (then something should consume it) or dead prose (then removal is a behavior-adjacent deletion, not polish). Its ADVISORY row is also one leg of the mandatory/optional tension above.
+
+### Deferred findings
+
+- [ ] Spawn-lane copy-count reduction (23 parenthetical occurrences, 20 full + 3 short, all byte-consistent) → leaf 18 per Non-Goals.
+- [ ] Contract-frozen expiring phrases that polish could not touch: `halt.md` line 207 "normal on Claude Code v2.1.63+" (version-pinned but load-bearing); `parallel.md` line 246 `# NEW mode for batched execution` (inside a frozen YAML fence); `v1` contract vocabulary in `handoff-drafting.md` / `extension-composition.md`; `spec.md` version/date metadata lines.
+- [ ] 400-line threshold tension (planning finding) — unchanged; no file crossed a shape boundary this pass.
+- [ ] **`patterns.md` line 65 factual contradiction:** "Identify skill via semantic search" contradicts `llm-context.md` line 156, `framework-overview.md` line 425, and `semantic-routing.md` (catalog-only routing, no semantic search layer). Fixing is a one-line factual correction but changes a documented routing claim — held for check-phase confirmation.
+- [ ] **`delta-handoff-checklist.md` mandates `delta.revision_id`**, which appears nowhere else in the repo and is not enforced by `validate-handoff-schema.ts` — the checklist requires filling a field the schema does not define.
+- [ ] **Routing-coverage gap:** many on-disk skills (`admin-pbn-*`, `arch-define-entity`, `dev-cf-*`, `write-pbn-*`, …) are absent from `llm-context.md`'s inventory and `domain-routing.md`'s tables, so their domains fall to the No-Owner Fallback despite owners existing. Also `domain-routing.md` embeds 17 skill names (planning wording said 18); all 17 resolve on disk.
+- [ ] **Move-vs-copy contradiction** in `skill-partitioning-migration.md` Step 4: heading says "Move References to libraries/", body says "Copy reference files".
+- [ ] **`handoff-schema.md`** — line 282's log-path sentence sits at the end of the Operator Invariant section but describes Outputs (a meaning-affecting move outside this leaf's nav-only lane); example headings are inconsistently phrased and a uniform relabel requires heading renames.
+- [ ] **`input-resolution.md` line 230** error-message table row duplicates its own key ("Skill not found - check skill name spelling"); table frozen this pass.
+- [ ] **Dedup clusters kept by the standalone-load gate** (Blueprint/Direct mode definitions ×3 files; phase-completion criteria and "Explicit Verification Phases" in both `state-and-modes.md` and `verification.md`) — consolidation needs a canonical-home decision.
+- [ ] **Change-relative framing** in `orchestrator.md` §Mandatory Skill Delegation ("Blueprint mode is unchanged", "This boundary change does not remove…") documents a delta rather than current state; timeless rewrite would alter the framing the section deliberately carries.
 
 ## Regression Checklist
 
-- [ ] Stage 0: inventory recorded via `git ls-files '.claude/workflow/*.md'`; partition recorded; full gate ladder green baseline; halt on red.
-- [ ] Stage 1: `freeze-map.md` written from live `rg` discovery over the eleven sources; every source path existence-checked; coordinated-triple legs marked; pre-edit snapshot captured with full matched strings for multi-word phrases.
-- [ ] Stage 2 batch 1 (guides/protocols/kit/template prose) edited; cheap pair green; parity sections recorded; batch closed with bisectable evidence.
-- [ ] Stage 2 batch 2 (mid-size runbooks; domain-routing skill names filesystem-verified; batching prose-only) edited; cheap pair green; batch closed.
-- [ ] Stage 2 batch 3 (heavy contract runbooks; handoff-schema nav-only; halt.md H1/H2; spawn-lane diff-review with recorded variants) edited; cheap pair green; batch closed.
-- [ ] Stage 2 batch 4 (`orchestrator.md`, `skill-shape-contract.md` cosmetic-only) edited; cheap pair plus `hooks:selftest` green; batch closed.
-- [ ] Dedup clusters resolved only through the standalone-load gate; machine-adjacent canonical homes; safety repetition kept; every kept duplicate has a recorded reason.
-- [ ] Stage 3: escalation batch and deferred findings written into `## Review Addendum`.
-- [ ] Stage 4: frozen-token grep-diff empty (counts and full strings); `contracts:verify`, `hooks:selftest`, `framework:verify` green; no change under `fixtures/**` or `.spec-template/**`; `parity-notes.md` complete (per-file sections, kept-variant reasons, inventory partition, index-row updates).
+- [x] Stage 0: inventory recorded via `git ls-files '.claude/workflow/*.md'`; partition recorded; full gate ladder green baseline; halt on red.
+- [x] Stage 1: `freeze-map.md` written from live `rg` discovery over the eleven sources; every source path existence-checked; coordinated-triple legs marked; pre-edit snapshot captured with full matched strings for multi-word phrases.
+- [x] Stage 2 batch 1 (guides/protocols/kit/template prose) edited; cheap pair green; parity sections recorded; batch closed with bisectable evidence.
+- [x] Stage 2 batch 2 (mid-size runbooks; domain-routing skill names filesystem-verified; batching prose-only) edited; cheap pair green; batch closed.
+- [x] Stage 2 batch 3 (heavy contract runbooks; handoff-schema nav-only; halt.md H1/H2; spawn-lane diff-review with recorded variants) edited; cheap pair green; batch closed.
+- [x] Stage 2 batch 4 (`orchestrator.md`, `skill-shape-contract.md` cosmetic-only) edited; cheap pair plus `hooks:selftest` green; batch closed.
+- [x] Dedup clusters resolved only through the standalone-load gate; machine-adjacent canonical homes; safety repetition kept; every kept duplicate has a recorded reason.
+- [x] Stage 3: escalation batch and deferred findings written into `## Review Addendum`.
+- [x] Stage 4: frozen-token grep-diff empty (counts and full strings); `contracts:verify`, `hooks:selftest`, `framework:verify` green; no change under `fixtures/**` or `.spec-template/**`; `parity-notes.md` complete (per-file sections, kept-variant reasons, inventory partition, index-row updates).
 
 ## Rollout Notes
 
