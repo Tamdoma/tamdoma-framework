@@ -27,6 +27,7 @@ import {
   CDP,
   RUNTIME_DIR,
   logObservable,
+  sleep,
 } from './cdp-core.mjs';
 
 /** @type {'A' | 'B' | 'C' | 'D' | 'E'} */
@@ -60,8 +61,6 @@ const LINUX_CHROME_NAMES = [
   'chromium-browser',
   'chromium',
 ];
-
-const sleep = (ms) => new Promise((resolvePromise) => setTimeout(resolvePromise, ms));
 
 /**
  * @typedef {Object} RenderOptions

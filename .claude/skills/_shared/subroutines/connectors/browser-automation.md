@@ -176,7 +176,6 @@ Always inspect the `code`, not the human message. Known codes:
 | `CDP_PORT_FILE`          | (auto-detect) | Override path to `DevToolsActivePort`. Use when the browser writes it outside the default locations. |
 | `CDP_HOST`               | `127.0.0.1`   | Override CDP host. |
 | `BROWSER_CORE_QUIET`     | unset         | Set to `1` to suppress observable NDJSON lines on stderr. |
-| `BROWSER_CORE_PROFILE_DIR` | unset       | Managed-profile override for internal paths that need one. |
 | `CHROME_PATH`            | (auto-detect) | Override Chrome binary discovery for the render path. |
 
 Authentication in the relay era (`BROWSER_AUTOMATION_TOKEN`, `x-browser-automation-token`) is gone. The new core attaches directly to the operator's Chrome via CDP; trust is established by the browser's one-time "Allow debugging?" per-tab prompt.

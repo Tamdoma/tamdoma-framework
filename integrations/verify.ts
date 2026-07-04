@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
+import { describeError } from './_internal/errors';
 import { loadRegistry } from './_internal/registry';
 
 const ENV_NAME_PATTERN = /^[A-Z][A-Z0-9_]*$/;
@@ -79,6 +80,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((error) => {
-  console.error(error instanceof Error ? error.message : String(error));
+  console.error(describeError(error));
   process.exitCode = 1;
 });

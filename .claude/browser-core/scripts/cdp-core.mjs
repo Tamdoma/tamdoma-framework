@@ -47,6 +47,7 @@ const STOP_DRAIN_TIMEOUT = 2000;
 const DAEMON_CONNECT_RETRIES = 20;
 const DAEMON_CONNECT_DELAY = 300;
 const MIN_TARGET_PREFIX_LEN = 8;
+/** @type {Record<string, number>} */
 const MODIFIER_BITS = { alt: 1, ctrl: 2, meta: 4, shift: 8 };
 const USER_AGENT_METADATA_HINTS = [
   'architecture',
@@ -264,7 +265,7 @@ export function devToolsCandidatePaths() {
       ];
     }) : []),
   ];
-  return raw.filter((p) => typeof p === 'string' && p.length > 0);
+  return raw.filter(/** @type {(p: string | undefined) => p is string} */ ((p) => typeof p === 'string' && p.length > 0));
 }
 
 export function getWsUrl() {
@@ -287,7 +288,7 @@ export function getWsUrl() {
 // Prefix resolution helpers
 // ---------------------------------------------------------------------------
 
-const sleep = (/** @type {number} */ ms) => new Promise(r => setTimeout(r, ms));
+export const sleep = (/** @type {number} */ ms) => new Promise(r => setTimeout(r, ms));
 
 /**
  * @param {string} prefix
@@ -332,17 +333,26 @@ export function getDisplayPrefixLength(targetIds) {
 // ---------------------------------------------------------------------------
 
 export class CDP {
-  #ws; #id = 0; #pending = new Map(); #eventHandlers = new Map(); #closeHandlers = [];
+  /** @type {WebSocket | undefined} */
+  #ws;
+  #id = 0;
+  #pending = new Map();
+  #eventHandlers = new Map();
+  /** @type {Array<() => void>} */
+  #closeHandlers = [];
 
   /** @param {string} wsUrl */
   async connect(wsUrl) {
     return new Promise((res, rej) => {
       this.#ws = new WebSocket(wsUrl);
       this.#ws.onopen = () => res(undefined);
-      this.#ws.onerror = (e) => rej(new ConnectionRefusedError({
-        endpoint: wsUrl,
-        reason: e.message || e.type || 'unknown',
-      }));
+      this.#ws.onerror = (e) => {
+        const errorEvent = /** @type {{ message?: string, type?: string }} */ (e);
+        rej(new ConnectionRefusedError({
+          endpoint: wsUrl,
+          reason: errorEvent.message || errorEvent.type || 'unknown',
+        }));
+      };
       this.#ws.onclose = () => this.#closeHandlers.forEach(h => h());
       this.#ws.onmessage = (ev) => {
         const msg = JSON.parse(ev.data);
@@ -375,7 +385,7 @@ export class CDP {
       /** @type {Record<string, unknown>} */
       const msg = { id, method, params };
       if (sessionId) msg.sessionId = sessionId;
-      this.#ws.send(JSON.stringify(msg));
+      /** @type {WebSocket} */ (this.#ws).send(JSON.stringify(msg));
       setTimeout(() => {
         if (this.#pending.has(id)) {
           this.#pending.delete(id);
@@ -454,8 +464,10 @@ export class CDP {
 
 /** @param {CDP} cdp */
 async function getPages(cdp) {
-  const { targetInfos } = await cdp.send('Target.getTargets');
-  return targetInfos.filter((/** @type {any} */ t) => t.type === 'page' && !t.url.startsWith('chrome://'));
+  const { targetInfos } = /** @type {{ targetInfos: Array<{ targetId: string, type?: string, title: string, url: string }> }} */ (
+    await cdp.send('Target.getTargets')
+  );
+  return targetInfos.filter((t) => t.type === 'page' && !t.url.startsWith('chrome://'));
 }
 
 /** @param {Array<{targetId: string, title: string, url: string}>} pages */
@@ -468,7 +480,17 @@ export function formatPageList(pages) {
   }).join('\n');
 }
 
-/** @param {any} node @param {boolean} [compact] */
+/**
+ * @typedef {object} AxNode
+ * @property {string} nodeId
+ * @property {string} [parentId]
+ * @property {string[]} [childIds]
+ * @property {{ value?: string }} [role]
+ * @property {{ value?: string }} [name]
+ * @property {{ value?: unknown }} [value]
+ */
+
+/** @param {AxNode} node @param {boolean} [compact] */
 function shouldShowAxNode(node, compact = false) {
   const role = node.role?.value || '';
   const name = node.name?.value ?? '';
@@ -477,7 +499,7 @@ function shouldShowAxNode(node, compact = false) {
   return role !== 'none' && role !== 'generic' && !(name === '' && (value === '' || value == null));
 }
 
-/** @param {any} node @param {number} depth */
+/** @param {AxNode} node @param {number} depth */
 function formatAxNode(node, depth) {
   const role = node.role?.value || '';
   const name = node.name?.value ?? '';
@@ -489,8 +511,9 @@ function formatAxNode(node, depth) {
   return line;
 }
 
-/** @param {any} node @param {Map<number, any>} nodesById @param {Map<number, any[]>} childrenByParent */
+/** @param {AxNode} node @param {Map<string, AxNode>} nodesById @param {Map<string, AxNode[]>} childrenByParent */
 function orderedAxChildren(node, nodesById, childrenByParent) {
+  /** @type {AxNode[]} */
   const children = [];
   const seen = new Set();
   for (const childId of node.childIds || []) {
@@ -511,20 +534,22 @@ function orderedAxChildren(node, nodesById, childrenByParent) {
 
 /** @param {CDP} cdp @param {string} sid @param {boolean} [compact] */
 async function snapshotStr(cdp, sid, compact = false) {
-  const { nodes } = await cdp.send('Accessibility.getFullAXTree', {}, sid);
-  /** @type {Map<number, any>} */
-  const nodesById = new Map(nodes.map((/** @type {any} */ n) => [n.nodeId, n]));
-  /** @type {Map<number, any[]>} */
+  const { nodes } = /** @type {{ nodes: AxNode[] }} */ (await cdp.send('Accessibility.getFullAXTree', {}, sid));
+  /** @type {Map<string, AxNode>} */
+  const nodesById = new Map(nodes.map((n) => [n.nodeId, n]));
+  /** @type {Map<string, AxNode[]>} */
   const childrenByParent = new Map();
   for (const node of nodes) {
     if (!node.parentId) continue;
-    if (!childrenByParent.has(node.parentId)) childrenByParent.set(node.parentId, []);
-    childrenByParent.get(node.parentId).push(node);
+    const siblings = childrenByParent.get(node.parentId);
+    if (siblings) siblings.push(node);
+    else childrenByParent.set(node.parentId, [node]);
   }
 
+  /** @type {string[]} */
   const lines = [];
   const visited = new Set();
-  /** @param {any} node @param {number} depth */
+  /** @param {AxNode} node @param {number} depth */
   function visit(node, depth) {
     if (!node || visited.has(node.nodeId)) return;
     visited.add(node.nodeId);
@@ -534,7 +559,7 @@ async function snapshotStr(cdp, sid, compact = false) {
     }
   }
 
-  const roots = nodes.filter((/** @type {any} */ n) => !n.parentId || !nodesById.has(n.parentId));
+  const roots = nodes.filter((n) => !n.parentId || !nodesById.has(n.parentId));
   for (const root of roots) visit(root, 0);
   for (const node of nodes) visit(node, 0);
 
@@ -1039,7 +1064,7 @@ async function netStr(cdp, sid) {
     name: e.name.substring(0, 120), type: e.initiatorType,
     duration: Math.round(e.duration), size: e.transferSize
   })))`);
-  return JSON.parse(raw).map((/** @type {any} */ e) =>
+  return JSON.parse(raw).map((/** @type {{ name: string, type: string, duration: number, size?: number }} */ e) =>
     `${String(e.duration).padStart(5)}ms  ${String(e.size || '?').padStart(8)}B  ${e.type.padEnd(8)}  ${e.name}`
   ).join('\n');
 }
@@ -1817,7 +1842,7 @@ async function runDaemon(targetId) {
       buf = /** @type {string} */ (lines.pop());
       for (const line of lines) {
         if (!line.trim()) continue;
-        /** @type {any} */
+        /** @type {{ id?: unknown, cmd: string, args: any[] }} */
         let req;
         try {
           req = JSON.parse(line);
@@ -2091,7 +2116,7 @@ export async function main() {
     logObservable('cdp.open', { url, pid: process.pid });
     const { targetId } = await cdp.send('Target.createTarget', { url });
     const pages = await getPages(cdp);
-    if (!pages.some((/** @type {any} */ p) => p.targetId === targetId)) {
+    if (!pages.some((p) => p.targetId === targetId)) {
       pages.push({ targetId, title: url, url });
     }
     cdp.close();

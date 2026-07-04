@@ -34,7 +34,7 @@ Runs a crawl on the VPS and downloads the results to your local project. This is
 
 Options:
 - `--config <name>` — use a saved crawl profile (see [spider-config.md](docs/spider-config.md))
-- `--export-tier <core|extended|full>` — control how much data to export (default: `extended`)
+- `--export-tier <core|extended|full>` — control how much data to export (default: `full`)
 - `--skip-crawl` — download the last crawl without running a new one
 
 ### `bun run integration seo-spider project --url <site>`

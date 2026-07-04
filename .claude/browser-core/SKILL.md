@@ -13,7 +13,7 @@ Shared browser-automation capability used by Claude Code and Codex via parallel 
 
 **Phase C landed.** Internal CDP render path (`scripts/render.mjs`): synthetic HTML/CSS rendering at exact viewport dimensions (`renderHtml`), creative-sized screenshot capture to disk (`captureCreative`), PDF printing through `Page.printToPDF` (`renderPdf`), and an isolated managed headless Chrome lifecycle owned by the render module. `CHROME_PATH` can override discovery. `render.start` / `render.ok` NDJSON lines emit on stderr alongside the CDP observable log.
 
-**Phase D landed.** Unified adapter entrypoint (`scripts/browser-core.mjs`): one CLI surface used by both Claude Code and Codex, with canonical operation names that match the framework contract (`list_tabs`, `open_tab`, `navigate`, `click`, `click_xy`, `type`, `eval`, `snapshot`, `screenshot`, `html`, `network`, `stop`, `set_geolocation`, `render_html`, `capture_creative`, `render_pdf`). Render and control stay internal to the adapter — callers never pick an engine. The framework connector subroutine is rewritten against this surface.
+**Phase D landed.** Unified adapter entrypoint (`scripts/browser-core.mjs`): one CLI surface used by both Claude Code and Codex, with canonical operation names that match the framework contract (26 operations — see the table below). Render and control stay internal to the adapter — callers never pick an engine. The framework connector subroutine is rewritten against this surface.
 
 **Phase E landed.** The old relay stack (`.claude/services/browser-automation/` — ~3,800 LOC of Hono server + `tamdoma-relay` Chrome extension + token auth + test suite) is deleted. The root `browser:verify` npm script, the MCP `infrastructure.browser-automation` registry entry, and the `.claude/docs/browser-automation.md` relay docs file are gone. Downstream validation subroutines (`above-the-fold`, `mobile-first`, `form-integration`, `page-speed`, `build-check`, both `visual-validation` files, and `page-section-intelligence`) migrate to canonical `browser-core` operations. `BROWSER_AUTOMATION_*` env vars, `x-browser-automation-token` headers, and the `localhost:9222` relay endpoint no longer exist anywhere outside historical `issues/` notes.
 
@@ -56,6 +56,16 @@ Call these through the unified adapter. Engine selection is internal.
 | `network`          | `<target>`                               | CDP     | Recent network performance entries |
 | `stop`             | `[target]`                               | CDP     | Stop one or all per-tab daemons |
 | `set_geolocation`  | `<target> <latitude> <longitude> [accuracy]` | CDP | Override target geolocation; clears on `stop` and daemon teardown |
+| `set_viewport`     | `<target> <width> <height> [dpr] [mobile]` | CDP | Override viewport/device metrics until `stop` or daemon teardown |
+| `set_user_agent`   | `<target> <user-agent-string>`           | CDP     | Override `navigator.userAgent` and client hints until `stop` or teardown |
+| `emulate_device`   | `<target> <device-spec>`                 | CDP     | Apply a JSON device spec across metrics, user agent, and touch surfaces |
+| `press_key`        | `<target> <key> [modifiers]`             | CDP     | Press a key on the currently focused element |
+| `scroll`           | `<target> <selector\|x,y>`               | CDP     | Scroll an element into view or scroll the page by delta |
+| `select_option`    | `<target> <selector> <value\|label>`     | CDP     | Choose an option in a select element by value or visible label |
+| `wait_for_selector`| `<target> <selector> [state] [timeout_ms]` | CDP   | Wait for a selector to become present or absent |
+| `upload_file`      | `<target> <selector> <path>`             | CDP     | Set a file input from a workspace-relative path |
+| `back`             | `<target> [steps]`                       | CDP     | Navigate backward in history and wait for load |
+| `reload`           | `<target> [--ignore-cache]`              | CDP     | Reload the current page and wait for load |
 | `render_html`      | `<html-file\|url\|-> [--output ...] [--width N] [--height N] [--dpr N] [--format png\|jpeg] [--quality N] [--full-page] [--channel chrome]` | CDP | Render HTML/URL at exact viewport dimensions |
 | `capture_creative` | `<html-file\|url\|-> --output <path> --width N --height N [...]` | CDP | Exact-size creative screenshot to disk |
 | `render_pdf`       | `<html-file\|url\|-> --output <path> [--paper-width N] [--paper-height N] [--margin-* N] [--prefer-css-page-size]` | CDP | Print HTML/URL to PDF |
@@ -95,7 +105,6 @@ Shared runtime state lives outside the repo at `~/.tamdoma/browser-core/` (sub-p
 
 Environment knobs:
 
-- `BROWSER_CORE_PROFILE_DIR` — managed-profile override for internal paths that need one
 - `BROWSER_CORE_QUIET` — set to `1` to suppress observable attach/detach/render NDJSON lines on stderr
 - `CDP_PORT_FILE` — override for `DevToolsActivePort` discovery when the browser writes it to a non-standard location
 - `CDP_HOST` — override CDP host (default `127.0.0.1`)
@@ -116,7 +125,7 @@ Or directly:
 node .claude/browser-core/scripts/install.mjs
 ```
 
-The installer updates both global skill locations with cross-target atomicity: either both update or neither. It removes the existing copy at each target and copies the payload directly from the dev home; if the second target fails, the first rolls back. Per-target is best-effort direct-copy (no stage-and-rename) to sidestep Windows transient rename locks from Defender/OneDrive/indexer on freshly written directories.
+The installer updates both global skill locations together. It removes the existing copy at each target and copies the payload directly from the dev home; if a later target fails, already-completed targets are rolled back on a best-effort basis (not transactional — a rollback itself can fail and is then reported on stderr). Per-target is best-effort direct-copy (no stage-and-rename) to sidestep Windows transient rename locks from Defender/OneDrive/indexer on freshly written directories.
 
 ## Uninstall
 

@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { exchangeAgentSession } from '../_internal/auth';
-import { describeHttpError } from '../_internal/errors';
+import { describeError, describeHttpError } from '../_internal/errors';
 import type { ExchangePayloadBuilderInput, IntegrationContext, ResolveArtifactIdInput } from '../_internal/types';
 
 type AnnotationStatus = 'open' | 'resolved';
@@ -69,7 +69,7 @@ function parseAnnotationTarget(annotationId: string, targetJson: string): Record
     parsed = JSON.parse(targetJson);
   } catch (error) {
     throw new Error(
-      `Lens annotation "${annotationId}" carries invalid target_json: ${error instanceof Error ? error.message : String(error)}`
+      `Lens annotation "${annotationId}" carries invalid target_json: ${describeError(error)}`
     );
   }
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
