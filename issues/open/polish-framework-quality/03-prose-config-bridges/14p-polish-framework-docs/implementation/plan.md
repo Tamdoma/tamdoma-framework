@@ -52,7 +52,31 @@ Execution trigger: issue reaches I-ready after operator approval of this plan.
 
 ## Review Addendum
 
-None yet.
+### Review - Claude
+
+- Last review date: 2026-07-04
+- Checked by agent: Claude
+- Checker LLM: Claude Fable 5 (claude-fable-5, Claude Code CLI session)
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Independently re-verified the full worktree diff (15 files, commit c609788a) against the plan contract; all frozen machine surfaces byte-stable, `framework:verify` exits 0 in a fresh reviewer run, fact corrections match live sources. No findings.
+
+#### Fix Checklist
+- (none) No required fixes. Independent verification performed this review: reference-index path-cell sequence diffed byte-identical vs baseline 110967cc; spawn-lane parenthetical is one unique string across exactly 4 sites (framework-overview ×2, llm-context, batched-delivery); skill-category diagram rows uniform at box width after the SvelteKit cell removal; `analytics-tracking.md` platform enumeration matches `goals-schema.yaml:154` enum exactly; the `__TRIGGER_REF__all_pages__` literal at `analytics-tracking.md:734` is baseline-identical and distinct from the forbidden `__TRIGGER_REF_{index}__` pattern; `bun run framework:verify` re-run by the reviewer exited 0.
+
+### Review - Codex
+
+- Last review date: 2026-07-04
+- Checked by agent: Codex
+- Checker LLM: Codex (GPT-5)
+- Addendum authored by: Codex
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Reconciled the primary-checkout issue artifacts with the active worktree docs implementation and found no required fixes. The parity artifact is present in the primary issue root as the plan requires, every changed docs file is covered by parity evidence, and the verification gates I ran are green.
+
+#### Fix Checklist
+- (none) No required fixes. Independent verification performed this review: worktree diff contains 15 changed `.claude/docs` files; primary `implementation/parity-notes.md` mentions every changed docs basename and carries dedicated Step 4/Step 5 coverage for `reference-index.md` and `llm-context.md`; `bun run docs:audit-drift` exited 0; `bun run framework:verify` exited 0; analytics goal-count prose now says 22 against the live `goals-schema.yaml` enum; the framework overview `dev-` row no longer claims SvelteKit app support; `creating-components.md` H1 and the `naming-convention.md` link label align to "Creating Components."
 
 ## Regression Checklist
 
@@ -97,3 +121,5 @@ All 28 docs conform to Part II within their shapes, the index is style-consisten
 - Scaffold created at series materialization.
 - Implementation synthesis: merged both independent positions and both rebuttal addendums. Adopted Claude's exact-script gate cadence (single `framework:verify` baseline, per-batch composite runs, targeted `docs:audit-drift` after the index pass) and single parity artifact; adopted Codex's stricter red-baseline stop-and-escalate rule, procedural live counts, and verification-gated stale-fact lane; bound the fallback trigger to an observable ledger condition (2026-07-04).
 - Implementation executed: green baseline, Steps 0–6 completed in order, 15 files changed under `.claude/docs/` (three verified fact corrections; rest behavior-preserving polish), all gates green at every checkpoint, frozen-ledger diff empty, QA reviewer PASS-WITH-NOTES with all regression items verified; evidence in `implementation/parity-notes.md` (2026-07-04).
+- Contract review by Claude (Checker LLM: Claude Fable 5): clean, no findings; independent re-verification of frozen surfaces, fact corrections, and a fresh green `framework:verify` run; verdict merge-ready, awaiting operator approval; phase held at C-ready. Review persisted to the primary-checkout plan.md because the worktree issue-folder copy is a stale pre-QA snapshot and finalize tooling excludes issue-folder paths from worktree commits (2026-07-04).
+- Contract review by Codex (Checker LLM: Codex (GPT-5)): clean, no findings after reconciling the plan's primary-checkout parity artifact placement with the active worktree docs diff; re-ran `docs:audit-drift` and `framework:verify`, verified changed-file parity coverage and the three live-source corrections; verdict merge-ready, awaiting operator approval; phase targeted back to C-ready after a stale-copy C-fix pass was superseded (2026-07-04).
