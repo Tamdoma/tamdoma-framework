@@ -32,18 +32,20 @@ tearing_down|cooldown -> aborted
 | 2 | `per-site-persona` | `arch-define-entity` | no | Runs per site; can parallelize with IA/design setup. |
 | 3 | `per-site-ia` | `arch-create-ia` | no | Builds the site tree. |
 | 4 | `per-site-design-system` | `design-create-design-system` | no | Produces per-site tokens. |
-| 5 | `per-site-schema-discovery` | `arch-discover-page-schema` | no | Reads IA and persona. |
-| 6 | `per-site-authority-links` | `write-network-link-plan` | no | Writes link plan inputs. |
-| 7 | `per-site-image-bootstrap` | `design-bootstrap-image-slots` | no | Prepares image slots. |
-| 8 | `per-site-content-weave` | `write-pbn-content` | no | Produces content pages. |
-| 9 | `per-site-build` | `dev-build-astro` | no | Stage A may use the fixture Astro builder; Stage B uses real Astro. |
-| 10 | `per-site-dom-anonymize` | `dev-anonymize-dom` | no | Can run beside build where inputs allow. |
-| 11 | `per-site-audit` | `test-audit-pbn-network` | no | Writes deploy-readiness evidence. |
-| 12 | `network-preapproval-status` | `cast-pbn-status-report` | no | Regenerates `STATUS.html` before the human gate. |
-| 13 | `network-human-gate` | `manual` | yes | Operator approves or rejects through the checkpoint gate. |
-| 14 | `per-site-domain-purchase` | `dev-cf-domain-purchase` | no | Uses sequential default ordering unless a concurrency-safe account plan is present. |
-| 15 | `per-site-deploy` | `dev-cf-pages-deploy` | no | Partial deploys leave successful sites recorded. |
-| 16 | `network-status-and-drip` | `cast-pbn-status-report` | no | Final status refresh and drip handoff. |
+| 5 | `per-site-design-system-impeccable-audit` | `test-audit-design-impeccable` | no | Audits the design system for AI design smells. |
+| 6 | `per-site-schema-discovery` | `arch-discover-page-schema` | no | Reads IA and persona. |
+| 7 | `per-site-authority-links` | `write-network-link-plan` | no | Writes link plan inputs. |
+| 8 | `per-site-image-bootstrap` | `design-bootstrap-image-slots` | no | Prepares image slots. |
+| 9 | `per-site-image-bootstrap-impeccable-audit` | `test-audit-design-impeccable` | no | Audits image bootstrap output for AI design smells. |
+| 10 | `per-site-content-weave` | `write-pbn-content` | no | Produces content pages. |
+| 11 | `per-site-build` | `dev-build-astro` | no | Stage A may use the fixture Astro builder; Stage B uses real Astro. |
+| 12 | `per-site-dom-anonymize` | `dev-anonymize-dom` | no | Can run beside build where inputs allow. |
+| 13 | `per-site-audit` | `test-audit-pbn-network` | no | Writes deploy-readiness evidence. |
+| 14 | `network-preapproval-status` | `cast-pbn-status-report` | no | Regenerates `STATUS.html` before the human gate. |
+| 15 | `network-human-gate` | `manual` | yes | Operator approves or rejects through the checkpoint gate. |
+| 16 | `per-site-domain-purchase` | `dev-cf-domain-purchase` | no | Uses sequential default ordering unless a concurrency-safe account plan is present. |
+| 17 | `per-site-deploy` | `dev-cf-pages-deploy` | no | Partial deploys leave successful sites recorded. |
+| 18 | `network-status-and-drip` | `cast-pbn-status-report` | no | Final status refresh and drip handoff. |
 
 ## Commands
 
@@ -97,7 +99,7 @@ The force-reset script refuses `live` or `handed_off` sites, refuses unknown pha
 
 ## Partial Deploy Recovery
 
-When phase 15 deploys some sites and halts others, keep successful `deployed_at` and deploy-log entries in place. Resume targets only the halted site ids, then final status regeneration reflects mixed progress without rebuilding already-live sites.
+When phase 17 (`per-site-deploy`) deploys some sites and halts others, keep successful `deployed_at` and deploy-log entries in place. Resume targets only the halted site ids, then final status regeneration reflects mixed progress without rebuilding already-live sites.
 
 ## Cooldown Recovery
 

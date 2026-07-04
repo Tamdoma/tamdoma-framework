@@ -49,9 +49,15 @@ export class StatusDebouncer {
   }
 }
 
-async function loadPhaseInputMap(): Promise<PhaseInputMap> {
-  const content = await readFile(join('.claude', 'workspaces', 'seo', 'satellite-network', 'phase-input-map.json'), 'utf8');
-  return JSON.parse(content) as PhaseInputMap;
+// phase-input-map.json is static within a process run: it has one reader
+// (this module) and no writer anywhere in the tree, so the parsed map is
+// cached after the first read instead of re-reading per phase decision.
+let phaseInputMapCache: Promise<PhaseInputMap> | null = null;
+
+function loadPhaseInputMap(): Promise<PhaseInputMap> {
+  phaseInputMapCache ??= readFile(join('.claude', 'workspaces', 'seo', 'satellite-network', 'phase-input-map.json'), 'utf8')
+    .then((content) => JSON.parse(content) as PhaseInputMap);
+  return phaseInputMapCache;
 }
 
 async function phaseInputPaths(phase: string, siteRoot: string): Promise<string[]> {

@@ -477,7 +477,7 @@ Orchestrator spawns itself with skills. No sub-agents.
 
 Insert explicit verification phases after lossy or fidelity-sensitive outputs. In this blueprint they follow content writing, mockups through `mockups-content-verify`, every design phase through `test-audit-design-impeccable`, Astro foundation assembly inputs, and rendered page assembly so failures surface before later checkpoints.
 
-All skill phases still receive deterministic deliverable verification in the hooks. Manual/system phases such as project-init, info-gathering, and deployment do not add adjacent `test-verify` phases because they do not produce skill deliverables.
+All skill phases still receive deterministic deliverable verification in the hooks. Manual/system phases such as project-init and info-gathering do not add adjacent `test-verify` phases because they do not produce skill deliverables.
 
 ## Phases
 

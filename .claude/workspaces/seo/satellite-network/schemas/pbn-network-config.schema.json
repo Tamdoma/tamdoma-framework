@@ -35,9 +35,11 @@
   ],
   "properties": {
     "_schema_version": {
+      "description": "Config schema version. A value other than this schema's const means the config needs migration.",
       "const": "0.5.0"
     },
     "network_id": {
+      "description": "Unique network slug: kebab-case, at least one hyphen, no double hyphen, ending in a time token such as 2026-q2 or 2026-03. Example: chicago-hvac-2026-q2.",
       "type": "string",
       "allOf": [
         {
@@ -55,6 +57,7 @@
       ]
     },
     "package": {
+      "description": "Network sizing and tier. Foundation-init requires sites.length to equal package.size.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -81,6 +84,7 @@
       }
     },
     "client": {
+      "description": "Client the network supports: identity, industry, source, primary site, and target offer.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -126,6 +130,7 @@
       }
     },
     "geography": {
+      "description": "Client service geography: country, region, city, and service area.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -158,6 +163,7 @@
       }
     },
     "strategy": {
+      "description": "Network-level strategy: theme, site-type distribution, authority linking, and approval mode.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -358,6 +364,7 @@
       "minLength": 1
     },
     "drip_cadence": {
+      "description": "Post-launch drip cadence caps plus the approved-pool, banned-domain, site-domain-list, and page-inventory paths the drip engine reads.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -899,6 +906,7 @@
       "default": "local-sentence-transformers"
     },
     "sites": {
+      "description": "Declared satellite sites. Foundation-init requires site_id values to be exactly site-1 through site-N and sites.length to equal package.size.",
       "type": "array",
       "minItems": 1,
       "items": {
@@ -906,11 +914,13 @@
       }
     },
     "network_concurrency_cap": {
+      "description": "Maximum satellite sites orchestrated concurrently.",
       "type": "integer",
       "minimum": 1,
       "default": 4
     },
     "per_site_overrides": {
+      "description": "Optional per-site overrides. Every entry's site_id must reference a declared site.",
       "type": "array",
       "items": {
         "$ref": "#/$defs/site_override"

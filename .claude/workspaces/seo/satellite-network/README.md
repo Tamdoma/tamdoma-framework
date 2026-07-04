@@ -42,8 +42,8 @@ Invalid examples:
 
 Foundation schema versions are migration boundaries. Current versions:
 
-- `schemas/pbn-network-config.schema.json`: `_schema_version: "0.4.0"`
-- `schemas/ledger.schema.json`: `_schema_version: "0.2.0"`
+- `schemas/pbn-network-config.schema.json`: `_schema_version: "0.5.0"`
+- `schemas/ledger.schema.json`: `_schema_version: "0.3.0"`
 - `schemas/page-inventory.schema.json`: `_schema_version: "1.0.0"`
 - `schemas/site-domains.schema.json`: `_schema_version: "1.0.0"`
 
@@ -121,8 +121,6 @@ Leaf 17 phase 1 enforces invariants that are not cleanly expressible in JSON Sch
 | `08-audit/` | 9 | Quality audit reports, remediation notes, approval evidence. |
 | `09-deploy/` | 11 | Cloudflare Pages deploy logs, deploy errors, custom-domain attachment evidence; failed runs quarantined to `09-deploy.failed.<ISO>/`. |
 | `09-maintenance/` | 15, 16 | Drip cadence page inventories, `drip-suggestions.json`, and maintenance-state evidence; tear-down archives this folder with the rest of the per-site footprint. |
-
-Final owner-leaf numbers track `issues/satellite-network/SERIES.md`.
 
 ## Operator Intent Vocabulary
 

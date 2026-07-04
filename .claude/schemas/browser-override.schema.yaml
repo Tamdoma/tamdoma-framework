@@ -1,6 +1,6 @@
 name: browser-override-schema
 version: "1.0.0"
-description: Project-local pack override manifest. This issue supports input defaults only.
+description: Project-local pack override manifest. This schema supports input defaults only.
 
 required_fields:
   - pack_id

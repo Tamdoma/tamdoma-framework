@@ -62,3 +62,6 @@ phases:
 - No cross-tab geolocation inheritance guarantees.
 
 ## Signoffs
+
+None recorded. Promotion to `verified` requires a non-author signoff, a
+smoke proof, and a soak record.

@@ -82,7 +82,7 @@ libraries:
 
 ### Folder Structure
 
-```
+```text
 skill-folder/
 ├── SKILL.md
 ├── scripts/

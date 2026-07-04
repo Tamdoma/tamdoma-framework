@@ -1,23 +1,26 @@
 #!/usr/bin/env node
 
-import { createHash } from 'node:crypto';
-import { spawnSync } from 'node:child_process';
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  writeFileSync,
-} from 'node:fs';
+import { existsSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import yaml from 'js-yaml';
 import { assertNoPlaceholders } from '../../../../skills/_shared/subroutines/detection/placeholder-scanning.mjs';
+import {
+  requireStringFlag,
+  optionalStringFlag,
+  readText,
+  writeText,
+  readMarkdownArtifact,
+  writeMarkdownArtifact,
+  getStringField,
+  sha256,
+  extractSection,
+  normalizeClaimText,
+  sendPromptToBrowserCore,
+} from './draft-script-shared.mjs';
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const PACKAGE_ROOT = resolve(SCRIPT_DIR, '..');
 const PRESS_RELEASE_TEMPLATE = resolve(PACKAGE_ROOT, 'templates', 'runtime-pack', 'press-release.md');
-
-/** @typedef {{ frontmatter: Record<string, unknown>, body: string }} MarkdownArtifact */
 
 function usage() {
   return `press-release-draft.mjs
@@ -49,90 +52,6 @@ function parseArgs(argv) {
   return flags;
 }
 
-/** @param {Record<string, string | boolean>} flags @param {string} name */
-function requireStringFlag(flags, name) {
-  const value = flags[name];
-  if (typeof value !== 'string' || value.length === 0) {
-    throw new Error(`Missing required flag --${name}`);
-  }
-  return value;
-}
-
-/** @param {Record<string, string | boolean>} flags @param {string} name @param {string} fallback */
-function optionalStringFlag(flags, name, fallback) {
-  const value = flags[name];
-  return typeof value === 'string' && value.length > 0 ? value : fallback;
-}
-
-/** @param {string} path */
-function readText(path) {
-  return readFileSync(path, 'utf8').replace(/^\uFEFF/, '');
-}
-
-/** @param {string} path @param {string} text */
-function writeText(path, text) {
-  mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, text, 'utf8');
-}
-
-/** @param {string} path @returns {MarkdownArtifact} */
-function readMarkdownArtifact(path) {
-  const text = readText(path);
-  const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(text);
-  if (!match) throw new Error(`Markdown artifact frontmatter is malformed: ${path}`);
-  const frontmatter = yaml.load(match[1]);
-  if (!frontmatter || typeof frontmatter !== 'object' || Array.isArray(frontmatter)) {
-    throw new Error(`Markdown artifact frontmatter must be an object: ${path}`);
-  }
-  return {
-    frontmatter: /** @type {Record<string, unknown>} */ (frontmatter),
-    body: match[2],
-  };
-}
-
-/** @param {string} path @param {MarkdownArtifact} artifact */
-function writeMarkdownArtifact(path, artifact) {
-  const header = yaml.dump(artifact.frontmatter, {
-    lineWidth: -1,
-    noRefs: true,
-    quotingType: '"',
-  });
-  writeText(path, `---\n${header}---\n\n${artifact.body.trim()}\n`);
-}
-
-/** @param {Record<string, unknown>} object @param {string} field */
-function getStringField(object, field) {
-  const value = object[field];
-  if (typeof value !== 'string' || value.length === 0) {
-    throw new Error(`Expected non-empty string frontmatter field: ${field}`);
-  }
-  return value;
-}
-
-/** @param {string} text */
-function sha256(text) {
-  return createHash('sha256').update(text).digest('hex');
-}
-
-/** @param {string} body @param {string} section */
-function extractSection(body, section) {
-  const lines = body.replace(/\r\n/g, '\n').split('\n');
-  const sectionHeading = section.toLowerCase();
-  let current = '';
-  let buffer = [];
-  for (const line of lines) {
-    const match = /^##\s+(.+?)\s*$/.exec(line);
-    if (match) {
-      if (current === sectionHeading) return buffer.join('\n').trim();
-      current = match[1].trim().toLowerCase();
-      buffer = [];
-    } else if (current) {
-      buffer.push(line);
-    }
-  }
-  return current === sectionHeading ? buffer.join('\n').trim() : '';
-}
-
 /** @param {string} text */
 function normalizeWords(text) {
   return new Set(
@@ -145,11 +64,6 @@ function normalizeWords(text) {
 }
 
 /** @param {string} text */
-function normalizeClaimText(text) {
-  return text.toLowerCase().replace(/[^a-z0-9%$]+/g, ' ').replace(/\s+/g, ' ').trim();
-}
-
-/** @param {string} text */
 function meaningfulWords(text) {
   const stopwords = new Set([
     'about', 'after', 'again', 'before', 'being', 'between', 'could', 'every',
@@ -157,6 +71,16 @@ function meaningfulWords(text) {
     'would', 'press', 'release',
   ]);
   return Array.from(normalizeWords(text)).filter((word) => !stopwords.has(word));
+}
+
+/** @param {string} source @param {string} draftBody @param {string} label */
+function assertTokenAlignment(source, draftBody, label) {
+  const sourceWords = meaningfulWords(source);
+  const draftWords = normalizeWords(draftBody);
+  const overlap = sourceWords.filter((word) => draftWords.has(word));
+  if (overlap.length < Math.min(4, sourceWords.length)) {
+    throw new Error(`${label}: draft does not align with required source terms.`);
+  }
 }
 
 /** @param {string} body @param {string} section */
@@ -202,16 +126,6 @@ function assertSupportedNumericClaims(corpus, draftBody) {
   const unsupported = extractNumericClaims(draftBody).filter((claim) => !normalizedCorpus.includes(claim));
   if (unsupported.length > 0) {
     throw new Error(`PRESS_RELEASE_UNSUPPORTED_NUMERIC_CLAIM: ${unsupported.join(', ')}`);
-  }
-}
-
-/** @param {string} source @param {string} draftBody @param {string} label */
-function assertTokenAlignment(source, draftBody, label) {
-  const sourceWords = meaningfulWords(source);
-  const draftWords = normalizeWords(draftBody);
-  const overlap = sourceWords.filter((word) => draftWords.has(word));
-  if (overlap.length < Math.min(4, sourceWords.length)) {
-    throw new Error(`${label}: draft does not align with required source terms.`);
   }
 }
 
@@ -292,23 +206,6 @@ function buildDraftPrompt(input) {
     'RESEARCH QA',
     input.researchQa.body.trim(),
   ].join('\n');
-}
-
-/** @param {{ browserCore: string, target: string, prompt: string }} input */
-function sendPromptToBrowserCore(input) {
-  const result = spawnSync(process.execPath, [
-    input.browserCore,
-    'type',
-    input.target,
-    input.prompt,
-  ], {
-    cwd: process.cwd(),
-    encoding: 'utf8',
-  });
-  if (result.error) throw new Error(`browser-core type failed to spawn: ${result.error.message}`);
-  if (result.status !== 0) {
-    throw new Error(`browser-core type failed: status=${result.status} stdout=${result.stdout.trim()} stderr=${result.stderr.trim()}`);
-  }
 }
 
 /** @param {string} businessContextBody */
