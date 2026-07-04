@@ -1,10 +1,3 @@
-/**
- * Shared helpers for the three data-led PR campaign draft scripts.
- * Every function here was byte-identical across press-release-draft.mjs,
- * journalist-pitch-draft.mjs, and research-article-draft.mjs before
- * extraction; domain-specific validation stays in each draft script.
- */
-
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
