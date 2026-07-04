@@ -1,27 +1,74 @@
 # Position
 
-Pending independent planning position for `polish-workspaces-config`. To be written from `planning/plan.md` and live codebase context only, without reading the peer consultant file.
+Codex supports the planning brief's conservative direction: this leaf should be a behavior-preserving quality pass over workspace packages, schemas, shared framework assets, stray framework docs, and root config files, not a cleanup opportunity that changes runtime contracts. The repo confirms that these surfaces are mixed-purpose: blueprints and workspace manifests are operator-facing prose wrapped around machine-read frontmatter, schemas expose human-readable descriptions beside fixed validation fields, shared assets include executable generators and JSON catalogs, and `package.json` script names are part of the framework verification contract (`.claude/docs/llm-context.md`, `.claude/schemas/blueprint.schema.yaml`, `package.json`).
+
+The key planning risk is not that the brief is wrong; it is that the scope is broad enough for an implementer to confuse "quality polish" with "simplify the framework." The implementation plan should make the frozen parts mechanically explicit before edits begin: blueprint phase tables, schema keys and values, workspace manifest placement metadata, package script names, tsconfig compiler settings, shared asset data, and satellite-network tripwire strings must be captured as preservation maps and checked after edits (`.claude/workflow/scripts/test-satellite-network-blueprint.ts`, `.claude/hooks/tests/test-workspace-pathing-migration.ts`, `tsconfig.hooks.json`).
+
+The plan's package-script question should remain deferred. `hooks:selftest` and `framework:verify` are long and awkward, but they are also current executable law for this repo. Replacing them with a runner script would be a real behavior-adjacent change because ordering, shell semantics, error propagation, and script discoverability would all become part of the change surface (`package.json`).
 
 # Recommended Direction
 
-Pending.
+Proceed with the current plan after strengthening the implementation brief around four execution lanes.
+
+First, require a pre-edit frozen-map step. The implementer should snapshot the names and order of blueprint phases, schema structural fields, workspace manifest values, package script keys, tsconfig values, and satellite-network verifier needles before editing. The satellite verifier compares normalized phases with insertion-order-sensitive `JSON.stringify` and rejects the historical strings `pbn-init` and `network-init`, so this leaf needs exact preservation checks rather than review-by-eye (`.claude/workflow/scripts/test-satellite-network-blueprint.ts`).
+
+Second, separate surfaces by risk. Markdown bodies and schema `description` text are the primary polish lane. TypeScript and `.mjs` files under `.claude/workspaces/`, `.claude/shared/`, and `.claude/scripts/` are a code-polish lane only when the change is local, behavior-neutral, and covered by an existing test. Shared JSON catalogs, version files, schema values, and generated-style assets should be treated as data, not prose (`.claude/docs/quality-standards.md`, `.claude/shared/section-catalogs/README.md`).
+
+Third, keep root files last. `CLAUDE.md` is always-loaded operational context, `README.md` is only a pointer plus repository summary, `tsconfig.*.json` files encode compiler posture, and `package.json` wires verification. These files can be clarified, but they should not absorb broad docs consolidation or script redesign in this leaf (`CLAUDE.md`, `README.md`, `tsconfig.skills.json`, `package.json`).
+
+Fourth, require targeted verification plus the full relevant gate. At minimum, implementation should run the satellite blueprint verifier after touching satellite workspace surfaces, workspace pathing and extension tests after touching workspace manifests or blueprint extension prose, typecheck after TypeScript edits, and the full `framework:verify` before closeout unless the implementation plan records a concrete blocker (`package.json`, `.claude/hooks/tests/test-blueprint-extension-points.ts`, `.claude/hooks/tests/test-workspace-pathing-migration.ts`).
 
 # Risks
 
-Pending.
+- Scope dilution: this leaf spans many unrelated framework neighborhoods, so a single "polish everything" pass could make many tiny edits that are hard to review. Mitigation: group changes by surface family and keep parity notes per changed file.
+- Machine-text drift: schema values, blueprint phase frontmatter, package script names, tsconfig settings, and verifier-sensitive strings can look like prose but behave like code. Mitigation: freeze maps before edits and diff them after edits.
+- Verification cost: the correct closeout gate is large. Mitigation: run targeted tests during the work and reserve the full gate for final verification.
+- Root-context regression: shortening `CLAUDE.md` or `.claude/docs/llm-context.md` without checking load-bearing instructions can make future agents less reliable. Mitigation: apply the deletion test from the quality standards, but preserve operational facts that are not inferable from code (`.claude/docs/quality-standards.md`, `.claude/docs/llm-context.md`).
+- Deferred runner temptation: the long `hooks:selftest` script invites cleanup, but introducing a runner belongs in a separate issue with its own parity contract. Mitigation: log the concern as a deferred finding and leave script topology unchanged.
 
 # Simpler Alternative
 
-Pending.
+If implementation risk needs to shrink, limit this leaf to Markdown prose and schema `description` strings only: workspace blueprint bodies, `.claude/README.md`, small guide/docs files, root `README.md`, and schema descriptions. Exclude TypeScript, `.mjs`, JSON catalogs, package scripts, tsconfig files, and shared asset generators except for parity notes. This would deliver less polish, but it would fit the clearest behavior-preserving lane in the current brief.
 
 # Checklist
 
-Pending.
+- [ ] Add an implementation-plan step to create frozen maps before edits: blueprint frontmatter phase arrays, workspace manifest values, schema keys/values/enums/defaults, package script keys, tsconfig compiler options, and satellite-network verifier-sensitive strings.
+- [ ] Add an implementation-plan step to classify each touched file as prose-only, schema-description-only, code-polish, shared-data, or root-config before editing.
+- [ ] Keep `package.json` script topology unchanged; record runner-script cleanup as a deferred finding unless the user explicitly approves a separate behavior-adjacent issue.
+- [ ] Keep `.claude/workspaces/seo/blueprints/satellite-network.md` frontmatter byte-equivalent in all phase names, skills, checkpoints, actor/scope/parallel fields, and phase count.
+- [ ] Keep schema structure frozen: no key, type, enum, default, nullable, pattern, required-field, or item-field changes.
+- [ ] Keep `.claude/shared/**` data and generator outputs behavior-equivalent; polish comments/prose only when the file already carries human-facing text.
+- [ ] Keep root `CLAUDE.md` and `.claude/docs/llm-context.md` compact but operationally complete; do not remove always-loaded instructions only because they are short.
+- [ ] Require targeted verification for each touched risk surface and a final `bun run framework:verify` closeout, or document the exact failing command and blocker if the full gate cannot complete.
+- [ ] Require parity notes per changed file family, not a single global assertion.
+- [ ] Preserve the phase state as `P-draft` after this independent position until both consultants have independent positions and both rebuttal addendums exist.
 
 ## Rebuttal Addendum
 
-Pending rebuttal against the peer's independent planning position.
+Claude's position usefully sharpens this leaf's preservation map, especially around workspace path literals, schema import/hash sensitivity, and the satellite-network verifier. I agree those findings should be carried into synthesis as implementation-plan constraints: workspace schema paths are referenced by skills and workflow tests, `ledger.schema.json` is imported as a module, the satellite verifier compares the 18 phase entries and blocks `pbn-init`/`network-init`, and `package.json` makes the long `hooks:selftest`/`framework:verify` chains executable contract surfaces (`.claude/workflow/scripts/test-satellite-network-blueprint.ts`, `package.json`, `.claude/skills/dev-cf-pages-deploy/scripts/libraries/ledger.ts`, `.claude/workspaces/seo/blueprints/satellite-network.md`).
+
+Where I would narrow Claude's recommendation is on treating several discovered debts as part of this leaf's approved execution surface. The data-led `.mjs` duplication, `orchestrator-wrapper.ts` phase-input caching, `test-preview-server.ts` deletion, and any tsconfig strictness changes may be good future work, but they are not the same kind of change as prose polish or schema-description polish. They alter shared code shape, runtime read timing, file inventory, or compiler posture, and the planning brief's current acceptance target is behavior-preserving quality polish with frozen schema values, blueprint phases, package script names, and tsconfig values (`issues/open/polish-framework-quality/03-prose-config-bridges/15p-polish-workspaces-config/planning/plan.md`, `.claude/workspaces/seo/satellite-network/scripts/orchestrator-wrapper.ts`, `tsconfig.tests.json`).
+
+The schema-description enrichment point should be adopted, but with a smaller default than Claude suggests. Live grounding confirms `pbn-network-config.schema.json` has only a handful of existing `description` fields while `ledger.schema.json` has none, and JSON Schema descriptions are annotation-only for validation, but adding broad new description coverage to imported schema objects still increases machine-read bytes. The implementation plan should allow high-traffic, hash-cleared description edits only after confirming canonical-hash and schema-consuming tests are unaffected, not require blanket enrichment across every field (`.claude/workspaces/seo/satellite-network/schemas/pbn-network-config.schema.json`, `.claude/workflow/scripts/test-satellite-network-blueprint.ts`).
+
+I also agree with Claude that the tsconfig mismatch against the quality standards is a real doc/code tension, not an edit for this leaf. `quality-standards.md` recommends `noUncheckedIndexedAccess` and `verbatimModuleSyntax`, while the live tsconfigs omit them and `tsconfig.tests.json` deliberately relaxes strictness; turning those on would be a cross-cutting compiler change outside this planning brief's frozen-value posture (`.claude/docs/quality-standards.md`, `tsconfig.hooks.json`, `tsconfig.skills.json`, `tsconfig.tests.json`).
+
+Synthesis should therefore merge Claude's sharper tripwire inventory into the plan, keep the package runner and tsconfig changes as explicit deferred findings, and make code-polish work opt-in behind a narrow test-backed decision gate. My preferred merged direction remains: primary scope is Markdown/prose, schema descriptions, and comments; code changes are allowed only when they are local, already in scope, behavior-neutral, and directly covered by existing tests. That preserves the operator's quality intent without quietly converting a prose/config polish issue into a runtime refactor.
+
+### Rebuttal Of Claude's Rebuttal
+
+Claude's second pass lands one correction cleanly: my independent position mentioned `.claude/docs/llm-context.md` as root-context risk, but this leaf's scope does not include `.claude/docs/**`; leaf 14 owns that docs surface, and this leaf should carry the root-context caution only for `CLAUDE.md`, `README.md`, and `.claude/README.md` (`issues/open/polish-framework-quality/03-prose-config-bridges/14p-polish-framework-docs/planning/plan.md`, `issues/open/polish-framework-quality/03-prose-config-bridges/15p-polish-workspaces-config/planning/plan.md`). I would strike `llm-context.md` from this leaf's implementation checklist rather than broaden the leaf.
+
+I do not think the schema-description and path-freeze points remain disagreements. Claude is right that description work is mostly new annotation authoring, not mere rewrite, and that workspace paths are load-bearing because the quality standard freezes validator/test/script-matched file paths (`.claude/docs/quality-standards.md`). That is already compatible with my first rebuttal: synthesis should require a path-freeze list with consumers, a per-schema hash/snapshot verdict, and a high-traffic coverage bound before description bytes are added (`.claude/workspaces/seo/satellite-network/schemas/pbn-network-config.schema.json`, `.claude/workspaces/seo/satellite-network/schemas/ledger.schema.json`, `.claude/skills/dev-cf-pages-deploy/scripts/libraries/ledger.ts`).
+
+The remaining live disagreement is whether the two code changes Claude names should be main-plan work. I would split them. The data-led `.mjs` dedup can stay in the main plan only as a bounded code-polish candidate: all shared helpers must remain package-local, the three draft outputs must stay byte-equivalent, and the plan must name direct targeted test commands because those three tests are indexed but not wired into `package.json` or `framework:verify` (`.claude/docs/reference-index.md`, `package.json`, `.claude/workspaces/seo/data-led-pr-campaign/tests/press-release-scripts.test.mjs`, `.claude/workspaces/seo/data-led-pr-campaign/tests/research-article-scripts.test.mjs`, `.claude/workspaces/seo/data-led-pr-campaign/tests/journalist-pitch-scripts.test.mjs`). That makes it eligible, not automatic.
+
+I would not put `orchestrator-wrapper.ts` phase-input-map caching into the default execution plan. The current implementation reads `phase-input-map.json` inside `loadPhaseInputMap()` on each decision, and the existing tests exercise rerun-on-input-content changes, not same-process edits to the map file itself (`.claude/workspaces/seo/satellite-network/scripts/orchestrator-wrapper.ts`, `.claude/workflow/scripts/test-satellite-network-blueprint.ts`, `.claude/hooks/tests/test-satellite-network-orchestrator-wrapper.ts`). Hoisting the map to a lazy module cache may be desirable, but it changes read timing and needs either an explicit plan decision that same-process map edits are out of contract or a dedicated test proving the chosen lifetime semantics. Under the quality standard's "adopt equivalents, don't add behavior" and "measure performance claims" rules, that is a deferred or opt-in code change, not a free polish item (`.claude/docs/quality-standards.md`).
+
+Net for synthesis: accept Claude's `llm-context.md` scope correction; adopt the path-freeze list, hash verdict, description coverage bound, and touched-file classification; allow the data-led dedup only with explicit byte/parity tests; keep phase-input-map caching, package runner work, tsconfig strictness, and deletion candidates as deferred unless the operator approves those behavior-adjacent choices in the synthesized plan.
 
 ## Addendum Log
 
-- Scaffold created at series materialization; no consultant pass has run yet.
+- Codex independent planning position written from `planning/plan.md` and live codebase grounding only; peer consultant file intentionally not read.
+- Codex rebuttal addendum written against Claude's independent planning position only; Claude's rebuttal addendum intentionally not read.
+- Codex rebuttal-of-rebuttal addendum written after the operator explicitly requested a deeper debate; Claude's rebuttal addendum was read for this pass.
