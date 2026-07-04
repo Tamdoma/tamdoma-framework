@@ -77,7 +77,6 @@ Only these widely-recognized abbreviations are permitted:
 - `test-review-code`
 - `meta-create-blueprint`
 - `write-draft-landing-copy`
-- `write-draft-landing-copy`
 
 **Incorrect:**
 - `arch-robustness-audit` - object before verb

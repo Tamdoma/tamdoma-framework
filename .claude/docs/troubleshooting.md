@@ -79,7 +79,7 @@ Common issues and frequently asked questions.
 
 **Fix:**
 1. Check that `/.claude/workspaces/<package>/blueprints/` exists and has content
-2. Run `git pull` to get latest framework updates
+2. Run `git pull` to get framework updates
 
 ---
 
@@ -91,8 +91,6 @@ Common issues and frequently asked questions.
 1. Start Claude Code again in your project folder
 2. Claude will detect where you left off
 3. Continue from there
-
----
 
 ---
 
@@ -177,7 +175,7 @@ Common issues and frequently asked questions.
 
 ### Can I use this with other AI models?
 
-Currently designed for Claude Code. The hooks and prompts are optimized for Claude's capabilities.
+Designed for Claude Code. The hooks and prompts are optimized for Claude's capabilities.
 
 ---
 

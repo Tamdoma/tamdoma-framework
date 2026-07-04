@@ -88,7 +88,7 @@ inputs:
 
 ### Array Item Typing
 
-For `type: array`, you can optionally specify `items_type`:
+For `type: array`, optionally specify `items_type`:
 
 ```yaml
 inputs:
@@ -245,7 +245,7 @@ Error: Skill 'unknown-skill' not found
 When a handoff is created, the `validate-handoff-schema.ts` hook:
 1. Retrieves the skill's manifest
 2. Validates all required inputs are present
-3. Validates type constraints (path security, enum values, etc.)
+3. Validates type constraints (such as path security and enum values)
 4. Validates variant-specific requirements based on input values
 5. Validates one_of constraints
 

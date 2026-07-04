@@ -47,11 +47,11 @@ Parallel-execution handoffs are also checked before spawn. A `parallelizable: tr
 | Producer-consumer binding validator | Declared `produces[].consumers[]` deliverables must name a typed consumer manifest input and appear in routed blueprint phase `inputs:`. | Fixture-enforced through `hooks:selftest`, plus a blocking live-repository scan (`scanLiveProducerConsumerBindings`) in that selftest that fails `framework:verify` on any unbound live `produces[].consumers[]` deliverable. |
 | `schema-conformance` | Bound schema-recommendations builds must emit exactly one JSON-LD script containing one Schema.org `@graph` per indexable route, preserve same-page `@id` resolution, and leave no producer tokens behind. | Development gate enforced by `dev-build-astro/verification-gates.json`; scope-specific entity coverage is fixture-enforced through `test:schema-conformance` while live mode remains structural until route-to-page-type derivation is owned by the bound artifact contract. |
 
-The composition-coverage build gate (`dev-build-astro/scripts/verify-composition-coverage.js`) additionally enforces section required fields (`SECTION_FIELD_EMPTY` for roles with `required_fields[]` in the section-shape contract), consumed canonical datasets (a `dataSource` section's generated dataset must exist and parse to a non-empty top-level JSON array; a parse failure counts as a violation), a mandatory explicit per-page variant for the `related-page-routes` projection, and dataSource-owned defining props (composition `props` cannot supply `links` on a `related-links` section). The dataset and props checks reuse the existing `dataSource projection ...` and section-violation message families; no new HALT codes were introduced.
+The composition-coverage build gate (`dev-build-astro/scripts/verify-composition-coverage.js`) additionally enforces section required fields (`SECTION_FIELD_EMPTY` for roles with `required_fields[]` in the section-shape contract), consumed canonical datasets (a `dataSource` section's generated dataset must exist and parse to a non-empty top-level JSON array; a parse failure counts as a violation), a mandatory explicit per-page variant for the `related-page-routes` projection, and dataSource-owned defining props (composition `props` cannot supply `links` on a `related-links` section). The dataset and props checks reuse the existing `dataSource projection ...` and section-violation message families and introduce no new HALT codes.
 
 ## Post-Skill Verification
 
-After a skill completes, hooks still perform deterministic verification before progression:
+After a skill completes, hooks perform deterministic verification before progression:
 - execution log exists and is non-empty
 - declared outputs exist on disk
 - deliverables listed in the log resolve on disk
@@ -62,7 +62,7 @@ Those checks are infrastructure, not a separate policy tier.
 
 ## Explicit Verification Phases
 
-Blueprint authors now model deeper verification explicitly with `test-verify` phases.
+Blueprint authors model deeper verification explicitly with `test-verify` phases.
 
 Use those phases after work that:
 - reshapes content into structured data

@@ -93,7 +93,7 @@ Live Chrome readiness stays with `bun run browser-core:install-verify`.
 
 ## Promotion criteria
 
-Browser automation now uses a four-stage confidence ladder:
+Browser automation uses a four-stage confidence ladder:
 
 1. **Exploratory dry run**
    Home: `.spec/workspaces/<ws>/browser-automation/runs/<run-id>/`
@@ -116,7 +116,7 @@ emit `pack.candidate` or `pack.deprecated` to stderr.
 
 See [Browser Pack Review](browser-pack-review.md) for the reviewer bar
 and [Browser Pack Candidates](browser-pack-candidates.md) for the
-current proving-workflow and internal-promotion inventory.
+proving-workflow and internal-promotion inventory.
 
 ## Related
 

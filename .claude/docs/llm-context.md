@@ -6,7 +6,7 @@ Tamdoma is an AI-powered project factory. You describe what you want built (webs
 
 - `.claude/` — **The engine.** Skills, blueprints, hooks, orchestrator. You don't edit this; it runs things.
 - `.spec/` — **The memory.** All project state, deliverables, logs, brand info, and orchestrator state live here.
-- Root folders (`website/`, `docs/`, etc.) — **The output.** Final shipped product.
+- Root folders (such as `website/` or `docs/`) — **The output.** Final shipped product.
 
 ## Execution Hierarchy
 
@@ -146,7 +146,7 @@ After init, the orchestrator runs phases in order.
 ### Subroutines
 - File at `<skill-folder>/subroutines/<partition>/<name>.md` (e.g., `arch-create-ia/subroutines/detection/business-scope.md`).
 - ID is exactly two kebab-case segments: `<partition>/<name>`.
-- Partition folders (`detection/`, `mapping/`, `planning/`, `validation/`, etc.) are created as needed.
+- Partition folders (such as `detection/`, `mapping/`, `planning/`, `validation/`) are created as needed.
 - The parent skill's `SKILL.md` lists all subroutines in a `## Subroutines` table. Invocation is via `subroutines: [<partition>/<name>]` in the handoff input.
 - Subroutines are not requestable on their own — they only run inside their parent skill.
 - Created via `meta-update-skill-subroutines`.

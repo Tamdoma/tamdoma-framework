@@ -1,6 +1,6 @@
 # Browser Pack Candidates
 
-Forward-planning inventory of browser-pack work. This doc now tracks two
+Forward-planning inventory of browser-pack work. This doc tracks two
 distinct promotion pipelines because they have different verification
 bars.
 

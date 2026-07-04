@@ -259,8 +259,7 @@ The framework's canonicalization anchor is `.claude/hooks/infrastructure/enforce
 │   write-        Write content & copy            Page content,   │
 │                                                 landing copy    │
 │                                                                 │
-│   dev-          Build & code                    Astro sites,    │
-│                                                 SvelteKit apps  │
+│   dev-          Build & code                    Astro sites     │
 │                                                                 │
 │   test-         Review & validate               SEO audits,     │
 │                                                 code review,    │

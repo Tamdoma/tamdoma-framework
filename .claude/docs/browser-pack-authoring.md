@@ -62,7 +62,7 @@ non-DSL constraint: each entry has exactly two keys, `op:` and
 forbids DSL escape hatches - `if:`, `when:`, `loop:`, `retry:`, `wait:`,
 `assert:` - and the validator rejects any op entry that contains them.
 
-- `op:` is an enum constrained to the current canonical set (26
+- `op:` is an enum constrained to the canonical set (26
   browser-core operations): `list_tabs`, `open_tab`, `navigate`, `click`, `click_xy`,
   `type`, `eval`, `snapshot`, `screenshot`, `html`, `network`, `stop`,
   `set_geolocation`, `press_key`, `scroll`, `select_option`,
@@ -186,7 +186,7 @@ behavior, and the residual `eval` gap note.
 ## Canonical op reference
 
 This reference section records the seven canonical ops added in issue 07.
-The older ops above remain valid; this section focuses on the new surfaces
+The other canonical ops remain valid; this section focuses on the surfaces
 pack authors were missing most often.
 
 ### `press_key`
@@ -495,8 +495,7 @@ outputs:
     format: string
 ```
 
-Its paired prose doc is
-shown below. Use this file shape as the default for
+Its paired prose doc follows. Use this file shape as the default for
 non-consequential packs: purpose, status, inputs, outputs, example
 invocation, non-goals, and `## Signoffs`.
 

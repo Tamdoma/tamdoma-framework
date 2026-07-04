@@ -1,4 +1,4 @@
-# Creating New Skills
+# Creating Components
 
 How to add new skills to the framework.
 
@@ -105,9 +105,7 @@ See **[Input Manifests Guide](input-manifests.md)** for the full schema includin
 
 ### Step 4: Make your skill discoverable
 
-The framework discovers skills through direct invocation and a catalog-only registry that reads `SKILL.md` frontmatter. Optimize your `description:` field for discoverability.
-
-These tactics apply to your `SKILL.md` `description:` field — the primary surface the catalog-only registry uses for skill matching.
+The framework discovers skills through direct invocation and a catalog-only registry that reads `SKILL.md` frontmatter. The `description:` field is the primary surface the registry uses for skill matching, so optimize it for discoverability.
 
 **Apply ALL discovery optimization tactics:**
 
@@ -134,14 +132,13 @@ Skills follow **strict verb-first naming**. See [Naming Convention](naming-conve
 **Pattern:** `[prefix]-<verb>-<object>[-<qualifier>]`
 
 **Quick rules:**
-- Verb comes first (`create`, `audit`, `review`, `build`, `draft`, `test`, etc.)
+- Verb comes first (for example `create`, `audit`, `review`, `build`, `draft`, `test`)
 - 2-4 tokens after prefix
 - Lowercase, hyphens only
 - No generic suffixes (`-development`, `-architecture`)
 - Preserve discriminating tokens for routing accuracy
 
 **Examples:**
-- `arch-create-wireframe` (correct)
 - `arch-create-wireframe` (correct)
 - `arch-robustness-audit` (wrong: object before verb)
 

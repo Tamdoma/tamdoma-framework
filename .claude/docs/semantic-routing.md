@@ -4,7 +4,7 @@ How the framework discovers and selects skills.
 
 ## Current Model
 
-The framework uses a **catalog-only** discovery model. There is no semantic search layer, no routing tree, and no suggestion scoring.
+The framework uses a **catalog-only** discovery model: no semantic search layer, no routing tree, no suggestion scoring.
 
 ### How it works
 

@@ -34,7 +34,7 @@ entry must provide:
 - `path_prefix`: concrete leading path beginning with `/`, no wildcards
 
 This keeps the contract compatible with a later runtime while rejecting
-"match everything" declarations now.
+"match everything" declarations.
 
 ## What Does Not Ship
 
@@ -50,7 +50,7 @@ That work belongs to the follow-on activation issue.
 ## Residual Eval Gap
 
 This issue does not close the broader `eval` ability to influence page
-behavior. The new contract defines the explicit request-mutation path,
+behavior. The contract defines the explicit request-mutation path,
 but `eval` still needs its own follow-on review for any remaining
 request-affecting gap.
 

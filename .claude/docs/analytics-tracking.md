@@ -245,9 +245,9 @@ Setting up proper analytics tracking traditionally requires:
 
 ---
 
-## The 23 Goal Types
+## The 22 Goal Types
 
-Tamdoma supports 23 built-in goal types, covering lead generation, engagement, and full e-commerce funnels.
+Tamdoma supports 22 built-in goal types, covering lead generation, engagement, and full e-commerce funnels.
 
 ### Lead Generation & Engagement (9 types)
 
@@ -966,9 +966,9 @@ Tamdoma's analytics automation:
 
 1. **Eliminates manual GTM/GA4 setup** - No more clicking through interfaces
 2. **Uses goal-based tracking** - Tell it what you want, not how to configure it
-3. **Supports 23 built-in goals** - Plus custom escape hatch for anything else
+3. **Supports 22 built-in goals** - Plus custom escape hatch for anything else
 4. **Preview before deploying** - Plan mode shows exactly what will be created
-5. **Platform-aware** - Generates Shopify, WooCommerce, etc. specific code
+5. **Platform-aware** - Generates platform-specific code for Shopify, WooCommerce, Magento, BigCommerce, and custom platforms
 6. **GDPR-safe by default** - Consent mode configured with denied defaults
 7. **Fully auditable** - Every API call logged, previous versions saved
 8. **Optional Microsoft Clarity** - Heatmaps and session recording via GTM

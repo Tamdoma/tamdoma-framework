@@ -1,13 +1,14 @@
 # Getting Started with Tamdoma Framework
 
-A practical setup guide for the current workspace-based framework model.
+A practical setup guide for the workspace-based framework model.
 
 ## Prerequisites
 
 - Claude Code
 - Git
 - Bun 1.3.4+
-- Node.js 18+ if you want browser automation
+- Node.js 18+ (for browser automation)
+
 ## Install
 
 ```bash
@@ -40,7 +41,7 @@ Use the staged blueprint flow when you want a guided multi-phase project:
 
 ## Where Your Work Lives
 
-The framework now separates root control-plane state from workspace runtime state.
+The framework separates root control-plane state from workspace runtime state.
 
 ```text
 .spec/
