@@ -56,16 +56,16 @@ None yet.
 
 ## Regression Checklist
 
-- [ ] `bun run framework:verify` exits 0 at baseline (or a red baseline was escalated and operator-approved before any edit).
-- [ ] `bun run framework:verify` exits 0 after each shape batch and at closeout.
-- [ ] `bun run docs:audit-drift` exits 0 immediately after the index pass.
-- [ ] Frozen-ledger diff empty: drift-auditor row grammar, path cells, `canonical-data-sources.md` table structure, `llm-context.md` vocabulary, config-bound filenames, and all ledgered contract sentences byte-identical.
-- [ ] Every index Path cell resolves; every Related Docs link verified.
-- [ ] Every shipped stale-fact correction carries live-source evidence; every long-row trim carries relocation evidence.
-- [ ] 28-row shape classification and live inventory measurements recorded in `implementation/parity-notes.md`.
-- [ ] Every changed file has a parity section; no changed file without one.
-- [ ] `llm-context.md` line count unchanged in direction (no growth); vocabulary section byte-identical.
-- [ ] Deferred findings complete: Agents skeleton, rename option, Skill Inventory trim option, spawn-lane reduction → leaf 18, token figures → leaf 13.
+- [x] `bun run framework:verify` exits 0 at baseline (or a red baseline was escalated and operator-approved before any edit). (QA: green baseline recorded in parity-notes Gate Log, 2026-07-04.)
+- [x] `bun run framework:verify` exits 0 after each shape batch and at closeout. (QA: green runs recorded after Batches R, H, T and at closeout.)
+- [x] `bun run docs:audit-drift` exits 0 immediately after the index pass. (QA: recorded green, self-test ok.)
+- [x] Frozen-ledger diff empty: drift-auditor row grammar, path cells, `canonical-data-sources.md` table structure, `llm-context.md` vocabulary, config-bound filenames, and all ledgered contract sentences byte-identical. (QA independently re-verified: path-cell and Related-Docs-cell sequences byte-identical vs HEAD; `canonical-data-sources.md` zero diff; llm-context diff touches only lines 9/149, vocabulary untouched; spawn-lane parenthetical one unique string at 4 sites; coordinated-triple sentence intact; 3 hook-asserted literal paths present; analytics forbidden literals absent; no renames.)
+- [x] Every index Path cell resolves; every Related Docs link verified. (QA: link-check evidence recorded in parity-notes; 3 intentional glob/placeholder patterns and 2 unresolved path-like Related entries recorded as deferred findings; path cells byte-identical to baseline.)
+- [x] Every shipped stale-fact correction carries live-source evidence; every long-row trim carries relocation evidence. (QA re-verified goal enum = 22 in `goals-schema.yaml`; spot-checked 3 expansions truthful against `patterns.md`, `agent.schema.yaml`, `agents/README.md` and 3 trims with removed detail present in target files.)
+- [x] 28-row shape classification and live inventory measurements recorded in `implementation/parity-notes.md`. (QA: present; counts re-verified — 29 files, 511-line index, 169-line llm-context.)
+- [x] Every changed file has a parity section; no changed file without one. (QA: 15 changed files in the worktree diff, 15 parity sections, one-to-one.)
+- [x] `llm-context.md` line count unchanged in direction (no growth); vocabulary section byte-identical. (QA: wc -l = 169; diff is exactly two same-line rewordings.)
+- [x] Deferred findings complete: Agents skeleton, rename option, Skill Inventory trim option, spawn-lane reduction → leaf 18, token figures → leaf 13. (QA: all five present plus three extra live-surface observations.)
 
 ## Rollout Notes
 
@@ -96,3 +96,4 @@ All 28 docs conform to Part II within their shapes, the index is style-consisten
 
 - Scaffold created at series materialization.
 - Implementation synthesis: merged both independent positions and both rebuttal addendums. Adopted Claude's exact-script gate cadence (single `framework:verify` baseline, per-batch composite runs, targeted `docs:audit-drift` after the index pass) and single parity artifact; adopted Codex's stricter red-baseline stop-and-escalate rule, procedural live counts, and verification-gated stale-fact lane; bound the fallback trigger to an observable ledger condition (2026-07-04).
+- Implementation executed: green baseline, Steps 0–6 completed in order, 15 files changed under `.claude/docs/` (three verified fact corrections; rest behavior-preserving polish), all gates green at every checkpoint, frozen-ledger diff empty, QA reviewer PASS-WITH-NOTES with all regression items verified; evidence in `implementation/parity-notes.md` (2026-07-04).
