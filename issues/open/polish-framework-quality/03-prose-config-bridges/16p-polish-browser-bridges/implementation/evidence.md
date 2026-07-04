@@ -39,7 +39,7 @@ Environment note: the fresh worktree required dependency setup before the lanes 
 
 - `.claude/browser-core/scripts/cdp-core.mjs` — type-level only: 6 `@type {any}` sites replaced with concrete types (`AxNode` typedef, CDP target-info shape, network-entry shape, daemon request shape, `Record<string, number>` for `MODIFIER_BITS`); `CDP` class private fields declared with types; `devToolsCandidatePaths` filter given a type predicate; `sleep` gained `export`. One code-shape change with identical behavior: `childrenByParent` population uses a fetched-once `siblings` local instead of `has()`+`get().push()` (fixes a possibly-undefined error without changing insertion order). Typecheck 9 → 0 errors in this file; all unit tests match baseline.
 - `.claude/browser-core/scripts/render.mjs` — `sleep` local removed; now imported from `./cdp-core.mjs` (dedup candidate applied; both test lanes match baseline). No other changes; 62 pre-existing typecheck errors remain (ledgered).
-- `.claude/browser-core/SKILL.md` — op table completed 16 → 26 rows, matching `COMMAND_MAP` exactly (verified by set-diff against adapter `--help`: empty). Phase D op enumeration replaced with a reference to the table (single source). Dead `BROWSER_CORE_PROFILE_DIR` env row removed (zero code references; grep hit only two doc rows). Installer prose corrected from "either both update or neither" to best-effort rollback wording matching `install.mjs:83-98`.
+- `.claude/browser-core/SKILL.md` — op table completed 16 → 26 rows, matching `COMMAND_MAP` exactly (verified by set-diff against adapter `--help`: empty). Phase D op enumeration replaced with a reference to the table (single source). Dead `BROWSER_CORE_PROFILE_DIR` env row removed (zero code references; grep hit only two doc rows). Installer prose corrected from "either both update or neither" to best-effort rollback wording matching `install.mjs:83-98`. C-fix also corrected the Layout annotation from "atomically" to "updates both global skill locations with best-effort rollback"; repo and both installed copies now match that wording.
 - `.claude/skills/_shared/subroutines/connectors/browser-automation.md` — removed the same dead `BROWSER_CORE_PROFILE_DIR` row from the environment table (the only other reference repo-wide).
 
 ### Step 3 (integrations)
@@ -59,6 +59,15 @@ Environment note: the fresh worktree required dependency setup before the lanes 
 - Installed adapter `--help` now exposes the canonical 26 operations (set-diff vs `COMMAND_MAP` empty); Playwright-era prose gone from installed `SKILL.md` by construction.
 - Blocker escape not triggered; no hand edits to either mirror at any point.
 
+### C-fix payload re-run (2026-07-04)
+
+- `bun run browser-core:install` re-ran after the shipped `SKILL.md` Layout wording fix; installer reported both targets updated (`OK: both locations updated`, exit 0).
+- `bun run browser-core:install-verify` green.
+- `git --no-pager diff --no-index -- ~/.claude/skills/browser-core ~/.codex/skills/browser-core` → empty (warnings only about future CRLF normalization).
+- Installed payload matches repo exactly: `git --no-pager diff --no-index -- .claude/browser-core/SKILL.md ~/.claude/skills/browser-core/SKILL.md` empty and `git --no-pager diff --no-index -- .claude/browser-core/scripts ~/.claude/skills/browser-core/scripts` empty.
+- `bun .claude/hooks/tests/test-browser-core-install.ts` → 5 passed, 0 failed.
+- `rg "atomically|best-effort rollback|best-effort" .claude/browser-core/SKILL.md ~/.claude/skills/browser-core/SKILL.md ~/.codex/skills/browser-core/SKILL.md` found no `atomically` hit and confirmed the best-effort rollback wording in repo plus both mirrors.
+
 ## Closeout Verification (Step 5, 2026-07-04)
 
 | # | Lane | Baseline | Closeout | Verdict |
@@ -72,6 +81,8 @@ Environment note: the fresh worktree required dependency setup before the lanes 
 | 7 | hooks `test-browser-core-install.ts` | 5 pass | 5 pass | match |
 
 Frozen-token check: full worktree diff spans exactly 7 files; grep over the diff for op names, `config.yaml` keys (no config.yaml appears in the diff), env vars (`BROWSER_CORE_QUIET`, `CDP_PORT_FILE`, `CDP_HOST`, `BROWSER_CORE_RUNTIME_DIR`, `CHROME_PATH`, `SEO_SPIDER_SSH_*`), and NDJSON `render.start`/`render.ok` → no frozen token added, removed, or renamed (the only env-var line touched is the removal of the dead, never-read `BROWSER_CORE_PROFILE_DIR` doc row, sanctioned by the plan). `adapter.test.mjs` 26-key assertion green in lane 1.
+
+C-fix closeout re-run (2026-07-04): `bun run browser-core:test` remains 113 pass / 3 fail with the same three failures; `bun run browser-core:test-render` remains 3 pass / 3 fail with the same three failures; `npm.cmd run typecheck` remains the documented pre-existing type debt bucket; `bun run integrations:verify` is ok; `bun test integrations/tests` remains 94 pass / 0 fail; post-install checks are green as recorded above.
 
 ## Deferred-Findings Ledger
 
