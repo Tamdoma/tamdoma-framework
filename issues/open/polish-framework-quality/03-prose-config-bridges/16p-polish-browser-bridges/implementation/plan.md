@@ -1,7 +1,7 @@
 # Implementation Plan
 
 Issue root: `issues/open/polish-framework-quality/03-prose-config-bridges/16p-polish-browser-bridges/`
-Status: synthesized execution brief awaiting operator approval (I-synth).
+Status: approved and execution-ready (I-ready, operator approval 2026-07-04).
 
 ## Inherited Intent Snapshot
 
@@ -97,16 +97,16 @@ None yet.
 
 ## Regression Checklist
 
-- [ ] `bun run browser-core:test` matches-or-beats baseline after every step.
-- [ ] `bun run browser-core:test-render` matches baseline (same ran/skipped classification).
-- [ ] `cd .claude/browser-core && npm run typecheck` green after every code edit in Step 1.
-- [ ] `adapter.test.mjs` 26-key assertion green after every edit batch.
-- [ ] `bun run integrations:verify` and `bun test integrations/tests` match baseline after Step 3.
-- [ ] `bun .claude/hooks/tests/test-browser-core-install.ts` green at baseline and immediately post-install.
-- [ ] `bun run browser-core:install-verify` green post-install.
-- [ ] Recursive diff `~/.claude/skills/browser-core/` vs `~/.codex/skills/browser-core/` empty post-install; installed payload matches repo `SKILL.md` + `scripts/`.
-- [ ] Frozen-token grep-diff empty (op names, config keys, env vars, NDJSON events).
-- [ ] Series parity gates for this leaf's scope honored (parity note per changed file; index rows updated where purposes changed).
+- [x] `bun run browser-core:test` matches-or-beats baseline after every step.
+- [x] `bun run browser-core:test-render` matches baseline (same ran/skipped classification).
+- [x] `cd .claude/browser-core && npm run typecheck` green after every code edit in Step 1. (Judged against Doc/Code Tension: 315 → 305 — beat baseline; cdp-core 9 → 0, render 62 pre-existing; full-green unattainable per recorded tension.)
+- [x] `adapter.test.mjs` 26-key assertion green after every edit batch.
+- [x] `bun run integrations:verify` and `bun test integrations/tests` match baseline after Step 3.
+- [x] `bun .claude/hooks/tests/test-browser-core-install.ts` green at baseline and immediately post-install. (Verified via evidence.md: 5 passed / 0 failed both runs.)
+- [x] `bun run browser-core:install-verify` green post-install. (Verified via evidence.md post-install parity report.)
+- [x] Recursive diff `~/.claude/skills/browser-core/` vs `~/.codex/skills/browser-core/` empty post-install; installed payload matches repo `SKILL.md` + `scripts/`. (Verified via evidence.md post-install parity report.)
+- [x] Frozen-token grep-diff empty (op names, config keys, env vars, NDJSON events).
+- [x] Series parity gates for this leaf's scope honored (parity note per changed file; index rows updated where purposes changed).
 
 ## Rollout Notes
 
@@ -137,6 +137,8 @@ All bridge surfaces conform or carry ledgered justifications, every lane matches
 
 - Claude's independent position and rebuttal claimed the `sleep` dedup was "one import line plus one deletion" because render already imports from cdp-core; live check at synthesis: `cdp-core.mjs:290` declares `sleep` as a non-exported module-local const, so the dedup also requires a new export. Resolved: behavior-gated candidate in Step 1, Codex's framing adopted.
 - Claude's risk wording said the mirror writes have "no rollback"; live check: `install.mjs:83-98` rolls back completed targets when a later target fails. Resolved: best-effort installer rollback, not transactional — Codex's precise wording adopted in Risks.
+- Step 0 baseline (2026-07-04): the plan's Step 1 gate "`npm run typecheck` green" is unattainable — the lane fails at baseline with 315 errors (168 leak in from untyped `node_modules/pngjs` via the test harness import; 72 live in `scripts/`). Resolved: the operative Step 1 gate is match-or-beat — no new errors, touched-file counts strictly reduced. Full breakdown in `implementation/evidence.md`.
+- Step 0 baseline (2026-07-04): lanes 1–2 carry three pre-existing failures on the untouched checkout (NDJSON key-order assertion in `render.launch.test.mjs`; `render.parity`/`render.pipeline` fixtures for archived issue `06-unify-render-engine` missing repo-wide). Match-or-beat baseline is the operative gate; nothing was environment-skipped (live Chrome present).
 - Inherited from planning (still live): `browser-core.zip` beside the Claude mirror only, role unknown — investigation item; the version string `0.4.0-phase-d` is identical across stale mirrors and repo, so version checks cannot detect drift — resolved by the reinstall itself.
 
 ## Addendum Log
