@@ -1,27 +1,77 @@
 # Position
 
-Pending independent Claude implementation position. To be written from `implementation/plan.md` plus sibling `planning/plan.md` only, without reading `codex.md`.
+Written 2026-07-05 from `implementation/plan.md` (still a materialization scaffold) plus sibling `planning/plan.md` as inherited decision context, without reading `codex.md`. The planning decision is fully settled — all eleven techniques land, with seven binding merged-shaping rules — so the implementation question is not *what* but *exactly where each sentence goes, in what order, and how each fence is verified*. My position: execute as four workstreams in dependency order (consult → implement → explain → broadcast), with every edit drafted against the `.claude` copy first, role-swap-applied to `.codex`, and verified by a normalized pair diff per skill before moving to the next workstream — never batching all four skills into one diff pass at the end only.
+
+Grounding performed for this position: all four target skills read end-to-end in the `.claude` mirror, and the landed beginner-first sentence re-confirmed present at line 208 of both mirrors (`~/.claude/skills/consult-issue/SKILL.md`, `~/.codex/skills/consult-issue/SKILL.md`).
+
+Concrete edit-target map (the core of this position):
+
+1. **Items 1, 2, 4 — one coherent rewrite of the "What the gate does" paragraph** in `## Planning Grill Gate`. That single bold-led paragraph already carries the five-surface scan, batching mechanics, and the beginner-first phrasing block, so the ordering rule (plan-shaping answers before wording tuning), the blindspot pass (post-fuzz-scan unknown-unknowns generation, live-surface fence, delivered as its own category in the same batches), and reference-anchored options for taste questions all belong inside it — drafted as one integrated paragraph edit, not three insertions (`~/.claude/skills/consult-issue/SKILL.md`). The frozen sentences (batched `AskUserQuestion` delivery, no per-question loops, free-text escape, recommended-option-first) must survive byte-identical; I will extract them before editing and byte-compare after.
+2. **Item 5 — the "Termination" paragraph** of the same section gains the four-quadrant second axis including the "what would surprise the operator at check time" pass, with the zero-question-termination sentence kept intact (`~/.claude/skills/consult-issue/SKILL.md`).
+3. **Item 6 — assumption-ledger tags stated exactly once in `## Plan Editing Rule`**, which is the section that binds every `plan.md` this skill writes or rewrites; `## Synthesis Rule` gets at most the cross-referencing clause that unresolved or single-read claims become named residual risk (`~/.claude/skills/consult-issue/SKILL.md`). Placing the single statement in `## Plan Editing Rule` rather than `## Synthesis Rule` is my one placement call the peer may contest; my reason is that the ledger governs brief authoring generally, not only the synthesis pass, and `## Plan Editing Rule` is the only section whose scope is "when updating plan.md" as such.
+4. **Item 7 — one line in `## Checklist Quality Bar`**, under the "when creating or rewriting a phase brief" numbered list: most-likely-to-change decisions (data models, interfaces, user-facing surfaces) ordered first in implementation briefs, mechanical steps last (`~/.claude/skills/consult-issue/SKILL.md`).
+5. **Item 10 — quadrant-residue framing in `## Synthesis Rule`** (the "record residual risks or open questions" duty in `## Single-Agent Review Standard` step 7 already exists; the addition names what-remains-unknown — surfaces never grounded live, single-consultant claims — as the check phase's target list, worded once, in `## Synthesis Rule`) (`~/.claude/skills/consult-issue/SKILL.md`).
+6. **Item 8 — reshape the existing deviation sentence in `## Editing Standard` of implement-issue in place.** The live sentence is: "When the deviation is material to later review, also record one short sentence inside the existing implementation `plan.md`." (line 162). The reshaped wording keeps that recording obligation and strengthens it into the tagged convention: pick the conservative option, log one deviation-tagged line under the plan's existing `## Addendum Log`, keep going, and note that `check-issue` reads deviation entries as a target list (`~/.claude/skills/implement-issue/SKILL.md`). No second deviation rule appears anywhere — in particular not in `## Execution Workflow`, which already routes addendum entries as contract amendments (`## Start Gate` step 5) and needs no parallel wording.
+7. **Item 9 — opt-in quiz mode in explain-issue as one paragraph at the end of `## Default Output Shape`**: an operator-invoked flavor ("quiz me", "explain with a quiz") that appends a short comprehension quiz after `The one-sentence version`, framed as an operator self-check before a merge approval — explicitly not an enforced gate, since no lifecycle state backs it — with quiz questions bound to the beginner-first phrasing standard; default output shape byte-unchanged when not invoked (`~/.claude/skills/explain-issue/SKILL.md`). Scope-of-leaf says prose additions to existing sections only, so no new subheading for the quiz.
+8. **Item 11 — one bullet sentence in `## Message Rules` of broadcast-issue**, in the existing bullet idiom: lead with the outcome and the unknowns found-and-resolved. The section is six short bullets today; one added bullet is the whole edit — no new section, no payload fields, no logging (`~/.claude/skills/broadcast-issue/SKILL.md`).
 
 # Recommended Direction
 
-Pending.
+Execute in this order, one skill pair at a time, verifying each pair before starting the next:
+
+- **Step 0 (pre-flight):** fresh control-root phase read confirming leaf 17 still at `D-merge`; normalized diff of the consult-issue pair confirming current parity (including line 208) before any edit. If the pair is already dirty, stop and report — do not edit on top of drift.
+- **Step 1 (consult-issue):** extract the frozen delivery sentences verbatim; draft the gate rewrite (items 1, 2, 4, 5) as one edit; read the whole `## Planning Grill Gate` section end-to-end for beginner-first conformance; land the three singles (6 in `## Plan Editing Rule`, 7 in `## Checklist Quality Bar`, 10 in `## Synthesis Rule`); byte-compare the frozen sentences; role-swap-apply to `.codex`; normalized pair diff.
+- **Step 2 (implement-issue):** in-place reshape of the `## Editing Standard` deviation sentence; grep the file to prove exactly one deviation rule exists; mirror; pair diff.
+- **Step 3 (explain-issue):** quiz paragraph in `## Default Output Shape`; mirror; pair diff.
+- **Step 4 (broadcast-issue):** one `## Message Rules` bullet; if the draft cannot stay one sentence, record the deferral instead per the planning fence; mirror; pair diff.
+- **Step 5 (verification sweep):** full normalized mirror diff across all four pairs; confirm locked templates, forbidden-term list, consequence-surfaces list, footer/label formats byte-unchanged; confirm no new subheading anywhere and no per-question-loop or self-rating language; write the deferred-findings note (implementation-phase blindspot gate) into the implementation `plan.md` addendum area.
+
+Mirror mechanics: the only expected role swaps in the touched regions are `AskUserQuestion` ↔ `request_user_input` inside the gate paragraph and the Claude↔Codex file-role swaps outside the edited regions; none of the eleven additions introduces new role-specific vocabulary, so each pair diff should be empty after swap normalization — matching the planning finding (`~/.claude/skills/consult-issue/SKILL.md`, `~/.codex/skills/consult-issue/SKILL.md`).
 
 # Risks
 
-Pending.
+- **Frozen-sentence corrosion (highest):** the gate rewrite touches the densest paragraph in the skill; the batching/delivery sentences are byte-frozen and a fluent rewrite could silently rephrase one. Mitigation is mechanical, not judgmental: extract the frozen sentences before editing, byte-compare after, per mirror.
+- **Mirror drift compounding:** editing all four `.claude` copies first and mirroring at the end would let an early mistake propagate into four swap applications. Mitigated by the per-skill mirror-and-diff cadence above.
+- **Quiz mode drifting into a gate claim:** any wording implying check/merge is blocked until the quiz passes would contradict the lifecycle (no state backs it). The paragraph must say "self-check" and never "gate."
+- **Ledger duplication:** the tags are tempting to restate in `## Synthesis Rule`, the gate, and `## Checklist Quality Bar`. Only `## Plan Editing Rule` carries the statement; everything else is at most one cross-referencing clause — acceptance criterion 8 is checkable by grep counting tag occurrences.
+- **Broadcast sentence swelling:** "lead with the outcome and the unknowns found-and-resolved" invites qualifiers (when to apply, what counts as an unknown). The fence is one sentence; if qualifiers feel necessary, that is the deferral trigger, not license to grow.
+- **Line-208 anchor staleness:** the gate rewrite happens above/around line 208, so the landed sentence's line number will move. Parity checks must key on the sentence text, not the line number, after the edit.
 
 # Simpler Alternative
 
-Pending.
+Land only the consult-issue workstream (items 1, 2, 4, 5, 6, 7, 10) and defer implement/explain/broadcast (8, 9, 11) to a follow-up leaf. Rejected: the operator's nothing-skipped instruction and the planning `## Decision` bind all eleven; items 8, 9, 11 are each a one-sentence-to-one-paragraph edit whose deferral would cost a whole extra leaf cycle to save minutes. The genuinely simpler lever is inside the plan already: item 11's deferral clause fires automatically if the one-sentence fence cannot hold.
 
 # Checklist
 
-Pending.
+- [ ] Pre-flight: fresh `lifecycle.ts phase` read shows leaf 17 at `D-merge`; consult-issue pair normalized diff clean before editing.
+- [ ] Frozen delivery sentences extracted verbatim from both mirrors' gate sections.
+- [ ] Gate rewrite (items 1, 2, 4, 5) drafted as one integrated edit of the "What the gate does" and "Termination" paragraphs; blindspot candidates carry the live-surface fence; zero-question termination preserved.
+- [ ] Full `## Planning Grill Gate` section re-read for beginner-first conformance; no new subheading.
+- [ ] Item 6 tags stated once in `## Plan Editing Rule`; item 10 quadrant-residue clause in `## Synthesis Rule`; item 7 line in `## Checklist Quality Bar`.
+- [ ] Frozen sentences byte-compared post-edit; consult-issue pair role-swap-normalized diff empty.
+- [ ] implement-issue `## Editing Standard` sentence reshaped in place; grep proves exactly one deviation rule; pair diff empty.
+- [ ] explain-issue quiz paragraph added to `## Default Output Shape` as opt-in self-check (no gate language); pair diff empty.
+- [ ] broadcast-issue `## Message Rules` gains exactly one bullet sentence, or a deferral is recorded with the drafting evidence; pair diff empty.
+- [ ] Final sweep: all four pair diffs empty modulo documented swaps; locked templates, forbidden-term list, consequence surfaces byte-unchanged; no self-rating or per-question-loop language anywhere; deferred findings (implementation-phase blindspot gate) recorded.
 
 ## Rebuttal Addendum
 
-Pending Claude rebuttal against Codex's independent implementation position.
+Written 2026-07-05 against Codex's independent implementation position only (its rebuttal section not read). The two positions converge on the load-bearing structure: four workstreams in consult → implement → explain → broadcast order, the gate items as one coherent rewrite, exactly one deviation rule after the implement-issue reshape, an opt-in output-only quiz, one fenced broadcast sentence, and grep-based negative verification. Four points deserve sharpening before synthesis:
+
+1. **Codex's lead point — rewrite `implementation/plan.md` before execution — is correct and I adopt it, with one framing note.** That rewrite is not an extra step to schedule; it *is* the synthesis pass this phase already owes. The live runner's Start Gate would indeed refuse the current scaffold ("stop and tell the user the issue needs another consult-issue implementation consult pass" when the plan is too vague to execute safely), so the synthesized brief must carry the full ordered execution structure, not point back at planning (`~/.claude/skills/implement-issue/SKILL.md`). I ask synthesis to fold my concrete edit-target map (which paragraph hosts which item, per skill) into that rewrite so the executing agent never has to re-derive placement.
+
+2. **Mirror cadence should be pinned, not left as an either/or.** Codex offers "edit `.claude` and `.codex` together, or edit one then immediately apply the documented role swap." Both of its variants are per-skill, so we agree in substance — but the plan should bind the cadence explicitly: per skill pair, edit → role-swap-apply → normalized pair diff → only then start the next skill. Leaving two acceptable cadences in the execution brief is exactly the kind of latitude that produces a mirrored-at-the-end batch under time pressure, which is the drift-compounding failure my Risks section ranks second (`~/.claude/skills/consult-issue/SKILL.md`).
+
+3. **Two of Codex's placement descriptions are loose where the fences are hard.** "Near the binding planning-rewrite rules" for the ledger tags should be pinned to a named section — I proposed `## Plan Editing Rule` because it is the only section whose scope is "when updating plan.md" as such, with `## Synthesis Rule` carrying at most the residual-risk cross-reference (`~/.claude/skills/consult-issue/SKILL.md`). And explain-issue's quiz as "opt-in mode paragraph **or compact rule block**" leaves the door open to a new block that reads as a new subheading — the planning scope line says prose additions to existing sections only, so synthesis should fix the quiz as one paragraph at the end of `## Default Output Shape` and strike the rule-block variant (`~/.claude/skills/explain-issue/SKILL.md`).
+
+4. **Codex's `git --no-pager diff` verification item cannot cover the actual deliverables, by Codex's own mirror-skew observation.** The eight edited files live under `C:/Users/ijura/.claude/skills/` and `C:/Users/ijura/.codex/skills/`, outside this repository, so a repo-scoped git diff verifies only issue artifacts. The pair verification must be a filesystem comparison of the two global copies after swap normalization; git diff is fine as a supplementary check that no repo surface changed at all (the plan's no-repo-script constraint, stated positively). Codex names the risk correctly in its Risks section — its checklist item just doesn't match it.
+
+Adoptions from Codex into my recommended shape: the concrete forbidden-regression grep list (`self-rate`, per-question delivery language, new lifecycle fields, new payload fields) is better operationalized than my prose equivalent and should enter the synthesized regression checklist verbatim; its single-source-wording citation to the quality standards strengthens the ledger-stated-once criterion (`.claude/docs/quality-standards.md`). I also offer my frozen-sentence mechanism to synthesis as the concrete method behind Codex's "preserve batched delivery" requirement: extract the frozen delivery sentences verbatim pre-edit, byte-compare post-edit, per mirror.
+
+No material disagreement requires an operator fork; all four points are execution-brief tightenings resolvable at synthesis.
 
 ## Addendum Log
 
 - Scaffold created at leaf materialization (2026-07-05); no Claude pass has run yet.
+- Independent implementation position written 2026-07-05 from `implementation/plan.md` scaffold plus sibling `planning/plan.md`, grounded in end-to-end reads of all four target skills (`.claude` mirror) and a line-208 parity spot-check of both consult-issue mirrors; `codex.md` not read.
+- Rebuttal addendum written 2026-07-05 against Codex's independent implementation position: adopted the synthesis-first plan rewrite, the forbidden-regression grep list, and the quality-standards citation; contested the unpinned mirror cadence, the loose ledger/quiz placement wording, and the repo-scoped git-diff verification item; no operator fork required.
