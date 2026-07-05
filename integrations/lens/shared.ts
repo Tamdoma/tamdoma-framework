@@ -99,7 +99,7 @@ function normalizePath(basePath: string, suffix: string): string {
   return `${left}${right}`;
 }
 
-function getProjectIdEnvName(profile: string, settings: Record<string, unknown>): string {
+export function getProjectIdEnvName(profile: string, settings: Record<string, unknown>): string {
   const raw = settings.project_id_env;
   if (typeof raw === 'string' && raw.trim()) {
     return raw.trim();
@@ -255,6 +255,223 @@ export async function lensRequestJson<T>(
   }
 
   return response.json() as Promise<T>;
+}
+
+export interface LensProvisionedProjectResponse {
+  id: string;
+  name: string;
+  partner_id: string;
+  client_slug: string | null;
+}
+
+export interface LensProvisionedProject {
+  id: string;
+  name: string;
+  partnerId: string;
+  clientSlug: string | null;
+}
+
+export function parseLensProvisionedProject(raw: LensProvisionedProjectResponse): LensProvisionedProject {
+  return {
+    id: raw.id,
+    name: raw.name,
+    partnerId: raw.partner_id,
+    clientSlug: raw.client_slug ?? null
+  };
+}
+
+export interface LensProjectCreateReveal {
+  oneTimeApiKey: string;
+  keyPrefix: string;
+  keyLast4: string;
+  createdAt: number;
+}
+
+export function parseLensProjectCreateReveal(raw: unknown, route: string): LensProjectCreateReveal {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new Error(`Lens project-create apiKey response for ${route} is invalid: expected object`);
+  }
+
+  const response = raw as Record<string, unknown>;
+  if (typeof response.oneTimeApiKey !== 'string' || !response.oneTimeApiKey) {
+    throw new Error(`Lens project-create apiKey response for ${route} is invalid: expected string oneTimeApiKey`);
+  }
+  if (typeof response.keyPrefix !== 'string') {
+    throw new Error(`Lens project-create apiKey response for ${route} is invalid: expected string keyPrefix`);
+  }
+  if (typeof response.keyLast4 !== 'string') {
+    throw new Error(`Lens project-create apiKey response for ${route} is invalid: expected string keyLast4`);
+  }
+  if (typeof response.createdAt !== 'number') {
+    throw new Error(`Lens project-create apiKey response for ${route} is invalid: expected number createdAt`);
+  }
+
+  return {
+    oneTimeApiKey: response.oneTimeApiKey,
+    keyPrefix: response.keyPrefix,
+    keyLast4: response.keyLast4,
+    createdAt: response.createdAt
+  };
+}
+
+export interface LensDomainResponse {
+  id: string;
+  host: string;
+  mode: 'exact' | 'subdomain';
+  created_at: number;
+}
+
+export interface LensDomain {
+  id: string;
+  host: string;
+  mode: 'exact' | 'subdomain';
+  createdAt: number;
+}
+
+export function parseLensDomain(raw: LensDomainResponse): LensDomain {
+  return {
+    id: raw.id,
+    host: raw.host,
+    mode: raw.mode,
+    createdAt: raw.created_at
+  };
+}
+
+export interface LensPartnerResponse {
+  id: string;
+  name: string;
+  mockup_host: string | null;
+}
+
+export interface LensPartner {
+  id: string;
+  name: string;
+  mockupHost: string | null;
+}
+
+export function parseLensPartner(raw: LensPartnerResponse): LensPartner {
+  return {
+    id: raw.id,
+    name: raw.name,
+    mockupHost: raw.mockup_host ?? null
+  };
+}
+
+export interface LensReviewLink {
+  id: string;
+  label: string | null;
+  createdAt: number;
+  revokedAt: number | null;
+  status: 'active' | 'revoked';
+  startUrl: string | null;
+  url: string | null;
+}
+
+export class LensHttpError extends Error {
+  readonly status: number;
+  readonly code: string | null;
+  readonly route: string;
+  readonly method: string;
+  readonly requestBody: Record<string, unknown> | null;
+
+  constructor(params: {
+    status: number;
+    code: string | null;
+    message: string;
+    route: string;
+    method: string;
+    requestBody: Record<string, unknown> | null;
+  }) {
+    const bodySuffix = params.requestBody ? ` (request body: ${JSON.stringify(params.requestBody)})` : '';
+    super(
+      `Lens ${params.method} ${params.route} failed with ${params.status}${params.code ? ` ${params.code}` : ''}: ${params.message}${bodySuffix}`
+    );
+    this.name = 'LensHttpError';
+    this.status = params.status;
+    this.code = params.code;
+    this.route = params.route;
+    this.method = params.method;
+    this.requestBody = params.requestBody;
+  }
+}
+
+async function readLensErrorEnvelope(response: Response): Promise<{ code: string | null; message: string }> {
+  const fallback = `${response.status} ${response.statusText}`.trim();
+  let payload: unknown = null;
+
+  try {
+    payload = await response.json();
+  } catch {
+    try {
+      const text = await response.text();
+      return { code: null, message: text.trim() || fallback };
+    } catch {
+      return { code: null, message: fallback };
+    }
+  }
+
+  if (
+    payload &&
+    typeof payload === 'object' &&
+    'error' in payload &&
+    payload.error &&
+    typeof payload.error === 'object'
+  ) {
+    const errorPayload = payload.error as Record<string, unknown>;
+    const code = typeof errorPayload.code === 'string' ? errorPayload.code : null;
+    const message = typeof errorPayload.message === 'string' ? errorPayload.message : fallback;
+    return { code, message };
+  }
+
+  return { code: null, message: fallback };
+}
+
+export async function lensProvisioningRequestJson<T>(
+  ctx: Pick<IntegrationContext, 'baseUrl' | 'basePath' | 'agentToken'>,
+  method: string,
+  route: string,
+  body?: Record<string, unknown>
+): Promise<T> {
+  const headers: Record<string, string> = {};
+  if (ctx.agentToken) {
+    headers.authorization = `Bearer ${ctx.agentToken}`;
+  }
+  if (body) {
+    headers['content-type'] = 'application/json';
+  }
+
+  const response = await fetch(`${ctx.baseUrl}${normalizePath(ctx.basePath!, route)}`, {
+    method,
+    headers,
+    body: body ? JSON.stringify(body) : undefined
+  });
+
+  if (!response.ok) {
+    const { code, message } = await readLensErrorEnvelope(response);
+    throw new LensHttpError({
+      status: response.status,
+      code,
+      message,
+      route,
+      method,
+      requestBody: body ?? null
+    });
+  }
+
+  return response.json() as Promise<T>;
+}
+
+export async function writeLensCommandArtifact(
+  artifactDir: string,
+  command: string,
+  payload: Record<string, unknown>
+): Promise<{ jsonPath: string }> {
+  const projectId = typeof payload.projectId === 'string' && payload.projectId ? payload.projectId : null;
+  const targetDir = projectId ? path.join(artifactDir, projectId) : artifactDir;
+  await fs.mkdir(targetDir, { recursive: true });
+  const jsonPath = path.join(targetDir, `${command}.latest.json`);
+  await fs.writeFile(jsonPath, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
+  return { jsonPath };
 }
 
 function formatTargetSummary(targetType: string, target: Record<string, unknown>): string {

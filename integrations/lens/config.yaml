@@ -20,6 +20,10 @@ auth:
 
 commands:
   - doctor
+  - ensure-domain
+  - ensure-mockup-host
+  - ensure-project
+  - ensure-review-link
   - mint-key
   - project
   - pull

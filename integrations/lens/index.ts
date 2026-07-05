@@ -1,5 +1,9 @@
 import type { IntegrationModule } from '../_internal/types';
 import doctor from './commands/doctor';
+import ensureDomain from './commands/ensure-domain';
+import ensureMockupHost from './commands/ensure-mockup-host';
+import ensureProject from './commands/ensure-project';
+import ensureReviewLink from './commands/ensure-review-link';
 import mintKey from './commands/mint-key';
 import project from './commands/project';
 import pull from './commands/pull';
@@ -11,15 +15,19 @@ const lens: IntegrationModule = {
   integration: 'lens',
   commands: {
     doctor,
+    'ensure-domain': ensureDomain,
+    'ensure-mockup-host': ensureMockupHost,
+    'ensure-project': ensureProject,
+    'ensure-review-link': ensureReviewLink,
     'mint-key': mintKey,
     project,
     pull,
     resolve,
     'rotate-key': rotateKey
   },
-  writeCommands: ['resolve', 'rotate-key'],
+  writeCommands: ['resolve', 'rotate-key', 'ensure-project', 'ensure-domain', 'ensure-mockup-host', 'ensure-review-link'],
   artifactScopedCommands: ['pull'],
-  credentialTolerantCommands: ['mint-key', 'rotate-key'],
+  credentialTolerantCommands: ['mint-key', 'rotate-key', 'ensure-project', 'ensure-domain', 'ensure-mockup-host', 'ensure-review-link'],
   buildExchangePayload: buildLensExchangePayload,
   resolveArtifactId: resolveLensArtifactId
 };

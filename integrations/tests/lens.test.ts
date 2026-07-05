@@ -6,6 +6,10 @@ import type { IntegrationContext } from '../_internal/types';
 import { runIntegrationCli } from '../_runner';
 import lens from '../lens/index';
 import doctor from '../lens/commands/doctor';
+import ensureDomain from '../lens/commands/ensure-domain';
+import ensureMockupHost from '../lens/commands/ensure-mockup-host';
+import ensureProject from '../lens/commands/ensure-project';
+import ensureReviewLink from '../lens/commands/ensure-review-link';
 import mintKey from '../lens/commands/mint-key';
 import project from '../lens/commands/project';
 import pull from '../lens/commands/pull';
@@ -420,10 +424,36 @@ function spyConsoleLog(): { lines: string[]; restore: () => void } {
 }
 
 describe('lens mint-key', () => {
-  test('module registers mint-key and rotate-key with the right guards', () => {
-    expect(Object.keys(lens.commands).sort()).toEqual(['doctor', 'mint-key', 'project', 'pull', 'resolve', 'rotate-key']);
-    expect(lens.writeCommands).toEqual(['resolve', 'rotate-key']);
-    expect(lens.credentialTolerantCommands).toEqual(['mint-key', 'rotate-key']);
+  test('module registers all commands with the right guards', () => {
+    expect(Object.keys(lens.commands).sort()).toEqual([
+      'doctor',
+      'ensure-domain',
+      'ensure-mockup-host',
+      'ensure-project',
+      'ensure-review-link',
+      'mint-key',
+      'project',
+      'pull',
+      'resolve',
+      'rotate-key'
+    ]);
+    expect(lens.writeCommands).toEqual([
+      'resolve',
+      'rotate-key',
+      'ensure-project',
+      'ensure-domain',
+      'ensure-mockup-host',
+      'ensure-review-link'
+    ]);
+    expect(lens.credentialTolerantCommands).toEqual([
+      'mint-key',
+      'rotate-key',
+      'ensure-project',
+      'ensure-domain',
+      'ensure-mockup-host',
+      'ensure-review-link'
+    ]);
+    expect(lens.artifactScopedCommands).toEqual(['pull']);
   });
 
   test('runner refuses rotate-key without explicit confirmation', async () => {
@@ -611,5 +641,393 @@ describe('lens rotate-key', () => {
     expect(thrown!.message).toContain('/projects/proj_123/api-key/rotate');
     expect(thrown!.message).not.toContain(PLAINTEXT_KEY);
     expect(thrown!.message).not.toContain('partner-key');
+  });
+});
+
+function mockLensFetch(
+  handler: (url: string, init?: RequestInit) => Response
+): Array<{ url: string; method: string; body: string | undefined }> {
+  const requests: Array<{ url: string; method: string; body: string | undefined }> = [];
+  globalThis.fetch = mock((input: string | URL | Request, init?: RequestInit) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+    requests.push({
+      url,
+      method: init?.method ?? 'GET',
+      body: typeof init?.body === 'string' ? init.body : undefined
+    });
+    if (url.endsWith('/v1/auth/token')) {
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({ token: 'partner-scoped-token', expiresAt: 1700000900000, kind: 'partner', grantedScopes: [] }),
+          { status: 200 }
+        )
+      );
+    }
+    return Promise.resolve(handler(url, init));
+  }) as typeof fetch;
+  return requests;
+}
+
+function lensErrorResponse(status: number, code: string, message: string): Response {
+  return new Response(JSON.stringify({ error: { code, message } }), { status });
+}
+
+const provisionedProjectFixture = {
+  id: 'proj_new_1',
+  name: 'Acme Site',
+  partner_id: 'demo-partner',
+  client_slug: 'acme-site'
+};
+
+describe('lens ensure-project', () => {
+  test('requires --name', async () => {
+    await expect(ensureProject(createBootstrapContext())).rejects.toThrow('--name');
+  });
+
+  test('runner refuses all four ensure commands without explicit confirmation', async () => {
+    for (const command of ['ensure-project', 'ensure-domain', 'ensure-mockup-host', 'ensure-review-link']) {
+      await expect(runIntegrationCli(['lens', command], { cwd: process.cwd(), ambientEnv: {} })).rejects.toThrow(
+        `Command "${command}" requires --confirmed-by-user true`
+      );
+    }
+  });
+
+  test('existing project is a no-op with no key material and no create call', async () => {
+    const requests = mockLensFetch((url) => {
+      if (url.endsWith('/v1/projects')) {
+        return new Response(JSON.stringify({ projects: [provisionedProjectFixture] }), { status: 200 });
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    const spy = spyConsoleLog();
+    try {
+      const ctx = createBootstrapContext({ args: { name: 'Acme Site', 'confirmed-by-user': 'true' } });
+      const result = await ensureProject(ctx);
+
+      expect(result).toMatchObject({
+        ok: true,
+        action: 'ensure-project',
+        created: false,
+        projectId: 'proj_new_1',
+        clientSlug: 'acme-site'
+      });
+      expect(result.keyPrefix).toBeUndefined();
+      expect(requests.filter((request) => request.method === 'POST' && request.url.endsWith('/v1/projects'))).toHaveLength(0);
+      expect(spy.lines.join('\n')).not.toContain('SHOWN ONCE');
+
+      const artifactPath = path.join(ctx.artifactDir, 'proj_new_1', 'ensure-project.latest.json');
+      expect(result.artifact).toBe(artifactPath);
+      expect(JSON.parse(fs.readFileSync(artifactPath, 'utf8'))).toMatchObject({ created: false, projectId: 'proj_new_1' });
+    } finally {
+      spy.restore();
+    }
+  });
+
+  test('absent project creates once, reveals the key on stdout only, and scopes the exchange minimally', async () => {
+    const requests = mockLensFetch((url, init) => {
+      if (url.endsWith('/v1/projects') && init?.method === 'POST') {
+        return new Response(
+          JSON.stringify({
+            project: provisionedProjectFixture,
+            apiKey: { oneTimeApiKey: PLAINTEXT_KEY, keyPrefix: 'lens_pk_', keyLast4: 'ALUE', createdAt: 1700000000000 }
+          }),
+          { status: 201 }
+        );
+      }
+      if (url.endsWith('/v1/projects')) {
+        return new Response(JSON.stringify({ projects: [] }), { status: 200 });
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    const spy = spyConsoleLog();
+    try {
+      const ctx = createBootstrapContext({ args: { name: 'Acme Site', 'confirmed-by-user': 'true' } });
+      const result = await ensureProject(ctx);
+
+      expect(result).toMatchObject({
+        ok: true,
+        action: 'ensure-project',
+        created: true,
+        projectId: 'proj_new_1',
+        clientSlug: 'acme-site',
+        keyPrefix: 'lens_pk_',
+        keyLast4: 'ALUE'
+      });
+      expect(JSON.stringify(result)).not.toContain(PLAINTEXT_KEY);
+
+      const exchange = requests.find((request) => request.url.endsWith('/v1/auth/token'));
+      expect(JSON.parse(exchange!.body!)).toEqual({
+        apiKey: 'partner-key',
+        requestedScopes: ['projects.read', 'projects.write'],
+        ttlSec: 900
+      });
+      const create = requests.find((request) => request.method === 'POST' && request.url.endsWith('/v1/projects'));
+      expect(JSON.parse(create!.body!)).toEqual({ name: 'Acme Site' });
+
+      const output = spy.lines.join('\n');
+      expect(output).toContain('SHOWN ONCE');
+      expect(output).toContain(PLAINTEXT_KEY);
+      expect(output).toContain('Store the project id proj_new_1 as LENS_PROJECT_ID_PROD in the root .env now.');
+
+      const artifact = fs.readFileSync(result.artifact as string, 'utf8');
+      expect(artifact).not.toContain(PLAINTEXT_KEY);
+      expect(result.artifact).toBe(path.join(ctx.artifactDir, 'proj_new_1', 'ensure-project.latest.json'));
+    } finally {
+      spy.restore();
+    }
+  });
+});
+
+const partnerFixture = { id: 'demo-partner', name: 'Demo Partner', mockup_host: 'mockups.example.com' };
+const domainFixture = { id: 'dom_1', host: 'mockups.example.com', mode: 'exact', created_at: 1700000000000 };
+
+describe('lens ensure-domain', () => {
+  test('fails naming ensure-mockup-host when the partner has no mockup_host', async () => {
+    mockLensFetch((url) => {
+      if (url.endsWith('/v1/partner')) {
+        return new Response(JSON.stringify({ partner: { ...partnerFixture, mockup_host: null } }), { status: 200 });
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    await expect(
+      ensureDomain(createBootstrapContext({ args: { 'confirmed-by-user': 'true' } }))
+    ).rejects.toThrow('ensure-mockup-host');
+  });
+
+  test('registers the partner mockup host with mode exact and the minimal scope set', async () => {
+    const requests = mockLensFetch((url, init) => {
+      if (url.endsWith('/v1/partner')) {
+        return new Response(JSON.stringify({ partner: partnerFixture }), { status: 200 });
+      }
+      if (url.endsWith('/v1/projects/proj_123/domains') && init?.method === 'POST') {
+        return new Response(JSON.stringify({ domain: domainFixture }), { status: 201 });
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    const spy = spyConsoleLog();
+    try {
+      const result = await ensureDomain(createBootstrapContext({ args: { 'confirmed-by-user': 'true' } }));
+
+      expect(result).toMatchObject({
+        ok: true,
+        action: 'ensure-domain',
+        created: true,
+        projectId: 'proj_123',
+        domainId: 'dom_1',
+        host: 'mockups.example.com',
+        mode: 'exact'
+      });
+      const exchange = requests.find((request) => request.url.endsWith('/v1/auth/token'));
+      expect(JSON.parse(exchange!.body!).requestedScopes).toEqual(['partner.read', 'domains.read', 'domains.write']);
+      const create = requests.find((request) => request.method === 'POST' && request.url.endsWith('/domains'));
+      expect(JSON.parse(create!.body!)).toEqual({ host: 'mockups.example.com', mode: 'exact' });
+    } finally {
+      spy.restore();
+    }
+  });
+
+  test('treats a code-checked 409 DOMAIN_EXISTS as idempotent success', async () => {
+    mockLensFetch((url, init) => {
+      if (url.endsWith('/v1/partner')) {
+        return new Response(JSON.stringify({ partner: partnerFixture }), { status: 200 });
+      }
+      if (url.endsWith('/v1/projects/proj_123/domains') && init?.method === 'POST') {
+        return lensErrorResponse(409, 'DOMAIN_EXISTS', 'host already registered');
+      }
+      if (url.endsWith('/v1/projects/proj_123/domains')) {
+        return new Response(JSON.stringify({ domains: [domainFixture] }), { status: 200 });
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    const spy = spyConsoleLog();
+    try {
+      const result = await ensureDomain(createBootstrapContext({ args: { 'confirmed-by-user': 'true' } }));
+      expect(result).toMatchObject({ ok: true, created: false, domainId: 'dom_1' });
+    } finally {
+      spy.restore();
+    }
+  });
+
+  test('propagates every other error with full typed context', async () => {
+    mockLensFetch((url, init) => {
+      if (url.endsWith('/v1/partner')) {
+        return new Response(JSON.stringify({ partner: partnerFixture }), { status: 200 });
+      }
+      if (url.endsWith('/v1/projects/proj_123/domains') && init?.method === 'POST') {
+        return lensErrorResponse(403, 'SCOPE_FORBIDDEN', 'missing domains.write');
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    let thrown: Error | null = null;
+    try {
+      await ensureDomain(createBootstrapContext({ args: { 'confirmed-by-user': 'true' } }));
+    } catch (error) {
+      thrown = error as Error;
+    }
+    expect(thrown).not.toBeNull();
+    expect(thrown!.message).toContain('SCOPE_FORBIDDEN');
+    expect(thrown!.message).toContain('POST');
+    expect(thrown!.message).toContain('/projects/proj_123/domains');
+  });
+});
+
+describe('lens ensure-mockup-host', () => {
+  test('requires --host', async () => {
+    await expect(ensureMockupHost(createBootstrapContext())).rejects.toThrow('--host');
+  });
+
+  test('sets mockup_host when it is currently null', async () => {
+    const requests = mockLensFetch((url, init) => {
+      if (url.endsWith('/v1/partner') && init?.method === 'PATCH') {
+        return new Response(JSON.stringify({ partner: partnerFixture }), { status: 200 });
+      }
+      if (url.endsWith('/v1/partner')) {
+        return new Response(JSON.stringify({ partner: { ...partnerFixture, mockup_host: null } }), { status: 200 });
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    const spy = spyConsoleLog();
+    try {
+      const ctx = createBootstrapContext({ args: { host: 'mockups.example.com', 'confirmed-by-user': 'true' } });
+      const result = await ensureMockupHost(ctx);
+
+      expect(result).toMatchObject({ ok: true, action: 'ensure-mockup-host', updated: true, mockupHost: 'mockups.example.com' });
+      const exchange = requests.find((request) => request.url.endsWith('/v1/auth/token'));
+      expect(JSON.parse(exchange!.body!).requestedScopes).toEqual(['partner.read', 'partner.write']);
+      const patch = requests.find((request) => request.method === 'PATCH');
+      expect(JSON.parse(patch!.body!)).toEqual({ mockup_host: 'mockups.example.com' });
+      expect(result.artifact).toBe(path.join(ctx.artifactDir, 'ensure-mockup-host.latest.json'));
+    } finally {
+      spy.restore();
+    }
+  });
+
+  test('never overwrites an existing mockup_host and reports the current value', async () => {
+    const requests = mockLensFetch((url) => {
+      if (url.endsWith('/v1/partner')) {
+        return new Response(JSON.stringify({ partner: partnerFixture }), { status: 200 });
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    const spy = spyConsoleLog();
+    try {
+      const result = await ensureMockupHost(
+        createBootstrapContext({ args: { host: 'other.example.com', 'confirmed-by-user': 'true' } })
+      );
+
+      expect(result).toMatchObject({ ok: true, updated: false, mockupHost: 'mockups.example.com' });
+      expect(requests.filter((request) => request.method === 'PATCH')).toHaveLength(0);
+      expect(spy.lines.join('\n')).toContain('already set to "mockups.example.com"');
+    } finally {
+      spy.restore();
+    }
+  });
+});
+
+const reviewLinkFixture = {
+  id: 'rl_1',
+  label: 'Client review',
+  createdAt: 1700000000000,
+  revokedAt: null,
+  status: 'active',
+  startUrl: 'https://mockups.example.com/acme-site/',
+  url: 'https://lens.example.com/review/rl_token_1'
+};
+
+describe('lens ensure-review-link', () => {
+  test('requires --start-url', async () => {
+    await expect(ensureReviewLink(createBootstrapContext())).rejects.toThrow('--start-url');
+  });
+
+  test('reuses an active link whose normalized startUrl matches', async () => {
+    const requests = mockLensFetch((url) => {
+      if (url.endsWith('/v1/projects/proj_123/review-links')) {
+        return new Response(JSON.stringify({ reviewLinks: [reviewLinkFixture] }), { status: 200 });
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    const spy = spyConsoleLog();
+    try {
+      const result = await ensureReviewLink(
+        createBootstrapContext({
+          args: { 'start-url': 'https://mockups.example.com/acme-site', 'confirmed-by-user': 'true' }
+        })
+      );
+
+      expect(result).toMatchObject({
+        ok: true,
+        action: 'ensure-review-link',
+        created: false,
+        projectId: 'proj_123',
+        reviewLinkId: 'rl_1',
+        url: 'https://lens.example.com/review/rl_token_1'
+      });
+      expect(requests.filter((request) => request.method === 'POST' && request.url.endsWith('/review-links'))).toHaveLength(0);
+      const exchange = requests.find((request) => request.url.endsWith('/v1/auth/token'));
+      expect(JSON.parse(exchange!.body!).requestedScopes).toEqual(['review-links.read', 'review-links.write']);
+    } finally {
+      spy.restore();
+    }
+  });
+
+  test('creates a link when no active one matches', async () => {
+    const requests = mockLensFetch((url, init) => {
+      if (url.endsWith('/v1/projects/proj_123/review-links') && init?.method === 'POST') {
+        return new Response(
+          JSON.stringify({ reviewLinkId: 'rl_2', reviewToken: 'rl_token_2', url: 'https://lens.example.com/review/rl_token_2' }),
+          { status: 201 }
+        );
+      }
+      if (url.endsWith('/v1/projects/proj_123/review-links')) {
+        return new Response(JSON.stringify({ reviewLinks: [{ ...reviewLinkFixture, status: 'revoked' }] }), { status: 200 });
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    const spy = spyConsoleLog();
+    try {
+      const result = await ensureReviewLink(
+        createBootstrapContext({
+          args: { 'start-url': 'https://mockups.example.com/acme-site/', label: 'Client review', 'confirmed-by-user': 'true' }
+        })
+      );
+
+      expect(result).toMatchObject({
+        ok: true,
+        created: true,
+        reviewLinkId: 'rl_2',
+        url: 'https://lens.example.com/review/rl_token_2',
+        startUrl: 'https://mockups.example.com/acme-site/',
+        label: 'Client review'
+      });
+      expect(result.reviewToken).toBeUndefined();
+      const create = requests.find((request) => request.method === 'POST' && request.url.endsWith('/review-links'));
+      expect(JSON.parse(create!.body!)).toEqual({ startUrl: 'https://mockups.example.com/acme-site/', label: 'Client review' });
+    } finally {
+      spy.restore();
+    }
+  });
+
+  test('START_URL_NOT_ALLOWED propagates naming the prerequisite commands', async () => {
+    mockLensFetch((url, init) => {
+      if (url.endsWith('/v1/projects/proj_123/review-links') && init?.method === 'POST') {
+        return lensErrorResponse(400, 'START_URL_NOT_ALLOWED', 'start URL is outside the allowed hosts');
+      }
+      if (url.endsWith('/v1/projects/proj_123/review-links')) {
+        return new Response(JSON.stringify({ reviewLinks: [] }), { status: 200 });
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    let thrown: Error | null = null;
+    try {
+      await ensureReviewLink(
+        createBootstrapContext({ args: { 'start-url': 'https://elsewhere.example.com/x', 'confirmed-by-user': 'true' } })
+      );
+    } catch (error) {
+      thrown = error as Error;
+    }
+    expect(thrown).not.toBeNull();
+    expect(thrown!.message).toContain('START_URL_NOT_ALLOWED');
+    expect(thrown!.message).toContain('ensure-mockup-host');
+    expect(thrown!.message).toContain('ensure-domain');
   });
 });
