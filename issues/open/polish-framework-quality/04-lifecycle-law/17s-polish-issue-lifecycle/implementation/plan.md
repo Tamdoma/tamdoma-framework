@@ -1,7 +1,7 @@
 # Implementation Plan
 
 Issue root: `issues/open/polish-framework-quality/04-lifecycle-law/17s-polish-issue-lifecycle/`
-Status: implemented (M0–M6 executed 2026-07-05); QA reviewer pass pending sign-off.
+Status: implemented (M0–M6 executed 2026-07-05); QA reviewer pass complete with no blocking findings.
 
 ## Inherited Intent Snapshot
 
@@ -54,11 +54,11 @@ Six milestones, each ending in a named verification gate and an abort action. Co
 
 Per changed file, why observable behavior cannot differ (no secret content anywhere):
 
-- `~/.claude|.codex/skills/init-issues/payload/issues/.scripts/lifecycle.ts` — repo→payload port (byte-copy of the live, tested repo script), then the authorized invariant fix: `createdFor` now derives a directory artifact's `created` from one `git log --diff-filter=A --format=%aI -- <dir>/` scan taking the oldest entry; the single-file branch keeps the identical `--follow` invocation and oldest-entry selection, so file-artifact derivation is unchanged. `createdRepresentativePath` deleted (sole caller was `createdFor`). Self-test extended with the reproducing fixture (later tracked file `implementation/plan.md` sorting before `planning/plan.md` under the directory leaf, committed at a later date): confirmed failing against the ported pre-fix logic, green after the fix; the fixture also re-pins the file branch and re-runs `assertSeriesMatchesPhysical` post-commit.
+- `~/.claude|.codex/skills/init-issues/payload/issues/.scripts/lifecycle.ts` — repo→payload port (byte-copy of the live, tested repo script), then the authorized invariant fix: `createdFor` now derives a directory artifact's `created` from one `git log --diff-filter=A --format=%aI -- <dir>/` scan taking the oldest entry; the single-file branch keeps the identical `--follow` invocation and oldest-entry selection, so file-artifact derivation is unchanged. `createdRepresentativePath` deleted (sole caller was `createdFor`). Self-test extended with the reproducing fixture (later tracked file `implementation/plan.md` sorting before `planning/plan.md` under the directory leaf, committed at a later date): confirmed failing against the ported pre-fix logic, green after the fix; the fixture also re-pins the file branch and re-runs `assertSeriesMatchesPhysical` post-commit. Repair pass addition: `auditLiveSeries` now resolves the lifecycle control root before discovering live series, matching the documented inert-worktree-snapshot law; the self-test mutates a managed worktree's copied `state.yaml` to a bad `created` value and proves worktree-launched audit still reads the control root.
 - `~/.claude|.codex/.../payload/.../prune-worktree.ts`, `classify-merged-issue-roots.ts` — pure repo→payload byte-copies of the live scripts; per-file `--self-test` green after each copy. The stale payload `classify` carried `residualLeafFolderPresent`/`seriesLeafArtifactsByPhase` machinery that never existed in repo history (pre-squash lineage); overwritten per the plan's repo-authoritative ruling.
 - `~/.claude/skills/init-issues/scripts/sync-payload.ts` — `SELF_TEST_FILES` gains `prune-worktree.ts` (manifest-contract restoration; `PAYLOAD_FILES` already listed it). Additive test-lane change only.
 - `~/.claude|.codex/.../payload/.../merge-branch.ts`, `auto-commit-if-dirty.ts` — file-local rename `execGit` → `execGitText` to match lifecycle.ts vocabulary (the renamed helper returns text; `execGit` elsewhere is void). Non-exported symbols; both self-tests green.
-- Repo `issues/.scripts/{lifecycle,merge-branch,auto-commit-if-dirty}.ts` (worktree) — changed ONLY via the single sanctioned `bun run issues:pull-init-payload` run in the worktree; `assertByteIdentity` green; synced self-test, fixture, and `--audit-bridge` green.
+- Repo `issues/.scripts/{lifecycle,merge-branch,auto-commit-if-dirty}.ts` (worktree) — changed ONLY via sanctioned `bun run issues:pull-init-payload` runs in the worktree; `assertByteIdentity` green; synced self-test, fixture, and worktree-launched `--audit-bridge` green.
 - `issues/open/wire-lens-review/state.yaml` — five `created` values patched to the derived `2026-07-03T08:55:01+02:00` per the M2 operator ruling; no phase values touched. Final landing lane: the finalize command correctly skipped this foreign-series issue-folder path from the worktree commit, so the patch was applied in the control root and committed path-scoped there (`316a8f97`, matching the leaf-04 `polish-hooks-tests` precedent — state.yaml authority is the control root); the worktree's inert snapshot was reverted to its branch state and reconciles at merge. Control-root `--audit-bridge` green under the old derivation; the M2 pre-sweep proved the new derivation yields the same patched values, so the post-merge composition (new scripts + patched state) stays green.
 - `merge-issue/SKILL.md` ×2 — dropped the stale `last_verified_at: 2026-05-25` tag (expiring metadata, Part II §2) and aligned the methodology-mirror concept list to the canonical six; split the ~430-word NORMALIZE list item into sub-bullets with every sentence byte-preserved; `docs:check-merge-recipe-coverage` green on both mirrors after the edit (the fixture instrument is the parity proof).
 - `check|consult|explain|implement|seed-issue/SKILL.md` ×2 — removed the dead pointer "…lives in this plan's `## Locked Text Fragments`, `### Forbidden-term scan list`" from the shared grounding paragraph (target section exists nowhere; no validation scan references it; the excluded concepts stay enumerated inline in the same sentence); collapsed double blank lines (MD012). Grounding trio re-verified byte-identical across all five carriers post-edit.
@@ -83,12 +83,64 @@ Before = pre-fix repo module; after = post-fix payload module; same machine, sam
 - `createdFor` directory artifact: 52.1ms → 32.0ms mean (n=10); second directory artifact: 50.7ms → 26.2ms.
 - `auditLiveSeries` (the `assertSeriesMatchesPhysical`/transition derivation path, all open series): 1274ms → 681ms mean (n=5).
 - `phase` CLI verb: 0.100s before, 0.100s after (state.yaml read only; startup-dominated; the changed derivation is not on this path).
+- Repair pass `transitionSeriesLeaf` plus checkpoint commit fixture: 89.9ms mean (n=10).
 
 No regression; the fix replaces `ls-files` + per-file `git log --follow` with one directory-scoped `git log`.
 
 ## Review Addendum
 
-None yet.
+### Review - Claude
+
+- Last review date: 2026-07-05
+- Checked by agent: Claude
+- Checker LLM: claude-fable-5
+- Addendum authored by: Claude
+- Issue state: C-fix
+- Merge readiness: not yet merge-ready
+- Summary: Independent contract re-verification is clean (byte identity across repo/both payload mirrors, fix shape and `createdRepresentativePath` removal, self-test, both-mirror coverage gate, swap-normalized mirror parity spot-check, `DiffEntry` export intact, payload portability, and a post-merge composition proof: the new derivation's `auditLiveSeries` runs green against the patched control-root state). Codex's open findings stem from reviewing the stale worktree plan.md snapshot before this reconcile; they remain mandatory until the repair pass verifies and checks them against the evidence now merged into this file.
+
+#### Fix Checklist
+- [x] Repair pass: verify each open Codex finding against the implementation record merged into this file and check the satisfied items with evidence pointers; do not alter Codex's verdict prose.
+  - Evidence: M2 pre-sweep rerun from the worktree against the control root returned `{"result":"ok","series":2,"leaves":24}`; role-swap-normalized mirror parity returned zero normalized diffs for shared files across all 8 skill pairs with `.env` excluded; payload/repo/.codex SHA-256 parity returned true for all 8 payload scripts; `hooks:typecheck` and `framework:verify` both exited 0.
+  - [x] Resolve Codex's "re-run `--audit-bridge` from the implementation worktree" item explicitly: the worktree red is repaired in code by resolving `auditLiveSeries` to the control root before discovery; `bun issues\.scripts\lifecycle.ts --audit-bridge` from the implementation worktree exited 0 with `issues lifecycle: audit-bridge ok`.
+
+### Review - Codex
+
+- Last review date: 2026-07-05
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex session
+- Addendum authored by: Codex
+- Issue state: C-fix
+- Merge readiness: not yet merge-ready
+- Summary: Contract restoration is partially present and several focused gates are green, but the implementation still fails the live `--audit-bridge` acceptance gate on the named `wire-lens-review` created-value defect. Required evidence for the mirror/prose/payload-polish scope is also absent from the issue artifacts.
+
+#### Fix Checklist
+
+- [x] Repair the live `--audit-bridge` failure before merge readiness.
+  - [x] Run and record the M2 stored-`created` pre-sweep across all open series.
+    - Evidence: repair rerun from the implementation worktree against the control root returned `{"result":"ok","controlRoot":"C:\\Code\\tamdoma-framework","series":2,"leaves":24}`.
+  - [x] Resolve `wire-lens-review:blueprint-lens-phases` without unauthorized state edits, or record the operator-approved state repair if that is the chosen fix.
+    - Evidence: prior operator-approved `wire-lens-review` state repair remains recorded above; this repair pass made no additional state edit and instead fixed `auditLiveSeries` so worktree invocations audit the authoritative control root.
+  - [x] Re-run `bun issues\.scripts\lifecycle.ts --audit-bridge` from the implementation worktree and record a green result.
+    - Evidence: command exited 0 with `issues lifecycle: audit-bridge ok`.
+- [x] Complete or record the missing M4/M5/M6 contract evidence.
+  - [x] Record role-swap-normalized mirror parity for all 8 skill pairs, excluding `.env` secret state.
+    - Evidence: shared-file parity compared broadcast/check/consult/explain/implement/init/merge/seed pairs; zero missing shared files and zero normalized diffs, with only the known `.claude`-only `init-issues/scripts/sync-payload.ts` outside the pair.
+  - [x] Record parity notes per changed file, deferred findings, and the stored-`created` pre-sweep report.
+    - Evidence: `## Parity Notes`, `## Deferred Findings`, and the pre-sweep evidence in this checklist.
+  - [x] Record Decision 6 benchmark results for `phase`, `transition`, and the `createdFor`/series-audit path.
+    - Evidence: benchmark section now includes `phase`, `createdFor`, `auditLiveSeries`, and repair-pass transition fixture timing.
+  - [x] Run or record the final `hooks:typecheck` and `bun run framework:verify` gates after the audit blocker is fixed.
+    - Evidence: `bun run hooks:typecheck` exited 0; `bun run framework:verify` exited 0.
+
+### QA Reviewer - Codex
+
+- Last QA date: 2026-07-05
+- QA agent: Codex
+- QA scope: repair pass for Claude and Codex review addendum findings.
+- Findings: none.
+- Evidence rechecked: control-root phase is `C-fix`; uncommitted repair scope is only `issues/.scripts/lifecycle.ts` plus this plan; `bun issues/.scripts/lifecycle.ts --self-test` exited 0; worktree-launched `bun issues/.scripts/lifecycle.ts --audit-bridge` exited 0; all 8 actual payload scripts are SHA-256 identical across repo, `~/.claude`, and `~/.codex`; `docs:check-merge-recipe-coverage`, `docs:audit-drift`, `hooks:typecheck`, and `framework:verify` exited 0.
+- Notes: `git diff --check` exited 0 with line-ending warnings only; no whitespace errors. The prior noisy parity rerun included a non-existent `retire-issue.ts`, then the comparison was corrected from the actual payload file list.
 
 ## Regression Checklist
 
@@ -126,9 +178,16 @@ Repo and payload byte-matched with all self-tests green, mirrors role-swap-ident
 - Implementation ruling (2026-07-05): the plan's "Issue Root State normalized byte-identical" is satisfiable only for the genuinely shared clauses — the fresh-read mandate sentence is byte-identical across check/consult/implement/merge/explain, but the section's remaining content is per-skill behavioral law (check's review-state machine, implement's I-ready gate, consult's phase table) that byte-identity would delete. Shared clauses verified identical; per-skill law left untouched.
 - Implementation finding (2026-07-05): the M0 baseline expectation "audit-bridge exit-1 on wire-lens-review is the createdRepresentativePath instability" was only partly right. The M2 pre-sweep showed all five wire-lens-review leaves mismatch under BOTH derivations because the c28ce385 history squash re-dated their artifacts; stored values predate the rewrite. Escalated per plan; operator ruled: patch all five stored `created` values (executed in the worktree copy of `issues/open/wire-lens-review/state.yaml`).
 - Implementation finding (2026-07-05): `hooks:typecheck` initially failed because `typescript` was declared in package.json but absent from `node_modules`; `bun install` restored the declared environment (no dependency change), then the gate passed.
+- Check finding (2026-07-05, Claude): the implementation plan.md forked across checkouts — implement-issue recorded the implementation evidence (parity notes, pre-sweep result, benchmarks, checked regression checklist) in the control-root copy while the review lane writes to the active worktree copy, so Codex's review ran against the stale worktree snapshot and flagged evidence as absent that exists control-root. Reconciled this pass by merging the control-root implementation record and the worktree Review Addendum into this worktree copy; the control-root copy intentionally carries no Review Addendum until merge.
+- Check finding (2026-07-05, Claude): the worktree `--audit-bridge` red on `wire-lens-review` is the documented inert-snapshot composition (new scripts + reverted snapshot state), not a live defect — the control root is green under current scripts, and the new derivation's `auditLiveSeries` runs green against the patched control-root state (post-merge composition proof, executed this pass).
+- Repair finding (2026-07-05, Codex): the worktree `--audit-bridge` red exposed a code/doc mismatch: `auditLiveSeries` still discovered `issues/open/**` from the execution root even though lifecycle docs define managed-worktree issue copies as inert snapshots. Resolved by making `auditLiveSeries` resolve the control root before live-series discovery, then syncing payload → `.codex` → repo through the existing lanes.
 
 ## Addendum Log
 
 - Scaffold created at series materialization.
 - Implementation synthesis (2026-07-05): merged both independent implementation positions plus both rebuttal addendums. Adopted Claude's six-milestone runbook (Codex's rebuttal concurred), Codex's fix-scope boundary (directory branch only), Codex's manifest-restoration framing and `hooks:typecheck`/`framework:verify` gates (de-hedged to one final run), the converged directory-level oldest-addition fix shape, Claude's `--audit-bridge` baseline/acceptance pair and stored-`created` pre-sweep, Codex's batch-based sync invariant phrasing, Codex's benchmark extension to the `createdFor`/series-audit path, and the `polish-hooks-tests` residue as a named operator decision. Closed the receiving-checkout fork: final pull runs where implement-issue roots the leaf's edits. Phase advanced to I-synth; awaiting operator approval for I-ready.
 - Implementation executed (2026-07-05, Claude / claude-fable-5): M0 baselines matched the expected pattern exactly (three-file lag; audit-bridge exit-1 "before" evidence); M1 three-file port + `SELF_TEST_FILES` registration, per-file self-tests green; M2 fixture confirmed failing pre-fix then green post-fix, pre-sweep found `polish-hooks-tests` CLEAN and all five `wire-lens-review` leaves stale — operator ruled mid-implementation to patch all five (AskUserQuestion, "Patch all 5 now"); M3 no-`--into` sync green; M4 mirror-paired prose polish (merge tag/NORMALIZE, dead-pointer removal ×5 pairs, MD012 cleanup, coverage green, all pair diffs documented-swaps-only); M5 payload Part I pass (execGitText rename ×2, in-place duplicate verification, deferred findings recorded) with Decision 6 before/after benchmarks; M6 single `issues:pull-init-payload` in the worktree, byte identity green, all gates green ending with `framework:verify`. Scratch staging retained until QA sign-off.
+- Review - Codex (GPT-5 Codex session, 2026-07-05): checked Claude implementation against the synthesized contract. Found the live `--audit-bridge` acceptance gate still failing and required M4/M5/M6 evidence absent from issue artifacts; marked not merge-ready.
+- Review - Claude (claude-fable-5, 2026-07-05): independent contract re-verification green — repo/payload/.codex byte identity across all six shared scripts, `createdFor` fix shape with `createdRepresentativePath` removed, worktree lifecycle self-test, both-mirror `docs:check-merge-recipe-coverage`, check-issue pair swap-normalized parity spot-check, `DiffEntry` export intact, no `workflow/scripts` imports in `issues/.scripts/`, and the post-merge composition proof (new-derivation `auditLiveSeries` green against the patched control-root state). Reconciled the forked plan.md by merging the control-root implementation record with the worktree Review Addendum in the worktree copy; Codex's subsection preserved verbatim. Composed phase over both present subsections stays `C-fix` (Codex items open; Codex already transitioned `C-ready -> C-fix` this cycle) — no-write hold, no transition call.
+- Repair implementation - Codex (GPT-5 Codex session, 2026-07-05): repaired the worktree-launched `--audit-bridge` failure by making `auditLiveSeries` audit the lifecycle control root, added a self-test that mutates a managed worktree's inert snapshot and proves the audit remains green, synced payload to `.codex` and repo through the sanctioned lanes, reran the missing evidence gates, and checked the Claude/Codex review addendum items with evidence.
+- QA reviewer pass - Codex (GPT-5 Codex session, 2026-07-05): reviewed the repair against the active addendum findings, verified the focused lifecycle gates plus payload/repo/.codex byte identity and final repo gates, found no blocking issues, and updated QA bookkeeping only.
