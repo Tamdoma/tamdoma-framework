@@ -1,6 +1,6 @@
 # Implementation Plan
 
-Status: Synthesized; awaiting operator approval to advance to I-ready.
+Status: Approved; execution is next.
 
 ## Inherited Intent Snapshot
 
@@ -49,44 +49,44 @@ Practical order (no heavy dependency ceremony): author the subroutine, register 
 
 Mirror the `whole-skill-page-mockups.md` skeleton exactly: frontmatter (name, parent_skill, version "1.0.0", inputs/outputs), Purpose with the leaf-static declaration, Bundled Phase Order, numbered Process, Return block (`DONE\nLog: [...]`).
 
-- [ ] Step 0 (BLOCKING): handoff load, `handoff-v1` validation, extract `log_path` and deliverable dir — verbatim pattern from the sibling (`HALT: MISSING_INPUT` / `HALT: INVALID_HANDOFF`).
-- [ ] Step 1 (BLOCKING): input validation with HALT codes — chosen variant exists among produced variants, or is `final.html` on re-entry **only when a prior `_applied-annotations.json` exists beside it** (`final.html` without manifest → HALT, corrupted folder); annotations artifact parses (`HALT: INVALID_ANNOTATIONS_ARTIFACT`); `content_path` writer manifest resolves; design tokens resolve. Required inputs: `chosen_variant_path`, `annotations_path`, `content_path`, `output_path`, `design_system_path`. `pages` is not a required input — page identity is fixed by `chosen_variant_path` and the writer manifest; accept it as optional advisory only.
-- [ ] Step 2: load annotations; normalize both target shapes (framework element/text/page union; live `kind`-discriminated text `exact`/`prefix`/`suffix` and element `css_selector`/`xpath`/`attrs`/`old_content`) into one internal record — id, pageUrl, requested-edit kind, resolved locator, replacement images, comment; later steps consume only that record. Load all prior manifest round blocks; compute fingerprints per the pinned recipe.
-- [ ] Step 3: page-scope filter — map each annotation's `pageUrl` to the chosen base; non-matching → `out_of_scope`, recorded, never applied, never silently dropped.
-- [ ] Step 4: re-entry diff — known id + identical fingerprint → `already_applied`; known id + changed fingerprint → `needs_operator` with both fingerprints recorded; never re-apply.
-- [ ] Step 5: classification — `design` (including `replacement_image(s)`: media swap via hosted URL) / `content` / `ambiguous` → `needs_operator`; out-of-contract requests (new sections, reordering) → `needs_operator`; non-resolving locators → `needs_operator` with the locator quoted.
-- [ ] Step 6: apply design edits to a copy of the base HTML; layout identity (same section inventory, same order) stated as a prohibition.
-- [ ] Step 7: content edits — resolve the paired deliverable from the writer manifest per-unit `path`; derive one accepted replacement string per edit; write it into the HTML copy and into the deliverable's content region before `<!-- METADATA -->` in the same step, preserving frontmatter, `<!-- section: {id} -->` markers, heading hierarchy, and section order (`.claude/skills/write-content/kit/contracts.md`). Prohibition: no pass rewrites either surface afterward without re-syncing both.
-- [ ] Step 8: write `final.html` at `chosen_variant_path`; append the round block to `_applied-annotations.json` (round number, base file, snapshot timestamp, filter results, ids, fingerprints, snake_case dispositions, touched files, section ids); create the file on round 1.
-- [ ] Step 9: render the operator checkpoint list from the just-written manifest's `needs_operator` entries — one source of truth, two surfaces.
-- [ ] Step 10: run `test-verify/verify/mockup-content-coverage` against the refined pairing; failure is a HALT, not a warning.
-- [ ] Final: execution log to `handoff.outputs.log_path` (Summary / Deliverables / Decisions / Handoff Notes).
-- [ ] Prohibition-level rules stated in the contract: layout identity; one-shared-string parity; never re-apply on changed fingerprint; never silently drop an annotation.
-- [ ] Pin the fingerprint recipe verbatim in the contract, citing the runner as its executable owner.
+- [x] Step 0 (BLOCKING): handoff load, `handoff-v1` validation, extract `log_path` and deliverable dir — verbatim pattern from the sibling (`HALT: MISSING_INPUT` / `HALT: INVALID_HANDOFF`).
+- [x] Step 1 (BLOCKING): input validation with HALT codes — chosen variant exists among produced variants, or is `final.html` on re-entry **only when a prior `_applied-annotations.json` exists beside it** (`final.html` without manifest → HALT, corrupted folder); annotations artifact parses (`HALT: INVALID_ANNOTATIONS_ARTIFACT`); `content_path` writer manifest resolves; design tokens resolve. Required inputs: `chosen_variant_path`, `annotations_path`, `content_path`, `output_path`, `design_system_path`. `pages` is not a required input — page identity is fixed by `chosen_variant_path` and the writer manifest; accept it as optional advisory only.
+- [x] Step 2: load annotations; normalize both target shapes (framework element/text/page union; live `kind`-discriminated text `exact`/`prefix`/`suffix` and element `css_selector`/`xpath`/`attrs`/`old_content`) into one internal record — id, pageUrl, requested-edit kind, resolved locator, replacement images, comment; later steps consume only that record. Load all prior manifest round blocks; compute fingerprints per the pinned recipe.
+- [x] Step 3: page-scope filter — map each annotation's `pageUrl` to the chosen base; non-matching → `out_of_scope`, recorded, never applied, never silently dropped.
+- [x] Step 4: re-entry diff — known id + identical fingerprint → `already_applied`; known id + changed fingerprint → `needs_operator` with both fingerprints recorded; never re-apply.
+- [x] Step 5: classification — `design` (including `replacement_image(s)`: media swap via hosted URL) / `content` / `ambiguous` → `needs_operator`; out-of-contract requests (new sections, reordering) → `needs_operator`; non-resolving locators → `needs_operator` with the locator quoted.
+- [x] Step 6: apply design edits to a copy of the base HTML; layout identity (same section inventory, same order) stated as a prohibition.
+- [x] Step 7: content edits — resolve the paired deliverable from the writer manifest per-unit `path`; derive one accepted replacement string per edit; write it into the HTML copy and into the deliverable's content region before `<!-- METADATA -->` in the same step, preserving frontmatter, `<!-- section: {id} -->` markers, heading hierarchy, and section order (`.claude/skills/write-content/kit/contracts.md`). Prohibition: no pass rewrites either surface afterward without re-syncing both.
+- [x] Step 8: write `final.html` at `chosen_variant_path`; append the round block to `_applied-annotations.json` (round number, base file, snapshot timestamp, filter results, ids, fingerprints, snake_case dispositions, touched files, section ids); create the file on round 1.
+- [x] Step 9: render the operator checkpoint list from the just-written manifest's `needs_operator` entries — one source of truth, two surfaces.
+- [x] Step 10: run `test-verify/verify/mockup-content-coverage` against the refined pairing; failure is a HALT, not a warning.
+- [x] Final: execution log to `handoff.outputs.log_path` (Summary / Deliverables / Decisions / Handoff Notes).
+- [x] Prohibition-level rules stated in the contract: layout identity; one-shared-string parity; never re-apply on changed fingerprint; never silently drop an annotation.
+- [x] Pin the fingerprint recipe verbatim in the contract, citing the runner as its executable owner.
 
 ### B. Register in SKILL.md
 
-- [ ] Dispatch-table row for `phases/whole-skill-mockup-refine`.
-- [ ] Local-planning third branch: refine when `chosen_variant_path` + `annotations_path` present and `composition_maps_path` absent; the two existing branches untouched.
-- [ ] `annotations_path` optional input with the round-N `final.html` re-entry note; reuse `content_path` — no parallel input vocabulary.
-- [ ] Version `3.0.0` → `3.1.0` (additive route).
-- [ ] One Universal Rules row (shared-string parity) and one Prohibited Operations row (layout redesign under refine); existing rows byte-identical.
-- [ ] Preserve explicit dispatch: non-empty `handoff.subroutines` still executes exactly the listed targets in order.
-- [ ] Run the `meta-update-skill-subroutines` Phase Contracts impact gate against both blueprint families; record the no-blueprint-change outcome.
+- [x] Dispatch-table row for `phases/whole-skill-mockup-refine`.
+- [x] Local-planning third branch: refine when `chosen_variant_path` + `annotations_path` present and `composition_maps_path` absent; the two existing branches untouched.
+- [x] `annotations_path` optional input with the round-N `final.html` re-entry note; reuse `content_path` — no parallel input vocabulary.
+- [x] Version `3.0.0` → `3.1.0` (additive route).
+- [x] One Universal Rules row (shared-string parity) and one Prohibited Operations row (layout redesign under refine); existing rows byte-identical.
+- [x] Preserve explicit dispatch: non-empty `handoff.subroutines` still executes exactly the listed targets in order.
+- [x] Run the `meta-update-skill-subroutines` Phase Contracts impact gate against both blueprint families; record the no-blueprint-change outcome.
 
 ### C. Fixtures + deterministic runner
 
-- [ ] Fixture corpus at `test/refine-fixtures/`: a fixture chosen variant; a fixture writer manifest + one homepage content file; a round-1 snapshot covering design, content, ambiguous, out-of-scope, replacement-image, and non-resolving cases; a round-2 snapshot with one unchanged known id and one changed-fingerprint known id; the patched-content fixture.
-- [ ] `scripts/verify-refine-fixtures.ts`: asserts manifest round-block schema, snake_case disposition enum, append-per-round semantics, fingerprint recipe (validating recorded fingerprints), re-entry routing, unchanged variant sources, and shared-string parity via the mockup-paragraph-coverage lib. Contract-outcome assertions only — no golden-file byte comparison of `final.html`, no simulation of the LLM's visual edit judgment.
-- [ ] `package.json`: add `test:mockup-refine`, append to the `framework:verify` chain.
+- [x] Fixture corpus at `test/refine-fixtures/`: a fixture chosen variant; a fixture writer manifest + one homepage content file; a round-1 snapshot covering design, content, ambiguous, out-of-scope, replacement-image, and non-resolving cases; a round-2 snapshot with one unchanged known id and one changed-fingerprint known id; the patched-content fixture.
+- [x] `scripts/verify-refine-fixtures.ts`: asserts manifest round-block schema, snake_case disposition enum, append-per-round semantics, fingerprint recipe (validating recorded fingerprints), re-entry routing, unchanged variant sources, and shared-string parity via the mockup-paragraph-coverage lib. Contract-outcome assertions only — no golden-file byte comparison of `final.html`, no simulation of the LLM's visual edit judgment.
+- [x] `package.json`: add `test:mockup-refine`, append to the `framework:verify` chain.
 
 ### D. Verification and regression
 
-- [ ] `bun run skills:scan --json` passes post-registration.
-- [ ] Scoped `git diff` proof: variant-generation subroutines and existing SKILL.md dispatch rows/rules rows byte-identical.
-- [ ] `bun run test:mockup-refine` passes.
-- [ ] `bun run hooks:typecheck` passes.
-- [ ] `bun run framework:verify` passes as the closing broad gate.
+- [x] `bun run skills:scan --json` passes post-registration.
+- [x] Scoped `git diff` proof: variant-generation subroutines and existing SKILL.md dispatch rows/rules rows byte-identical.
+- [x] `bun run test:mockup-refine` passes.
+- [x] `bun run hooks:typecheck` passes.
+- [x] `bun run framework:verify` passes as the closing broad gate.
 
 ## Review Addendum
 
@@ -94,12 +94,12 @@ None yet.
 
 ## Regression Checklist
 
-- [ ] Existing variant-generation subroutines (`whole-skill-homepage-variants`, `whole-skill-page-mockups`) byte-identical.
-- [ ] Existing SKILL.md routing branches, Universal Rules rows, and Prohibited Operations rows byte-identical; only additions in the diff.
-- [ ] Explicit `handoff.subroutines` dispatch behavior unchanged (non-empty list → exactly those targets, in order).
-- [ ] `verify/mockup-content-coverage` contract untouched (invocation, not modification).
-- [ ] `validators:verify-mockup-coverage-fixtures` and every existing `framework:verify` gate still pass after the chain append.
-- [ ] No blueprint file changes (leaf 05 owns wiring); impact-gate outcome recorded instead.
+- [x] Existing variant-generation subroutines (`whole-skill-homepage-variants`, `whole-skill-page-mockups`) byte-identical.
+- [x] Existing SKILL.md routing branches, Universal Rules rows, and Prohibited Operations rows byte-identical; only additions in the diff.
+- [x] Explicit `handoff.subroutines` dispatch behavior unchanged (non-empty list → exactly those targets, in order).
+- [x] `verify/mockup-content-coverage` contract untouched (invocation, not modification).
+- [x] `validators:verify-mockup-coverage-fixtures` and every existing `framework:verify` gate still pass after the chain append.
+- [x] No blueprint file changes (leaf 05 owns wiring); impact-gate outcome recorded instead.
 
 ## Rollout Notes
 
@@ -133,3 +133,5 @@ Additive, repo-internal change: a new route in an existing skill plus a new repo
 
 - 2026-07-02: Scaffold created during wire-lens-review series materialization.
 - 2026-07-05: Implementation synthesis: merged both independent positions and both rebuttal addendums into this execution brief; all deltas resolved (mandatory fixture runner, pinned fingerprint recipe, `final.html`-without-manifest HALT, `pages` demoted to optional advisory, explicit-dispatch and blueprint-drift regression items adopted); no user choice required.
+- 2026-07-05: Operator approved the synthesized plan; leaf transitioned I-synth → I-ready.
+- 2026-07-05: Implementation completed in worktree `mockup-refine-mode` with QA reviewer pass (no blocking findings). All A/B/C/D checklists and the regression checklist verified; `framework:verify` green with the new `test:mockup-refine` gate as its closing link. Impact gate: both blueprint families' pins untouched — no blueprint change. QA noted (non-blocking): runner cannot assert LLM-executed clauses (Step 1 HALTs, Step 10 invocation, layout identity of final.html); zero-fixture silent pass matches the existing coverage-runner pattern; two reference-index rows added as a required consequence of the `docs:audit-drift` gate.
