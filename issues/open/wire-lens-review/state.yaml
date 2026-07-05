@@ -3,7 +3,7 @@ created: '2026-07-02T22:43:52+02:00'
 seed_path: issues/open/wire-lens-review.md
 leaves:
   partner-activation:
-    phase: I-synth
+    phase: I-ready
     created: '2026-07-03T08:55:01+02:00'
   lens-runner-commands:
     phase: P-synth
