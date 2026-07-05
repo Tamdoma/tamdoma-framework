@@ -3,6 +3,7 @@
 | Skill | Classification | Libraries | Targets | Coverage |
 |---|---:|---:|---:|---|
 | .claude/skills/_shared/libraries/impeccable-design-contract | no_libraries | 0 | 0 | - |
+| admin-activate-partner | no_libraries | 0 | 0 | - |
 | admin-activate-workspace | no_libraries | 0 | 0 | - |
 | admin-apply-framework-update | no_libraries | 0 | 0 | - |
 | admin-bootstrap-operator-ds | no_libraries | 0 | 0 | - |

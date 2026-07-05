@@ -115,6 +115,7 @@ Read [delegation.md](./orchestrator/delegation.md) for the detailed procedure. T
 |---------|---------|
 | /admin-project-init | Initialize new project |
 | /admin-activate-workspace | Create or reuse workspace runtime state before blueprint execution |
+| /admin-activate-partner | Record the install's unique partner identity (Lens partner id) |
 | /admin-select-blueprint | Select a blueprint inside the active workspace |
 | /admin-project-status | Show current state |
 | /admin-review-handoff | Validate handoffs (Blueprint mode) |
