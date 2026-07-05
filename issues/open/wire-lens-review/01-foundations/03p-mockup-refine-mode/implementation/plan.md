@@ -90,7 +90,19 @@ Mirror the `whole-skill-page-mockups.md` skeleton exactly: frontmatter (name, pa
 
 ## Review Addendum
 
-None yet.
+### Review - Claude
+
+- Last review date: 2026-07-05
+- Checked by agent: Claude
+- Checker LLM: Claude Fable 5 (claude-fable-5)
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Implementation on `worktree-mockup-refine-mode` (13 files, all in the plan's deliverable set) satisfies every A/B/C/D contract item and the regression checklist; gates re-run independently (test:mockup-refine, skills:scan, hooks:typecheck) all green and scoped diffs confirm sibling subroutines, the coverage lib, `verify/mockup-content-coverage`, and both blueprint families byte-identical. No findings.
+
+#### Fix Checklist
+
+None — no required fixes. Residual risk (accepted, non-blocking): the runner cannot assert LLM-executed clauses (Step 1 HALTs, Step 10 coverage invocation, layout identity of `final.html`), and an empty fixture directory would pass silently, matching the existing coverage-runner pattern.
 
 ## Regression Checklist
 
@@ -135,3 +147,4 @@ Additive, repo-internal change: a new route in an existing skill plus a new repo
 - 2026-07-05: Implementation synthesis: merged both independent positions and both rebuttal addendums into this execution brief; all deltas resolved (mandatory fixture runner, pinned fingerprint recipe, `final.html`-without-manifest HALT, `pages` demoted to optional advisory, explicit-dispatch and blueprint-drift regression items adopted); no user choice required.
 - 2026-07-05: Operator approved the synthesized plan; leaf transitioned I-synth → I-ready.
 - 2026-07-05: Implementation completed in worktree `mockup-refine-mode` with QA reviewer pass (no blocking findings). All A/B/C/D checklists and the regression checklist verified; `framework:verify` green with the new `test:mockup-refine` gate as its closing link. Impact gate: both blueprint families' pins untouched — no blueprint change. QA noted (non-blocking): runner cannot assert LLM-executed clauses (Step 1 HALTs, Step 10 invocation, layout identity of final.html); zero-fixture silent pass matches the existing coverage-runner pattern; two reference-index rows added as a required consequence of the `docs:audit-drift` gate.
+- 2026-07-05: Contract review by agent Claude (Checker LLM: Claude Fable 5, claude-fable-5): no findings. Independently re-ran `test:mockup-refine`, `skills:scan --json`, and `hooks:typecheck` in the worktree (all green); verified via `git diff main...HEAD` that the branch touches only the 13 planned files and that sibling variant subroutines, the mockup-paragraph-coverage lib, `verify/mockup-content-coverage`, and both blueprint workspaces are byte-identical; confirmed the fingerprint recipe in the subroutine prose matches `annotationFingerprint` in the runner exactly. Verdict: merge-ready, awaiting operator approval; phase held at C-ready (no transition). Worktree issue-folder copy of this plan remains an inert pre-approval snapshot per the control-root artifact convention.
