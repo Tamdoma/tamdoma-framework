@@ -29,7 +29,7 @@ Fully expanded by subroutine (final partitioning is a consult decision; this is 
 
 1. `doctor/connect`: read the global partner YAML (HALT naming `/admin-activate-partner` when absent); run the integration doctor; read the partner record; verify `mockup_host` is set and live (served by the Mockups Worker). When the host is not live, prompt the operator with the exact DNS records/custom-domain steps required and wait — never attempt DNS automation.
 2. `provision`: ensure the Lens project (+`client_slug`), ensure the project domain, ensure the project key exists via the `lens-mint-key` command surface; idempotent across re-runs.
-3. `publish`: generate the gallery index page linking all audited variants; upload gallery + variants (first round) or the refined canon (loop rounds) into `/<client_slug>/` via the leaf 02 upload command; ensure one review link starting at the gallery; report the shareable URL to the operator.
+3. `publish`: generate the gallery index page linking all audited variants; upload gallery + variants (first round) or the refined canon (loop rounds) into `/<client_slug>/` via the leaf 06 upload command (`04-upload-integration/06s-lens-upload-command/` — blocked on the Lens-side route; publish's upload lane is planned against that command's declared interface and live-verified in leaf 06); ensure one review link starting at the gallery via the leaf 02 `ensure-review-link` command; report the shareable URL to the operator.
 4. `pull`: run the integration pull; place/refresh the annotations snapshot where the workspace expects it (workspace artifact residence decided in planning) for the refine phase to consume.
 5. `resolve`: given the applied-annotations manifest from the refine subroutine (leaf 03), batch-resolve the enumerated ids after one explicit operator confirmation covering the batch.
 
@@ -156,3 +156,4 @@ The orchestrator can spawn one skill that takes a buildout from "audited variant
 ## Addendum Log
 
 - 2026-07-02: Materialized from parent seed `issues/open/wire-lens-review.md`; the pre-seed planning grill (6 AskUserQuestion rounds) resolved all material fuzz and its answers are integrated above as operator-locked decisions.
+- 2026-07-05: Operator-directed series restructure — the upload command moved from leaf 02 to new trailing leaf 06 (`04-upload-integration/06s-lens-upload-command/`). Publish's upload lane composes the leaf 06 command; its fixture-level acceptance here is unchanged, and its live end-to-end verification is owned by leaf 06.
