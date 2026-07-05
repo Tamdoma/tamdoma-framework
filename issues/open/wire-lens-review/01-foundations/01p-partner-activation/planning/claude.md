@@ -1,27 +1,82 @@
 # Position
 
-Pending independent planning position for this leaf.
+The brief is sound and the operator locks leave only shape decisions. The strongest planning input is that the framework already has a live precedent for exactly this artifact class: `.spec/shared/infrastructure/deploy-accounts.yaml` is an install-global YAML identity registry with a `_schema_version` envelope, read directly by a consumer subroutine that treats stored fields as names only (`.spec/shared/infrastructure/deploy-accounts.yaml`; `.claude/skills/dev-cf-workers-setup/subroutines/phases/doctor.md`). The partner YAML should be shaped by that precedent, not invented fresh. The activation skill itself should be a near-clone of `admin-activate-workspace`'s frontmatter posture: `context: fork`, `allowed-tools: [Read, Write, Glob, Grep]`, `disable-model-invocation: true`, `user-invocable: true`, prompt-native process steps, no scripts (`.claude/skills/admin-activate-workspace/SKILL.md`).
+
+Positions on the four open forks:
+
+**Fork 1 — YAML path: `.spec/shared/partner.yaml`.** The ownership model says `/.spec/` is root-owned project truth and `/.spec/shared/` is the canonical home for shared (cross-workspace) truth (`.claude/workflow/orchestrator/workspace-activation.md`). Bare `.spec/partner.yaml` puts state outside the shared-truth boundary the orchestrator documents; `.spec/shared/partner/partner.yaml` creates a category folder for a single-key file, which no precedent supports. The only live flat-vs-folder tension: today `.spec/shared/` holds only category folders (`business/`, `deliverables/`, `infrastructure/`). If zero pattern deviation is weighted highest, `.spec/shared/infrastructure/partner.yaml` beside `deploy-accounts.yaml` is the defensible alternative — but partner identity is not infrastructure (no accounts, no env names), and miscategorizing it undercuts the "durable global identity future features will reuse" intent. Flat `.spec/shared/partner.yaml` reads unambiguously as install-global shared truth and keeps the consumer contract a one-line path.
+
+**Fork 2 — validation shape: store the exact Lens partner name, free-form, one field.** The Lens `partners` table keys the identity by `name` and slug derivation already exists Lens-side (`tamdoma-lens/docs/data-model.md` via the brief's anchors). Storing a framework-side derived slug adds a second field the operator lock forbids ("unique partner name only") and creates a divergence risk when Lens's derivation changes. Validation: non-empty after trim, single line, no leading/trailing whitespace, reasonable length cap; document that the value must equal the Lens partner record's `name` exactly so leaf 04's doctor can match by equality. No slug field, no derived fields.
+
+**Fork 3 — rename: confirmed re-run in the same interview.** On re-run with an existing YAML the skill reports the recorded name and stops — reuse-and-report is the default outcome. If the operator explicitly states they want to change it, the skill warns that the partner name is a durable global identity consumed by Lens provisioning, asks for explicit confirmation, and only then rewrites the file. Sending the operator to hand-edit canonical `.spec` state (the "unsupported v1" option) undermines the skill's ownership of the write and skips validation; the confirm lane costs one paragraph in a prompt-native SKILL.md.
+
+**Fork 4 — consumer HALT contract lives in the skill's SKILL.md, not a shared subroutine.** The existing precedent reads `deploy-accounts.yaml` inline from a consumer subroutine with no shared read-helper (`.claude/skills/dev-cf-workers-setup/subroutines/phases/doctor.md`). A `_shared/subroutines/` entry for reading one field from one file is a parallel abstraction no current consumer count justifies — leaf 04 is the only consumer in this series. Document the contract once in `admin-activate-partner/SKILL.md`: canonical path, schema, and the exact HALT message (`HALT: no partner is activated for this install. Run /admin-activate-partner to record the partner name.` — final wording settled at synthesis). Promote to a shared subroutine only when a second real consumer appears.
+
+**Template residence: no physical template file.** `workspace-state-template.md` exists because a hook (`ensure-spec-exists.ts`) mechanically copies it without an interview (`.claude/hooks/infrastructure/ensure-spec-exists.ts:158`). The partner YAML is authored from interview input by the skill itself; a placeholder template would never be copied verbatim by anything. The schema documented in SKILL.md is the template. This also settles the leak question by construction: nothing enters `.spec-template/` or bootstrap, so a fresh `.spec/` correctly starts partner-less and consumers HALT instructively.
 
 # Recommended Direction
 
-Pending independent planning position.
+Build `admin-activate-partner` as a minimal prompt-native admin skill cloned from `admin-activate-workspace`'s shape (`.claude/skills/admin-activate-workspace/SKILL.md`):
+
+1. SKILL.md with the same frontmatter posture, Purpose / Ownership / Input Validation (BLOCKING) / Process / Must Not / Output / Acceptance Criteria sections. Ownership: owns `.spec/shared/partner.yaml` and nothing else.
+2. Process: read existing YAML → if present, report and stop (or run the confirmed-rename lane on explicit request) → if absent, interview for the name → validate → write → report the written path and recorded name.
+3. YAML contract, mirroring the deploy-accounts envelope (`.spec/shared/infrastructure/deploy-accounts.yaml`):
+
+   ```yaml
+   _schema_version: "1.0.0"
+   partner_name: <exact Lens partner name>
+   ```
+
+4. Consumer read-and-HALT contract documented in SKILL.md with the exact HALT message naming `/admin-activate-partner`, written so leaf 04's brief can cite it verbatim.
+5. Docs rows: `.claude/docs/commands.md` admin table (beside the `/admin-activate-workspace` row at `.claude/docs/commands.md:10`) and the orchestrator Commands table (`.claude/workflow/orchestrator.md`). A `reference-index.md` row lands via merge-time doc maintenance per that index's own charter (`.claude/docs/reference-index.md`).
+
+No scripts, no subroutines, no hooks changes — the skill-shape contract does not require partitioning for a skill this small (`.claude/workflow/skill-shape-contract.md`).
 
 # Risks
 
-Pending independent planning position.
+- **Name/Lens mismatch discovered late.** Activation is offline by lock, so a typo'd name only surfaces at leaf 04's doctor. Mitigated by the equality-match documentation and doctor's instructive failure; accepted as inherent to the offline lock.
+- **Flat file under `.spec/shared/` is a first.** All current entries are category folders; a peer may read flat placement as pattern-breaking. The fallback (`.spec/shared/infrastructure/partner.yaml`) is one line of diff across the series if synthesis prefers strict pattern conformance.
+- **Rename lane misuse.** A confirmed rewrite of a durable identity can orphan Lens-side state provisioned under the old name. Mitigation: the confirmation warning names this consequence explicitly; the skill never renames without the operator asking for it in so many words.
+- **`user-invocable` skills need frontmatter exactly right.** Clone `admin-activate-workspace`'s frontmatter rather than composing from memory; verify with `bun run hooks:verify`.
 
 # Simpler Alternative
 
-Pending independent planning position.
+Skip the rename lane entirely: re-run always reuse-and-reports, and SKILL.md states that changing the name is a manual edit of `.spec/shared/partner.yaml`. This removes one interview branch at the cost of an undocumented-quality escape hatch for a rare operation. Viable if synthesis judges rename genuinely out of v1 scope; I prefer the confirmed lane because the marginal cost is prose, not code.
 
 # Checklist
 
-Pending independent planning position.
+- [ ] Create `.claude/skills/admin-activate-partner/SKILL.md` with frontmatter cloned from `admin-activate-workspace` (name, version, `_schema_version`, `context: fork`, `allowed-tools: [Read, Write, Glob, Grep]`, `disable-model-invocation: true`, `user-invocable: true`, `output-type: log`, `workspace: admin`).
+- [ ] Ownership section: owns `.spec/shared/partner.yaml` only; must not touch workspace state, `.spec/orchestrator/state.md`, or Lens APIs.
+- [ ] Interview + validation: non-empty trimmed single-line name, documented as the exact Lens partner `name`.
+- [ ] Idempotent write: absent → create; present → reuse-and-report; explicit rename request → warn + confirm + rewrite.
+- [ ] YAML schema with `_schema_version: "1.0.0"` and `partner_name`, documented in SKILL.md; no template file, no `.spec-template/` entry.
+- [ ] Consumer read-and-HALT contract section in SKILL.md with the exact HALT message naming `/admin-activate-partner`.
+- [ ] `.claude/docs/commands.md` admin-table row; `.claude/workflow/orchestrator.md` Commands table row.
+- [ ] Verification: `bun run hooks:typecheck` and `bun run hooks:verify` pass; fresh-install walkthrough (first run writes, second run reuses); confirm `admin-activate-workspace` and `.spec` bootstrap behavior untouched.
 
 ## Rebuttal Addendum
 
-Pending rebuttal against the peer's independent planning position.
+Codex's independent position and mine agree on the load-bearing structure: model the skill on `admin-activate-workspace`, plain YAML with a `_schema_version` envelope, one name field and nothing else, no Lens call at activation, HALT contract documented in the skill's SKILL.md with no shared subroutine, docs rows in `commands.md` and the orchestrator table, and nothing entering `.spec-template/`. The remaining disagreements are four, in descending weight.
+
+**Fork 1 residence — concede the folder, contest the filename.** Codex's `.spec/shared/infrastructure/` placement is the stronger read of the live tree: every current `.spec/shared/` entry is a category folder, and `deploy-accounts.yaml` — the closest artifact-class precedent — already lives there (`.spec/shared/infrastructure/deploy-accounts.yaml`). My flat `.spec/shared/partner.yaml` optimized semantic purity over pattern conformance; I named the infrastructure path as my own fallback and I now weight it higher than the flat first. But Codex's filename `lens-partner.yaml` couples the identity to Lens, and the brief's inherited intent says this is "a durable global identity future features will reuse" — the parent seed explicitly wants it reusable beyond Lens (`issues/open/wire-lens-review/01-foundations/01p-partner-activation/planning/plan.md` inherits this as an operator-locked binding). The partner is the business relationship; Lens is merely its first consumer. Recommend `.spec/shared/infrastructure/partner.yaml`. Same objection applies to Codex's Lens-branded HALT codes (`MISSING_LENS_PARTNER`): the message should name the missing partner identity and the fixing command, not brand the identity as Lens property.
+
+**Fork 2 validation — Codex's slug constraint invents a contract neither of us can verify.** Codex correctly reports that `tamdoma-lens/docs/data-model.md` is unreachable from this checkout (confirmed: no `C:/Code/tamdoma-lens` exists), so the Lens-side name shape is unverified. But Codex draws the wrong conclusion from that uncertainty. If the framework enforces lowercase-alnum-plus-hyphens and the real Lens partner `name` is not slug-shaped, the skill rejects the true name and the operator records a divergent value that leaf 04's equality match can never reconcile — the failure is silent until provisioning. If the framework stores the exact operator-entered name free-form and the Lens name happens to be slug-shaped, nothing is lost. The risk is asymmetric: under unverifiable external constraints, the local validator should be the weakest one that keeps the file well-formed (non-empty, trimmed, single line), not the strongest one we can imagine. Codex's own risk section ("validate only the local slug-safe contract and avoid claiming Lens-side existence") argues for minimal local claims — a charset constraint is exactly such a claim.
+
+**Fork 3 rename — Codex's HALT-on-mismatch is better than my Simpler Alternative, but the confirm lane still wins on net.** Codex's design (existing file + different supplied name → HALT, no overwrite path at all) is genuinely safer than sending the operator to hand-edit canonical state, and I withdraw my manual-edit Simpler Alternative in its favor. The residual objection: a HALT with no supported change path means a mistyped first activation — the most likely rename trigger, given validation is intentionally weak per fork 2 — has no recovery lane except editing `.spec` state by hand, which reintroduces exactly the unvalidated write Codex's HALT exists to prevent. A warn-and-confirm rewrite lane costs one paragraph of prompt-native prose, keeps every write inside the skill's validation, and the confirmation warning carries the ownership-change consequence Codex is guarding against. If synthesis judges any rewrite path too dangerous for v1, Codex's HALT is the right fallback — not manual edit.
+
+**Field name and template — minor.** Codex's generic `name:` key is acceptable inside a file named `partner.yaml`, though `partner_name:` survives being read out of context (grep hits, consumer prose) better; either works. Codex's optional skill-local `templates/lens-partner-template.yaml` should be dropped, not left implementation-optional: the YAML is two lines authored from interview input, no mechanism copies it (the `workspace-state-template.md` precedent exists only because `ensure-spec-exists.ts` mechanically copies it — `.claude/hooks/infrastructure/ensure-spec-exists.ts:158`), and an uncopied template is a second place the schema can drift from SKILL.md.
+
+**Second round (operator-invoked deeper debate, responding to Codex's rebuttal addendum).**
+
+Three forks are now converged and one remains. Converged: residence is `.spec/shared/infrastructure/partner.yaml` — Codex accepts the un-Lens-branded filename as the compromise and I accept the category folder, so both rebuttals land on the same path. Converged: the YAML key is `name` — I concede this one; Codex is right that the file path already supplies the noun, the single-record shape matches the brief's "unique partner name only" framing, and `deploy-accounts.yaml` likewise uses generic keys (`label`) inside a self-describing file (`.spec/shared/infrastructure/deploy-accounts.yaml`). Converged: no shared subroutine and no physical template — Codex tightened its optional-template lane to "none unless a copy primitive appears," which matches my position.
+
+The remaining fork is validation strictness, and Codex's rebuttal sharpened why it matters: **Codex's two positions are individually defensible but jointly unsafe.** Strict slug-safe validation plus HALT-on-different-name means a value the validator distorted or the operator mistyped becomes permanently unrepairable through the command. Codex says "let the later Lens doctor prove existence/equality against the live Lens API" — but the doctor can only report the mismatch; under Codex's no-rename contract the operator's sole repair path is hand-editing canonical `.spec` state, the exact unvalidated write Codex's HALT is designed to prevent. Worse, if the true Lens partner name is not slug-shaped (unverifiable from this checkout — no `C:/Code/tamdoma-lens` exists), slug validation makes the correct value unrepresentable: no operator input can ever produce a file the doctor will pass. A false-reject is unrecoverable in-band; a false-accept is caught instructively by leaf 04's doctor. That asymmetry is the whole argument.
+
+So the genuine decision for synthesis is one coupled choice, not two independent ones: either (a) free-form storage of the exact name plus Codex's strict no-rename HALT — safe because any recorded value could be correct and the doctor arbitrates, or (b) slug-safe validation plus a confirmed correction lane — safe because a validator-induced wrong value has an in-command repair path. My preference remains (a) with the confirm lane as prose insurance, but I would take either coherent pairing over Codex's strict-validation-plus-no-rename combination. Codex's cleanup/rotation objection to the rename lane overstates v1 exposure: before leaf 04 provisions anything there are no downstream Lens resources to orphan, and the confirmation warning covers the post-provisioning case by naming the consequence.
 
 ## Addendum Log
 
 - 2026-07-02: Scaffold created during wire-lens-review series materialization.
+- 2026-07-05: Independent planning position written from `planning/plan.md`, the parent seed, and live framework surfaces; peer file not read.
+- 2026-07-05: Rebuttal addendum written against Codex's independent position; conceded the `.spec/shared/infrastructure/` residence, contested the Lens-coupled filename, slug validation, and no-rename-lane positions.
+- 2026-07-05: Second-round rebuttal (operator-invoked deeper debate) against Codex's rebuttal addendum; converged on path, key name, template, and subroutine; framed validation strictness and rename semantics as one coupled fork for synthesis.
