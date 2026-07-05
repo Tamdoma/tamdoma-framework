@@ -78,7 +78,19 @@ Approved descope option (operator-only): skip Phase 2 and run a single final mat
 
 ## Review Addendum
 
-None yet.
+### Review - Claude
+
+- Last review date: 2026-07-05
+- Checked by agent: Claude
+- Checker LLM: claude-fable-5
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Implementation matches the contract end to end — finalize commit `752c6b37` contains exactly the three framework one-liners, two index coverage rows, seven evidence files, and CLOSEOUT.md; tripwires and the c28ce385..HEAD drift audit independently re-run green at review time. Broadcast send remains operator-gated by design (dry-run recorded in `evidence/broadcast-dryrun.md`); it is a post-review operator action, not a repair item.
+
+#### Fix Checklist
+
+None — no required fixes.
 
 ## Regression Checklist
 
@@ -123,4 +135,5 @@ CLOSEOUT.md exists at the series root composed from persisted evidence, the fina
 
 - Scaffold created at series materialization.
 - Implementation synthesis (2026-07-05): merged both independent positions plus one rebuttal round each. Adopted Claude's five-phase baseline→writes→re-verify→report structure, two-run attribution model, and leaf-local `implementation/evidence/` capture (Codex's rebuttal concurred on all three); adopted Codex's Stage 0 dependency-barrier confirmation, browser-core separate-lane framing, and authority-per-surface execution-location phrasing; both static gate lists superseded by live derivation with transitive umbrella expansion after the `framework:verify` drift finding. No fork escalated; awaiting operator approval.
+- Contract review (2026-07-05, Claude, checker LLM claude-fable-5): clean — no findings. Independently verified the finalize commit `752c6b37` surface (three framework edits within the Part III one-liner class, two index rows in audit-parsed grammar, seven evidence files, CLOSEOUT.md), re-ran both tripwires and the `c28ce385..HEAD` drift audit (zero rows, exit 0), and checked CLOSEOUT.md claims against the persisted evidence. Verdict: merge-ready, awaiting operator approval; phase held at `C-ready` (no transition). Broadcast send stays operator-gated per the plan.
 - Implementation execution (2026-07-05, Claude): all five phases run in the primary checkout per the plan's execution-location rule — no managed worktree was created, so the generic worktree finalize lane (`auto-commit-if-dirty.ts <worktree>`) is replaced by a direct control-root finalize commit; the identity contracts and both matrix runs measured the real tree and real `~/.claude`/`~/.codex` mirrors as required. The operator descope option (skip Phase 2) was NOT taken — both matrix runs executed. Notable deviations inside the contract: `issues:pull-init-payload` byte-identity verified read-only (`cmp` three-way) because the npm lane is a payload→repo write, not a verification; `integration` reclassified excluded-action (parameterized runner, usage-exits-1 with no args; gate form `integrations:verify` is umbrella-covered); spot-check fix policy log-only (every candidate one-liner adjoined a frozen surface). Mid-leaf HEAD drift (`1f49871e`→`a85da1d8`, nine `issues/**`-only commits) re-derived and dispositioned as zero inventory drift. Writes: `patterns.md` terminology one-liner, `framework-overview.md` spawn-lane short-form reduction, `reference-index.md` +2 coverage rows, browser-core EOL normalization to committed bytes (git-invisible), six evidence files, `CLOSEOUT.md`. Broadcast: dry-run only; send held until the operator has this report.
