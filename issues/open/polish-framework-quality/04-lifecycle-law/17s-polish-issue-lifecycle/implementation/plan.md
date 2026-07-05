@@ -95,14 +95,15 @@ No regression; the fix replaces `ls-files` + per-file `git log --follow` with on
 - Checked by agent: Claude
 - Checker LLM: claude-fable-5
 - Addendum authored by: Claude
-- Issue state: C-fix
-- Merge readiness: not yet merge-ready
-- Summary: Independent contract re-verification is clean (byte identity across repo/both payload mirrors, fix shape and `createdRepresentativePath` removal, self-test, both-mirror coverage gate, swap-normalized mirror parity spot-check, `DiffEntry` export intact, payload portability, and a post-merge composition proof: the new derivation's `auditLiveSeries` runs green against the patched control-root state). Codex's open findings stem from reviewing the stale worktree plan.md snapshot before this reconcile; they remain mandatory until the repair pass verifies and checks them against the evidence now merged into this file.
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Re-check of the Codex repair pass is clean: the repair diff is exactly `auditLiveSeries` control-root resolution (reusing the existing `resolveControlRoot` primitive) plus a self-test fixture that mutates a worktree's inert snapshot and proves the audit stays green; lifecycle.ts is byte-identical across the repo worktree and both payload mirrors; worktree `--self-test` and `--audit-bridge` and control-root `--audit-bridge` all exit 0, independently re-run this pass. The audit-discovery change is review-mandated, law-aligned (inert-snapshot rule), and recorded under Doc/Code Tensions — accepted, not a Non-Goals violation.
 
 #### Fix Checklist
 - [x] Repair pass: verify each open Codex finding against the implementation record merged into this file and check the satisfied items with evidence pointers; do not alter Codex's verdict prose.
   - Evidence: M2 pre-sweep rerun from the worktree against the control root returned `{"result":"ok","series":2,"leaves":24}`; role-swap-normalized mirror parity returned zero normalized diffs for shared files across all 8 skill pairs with `.env` excluded; payload/repo/.codex SHA-256 parity returned true for all 8 payload scripts; `hooks:typecheck` and `framework:verify` both exited 0.
   - [x] Resolve Codex's "re-run `--audit-bridge` from the implementation worktree" item explicitly: the worktree red is repaired in code by resolving `auditLiveSeries` to the control root before discovery; `bun issues\.scripts\lifecycle.ts --audit-bridge` from the implementation worktree exited 0 with `issues lifecycle: audit-bridge ok`.
+- [x] Re-check (2026-07-05, Claude): independently verified the repair — commit scope is `issues/.scripts/lifecycle.ts` (+18/−3) plus plan.md evidence only; lifecycle.ts SHA-256 identical across repo worktree, `~/.claude` payload, and `~/.codex` payload; worktree `--self-test` and `--audit-bridge` exit 0; control-root `--audit-bridge` exit 0; `C-fix -> C-ready` checkpoint `4f07be4a` present on the control-root branch; worktree status clean.
 
 ### Review - Codex
 
@@ -110,9 +111,9 @@ No regression; the fix replaces `ls-files` + per-file `git log --follow` with on
 - Checked by agent: Codex
 - Checker LLM: GPT-5 Codex session
 - Addendum authored by: Codex
-- Issue state: C-fix
-- Merge readiness: not yet merge-ready
-- Summary: Contract restoration is partially present and several focused gates are green, but the implementation still fails the live `--audit-bridge` acceptance gate on the named `wire-lens-review` created-value defect. Required evidence for the mirror/prose/payload-polish scope is also absent from the issue artifacts.
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Re-check is clean. The repair satisfies the open Codex findings: worktree-launched `--audit-bridge` now audits the control root, payload/repo/.codex scripts are byte-identical, required evidence is recorded, and the focused plus full verification gates exit 0.
 
 #### Fix Checklist
 
@@ -132,6 +133,9 @@ No regression; the fix replaces `ls-files` + per-file `git log --follow` with on
     - Evidence: benchmark section now includes `phase`, `createdFor`, `auditLiveSeries`, and repair-pass transition fixture timing.
   - [x] Run or record the final `hooks:typecheck` and `bun run framework:verify` gates after the audit blocker is fixed.
     - Evidence: `bun run hooks:typecheck` exited 0; `bun run framework:verify` exited 0.
+- [x] Re-check (2026-07-05, Codex): independently verified the repair and final gates.
+  - Evidence: control-root phase is `C-ready`; worktree `bun issues\.scripts\lifecycle.ts --self-test`, worktree `bun issues\.scripts\lifecycle.ts --audit-bridge`, M2 control-root created sweep, role-swap-normalized mirror parity for all 8 issue skill pairs, payload/repo/.codex SHA-256 parity for all 8 payload scripts, `docs:check-merge-recipe-coverage`, `docs:audit-drift`, `hooks:typecheck`, and `framework:verify` exited 0.
+  - Evidence: main and worktree each have exactly one live `17s-polish-issue-lifecycle` issue root, and both git indexes list the same canonical unprefixed series leaf paths.
 
 ### QA Reviewer - Codex
 
@@ -191,3 +195,5 @@ Repo and payload byte-matched with all self-tests green, mirrors role-swap-ident
 - Review - Claude (claude-fable-5, 2026-07-05): independent contract re-verification green — repo/payload/.codex byte identity across all six shared scripts, `createdFor` fix shape with `createdRepresentativePath` removed, worktree lifecycle self-test, both-mirror `docs:check-merge-recipe-coverage`, check-issue pair swap-normalized parity spot-check, `DiffEntry` export intact, no `workflow/scripts` imports in `issues/.scripts/`, and the post-merge composition proof (new-derivation `auditLiveSeries` green against the patched control-root state). Reconciled the forked plan.md by merging the control-root implementation record with the worktree Review Addendum in the worktree copy; Codex's subsection preserved verbatim. Composed phase over both present subsections stays `C-fix` (Codex items open; Codex already transitioned `C-ready -> C-fix` this cycle) — no-write hold, no transition call.
 - Repair implementation - Codex (GPT-5 Codex session, 2026-07-05): repaired the worktree-launched `--audit-bridge` failure by making `auditLiveSeries` audit the lifecycle control root, added a self-test that mutates a managed worktree's inert snapshot and proves the audit remains green, synced payload to `.codex` and repo through the sanctioned lanes, reran the missing evidence gates, and checked the Claude/Codex review addendum items with evidence.
 - QA reviewer pass - Codex (GPT-5 Codex session, 2026-07-05): reviewed the repair against the active addendum findings, verified the focused lifecycle gates plus payload/repo/.codex byte identity and final repo gates, found no blocking issues, and updated QA bookkeeping only.
+- Re-check - Codex (GPT-5 Codex session, 2026-07-05): contract review clean after repair. Re-ran lifecycle self-test, worktree audit-bridge, M2 control-root created sweep, payload/repo/.codex SHA parity, docs gates, hooks:typecheck, and framework:verify; all exited 0. Composed result over present reviewer subsections: merge-ready, awaiting operator approval; phase already `C-ready`, held with no transition.
+- Re-check - Claude (claude-fable-5, 2026-07-05): independently verified the Codex repair pass — repair diff limited to `auditLiveSeries` control-root resolution reusing `resolveControlRoot` plus a worktree-snapshot self-test fixture; lifecycle.ts byte-identical across repo and both payload mirrors; worktree self-test/audit-bridge and control-root audit-bridge re-run green; `C-fix -> C-ready` checkpoint confirmed. Composed result over both fully checked subsections: merge-ready, awaiting operator approval; phase already `C-ready`, held with no transition.
