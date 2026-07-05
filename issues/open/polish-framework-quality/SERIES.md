@@ -76,8 +76,20 @@ Parent seed: `issues/open/polish-framework-quality.md`
   - files_disjoint: sequential single-leaf integration phase
   - runtime_independent: sequential single-leaf integration phase
   - acceptance_independent: sequential single-leaf integration phase
-- Dependency barrier before next phase: none (final phase)
+- Dependency barrier before next phase: none
 
 | Order | Mode | Leaf                   | File                                        |
 |-------|------|------------------------|----------------------------------------------|
 | 18    | s    | verify-series-closeout | `05-closeout/18s-verify-series-closeout/`    |
+
+### 06-followups
+
+- Parallelization claim:
+  - files_disjoint: sequential single-leaf follow-up phase; owns global consult/implement/explain/broadcast-issue SKILL.md prose in both mirrors
+  - runtime_independent: additive default-off prose edits to operator-invoked skill modes; no lifecycle or repo-script surface touched
+  - acceptance_independent: mirror-parity diffs and frozen-surface spot-checks verify this leaf alone
+- Dependency barrier before next phase: none (final phase); runs after 17s-polish-issue-lifecycle reaches D-merge because both edit the same global skill files
+
+| Order | Mode | Leaf                 | File                                        |
+|-------|------|----------------------|----------------------------------------------|
+| 19    | s    | adopt-unknowns-guide | `06-followups/19s-adopt-unknowns-guide/`    |
