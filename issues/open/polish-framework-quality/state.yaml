@@ -51,7 +51,7 @@ leaves:
     phase: D-merge
     created: '2026-07-03T08:55:01+02:00'
   polish-issue-lifecycle:
-    phase: I-ready
+    phase: C-ready
     created: '2026-07-03T08:55:01+02:00'
   verify-series-closeout:
     phase: P-draft

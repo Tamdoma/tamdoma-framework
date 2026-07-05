@@ -1,7 +1,7 @@
 # Implementation Plan
 
 Issue root: `issues/open/polish-framework-quality/04-lifecycle-law/17s-polish-issue-lifecycle/`
-Status: synthesized execution brief; awaiting operator approval to advance to I-ready.
+Status: implemented (M0–M6 executed 2026-07-05); QA reviewer pass pending sign-off.
 
 ## Inherited Intent Snapshot
 
@@ -50,20 +50,56 @@ Six milestones, each ending in a named verification gate and an abort action. Co
 - **M5 — Payload polish (Workstream C, gated).** Part I pass over the 8 payload files with per-file self-test; Decision 6 benchmarks (before/after timings for `phase`/`transition` and the `createdFor`/series-audit path, throwaway scripts) bracketing the invariant fix; `test-helpers.ts` only under the manifest-proof condition, else in-place alignment; `runSelfTest` split optional. Re-run the no-`--into` sync after any payload edit.
 - **M6 — Delivery & verification.** `bun run issues:pull-init-payload` in the checkout where implement-issue roots this leaf's repo-visible edits (worktree if one is active, so `issues/.scripts/` rides the normal merge lane; control root otherwise) — exactly once. Gates, in order: `assertByteIdentity` green; repo `lifecycle --self-test` green; fixture green on the synced copy; `--audit-bridge` green across all open series with zero state-file hand-edits (any pre-approved `polish-hooks-tests` patch executed per the M2 operator ruling only); `docs:check-merge-recipe-coverage` on both mirrors; `hooks:typecheck`; `bun run framework:verify` once as the last gate. Then this leaf's own `C-ready` transition as the live machinery proof. Parity notes per changed file (no secret content); deferred findings recorded; scratch staging deleted only after everything is green.
 
+## Parity Notes
+
+Per changed file, why observable behavior cannot differ (no secret content anywhere):
+
+- `~/.claude|.codex/skills/init-issues/payload/issues/.scripts/lifecycle.ts` — repo→payload port (byte-copy of the live, tested repo script), then the authorized invariant fix: `createdFor` now derives a directory artifact's `created` from one `git log --diff-filter=A --format=%aI -- <dir>/` scan taking the oldest entry; the single-file branch keeps the identical `--follow` invocation and oldest-entry selection, so file-artifact derivation is unchanged. `createdRepresentativePath` deleted (sole caller was `createdFor`). Self-test extended with the reproducing fixture (later tracked file `implementation/plan.md` sorting before `planning/plan.md` under the directory leaf, committed at a later date): confirmed failing against the ported pre-fix logic, green after the fix; the fixture also re-pins the file branch and re-runs `assertSeriesMatchesPhysical` post-commit.
+- `~/.claude|.codex/.../payload/.../prune-worktree.ts`, `classify-merged-issue-roots.ts` — pure repo→payload byte-copies of the live scripts; per-file `--self-test` green after each copy. The stale payload `classify` carried `residualLeafFolderPresent`/`seriesLeafArtifactsByPhase` machinery that never existed in repo history (pre-squash lineage); overwritten per the plan's repo-authoritative ruling.
+- `~/.claude/skills/init-issues/scripts/sync-payload.ts` — `SELF_TEST_FILES` gains `prune-worktree.ts` (manifest-contract restoration; `PAYLOAD_FILES` already listed it). Additive test-lane change only.
+- `~/.claude|.codex/.../payload/.../merge-branch.ts`, `auto-commit-if-dirty.ts` — file-local rename `execGit` → `execGitText` to match lifecycle.ts vocabulary (the renamed helper returns text; `execGit` elsewhere is void). Non-exported symbols; both self-tests green.
+- Repo `issues/.scripts/{lifecycle,merge-branch,auto-commit-if-dirty}.ts` (worktree) — changed ONLY via the single sanctioned `bun run issues:pull-init-payload` run in the worktree; `assertByteIdentity` green; synced self-test, fixture, and `--audit-bridge` green.
+- `issues/open/wire-lens-review/state.yaml` — five `created` values patched to the derived `2026-07-03T08:55:01+02:00` per the M2 operator ruling; no phase values touched. Final landing lane: the finalize command correctly skipped this foreign-series issue-folder path from the worktree commit, so the patch was applied in the control root and committed path-scoped there (`316a8f97`, matching the leaf-04 `polish-hooks-tests` precedent — state.yaml authority is the control root); the worktree's inert snapshot was reverted to its branch state and reconciles at merge. Control-root `--audit-bridge` green under the old derivation; the M2 pre-sweep proved the new derivation yields the same patched values, so the post-merge composition (new scripts + patched state) stays green.
+- `merge-issue/SKILL.md` ×2 — dropped the stale `last_verified_at: 2026-05-25` tag (expiring metadata, Part II §2) and aligned the methodology-mirror concept list to the canonical six; split the ~430-word NORMALIZE list item into sub-bullets with every sentence byte-preserved; `docs:check-merge-recipe-coverage` green on both mirrors after the edit (the fixture instrument is the parity proof).
+- `check|consult|explain|implement|seed-issue/SKILL.md` ×2 — removed the dead pointer "…lives in this plan's `## Locked Text Fragments`, `### Forbidden-term scan list`" from the shared grounding paragraph (target section exists nowhere; no validation scan references it; the excluded concepts stay enumerated inline in the same sentence); collapsed double blank lines (MD012). Grounding trio re-verified byte-identical across all five carriers post-edit.
+- `broadcast-issue`, `init-issues` SKILL.md — reviewed, conforming; no edit.
+- Line endings: the six edited SKILL.md pairs originally carried mixed CRLF/LF endings (LF residue from earlier leaves' edits inside CRLF files); the edit pass left them uniformly CRLF. Content diffs against the M0 scratch copies are exactly the intended edits; both mirrors received identical treatment, and the coverage gate re-passed after the normalization.
+
+## Deferred Findings
+
+Recorded for future changes, not smuggled into this polish pass:
+
+- `normalizeRepoPath` copies diverge semantically: `audit-reference-index-drift.ts`/`classify-merged-issue-roots.ts` `.trim()` the input, `lifecycle.ts` (exported) does not. Behavioral alignment needs its own change.
+- `test-helpers.ts` dedup skipped: the `PAYLOAD_FILES`/`SELF_TEST_FILES` manifest-proof condition was not exercised; duplicates verified verbatim (`assert` ×6, `assertThrows` ×5, `defaultRoot` ×3 all hash-identical) so in-place alignment needed no edits.
+- `runSelfTest` in lifecycle.ts remains ~250 lines (optional structural split, plan-classified as never blocking).
+- `parseSeriesRows` hand-rolled markdown-table parser: frozen and noted per planning.
+- seed-issue's `## Activation And Fallback` deliberately diverges from the 4-way canonical section: seed-issue writes seeds in bare repos, so absent `issues/config.yaml` proceeds ungrounded instead of halting; its control-root sentence predates the inert-snapshot wording. Classified deliberate variant (bare-repo capability), not drift; wording catch-up would need its own reviewed change since it edits activation law.
+- History rewrite residue: the c28ce385 squash means both old and new derivations date wire-lens-review leaves at `2026-07-03T08:55:01+02:00`; stored values were patched per operator ruling. Any future history rewrite re-creates this class of residue.
+
+## Benchmarks (Decision 6)
+
+Before = pre-fix repo module; after = post-fix payload module; same machine, same live repo workload:
+
+- `createdFor` directory artifact: 52.1ms → 32.0ms mean (n=10); second directory artifact: 50.7ms → 26.2ms.
+- `auditLiveSeries` (the `assertSeriesMatchesPhysical`/transition derivation path, all open series): 1274ms → 681ms mean (n=5).
+- `phase` CLI verb: 0.100s before, 0.100s after (state.yaml read only; startup-dominated; the changed derivation is not on this path).
+
+No regression; the fix replaces `ls-files` + per-file `git log --follow` with one directory-scoped `git log`.
+
 ## Review Addendum
 
 None yet.
 
 ## Regression Checklist
 
-- [ ] Phase names, CLI verbs (`phase`, `transition`, `advance`, `--self-test`, `--audit-bridge`), `state.yaml` fields, transition guards, checkpoint-commit behavior unchanged.
-- [ ] Single-file (`--follow`) `created` derivation byte-compatible pre/post fix; fixture pins both branches.
-- [ ] Locked consult-issue template blocks, forbidden-term lists, footer/label formats, and fixture-matched merge-issue sentences byte-identical pre/post polish.
-- [ ] Mirror diff for all 8 pairs empty after role-swap normalization; `AskUserQuestion`/`request_user_input` line and the Standard Review Sequence reorder preserved as documented vocabulary.
-- [ ] `type DiffEntry` export in `issues/.scripts/audit-reference-index-drift.ts` untouched (leaf-04 import); `issues/.scripts/` remains payload-portable (no imports from `.claude/workflow/scripts/`).
-- [ ] No series' lifecycle bricked: pre-sweep clean or operator-ruled before sync; post-sync `--audit-bridge` green everywhere.
-- [ ] Benchmarks show no regression on `phase`/`transition`/`createdFor` paths.
-- [ ] No `.env` content in any diff, note, or artifact.
+- [x] Phase names, CLI verbs (`phase`, `transition`, `advance`, `--self-test`, `--audit-bridge`), `state.yaml` fields, transition guards, checkpoint-commit behavior unchanged.
+- [x] Single-file (`--follow`) `created` derivation byte-compatible pre/post fix; fixture pins both branches.
+- [x] Locked consult-issue template blocks, forbidden-term lists, footer/label formats, and fixture-matched merge-issue sentences byte-identical pre/post polish.
+- [x] Mirror diff for all 8 pairs empty after role-swap normalization; `AskUserQuestion`/`request_user_input` line and the Standard Review Sequence reorder preserved as documented vocabulary.
+- [x] `type DiffEntry` export in `issues/.scripts/audit-reference-index-drift.ts` untouched (leaf-04 import); `issues/.scripts/` remains payload-portable (no imports from `.claude/workflow/scripts/`).
+- [x] No series' lifecycle bricked: pre-sweep clean or operator-ruled before sync; post-sync `--audit-bridge` green everywhere.
+- [x] Benchmarks show no regression on `phase`/`transition`/`createdFor` paths.
+- [x] No `.env` content in any diff, note, or artifact.
 
 ## Rollout Notes
 
@@ -87,8 +123,12 @@ Repo and payload byte-matched with all self-tests green, mirrors role-swap-ident
 - Codex's independent position phrased Workstream C's payload polish as "optional and gated"; the planning brief gates only the `test-helpers.ts` dedup — the Part I pass and Decision 6 benchmarks are binding Decision 20 scope. Resolved at synthesis: M5 is a milestone, not a risk note.
 - Codex's phase-4 prose bundled the no-`--into` sync with the final pull while its own checklist mirrors `.codex` right after restoration; resolved at synthesis in favor of the checklist ordering (M3), matching planning Workstream A2.
 - `issues:pull-init-payload` syncs into whichever checkout invokes it (`pull-init-issues-payload.ts` resolves repoRoot from its own `__dirname`); neither planning nor either independent position named the receiving checkout. Resolved at synthesis: run it where implement-issue roots this leaf's repo-visible edits.
+- Implementation ruling (2026-07-05): the plan's "Issue Root State normalized byte-identical" is satisfiable only for the genuinely shared clauses — the fresh-read mandate sentence is byte-identical across check/consult/implement/merge/explain, but the section's remaining content is per-skill behavioral law (check's review-state machine, implement's I-ready gate, consult's phase table) that byte-identity would delete. Shared clauses verified identical; per-skill law left untouched.
+- Implementation finding (2026-07-05): the M0 baseline expectation "audit-bridge exit-1 on wire-lens-review is the createdRepresentativePath instability" was only partly right. The M2 pre-sweep showed all five wire-lens-review leaves mismatch under BOTH derivations because the c28ce385 history squash re-dated their artifacts; stored values predate the rewrite. Escalated per plan; operator ruled: patch all five stored `created` values (executed in the worktree copy of `issues/open/wire-lens-review/state.yaml`).
+- Implementation finding (2026-07-05): `hooks:typecheck` initially failed because `typescript` was declared in package.json but absent from `node_modules`; `bun install` restored the declared environment (no dependency change), then the gate passed.
 
 ## Addendum Log
 
 - Scaffold created at series materialization.
 - Implementation synthesis (2026-07-05): merged both independent implementation positions plus both rebuttal addendums. Adopted Claude's six-milestone runbook (Codex's rebuttal concurred), Codex's fix-scope boundary (directory branch only), Codex's manifest-restoration framing and `hooks:typecheck`/`framework:verify` gates (de-hedged to one final run), the converged directory-level oldest-addition fix shape, Claude's `--audit-bridge` baseline/acceptance pair and stored-`created` pre-sweep, Codex's batch-based sync invariant phrasing, Codex's benchmark extension to the `createdFor`/series-audit path, and the `polish-hooks-tests` residue as a named operator decision. Closed the receiving-checkout fork: final pull runs where implement-issue roots the leaf's edits. Phase advanced to I-synth; awaiting operator approval for I-ready.
+- Implementation executed (2026-07-05, Claude / claude-fable-5): M0 baselines matched the expected pattern exactly (three-file lag; audit-bridge exit-1 "before" evidence); M1 three-file port + `SELF_TEST_FILES` registration, per-file self-tests green; M2 fixture confirmed failing pre-fix then green post-fix, pre-sweep found `polish-hooks-tests` CLEAN and all five `wire-lens-review` leaves stale — operator ruled mid-implementation to patch all five (AskUserQuestion, "Patch all 5 now"); M3 no-`--into` sync green; M4 mirror-paired prose polish (merge tag/NORMALIZE, dead-pointer removal ×5 pairs, MD012 cleanup, coverage green, all pair diffs documented-swaps-only); M5 payload Part I pass (execGitText rename ×2, in-place duplicate verification, deferred findings recorded) with Decision 6 before/after benchmarks; M6 single `issues:pull-init-payload` in the worktree, byte identity green, all gates green ending with `framework:verify`. Scratch staging retained until QA sign-off.
