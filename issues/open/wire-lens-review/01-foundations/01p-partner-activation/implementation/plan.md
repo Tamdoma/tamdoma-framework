@@ -75,7 +75,19 @@ Create `.claude/skills/admin-activate-partner/SKILL.md`:
 
 ## Review Addendum
 
-None yet.
+### Review - Claude
+
+- Last review date: 2026-07-05
+- Checked by agent: Claude
+- Checker LLM: Claude Fable 5 (claude-fable-5, Claude Code session)
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: No findings. The diff matches the contract exactly — the settled SKILL.md (verbatim frontmatter clone, five-lane Process with the mandatory guard sentence, character-exact HALT messages, dedicated `## Consumer Contract`) plus the two host-voice docs rows; all three verification gates independently re-run green; both recorded deviations (deferred reference-index row per planning decision 7; scanner-regenerated coverage row) are correctly resolved in `## Doc/Code Tensions`.
+
+#### Fix Checklist
+
+None — no required fixes. Residual risk is confined to two by-design merge-time follow-ups already recorded in the plan: the `reference-index.md` row lands via merge-time doc maintenance, and the `## Consumer Contract` wording is now the frozen citation surface for leaf 04.
 
 ## Regression Checklist
 
@@ -115,4 +127,5 @@ The three-file diff exists, `hooks:typecheck` / `skills:scan` / `hooks:verify` a
 
 - 2026-07-02: Scaffold created during wire-lens-review series materialization.
 - 2026-07-05: Implementation synthesis from both independent positions and both rebuttal addendums; no forks required an operator call — merged the verbatim frontmatter clone, the dedicated `## Consumer Contract` section, the correction-intent guard sentence, and the corrected verification set (`skills:scan` added, `hooks:verify` mandatory, `docs:audit-drift` self-test coverage recorded).
+- 2026-07-05: check-issue contract review — checked by agent Claude, checker LLM Claude Fable 5 (claude-fable-5), addendum authored by Claude. Verdict clean: verified the four-file diff against the plan (SKILL.md frontmatter/sections/lanes/HALT messages/guard sentence, both docs rows in host-table voice, scanner coverage row), confirmed `reference-index.md` carries no `admin-activate-partner` row per the recorded Non-Goal, independently re-ran `hooks:typecheck` / `skills:scan` (68 compliant, 0 failures) / `hooks:verify` (full suite green) in the worktree, worktree clean at `0dab0205`. Merge-ready, awaiting operator approval; phase held at C-ready with no transition.
 - 2026-07-05: QA reviewer pass — verdict pass, no defects. Frontmatter verified field-by-field against the sibling envelope (verbatim clone, `aliases` omitted, only `name`/`description` fresh); section order, validation chain, five-lane Process with the mandatory guard sentence, and both HALT messages verified character-exact against planning decision 5. Docs rows confirmed in host-table voice beside `/admin-activate-workspace`; both tables render with correct column counts. Verification independently re-run: `hooks:typecheck`, `skills:scan` (admin-activate-partner COMPLIANT, 68 compliant / 0 failures), `hooks:verify` (32/32, context-loading scan 73 skills, all fixture suites green). Regression sweep clean: sibling skill, `deploy-accounts.yaml`, `doctor.md`, `ensure-spec-exists.ts` untouched; no new `.spec-template/`, `.claude/workflow/templates/`, or `_shared/` entries; only extra diff surface is the scanner-regenerated `context-loading-coverage.md` row already recorded in Doc/Code Tensions. All Workstream 1/2/3 and Regression Checklist items checked off.
