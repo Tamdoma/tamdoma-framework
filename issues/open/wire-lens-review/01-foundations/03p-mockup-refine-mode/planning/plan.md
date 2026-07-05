@@ -148,6 +148,8 @@ An operator can hand the skill a chosen variant and a pulled annotations snapsho
 
 - The blueprints reference `chosen_variant_path .../final.html` as an existing input while no producer exists — this leaf closes that standing doc-vs-runtime gap rather than introducing a new surface.
 - `lens-target-summary` records that the Markdown artifact's target summaries are unreliable for live shapes; the refine input contract is therefore pinned to the JSON artifact, and that pin must be stated in the subroutine contract.
+- The cited anchor `issues/open/lens-target-summary.md` no longer exists on disk (observed 2026-07-05 during the planning grounding pass); the live target-shape contract is confirmed directly in `integrations/lens/shared.ts` (`LensAnnotation`, element targets carrying `selector` or `css_selector`, text targets carrying `quote`), which should replace the dead anchor as the citation.
+- The blueprint's Phase 3b output line names `deliverables/writing/pages/[project]/[page-name].md` (flat), while the `write-content` File Naming Contract places core pages at `[output_path]/core-pages/[slug].md` (`.claude/skills/write-content/kit/contracts.md`) — observed 2026-07-05 during the planning rebuttal pass, with no live deliverable on disk to arbitrate. The refine write-back target should be pinned via the writer manifest's per-unit `path` fields rather than either hardcoded string.
 
 ## Addendum Log
 
