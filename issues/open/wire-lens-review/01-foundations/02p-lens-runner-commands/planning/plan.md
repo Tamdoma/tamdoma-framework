@@ -151,6 +151,10 @@ The Lens runner can take a partner from "project doesn't exist" to "client-ready
 
 - `integrations/lens/README.md` states R2 write tokens are "issued outside Lens" and documents no upload surface — resolved by the operator electing the new `/v1` upload route (companion seed `tamdoma-lens/issues/open/add-mockup-upload.md`); this README statement must be updated when the route lands.
 - The `lens-api-docs` era non-goal "no partner-key-consuming runner command" was already lifted by the `lens-mint-key` seed; this leaf widens that lane and must not re-litigate the seam, only reuse it.
+- The observed-symptom wording says `integrations/lens/README.md` documents exactly four commands, but live `integrations/lens/README.md`, `integrations/lens/config.yaml`, and `integrations/lens/index.ts` now declare six because `mint-key` and `rotate-key` have landed. The unresolved symptom is narrower: no runner command yet provisions projects/domains/review links/partner mockup_host or uploads mockup files.
+- The checklist asks for "scope declarations per command," but live `integrations/docs/integration-contract.md` and `integrations/_runner.ts` support one integration-wide `auth.required_scopes` set plus command-local exchange for credential-tolerant commands, not declarative per-command auth scopes.
+- The brief's noun-first command examples such as `project ensure` and `domains ensure` are planning shorthand, not implementable runner syntax: `integrations/_runner.ts` consumes exactly one command positional after the integration slug, so new commands must be single flat tokens declared in `integrations/lens/config.yaml` and exported by `integrations/lens/index.ts`.
+- The artifact expectation under `.temp/integrations/lens/<project-id>/` fits existing project-scoped reads, but bootstrap/provisioning commands may run before `LENS_PROJECT_ID_PROD` exists; live runner scoping in `integrations/_runner.ts` and `integrations/lens/shared.ts` means those commands should avoid `artifactScopedCommands` until they can write their own project-known artifacts after the API returns an id.
 
 ## Addendum Log
 
