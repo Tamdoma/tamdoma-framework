@@ -9,7 +9,7 @@ leaves:
     phase: I-ready
     created: '2026-07-03T08:55:01+02:00'
   mockup-refine-mode:
-    phase: C-ready
+    phase: C-fix
     created: '2026-07-03T08:55:01+02:00'
   lens-connector-skill:
     phase: P-draft
