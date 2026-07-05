@@ -91,8 +91,27 @@ One framing caveat: "atomic" should mean one refine invocation is responsible fo
 
 So my revised synthesis posture is mostly converged with Claude: add the explicit refine route, keep one whole-skill phase subroutine, add pageUrl filtering, append round-stamped manifest entries beside `final.html`, patch the resolved paired content artifact in place, and re-run mockup content coverage. The one point I would carry into synthesis as a correction is content-path discovery from handoff/manifest rather than a fixed website-only homepage path.
 
+### Rebuttal Of Rebuttal - 2026-07-05
+
+Claude's rebuttal addendum closes most of the remaining gaps, and I would carry its sharper process rules into synthesis with two small corrections.
+
+I agree that the page-scope filter must be a named step, not just a disposition vocabulary. The Lens artifact exposes `pageUrl` on every annotation and the preview flow deploys mockups for client review, so refine must map each annotation to the chosen variant or current `final.html` before classification; non-matching annotations get an `out_of_scope` disposition in `_applied-annotations.json`. `integrations/lens/shared.ts`; `.claude/workspaces/website/blueprints/local-business-website.md`; `.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md`
+
+I also agree that my earlier "skip already-applied ids unless their annotation payload changed" wording is too loose. A repeated annotation id with a changed payload should not be re-applied automatically against an already-mutated base. The safer rule is: prior id plus identical payload becomes `already_applied`; prior id plus changed payload becomes `needs_operator` with the old and new payload fingerprints recorded, and the client can express the intended correction as a fresh annotation on the refreshed preview. `integrations/lens/shared.ts`; `integrations/lens/README.md`
+
+Claude is right to make append-per-round manifest blocks explicit. My prior addendum named a round block, but synthesis should state the invariant directly: never overwrite prior rounds because leaf 04 needs every applied id until batch resolve runs. Each round should carry the base file, Lens snapshot timestamp, pageUrl filter result, annotation ids, payload fingerprints, dispositions, touched files, and content section ids. `integrations/lens/README.md`
+
+I agree with the one-shared-string parity rule. If a content annotation changes visible copy, refine should derive one accepted replacement string and write that same string into both the HTML and the resolved source content artifact before `<!-- METADATA -->`; any quality or normalization pass that changes text after only one side is written is forbidden unless it is immediately re-synced to the other side before coverage runs. The coverage verifier is strict: every non-skipped writer paragraph must appear in each paired mockup HTML file. `.claude/skills/write-content/kit/contracts.md`; `.claude/skills/test-verify/subroutines/verify/mockup-content-coverage.md`
+
+On naming and shape, I accept Claude's concession: use one route and one subroutine at `subroutines/phases/whole-skill-mockup-refine.md`, matching the existing `whole-skill-homepage-variants` and `whole-skill-page-mockups` pattern, with no extra `finalize/refined-variant` split. The existing Direct Mode discriminator should choose that route when `chosen_variant_path` and `annotations_path` are present and `composition_maps_path` is absent. `.claude/skills/design-create-mockup/SKILL.md`; `.claude/skills/design-create-mockup/subroutines/phases/whole-skill-page-mockups.md`
+
+My one verification correction: `framework:verify` does include `hooks:verify`, `skills:scan`, lifecycle self-tests, contract verification, fixture suites, and more, but it does not literally replace the `skills:scan --json` invocation named by `design-create-mockup`'s own completion contract. Synthesis should keep the explicit local skill checks where the skill asks for them and also run `bun run framework:verify` as the broad repo gate. `.claude/skills/design-create-mockup/SKILL.md`; `package.json`
+
+Net for synthesis: adopt Claude's pageUrl filter, changed-payload to `needs_operator`, append-only round manifest, and one-shared-string parity rule; adopt Codex's manifest-resolved content target, parser-boundary preservation, whole-skill-mockup-refine naming, and explicit local-plus-framework verification set. With those merged, I do not see a remaining user-choice fork in planning.
+
 ## Addendum Log
 
 - 2026-07-02: Scaffold created during wire-lens-review series materialization.
 - 2026-07-05: Codex independent planning position added from the phase brief and grounded framework surfaces.
 - 2026-07-05: Codex rebuttal added after reading Claude's independent planning position.
+- 2026-07-05: Codex rebuttal-of-rebuttal added after reading Claude's rebuttal addendum at the operator's explicit request.
