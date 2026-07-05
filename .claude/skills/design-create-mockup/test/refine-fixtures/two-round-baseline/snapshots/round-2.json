@@ -1,0 +1,45 @@
+{
+  "pulledAtMs": 1751673600000,
+  "pulledAtIso": "2026-07-05T00:00:00.000Z",
+  "profile": "fixture",
+  "source": { "apiBaseUrl": "https://lens.example.com" },
+  "project": {
+    "id": "proj-fixture",
+    "name": "Bright Harbor Plumbing",
+    "primaryHost": "example.com",
+    "openCount": 2,
+    "annotationsUpdatedAt": 1751673500000
+  },
+  "filters": { "status": "open", "url": null },
+  "annotations": [
+    {
+      "id": "a1",
+      "pageUrl": "https://example.com/",
+      "pageTitle": "Bright Harbor Plumbing",
+      "targetType": "element",
+      "target": { "kind": "element", "css_selector": ".hero" },
+      "comment": "Make the hero background the darker brand navy.",
+      "status": "open",
+      "createdAt": 1751500100000,
+      "updatedAt": 1751600100000,
+      "resolvedAt": null
+    },
+    {
+      "id": "a2",
+      "pageUrl": "https://example.com/",
+      "pageTitle": "Bright Harbor Plumbing",
+      "targetType": "text",
+      "target": {
+        "kind": "text",
+        "exact": "We aim to offer same-day service when schedules allow.",
+        "prefix": "fixes leaks before they spread.",
+        "suffix": "Call today"
+      },
+      "comment": "Guarantee same-day service for ALL calls placed before noon, not only emergencies.",
+      "status": "open",
+      "createdAt": 1751500200000,
+      "updatedAt": 1751600200000,
+      "resolvedAt": null
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 name: design-create-mockup
 description: |
   Creates multiple homepage mockup variants in different visual styles so the client can choose a direction. Produces interactive, responsive HTML prototypes for browser preview, built with Tailwind and tiered animations (CSS/GSAP/Motion.js), exploring diverse aesthetic directions such as brutalist, luxury, minimal, and editorial.
-version: "3.0.0"
+version: "3.1.0"
 _schema_version: "3.0.0"
 model: opus
 tools: Read, Write, Glob, Grep, Bash, WebSearch
@@ -53,6 +53,9 @@ inputs:
     - key: composition_maps_path
       type: path
       description: "Path to composition maps directory (page-mockups mode -- required for section mapping)"
+    - key: annotations_path
+      type: path
+      description: "Path to the pulled Lens annotation snapshot JSON (mockup-refine mode). On round N re-entry, chosen_variant_path names the prior final.html."
     - key: subroutines
       type: array
       description: "Optional ordered subroutine targets to execute exactly. Omit or pass [] for Direct Mode local planning."
@@ -121,6 +124,7 @@ Before dispatching or local-planning, read the handoff JSON from `$ARGUMENTS`, v
 | `finalize/page-assembler` | Validates page mockup outputs, writes notes, and records final execution. | Page Mockups Mode build agents have completed. | yes | assignments_path, output_path, master_handoff_path | `_page-mockup-notes.md`, execution log |
 | `finalize/variant-assembler` | Validates variant outputs, writes notes, and records final execution. | Homepage Variant Exploration build agents have completed. | yes | assignments_path, output_path, master_handoff_path | `_variant-notes.md`, `_mockup-notes.md`, `_photo-treatments.yaml` |
 | `phases/whole-skill-homepage-variants` | Executes the full homepage variant exploration path when Direct Mode selects the variant flow. | Homepage variant exploration when `chosen_variant_path` and `composition_maps_path` are both absent. | yes | pages, content_path, output_path, design_system_path | variant HTML files, notes, execution log |
+| `phases/whole-skill-mockup-refine` | Executes the full annotation-driven refine path when Direct Mode selects the refine flow. | Mockup refine when `chosen_variant_path` and `annotations_path` are both present and `composition_maps_path` is absent. | yes | chosen_variant_path, annotations_path, content_path, output_path, design_system_path | `final.html`, `_applied-annotations.json`, execution log |
 | `phases/whole-skill-page-mockups` | Executes the full page mockup composition path when Direct Mode selects the page flow. | Page mockups composition when `chosen_variant_path` and `composition_maps_path` are both present. | yes | chosen_variant_path, composition_maps_path, component_library_path, content_path, output_path, design_system_path, pages | page HTML files, notes, execution log |
 | `prep/page-planner` | Reads IA, component library, chosen variant, and composition maps, then writes page assignments. | Page Mockups Mode needs prep before page builds. | yes | master_handoff_path, composition_maps_path | `_page-assignments.yaml`, execution log |
 | `prep/variant-planner` | Loads handoff, tokens, industry research, and DNA choices, then writes variant assignments. | Homepage Variant Exploration needs prep before variant builds. | yes | master_handoff_path | `_variant-assignments.yaml`, `_batch-assignments.yaml`, execution log |
@@ -137,7 +141,7 @@ See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contrac
 
 When `handoff.subroutines` is non-empty, execute the listed targets in array order with no substitution. Run startup first, then read each `subroutines/<partition>/<name>.md` file and execute it inline. Do not reorder, skip, replace, or fall back to a whole-skill path.
 
-When `handoff.subroutines` is omitted or empty, local-plan from `handoff.objective` plus resolved inputs. Choose `phases/whole-skill-page-mockups` when both `chosen_variant_path` and `composition_maps_path` are present. Choose `phases/whole-skill-homepage-variants` when both are absent. Halt with `NEEDS_CLARIFICATION` only when the objective and inputs do not identify a safe advertised route.
+When `handoff.subroutines` is omitted or empty, local-plan from `handoff.objective` plus resolved inputs. Choose `phases/whole-skill-page-mockups` when both `chosen_variant_path` and `composition_maps_path` are present. Choose `phases/whole-skill-mockup-refine` when `chosen_variant_path` and `annotations_path` are both present and `composition_maps_path` is absent. Choose `phases/whole-skill-homepage-variants` when both are absent. Halt with `NEEDS_CLARIFICATION` only when the objective and inputs do not identify a safe advertised route.
 
 Record local planning with this shape:
 
@@ -158,6 +162,7 @@ execution_log_entry:
 | Photo path containment | Compute photo paths relative to output files and verify they resolve under `media_path`. | `build/variant-builder`, `build/page-builder`, `finalize/variant-assembler` |
 | Page mode lock | Page Mockups Mode preserves the chosen variant aesthetic and component classes. | `prep/page-planner`, `build/page-builder`, `finalize/page-assembler` |
 | Output contracts | Preserve variant HTML, notes, and photo treatment deliverables. | `finalize/variant-assembler`, `finalize/page-assembler` |
+| Refine shared-string parity | Every applied content edit writes one shared replacement string into both the HTML and the paired writer deliverable in the same step. | `phases/whole-skill-mockup-refine` |
 
 ## Prohibited Operations
 
@@ -168,6 +173,7 @@ execution_log_entry:
 | Generic AI aesthetics | The skill exists to produce specific, memorable design directions. | `libraries/aesthetic-doctrine.md`, `build/variant-builder` |
 | Inventing component classes in page mode | Component library is authoritative after variant selection. | `build/page-builder` |
 | Sibling dispatch from leaf subroutines | Subroutines are execution procedures, not miniature orchestrators. | all subroutines |
+| Layout redesign under refine | Refine preserves the base variant's section inventory and order; structural change requests route to the operator. | `phases/whole-skill-mockup-refine` |
 
 ## Final Verification
 

@@ -1,0 +1,105 @@
+{
+  "pulledAtMs": 1751500800000,
+  "pulledAtIso": "2026-07-03T00:00:00.000Z",
+  "profile": "fixture",
+  "source": { "apiBaseUrl": "https://lens.example.com" },
+  "project": {
+    "id": "proj-fixture",
+    "name": "Bright Harbor Plumbing",
+    "primaryHost": "example.com",
+    "openCount": 6,
+    "annotationsUpdatedAt": 1751500700000
+  },
+  "filters": { "status": "open", "url": null },
+  "annotations": [
+    {
+      "id": "a1",
+      "pageUrl": "https://example.com/",
+      "pageTitle": "Bright Harbor Plumbing",
+      "targetType": "element",
+      "target": { "kind": "element", "css_selector": ".hero" },
+      "comment": "Make the hero background the darker brand navy.",
+      "status": "open",
+      "createdAt": 1751500100000,
+      "updatedAt": 1751500100000,
+      "resolvedAt": null
+    },
+    {
+      "id": "a2",
+      "pageUrl": "https://example.com/",
+      "pageTitle": "Bright Harbor Plumbing",
+      "targetType": "text",
+      "target": {
+        "kind": "text",
+        "exact": "We aim to offer same-day service when schedules allow.",
+        "prefix": "fixes leaks before they spread.",
+        "suffix": "Call today"
+      },
+      "comment": "Say we guarantee same-day service for emergency calls placed before noon.",
+      "status": "open",
+      "createdAt": 1751500200000,
+      "updatedAt": 1751500200000,
+      "resolvedAt": null
+    },
+    {
+      "id": "a3",
+      "pageUrl": "https://example.com/",
+      "pageTitle": "Bright Harbor Plumbing",
+      "targetType": "element",
+      "target": { "kind": "element", "css_selector": ".services" },
+      "comment": "Something feels off here.",
+      "status": "open",
+      "createdAt": 1751500300000,
+      "updatedAt": 1751500300000,
+      "resolvedAt": null
+    },
+    {
+      "id": "a4",
+      "pageUrl": "https://example.com/about",
+      "pageTitle": "About",
+      "targetType": "text",
+      "target": { "quote": "About our team" },
+      "comment": "Tighten this intro.",
+      "status": "open",
+      "createdAt": 1751500400000,
+      "updatedAt": 1751500400000,
+      "resolvedAt": null
+    },
+    {
+      "id": "a5",
+      "pageUrl": "https://example.com/",
+      "pageTitle": "Bright Harbor Plumbing",
+      "targetType": "element",
+      "target": {
+        "kind": "element",
+        "css_selector": ".hero img",
+        "replacement_image": {
+          "url": "https://cdn.example.com/img/hero-2.jpg",
+          "format": "jpeg",
+          "width": 1600,
+          "height": 900,
+          "source_size": 120000,
+          "final_size": 80000,
+          "uploaded_at": 1751500000000
+        }
+      },
+      "comment": "Swap in the new hero photo.",
+      "status": "open",
+      "createdAt": 1751500500000,
+      "updatedAt": 1751500500000,
+      "resolvedAt": null
+    },
+    {
+      "id": "a6",
+      "pageUrl": "https://example.com/",
+      "pageTitle": "Bright Harbor Plumbing",
+      "targetType": "element",
+      "target": { "kind": "element", "css_selector": "#testimonial-carousel" },
+      "comment": "Move this carousel up.",
+      "status": "open",
+      "createdAt": 1751500600000,
+      "updatedAt": 1751500600000,
+      "resolvedAt": null
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "variant_sha256": "a619e34616459cf69578b196190f08e4bee8a3d13fb7d3304fce13d280739587",
+  "rounds": [
+    {
+      "round": 1,
+      "snapshot": "snapshots/round-1.json",
+      "dispositions": {
+        "a1": "applied_design",
+        "a2": "applied_content",
+        "a3": "needs_operator",
+        "a4": "out_of_scope",
+        "a5": "applied_design",
+        "a6": "needs_operator"
+      }
+    },
+    {
+      "round": 2,
+      "snapshot": "snapshots/round-2.json",
+      "dispositions": {
+        "a1": "already_applied",
+        "a2": "needs_operator"
+      }
+    }
+  ]
+}

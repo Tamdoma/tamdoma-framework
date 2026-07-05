@@ -1,0 +1,72 @@
+{
+  "$schema": "applied-annotations-v1",
+  "rounds": [
+    {
+      "round": 1,
+      "base_file": "variant-01-clean.html",
+      "snapshot_pulled_at": "2026-07-03T00:00:00.000Z",
+      "page_scope": "https://example.com/",
+      "entries": [
+        {
+          "id": "a1",
+          "fingerprint": "a4cf85adad581c5bd9c6f1701771654be4b1bf8a7243712c3921cb99e3381f09",
+          "disposition": "applied_design",
+          "section_ids": ["hero"]
+        },
+        {
+          "id": "a2",
+          "fingerprint": "787a8d80c1dabed8a5f685122d9993abbf4513e56d81f9db1db09df7fa6b8a39",
+          "disposition": "applied_content",
+          "applied_text": "We guarantee same-day service for every emergency call placed before noon.",
+          "section_ids": ["services"]
+        },
+        {
+          "id": "a3",
+          "fingerprint": "94a303eba9740a194cc9779765043bb5fe8a1aeb4c55f2471d9a88edf5433a78",
+          "disposition": "needs_operator",
+          "reason": "Ambiguous comment: does not resolve to a design or content edit."
+        },
+        {
+          "id": "a4",
+          "fingerprint": "ee228ed29378bff5cc19407f914b832863dc1717c6d985371e6c058695d5a5d7",
+          "disposition": "out_of_scope",
+          "reason": "pageUrl https://example.com/about does not map to the refined page."
+        },
+        {
+          "id": "a5",
+          "fingerprint": "1d3c57164b8a6ba542d4ab78ee338f19e7178b5d0277445c79b9f43481bcd091",
+          "disposition": "applied_design",
+          "section_ids": ["hero"]
+        },
+        {
+          "id": "a6",
+          "fingerprint": "adb7c18fa246bb3df76d3600ca5b3751147b5cfd7d18c04df68da4f031cfe814",
+          "disposition": "needs_operator",
+          "reason": "Locator \"#testimonial-carousel\" resolves to nothing in the base HTML."
+        }
+      ],
+      "touched_files": ["final.html", "homepage.md"]
+    },
+    {
+      "round": 2,
+      "base_file": "final.html",
+      "snapshot_pulled_at": "2026-07-05T00:00:00.000Z",
+      "page_scope": "https://example.com/",
+      "entries": [
+        {
+          "id": "a1",
+          "fingerprint": "a4cf85adad581c5bd9c6f1701771654be4b1bf8a7243712c3921cb99e3381f09",
+          "disposition": "already_applied"
+        },
+        {
+          "id": "a2",
+          "fingerprint": "2a37948f8c99f7a1113fffaaa4ada2b8fdebf7c98c352a3c512dfba1d6b857b0",
+          "disposition": "needs_operator",
+          "previous_fingerprint": "787a8d80c1dabed8a5f685122d9993abbf4513e56d81f9db1db09df7fa6b8a39",
+          "reason": "Known annotation changed after it was applied; operator must confirm the new intent."
+        }
+      ],
+      "touched_files": ["final.html"]
+    }
+  ]
+}

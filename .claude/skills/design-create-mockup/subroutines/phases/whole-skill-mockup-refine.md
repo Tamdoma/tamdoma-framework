@@ -1,0 +1,217 @@
+---
+name: phases/whole-skill-mockup-refine
+parent_skill: design-create-mockup
+version: "1.0.0"
+description: |
+  Execute the full mockup refine path when Direct Mode selects
+  the annotation-driven refine flow for a chosen variant.
+inputs:
+  required:
+    - key: chosen_variant_path
+      type: path
+      description: "Path to the client-chosen variant HTML (round 1) or the prior final.html (round N re-entry)"
+    - key: annotations_path
+      type: path
+      description: "Path to the pulled Lens annotation snapshot JSON (annotations.latest.json shape)"
+    - key: content_path
+      type: path
+      description: "Path to content deliverable directory (manifest.yaml + page files)"
+    - key: output_path
+      type: path
+      description: "Where refined deliverables live (directory containing the chosen variant)"
+    - key: design_system_path
+      type: path
+      description: "Path to design system with tokens.yaml"
+  optional:
+    - key: pages
+      type: array
+      description: "Advisory page list only; page identity is fixed by chosen_variant_path and the writer manifest"
+    - key: media_path
+      type: path
+      description: "Path to user-provided photos directory"
+outputs:
+  - key: final_html
+    type: path
+    description: "final.html written beside the chosen variant"
+  - key: applied_annotations
+    type: path
+    description: "_applied-annotations.json manifest with one appended round block per refine round"
+  - key: execution_log
+    type: path
+    description: "Execution log written to handoff output path"
+---
+
+# Subroutine: phases/whole-skill-mockup-refine
+
+## Purpose
+
+Run the full mockup refine path when `chosen_variant_path` and `annotations_path` are both present and `composition_maps_path` is absent. Turn the chosen variant plus the pulled Lens annotation snapshot into the canonical `final.html`, a page-scoped content write-back, and an appended `_applied-annotations.json` round block. This is a leaf-static executable subroutine. It does not declare a selected-target array and does not invoke sibling subroutines through Task or Agent.
+
+Prohibition-level rules for this contract:
+
+- **Layout identity**: the refined page keeps the same section inventory in the same order as its base. Refine never redesigns layout.
+- **One-shared-string parity**: every applied content edit derives exactly one accepted replacement string and writes that same string into both the HTML and the paired writer deliverable in the same step. No later pass rewrites either surface without re-syncing both.
+- **Never re-apply on changed fingerprint**: a known annotation id whose fingerprint changed routes to `needs_operator`; it is never re-applied.
+- **Never silently drop an annotation**: every annotation in the snapshot receives a recorded disposition.
+
+## Bundled Phase Order
+
+Documentation only; execute the process below inline.
+
+1. Load handoff and validate refine inputs.
+2. Normalize annotations, load prior manifest rounds, compute fingerprints.
+3. Filter to page scope and diff against prior rounds.
+4. Classify each remaining annotation.
+5. Apply design edits, then content edits with dual write-back.
+6. Write `final.html`, append the manifest round block.
+7. Render the operator checkpoint list and re-run content coverage.
+8. Write execution log.
+
+## Process
+
+### Step 0: Load Handoff (BLOCKING)
+
+**CRITICAL: This step runs FIRST before any other work.**
+
+1. Read handoff JSON from `$ARGUMENTS`
+2. If `$ARGUMENTS` is empty: `HALT: MISSING_INPUT: [handoff_path]`
+3. Validate `$schema` is `handoff-v1`
+4. Extract `handoff.inputs.*` for all input paths
+5. Extract output paths:
+   - `handoff.outputs.log_path` (required)
+   - `handoff.outputs.deliverable_dir` (refined mockup output directory)
+6. If handoff is invalid or missing required fields: `HALT: INVALID_HANDOFF`
+
+### Step 1: Validate Refine Inputs (BLOCKING)
+
+Before proceeding, verify ALL required inputs:
+
+- [ ] Chosen variant HTML: [path or MISSING]
+- [ ] Annotations snapshot: [path or MISSING]
+- [ ] Content path: [path or MISSING]
+- [ ] Design system path: [path or MISSING]
+- [ ] Output path: [path or MISSING]
+
+If ANY required input is MISSING:
+1. DO NOT proceed with invented data
+2. Return immediately: "HALT: MISSING_INPUT: [list of missing]"
+
+Then validate input content:
+
+- `chosen_variant_path` must be either one of the produced variant HTML files (round 1) or a prior `final.html` (round N re-entry). Re-entry against `final.html` is valid **only when a prior `_applied-annotations.json` exists beside it**. If `chosen_variant_path` names a `final.html` with no `_applied-annotations.json` beside it: `HALT: CORRUPTED_REFINE_FOLDER -- final.html exists without _applied-annotations.json; the folder was manually produced or half-written. Restore the manifest or restart from the original chosen variant.`
+- `annotations_path` must parse as a Lens pull snapshot (JSON object with an `annotations` array). If it does not parse or lacks the array: `HALT: INVALID_ANNOTATIONS_ARTIFACT`
+- `content_path/manifest.yaml` must parse and resolve the writer deliverable for the refined page. If it does not: `HALT: MISSING_INPUT: [content manifest]`
+- `tokens.yaml` must resolve under `design_system_path`.
+
+`pages` is NOT a required input. Page identity is fixed by `chosen_variant_path` and the writer manifest; treat `pages` as optional advisory only and never halt on its absence.
+
+### Step 2: Normalize Annotations And Load Prior Rounds
+
+Load the snapshot from `annotations_path`. Annotations arrive in one of two target shapes: the framework snapshot union (`targetType` of `element` / `text` / `page` with a free-form `target` object) or the live `kind`-discriminated product shape (text targets with `exact` / `prefix` / `suffix`, element targets with `css_selector` / `xpath` / `attrs` / `old_content`). Normalize both shapes ONCE into one internal record per annotation:
+
+- `id`
+- `pageUrl`
+- requested-edit kind (from `targetType` / `target.kind`)
+- resolved locator (text quote or exact/prefix/suffix; element selector, xpath, attrs, or old content)
+- replacement images (`target.replacement_image` / `target.replacement_images`, hosted URLs)
+- `comment`
+- fingerprint (recipe below)
+
+Every later step consumes only this internal record. No later step re-reads raw target shapes.
+
+Load ALL prior round blocks from `_applied-annotations.json` beside the chosen variant when the file exists (round N re-entry). Round 1 has no prior manifest.
+
+**Fingerprint recipe (pinned).** The fingerprint is the SHA-256 hex digest of the canonical JSON serialization — object keys sorted recursively, no insignificant whitespace — of the object `{comment, targetType, target}` taken from the snapshot annotation. Volatile fields (`status`, `updatedAt`, `resolvedAt`, `pageTitle`) are excluded. `replacement_image(s)` live inside `target`, so image swaps are covered without a special case. The executable owner of this recipe is `scripts/verify-refine-fixtures.ts`; the prose here and that runner must never diverge.
+
+### Step 3: Page-Scope Filter
+
+Map each annotation's `pageUrl` to the page identity of the chosen base (from `chosen_variant_path` and the writer manifest). Annotations whose `pageUrl` does not map to the refined page are recorded with disposition `out_of_scope` — never applied, never silently dropped.
+
+### Step 4: Re-Entry Diff
+
+For each in-scope annotation, diff against the ids recorded in prior manifest rounds:
+
+- Known id + identical fingerprint → disposition `already_applied`. Do not touch the HTML or content again.
+- Known id + changed fingerprint → disposition `needs_operator`, recording both the prior fingerprint (`previous_fingerprint`) and the new one. NEVER re-apply a changed annotation.
+- Unknown id → continue to classification.
+
+### Step 5: Classification
+
+Classify each remaining annotation from its internal record:
+
+- `design` — visual-only change: spacing, color, typography treatment, media swap via `replacement_image(s)` hosted URL. Applied in Step 6.
+- `content` — wording change to prose the writer deliverable owns. Applied in Step 7.
+- `ambiguous` — the comment does not clearly resolve to a design or content edit → disposition `needs_operator`.
+- Out-of-contract requests (new sections, section reordering, layout redesign) → disposition `needs_operator`.
+- Non-resolving locators — the resolved locator matches nothing in the base HTML → disposition `needs_operator`, quoting the locator verbatim in the manifest entry reason.
+
+### Step 6: Apply Design Edits
+
+Apply each `design` annotation to a working copy of the base HTML. Never edit the base variant file itself.
+
+**PROHIBITED: layout redesign.** The refined page must keep the same section inventory in the same order as its base. Design edits adjust presentation within that fixed structure; media swaps replace the asset in place.
+
+### Step 7: Apply Content Edits (Dual Write-Back)
+
+For each `content` annotation:
+
+1. Resolve the paired writer deliverable from the writer manifest per-unit `path` under `content_path`. Never hardcode the content file path.
+2. Derive ONE accepted replacement string for the edit.
+3. Write that same string into the HTML working copy and into the writer deliverable's content region — before the `<!-- METADATA -->` delimiter — in the same step.
+4. Preserve the writer file's frontmatter, `<!-- section: {id} -->` markers, heading hierarchy, and section order.
+
+**PROHIBITED**: any pass that rewrites either surface afterward without re-syncing both from the shared string.
+
+### Step 8: Write final.html And Append The Manifest Round Block
+
+Write the refined HTML to `final.html` in the directory of `chosen_variant_path` — the exact path blueprints consume. Never write a parallel output path.
+
+Append one round block to `_applied-annotations.json` beside `final.html`, creating the file on round 1. Prior round blocks are never rewritten or removed. Round block shape:
+
+```json
+{
+  "round": 1,
+  "base_file": "variant-02-luxury.html",
+  "snapshot_pulled_at": "[snapshot pulledAtIso]",
+  "page_scope": "[refined page identity]",
+  "entries": [
+    {
+      "id": "[annotation id]",
+      "fingerprint": "[sha256 hex per the pinned recipe]",
+      "disposition": "applied_design",
+      "reason": "[required for needs_operator; quotes non-resolving locators verbatim]",
+      "previous_fingerprint": "[required when needs_operator is due to a changed fingerprint]",
+      "applied_text": "[required for applied_content: the one shared replacement string]",
+      "section_ids": ["[touched section ids when known]"]
+    }
+  ],
+  "touched_files": ["final.html", "[writer deliverable relative path when content was applied]"]
+}
+```
+
+Dispositions are exactly this snake_case enum: `applied_design`, `applied_content`, `needs_operator`, `out_of_scope`, `already_applied`. Every annotation in the snapshot appears in the round block with exactly one disposition. `touched_files` never includes a base variant source file.
+
+### Step 9: Operator Checkpoint List
+
+Render the operator checkpoint list from the just-written manifest round block's `needs_operator` entries — id, reason, and comment for each. One source of truth (the manifest), two surfaces (the manifest entry and this rendered list). Do not compile the list from working memory.
+
+### Step 10: Content Coverage Re-Run (BLOCKING)
+
+Run `test-verify/verify/mockup-content-coverage` against the refined pairing (`final.html` + the writer deliverable). A coverage failure is a HALT, not a warning: `HALT: REFINE_COVERAGE_FAILURE -- [failing paragraphs]`.
+
+### Final Step: Write Execution Log
+
+Write log exactly to: `handoff.outputs.log_path`
+
+Log must include:
+- **Summary**: Round number, base file, annotation counts per disposition
+- **Deliverables Created**: Paths to `final.html`, `_applied-annotations.json`, and any touched writer deliverable
+- **Decisions**: Classification calls, ambiguity routing, locator failures
+- **Handoff Notes**: Open `needs_operator` items for the next round
+
+## Return
+
+```
+DONE
+Log: [handoff.outputs.log_path]
+```
