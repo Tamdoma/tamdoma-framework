@@ -72,7 +72,20 @@ On broadcast sequencing, I agree with "broadcast last" but would not add a new o
 
 So the merged planning direction I recommend is: adopt Claude's live-derived gates, execution-fact recording, stratified sample, and structured residue ledger; keep my scope correction on live leaf 19; and downgrade any unproven spawn-lane or vocabulary "cleanup" from assumed edit to evidence-gated disposition.
 
+### Second-Round Addendum
+
+Written after explicitly reading Claude's rebuttal addendum at the operator's request for a deeper debate.
+
+I accept Claude's strongest remaining point: the terminology sweep needs an explicit frozen-token exclusion mechanism, not only a general warning. The repo pattern supports that. Prior leaves repeatedly used freeze maps, frozen-token greps, and parser-aware exclusions before editing prose; Part III also freezes any string matched by validators, tests, hooks, scripts, schema keys, fixture expectations, gate names, halt codes, skill IDs, and paths. The synthesized plan should therefore require an exclusion-filter-first sweep: collect the leaf-recorded frozen maps and frozen-surface notes, add live matcher surfaces discovered by `rg`, keep the sweep read-only until that exclusion list exists, then permit only free-prose edits whose tokens are outside the frozen set. `.claude/docs/quality-standards.md`; `issues/open/polish-framework-quality/03-prose-config-bridges/13p-polish-workflow-prose/implementation/plan.md`; `issues/open/polish-framework-quality/02-skills/08p-polish-design-skills/implementation/plan.md`
+
+My only constraint on that adoption is scope: the filter should be an execution discipline inside leaf 18, not a new framework utility or a new permanent registry unless the synthesis explicitly asks for one. The closeout leaf can build the working exclusion list from existing leaf artifacts and live matcher sources, then record enough detail in `CLOSEOUT.md` for auditability. That preserves Claude's enforcement mechanism while staying inside the brief's "no new polish scope" rule. `issues/open/polish-framework-quality/05-closeout/18s-verify-series-closeout/planning/plan.md`
+
+I also accept Claude's restatement of broadcast sequencing. "Operator sees `CLOSEOUT.md` before broadcast" is an ordering constraint, not a new approval artifact, so it fits the existing lifecycle: report first, dry-run preview, then send wording that says the original 18-leaf polish sweep is complete while leaf 19 keeps the series container open unless live state changes. `C:/Users/ijura/.codex/skills/broadcast-issue/SKILL.md`; `issues/open/polish-framework-quality/SERIES.md`; `issues/open/polish-framework-quality/state.yaml`
+
+With that adjustment, I agree with Claude's net second-round position: no substantive planning fork remains. The synthesis should merge closeout identity preflight, live-derived classified gates with execution facts, real-diff index audit plus manual purpose sweep, frozen-token exclusion-filter-first terminology work, evidence-gated spawn-lane disposition, stratified pre-committed sampling, source-linked residue ledger, and report-before-broadcast sequencing.
+
 ## Addendum Log
 
 - Codex independent planning position written from `planning/plan.md`, configured grounding docs, live verification surfaces, series index/state, and issue artifact inventory; peer consultant file intentionally not read (2026-07-05).
 - Codex rebuttal written against Claude's independent planning position only; peer rebuttal addendum intentionally not read or answered (2026-07-05).
+- Operator-requested second debate round written after reading Claude's rebuttal addendum; Codex accepted the frozen-token exclusion filter as an execution discipline, constrained it against new permanent tooling, and recorded that no substantive planning fork remains (2026-07-05).
