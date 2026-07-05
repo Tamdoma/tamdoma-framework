@@ -66,17 +66,17 @@ Pending.
 
 ## Regression Checklist
 
-- [ ] All four pair diffs empty after swap normalization (`AskUserQuestion` ↔ `request_user_input` and Claude↔Codex role text are the only documented swaps); comparison is a filesystem diff of the two global copies — repo-scoped `git --no-pager diff` is supplementary only, to confirm no repo surface changed at all.
-- [ ] Frozen delivery sentences byte-identical pre/post edit in both mirrors (batched delivery, no per-question loops, free-text escape, recommended-option-first).
-- [ ] Zero-question termination sentence intact; gate remains default-off.
-- [ ] Forbidden-regression greps clean: `self-rate` / self-rating language, per-question delivery language, design-tree walking, new lifecycle fields, new payload fields, extra broadcast logging.
-- [ ] Locked templates, forbidden-term scan list, five consequence surfaces, footer/label formats byte-unchanged.
-- [ ] No new subheading in any edited file.
-- [ ] Assumption-ledger tags appear exactly once (grep count); `## Synthesis Rule` carries at most a cross-reference.
-- [ ] implement-issue grep proves exactly one deviation rule; the "material to later review" recording obligation survives inside the new wording.
-- [ ] explain-issue quiz paragraph contains "self-check" and no gate claim; default output shape unchanged when not invoked.
-- [ ] broadcast-issue `## Message Rules` gained exactly one bullet (or a deferral is recorded); no payload or logging changes.
-- [ ] Beginner-first sentence present unmodified in both mirrors (text-keyed); every added question-surface sentence honors it.
+- [x] All four pair diffs empty after swap normalization (`AskUserQuestion` ↔ `request_user_input` and Claude↔Codex role text are the only documented swaps); comparison is a filesystem diff of the two global copies — repo-scoped `git --no-pager diff` is supplementary only, to confirm no repo surface changed at all.
+- [x] Frozen delivery sentences byte-identical pre/post edit in both mirrors (batched delivery, no per-question loops, free-text escape, recommended-option-first).
+- [x] Zero-question termination sentence intact; gate remains default-off.
+- [x] Forbidden-regression greps clean: `self-rate` / self-rating language, per-question delivery language, design-tree walking, new lifecycle fields, new payload fields, extra broadcast logging.
+- [x] Locked templates, forbidden-term scan list, five consequence surfaces, footer/label formats byte-unchanged.
+- [x] No new subheading in any edited file.
+- [x] Assumption-ledger tags appear exactly once (grep count); `## Synthesis Rule` carries at most a cross-reference.
+- [x] implement-issue grep proves exactly one deviation rule; the "material to later review" recording obligation survives inside the new wording.
+- [x] explain-issue quiz paragraph contains "self-check" and no gate claim; default output shape unchanged when not invoked.
+- [x] broadcast-issue `## Message Rules` gained exactly one bullet (or a deferral is recorded); no payload or logging changes.
+- [x] Beginner-first sentence present unmodified in both mirrors (text-keyed); every added question-surface sentence honors it.
 
 ## Rollout Notes
 
@@ -106,3 +106,5 @@ All eleven techniques present in both mirrors per the edit-target map (item 11 a
 
 - Scaffold created at leaf materialization (2026-07-05).
 - Implementation synthesis 2026-07-05 from both independent positions and both rebuttal addendums: scaffold rewritten into this execution brief. Merged rulings — per-pair edit→swap→diff cadence pinned (Codex's either/or tightened; `.claude`-first demoted to allowed default per Codex); Step 0 dirty-pair handling softened from unconditional stop to inspect-classify-note, stop only when mirror-safe editing is impossible (Codex); ledger pinned to `## Plan Editing Rule` and quiz pinned to one `## Default Output Shape` paragraph with the rule-block variant struck (Claude); pair verification moved from repo git diff to filesystem comparison of the global mirrors (Claude); forbidden-regression grep list and quality-standards citation adopted (Codex); frozen-sentence byte-compare adopted as the preservation mechanism (Claude). No operator fork remained.
+- Implementation executed 2026-07-05: all eleven techniques landed in both mirrors per the edit-target map; Step 0 pre-flight found the consult-issue pair clean modulo documented swaps (no reconciliation needed); item 11 landed as one bullet — the deferral clause did not fire; all four pair diffs empty after swap normalization; frozen delivery sentences byte-identical pre/post in both mirrors.
+- Deferred finding (recorded per `## Rollout Notes`): the implementation-phase blindspot gate — a grill-gate mirror for `I-draft` — remains deliberately deferred and is not part of this leaf.
