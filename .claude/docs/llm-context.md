@@ -55,7 +55,7 @@ Subroutines are techniques loaded inside a skill. They pass their own gates: sin
 
 **design/** — visual identity and UI
 - `design-create-design-system` — Define color palette, typography, Tailwind design tokens
-- `design-create-mockup` — Create homepage variant mockups as HTML/Tailwind prototypes
+- `design-create-mockup` — Create homepage variant mockups as HTML/Tailwind prototypes; refine a chosen variant into `final.html` from a Lens annotation snapshot
 - `design-create-components` — Extract reusable component library from a chosen mockup
 - `design-create-compositions` — Produce per-page composition maps linking content to components
 
