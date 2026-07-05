@@ -1,0 +1,14 @@
+{
+  "$schema": "handoff-v1",
+  "objective": "Take the audited mockup variants to a client-ready Lens review link.",
+  "subroutines": ["connectors/doctor", "connectors/provision", "connectors/publish"],
+  "inputs": {
+    "project_name": "Fixture Client Site",
+    "mockup_host": "mockups.fixture.example",
+    "variants_dir": ".claude/skills/dev-lens-connector/fixtures/gallery/variants",
+    "deliverable_dir": ".temp/fixtures/lens-connector/deliverable"
+  },
+  "outputs": {
+    "log_path": ".temp/fixtures/lens-connector/client-review.log.md"
+  }
+}

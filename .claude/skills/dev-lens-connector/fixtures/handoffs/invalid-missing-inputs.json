@@ -1,0 +1,9 @@
+{
+  "$schema": "handoff-v1",
+  "objective": "Provision is targeted but project_name and mockup_host are absent.",
+  "subroutines": ["connectors/provision"],
+  "inputs": {},
+  "outputs": {
+    "log_path": ".temp/fixtures/lens-connector/invalid.log.md"
+  }
+}

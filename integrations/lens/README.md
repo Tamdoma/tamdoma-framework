@@ -10,6 +10,7 @@
 - `bun run integration lens ensure-project --name <project-name> --confirmed-by-user true`
 - `bun run integration lens ensure-review-link --start-url <url> [--label <label>] --confirmed-by-user true`
 - `bun run integration lens mint-key`
+- `bun run integration lens partner`
 - `bun run integration lens project`
 - `bun run integration lens pull`
 - `bun run integration lens resolve --id <annotation-id> --confirmed-by-user true`
@@ -34,11 +35,11 @@ Project set — consumed by the runner commands. Project API keys start with `le
 - `LENS_PROJECT_API_KEY_PROD`
 - `LENS_PROJECT_ID_PROD`
 
-Partner set — bootstrap/automation credential consumed command-locally by `mint-key`, `rotate-key`, and the four `ensure-*` provisioning commands (declared as `profiles.prod.credentials.partner_api_key_env`; profile resolution itself never reads it). Partner API keys start with `lenspp_`:
+Partner set — bootstrap/automation credential consumed command-locally by `mint-key`, `rotate-key`, `partner`, and the four `ensure-*` provisioning commands (declared as `profiles.prod.credentials.partner_api_key_env`; profile resolution itself never reads it). Partner API keys start with `lenspp_`:
 
 - `LENS_PARTNER_API_KEY_PROD`
 
-`mint-key`, `rotate-key`, and the four `ensure-*` commands are credential-tolerant: they run without `LENS_PROJECT_API_KEY_PROD` because they run before it exists (or produce it).
+`mint-key`, `rotate-key`, `partner`, and the four `ensure-*` commands are credential-tolerant: they run without `LENS_PROJECT_API_KEY_PROD` because they run before it exists (or produce it).
 
 ## How Agents Reach Lens
 
@@ -66,11 +67,12 @@ Scopes the runner commands need:
 - `annotations.read` — `GET /v1/projects/{projectId}/annotations`
 - `annotations.resolve` — `PATCH /v1/projects/{projectId}/annotations/{annotationId}`
 
-`mint-key`, `rotate-key`, and the four `ensure-*` commands skip the runner-managed exchange and exchange the partner key command-locally instead, each with its minimal scope set:
+`mint-key`, `rotate-key`, `partner`, and the four `ensure-*` commands skip the runner-managed exchange and exchange the partner key command-locally instead, each with its minimal scope set:
 
 | Command | Requested scopes |
 | --- | --- |
 | `mint-key` | `projects.read`, `keys.read` |
+| `partner` | `partner.read` (read-only partner-record view; never mutates) |
 | `rotate-key` | `projects.read`, `keys.read`, `keys.manage` |
 | `ensure-project` | `projects.read`, `projects.write` |
 | `ensure-domain` | `partner.read`, `domains.read`, `domains.write` (`partner.read` because the command sources the host from the partner record) |

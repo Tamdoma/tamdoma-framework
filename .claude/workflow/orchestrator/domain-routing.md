@@ -29,6 +29,7 @@ Admin skills are intentionally excluded. They are orchestrator tools, not specia
 | Domain | Owning Skill(s) | Qualifying Work Signals | Discriminator |
 |--------|------------------|-------------------------|---------------|
 | Astro website implementation | `dev-build-astro` | Astro pages/components, content separation, Svelte islands, Tailwind mockup translation, focused Astro code changes | Use for Astro projects; for a focused existing-project change, invoke `targeted/apply-change` and pass the requested change through `objective` |
+| Lens client review connectivity | `dev-lens-connector` | Lens doctor/provisioning, mockup review publishing, review-link management, annotation snapshot pulls, confirmed batch resolves | Use for operating the Lens review loop through the integration runner; mockup refinement from annotations stays with `design-create-mockup` |
 
 ## Meta Domains
 

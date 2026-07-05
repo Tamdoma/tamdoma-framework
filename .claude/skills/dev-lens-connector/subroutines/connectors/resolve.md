@@ -1,0 +1,72 @@
+---
+name: connectors/resolve
+parent_skill: dev-lens-connector
+version: "1.0.0"
+description: |
+  Consume the refine round's _applied-annotations.json manifest, collect one
+  explicit operator confirmation covering the enumerated id set, dispatch N
+  single-id guarded resolves, and record per-id outcomes with a
+  continue-then-HALT partial-failure contract.
+inputs:
+  required:
+    - key: deliverable_dir
+      type: path
+      description: "Mockup deliverable folder owning `_lens-review/` state."
+    - key: applied_annotations_path
+      type: path
+      description: "Leaf 03's `_applied-annotations.json` manifest; read-only input."
+  optional:
+    - key: resolve_confirmed
+      type: boolean
+      description: "Explicit operator confirmation covering the enumerated id set."
+    - key: confirmed_ids
+      type: array
+      description: "The id set the operator confirmed; must equal the enumerated set when present."
+outputs:
+  - key: resolve_state
+    type: path
+    description: "`_lens-review/round-NNN/resolve.json` with per-id outcomes."
+---
+
+# Subroutine: connectors/resolve
+
+## Purpose
+
+Close the loop in Lens: resolve the annotations a refine round actually applied. The runner refuses `resolve` without exactly one `--id` and `--confirmed-by-user true` per dispatch, so batch resolution is by construction a skill-side loop — one operator confirmation covering the enumerated id set, then N single-id dispatches with per-id outcome recording. Never "optimize" this into a direct batch PATCH. This is a leaf-static executable subroutine.
+
+## Process
+
+### Step 1: Manifest Consumption (Read-Only, BLOCKING)
+
+Read `applied_annotations_path`. Absent or unreadable → `HALT: MISSING_APPLIED_ANNOTATIONS` naming the refine round (design-create-mockup `phases/whole-skill-mockup-refine`) as the producer. The manifest is leaf 03's surface: consume, never mutate. Enumerate the resolvable id set from the latest round block's entries with disposition `applied_design` or `applied_content`. Entries with `needs_operator`, `out_of_scope`, or `already_applied` are never resolved by this subroutine.
+
+### Step 2: Single Batch Confirmation (BLOCKING)
+
+Without `handoff.inputs.resolve_confirmed: true`, report the enumerated id set (id, disposition, comment excerpt) and `HALT: RESOLVE_CONFIRMATION_REQUIRED` — the operator reviews the enumeration and re-invokes with `resolve_confirmed: true`. When `confirmed_ids` is present it must equal the enumerated set exactly; any difference (the manifest changed between enumeration and confirmation) is `HALT: RESOLVE_CONFIRMATION_REQUIRED` reporting both sets. One confirmation covers the whole batch; there is no per-id confirmation.
+
+### Step 3: N Single-Id Guarded Dispatches (Continue-Then-HALT)
+
+For each confirmed id, in manifest order:
+
+```bash
+bun run integration lens resolve --id <id> --confirmed-by-user true
+```
+
+Record the per-id outcome (`resolved`, or the failure's `LensHttpError` status/code/message) and CONTINUE through failures — a mid-batch failure (expired token, transient 5xx) must not leave the remainder undispatched and Lens half-resolved silently.
+
+Idempotent re-run: treat resolving an already-resolved annotation as idempotent success. (Expected classification pending live verification at C-ready — the runner's actual already-resolved response behavior is a named open item; until verified, record such an outcome verbatim and classify it `resolved` when the response is a 2xx or a 4xx whose code names an already-resolved state.)
+
+### Step 4: Per-Id Outcomes Write
+
+Through `scripts/libraries/review-state.ts`, write `round-NNN/resolve.json` — the facts this subroutine owns: the confirmed id set, per-id outcomes, and the counts. Reference `applied_annotations_path`; never duplicate the manifest's dispositions. Atomic write; no secret values.
+
+### Step 5: Terminal HALT On Partial Failure
+
+After the full batch: when every id resolved, report the counts and finish. When any id failed, `HALT: LENS_RUNNER_COMMAND_FAILED` naming the failed ids explicitly and stating that re-running with the same manifest is safe (already-resolved ids are idempotent successes; only the failed ids will act).
+
+## Return
+
+```
+DONE
+Log: [handoff.outputs.log_path]
+```

@@ -5,6 +5,7 @@ import ensureMockupHost from './commands/ensure-mockup-host';
 import ensureProject from './commands/ensure-project';
 import ensureReviewLink from './commands/ensure-review-link';
 import mintKey from './commands/mint-key';
+import partner from './commands/partner';
 import project from './commands/project';
 import pull from './commands/pull';
 import resolve from './commands/resolve';
@@ -20,6 +21,7 @@ const lens: IntegrationModule = {
     'ensure-project': ensureProject,
     'ensure-review-link': ensureReviewLink,
     'mint-key': mintKey,
+    partner,
     project,
     pull,
     resolve,
@@ -27,7 +29,7 @@ const lens: IntegrationModule = {
   },
   writeCommands: ['resolve', 'rotate-key', 'ensure-project', 'ensure-domain', 'ensure-mockup-host', 'ensure-review-link'],
   artifactScopedCommands: ['pull'],
-  credentialTolerantCommands: ['mint-key', 'rotate-key', 'ensure-project', 'ensure-domain', 'ensure-mockup-host', 'ensure-review-link'],
+  credentialTolerantCommands: ['mint-key', 'rotate-key', 'ensure-project', 'ensure-domain', 'ensure-mockup-host', 'ensure-review-link', 'partner'],
   buildExchangePayload: buildLensExchangePayload,
   resolveArtifactId: resolveLensArtifactId
 };

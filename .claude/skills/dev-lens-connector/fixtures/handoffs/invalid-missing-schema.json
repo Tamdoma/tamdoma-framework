@@ -1,0 +1,7 @@
+{
+  "objective": "Missing the $schema field entirely.",
+  "inputs": {},
+  "outputs": {
+    "log_path": ".temp/fixtures/lens-connector/invalid.log.md"
+  }
+}
