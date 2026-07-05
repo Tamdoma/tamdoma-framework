@@ -1,6 +1,6 @@
 # Implementation Plan
 
-Status: Synthesized; awaiting operator approval to advance to I-ready.
+Status: Approved for execution (I-ready).
 
 ## Inherited Intent Snapshot
 
@@ -81,15 +81,15 @@ None yet.
 
 ## Regression Checklist
 
-- [ ] Registration: all four commands resolve by exact name; unknown names still fail.
-- [ ] Write guards: each of the four refuses without `--confirmed-by-user true` (parity with `resolve`).
-- [ ] Credential tolerance: each performs command-local partner exchange with exactly its Decision-recorded scopes; missing-credential behavior stays graceful per doctor conventions.
-- [ ] Idempotent no-op paths: existing project → no-op with identical ids and no key material; existing domain → `DOMAIN_EXISTS` success; set `mockup_host` → non-mutating report; matching active review link → reuse.
-- [ ] Reveal discipline: one-time key present in captured stdout, absent from result JSON, artifact JSON, and error text.
-- [ ] Artifact shapes: `<command>.latest.json` unscoped pre-id, under `<project-id>/` post-id; no collision with `annotations.latest.{json,md}`.
-- [ ] Existing six commands byte-stable; existing `shared.ts` exports unchanged.
-- [ ] `bun run hooks:typecheck` and `bun run hooks:verify` green.
-- [ ] Secret-env verifier only if any env declaration lane moves (none expected).
+- [x] Registration: all four commands resolve by exact name; unknown names still fail.
+- [x] Write guards: each of the four refuses without `--confirmed-by-user true` (parity with `resolve`).
+- [x] Credential tolerance: each performs command-local partner exchange with exactly its Decision-recorded scopes; missing-credential behavior stays graceful per doctor conventions.
+- [x] Idempotent no-op paths: existing project → no-op with identical ids and no key material; existing domain → `DOMAIN_EXISTS` success; set `mockup_host` → non-mutating report; matching active review link → reuse.
+- [x] Reveal discipline: one-time key present in captured stdout, absent from result JSON, artifact JSON, and error text.
+- [x] Artifact shapes: `<command>.latest.json` unscoped pre-id, under `<project-id>/` post-id; no collision with `annotations.latest.{json,md}`.
+- [x] Existing six commands byte-stable; existing `shared.ts` exports unchanged.
+- [x] `bun run hooks:typecheck` and `bun run hooks:verify` green.
+- [x] Secret-env verifier only if any env declaration lane moves (none expected).
 
 ## Rollout Notes
 
@@ -130,3 +130,4 @@ All four provisioning commands run against production Lens idempotently and guar
 
 - 2026-07-02: Scaffold created during wire-lens-review series materialization.
 - 2026-07-05: Implementation synthesis written from both independent implementation positions and both rebuttal addendums against the approved planning synthesis; four forks resolved (ensure-domain host sourcing merged with a recorded `partner.read` scope deviation; env-only project id; no mockup-host overwrite lane; typed status-aware error), Codex's error-context helper and no-dormant-flag positions adopted, Claude's single-id-authority and command-owned host sourcing adopted; no user choice outstanding.
+- 2026-07-05: Implementation complete with QA pass; pre-work openapi gate re-confirmed the pinned `/v1` shapes with no drift. Two recorded implementation notes: `export` was added to the existing `getProjectIdEnvName` in `shared.ts` so `ensure-project` prints the paste-into-`.env` line without a duplicate env-name resolver, and `ensure-domain`'s 409 `DOMAIN_EXISTS` path additionally lists domains to recover the existing domain id for the artifact (covered by its `domains.read` scope). Live smoke (Deliverable 5 / Rollout Notes) remains for the operator by design — every production write requires one operator confirmation.
