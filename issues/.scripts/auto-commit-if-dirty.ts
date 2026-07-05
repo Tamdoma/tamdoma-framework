@@ -29,7 +29,7 @@ function isIssueLifecyclePath(repoPath: string): boolean {
   return repoPath === "issues/open" || repoPath.startsWith("issues/open/");
 }
 
-function execGit(root: string, args: string[]): string {
+function execGitText(root: string, args: string[]): string {
   return execFileSync("git", ["-C", root, ...args], { encoding: "utf8" }).trim();
 }
 
@@ -51,11 +51,11 @@ function createFixtureRepo(): { root: string; worktreePath: string } {
   ].join("\n"));
   writeFixtureFile(root, "issues/open/sample/state.yaml", "slug: sample\nphase: I-ready\ncreated: '2026-05-31T08:17:17+02:00'\n");
   execFileSync("git", ["init"], { cwd: root, stdio: "ignore" });
-  execGit(root, ["config", "user.name", "Fixture"]);
-  execGit(root, ["config", "user.email", "fixture@example.com"]);
-  execGit(root, ["add", "."]);
-  execGit(root, ["commit", "-m", "fixture"]);
-  execGit(root, ["worktree", "add", "-b", "worktree-sample", "issues/worktrees/sample", "HEAD"]);
+  execGitText(root, ["config", "user.name", "Fixture"]);
+  execGitText(root, ["config", "user.email", "fixture@example.com"]);
+  execGitText(root, ["add", "."]);
+  execGitText(root, ["commit", "-m", "fixture"]);
+  execGitText(root, ["worktree", "add", "-b", "worktree-sample", "issues/worktrees/sample", "HEAD"]);
   return { root, worktreePath: path.join(root, "issues", "worktrees", "sample") };
 }
 
@@ -66,7 +66,7 @@ function runAutoCommit(execRoot: string, name: string, commitMessage: string): s
     throw new AutoCommitError(`Worktree not found at ${worktreePath}`);
   }
 
-  execGit(worktreePath, ["rev-parse", "--git-dir"]);
+  execGitText(worktreePath, ["rev-parse", "--git-dir"]);
   const status = execFileSync("git", ["-C", worktreePath, "status", "--porcelain=v1", "-z"], { encoding: "utf8" });
   const dirtyPaths = parsePorcelainPaths(status);
   if (dirtyPaths.length === 0) {
@@ -99,7 +99,7 @@ function runSelfTest(): void {
   const implementationFixture = createFixtureRepo();
   writeFixtureFile(implementationFixture.worktreePath, "src/feature.txt", "feature\n");
   assert(runAutoCommit(implementationFixture.root, "sample", "commit feature").includes("Auto-committed 1 file"), "expected implementation change to commit");
-  assert(execGit(implementationFixture.worktreePath, ["status", "--short"]).length === 0, "expected implementation worktree to be clean after commit");
+  assert(execGitText(implementationFixture.worktreePath, ["status", "--short"]).length === 0, "expected implementation worktree to be clean after commit");
 
   const ownDirtFixture = createFixtureRepo();
   writeFixtureFile(ownDirtFixture.worktreePath, "src/feature.txt", "feature\n");
@@ -107,8 +107,8 @@ function runSelfTest(): void {
   const ownDirtReport = runAutoCommit(ownDirtFixture.root, "sample", "commit feature");
   assert(ownDirtReport.includes("Auto-committed 1 file"), "expected eligible implementation change to commit with own issue dirt present");
   assert(ownDirtReport.includes("Skipped 1 issue-folder path"), "expected own issue dirt to be reported as skipped");
-  assert(execGit(ownDirtFixture.worktreePath, ["show", "--name-only", "--format=", "HEAD"]).includes("src/feature.txt"), "expected committed deliverable path");
-  assert(execGit(ownDirtFixture.worktreePath, ["status", "--short"]).includes("issues/open/sample/implementation"), "expected skipped own issue path to remain dirty");
+  assert(execGitText(ownDirtFixture.worktreePath, ["show", "--name-only", "--format=", "HEAD"]).includes("src/feature.txt"), "expected committed deliverable path");
+  assert(execGitText(ownDirtFixture.worktreePath, ["status", "--short"]).includes("issues/open/sample/implementation"), "expected skipped own issue path to remain dirty");
 
   const crossIssueDirtFixture = createFixtureRepo();
   writeFixtureFile(crossIssueDirtFixture.worktreePath, "src/feature.txt", "feature\n");
@@ -116,13 +116,13 @@ function runSelfTest(): void {
   const crossIssueDirtReport = runAutoCommit(crossIssueDirtFixture.root, "sample", "commit feature");
   assert(crossIssueDirtReport.includes("Auto-committed 1 file"), "expected eligible implementation change to commit with cross-issue dirt present");
   assert(crossIssueDirtReport.includes("Skipped 1 issue-folder path"), "expected cross-issue dirt to be reported as skipped");
-  assert(execGit(crossIssueDirtFixture.worktreePath, ["show", "--name-only", "--format=", "HEAD"]).includes("src/feature.txt"), "expected committed deliverable path with cross-issue dirt present");
+  assert(execGitText(crossIssueDirtFixture.worktreePath, ["show", "--name-only", "--format=", "HEAD"]).includes("src/feature.txt"), "expected committed deliverable path with cross-issue dirt present");
 
   const onlyIssueDirtFixture = createFixtureRepo();
-  const beforeOnlyIssueDirt = execGit(onlyIssueDirtFixture.worktreePath, ["rev-parse", "HEAD"]);
+  const beforeOnlyIssueDirt = execGitText(onlyIssueDirtFixture.worktreePath, ["rev-parse", "HEAD"]);
   writeFixtureFile(onlyIssueDirtFixture.worktreePath, "issues/open/sample/implementation/plan.md", "worktree plan\n");
   const onlyIssueDirtReport = runAutoCommit(onlyIssueDirtFixture.root, "sample", "commit issue plan");
-  const afterOnlyIssueDirt = execGit(onlyIssueDirtFixture.worktreePath, ["rev-parse", "HEAD"]);
+  const afterOnlyIssueDirt = execGitText(onlyIssueDirtFixture.worktreePath, ["rev-parse", "HEAD"]);
   assert(onlyIssueDirtReport.includes("No eligible deliverable paths"), "expected issue-only dirt to skip commit");
   assert(onlyIssueDirtReport.includes("Skipped 1 issue-folder path"), "expected issue-only dirt to be reported as skipped");
   assert(beforeOnlyIssueDirt === afterOnlyIssueDirt, "expected issue-only dirt to leave branch tip unchanged");

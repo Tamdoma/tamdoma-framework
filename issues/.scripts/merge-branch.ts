@@ -24,7 +24,7 @@ class MergeConflictError extends Error {
 
 const name = process.argv[2];
 
-function execGit(root: string, args: string[]): string {
+function execGitText(root: string, args: string[]): string {
   return execFileSync("git", ["-C", root, ...args], { encoding: "utf8" }).trim();
 }
 
@@ -49,8 +49,8 @@ interface BranchIssueArtifactDeltas {
 
 // Branch issue artifacts may carry only this worktree's own issue root.
 function branchIssueArtifactDeltas(root: string, branch: string, worktreeName: string): BranchIssueArtifactDeltas {
-  const base = execGit(root, ["merge-base", "HEAD", branch]);
-  const raw = execGit(root, ["diff", "--name-only", base, branch, "--", "issues/open/"]);
+  const base = execGitText(root, ["merge-base", "HEAD", branch]);
+  const raw = execGitText(root, ["diff", "--name-only", base, branch, "--", "issues/open/"]);
   const paths = raw.length === 0 ? [] : raw.split(/\r?\n/);
   const ownPrefix = `issues/open/${worktreeName}/`;
   return {
@@ -68,15 +68,15 @@ function mergeFailedWithConflict(result: ReturnType<typeof spawnSync>): boolean 
 }
 
 function conflictedPaths(root: string): string[] {
-  const raw = execGit(root, ["diff", "--name-only", "--diff-filter=U"]);
+  const raw = execGitText(root, ["diff", "--name-only", "--diff-filter=U"]);
   return raw.length === 0 ? [] : raw.split(/\r?\n/);
 }
 
 function restoreOwnIssueRoot(root: string, preMergeHead: string, worktreeName: string): void {
   const ownRoot = `issues/open/${worktreeName}`;
-  execGit(root, ["rm", "-r", "--cached", "--ignore-unmatch", "--", ownRoot]);
+  execGitText(root, ["rm", "-r", "--cached", "--ignore-unmatch", "--", ownRoot]);
   fs.rmSync(path.join(root, ownRoot), { recursive: true, force: true });
-  execGit(root, ["checkout", preMergeHead, "--", ownRoot]);
+  execGitText(root, ["checkout", preMergeHead, "--", ownRoot]);
 }
 
 function runMerge(execRoot: string, worktreeName: string): MergeResult {
@@ -91,11 +91,11 @@ function runMerge(execRoot: string, worktreeName: string): MergeResult {
     throw new MergeError(`Branch "${branch}" carries cross-issue artifact deltas ${JSON.stringify({ paths: issueArtifactDeltas.cross, remedy: "move or author those issue artifacts from the primary checkout control root" })}`);
   }
 
-  const commitLog = execGit(execRoot, ["log", `HEAD..${branch}`, "--oneline"]);
+  const commitLog = execGitText(execRoot, ["log", `HEAD..${branch}`, "--oneline"]);
   const commits = commitLog ? commitLog.split("\n").length : 0;
   const mergeType = isAncestor(execRoot, branch, "HEAD") || isAncestor(execRoot, "HEAD", branch) ? "fast-forward" : "merge-commit";
   if (issueArtifactDeltas.own.length > 0) {
-    const preMergeHead = execGit(execRoot, ["rev-parse", "HEAD"]);
+    const preMergeHead = execGitText(execRoot, ["rev-parse", "HEAD"]);
     const result = spawnSync("git", ["-C", execRoot, "merge", branch, "--no-edit", "--no-ff", "--no-commit"], {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
@@ -108,13 +108,13 @@ function runMerge(execRoot: string, worktreeName: string): MergeResult {
       const ownPrefix = `issues/open/${worktreeName}/`;
       const conflicts = conflictedPaths(execRoot);
       if (!conflicts.every((repoPath) => repoPath.startsWith(ownPrefix))) {
-        execGit(execRoot, ["merge", "--abort"]);
+        execGitText(execRoot, ["merge", "--abort"]);
         throw new MergeConflictError({ type: "conflict", commits });
       }
     }
 
     restoreOwnIssueRoot(execRoot, preMergeHead, worktreeName);
-    execGit(execRoot, ["commit", "--no-edit"]);
+    execGitText(execRoot, ["commit", "--no-edit"]);
     return { type: "merge-commit", commits };
   }
 
@@ -153,10 +153,10 @@ function createFixtureRepo(): string {
   writeFixtureFile(root, "issues/open/sample/implementation/plan.md", "# Plan\n\nControl-root plan.\n");
   writeFixtureFile(root, "src/base.txt", "base\n");
   execFileSync("git", ["init"], { cwd: root, stdio: "ignore" });
-  execGit(root, ["config", "user.name", "Fixture"]);
-  execGit(root, ["config", "user.email", "fixture@example.com"]);
-  execGit(root, ["add", "."]);
-  execGit(root, ["commit", "-m", "fixture"]);
+  execGitText(root, ["config", "user.name", "Fixture"]);
+  execGitText(root, ["config", "user.email", "fixture@example.com"]);
+  execGitText(root, ["add", "."]);
+  execGitText(root, ["commit", "-m", "fixture"]);
   return root;
 }
 
@@ -176,43 +176,43 @@ function assertThrows(callback: () => void, expectedMessage: string): void {
 
 function runSelfTest(): void {
   const cleanRoot = createFixtureRepo();
-  const cleanBaseBranch = execGit(cleanRoot, ["rev-parse", "--abbrev-ref", "HEAD"]);
-  execGit(cleanRoot, ["checkout", "-b", "worktree-clean"]);
+  const cleanBaseBranch = execGitText(cleanRoot, ["rev-parse", "--abbrev-ref", "HEAD"]);
+  execGitText(cleanRoot, ["checkout", "-b", "worktree-clean"]);
   writeFixtureFile(cleanRoot, "src/feature.txt", "feature\n");
-  execGit(cleanRoot, ["add", "src/feature.txt"]);
-  execGit(cleanRoot, ["commit", "-m", "feature"]);
-  execGit(cleanRoot, ["checkout", cleanBaseBranch]);
+  execGitText(cleanRoot, ["add", "src/feature.txt"]);
+  execGitText(cleanRoot, ["commit", "-m", "feature"]);
+  execGitText(cleanRoot, ["checkout", cleanBaseBranch]);
   const cleanResult = runMerge(cleanRoot, "clean");
   assert(cleanResult.type === "fast-forward" && cleanResult.commits === 1, "expected clean branch to merge");
 
   const ownRoot = createFixtureRepo();
-  const ownBaseBranch = execGit(ownRoot, ["rev-parse", "--abbrev-ref", "HEAD"]);
-  const ownPreMergeHead = execGit(ownRoot, ["rev-parse", "HEAD"]);
-  execGit(ownRoot, ["checkout", "-b", "worktree-sample"]);
+  const ownBaseBranch = execGitText(ownRoot, ["rev-parse", "--abbrev-ref", "HEAD"]);
+  const ownPreMergeHead = execGitText(ownRoot, ["rev-parse", "HEAD"]);
+  execGitText(ownRoot, ["checkout", "-b", "worktree-sample"]);
   writeFixtureFile(ownRoot, "issues/open/sample/state.yaml", "slug: sample\nphase: C-ready\ncreated: '2026-05-31T08:17:17+02:00'\n");
   writeFixtureFile(ownRoot, "issues/open/sample/implementation/plan.md", "# Plan\n\nWorktree plan.\n");
   writeFixtureFile(ownRoot, "issues/open/sample/implementation/codex.md", "# Codex\n");
-  execGit(ownRoot, ["add", "issues/open/sample"]);
-  execGit(ownRoot, ["commit", "-m", "own artifacts"]);
-  const ownBranchTip = execGit(ownRoot, ["rev-parse", "HEAD"]);
-  execGit(ownRoot, ["checkout", ownBaseBranch]);
+  execGitText(ownRoot, ["add", "issues/open/sample"]);
+  execGitText(ownRoot, ["commit", "-m", "own artifacts"]);
+  const ownBranchTip = execGitText(ownRoot, ["rev-parse", "HEAD"]);
+  execGitText(ownRoot, ["checkout", ownBaseBranch]);
   const ownResult = runMerge(ownRoot, "sample");
   assert(ownResult.type === "merge-commit" && ownResult.commits === 1, "expected own artifacts to force a merge commit");
-  assert(execGit(ownRoot, ["rev-parse", "HEAD"]) !== ownBranchTip, "expected own artifact merge not to fast-forward");
+  assert(execGitText(ownRoot, ["rev-parse", "HEAD"]) !== ownBranchTip, "expected own artifact merge not to fast-forward");
   assert(isAncestor(ownRoot, ownBranchTip, "HEAD"), "expected own artifact branch to be merged");
-  assert(execGit(ownRoot, ["show", `${ownPreMergeHead}:issues/open/sample/state.yaml`]) === execGit(ownRoot, ["show", "HEAD:issues/open/sample/state.yaml"]), "expected own state to keep control-root content");
-  assert(execGit(ownRoot, ["show", `${ownPreMergeHead}:issues/open/sample/implementation/plan.md`]) === execGit(ownRoot, ["show", "HEAD:issues/open/sample/implementation/plan.md"]), "expected own plan to keep control-root content");
+  assert(execGitText(ownRoot, ["show", `${ownPreMergeHead}:issues/open/sample/state.yaml`]) === execGitText(ownRoot, ["show", "HEAD:issues/open/sample/state.yaml"]), "expected own state to keep control-root content");
+  assert(execGitText(ownRoot, ["show", `${ownPreMergeHead}:issues/open/sample/implementation/plan.md`]) === execGitText(ownRoot, ["show", "HEAD:issues/open/sample/implementation/plan.md"]), "expected own plan to keep control-root content");
   assert(!fs.existsSync(path.join(ownRoot, "issues/open/sample/implementation/codex.md")), "expected branch-added own artifact to be discarded");
 
   const blockedRoot = createFixtureRepo();
-  const blockedBaseBranch = execGit(blockedRoot, ["rev-parse", "--abbrev-ref", "HEAD"]);
-  execGit(blockedRoot, ["checkout", "-b", "worktree-blocked"]);
+  const blockedBaseBranch = execGitText(blockedRoot, ["rev-parse", "--abbrev-ref", "HEAD"]);
+  execGitText(blockedRoot, ["checkout", "-b", "worktree-blocked"]);
   writeFixtureFile(blockedRoot, "issues/open/sample/state.yaml", "slug: sample\nphase: C-ready\ncreated: '2026-05-31T08:17:17+02:00'\n");
-  execGit(blockedRoot, ["add", "issues/open/sample/state.yaml"]);
-  execGit(blockedRoot, ["commit", "-m", "state"]);
-  execGit(blockedRoot, ["checkout", blockedBaseBranch]);
+  execGitText(blockedRoot, ["add", "issues/open/sample/state.yaml"]);
+  execGitText(blockedRoot, ["commit", "-m", "state"]);
+  execGitText(blockedRoot, ["checkout", blockedBaseBranch]);
   assertThrows(() => runMerge(blockedRoot, "blocked"), "cross-issue artifact deltas");
-  assert(execGit(blockedRoot, ["rev-parse", "--abbrev-ref", "HEAD"]) === blockedBaseBranch, "expected blocked merge to leave current branch unchanged");
+  assert(execGitText(blockedRoot, ["rev-parse", "--abbrev-ref", "HEAD"]) === blockedBaseBranch, "expected blocked merge to leave current branch unchanged");
 
   console.log("merge-branch: self-test ok");
 }

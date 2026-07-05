@@ -120,25 +120,16 @@ export function branchForSlug(slug: string, config: Pick<IssuesConfig, 'branch_p
 }
 
 export function createdFor(repoPath: string, root: string): string {
-  const representativePath = createdRepresentativePath(repoPath, root);
-  const output = execFileSync('git', ['-C', root, 'log', '--diff-filter=A', '--follow', '--format=%aI', '--', representativePath], { encoding: 'utf8' }).trim();
+  const normalizedPath = normalizeRepoPath(repoPath);
+  const logArgs = fs.statSync(path.join(root, normalizedPath)).isDirectory()
+    ? ['log', '--diff-filter=A', '--format=%aI', '--', `${normalizedPath}/`]
+    : ['log', '--diff-filter=A', '--follow', '--format=%aI', '--', normalizedPath];
+  const output = execFileSync('git', ['-C', root, ...logArgs], { encoding: 'utf8' }).trim();
   const entries = output.split(/\r?\n/).filter((line) => line.length > 0);
   if (entries.length === 0) {
     throw new Error(`Unable to derive created timestamp for ${repoPath}`);
   }
   return entries[entries.length - 1];
-}
-
-function createdRepresentativePath(repoPath: string, root: string): string {
-  const normalizedPath = normalizeRepoPath(repoPath);
-  const absolutePath = path.join(root, normalizedPath);
-  if (!fs.statSync(absolutePath).isDirectory()) return normalizedPath;
-  const output = execFileSync('git', ['-C', root, 'ls-files', '--', `${normalizedPath}/`], { encoding: 'utf8' }).trim();
-  const entries = output.split(/\r?\n/).filter((line) => line.length > 0).sort((left, right) => left.localeCompare(right));
-  if (entries.length === 0) {
-    throw new Error(`Unable to derive created timestamp for ${repoPath}: directory has no tracked files`);
-  }
-  return entries[0];
 }
 
 function loadYamlMap(raw: string, filePath: string): YamlMap {
@@ -822,6 +813,13 @@ function runSelfTest(): void {
   assertSeriesMatchesPhysical(fixture.root, fixture.config, parseSeriesState(fs.readFileSync(path.join(fixture.root, 'issues', 'open', 'series', 'state.yaml'), 'utf8'), 'issues/open/series/state.yaml'));
   assert(createdFor('issues/open/series/02-folder/02p-folder', fixture.root) === fixture.created, 'expected marker-only folder created to follow a tracked representative file');
   assert(createdFor('issues/open/series/01-sample/01s-sample.md', fixture.root) === fixture.created, 'expected createdFor to read deterministic git first-add');
+  const laterCommitDate = '2026-06-30T09:00:00+02:00';
+  writeFixtureFile(fixture.root, 'issues/open/series/02-folder/02p-folder/implementation/plan.md', '# Folder Implementation\n');
+  execGit(fixture.root, ['add', '.']);
+  execGit(fixture.root, ['commit', '-m', 'later artifact'], { ...process.env, GIT_AUTHOR_DATE: laterCommitDate, GIT_COMMITTER_DATE: laterCommitDate });
+  assert(createdFor('issues/open/series/02-folder/02p-folder', fixture.root) === fixture.created, 'expected directory created to stay stable when a later tracked file sorts before the scaffold');
+  assert(createdFor('issues/open/series/01-sample/01s-sample.md', fixture.root) === fixture.created, 'expected file created derivation to survive later sibling commits');
+  assertSeriesMatchesPhysical(fixture.root, fixture.config, parseSeriesState(fs.readFileSync(path.join(fixture.root, 'issues', 'open', 'series', 'state.yaml'), 'utf8'), 'issues/open/series/state.yaml'));
   const strayPrefixedArtifact = path.join(fixture.root, 'issues', 'open', 'series', '03-stray', 'P-draft-03s-stray');
   fs.mkdirSync(strayPrefixedArtifact, { recursive: true });
   assertThrows(
